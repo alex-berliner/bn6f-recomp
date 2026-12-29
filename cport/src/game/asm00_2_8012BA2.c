@@ -3609,15 +3609,10 @@ static inline void call_object_clearFlag_battle_beginTurnResetObject(u32 r0, u32
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct {
-    u32 r2;
-} call_object_clearInvulnerableTime_result_battle_beginTurnResetObject;
 /* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline call_object_clearInvulnerableTime_result_battle_beginTurnResetObject
-call_object_clearInvulnerableTime_battle_beginTurnResetObject(u32 r5) {
+static inline void call_object_clearInvulnerableTime_battle_beginTurnResetObject(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_clearInvulnerableTime);
-    return (call_object_clearInvulnerableTime_result_battle_beginTurnResetObject){R2};
 }
 
 /* register form: generated wrapper: entity_resetTimerAndCounter_80E5410 has no typed C interface yet */
@@ -7232,7 +7227,10 @@ static u32 run_turn_open_setup(BattleObject *object, u32 init_arg, bool skip_ai_
 
 /* Reset the battle object for a new turn, then run the turn-open setup,
  * including the AI data init. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 open_battle_turn(BattleObject *object, u32 init_arg, u32 reset_arg) {
+    /* the guest calls below take these registers from here */
+    R4 = init_arg;
     bool skip_ai_init = false;
     begin_turn_reset_object(object, reset_arg, skip_ai_init);
     return run_turn_open_setup(object, init_arg, skip_ai_init);
@@ -10644,13 +10642,12 @@ typedef struct {
     AIAttackVars *r7;
     u32 r8, r9, r10, r11, r12;
 } call_battle_dispatchDetachRelatedObject_8011384_result;
-void detach_related_object_dispatch(u32 type_index);
+void detach_related_object_dispatch(u32 type_index, BattleObject *object);
 /* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 runs its typed function detach_related_object_dispatch directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchDetachRelatedObject_8011384_result call_battle_dispatchDetachRelatedObject_8011384(
     u32 r0, u32 r5) {
     R0 = r0;
-    R5 = r5;
-    detach_related_object_dispatch(R0);
+    detach_related_object_dispatch(R0, G(BattleObject, r5));
     return (call_battle_dispatchDetachRelatedObject_8011384_result){R4,  R5,  R6, G(AIAttackVars, R7), R8, R9,
                                                                     R10, R11, R12};
 }
@@ -13428,13 +13425,12 @@ call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_attackEmergeAtTargetPane
 typedef struct {
     u32 scratch_a, object, scratch_b, vars, scratch_c, scratch_d, scratch_e, scratch_f, scratch_g;
 } call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackEmergeAtTargetPanel;
-void detach_related_object_dispatch(u32 type_index);
+void detach_related_object_dispatch(u32 type_index, BattleObject *object);
 /* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 runs its typed function detach_related_object_dispatch directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackEmergeAtTargetPanel
 call_battle_dispatchDetachRelatedObject_8011384_ai_attackEmergeAtTargetPanel(u32 r0, u32 r5) {
     R0 = r0;
-    R5 = r5;
-    detach_related_object_dispatch(R0);
+    detach_related_object_dispatch(R0, G(BattleObject, r5));
     return (call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackEmergeAtTargetPanel){R4, R5,  R6,  R7, R8,
                                                                                                  R9, R10, R11, R12};
 }
@@ -13876,12 +13872,11 @@ call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_attackRushForward(u32 r1
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackRushForward){R0, R6, OVERFLOW_FLAG()};
 }
 
-void detach_related_object_dispatch(u32 type_index);
+void detach_related_object_dispatch(u32 type_index, BattleObject *object);
 /* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 runs its typed function detach_related_object_dispatch directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_dispatchDetachRelatedObject_8011384_ai_attackRushForward(u32 r0, u32 r5) {
     R0 = r0;
-    R5 = r5;
-    detach_related_object_dispatch(R0);
+    detach_related_object_dispatch(R0, G(BattleObject, r5));
 }
 
 u32 chip_class_lookup(u32 class, u32 code, u32 *flag_out);
@@ -17154,8 +17149,13 @@ static void call_phase_handler(u32 handler, u32 phase,
 /* Routes one battle object's update. Defeated objects go to the defeat dispatcher.
  * Otherwise, while the battle is not paused, the handler for the object's current
  * phase runs. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9,
                                          u32 r11, u32 r12) {
+    /* the guest calls below take these registers from here */
+    R2 = r2;
+    R3 = r3;
+    R6 = r6;
     if (call_object_getFlag_battle_objectUpdateDispatchPhase_80165C2((uintptr_t)object) & OBJECT_FLAG_DEFEAT_DISPATCH) {
         call_battle_defeatPhaseDispatch(r2, r3, r4, (uintptr_t)object, r6, r7, r8, r9, r11, r12);
         return;

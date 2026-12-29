@@ -3415,7 +3415,8 @@ static ShopFrameEnd shop_frame_end_with_flags(u32 r1, bool carry, bool overflow)
 
 /* One frame of the shop's buy menu: update the scene, refresh the item list if
  * needed, then draw the cursor and the scroll arrows. */
-ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static ShopFrameEnd shop_buy_menu_update_frame_inner(ShopBuyMenuState *menu) {
     call_call_sub_3005EBA(0, 0, 2, 0, 0x20, 0x14);
     call_entity_runAllUpdateHandlers_80465BC();
     call_battle_updateEStructSprites_80465F8();
@@ -3487,6 +3488,16 @@ ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu) {
     call_shopBuyMenu_queueScrollArrowOam_804722C_result arrow =
         call_shopBuyMenu_queueScrollArrowOam_804722C(0x50, 0x55, 1, G(Rec_byte_2011C10, menu));
     return shop_frame_end_with_flags(arrow.r1, arrow.c, arrow.v);
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)menu;
+    ShopFrameEnd closed_result = shop_buy_menu_update_frame_inner(menu);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 Next shopBuyMenu_updateFrame_8047134(void) {
@@ -4261,30 +4272,28 @@ Next mail_drawSelectedEntry_80478D4(void) {
 /* ── battleMenu_navigate_8047950 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r2, r5, r10;
+    u32 r2;
 } call_menu_showDialogOnUnselect_8047A80_result;
 /* register form: generated wrapper: menu_showDialogOnUnselect_8047A80 has no typed C interface yet */
 static inline call_menu_showDialogOnUnselect_8047A80_result call_menu_showDialogOnUnselect_8047A80(u32 r5) {
     R5 = r5;
     GUEST_CALL(menu_showDialogOnUnselect_8047A80);
-    return (call_menu_showDialogOnUnselect_8047A80_result){R2, R5, R10};
+    return (call_menu_showDialogOnUnselect_8047A80_result){R2};
 }
 
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r10;
+    u32 r2;
 } call_PlaySoundEffect_result;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){R2, R3, R4, R5, R6, R7, R10};
+    return (call_PlaySoundEffect_result){R2};
 }
 
 typedef struct {
-    u32 r2, r4;
-    OverworldNPCObject *r5;
-    u32 r6, r7;
+    u32 r2;
 } call_chatbox_runScript_result_battleMenu_navigate_8047950;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
 static inline call_chatbox_runScript_result_battleMenu_navigate_8047950
@@ -4292,27 +4301,27 @@ call_chatbox_runScript_battleMenu_navigate_8047950(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battleMenu_navigate_8047950){R2, R4, G(OverworldNPCObject, R5), R6, R7};
+    return (call_chatbox_runScript_result_battleMenu_navigate_8047950){R2};
 }
 
 typedef struct {
-    u32 r2, r5, r7;
+    u32 r2;
 } call_initChapterSlots_80478B8_result;
 /* register form: generated wrapper: initChapterSlots_80478B8 has no typed C interface yet */
 static inline call_initChapterSlots_80478B8_result call_initChapterSlots_80478B8(void) {
     GUEST_CALL(initChapterSlots_80478B8);
-    return (call_initChapterSlots_80478B8_result){R2, R5, R7};
+    return (call_initChapterSlots_80478B8_result){R2};
 }
 
 typedef struct {
-    u32 r2, r5, r10;
+    u32 r2;
 } call_battleMenu_showChipInfo_result;
 /* register form: generated wrapper: battleMenu_showChipInfo has no typed C interface yet */
 static inline call_battleMenu_showChipInfo_result call_battleMenu_showChipInfo(u32 r3, u32 r5) {
     R3 = r3;
     R5 = r5;
     GUEST_CALL(battleMenu_showChipInfo);
-    return (call_battleMenu_showChipInfo_result){R2, R5, R10};
+    return (call_battleMenu_showChipInfo_result){R2};
 }
 
 /* battleMenu_navigate_8047950 (0x08047950): per-frame input for the battle chip menu.
@@ -4337,8 +4346,7 @@ static inline call_battleMenu_showChipInfo_result call_battleMenu_showChipInfo(u
 #define MENU_KEY_R    0x100
 #define MENU_KEY_L    0x200
 
-/* Callees can return a different menu pointer and leave a different r2, so every
- * call hands back the updated pair. */
+/* Callees leave a different r2, so every call hands back the pair. */
 typedef struct {
     u32 menu; /* r5 */
     u32 r2;   /* r2 */
@@ -4346,17 +4354,17 @@ typedef struct {
 
 static NavState play_menu_sound(NavState s) {
     call_PlaySoundEffect_result res = call_PlaySoundEffect(SOUND_UNK_66, s.r2);
-    return (NavState){res.r5, res.r2};
+    return (NavState){s.menu, res.r2};
 }
 
 static NavState show_dialog(NavState s) {
     call_menu_showDialogOnUnselect_8047A80_result res = call_menu_showDialogOnUnselect_8047A80(s.menu);
-    return (NavState){res.r5, res.r2};
+    return (NavState){s.menu, res.r2};
 }
 
 static NavState show_chip_info(NavState s, u32 r3) {
     call_battleMenu_showChipInfo_result res = call_battleMenu_showChipInfo(r3, s.menu);
-    return (NavState){res.r5, res.r2};
+    return (NavState){s.menu, res.r2};
 }
 
 /* Flip the info panel. Opening it (flag goes to 0) runs the panel script. */
@@ -4370,10 +4378,8 @@ static NavState toggle_panel(NavState s) {
     ST8(s.menu + oBattleMenu_PanelOpen, open);
     if (open == 0) {
         chat = call_chatbox_runScript_battleMenu_navigate_8047950(LD32(s.menu + oBattleMenu_ScriptArchive), 1);
-        s.menu = (u32)(uintptr_t)chat.r5;
         s.r2 = chat.r2;
         tail = call_initChapterSlots_80478B8();
-        s.menu = tail.r5;
         s.r2 = tail.r2;
     }
     ST8(s.menu + oBattleMenu_Dirty, 0xFF);
@@ -4516,28 +4522,18 @@ typedef struct {
 enum { MENU_STATE_SHOW_DIALOG = 0x14, UNSELECT_DIALOG_SCRIPT = 2 };
 
 /* Switch the menu to its dialog state and run the unselect dialog in the chatbox.
- * The unselect sound follows (play_unselect_sound). */
-void menu_showDialogOnUnselect(Rec_menu_showDialogOnUnselect_menu *menu) {
+ * The unselect sound follows. */
+void menu_showDialogOnUnselect(Rec_menu_showDialogOnUnselect_menu *menu, u32 sound_param) {
     DialogMenu *dialog = (DialogMenu *)menu;
 
     dialog->State = MENU_STATE_SHOW_DIALOG;
     chatbox_runScript_impl(dialog->DialogArchive, UNSELECT_DIALOG_SCRIPT);
-}
-
-/* Play the unselect sound; the sound parameter is the one the chatbox setup left behind. */
-static void play_unselect_sound(u32 sound_param) {
     play_sound_effect(SOUND_UNSELECT_68, sound_param);
 }
 
-/* menu_showDialogOnUnselect_8047A80(r5 = menu) -> r2 r5 r10 (left by callees) */
+/* menu_showDialogOnUnselect_8047A80(r5 = menu, r2 = sound argument) */
 Next menu_showDialogOnUnselect_8047A80(void) {
-    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    menu_showDialogOnUnselect(G(Rec_menu_showDialogOnUnselect_menu, R5));
-    play_unselect_sound(R2);
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
+    menu_showDialogOnUnselect(G(Rec_menu_showDialogOnUnselect_menu, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -9031,8 +9027,12 @@ static void run_state1_handler(u32 state, call_dispatch_803C620_result_sub_80496
     call_table_handler_sub_80496B4(entry->unk_04, d.r1, d.r2, (u32)(uintptr_t)entry, state << 3);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static conn_step_result connection_state_step(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7,
                                               u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R7 = (u32)(uintptr_t)r7;
     call_dispatch_803C620_result_sub_80496B4 d = call_dispatch_803C620_sub_80496B4(r2, r4, r5, r6, r8, r9, r11, r12);
     u32 state = d.r0;
     conn_step_result result = {0, r4, r5, r6, r7}; /* r0 = 0 unless the frame is claimed */
@@ -9050,7 +9050,9 @@ static conn_step_result connection_state_step(u32 r2, u32 r4, u32 r5, u32 r6, Re
         /* test passed: the frame is claimed without a tick */
         result.r0 = 1;
     }
-    return result;
+    conn_step_result closed_result = result;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 Next rfu_checkLinkReadyOrSetState4C_80496B4(void) {

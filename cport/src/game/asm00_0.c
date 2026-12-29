@@ -363,20 +363,13 @@ Next sound_80006A2(void) {
 
 /* ── musicGameState_8000784 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6;
-    bool c, v;
-} call_sound_8000808_result_musicGameState_8000784;
 /* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_musicGameState_8000784 call_sound_8000808_musicGameState_8000784(u32 r0, u32 r1,
-                                                                                                         u32 r2,
-                                                                                                         u32 r3) {
+static inline void call_sound_8000808_musicGameState_8000784(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_musicGameState_8000784){R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Music tick for the game-state update: hand the tick to the sound driver, then
@@ -6165,11 +6158,15 @@ void copy_chatbox_tiles(void) {
     call_CopyByEightWords_copy_8002668(A_byte_80025CC, A_byte_3001730, 0x20);
 }
 
-/* copy_8002668: copies both blocks, then returns to the caller through lr. */
-/* inputs: lr; outputs: r2; preserved: r3 */
-Next copy_8002668(void) {
+/* Copy both blocks. */
+static void copy_chatbox_blocks(void) {
     copy_chatbox_scratch();
     copy_chatbox_tiles();
+}
+
+/* copy_8002668() -> r2 as the block copy leaves it */
+Next copy_8002668(void) {
+    copy_chatbox_blocks();
     RETURN_TO_CALLER();
 }
 

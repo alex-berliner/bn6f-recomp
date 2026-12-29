@@ -2711,15 +2711,9 @@ static inline void call_sprite_drawTwoBcdNumbers3Digit_submenu_drawNumbersAndCur
     draw_counter_pair();
 }
 
-typedef struct {
-    Rec_draw_animated_cursor_frame_cursor_addr *r5;
-} call_renderInfo_advanceField14By10_result_submenu_drawNumbersAndCursor;
 /* register form: generated wrapper: renderInfo_advanceField14By10 has no typed C interface yet */
-static inline call_renderInfo_advanceField14By10_result_submenu_drawNumbersAndCursor
-call_renderInfo_advanceField14By10_submenu_drawNumbersAndCursor(void) {
+static inline void call_renderInfo_advanceField14By10_submenu_drawNumbersAndCursor(void) {
     GUEST_CALL(renderInfo_advanceField14By10);
-    return (call_renderInfo_advanceField14By10_result_submenu_drawNumbersAndCursor){
-        G(Rec_draw_animated_cursor_frame_cursor_addr, R5)};
 }
 
 u32 draw_animated_cursor_frame(u32 x_pos, u32 base_bits, u32 frame_step, u32 layer, u32 attr2_bits,
@@ -2731,29 +2725,23 @@ static inline void call_submenu_drawAnimatedCursorFrame_803BC02(u32 x_pos, u32 b
     draw_animated_cursor_frame(x_pos, base_bits, frame_step, layer, attr2_bits, cursor);
 }
 
-/* submenu_drawNumbersAndCursor: draws the two BCD numbers, then the animated
- * cursor for the currently selected row of the submenu.
- * The cursor row is the byte at offset 4 of the block returned by
- * renderInfo_advanceField14By10. */
-void draw_numbers_and_cursor(void) {
+/* Draws the two BCD numbers, then the animated cursor for the currently selected row of the submenu. */
+void draw_numbers_and_cursor(Rec_draw_animated_cursor_frame_cursor_addr *submenu) {
     call_sprite_drawTwoBcdNumbers3Digit_submenu_drawNumbersAndCursor();
 
-    /* The status block is returned in r5 and is needed for both the row lookup and the cursor call. */
-    u32 field_block = (u32)(uintptr_t)call_renderInfo_advanceField14By10_submenu_drawNumbersAndCursor().r5;
-    u8 row = LD8(field_block + 4);
+    call_renderInfo_advanceField14By10_submenu_drawNumbersAndCursor();
+
+    u8 row = LD8((u32)(uintptr_t)submenu + 4);
     u32 cursor_y = (u32)row * 0x10 + 0x1C;
 
     /* Last call of the function, so its flags (c, v) are the function's flags. */
-    call_submenu_drawAnimatedCursorFrame_803BC02(0x38, cursor_y, 1, 0, 0,
-                                                 G(Rec_draw_animated_cursor_frame_cursor_addr, field_block));
+    call_submenu_drawAnimatedCursorFrame_803BC02(0x38, cursor_y, 1, 0, 0, submenu);
 }
 
-/* submenu_drawNumbersAndCursor (0x080397BC): the original pops r4-r7 on return,
- * so the caller sees the entry values of r4 and r5. */
+/* submenu_drawNumbersAndCursor(r5 = submenu) */
 Next submenu_drawNumbersAndCursor(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r5 = R5;
-    draw_numbers_and_cursor();
+    u32 entry_r4 = R4, entry_r5 = R5;
+    draw_numbers_and_cursor(G(Rec_draw_animated_cursor_frame_cursor_addr, R5));
     R4 = entry_r4;
     R5 = entry_r5;
     RETURN_TO_CALLER();
@@ -2761,7 +2749,7 @@ Next submenu_drawNumbersAndCursor(void) {
 
 /* ── battle_submenuWaitFadeSetMode0C_80397DC ── */
 u32 screen_fade_active_flag(void);
-void draw_numbers_and_cursor(void);
+void draw_numbers_and_cursor(Rec_draw_animated_cursor_frame_cursor_addr *submenu);
 
 void clear_work_buffers(void);
 /* generated wrapper: cleareMemory_802FF2C calls its typed function clear_work_buffers directly (C values, no guest registers) */
@@ -2783,7 +2771,7 @@ static void submenu_fade_wait_step(Rec_battle_submenuWaitFadeSetMode4_submenu_st
         submenuState->unk_00 = SUBMENU_MODE_AFTER_FADE_battle_submenuWaitFadeSetMode0C_80397DC;
         submenuState->unk_01 = 0;
     }
-    draw_numbers_and_cursor();
+    draw_numbers_and_cursor((Rec_draw_animated_cursor_frame_cursor_addr *)submenuState);
 }
 
 /* battle_submenuWaitFadeSetMode0C_80397DC: r5 = submenu state pointer.
@@ -2799,7 +2787,7 @@ Next battle_submenuWaitFadeSetMode0C_80397DC(void) {
 
 /* ── battle_submenuWaitFadeSetMode10_80397F6 ── */
 u32 screen_fade_active_flag(void);
-void draw_numbers_and_cursor(void);
+void draw_numbers_and_cursor(Rec_draw_animated_cursor_frame_cursor_addr *submenu);
 
 enum {
     SCREEN_FADE_RUNNING_battle_submenuWaitFadeSetMode10_80397F6 = 1,
@@ -2827,7 +2815,7 @@ static void battle_submenu_waitFadeThenDraw(Rec_battle_submenuWaitFadeSetMode4_s
     if (screen_fade_active_flag() != SCREEN_FADE_RUNNING_battle_submenuWaitFadeSetMode10_80397F6) {
         battle_submenu_resetState(submenu);
     }
-    draw_numbers_and_cursor();
+    draw_numbers_and_cursor((Rec_draw_animated_cursor_frame_cursor_addr *)submenu);
 }
 
 /* battle_submenuWaitFadeSetMode10_80397F6: r5 = submenu -> (flags and registers left by the draw call) */
@@ -2849,7 +2837,7 @@ static inline void call_cleareMemory_802FF2C_submenu_updateFadeAndDraw(void) {
 }
 
 u32 screen_fade_active_flag(void);
-void draw_numbers_and_cursor(void);
+void draw_numbers_and_cursor(Rec_draw_animated_cursor_frame_cursor_addr *submenu);
 
 /* submenu_updateFadeAndDraw: 08039816-08039830 THUMB, bn6f asm03_1_1.s:1756
  * Unless the screen fade flag reads 1, clear the work buffers and reset the
@@ -2863,7 +2851,7 @@ static void submenu_update_fade_and_draw(Rec_battle_submenuWaitFadeSetMode4_subm
         submenu->unk_00 = SUBMENU_STATE_RESET;
         submenu->unk_01 = 0;
     }
-    draw_numbers_and_cursor();
+    draw_numbers_and_cursor((Rec_draw_animated_cursor_frame_cursor_addr *)submenu);
 }
 
 /* submenu_updateFadeAndDraw: r5 = submenu state pointer. r4 and r5 are kept across the draw. */
@@ -2879,7 +2867,7 @@ Next submenu_updateFadeAndDraw(void) {
 /* ── battle_submenuWaitFadeSetMode4_8039830 ── */
 u32 screen_fade_active_flag(void);
 void clear_work_buffers(void);
-void draw_numbers_and_cursor(void);
+void draw_numbers_and_cursor(Rec_draw_animated_cursor_frame_cursor_addr *submenu);
 
 /* Battle submenu, fade-wait step: once no screen fade is running, clear the
  * shared work buffers and set the submenu's mode byte to 4. The numbers and
@@ -2891,7 +2879,7 @@ static void battle_submenuWaitFadeSetMode4(Rec_battle_submenuWaitFadeSetMode4_su
         clear_work_buffers();
         submenu_state->unk_00 = SUBMENU_MODE_AFTER_FADE;
     }
-    draw_numbers_and_cursor();
+    draw_numbers_and_cursor((Rec_draw_animated_cursor_frame_cursor_addr *)submenu_state);
 }
 
 /* battle_submenuWaitFadeSetMode4_8039830(r5 = submenu state ptr) */
@@ -7603,7 +7591,6 @@ Rec_draw_join_code_header_base *draw_join_code_header(Rec_draw_join_code_header_
 
     u32 join_code = call_sub_803C418();
     call_sub_803B9C0_rfu_drawJoinCodeHeader(CODE_NUMBER_X, CODE_NUMBER_Y, CODE_NUMBER_TILE_HIGH, join_code);
-
     return base;
 }
 
@@ -8365,8 +8352,9 @@ static inline void call_sub_8147F98(void) {
 /* Poll the RFU link step. When dispatch reports a valid step (no error and a
  * nonzero value), end the RFU state, store the step's table byte at out+1,
  * and return 1. Otherwise return 0. */
-u32 poll_link_step_and_store_value(u32 r2, u32 r4, Rec_poll_link_step_and_store_value_r5 *r5, u32 r6, u32 r8, u32 r9,
-                                   u32 r11, u32 r12) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 poll_link_step_and_store_value_inner(u32 r2, u32 r4, Rec_poll_link_step_and_store_value_r5 *r5, u32 r6,
+                                                u32 r8, u32 r9, u32 r11, u32 r12) {
     call_dispatch_803C620_result_rfu_pollLinkStepAndStoreValue_803A524 dispatch =
         call_dispatch_803C620_rfu_pollLinkStepAndStoreValue_803A524(r2, r4, (u32)(uintptr_t)r5, r6, r8, r9, r11, r12);
     u32 step = dispatch.r0;
@@ -8381,6 +8369,17 @@ u32 poll_link_step_and_store_value(u32 r2, u32 r4, Rec_poll_link_step_and_store_
     r5->unk_01 = table_value;
     call_sub_8147F98();
     return 1;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+u32 poll_link_step_and_store_value(u32 r2, u32 r4, Rec_poll_link_step_and_store_value_r5 *r5, u32 r6, u32 r8, u32 r9,
+                                   u32 r11, u32 r12) {
+    u32 kept_r4 = R4;
+    /* the guest calls below take these registers from here */
+    R4 = r4;
+    u32 closed_result = poll_link_step_and_store_value_inner(r2, r4, r5, r6, r8, r9, r11, r12);
+    R4 = kept_r4;
+    return closed_result;
 }
 
 /* rfu_pollLinkStepAndStoreValue_803A524: r0 = result (1 or 0); r4..r7 are restored by the original's pop. */
@@ -12405,18 +12404,13 @@ static inline u32 call_chatbox_8045ED0(u32 index) {
     return chatbox_lookup_byte(index);
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_sprite_queueOamEntryThunk_802FE28_result_sprite_drawGlyphString;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_drawGlyphString
-call_sprite_queueOamEntryThunk_802FE28_sprite_drawGlyphString(u32 r0, u32 r1, u32 r2, u32 r3) {
+static inline void call_sprite_queueOamEntryThunk_802FE28_sprite_drawGlyphString(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_drawGlyphString){R4, R5, R6, R7};
 }
 
 /* sprite_drawGlyphString(r0 = start x, r1 = y, r2 = palette bank, r3 = text pointer,
@@ -17731,14 +17725,14 @@ Next TakeItem(void) {
 /* ── CheckKeyItem ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool z, n;
+    u32 r1;
+    bool z;
 } call_encryption_navicustMaybe_8006e50_result;
 /* register form: generated wrapper: encryption_navicustMaybe_8006e50 has no typed C interface yet */
 static inline call_encryption_navicustMaybe_8006e50_result call_encryption_navicustMaybe_8006e50(u32 r0) {
     R0 = r0;
     GUEST_CALL(encryption_navicustMaybe_8006e50);
-    return (call_encryption_navicustMaybe_8006e50_result){R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
+    return (call_encryption_navicustMaybe_8006e50_result){R1, ZERO_FLAG()};
 }
 
 /* CheckKeyItem: returns the key item byte at index 'keyIndex' of the toolkit's key-item table.
@@ -19996,13 +19990,19 @@ static void call_link_state_handler(u32 handler) {
 
 /* Run the handler for the current link state.
  * Returns the caller's r9, which the original leaves behind in r3. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 update_link_state_ho_803E114(u32 caller_r9) {
+    u32 kept_r9 = R9;
+    /* the guest calls below take these registers from here */
+    R9 = caller_r9;
     /* The first byte of eLinkState is a byte offset into the handler table. */
     u32 state_offset = eLinkState.State;
     u32 handler = jt_803E138[state_offset / sizeof(*jt_803E138)];
 
     call_link_state_handler(handler);
-    return caller_r9;
+    u32 closed_result = caller_r9;
+    R9 = kept_r9;
+    return closed_result;
 }
 
 Next ho_803E114(void) {
@@ -20222,11 +20222,17 @@ static u32 call_link_state_handler_sub_803E200(u32 handler, u32 return_lr, u32 e
 
 /* Set the active flag, pick the handler by the state byte, and call it.
  * Returns the handler's R0. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 dispatch_link_state(u32 return_lr, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R7 = entry_r7;
     eLinkState.Unk_05 = 1;
     u32 index = LD8(A_eLinkState + LINK_STATE_INDEX_OFF);
     u32 handler = off_803E21C[index / sizeof(*off_803E21C)];
-    return call_link_state_handler_sub_803E200(handler, return_lr, entry_r4, entry_r5, entry_r6, entry_r7);
+    u32 closed_result = call_link_state_handler_sub_803E200(handler, return_lr, entry_r4, entry_r5, entry_r6, entry_r7);
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* battle_linkStateDispatch_803E200(): no arguments; outputs are the handler's registers, left in place. */
@@ -22499,11 +22505,9 @@ Next link_clearBuffersAndSetByte1_803EAD0(void) {
  * "pop {r4-r7,pc}" then restores the caller's r4-r7, while r0-r3, r8-r12,
  * lr and the flags stay exactly as the handler left them. */
 
-/* register form: the handler is entered through a computed address
- * (mov lr,pc; bx r0) carrying the caller's live register state, and the
- * handler's registers and flags ARE this function's result — only r4-r7 are
- * restored afterwards, which cannot be expressed as typed C. */
-static void dispatch_mode_handler(void) {
+/* register form: the handler is entered through a computed address (mov lr,pc; bx r0).
+ * Returns the link status the handler leaves in r0; the callers compare it with 1, 2 and 4. */
+u32 link_dispatch_mode_handler(void) {
     u32 table = A_off_803EAF8;
     u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7;
 
@@ -22515,6 +22519,7 @@ static void dispatch_mode_handler(void) {
     R0 = target;           /* r0 still holds the table entry just loaded */
 
     GUEST_CALL_ADDR(target);
+    u32 link_status = R0;
 
     /* pop {r4-r7}: the caller's registers are back; r0-r3, r8-r12, lr and
      * the flags remain the handler's results. */
@@ -22522,10 +22527,11 @@ static void dispatch_mode_handler(void) {
     R5 = r5_in;
     R6 = r6_in;
     R7 = r7_in;
+    return link_status;
 }
 
 Next link_dispatchModeHandler_803EAE4(void) {
-    dispatch_mode_handler();
+    R0 = link_dispatch_mode_handler();
     RETURN_TO_CALLER();
 }
 

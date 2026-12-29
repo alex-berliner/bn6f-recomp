@@ -276,8 +276,9 @@ ScreenFadeResult init_scene_t4_sceneInit(u32 selected, SubMenu *menu, u32 link_s
     *(u8 *)&menu->ScrollX = anim.byte; /* only the low byte is written */
 
     /* its results and flags are what this function returns with */
-    return set_screen_fade(SCENE_FADE_TYPE, SCENE_FADE_STEP, A_dword_8129180, (uintptr_t)menu,
-                           FIRST_FADE_SLOT_OFFSET_t4_sceneInit);
+    ScreenFadeResult closed_result = set_screen_fade(SCENE_FADE_TYPE, SCENE_FADE_STEP, A_dword_8129180, (uintptr_t)menu,
+                                                     FIRST_FADE_SLOT_OFFSET_t4_sceneInit);
+    return closed_result;
 }
 
 /* t4_sceneInit: output registers and flags are those of the screen fade start.
@@ -1501,7 +1502,10 @@ static u32 sum_code_table(const CodeEntryTable *table) {
     return sum;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 VerifyResult npc_verify_code_entry(Rec_npc_verify_code_entry_entry *entry, SubMenu *obj, u32 passthrough) {
+    /* the guest calls below take these registers from here */
+    R0 = (u32)(uintptr_t)entry;
     CodeEntryTable *table_a = (CodeEntryTable *)&unk_20270EC;
     CodeEntryTable *table_b = (CodeEntryTable *)&unk_202714C;
 
@@ -1746,14 +1750,10 @@ static inline Rec_unk_2037780 *call_t4_getWork_t4_drawPlayerBox(void) {
     return t4_work_area_address();
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_sub_8130850_result;
-/* register form: generated wrapper: callSub3005EBAWithFixedArgs_8130850 has no typed C interface yet */
-static inline call_sub_8130850_result call_sub_8130850(void) {
-    GUEST_CALL(callSub3005EBAWithFixedArgs_8130850);
-    return (call_sub_8130850_result){R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
+void call_sub_3005EBA_fixed_args(void);
+/* generated wrapper: callSub3005EBAWithFixedArgs_8130850 calls its typed function call_sub_3005EBA_fixed_args directly (C values, no guest registers) */
+static inline void call_sub_8130850(void) {
+    call_sub_3005EBA_fixed_args();
 }
 
 u32 battle_getPlayerCurState(u32 playerIndex);
@@ -1762,19 +1762,14 @@ static inline u32 call_battle_getPlayerCurState_8137884_t4_drawPlayerBox(u32 pla
     return battle_getPlayerCurState(playerIndex);
 }
 
-typedef struct {
-    u32 r7;
-} call_chatbox_fillBlankRowsAndExpandText_8120348_result;
 /* register form: generated wrapper: chatbox_fillBlankRowsAndExpandText_8120348 has no typed C interface yet */
-static inline call_chatbox_fillBlankRowsAndExpandText_8120348_result call_chatbox_fillBlankRowsAndExpandText_8120348(
-    u32 r0, u16 *r1, u32 r2, u32 r3, u32 r4) {
+static inline void call_chatbox_fillBlankRowsAndExpandText_8120348(u32 r0, u16 *r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = (u32)(uintptr_t)r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(chatbox_fillBlankRowsAndExpandText_8120348);
-    return (call_chatbox_fillBlankRowsAndExpandText_8120348_result){R7};
 }
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
@@ -1848,7 +1843,7 @@ static inline void call_call_sub_3005EBA_sub_8130850(u32 x, u32 y, u32 backgroun
 
 /* bg_fillTilemapRect_3005EBA with fixed arguments r0=8, r1=6, r2=2, r3=0, r4=0xF, r5=2.
  * Its results (r1, r2, c, v) stay in the registers for the caller. */
-static void call_sub_3005EBA_fixed_args(void) {
+void call_sub_3005EBA_fixed_args(void) {
     call_call_sub_3005EBA_sub_8130850(8, 6, 2, 0, 0xF, 2);
 }
 

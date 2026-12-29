@@ -686,7 +686,10 @@ static void count_down_to_zero(u32 counterAddr, u32 step) {
 }
 
 /* Per-frame update of the overworld player object. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_ow_player_owPlayer_update_809D348(u32 player) {
+    /* the guest calls below take these registers from here */
+    R5 = player;
     u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 stateOffset, x, y, z, previousUnk0d, layerArg;
 

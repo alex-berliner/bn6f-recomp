@@ -773,10 +773,9 @@ SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_
     return (SetFieldsResult){last_value, index, end_index};
 }
 
+/* setFieldsInThreeTableEntries_811980C(r0, r1 = field values, r2 = first index, r3 = field value) */
 Next setFieldsInThreeTableEntries_811980C(void) {
-    SetFieldsResult res = set_fields_in_three_entries(R0, R1, R2, R3);
-    StructEntryLookup last = lookup_struct_entry(res.cmp_lhs - 1);
-    R2 = last.offset;
+    set_fields_in_three_entries(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -5373,27 +5372,16 @@ SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 
 #define OAM_TEST_BIT 0x8u
 
-enum {
-    OBJECT_ENTRY_SIZE = 0x58 /* size of one entry of eStructArr2008450 */
-};
-
-/* One entry of eStructArr2008450, layout as this function uses it: an object header first. */
-typedef union {
-    ObjectHeader header;
-    u8 unk_00[OBJECT_ENTRY_SIZE];
-} ObjectEntry;
-
 /* Look up the OAM attribute for attrIndex in the table at byte_811A938, apply it to
  * the object selected by structIndex, then return that object's flag byte. */
-static u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex, ObjectEntry *entries) {
+static u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex) {
     StructEntryLookup entry = lookup_struct_entry(structIndex);
-    ObjectHeader *object = &entries[structIndex].header;
-    store_script_param(object, byte_811A938[attrIndex]);
+    store_script_param((ObjectHeader *)&eStructArr2008450[structIndex], byte_811A938[attrIndex]);
     return entry.offset;
 }
 
 Next battle_applyObjOamAttrByIndex(void) {
-    u32 result = apply_obj_oam_attr(R0, R1, G(ObjectEntry, A_eStructArr2008450));
+    u32 result = apply_obj_oam_attr(R0, R1);
     R2 = result;
     RETURN_TO_CALLER();
 }
@@ -5741,7 +5729,10 @@ static void call_state_handler_entity_tickStateHandlerAndSprite_811AA14(
  * byte offset into the table). If the current state differs from the state
  * the sprite is showing (byte at +0xC), switches the sprite's animation and
  * palette bank. Always finishes by updating the sprite. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void tick_entity_state_and_sprite(S2008450 *entity) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)entity;
     u32 table = A_off_811AA44;
     u32 handler = LD32(table + entity->CurAction);
     call_state_handler_entity_tickStateHandlerAndSprite_811AA14(handler, table);
@@ -6150,7 +6141,10 @@ static void call_sprite_handler_object_stepSpriteResource8(
 
 /* Updates the sprite-resource object: sets its state byte, runs the handler
  * selected by the byte at +9 unless the state is DONE, then steps the sprite. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void step_sprite_resource8(S2008450 *object) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)object;
     u8 state = (object->ItemCount == 0x80) ? SPRITE_STATE_DONE : SPRITE_STATE_ACTIVE;
     object->Flags = state;
 
@@ -7864,7 +7858,10 @@ static void call_state_handler_sprite_updateStateDispatch(
  * shader update and the generic sprite update. The index is a byte offset into
  * the jump table, not a scaled entry number. The results come from
  * sprite_update, which its wrapper leaves in the output registers. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void sprite_run_state(S2008450 *sprite) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)sprite;
     u32 state_index = sprite->CurAction;
     u32 handler = jt_811B58C[state_index / sizeof(*jt_811B58C)];
 

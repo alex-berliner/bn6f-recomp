@@ -151,95 +151,52 @@ Next chatbox_runScript_803FD78(void) {
 }
 
 /* ── chatbox_runScript_803FD9C ── */
-/* chatbox_runScript_803FD9C(archive r0, scriptIdx r1):
- *   push {r4,r5,lr}; mov r4, #FALSE; b loc_803FDA8
- * The original tail-branches into loc_803FDA8, which is outside this function.
- * Its body is not visible here, so the return path through the pushed frame
- * is unverified. */
+void run_chatbox_script_and_load_graphics(u32 archive, u32 script_idx, u32 palette_flag);
 
-/* register form: the shared runner body at loc_803FDA8 pops the saved registers
- * from a frame in guest stack memory, so the push, the stack pointer move, the
- * flag value carried in r4 and the branch into the other routine's body must
- * happen on the real registers; no typed C can express them. The archive and
- * script index stay in r0/r1 untouched. */
-static void enter_shared_runner_with_frame(u32 archive, u32 script_index) {
-    u32 caller_lr = LR;
-    SP -= 12;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, caller_lr);
-    R0 = archive;
-    R1 = script_index;
-    R4 = FALSE; /* resume flag cleared: start from the top */
-    GUEST_CALL(loc_803FDA8);
-    LR = caller_lr; /* restore the caller's return address */
-}
-
-/* Start the given chatbox script from the top (resume flag cleared) by handing
- * the archive and script index to the shared runner body. */
+/* Start the given chatbox script and load its tiles with palette variant A. */
 void run_script_from_top(u32 archive, u32 script_index) {
-    enter_shared_runner_with_frame(archive, script_index);
+    run_chatbox_script_and_load_graphics(archive, script_index, FALSE);
 }
 
+/* chatbox_runScript_803FD9C(r0 = archive, r1 = script index): the original pushes r4, r5 and lr */
 Next chatbox_runScript_803FD9C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_lr = LR;
     run_script_from_top(R0, R1);
+    R4 = saved_r4, R5 = saved_r5, LR = saved_lr;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_runScript_803FDA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_chatbox_runScript_result_chatbox_runScript_803FDA4;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_chatbox_runScript_803FDA4 call_chatbox_runScript_chatbox_runScript_803FDA4(
-    u32 r0, u32 r1) {
+static inline void call_chatbox_runScript_chatbox_runScript_803FDA4(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_chatbox_runScript_803FDA4){R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FDA4;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FDA4
-call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
+static inline void call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FDA4){R3, R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 r3;
-} call_CopyByEightWords_result_chatbox_runScript_803FDA4;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_chatbox_runScript_803FDA4 call_CopyByEightWords_chatbox_runScript_803FDA4(
-    u32 r0, u32 r1, u32 r2) {
+static inline void call_CopyByEightWords_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_chatbox_runScript_803FDA4){R3};
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c;
-} call_CopyHalfwords_result_chatbox_runScript_803FDA4;
 /* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline call_CopyHalfwords_result_chatbox_runScript_803FDA4 call_CopyHalfwords_chatbox_runScript_803FDA4(u32 r0,
-                                                                                                               u32 r1,
-                                                                                                               u32 r2) {
+static inline void call_CopyHalfwords_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyHalfwords);
-    return (call_CopyHalfwords_result_chatbox_runScript_803FDA4){R0,          R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(),
-                                                                 CARRY_FLAG()};
 }
 
 /* Shared body of chatbox_runScript_803FDA4 and loc_803FDA8.
@@ -313,42 +270,27 @@ Next chatbox_runScript_803FE08(void) {
 
 /* ── chatbox_runScript_803FE10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_chatbox_runScript_result_chatbox_runScript_803FE10;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_chatbox_runScript_803FE10 call_chatbox_runScript_chatbox_runScript_803FE10(
-    u32 r0, u32 r1) {
+static inline void call_chatbox_runScript_chatbox_runScript_803FE10(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_chatbox_runScript_803FE10){R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FE10;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FE10
-call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
+static inline void call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FE10){R3, R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 r3;
-} call_CopyByEightWords_result_chatbox_runScript_803FE10;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_chatbox_runScript_803FE10 call_CopyByEightWords_chatbox_runScript_803FE10(
-    u32 r0, u32 r1, u32 r2) {
+static inline void call_CopyByEightWords_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_chatbox_runScript_803FE10){R3};
 }
 
 /* register form: generated wrapper: CopyHalfwords has no typed C interface yet */

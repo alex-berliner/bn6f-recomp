@@ -2217,8 +2217,8 @@ static inline u32 call_GetRNGSecondary(void) {
 }
 
 /* Camera shake: table of 8-byte entries (random mask, bias), indexed by magnitude or shake index.
- * The adapter passes its address in; the typed code indexes it. */
-#define SHAKE_TABLE A_byte_8030284
+ */
+#define SHAKE_TABLE ((Rec_random_shake_offset_entry *)(uintptr_t)A_byte_8030284)
 
 /* Random offset for one axis: (rng & mask) << 16, minus the entry's bias. */
 static u32 random_shake_offset(Rec_random_shake_offset_entry *entry) {
@@ -2228,7 +2228,7 @@ static u32 random_shake_offset(Rec_random_shake_offset_entry *entry) {
 }
 
 /* Apply one frame of shake using the given table entry. */
-static u32 shake_camera_frame(Rec_camera_doShakeEffect_cam *cam, Rec_random_shake_offset_entry *entry) {
+static void shake_camera_frame(Rec_camera_doShakeEffect_cam *cam, Rec_random_shake_offset_entry *entry) {
     u32 offset_x = random_shake_offset(entry);
     cam->nextX_3c = cam->X + offset_x;
     cam->ShakeOffsetX = 0;
@@ -2243,7 +2243,6 @@ static u32 shake_camera_frame(Rec_camera_doShakeEffect_cam *cam, Rec_random_shak
     u32 offset_y = random_shake_offset(entry);
     cam->nextY_40 = cam->Y + offset_y;
     cam->nextZ_44 = cam->Z;
-    return mirror;
 }
 
 /* The duration counter is used while an object is in front of the camera,
@@ -2259,14 +2258,16 @@ static bool use_duration_shake(void) {
 }
 
 /* Advance the camera shake by one frame and set the next camera position. */
-u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam, Rec_random_shake_offset_entry *shake_table,
-                         u32 value_if_idle) {
+void camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam) {
+    Rec_random_shake_offset_entry *shake_table = SHAKE_TABLE;
+
     if (use_duration_shake()) {
         u16 duration = cam->ShakeDuration;
         if (duration != 0) {
             u32 magnitude = cam->ShakeMagnitude;
             cam->ShakeDuration = duration - 1;
-            return shake_camera_frame(cam, &shake_table[magnitude]);
+            shake_camera_frame(cam, &shake_table[magnitude]);
+            return;
         }
     }
 
@@ -2278,16 +2279,16 @@ u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam, Rec_random_shake_off
         cam->nextY_40 = cam->Y;
         cam->nextZ_44 = cam->Z;
         cam->ShakeOffsetX = 0;
-        return value_if_idle;
+        return;
     }
 
     u32 index = cam->ShakeIndex;
     cam->ShakeFrames = frames - 1;
-    return shake_camera_frame(cam, &shake_table[index]);
+    shake_camera_frame(cam, &shake_table[index]);
 }
 
 Next camera_doShakeEffect_80301e8(void) {
-    camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5), G(Rec_random_shake_offset_entry, SHAKE_TABLE), R4);
+    camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5));
     RETURN_TO_CALLER();
 }
 

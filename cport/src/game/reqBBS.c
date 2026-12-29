@@ -2206,13 +2206,14 @@ static u32 reqBBS_build_mask(Rec_reqBBS_build_mask_battle_object *battle_object)
     return mask;
 }
 
-/* The sprite call overwrites the battle object pointer, so it is kept in a local
- * and restored before returning. */
+/* Give the sprite of the first struct array entry the timer mask of the battle object as its script parameter. */
+static void reqBBS_set_timer_mask(Rec_reqBBS_build_mask_battle_object *battle_object) {
+    call_sprite_setUnk0x2c_reqBBS_813EE58(reqBBS_build_mask(battle_object), (ObjectHeader *)eStructArr2008450);
+}
+
+/* reqBBS_813EE58(r5 = battle object) */
 Next reqBBS_813EE58(void) {
-    u32 battle_object = R5;
-    u32 mask = reqBBS_build_mask(G(Rec_reqBBS_build_mask_battle_object, battle_object));
-    call_sprite_setUnk0x2c_reqBBS_813EE58(mask, G(ObjectHeader, A_eStructArr2008450));
-    R5 = battle_object;
+    reqBBS_set_timer_mask(G(Rec_reqBBS_build_mask_battle_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4860,7 +4861,8 @@ static inline void call_sub_811F7F8(u32 keys, u32 options, u32 mode, u32 menuOff
  *
  * Preserved (original uses push {r4-r7,lr} / pop {r4-r7,pc}): R4, R5, R6, R7.
  * Output registers R10, R11 are left behind by the sub-handler wrappers. */
-static void reqBBS_8140358_impl(u32 input_r2, ReqBBSGui *input_r5) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void reqBBS_8140358_impl_inner(u32 input_r2, ReqBBSGui *input_r5) {
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
 
@@ -4894,6 +4896,15 @@ static void reqBBS_8140358_impl(u32 input_r2, ReqBBSGui *input_r5) {
         /* The original uses r7 (the joypad pointer) for the byte value. */
         input_r5->UnkState_0B = (u32)(uintptr_t)joypad;
     }
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void reqBBS_8140358_impl(u32 input_r2, ReqBBSGui *input_r5) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)input_r5;
+    reqBBS_8140358_impl_inner(input_r2, input_r5);
+    R5 = kept_r5;
 }
 
 /* register form: original push {r4-r7,lr}/pop {r4-r7,pc} protects R4-R7

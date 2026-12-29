@@ -1644,11 +1644,11 @@ static void navi_80340F6_impl(void) {
     navi->LastEncounterCheckSteps = 0;
 
     set_beast_out_counter_to_3();
+    navi_tail();
 }
 
 Next endOfSection_NaviSetup_80340F6(void) {
     navi_80340F6_impl();
-    navi_tail();
     RETURN_TO_CALLER();
 }
 

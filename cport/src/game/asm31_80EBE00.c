@@ -20232,7 +20232,8 @@ static bool choose_charged_chip(PickContext *ctx, u32 *chip_id, PickResult *earl
     return true;
 }
 
-static PickResult pick_attack_chip(BattleObject *battle, AIAttackVars *vars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static PickResult pick_attack_chip_inner(BattleObject *battle, AIAttackVars *vars) {
     PickContext ctx = {battle, vars};
     u32 alliance =
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_pickAttackChip(BATTLE_STAT_PRIMARY, ctx.battle).r0;
@@ -20248,6 +20249,18 @@ static PickResult pick_attack_chip(BattleObject *battle, AIAttackVars *vars) {
         return early_exit;
     }
     return equip_chip(&ctx, chip_id);
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static PickResult pick_attack_chip(BattleObject *battle, AIAttackVars *vars) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle;
+    R7 = (u32)(uintptr_t)vars;
+    PickResult closed_result = pick_attack_chip_inner(battle, vars);
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* ai_pickAttackChip: thin adapter. */
@@ -37163,23 +37176,16 @@ enum {
  * InitFlag is passed as the region's element, and the attacker is the template
  * object. */
 static void spawn_ai_attack_hitbox(u32 panel_x, u32 panel_y, BattleObject *attacker,
-                                   Rec_spawn_ai_attack_hitbox_attack_vars *attack_vars, u32 damage, u32 region_colors) {
+                                   Rec_spawn_ai_attack_hitbox_attack_vars *attack_vars) {
     u32 element = attack_vars->InitFlag;
 
-    spawn_collision_region_impl(panel_x, panel_y, element, 0, AI_HITBOX_SPAWN_PARAMS, attacker, damage, region_colors);
+    spawn_collision_region_impl(panel_x, panel_y, element, 0, AI_HITBOX_SPAWN_PARAMS, attacker, attack_vars->Damage,
+                                AI_HITBOX_ATTACK_PARAM);
 }
 
-/* object_spawnAIAttackHitbox(r0, r1, r5, r7), with r4-r7 preserved.
- * The region spawner also takes the attack's damage and a fixed value in r6 and r7,
- * which its typed prototype does not carry, so they are set up here as the original does. */
+/* object_spawnAIAttackHitbox(r0 = panel x, r1 = panel y, r5 = attacker, r7 = attack vars) */
 Next object_spawnAIAttackHitbox(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R4 = AI_HITBOX_SPAWN_PARAMS, R6 = G(Rec_spawn_ai_attack_hitbox_attack_vars, saved_r7)->Damage,
-    R7 = AI_HITBOX_ATTACK_PARAM;
-    spawn_ai_attack_hitbox(R0, R1, G(BattleObject, saved_r5), G(Rec_spawn_ai_attack_hitbox_attack_vars, saved_r7), R6,
-                           R7);
-    R4 = saved_r4, R5 = saved_r5;
-    R6 = saved_r6, R7 = saved_r7;
+    spawn_ai_attack_hitbox(R0, R1, G(BattleObject, R5), G(Rec_spawn_ai_attack_hitbox_attack_vars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -37930,30 +37936,21 @@ CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 
 /* Spawns a collision region on the panel in front of the object, with the
  * attack's InitFlag as its element. The object is also the template for the
  * region's alliance and direction flip. */
-static CollisionRegionResult spawn_front_panel_collision(BattleObject *object, AIAttackVars *attackVars, u32 damage,
-                                                         u32 region_colors) {
+static CollisionRegionResult spawn_front_panel_collision(BattleObject *object, AIAttackVars *attackVars) {
     u32 frontDirection = front_direction_of(object).facing_multiplier;
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     u32 element = attackVars->HitElementFlags;
 
     return spawn_collision_region_impl(frontDirection + panelX, panelY, element, 0, COLLISION_REGION_COLOR_BYTES,
-                                       object, damage, region_colors);
+                                       object, attackVars->Damage | (attackVars->ExtraDamage << 16),
+                                       COLLISION_REGION_OBJECT_TYPE);
 }
 
-/* ai_spawnFrontPanelCollision: object and attack vars in, the spawner's results out.
- * The spawner's prototype has no parameters for the damage (the 32-bit value over
- * Damage and ExtraDamage) or the object type, but the code under it takes them,
- * along with the color bytes, from the values set up here. The saved values are
- * restored afterwards. */
+/* ai_spawnFrontPanelCollision(r5 = object, r7 = attack vars) -> r1, r2, r3 */
 Next ai_spawnFrontPanelCollision(void) {
-    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
-    AIAttackVars *attackVars = G(AIAttackVars, entryR7);
-    R4 = COLLISION_REGION_COLOR_BYTES, R6 = attackVars->Damage | (attackVars->ExtraDamage << 16),
-    R7 = COLLISION_REGION_OBJECT_TYPE;
-    CollisionRegionResult spawn = spawn_front_panel_collision(G(BattleObject, entryR5), attackVars, R6, R7);
+    CollisionRegionResult spawn = spawn_front_panel_collision(G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = spawn.panel_x, R2 = spawn.panel_y, R3 = spawn.element;
-    R4 = entryR4, R5 = entryR5, R6 = entryR6, R7 = entryR7;
     RETURN_TO_CALLER();
 }
 
@@ -48604,6 +48601,7 @@ enum {
     NEIGHBOR_COUNT = 4,
     PANEL_COLUMN_MASK_ai_pickRandomFreePanelExcludingNeighbors = 7,
     PANEL_ROW_SHIFT_ai_pickRandomFreePanelExcludingNeighbors = 4,
+    PANEL_LIST_SIZE_ai_pickRandomFreePanelExcludingNeighbors = 0x28, /* room for the panels found, one byte each */
 };
 
 /* Orthogonal neighbour offsets (dx, dy); same bytes as A_byte_80F547C. */
@@ -48642,7 +48640,8 @@ static void release_neighbor_panels(BattleObject *obj) {
 }
 
 static PanelPick_ai_pickRandomFreePanelExcludingNeighbors pick_random_free_panel(u32 required, u32 forbidden,
-                                                                                 BattleObject *obj, u8 *panel_list) {
+                                                                                 BattleObject *obj) {
+    u8 panel_list[PANEL_LIST_SIZE_ai_pickRandomFreePanelExcludingNeighbors];
     PanelPick_ai_pickRandomFreePanelExcludingNeighbors result;
     u32 count;
 
@@ -48671,17 +48670,10 @@ static PanelPick_ai_pickRandomFreePanelExcludingNeighbors pick_random_free_panel
     return result;
 }
 
-/* Thin adapter for sub_80F53EA. The panel list is a scratch area in a 0x30-byte frame
- * (the original's push + 0x20 of locals), at SP + 8 while the calls run. */
+/* ai_pickRandomFreePanelExcludingNeighbors(r2 = required, r3 = forbidden attributes, r5 = object) -> r0 = column, r1 = row, r3 */
 Next ai_pickRandomFreePanelExcludingNeighbors(void) {
-    /* register form: stack scratch buffer whose guest address is passed to the callees */
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    SP -= 0x30;
-    PanelPick_ai_pickRandomFreePanelExcludingNeighbors pick =
-        pick_random_free_panel(R2, R3, G(BattleObject, R5), G(u8, SP + 8));
-    SP += 0x30;
+    PanelPick_ai_pickRandomFreePanelExcludingNeighbors pick = pick_random_free_panel(R2, R3, G(BattleObject, R5));
     R0 = pick.column, R1 = pick.row, R3 = pick.last_value;
-    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_ADD(pick.column, 0);
     RETURN_TO_CALLER();
 }
@@ -48829,12 +48821,16 @@ static void collect_panels(u32 column, u32 *row, u32 *count, u32 required, u32 f
     } while ((s32)*row <= LAST_ROW_sub_80F5518);
 }
 
+enum {
+    PANEL_LIST_SIZE_aiAttack_pickRandomPanelWithFallbackColumn_80F5518 = 0x28
+}; /* bytes the original keeps on the stack for it */
+
 /* Pick a random usable corner panel on the user's side of the field: try the back column
  * first, then the one in front of it. Returns (0, y) if neither has a usable panel.
  * For alliance 0 the original never initializes the starting row and candidate count,
  * so the caller's r4 and r6 are used. */
-static CornerPanel pick_corner_panel(u32 row, u32 count, BattleObject *object, u32 required, u32 forbidden,
-                                     u8 *candidates) {
+static CornerPanel pick_corner_panel(u32 row, u32 count, BattleObject *object, u32 required, u32 forbidden) {
+    _Alignas(u32) u8 candidates[PANEL_LIST_SIZE_aiAttack_pickRandomPanelWithFallbackColumn_80F5518];
     CornerPanel result;
     u32 column = 1;
 
@@ -48877,9 +48873,7 @@ static CornerPanel pick_corner_panel(u32 row, u32 count, BattleObject *object, u
 Next aiAttack_pickRandomPanelWithFallbackColumn_80F5518(void) {
     /* register form: the candidate list lives on the guest stack; its index can start at the
      * caller's r6, so it may read entries left over in stack memory */
-    SP -= FRAME_SIZE_sub_80F5518;
-    CornerPanel panel = pick_corner_panel(R4, R6, G(BattleObject, R5), R2, R3, G(u8, SP + CANDIDATES_OFFSET));
-    SP += FRAME_SIZE_sub_80F5518;
+    CornerPanel panel = pick_corner_panel(R4, R6, G(BattleObject, R5), R2, R3);
     R0 = panel.panelX;
     R1 = panel.panelY;
     SET_FLAGS_CMP(panel.flagsLhs, panel.flagsRhs);
@@ -51602,9 +51596,12 @@ static PanelPick_sub_80F6154 choose_panel_sub_80F6154(BattleObject *coords, u32 
     return panel_pick_sub_80F6154(entry & 7, entry >> 4, entry & 7, false, false);
 }
 
+enum { PANEL_LIST_SIZE_ai_pickTargetPanel_80F6154 = 0x28 }; /* bytes the original keeps on the stack for it */
+
 /* Same as choose_panel_sub_80F6154, and remembers the r7 the call was entered with. */
 static PanelPick_sub_80F6154 pick_panel_target_sub_80F6154(BattleObject *coords, u32 object, u32 param2, u32 param3,
-                                                           u8 *list, u32 entry_r7) {
+                                                           u32 entry_r7) {
+    _Alignas(u32) u8 list[PANEL_LIST_SIZE_ai_pickTargetPanel_80F6154];
     PanelPick_sub_80F6154 pick = choose_panel_sub_80F6154(coords, object, param2, param3, list);
     pick.entry_r7 = entry_r7;
     return pick;
@@ -51613,9 +51610,7 @@ static PanelPick_sub_80F6154 pick_panel_target_sub_80F6154(BattleObject *coords,
 /* ai_pickTargetPanel_80F6154(r0 = coords, r2 = param2, r3 = param3, r5 = object, r7, lr) -> r0, r1, flags */
 Next ai_pickTargetPanel_80F6154(void) {
     /* register form: the candidate list is a stack buffer whose guest address goes to object_getPanelsExceptCurrentFiltered */
-    SP -= 0x30;
-    PanelPick_sub_80F6154 pick = pick_panel_target_sub_80F6154(G(BattleObject, R0), R5, R2, R3, G(u8, SP + 8), R7);
-    SP += 0x30;
+    PanelPick_sub_80F6154 pick = pick_panel_target_sub_80F6154(G(BattleObject, R0), R5, R2, R3, R7);
     R7 = pick.entry_r7;
     R0 = pick.r0, R1 = pick.r1;
     SET_FLAGS_ADD(pick.cv_a, pick.cv_b);
@@ -51857,30 +51852,19 @@ enum {
 
 /* Spawn a collision region on the object's row, two panels ahead of it.
  * Returns the object, which stays the current one after the spawn. */
-static BattleObject *spawn_front_collision_region_sub_80F622A(BattleObject *object, AIAttackVars *attack, u32 damage,
-                                                              u32 region_colors) {
+static void spawn_front_collision_region_sub_80F622A(BattleObject *object, AIAttackVars *attack) {
     u32 facing = front_direction_of(object).facing_multiplier;
     u32 column = facing * REGION_PANELS_AHEAD + object->PanelX;
     u32 row = object->PanelY;
     u32 element = attack->HitElementFlags;
 
-    spawn_collision_region_impl(column, row, element, 0, REGION_COLOR_BYTES_FRONT, object, damage, region_colors);
-    return object;
+    spawn_collision_region_impl(column, row, element, 0, REGION_COLOR_BYTES_FRONT, object, attack->DamageAndExtraDamage,
+                                REGION_SPAWN_KIND);
 }
 
-/* aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A(r5 = object, r7 = attack vars) -> r5.
- * The region spawner also picks up the damage word from r6 and the spawn kind from r7,
- * which its typed interface does not take, so they are set here. r4, r6 and r7 are
- * put back, as the original does with its push/pop. */
+/* aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A(r5 = object, r7 = attack vars) */
 Next aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A(void) {
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    AIAttackVars *attack = G(AIAttackVars, R7);
-
-    R6 = attack->DamageAndExtraDamage;
-    R7 = REGION_SPAWN_KIND;
-    R5 = (u32)(uintptr_t)spawn_front_collision_region_sub_80F622A(G(BattleObject, R5), attack, R6, R7);
-
-    R4 = savedR4, R6 = savedR6, R7 = savedR7;
+    spawn_front_collision_region_sub_80F622A(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -55951,8 +55935,11 @@ static s32 collect_filtered_panels(BattleObject *object, u8 *out) {
                                                                                   out);
 }
 
+enum { PANEL_LIST_SIZE_ai_pickRandomMatchingPanels = 0x18 }; /* bytes the original keeps on the stack for it */
+
 static PanelPickResult_ai_pickRandomMatchingPanels pick_random_matching_panels(s32 max_effects, BattleObject *object,
-                                                                               AIAttackVars *ai_vars, u8 *list) {
+                                                                               AIAttackVars *ai_vars) {
+    _Alignas(u32) u8 list[PANEL_LIST_SIZE_ai_pickRandomMatchingPanels];
     BattleObject *target = ai_vars->TargetObjectPtr;
     u32 target_x = target->PanelX;
     u32 target_y = target->PanelY;
@@ -56028,9 +56015,7 @@ static PanelPickResult_ai_pickRandomMatchingPanels pick_random_matching_panels(s
 Next ai_pickRandomMatchingPanels(void) {
     PanelPickResult_ai_pickRandomMatchingPanels result;
     /* register form: a stack buffer whose guest address is passed to callees */
-    SP -= 0x2C;
-    result = pick_random_matching_panels((s32)R0, G(BattleObject, R5), G(AIAttackVars, R7), G(u8, SP + 0x14));
-    SP += 0x2C;
+    result = pick_random_matching_panels((s32)R0, G(BattleObject, R5), G(AIAttackVars, R7));
     R5 = result.object;
     R7 = (u32)(uintptr_t)result.ai_vars;
     RETURN_TO_CALLER();
@@ -56056,17 +56041,9 @@ static SpawnChildResult_sub_80D5EB0 perform_panel_effect(u32 panel_x, u32 panel_
     return spawn_object_86(panel_x, panel_y, init_flag, spawn_arg, difficulty_tier, parent, attack_damage(attack_vars));
 }
 
-/* ai_performPanelEffect(r0, r1, r3, r5 = object, r7 = attack vars) -> r3 from the callee;
- * r4, r5 and r6 are kept. The spawn takes the attack's damage in r6. */
+/* ai_performPanelEffect(r0 = panel x, r1 = panel y, r3 = spawn argument, r5 = object, r7 = attack vars) -> r3 */
 Next ai_performPanelEffect(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    R6 = attack_damage(G(AIAttackVars, R7));
-    SpawnChildResult_sub_80D5EB0 result =
-        perform_panel_effect(R0, R1, R3, G(BattleObject, saved_r5), G(AIAttackVars, R7));
-    R3 = result.r3;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
+    R3 = perform_panel_effect(R0, R1, R3, G(BattleObject, R5), G(AIAttackVars, R7)).r3;
     RETURN_TO_CALLER();
 }
 
@@ -62249,7 +62226,6 @@ AIAttackVars *ai_tengu_setup_attack_and_target(BattleObject *attacker, AIAttackV
     vars->TargetObjectPtr = targetObject;
 
     call_object_setAttack0_ai_tenguSetupAttackAndTarget_80F91F6(TENGU_SETUP_ATTACK_ACTION, (uintptr_t)attacker);
-
     return damageVars;
 }
 
@@ -69836,25 +69812,18 @@ enum {
 
 /* Spawn the quake's collision region one panel in front of the object, on the same row.
  * The region takes its element from the attack vars and copies its side from the object. */
-static CollisionRegionResult spawn_quake_collision_in_front(BattleObject *object, AIAttackVars *attack_vars, u32 damage,
-                                                            u32 region_colors) {
+static void spawn_quake_collision_in_front(BattleObject *object, AIAttackVars *attack_vars) {
     u32 column = front_direction_of(object).facing_multiplier + object->PanelX;
     u32 row = object->PanelY;
     u32 element = attack_vars->HitElementFlags;
 
-    return spawn_collision_region_impl(column, row, element, 0, QUAKE_REGION_COLOR_BYTES, object, damage,
-                                       region_colors);
+    spawn_collision_region_impl(column, row, element, 0, QUAKE_REGION_COLOR_BYTES, object,
+                                attack_vars->DamageAndExtraDamage, QUAKE_REGION_EXTRA_PARAM);
 }
 
-/* The region spawn also takes the attack's damage word and an extra constant outside its typed
- * parameters, so both are set up here. The caller's values are put back afterwards. */
+/* aiAttack_spawnQuakeCollisionInFront_80FB81E(r5 = object, r7 = attack vars) */
 Next aiAttack_spawnQuakeCollisionInFront_80FB81E(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R6 = G(AIAttackVars, saved_r7)->DamageAndExtraDamage;
-    R7 = QUAKE_REGION_EXTRA_PARAM;
-    CollisionRegionResult result =
-        spawn_quake_collision_in_front(G(BattleObject, saved_r5), G(AIAttackVars, saved_r7), R6, R7);
-    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    spawn_quake_collision_in_front(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -71312,7 +71281,6 @@ static AIAttackVars *setup_protoman_attack(AIAttackVars *attackVars, BattleObjec
     attackVars->TargetObjectPtr = call_battle_findPlayer_ai_protoManInitAttack(opposingAlliance);
 
     set_attack_zero(PROTOMAN_ATTACK_ACTION_ai_protoManInitAttack, (uintptr_t)battleObj);
-
     return damageVars;
 }
 
@@ -71464,7 +71432,6 @@ AIAttackVars *init_ai_attack_vars_aiAttack_initVarsAndTarget_80FBF54(BattleObjec
     ai_vars->TargetObjectPtr = target_object;
 
     call_object_setAttack0_aiAttack_initVarsAndTarget_80FBF54(PROTOMAN_ATTACK_ACTION, (uintptr_t)battle_object);
-
     return damage_vars;
 }
 
@@ -86528,36 +86495,27 @@ enum {
 
 /* Spawn one collision region `distance` panels in front of battleObj, with the
  * element taken from the attack parameters. */
-static CollisionRegionResult spawn_ahead_panel(BattleObject *battleObj, AIAttackVars *attackVars, u32 distance,
-                                               u32 damage, u32 region_colors) {
+static CollisionRegionResult spawn_ahead_panel(BattleObject *battleObj, AIAttackVars *attackVars, u32 distance) {
     u32 direction = front_direction_of(battleObj).facing_multiplier;
     u32 panelX = direction * distance + battleObj->PanelX;
     u32 panelY = battleObj->PanelY;
     u32 element = attackVars->HitElementFlags;
-    return spawn_collision_region_impl(panelX, panelY, element, 0, AHEAD_REGION_COLORS, battleObj, damage,
-                                       region_colors);
+    return spawn_collision_region_impl(panelX, panelY, element, 0, AHEAD_REGION_COLORS, battleObj,
+                                       attackVars->DamageAndExtraDamage, AHEAD_REGION_LENGTH);
 }
 
 /* Spawn the three-panel line ahead of the object, nearest panel first. Returns
  * the result of the farthest panel's spawn. */
-CollisionRegionResult ai_attackSpawnThreeAhead_impl(BattleObject *battleObj, AIAttackVars *attackVars, u32 damage,
-                                                    u32 region_colors) {
-    spawn_ahead_panel(battleObj, attackVars, FIRST_PANEL_AHEAD, damage, region_colors);
-    spawn_ahead_panel(battleObj, attackVars, SECOND_PANEL_AHEAD, damage, region_colors);
-    return spawn_ahead_panel(battleObj, attackVars, THIRD_PANEL_AHEAD, damage, region_colors);
+CollisionRegionResult ai_attackSpawnThreeAhead_impl(BattleObject *battleObj, AIAttackVars *attackVars) {
+    spawn_ahead_panel(battleObj, attackVars, FIRST_PANEL_AHEAD);
+    spawn_ahead_panel(battleObj, attackVars, SECOND_PANEL_AHEAD);
+    return spawn_ahead_panel(battleObj, attackVars, THIRD_PANEL_AHEAD);
 }
 
-/* ai_attackSpawnThreeAhead(r5 = battle object, r7 = attack vars) -> r1 r2 r3 r5
- * The region spawn also picks up the colors (r4), damage (r6) and length (r7)
- * from the register state, so they are set up here and the saved values put
- * back afterwards. */
+/* ai_attackSpawnThreeAhead(r5 = battle object, r7 = attack vars) -> r1, r2, r3 */
 Next ai_attackSpawnThreeAhead(void) {
-    u32 saved4 = R4, object = R5, saved6 = R6, vars = R7;
-    AIAttackVars *attackVars = G(AIAttackVars, vars);
-    R4 = AHEAD_REGION_COLORS, R6 = attackVars->DamageAndExtraDamage, R7 = AHEAD_REGION_LENGTH;
-    CollisionRegionResult last = ai_attackSpawnThreeAhead_impl(G(BattleObject, object), attackVars, R6, R7);
+    CollisionRegionResult last = ai_attackSpawnThreeAhead_impl(G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = last.panel_x, R2 = last.panel_y, R3 = last.element;
-    R4 = saved4, R5 = object, R6 = saved6, R7 = vars;
     RETURN_TO_CALLER();
 }
 
@@ -91598,6 +91556,7 @@ void queue_random_panel_attack(AIAttackVars *attackVars, BattleObject *targetArg
 /* ai_colonelQueueRandomPanelAttack(r5 = target arg, r7 = attack vars, lr = return) */
 Next ai_colonelQueueRandomPanelAttack(void) {
     queue_random_panel_attack(G(AIAttackVars, R7), G(BattleObject, R5));
+    R0 = 0; /* the attack start returns 0 */
     RETURN_TO_CALLER();
 }
 
@@ -91656,7 +91615,6 @@ static AIAttackVars *init_colonel_panel_attack(AIAttackVars *attackVars, BattleO
 
     call_object_setAttack0_ai_colonelInitPanelAttack(COLONEL_PANEL_ATTACK_ACTION_ai_colonelInitPanelAttack,
                                                      (uintptr_t)battleObj);
-
     return paramVars;
 }
 
@@ -99254,7 +99212,8 @@ Next battle_attackRandomPanelsTargetRowFirst_8103A20(void) {
 }
 
 /* ── ai_invokeAttack ── */
-u32 init_object_type54(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4, BattleObject *parent);
+u32 init_object_type54(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4, BattleObject *parent,
+                       u32 damageWord, u32 extraWord);
 
 /* The attack's damage word: Damage is the low half and ExtraDamage the high half. */
 static u32 attack_damage_word_ai_invokeAttack(const AIAttackVars *attackVars) {
@@ -99269,22 +99228,16 @@ static u32 invoke_attack(u32 panelX, u32 panelY, u32 spawnArg3, BattleObject *at
     u32 initFlag = attackVars->HitElementFlags;
     u32 difficultyTier = attackVars->AttackVariant;
 
-    return init_object_type54(panelX, panelY, initFlag, spawnArg3, difficultyTier, attacker);
+    return init_object_type54(panelX, panelY, initFlag, spawnArg3, difficultyTier, attacker,
+                              attack_damage_word_ai_invokeAttack(attackVars), (uintptr_t)attackVars->TargetObjectPtr);
 }
 
-/* register form: the spawner also takes the damage word and the target object in r6 and r7, which
- * the C prototype of init_object_type54 does not carry, so they must be set in those registers
- * before the call. The spawner can also leave r5 changed, so it is put back with r4, r6 and r7. */
+/* ai_invokeAttack(r0 = panel x, r1 = panel y, r3 = spawn argument, r5 = attacker, r7 = attack vars) -> r3 */
 Next ai_invokeAttack(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    AIAttackVars *attackVars = G(AIAttackVars, R7);
-    R6 = attack_damage_word_ai_invokeAttack(attackVars);
-    R7 = (uintptr_t)attackVars->TargetObjectPtr;
-    R3 = invoke_attack(R0, R1, R3, G(BattleObject, R5), attackVars);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    u32 saved_r4 = R4, saved_r5 = R5; /* the callees leave these changed */
+    R3 = invoke_attack(R0, R1, R3, G(BattleObject, R5), G(AIAttackVars, R7));
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -114021,7 +113974,12 @@ static inline void call_object_setAttack0_aiAttack_initVarsAndTargetPlayer_81057
 /* Start an AI attack: record the AI's difficulty tier, mark the attack as
  * initialised, set the panel-choose callback, load the attack's timing and
  * boost values, then target the opposing side and set up the attack. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void init_attack_vars_and_target_player(AIAttackVars *ai_vars, BattleObject *battle_obj) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_obj;
+    R7 = (u32)(uintptr_t)ai_vars;
     u32 tier;
     call_battle_getAiAttackStats_result stats;
     call_battle_findPlayer_result_aiAttack_initVarsAndTargetPlayer_81057F4 target;
@@ -114045,6 +114003,8 @@ void init_attack_vars_and_target_player(AIAttackVars *ai_vars, BattleObject *bat
     ai_vars->TargetObjectPtr = target.r0;
 
     call_object_setAttack0_aiAttack_initVarsAndTargetPlayer_81057F4(0xC, target.r5);
+    R5 = kept_r5;
+    R7 = kept_r7;
 }
 
 Next aiAttack_initVarsAndTargetPlayer_81057F4(void) {
@@ -114096,7 +114056,6 @@ AIAttackVars *start_timing_attack(AIAttackVars *attackVars, BattleObject *owner,
     attackVars->TargetObjectPtr = target;
 
     call_object_setAttack0_aiAttack_startTimingAttack_8105828(TIMING_ATTACK_ACTION, (uintptr_t)owner);
-
     return loadedVars;
 }
 
@@ -117647,8 +117606,7 @@ enum {
 
 /* aiAttack_spawnSlideCollisionRegion_81067D0: spawns a collision region one panel ahead of the sliding
  * battle object, on the same row and on the side it is moving to, with the attack's element. */
-static CollisionRegionResult spawn_region_ahead(BattleObject *object, AIAttackVars *attackVars, u32 damage,
-                                                u32 region_colors) {
+static CollisionRegionResult spawn_region_ahead(BattleObject *object, AIAttackVars *attackVars) {
     /* Face the direction of travel; a velocity of 0 or less faces left. */
     s32 facing = -1;
     if ((s32)object->XVelocity > 0) {
@@ -117660,18 +117618,14 @@ static CollisionRegionResult spawn_region_ahead(BattleObject *object, AIAttackVa
     u32 element = attackVars->HitElementFlags;
 
     /* The attacker is the template the region copies its side and flip from. */
-    return spawn_collision_region_impl(panelX, panelY, element, 0, SLIDE_REGION_CONFIG, object, damage, region_colors);
+    return spawn_collision_region_impl(panelX, panelY, element, 0, SLIDE_REGION_CONFIG, object,
+                                       attackVars->DamageAndExtraDamage, SLIDE_REGION_COLOR_BYTES);
 }
 
-/* aiAttack_spawnSlideCollisionRegion_81067D0: thin adapter. The spawner also takes the attack's damage
- * and the color bytes outside its C parameters, so they are set up here; the caller's values are put back. */
+/* aiAttack_spawnSlideCollisionRegion_81067D0(r5 = object, r7 = attack vars) -> r1, r2, r3 */
 Next aiAttack_spawnSlideCollisionRegion_81067D0(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedLr = LR;
-    AIAttackVars *attackVars = G(AIAttackVars, R7);
-    R4 = SLIDE_REGION_CONFIG, R6 = attackVars->DamageAndExtraDamage, R7 = SLIDE_REGION_COLOR_BYTES;
-    CollisionRegionResult res = spawn_region_ahead(G(BattleObject, R5), attackVars, R6, R7);
+    CollisionRegionResult res = spawn_region_ahead(G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = res.panel_x, R2 = res.panel_y, R3 = res.element;
-    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, LR = savedLr;
     RETURN_TO_CALLER();
 }
 
@@ -129284,7 +129238,12 @@ static u32 run_virus_collision_hook(u32 hookOffset, BattleObject *obj, u32 colli
 
 /* Main per-frame update of a virus enemy: version change, collision handling,
  * the AI action table and hook for its AI index, then collision presentation. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void virus_update(BattleObject *obj, u32 removalContext, u32 flinchPassA, u32 flinchPassB, u32 flinchPassC) {
+    u32 kept_r4 = R4;
+    /* the guest calls below take these registers from here */
+    R4 = removalContext;
+    R5 = (u32)(uintptr_t)obj;
     apply_version_change(obj);
     obj = process_enemy_collision_results(obj, removalContext, removalContext);
 
@@ -129302,6 +129261,7 @@ static void virus_update(BattleObject *obj, u32 removalContext, u32 flinchPassA,
     if (obj->CurAction != ACTION_SKIP_HEIGHT_SAVE) {
         obj->AIDataPtr->SavedZ16 = obj->Z16;
     }
+    R4 = kept_r4;
 }
 
 /* battle_8108F74(r5 = virus battle object); r4 is preserved (the original pushes/pops it). */
@@ -130289,8 +130249,7 @@ static inline bool call_object_canMove(BattleObject *object) {
 }
 
 typedef struct {
-    u32 r0, r2, r3, r4;
-    BattleObject *r5;
+    u32 r0;
 } call_object_checkPanelParameters_result_sub_8109820;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_sub_8109820 call_object_checkPanelParameters_sub_8109820(u32 r0,
@@ -130302,7 +130261,7 @@ static inline call_object_checkPanelParameters_result_sub_8109820 call_object_ch
     R2 = r2;
     R3 = r3;
     GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_sub_8109820){R0, R2, R3, R4, G(BattleObject, R5)};
+    return (call_object_checkPanelParameters_result_sub_8109820){R0};
 }
 
 reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
@@ -130344,8 +130303,9 @@ static inline call_battleObject_advanceAIStepMove_810986E_result call_battleObje
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
+    u32 r0;
+    u32 r1;
+    u32 r3;
 } call_object_exitAttackState_801171C_result;
 /* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
 static inline call_object_exitAttackState_801171C_result call_object_exitAttackState_801171C(u32 r5, u32 r6, u32 r7) {
@@ -130353,8 +130313,7 @@ static inline call_object_exitAttackState_801171C_result call_object_exitAttackS
     R6 = r6;
     R7 = r7;
     GUEST_CALL(object_exitAttackState_801171C);
-    return (call_object_exitAttackState_801171C_result){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_object_exitAttackState_801171C_result){R0, R1, R3};
 }
 
 /* AI attack step, bn6f aiAttackStep_panelSelect_8109820.
@@ -130392,7 +130351,6 @@ AiAttackStepResult ai_attack_step_sub_8109820(BattleObject *object, u32 aux, AIA
 
     check = call_object_checkPanelParameters_sub_8109820(attack_vars->TargetPanelX, attack_vars->TargetPanelY,
                                                          attack_vars->AiAttackParamWord, attack_vars->PanelParamFlags2);
-    object = check.r5; /* callee returns the object pointer in r5 */
     if (check.r0 == 0) {
         return end_ai_attack((u32)(uintptr_t)object, aux, attack_vars);
     }
@@ -130416,7 +130374,7 @@ AiAttackStepResult ai_attack_step_sub_8109820(BattleObject *object, u32 aux, AIA
     advance = call_battleObject_advanceAIStepMove_810986E((u32)(uintptr_t)object, aux, (uintptr_t)attack_vars);
     result.r1 = advance.r1;
     result.r3 = advance.r3;
-    result.r5 = advance.r5;
+    result.r5 = (u32)(uintptr_t)object;
     result.r6 = aux;
     return result;
 }
@@ -132606,7 +132564,9 @@ typedef struct {
 
 /* Finds the enemy on the other side with the lowest HP among those at or below a quarter
  * of their max HP. Ties on HP are broken by a coin flip from the RNG. */
-static EnemyPick pick_weakest_enemy(BattleObject **enemies, const BattleObject *self_obj) {
+static EnemyPick pick_weakest_enemy(const BattleObject *self_obj) {
+    u32 enemies_space[PICK_STACK_BYTES / sizeof(u32)];
+    BattleObject **enemies = (BattleObject **)enemies_space;
     /* Fill the list with every enemy on the opposing side. */
     s32 count = collect_enemies_in_name_range(enemies, 0, MAX_ENEMY_NAME_ID, self_obj->Alliance);
     BattleObject *best = NULL;
@@ -132642,9 +132602,7 @@ Next battle_ai_pickWeakestEnemy_810A1B4(void) {
     /* register form: the enemy list lives in guest stack memory and its address is passed
      * to the callee. The space covers the original's push and buffer, so the list sits at
      * the same guest address. */
-    SP -= PICK_STACK_BYTES;
-    EnemyPick pick = pick_weakest_enemy(G(BattleObject *, SP), G(BattleObject, R5));
-    SP += PICK_STACK_BYTES;
+    EnemyPick pick = pick_weakest_enemy(G(BattleObject, R5));
     R0 = (u32)(uintptr_t)pick.best;
     R3 = pick.threshold;
     RETURN_TO_CALLER();
@@ -133987,9 +133945,13 @@ static u32 row_bit(u8 panelRow) {
     return 1u << shift;
 }
 
+enum { ENEMY_LIST_WORDS = 4 }; /* room the original keeps for the enemy list */
+
 /* Builds the mask of panel rows with no enemy in the name range: starts with all rows
  * and clears the row of every enemy found. enemies receives the search's list. */
-static u32 get_unoccupied_row_mask(BattleObject *battleObj, BattleObject **enemies) {
+static u32 get_unoccupied_row_mask(BattleObject *battleObj) {
+    u32 enemies_space[ENEMY_LIST_WORDS];
+    BattleObject **enemies = (BattleObject **)enemies_space;
     u32 alliance = battleObj->Alliance;
     call_object_getEnemyByNameRange_result_battle_getUnoccupiedRowMask found =
         call_object_getEnemyByNameRange_battle_getUnoccupiedRowMask(enemies, SEARCH_NAME_ID_MIN, SEARCH_NAME_ID_MAX,
@@ -134018,9 +133980,7 @@ static u32 get_unoccupied_row_mask(BattleObject *battleObj, BattleObject **enemi
 Next battle_getUnoccupiedRowMask(void) {
     /* register form: the 16-byte scratch buffer for the enemy list lives on the stack,
      * and its guest address is passed to the callee */
-    SP -= 0x10;
-    u32 mask = get_unoccupied_row_mask(G(BattleObject, R5), G(BattleObject *, SP));
-    SP += 0x10;
+    u32 mask = get_unoccupied_row_mask(G(BattleObject, R5));
     R0 = mask;
     RETURN_TO_CALLER();
 }

@@ -30,9 +30,14 @@ Next sprite_loadAnimationData(void) {
 /* Calls sprite_loadAnimationData through its code address (thumb bit set),
  * the same way the original's `mov lr, pc; bx r4` does. Clobbers lr and r4
  * as the original's call does; the caller's lr is saved by the adapter. */
-static void call_sprite_loadAnimationData_by_address(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void call_sprite_loadAnimationData_by_address(ObjectHeader *object) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)object;
     /* register form: call through a code address, so no wrapper exists */
     GUEST_CALL(_sprite_loadAnimationData);
+    R5 = kept_r5;
 }
 
 /* Forwards to sprite_loadAnimationData. Results (r2, r3, r4) are left in the
@@ -40,7 +45,7 @@ static void call_sprite_loadAnimationData_by_address(void) {
  * returning. */
 Next sprite_loadAnimationData_spritePtrProvidedDirectly(void) {
     u32 return_address = LR;
-    call_sprite_loadAnimationData_by_address();
+    call_sprite_loadAnimationData_by_address(G(ObjectHeader, R5));
     LR = return_address;
     RETURN_TO_CALLER();
 }

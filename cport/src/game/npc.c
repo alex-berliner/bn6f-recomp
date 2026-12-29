@@ -890,8 +890,9 @@ s32 check_z_coord_modifiers(u32 object);
 /* One frame of an overworld NPC's leap: move along the leap direction, apply the
  * accelerating hop delta to Z, and land once Z drops below the floor.
  * floorHeight is the ground height looked up under the NPC, in whole units. */
-NpcLeapResult update_npc_leap(OverworldNPCObject *npc, u32 floorHeight) {
+NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
     NpcLeapResult result = {0};
+    u32 floorHeight = check_z_coord_modifiers((uintptr_t)&npc->Coords);
 
     result.floorZ = floorHeight << 16;
 
@@ -927,16 +928,11 @@ NpcLeapResult update_npc_leap(OverworldNPCObject *npc, u32 floorHeight) {
     return result;
 }
 
-/* npc_updateLeapMovement_809e95e(r5 = overworld NPC object) */
+/* npc_updateLeapMovement_809e95e(r5 = npc) */
 Next npc_updateLeapMovement_809e95e(void) {
-    /* The floor lookup runs register code: it overwrites the return address, so
-     * that is held here, and it leaves the floor height where its argument went in. */
-    u32 returnAddress = LR;
-    R0 = R5 + oOverworldNPCObject_Coords;
-    check_z_coord_modifiers(R0);
-    NpcLeapResult result = update_npc_leap(G(OverworldNPCObject, R5), R0);
-    R2 = result.floorZ;
-    LR = returnAddress;
+    u32 return_address = LR; /* the callees leave these changed */
+    update_npc_leap(G(OverworldNPCObject, R5));
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -1606,7 +1602,10 @@ static NpcCommandResult run_npc_command_npc_runSecondaryScriptMaybe_809ebf8(u32 
 /* Run the NPC's secondary script until a command stops it. Once it is stopped
  * (TerminateScript_1f set), count down the secondary timer instead.
  * An NPC without a secondary script does nothing. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void run_npc_secondary_script(u32 npc) {
+    /* the guest calls below take these registers from here */
+    R5 = npc;
     while (LD8(npc + oOverworldNPCObject_SecondaryScriptPaused) == 0) {
         u32 script = LD32(npc + oOverworldNPCObject_UnkNPCScriptPtr_5c);
         if (script == 0) {

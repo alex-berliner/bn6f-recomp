@@ -611,7 +611,14 @@ enum {
 /* Start up sound: initialise the m4a driver, set its mode, and hook the
  * sound routine to the V-count interrupt on scanline 80.
  * The arguments are the caller's registers that m4aSoundInit takes. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 caller_r11) {
+    u32 kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R6 = caller_r6;
+    R8 = caller_r8;
+    R9 = caller_r9;
+    R11 = caller_r11;
     u32 lcd_status;
 
     call_m4aSoundInit(caller_r6, caller_r7, caller_r8, caller_r9, caller_r11);
@@ -623,6 +630,7 @@ void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 
     lcd_status |= LCD_STAT_VCOUNT_IRQ;
     lcd_status |= VCOUNT_IRQ_LINE << 8;
     REG_DISPSTAT = lcd_status;
+    R6 = kept_r6;
 }
 
 /* main_static_8000570(r6, r7, r8, r9, r11); r4-r12 are left as the callees set them */

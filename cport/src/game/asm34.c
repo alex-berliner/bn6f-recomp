@@ -284,7 +284,10 @@ Next submenu_drawScreenElement(void) {
 #define SHARED_BODY_R2 0xC6 /* the value this entry point passes to the shared body */
 
 /* register form: the callee pops the 20-byte frame that this entry pushes */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static SubMenu *enter_shared_body(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
+    /* the guest calls below take these registers from here */
+    R7 = r7;
     SP -= 20;
     ST32(SP, r4);
     ST32(SP + 4, r5);
@@ -1878,21 +1881,15 @@ enum {
 
 /* Draw the shared submenu element only when its struct entry is unused.
  * The other arguments are the submenu work struct and the values the draw carries through. */
-static void draw_screen_element_if_unused(u32 slot_in_use, u32 kept_first, u32 submenu_work, u32 kept_third,
-                                          u32 kept_fourth) {
-    if (slot_in_use == 0) {
-        draw_submenu_screen_element(kept_first, submenu_work, kept_third, kept_fourth);
+static void draw_screen_element_if_unused(void) {
+    if (lookup_struct_entry(SCREEN_ELEMENT_STRUCT_INDEX).flagByte == 0) {
+        draw_submenu_screen_element(0, 0, 0, 0);
     }
 }
 
+/* submenu_drawScreenElementIfUnused() */
 Next submenu_drawScreenElementIfUnused(void) {
-    u32 kept_first = R4, submenu_work = R5, kept_third = R6, kept_fourth = R7;
-    StructEntryLookup slot = lookup_struct_entry(SCREEN_ELEMENT_STRUCT_INDEX);
-    R0 = slot.flagByte, R1 = (u32)(uintptr_t)slot.address, R2 = slot.offset;
-    SET_FLAGS_ADD((u32)A_eStructArr2008450, slot.offset);
-    SET_FLAGS_NZ(slot.flagByte);
-    draw_screen_element_if_unused(slot.flagByte, kept_first, submenu_work, kept_third, kept_fourth);
-    R4 = kept_first, R5 = submenu_work, R6 = kept_third, R7 = kept_fourth;
+    draw_screen_element_if_unused();
     RETURN_TO_CALLER();
 }
 
@@ -1957,7 +1954,6 @@ pack_all_folder_result finish_step_and_return_chips(Rec_finish_comm_screen_step_
     commScreen->unk_02 = COMM_SCREEN_STATE_AFTER_FINISH;
     commScreen->unk_0C = 0;
     commScreen->unk_03 = 0;
-
     return add_all_folder_chips_to_pack();
 }
 

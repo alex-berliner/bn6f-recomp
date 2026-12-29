@@ -2625,15 +2625,8 @@ Next battle_getPanelEntry_800C8C2(void) {
 void update_all_panel_parameters_via_address(void);
 
 /* Battle start step: recompute the parameters of every battle panel. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void init_refresh_panel_params(u32 entry_r6, u32 entry_r7) {
-    u32 kept_r6 = R6, kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R6 = entry_r6;
-    R7 = entry_r7;
     update_all_panel_parameters_via_address();
-    R6 = kept_r6;
-    R7 = kept_r7;
 }
 
 /* battle_initRefreshPanelParams_800C8F0(r6 = state pointer, r7 = argument, r10 = context) -> r5 r6 r7 */
@@ -3564,22 +3557,21 @@ Next object_setPanelAllianceTimerShort(void) {
 }
 
 /* ── object_setPanelTypeBlink ── */
-void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 /* Make a panel blink: set its blink flag, store the blink parameter and
  * the secondary panel type used for the blink. */
-void set_panel_type_blink(PanelData *panelData, u8 blinkParam, u8 secondaryPanelType) {
+void set_panel_type_blink(u32 panelX, u32 panelY, u8 blinkParam, u8 secondaryPanelType) {
+    PanelData *panelData = panel_data_lookup(panelX, panelY).panelData;
+
     panelData->TypeBlinkFlag = 1;
     panelData->BlinkParamA = blinkParam;
     panelData->BlinkPanelTypeSecondary = secondaryPanelType;
 }
 
+/* object_setPanelTypeBlink(r0 = panel x, r1 = panel y, r2 = blink parameter, r3 = second panel type) */
 Next object_setPanelTypeBlink(void) {
-    u32 blinkParam = R2, secondaryPanelType = R3;
-    object_getPanelDataOffset_body(R0, R1); /* look up the data of the panel at (x, y) */
-    set_panel_type_blink(G(PanelData, R0), blinkParam, secondaryPanelType);
-    R2 = blinkParam;
-    R3 = secondaryPanelType;
+    set_panel_type_blink(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -4025,21 +4017,21 @@ Next object_dead_getPanelsTypeCount(void) {
 }
 
 /* ── object_hidePanel ── */
-void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
-/* Make the looked-up panel invisible, if it exists. The second value of the result
- * is 0 when a panel was hidden, else what the panel lookup left there. */
-static HidePanelResult hide_panel_data(PanelData *panel_data, u32 lookup_leftover) {
-    if (panel_data != NULL) {
-        panel_data->Visible = 0;
-        lookup_leftover = 0;
+/* Make the panel at (panelX, panelY) invisible, if it exists. Returns the panel index the lookup checked. */
+static u32 hide_panel(u32 panelX, u32 panelY) {
+    PanelDataLookup lookup = panel_data_lookup(panelX, panelY);
+
+    if (lookup.panelData != NULL) {
+        lookup.panelData->Visible = 0;
     }
-    return (HidePanelResult){panel_data, lookup_leftover};
+    return lookup.checkedIndex;
 }
 
+/* object_hidePanel(r0 = panel x, r1 = panel y) -> r3 */
 Next object_hidePanel(void) {
-    object_getPanelDataOffset_body(R0, R1);
-    HidePanelResult result = hide_panel_data(G(PanelData, R0), R1);
+    R3 = hide_panel(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -6362,7 +6354,9 @@ static inline void call_object_addHP(u32 r0, BattleObject *object) {
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
+    u32 r2;
+    u32 r3;
+    u32 r4;
 } call_spawn_t1_0x0_EffectObject_result;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
@@ -6371,7 +6365,7 @@ static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObje
     R3 = r3;
     R4 = r4;
     GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){R1, R2, R3, R4, R5, R6, R7};
+    return (call_spawn_t1_0x0_EffectObject_result){R2, R3, R4};
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -6381,7 +6375,9 @@ static inline void call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800
 }
 
 typedef struct {
-    u32 r0, r3, r4, r5, r6;
+    u32 r0;
+    u32 r3;
+    u32 r4;
 } call_sub_80E37D2_result;
 /* register form: generated wrapper: battle_spawnType4Obj2CAtPanel_80E37D2 has no typed C interface yet */
 static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
@@ -6394,7 +6390,7 @@ static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u
     R6 = r6;
     R7 = r7;
     GUEST_CALL(battle_spawnType4Obj2CAtPanel_80E37D2);
-    return (call_sub_80E37D2_result){R0, R3, R4, R5, R6};
+    return (call_sub_80E37D2_result){R0, R3, R4};
 }
 
 typedef struct {

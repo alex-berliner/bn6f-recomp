@@ -4475,7 +4475,11 @@ static void queue_gfx_transfer_sub_801CB38(u32 src, u32 dest, u32 size) {
  * and a countdown counter that gates frame changes.  When the counter's bit 1
  * is set, alternate prev/prev_frame fields are consulted.
  */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_object_animation(u32 obj) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = obj;
     u32 state, frame;
     u32 counter_at_check = 0; /* mirrors r7: snapshot of counter used for frame selection */
 
@@ -4558,6 +4562,7 @@ static void update_object_animation(u32 obj) {
         }
     }
     queue_gfx_transfer_sub_801CB38(pattern_src, A_byte_30016D0, PATTERN_SIZE);
+    R5 = kept_r5;
 }
 
 /* battle_updateObjectAnim_801CB38(obj: r5) -- updates animation state and queues GFX transfers */
@@ -11127,13 +11132,13 @@ Next battle_clearHudFlag(void) {
 /* ── battle_getEmotionAdjustedBaseValue_801E660 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r3, r4, r5, r6;
+    u32 r0;
 } call_callPossiblyGetBattleEmotion_8015B54_result;
 /* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
 static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
     R0 = r0;
     GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result){R0, R3, R4, R5, R6};
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){R0};
 }
 
 /* Emotion bonus on the slot's base value (battle_getEmotionAdjustedBaseValue_801E660). Slots 0x0B and
@@ -12210,7 +12215,6 @@ enum {
  * for the chip, then requests and runs the matching battle setup routine.
  * Returns the value the chip renderer hands back to the caller. */
 u32 refresh_chip_list_line(u32 chip_id, u32 value, u32 second_value) {
-
     const Rec_refresh_chip_list_line_recordPtr *record =
         ((Rec_refresh_chip_list_line_recordPtr *)battleBannerTable_801EF84[CHIP_LINE_RECORD_SLOT]);
 

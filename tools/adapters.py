@@ -138,16 +138,45 @@ def helper_kind(text: str, functions=None, seen: tuple = ()) -> str | None:
     return kind
 
 
+def plain_saves(code: str) -> str:
+    """CODE with each array or struct that only keeps registers as one local per value: `u32 saved[2] = { R4, R5 }; ... R5 = saved[1];`
+    and `SavedRegs saved = { R4, G(Menu, R5) }; ... R5 = (u32)(uintptr_t)saved.menu;`. A struct counts only when its fields, in the
+    order they are used in, go back to the registers they came from: that they do shows which field is which."""
+    for m in list(re.finditer(r"(?:const )?([A-Za-z_]\w*) (\w+)(\[\w*\])? = \{([^{};]*)\};", code)):
+        name, values = m[2], split_top(m[4], ",")
+        rest = code[m.end():]
+        if m[3] is not None:
+            uses = [f"[{i}]" for i in range(len(values))]
+            if set(re.findall(rf"\b{name}(\[[^\]]*\])", rest)) - set(uses) or re.search(rf"\b{name}\b(?!\[)", rest):
+                continue
+        else:
+            back = re.findall(rf"\b(R\d+)\s*=\s*(?:\(\w+\))*{name}(\.\w+)\s*[;,]", rest)
+            regs = [r[0] if len(r := re.findall(r"\bR\d+\b", v)) == 1 else "" for v in values]
+            uses = [f for _, f in back]
+            if [r for r, _ in back] != regs or len(set(uses)) != len(uses) or len(re.findall(rf"\b{name}\b", rest)) != len(uses):
+                continue
+        for i, u in enumerate(uses):
+            rest = re.sub(rf"\b{name}{re.escape(u)}(?!\w)", f"{name}_{i}", rest)
+        if m[0] in code:
+            code = code[:code.index(m[0])] + " ".join(f"u32 {name}_{i} = {re.sub(r'^G\(\w+, (R\d+)\)$', r'\1', v)};" for i, v in enumerate(values)) + rest
+    return code
+
+
 def read(name: str, text: str, functions=None) -> Adapter:
     """The adapter NAME from its body TEXT (`{ ... }`). FUNCTIONS: name -> the text of a function of its file (for what it
     calls after the typed function: helper_kind()), or None."""
     body = clean(text)
+    body = body[:1] + plain_saves(body[1:])
     if not (body.startswith("{") and body.endswith("}")):
         raise Unread("no body")
     m = re.fullmatch(r"\{(.*?)\s*(?:RETURN_TO_CALLER\(\)|return DONE);\s*\}", body)
     if not m:
         raise Unread("does not end in one RETURN_TO_CALLER()")
-    code = re.sub(r"\b(ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\(\)", r"ENTRY_\1", m[1])      # a flag as the entry's caller left it
+    sp = re.findall(r"\bSP (-=|\+=) ([^;]+);", m[1])                   # a frame nobody is handed: a direct call needs none
+    inner = m[1]
+    if len(sp) == 2 and [x[0] for x in sp] == ["-=", "+="] and sp[0][1] == sp[1][1] and len(re.findall(r"\bSP\b", inner)) == 2:
+        inner = re.sub(r"\bSP [-+]= [^;]+;", "", inner)
+    code = re.sub(r"\b(ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\(\)", r"ENTRY_\1", inner)      # a flag as the entry's caller left it
     late: set[str] = set()
     before: set[str] = set()
     env: dict[str, str] = {}          # a register or local -> its value text; a register not in it holds its entry value
@@ -205,7 +234,7 @@ def read(name: str, text: str, functions=None) -> Adapter:
                 if depth == 0:
                     break
                 i += 1
-            if c[1].startswith("call_") or re.fullmatch(r"[A-Z_0-9]+", c[1]):
+            if c[1].startswith("call_") and not (functions and getattr(functions, "own", lambda n: False)(c[1])) or re.fullmatch(r"[A-Z_0-9]+", c[1]):
                 raise Unread(f"calls {c[1]}")
             typed = c[1]
             if any(env.get(x) == UNKNOWN for a in split_top(expr[c.end():i], ",") for x in IDENT.findall(a)):
@@ -317,7 +346,7 @@ def read(name: str, text: str, functions=None) -> Adapter:
     if not typed:
         raise Unread("no typed call")
     for r in list(out):
-        if out[r] == r:
+        if re.sub(r"^(?:\((?:u32|uintptr_t)\))+", "", out[r]) == r:
             kept.add(r)
             del out[r]
     if "SP" in out or "LR" in out:

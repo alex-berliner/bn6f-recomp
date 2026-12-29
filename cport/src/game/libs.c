@@ -4727,8 +4727,12 @@ enum {
 /* The carried values are only handed on to the disconnect request. The result
  * struct is returned empty: what the callers find afterwards is left behind by
  * the two callees themselves. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 ForceDisconnectResult force_disconnect(u32 reason, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
                                        u32 carried_e) {
+    /* the guest calls below take these registers from here */
+    R7 = carried_a;
+    R8 = carried_b;
     ForceDisconnectResult result = {0};
 
     /* Remember the flag as it was, then hold it busy during the request. */
@@ -10764,8 +10768,15 @@ static u32 link_nz_value_rfu_linkStateMachineTick_8148884(bool z, bool n) {
  * newly ready parent, start or resume data transfer, then act on the link state. */
 /* register form: rfu_buildAndQueueSlotBlock_8148A80 can leave r3 untouched, and r3 is an output of this function, so
  * r3 must hold the ready flag's address when it is called; its wrapper takes no r3 argument. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
                                               u32 r11, u32 r12) {
+    /* the guest calls below take these registers from here */
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
     LinkTickResult result;
     LinkCarry carry;
     u32 state;
@@ -14931,7 +14942,11 @@ enum {
  * neutral and the emergency flag is set, the disconnect is completed locally,
  * and only for slots in the second slot mask. Otherwise the pending command is
  * ended first, and its result decides whether the disconnect request is sent. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void request_disconnect_mask(u8 mask, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
+    /* the guest calls below take these registers from here */
+    R7 = carried_a;
+    R8 = carried_b;
     Rec_request_disconnect_mask_ctrl *ctrl = (Rec_request_disconnect_mask_ctrl *)dword_2010CC0; /* link-control block */
     Rec_request_disconnect_mask_rfu *rfu = (Rec_request_disconnect_mask_rfu *)dword_2010CC4;    /* RFU state block */
 
@@ -14986,7 +15001,11 @@ static inline void call_STWI_set_Callback_M_rfu_CB_disconnect(u32 callback) {
 }
 
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r7;
+    u32 r8;
+    u32 r9;
+    u32 r11;
+    u32 r12;
 } call_STWI_send_SystemStatusREQ_result;
 /* register form: generated wrapper: STWI_send_SystemStatusREQ has no typed C interface yet */
 static inline call_STWI_send_SystemStatusREQ_result call_STWI_send_SystemStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11,
@@ -14997,20 +15016,22 @@ static inline call_STWI_send_SystemStatusREQ_result call_STWI_send_SystemStatusR
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_SystemStatusREQ);
-    return (call_STWI_send_SystemStatusREQ_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
+    return (call_STWI_send_SystemStatusREQ_result){R7, R8, R9, R11, R12};
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3;
+    u32 r0;
 } call_STWI_poll_CommandEnd_result;
 /* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
 static inline call_STWI_poll_CommandEnd_result call_STWI_poll_CommandEnd(void) {
     GUEST_CALL(STWI_poll_CommandEnd);
-    return (call_STWI_poll_CommandEnd_result){R0, R1, R2, R3};
+    return (call_STWI_poll_CommandEnd_result){R0};
 }
 
 typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r12;
+    u32 r7;
+    u32 r8;
+    u32 r12;
 } call_rfu_STC_removeLinkData_result_rfu_CB_disconnect;
 /* register form: generated wrapper: rfu_STC_removeLinkData has no typed C interface yet */
 static inline call_rfu_STC_removeLinkData_result_rfu_CB_disconnect call_rfu_STC_removeLinkData_rfu_CB_disconnect(
@@ -15018,12 +15039,15 @@ static inline call_rfu_STC_removeLinkData_result_rfu_CB_disconnect call_rfu_STC_
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_removeLinkData);
-    return (call_rfu_STC_removeLinkData_result_rfu_CB_disconnect){R3, R4, R5, R6, R7, R8, R12};
+    return (call_rfu_STC_removeLinkData_result_rfu_CB_disconnect){R7, R8, R12};
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
+    u32 r7;
+    u32 r8;
+    u32 r9;
+    u32 r11;
+    u32 r12;
 } call_rfu_STC_REQ_callback_result_rfu_CB_disconnect;
 /* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
 static inline call_rfu_STC_REQ_callback_result_rfu_CB_disconnect call_rfu_STC_REQ_callback_rfu_CB_disconnect(u32 r0,
@@ -15031,12 +15055,15 @@ static inline call_rfu_STC_REQ_callback_result_rfu_CB_disconnect call_rfu_STC_RE
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_disconnect){
-        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_disconnect){R7, R8, R9, R11, R12};
 }
 
 typedef struct {
-    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r7;
+    u32 r8;
+    u32 r9;
+    u32 r11;
+    u32 r12;
 } call_STWI_send_SC_StartREQ_result;
 /* register form: generated wrapper: STWI_send_SC_StartREQ has no typed C interface yet */
 static inline call_STWI_send_SC_StartREQ_result call_STWI_send_SC_StartREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
@@ -15046,7 +15073,7 @@ static inline call_STWI_send_SC_StartREQ_result call_STWI_send_SC_StartREQ(u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_SC_StartREQ);
-    return (call_STWI_send_SC_StartREQ_result){R5, R6, R7, R8, R9, R10, R11, R12};
+    return (call_STWI_send_SC_StartREQ_result){R7, R8, R9, R11, R12};
 }
 
 #define RFU_REQ_DISCONNECT_FAILED        3    /* request result that may still count as success */
@@ -23626,7 +23653,11 @@ enum {
  * The original first copies its mixer (SoundMainRAM, 0x400 bytes) to IWRAM at byte_3005700. The port does not: a call to
  * that address reaches the mixer's C, and the port's own IWRAM code, the interrupt entry among it, lies there.
  * The r6..r11 values are only handed through to soundInit. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void m4a_sound_init(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
+    u32 kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R6 = r6;
     call_soundInit(A_iSoundInfo, r6, r7, r8, r9, r11);
     call_cgbSoundInit_814EB84(G(Rec_init_cgb_sound_sound_buf, A_iCgbChannels));
     call_sound_setM4AControl_814EE2C_m4aSoundInit(SOUND_MODE_INIT);
@@ -23639,6 +23670,7 @@ void m4a_sound_init(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
         ST8(player + MPLAY_PLAYER_PRIORITY, LD16(entry + MPLAY_ENTRY_PRIORITY));
         ST32(player + MPLAY_PLAYER_MEMACC, A_byte_2010B90);
     }
+    R6 = kept_r6;
 }
 
 Next m4aSoundInit(void) {

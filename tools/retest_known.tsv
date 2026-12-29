@@ -8,3 +8,4 @@ rfu_CB_recvData	filled	2	shown by calls generated on 2026-12-26: r2 left over by
 weatherComp_pickScript_8090104	filled	2	shown by calls generated on 2026-12-26: r1 left over by a callee on a filled-in branch
 updateCustomScreen_WhenUnselectingChip_8028EC8	filled	3	shown by calls generated on 2026-12-26: the calls give it r5 = 0, a null custom-screen state, which the C cannot read
 chipTrader_waitFlag8ThenRunScript33_809A404	filled	2	shown by calls generated on 2026-12-26: r1 left over by a callee on a filled-in branch; called through a table, no read of it is known
+rollInternetMysteryData_809FDE0	filled	1	its C is right: the filled-in call has more candidates than the 16-entry weight table, so original and C read past it, and what stands there varies from run to run (seen 2026-12-29)

@@ -4171,8 +4171,10 @@ struct ai_chip_attack_result {
  */
 #define AI_ATTACK_VARS_OFFSET 0xA0
 
-static struct ai_chip_attack_result ai_tryUseChipAttack_calc(u32 r4, BattleObject *r5, AIState *r6, AIAttackVars *r7,
-                                                             u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static struct ai_chip_attack_result ai_tryUseChipAttack_calc_inner(u32 r4, BattleObject *r5, AIState *r6,
+                                                                   AIAttackVars *r7, u32 r8, u32 r9, u32 r10, u32 r11,
+                                                                   u32 r12) {
     /* Default failure: state 0xFFFF means "no usable chip". */
     struct ai_chip_attack_result out;
     out.r0 = 0xFFFF;
@@ -4228,6 +4230,20 @@ static struct ai_chip_attack_result ai_tryUseChipAttack_calc(u32 r4, BattleObjec
     out.r0 = use.r7->ChipID;
 
     return out;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static struct ai_chip_attack_result ai_tryUseChipAttack_calc(u32 r4, BattleObject *r5, AIState *r6, AIAttackVars *r7,
+                                                             u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
+    u32 kept_r4 = R4;
+    /* the guest calls below take these registers from here */
+    R4 = r4;
+    R5 = (u32)(uintptr_t)r5;
+    R8 = r8;
+    R9 = r9;
+    struct ai_chip_attack_result closed_result = ai_tryUseChipAttack_calc_inner(r4, r5, r6, r7, r8, r9, r10, r11, r12);
+    R4 = kept_r4;
+    return closed_result;
 }
 
 /* ai_tryUseChipAttack(r4, r5, r8, r9, r10, r11, r12) ->
@@ -9466,23 +9482,16 @@ Next battle_spawnObject56WithRomParam(void) {
 
 /* ── battle_getObjectNameID_8011020 ── */
 /* Dispatches the actor action handler for the given enemy index. */
-void call_actor_action_handler(u32 enemy_idx);
+void call_actor_action_handler(u32 enemy_idx, BattleObject *actor);
 
-/* Passes the battle object's NameID to the actor action handler.
- * Returns the object's address unchanged, so the entry can hand it back
- * in the object register. The handler is assumed to leave the object
- * address as it found it; the handler's other results stay in place for
- * the caller. */
-static BattleObject *battle_getObjectNameID(BattleObject *battleObject, BattleObject *battleObject_addr) {
-    u16 nameId = battleObject->NameID;
-    call_actor_action_handler(nameId);
-    return battleObject_addr;
+/* Runs the action handler that belongs to the battle object's NameID on the object. */
+static void battle_getObjectNameID(BattleObject *battleObject) {
+    call_actor_action_handler(battleObject->NameID, battleObject);
 }
 
-/* Thin adapter: the battle object comes in the object register and goes back
- * out the same way. Returns to the caller through lr. */
+/* battle_getObjectNameID_8011020(r5 = battle object, kept) */
 Next battle_getObjectNameID_8011020(void) {
-    R5 = (u32)(uintptr_t)battle_getObjectNameID(G(BattleObject, R5), G(BattleObject, R5));
+    battle_getObjectNameID(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9505,10 +9514,11 @@ call_GetVerActorTyAndAIIdx_80182B4_battle_callActorActionHandler_801102A(u32 r0)
  * original's R0..R2 and C/V flags. A handler may leave R1, R2, C or V untouched, and
  * the caller receives them as outputs, so they cannot be expressed as C arguments alone.
  * C is clear (from the original's index shift); V is as the ID lookup left it. */
-static void run_action_handler(u32 handler, u32 type_offset, u32 ai_offset, bool overflow) {
+static void run_action_handler(u32 handler, u32 type_offset, u32 ai_offset, bool overflow, BattleObject *actor) {
     R0 = handler;
     R1 = type_offset;
     R2 = ai_offset;
+    R5 = (u32)(uintptr_t)actor;
     /* 0x7FFFFFFF + 1 gives C=0, V=1; 0 + 0 gives C=0, V=0 */
     SET_FLAGS_ADD(overflow ? 0x7FFFFFFFu : 0u, overflow ? 1u : 0u);
     SET_FLAGS_NZ(ai_offset);
@@ -9517,7 +9527,7 @@ static void run_action_handler(u32 handler, u32 type_offset, u32 ai_offset, bool
 
 /* Call the action handler for an enemy, selected by its actor type and then its AI index.
  * The handler's registers and flags are what the caller gets back. */
-void call_actor_action_handler(u32 enemy_idx) {
+void call_actor_action_handler(u32 enemy_idx, BattleObject *actor) {
     /* info.r0 points to { u8 version; u8 actor_type; u8 ai_index; } */
     call_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A info =
         call_GetVerActorTyAndAIIdx_80182B4_battle_callActorActionHandler_801102A(enemy_idx);
@@ -9527,12 +9537,12 @@ void call_actor_action_handler(u32 enemy_idx) {
     u32 ai_handlers = LD32(A_off_801105C + type_offset);
     u32 handler = LD32(ai_handlers + ai_offset);
 
-    run_action_handler(handler, type_offset, ai_offset, info.v);
+    run_action_handler(handler, type_offset, ai_offset, info.v, actor);
 }
 
 /* battle_callActorActionHandler_801102A(r0 = enemy index, r5 = actor, passed to the handler) */
 Next battle_callActorActionHandler_801102A(void) {
-    call_actor_action_handler(R0);
+    call_actor_action_handler(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9786,17 +9796,20 @@ Next battleObject_releaseRelatedObject2_8011256(void) {
  * only through this table), so the call is made through the handler's code
  * address with the entry state the original sets up:
  *   r0 = handler address (the table load overwrites the mode index),
- *   r1 = table base, r2 = 0. */
-static void dispatch_mode(u32 mode) {
+ *   r1 = table base, r2 = 0. The spawn handlers put r3 into the new object as its Z
+ *   and link it to the object in r5. */
+static void dispatch_mode(u32 mode, u32 spawn_z, BattleObject *object) {
     u32 handler = LD32(A_off_801127C + (mode << 2));
     R0 = handler;
     R1 = A_off_801127C;
     R2 = 0;
+    R3 = spawn_z;
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL_ADDR(handler);
 }
 
 Next dispatchMode_8011268(void) {
-    dispatch_mode(R0);
+    dispatch_mode(R0, R3, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10301,23 +10314,24 @@ Next loc_8011368(void) {
  * and leaves its results in r4-r12, which no typed wrapper exposes; those registers
  * must reach this function's caller exactly as the handler left them, which cannot
  * be expressed as a typed return value. */
-static void enter_detach_handler(u32 handler) {
+static void enter_detach_handler(u32 handler, BattleObject *object) {
     R0 = handler;       /* the original enters the handler with r0 = handler address */
     R1 = A_off_8011398; /* ...and r1 = the dispatch table base */
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL_ADDR(handler);
 }
 
 /* Dispatch on the object type. There is no bounds check: entries past the end of
  * the table read whatever bytes follow it, exactly as the original does. */
-void detach_related_object_dispatch(u32 type_index) {
+void detach_related_object_dispatch(u32 type_index, BattleObject *object) {
     u32 handler = off_8011398[type_index];
-    enter_detach_handler(handler);
+    enter_detach_handler(handler, object);
 }
 
 /* battle_dispatchDetachRelatedObject_8011384(r0 = type index, r5 = object): calls the selected handler and
  * propagates whatever it leaves in r4-r12 back to the caller. */
 Next battle_dispatchDetachRelatedObject_8011384(void) {
-    detach_related_object_dispatch(R0);
+    detach_related_object_dispatch(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11193,32 +11207,34 @@ Next object_lerpPos(void) {
 }
 
 /* ── object_setAttack0 ── */
-/* register form: The shared attack setter has no generated wrapper and
- * returns its results in multiple registers and condition flags. */
-u32 set_attack_zero(u32 attack, u32 object) {
-    u32 return_address = LR;
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
-    R0 = attack;
-    R5 = object;
-    R2 = 0;
-    SET_FLAGS_NZ(0);
-    GUEST_CALL(loc_8011698);
-    LR = return_address;
-    return R0;
+enum { AI_ATTACK_VARS_OFFSET_object_setAttack0 = offsetof(AIData, AttackVars) };
+
+/* Start a type 0 attack: set the action and clear the attack state. Returns 0, the value the clear wrote. */
+/* register form: callers hand on the target object that the attack start leaves in r1 */
+u32 set_attack_zero(u32 attack, u32 object) {
+    R1 = set_object_attack(G(BattleObject, object), attack, 0).targetClearValue;
+    return 0;
 }
 
+/* object_setAttack0(r0 = action, r5 = battle object) -> r0 = 0, r1 = target object, r2 = 0, flags */
 Next object_setAttack0(void) {
     R0 = set_attack_zero(R0, R5);
+    R2 = 0;
+    SET_FLAGS_ADD((u32)(uintptr_t)G(BattleObject, R5)->AIDataPtr,
+                  AI_ATTACK_VARS_OFFSET_object_setAttack0); /* C and V */
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
 /* ── object_setAttack1 ── */
-/* register form: The shared attack setter has no generated wrapper and takes the object in r5. */
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
+
+/* Start a type 1 attack: set the action and clear the attack state. */
+/* register form: callers hand on the target object that the attack start leaves in r1 */
 void set_attack1(u32 attack, u32 object) {
-    R0 = attack;
-    R5 = object;
-    R2 = 1;
-    GUEST_CALL(loc_8011698);
+    R1 = set_object_attack(G(BattleObject, object), attack, 1).targetClearValue;
 }
 
 Next object_setAttack1(void) {
@@ -11227,13 +11243,12 @@ Next object_setAttack1(void) {
 }
 
 /* ── object_setAttack2 ── */
-/* register form: The shared attack initializer has no generated wrapper.
- * It takes the attack variant in r2 and leaves its result in r1. */
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
+
+/* Start a type 2 attack: set the action and clear the attack state. */
+/* register form: callers hand on the target object that the attack start leaves in r1 */
 void start_attack2(u32 action, u32 object) {
-    R0 = action;
-    R5 = object;
-    R2 = 2;
-    GUEST_CALL(loc_8011698);
+    R1 = set_object_attack(G(BattleObject, object), action, 2).targetClearValue;
 }
 
 Next object_setAttack2(void) {
@@ -11268,17 +11283,23 @@ Next object_setAttack3(void) {
 }
 
 /* ── object_setAttack4 ── */
-/* register form: The shared attack setup has no generated wrapper and
- * returns its registers and flags directly to the caller. */
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
+
+enum { AI_ATTACK_VARS_OFFSET_object_setAttack4 = offsetof(AIData, AttackVars) };
+
+/* Start a type 4 attack: set the action and clear the attack state. */
+/* register form: callers hand on the target object that the attack start leaves in r1 */
 void start_attack4(u32 action, u32 object) {
-    R0 = action;
-    R5 = object;
-    R2 = 4;
-    GUEST_CALL(loc_8011698);
+    R1 = set_object_attack(G(BattleObject, object), action, 4).targetClearValue;
 }
 
+/* object_setAttack4(r0 = action, r5 = battle object) -> r0 = 0, r1 = target object, flags */
 Next object_setAttack4(void) {
     start_attack4(R0, R5);
+    R0 = 0;
+    SET_FLAGS_ADD((u32)(uintptr_t)G(BattleObject, R5)->AIDataPtr,
+                  AI_ATTACK_VARS_OFFSET_object_setAttack4); /* C and V */
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -11997,7 +12018,11 @@ static ChargeShotInit set_up_charge_shot(BattleObject *object, AIAttackVars *att
 
 /* register form: the callees must run below the same saved frame as in the original (their stack
  * addresses depend on it), and r4 is restored from that frame whatever they leave in it. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static ChargeShotInit init_charge_shot(BattleObject *object, AIAttackVars *attack_vars) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R7 = (u32)(uintptr_t)attack_vars;
     ChargeShotInit result;
 
     SP -= SAVED_FRAME_SIZE;
@@ -12008,7 +12033,9 @@ static ChargeShotInit init_charge_shot(BattleObject *object, AIAttackVars *attac
 
     R4 = LD32(SP);
     SP += SAVED_FRAME_SIZE;
-    return result;
+    ChargeShotInit closed_result = result;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* megamanChargeShotBPwrAtk_init_8011A26(r5 = battle object, r7 = AI attack vars) -> r0, c, v */
@@ -20547,7 +20574,7 @@ static inline call_getChip8021DA8_result call_getChip8021DA8_somethingWriteChipP
 }
 
 typedef struct {
-    u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r0;
 } call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4;
 /* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
 static inline call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4
@@ -20555,21 +20582,14 @@ call_battle_chipEffectDispatcher_80109A4_somethingWriteChipParams_80126E4(u32 r0
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_chipEffectDispatcher_80109A4);
-    return (call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4){R0, R3, R4,  R5,  R6, R7,
-                                                                                              R8, R9, R10, R11, R12};
+    return (call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4){R0};
 }
 
-typedef struct {
-    u32 r2;
-    bool z, n, c, v;
-} call_incrementRecordCounterByte_8021D14_result;
 /* register form: generated wrapper: incrementRecordCounterByte_8021D14 has no typed C interface yet */
-static inline call_incrementRecordCounterByte_8021D14_result call_incrementRecordCounterByte_8021D14(u32 r0, u32 r1) {
+static inline void call_incrementRecordCounterByte_8021D14(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(incrementRecordCounterByte_8021D14);
-    return (call_incrementRecordCounterByte_8021D14_result){R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
-                                                            OVERFLOW_FLAG()};
 }
 
 /* Load the attack variables for the chip about to be used by `object`.

@@ -159,12 +159,12 @@ class Step:
     reads: int = 0
     writes: int = 0           # every register or flag the instruction writes (liveness kills)
     saved: int = 0            # what a prologue push saves (not among its reads)
+    back: tuple[tuple[str, str, int], ...] = ()     # push or `str rN, [sp]` (FRAMES): (rN, the register the slot is loaded into, where)
     kills: int = 0            # writes that count for the function's must-kill summary
     target: tuple[str, int] | None = None   # call/tail: (function, entry index); None when unknown
     local: int | None = None  # jmp/cjmp: instruction index
     popped: int = 0           # ret: registers the return's pop writes
     locals: tuple[int, ...] = ()            # switch: the instruction indexes of its jump table
-    relays: tuple[tuple[int, int], ...] = ()                # push: (a bit it saves, the pop that puts it back in the middle)
     copy: tuple[int, int] | None = None     # high_saves(): (the bit it writes, the bit it reads)
 
 
@@ -274,8 +274,8 @@ class Program:
             saves = prologue_saves(fn)
             ins = fn.ins
             lead = leading_pushes(fn)
-            relays: dict[int, set[tuple[str, int]]] = {}
-            loads = frame_reads(fn, self.equate, relays) if self.frames else frame_reads(fn) if lead - saves else None
+            back: dict[int, set[tuple[str, str, int]]] | None = {} if self.frames else None
+            loads = frame_reads(fn, hi_saves(fn), self.equate, back) if self.frames else frame_reads(fn) if lead - saves else None
             copies = high_saves(fn) if self.frames and self.copies and (loads is not None or name in COPIES_R8) else {}
             for i, x in enumerate(ins):
                 f.steps.append(self._step(name, fn, i, x, saves))
@@ -283,10 +283,16 @@ class Program:
                 if x.op == "push" and loads is not None and i not in saves and (self.frames or i in lead):
                     f.steps[-1].reads = mask(loads[i])
                     f.steps[-1].saved = mask(full_reglist(x.args)) & ~mask(loads[i])
-                    f.steps[-1].relays = tuple((BIT[r], j) for r, j in sorted(relays.get(i, ())))
                 if x.op == "push" and not self.frames and name in SAVED_IN_PIECES:
                     s, b = f.steps[-1], BIT[SAVED_IN_PIECES[name]]
                     s.reads, s.saved = s.reads & ~b, s.saved | s.reads & b
+                if back and i in back and loads is not None:
+                    f.steps[-1].back = tuple(sorted(back[i]))
+                if x.op == "str" and loads is not None and i in loads:
+                    f.steps[-1].reads, f.steps[-1].saved = mask(loads[i]), mask(operands(x.args)[:1]) & ~mask(loads[i])
+            if self.frames and name in NOT_HANDED:
+                for st in f.steps:
+                    st.reads &= ~BIT[NOT_HANDED[name]]
             f.falls_off = bool(ins) and falls_through(f.steps[-1])
         order = sorted(self.fns.values(), key=lambda fn: (fn.file, fn.line))
         for a, b in zip(order, order[1:]):
@@ -430,6 +436,10 @@ NOT_A_POINTER = {0x080A6623, 0x080A667D}
 # Where the address an open indirect call goes to can come from (read in bn6f/asm, 2026-12-26). `rom` is an address in
 # bn6f.gba that the source does not spell; it stays possible everywhere.
 _AI = re.compile(r"rom$|(?:file|pool|table) (?:asm31|asm32|dat31|asm00_2|asm03_0)\.s$")
+# A match by `rom` alone (the ROM holds those four bytes somewhere) or by a table of asm03_0.s (the map loaders, the camera's scroll
+# steps) counts for the AI's panel choosers only when the function stands where such choosers do; GameEntryPoint, the interrupt handler
+# and the world map's drawing are none (2026-12-29: listed with what each of the 300 candidates is used by).
+_AI_WEAK, _AI_FILES = re.compile(r"rom$|table asm03_0\.s$"), {"asm31.s", "asm32.s", "dat31.s", "asm00_2.s", "object.s"}
 _LIBS = re.compile(r"(?:file|pool|table) (?:libs|dat37)\.s$")
 OPEN_FROM = {
     # the m4a driver's command table: words of dat37.s copied to RAM (sound_copyJumpTable_814E09C) and its own functions
@@ -441,6 +451,9 @@ OPEN_FROM = {
     "sub_814E008": _LIBS,
     "rfufunc_tailCallStub_814DA64": _LIBS, "rfu_callFuncByPtr_814DA68": _LIBS, "rfu_dispatchCallFromCallback_814DA6C": _LIBS,
 }
+# The compiler's `bx rN` veneers of libs.s (GCC's _call_via_r1, r2, r3; the ones for r4 and up follow them, unused): compiled C calls
+# through them, so what they call takes its arguments in r0-r3 as every C function does, and nothing from r4-r12 or the flags.
+VENEERS = {"rfufunc_tailCallStub_814DA64", "rfu_callFuncByPtr_814DA68", "rfu_dispatchCallFromCallback_814DA6C"}
 # The address is an operand of a script command (read in bn6f/asm, 2026-12-26): the interpreter takes the command byte at the script
 # cursor as the index of its table, and the handler reads the address at a fixed distance behind that byte. So only an address with
 # that byte before it in the ROM is ever called. Scripts run from the ROM; of the 1,455 compressed blocks none has such a word
@@ -624,14 +637,45 @@ def high_saves(fn) -> dict[int, tuple[int, int]]:
 COPIES_R8 = {"object_updateCollisionPanels_300777C", "object_presentCollisionData"}
 
 
-def frame_reads(fn, number=None, relays: dict[int, set[tuple[str, int]]] | None = None) -> dict[int, list[str]] | None:
+def back_to(ins, i: int, reg: str, hi: str) -> bool:
+    """The `pop` at I puts a saved HI back: `mov HI, REG` follows it, and REG is not used for anything else before it is
+    written again or the code leaves the straight line (then it is what the caller finds in REG: a result, not a use)."""
+    done = False
+    for y in ins[i + 1:]:
+        if y.op == "mov" and operands(y.args)[:2] == [hi, reg]:
+            done = True
+            continue
+        if y.op == "push" or y.op == "bl":
+            return False
+        if y.op.startswith("b") or y.op == "pop":
+            return done
+        r, w = reg_effect(y)
+        if r & BIT.get(reg, 0):
+            return False
+        if w & BIT.get(reg, 0):
+            return done
+    return False
+
+
+def frame_reads(fn, copies: dict[tuple[int, str], str] | None = None, equate=None,
+                back: dict | None = None) -> dict[int, list[str]] | None:
     """Push -> the registers whose saved value FN itself loads again (`ldr r0, [sp,#4]`, a pop that is not the epilogue's
     or goes to another register), by a walk over its paths that keeps what each stack slot holds: `push {r0-r7,lr}` of a
     function that keeps its arguments in the frame reads r0-r3 and only saves r4-r7. None when the frame cannot be
-    followed (its address is taken, two depths meet, it leaves with a frame). NUMBER gives the value of a name in `[sp, #name]`.
-    With RELAYS, a pop in the middle that puts a value back into its own register is no read: push -> (register, pop)."""
+    followed (two depths meet, it leaves with a frame). COPIES: (push, rLow) -> the high register whose copy rLow is; a pop
+    that puts it back there (back_to()) is no read. EQUATE: Program.equate() (`[sp,#stack_ctx]`); with it (real_inputs(),
+    2026-12-29) the walk also follows two things it gives up on otherwise:
+      - `mov r1, sp` / `add r1, sp, #n`: a pointer to locals (`sub sp`) reads locals, no saved register behind them; one to
+        pushed registers reads every register of that push from there on (`push {r0-r3}; mov r0, sp`: a struct of arguments);
+      - BACK gets what a slot is loaded into and where (`push {r4-r7}; bl f; pop {r4-r7}`): the slot's register counts as read only
+        when the loaded one is used after that (_liveness()). A `str rN, [sp,#n]` is a slot too, unless a frame address is taken;
+      - `mov pc, rN` with a frame: a jump table into the function's own labels, each of them reached with the same frame."""
     ins = fn.ins
     out: dict[int, set[str]] = {i: set() for i, x in enumerate(ins) if x.op == "push"}
+    stores = back is not None and not any(x.op != "push" and x.op != "pop" and "[sp" not in x.args.replace(" ", "") and
+                                          re.search(r"\bsp\b", x.args) and operands(x.args)[0] != "sp" for x in ins)
+    if stores:
+        out |= {i: set() for i, x in enumerate(ins) if x.op == "str" and "[sp" in x.args.replace(" ", "")}
     epilogue: set[int] = set()
     for i in range(len(ins)):
         j = i
@@ -658,9 +702,9 @@ def frame_reads(fn, number=None, relays: dict[int, set[tuple[str, int]]] | None 
         seen.add((i, st))
         x = ins[i]
         a = x.args.split("//")[0].replace(" ", "")
-        if number is not None and (n := re.search(r"\bsp,#([A-Za-z_]\w*)", a)):
-            a = a[:n.start(1)] + number(n[1]) + a[n.end(1):]
         ops = operands(x.args)
+        if equate and "sp" in a:
+            a = re.sub(r"(?<=#)[A-Za-z_]\w*", lambda m: equate(m[0]), a)
         if x.op == "push":
             st = tuple((i, r) for r in full_reglist(x.args)) + st          # (the lowest register at the lowest address)
         elif x.op == "pop":
@@ -668,10 +712,13 @@ def frame_reads(fn, number=None, relays: dict[int, set[tuple[str, int]]] | None 
             if len(regs) > len(st):
                 return None
             for r, slot in zip(regs, st):
-                if slot and slot[1] == r and i not in epilogue and relays is not None:
-                    relays.setdefault(slot[0], set()).add((r, i))
-                elif slot and slot[1] not in ("lr", r if i in epilogue else ""):
-                    out[slot[0]].add(slot[1])
+                if slot and slot in (copies or {}) and back_to(ins, i, r, copies[slot]):
+                    continue
+                if slot and slot[1] not in ("lr", r if i in epilogue else ""):
+                    if back is None or r == "pc":
+                        out[slot[0]].add(slot[1])
+                    else:
+                        back.setdefault(slot[0], set()).add((slot[1], r, i))
             st = st[len(regs):]
             if "pc" in regs:
                 continue
@@ -686,18 +733,35 @@ def frame_reads(fn, number=None, relays: dict[int, set[tuple[str, int]]] | None 
         elif "[sp" in a:
             n = re.search(r"\[sp(?:,#(0x[0-9a-fA-F]+|\d+))?\]", a)
             at = int(n[1] or "0", 0) // 4 if n else 0
-            if not n or at >= len(st) or x.op not in ("ldr", "str"):
+            if equate and n and at >= len(st) and x.op.startswith("ld"):     # the caller's frame: an argument it passed there
+                at = -1
+            elif equate and n and at < len(st) and x.op in ("ldrb", "ldrh", "strb", "strh"):
+                if x.op.startswith("ld") and st[at]:
+                    out[st[at][0]].add(st[at][1])
+                elif x.op.startswith("st"):
+                    st = st[:at] + (None,) + st[at + 1:]
+                at = -1
+            elif not n or at >= len(st) or x.op not in ("ldr", "str"):
                 return None
+            if at < 0:
+                todo.append((i + 1, st))
+                continue
             if x.op == "ldr" and st[at]:
-                out[st[at][0]].add(st[at][1])
+                if back is None or st[at][1] == "lr":
+                    out[st[at][0]].add(st[at][1])
+                else:
+                    back.setdefault(st[at][0], set()).add((st[at][1], ops[0], i))
             elif x.op == "str":
-                st = st[:at] + (None,) + st[at + 1:]
-        elif (n := re.fullmatch(r"r\d+,sp(?:,#(0x[0-9a-fA-F]+|\d+))?", a)) and x.op in ("mov", "add"):
-            at = int(n[1] or "0", 0)            # the address of a local buffer: `sub sp` made it, no saved register is in it
-            if at % 4 or at // 4 >= len(st) or st[at // 4] is not None:
-                return None
+                st = st[:at] + ((i, ops[0]) if stores else None,) + st[at + 1:]
         elif re.search(r"\bsp\b", a):
-            return None
+            n = re.fullmatch(r"r[0-7],sp(?:,#(0x[0-9a-fA-F]+|\d+))?", a)
+            at = int(n[1] or "0", 0) // 4 if n else 0
+            if not equate or not n or x.op not in ("mov", "add") or at >= len(st):
+                return None
+            if st[at]:
+                for slot in st[at:]:
+                    if slot and slot[0] == st[at][0] and slot[1] != "lr":
+                        out[slot[0]].add(slot[1])
         if x.op == "b" or x.op in asmparse.COND:
             to = a.split("/")[0]
             if to in fn.labels:
@@ -712,12 +776,42 @@ def frame_reads(fn, number=None, relays: dict[int, set[tuple[str, int]]] | None 
             if st:
                 return None
             continue
+        elif x.op == "mov" and ops[0] == "pc" and equate and st and a != "pc,lr":
+            reached = {j for j, _ in seen}
+            todo += [(j, st) for j in fn.labels.values() if j < len(ins) and j not in reached and j not in {k for k, _ in todo}]
+            continue
         elif x.op == "mov" and ops[0] == "pc":
             if st or a != "pc,lr":
                 return None
             continue
         todo.append((i + 1, st))
     return {i: sorted(r) for i, r in out.items()}
+
+
+# Compiled functions that work with whatever a high register happens to hold, on a path that no caller takes:
+# AgbRFU_checkID returns a local it never set (r6) when its count is 0; its callers pass 8 or 30.
+# rfu_STC_setSendData_org sets its frame-format pointer (r9) when the link's parentChild byte is 1 or 0 and returns
+# before that when it is 0xFF (cmp r1, #0xff / loc_814AC82); the library stores no fourth value.
+NOT_HANDED = {"AgbRFU_checkID": "r6", "rfu_STC_setSendData_org": "r9"}
+
+
+def hi_saves(fn) -> dict[tuple[int, str], str]:
+    """(push, rLow) -> rHi for the pushes that save a high register (2026-12-29): `mov r4, r8; push {r4}`, with no label or
+    use of rLow between."""
+    ins, out = fn.ins, {}
+    entries = set(fn.labels.values())
+    for i, x in enumerate(ins):
+        ops = operands(x.args)
+        if x.op != "mov" or len(ops) < 2 or ops[1] not in ("r8", "r9", "r11", "r12") or is_hi(ops[0]):
+            continue
+        lo, at = ops[0], i + 1
+        while at < len(ins) and at not in entries and (ins[at].op in ("add", "sub") and operands(ins[at].args)[0] == "sp" or
+                                                       ins[at].op == "mov" and lo not in operands(ins[at].args) or
+                                                       ins[at].op == "push" and lo not in full_reglist(ins[at].args)):
+            at += 1
+        if at < len(ins) and at not in entries and ins[at].op == "push" and lo in full_reglist(ins[at].args):
+            out[at, lo] = ops[1]
+    return out
 
 
 # bn6f's names for pictures, samples and LZ77 blocks: what the PPU, the mixer and the decompressor read, no pointers to code
@@ -1321,7 +1415,9 @@ class Analysis:
         if rule is None:
             return True
         where = {0, *self.inner.get(target, ())} if at is None else {at}
-        return any(rule.match(u) for i in where if i == 0 or self._enterable(target, i) for u in self.uses.get((target, i), ()))
+        weak = rule is _AI and self.p.frames and os.path.basename(self.p.funcs[target].fn.file) not in _AI_FILES
+        return any(rule.match(u) and not (weak and _AI_WEAK.match(u))
+                   for i in where if i == 0 or self._enterable(target, i) for u in self.uses.get((target, i), ()))
 
     def _enterable(self, name: str, i: int) -> bool:
         """Can a call enter NAME at instruction I: not when the code there pops a frame it did not push, nor when only its
@@ -1336,6 +1432,8 @@ class Analysis:
 
     def _open_in(self, site: str) -> int:
         """What the open indirect call of SITE may read."""
+        if site in VENEERS and self.p.texts is None and self.p.frames:
+            return mask(("r0", "r1", "r2", "r3"))
         return self.open_in if self.open_in == ALL or site not in self.open_of else self.open_of[site]
 
     def _open_reads(self, live: dict[str, list[int]], site: str = "") -> int:
@@ -1873,8 +1971,9 @@ class Analysis:
                 k = s.kind
                 if k == "op":
                     v = ((s.reads if gen and (s.copy is None or self._copy_needed(name, i, after, s.copy[0])) else 0) | (after & ~s.writes))
-                    for bit, j in s.relays if gen else ():
-                        v |= bit & (live[j + 1] if j + 1 < n else ALL)
+                    for r, into, j in s.back if gen else ():
+                        if (live[j + 1] if j + 1 < n else ALL) & BIT.get(into, ALL):
+                            v |= BIT[r]
                 elif k == "call":
                     if s.target is None:
                         v = unknown_live | after
@@ -1932,6 +2031,8 @@ class Analysis:
             return False                        # its callers ask
         if after & low:
             return True
+        if self.p.texts is not None:            # a program of a test: analysis() is the game's
+            return False
         old = analysis()
         live = old.cl.get(name, ALL) & frame_analysis().cl.get(name, ALL)
         return bool(live & low) and not (call and i + 1 < len(old.pass_.get(name, ())) and not old.pass_[name][i + 1] & low)

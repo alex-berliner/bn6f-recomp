@@ -14016,7 +14016,8 @@ static inline call_object_getCoordinatesForPanels_result call_object_getCoordina
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
+    u32 r1;
+    u32 r2;
 } call_spawn_t1_0x0_EffectObject_result;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
@@ -14025,19 +14026,19 @@ static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObje
     R3 = r3;
     R4 = r4;
     GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){R1, R2, R3, R4, R5, R6, R7};
+    return (call_spawn_t1_0x0_EffectObject_result){R1, R2};
 }
 
 typedef struct {
-    u32 r1, r2, r3, r5, r6, r7, r10;
-    bool c, v;
+    u32 r1;
+    u32 r2;
 } call_PlaySoundEffect_result_sub_800ABC6;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_800ABC6 call_PlaySoundEffect_sub_800ABC6(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_800ABC6){R1, R2, R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_PlaySoundEffect_result_sub_800ABC6){R1, R2};
 }
 
 enum {

@@ -1774,8 +1774,11 @@ static void draw_script_char(ScriptRender *state, u32 glyph) {
 
 /* Render a text script into a tile buffer, then queue the tiles for transfer to vramDest
  * (if it is not 0). Returns the number of characters drawn. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 r6,
                                    u32 fontOffset) {
+    /* the guest calls below take these registers from here */
+    R0 = (u32)(uintptr_t)script;
     S200A220 *render = eToolkit.Unk200a220_Ptr;
     ScriptRender state;
 

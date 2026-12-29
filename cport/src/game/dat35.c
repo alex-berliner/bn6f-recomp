@@ -186,7 +186,6 @@ CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct
     eStruct->unk_02 = COMM_MENU_STATE_AFTER_LINK_SETUP;
     eStruct->unk_0C = 0;
     eStruct->unk_03 = 0;
-
     return cmpOperandsForCarryOverflow(carry, overflow);
 }
 

@@ -300,9 +300,12 @@ def visible(a, text: str, moved: set[str] = frozenset()) -> str:
             values[n] = d[1]
         return ""
     first = [o.split("=", 1)[1].rstrip("; ") for o in a.outs if "=" in o]
-    for x in [*a.args, *first, *a.out.values(), *(y for f in (a.nz, a.cv, a.c) if f for y in f[1:])]:
+    for x in [*a.args, *first]:
         if bad := look(x):
             return bad
+    import adapters                      # a value only its own part can spell: nobody else can say what the register holds
+    a.out = {r: adapters.UNKNOWN if look(x) else x for r, x in a.out.items()}
+    a.nz, a.cv, a.c = (f and (f[0], *(adapters.UNKNOWN if look(y) else y for y in f[1:])) for f in (a.nz, a.cv, a.c))
     if values:
         import adapters
         a.outs = [adapters.substitute(o, values) for o in a.outs]
@@ -332,8 +335,10 @@ def move_type(name: str, what: str, f, text: str, known: set[str], count: dict, 
     for d in inner.split(";"):
         if not d.strip():
             continue
-        if ":" in d or "[" in d and (what == "result" or not re.search(r"\[\s*(?:0x[0-9a-fA-F]+|\d+)\s*\]\s*$", d)):
-            raise CannotMove(f"{what} type {name} has an array or a bit field")
+        for size in re.findall(r"\[\s*([A-Za-z_]\w*)\s*\]", d):
+            if (n := number_of(size, text)) is None and size not in header_names():
+                raise CannotMove(f"{what} type {name} has an array of {size}")
+            body = re.sub(rf"\[\s*{size}\s*\]", f"[{n or size}]", body)
         t = re.sub(r"\b(?:const|volatile)\b", "", re.match(r"\s*((?:const |volatile |struct )*\w+)", d)[1]).strip()
         if t not in known:
             if t == name or t == f"struct {name}":
@@ -353,13 +358,29 @@ def move_type(name: str, what: str, f, text: str, known: set[str], count: dict, 
 WHY_NOT: dict[str, str] = {}      # register entry -> why general_callee() leaves it out
 
 
+def written_by_hand(name: str, text: str) -> bool:
+    """The function NAME of TEXT is no generated wrapper although it is called `call_...` (`call_table_handler`)."""
+    m = re.search(rf"^(?:static )?(?!inline )[\w ]+[ *]{re.escape(name)}\([^;{{]*\)\s*\{{", text, re.M)
+    return m is not None and " inline " not in m[0] and "generated wrapper" not in text[max(0, m.start() - 200):m.start()].rsplit("\n}", 1)[-1]
+
+
+def number_of(name: str, text: str) -> str | None:
+    """The plain number TEXT gives the constant NAME (`#define` or an enum member), or None."""
+    d = re.search(rf"^\s*#\s*define\s+{re.escape(name)}\s+\(?((?:0[xX][0-9A-Fa-f]+|\d+))[uU]?\)?\s*(?:/[/*].*)?$", text, re.M) or \
+        re.search(rf"[{{,\n]\s*{re.escape(name)}\s*=\s*((?:0[xX][0-9A-Fa-f]+|\d+))[uU]?\s*[,}}/\n]", text)
+    return d[1] if d else None
+
+
 def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game: Path, out: dict) -> None:
     """Add the adapter F to OUT as a Callee with its symbolic adapter (tools/adapters.py), when its typed function can be
     declared in another part: known parameter types, and a result that is a scalar, a pointer to a known struct or a
     struct type that can move to typed_calls.h. callees() puts the plain form over it for a simple adapter."""
     import adapters
     try:
-        a = adapters.read(f.name, f.text, lambda n: g.text if (g := by_name.get((f.file, n))) is not None and g.kind == "typed" else None)
+        functions = lambda n: g.text if (g := by_name.get((f.file, n))) is not None and g.kind == "typed" else None
+        functions.own = lambda n: functions(n) is not None and written_by_hand(n, texts.get(f.file) or texts.setdefault(
+            f.file, (game / f.file).read_text(errors="replace")))
+        a = adapters.read(f.name, f.text, functions)
     except adapters.Unread as e:
         WHY_NOT[f.name] = str(e)
         return
@@ -618,6 +639,7 @@ def left_reads(text: str, indirect: set[str] | None = None, calls: dict[str, fro
                 need, new = set(BIOS_INPUTS.get(bios, "R0 R1 R2 R3").split()), {"R0", "R1", "R3"}
             elif name in ins:
                 need = {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in ins[name]} & every
+                need -= set(ONLY_SAVED.get(name, "").split())
                 ch = contract_outputs.may_change(name)
                 new = every if ch is None else {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in ch}
             else:

@@ -5,6 +5,8 @@
   tools/close_interfaces.py apply [--named] [NAME...]  give them their inputs, in cport/src/game; --named: only the
                                              functions that have a parameter for every one (none becomes `entry_rN`)
   tools/close_interfaces.py results [NAME...]  then the registers their callers read as results
+  tools/close_interfaces.py frames [NAME...]  functions whose adapter reserves memory on the guest stack for them (`SP -= 0x2C`):
+                                             the memory becomes a local array
   tools/close_interfaces.py tidy             after tools/direct_calls.py: take the inputs back out where no guest call needs them
 
 A typed function can be called directly once no register of its caller reaches it past its parameters
@@ -62,42 +64,66 @@ def call_in(entry: str, typed: str, text: str) -> tuple[int, int, int]:
     return m.start(), c.end() - 1, unwrap.call_end(text, c.end() - 1) - 1
 
 
-def with_inputs(entry: str, typed: str, need: set[str], text: str, uses: int, named: bool = False) -> str:
+AS: dict[str, dict[str, str]] = {}      # `--as NAME:R5=BattleObject *object`: the parameter a register becomes, named by who read the code
+
+
+def with_inputs(entry: str, typed: str, need: set[str], text: str, uses: int, named: bool = False, reads: set[str] = frozenset()) -> str:
     """TEXT with TYPED setting the registers NEED from its parameters; the ones it has none for become parameters.
-    USES: how often the tree names TYPED."""
+    USES: how often the tree names TYPED. READS: the registers it and its helpers read."""
     start, op, cl = call_in(entry, typed, text)
     args = adapters.split_top(text[op + 1:cl], ",")
     d = find(typed, text)
     params = [p.strip() for p in adapters.split_top(d[3], ",") if p.strip() != "void"]
     if len(args) != len(params):
         raise No("the call and the definition disagree")
-    sets, extra = [], []
-    before = text[start:op]
+    sets, extra, given = [], [], []
+    before = text[start:max(text.rfind(";", start, op), text.index("{", start))]       # without `R5 = ` of the call's own result
+    fixed = {}                                        # `R7 = A_table;` before the call: the typed function sets it itself
+    for m in re.finditer(r"(?<=\n)[ \t]*(R\d+ = [^;{}]*);[^\n]*\n", text[start:op]):
+        one = [x.strip().split(" = ", 1) for x in adapters.split_top(m[1], ",")]
+        if all(len(x) == 2 and re.fullmatch(r"R\d+", x[0]) and not re.search(r"\bR\d+\b|\b[a-z]\w*\b(?!\()", x[1]) for x in one) and \
+                {x[0] for x in one} & reads and not re.search(rf"\b(?:{'|'.join(x[0] for x in one)})\b", text[op:cl]):
+            fixed.update(one)
+            text = text.replace(m[0], "", 1) if text.count(m[0]) == 1 else text[:start] + text[start:].replace(m[0], "", 1)
+            op, cl = op - len(m[0]), cl - len(m[0])
+    need = need | set(fixed)
+    if not need:
+        raise No("no contract to go by")
+    held = {m[1]: m[2] for m in re.finditer(r"\b([a-z]\w*) = (R\d+)(?=[,;]|$)", before)}
+    held |= {m[1]: m[2] for m in re.finditer(r"\b\w+ \*([a-z]\w*) = (G\(\w+, R\d+\))(?:;|$)", before)}       # `u32 menu = R5; ... f(G(Menu, menu))`
+    plain = [re.sub(r"\b[a-z]\w*\b", lambda m: held.get(m[0], m[0]), a) for a in args]
     for r in sorted(need, key=lambda x: int(x[1:])):
+        if r in fixed:
+            sets.append(f"    {r} = {fixed[r]};\n")
+            continue
         if re.search(rf"\b{r}\b\s*=(?!=)", before):
             raise No(f"the adapter sets {r} first")
-        for a, p in zip(args, params):
+        for a, p in zip(plain, params):
             if a == r and re.fullmatch(r"(?:const )?(?:u32|s32) \w+", p) or re.fullmatch(rf"G\(\w+, {r}\)", a) and "*" in p:
                 name = re.findall(r"\w+", p)[-1]
                 sets.append(f"    {r} = {'(u32)(uintptr_t)' if '*' in p else ''}{name};\n")
                 break
         else:
+            if p := AS.get(entry, {}).get(r):
+                given.append((r, p))
+                sets.append(f"    {r} = {'(u32)(uintptr_t)' if '*' in p else ''}{re.findall(r'\w+', p)[-1]};\n")
+                continue
             extra.append(r)
             sets.append(f"    {r} = entry_{r.lower()};\n")
     if named and extra:
         raise No("Rn would become parameters without a meaning")
     if len(extra) > MOST_EXTRA:
         raise No(f"{len(extra)} registers are no parameter")
-    if extra and uses > 2:
-        raise No(f"{', '.join(extra)} would become parameters, and others call it")
+    if (extra or given) and uses > 2:
+        raise No(f"{', '.join([*extra, *(r for r, _ in given)])} would become parameters, and others call it")
     if any(re.search(rf"\bentry_{r.lower()}\b", d[3]) for r in extra):
         raise No("has such a parameter")
-    if extra:
-        text = text[:op + 1] + ", ".join([*args, *extra]) + text[cl:]
+    if extra or given:
+        text = text[:op + 1] + ", ".join([*args, *extra, *(f"G({p.rsplit('*', 1)[0].strip()}, {r})" if "*" in p else r for r, p in given)]) + text[cl:]
         d = find(typed, text)
-    plist = ", ".join([*params, *(f"u32 entry_{r.lower()}" for r in extra)]) or "void"
+    plist = ", ".join([*params, *(f"u32 entry_{r.lower()}" for r in extra), *(p for _, p in given)]) or "void"
     note = NOTE
-    if extra:
+    if extra or given:
         text = text[:d.start()] + f"{d[1]}{d[2]}{typed}({plist}){d[4]}{{" + text[d.end():]
         d = find(typed, text)
     # a register the original gives back is given back here too: a direct caller may hold something else in it
@@ -122,7 +148,8 @@ def with_inputs(entry: str, typed: str, need: set[str], text: str, uses: int, na
             f"    {ret}{'' if ret.endswith('*') else ' '}closed_result = {inner}({names});\n{restore}    return closed_result;"
         whole = f"static {d[2]}{inner}({d[3]}) {{\n{body}\n}}\n\n{d[1]}{d[2]}{typed}({d[3]}){d[4]}{{\n{save}{note}{''.join(sets)}{call}"
         return text[:d.start()] + WHY + whole.replace(f"\n\n{d[1]}{d[2]}{typed}(", f"\n\n{WHY}{d[1]}{d[2]}{typed}(", 1) + text[close:]
-    return text[:d.start()] + f"{WHY}{d[1]}{d[2]}{typed}({d[3]}){d[4]}{{\n{body}" + text[close:]
+    why = "" if text[:d.start()].endswith(WHY) else WHY
+    return text[:d.start()] + f"{why}{d[1]}{d[2]}{typed}({d[3]}){d[4]}{{\n{body}" + text[close:]
 
 
 def with_result(entry: str, typed: str, regs: list[str], text: str) -> str:
@@ -157,6 +184,92 @@ def with_result(entry: str, typed: str, regs: list[str], text: str) -> str:
         raise No("declared before its definition")
     text = text[:d.start()] + head + body + f"\n    return {value};" + text[close:]
     return text
+
+
+def number(name: str, text: str) -> int | None:
+    """The value of the size NAME (`0x2C`, a `#define` or enum member of TEXT, a sum of these)."""
+    total = 0
+    for part in name.split("+"):
+        x = part.strip().rstrip("uU")
+        if not re.fullmatch(r"0[xX][0-9A-Fa-f]+|\d+", x):
+            x = unwrap.number_of(x, text)
+        if x is None:
+            return None
+        total += int(x, 0)
+    return total
+
+
+def with_frame(entry: str, typed: str, text: str, uses: int) -> str:
+    """TEXT with TYPED holding the scratch memory its adapter takes from the guest stack as a local of its own
+    (`SP -= 0x2C; pick = f(G(BattleObject, R5), G(u8, SP)); SP += 0x2C;`): no caller has to hand it one."""
+    start, op, cl = call_in(entry, typed, text)
+    end = text.index("\n}", start)
+    size = r"([\w +]+?)"
+    down = re.search(rf"\n[ \t]*(?:SP -= {size}|u32 (\w+) = SP;\s*SP -= {size});", text[start:end])
+    if not down:
+        raise No("the adapter reserves no frame in a statement of its own")
+    up = re.search(rf"\n[ \t]*(?:SP \+= {re.escape(down[1])}|SP = \w+);" if down[1] else rf"\n[ \t]*SP = {down[2]};", text[cl:end])
+    if not up or start + down.start() > op:
+        raise No("the frame is not freed after the call")
+    total = number(down[1] or down[3], text)
+    if total is None:
+        raise No("the frame's size is no number")
+    args = adapters.split_top(text[op + 1:cl], ",")
+    d = find(typed, text)
+    params = [p.strip() for p in adapters.split_top(d[3], ",") if p.strip() != "void"]
+    at = [i for i, a in enumerate(args) if re.search(r"\bSP\b", a)]
+    if len(args) != len(params) or len(at) != 1:
+        raise No(f"{len(at)} arguments take the frame")
+    m = re.fullmatch(rf"G\([\w ]+?\*?, SP(?: \+ {size})?\)", args[at[0]])
+    p = re.fullmatch(r"(.*?[ *])(\w+)", params[at[0]])
+    skip = number(m[1] or "0", text) if m else None
+    if skip is None or "*" not in p[1]:
+        raise No("the frame's argument is no pointer into it")
+    if uses > 2:
+        raise No("others call it")
+    if len(re.findall(r"\bSP\b", text[start:end])) != (3 if down[1] else 4):
+        raise No("the adapter does more with SP")
+    kind = p[1].replace("const ", "").strip().rstrip("*").strip()
+    space = f"    {kind} {p[2]}[{(total - skip) // {'u8': 1, 's8': 1, 'u16': 2, 's16': 2}.get(kind, 4):#x}];\n" if kind in ("u8", "s8", "u16", "s16", "u32", "s32") and "*" not in kind else ""
+    if space and kind in ("u8", "s8", "u16", "s16"):
+        space = space.replace("    ", "    _Alignas(4) ", 1)            # the original's frame is word aligned
+    if not space:
+        if "*" in kind:
+            space = f"    {kind} {p[2]}[{(total - skip) // 4:#x}];\n".replace("* ", "*")
+        else:
+            space = f"    u32 {p[2]}_space[{(total - skip) // 4:#x}];\n    {p[1]}{p[2]} = ({p[1].strip()}){p[2]}_space;\n"
+    a, b = start + down.start(), start + down.end()
+    text = text[:a] + text[b:cl + up.start()] + text[cl + up.end():] if not down[2] else text
+    if down[2]:
+        raise No("the frame is freed by a saved SP")
+    start, op, cl = call_in(entry, typed, text)
+    text = text[:op + 1] + ", ".join(x for i, x in enumerate(args) if i != at[0]) + text[cl:]
+    d = find(typed, text)
+    rest = ", ".join(x for i, x in enumerate(params) if i != at[0]) or "void"
+    return text[:d.start()] + f"{d[1]}{d[2]}{typed}({rest}){d[4]}{{\n{space.rstrip()}" + text[d.end():]
+
+
+def run_frames(names: set[str], write: bool) -> list[str]:
+    done = []
+    words = tree_words()
+    for file, (_, parts) in unwrap.parts_by_file(unwrap.GAME).items():
+        for p in parts:
+            m = re.search(rf"^Next {re.escape(p.owner)}\(void\) \{{\n(.*?)^\}}", p.text, re.M | re.S)
+            if not m or not re.search(r"\bSP -= ", m[1]) or names and p.owner not in names:
+                continue
+            code = m[1][m[1].index("SP -= "):]
+            typed = next((c[1] for c in re.finditer(r"\b([a-z_]\w*)\s*\(", code) if re.search(rf"^(?:static )?[\w ]+[ *]{c[1]}\([^;{{]*\)[^;{{]*\{{", p.text, re.M)), None)
+            try:
+                if typed is None:
+                    raise No("no typed function takes the frame")
+                new = with_frame(p.owner, typed, p.text, words[typed])
+                if write:
+                    edit_part(p.owner, file, lambda _: new.rstrip("\n") + "\n\n")
+                done.append(p.owner)
+            except No as e:
+                print(p.owner, "stays:", e)
+    print("frames:", len(done), "functions")
+    return done
 
 
 def without_inputs(text: str) -> str:
@@ -200,10 +313,22 @@ def tree():
     count = collections.Counter(f.name for f in fns if f.kind != "file")
     by_name = {f.name: f for f in fns if f.kind != "file" and count[f.name] == 1}
     by_name.update({(f.file, f.name): f for f in fns if f.kind != "file"})
+    return by_name, unwrap.callees(unwrap.GAME), tree_words()
+
+
+def tree_words() -> collections.Counter:
+    """How often the tree names each function before a `(`."""
     words: collections.Counter = collections.Counter()
     for f in unwrap.GAME.glob("*.c"):
         words.update(re.findall(r"\b[a-z_A-Z]\w*(?=\s*\()", re.sub(r"/\*.*?\*/", " ", cformat.read(f), flags=re.S)))
-    return by_name, unwrap.callees(unwrap.GAME), words
+    return words
+
+
+def merged(text: str) -> str:
+    """TEXT with the two sets of registers of a function closed twice as one."""
+    note = re.escape(NOTE)
+    text = re.sub(rf"(    u32 kept_[^;]*);\n({note}(?:    R\d+ = [^\n]*\n)+)    u32 (kept_[^;]*;)\n{note}", lambda m: f"{m[1]}, {m[3]}\n{m[2]}", text)
+    return re.sub(r"\n    \w+ \*?closed_result = closed_result;", "", text)
 
 
 def edit_part(entry: str, file: str, change) -> None:
@@ -213,7 +338,7 @@ def edit_part(entry: str, file: str, change) -> None:
     m = re.search(rf"^/\* ── {re.escape(entry)} ── \*/\n.*?(?=^/\* ── \w+ ── \*/|\Z)", text, re.M | re.S)
     if not m:
         raise No("no part of its own")
-    cformat.write(path, text[:m.start()] + change(m[0]) + text[m.end():])
+    cformat.write(path, text[:m.start()] + merged(change(m[0])) + text[m.end():])
 
 
 def wanted_inputs(by_name: dict, cs: dict) -> dict[str, set[str]]:
@@ -256,9 +381,11 @@ def run(names: set[str], write: bool, named: bool = False) -> list[str]:
         try:
             if flags:
                 raise No("a flag of the caller reaches a guest call")
-            if not need:
-                raise No("no contract to go by")
-            change = lambda t: with_inputs(n, c.typed, need, t, words[c.typed], named)
+            reads = unwrap.reads_below(by_name[(c.file, c.typed)], by_name)
+            uses = words[c.typed]
+            if uses > 2 and re.search(rf"^static [^\n;]*\b{c.typed}\(", by_name[(c.file, c.typed)].text, re.M):       # only its own file can call it
+                uses = len(re.findall(rf"\b{c.typed}\s*\(", cformat.read(unwrap.GAME / c.file)))
+            change = lambda t: with_inputs(n, c.typed, need, t, uses, named, reads)
             if write:
                 edit_part(n, c.file, change)
             else:
@@ -297,9 +424,15 @@ def run_results(names: set[str], write: bool) -> list[str]:
 
 
 def main() -> None:
-    if len(sys.argv) < 2 or sys.argv[1] not in ("stats", "apply", "results", "results-stats", "tidy"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("stats", "apply", "results", "results-stats", "tidy", "frames", "frames-stats"):
         raise SystemExit(__doc__)
-    names = set(sys.argv[2:]) - {"--named"}
+    for i in [i for i, x in enumerate(sys.argv) if x == "--as"]:
+        name, r, p = re.fullmatch(r"(\w+):(R\d+)=(.+)", sys.argv[i + 1]).groups()
+        AS.setdefault(name, {})[r] = p
+    names = {x for i, x in enumerate(sys.argv) if i > 1 and x not in ("--named", "--as") and sys.argv[i - 1] != "--as"}
+    if sys.argv[1].startswith("frames"):
+        print(" ".join(run_frames(names, sys.argv[1] == "frames")))
+        return
     if sys.argv[1] == "tidy":
         print(" ".join(tidy()))
         return

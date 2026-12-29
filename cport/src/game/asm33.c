@@ -1108,7 +1108,7 @@ typedef struct {
     SubMenu *r5;
     u32 r6, r7, r10;
 } call_menu_moveCursorLeftRight_811FA0C_result;
-void move_cursor_left_right(u32 flags, u32 stack_arg);
+CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index);
 /* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C runs its typed function move_cursor_left_right directly (the adapter's statements, no GUEST_CALL) */
 static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorLeftRight_811FA0C(u32 r0, u32 r1, u32 r2,
                                                                                                  u32 r3, u32 r4,
@@ -1122,7 +1122,7 @@ static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorL
     R5 = (u32)(uintptr_t)r5;
     R6 = r6;
     R7 = r7;
-    move_cursor_left_right(R2, R3);
+    R0 = move_cursor_left_right(R0, R1, R2, R3).index;
     return (call_menu_moveCursorLeftRight_811FA0C_result){R0, R4, G(SubMenu, R5), R6, R7, R10};
 }
 
@@ -2368,7 +2368,6 @@ static SubMenu *draw_character_stat_block(SubMenu *menu) {
 
     u32 icon = find_curpet_navi_stats_byte(menu->PetSlot, NAVI_STAT_ICON_FIELD).value;
     battleObject_drawIndicatorOrStatusIcon(icon, STAT_ICON_ATTR2, STAT_ICON_POSITION);
-
     return menu;
 }
 
@@ -8029,8 +8028,9 @@ static inline call_sub_8125820_result call_sub_8125820(u32 r0, u32 r1, u32 r2, S
  *                     then restore the temporarily-written 16-bit field.
  */
 
-battle_input_tick_result battle_input_tick(u32 held, u32 code_param, SubMenu *obj, Toolkit *toolkit, u32 r9_in,
-                                           u32 r12_in) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static battle_input_tick_result battle_input_tick_inner(u32 held, u32 code_param, SubMenu *obj, Toolkit *toolkit,
+                                                        u32 r9_in, u32 r12_in) {
     battle_input_tick_result res = {(u32)(uintptr_t)obj, held, r9_in, (u32)(uintptr_t)toolkit, r12_in};
 
     /* register form: original push {r4-r7,lr} / pop {r4-r7,pc} — GUEST_CALL
@@ -8115,6 +8115,17 @@ battle_input_tick_result battle_input_tick(u32 held, u32 code_param, SubMenu *ob
     R6 = saved_r6;
     R7 = saved_r7;
     return res;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+battle_input_tick_result battle_input_tick(u32 held, u32 code_param, SubMenu *obj, Toolkit *toolkit, u32 r9_in,
+                                           u32 r12_in) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
+    battle_input_tick_result closed_result = battle_input_tick_inner(held, code_param, obj, toolkit, r9_in, r12_in);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 Next battle_input_tick_8125784(void) {

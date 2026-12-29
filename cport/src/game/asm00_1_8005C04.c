@@ -1534,17 +1534,7 @@ Next resetGameStateToOpening_8005F84(void) {
 }
 
 /* ── SetScreenFade ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5;
-} call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade;
-/* register form: generated wrapper: screenFade_StopAndFreePalettes_8006330 has no typed C interface yet */
-static inline call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade
-call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(screenFade_StopAndFreePalettes_8006330);
-    return (call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade){R5};
-}
+u32 stop_and_free_fade_palettes(u32 fadeOffset);
 
 /* Start screen fade `fadeIndex` in the fade slot at `slotOffset` within eScreenFade.
  * Fade index 0xFF means "no fade" and changes nothing. A timer of 0xFF is stored as 0x100.
@@ -1559,7 +1549,7 @@ ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 cal
     u32 fade = A_eScreenFade + slotOffset;
 
     /* release whatever the previous fade in this slot was using */
-    call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(slotOffset);
+    stop_and_free_fade_palettes(slotOffset);
 
     ST8(fade + 1, fadeIndex);
 
@@ -3318,18 +3308,22 @@ static inline call_GetRNG_result call_GetRNG(void) {
 /* Keep calling GetRNG until it returns something other than 0xFFFFFFFF, then store
  * the bitwise NOT of that value at (r7 + 4), where r7 is the value GetRNG left behind.
  * GetRNG takes r7 as input, so the adapter sets it before the first call. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void roll_rng_into_extra_toolkit_ptrs(void) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R7 = A_eUnusedExtraToolkitPtrsOffset;
     call_GetRNG_result rng;
     do {
         rng = call_GetRNG();
     } while (rng.r0 == 0xFFFFFFFFu);
     rng.r7->unk_04 = ~rng.r0;
+    R7 = kept_r7;
 }
 
 /* rollRngSeedIntoExtraToolkitPtrs_8006e26: 08006E26-08006E3C THUMB, bn6f asm00_1.s:8324 */
 Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
-    u32 saved_r7 = R7;                    /* r7 is callee-saved: restore it on exit */
-    R7 = A_eUnusedExtraToolkitPtrsOffset; /* the first GetRNG call sees r7 = slot base */
+    u32 saved_r7 = R7; /* r7 is callee-saved: restore it on exit */
     roll_rng_into_extra_toolkit_ptrs();
     R7 = saved_r7;
     RETURN_TO_CALLER();

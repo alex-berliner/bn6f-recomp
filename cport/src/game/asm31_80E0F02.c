@@ -20145,7 +20145,8 @@ enum {
  * Then, unless the object's ExtraVars word is zero, it syncs the attach flag from the arm.
  * If the arm's sync flag is clear, the object is switched to the destroy state.
  * Returns obj unchanged. */
-static u32 update_attached_arm_coords(BattleObject *obj) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 update_attached_arm_coords_inner(BattleObject *obj) {
     BattleObject *arm = obj->RelatedObject1Ptr;
 
     call_getBattleArmPositionMaybe_8018810_result_battleObject_updateAttachedArmCoords_80E4AAE pos =
@@ -20193,6 +20194,16 @@ static u32 update_attached_arm_coords(BattleObject *obj) {
     ST32(obj->ExtraWord60, 0);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     return (u32)(uintptr_t)obj;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 update_attached_arm_coords(BattleObject *obj) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
+    u32 closed_result = update_attached_arm_coords_inner(obj);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* 80E4AAE: r5 = object (preserved; no flags output). */
@@ -46558,9 +46569,14 @@ typedef struct {
     u32 quotientOrExcluded;
 } PanelPickRegs;
 
+enum {
+    FRAME_SIZE_battleObject_pickRandomPanelTarget_80E8C44 = 0x28
+}; /* bytes the original keeps on the stack for it */
+
 /* Try the preferred panel filter, then fall back to the alternate filter.
  * Store the chosen target with its row in the high nibble. */
-PanelPickRegs pick_random_target_panel(BattleObject *object, u8 *scratch) {
+PanelPickRegs pick_random_target_panel(BattleObject *object) {
+    _Alignas(u32) u8 scratch[FRAME_SIZE_battleObject_pickRandomPanelTarget_80E8C44];
     u8 *panels = (u8 *)(uintptr_t)(u32)(uintptr_t)scratch;
     PanelPickRegs pick;
     call_GetAllianceDependentPanelParamArgs2_result filter;
@@ -46598,9 +46614,7 @@ PanelPickRegs pick_random_target_panel(BattleObject *object, u8 *scratch) {
 /* The panel list occupies the original guest stack frame. */
 Next battleObject_pickRandomPanelTarget_80E8C44(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
-    SP -= PICK_PANEL_FRAME_SIZE;
-    PanelPickRegs pick = pick_random_target_panel(G(BattleObject, R5), G(u8, SP));
-    SP += PICK_PANEL_FRAME_SIZE;
+    PanelPickRegs pick = pick_random_target_panel(G(BattleObject, R5));
     R0 = pick.column, R1 = pick.row;
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7, LR = saved_lr;
     RETURN_TO_CALLER();
@@ -46647,11 +46661,14 @@ enum {
     PANEL_Y_SHIFT = 4        /* panel list entry: y in the high nibble */
 };
 
+enum { PANEL_LIST_SIZE_object_collectFilteredPanelsToFlags = 0x30 }; /* bytes the original keeps on the stack for it */
+
 /* Rebuild the object's panel flags: clear them, list the panels that pass the
  * alliance-dependent filter into panel_list, and flag each one.
  * Each list entry is one byte: x in the low 3 bits, y in the high nibble.
  * Returns true if any panel matched. */
-static bool collect_filtered_panels_to_flags(T4BattleObject *object, u8 *panel_list) {
+static bool collect_filtered_panels_to_flags(T4BattleObject *object) {
+    _Alignas(u32) u8 panel_list[PANEL_LIST_SIZE_object_collectFilteredPanelsToFlags];
     /* the panel flag table starts at this member */
     u8 *panel_flags = &object->ExtraByte64;
 
@@ -46680,9 +46697,7 @@ static bool collect_filtered_panels_to_flags(T4BattleObject *object, u8 *panel_l
  * r4 and r7 carry callee arguments, so they are restored as the original's pop does */
 Next object_collectFilteredPanelsToFlags(void) {
     u32 saved_r4 = R4, saved_r7 = R7;
-    SP -= PANEL_FRAME_SIZE;
-    R0 = collect_filtered_panels_to_flags(G(T4BattleObject, R5), G(u8, SP));
-    SP += PANEL_FRAME_SIZE;
+    R0 = collect_filtered_panels_to_flags(G(T4BattleObject, R5));
     R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -58806,7 +58821,7 @@ void spawn_damage_at_panel(u32 x, u32 y, u32 z, BattleObject *object, u32 damage
 SpawnAllianceResult spawn_type7_at_object(BattleObject *object, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3,
                                           u32 spawn_extra);
 SpawnedBattleObject spawn_child_object_sub_80CE44E(u32 x, u32 y, u32 z, u32 params, u32 damage, BattleObject *parent);
-void pack_mirrored_panel_coord(u32 x, u32 y, u32 z, u32 request, BattleObject *owner);
+void pack_mirrored_panel_coord(u32 x, u32 y, u32 z, u32 request, BattleObject *owner, u32 damageWord);
 
 enum {
     /* Attack variants grouped by their launch handlers. */
@@ -58875,7 +58890,7 @@ static SpawnAllianceResult launch_tiered_attack(u32 variant, BattleObject *objec
         break;
 
     case VARIANT_MIRRORED_PANEL:
-        pack_mirrored_panel_coord(x, y, z, boostSteps, object);
+        pack_mirrored_panel_coord(x, y, z, boostSteps, object, damage);
         break;
 
     default:

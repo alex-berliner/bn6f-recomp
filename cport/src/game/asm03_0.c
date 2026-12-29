@@ -1643,7 +1643,7 @@ static inline void call_s20364c0_finalize(S20364C0 *self) {
  * R2/R3 are written as guest registers inside the camera path because the game
  * passes them forward through multiple GUEST_CALLs to battleObject_chipSelectAnimTick_8029C08. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
+static void s20364c0_update_inner(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     /* --- Initialization (only when state flag is zero) --- */
@@ -1732,6 +1732,17 @@ void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
 
     /* --- Finalize: call object method that produces this function's return registers --- */
     call_s20364c0_finalize(self);
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R4 = r4;
+    R5 = (u32)(uintptr_t)self;
+    R6 = r6;
+    s20364c0_update_inner(self, r4, r6, entry_r2);
+    R5 = kept_r5;
 }
 
 /* battle_custMenuAnimateCursorToOK_8026B04(r5=self, r10=toolkit, r4, r6=state for battleObject_chipSelectAnimTick_8029C08) -> all regs + flags */
@@ -3949,7 +3960,10 @@ static void run_chip_select_state(S20364C0 *self_addr, u32 chips) {
 
 /* One frame of chip selection on the custom screen: run the current step,
  * then animate the selection and stream its graphics. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void update_chip_select(S20364C0 *self_addr) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)self_addr;
     u32 active_chips = call_getLocOfActiveChips_8027E1C_sub_8027406(CHIP_SELECT_ACTIVE_CHIP_INDEX).ChipEntryAddr;
 
     run_chip_select_state(self_addr, active_chips);
@@ -5358,7 +5372,13 @@ typedef struct {
  * frame counters and plays the sound. Once the counter passes the last frame, the
  * selection is cleared, the chip's picker effect runs, the menu state advances
  * and the phase is reset. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 kept_third, S20364C0 *obj) {
+    u32 kept_r4 = R4;
+    /* the guest calls below take these registers from here */
+    R4 = kept_first;
+    R5 = (u32)(uintptr_t)obj;
+    R6 = kept_third;
     if (obj->StateHandled == 0) {
         obj->StepTimer2 = 0;
         obj->StepTimer = 0;
@@ -5385,7 +5405,9 @@ static ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first
     result.record_word2 = upload.record_word2;
     result.record_word3 = upload.record_word3;
     result.keep_words = upload.record_addr == 0 ? -1 : 0;
-    return result;
+    ChipUseAnimResult closed_result = result;
+    R4 = kept_r4;
+    return closed_result;
 }
 
 Next battle_customScreenChipUseAnimStep(void) {
@@ -6175,15 +6197,11 @@ static inline void call_dispatch_801DACC_battle_customGauge_EndTurn_8027D78(u32 
     run_update_handlers_dispatch_801DACC(requested, false);
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_sub_801E0A0_result;
 /* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
-static inline call_sub_801E0A0_result call_sub_801E0A0(u32 r0, u32 r1) {
+static inline void call_sub_801E0A0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-    return (call_sub_801E0A0_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
@@ -6210,13 +6228,9 @@ static inline u32 call_battle_testFlag0x40_800A8F8(void) {
     return is_battle_flag_0x40_set();
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_sub_801DF0C_result;
 /* register form: generated wrapper: battle_customGaugeResetForNewTurn has no typed C interface yet */
-static inline call_sub_801DF0C_result call_sub_801DF0C(void) {
+static inline void call_sub_801DF0C(void) {
     GUEST_CALL(battle_customGaugeResetForNewTurn);
-    return (call_sub_801DF0C_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 u32 get_battle_mode(void);
@@ -6225,13 +6239,9 @@ static inline u32 call_GetBattleMode_battle_customGauge_EndTurn_8027D78(void) {
     return get_battle_mode();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r8, r9, r10, r11, r12;
-} call_sub_801DEEE_result;
 /* register form: generated wrapper: battle_customGaugeResetGfxAndRequest has no typed C interface yet */
-static inline call_sub_801DEEE_result call_sub_801DEEE(void) {
+static inline void call_sub_801DEEE(void) {
     GUEST_CALL(battle_customGaugeResetGfxAndRequest);
-    return (call_sub_801DEEE_result){R4, R5, R6, R8, R9, R10, R11, R12};
 }
 
 void custGauge_Init(void);

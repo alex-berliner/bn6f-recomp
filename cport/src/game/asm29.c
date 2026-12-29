@@ -1110,12 +1110,13 @@ Next object_beastRoarCutsceneTick(void) {
  * registers/flags. */
 
 /* register form: calls FreeOverworldMapObject outside this file, which has no typed C interface yet */
-static void call_FreeOverworldMapObject(void) {
+static void call_FreeOverworldMapObject(OverworldMapObject *object) {
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL(FreeOverworldMapObject);
 }
 
 Next overworld_freeMapObjectWrapper_80A5350(void) {
-    call_FreeOverworldMapObject();
+    call_FreeOverworldMapObject(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3662,7 +3663,9 @@ static u32 step_toward_target(u32 value, u32 target, bool *moved) {
 /* Steps the map object's X and Y toward their targets. If Y moved, the height is
  * re-derived from the Z-coordinate modifiers at the new position.
  * Returns 1 if either coordinate moved, else 0. */
-u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_target_from_object_object *animSource) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 sync_object_angles_inner(u32 animContext, OverworldMapObject *obj,
+                                    Rec_copy_anim_target_from_object_object *animSource) {
     u32 changed = 0;
     bool moved;
 
@@ -3689,6 +3692,16 @@ u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_t
     obj->Z = height;
     obj->TargetZ = height;
     return changed;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_target_from_object_object *animSource) {
+    u32 kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R6 = (u32)(uintptr_t)animSource;
+    u32 closed_result = sync_object_angles_inner(animContext, obj, animSource);
+    R6 = kept_r6;
+    return closed_result;
 }
 
 /* sprite_stepXYTowardTarget_80A5D80(r4 = passed to the animation update, r5 = map object, r6 = animation target source) -> r0 = moved flag */

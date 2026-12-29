@@ -10164,41 +10164,23 @@ static u32 horizontal_only_cursor_flags(u32 flags) {
     return flags & ~CURSOR_FLAG_VERTICAL_MOVE;
 }
 
-/* register form: the shared body menu_moveCursor_811FA36 takes its parameters in a
- * guest stack frame built here (SP-relative stores), and itself releases that frame
- * and pops the caller's saved registers and the return address from it, so the
- * frame, the saved registers and the register-passed arguments cannot be expressed
- * as C values. */
-void move_cursor_left_right(u32 flags, u32 stack_arg) {
-    u32 return_address = LR;
+/* The cursor mover's shared body (menu_moveCursor_811FA36 enters it in the original). */
+CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index, u32 prevKeys, u32 nextKeys, u32 startIndex,
+                       u32 options);
 
-    /* saved registers, popped by the shared body */
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, return_address);
-
-    /* parameters of the shared body */
-    SP -= 0x10;
-    ST32(SP + 8, stack_arg);
-    ST32(SP, CURSOR_KEY_PREVIOUS);
-    ST32(SP + 4, CURSOR_KEY_NEXT);
-    ST32(SP + 0xC, flags); /* unmodified copy of the flags */
-
-    R2 = horizontal_only_cursor_flags(flags);
-    R4 = 2;
-    GUEST_CALL(menu_moveCursor_811FA36);
-
-    LR = return_address;
+/* Left/Right cursor mover: Left steps back, Right steps forward. */
+CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index) {
+    return move_cursor(keys, count, horizontal_only_cursor_flags(flags), index, CURSOR_KEY_PREVIOUS, CURSOR_KEY_NEXT,
+                       index, flags);
 }
 
-/* menu_moveCursorLeftRight_811FA0C: move a menu cursor with Left/Right.
- * The first, second and fourth arguments go to the shared body unchanged;
- * the third argument is the flags word. */
+/* menu_moveCursorLeftRight_811FA0C(r0 = keys, r1 = count, r2 = flags, r3 = index) -> r0 = new index */
 Next menu_moveCursorLeftRight_811FA0C(void) {
-    move_cursor_left_right(R2, R3);
+    CursorMove r = move_cursor_left_right(R0, R1, R2, R3);
+    R0 = r.index;
+    R1 = r.item_count;
+    R2 = r.wrap_or_sound;
+    R3 = r.last_loaded;
     RETURN_TO_CALLER();
 }
 
@@ -10221,8 +10203,8 @@ call_PlaySoundEffect_menu_moveCursorUpDown_811FA22(u32 r0, u32 r2) {
 /* Step a menu cursor back or forward according to the keys, wrapping around the
  * ends if `wrap` is non-zero (else stopping there). Plays the cursor sound when
  * the cursor moved, unless the options ask for silence. */
-static CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index, u32 prevKeys, u32 nextKeys, u32 startIndex,
-                              u32 options) {
+CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index, u32 prevKeys, u32 nextKeys, u32 startIndex,
+                       u32 options) {
     CursorMove result;
     u32 cursor = index;
     u32 lastLoaded = prevKeys; /* the value left in r3 */
@@ -11011,7 +10993,8 @@ static u32 get_qty_offset(u32 chip_idx, u32 search_item, u32 off, u32 *out_index
 }
 
 /* register form: calls loadU16FromTableEntry_81376CC outside this file, which has no typed C interface yet */
-static u32 load_u16_from_table(u32 index) {
+static u32 load_u16_from_table(u32 quantity_address, u32 index) {
+    R0 = quantity_address;
     R1 = index;
     GUEST_CALL(loadU16FromTableEntry_81376CC);
     return R0;
@@ -11035,7 +11018,10 @@ static u32 map_chip_index(u32 chip_idx, u32 key) {
 /* Build the chip-search table: scan chips 1..0x13A, write valid 0x20-byte entries
    into the zeroed buffer at dest.  mode (r1) controls extra filtering.
    Returns the number of entries written (= bytes / 0x20, matching SWI 6 divide). */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 build_chip_search_table(u32 dest, u32 mode) {
+    /* the guest calls below take these registers from here */
+    R0 = dest;
     u32 cur = dest;
 
     zero_fill_chip_table(dest);
@@ -11076,7 +11062,7 @@ static u32 build_chip_search_table(u32 dest, u32 mode) {
                 continue;
             }
 
-            u32 table_val = load_u16_from_table(table_index);
+            u32 table_val = load_u16_from_table(qty_ptr, table_index);
 
             /* first_key uses the chip index; key uses the chip's 16-bit field at +0x1C. */
             u32 first_key = (idx << 7) | search_item;
@@ -12433,18 +12419,14 @@ Next sprite_queueTwoOamPairsWithTails_8120568(void) {
 
 /* ── sprite_queueTwoOamEntries_81205C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 entryAttr01, entryAttr2, entryLayer, entryPosition;
-} call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0
-call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
+static inline void call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2,
+                                                                                            u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0){R4, R5, R6, R7};
 }
 
 #define DIGIT_COUNT             2

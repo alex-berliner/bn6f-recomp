@@ -5636,9 +5636,12 @@ static inline u32 call_object_getPanelsInColumnFiltered_battle_findFilteredColum
 
 enum { FIRST_BATTLE_COLUMN = 1, LAST_BATTLE_COLUMN = 6 };
 
+enum { PANEL_LIST_SIZE_battle_findFilteredColumnAhead = 0x28 }; /* bytes the original keeps on the stack for it */
+
 /* Scan forward until a panel passes the alliance's filter or the scan reaches
  * the edge of the battlefield. Return the last column examined. */
-static u32 find_filtered_column_ahead(BattleObject *object, u8 *panel_list) {
+static u32 find_filtered_column_ahead(BattleObject *object) {
+    _Alignas(u32) u8 panel_list[PANEL_LIST_SIZE_battle_findFilteredColumnAhead];
     u32 direction = call_object_getFrontDirection_battle_findFilteredColumnAhead(object);
 
     for (u32 step = 1;; step++) {
@@ -5662,9 +5665,7 @@ static u32 find_filtered_column_ahead(BattleObject *object, u8 *panel_list) {
  * object_getPanelsInColumnFiltered; r4/r6/r7 are overwritten by that call and restored. */
 Next battle_findFilteredColumnAhead(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    SP -= 0x2C;
-    R0 = find_filtered_column_ahead(G(BattleObject, R5), G(u8, SP + 4));
-    SP += 0x2C;
+    R0 = find_filtered_column_ahead(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -15759,7 +15760,11 @@ static void spawn_attack_on_random_panel(BattleObject *object, u8 *panel_list, u
                                                  object->DamageAndStaminaDamageCounterDisabler);
 }
 
-static void relocate_to_random_filtered_panel(BattleObject *object, u8 *panel_list) {
+enum { PANEL_LIST_SIZE_battle_relocateToRandomFilteredPanel = 0x28 }; /* bytes the original keeps on the stack for it */
+
+static void relocate_to_random_filtered_panel(BattleObject *object) {
+    _Alignas(u32) u8 panel_list[PANEL_LIST_SIZE_battle_relocateToRandomFilteredPanel];
+
     /* Remember the object's own panel so it can be put back afterwards */
     u8 saved_x = object->PanelX;
     u8 saved_y = object->PanelY;
@@ -15782,16 +15787,8 @@ static void relocate_to_random_filtered_panel(BattleObject *object, u8 *panel_li
 
 /* battle_relocateToRandomFilteredPanel(r5 = object) */
 Next battle_relocateToRandomFilteredPanel(void) {
-    /* register form: the candidate-panel list is a stack buffer at SP+8 whose guest address is
-     * used by the callees; SP is lowered by the original's frame (16 pushed + 32 locals) around
-     * the call. The attack spawn still takes the parent's damage word from R6 (its prototype has
-     * no parameter for it), and R7 holds the list address as in the original. The entry values
-     * of R4 to R7 are held so they can be restored. */
-    u32 object = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    SP -= 0x30;
-    R6 = G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler, R7 = SP + 8;
-    relocate_to_random_filtered_panel(G(BattleObject, object), G(u8, SP + 8));
-    SP += 0x30;
+    u32 saved_r4 = R4, object = R5, saved_r6 = R6, saved_r7 = R7; /* the callees leave these changed */
+    relocate_to_random_filtered_panel(G(BattleObject, object));
     R4 = saved_r4, R5 = object, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -27243,8 +27240,15 @@ static void call_action_handler_battle_actionHandlerByCurAction(u32 handler, u32
 /* Run one update of a battle object. With Param1 == 0 it goes through the phase
  * dispatcher; otherwise CurAction (a byte offset into the table) picks the handler.
  * Output registers are left as the called dispatcher or handler leaves them. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void handle_by_cur_action(u32 pass_a, u32 pass_b, u32 pass_c, BattleObject *obj, u32 pass_d, u32 pass_e,
                                  u32 pass_f, u32 pass_g, u32 pass_h, u32 pass_i) {
+    /* the guest calls below take these registers from here */
+    R2 = pass_a;
+    R3 = pass_b;
+    R5 = (u32)(uintptr_t)obj;
+    R6 = pass_d;
+    R7 = pass_e;
     u32 param1 = obj->Param1;
 
     if (param1 == 0) {
@@ -38876,13 +38880,16 @@ typedef struct {
     u32 y;
 } FrontTargetPanel;
 
+enum { FRAME_SIZE_object_findNearestFrontPanelTarget = 0x44 }; /* bytes the original keeps on the stack for it */
+
 /* Find the nearest panel in front of the object that is a target for its side.
  * Nearest means the smallest X distance, with ties broken by the Y checks below.
  * `frame` is a guest stack buffer: the panel list is built at its start, followed
  * by the list of candidates.
  * Returns panel (0, 0) if no candidate is in front. If the initial panel list is
  * empty, returns x = 0 and y = the second value of the list call. */
-static FrontTargetPanel find_nearest_front_panel_target(BattleObject *obj, u8 *frame) {
+static FrontTargetPanel find_nearest_front_panel_target(BattleObject *obj) {
+    _Alignas(u32) u8 frame[FRAME_SIZE_object_findNearestFrontPanelTarget];
     u8 *panels = frame;
     u8 *candidates = &frame[FRONT_TARGET_CANDIDATES];
 
@@ -38968,9 +38975,7 @@ Next object_findNearestFrontPanelTarget(void) {
      * passed to object_getPanelsExceptCurrentFiltered in r7, which the original
      * restores before returning */
     u32 savedR7 = R7;
-    SP -= FRONT_TARGET_FRAME_SIZE;
-    FrontTargetPanel target = find_nearest_front_panel_target(G(BattleObject, R5), G(u8, SP));
-    SP += FRONT_TARGET_FRAME_SIZE;
+    FrontTargetPanel target = find_nearest_front_panel_target(G(BattleObject, R5));
     R7 = savedR7;
     R0 = target.x;
     R1 = target.y;
@@ -45730,9 +45735,14 @@ enum {
 
 /* Per-frame update of a battle object: act according to CurAction, then advance
  * its sprite (respecting timestop) and apply its color shader. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_object_by_action_object_updateByAction(BattleObject *object, ObjectHeader *header, u32 object_addr,
                                                           u32 palette_record, u32 last_value, bool carry,
                                                           bool overflow) {
+    /* the guest calls below take these registers from here */
+    R2 = palette_record;
+    R3 = last_value;
+    R5 = (u32)(uintptr_t)object;
     switch (object->CurAction) {
     case ACTION_RUN_CURRENT_PHASE:
         run_current_phase_battleObject_runCurPhaseHandler_80C2798(object, 0);
@@ -50259,7 +50269,10 @@ static void call_phase_handler_battle_objectRunCurPhaseHandler(
 }
 
 /* Looks up the handler for the object's current phase and runs it. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void run_current_phase_handler(Rec_run_current_phase_handler_battle_object *battle_object) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_object;
     u32 phase = battle_object->CurPhase;
     u32 table = LD32(PHASE_TABLE_PTR_LITERAL);
     u32 handler = LD32(table + phase);
@@ -51670,11 +51683,7 @@ call_object_getPanelsInColumnFiltered_bassChipObject_findColumnsInFrontOfBassOr3
  * which the original leaves in r1. */
 /* register form: object_getPanelsInColumnFiltered fills a stack buffer whose guest address is
  * passed in r7 */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 u32 find_bass_target_columns(BattleObject *bass, u32 *flipOut) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)bass;
     u32 columns = (u32)(uintptr_t)bass + oBattleObject_ExtraVars + BASS_CHIP_DESIRED_COLUMNS;
     u32 next = columns;
     u32 panelX = LD8((u32)(uintptr_t)bass + oBattleObject_PanelX);
@@ -51725,9 +51734,7 @@ u32 find_bass_target_columns(BattleObject *bass, u32 *flipOut) {
 
     ST8(next, 0); /* terminate the list */
     *flipOut = flip;
-    u32 closed_result = LD8(columns);
-    R5 = kept_r5;
-    return closed_result;
+    return LD8(columns);
 }
 
 /* bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance(r5 = Bass chip object)
@@ -52857,7 +52864,8 @@ static void call_loc_8002F02(void) {
     GUEST_CALL(loc_8002F02);
 }
 
-u32 update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52(BattleObject *obj) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52_inner(BattleObject *obj) {
     copy_transform_from_related(obj);
     step_height(obj);
 
@@ -52922,6 +52930,16 @@ u32 update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52(BattleObj
 
     call_object_updateSprite_t1_0x54_updateFromRelatedObject_80C3F52((u32)(uintptr_t)obj);
     return (u32)(uintptr_t)obj;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+u32 update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52(BattleObject *obj) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
+    u32 closed_result = update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52_inner(obj);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* Thin adapter: r5 = battle object in, r5 = battle object out. */
@@ -63189,7 +63207,7 @@ enum {
 
 /* Spawns the collision region for a battle object, using the dimming variant when
  * Param3 == 2. Param3 values 1 and 3 (and any other value) use the plain region. */
-static void spawn_object_collision_region(BattleObject *object, u32 damage, u32 region_colors) {
+static void spawn_object_collision_region(BattleObject *object) {
     u8 param3 = object->Param3;
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
@@ -63201,22 +63219,19 @@ static void spawn_object_collision_region(BattleObject *object, u32 damage, u32 
         spawn_dimming_region(panel_x, panel_y, element, z, COLLISION_REGION_COLOR_BYTES, object, damage_disabler,
                              COLLISION_REGION_ENABLE);
     } else {
-        spawn_collision_region_impl(panel_x, panel_y, element, z, COLLISION_REGION_COLOR_BYTES, object, damage,
-                                    region_colors);
+        spawn_collision_region_impl(panel_x, panel_y, element, z, COLLISION_REGION_COLOR_BYTES, object, damage_disabler,
+                                    COLLISION_REGION_ENABLE);
     }
 }
 
-/* object_spawnCollisionRegionByParam3(r5 = battle object)
- * The plain region spawner also takes the color bytes, damage disabler and enable
- * value from r4, r6 and r7, so set them for the call. The original saves and
- * restores those registers, so put the entry values back before returning. */
+/* object_spawnCollisionRegionByParam3(r5 = battle object) */
 Next object_spawnCollisionRegionByParam3(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R4 = COLLISION_REGION_COLOR_BYTES;
-    R6 = G(BattleObject, R5)->DamageAndStaminaDamageCounterDisabler;
-    R7 = COLLISION_REGION_ENABLE;
-    spawn_object_collision_region(G(BattleObject, R5), R6, R7);
-    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7; /* the callees leave these changed */
+    spawn_object_collision_region(G(BattleObject, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
