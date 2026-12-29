@@ -3694,118 +3694,73 @@ Next loc_8013918(void) {
 }
 
 /* ── battle_applyNaviStatsToObject_801393A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    Rec_apply_navi_flags_navi *r0;
-} call_GetBattleNaviStatsAddr_result;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result call_GetBattleNaviStatsAddr_sub_801393A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result){G(Rec_apply_navi_flags_navi, R0)};
-}
+/* ObjectFlags1 bits and collision type arguments chosen by the NaviStats bytes. */
+enum {
+    OBJECT_FLAG_NAVI_STAT_1B = 0x20,
+    OBJECT_FLAG_NAVI_STAT_1C = 0x10,
+    OBJECT_FLAG_NAVI_STAT_1D = 1u << 18,
+    OBJECT_FLAG_NAVI_STAT_23 = 1u << 17,
+    SELF_TYPE_WITH_STAT_1B = 0x10,
+    SELF_TYPE_WITHOUT_STAT_1B = 1,
+    TARGET_TYPE_ARG = 2
+};
 
-typedef struct {
-    u32 r2;
-} call_object_setFlag1_result;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result call_object_setFlag1_sub_801393A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result){R2};
-}
-
-typedef struct {
-    u32 r3;
-} call_battle_IsNoCustomPlusActive_80107C0_result_sub_801393A;
-/* register form: generated wrapper: battle_IsNoCustomPlusActive_80107C0 has no typed C interface yet */
-static inline call_battle_IsNoCustomPlusActive_80107C0_result_sub_801393A
-call_battle_IsNoCustomPlusActive_80107C0_sub_801393A(void) {
-    GUEST_CALL(battle_IsNoCustomPlusActive_80107C0);
-    return (call_battle_IsNoCustomPlusActive_80107C0_result_sub_801393A){R3};
-}
-
-typedef struct {
-    u32 r3, r4, r6, r7;
-    bool c, v;
-} call_object_updateCollisionData_result_sub_801393A;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_sub_801393A call_object_updateCollisionData_sub_801393A(u32 r1,
-                                                                                                             u32 r2,
-                                                                                                             u32 r3,
-                                                                                                             u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_sub_801393A){R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-} call_object_clearFlag_result_sub_801393A;
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result_sub_801393A call_object_clearFlag_sub_801393A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result_sub_801393A){R2};
-}
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+u32 no_custom_plus_status(void);
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 
 /* Battle-object flags driven by the NaviStats bytes. Shared tail of battle_applyNaviStatsToObject_801393A,
- * entered directly at loc_8013956. object = battle object (r5), navi = NaviStats (r6). */
-static void apply_navi_flags(u32 object, Rec_apply_navi_flags_navi *navi) {
-    /* Byte 0x1B: flag 0x20 and the collision update. Both branches pass the
-     * IsNoCustomPlus result as the third argument. */
+ * entered directly at loc_8013956. */
+static void apply_navi_flags(BattleObject *object, Rec_apply_navi_flags_navi *navi) {
+    /* Byte 0x1B: its object flag and the collision update. */
     if (navi->unk_1B != 0) {
-        call_object_setFlag1_sub_801393A(0x20, object);
-        u32 noCustomPlus = call_battle_IsNoCustomPlusActive_80107C0_sub_801393A().r3;
-        call_object_updateCollisionData_sub_801393A(0x10, 2, noCustomPlus, object);
+        object_set_flag1(OBJECT_FLAG_NAVI_STAT_1B, object);
+        u32 noCustomPlus = no_custom_plus_status();
+        update_collision_data(object, noCustomPlus, SELF_TYPE_WITH_STAT_1B, TARGET_TYPE_ARG);
     } else {
-        call_object_clearFlag_sub_801393A(0x20, object);
-        u32 noCustomPlus = call_battle_IsNoCustomPlusActive_80107C0_sub_801393A().r3;
-        call_object_updateCollisionData_sub_801393A(1, 2, noCustomPlus, object);
+        clear_object_flags(OBJECT_FLAG_NAVI_STAT_1B, object);
+        u32 noCustomPlus = no_custom_plus_status();
+        update_collision_data(object, noCustomPlus, SELF_TYPE_WITHOUT_STAT_1B, TARGET_TYPE_ARG);
     }
 
-    /* Byte 0x1C: flag 0x10. */
+    /* Byte 0x1C. */
     if (navi->unk_1C != 0) {
-        call_object_setFlag1_sub_801393A(0x10, object);
+        object_set_flag1(OBJECT_FLAG_NAVI_STAT_1C, object);
     } else {
-        call_object_clearFlag_sub_801393A(0x10, object);
+        clear_object_flags(OBJECT_FLAG_NAVI_STAT_1C, object);
     }
 
     /* The timer flag is always set. */
-    call_object_setFlag1_sub_801393A(A_timer_2000000, object);
+    object_set_flag1(A_timer_2000000, object);
 
-    /* Byte 0x1D: flag bit 18. */
+    /* Byte 0x1D. */
     if (navi->unk_1D != 0) {
-        call_object_setFlag1_sub_801393A(1u << 18, object);
+        object_set_flag1(OBJECT_FLAG_NAVI_STAT_1D, object);
     } else {
-        call_object_clearFlag_sub_801393A(1u << 18, object);
+        clear_object_flags(OBJECT_FLAG_NAVI_STAT_1D, object);
     }
 
-    /* Byte 0x23: flag bit 17. */
+    /* Byte 0x23. */
     if (navi->unk_23 != 0) {
-        call_object_setFlag1_sub_801393A(1u << 17, object);
+        object_set_flag1(OBJECT_FLAG_NAVI_STAT_23, object);
     } else {
-        call_object_clearFlag_sub_801393A(1u << 17, object);
+        clear_object_flags(OBJECT_FLAG_NAVI_STAT_23, object);
     }
 }
 
 /* Head of battle_applyNaviStatsToObject_801393A: copy the AI's attack and ability from NaviStats when the
- * NaviStats byte 0x2C is zero, then apply the flags. The original's push/pop of
- * {r6,r7,lr} is not reproduced here. */
+ * NaviStats transformation is zero, then apply the flags. */
 void navi_stats_setup(BattleObject *object) {
-    u32 navi = (uintptr_t)call_GetBattleNaviStatsAddr_sub_801393A(object->Alliance).r0;
+    NaviStats *navi = (NaviStats *)navi_stats_addr(object->Alliance).entry_address;
     AIData *aiData = object->AIDataPtr;
 
-    if (LD8(navi + 0x2C) == 0) {
-        aiData->BPwrAtk = LD8(navi + 5);
-        aiData->BLeftAbility = LD8(navi + 7);
+    if (navi->Transformation == 0) {
+        aiData->BPwrAtk = navi->BPwrAtk;
+        aiData->BLeftAbility = navi->BLeftAbility;
     }
-    apply_navi_flags((uintptr_t)object, G(Rec_apply_navi_flags_navi, navi));
+    apply_navi_flags(object, (Rec_apply_navi_flags_navi *)navi);
 }
 
 /* battle_applyNaviStatsToObject_801393A: full routine from the top. */
@@ -3817,7 +3772,7 @@ Next battle_applyNaviStatsToObject_801393A(void) {
 /* loc_8013956: entered with r5 = battle object and r6 = NaviStats already set.
  * The caller pushed {r6,r7,lr}, so the adapter pops them. */
 Next loc_8013956(void) {
-    apply_navi_flags(R5, G(Rec_apply_navi_flags_navi, R6));
+    apply_navi_flags(G(BattleObject, R5), G(Rec_apply_navi_flags_navi, R6));
     RETURN_POP_FRAME(1u << 6 | 1u << 7);
 }
 
@@ -4251,43 +4206,38 @@ Next init_8013B4E(void) {
 }
 
 /* ── init_8013B64 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+void init_navi_stats(NaviStats *stats);
+
+enum {
+    HP_PER_TABLE_UNIT = 2 /* the table stores max HP halved */
+};
+
+/* NaviStats bytes the header struct leaves unnamed: layout as this function uses it */
 typedef struct {
-    NaviStats *r0;
-} call_GetBattleNaviStatsAddr_result_init_8013B64;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result_init_8013B64 call_GetBattleNaviStatsAddr_init_8013B64(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_init_8013B64){G(NaviStats, R0)};
-}
+    u8 unk_00;
+    u8 pad_01[0x38];
+    u8 unk_39;
+    u8 pad_3A[0x0C];
+    u16 unk_46;
+    u16 unk_48;
+    u16 unk_4A;
+} NaviStatsUnnamedFields;
 
-typedef struct {
-    u32 r3, r4;
-} call_initNaviStats_WithDefaultStatsMaybe_8013438_result;
-/* register form: generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 has no typed C interface yet */
-static inline call_initNaviStats_WithDefaultStatsMaybe_8013438_result
-call_initNaviStats_WithDefaultStatsMaybe_8013438_init_8013B64(NaviStats *r0) {
-    R0 = (u32)(uintptr_t)r0;
-    GUEST_CALL(initNaviStats_WithDefaultStatsMaybe_8013438);
-    return (call_initNaviStats_WithDefaultStatsMaybe_8013438_result){R3, R4};
-}
+/* Reset a NaviStats block, then fill it with the values of the given navi
+ * from the battle mystery-data table. */
+static void load_navi_stats_from_table(NaviStats *stats, u32 navi_index) {
+    init_navi_stats(stats);
 
-/* Fill a NaviStats block from the battle mystery-data table entry for the navi
- * whose index initNaviStats returns in r4. The original keeps using that r4 after the call. */
-static void load_navi_stats_from_table(NaviStats *stats) {
-    u32 naviIndex = call_initNaviStats_WithDefaultStatsMaybe_8013438_init_8013B64(stats).r4;
-    const Rec_battleMysteryDataTable_80210DD *entry = &battleMysteryDataTable_80210DD[naviIndex];
+    const Rec_battleMysteryDataTable_80210DD *entry = &battleMysteryDataTable_80210DD[navi_index];
 
-    stats->NaviIndex = naviIndex;
+    stats->NaviIndex = navi_index;
 
-    /* HP fields all get the table byte doubled */
-    {
-        u32 hp = 2 * (u32)entry->unk_00;
-        stats->CurHP = hp;
-        stats->MaxHP = hp;
-        stats->MaxBaseHP = hp;
-    }
+    /* all three HP fields start at the navi's full HP */
+    u32 hp = entry->unk_00 * HP_PER_TABLE_UNIT;
+    stats->CurHP = hp;
+    stats->MaxHP = hp;
+    stats->MaxBaseHP = hp;
 
     stats->SuperArmor = entry->unk_01;
     stats->FloatShoes = entry->unk_02;
@@ -4300,26 +4250,24 @@ static void load_navi_stats_from_table(NaviStats *stats) {
     stats->BPwrAtk = entry->unk_09;
     stats->BLeftAbility = entry->unk_0A;
 
-    /* Fields with no named offset in the disassembly keep their raw offsets */
-    ST16((uintptr_t)stats + 0x46, entry->unk_0B);
-    ST16((uintptr_t)stats + 0x4A, entry->unk_0C);
-    ST16((uintptr_t)stats + 0x48, entry->unk_0D);
-    ST8(stats + 0x00, entry->unk_0E);
-    ST8((uintptr_t)stats + 0x39, entry->unk_0F);
+    NaviStatsUnnamedFields *unnamed = (NaviStatsUnnamedFields *)stats;
+    unnamed->unk_46 = entry->unk_0B;
+    unnamed->unk_4A = entry->unk_0C;
+    unnamed->unk_48 = entry->unk_0D;
+    unnamed->unk_00 = entry->unk_0E;
+    unnamed->unk_39 = entry->unk_0F;
 }
 
-/* init_8013B64 head: look up the alliance's NaviStats block, then fill it. */
-static void init_navi_for_alliance(u32 alliance) {
-    NaviStats *stats = call_GetBattleNaviStatsAddr_init_8013B64(alliance).r0;
-    load_navi_stats_from_table(stats);
+/* Look up the alliance's NaviStats block, then fill it for the given navi. */
+static void init_navi_for_alliance(u32 alliance, u32 navi_index) {
+    NaviStats *stats = (NaviStats *)navi_stats_addr(alliance).entry_address;
+    load_navi_stats_from_table(stats, navi_index);
 }
 
-/* init_8013B64(r0 = alliance, r1 = navi index). The original's push/pop of r4 is
- * replaced by saving and restoring R4 around the work. */
+/* init_8013B64(r0 = alliance, r1 = navi index). R4 is kept for the caller. */
 Next init_8013B64(void) {
     u32 callerR4 = R4;
-    R4 = R1;
-    init_navi_for_alliance(R0);
+    init_navi_for_alliance(R0, R1);
     R4 = callerR4;
     RETURN_TO_CALLER();
 }
@@ -4327,7 +4275,7 @@ Next init_8013B64(void) {
 /* loc_8013B6E(r4 = navi index, r7 = NaviStats block). The entry's pushed
  * {r4, r6, r7, lr} frame is popped here. */
 Next loc_8013B6E(void) {
-    load_navi_stats_from_table(G(NaviStats, R7));
+    load_navi_stats_from_table(G(NaviStats, R7), R4);
     RETURN_POP_FRAME(1u << 4 | 1u << 6 | 1u << 7);
 }
 
@@ -6650,33 +6598,18 @@ Next battleObject_markUsedAction_80143A6(void) {
 }
 
 /* ── ai_resetAIState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_ai_resetAIState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 
-typedef struct {
-    u32 r2;
-} call_object_clearFlag2_result_ai_resetAIState;
-/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
-static inline call_object_clearFlag2_result_ai_resetAIState call_object_clearFlag2_ai_resetAIState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag2);
-    return (call_object_clearFlag2_result_ai_resetAIState){R2};
-}
+/* Collision object flag bits that an AI reset clears. */
+enum { AI_RESET_CLEARED_FLAGS1 = 1 << 21, AI_RESET_CLEARED_FLAGS2 = 1 << 9 };
 
 /* ai_resetAIState (0x080143B4): clear two flags on a battle object, then reset
  * its anger and AI script counter. Entered at its head (after pushing lr) or at
  * loc_80143B6 from a caller that already pushed lr. */
 void reset_ai_state(BattleObject *battleObject) {
-    /* Clear flag bit 0x200000 on the object */
-    call_object_clearFlag_ai_resetAIState(1u << 21, (uintptr_t)battleObject);
-    /* Clear flag 0x200 on the object */
-    call_object_clearFlag2_ai_resetAIState(0x200, (uintptr_t)battleObject);
+    clear_object_flags(AI_RESET_CLEARED_FLAGS1, battleObject);
+    clear_object_flags2(AI_RESET_CLEARED_FLAGS2, battleObject);
 
     /* Zero the anger and the AI script counter in the object's AI data */
     AIData *aiData = battleObject->AIDataPtr;

@@ -6849,85 +6849,37 @@ static inline void call_object_setCoordinatesFromPanels_battle_initSweepObstacle
     set_coordinates_from_panels(battleObject_addr);
 }
 
-typedef struct {
-    u32 r0, r3, r7;
-} call_GetPositiveSignedRNG_result;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result){R0, R3, R7};
-}
+PositiveRngResult step_positive_rng(void);
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 
-typedef struct {
-    u32 r5, r6;
-} call_object_setPanelsFromCoordinates_result_battle_initSweepObstacle;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_battle_initSweepObstacle
-call_object_setPanelsFromCoordinates_battle_initSweepObstacle(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_battle_initSweepObstacle){R5, R6};
-}
+enum {
+    /* Param1 values 0-1 sweep horizontally and get a random Y offset;
+     * 2 and up sweep vertically and get a random X offset. */
+    FIRST_X_OFFSET_VARIANT = 2,
 
-typedef struct {
-    u32 r4, r5;
-} call_sprite_load_result_battle_initSweepObstacle;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battle_initSweepObstacle call_sprite_load_battle_initSweepObstacle(
-    u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battle_initSweepObstacle){R4, R5};
-}
+    START_HEIGHT = 0x28,
+    Y_OFFSET_RANGE = 0x48,
+    X_OFFSET_RANGE = 0xF0,
 
-typedef struct {
-    u32 r1, r2, r4, r5;
-} call_sprite_loadAnimationData_result_battle_initSweepObstacle;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battle_initSweepObstacle
-call_sprite_loadAnimationData_battle_initSweepObstacle(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battle_initSweepObstacle){R1, R2, R4, R5};
-}
+    SPEED_MINIMUM = 4 << 16,
+    SPEED_RANDOM_MASK = 0x3FFFF,
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_battle_initSweepObstacle(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
+    HORIZONTAL_SWEEP_FRAMES = 0x46,
+    VERTICAL_SWEEP_FRAMES = 0x1E,
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battle_initSweepObstacle(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+    SWEEPER_SPRITE_LOAD_FLAGS = 0x80,
+    SWEEPER_SPRITE_CATEGORY = 8,
+    SWEEPER_SPRITE_INDEX = 0xC,
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battle_initSweepObstacle(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_sprite_setFlip_result;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Param1 values 0-1 are the sweepers that get a random Y offset; 2 and up get a random X offset. */
-#define FIRST_X_OFFSET_VARIANT 2
+    HORIZONTAL_SWEEP_ANIM = 0xF,
+    VERTICAL_SWEEP_ANIM = 0x10
+};
 
 /* Set up a sweeping obstacle: pick its start position, velocity, lifetime and sprite
  * from its variant (Param1), then move it to the update state. */
@@ -6939,43 +6891,42 @@ void init_sweep_obstacle(BattleObject *obj) {
     obj->PanelX = panel_x;
     obj->PanelY = panel_y;
     call_object_setCoordinatesFromPanels_battle_initSweepObstacle(obj);
-    obj->Z16 = 0x28;
+    obj->Z16 = START_HEIGHT;
 
     /* Randomly shift the start position along one axis. */
-    u32 random = call_GetPositiveSignedRNG().r0;
-    if ((u32)obj->Param1 < FIRST_X_OFFSET_VARIANT) {
-        u32 offset = (u32)bios_divide(random, 0x48).remainder;
-        obj->Y16 = (u32)obj->Y16 + offset;
+    u32 random = step_positive_rng().value;
+    if (obj->Param1 < FIRST_X_OFFSET_VARIANT) {
+        obj->Y16 += bios_divide(random, Y_OFFSET_RANGE).remainder;
     } else {
-        u32 offset = (u32)bios_divide(random, 0xF0).remainder;
-        obj->X16 = (u32)obj->X16 + offset;
+        obj->X16 += bios_divide(random, X_OFFSET_RANGE).remainder;
     }
-    call_object_setPanelsFromCoordinates_battle_initSweepObstacle((u32)(uintptr_t)obj);
+    update_object_panels(obj);
 
     /* Random speed, applied along the variant's direction (signed X, Y byte pairs). */
-    u32 speed = (4 << 16) + (call_GetPositiveSignedRNG().r0 & 0x3FFFF);
+    u32 speed = SPEED_MINIMUM + (step_positive_rng().value & SPEED_RANDOM_MASK);
     const Rec_byte_80E2348 *direction = &byte_80E2348[obj->Param1];
     s32 direction_x = direction->unk_00;
     s32 direction_y = direction->unk_01;
     obj->XVelocity = direction_x * speed;
     obj->YVelocity = direction_y * speed;
 
-    u32 lifetime = (u32)obj->Param1 < FIRST_X_OFFSET_VARIANT ? 0x46 : 0x1E;
+    u32 lifetime = obj->Param1 < FIRST_X_OFFSET_VARIANT ? HORIZONTAL_SWEEP_FRAMES : VERTICAL_SWEEP_FRAMES;
     obj->Timer = lifetime;
 
     /* Load the sprite, without a shadow. */
-    call_sprite_load_battle_initSweepObstacle(0x80, 8, 0xC, obj);
-    call_sprite_loadAnimationData_battle_initSweepObstacle((u32)(uintptr_t)obj);
-    call_sprite_noShadow_battle_initSweepObstacle((u32)(uintptr_t)obj);
-    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
+    load_object_sprite_sprite_load(SWEEPER_SPRITE_LOAD_FLAGS, SWEEPER_SPRITE_CATEGORY, SWEEPER_SPRITE_INDEX,
+                                   (ObjectHeader *)obj);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_no_shadow((ObjectHeader *)obj);
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
 
-    u32 anim = (u32)obj->Param1 < FIRST_X_OFFSET_VARIANT ? 0xF : 0x10;
+    u32 anim = obj->Param1 < FIRST_X_OFFSET_VARIANT ? HORIZONTAL_SWEEP_ANIM : VERTICAL_SWEEP_ANIM;
     obj->CurAnim = anim;
     obj->CurAnimCopy = anim;
-    call_sprite_setAnimation_battle_initSweepObstacle(anim, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_battle_initSweepObstacle((u32)(uintptr_t)obj);
-    call_sprite_setPalette_battle_initSweepObstacle(0, (u32)(uintptr_t)obj);
-    call_sprite_setFlip(dword_80E2354[obj->Param1], (u32)(uintptr_t)obj);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, anim);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_palette(0, (ObjectHeader *)obj);
+    set_sprite_flip_sprite_setFlip(dword_80E2354[obj->Param1], (uintptr_t)obj);
 
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
@@ -50630,131 +50581,26 @@ Next t4_0x87_80E97F0(void) {
 }
 
 /* ── initFlyToPlayer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r6;
-} call_object_setPanelsFromCoordinates_result_initFlyToPlayer;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_initFlyToPlayer
-call_object_setPanelsFromCoordinates_initFlyToPlayer(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_initFlyToPlayer){R5, R6};
-}
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
+FindPlayerResult find_player_actor(u32 alliance);
+u32 flip_direction(u32 a, u32 b);
 
-typedef struct {
-    u32 r4, r5;
-} call_sprite_load_result_initFlyToPlayer;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_initFlyToPlayer call_sprite_load_initFlyToPlayer(u32 r0, u32 r1, u32 r2,
-                                                                                       BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_initFlyToPlayer){R4, R5};
-}
-
-typedef struct {
-    u32 r2, r4, r5;
-} call_sprite_loadAnimationData_result_initFlyToPlayer;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_initFlyToPlayer call_sprite_loadAnimationData_initFlyToPlayer(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_initFlyToPlayer){R2, R4, R5};
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_initFlyToPlayer(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_initFlyToPlayer(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct {
-    u32 r1, r2, r4, r5;
-} call_sprite_update_result_initFlyToPlayer;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_initFlyToPlayer call_sprite_update_initFlyToPlayer(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_initFlyToPlayer){R1, R2, R4, R5};
-}
-
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_sprite_setPalette_result_initFlyToPlayer;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result_initFlyToPlayer call_sprite_setPalette_initFlyToPlayer(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result_initFlyToPlayer){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFlip_result_initFlyToPlayer;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_initFlyToPlayer call_object_getFlip_initFlyToPlayer(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_initFlyToPlayer){R0};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-} call_sprite_setFlip_result_initFlyToPlayer;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result_initFlyToPlayer call_sprite_setFlip_initFlyToPlayer(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result_initFlyToPlayer){R1, R2, R3};
-}
-
-typedef struct {
-    u32 r3;
-} call_sprite_setUnk0x2c_result;
-/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline call_sprite_setUnk0x2c_result call_sprite_setUnk0x2c(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2c);
-    return (call_sprite_setUnk0x2c_result){R3};
-}
-
-typedef struct {
-    BattleObject *r0;
-    u32 r2, r4, r5, r6;
-} call_battle_findPlayer_result_initFlyToPlayer;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_initFlyToPlayer call_battle_findPlayer_initFlyToPlayer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_initFlyToPlayer){G(BattleObject, R0), R2, R4, R5, R6};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFlipDirection_result;
-/* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
-static inline call_object_getFlipDirection_result call_object_getFlipDirection_initFlyToPlayer(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getFlipDirection);
-    return (call_object_getFlipDirection_result){R0};
-}
+enum {
+    FLY_SPRITE_LOAD_FLAGS_initFlyToPlayer = 0x80,
+    SPRITE_VARIANT_WITH_SCRIPT_PARAM = 2, /* Param1 value whose sprite also takes a script parameter */
+    TARGET_X_OFFSET = 0x14,               /* horizontal distance kept from the player's position */
+    FLY_FRAMES = 9,
+    TARGET_HEIGHT = 0x10 << 16 /* 16.16 fixed point */
+};
 
 /* Result of init_fly_to_player: the values the adapter must leave in r0, r1 and the flags. */
 
@@ -50762,63 +50608,64 @@ static inline call_object_getFlipDirection_result call_object_getFlipDirection_i
  * Its sprite comes from a table entry chosen by Param1. */
 FlyInitResult init_fly_to_player(BattleObject *object) {
     FlyInitResult result;
+    ObjectHeader *header = (ObjectHeader *)object;
 
-    call_object_setPanelsFromCoordinates_initFlyToPlayer((u32)(uintptr_t)object);
+    update_object_panels(object);
 
-    /* Load the sprite from the two-byte table entry selected by Param1. */
-    u32 tableEntry = A_byte_80E98C0 + (u32)object->Param1 * 2;
-    call_sprite_load_initFlyToPlayer(0x80, LD8(tableEntry), LD8(tableEntry + 1), object);
-    call_sprite_loadAnimationData_initFlyToPlayer((u32)(uintptr_t)object);
-    call_sprite_noShadow_initFlyToPlayer((u32)(uintptr_t)object);
+    /* Load the sprite from the table entry selected by Param1: category in the low byte, index in the high byte. */
+    u16 spriteEntry = byte_80E98C0[object->Param1];
+    load_object_sprite_sprite_load(FLY_SPRITE_LOAD_FLAGS_initFlyToPlayer, spriteEntry & 0xFF, spriteEntry >> 8, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
     /* Play the animation from Param3 and remember it in both animation fields. */
     u8 anim = object->Param3;
     object->CurAnim = anim;
     object->CurAnimCopy = anim;
-    call_sprite_setAnimation_initFlyToPlayer(anim, (u32)(uintptr_t)object);
-    call_sprite_loadAnimationData_initFlyToPlayer((u32)(uintptr_t)object);
-    call_sprite_update_initFlyToPlayer(object);
+    set_sprite_animation_sprite_setAnimation(header, anim);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    sprite_update_frame(header);
 
     /* Palette from Param4, then copy the object's current flip onto the sprite. */
-    call_sprite_setPalette_initFlyToPlayer(object->Param4, (u32)(uintptr_t)object);
-    u32 flip = call_object_getFlip_initFlyToPlayer((u32)(uintptr_t)object).r0;
-    call_sprite_setFlip_initFlyToPlayer(flip, (u32)(uintptr_t)object);
+    set_sprite_palette(object->Param4, header);
+    u32 flip = read_object_flip(object).flipped;
+    set_sprite_flip_sprite_setFlip(flip, (uintptr_t)object);
 
-    if (object->Param1 == 2) {
-        call_sprite_setUnk0x2c(object->ExtraWord68, (u32)(uintptr_t)object);
+    if (object->Param1 == SPRITE_VARIANT_WITH_SCRIPT_PARAM) {
+        store_script_param(header, object->ExtraWord68);
     }
 
     /* Find the target player and start from its position. */
-    BattleObject *player = call_battle_findPlayer_initFlyToPlayer(object->Param2).r0;
-    ST32((u32)(uintptr_t)object + oBattleObject_RelatedObject1Ptr, (u32)(uintptr_t)player);
+    BattleObject *player = find_player_actor(object->Param2).actor;
+    object->RelatedObject1Ptr = player;
     object->ExtraWord60 = player->XCoord;
     object->ExtraWord64 = player->YCoord;
 
     /* Offset the stored X by 20 units per facing step, in 16.16 fixed point. */
-    u32 facing = call_object_getFlipDirection_initFlyToPlayer(player->Alliance, player->DirectionFlip).r0;
-    u32 offsetX = (facing * 0x14) << 16;
+    u32 facing = flip_direction(player->Alliance, player->DirectionFlip);
+    u32 offsetX = (facing * TARGET_X_OFFSET) << 16;
     u32 targetX = object->ExtraWord60 + offsetX;
     object->ExtraWord60 = targetX;
 
-    /* Horizontal and vertical velocity: distance to the target spread over 9 frames. */
+    /* Horizontal and vertical velocity: distance to the target spread over the flight. */
     u32 xDistance = targetX - object->XCoord;
-    object->Timer = 9;
-    object->XVelocity = (u32)bios_divide(xDistance, 9).quotient;
+    object->Timer = FLY_FRAMES;
+    object->XVelocity = bios_divide(xDistance, FLY_FRAMES).quotient;
 
     u32 yDistance = object->ExtraWord64 - object->YCoord;
-    object->YVelocity = (u32)bios_divide(yDistance, 9).quotient;
+    object->YVelocity = bios_divide(yDistance, FLY_FRAMES).quotient;
 
-    /* Vertical velocity toward height 0x10 (in 16.16) over 9 frames. */
-    u32 zTarget = 0x10 << 16;
+    /* Vertical velocity toward the target height over the flight. */
+    u32 zTarget = TARGET_HEIGHT;
     u32 zValue = object->ZCoord;
-    object->ZVelocity = (u32)bios_divide(zTarget - zValue, 9).quotient;
+    object->ZVelocity = bios_divide(zTarget - zValue, FLY_FRAMES).quotient;
 
-    /* Mark the object as flying and enter the update state. */
-    object->Flags = object->Flags | 2;
+    /* Show the object and enter the update state. */
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     result.state = CUR_STATE_UPDATE;
-    result.flagMask = 2;
+    result.flagMask = OBJECT_FLAG_VISIBLE;
     result.zTarget = zTarget;
     result.zValue = zValue;
     return result;

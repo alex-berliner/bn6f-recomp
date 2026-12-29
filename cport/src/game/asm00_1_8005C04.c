@@ -1662,42 +1662,27 @@ Next screenFade_enterSub80062DAWithZero_80062D0(void) {
 }
 
 /* ── screenFade_clearSecondSlot_80062D6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r5;
-} call_screenFade_StopAndFreePalettes_8006330_result;
-/* register form: generated wrapper: screenFade_StopAndFreePalettes_8006330 has no typed C interface yet */
-static inline call_screenFade_StopAndFreePalettes_8006330_result call_screenFade_StopAndFreePalettes_8006330(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(screenFade_StopAndFreePalettes_8006330);
-    return (call_screenFade_StopAndFreePalettes_8006330_result){R2, R5};
-}
+u32 stop_and_free_fade_palettes(u32 fadeOffset);
+void zero_fill_by_word(u32 dest, u32 size);
 
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    SCREEN_FADE_BLOCK_BYTES = 0x20,
+    SECOND_FADE_SLOT_OFFSET_screenFade_clearSecondSlot_80062D6 =
+        0x20, /* second fade slot, from the start of eScreenFade */
+};
 
-#define SCREEN_FADE_BLOCK_BYTES 0x20
-
-/* Stops the screen fade at the given offset, then clears the 0x20-byte fade block
+/* Stops the screen fade at the given offset, then clears the fade block
  * at eScreenFade + offset. Shared by screenFade_clearSecondSlot_80062D6 and loc_80062DA. */
 void clear_screen_fade_block(u32 offset) {
     u32 block = A_eScreenFade + offset;
-    call_screenFade_StopAndFreePalettes_8006330(offset);
-    call_ZeroFillByWord(block, SCREEN_FADE_BLOCK_BYTES);
+
+    stop_and_free_fade_palettes(offset);
+    zero_fill_by_word(block, SCREEN_FADE_BLOCK_BYTES);
 }
 
-/* screenFade_clearSecondSlot_80062D6: starts at offset 0x20 and returns to the caller with r5 restored. */
+/* screenFade_clearSecondSlot_80062D6: stops and clears the second screen-fade slot. */
 Next screenFade_clearSecondSlot_80062D6(void) {
-    clear_screen_fade_block(0x20);
+    clear_screen_fade_block(SECOND_FADE_SLOT_OFFSET_screenFade_clearSecondSlot_80062D6);
     RETURN_TO_CALLER();
 }
 
@@ -2813,26 +2798,14 @@ Next sys_setByte20081B0To80SavingRegs_8006A5C(void) {
 }
 
 /* ── win_buildCircleEdgeTable_8006A6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5;
-} call_win_buildDiagonalEdgeTable_result_sub_8006A6C;
-/* register form: generated wrapper: win_buildDiagonalEdgeTable has no typed C interface yet */
-static inline call_win_buildDiagonalEdgeTable_result_sub_8006A6C call_win_buildDiagonalEdgeTable_sub_8006A6C(u32 r0,
-                                                                                                             u32 r1,
-                                                                                                             u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(win_buildDiagonalEdgeTable);
-    return (call_win_buildDiagonalEdgeTable_result_sub_8006A6C){R5};
-}
+s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge);
 
-#define SCREEN_WIDTH    0xF0
-#define SCREEN_HEIGHT   0xA0
-#define EDGE_ENTRY_SIZE 8 /* bytes of the edge table per scanline */
-#define EDGE_TABLE_SIZE (SCREEN_HEIGHT * EDGE_ENTRY_SIZE)
-#define EMPTY_LINE_LEFT 0xFF
+#define SCREEN_WIDTH         0xF0
+#define SCREEN_HEIGHT        0xA0
+#define EDGE_ENTRY_SIZE      8 /* bytes of the edge table per scanline */
+#define EDGE_ENTRY_HALFWORDS (EDGE_ENTRY_SIZE / sizeof(*chatboxDiagonalEdgeTable))
+#define EDGE_TABLE_SIZE      (SCREEN_HEIGHT * EDGE_ENTRY_SIZE)
+#define EMPTY_LINE_LEFT      0xFF
 
 /* Window edges (left << 8 | right) of the circle's scanline with the given half width,
  * clipped to the screen. A line entirely off screen gets left = 0xFF, right = 0. */
@@ -2848,7 +2821,7 @@ static u32 circle_line_edges(u32 centerX, u32 halfWidth) {
             left = 0;
         }
         if (left < SCREEN_WIDTH) {
-            return (left << 8) | (u32)right;
+            return (left << 8) | right;
         }
     }
     return EMPTY_LINE_LEFT << 8;
@@ -2873,10 +2846,10 @@ void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
     if ((s16)line > 0) {
         if ((s32)(line - SCREEN_HEIGHT) >= 0) {
             /* circle starts below the screen: the whole table is outside it */
-            call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE, SCREEN_HEIGHT);
+            build_diagonal_edge_table((u32 *)chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE, SCREEN_HEIGHT);
             return;
         }
-        call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable, line * EDGE_ENTRY_SIZE, line);
+        build_diagonal_edge_table((u32 *)chatboxDiagonalEdgeTable, line * EDGE_ENTRY_SIZE, line);
     }
 
     /* the circle itself, top and bottom halves at once */
@@ -2896,8 +2869,8 @@ void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
     /* lines below the circle */
     line = (u16)(line + radius);
     if (line < SCREEN_HEIGHT) {
-        call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable + line * EDGE_ENTRY_SIZE,
-                                                    (SCREEN_HEIGHT - line) * EDGE_ENTRY_SIZE, SCREEN_HEIGHT);
+        build_diagonal_edge_table((u32 *)&chatboxDiagonalEdgeTable[line * EDGE_ENTRY_HALFWORDS],
+                                  (SCREEN_HEIGHT - line) * EDGE_ENTRY_SIZE, SCREEN_HEIGHT);
     }
 }
 

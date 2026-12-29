@@ -12104,42 +12104,65 @@ Next rfu_initializeAPI(void) {
 }
 
 /* ── rfu_STC_clearAPIVariables ── */
-/* register form: calls rfu_clearAllSlot outside this file, which has no typed C interface yet */
-static void rfu_clear_all_slots(void) {
-    GUEST_CALL(rfu_clearAllSlot);
-}
+u32 rfu_clear_all_slots_rfu_clearAllSlot(void);
+
+/* Wireless-adapter library state, layout as this function uses it. */
+typedef struct {
+    u8 flags;
+    u8 pad_01[5];
+    u8 nowWatchInterval;
+    u8 pad_07[2];
+    u8 SCStartFlag;
+    u8 pad_0A[8];
+    u16 cidBackup[4];
+    u8 pad_1A[14];
+} RfuStaticRecord;
+
+/* Wireless-adapter link status, layout as this function uses it. */
+typedef struct {
+    u8 parentChild;
+    u8 pad_01[8];
+    u8 watchInterval;
+    u8 pad_0A[170];
+} RfuLinkStatusRecord;
+
+enum {
+    RFU_FLAG_KEPT_ON_RESET = 0x08, /* the only state flag that survives a reset */
+    RFU_DEFAULT_WATCH_INTERVAL = 4,
+    RFU_PARENT_CHILD_NEUTRAL = 0xFF, /* neither parent nor child */
+    RFU_CID_BACKUP_COUNT = 4
+};
 
 /* rfu_STC_clearAPIVariables: reset the wireless-adapter API state.
  *
- * Runs with interrupts disabled (IME saved and restored). Wipes the 40-byte
- * link-state block behind (u32)(uintptr_t)dword_2010CC4 (only bit 3 of its first byte survives)
- * and the 180-byte API work block behind (u32)(uintptr_t)dword_2010CC0, re-seeds their header
- * fields, releases every slot, then clears the link-state block's four
- * status halfwords at +0x12..+0x18. */
+ * Runs with interrupts disabled (IME saved and restored). Wipes the library
+ * state block (only one flag bit survives) and the link status block, re-seeds
+ * their header fields, releases every slot, then clears the four backed-up
+ * connection ids. */
 void clear_rfu_api_variables(void) {
     u16 saved_ime = REG_IME;
     REG_IME = 0;
 
-    /* Link-state block: clear 40 bytes, but bit 3 of byte 0 survives the reset. */
-    u8 *link_state = (u8 *)dword_2010CC4;
-    u8 kept_flag = *link_state & 0x08;
+    /* Library state: clear the whole block, but keep one flag. */
+    RfuStaticRecord *state = (RfuStaticRecord *)dword_2010CC4;
+    u8 kept_flag = state->flags & RFU_FLAG_KEPT_ON_RESET;
     const u16 zero = 0;
-    bios_cpu_set(&zero, (uintptr_t)link_state, BIOS_FIXED_SOURCE | 20);
-    ST8((u32)(uintptr_t)dword_2010CC4, kept_flag);
+    bios_cpu_set(&zero, (uintptr_t)state, BIOS_FIXED_SOURCE | (sizeof(RfuStaticRecord) / sizeof(u16)));
+    ((RfuStaticRecord *)dword_2010CC4)->flags = kept_flag;
 
-    /* API work block: clear 180 bytes, then re-seed the header fields. */
-    bios_cpu_set(&zero, (u32)(uintptr_t)dword_2010CC0, BIOS_FIXED_SOURCE | 90);
-    ST8((u32)(uintptr_t)dword_2010CC0 + 9, 4);
-    ST8((u32)(uintptr_t)dword_2010CC4 + 6, 0);
-    ST8((u32)(uintptr_t)dword_2010CC0, 0xFF);
+    /* Link status: clear the whole block, then re-seed the header fields. */
+    RfuLinkStatusRecord *link_status = (RfuLinkStatusRecord *)dword_2010CC0;
+    bios_cpu_set(&zero, (uintptr_t)link_status, BIOS_FIXED_SOURCE | (sizeof(RfuLinkStatusRecord) / sizeof(u16)));
+    ((RfuLinkStatusRecord *)dword_2010CC0)->watchInterval = RFU_DEFAULT_WATCH_INTERVAL;
+    ((RfuStaticRecord *)dword_2010CC4)->nowWatchInterval = 0;
+    (dword_2010CC0)->parentChild = RFU_PARENT_CHILD_NEUTRAL;
 
-    rfu_clear_all_slots();
+    rfu_clear_all_slots_rfu_clearAllSlot();
 
-    ST8((u32)(uintptr_t)dword_2010CC4 + 9, 0);
-    /* Four halfword flags at +0x12..+0x18 of the link-state block
-     * (the pointer is re-read every iteration, as the original does). */
-    for (u32 i = 0; i < 4; i++) {
-        ST16((u32)(uintptr_t)dword_2010CC4 + 0x12 + 2 * i, 0);
+    ((RfuStaticRecord *)dword_2010CC4)->SCStartFlag = 0;
+    /* The state pointer is re-read every iteration, as the original does. */
+    for (u32 i = 0; i < RFU_CID_BACKUP_COUNT; i++) {
+        ((RfuStaticRecord *)dword_2010CC4)->cidBackup[i] = 0;
     }
 
     REG_IME = saved_ime;

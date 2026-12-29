@@ -5768,203 +5768,132 @@ Next pet_setCurNaviStatByte60_81316C4(void) {
 }
 
 /* ── pet_setNaviStatByte1To1_81316D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r6, r7;
-    bool z, n, c, v;
-} call_SetNaviStats203CCE0Byte_result_sub_81316D4;
-/* register form: generated wrapper: SetNaviStats203CCE0Byte has no typed C interface yet */
-static inline call_SetNaviStats203CCE0Byte_result_sub_81316D4 call_SetNaviStats203CCE0Byte_sub_81316D4(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetNaviStats203CCE0Byte);
-    return (call_SetNaviStats203CCE0Byte_result_sub_81316D4){
-        R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
+
+/* Byte 1 of the navi stats block at 0x203CCE0, and the two settings these entries store in it. */
+enum { NAVI_STATS_SETTING_OFFSET = 1, NAVI_STATS_SETTING_PRIMARY = 1, NAVI_STATS_SETTING_ALTERNATE = 2 };
+
+/* Shared body of both entries: store the chosen setting in the navi stats block. */
+static void navi_stat_shared(u8 setting) {
+    store_navi_stats_byte_SetNaviStats203CCE0Byte(NAVI_STATS_SETTING_OFFSET, setting);
 }
 
-/* SetNaviStats203CCE0Byte(r1 = 1, r2 = stat_index). The original also sets r0 = 0,
- * but the callee takes only r1 and r2. The callee leaves r0, r1, r6, r7 and the flags
- * as it sets them, so the adapters write nothing after the call. */
-static void navi_stat_shared(u32 stat_index) {
-    call_SetNaviStats203CCE0Byte_sub_81316D4(1, stat_index);
-}
-
-/* Head of pet_setNaviStatByte1To1_81316D4: its own work is to pick stat index 1, then run the shared body. */
+/* Head of pet_setNaviStatByte1To1_81316D4: pick the primary setting, then run the shared body. */
 static void sub_81316D4_head(void) {
-    navi_stat_shared(1);
+    navi_stat_shared(NAVI_STATS_SETTING_PRIMARY);
 }
 
-/* pet_setNaviStatByte1To1_81316D4: its push {lr} and the final pop {pc} balance out, so this returns
- * straight to the caller's lr with the stack unchanged. */
+/* pet_setNaviStatByte1To1_81316D4: set navi stats byte 1 to 1. */
 Next pet_setNaviStatByte1To1_81316D4(void) {
     sub_81316D4_head();
     RETURN_TO_CALLER();
 }
 
-/* loc_81316DA: this entry's own push {lr} is popped by the shared pop {pc}, so the
- * guest stack is unchanged and the return goes to the entry lr. */
+/* loc_81316DA: second entry, sets navi stats byte 1 to 2. */
 Next loc_81316DA(void) {
-    navi_stat_shared(2);
+    navi_stat_shared(NAVI_STATS_SETTING_ALTERNATE);
     RETURN_TO_CALLER();
 }
 
 /* ── pet_setNaviStatByte2To1_81316EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r6, r7;
-    bool z, n, c, v;
-} call_SetNaviStats203CCE0Byte_result_sub_81316EC;
-/* register form: generated wrapper: SetNaviStats203CCE0Byte has no typed C interface yet */
-static inline call_SetNaviStats203CCE0Byte_result_sub_81316EC call_SetNaviStats203CCE0Byte_sub_81316EC(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetNaviStats203CCE0Byte);
-    return (call_SetNaviStats203CCE0Byte_result_sub_81316EC){
-        R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
+
+enum {
+    NAVI_STATS_MODE_OFFSET = 2, /* byte of the navi stats block that both entry points write */
+    NAVI_STATS_MODE_FIRST = 1,  /* written by pet_setNaviStatByte2To1_81316EC */
+    NAVI_STATS_MODE_SECOND = 2, /* written by loc_81316F2 */
+};
+
+/* Shared body of pet_setNaviStatByte2To1_81316EC and loc_81316F2: store the mode byte in the navi stats. */
+static void set_navi_stats_mode(u8 mode) {
+    store_navi_stats_byte_SetNaviStats203CCE0Byte(NAVI_STATS_MODE_OFFSET, mode);
 }
 
-/* Shared body of pet_setNaviStatByte2To1_81316EC and loc_81316F2: clears the mode-select state by calling
- * SetNaviStats203CCE0Byte with r1 = 2 and r2 = mode. The wrapper leaves the callee's
- * results (r0, r1, r6, r7 and the flags) in place. The original's r0 = 0 is not an
- * input of the callee, so the wrapper does not need it. */
-static void set_navi_stats_mode(u32 mode) {
-    call_SetNaviStats203CCE0Byte_sub_81316EC(2, mode);
-}
-
-/* pet_setNaviStatByte2To1_81316EC: mode 1. Its push {lr} / pop {pc} pair nets to a return through the
- * entry lr, so the adapter returns with RETURN_TO_CALLER(). */
+/* pet_setNaviStatByte2To1_81316EC: set the navi stats mode byte to the first mode. */
 Next pet_setNaviStatByte2To1_81316EC(void) {
-    set_navi_stats_mode(1);
+    set_navi_stats_mode(NAVI_STATS_MODE_FIRST);
     RETURN_TO_CALLER();
 }
 
-/* loc_81316F2: mode 2. The original executes its own push {lr} at this label and the
- * shared pop {pc} undoes it, so the net effect is a plain return through lr. The
- * earlier RETURN_POP_FRAME(0) assumed a frame the test harness never pushes, which
- * sent the return to the wrong address. */
+/* loc_81316F2: set the navi stats mode byte to the second mode. */
 Next loc_81316F2(void) {
-    set_navi_stats_mode(2);
+    set_navi_stats_mode(NAVI_STATS_MODE_SECOND);
     RETURN_TO_CALLER();
 }
 
 /* ── pet_setNaviStatByte3_8131704 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r6, r7;
-    bool z, n, c, v;
-} call_SetNaviStats203CCE0Byte_result_sub_8131704;
-/* register form: generated wrapper: SetNaviStats203CCE0Byte has no typed C interface yet */
-static inline call_SetNaviStats203CCE0Byte_result_sub_8131704 call_SetNaviStats203CCE0Byte_sub_8131704(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetNaviStats203CCE0Byte);
-    return (call_SetNaviStats203CCE0Byte_result_sub_8131704){
-        R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
+
+enum {
+    NAVI_STATS_UNK_03_OFFSET = 3,    /* byte of the navi stats block that both entry points set */
+    UNK_03_VALUE_MAIN_ENTRY = 1,     /* stored by pet_setNaviStatByte3_8131704 */
+    UNK_03_VALUE_ALTERNATE_ENTRY = 2 /* stored by loc_813170A */
+};
+
+/* Shared body of pet_setNaviStatByte3_8131704 and loc_813170A: set byte 3 of the navi stats. */
+static void set_navi_stats_byte3(u8 value) {
+    store_navi_stats_byte_SetNaviStats203CCE0Byte(NAVI_STATS_UNK_03_OFFSET, value);
 }
 
-/* SetNaviStats203CCE0Byte(r1 = 3, r2 = variant) -> r0, r1, r6, r7, flags.
- * Shared body of pet_setNaviStatByte3_8131704 and loc_813170A. Both set r0 = 0 and r1 = 3 before the call,
- * and differ only in r2 (1 or 2). The wrapper's result carries the callee's registers and
- * flags through to the adapter. */
-static call_SetNaviStats203CCE0Byte_result_sub_8131704 reset_navi_stats(u32 variant) {
-    return call_SetNaviStats203CCE0Byte_sub_8131704(3, variant);
+/* pet_setNaviStatByte3_8131704: the main entry into the shared body. */
+static void set_navi_stats_byte3_main(void) {
+    set_navi_stats_byte3(UNK_03_VALUE_MAIN_ENTRY);
 }
 
-/* pet_setNaviStatByte3_8131704: r2 = 1, then the shared body. */
-static call_SetNaviStats203CCE0Byte_result_sub_8131704 reset_navi_stats_from_sub_8131704(void) {
-    return reset_navi_stats(1);
+/* loc_813170A: the alternate entry into the shared body. */
+static void set_navi_stats_byte3_alternate(void) {
+    set_navi_stats_byte3(UNK_03_VALUE_ALTERNATE_ENTRY);
 }
 
-/* loc_813170A: r2 = 2, then the shared body. The original's own push {lr} at 0x813170A
- * and the final pop {pc} net to zero, so the function returns to the entry lr and leaves
- * SP as it found it. That is RETURN_TO_CALLER, not RETURN_POP_FRAME, which would also pop
- * the frame the jumping function pushed. */
-static call_SetNaviStats203CCE0Byte_result_sub_8131704 reset_navi_stats_from_loc_813170A(void) {
-    return reset_navi_stats(2);
-}
-
-/* pet_setNaviStatByte3_8131704: push {lr}; r2 = 1; shared body; pop {pc}. */
+/* pet_setNaviStatByte3_8131704 */
 Next pet_setNaviStatByte3_8131704(void) {
-    call_SetNaviStats203CCE0Byte_result_sub_8131704 res = reset_navi_stats_from_sub_8131704();
-    R0 = res.r0;
-    R1 = res.r1;
-    R6 = res.r6;
-    R7 = res.r7;
+    set_navi_stats_byte3_main();
     RETURN_TO_CALLER();
 }
 
-/* loc_813170A: push {lr}; r2 = 2; shared body; pop {pc}. */
+/* loc_813170A */
 Next loc_813170A(void) {
-    call_SetNaviStats203CCE0Byte_result_sub_8131704 res = reset_navi_stats_from_loc_813170A();
-    R0 = res.r0;
-    R1 = res.r1;
-    R6 = res.r6;
-    R7 = res.r7;
+    set_navi_stats_byte3_alternate();
     RETURN_TO_CALLER();
 }
 
 /* ── pet_setCurNaviHp ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_GetCurPETNavi_result_pet_setCurNaviHp;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_pet_setCurNaviHp call_GetCurPETNavi_pet_setCurNaviHp(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_pet_setCurNaviHp){R3};
+CurPETNaviInfo read_cur_pet_navi(void);
+void store_navi_stats_hword(u32 offset, u16 value);
+
+enum {
+    /* offsets of the HP fields in the navi stats block */
+    STATS_CUR_HP = 0x40,
+    STATS_MAX_HP = 0x42,
+
+    /* HP values chosen by the three entry points */
+    PET_HP_ENTRY_A = 800,
+    PET_HP_ENTRY_B = 1000,
+    PET_HP_ENTRY_C = 1200
+};
+
+/* Set both max HP and current HP of the navi selected on the PET to hp.
+ * The navi is looked up again before each write. */
+static void set_navi_hp_stats(u16 hp) {
+    read_cur_pet_navi();
+    store_navi_stats_hword(STATS_MAX_HP, hp);
+    read_cur_pet_navi();
+    store_navi_stats_hword(STATS_CUR_HP, hp);
 }
 
-typedef struct {
-    u32 r0, r1, r6, r7;
-    bool z, n, c, v;
-} call_SetNaviStats203CCE0Hword_result;
-/* register form: generated wrapper: SetNaviStats203CCE0Hword has no typed C interface yet */
-static inline call_SetNaviStats203CCE0Hword_result call_SetNaviStats203CCE0Hword(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetNaviStats203CCE0Hword);
-    return (call_SetNaviStats203CCE0Hword_result){
-        R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Stat IDs passed to SetNaviStats203CCE0Hword by pet_setCurNaviHp. */
-#define NAVI_STAT_ID_0x42 0x42
-#define NAVI_STAT_ID_0x40 0x40
-
-/* Hp values chosen by the three entry points (r4 in the original). */
-#define PET_HP_ENTRY_A 0x320
-#define PET_HP_ENTRY_B 0x3E8
-#define PET_HP_ENTRY_C 0x4B0
-
-/* Shared body of pet_setCurNaviHp. Writes hp to both navi stat slots
- * for the current PET navi. Flags and r0/r1/r6/r7 are left as the
- * final SetNaviStats call leaves them. */
-static void set_navi_hp_stats(u32 hp) {
-    call_GetCurPETNavi_pet_setCurNaviHp();
-    call_SetNaviStats203CCE0Hword(NAVI_STAT_ID_0x42, hp);
-    call_GetCurPETNavi_pet_setCurNaviHp();
-    call_SetNaviStats203CCE0Hword(NAVI_STAT_ID_0x40, hp);
-}
-
-/* Entry from the top: the head sets r4 = 0x320 and the typed body
- * uses no guest stack, so a plain return is correct. */
+/* Entry from the top: 800 HP. */
 Next pet_setCurNaviHp(void) {
     set_navi_hp_stats(PET_HP_ENTRY_A);
     RETURN_TO_CALLER();
 }
 
-/* Entry at loc_8131722: the code at this label is itself "push {r4,lr}",
- * and the shared body's "pop {r4,pc}" undoes it. The guest stack ends
- * exactly where it began, so no extra frame is popped here. r4 is never
- * written, so it keeps the caller's value, as the original's pop restores it. */
+/* Second entry point: 1000 HP. */
 Next loc_8131722(void) {
     set_navi_hp_stats(PET_HP_ENTRY_B);
     RETURN_TO_CALLER();
 }
 
-/* Entry at loc_8131728: the code at this label is "push {r4,lr}" followed
- * by the same shared body, so the net stack effect is zero as above. A plain
- * return to the entry lr, with r4 unchanged, matches the original. */
+/* Third entry point: 1200 HP. */
 Next loc_8131728(void) {
     set_navi_hp_stats(PET_HP_ENTRY_C);
     RETURN_TO_CALLER();
@@ -9812,108 +9741,97 @@ Next storeTableEntryIntoUnk200a220Field8_8132FC4(void) {
 }
 
 /* ── decomposeTileBlock_8132FD0 ── */
-/* register form: calls CopyBackgroundTiles outside this file, which has no typed C interface yet */
-static void copy_bg_tiles_sub_8132FD0(u32 j, u32 i, u32 which_block, u16 *tile_ids, u32 j_size, u32 i_size) {
-    R0 = j;
-    R1 = i;
-    R2 = which_block;
-    R3 = (u32)(uintptr_t)tile_ids;
-    R4 = j_size;
-    R5 = i_size;
-    GUEST_CALL(CopyBackgroundTiles);
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 
-/* Build the interleaved tile-ID list for one 3-block strip into eDecompBuffer2013A00,
- * then blit it via CopyBackgroundTiles.
- * tile_block_header points to a structure whose u16 fields at +0xC/+0xE/+0x10 give
- * the starting tile of each block's compression chain. */
+enum {
+    FIRST_NUMBER = 0,
+    SECOND_NUMBER = 1,
+    THIRD_NUMBER = 2,
+    NUMBER_COUNT = 3, /* numbers shown in the strip */
+    DECIMAL_BASE_decomposeTileBlock_8132FD0 = 10,
+    FIXED_COLUMNS = 5, /* 1 leading tile and two 2-tile separators per row */
+
+    /* First tile ID of each number's run; only the low 16 bits are stored */
+    FIRST_NUMBER_TILE = 0x30B250,
+    SECOND_NUMBER_TILE = 0x30B260,
+    THIRD_NUMBER_TILE = 0x30B270,
+
+    STRIP_END_COLUMN = 0x19, /* the strip is right-aligned to this column */
+    STRIP_START_ROW = 5,
+    STRIP_TILE_BLOCK_decomposeTileBlock_8132FD0 = 2,
+    STRIP_HEIGHT_decomposeTileBlock_8132FD0 = 2
+};
+
+/* The submenu's three displayed numbers, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0xC];
+    u16 numbers[NUMBER_COUNT];
+} SubMenuNumbersRecord;
+
+/* Build the two-row tile-ID list for a strip of three numbers in eDecompBuffer2013A00,
+ * then blit it via CopyBackgroundTiles. Each number takes one column per decimal digit. */
 void decompose_tile_block(SubMenu *tile_block_header) {
-    /* Phase 1: count the chain length of each of the 3 blocks via SWI 6. */
-    u32 counts[3];
-    u32 total = 5; /* 5 fixed non-sequential entries per column */
-    u32 hdr_off = 0xC;
+    /* Count the decimal digits of each number. */
+    const SubMenuNumbersRecord *record = (const SubMenuNumbersRecord *)tile_block_header;
+    u32 digit_counts[NUMBER_COUNT];
+    u32 width = FIXED_COLUMNS;
 
-    for (int blk = 0; blk < 3; blk++) {
-        u32 tile = LD16((u32)(uintptr_t)tile_block_header + hdr_off);
-        u32 n = 0;
+    for (int number = 0; number < NUMBER_COUNT; number++) {
+        u32 value = record->numbers[number];
+        u32 digits = 0;
         do {
-            n++;
-            tile = (u32)bios_divide(tile, 0xA).quotient;
-        } while (tile != 0);
-        counts[blk] = n;
-        total += n;
-        hdr_off += 2;
+            digits++;
+            value = bios_divide(value, DECIMAL_BASE_decomposeTileBlock_8132FD0).quotient;
+        } while (value != 0);
+        digit_counts[number] = digits;
+        width += digits;
     }
 
-    /* Phase 2: fill the two-column (left/right) tile-ID buffer.
-     * right byte-offset tracks the second column; left tracks the first. */
-    u32 buf = A_eDecompBuffer2013A00;
-    u32 left = 0;
-    u32 right = total << 1; /* byte position where right column begins */
+    /* Fill the buffer: the top row starts at 0, the bottom row follows it. */
+    u32 top = 0;
+    u32 bottom = width;
 
-    /* Fixed header pair from word_201C4E0 */
-    ST16(buf + left, word_201C4E0.unk_00);
-    left += 2;
-    ST16(buf + right, word_201C4E0.unk_02);
-    right += 2;
+    /* Leading tile of each row */
+    eDecompBuffer2013A00[top++] = word_201C4E0.unk_00;
+    eDecompBuffer2013A00[bottom++] = word_201C4E0.unk_02;
 
-    /* Block 0: sequential tile IDs from VRAM base 0x30B250 */
-    u32 base = 0x30B250;
-    for (u32 i = counts[0]; i != 0; i--) {
-        ST16(buf + left, base);
-        left += 2;
-        base++;
-        ST16(buf + right, base);
-        right += 2;
-        base++;
+    /* First number: a top and a bottom tile per digit */
+    u32 tile = FIRST_NUMBER_TILE;
+    for (u32 i = digit_counts[FIRST_NUMBER]; i != 0; i--) {
+        eDecompBuffer2013A00[top++] = tile++;
+        eDecompBuffer2013A00[bottom++] = tile++;
     }
-    /* Block 0 trailer: two pairs from unk_201C4F0 (offsets 0,2→left; 4,6→right) */
-    u32 extra = A_unk_201C4F0;
-    ST16(buf + left, LD16(extra + 0));
-    left += 2;
-    ST16(buf + right, LD16(extra + 4));
-    right += 2;
-    ST16(buf + left, LD16(extra + 2));
-    left += 2;
-    ST16(buf + right, LD16(extra + 6));
-    right += 2;
+    /* Separator after the first number */
+    eDecompBuffer2013A00[top++] = unk_201C4F0.unk_00;
+    eDecompBuffer2013A00[bottom++] = unk_201C4F0.unk_04;
+    eDecompBuffer2013A00[top++] = unk_201C4F0.unk_02;
+    eDecompBuffer2013A00[bottom++] = unk_201C4F0.unk_06;
 
-    /* Block 1: sequential tile IDs from VRAM base 0x30B260 */
-    base = 0x30B260;
-    for (u32 i = counts[1]; i != 0; i--) {
-        ST16(buf + left, base);
-        left += 2;
-        base++;
-        ST16(buf + right, base);
-        right += 2;
-        base++;
+    /* Second number */
+    tile = SECOND_NUMBER_TILE;
+    for (u32 i = digit_counts[SECOND_NUMBER]; i != 0; i--) {
+        eDecompBuffer2013A00[top++] = tile++;
+        eDecompBuffer2013A00[bottom++] = tile++;
     }
-    /* Block 1 trailer: two pairs from BandedTilemapBufferA */
-    extra = A_BandedTilemapBufferA;
-    ST16(buf + left, LD16(extra + 0));
-    left += 2;
-    ST16(buf + right, LD16(extra + 4));
-    right += 2;
-    ST16(buf + left, LD16(extra + 2));
-    left += 2;
-    ST16(buf + right, LD16(extra + 6));
-    right += 2;
+    /* Separator after the second number */
+    eDecompBuffer2013A00[top++] = BandedTilemapBufferA.unk_00;
+    eDecompBuffer2013A00[bottom++] = BandedTilemapBufferA.unk_04;
+    eDecompBuffer2013A00[top++] = BandedTilemapBufferA.unk_02;
+    eDecompBuffer2013A00[bottom++] = BandedTilemapBufferA.unk_06;
 
-    /* Block 2: sequential tile IDs from VRAM base 0x30B270 (no trailer) */
-    base = 0x30B270;
-    for (u32 i = counts[2]; i != 0; i--) {
-        ST16(buf + left, base);
-        left += 2;
-        base++;
-        ST16(buf + right, base);
-        right += 2;
-        base++;
+    /* Third number (no separator) */
+    tile = THIRD_NUMBER_TILE;
+    for (u32 i = digit_counts[THIRD_NUMBER]; i != 0; i--) {
+        eDecompBuffer2013A00[top++] = tile++;
+        eDecompBuffer2013A00[bottom++] = tile++;
     }
 
-    /* Phase 3: blit the assembled tile list as a 32x32 BG block on layer 2. */
-    u32 j_size = right >> 2; /* number of tile entries in the right column */
-    u32 j = 0x19 - j_size;   /* columns remaining (25 total minus used) */
-    copy_bg_tiles_sub_8132FD0(j, 5, 2, G(u16, buf), j_size, 2);
+    /* Blit the assembled two-row strip into background tile block 2. */
+    u32 row_width = bottom >> 1; /* both rows together hold twice the row width */
+    u32 start_column = STRIP_END_COLUMN - row_width;
+    copy_background_tile_block(start_column, STRIP_START_ROW, STRIP_TILE_BLOCK_decomposeTileBlock_8132FD0,
+                               eDecompBuffer2013A00, row_width, STRIP_HEIGHT_decomposeTileBlock_8132FD0);
 }
 
 /* decomposeTileBlock_8132FD0(r5 = tile_block_header) -> preserves r4-r7 */
@@ -26500,75 +26418,58 @@ Next sprite_queueExtraSummon(void) {
 }
 
 /* ── sprite_animateQueueOamIfBelowLimit_81380B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_animateStepQueueOam has no typed C interface yet */
-static inline void call_battleObject_animateStepQueueOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                         Rec_anim_step_has_room_object *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_animateStepQueueOam);
-}
-
 /* sprite_animateQueueOamIfBelowLimit_81380B0 and its shared entries loc_81380C8 and locret_81380D0 (bn6f asm36.s:17746).
- * If the object's u16 field at +0x24, plus 7, is below its u16 limit at +0x1E, queue one
- * battle-object animation step. Otherwise do nothing. The registers r4-r7 and lr are restored
- * to their entry values on return, as the original's push/pop does. */
+ * Draws the submenu's "more entries below" scroll arrow: if the list has entries past the visible rows,
+ * queue one animation step of the arrow sprite. Otherwise do nothing. */
 
-typedef struct {
-    u32 r4;
-    Rec_anim_step_has_room_object *r5;
-    u32 r6, r7, lr;
-} EntryRegs;
+void animate_step_queue_oam(u8 *object, u32 x, u32 y, u32 line_offset, u32 anim_offset, const u16 *tiles,
+                            u32 table_address, u32 extra_attr, u8 *anim_table);
 
-/* True when the object still has room for another animation step. */
-static bool anim_step_has_room(Rec_anim_step_has_room_object *object) {
-    s32 step_value = 7 + (s32)object->unk_24;
-    s32 limit = (s32)object->unk_1E;
-    return step_value < limit;
+enum {
+    VISIBLE_ROWS_sprite_animateQueueOamIfBelowLimit_81380B0 = 7,
+    SCROLL_ARROW_X = 0x80,
+    SCROLL_ARROW_Y = 0x90,
+    SCROLL_ARROW_ANIM_OFFSET = 0xE,
+    SCROLL_ARROW_OAM_ATTR = 0x20000000
+};
+
+/* True when the list continues below the last visible row. */
+static bool has_entries_below(const SubMenu *menu) {
+    return VISIBLE_ROWS_sprite_animateQueueOamIfBelowLimit_81380B0 + menu->CursorB < menu->EntryCount;
 }
 
 /* Shared body (loc_81380C8): queue one animation step with the given arguments. */
-static void queue_anim_step(u32 r0, u32 r1, u32 r2, u32 r3, Rec_anim_step_has_room_object *r5, u32 r6) {
-    call_battleObject_animateStepQueueOam(r0, r1, r2, r3, A_byte_81378AC, r5, r6, A_dword_81378A0);
+static void queue_anim_step(u32 x, u32 y, u32 line_offset, u32 anim_offset, SubMenu *menu, const u16 *tiles,
+                            u32 extra_attr, u8 *anim_table) {
+    animate_step_queue_oam((u8 *)menu, x, y, line_offset, anim_offset, tiles, A_byte_81378AC, extra_attr, anim_table);
 }
 
-/* locret_81380D0: the object is full, so there is no step to queue. */
+/* locret_81380D0: nothing lies below, so there is no step to queue. */
 static void anim_step_skipped(void) {
-    /* Nothing to do; the adapter restores the frame and returns. */
+    /* Nothing to do. */
 }
 
-/* Head of sprite_animateQueueOamIfBelowLimit_81380B0: queue the step when the object has room, then report the
- * entry registers so the adapter can restore them as the original's pop does. */
-static EntryRegs anim_step_head(u32 r4, Rec_anim_step_has_room_object *r5, u32 r6, u32 r7, u32 lr) {
-    if (anim_step_has_room(r5)) {
-        queue_anim_step(0x80, 0x90, 0, 0xE, r5, 0x20000000);
+/* Head of sprite_animateQueueOamIfBelowLimit_81380B0: queue the arrow when the list continues below. */
+static void draw_scroll_down_arrow(SubMenu *menu, const u16 *tiles, u8 *anim_table) {
+    if (has_entries_below(menu)) {
+        queue_anim_step(SCROLL_ARROW_X, SCROLL_ARROW_Y, 0, SCROLL_ARROW_ANIM_OFFSET, menu, tiles, SCROLL_ARROW_OAM_ATTR,
+                        anim_table);
     } else {
         anim_step_skipped();
     }
-    EntryRegs saved = {r4, r5, r6, r7, lr};
-    return saved;
 }
 
-/* sprite_animateQueueOamIfBelowLimit_81380B0: entered normally with the caller's r4-r7 and lr. */
+/* sprite_animateQueueOamIfBelowLimit_81380B0: entered normally. */
 Next sprite_animateQueueOamIfBelowLimit_81380B0(void) {
-    EntryRegs saved = anim_step_head(R4, G(Rec_anim_step_has_room_object, R5), R6, R7, LR);
-    R4 = saved.r4;
-    R5 = (u32)(uintptr_t)saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
-    LR = saved.lr;
+    u32 return_address = LR;
+    draw_scroll_down_arrow(G(SubMenu, R5), G(const u16, A_byte_81378AC), G(u8, A_dword_81378A0));
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
 /* loc_81380C8: entered with {r4-r7,lr} pushed by the jumping function. */
 Next loc_81380C8(void) {
-    queue_anim_step(R0, R1, R2, R3, G(Rec_anim_step_has_room_object, R5), R6);
+    queue_anim_step(R0, R1, R2, R3, G(SubMenu, R5), G(const u16, A_byte_81378AC), R6, G(u8, A_dword_81378A0));
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
@@ -27904,22 +27805,23 @@ Next battle_scriptCmdSetStateByteField_81385AC(void) {
 }
 
 /* ── game_stepBgScrollYWithTimer_81385BC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r5, r7;
-} call_sub_81388EE_result;
-/* register form: generated wrapper: bg_call3005ebaWithByteCIndex_81388EE has no typed C interface yet */
-static inline call_sub_81388EE_result call_sub_81388EE(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(bg_call3005ebaWithByteCIndex_81388EE);
-    return (call_sub_81388EE_result){R2, R3, R5, R7};
-}
+u32 fill_strip_below_screen(const Rec_sub_81388EE_request_object *object);
 
-/* Count the scroll timer at [obj+4] down by one. When it reaches zero, clear the
- * active flag at [obj+2]. Shared by both entries. Returns the new timer value
- * (the original leaves it in r0). */
+enum {
+    SCROLL_TICK_MASK = 3,        /* the background moves one pixel every 4 ticks */
+    STRIP_FILL_TICK_MASK = 0x3F, /* a tile strip is redrawn every 64 ticks */
+    FILLED_STRIP_TILE = 0xD300   /* tile value the strip fill leaves behind */
+};
+
+typedef struct {
+    u32 step_result; /* the byte at unk_08, or what the strip fill returned */
+    u32 strip_tile;  /* changes only when the strip is filled */
+} BgScrollYStepResult;
+
+/* Count the scroll timer down by one. When it reaches zero, clear the
+ * active flag. Shared by both entries. Returns the new timer value. */
 u32 tick_scroll_timer(Rec_bg_scroll_y_with_timer_obj *obj) {
-    u32 timer = (u32)obj->unk_04 - 1;
+    u32 timer = obj->unk_04 - 1;
     obj->unk_04 = timer;
     if (timer == 0) {
         obj->unk_02 = 0;
@@ -27927,30 +27829,41 @@ u32 tick_scroll_timer(Rec_bg_scroll_y_with_timer_obj *obj) {
     return timer;
 }
 
-/* Body of game_stepBgScrollYWithTimer_81385BC. Ticks the timer. Every 4 ticks it
- * advances the frame counter at [obj+0xC] and publishes it to the render info.
- * Then, if [obj+8] is 0 and the timer is on a 64-tick boundary, it runs
- * bg_call3005ebaWithByteCIndex_81388EE. Returns the value for r2 (the callee's r2 when it runs). */
-u32 bg_scroll_y_with_timer(Rec_bg_scroll_y_with_timer_obj *obj) {
+/* Tick the timer. Every 4 ticks, advance the BG1 Y scroll position and publish
+ * it to the render info. Then, if unk_08 is 0 and the timer is on a 64-tick
+ * boundary, fill the tile strip below the screen. */
+static BgScrollYStepResult step_bg_scroll_y(Rec_bg_scroll_y_with_timer_obj *obj, u32 strip_tile) {
     u32 timer = tick_scroll_timer(obj);
 
-    if ((timer & 3) == 0) {
-        u32 frame = (u32)obj->unk_0C + 1;
-        obj->unk_0C = frame;
-        eToolkit.RenderInfoPtr->BG1ScrollY = frame;
+    if ((timer & SCROLL_TICK_MASK) == 0) {
+        u32 scroll_y = obj->unk_0C + 1;
+        obj->unk_0C = scroll_y;
+        eToolkit.RenderInfoPtr->BG1ScrollY = scroll_y;
     }
 
     u32 pending = obj->unk_08;
-    if (pending != 0 || (timer & 0x3F) != 0) {
-        return pending;
+    if (pending != 0 || (timer & STRIP_FILL_TICK_MASK) != 0) {
+        return (BgScrollYStepResult){pending, strip_tile};
     }
 
-    return call_sub_81388EE((u32)(uintptr_t)obj).r2;
+    u32 fill_result = fill_strip_below_screen((const Rec_sub_81388EE_request_object *)obj);
+    return (BgScrollYStepResult){fill_result, FILLED_STRIP_TILE};
 }
 
-/* Entry game_stepBgScrollYWithTimer_81385BC: full step, then maybe the callee. */
+/* The full scroll step, for callers that only need its result. */
+u32 bg_scroll_y_with_timer(Rec_bg_scroll_y_with_timer_obj *obj) {
+    return step_bg_scroll_y(obj, 0).step_result;
+}
+
+/* Entry game_stepBgScrollYWithTimer_81385BC: full step, then maybe the strip fill. */
 Next game_stepBgScrollYWithTimer_81385BC(void) {
-    R2 = bg_scroll_y_with_timer(G(Rec_bg_scroll_y_with_timer_obj, R5));
+    u32 saved_r4 = R4;
+    u32 object = R5;
+    BgScrollYStepResult result = step_bg_scroll_y(G(Rec_bg_scroll_y_with_timer_obj, object), R3);
+    R2 = result.step_result;
+    R3 = result.strip_tile;
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

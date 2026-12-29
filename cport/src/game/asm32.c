@@ -719,55 +719,21 @@ Next battle_pickRandomRelPanelByAlliance(void) {
 }
 
 /* ── battle_pickRandomRegionPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel
-call_GetAllianceDependentPanelParamArgs_battle_pickRandomRegionPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel){R2, R3};
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags, u32 shape, u32 alliance,
+                             u8 *out_list);
+PositiveRngResult step_positive_rng(void);
+
+enum {
+    PANEL_LIST_BYTES = 0x18, /* size of the scratch list of packed panels */
+    PANEL_OFFSET_LIST = 10,  /* which list of panel offsets makes up the region */
+    PACKED_PANEL_X_MASK = 7, /* a packed panel holds X in its low bits */
+    PACKED_PANEL_Y_SHIFT = 4 /* and Y from this bit up */
+};
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6;
-} call_object_getPanelRegion_result;
-/* register form: generated wrapper: object_getPanelRegion has no typed C interface yet */
-static inline call_object_getPanelRegion_result call_object_getPanelRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                           u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_getPanelRegion);
-    return (call_object_getPanelRegion_result){R0, R1, R2, R3, R4, G(BattleObject, R5), R6};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel
-call_GetPositiveSignedRNG_battle_pickRandomRegionPanel(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel){R0, R2, R3, R7};
-}
-
-/* Results of battle_pickRandomRegionPanel. r4, r6 and r7 are the values the original pops
- * back from its saved frame, which are the values it was entered with. */
-typedef struct {
-    u32 r0, r1, r4;
-    AIState *r6;
-    u32 r7;
-} PanelPickResult;
+    u32 panel_x, panel_y;
+} PickedPanel;
 
 /* Removes the first entry equal to `value` by shifting the later entries down one slot.
  * Returns the new count. The copy loop reads the byte just past the last entry, as the
@@ -790,65 +756,53 @@ static u32 remove_first_entry(u8 *list, u32 count, u32 value) {
     return count - 1;
 }
 
-/* Picks one panel of the battle object's region at random. `list` is the scratch list
- * on the guest stack. */
-static PanelPickResult pick_random_region_panel(BattleObject *battle_object, u8 *list, u32 saved_r4, AIState *saved_r6,
-                                                u32 saved_r7) {
-    PanelPickResult res;
-    call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel params;
-    call_object_getPanelRegion_result region;
-    call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel rng;
-    u32 panel_x, panel_y, alliance, count, special, index, entry;
+/* Picks one panel of the battle object's region at random. */
+static PickedPanel pick_random_region_panel(BattleObject *battle_object, const u32 *param_table) {
+    PickedPanel picked;
+    PanelParamPair params;
+    PanelRegion region;
+    PositiveRngResult rng;
+    u8 list[PANEL_LIST_BYTES] = {0};
+    u32 origin_x, origin_y, alliance, count, index, entry;
 
-    res.r4 = saved_r4;
-    res.r6 = saved_r6;
-    res.r7 = saved_r7;
-
-    panel_x = battle_object->PanelX;
-    panel_y = battle_object->PanelY;
+    origin_x = battle_object->PanelX;
+    origin_y = battle_object->PanelY;
     alliance = battle_object->Alliance;
 
-    params = call_GetAllianceDependentPanelParamArgs_battle_pickRandomRegionPanel(A_byte_810DBF0,
-                                                                                  (u32)(uintptr_t)battle_object);
-    region = call_object_getPanelRegion(panel_x, panel_y, params.r2, params.r3, 10, alliance, (u32)(uintptr_t)list);
-    count = region.r0;
+    params = get_alliance_dependent_panel_param_args(param_table, battle_object);
+    region = get_panel_region(origin_x, origin_y, params.param, params.args, PANEL_OFFSET_LIST, alliance, list);
+    count = region.count;
 
-    /* No panels in the region: nothing to pick. r1 is the value the region call left. */
+    /* No panels in the region: nothing to pick. The second result is what the region search left. */
     if (count == 0) {
-        res.r0 = 0;
-        res.r1 = region.r1;
-        return res;
+        picked.panel_x = 0;
+        picked.panel_y = region.r1_left;
+        return picked;
     }
 
-    /* With two or more panels, drop the first one matching the object's special value.
-     * The original reads that value through r5 as the region call left it. */
+    /* With two or more panels, drop the first one matching the object's excluded panel. */
     if (count > 1) {
-        special = region.r5->ExtraWord70;
-        count = remove_first_entry(list, count, special);
+        count = remove_first_entry(list, count, battle_object->ExtraWord70);
     }
 
-    /* The original keeps the count in r7 across the RNG call and divides by it, so the
-     * divisor is the count after removal. The count is at least 1 here. */
-    rng = call_GetPositiveSignedRNG_battle_pickRandomRegionPanel();
-    index = bios_divide(rng.r0, count).remainder;
+    /* The divisor is the count after removal, which is at least 1 here. */
+    rng = step_positive_rng();
+    index = bios_divide(rng.value, count).remainder;
 
     entry = list[index];
-    res.r0 = entry & 7;
-    res.r1 = entry >> 4;
-    return res;
+    picked.panel_x = entry & PACKED_PANEL_X_MASK;
+    picked.panel_y = entry >> PACKED_PANEL_Y_SHIFT;
+    return picked;
 }
 
-/* register form: the scratch list lives on the guest stack below the 16-byte push and the
- * 0x18-byte frame, so it starts at SP - 0x28. SP stays lowered across the calls, as in the
- * original, so callee stack use cannot overwrite the list. */
 Next battle_pickRandomRegionPanel(void) {
-    PanelPickResult res = pick_random_region_panel(G(BattleObject, R5), G(u8, (SP -= 0x28)), R4, G(AIState, R6), R7);
-    SP += 0x28;
-    R0 = res.r0;
-    R1 = res.r1;
-    R4 = res.r4;
-    R6 = (u32)(uintptr_t)res.r6;
-    R7 = res.r7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    PickedPanel picked = pick_random_region_panel(G(BattleObject, R5), G(u32, A_byte_810DBF0));
+    R0 = picked.panel_x;
+    R1 = picked.panel_y;
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -27785,60 +27739,34 @@ Next battle_despawnObject(void) {
 }
 
 /* ── battle_setPanelX7AndVersionParams_8116414 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_sub_8116414(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+void set_coordinates_from_panels(BattleObject *battleObject);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_sub_8116414(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-}
-
-typedef struct {
-    u32 r3, r4, r6;
-} call_object_updateCollisionPanels_result_sub_8116414;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_sub_8116414 call_object_updateCollisionPanels_sub_8116414(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_sub_8116414){R3, R4, R6};
-}
-
-#define OBJ_TIMER_60  0x60
-#define OBJ_TIMER_62  0x62
-#define OBJ_TIMER_64  0x64
-#define OBJ_TIMER_66  0x66
-#define SPAWN_PANEL_X 7
-#define DIV_NUMERATOR 0x4000
+enum {
+    SPAWN_PANEL_X = 7,            /* panel column the object is put on */
+    TIMER_STEP_NUMERATOR = 0x4000 /* divided by the version's timer limit */
+};
 
 /* Put the object on panel X 7, clear its timers, then load the
  * version-dependent timer limits from the tables.
- * Returns the value stored in field 0x64 (the original's final r0). */
+ * Returns the last value loaded from the second table. */
 static u32 object_init_timers(BattleObject *obj) {
-    u32 version, limit, quotient, value;
+    u32 limit, value;
 
-    call_object_clearCollisionRegion_sub_8116414((uintptr_t)obj);
+    clear_collision_region_object_clearCollisionRegion(obj);
     obj->PanelX = SPAWN_PANEL_X;
-    call_object_setCoordinatesFromPanels_sub_8116414((uintptr_t)obj);
-    call_object_updateCollisionPanels_sub_8116414((uintptr_t)obj);
+    set_coordinates_from_panels(obj);
+    update_collision_panels_object_updateCollisionPanels(obj);
 
     obj->ExtraHalf60 = 0;
     obj->ExtraHalf62 = 0;
 
-    version = obj->AIDataPtr->Version_16;
-    limit = byte_811645C[version];
+    limit = byte_811645C[obj->AIDataPtr->Version_16];
     obj->ExtraHalf62 = limit;
+    obj->ExtraHalf66 = bios_divide(TIMER_STEP_NUMERATOR, limit).quotient;
 
-    quotient = (u32)bios_divide(DIV_NUMERATOR, limit).quotient;
-    obj->ExtraHalf66 = quotient;
-
-    version = obj->AIDataPtr->Version_16;
-    value = byte_8116468[version];
+    value = byte_8116468[obj->AIDataPtr->Version_16];
     obj->ExtraHalf64 = value;
 
     return value;
@@ -27848,7 +27776,7 @@ static u32 object_init_timers(BattleObject *obj) {
 Next battle_setPanelX7AndVersionParams_8116414(void) {
     R0 = object_init_timers(G(BattleObject, R5));
     R1 = A_byte_8116468;
-    R2 = OBJ_TIMER_64;
+    R2 = 0x64;
     SET_FLAGS_ADD(R2, 0);
     RETURN_TO_CALLER();
 }
@@ -28103,40 +28031,13 @@ Next battle_objectKillWhenCounterElapsed(void) {
 }
 
 /* ── object_setupOfffieldHpReciprocal ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_object_setupOfffieldHpReciprocal(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+void set_coordinates_from_panels(BattleObject *battleObject);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_setupOfffieldHpReciprocal(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-}
-
-typedef struct {
-    u32 r2, r3, r4, r6;
-    bool c, v;
-} call_object_updateCollisionPanels_result_object_setupOfffieldHpReciprocal;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_object_setupOfffieldHpReciprocal
-call_object_updateCollisionPanels_object_setupOfffieldHpReciprocal(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_object_setupOfffieldHpReciprocal){
-        R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* NOTE ON THE LAST CHECK: its only captured call was out of domain, so nothing was compared.
- * It reported no mismatch, but this function is still unverified. Rechecking it against the
- * assembly turned up no behaviour to change. It needs a game state whose captured call is
- * in domain; the report does not say why this one was rejected. */
 enum {
     OFFFIELD_PANEL_X = 7, /* panel column past the field's right edge */
-    HP_RECIPROCAL_NUMERATOR = 0x4000,
-    BATTLE_OBJECT_HP_RECIPROCAL = 0x80 /* object offset of the stored 0x4000 / MaxHP */
+    HP_RECIPROCAL_NUMERATOR = 0x4000
 };
 
 /* Place a battle object off the field and store the reciprocal of its max HP.
@@ -28144,21 +28045,22 @@ enum {
 static u32 setup_offfield_hp_reciprocal(BattleObject *object) {
     u32 reciprocal;
 
-    call_object_clearCollisionRegion_object_setupOfffieldHpReciprocal((uintptr_t)object);
+    clear_collision_region_object_clearCollisionRegion(object);
     object->PanelX = OFFFIELD_PANEL_X;
-    call_object_setCoordinatesFromPanels_object_setupOfffieldHpReciprocal((uintptr_t)object);
-    call_object_updateCollisionPanels_object_setupOfffieldHpReciprocal((uintptr_t)object);
+    set_coordinates_from_panels(object);
+    update_collision_panels_object_updateCollisionPanels(object);
 
-    reciprocal = (u32)bios_divide(HP_RECIPROCAL_NUMERATOR, object->MaxHP).quotient;
-    ST16((uintptr_t)object + BATTLE_OBJECT_HP_RECIPROCAL, reciprocal);
+    reciprocal = bios_divide(HP_RECIPROCAL_NUMERATOR, object->MaxHP).quotient;
+    /* only the low halfword of the extra word is written */
+    *(u16 *)&object->ExtraWord80 = reciprocal;
     return reciprocal;
 }
 
 /* object_setupOfffieldHpReciprocal(r5 = battle object) -> r0 = 0x4000 / MaxHP */
 Next object_setupOfffieldHpReciprocal(void) {
     R0 = setup_offfield_hp_reciprocal(G(BattleObject, R5));
-    R1 = BATTLE_OBJECT_HP_RECIPROCAL; /* the original leaves the store offset in r1 */
-    SET_FLAGS_NZ(R1);                 /* c and v stay as the last callee left them */
+    R1 = 0x80; /* the original leaves the store offset in r1 */
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -33619,130 +33521,78 @@ Next submenu_entryDelayTick(void) {
 }
 
 /* ── submenu_growSpriteScaleStep_811805C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4;
-    S2008450 *r5;
-    u32 r6, r7;
-} call_sprite_setScaleParameters_result_sub_811805C;
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline call_sprite_setScaleParameters_result_sub_811805C call_sprite_setScaleParameters_sub_811805C(u32 r0,
-                                                                                                           u32 r1,
-                                                                                                           u32 r2,
-                                                                                                           u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result_sub_811805C){R1, R2, R3, R4, G(S2008450, R5), R6, R7};
-}
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
+void update_submenu_entry_state(S2008450 *entry);
+void submenu_render_entry_text(S2008450 *entry);
+S2008450 *submenu_applyRowSpriteParam(S2008450 *object);
 
-typedef struct {
-    u32 r1, r2;
-    S2008450 *r5;
-} call_sprite_makeUnscalable_result;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result){R1, R2, G(S2008450, R5)};
-}
-
-typedef struct {
-    u32 r3;
-} call_sprite_setUnk0x2c_result_sub_811805C;
-/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline call_sprite_setUnk0x2c_result_sub_811805C call_sprite_setUnk0x2c_sub_811805C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2c);
-    return (call_sprite_setUnk0x2c_result_sub_811805C){R3};
-}
-
-/* register form: generated wrapper: submenu_updateEntryState_8118104 has no typed C interface yet */
-static inline void call_sub_8118104_sub_811805C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_updateEntryState_8118104);
-}
-
-typedef struct {
-    S2008450 *r5;
-    u32 r10, r11;
-} call_submenu_renderEntryText_result_sub_811805C;
-/* register form: generated wrapper: submenu_renderEntryText has no typed C interface yet */
-static inline call_submenu_renderEntryText_result_sub_811805C call_submenu_renderEntryText_sub_811805C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_renderEntryText);
-    return (call_submenu_renderEntryText_result_sub_811805C){G(S2008450, R5), R10, R11};
-}
-
-typedef struct {
-    u32 r5;
-} call_submenu_applySpriteParamForRow_result_sub_811805C;
-/* register form: generated wrapper: submenu_applySpriteParamForRow has no typed C interface yet */
-static inline call_submenu_applySpriteParamForRow_result_sub_811805C call_submenu_applySpriteParamForRow_sub_811805C(
-    S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_applySpriteParamForRow);
-    return (call_submenu_applySpriteParamForRow_result_sub_811805C){R5};
-}
+enum {
+    ENTRY_SCALE_STEP = 0x30,     /* change of the scale per frame */
+    ENTRY_SCALE_BASE = 0x40,     /* scale of a shrunk entry, and the fixed horizontal scale */
+    ENTRY_SCALE_FULL = 0xFF,     /* scale of a fully grown entry */
+    ENTRY_PHASE_GROWN = 0x10,    /* phase once the entry has reached full size */
+    ENTRY_STATE_OUT_OF_LIST = 1, /* the entry's row is outside the list */
+    ENTRY_STATE_IN_LIST = 0x23,  /* the entry's row is inside the list */
+    ENTRY_ROW_CURSOR_BIAS = 2    /* subtracted from cursor + list index to get the list row */
+};
 
 /* submenu_growSpriteScaleStep_811805C: entity scale-up step. Called once per frame while the entry
- * grows toward full size (0xFF). Once full, sets the entry's state, which is
- * 0x23 if the entry's row is inside the submenu's visible range, else 1. */
+ * grows toward full size. Once full, sets the entry's state according to whether
+ * the entry's row is inside the submenu's list. */
 static void scale_up_then_open_row(S2008450 *entity) {
-    /* Step the scale up by 0x30, clamping at 0xFF. */
-    u32 scale = (u32)entity->Scale + 0x30;
-    if (scale >= 0xFF) {
-        scale = 0xFF;
+    /* Step the scale up, clamping at full size. */
+    u32 scale = entity->Scale + ENTRY_SCALE_STEP;
+    if (scale >= ENTRY_SCALE_FULL) {
+        scale = ENTRY_SCALE_FULL;
     }
     entity->Scale = scale;
-    entity = call_sprite_setScaleParameters_sub_811805C(0, 0x40, scale, (uintptr_t)entity).r5;
+    apply_scale_parameters(0, ENTRY_SCALE_BASE, scale, (ObjectHeader *)entity);
 
     /* Not fully scaled yet: try again on the next frame. */
-    if (entity->Scale != 0xFF) {
+    if (entity->Scale != ENTRY_SCALE_FULL) {
         return;
     }
 
-    entity->CurPhase = 0x10;
+    entity->CurPhase = ENTRY_PHASE_GROWN;
 
-    /* Row = submenu scroll offset + entry row - 2; it must lie in [0, visible rows). */
-    s32 row = sSubmenu.CursorB + entity->ListIndex - 2;
-    u32 state = 1;
+    /* The row must lie in [0, entry count). */
+    s32 row = sSubmenu.CursorB + entity->ListIndex - ENTRY_ROW_CURSOR_BIAS;
+    u32 state = ENTRY_STATE_OUT_OF_LIST;
     if (row >= 0 && row < sSubmenu.EntryCount) {
-        state = 0x23;
+        state = ENTRY_STATE_IN_LIST;
     }
     entity->Flags = state;
 }
 
 /* loc_8118098: entity scale-down step. Called while the entry shrinks back
- * to 0x40. Once it reaches 0x40, copies the saved position, makes the sprite
+ * to base size. Once there, copies the saved position, makes the sprite
  * unscalable, and refreshes the submenu's entry text and row sprite. */
 static void scale_down_then_finish(S2008450 *entity) {
-    /* Step the scale down by 0x30, clamping at 0x40. */
-    s32 scale = entity->Scale - 0x30;
-    if (scale <= 0x40) {
-        scale = 0x40;
+    /* Step the scale down, clamping at base size. */
+    s32 scale = entity->Scale - ENTRY_SCALE_STEP;
+    if (scale <= ENTRY_SCALE_BASE) {
+        scale = ENTRY_SCALE_BASE;
     }
     entity->Scale = scale;
-    entity = call_sprite_setScaleParameters_sub_811805C(0, 0x40, scale, (uintptr_t)entity).r5;
+    ScaleParameters applied = apply_scale_parameters(0, ENTRY_SCALE_BASE, scale, (ObjectHeader *)entity);
 
     /* Not yet back at base scale: try again on the next frame. */
-    if (entity->Scale != 0x40) {
+    if (entity->Scale != ENTRY_SCALE_BASE) {
         return;
     }
 
-    /* Copy the saved halfword at +0x10 to +0x14 (the low 16 bits are what matter). */
-    entity->PosY = LD16((uintptr_t)entity + 0x10);
+    /* Copy the saved horizontal position over the vertical one. */
+    entity->PosY = entity->PosX;
     entity->CurPhase = 0;
     sSubmenu.SubStateOffset = 0;
 
-    entity = call_sprite_makeUnscalable((uintptr_t)entity).r5;
-    call_sprite_setUnk0x2c_sub_811805C(0, (uintptr_t)entity);
-    call_sub_8118104_sub_811805C((uintptr_t)entity);
-    entity = call_submenu_renderEntryText_sub_811805C((uintptr_t)entity).r5;
-    call_submenu_applySpriteParamForRow_sub_811805C(entity);
+    sprite_makeUnscalable_body((ObjectHeader *)entity, applied.y_after);
+    store_script_param((ObjectHeader *)entity, 0);
+    update_submenu_entry_state(entity);
+    submenu_render_entry_text(entity);
+    submenu_applyRowSpriteParam(entity);
 }
 
 /* submenu_growSpriteScaleStep_811805C: entry point for the grow step. */
@@ -33751,10 +33601,15 @@ Next submenu_growSpriteScaleStep_811805C(void) {
     RETURN_TO_CALLER();
 }
 
-/* loc_8118098: entry point for the shrink step. The code pushes and pops its
- * own lr, so a plain return is correct and no frame is left on the stack. */
+/* loc_8118098: entry point for the shrink step. The registers the callees may
+ * change but the original keeps are put back after the call. */
 Next loc_8118098(void) {
-    scale_down_then_finish(G(S2008450, R5));
+    u32 saved_r4 = R4, entry = R5, saved_r6 = R6, saved_r7 = R7;
+    scale_down_then_finish(G(S2008450, entry));
+    R4 = saved_r4;
+    R5 = entry;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

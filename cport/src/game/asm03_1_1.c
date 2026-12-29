@@ -1082,92 +1082,85 @@ Next battle_exitStateDelayThenInitWorkArea5_8038D94(void) {
 }
 
 /* ── battle_tickExitCountdownToState1C_8038DB0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EmotionEntryResult init_emotion_table_entry_3A_6_B(void);
+
+/* Battle exit countdown: the object's timer and state byte. */
+enum {
+    EXIT_HEAD_RELOAD_FRAMES = 0xF, /* timer reload when the first countdown ends */
+    EXIT_HEAD_NEXT_STATE = 0x1C,
+    EXIT_SECOND_RELOAD_FRAMES = 0x32, /* timer reload when the second countdown ends */
+    EXIT_SECOND_NEXT_STATE = 0x20,
+    EXIT_EMOTION_ENTRY_FLAGS = 0xB /* flags of the emotion entry set up after the second countdown */
+};
+
 typedef struct {
-    u32 r0, r1, r2, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sub_803916C_result;
-/* register form: generated wrapper: battle_initEmotionEntryArgs3A_6_B_803916C has no typed C interface yet */
-static inline call_sub_803916C_result call_sub_803916C(void) {
-    GUEST_CALL(battle_initEmotionEntryArgs3A_6_B_803916C);
-    return (call_sub_803916C_result){
-        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    u32 value;     /* the counted-down timer, or the incoming value when the countdown ended */
+    u32 nz_source; /* value whose sign and zeroness give the N and Z flags */
+    bool carry;
+    bool overflow;
+    u32 emotion_flags; /* changed only when the emotion entry is set up */
+} ExitCountdownResult;
+
+/* Counts the exit timer down; when it ends, reloads it and advances the state. */
+static void tick_exit_countdown(Rec_tick_timer_object *object) {
+    if (--object->unk_04 == 0) {
+        object->unk_04 = EXIT_HEAD_RELOAD_FRAMES;
+        object->unk_02 = EXIT_HEAD_NEXT_STATE;
+    }
 }
 
-/* Shared timer step for battle_tickExitCountdownToState1C_8038DB0 and loc_8038DC8. The timer is the
- * halfword at object+4 and the state byte is at object+2. */
-typedef struct {
-    u32 r0;
-    u32 cmp_a;
-    u32 cmp_b;
-    u32 flag_value;
-} TimerResult;
+/* Second countdown: when it ends, reloads the timer, advances the state and sets up the
+ * emotion entry. */
+static ExitCountdownResult tick_second_exit_countdown(Rec_tick_timer_object *object, u32 value, u32 emotion_flags,
+                                                      bool zero, bool negative, bool carry, bool overflow) {
+    ExitCountdownResult result;
+    u32 old_timer = object->unk_04;
 
-/* Counts the timer down by one (stored as a halfword) and returns the old value. */
-static u32 tick_timer(Rec_tick_timer_object *object) {
-    u32 old = object->unk_04;
-    object->unk_04 = old - 1;
-    return old;
-}
+    object->unk_04 = old_timer - 1;
+    if (old_timer != 1) {
+        result.value = old_timer - 1;
+        result.nz_source = old_timer - 1;
+        result.carry = old_timer != 0;
+        result.overflow = false;
+        result.emotion_flags = emotion_flags;
+        return result;
+    }
 
-static TimerResult result_from_callee_flags(u32 r0, bool n, bool z, bool c, bool v) {
-    TimerResult res;
-    res.r0 = r0;
-    res.cmp_a = c ? (v ? 0x80000000u : 2u) : (v ? 0u : 1u);
-    res.cmp_b = c ? 1u : (v ? 0x80000000u : 2u);
-    /* Z -> value 0, N -> 0x80000000, otherwise 1. */
-    res.flag_value = z ? 0u : (n ? 0x80000000u : 1u);
-    return res;
-}
+    object->unk_04 = EXIT_SECOND_RELOAD_FRAMES;
+    object->unk_02 = EXIT_SECOND_NEXT_STATE;
+    init_emotion_table_entry_3A_6_B();
 
-/* battle_tickExitCountdownToState1C_8038DB0 head: when the countdown ends, set the timer to 0xF and the state to 0x1C. */
-static TimerResult timer_head_step(Rec_tick_timer_object *object) {
-    u32 old = tick_timer(object);
-    TimerResult res;
-    res.cmp_a = old;
-    res.cmp_b = 1;
-    if (old != 1) {
-        res.r0 = old - 1;
+    /* The flags stay as they were on entry. */
+    result.value = value;
+    if (zero) {
+        result.nz_source = 0;
+    } else if (negative) {
+        result.nz_source = 1 << 31;
     } else {
-        object->unk_04 = 0xF;
-        object->unk_02 = 0x1C;
-        res.r0 = 0x1C;
+        result.nz_source = 1;
     }
-    res.flag_value = res.r0;
-    return res;
+    result.carry = carry;
+    result.overflow = overflow;
+    result.emotion_flags = EXIT_EMOTION_ENTRY_FLAGS;
+    return result;
 }
 
-/* loc_8038DC8: when the countdown ends, set the timer to 0x32 and the state to 0x20,
- * then run battle_initEmotionEntryArgs3A_6_B_803916C, whose registers and flags are the result. */
-static TimerResult timer_second_step(Rec_tick_timer_object *object) {
-    u32 old = tick_timer(object);
-    TimerResult res;
-    if (old != 1) {
-        res.r0 = old - 1;
-        res.cmp_a = old;
-        res.cmp_b = 1;
-        res.flag_value = old - 1;
-        return res;
-    }
-    object->unk_04 = 0x32;
-    object->unk_02 = 0x20;
-    call_sub_803916C_result callee = call_sub_803916C();
-    return result_from_callee_flags(callee.r0, callee.n, callee.z, callee.c, callee.v);
-}
-
-/* Entry battle_tickExitCountdownToState1C_8038DB0: thin adapter around the head step. */
+/* Entry battle_tickExitCountdownToState1C_8038DB0: thin adapter around the first countdown. */
 Next battle_tickExitCountdownToState1C_8038DB0(void) {
-    TimerResult res = timer_head_step(G(Rec_tick_timer_object, R5));
+    tick_exit_countdown(G(Rec_tick_timer_object, R5));
     RETURN_TO_CALLER();
 }
 
 /* Entry loc_8038DC8: its push and pop of lr are balanced inside the code, so the
  * return is an ordinary return to the caller. */
 Next loc_8038DC8(void) {
-    TimerResult res = timer_second_step(G(Rec_tick_timer_object, R5));
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
-    SET_FLAGS_NZ(res.flag_value);
+    ExitCountdownResult result = tick_second_exit_countdown(G(Rec_tick_timer_object, R5), R0, R2, ZERO_FLAG(),
+                                                            NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.value;
+    R2 = result.emotion_flags;
+    SET_FLAGS_NZ(result.nz_source);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -1937,44 +1930,45 @@ Next t3_decrementRenderInfo14(void) {
 }
 
 /* ── game_resetStateAndSetMode_8039570 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void zero_fill_by_word(u32 dest, u32 size);
+
+enum {
+    STATE_BLOCK_SIZE_game_resetStateAndSetMode_8039570 = 0x1B0, /* bytes cleared at eS200A290 */
+    MAIN_JUMPTABLE_AFTER_RESET = 0x18,                          /* main jumptable entry selected by the reset */
+    INITIAL_WORD_200A2B4 = 8,
+    INITIAL_WORD_200A2B6 = 0xB
+};
+
+/* Start of the state block at eS200A290, layout as this function uses it. */
 typedef struct {
-    u32 r2, r3;
-    bool c, v;
-} call_ZeroFillByWord_result_game_resetStateAndSetMode_8039570;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_game_resetStateAndSetMode_8039570
-call_ZeroFillByWord_game_resetStateAndSetMode_8039570(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_game_resetStateAndSetMode_8039570){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u8 pad_00[0x14];
+    u8 ResetParam;
+    u8 pad_15[2];
+    u8 FromAltEntry;
+} ResetStateBlock;
 
-/* Clear the 0x1B0-byte game state block, set the main jumptable index to 0x18,
- * store the two parameters in the state block, and set the two 16-bit mode fields
- * to 8 and 0xB. */
+/* Clear the game state block, select the main jumptable entry that follows a reset,
+ * store the two parameters in the state block, and initialise its two 16-bit mode fields. */
 ResetStateResult reset_state_and_set_mode(u8 reset_param, u8 from_alt_entry) {
-    u32 state = A_eS200A290;
+    zero_fill_by_word(A_eS200A290, STATE_BLOCK_SIZE_game_resetStateAndSetMode_8039570);
 
-    call_ZeroFillByWord_game_resetStateAndSetMode_8039570(state, 0x1B0);
+    u8 *jumptable_index = eToolkit.MainJumptableIndexPtr;
+    *jumptable_index = MAIN_JUMPTABLE_AFTER_RESET;
 
-    u32 jump_index_ptr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
-    ST8(jump_index_ptr, 0x18);
+    ResetStateBlock *state = (ResetStateBlock *)&eS200A290;
+    state->ResetParam = reset_param;
+    state->FromAltEntry = from_alt_entry;
+    word_200A2B4 = INITIAL_WORD_200A2B4;
+    word_200A2B6 = INITIAL_WORD_200A2B6;
 
-    ST8(state + (A_byte_200A2A4 - 0x200A290), reset_param);
-    ST8(state + (A_byte_200A2A7 - 0x200A290), from_alt_entry);
-    ST16(state + (A_word_200A2B4 - 0x200A290), 8);
-    ST16(state + (A_word_200A2B6 - 0x200A290), 0xB);
-
-    ResetStateResult result = {0xB, jump_index_ptr};
+    /* callers of the alternate entry get the last mode value and the jumptable index address */
+    ResetStateResult result = {INITIAL_WORD_200A2B6, (uintptr_t)jumptable_index};
     return result;
 }
 
-/* game_resetStateAndSetMode_8039570: normal call, reset param 0, not the alt entry.
- * r4-r7 are not written, so they keep their entry values as the original's pop restores them. */
+/* game_resetStateAndSetMode_8039570: normal call, reset param 0, not the alt entry. */
 Next game_resetStateAndSetMode_8039570(void) {
-    ResetStateResult result = reset_state_and_set_mode(0, 0);
+    reset_state_and_set_mode(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -18827,44 +18821,32 @@ Next battleObject_findActiveQuadSlot(void) {
 }
 
 /* ── logoScreen_init_803D1A8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-    bool c, v;
-} call_ZeroFillByWord_result_logoScreen_init_803D1A8;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_logoScreen_init_803D1A8 call_ZeroFillByWord_logoScreen_init_803D1A8(u32 r0,
-                                                                                                             u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_logoScreen_init_803D1A8){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* logoScreen_init_803D1A8: 0803D1A8-0803D1CA THUMB, bn6f asm03_1_1.s:9946 Entry
  * logoScreen_init_803D1A8 starts the logo screen with state 1. Entry call_803D1AC starts it with state
  * 0. Both share this body. Records the new logo state, then asks the main loop to switch to the logo
  * dispatcher (main state 0x10). */
 
+void zero_fill_by_word(u32 dest, u32 size);
+
 #define MAIN_STATE_LOGO_DISPATCH 0x10
 
 LogoInitResult logo_screen_begin(u8 state) {
-    /* Clear the logo screen state block (8 bytes). */
-    call_ZeroFillByWord_logoScreen_init_803D1A8(A_eLogoScreenState, 8);
+    /* Clear the logo screen state block. */
+    zero_fill_by_word(A_eLogoScreenState, sizeof eLogoScreenState);
 
     /* Store the requested state into the cleared block. */
     eLogoScreenState.AltFadeFlag = state;
 
     /* Ask the main loop to switch to the logo dispatcher. */
-    u32 jump_index_ptr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
-    ST8(jump_index_ptr, MAIN_STATE_LOGO_DISPATCH);
+    u8 *main_jumptable_index = eToolkit.MainJumptableIndexPtr;
+    *main_jumptable_index = MAIN_STATE_LOGO_DISPATCH;
 
-    LogoInitResult result = {MAIN_STATE_LOGO_DISPATCH, jump_index_ptr};
+    LogoInitResult result = {MAIN_STATE_LOGO_DISPATCH, (uintptr_t)main_jumptable_index};
     return result;
 }
 
 Next logoScreen_init_803D1A8(void) {
-    LogoInitResult result = logo_screen_begin(1);
+    logo_screen_begin(1);
     RETURN_TO_CALLER();
 }
 
@@ -21201,67 +21183,74 @@ Next link_enterLoc803E6A4_803E69C(void) {
 }
 
 /* ── link_splitSlotHalfwords_803E6A2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+enum {
+    LINK_SLOTS = 4,
+};
+
+/* One record of the interleaved source: a halfword for each link slot.
+ * Layout as this function uses it. */
 typedef struct {
-    u32 r1, r2, r3;
-    bool z, n;
-} call_link_isSlotTimerEnabled_803E78C_result_sub_803E6A2;
-/* register form: generated wrapper: link_isSlotTimerEnabled_803E78C has no typed C interface yet */
-static inline call_link_isSlotTimerEnabled_803E78C_result_sub_803E6A2 call_link_isSlotTimerEnabled_803E78C_sub_803E6A2(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(link_isSlotTimerEnabled_803E78C);
-    return (call_link_isSlotTimerEnabled_803E78C_result_sub_803E6A2){R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+    u16 halfword[LINK_SLOTS];
+} LinkSlotRecord;
+
+/* Transfer control, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x20];
+    u32 ByteCount; /* bytes to write to each destination */
+    u8 pad_24[0x14];
+    u16 *FirstDest;
+    u16 *SecondDest;
+} LinkSlotTransfer;
+
+u32 slot_timer_enabled(u32 slot);
 
 typedef struct {
-    u32 secondOffset;
-    u32 lastHalfword;  /* r2: last halfword copied */
-    u32 firstDestEnd;  /* r3: end of the first destination buffer */
+    u32 secondOffset;  /* byte offset of the second slot within a record */
+    u32 lastHalfword;  /* last halfword copied */
+    u16 *firstDestEnd; /* end of the first destination buffer */
     u32 lastRemaining; /* byte count before the final subtraction (for C/V) */
 } LinkSlotCopyResult;
 
 /* Pick two link slots with an enabled timer, then split their halfwords out of
- * the interleaved source (one 8-byte record = 4 slots x 2 bytes) into the two
- * destination buffers described by `control`. */
-static LinkSlotCopyResult copy_enabled_link_slots(u32 src, Rec_copy_enabled_link_slots_control *control) {
+ * the interleaved source into the two destination buffers of the transfer. */
+static LinkSlotCopyResult copy_enabled_link_slots(const LinkSlotRecord *src, LinkSlotTransfer *transfer) {
     LinkSlotCopyResult result;
-    u32 firstOffset = 0;
-    u32 secondOffset = 0;
+    u32 firstSlot = 0;
+    u32 secondSlot = 0;
     bool foundFirst = false;
 
     /* The first enabled slot feeds buffer 1; the last of any others feeds buffer 2. */
-    for (u32 slot = 0; slot < 4; slot++) {
-        if (call_link_isSlotTimerEnabled_803E78C_sub_803E6A2(slot + 1).z) {
+    for (u32 slot = 0; slot < LINK_SLOTS; slot++) {
+        if (slot_timer_enabled(slot + 1) == 0) { /* slot numbers are 1-based */
             continue;
         }
         if (!foundFirst) {
-            firstOffset = slot * 2;
+            firstSlot = slot;
             foundFirst = true;
         } else {
-            secondOffset = slot * 2;
+            secondSlot = slot;
         }
     }
 
-    u32 firstDest = control->unk_38;
-    u32 secondDest = control->unk_3C;
-    u32 remaining = control->unk_20; /* bytes to write to each buffer */
+    u16 *firstDest = transfer->FirstDest;
+    u16 *secondDest = transfer->SecondDest;
+    u32 remaining = transfer->ByteCount;
     u32 halfword;
     u32 before;
 
     /* Always copies at least one halfword to each buffer. */
     do {
-        ST16(firstDest, LD16(src + firstOffset));
-        halfword = LD16(src + secondOffset);
-        ST16(secondDest, halfword);
-        src += 8;
-        firstDest += 2;
-        secondDest += 2;
+        *firstDest = src->halfword[firstSlot];
+        halfword = src->halfword[secondSlot];
+        *secondDest = halfword;
+        src++;
+        firstDest++;
+        secondDest++;
         before = remaining;
-        remaining -= 2;
-    } while ((s32)before > 2);
+        remaining -= sizeof(u16);
+    } while ((s32)before > (s32)sizeof(u16));
 
-    result.secondOffset = secondOffset;
+    result.secondOffset = secondSlot * sizeof(u16);
     result.lastHalfword = halfword;
     result.firstDestEnd = firstDest;
     result.lastRemaining = before;
@@ -21270,20 +21259,20 @@ static LinkSlotCopyResult copy_enabled_link_slots(u32 src, Rec_copy_enabled_link
 
 /* link_splitSlotHalfwords_803E6A2(r5 = interleaved source, r6 = transfer control) -> r0 = 0 */
 Next link_splitSlotHalfwords_803E6A2(void) {
-    LinkSlotCopyResult result = copy_enabled_link_slots(R5, G(Rec_copy_enabled_link_slots_control, R6));
+    LinkSlotCopyResult result = copy_enabled_link_slots(G(LinkSlotRecord, R5), G(LinkSlotTransfer, R6));
     R0 = 0;
     R2 = result.lastHalfword;
-    R3 = result.firstDestEnd;
+    R3 = (u32)(uintptr_t)result.firstDestEnd;
     RETURN_TO_CALLER();
 }
 
 /* Entry after the push: the jumping function already saved r4-r7 and lr. */
 Next loc_803E6A4(void) {
-    LinkSlotCopyResult result = copy_enabled_link_slots(R5, G(Rec_copy_enabled_link_slots_control, R6));
+    LinkSlotCopyResult result = copy_enabled_link_slots(G(LinkSlotRecord, R5), G(LinkSlotTransfer, R6));
     R0 = 0;
     R1 = result.secondOffset;
     R2 = result.lastHalfword;
-    R3 = result.firstDestEnd;
+    R3 = (u32)(uintptr_t)result.firstDestEnd;
     SET_FLAGS_CMP(result.lastRemaining, 2);
     SET_FLAGS_NZ(0);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);

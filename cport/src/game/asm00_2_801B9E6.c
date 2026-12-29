@@ -11199,49 +11199,49 @@ Next battleObject_resolveEmotionPaletteAltEntry(void) {
 }
 
 /* ── battleObject_resolveEmotionPalette_801E6A8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3, r5;
-} call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8
-call_callPossiblyGetBattleEmotion_8015B54_battleObject_resolveEmotionPalette_801E6A8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8){R0, R1, R3,
-                                                                                                         R5};
+/* Result of the emotion palette lookup: the palette index, and in `mood` the Beast Out counter,
+ * which passes through unchanged. */
+
+BattleEmotion forward_battle_emotion(u32 alliance);
+
+enum {
+    TRANSFORMATION_NONE = 0,
+    FIRST_CROSS_FORM = 1,
+    LAST_CROSS_FORM = 0xA,
+    BEAST_OUT_FORM_FIRST = 0xB,
+    BEAST_OUT_FORM_SECOND = 0xC,
+
+    CROSS_ALTERNATE_EMOTION_INDEX = 2, /* mapped emotion that changes a cross form's palette */
+    CROSS_ALTERNATE_PALETTE_OFFSET = 5,
+    BEAST_OUT_ALTERNATE_EMOTION_INDEX = 3 /* mapped emotion that moves a Beast Out palette up by one */
+};
+
+/* Palette for a base emotion, from the ROM table byte_801E6F4. */
+static u32 palette_for_emotion(u32 emotion) {
+    return byte_801E6F4[emotion];
 }
 
-/* Result of the emotion palette lookup: the palette index and the mood, which passes through unchanged. */
-
-/* Palette for a base emotion result, from the ROM table byte_801E6F4. */
-static u32 palette_for_result(u32 result) {
-    return byte_801E6F4[result];
-}
-
-/* Shared tail of battleObject_resolveEmotionPalette_801E6A8 (entered at loc_801E6B2).
- * result:         res0 from callPossiblyGetBattleEmotion (r0)
- * transformation: transformation from callPossiblyGetBattleEmotion (r1)
- * mood:           mood from callPossiblyGetBattleEmotion (r3), passed through */
-static EmotionPaletteResult resolve_emotion_palette(u32 result, u32 transformation, u32 mood) {
+/* Shared tail of battleObject_resolveEmotionPalette_801E6A8 (entered at loc_801E6B2):
+ * pick the palette for the current emotion and transformation. */
+static EmotionPaletteResult resolve_emotion_palette(u32 emotion, u32 transformation, u32 beastOutCounter) {
     EmotionPaletteResult out;
-    out.mood = mood;
+    out.mood = beastOutCounter;
 
-    /* No transformation: palette comes straight from the result. */
-    if (transformation == 0) {
-        out.palette = palette_for_result(result);
+    /* No transformation: palette comes straight from the emotion. */
+    if (transformation == TRANSFORMATION_NONE) {
+        out.palette = palette_for_emotion(emotion);
         return out;
     }
 
     /* Transformed: start from the per-transformation palette, then adjust it. */
     u32 palette = byte_801E700[transformation];
-    if (transformation == 0xB || transformation == 0xC) {
-        if (palette_for_result(result) == 3) {
+    if (transformation == BEAST_OUT_FORM_FIRST || transformation == BEAST_OUT_FORM_SECOND) {
+        if (palette_for_emotion(emotion) == BEAST_OUT_ALTERNATE_EMOTION_INDEX) {
             palette += 1;
         }
-    } else if (transformation >= 1 && transformation <= 0xA) {
-        if (palette_for_result(result) == 2) {
-            palette += 5;
+    } else if (transformation >= FIRST_CROSS_FORM && transformation <= LAST_CROSS_FORM) {
+        if (palette_for_emotion(emotion) == CROSS_ALTERNATE_EMOTION_INDEX) {
+            palette += CROSS_ALTERNATE_PALETTE_OFFSET;
         }
     }
     out.palette = palette;
@@ -11252,13 +11252,12 @@ static EmotionPaletteResult resolve_emotion_palette(u32 result, u32 transformati
  * alliance, ask for its current emotion, then resolve the palette. */
 EmotionPaletteResult resolve_emotion_palette_for_object(Rec_load_beast_outform_gfx_r5 *battleObject) {
     u32 alliance = battleObject->unk_48->Alliance;
-    call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8 emotion =
-        call_callPossiblyGetBattleEmotion_8015B54_battleObject_resolveEmotionPalette_801E6A8(alliance);
-    return resolve_emotion_palette(emotion.r0, emotion.r1, emotion.r3);
+    BattleEmotion current = forward_battle_emotion(alliance);
+    return resolve_emotion_palette(current.emotion, current.transformation, current.beastOutCounter);
 }
 
 /* battleObject_resolveEmotionPalette_801E6A8 entry: r5 = battle object.
- * Returns r0 = palette, r1 = mood. */
+ * Returns r0 = palette, r1 = Beast Out counter. */
 Next battleObject_resolveEmotionPalette_801E6A8(void) {
     EmotionPaletteResult out = resolve_emotion_palette_for_object(G(Rec_load_beast_outform_gfx_r5, R5));
     R0 = out.palette;

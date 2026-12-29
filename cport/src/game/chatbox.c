@@ -75,22 +75,13 @@ Next chatbox_uncompMapTextArchives_803FD3C(void) {
 }
 
 /* ── chatbox_uncompMapTextArchives_803FD54 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 archive_ptr, progress_byte, table_info;
-} call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54;
-/* register form: generated wrapper: chatbox_selectCompTextByMap_8040794 has no typed C interface yet */
-static inline call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54
-call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54(void) {
-    GUEST_CALL(chatbox_selectCompTextByMap_8040794);
-    return (call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54){R0, R2, R3};
-}
+CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(void);
 
-/* Decompress the map's text archive into the shared decompression buffer. Returns where the text ends. */
+/* Decompress the current map's text archive into the shared decompression buffer. Returns where the text ends. */
 static u32 uncomp_map_text_archives(void) {
-    call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54 comp =
-        call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54();
-    return bios_lz77_unpack((const void *)(uintptr_t)comp.archive_ptr, A_DecompressionBuf2033400);
+    CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup = lookup_comp_text();
+    /* pointer field comp_text is still u32 */
+    return bios_lz77_unpack((const void *)(uintptr_t)lookup.comp_text, A_DecompressionBuf2033400);
 }
 
 /* chatbox_uncompMapTextArchives_803FD54() -> r0 = 0, r1 = end of the unpacked text, flags from r0 */

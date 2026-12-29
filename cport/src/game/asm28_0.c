@@ -1308,81 +1308,32 @@ Next ow_bugfragTraderSlideOutStep_809A1FC(void) {
 }
 
 /* ── event_playPetEffectAndReloadGfx ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r10;
-    bool v;
-} call_doPETEffect_8033fc0_result_event_playPetEffectAndReloadGfx;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_event_playPetEffectAndReloadGfx
-call_doPETEffect_8033fc0_event_playPetEffectAndReloadGfx(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_event_playPetEffectAndReloadGfx){R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG()};
-}
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
+void copy_init_data_blocks(void);
+void load_map_gfx(void);
+EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow);
+InitStruct2001010Flags init_work_area(bool carry, bool overflow);
+void clear_effect_active_flag(void);
+u32 ack_new_flag_byte(void);
 
-/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
-static inline void call_copyMemory_8001850(void) {
-    GUEST_CALL(copyMemory_8001850);
-}
-
-typedef struct {
-    u32 r2, r3, r5, r7;
-    bool c, v;
-} call_gfxTransfer_8033978_result;
-/* register form: generated wrapper: gfxTransfer_8033978 has no typed C interface yet */
-static inline call_gfxTransfer_8033978_result call_gfxTransfer_8033978(void) {
-    GUEST_CALL(gfxTransfer_8033978);
-    return (call_gfxTransfer_8033978_result){R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
-static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
-    return (call_scenario_initEffectState_8003962_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_zeroFill_8003AB2_result_event_playPetEffectAndReloadGfx;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
-static inline call_zeroFill_8003AB2_result_event_playPetEffectAndReloadGfx call_zeroFill_8003AB2(void) {
-    GUEST_CALL(zeroFill_8003AB2);
-    return (call_zeroFill_8003AB2_result_event_playPetEffectAndReloadGfx){R2, R3, R4,           R5,
-                                                                          R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A has no typed C interface yet */
-static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
-    GUEST_CALL(scenario_ClearEffectActiveFlag_800399A);
-}
-
-typedef struct {
-    u32 r1;
-} call_event_ackNewFlagByte_8003AEA_result;
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
-static inline call_event_ackNewFlagByte_8003AEA_result call_event_ackNewFlagByte_8003AEA(void) {
-    GUEST_CALL(event_ackNewFlagByte_8003AEA);
-    return (call_event_ackNewFlagByte_8003AEA_result){R1};
-}
+enum {
+    SCENE_PET_EFFECT = 1, /* PET effect this event routine plays */
+    LOOKUP_ENTRY_COUNT = 6,
+    LOOKUP_ENTRY_SIZE = 8,
+    LOOKUP_TABLE_SIZE = LOOKUP_ENTRY_COUNT * LOOKUP_ENTRY_SIZE
+};
 
 /* event_playPetEffectAndReloadGfx: 0809A260-0809A2DC THUMB, bn6f asm28_0.s:1346
  * Plays a PET effect, reloads the effect graphics, and clears the effect state.
- * r2 is the effect argument that doPETEffect receives. */
-static void play_pet_effect_and_reload_gfx(u32 effect_id) {
-    call_doPETEffect_8033fc0_event_playPetEffectAndReloadGfx(1, effect_id);
-    call_copyMemory_8001850();
-    call_gfxTransfer_8033978();
-    call_scenario_initEffectState_8003962();
-    call_zeroFill_8003AB2();
-    call_scenario_ClearEffectActiveFlag_800399A();
-    call_event_ackNewFlagByte_8003AEA();
+ * Returns what acknowledging the new-event flag leaves behind. */
+static u32 play_pet_effect_and_reload_gfx(u32 sound_arg) {
+    PetEffectFlags pet_flags = do_pet_effect(SCENE_PET_EFFECT, sound_arg);
+    copy_init_data_blocks();
+    load_map_gfx();
+    EffectInitFlags effect_flags = init_effect_state_with_flags(pet_flags.carry, pet_flags.overflow);
+    init_work_area(effect_flags.carry, effect_flags.overflow);
+    clear_effect_active_flag();
+    return ack_new_flag_byte();
 }
 
 /* Result of the table lookup at sub_809A284. Every register the code after the
@@ -1399,26 +1350,26 @@ PetEffectLookup lookup_pet_effect_value(void) {
     u32 offset = 0;
 
     result.game_state = (uintptr_t)game_state;
-    while (offset < 0x30) {
+    while (offset < LOOKUP_TABLE_SIZE) {
         if (entry->unk_00 == key) {
             result.value = entry->unk_04;
-            result.entry = (u32)(uintptr_t)entry;
+            result.entry = (uintptr_t)entry;
             result.offset = offset;
             return result;
         }
         entry += 1;
-        offset += 8;
+        offset += LOOKUP_ENTRY_SIZE;
     }
     /* No match: the loop ran past the end of the table. */
     result.value = key;
-    result.entry = (u32)(uintptr_t)entry;
+    result.entry = (uintptr_t)entry;
     result.offset = offset;
     return result;
 }
 
 /* Head entry: the original ends with mov r0, #0 and pop {r4-r7, pc}. */
 Next event_playPetEffectAndReloadGfx(void) {
-    play_pet_effect_and_reload_gfx(R2);
+    R1 = play_pet_effect_and_reload_gfx(R2);
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

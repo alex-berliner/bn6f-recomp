@@ -2057,33 +2057,25 @@ Next sprite_zeroColorShader(void) {
 #define SPRITE_FLAG_MOSAIC 0x10
 #define MOSAIC_OBJ_MASK    0xFF00 /* OBJ half of the mosaic size value */
 
-/* register form: sprite_clearMosaic has no wrapper, and what it leaves in r0-r3
- * is also this function's result on that path (r3 goes in untouched). */
-static MosaicRegs clear_mosaic(u32 size, u32 sizeY, u32 spriteFlag) {
-    MosaicRegs out;
+ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address);
 
-    R0 = size;
-    R1 = sizeY;
-    R2 = spriteFlag;
-    GUEST_CALL(sprite_clearMosaic);
-    out.obj_size = R0;
-    out.mosaic = R1;
-    out.size_mask = R2;
-    out.render_info_address = R3;
+/* Turn the object's sprite mosaic off. */
+static MosaicRegs clear_mosaic(u32 spriteFlag, ObjectHeader *object) {
+    ClearMosaicResult cleared = clear_sprite_mosaic(object, (uintptr_t)object);
+
+    MosaicRegs out = {cleared.mosaic_bit, cleared.flags, spriteFlag, cleared.sprite_address};
     return out;
 }
 
 /* Turn on mosaic for an object's sprite and set the OBJ mosaic size.
  * A zero size or zero flag turns the sprite's mosaic off instead. */
-static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader *object) {
+static MosaicRegs apply_mosaic(u32 size, u32 spriteFlag, ObjectHeader *object) {
     if (spriteFlag == 0 || size == 0) {
-        return clear_mosaic(size, sizeY, spriteFlag);
+        return clear_mosaic(spriteFlag, object);
     }
 
-    /* the header's high nibble gives the sprite struct's offset within the object */
-    ObjectSprite *sprite = G(ObjectSprite, (uintptr_t)object + ((object->TypeAndSpriteOffset >> 4) << 4));
-    u32 spriteFlags = sprite->OamModeFlags;
-    sprite->OamModeFlags = spriteFlags | spriteFlag;
+    ObjectSprite *sprite = object_sprite(object);
+    sprite->OamModeFlags |= spriteFlag;
 
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     u32 objSize = size << 8;
@@ -2095,15 +2087,9 @@ static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader
 }
 
 /* Set an object's mosaic from separate horizontal and vertical sizes. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 MosaicRegs set_mosaic_size(u32 sizeX, u32 sizeY, ObjectHeader *object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
     u32 shiftedY = sizeY << 4;
-    MosaicRegs closed_result = apply_mosaic(sizeX | shiftedY, shiftedY, SPRITE_FLAG_MOSAIC, object);
-    R5 = kept_r5;
-    return closed_result;
+    return apply_mosaic(sizeX | shiftedY, SPRITE_FLAG_MOSAIC, object);
 }
 
 /* sprite_setMosaicSize(r0 = x size, r1 = y size, r5 = object) -> r0-r3 */
@@ -2116,9 +2102,9 @@ Next sprite_setMosaicSize(void) {
     RETURN_TO_CALLER();
 }
 
-/* loc_8002F02(r0 = packed size, r1, r2 = sprite flag, r5 = object) -> r0-r3 */
+/* loc_8002F02(r0 = packed size, r2 = sprite flag, r5 = object) -> r0-r3 */
 Next loc_8002F02(void) {
-    MosaicRegs out = apply_mosaic(R0, R1, R2, G(ObjectHeader, R5));
+    MosaicRegs out = apply_mosaic(R0, R2, G(ObjectHeader, R5));
     R0 = out.obj_size;
     R1 = out.mosaic;
     R2 = out.size_mask;

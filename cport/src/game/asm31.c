@@ -14718,27 +14718,18 @@ Next battleObject_spawnChildHitbox_80BBAC6(void) {
 }
 
 /* ── battle_slideXStart ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 direction;
-} call_object_getFrontDirection_result_battle_slideXStart;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_battle_slideXStart call_object_getFrontDirection_battle_slideXStart(
-    u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_battle_slideXStart){R0};
-}
+FrontDirection front_direction_of(BattleObject *obj);
 
 #define SLIDE_SPEED_battle_slideXStart       0x40000  /* 4 pixels per frame, 16.16 fixed point */
 #define PANEL_WIDTH_FIXED_battle_slideXStart 0x280000 /* one panel is 40 pixels, 16.16 fixed point */
 #define OFF_FIELD_COLUMN_battle_slideXStart  7        /* one column past the far edge of the field */
 
 /* Start sliding the object forward until it is past the far side of the field:
- * set its X velocity and the number of frames the slide takes. */
+ * set its X velocity and the number of frames the slide takes.
+ * object_addr is part of the signature the other callers use; obj is the object. */
 SlideXInfo start_slide_x(BattleObject *obj, u32 object_addr) {
     SlideXInfo slide;
-    u32 front_direction = call_object_getFrontDirection_battle_slideXStart(object_addr).direction;
+    u32 front_direction = front_direction_of(obj).facing_multiplier;
     s32 target_column = OFF_FIELD_COLUMN_battle_slideXStart;
     s32 column_distance;
 
@@ -14755,7 +14746,7 @@ SlideXInfo start_slide_x(BattleObject *obj, u32 object_addr) {
     }
 
     slide.distance = column_distance * PANEL_WIDTH_FIXED_battle_slideXStart;
-    slide.frames = (u32)bios_divide(slide.distance, SLIDE_SPEED_battle_slideXStart).quotient;
+    slide.frames = bios_divide(slide.distance, SLIDE_SPEED_battle_slideXStart).quotient;
     obj->Timer = slide.frames;
     return slide;
 }
@@ -15579,41 +15570,33 @@ Next battle_setupSpawnedType17Object(void) {
 }
 
 /* ── battle_slideToOwnPanelSetup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_object_getFrontDirection_result_battle_slideToOwnPanelSetup;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_battle_slideToOwnPanelSetup
-call_object_getFrontDirection_battle_slideToOwnPanelSetup(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_battle_slideToOwnPanelSetup){R0};
-}
+FrontDirection front_direction_of(BattleObject *obj);
 
 #define PANEL_WIDTH_FIXED (0x28 << 16) /* 40 pixels, 16.16 fixed point */
 #define SLIDE_SPEED       0x80000      /* 8 pixels per frame, 16.16 fixed point */
-#define SWI_DIV           6
 
-/* BIOS Div: returns the quotient (the BIOS also leaves the remainder in r1
- * and the absolute quotient in r3). */
-static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(SWI_DIV);
-    return R0;
-}
+enum {
+    TARGET_COLUMN_ALLIANCE_0 = 6, /* panel column an alliance 0 object slides toward */
+    TARGET_COLUMN_ALLIANCE_1 = 1  /* panel column for the other alliance */
+};
+
+/* What the setup leaves for its caller besides the object's fields. */
+typedef struct {
+    u32 division_remainder;
+    u32 panel_width;
+    u32 division_magnitude;
+} SlideSetup;
 
 /* Start a slide toward the column at the far end of the opposing side: set the
  * X velocity in the facing direction and the timer to the number of frames the
- * trip takes. Returns the panel width, which the original leaves in r2. */
-u32 slide_to_own_panel_setup(BattleObject *obj) {
-    u32 direction = call_object_getFrontDirection_battle_slideToOwnPanelSetup((u32)(uintptr_t)obj).r0;
+ * trip takes. */
+SlideSetup slide_to_own_panel_setup(BattleObject *obj) {
+    u32 direction = front_direction_of(obj).facing_multiplier;
     obj->XVelocity = direction * SLIDE_SPEED;
 
-    s32 targetX = 6;
+    s32 targetX = TARGET_COLUMN_ALLIANCE_0;
     if (obj->Alliance != 0) {
-        targetX = 1;
+        targetX = TARGET_COLUMN_ALLIANCE_1;
     }
 
     s32 columns = targetX - obj->PanelX;
@@ -15622,14 +15605,18 @@ u32 slide_to_own_panel_setup(BattleObject *obj) {
     }
 
     u32 distance = columns * PANEL_WIDTH_FIXED;
-    obj->Timer = bios_div(distance, SLIDE_SPEED);
+    BiosDivision frames = bios_divide(distance, SLIDE_SPEED);
+    obj->Timer = frames.quotient;
 
-    return PANEL_WIDTH_FIXED;
+    return (SlideSetup){frames.remainder, PANEL_WIDTH_FIXED, frames.magnitude};
 }
 
-/* battle_slideToOwnPanelSetup(r5 = battle object) -> r1, r2, r3 (r1 and r3 from BIOS Div) */
+/* battle_slideToOwnPanelSetup(r5 = battle object) -> r1, r2, r3 (r1 and r3 as BIOS Div leaves them) */
 Next battle_slideToOwnPanelSetup(void) {
-    R2 = slide_to_own_panel_setup(G(BattleObject, R5));
+    SlideSetup setup = slide_to_own_panel_setup(G(BattleObject, R5));
+    R1 = setup.division_remainder;
+    R2 = setup.panel_width;
+    R3 = setup.division_magnitude;
     RETURN_TO_CALLER();
 }
 
@@ -21720,87 +21707,13 @@ Next battleObject_findFrontEdgePanel_80BD278(void) {
 }
 
 /* ── battle_spawnEffectOnRandomEnemyPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 direction;
-} call_object_getFrontDirection_result_battle_spawnEffectOnRandomEnemyPanel;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_battle_spawnEffectOnRandomEnemyPanel
-call_object_getFrontDirection_battle_spawnEffectOnRandomEnemyPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_battle_spawnEffectOnRandomEnemyPanel){R0};
-}
-
-typedef struct {
-    u32 is_valid;
-} call_object_isValidPanel_result_battle_spawnEffectOnRandomEnemyPanel;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result_battle_spawnEffectOnRandomEnemyPanel
-call_object_isValidPanel_battle_spawnEffectOnRandomEnemyPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result_battle_spawnEffectOnRandomEnemyPanel){R0};
-}
-
-typedef struct {
-    PanelData *panel;
-    u32 panel_extra;
-} call_object_getPanelDataOffset_result;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result){G(PanelData, R0), R3};
-}
-
-typedef struct {
-    u32 random, scratch_a, scratch_b;
-} call_GetPositiveSignedRNG_result;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result){R0, R2, R3};
-}
-
-typedef struct {
-    u32 x, y;
-} call_object_getCoordinatesForPanels_result_battle_spawnEffectOnRandomEnemyPanel;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battle_spawnEffectOnRandomEnemyPanel
-call_object_getCoordinatesForPanels_battle_spawnEffectOnRandomEnemyPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battle_spawnEffectOnRandomEnemyPanel){R0, R1};
-}
-
-typedef struct {
-    u32 flip;
-} call_object_getFlip_result_battle_spawnEffectOnRandomEnemyPanel;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_battle_spawnEffectOnRandomEnemyPanel
-call_object_getFlip_battle_spawnEffectOnRandomEnemyPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_battle_spawnEffectOnRandomEnemyPanel){R0};
-}
-
-typedef struct {
-    u32 spawn_x, spawn_y, spawn_z, effect_object;
-} call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectOnRandomEnemyPanel;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectOnRandomEnemyPanel
-call_spawn_t1_0x0_EffectObject_battle_spawnEffectOnRandomEnemyPanel(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectOnRandomEnemyPanel){R1, R2, R3, R5};
-}
+FrontDirection front_direction_of(BattleObject *obj);
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+PositiveRngResult step_positive_rng(void);
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+ObjectFlip read_object_flip(BattleObject *obj);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 enum {
     PANEL_ROWS = 3,
@@ -21815,16 +21728,16 @@ enum {
  * Returns the number of panels listed. */
 static u32 collect_enemy_panels_ahead(BattleObject *object, u8 *panels) {
     u32 count = 0;
-    u32 direction = call_object_getFrontDirection_battle_spawnEffectOnRandomEnemyPanel((uintptr_t)object).direction;
+    u32 direction = front_direction_of(object).facing_multiplier;
     u32 x = object->PanelX + direction;
 
     for (;; x += direction) {
         for (u32 y = 1; y <= PANEL_ROWS; y++) {
-            if (call_object_isValidPanel_battle_spawnEffectOnRandomEnemyPanel(x, y).is_valid == 0) {
+            if (!panel_on_grid(x, y).valid) {
                 return count;
             }
 
-            PanelData *panel = call_object_getPanelDataOffset(x, y).panel;
+            PanelData *panel = panel_data_lookup(x, y).panelData;
             if (panel->Alliance != object->Alliance) {
                 panels[count++] = x | (y << 4);
             }
@@ -21833,41 +21746,35 @@ static u32 collect_enemy_panels_ahead(BattleObject *object, u8 *panels) {
 }
 
 /* Spawn a visual effect on a randomly chosen enemy panel ahead of the object.
- * Returns the first value the effect spawn leaves behind (the entry hands it back to its caller). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+ * Returns the screen x coordinate the effect was spawned at. */
 u32 spawn_effect_on_random_enemy_panel(BattleObject *object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
     u8 panels[PANEL_LIST_SIZE] = {0};
     u32 count = collect_enemy_panels_ahead(object, panels);
 
-    u32 random = call_GetPositiveSignedRNG().random;
-    u32 chosen = panels[(u32)bios_divide(random, count).remainder];
+    u32 random = step_positive_rng().value;
+    u32 chosen = panels[bios_divide(random, count).remainder];
     u32 panel_x = chosen & PANEL_X_MASK;
     u32 panel_y = chosen >> 4;
-    call_object_getCoordinatesForPanels_result_battle_spawnEffectOnRandomEnemyPanel pos =
-        call_object_getCoordinatesForPanels_battle_spawnEffectOnRandomEnemyPanel(panel_x, panel_y);
+    PanelPos_object_getCoordinatesForPanels pos = panel_to_screen_coords(panel_x, panel_y);
 
-    u32 flip = call_object_getFlip_battle_spawnEffectOnRandomEnemyPanel((u32)(uintptr_t)object).flip;
+    u32 flip = read_object_flip(object).flipped;
     u32 effect = EFFECT_DEFAULT;
     if (object->Param1 != 0) {
         effect = EFFECT_ALTERNATE;
     }
 
-    /* x, y, z = 0; effect id with the object's flip in the second byte */
-    u32 closed_result =
-        call_spawn_t1_0x0_EffectObject_battle_spawnEffectOnRandomEnemyPanel(pos.x, pos.y, 0, effect + (flip << 8))
-            .spawn_x;
-    R5 = kept_r5;
-    return closed_result;
+    /* z = 0; effect id with the object's flip in the second byte */
+    spawn_effect_object_0(pos.x, pos.y, 0, effect + (flip << 8));
+    return pos.x;
 }
 
-/* battle_spawnEffectOnRandomEnemyPanel(r5 = battle object); r4 is preserved */
+/* battle_spawnEffectOnRandomEnemyPanel(r5 = battle object); r4 and r5 are preserved */
 Next battle_spawnEffectOnRandomEnemyPanel(void) {
-    u32 saved_r4 = R4; /* the effect spawn takes its id in r4 */
+    u32 object = R5;
+    u32 saved_r4 = R4;
     R1 = spawn_effect_on_random_enemy_panel(G(BattleObject, R5));
     R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -30622,46 +30529,28 @@ Next battleObject_dispatchPhaseHandler_80BF56A(void) {
 }
 
 /* ── battle_chaseTowardEnemyPanelPhase ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
-/* generated wrapper: camera_initShakeEffect_80302a8 calls its typed function camera_initShakeEffect directly (C values, no guest registers) */
-static inline void call_camera_initShakeEffect_80302a8_battle_chaseTowardEnemyPanelPhase(u32 magnitude, u32 duration) {
-    camera_initShakeEffect((u16)magnitude, (u16)duration);
-}
-
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
-/* generated wrapper: object_getEnemyDirection calls its typed function get_alliance_direction_object_getEnemyDirection directly (C values, no guest registers) */
-static inline u32 call_object_getEnemyDirection(BattleObject *object) {
-    return get_alliance_direction_object_getEnemyDirection(object).direction;
-}
-
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-/* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
-static inline u32 call_object_getCoordinatesForPanels_battle_chaseTowardEnemyPanelPhase(u32 column, u32 row) {
-    return panel_to_screen_coords(column, row).x;
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-typedef struct {
-    bool c;
-    bool v;
-} call_PlaySoundEffect_result_battle_chaseTowardEnemyPanelPhase;
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline call_PlaySoundEffect_result_battle_chaseTowardEnemyPanelPhase
-call_PlaySoundEffect_battle_chaseTowardEnemyPanelPhase(u32 sound_id, u32 sound_param) {
-    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
-    return (call_PlaySoundEffect_result_battle_chaseTowardEnemyPanelPhase){
-        (u32)result.lhs + (u32)result.rhs < (u32)result.lhs,
-        ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0};
-}
 
-#define CHASE_WARNING_SHAKE_FRAMES 0xA  /* delay before the first move */
-#define CHASE_STEP_FRAMES          0x10 /* frames taken to reach the target panel */
-#define CHASE_COLUMNS_AHEAD        3
-#define CHASE_SOUND                0x17F
-#define CHASE_NEXT_PHASE           4
+enum {
+    CHASE_SHAKE_MAGNITUDE = 1,
+    CHASE_SHAKE_FRAMES = 0xA,
+    CHASE_WARNING_FRAMES = 0xA, /* delay before the dash */
+    CHASE_PHASE_IS_INITIALIZED = 4,
+    CHASE_STEP_FRAMES = 0x10, /* frames taken to reach the target panel */
+    CHASE_COLUMNS_AHEAD = 3,
+    CHASE_SOUND = 0x17F,
+    CHASE_NEXT_PHASE = 4
+};
 
-/* BIOS Div: signed numerator / denominator (the BIOS also leaves r1 and r3). */
+/* Compare operands used to express a given carry and signed overflow. */
+#define MOST_NEGATIVE_S32 0x80000000u
+#define MOST_POSITIVE_S32 0x7FFFFFFFu
+#define SMALL_MINUEND     2
+
+/* Signed numerator / denominator, by the BIOS service. */
 static u32 quotient_of(u32 numerator, u32 denominator) {
     return bios_divide(numerator, denominator).quotient;
 }
@@ -30669,42 +30558,40 @@ static u32 quotient_of(u32 numerator, u32 denominator) {
 /* Pick compare operands that produce the given carry and overflow flags. */
 static void operands_for_carry_overflow_battle_chaseTowardEnemyPanelPhase(bool carry, bool overflow, ChaseResult *out) {
     if (carry) {
-        out->flagLhs = overflow ? 0x80000000u : 2;
+        out->flagLhs = overflow ? MOST_NEGATIVE_S32 : SMALL_MINUEND;
         out->flagRhs = 1;
     } else {
-        out->flagLhs = overflow ? 0x7FFFFFFFu : 0;
-        out->flagRhs = 0xFFFFFFFFu;
+        out->flagLhs = overflow ? MOST_POSITIVE_S32 : 0;
+        out->flagRhs = -1;
     }
 }
 
 /* Chase phase: shake the camera as a warning, wait, then launch the object toward
  * the panel three columns ahead (toward the enemy) in its row, landing in 16 frames. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ChaseResult chase_toward_enemy_panel_inner(BattleObject *obj) {
-    ChaseResult result;
-
+ChaseResult chase_toward_enemy_panel(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
-        call_camera_initShakeEffect_80302a8_battle_chaseTowardEnemyPanelPhase(1, 0xA);
-        obj->Timer = CHASE_WARNING_SHAKE_FRAMES;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        camera_initShakeEffect(CHASE_SHAKE_MAGNITUDE, CHASE_SHAKE_FRAMES);
+        obj->Timer = CHASE_WARNING_FRAMES;
+        obj->PhaseInitialized = CHASE_PHASE_IS_INITIALIZED;
     }
 
     u32 timer = obj->Timer;
     u32 timeLeft = timer - 1;
     obj->Timer = timeLeft;
     if ((s32)timeLeft > 0) {
-        result.r0 = timeLeft;
-        result.flagLhs = timer;
-        result.flagRhs = 1;
-        return result;
+        /* still winding up: the result value is the time left */
+        ChaseResult waiting = {timeLeft};
+        waiting.flagLhs = timer;
+        waiting.flagRhs = 1;
+        return waiting;
     }
 
     obj->Timer = CHASE_STEP_FRAMES;
 
-    u32 columnOffset = call_object_getEnemyDirection(obj) * CHASE_COLUMNS_AHEAD;
+    u32 columnOffset = get_alliance_direction_object_getEnemyDirection(obj).direction * CHASE_COLUMNS_AHEAD;
     u32 targetColumn = columnOffset + obj->PanelX;
     u32 targetRow = obj->PanelY;
-    u32 targetX = call_object_getCoordinatesForPanels_battle_chaseTowardEnemyPanelPhase(targetColumn, targetRow);
+    u32 targetX = panel_to_screen_coords(targetColumn, targetRow).x;
 
     u32 currentX = obj->XCoord;
     obj->XVelocity = quotient_of(targetX - currentX, CHASE_STEP_FRAMES);
@@ -30712,28 +30599,26 @@ static ChaseResult chase_toward_enemy_panel_inner(BattleObject *obj) {
     u32 height = obj->ZCoord;
     obj->ZVelocity = quotient_of(0 - height, CHASE_STEP_FRAMES);
 
-    /* r2 still holds the X position when the sound is requested */
-    call_PlaySoundEffect_result_battle_chaseTowardEnemyPanelPhase sound =
-        call_PlaySoundEffect_battle_chaseTowardEnemyPanelPhase(CHASE_SOUND, currentX);
+    /* the current X position goes along as the sound parameter */
+    SoundQueueFlags sound = play_sound_effect(CHASE_SOUND, currentX);
+    u32 addend = sound.lhs;
+    u32 other = sound.rhs;
+    u32 sum = addend + other;
+    bool carry = sum < addend;
+    bool overflow = ((~(addend ^ other) & (addend ^ sum)) >> 31) != 0;
 
     obj->CurPhaseAndPhaseInitialized = CHASE_NEXT_PHASE;
-    result.r0 = CHASE_NEXT_PHASE;
-    operands_for_carry_overflow_battle_chaseTowardEnemyPanelPhase(sound.c, sound.v, &result);
-    return result;
-}
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ChaseResult chase_toward_enemy_panel(BattleObject *obj) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    ChaseResult closed_result = chase_toward_enemy_panel_inner(obj);
-    R5 = kept_r5;
-    return closed_result;
+    /* dash launched: the result value is the next phase */
+    ChaseResult launched = {CHASE_NEXT_PHASE};
+    operands_for_carry_overflow_battle_chaseTowardEnemyPanelPhase(carry, overflow, &launched);
+    return launched;
 }
 
 Next battle_chaseTowardEnemyPanelPhase(void) {
-    ChaseResult result = chase_toward_enemy_panel(G(BattleObject, R5));
+    u32 object = R5;
+    ChaseResult result = chase_toward_enemy_panel(G(BattleObject, object));
+    R5 = object;
     R0 = result.r0;
     SET_FLAGS_CMP(result.flagLhs, result.flagRhs); /* C and V */
     SET_FLAGS_NZ(result.r0);                       /* N and Z */

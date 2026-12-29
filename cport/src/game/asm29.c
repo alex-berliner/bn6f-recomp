@@ -4541,252 +4541,173 @@ Next battleObject_freeMapObject_80A6B08(void) {
 }
 
 /* ── battleObject_sineEaseMoveStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_sineEaseMoveStep(OverworldMapObject *r5,
-                                                                                          u32 r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
-}
+u32 add_to_word(u32 *word, u32 addend);
 
+enum {
+    SINE_FULL_TIME = 0x4000, /* the move timer starts at (roughly) this value */
+    SINE_TABLE_TOP = 0x40    /* sine table index is SINE_TABLE_TOP - timer / 256 */
+};
+
+/* One entry of a list of moves, layout as this function uses it. */
 typedef struct {
-    u32 r1;
-    bool c, v;
-} call_addToWordAt_80A6E70_result_battleObject_sineEaseMoveStep;
-/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result_battleObject_sineEaseMoveStep
-call_addToWordAt_80A6E70_battleObject_sineEaseMoveStep(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(addToWordAt_80A6E70);
-    return (call_addToWordAt_80A6E70_result_battleObject_sineEaseMoveStep){R1, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* battleObject offsets used by the sine-eased move */
-#define SINE_POS_X    0x0C /* current position (16.16 fixed point) */
-#define SINE_POS_Y    0x10
-#define SINE_POS_Z    0x14
-#define SINE_TARGET_X 0x18 /* destination, whole units << 16 */
-#define SINE_TARGET_Y 0x1C
-#define SINE_TARGET_Z 0x20
-#define SINE_START_X  0x2C /* position when the move began */
-#define SINE_START_Y  0x30
-#define SINE_START_Z  0x34
-#define SINE_STEP     0x38 /* progress subtracted from the timer each frame */
-
-#define SINE_FULL_TIME 0x4000 /* the move timer starts at (roughly) this value */
-#define SINE_TABLE_TOP 0x40   /* sine table index is SINE_TABLE_TOP - timer / 256 */
-
-/* Two operands whose ADDS (SET_FLAGS_ADD) leaves C and V as requested. */
-typedef struct {
-    u32 a;
-    u32 b;
-} AddOperands;
-
-typedef struct {
-    u32 r0; /* 0 while the move runs, 1 on the frame it ends */
-    u32 r1;
-    u32 r2;                /* the flag byte while moving, 0 when finished */
-    AddOperands carry_src; /* source of the C and V flags */
-} SineStepResult;
-
-/* Operands for SET_FLAGS_ADD whose carry and overflow equal c and v. */
-static AddOperands operands_for_carry_overflow(bool c, bool v) {
-    AddOperands ops;
-    if (c) {
-        if (v) {
-            ops.a = 0x80000000u;
-            ops.b = 0x80000000u;
-        } else {
-            ops.a = 0xFFFFFFFFu;
-            ops.b = 1u;
-        }
-    } else {
-        if (v) {
-            ops.a = 0x7FFFFFFFu;
-            ops.b = 1u;
-        } else {
-            ops.a = 0u;
-            ops.b = 0u;
-        }
-    }
-    return ops;
-}
+    u8 pad_00[2];
+    s16 TargetX; /* destination in whole units */
+    s16 TargetY;
+    s16 TargetZ;
+    u16 Speed; /* timer progress is SINE_FULL_TIME / Speed per frame */
+} SineMoveEntry;
 
 /* Eased displacement along one axis: the distance to the target (in 1/256 units)
  * scaled by the sine table value. */
-static u32 eased_offset(u32 target, u32 start, s32 sine) {
-    s32 distance = (s32)(target - start) >> 8;
-    return (u32)distance * (u32)sine;
+static u32 eased_offset(s32 target, u32 start, s32 sine) {
+    u32 distance = (s32)(target - start) >> 8;
+    return distance * sine;
 }
 
-/* First frame of a move (the active flag was 0): mark it active, record the
- * destination from the pair entry, and set up the timer. */
-static void begin_sine_move(u32 flag_offset, OverworldMapObject *obj, u32 pair_index, u32 timer_offset) {
-    ST8((u32)(uintptr_t)obj + flag_offset, 1);
+/* First frame of a move: mark it active, record the destination from the
+ * current list entry, and set up the timer. */
+static void begin_sine_move(u8 *active, OverworldMapObject *obj, const SineMoveEntry *const *cursor, u16 *timer) {
+    *active = 1;
 
-    u32 pair = call_battleObject_getFromListPair_80A6E78_battleObject_sineEaseMoveStep(obj, pair_index);
-    obj->TargetX = (u32)LDS16(pair + 2) << 16;
-    obj->TargetY = (u32)LDS16(pair + 4) << 16;
-    obj->TargetZ = (u32)LDS16(pair + 6) << 16;
+    const SineMoveEntry *entry = *cursor;
+    obj->TargetX = entry->TargetX << 16;
+    obj->TargetY = entry->TargetY << 16;
+    obj->TargetZ = entry->TargetZ << 16;
 
-    u32 speed = LD16(pair + 8);
-    ST16((u32)(uintptr_t)obj + timer_offset, speed); /* provisional; replaced below, as in the original */
+    u16 speed = entry->Speed;
+    *timer = speed; /* provisional; replaced below */
 
-    u32 step = (u32)bios_divide(SINE_FULL_TIME, speed).quotient; /* progress per frame */
-    u32 remainder = SINE_FULL_TIME - step * speed;               /* SINE_FULL_TIME % speed */
-    obj->ExtraWord38 = step;
-    ST16((u32)(uintptr_t)obj + timer_offset, SINE_FULL_TIME - remainder);
+    BiosDivision per_frame = bios_divide(SINE_FULL_TIME, speed);
+    obj->ExtraWord38 = per_frame.quotient; /* timer progress per frame */
+    *timer = SINE_FULL_TIME - per_frame.remainder;
 
     /* the move starts from wherever the object is now */
-    obj->ExtraWord2c = (u32)obj->X;
-    obj->ExtraWord30 = (u32)obj->Y;
-    obj->ExtraWord34 = (u32)obj->Z;
+    obj->ExtraWord2c = obj->X;
+    obj->ExtraWord30 = obj->Y;
+    obj->ExtraWord34 = obj->Z;
 }
 
-/* One frame of the sine-eased move for battle object `obj`. */
-static SineStepResult sine_ease_move_step(u32 unchanged_r1, u32 flag_offset, OverworldMapObject *obj, u32 pair_index,
-                                          u32 timer_offset) {
-    SineStepResult res;
-    u32 entry_flag = LD8((u32)(uintptr_t)obj + flag_offset);
-    if (entry_flag == 0) {
-        begin_sine_move(flag_offset, obj, pair_index, timer_offset);
+/* One frame of the sine-eased move of `obj`. The active flag and the timer live
+ * in the object at caller-chosen places, as does the cursor into the move list.
+ * Returns 0 while the move runs, 1 on the frame it ends. */
+static u32 sine_ease_move_step(u32 flag_offset, OverworldMapObject *obj, u32 cursor_offset, u32 timer_offset) {
+    u8 *active = (u8 *)obj + flag_offset;
+    u16 *timer = (u16 *)((u8 *)obj + timer_offset);
+    const SineMoveEntry **cursor = (const SineMoveEntry **)((u8 *)obj + cursor_offset);
+
+    if (*active == 0) {
+        begin_sine_move(active, obj, cursor, timer);
     }
 
-    u32 timer = LD16((u32)(uintptr_t)obj + timer_offset);
+    u16 time_left = *timer;
     u32 step = obj->ExtraWord38;
 
-    if ((s32)timer > (s32)step) {
+    if (time_left > (s32)step) {
         /* still moving: count the timer down and place the object on the curve */
-        u32 remaining = timer - step;
-        ST16((u32)(uintptr_t)obj + timer_offset, remaining);
+        u32 remaining = time_left - step;
+        *timer = remaining;
 
-        u32 table_index = (SINE_TABLE_TOP - (remaining >> 8)) << 1;
-        s32 sine = (s32)(s16)math_sinTable[table_index / sizeof(*math_sinTable)];
+        s32 sine = (s16)math_sinTable[SINE_TABLE_TOP - (remaining >> 8)];
 
         u32 start_x = obj->ExtraWord2c;
         u32 start_y = obj->ExtraWord30;
         u32 start_z = obj->ExtraWord34;
-        u32 dx = eased_offset((u32)obj->TargetX, start_x, sine);
-        u32 dy = eased_offset((u32)obj->TargetY, start_y, sine);
-        u32 dz = eased_offset((u32)obj->TargetZ, start_z, sine);
+        u32 dx = eased_offset(obj->TargetX, start_x, sine);
+        u32 dy = eased_offset(obj->TargetY, start_y, sine);
+        u32 dz = eased_offset(obj->TargetZ, start_z, sine);
         obj->X = start_x + dx;
         obj->Y = start_y + dy;
         obj->Z = start_z + dz;
-
-        res.r0 = 0;
-        res.r1 = unchanged_r1;
-        res.r2 = entry_flag;
-        /* the original's last flag-setting add is dx + start_x */
-        res.carry_src.a = dx;
-        res.carry_src.b = start_x;
-        return res;
+        return 0;
     }
 
-    /* finished: snap to the target, clear the active flag and timer, then run
-     * the completion step */
-    obj->X = (u32)obj->TargetX;
-    obj->Y = (u32)obj->TargetY;
-    obj->Z = (u32)obj->TargetZ;
-    ST8((u32)(uintptr_t)obj + flag_offset, 0);
-    ST16((u32)(uintptr_t)obj + timer_offset, 0);
+    /* finished: snap to the target, clear the active flag and timer, then
+     * advance the cursor to the next list entry */
+    obj->X = obj->TargetX;
+    obj->Y = obj->TargetY;
+    obj->Z = obj->TargetZ;
+    *active = 0;
+    *timer = 0;
 
-    call_addToWordAt_80A6E70_result_battleObject_sineEaseMoveStep done =
-        call_addToWordAt_80A6E70_battleObject_sineEaseMoveStep(0x0A, (u32)(uintptr_t)obj, pair_index);
-    res.r0 = 1;
-    res.r1 = done.r1;
-    res.r2 = 0;
-    /* the callee's flags are the last ones the original sets */
-    res.carry_src = operands_for_carry_overflow(done.c, done.v);
-    return res;
+    add_to_word((u32 *)cursor, sizeof(SineMoveEntry));
+    return 1;
 }
 
-/* sine-eased move step: r1 = unchanged, r4 = active-flag offset, r5 = object,
- * r6 = pair index, r7 = timer offset */
+/* sine-eased move step: r4 = active-flag offset, r5 = object,
+ * r6 = list cursor offset, r7 = timer offset */
 Next battleObject_sineEaseMoveStep(void) {
-    SineStepResult step = sine_ease_move_step(R1, R4, G(OverworldMapObject, R5), R6, R7);
-    R0 = step.r0;
-    R1 = step.r1;
-    R2 = step.r2;
-    SET_FLAGS_ADD(step.carry_src.a, step.carry_src.b); /* C and V */
-    SET_FLAGS_NZ(R0);                                  /* N and Z */
+    R0 = sine_ease_move_step(R4, G(OverworldMapObject, R5), R6, R7);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_updateHopToListEntry_80A6BD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battleObject_loadListPairEntry(OverworldMapObject *listBase, u32 pairOffset);
+u32 add_to_word(u32 *word, u32 addend);
 /* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
 static inline Rec_start_hop_entry *call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(OverworldMapObject *listBase,
                                                                                          u32 pairOffset) {
     return G(Rec_start_hop_entry, battleObject_loadListPairEntry(listBase, pairOffset));
 }
 
-typedef struct {
-    u32 r1;
-    bool c, v;
-} call_addToWordAt_80A6E70_result_sub_80A6BD8;
-/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result_sub_80A6BD8 call_addToWordAt_80A6E70_sub_80A6BD8(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(addToWordAt_80A6E70);
-    return (call_addToWordAt_80A6E70_result_sub_80A6BD8){R1, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-#define HOP_TIMER_FULL 0x4000 /* the countdown runs from here to 0 over one hop */
+enum {
+    HOP_TIMER_FULL = 0x4000, /* the countdown runs from here to 0 over one hop */
+    HOP_LIST_ENTRY_SIZE = 10 /* bytes per entry of the hop list */
+};
 
 /* Load the current list entry (target x/y, z acceleration, duration in frames)
  * and set up the per-frame velocities and countdown for the hop. */
-static void start_hop(OverworldMapObject *obj, u32 list, u32 timerOffset) {
+static void start_hop(OverworldMapObject *obj, u32 listOffset, u32 timerOffset) {
     Rec_start_hop_entry *entry;
+    u16 *countdown;
     s32 frames, step, remainder;
 
-    entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
+    entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, listOffset);
     obj->TargetX = entry->unk_02 << 16; /* target x */
     obj->TargetY = entry->unk_04 << 16; /* target y */
     obj->TargetZ = entry->unk_06 << 14; /* z acceleration */
 
     /* countdown step per frame; the start value is trimmed by the division remainder */
     frames = entry->unk_08;
-    ST16((uintptr_t)obj + timerOffset, frames);
+    countdown = (u16 *)((u8 *)obj + timerOffset); /* the caller chooses where the countdown lives */
+    *countdown = frames;
     step = bios_divide(HOP_TIMER_FULL, frames).quotient;
     obj->ExtraWord38 = step;
     remainder = HOP_TIMER_FULL - step * frames;
-    ST16((uintptr_t)obj + timerOffset, HOP_TIMER_FULL - remainder);
+    *countdown = HOP_TIMER_FULL - remainder;
     obj->ExtraWord34 = 0; /* z velocity */
 
     /* x velocity */
-    entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
+    entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, listOffset);
     frames = entry->unk_08;
     obj->ExtraWord2c = bios_divide(obj->TargetX - obj->X, frames).quotient;
 
     /* y velocity */
-    entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
+    entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, listOffset);
     frames = entry->unk_08;
     obj->ExtraWord30 = bios_divide(obj->TargetY - obj->Y, frames).quotient;
 }
 
 /* Advance the object's hop by one frame, starting it first if needed.
  * Returns true on the frame it lands (and moves on to the next list entry). */
-static bool update_hop(OverworldMapObject *obj, u32 list, u32 stateOffset, u32 timerOffset) {
+static bool update_hop(OverworldMapObject *obj, u32 listOffset, u32 stateOffset, u32 timerOffset) {
+    u8 *started = (u8 *)obj + stateOffset; /* the caller chooses where the "hop started" byte lives */
+    u16 *countdown;
     s32 timer, step;
 
-    if (LD8((uintptr_t)obj + stateOffset) == 0) {
-        ST8((uintptr_t)obj + stateOffset, 1);
-        start_hop(obj, list, timerOffset);
+    if (*started == 0) {
+        *started = 1;
+        start_hop(obj, listOffset, timerOffset);
     }
 
-    timer = LD16((uintptr_t)obj + timerOffset);
+    countdown = (u16 *)((u8 *)obj + timerOffset);
+    timer = *countdown;
     step = obj->ExtraWord38;
 
     if (timer > step) {
         /* still in the air (the original also does an unused sine table lookup here) */
-        ST16((uintptr_t)obj + timerOffset, timer - step);
+        *countdown = timer - step;
         obj->X = obj->X + obj->ExtraWord2c;                 /* x */
         obj->Y = obj->Y + obj->ExtraWord30;                 /* y */
         obj->Z = obj->ExtraWord34 + obj->Z;                 /* z */
@@ -4802,9 +4723,10 @@ static bool update_hop(OverworldMapObject *obj, u32 list, u32 stateOffset, u32 t
         obj->Y = targetY;
     }
     obj->Z = obj->ExtraWord34 + obj->Z;
-    ST8((uintptr_t)obj + stateOffset, 0);
-    ST16((uintptr_t)obj + timerOffset, 0);
-    call_addToWordAt_80A6E70_sub_80A6BD8(0xA, (uintptr_t)obj, list); /* step past this 10-byte list entry */
+    *started = 0;
+    *countdown = 0;
+    /* step past this list entry */
+    add_to_word((u32 *)((u8 *)obj + listOffset), HOP_LIST_ENTRY_SIZE);
     return true;
 }
 
@@ -8306,73 +8228,54 @@ Next ow_freeObjectWrapper(void) {
 }
 
 /* ── object_startFacingStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_object_startFacingStep(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct {
-    u32 r5;
-} call_sprite_loadAnimationData_result_object_startFacingStep;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_startFacingStep
-call_sprite_loadAnimationData_object_startFacingStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_startFacingStep){R5};
-}
-
-/* register form: generated wrapper: addToByteAtR6_80A7BA2 has no typed C interface yet */
-static inline void call_sub_80A7BA2(u32 r0, u32 r6) {
-    R0 = r0;
-    R6 = r6;
-    GUEST_CALL(addToByteAtR6_80A7BA2);
-}
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+u32 add_to_byte(u8 *counter, u32 addend);
 
 /* object_startFacingStep: 0x080A79DC
  * Begin a facing step for a battle object: pick the animation for the new
  * facing direction, compute the scaled step offset from the direction table,
  * seed the object's timer with a BIOS Div, and snapshot the start position. */
 
-#define DIV_FIXED_POINT 0x4000u
+enum {
+    DIV_FIXED_POINT = 0x4000, /* dividend of the step timer division */
+    STEP_STATE_ADVANCE = 4    /* added to the object's first byte once the step is set up */
+};
 
-/* r5 = sprite context, r6 = battle object, r7 = step descriptor. Returns 1. */
+/* Sets up the step described by the descriptor, starting at the sprite's position. Returns 1. */
 static u32 start_facing_step(OverworldMapObject *sprite, Rec_start_facing_step_object *object,
                              Rec_start_facing_step_step *step) {
     /* Face the direction given by the descriptor and load its animation */
-    u32 anim = step->unk_01;
-    object->unk_02 = anim;
+    u8 animation = step->unk_01;
+    object->unk_02 = animation;
 
-    call_sprite_setAnimation_object_startFacingStep(anim, (u32)(uintptr_t)sprite);
-    call_sprite_loadAnimationData_object_startFacingStep((u32)(uintptr_t)sprite);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)sprite, animation);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)sprite);
 
-    /* Step offset for this direction, taken from the signed byte pair at
-     * byte_80A7A38[dir*2], shifted into the high half and scaled by the
-     * descriptor's step length, then offset by the sprite's position */
-    u32 dir = object->unk_02;
-    const Rec_byte_80A7A38 *entry = &byte_80A7A38[dir];
-    u32 scale = step->unk_03;
-    u32 step_dx = (u32)entry->unk_00 << 16;
-    u32 step_dy = (u32)entry->unk_01 << 16;
-    object->unk_1C = step_dx * scale + (u32)(u32)sprite->X;
-    object->unk_20 = step_dy * scale + (u32)(u32)sprite->Y;
+    /* Step offset for this direction, taken from the signed byte pair table,
+     * shifted into the high half and scaled by the descriptor's step length,
+     * then offset by the sprite's position */
+    u32 direction = object->unk_02;
+    const Rec_byte_80A7A38 *entry = &byte_80A7A38[direction];
+    u32 length = step->unk_03;
+    u32 step_dx = entry->unk_00 << 16;
+    u32 step_dy = entry->unk_01 << 16;
+    object->unk_1C = step_dx * length + sprite->X;
+    object->unk_20 = step_dy * length + sprite->Y;
 
-    /* BIOS Div(0x4000, flip): the quotient seeds the object's timer and
-     * 0x4000 minus the remainder becomes the Z-sort halfword */
-    u32 flip = step->unk_02;
-    BiosDivision timing = bios_divide(DIV_FIXED_POINT, flip);
+    /* The quotient seeds the object's timer; the dividend minus the remainder
+     * is kept in a halfword */
+    u32 divisor = step->unk_02;
+    BiosDivision timing = bios_divide(DIV_FIXED_POINT, divisor);
     object->unk_24 = timing.quotient;
     object->unk_06 = DIV_FIXED_POINT - timing.remainder;
 
     /* Remember where the step starts */
-    object->unk_14 = (u32)sprite->X;
-    object->unk_18 = (u32)sprite->Y;
+    object->unk_14 = sprite->X;
+    object->unk_18 = sprite->Y;
 
-    /* Refresh the object's sprite state (mode 4) */
-    call_sub_80A7BA2(4, (u32)(uintptr_t)object);
+    /* Advance the object's first byte to the next step state */
+    add_to_byte((u8 *)object, STEP_STATE_ADVANCE);
 
     return 1;
 }
@@ -13274,43 +13177,32 @@ Next sprite_changeAnimation(void) {
 }
 
 /* ── ow_cybercrowWobbleHeadingTick_80A8CCC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetRNG_result_sub_80A8CCC;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result_sub_80A8CCC call_GetRNG_sub_80A8CCC(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result_sub_80A8CCC){R0, R2, R3, R7};
-}
-
-/* register form: generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 has no typed C interface yet */
-static inline void call_sub_8143220_sub_80A8CCC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_cybercrowRearmRandomCountdown_8143220);
-}
+RngStep advance_rng_GetRNG(void);
+void reseed_crow_record(u32 crowId);
 
 enum {
     STATE_COUNTDOWN = 2, /* effect state in which the timer runs */
     JITTER_RANGE = 0x60,
+    DIRECTION_ROLL_MASK = 7,      /* the direction is rolled out of 8 values */
+    REVERSED_DIRECTION_ROLLS = 4, /* rolls below this flip the direction */
 };
 
 /* A random offset of up to 0x5F whole units (8.8 fixed point), in either direction. */
 static u32 random_jitter(void) {
-    u32 magnitude = (u32)bios_divide(call_GetRNG_sub_80A8CCC().r0, JITTER_RANGE).remainder << 8;
+    u32 magnitude = bios_divide(advance_rng_GetRNG().result, JITTER_RANGE).remainder << 8;
 
     /* Half of the 8 possible rolls flip the direction. */
-    if ((call_GetRNG_sub_80A8CCC().r0 & 7) < 4) {
+    if ((advance_rng_GetRNG().result & DIRECTION_ROLL_MASK) < REVERSED_DIRECTION_ROLLS) {
         return 0 - magnitude;
     }
     return magnitude;
 }
 
 /* Effect update. While in the countdown state, wait for the timer to run out,
- * then shift the effect's value at +4 by a random amount. Outside the wait,
- * call ow_cybercrowRearmRandomCountdown_8143220 with the object's byte at +4. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_jittering_effect_inner(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
+ * then shift the effect's value at +4 by a random amount. On expiry, or in any
+ * other state, rearm the random countdown of the crow record named by the
+ * object's first parameter. */
+void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
     if (effect->unk_00 == STATE_COUNTDOWN) {
         s32 timer = effect->unk_02 - 1;
         effect->unk_02 = timer;
@@ -13319,19 +13211,10 @@ static void update_jittering_effect_inner(OverworldMapObject *object, Rec_update
         }
 
         u32 jitter = random_jitter();
-        effect->unk_04 = effect->unk_04 + jitter;
+        effect->unk_04 += jitter;
     }
 
-    call_sub_8143220_sub_80A8CCC(object->Param1);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
-    u32 kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R7 = (u32)(uintptr_t)effect;
-    update_jittering_effect_inner(object, effect);
-    R7 = kept_r7;
+    reseed_crow_record(object->Param1);
 }
 
 /* ow_cybercrowWobbleHeadingTick_80A8CCC(r5 = object, r7 = effect state) */
@@ -13633,87 +13516,42 @@ Next npc_triggerCutscene(void) {
 }
 
 /* ── ow_cybercrowIsUpdateBlocked_80A8DF0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result_ow_cybercrowIsUpdateBlocked_80A8DF0;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_ow_cybercrowIsUpdateBlocked_80A8DF0
-call_chatbox_mask_eFlags2009F38_ow_cybercrowIsUpdateBlocked_80A8DF0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_ow_cybercrowIsUpdateBlocked_80A8DF0){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+/* Cybercrow update gate (080A8DF0). Returns 1 when the Cybercrow object must not run its behaviour
+ * this frame, else 0. The shared tail takes the running "blocked" value, so the loc_80A8E0A entry
+ * passes in the value its caller holds. */
 
-typedef struct {
-    u32 r2;
-    bool z, n;
-} call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_ow_cybercrowIsUpdateBlocked_80A8DF0;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_ow_cybercrowIsUpdateBlocked_80A8DF0
-call_cutscene_checkOriginalCutsceneScriptPos_8036F70_ow_cybercrowIsUpdateBlocked_80A8DF0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_ow_cybercrowIsUpdateBlocked_80A8DF0){
-        R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut);
+u32 cutscene_script_position(void);
+OwBusyQuery owPlayer_queryBusy(void);
+u32 screen_fade_active_flag(void);
 
-typedef struct {
-    bool z, n;
-} call_IsCutsceneScriptNonNull_result;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull_ow_cybercrowIsUpdateBlocked_80A8DF0(
-    void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum { CHATBOX_FLAG_BLOCKS_CYBERCROW = 0x80 };
 
-typedef struct {
-    bool z, n;
-} call_owPlayer_isBusyOrCutsceneActive_809E462_result;
-/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
-static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result
-call_owPlayer_isBusyOrCutsceneActive_809E462_ow_cybercrowIsUpdateBlocked_80A8DF0(void) {
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    bool z, n;
-} call_IsScreenFadeActive_result_ow_cybercrowIsUpdateBlocked_80A8DF0;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_ow_cybercrowIsUpdateBlocked_80A8DF0
-call_IsScreenFadeActive_ow_cybercrowIsUpdateBlocked_80A8DF0(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_ow_cybercrowIsUpdateBlocked_80A8DF0){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-/* Cybercrow update gate (080A8DF0). Returns 1 when the update is held back, else 0.
- * The shared tail takes the running "blocked" value, so the loc_80A8E0A entry
- * passes in the caller's r4. */
-
-/* Shared tail (from loc_80A8E0A): a busy player or active cutscene keeps the block;
- * otherwise the block stays only while the screen fade is not active. */
+/* Shared tail (from loc_80A8E0A): a busy player or active cutscene keeps the block, and so does
+ * a screen fade check that reports 1; otherwise the block is lifted. */
 static u32 cybercrow_block_tail(u32 blocked) {
-    if (!call_owPlayer_isBusyOrCutsceneActive_809E462_ow_cybercrowIsUpdateBlocked_80A8DF0().z) {
+    if (owPlayer_queryBusy().busy != 0) {
         return blocked;
     }
-    if (call_IsScreenFadeActive_ow_cybercrowIsUpdateBlocked_80A8DF0().z) {
+    if (screen_fade_active_flag() == 1) {
         return blocked;
     }
     return 0;
 }
 
-/* Head of ow_cybercrowIsUpdateBlocked_80A8DF0: the chatbox flag 0x80 blocks outright,
- * and so does a cutscene script position check that fails together with a null script
- * check; otherwise the shared tail decides. */
+/* Head of the gate: the chatbox flag blocks outright, and so does a loaded cutscene script other
+ * than the crow lesson one; otherwise the shared tail decides. */
 u32 cybercrow_update_blocked_head(void) {
     const u32 blocked = 1;
-    if (!call_chatbox_mask_eFlags2009F38_ow_cybercrowIsUpdateBlocked_80A8DF0(0x80).z) {
+    u32 original_script_pos;
+    u32 position_check_flag;
+
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_BLOCKS_CYBERCROW) != 0) {
         return blocked;
     }
-    if (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_ow_cybercrowIsUpdateBlocked_80A8DF0(A_byte_808C2F0).z &&
-        !call_IsCutsceneScriptNonNull_ow_cybercrowIsUpdateBlocked_80A8DF0().z) {
+    if (check_original_cutscene_script_pos(A_byte_808C2F0, &original_script_pos, &position_check_flag) == 0 &&
+        cutscene_script_position() != 0) {
         return blocked;
     }
     return cybercrow_block_tail(blocked);

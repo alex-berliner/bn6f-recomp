@@ -1550,17 +1550,12 @@ Next ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(void) {
 }
 
 /* ── owPlayerObject_clearStateUnk10_809D7D8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){R0, R1, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum {
+    /* chatbox event flag that, while set, keeps the player's action state from being cleared */
+    CHATBOX_FLAG_KEEP_PLAYER_ACTION_STATE = 0x80
+};
+
+u32 chatbox_mask_eFlags(u32 flag_mask);
 
 /* Clear the overworld player's action state: the game state's busy/cutscene flag
  * and the player object's sub-state bytes. Shared by both entry points. */
@@ -1572,9 +1567,9 @@ static void owPlayer_clearActionState(OWPlayerObject *playerObj) {
     playerObj->ActionSubState = 0;
 }
 
-/* Head of the routine: skip the clear while flag 0x80 is set (Z clear), else clear. */
+/* Clear the player's action state unless the chatbox flag that keeps it is set. */
 void owPlayer_clearStateUnlessFlagged(OWPlayerObject *playerObj) {
-    if (!call_chatbox_mask_eFlags2009F38(0x80).z) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_KEEP_PLAYER_ACTION_STATE) != 0) {
         return;
     }
     owPlayer_clearActionState(playerObj);

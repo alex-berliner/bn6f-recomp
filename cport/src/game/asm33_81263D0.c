@@ -15456,78 +15456,70 @@ Next loc_812B2AC(void) {
 }
 
 /* ── battle_tickAnimFrameQueueOam_812B2C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r5, r6, r7;
-} call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4
-call_battleObject_queueOamFromTableRow_811FAF4_sub_812B2C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4){R0, R2, R3, R5, R6, R7};
-}
+RowDrawResult draw_table_row(u32 coords, u32 packed, u32 row, const u16 *tiles, u32 table_address, u32 extra_attr);
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 
+/* Animated record, layout as this function uses it. The byte that picks the
+ * sprite's table entry sits at an offset the caller chooses. */
 typedef struct {
-    u32 r0, r1, r2, r3;
-    bool c, v;
-} call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4
-call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_812B2C4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4){R0, R1,           R2,
-                                                                                 R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u8 pad_00[0x17];
+    u8 Frame;      /* current animation frame */
+    u8 FramesLeft; /* frames left on that animation frame */
+    u8 pad_19[2];
+    u8 Flags; /* ANIM_FLAG_* */
+} AnimRecord;
 
-/* Per-object OAM animation step. Object bytes used here:
- *   +0x17 current animation frame, +0x18 frames left on that frame,
- *   +0x1B bit 0 set = object hidden (nothing is queued). */
-#define OBJ_ANIM_FRAME  0x17
-#define OBJ_FRAMES_LEFT 0x18
-#define OBJ_FLAGS       0x1B
-#define OBJ_FLAG_HIDDEN 0x01
+#define ANIM_FLAG_HIDDEN 0x01 /* nothing is queued */
 
 #define QUEUE_ATTR_HIGH   0x80000u    /* ORed into the frame's first attribute word */
 #define QUEUE_ATTR_LOW    0x20004u    /* second attribute argument */
-#define QUEUE_SPRITE_FLAG 0x40000000u /* r4 argument to the queue call */
+#define QUEUE_SPRITE_FLAG 0x40000000u /* extra attribute of the queued sprite */
 #define QUEUE_ATTR_BASE   0x1Du       /* added to the table entry * stride */
 #define QUEUE_ATTR_STRIDE 0x13u
 
+/* What the last callee of the animation step leaves behind for the caller. */
+typedef struct {
+    u32 layer_left;
+    u32 order_left;
+} AnimStepLeftovers;
+
 /* Shared tail: count down the frame timer; when it runs out, advance the
- * animation table and store its new frame and timer. queue_r0 is the value
- * the queue call returned in r0, which the advance call takes as its r0. */
-static void count_down_anim_frame(u8 *obj, u32 queue_r0) {
-    u8 frames_left = obj[24] - 1;
-    obj[24] = frames_left;
-    if (frames_left != 0) {
-        return;
+ * animation table and store its new frame and timer. next_row is the index
+ * the queue call returned. */
+static AnimStepLeftovers count_down_anim_frame(AnimRecord *record, u32 next_row, AnimStepLeftovers left) {
+    if (--record->FramesLeft != 0) {
+        return left;
     }
 
-    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4 next =
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_812B2C4(queue_r0, A_dword_8129180);
-    obj[23] = next.r0;
-    obj[24] = next.r1;
+    anim_table_read_result next = read_anim_table_byte(next_row, dword_8129180);
+    record->Frame = next.index;
+    record->FramesLeft = next.byte;
+
+    /* the table read leaves the table address and the index it was given */
+    left.layer_left = A_dword_8129180;
+    left.order_left = next_row;
+    return left;
 }
 
 /* Head of the routine: unless the object is hidden, queue the sprite for
  * the table entry at table_index, then run the frame countdown. */
-void queue_object_oam_frame(u8 *obj, u32 table_index) {
-    if (obj[27] & OBJ_FLAG_HIDDEN) {
-        return;
+static AnimStepLeftovers step_object_anim(u8 *obj, u32 table_index, AnimStepLeftovers left) {
+    AnimRecord *record = (AnimRecord *)obj;
+
+    if (record->Flags & ANIM_FLAG_HIDDEN) {
+        return left;
     }
 
     u32 attr0 = QUEUE_ATTR_HIGH | (obj[table_index] * QUEUE_ATTR_STRIDE + QUEUE_ATTR_BASE);
-    call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4 queued =
-        call_battleObject_queueOamFromTableRow_811FAF4_sub_812B2C4(attr0, QUEUE_ATTR_LOW, obj[23], A_byte_8129178,
-                                                                   QUEUE_SPRITE_FLAG);
-    count_down_anim_frame(obj, queued.r0);
+    RowDrawResult drawn =
+        draw_table_row(attr0, QUEUE_ATTR_LOW, record->Frame, byte_8129178, A_byte_8129178, QUEUE_SPRITE_FLAG);
+    left.layer_left = drawn.layer_left;
+    left.order_left = drawn.order_left;
+    return count_down_anim_frame(record, drawn.next_row, left);
+}
+
+void queue_object_oam_frame(u8 *obj, u32 table_index) {
+    step_object_anim(obj, table_index, (AnimStepLeftovers){0, 0});
 }
 
 /* Jump-in path (locret_812B2FC): the original has no work left here, only the
@@ -15535,12 +15527,14 @@ void queue_object_oam_frame(u8 *obj, u32 table_index) {
 static void leave_anim_step(void) {
 }
 
-/* Entry battle_tickAnimFrameQueueOam_812B2C4: the queue call leaves r4 and r6 changed, and the original
- * restores them from its push, so put back the values from entry. */
+/* Entry battle_tickAnimFrameQueueOam_812B2C4: the original restores r4 and r6
+ * from its push, so put back the values from entry. */
 Next battle_tickAnimFrameQueueOam_812B2C4(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
-    queue_object_oam_frame(G(u8, R5), R0);
+    AnimStepLeftovers left = step_object_anim(G(u8, R5), R0, (AnimStepLeftovers){R2, R3});
+    R2 = left.layer_left;
+    R3 = left.order_left;
     R4 = entry_r4;
     R6 = entry_r6;
     RETURN_TO_CALLER();

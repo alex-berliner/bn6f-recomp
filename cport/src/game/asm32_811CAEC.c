@@ -10307,65 +10307,58 @@ Next menu_moveCursor_811FA36(void) {
 }
 
 /* ── object_computeAndQueueOamEntry_811FA98 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-    bool z, n, c, v;
-} call_sprite_queueOamEntryThunk_802FE28_result_object_computeAndQueueOamEntry_811FA98;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_object_computeAndQueueOamEntry_811FA98
-call_sprite_queueOamEntryThunk_802FE28_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_object_computeAndQueueOamEntry_811FA98){
-        R0, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-/* Division through the BIOS (SWI 6). The original reads only the quotient; the
- * remainder and absolute quotient the BIOS leaves in r1/r3 are discarded by the pop. */
+enum {
+    OAM_ATTR0_SHAPE_TALL = 0x8000 /* attr0 (low half of attr01): vertical sprite shape */
+};
+
+/* What was queued, or the inputs unchanged when nothing was. */
+typedef struct {
+    u32 attr01;
+    u32 layer;
+    u32 order;
+} ScaledOamEntry;
+
 /* Queue one OAM entry for an object past the origin line. The sprite's offset scales
- * with numerator / (layer - origin). Returns the thunk's r0 if queued, else attr01 unchanged. */
-u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base,
-                                u32 numerator) {
-    u32 ratio, scaledOffset, lowHalf, newAttr01, attr2, byteHi, byteLo;
+ * with numerator / (layer - origin). The queue layer and order are unpacked from
+ * the packed word. */
+static ScaledOamEntry queue_scaled_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base,
+                                             u32 numerator) {
+    u32 ratio, scaledOffset, lowHalf, newAttr01, attr2, queueLayer, queueOrder;
 
     /* Skip when attr01 is negative (signed) or layer is not past the origin (signed). */
     if ((s32)attr01 < 0 || (s32)layer <= (s32)origin) {
-        return attr01;
+        return (ScaledOamEntry){attr01, layer, scale};
     }
 
-    ratio = (u32)bios_divide(numerator << 16, (layer - origin) << 4).quotient;
+    ratio = bios_divide(numerator << 16, (layer - origin) << 4).quotient;
     scaledOffset = (ratio * scale) >> 12;
 
     lowHalf = attr01 & 0xFFFF;
-    newAttr01 = (attr01 & 0xFFFF0000u) | (lowHalf + scaledOffset) | 0x8000u;
+    newAttr01 = (attr01 & ~0xFFFF) | (lowHalf + scaledOffset) | OAM_ATTR0_SHAPE_TALL;
 
     attr2 = attr2Base | ((packed >> 16) << 10);
-    byteHi = (packed & 0xFFFF) >> 8;
-    byteLo = packed & 0xFF;
+    queueLayer = (packed & 0xFFFF) >> 8;
+    queueOrder = packed & 0xFF;
 
-    return call_sprite_queueOamEntryThunk_802FE28_object_computeAndQueueOamEntry_811FA98(newAttr01, attr2, byteHi,
-                                                                                         byteLo)
-        .r0;
+    queue_sprite_oam_entry(newAttr01, attr2, queueLayer, queueOrder);
+    return (ScaledOamEntry){newAttr01, queueLayer, queueOrder};
+}
+
+/* Returns the queued attr01, or attr01 unchanged if nothing was queued. */
+u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base,
+                                u32 numerator) {
+    return queue_scaled_oam_entry(attr01, packed, layer, scale, origin, attr2Base, numerator).attr01;
 }
 
 /* object_computeAndQueueOamEntry_811FA98(r0 = attr01, r1 = packed, r2 = layer, r3 = scale,
- * r4 = origin, r6 = attr2Base, r7 = numerator) -> r0, nz, c, v */
+ * r4 = origin, r6 = attr2Base, r7 = numerator) -> r2, r3 */
 Next object_computeAndQueueOamEntry_811FA98(void) {
-    u32 packed = R1;
-    /* All ones when r0 < 0 (signed), else zero; selects the operands without branching. */
-    u32 negMask = 0u - (u32)((s32)R0 < 0);
-
-    /* Flags the skip path leaves: CMP r0,#0 if r0 < 0, else CMP r2,r4. Set before the call
-     * so a queued entry's flags come from the callee. */
-    SET_FLAGS_CMP((R0 & negMask) | (R2 & ~negMask), R4 & ~negMask);
-
-    /* r1 on the skip path; the call overwrites it when an entry is queued. */
-    R1 = (packed & 0xFFFF) >> 8;
-    R0 = compute_and_queue_oam_entry(R0, packed, R2, R3, R4, R6, R7);
+    ScaledOamEntry entry = queue_scaled_oam_entry(R0, R1, R2, R3, R4, R6, R7);
+    R0 = entry.attr01;
+    R2 = entry.layer;
+    R3 = entry.order;
     RETURN_TO_CALLER();
 }
 

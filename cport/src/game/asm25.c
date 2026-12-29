@@ -1710,19 +1710,11 @@ Next spawnOverworldMapObjects1aLoop(void) {
 }
 
 /* ── spawn_getEncounterTableByte ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3;
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte
-call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte){R1, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+
+enum {
+    OVERWORLD_ENCOUNTER_ROW = 3 /* table row used by map group MAP_GROUP_OVERWORLD */
+};
 
 /* Encounter table: the spawn byte is read from one of four rows of dword_808FF2C.
  * Map group 0x85 always uses row 3; other maps use their map number as the row.
@@ -1732,7 +1724,7 @@ u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_p
     GameState *game_state = eToolkit.GameStatePtr;
     u32 row;
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD) {
-        row = 3;
+        row = OVERWORLD_ENCOUNTER_ROW;
     } else {
         row = game_state->MapNumber;
     }
@@ -1740,8 +1732,8 @@ u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_p
     u32 table_byte = dword_808FF2C[row];
     spawn_ptr->unk_0A = table_byte;
 
-    /* TestEventFlagFromImmediate(EVENT_BFB): Z set means the flag is not set */
-    if (call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(0xB, 0xFB).z) {
+    EventFlagByte event_flag = story_flag_test_from_immediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF);
+    if ((event_flag.value & event_flag.mask) == 0) {
         spawn_ptr->unk_0B = table_byte;
     }
     return table_byte;

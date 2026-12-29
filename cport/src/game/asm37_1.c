@@ -621,18 +621,7 @@ Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
 }
 
 /* ── pet_testIsMapGroupAllowed_8141AA8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2;
-    bool z, n;
-} call_TestPETMenuDataFlag_result_pet_testIsMapGroupAllowed_8141AA8;
-/* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
-static inline call_TestPETMenuDataFlag_result_pet_testIsMapGroupAllowed_8141AA8
-call_TestPETMenuDataFlag_pet_testIsMapGroupAllowed_8141AA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestPETMenuDataFlag);
-    return (call_TestPETMenuDataFlag_result_pet_testIsMapGroupAllowed_8141AA8){R1, R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
 
 /* Map-group check for pet_testIsMapGroupAllowed_8141AA8.
  * Result codes: 0 when the map group is listed in the table, 1 otherwise. */
@@ -643,11 +632,11 @@ static u32 map_group_result(bool listed) {
     return listed ? MAP_GROUP_LISTED : MAP_GROUP_NOT_LISTED;
 }
 
-/* Walk the 0-terminated list of u16 map groups starting at table + offset.
+/* Walk the 0-terminated list of map groups starting at the given entry.
  * Returns LISTED if map_group is found, NOT_LISTED if the terminator is reached first. */
-static u32 search_map_group_list(u32 table, u32 offset, u32 map_group) {
-    for (;; offset += 2) {
-        u32 entry = LD16(table + offset);
+static u32 search_map_group_list(const u16 *list, u32 map_group) {
+    for (;; list++) {
+        u32 entry = *list;
         if (entry == 0) {
             return map_group_result(false);
         }
@@ -660,12 +649,12 @@ static u32 search_map_group_list(u32 table, u32 offset, u32 map_group) {
 /* Head of pet_testIsMapGroupAllowed_8141AA8: a set PET menu flag short-circuits to NOT_LISTED,
  * otherwise search the allowed-group table for the current map group. */
 u32 check_map_group_allowed(void) {
-    if (!call_TestPETMenuDataFlag_pet_testIsMapGroupAllowed_8141AA8(1).z) {
+    if (test_pet_menu_flag(1).result != 0) {
         return map_group_result(false);
     }
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapId;
-    return search_map_group_list(A_byte_8141B08, 0, map_group);
+    return search_map_group_list(byte_8141B08, map_group);
 }
 
 /* pet_testIsMapGroupAllowed_8141AA8: head of the check. */
@@ -677,7 +666,7 @@ Next pet_testIsMapGroupAllowed_8141AA8(void) {
 
 /* loc_8141ABC: resume the list search with the table pointer (r4), offset (r6) and map group (r7). */
 Next loc_8141ABC(void) {
-    R0 = search_map_group_list(R4, R6, R7);
+    R0 = search_map_group_list(G(const u16, R4 + R6), R7);
     SET_FLAGS_NZ(R0);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
@@ -3035,72 +3024,42 @@ Next battle_enterLoc8142BFEWithR7Of20_8142BF4(void) {
 }
 
 /* ── ow_markAdjacentNavicust ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r4, r5, r6, r7;
-} call_ow_getPlayerTileMapIndex_8142990_result_ow_markAdjacentNavicust;
-/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
-static inline call_ow_getPlayerTileMapIndex_8142990_result_ow_markAdjacentNavicust
-call_ow_getPlayerTileMapIndex_8142990_ow_markAdjacentNavicust(void) {
-    GUEST_CALL(ow_getPlayerTileMapIndex_8142990);
-    return (call_ow_getPlayerTileMapIndex_8142990_result_ow_markAdjacentNavicust){R0, R4, R5, R6, R7};
-}
+u32 get_player_coords_and_process(void);
+AdjacencyResult check_adjacent_pos(u32 posA, u32 posB);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool z, n;
-} call_get_isAdjacentPos_result_ow_markAdjacentNavicust;
-/* register form: generated wrapper: get_isAdjacentPos has no typed C interface yet */
-static inline call_get_isAdjacentPos_result_ow_markAdjacentNavicust call_get_isAdjacentPos_ow_markAdjacentNavicust(
-    u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(get_isAdjacentPos);
-    return (call_get_isAdjacentPos_result_ow_markAdjacentNavicust){R2, R3, R4,          R5,
-                                                                   R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+/* Navicust slot table (byte_2006670), as this part uses it:
+ * unk_04 is a packed tile position (0 = unused slot),
+ * unk_06 is a mark byte, set for slots adjacent to the player. */
+enum { NAVICUST_SLOT_COUNT = 20, ADJACENT_SLOT_MARK = 0xC };
 
-/* Navicust slot table: 20 entries of 8 bytes at byte_2006670.
- * Entry +4 is a halfword tile position (0 = unused slot).
- * Entry +6 is a mark byte, set to `mark` for slots adjacent to the player. */
-#define NAVICUST_SLOT_BASE  A_byte_2006670
-#define NAVICUST_SLOT_COUNT 0x14
-#define NAVICUST_SLOT_SIZE  8
-#define NAVICUST_SLOT_POS   4
-#define NAVICUST_SLOT_MARK  6
-
-/* Mark every used Navicust slot that is adjacent to the player's tile.
+/* Mark every used Navicust slot that is on or next to the player's tile.
  * Shared by ow_markAdjacentNavicust and loc_8142BFE; `mark` is the value written. */
 void mark_adjacent_navicust_slots(u32 mark) {
     for (u32 i = 0; i < NAVICUST_SLOT_COUNT; i++) {
-        Rec_byte_2006670 *slot = G(Rec_byte_2006670, NAVICUST_SLOT_BASE + i * NAVICUST_SLOT_SIZE);
-
-        if (slot->unk_04 == 0) { /* unused slot: skip */
+        if (byte_2006670[i].unk_04 == 0) { /* unused slot: skip */
             continue;
         }
 
-        u32 player_tile = call_ow_getPlayerTileMapIndex_8142990_ow_markAdjacentNavicust().r0;
-        u32 slot_tile = slot->unk_04;
+        u32 player_tile = get_player_coords_and_process();
 
-        /* get_isAdjacentPos returns Z set when NOT adjacent */
-        if (!call_get_isAdjacentPos_ow_markAdjacentNavicust(player_tile, slot_tile).z) {
-            slot->unk_06 = mark;
+        if (check_adjacent_pos(player_tile, byte_2006670[i].unk_04).adjacent != 0) {
+            byte_2006670[i].unk_06 = mark;
         }
     }
 }
 
-/* Entry point: mark adjacent slots with 0x0C. The final loop compare
- * (r4 = 0x14 vs 0x14) leaves C set and V clear. */
+/* Entry point: mark the slots adjacent to the player. */
 Next ow_markAdjacentNavicust(void) {
-    mark_adjacent_navicust_slots(0xC);
+    mark_adjacent_navicust_slots(ADJACENT_SLOT_MARK);
     RETURN_TO_CALLER();
 }
 
-/* Entry into the shared body with the mark value in r7; pops the caller's
- * saved {r4-r7} frame, as the original's final pop does. */
+/* Entry into the shared body with the mark value chosen by the caller; pops the
+ * caller's saved frame, as the original's final pop does. The final loop compare
+ * (count against count) leaves C set and V clear. */
 Next loc_8142BFE(void) {
     mark_adjacent_navicust_slots(R7);
-    SET_FLAGS_CMP(0x14, 0x14);
+    SET_FLAGS_CMP(NAVICUST_SLOT_COUNT, NAVICUST_SLOT_COUNT);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 

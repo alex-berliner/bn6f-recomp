@@ -227,44 +227,35 @@ Next submenu_initEntryTable(void) {
 }
 
 /* ── battle_spawnTable812DAC4IfSlot0Free_812EB92 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    bool z, n;
-} call_getStructFrom2008450_result;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result call_getStructFrom2008450_sub_812EB92(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+StructEntryLookup lookup_struct_entry(u32 index);
+void spawn_from_table_and_place_by_alt_y(EmotionRecord *record_table, u32 struct_id, u32 alt_y);
 
-/* register form: generated wrapper: e_spawnFromTableAndPlaceByAltY has no typed C interface yet */
-static inline void call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(e_spawnFromTableAndPlaceByAltY);
-}
+enum {
+    FIRST_SLOT = 0,         /* the eStructArr2008450 entry checked by the main entry point */
+    FIRST_SLOT_ALT_Y = 0x3C /* alt_y argument of the table spawn for that entry */
+};
 
-/* battle_spawnTable812DAC4IfSlot0Free_812EB92 and loc_812EB9A share one body. Spawn the table entry for `slot`
- * unless getStructFrom2008450(slot) returns with Z clear (the original's bne exit). */
-void spawn_slot_if_free(u32 table, u32 slot, u32 count) {
-    if (!call_getStructFrom2008450_sub_812EB92(slot).z) {
+/* battle_spawnTable812DAC4IfSlot0Free_812EB92 and loc_812EB9A share one body. Spawn the table's records for `slot`
+ * unless that struct entry is already in use. */
+void spawn_slot_if_free(EmotionRecord *record_table, u32 slot, u32 alt_y) {
+    if (lookup_struct_entry(slot).flagByte != 0) {
         return;
     }
-    call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(table, slot, count);
+    spawn_from_table_and_place_by_alt_y(record_table, slot, alt_y);
 }
 
-/* Head of battle_spawnTable812DAC4IfSlot0Free_812EB92: slot 0 of the byte_812DAC4 table, count 0x3C. */
+/* Head of battle_spawnTable812DAC4IfSlot0Free_812EB92: slot 0 of the byte_812DAC4 table. */
 Next battle_spawnTable812DAC4IfSlot0Free_812EB92(void) {
-    spawn_slot_if_free(A_byte_812DAC4, 0, 0x3C);
+    u32 entry_r5 = R5;
+    spawn_slot_if_free(G(EmotionRecord, A_byte_812DAC4), FIRST_SLOT, FIRST_SLOT_ALT_Y);
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 
-/* Entry from a jump at 0812EB9A: r1 = slot, r2 = count, r4 = table.
+/* Entry from a jump at 0812EB9A: r1 = slot, r2 = alt_y, r4 = table.
  * The jumper pushed {r4-r7, lr}; pop them on return. */
 Next loc_812EB9A(void) {
-    spawn_slot_if_free(R4, R1, R2);
+    spawn_slot_if_free(G(EmotionRecord, R4), R1, R2);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
@@ -805,31 +796,22 @@ Next battle_restoreMapBackground(void) {
 }
 
 /* ── battle_spawnSceneEStructRecords_812EDE4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4
-call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4){
-        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* battle_spawnSceneEStructRecords_812EDE4: 0812EDE4-0812EDFC THUMB, bn6f asm35.s:510. Spawns the
  * E-struct records for a scene. The head selects the scene's record table (byte_812DAD4); loc_812EDEA
  * selects the other table (byte_812DADC). Both then share the same spawn call. */
 
-/* Shared body: spawn the E-struct records described by one table. */
-call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4
-battle_spawnSceneEStructRecords(u32 recordTable) {
-    return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(recordTable);
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
+
+/* Shared body: spawn the E-struct records described by one table. The offset and parameter of the
+ * last record spawned come back in the result. */
+EmotionWalkResult battle_spawnSceneEStructRecords(EmotionRecord *table, u32 entry_offset, u32 value) {
+    return walk_emotion_records(table, entry_offset, value);
 }
 
 /* Entry at 0812EDE4: scene table A (byte_812DAD4). Returns to the entry lr. */
 Next battle_spawnSceneEStructRecords_812EDE4(void) {
-    call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 res =
-        battle_spawnSceneEStructRecords(A_byte_812DAD4);
-    R2 = res.r2;
+    EmotionWalkResult result = battle_spawnSceneEStructRecords(G(EmotionRecord, A_byte_812DAD4), R1, R2);
+    R2 = result.value;
     RETURN_TO_CALLER();
 }
 
@@ -838,11 +820,8 @@ Next battle_spawnSceneEStructRecords_812EDE4(void) {
  * effect is a plain return to the entry lr with the guest stack unchanged. The
  * port keeps no guest stack, so there is nothing to pop here. */
 Next loc_812EDEA(void) {
-    call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 res =
-        battle_spawnSceneEStructRecords(A_byte_812DADC);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
+    EmotionWalkResult result = battle_spawnSceneEStructRecords(G(EmotionRecord, A_byte_812DADC), R1, R2);
+    R2 = result.value;
     RETURN_TO_CALLER();
 }
 

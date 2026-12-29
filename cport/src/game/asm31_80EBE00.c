@@ -39202,63 +39202,31 @@ Next battleObject_endRelatedObject2Anim_80F2C82(void) {
 }
 
 /* ── battleObject_initCollisionAndStatusSlot_80F2C90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_sub_80F2C90(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+StatusSlotClaim claim_status_slot(u32 param0, u32 param1, BattleObject *object);
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
 
-typedef struct {
-    u32 r4, r6, r7;
-} call_battle_statusListClaimSlot_801DC7C_result_sub_80F2C90;
-/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
-static inline call_battle_statusListClaimSlot_801DC7C_result_sub_80F2C90
-call_battle_statusListClaimSlot_801DC7C_sub_80F2C90(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
-    return (call_battle_statusListClaimSlot_801DC7C_result_sub_80F2C90){R4, R6, R7};
-}
+enum {
+    INIT_CLEARED_OBJECT_FLAG = 0x40, /* ObjectFlags1 bit dropped on setup */
+    INIT_SELF_TABLE_ARG = 0x10,      /* picks the object's own collision type entry */
+    INIT_TARGET_TABLE_ARG = 2,       /* picks the target collision type entry */
+    INIT_HIT_MODIFIER_BASE_battleObject_initCollisionAndStatusSlot_80F2C90 = 3
+};
 
-typedef struct {
-    u32 r2, r3, r4, r6, r7;
-    bool c, v;
-} call_object_updateCollisionData_result_sub_80F2C90;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_sub_80F2C90 call_object_updateCollisionData_sub_80F2C90(u32 r1,
-                                                                                                             u32 r2,
-                                                                                                             u32 r3,
-                                                                                                             u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_sub_80F2C90){R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline void call_object_setCollisionRegion_sub_80F2C90(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-}
-
-/* Shared body of battleObject_initCollisionAndStatusSlot_80F2C90 / loc_80F2C92: clear the 0x40 object flag, claim the
- * status slot, set the collision region, then copy the object's damage/stamina
+/* Shared body of battleObject_initCollisionAndStatusSlot_80F2C90 / loc_80F2C92: clear an object flag, claim the
+ * status slot, refresh the collision data, set the collision region, then copy the object's damage/stamina
  * disabler into its collision data. */
 
 DisablerResult reset_collision_and_copy_disabler(BattleObject *battle_object) {
     DisablerResult result;
     u32 disabler;
 
-    call_object_clearFlag_sub_80F2C90(0x40, (uintptr_t)battle_object);
-    call_battle_statusListClaimSlot_801DC7C_sub_80F2C90(0, 0, (uintptr_t)battle_object);
-    call_object_updateCollisionData_sub_80F2C90(0x10, 2, 3, (uintptr_t)battle_object);
-    call_object_setCollisionRegion_sub_80F2C90(1, (uintptr_t)battle_object);
+    clear_object_flags(INIT_CLEARED_OBJECT_FLAG, battle_object);
+    claim_status_slot(0, 0, battle_object);
+    update_collision_data(battle_object, INIT_HIT_MODIFIER_BASE_battleObject_initCollisionAndStatusSlot_80F2C90,
+                          INIT_SELF_TABLE_ARG, INIT_TARGET_TABLE_ARG);
+    set_collision_region_object_setCollisionRegion(battle_object, 1); /* collision region 1 */
 
     disabler = battle_object->DamageAndStaminaDamageCounterDisabler;
     result.collision_data = battle_object->CollisionDataPtr;
@@ -49174,59 +49142,26 @@ Next ai_attackRecoveryTimerTick(void) {
 }
 
 /* ── ai_pickRandomFreePanelExcludingNeighbors ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline void call_object_reservePanel_ai_pickRandomFreePanelExcludingNeighbors(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r7;
-} call_object_getPanelsExceptCurrentFiltered_result_ai_pickRandomFreePanelExcludingNeighbors;
-/* register form: generated wrapper: object_getPanelsExceptCurrentFiltered has no typed C interface yet */
-static inline call_object_getPanelsExceptCurrentFiltered_result_ai_pickRandomFreePanelExcludingNeighbors
-call_object_getPanelsExceptCurrentFiltered_ai_pickRandomFreePanelExcludingNeighbors(u32 r2, u32 r3, u32 r5, u8 *r7) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(object_getPanelsExceptCurrentFiltered);
-    return (call_object_getPanelsExceptCurrentFiltered_result_ai_pickRandomFreePanelExcludingNeighbors){R0, R1, R2,
-                                                                                                        R3, R4, R7};
-}
-
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline void call_object_removePanelReserve_ai_pickRandomFreePanelExcludingNeighbors(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-}
-
-typedef struct {
-    u32 r0, r2, r3;
-} call_GetPositiveSignedRNG_result_ai_pickRandomFreePanelExcludingNeighbors;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_ai_pickRandomFreePanelExcludingNeighbors
-call_GetPositiveSignedRNG_ai_pickRandomFreePanelExcludingNeighbors(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_ai_pickRandomFreePanelExcludingNeighbors){R0, R2, R3};
-}
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+u32 get_other_panels_filtered(u32 required, u32 forbidden, BattleObject *object, u8 *panel_list);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+PositiveRngResult step_positive_rng(void);
 
 /* ai_pickRandomFreePanelExcludingNeighbors: 080F53EA-080F5484 THUMB, bn6f asm31.s:141096
  *
- * Reserve the four neighbouring panels of the object, ask the panel query for the free
- * panels around the target, release the reservations, and return a random free panel from
- * the result list. The list entry packs the panel index in its low 3 bits and a second
- * value in its high nibble.
+ * Reserve the four neighbouring panels of the object, ask the panel query for the panels
+ * that match the attribute filters, release the reservations, and return a random panel
+ * from the result list. A list entry holds the panel column in its low 3 bits and the
+ * panel row in its high nibble.
  *
- * Returns r0 = panel index (0-7), r1 = high nibble of the list entry; r0 = 0 if none is free.
+ * Returns the column and row of the picked panel; the column is 0 if none is free.
  */
 
-#define NEIGHBOR_COUNT 4
+enum {
+    NEIGHBOR_COUNT = 4,
+    PANEL_COLUMN_MASK_ai_pickRandomFreePanelExcludingNeighbors = 7,
+    PANEL_ROW_SHIFT_ai_pickRandomFreePanelExcludingNeighbors = 4,
+};
 
 /* Orthogonal neighbour offsets (dx, dy); same bytes as A_byte_80F547C. */
 static const s8 kNeighborOffset[NEIGHBOR_COUNT][2] = {
@@ -49237,194 +49172,153 @@ static const s8 kNeighborOffset[NEIGHBOR_COUNT][2] = {
 };
 
 typedef struct {
-    u32 r0, r1;     /* results */
-    u32 r4, r6, r7; /* restored to their entry values by the original's pop */
+    u32 column;
+    u32 row;
+    u32 last_value; /* forbidden mask if no panel was found, else the quotient magnitude of the random pick */
 } PanelPick_ai_pickRandomFreePanelExcludingNeighbors;
 
-/* Neighbour panel coordinates: the offset plus the object's panel position (+0x12, +0x13). */
+/* Neighbour panel coordinates: the offset plus the object's panel position. */
 static u32 neighbor_panel_x(BattleObject *obj, u32 index) {
-    return kNeighborOffset[index][0] + (u32)obj->PanelX;
+    return kNeighborOffset[index][0] + obj->PanelX;
 }
 
 static u32 neighbor_panel_y(BattleObject *obj, u32 index) {
-    return kNeighborOffset[index][1] + (u32)obj->PanelY;
+    return kNeighborOffset[index][1] + obj->PanelY;
 }
 
 static void reserve_neighbor_panels(BattleObject *obj) {
     for (u32 i = 0; i < NEIGHBOR_COUNT; i++) {
-        call_object_reservePanel_ai_pickRandomFreePanelExcludingNeighbors(
-            neighbor_panel_x(obj, i), neighbor_panel_y(obj, i), (u32)(uintptr_t)obj);
+        reserve_panel(neighbor_panel_x(obj, i), neighbor_panel_y(obj, i), (ObjectHeader *)obj);
     }
 }
 
 static void release_neighbor_panels(BattleObject *obj) {
     for (u32 i = 0; i < NEIGHBOR_COUNT; i++) {
-        call_object_removePanelReserve_ai_pickRandomFreePanelExcludingNeighbors(
-            neighbor_panel_x(obj, i), neighbor_panel_y(obj, i), (u32)(uintptr_t)obj);
+        remove_panel_reserve(neighbor_panel_x(obj, i), neighbor_panel_y(obj, i), (uintptr_t)obj);
     }
 }
 
-/* register form: BIOS Div (SWI 6). Numerator and denominator go in r0/r1; the quotient
- * and remainder are left in r0/r1 and |quotient| in r3. Only the side effects are used. */
-static u32 bios_div_ai_pickRandomFreePanelExcludingNeighbors(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
-static PanelPick_ai_pickRandomFreePanelExcludingNeighbors pick_random_free_panel(u32 panel_x, u32 panel_y,
-                                                                                 BattleObject *obj, u8 *list_buf,
-                                                                                 u32 entry_r4, u32 entry_r6,
-                                                                                 u32 entry_r7) {
+static PanelPick_ai_pickRandomFreePanelExcludingNeighbors pick_random_free_panel(u32 required, u32 forbidden,
+                                                                                 BattleObject *obj, u8 *panel_list) {
     PanelPick_ai_pickRandomFreePanelExcludingNeighbors result;
-    u32 count, rng, slot, list_value;
-
-    result.r4 = entry_r4;
-    result.r6 = entry_r6;
-    result.r7 = entry_r7;
+    u32 count;
 
     reserve_neighbor_panels(obj);
-    count = call_object_getPanelsExceptCurrentFiltered_ai_pickRandomFreePanelExcludingNeighbors(
-                panel_x, panel_y, (u32)(uintptr_t)obj, list_buf)
-                .r0;
+    count = get_other_panels_filtered(required, forbidden, obj, panel_list);
     release_neighbor_panels(obj);
 
-    /* Nothing free with the neighbours released: query again. */
+    /* Nothing free with the neighbours excluded: query again with them released. */
     if (count == 0) {
-        call_object_getPanelsExceptCurrentFiltered_result_ai_pickRandomFreePanelExcludingNeighbors again =
-            call_object_getPanelsExceptCurrentFiltered_ai_pickRandomFreePanelExcludingNeighbors(
-                panel_x, panel_y, (u32)(uintptr_t)obj, list_buf);
-        count = again.r0;
+        count = get_other_panels_filtered(required, forbidden, obj, panel_list);
         if (count == 0) {
-            result.r0 = 0;
-            result.r1 = again.r1;
+            result.column = 0;
+            result.row = 0;
+            result.last_value = forbidden;
             return result;
         }
     }
 
-    /* Pick a random slot in the list (rng % count, as the BIOS Div does). */
-    rng = call_GetPositiveSignedRNG_ai_pickRandomFreePanelExcludingNeighbors().r0;
-    bios_div_ai_pickRandomFreePanelExcludingNeighbors(rng, count);
-    slot = (s32)rng % (s32)count;
-    list_value = list_buf[slot];
-    result.r0 = list_value & 7;
-    result.r1 = list_value >> 4;
+    /* Pick a random slot in the list (random number modulo the entry count). */
+    u32 random = step_positive_rng().value;
+    BiosDivision division = bios_divide(random, count);
+    u32 entry = panel_list[division.remainder];
+    result.column = entry & PANEL_COLUMN_MASK_ai_pickRandomFreePanelExcludingNeighbors;
+    result.row = entry >> PANEL_ROW_SHIFT_ai_pickRandomFreePanelExcludingNeighbors;
+    result.last_value = division.magnitude;
     return result;
 }
 
-/* Thin adapter for sub_80F53EA. The list buffer is a scratch area in a 0x30-byte frame
- * (the original's push + 0x20 of locals); its address is SP + 8 while the calls run. */
+/* Thin adapter for sub_80F53EA. The panel list is a scratch area in a 0x30-byte frame
+ * (the original's push + 0x20 of locals), at SP + 8 while the calls run. */
 Next ai_pickRandomFreePanelExcludingNeighbors(void) {
     /* register form: stack scratch buffer whose guest address is passed to the callees */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     SP -= 0x30;
     PanelPick_ai_pickRandomFreePanelExcludingNeighbors pick =
-        pick_random_free_panel(R2, R3, G(BattleObject, R5), G(u8, SP + 8), R4, R6, R7);
+        pick_random_free_panel(R2, R3, G(BattleObject, R5), G(u8, SP + 8));
     SP += 0x30;
-    R0 = pick.r0, R1 = pick.r1, R4 = pick.r4, R6 = pick.r6, R7 = pick.r7;
-    /* N, Z and C match the original on both return paths (result 0 gives Z=1, C=0; a
-     * masked value gives N=0, Z per value, C=0). V is forced to 0 here; on the picked-slot
-     * path the original keeps V from the BIOS Div, which this port does not reproduce. */
-    SET_FLAGS_ADD(pick.r0, 0);
+    R0 = pick.column, R1 = pick.row, R3 = pick.last_value;
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    SET_FLAGS_ADD(pick.column, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_pickPanelInOffsetColumn_80F5484 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_object_getFrontDirection_result_sub_80F5484;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_sub_80F5484 call_object_getFrontDirection_sub_80F5484(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_sub_80F5484){R0};
-}
+FrontDirection front_direction_of(BattleObject *obj);
+PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PositiveRngResult step_positive_rng(void);
 
-typedef struct {
-    u32 r0, r2, r3, r4, r5;
-    bool c, v;
-} call_object_checkPanelParameters_result_sub_80F5484;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_sub_80F5484 call_object_checkPanelParameters_sub_80F5484(u32 r0,
-                                                                                                               u32 r1,
-                                                                                                               u32 r2,
-                                                                                                               u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_sub_80F5484){R0, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* Panel pick. Checks the panel in the object's row, in the column at the object's PanelX
+ * minus the facing direction. If that panel passes the check, returns it. Otherwise
+ * collects the passing panels one row up and one row down, and returns one of them
+ * at random. If neither passes, the column returned is 0. */
 
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_sub_80F5484;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_sub_80F5484 call_GetPositiveSignedRNG_sub_80F5484(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_sub_80F5484){R0, R2, R3, R7};
-}
+enum {
+    MAX_CANDIDATES_battle_pickPanelInOffsetColumn_80F5484 = 2, /* the row above and the row below */
+    PACKED_ROW_SHIFT = 4,                                      /* a candidate byte is (row << 4 | column) */
+    PACKED_COLUMN_MASK = 7
+};
 
-/* Panel pick. Checks the object's own panel (column = LD8(obj+0x12) - facing,
- * row = LD8(obj+0x13)). If that panel passes the check, returns it unchanged. Otherwise
- * collects the free panels one row up and one row down, and returns one of them
- * at random, packed as (row << 4 | column) in a byte. If neither is free, returns 0. */
-
-/* Packs a panel the way the original stores it: low byte of column | (row << 4). */
+/* Packs a panel into a byte: low byte of column | (row << 4). */
 static u8 pack_panel(u32 column, u32 row) {
-    return column | (row << 4);
+    return column | (row << PACKED_ROW_SHIFT);
 }
 
 typedef struct {
-    u32 column;  /* r0 on return */
-    u32 row;     /* r1 on return */
+    u32 column;
+    u32 row;
     u32 nzValue; /* value whose sign and zero state the adapter sets N/Z from */
 } PanelPick_sub_80F5484;
 
-/* object: battle object pointer (r0). frontDirObj: r5, passed to getFrontDirection.
- * arg2, arg3: r2 and r3, passed through to every panel check. */
-static PanelPick_sub_80F5484 pick_panel_sub_80F5484(BattleObject *object, u32 arg2, u32 arg3, u32 frontDirObj) {
-    u8 candidates[2];
+/* object: whose panel is used. facingObject: whose front direction offsets the column.
+ * wantedSet, wantedClear: panel flag masks passed to every panel check.
+ * maskWord: reloaded with the clear mask before every check; afterwards it holds what the
+ * last check left there, or the quotient magnitude of the random pick. */
+static PanelPick_sub_80F5484 pick_panel_sub_80F5484(BattleObject *object, u32 wantedSet, u32 wantedClear,
+                                                    BattleObject *facingObject, u32 *maskWord) {
+    u8 candidates[MAX_CANDIDATES_battle_pickPanelInOffsetColumn_80F5484];
     u32 count = 0;
 
     /* The original reads both bytes before the facing call. */
     u32 baseColumn = object->PanelX;
     u32 row = object->PanelY;
-    u32 column = baseColumn - call_object_getFrontDirection_sub_80F5484(frontDirObj).r0;
+    u32 column = baseColumn - front_direction_of(facingObject).facing_multiplier;
 
-    /* The object's own panel: if it passes the check, return it as is. */
-    u32 check = call_object_checkPanelParameters_sub_80F5484(column, row, arg2, arg3).r0;
-    if (check != 0) {
-        return (PanelPick_sub_80F5484){column, row, check};
+    /* The panel in the object's own row: if it passes the check, return it as is. */
+    *maskWord = wantedClear;
+    u32 passes = test_panel(column, row, wantedSet, wantedClear).check.result;
+    if (passes != 0) {
+        return (PanelPick_sub_80F5484){column, row, passes};
     }
 
     /* Panel one row up. */
-    if (call_object_checkPanelParameters_sub_80F5484(column, row - 1, arg2, arg3).r0 != 0) {
+    *maskWord = wantedClear;
+    if (test_panel(column, row - 1, wantedSet, wantedClear).check.result != 0) {
         candidates[count++] = pack_panel(column, row - 1);
     }
 
-    /* Panel one row down. The original reloads row + 1 here, so the result
-     * for an empty list keeps row + 1 in r1. */
-    if (call_object_checkPanelParameters_sub_80F5484(column, row + 1, arg2, arg3).r0 != 0) {
+    /* Panel one row down. */
+    *maskWord = wantedClear;
+    if (test_panel(column, row + 1, wantedSet, wantedClear).check.result != 0) {
         candidates[count++] = pack_panel(column, row + 1);
     }
 
     if (count == 0) {
+        /* The row of the last check is returned along with column 0. */
         return (PanelPick_sub_80F5484){0, row + 1, 0};
     }
 
-    /* Pick a candidate at random: the index is the remainder of the BIOS Div.
-     * C and V end up clear on this path. */
-    u32 roll = call_GetPositiveSignedRNG_sub_80F5484().r0;
-    u32 entry = candidates[bios_divide(roll, count).remainder];
-    return (PanelPick_sub_80F5484){entry & 7, entry >> 4, entry & 7};
+    /* Pick a candidate at random: the index is the remainder of the BIOS Div. */
+    BiosDivision roll = bios_divide(step_positive_rng().value, count);
+    u32 entry = candidates[roll.remainder];
+    u32 pickedColumn = entry & PACKED_COLUMN_MASK;
+    *maskWord = roll.magnitude;
+    return (PanelPick_sub_80F5484){pickedColumn, entry >> PACKED_ROW_SHIFT, pickedColumn};
 }
 
 /* battle_pickPanelInOffsetColumn_80F5484(r0 = object, r2, r3, r5 = facing object) -> r0 = column, r1 = row */
 Next battle_pickPanelInOffsetColumn_80F5484(void) {
-    PanelPick_sub_80F5484 pick = pick_panel_sub_80F5484(G(BattleObject, R0), R2, R3, R5);
+    PanelPick_sub_80F5484 pick = pick_panel_sub_80F5484(G(BattleObject, R0), R2, R3, G(BattleObject, R5), &R3);
     R0 = pick.column;
     R1 = pick.row;
     SET_FLAGS_NZ(pick.nzValue);
@@ -56345,133 +56239,82 @@ Next battle_aiGetAllianceOffsetAndTier_80F6FD0(void) {
 }
 
 /* ── ai_pickPanelMatchingFlagsNearObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_ai_pickPanelMatchingFlagsNearObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
+u32 object_read_flags(BattleObject *object);
+PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set, u32 wanted_clear);
+PositiveRngResult step_positive_rng(void);
+FrontDirection front_direction_of(BattleObject *obj);
+
+enum {
+    /* Actors with any of these object flags skip the row-by-row search. */
+    FLAGS_SKIP_ROW_SEARCH = 0xA000,
+    /* The column at the back of each alliance's side of the field. */
+    BACK_COLUMN_ALLIANCE_0 = 1,
+    BACK_COLUMN_ALLIANCE_1 = 6,
+    /* Distance from the row above the anchor to the row below it. */
+    NEIGHBOUR_ROW_STRIDE = 2,
+    /* A listed panel holds x in the low bits and y in the high nibble. */
+    PANEL_ID_X_MASK_ai_pickPanelMatchingFlagsNearObject = 7,
+    PANEL_LIST_SIZE_ai_pickPanelMatchingFlagsNearObject = 4
+};
 
 typedef struct {
-    u32 r0, r2, r3, r4, r5;
-} call_object_checkPanelParameters_result_ai_pickPanelMatchingFlagsNearObject;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_ai_pickPanelMatchingFlagsNearObject
-call_object_checkPanelParameters_ai_pickPanelMatchingFlagsNearObject(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_ai_pickPanelMatchingFlagsNearObject){R0, R2, R3, R4, R5};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r7;
-} call_object_getPanelsInColumnFiltered_result_ai_pickPanelMatchingFlagsNearObject;
-/* register form: generated wrapper: object_getPanelsInColumnFiltered has no typed C interface yet */
-static inline call_object_getPanelsInColumnFiltered_result_ai_pickPanelMatchingFlagsNearObject
-call_object_getPanelsInColumnFiltered_ai_pickPanelMatchingFlagsNearObject(u32 r0, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(object_getPanelsInColumnFiltered);
-    return (call_object_getPanelsInColumnFiltered_result_ai_pickPanelMatchingFlagsNearObject){R0, R2, R3, R4, R5, R7};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_ai_pickPanelMatchingFlagsNearObject;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_ai_pickPanelMatchingFlagsNearObject
-call_GetPositiveSignedRNG_ai_pickPanelMatchingFlagsNearObject(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_ai_pickPanelMatchingFlagsNearObject){R0, R2, R3, R7};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFrontDirection_result_ai_pickPanelMatchingFlagsNearObject;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_ai_pickPanelMatchingFlagsNearObject
-call_object_getFrontDirection_ai_pickPanelMatchingFlagsNearObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_ai_pickPanelMatchingFlagsNearObject){R0};
-}
-
-/* Actors with any of these object flags skip the row-by-row search. */
-#define FLAGS_SKIP_ROW_SEARCH 0xA000
-
-typedef struct {
-    u32 x; /* r0: chosen column, shifted against the actor's facing */
-    u32 y; /* r1: chosen row */
-    u32 r2;
-    u32 r7;       /* unchanged from entry */
-    u32 addend_a; /* final flags are those of addend_a + addend_b */
-    u32 addend_b;
+    u32 x;                   /* chosen column, shifted against the actor's facing */
+    u32 y;                   /* chosen row */
+    u32 quotient;            /* the division's quotient after a random pick, else 0 */
+    bool keeps_search_value; /* no division ran: what the panel search left behind stands */
 } PanelPick_ai_pickPanelMatchingFlagsNearObject;
 
 /* The column at the back of the actor's side of the field. */
-static u32 back_column(u32 actor) {
-    if (LD8(actor + oBattleObject_Alliance) != 0) {
-        return 6;
+static u32 back_column(const BattleObject *actor) {
+    if (actor->Alliance != 0) {
+        return BACK_COLUMN_ALLIANCE_1;
     }
-    return 1;
-}
-
-/* register form: BIOS Div (svc 6) takes its operands in r0/r1; it is made for the registers it leaves (r3) */
-static u32 bios_divide_ai_pickPanelMatchingFlagsNearObject(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
+    return BACK_COLUMN_ALLIANCE_0;
 }
 
 /* Step the chosen column one panel against the actor's facing. */
-static PanelPick_ai_pickPanelMatchingFlagsNearObject step_behind(u32 x, u32 y, u32 actor, u32 entry_r7) {
-    u32 back_step = 0 - call_object_getFrontDirection_ai_pickPanelMatchingFlagsNearObject(actor).r0;
-    PanelPick_ai_pickPanelMatchingFlagsNearObject pick = {x + back_step, y, back_step, entry_r7, x, back_step};
+static PanelPick_ai_pickPanelMatchingFlagsNearObject step_behind(u32 x, u32 y, BattleObject *actor) {
+    u32 back_step = 0 - front_direction_of(actor).facing_multiplier;
+    PanelPick_ai_pickPanelMatchingFlagsNearObject pick = {x + back_step, y, 0, true};
     return pick;
 }
 
-/* Choose one of the collected panels (x in the low bits, y in the high nibble) at random. */
+/* Choose one of the collected panels at random. */
 static PanelPick_ai_pickPanelMatchingFlagsNearObject pick_random_panel_ai_pickPanelMatchingFlagsNearObject(
-    u32 panels, u32 count, u32 actor, u32 entry_r7) {
-    u32 rng = call_GetPositiveSignedRNG_ai_pickPanelMatchingFlagsNearObject().r0;
-    u32 index = rng % count; /* the RNG value is non-negative, so this is the BIOS remainder */
-    bios_divide_ai_pickPanelMatchingFlagsNearObject(rng, count);
+    const u8 *panels, u32 count, BattleObject *actor) {
+    u32 rng = step_positive_rng().value;
+    BiosDivision division = bios_divide(rng, count);
 
-    u32 panel = LD8(panels + index);
-    return step_behind(panel & 7, panel >> 4, actor, entry_r7);
+    u32 panel = panels[division.remainder];
+    PanelPick_ai_pickPanelMatchingFlagsNearObject pick =
+        step_behind(panel & PANEL_ID_X_MASK_ai_pickPanelMatchingFlagsNearObject, panel >> 4, actor);
+    pick.quotient = division.magnitude;
+    pick.keeps_search_value = false;
+    return pick;
 }
 
 /* Find a panel in the actor's back column that passes the flag filters,
  * preferring the anchor's row, then its neighbours, then anywhere in the column. */
-static PanelPick_ai_pickPanelMatchingFlagsNearObject search_back_column(u32 anchor, u32 required_flags,
-                                                                        u32 forbidden_flags, u32 actor, u32 panels,
-                                                                        u32 entry_r7) {
-    u32 anchor_row = LD8(anchor + oBattleObject_PanelY);
+static PanelPick_ai_pickPanelMatchingFlagsNearObject pick_panel_near_object(const BattleObject *anchor,
+                                                                            u32 required_flags, u32 forbidden_flags,
+                                                                            BattleObject *actor) {
+    u8 panels[PANEL_LIST_SIZE_ai_pickPanelMatchingFlagsNearObject];
+    u32 anchor_row = anchor->PanelY;
     u32 count = 0;
 
-    if ((call_object_getFlag_ai_pickPanelMatchingFlagsNearObject(actor) & FLAGS_SKIP_ROW_SEARCH) == 0) {
+    if ((object_read_flags(actor) & FLAGS_SKIP_ROW_SEARCH) == 0) {
         u32 x = back_column(actor);
-        if (call_object_checkPanelParameters_ai_pickPanelMatchingFlagsNearObject(x, anchor_row, required_flags,
-                                                                                 forbidden_flags)
-                .r0 != 0) {
-            return step_behind(x, anchor_row, actor, entry_r7);
+        if (test_panel(x, anchor_row, required_flags, forbidden_flags).check.result != 0) {
+            return step_behind(x, anchor_row, actor);
         }
 
         /* Collect whichever of the rows above and below qualify. */
-        for (s32 offset = -1; offset <= 1; offset += 2) {
+        for (s32 offset = -1; offset <= 1; offset += NEIGHBOUR_ROW_STRIDE) {
             u32 y = anchor_row + offset;
             x = back_column(actor);
-            if (call_object_checkPanelParameters_ai_pickPanelMatchingFlagsNearObject(x, y, required_flags,
-                                                                                     forbidden_flags)
-                    .r0 != 0) {
-                ST8(panels + count, x | (y << 4));
+            if (test_panel(x, y, required_flags, forbidden_flags).check.result != 0) {
+                panels[count] = x | (y << 4);
                 count++;
             }
         }
@@ -56479,39 +56322,27 @@ static PanelPick_ai_pickPanelMatchingFlagsNearObject search_back_column(u32 anch
 
     if (count == 0) {
         /* Nothing nearby: search the whole column. */
-        call_object_getPanelsInColumnFiltered_result_ai_pickPanelMatchingFlagsNearObject found =
-            call_object_getPanelsInColumnFiltered_ai_pickPanelMatchingFlagsNearObject(
-                back_column(actor), required_flags, forbidden_flags, panels);
-        if (found.r0 == 0) {
-            PanelPick_ai_pickPanelMatchingFlagsNearObject none = {0, 0, found.r2, entry_r7, 0, 0};
+        PanelColumnScan found = scan_panel_column(back_column(actor), panels, required_flags, forbidden_flags);
+        if (found.count == 0) {
+            PanelPick_ai_pickPanelMatchingFlagsNearObject none = {0, 0, 0, true};
             return none;
         }
-        count = found.r0;
+        count = found.count;
     }
 
-    return pick_random_panel_ai_pickPanelMatchingFlagsNearObject(panels, count, actor, entry_r7);
-}
-
-/* register form: the column search writes its panel list to a buffer whose guest address it is given */
-static PanelPick_ai_pickPanelMatchingFlagsNearObject pick_panel_near_object(u32 anchor, u32 required_flags,
-                                                                            u32 forbidden_flags, u32 actor,
-                                                                            u32 entry_r7) {
-    SP -= 0x20;
-    PanelPick_ai_pickPanelMatchingFlagsNearObject pick =
-        search_back_column(anchor, required_flags, forbidden_flags, actor, SP + 0xC, entry_r7);
-    SP += 0x20;
-    return pick;
+    return pick_random_panel_ai_pickPanelMatchingFlagsNearObject(panels, count, actor);
 }
 
 /* ai_pickPanelMatchingFlagsNearObject(r0 = anchor object, r2 = required panel flags,
  * r3 = forbidden panel flags, r5 = actor) -> r0 = panel x, r1 = panel y */
 Next ai_pickPanelMatchingFlagsNearObject(void) {
-    PanelPick_ai_pickPanelMatchingFlagsNearObject pick = pick_panel_near_object(R0, R2, R3, R5, R7);
+    u32 saved_r7 = R7;
+    PanelPick_ai_pickPanelMatchingFlagsNearObject pick =
+        pick_panel_near_object(G(BattleObject, R0), R2, R3, G(BattleObject, R5));
     R0 = pick.x;
     R1 = pick.y;
-    R2 = pick.r2;
-    R7 = pick.r7;
-    SET_FLAGS_ADD(pick.addend_a, pick.addend_b);
+    R3 = pick.quotient | (pick.keeps_search_value * R3);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -65558,107 +65389,72 @@ Next battleObject_endRelatedObject2Anim_80F9DE4(void) {
 }
 
 /* ── object_initDefaults ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_object_initDefaults(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+StatusSlotClaim claim_status_slot(u32 param0, u32 param1, BattleObject *object);
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
 
-typedef struct {
-    u32 r2, r4, r6, r7;
-} call_battle_statusListClaimSlot_801DC7C_result_object_initDefaults;
-/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
-static inline call_battle_statusListClaimSlot_801DC7C_result_object_initDefaults
-call_battle_statusListClaimSlot_801DC7C_object_initDefaults(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
-    return (call_battle_statusListClaimSlot_801DC7C_result_object_initDefaults){R2, R4, R6, R7};
-}
-
-/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline void call_sprite_hasShadow_object_initDefaults(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_hasShadow);
-}
-
-typedef struct {
-    u32 r2, r3, r4, r6, r7;
-    bool c, v;
-} call_object_updateCollisionData_result_object_initDefaults;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_object_initDefaults
-call_object_updateCollisionData_object_initDefaults(u32 r1, u32 r2, u32 r3, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_object_initDefaults){
-        R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline void call_object_setCollisionRegion_object_initDefaults(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-}
+enum {
+    RESET_OBJECT_FLAG_LOW = 0x40,     /* first ObjectFlags1 bit cleared on reset */
+    RESET_OBJECT_FLAG_HIGH = 1 << 22, /* second ObjectFlags1 bit cleared on reset */
+    DEFAULT_SELF_COLLISION_TYPE_ARG = 1,
+    DEFAULT_TARGET_COLLISION_TYPE_ARG = 2,
+    DEFAULT_HIT_MODIFIER_BASE = 3,
+    DEFAULT_COLLISION_REGION = 1
+};
 
 /* Shared body of object_initDefaults and loc_80F9DF4: resets a battle object to its default state. The
- * head of object_initDefaults does no work of its own, so both entries use this function. obj is r5,
- * the battle object pointer. The original's last flag-setting instruction is LSR r1, r1, #16. */
+ * head of object_initDefaults does no work of its own, so both entries use this function. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
+    u32 self_damage;   /* low halfword of the damage/stamina counter disabler */
+    u32 disabler_high; /* high halfword of the same word */
+    CollisionData *collision;
 } init_defaults_result;
 
 static init_defaults_result init_object_defaults_body(BattleObject *obj) {
-    call_object_clearFlag_object_initDefaults(0x40, (uintptr_t)obj);
-    call_object_clearFlag_object_initDefaults(1u << 22, (uintptr_t)obj);
-    call_battle_statusListClaimSlot_801DC7C_object_initDefaults(0, 0, (uintptr_t)obj);
-    call_sprite_hasShadow_object_initDefaults((uintptr_t)obj);
+    clear_object_flags(RESET_OBJECT_FLAG_LOW, obj);
+    clear_object_flags(RESET_OBJECT_FLAG_HIGH, obj);
+    claim_status_slot(0, 0, obj); /* status UI slot with name 0 and HP 0 */
+    set_sprite_shadow_flags((ObjectHeader *)obj);
 
     obj->Z16 = 0;
-    call_object_updateCollisionData_object_initDefaults(1, 2, 3, (uintptr_t)obj);
-    call_object_setCollisionRegion_object_initDefaults(1, (uintptr_t)obj);
+    update_collision_data(obj, DEFAULT_HIT_MODIFIER_BASE, DEFAULT_SELF_COLLISION_TYPE_ARG,
+                          DEFAULT_TARGET_COLLISION_TYPE_ARG);
+    set_collision_region_object_setCollisionRegion(obj, DEFAULT_COLLISION_REGION);
 
     /* Copy the damage/stamina counter disabler into the collision data:
      * low halfword -> SelfDamage, low byte -> StaminaDamageCounterDisabler. */
     u32 disabler = obj->DamageAndStaminaDamageCounterDisabler;
     CollisionData *collision = obj->CollisionDataPtr;
-    u32 lowHalf = disabler & 0xFFFF;
-    collision->SelfDamage = lowHalf;
-    collision->StaminaDamageCounterDisabler = lowHalf & 0xFF;
+    u32 low_half = disabler & 0xFFFF;
+    collision->SelfDamage = low_half;
+    collision->StaminaDamageCounterDisabler = low_half;
 
     init_defaults_result result;
-    result.r0 = lowHalf;
-    result.r1 = disabler >> 16;
-    result.r2 = (uintptr_t)collision;
+    result.self_damage = low_half;
+    result.disabler_high = disabler >> 16;
+    result.collision = collision;
     return result;
 }
 
 /* object_initDefaults: the head pushes lr and falls into the shared body, which pops it
  * again, so this adapter returns to the caller normally. */
 Next object_initDefaults(void) {
+    R3 = DEFAULT_HIT_MODIFIER_BASE; /* left behind by the collision refresh */
     init_defaults_result res = init_object_defaults_body(G(BattleObject, R5));
-    R1 = res.r1;
-    /* C (bit 15 of the disabler) and V are not set here: no available macro sets C alone without also
-     * changing N, Z and V. */
+    R1 = res.disabler_high;
     RETURN_TO_CALLER();
 }
 
 /* loc_80F9DF4: the caller already pushed lr (4 bytes on the guest stack), so the adapter
  * pops that frame instead of restoring registers. */
 Next loc_80F9DF4(void) {
+    R3 = DEFAULT_HIT_MODIFIER_BASE; /* left behind by the collision refresh */
     init_defaults_result res = init_object_defaults_body(G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
+    R0 = res.self_damage;
+    R1 = res.disabler_high;
+    R2 = (uintptr_t)res.collision;
     SET_FLAGS_NZ(R1);
     RETURN_POP_FRAME(0);
 }
@@ -67192,98 +66988,36 @@ Next ai_stepAttackLunge(void) {
 }
 
 /* ── aiAttack_slideAcrossPanelsStep_80FA5B4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_aiAttack_slideAcrossPanelsStep_80FA5B4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_aiAttack_slideAcrossPanelsStep_80FA5B4
-call_PlaySoundEffect_aiAttack_slideAcrossPanelsStep_80FA5B4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_aiAttack_slideAcrossPanelsStep_80FA5B4){R2, R3, R4, R5, R6, R7, R10};
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+SpawnResult_sub_80D4C0A spawn_attack_child(AIAttackVars *attack_vars, u32 element_mask, u32 pos_y, u32 pos_z,
+                                           u32 spawn_params, BattleObject *parent);
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
+u32 set_scratch_objects_flag_on(AIAttackVars *attack_vars);
 
-typedef struct {
-    u32 r2, r3, r5, r6, r7;
-    bool v;
-} call_sub_80D4C0A_result_aiAttack_slideAcrossPanelsStep_80FA5B4;
-/* register form: generated wrapper: aiAttack_spawnLinkedHitObject_80D4C0A has no typed C interface yet */
-static inline call_sub_80D4C0A_result_aiAttack_slideAcrossPanelsStep_80FA5B4
-call_sub_80D4C0A_aiAttack_slideAcrossPanelsStep_80FA5B4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(aiAttack_spawnLinkedHitObject_80D4C0A);
-    return (call_sub_80D4C0A_result_aiAttack_slideAcrossPanelsStep_80FA5B4){R2, R3, R5, R6, R7, OVERFLOW_FLAG()};
-}
+enum {
+    SLIDE_ATTACK_ANIMATION_aiAttack_slideAcrossPanelsStep_80FA5B4 = 0x16,
+    SLIDE_ATTACK_SOUND = 0xF0,
+    SLIDE_HIT_ELEMENT_MASK = 0xFF,
+    SLIDE_PANEL_WIDTH = 0x28 << 16, /* one panel in 16.16 world units */
+    SLIDE_PANEL_COUNT = 6,
+    SLIDE_DISTANCE_PER_FRAME = 0x49000, /* 16.16 world units */
+};
 
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_aiAttack_slideAcrossPanelsStep_80FA5B4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
-
-typedef struct {
-    u32 r5, r6;
-} call_object_setPanelsFromCoordinates_result_aiAttack_slideAcrossPanelsStep_80FA5B4;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_aiAttack_slideAcrossPanelsStep_80FA5B4
-call_object_setPanelsFromCoordinates_aiAttack_slideAcrossPanelsStep_80FA5B4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_aiAttack_slideAcrossPanelsStep_80FA5B4){R5, R6};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r6;
-} call_object_updateCollisionPanels_result_aiAttack_slideAcrossPanelsStep_80FA5B4;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_aiAttack_slideAcrossPanelsStep_80FA5B4
-call_object_updateCollisionPanels_aiAttack_slideAcrossPanelsStep_80FA5B4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_aiAttack_slideAcrossPanelsStep_80FA5B4){R1, R2, R3, R4, R6};
-}
-
-typedef struct {
-    u32 r1;
-} call_object_setCollisionRegion_result_aiAttack_slideAcrossPanelsStep_80FA5B4;
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline call_object_setCollisionRegion_result_aiAttack_slideAcrossPanelsStep_80FA5B4
-call_object_setCollisionRegion_aiAttack_slideAcrossPanelsStep_80FA5B4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-    return (call_object_setCollisionRegion_result_aiAttack_slideAcrossPanelsStep_80FA5B4){R1};
-}
-
-typedef struct {
-    u32 r1;
-} call_ai_setScratchObjectsFlagOn_80FABEC_result;
-/* register form: generated wrapper: ai_setScratchObjectsFlagOn_80FABEC has no typed C interface yet */
-static inline call_ai_setScratchObjectsFlagOn_80FABEC_result call_ai_setScratchObjectsFlagOn_80FABEC(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(ai_setScratchObjectsFlagOn_80FABEC);
-    return (call_ai_setScratchObjectsFlagOn_80FABEC_result){R1};
-}
-
-static void slide_across_panels_step(BattleObject *object, AIAttackVars *attack, u32 soundArg) {
+/* One tick of an attack that slides the object across the panels.
+ * The first tick starts the animation, sound and linked hit object and sets the timer;
+ * later ticks move the object and keep its panel and collision data up to date. */
+static void slide_across_panels_step(BattleObject *object, AIAttackVars *attack, u32 pos_y, u32 pos_z) {
     if (attack->AttackElement == 0) {
         /* Start the slide and time it for six panels of travel. */
         attack->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
-        object->CurAnim = 0x16;
-        call_PlaySoundEffect_result_aiAttack_slideAcrossPanelsStep_80FA5B4 sound =
-            call_PlaySoundEffect_aiAttack_slideAcrossPanelsStep_80FA5B4(0xF0, soundArg);
-        call_sub_80D4C0A_aiAttack_slideAcrossPanelsStep_80FA5B4((uintptr_t)attack, 0xFF, sound.r2, sound.r3, 1,
-                                                                (uintptr_t)object);
+        object->CurAnim = SLIDE_ATTACK_ANIMATION_aiAttack_slideAcrossPanelsStep_80FA5B4;
+        play_sound_effect(SLIDE_ATTACK_SOUND, pos_y);
+        spawn_attack_child(attack, SLIDE_HIT_ELEMENT_MASK, pos_y, pos_z, 1, object);
 
-        u32 duration = (u32)bios_divide((0x28u << 16) * 6, 0x49000).quotient;
-        attack->StepTimer = duration;
+        attack->StepTimer = bios_divide(SLIDE_PANEL_WIDTH * SLIDE_PANEL_COUNT, SLIDE_DISTANCE_PER_FRAME).quotient;
         return;
     }
 
@@ -67298,13 +67032,13 @@ static void slide_across_panels_step(BattleObject *object, AIAttackVars *attack,
     u8 alliance = object->Alliance;
     u32 mask = byte_80FA63C[alliance];
     if (flags & mask) {
-        call_object_clearCollisionRegion_aiAttack_slideAcrossPanelsStep_80FA5B4((uintptr_t)object);
+        clear_collision_region_object_clearCollisionRegion(object);
     }
 
-    call_object_setPanelsFromCoordinates_aiAttack_slideAcrossPanelsStep_80FA5B4((uintptr_t)object);
-    call_object_updateCollisionPanels_aiAttack_slideAcrossPanelsStep_80FA5B4((uintptr_t)object);
+    update_object_panels(object);
+    update_collision_panels_object_updateCollisionPanels(object);
     if (object->PanelX != previousPanel) {
-        call_object_setCollisionRegion_aiAttack_slideAcrossPanelsStep_80FA5B4(1, (uintptr_t)object);
+        set_collision_region_object_setCollisionRegion(object, 1);
     }
 
     /* A nonzero attack parameter ends the slide immediately. */
@@ -67316,12 +67050,12 @@ static void slide_across_panels_step(BattleObject *object, AIAttackVars *attack,
         }
     }
 
-    call_ai_setScratchObjectsFlagOn_80FABEC((uintptr_t)attack);
+    set_scratch_objects_flag_on(attack);
     attack->StepAndInitFlag = AI_ATTACK_STEP_COUNTDOWN;
 }
 
 Next aiAttack_slideAcrossPanelsStep_80FA5B4(void) {
-    slide_across_panels_step(G(BattleObject, R5), G(AIAttackVars, R7), R2);
+    slide_across_panels_step(G(BattleObject, R5), G(AIAttackVars, R7), R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -75754,61 +75488,24 @@ Next aiAttack_commitFuturePanelMoveTick_80FCC4C(void) {
 }
 
 /* ── judgemanChoosePanel_80FCCBC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_judgemanChoosePanel_80FCCBC;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_judgemanChoosePanel_80FCCBC
-call_GetPositiveSignedRNG_judgemanChoosePanel_80FCCBC(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_judgemanChoosePanel_80FCCBC){R0, R2, R3, R7};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5;
-} call_object_checkPanelParameters_result_judgemanChoosePanel_80FCCBC;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_judgemanChoosePanel_80FCCBC
-call_object_checkPanelParameters_judgemanChoosePanel_80FCCBC(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_judgemanChoosePanel_80FCCBC){R0, R2, R3, R4, R5};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5;
-} call_object_getPanelRegion_result_judgemanChoosePanel_80FCCBC;
-/* register form: generated wrapper: object_getPanelRegion has no typed C interface yet */
-static inline call_object_getPanelRegion_result_judgemanChoosePanel_80FCCBC
-call_object_getPanelRegion_judgemanChoosePanel_80FCCBC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_getPanelRegion);
-    return (call_object_getPanelRegion_result_judgemanChoosePanel_80FCCBC){R0, R1, R2, R3, R4, R5};
-}
+PositiveRngResult step_positive_rng(void);
+PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags, u32 shape, u32 alliance,
+                             u8 *out_list);
 
 enum {
-    OBJ_PANEL_X = 0x12,
-    OBJ_PANEL_Y = 0x13,
-    OBJ_ALLIANCE = 0x16,
-
     OFFSET_COUNT = 6,
     MAX_ATTEMPTS = 2,
-    /* Passed to the region search; the original also reuses it as the offset index afterwards */
-    REGION_SEARCH_ARG = 0x10,
+    /* Room for the candidate panels, each packed as (y << 4 | x) */
+    CANDIDATE_CAPACITY = 24,
+    PACKED_X_MASK_judgemanChoosePanel_80FCCBC = 7,
 
-    /* Stack frame: the original's 0x10 bytes of pushes plus 0x24 of locals */
-    FRAME_SIZE_judgemanChoosePanel_80FCCBC = 0x34,
-    CANDIDATES_OFFSET_judgemanChoosePanel_80FCCBC = 0xC
+    /* The fixed offsets are tried first when the low bits of the roll are below the threshold */
+    METHOD_ROLL_MASK = 0xF,
+    OFFSETS_FIRST_THRESHOLD = 0xC,
+
+    /* Panel offset list used by the region search; the original also reuses it as the offset index afterwards */
+    REGION_SHAPE_judgemanChoosePanel_80FCCBC = 0x10
 };
 
 /* x = chosen panel X (0 if there is none), y = chosen panel Y.
@@ -75818,53 +75515,37 @@ typedef struct {
     u32 y;
 } JudgemanPanel;
 
-/* BIOS Div: returns the quotient and leaves |quotient| in r3, which callers receive. */
-static u32 bios_div_judgemanChoosePanel_80FCCBC(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Try the panels at fixed offsets from Judgeman (two rows above and below), starting
  * at table entry `first`. At least one entry is always checked. Each panel that passes
  * is stored in `list` as (y << 4 | x). Returns how many were stored and gives the Y
  * of the last panel looked at. */
-static u32 collect_offset_panels(Rec_collect_offset_panels_object *object, u32 first, u32 required, u32 forbidden,
-                                 u8 *list, u32 *last_y) {
+static u32 collect_offset_panels(BattleObject *object, u32 first, u32 required, u32 forbidden, u8 *list, u32 *last_y) {
     u32 count = 0;
     u32 i = first;
 
     do {
         const Rec_byte_80FCD64 *offset = &byte_80FCD64[i];
-        u32 x = (u32)offset->unk_00 + (u32)object->unk_12;
-        u32 y = (u32)offset->unk_01 + (u32)object->unk_13;
+        u32 x = offset->unk_00 + object->PanelX;
+        u32 y = offset->unk_01 + object->PanelY;
 
         *last_y = y;
-        if (call_object_checkPanelParameters_judgemanChoosePanel_80FCCBC(x, y, required, forbidden).r0 != 0) {
+        if (test_panel(x, y, required, forbidden).check.result != 0) {
             list[count] = x | (y << 4);
             count++;
         }
         i++;
-    } while ((s32)i < OFFSET_COUNT);
+    } while (i < OFFSET_COUNT);
 
     return count;
 }
 
 /* Pick a random panel for Judgeman that matches the required/forbidden panel flags.
  * Usually (12 in 16) the fixed offsets are tried first, otherwise the general panel
- * region search; if the first method finds nothing, the other one is tried. */
-/* register form: the candidate list is a guest stack buffer whose address goes to
- * object_getPanelRegion, and that call's r4/r6/r7 arguments must be restored. */
-static JudgemanPanel choose_judgeman_panel(u32 required, u32 forbidden, Rec_collect_offset_panels_object *object) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-    SP -= FRAME_SIZE_judgemanChoosePanel_80FCCBC;
-
-    u8 *candidates = G(u8, SP + CANDIDATES_OFFSET_judgemanChoosePanel_80FCCBC);
-    bool use_offsets = (call_GetPositiveSignedRNG_judgemanChoosePanel_80FCCBC().r0 & 0xF) < 0xC;
+ * region search; if the first method finds nothing, the other one is tried.
+ * division_magnitude is written only when a panel is picked. */
+static JudgemanPanel choose_judgeman_panel(u32 required, u32 forbidden, BattleObject *object, u32 *division_magnitude) {
+    u8 candidates[CANDIDATE_CAPACITY];
+    bool use_offsets = (step_positive_rng().value & METHOD_ROLL_MASK) < OFFSETS_FIRST_THRESHOLD;
     u32 first_offset = 0;
     u32 count = 0;
     JudgemanPanel panel = {0, 0};
@@ -75873,16 +75554,14 @@ static JudgemanPanel choose_judgeman_panel(u32 required, u32 forbidden, Rec_coll
         if (use_offsets) {
             count = collect_offset_panels(object, first_offset, required, forbidden, candidates, &panel.y);
         } else {
-            call_object_getPanelRegion_result_judgemanChoosePanel_80FCCBC region =
-                call_object_getPanelRegion_judgemanChoosePanel_80FCCBC(
-                    LD8((u32)(uintptr_t)object + OBJ_PANEL_X), LD8((u32)(uintptr_t)object + OBJ_PANEL_Y), required,
-                    forbidden, REGION_SEARCH_ARG, LD8((u32)(uintptr_t)object + OBJ_ALLIANCE),
-                    (u32)(uintptr_t)candidates);
-            count = region.r0;
-            panel.y = region.r1;
+            PanelRegion region =
+                get_panel_region(object->PanelX, object->PanelY, required, forbidden,
+                                 REGION_SHAPE_judgemanChoosePanel_80FCCBC, object->Alliance, candidates);
+            count = region.count;
+            panel.y = region.r1_left;
             /* Original quirk: the offset index is not reset after a region search,
              * so a following offset search checks only this one out-of-table entry. */
-            first_offset = REGION_SEARCH_ARG;
+            first_offset = REGION_SHAPE_judgemanChoosePanel_80FCCBC;
         }
         if (count != 0) {
             break;
@@ -75891,25 +75570,21 @@ static JudgemanPanel choose_judgeman_panel(u32 required, u32 forbidden, Rec_coll
     }
 
     if (count != 0) {
-        u32 roll = call_GetPositiveSignedRNG_judgemanChoosePanel_80FCCBC().r0;
-        u32 index = roll - bios_div_judgemanChoosePanel_80FCCBC(roll, count) * count; /* roll % count */
-        u32 entry = LD8((u32)(uintptr_t)candidates + index);
+        BiosDivision pick = bios_divide(step_positive_rng().value, count);
+        u32 entry = candidates[pick.remainder];
 
-        panel.x = entry & 7;
+        panel.x = entry & PACKED_X_MASK_judgemanChoosePanel_80FCCBC;
         panel.y = entry >> 4;
+        *division_magnitude = pick.magnitude;
     }
 
-    SP += FRAME_SIZE_judgemanChoosePanel_80FCCBC;
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
     return panel;
 }
 
 /* judgemanChoosePanel_80FCCBC(r2 = required flags, r3 = forbidden flags, r5 = object)
- * -> r0 = panel X, r1 = panel Y */
+ * -> r0 = panel X, r1 = panel Y, r3 = division magnitude, or as the last search left it */
 Next judgemanChoosePanel_80FCCBC(void) {
-    JudgemanPanel panel = choose_judgeman_panel(R2, R3, G(Rec_collect_offset_panels_object, R5));
+    JudgemanPanel panel = choose_judgeman_panel(R2, R3, G(BattleObject, R5), &R3);
     R0 = panel.x;
     R1 = panel.y;
     RETURN_TO_CALLER();
@@ -76268,29 +75943,25 @@ Next ai_getChargeThroughPanelX(void) {
 #define X_TIME_FACTOR   0x280000u /* 40.0 */
 #define Y_TIME_FACTOR   0x180000u /* 24.0 */
 
-/* BIOS Div (SWI 6): quotient in r0. */
-static u32 bios_divide_sub_80FCE7E(u32 numerator,
-                                   u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
+typedef struct {
+    u32 aim;            /* same column: the Y velocity; otherwise the vertical direction */
+    u32 time_magnitude; /* magnitude of the last travel-time division */
+} PanelAim;
 
 /* Distance between two panel coordinates. */
 static u32 panel_distance(s32 a, s32 b) {
-    return (u32)(a >= b ? a - b : b - a);
+    return a >= b ? a - b : b - a;
 }
 
 /* +1 if the object must move toward a higher coordinate, otherwise -1 (as u32). */
 static u32 direction_toward(s32 from, s32 to) {
-    return from < to ? 1u : (u32)-1;
+    return from < to ? 1 : -1;
 }
 
 /* Sets the object's velocities and the attack's step timer so it travels to the
- * target panel. Same column: vertical only, returns the Y velocity.
- * Otherwise: horizontal first, then vertical, returns the vertical direction. */
-u32 aim_at_target_panel(BattleObject *obj, AIAttackVars *vars) {
+ * target panel. Same column: vertical only.
+ * Otherwise: horizontal first, then vertical. */
+static PanelAim set_velocity_to_target_panel(BattleObject *obj, AIAttackVars *vars) {
     s32 cur_x = obj->PanelX;
     s32 tgt_x = vars->TargetPanelX;
     s32 cur_y = obj->PanelY;
@@ -76300,30 +75971,38 @@ u32 aim_at_target_panel(BattleObject *obj, AIAttackVars *vars) {
         /* Same column: move only vertically. */
         u32 y_dir = direction_toward(cur_y, tgt_y);
         u32 y_speed = y_dir * MOVE_SPEED_UNIT;
-        u32 y_time = bios_divide_sub_80FCE7E(panel_distance(cur_y, tgt_y) * Y_TIME_FACTOR, MOVE_SPEED_UNIT);
+        BiosDivision y_time = bios_divide(panel_distance(cur_y, tgt_y) * Y_TIME_FACTOR, MOVE_SPEED_UNIT);
 
         obj->XVelocity = 0;
         obj->YVelocity = y_speed;
-        vars->StepTimer = (u16)y_time;
-        return y_speed;
+        vars->StepTimer = y_time.quotient;
+        return (PanelAim){y_speed, y_time.magnitude};
     }
 
     /* Different column: move horizontally first, then vertically. */
     u32 x_dir = direction_toward(cur_x, tgt_x);
-    u32 x_time = bios_divide_sub_80FCE7E(panel_distance(cur_x, tgt_x) * X_TIME_FACTOR, MOVE_SPEED_UNIT);
+    BiosDivision x_time = bios_divide(panel_distance(cur_x, tgt_x) * X_TIME_FACTOR, MOVE_SPEED_UNIT);
     obj->XVelocity = x_dir * MOVE_SPEED_UNIT;
-    vars->StepTimer = (u16)x_time;
+    vars->StepTimer = x_time.quotient;
 
     /* The vertical travel time is divided by the 16-bit step timer just stored. */
     u32 y_dir = direction_toward(cur_y, tgt_y);
-    u32 y_frames = bios_divide_sub_80FCE7E(panel_distance(cur_y, tgt_y) * Y_TIME_FACTOR, (u16)x_time);
-    obj->YVelocity = y_frames * y_dir;
-    return y_dir;
+    BiosDivision y_step = bios_divide(panel_distance(cur_y, tgt_y) * Y_TIME_FACTOR, vars->StepTimer);
+    obj->YVelocity = y_step.quotient * y_dir;
+    return (PanelAim){y_dir, y_step.magnitude};
 }
 
-/* ai_setVelocityAndTimerToTargetPanel_80FCE7E(r5 = battle object, r7 = AI attack vars) -> r2 */
+/* Aims the object at the target panel. Same column: returns the Y velocity.
+ * Otherwise: returns the vertical direction. */
+u32 aim_at_target_panel(BattleObject *obj, AIAttackVars *vars) {
+    return set_velocity_to_target_panel(obj, vars).aim;
+}
+
+/* ai_setVelocityAndTimerToTargetPanel_80FCE7E(r5 = battle object, r7 = AI attack vars) -> r2, r3 */
 Next ai_setVelocityAndTimerToTargetPanel_80FCE7E(void) {
-    R2 = aim_at_target_panel(G(BattleObject, R5), G(AIAttackVars, R7));
+    PanelAim result = set_velocity_to_target_panel(G(BattleObject, R5), G(AIAttackVars, R7));
+    R2 = result.aim;
+    R3 = result.time_magnitude;
     RETURN_TO_CALLER();
 }
 
@@ -81647,60 +81326,29 @@ Next battleObject_endRelatedAnimsThenContinue_80FE950(void) {
 }
 
 /* ── battle_claimStatusSlotAndSetCollision_80FE958 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_sub_80FE958(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+StatusSlotClaim claim_status_slot(u32 param0, u32 param1, BattleObject *object);
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
 
-typedef struct {
-    u32 r4, r6, r7;
-} call_battle_statusListClaimSlot_801DC7C_result_sub_80FE958;
-/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
-static inline call_battle_statusListClaimSlot_801DC7C_result_sub_80FE958
-call_battle_statusListClaimSlot_801DC7C_sub_80FE958(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
-    return (call_battle_statusListClaimSlot_801DC7C_result_sub_80FE958){R4, R6, R7};
-}
+enum {
+    SETUP_CLEARED_OBJECT_FLAG_battle_claimStatusSlotAndSetCollision_80FE958 =
+        0x40,                        /* ObjectFlags1 bit dropped before the setup */
+    SETUP_SELF_COLLISION_TYPE = 1,   /* collision type table argument for the object itself */
+    SETUP_TARGET_COLLISION_TYPE = 2, /* collision type table argument for its targets */
+    SETUP_HIT_MODIFIER_BASE_battle_claimStatusSlotAndSetCollision_80FE958 = 3,
+    SETUP_COLLISION_REGION = 1
+};
 
-typedef struct {
-    u32 r2, r3, r4, r6, r7;
-    bool c, v;
-} call_object_updateCollisionData_result_sub_80FE958;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_sub_80FE958 call_object_updateCollisionData_sub_80FE958(u32 r1,
-                                                                                                             u32 r2,
-                                                                                                             u32 r3,
-                                                                                                             u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_sub_80FE958){R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline void call_object_setCollisionRegion_sub_80FE958(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-}
-
-/* Shared body of battle_claimStatusSlotAndSetCollision_80FE958 and loc_80FE95A. For the object in r5:
+/* Shared body of battle_claimStatusSlotAndSetCollision_80FE958 and loc_80FE95A. For the battle object:
  * clears flag 0x40, claims its status-list slot, refreshes its collision data
  * and collision region, then copies the damage-counter disabler into the
  * collision record: the low halfword becomes SelfDamage and the low byte
  * becomes StaminaDamageCounterDisabler. */
 typedef struct {
-    u32 r0; /* low halfword of the disabler (the stored SelfDamage) */
-    u32 r1; /* high halfword of the disabler (value >> 16) */
-    u32 r2; /* collision data pointer */
+    u32 self_damage;   /* low halfword of the disabler */
+    u32 disabler_high; /* high halfword of the disabler */
+    CollisionData *collision;
 } collision_setup_result_sub_80FE958;
 
 static collision_setup_result_sub_80FE958 refresh_object_collision(BattleObject *object) {
@@ -81708,38 +81356,38 @@ static collision_setup_result_sub_80FE958 refresh_object_collision(BattleObject 
     u32 disabler;
     CollisionData *collision;
 
-    call_object_clearFlag_sub_80FE958(0x40, (uintptr_t)object);
-    call_battle_statusListClaimSlot_801DC7C_sub_80FE958(0, 0, (uintptr_t)object);
-    call_object_updateCollisionData_sub_80FE958(1, 2, 3, (uintptr_t)object);
-    call_object_setCollisionRegion_sub_80FE958(1, (uintptr_t)object);
+    clear_object_flags(SETUP_CLEARED_OBJECT_FLAG_battle_claimStatusSlotAndSetCollision_80FE958, object);
+    claim_status_slot(0, 0, object);
+    update_collision_data(object, SETUP_HIT_MODIFIER_BASE_battle_claimStatusSlotAndSetCollision_80FE958,
+                          SETUP_SELF_COLLISION_TYPE, SETUP_TARGET_COLLISION_TYPE);
+    set_collision_region_object_setCollisionRegion(object, SETUP_COLLISION_REGION);
 
     disabler = object->DamageAndStaminaDamageCounterDisabler;
     collision = object->CollisionDataPtr;
     collision->SelfDamage = disabler & 0xFFFF;
     collision->StaminaDamageCounterDisabler = disabler & 0xFF;
 
-    out.r0 = disabler & 0xFFFF;
-    out.r1 = disabler >> 16;
-    out.r2 = (uintptr_t)collision;
+    out.self_damage = disabler & 0xFFFF;
+    out.disabler_high = disabler >> 16;
+    out.collision = collision;
     return out;
 }
 
 /* battle_claimStatusSlotAndSetCollision_80FE958: the head is only the push {lr} frame, which
- * RETURN_TO_CALLER covers. NOTE: the original's final LSRS sets C from res.carry and leaves V as
- * object_updateCollisionData left it. */
+ * RETURN_TO_CALLER covers. */
 Next battle_claimStatusSlotAndSetCollision_80FE958(void) {
     collision_setup_result_sub_80FE958 res = refresh_object_collision(G(BattleObject, R5));
-    R1 = res.r1;
+    R1 = res.disabler_high;
     RETURN_TO_CALLER();
 }
 
 /* loc_80FE95A: entered after the caller's push {lr}, so the adapter pops that frame. */
 Next loc_80FE95A(void) {
     collision_setup_result_sub_80FE958 res = refresh_object_collision(G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    SET_FLAGS_NZ(res.r1);
+    R0 = res.self_damage;
+    R1 = res.disabler_high;
+    R2 = (uintptr_t)res.collision;
+    SET_FLAGS_NZ(res.disabler_high);
     RETURN_POP_FRAME(0);
 }
 
@@ -118876,44 +118524,35 @@ Next aiAttack_lookupTargetPanelByMode_8106718(void) {
 }
 
 /* ── aiAttack_slideSetVelocityAndTimer_8106774 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_object_getFrontDirection_result_sub_8106774;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_sub_8106774 call_object_getFrontDirection_sub_8106774(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_sub_8106774){R0};
-}
+FrontDirection front_direction_of(BattleObject *obj);
+
+/* One panel column is 40 pixels wide, in 16.16 fixed point. */
+#define PANEL_WIDTH_FIXED_aiAttack_slideSetVelocityAndTimer_8106774 (40u << 16)
 
 /* Sets the AI attack's X velocity from facing direction and difficulty tier,
  * and the step timer from the distance to the target panel column.
- * reverse: nonzero flips the facing direction (r0 on entry).
- * object: battle object (r5). ai_vars: AI attack vars (r7). */
+ * reverse: nonzero flips the facing direction.
+ * object: the attacking battle object. ai_vars: its AI attack vars. */
 void set_attack_velocity_and_step_timer(u32 reverse, BattleObject *object, AIAttackVars *ai_vars) {
-    s32 facing = call_object_getFrontDirection_sub_8106774((uintptr_t)object).r0;
+    s32 facing = front_direction_of(object).facing_multiplier;
     if (reverse != 0) {
         facing = -facing;
     }
 
-    /* Speed word for this difficulty tier, from the table at byte_81067B8. */
-    u32 tier = ai_vars->AttackVariant;
-    u32 speed = byte_81067B8[tier];
+    /* Speed for this difficulty tier. */
+    u32 speed = byte_81067B8[ai_vars->AttackVariant];
     object->XVelocity = facing * speed;
 
-    /* Target panel column for this alliance and direction, from dword_81067CC. */
-    u32 alliance = object->Alliance;
-    u32 target_column = LD8(A_dword_81067CC + ((alliance << 1) + reverse));
-    u32 panel_x = object->PanelX;
-    s32 distance = target_column - panel_x;
+    /* Target panel column for this alliance and direction. */
+    u32 target_index = (object->Alliance << 1) + reverse;
+    s32 distance = dword_81067CC[target_index] - object->PanelX;
     if (distance < 0) {
         distance = -distance;
     }
 
-    /* Step timer = distance * 0x280000, divided by the speed word (BIOS Div). */
-    u32 step_timer = (u32)bios_divide(distance * (0x28u << 16), speed).quotient;
-    ai_vars->StepTimer = step_timer;
+    /* Step timer = distance to travel divided by the speed. */
+    ai_vars->StepTimer =
+        bios_divide(distance * PANEL_WIDTH_FIXED_aiAttack_slideSetVelocityAndTimer_8106774, speed).quotient;
 }
 
 Next aiAttack_slideSetVelocityAndTimer_8106774(void) {
@@ -134956,115 +134595,83 @@ Next sub_810A610(void) {
 }
 
 /* ── battle_aiAttackCycle_810A648 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_810A648(BattleObject *object_addr) {
-    return object_read_flags(object_addr);
-}
+PositiveRngResult step_positive_rng(void);
+u32 set_attack_zero(u32 attack, u32 object);
 
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_sub_810A648;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_sub_810A648 call_GetPositiveSignedRNG_sub_810A648(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_sub_810A648){R0, R2, R3, R7};
-}
+enum {
+    FLAG_USES_ATTACK_PATTERN = 1 << 15, /* object flag: follow the three-step attack pattern */
+    FLAG_USES_TURN_PATTERN = 1 << 13,   /* object flag: follow the two-step turn pattern */
+    ATTACK_PATTERN_LENGTH = 3,
+    TURN_PATTERN_LENGTH = 2,
+    PATTERN_ATTACK = 0,     /* pattern entry: always attack */
+    PATTERN_SKIP = 1,       /* pattern entry: always skip; any other entry is left to chance */
+    RANDOM_SKIP_ODDS = 3,   /* a chance entry skips one time in this many */
+    CYCLE_ATTACK_ACTION = 9 /* action state the object enters to attack */
+};
 
-typedef struct {
-    u32 r1, r2;
-    bool c, v;
-} call_object_setAttack0_result_sub_810A648;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_810A648 call_object_setAttack0_sub_810A648(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_810A648){R1, R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Decide the next AI attack cycle for a battle object.
- * Reads object flags, cycles an AI state counter mod 2 or mod 3, consults a
- * lookup table, optionally does a mod-3 RNG gate, then either arms the attack
- * (store 100 to Unk_10, call setAttack0(9), clear Unk_00) or skips (Unk_00=8).
- * Returns the value that must appear in R1 at function exit (the original
- * leaves different incidental values in R1 depending on the path taken). */
-static u32 choose_ai_attack(BattleObject *obj, AIState *ai_state, AIAttackVars *attack_vars) {
-    u32 flags = call_object_getFlag_sub_810A648(obj);
-
+/* Advance the object's AI attack pattern and either start the next attack or skip the turn.
+ * skip_value is written only when the turn is skipped: the pattern's address for a fixed skip,
+ * the zero remainder for a random one, the last tested flag mask without a pattern. When
+ * attacking, what object_setAttack0 leaves behind stays in place. */
+static void choose_ai_attack(BattleObject *obj, AIState *ai_state, AIAttackVars *attack_vars, const u8 *turn_pattern,
+                             const u8 *attack_pattern, u32 *skip_value) {
+    u32 flags = object_read_flags(obj);
     bool skip = false;
-    u32 r1_on_skip; /* what R1 holds if we take the skip exit */
 
-    if (flags & (1u << 15)) {
-        /* Cycle Unk_05 modulo 3, index byte_810A6BA. */
-        u8 cur = ai_state->AttackCounter;
-        u8 nxt = cur + 1;
-        if (nxt >= 3) {
-            nxt = 0;
+    if (flags & FLAG_USES_ATTACK_PATTERN) {
+        u8 step = ai_state->AttackCounter;
+        u8 next_step = step + 1;
+        if (next_step >= ATTACK_PATTERN_LENGTH) {
+            next_step = 0;
         }
-        ai_state->AttackCounter = nxt;
+        ai_state->AttackCounter = next_step;
 
-        u32 table = A_byte_810A6BA;
-        u8 action = LD8(table + cur); /* asm: ldrb r0, [r1, r0] indexes with the old counter (r0), not r1 */
-
-        if (action == 1) {
+        /* the entry is the one for the step before advancing */
+        u8 entry = attack_pattern[step];
+        if (entry == PATTERN_SKIP) {
+            *skip_value = A_byte_810A6BA;
             skip = true;
-            r1_on_skip = table;
-        } else if (action != 0) {
-            /* action is neither 0 nor 1: gate on random % 3 == 0 */
-            u32 rand = call_GetPositiveSignedRNG_sub_810A648().r0;
-            u32 rem = (u32)bios_divide(rand, 3).remainder;
-            if (rem == 0) {
-                skip = true;
-                r1_on_skip = 0;
-            }
-        }
-        /* action == 0 → fall through to arm (R1 overwritten by setAttack0) */
-    } else if (flags & (1u << 13)) {
-        /* Cycle Unk_04 modulo 2, index byte_810A6B8. */
-        u8 cur = ai_state->TurnCounter;
-        u8 nxt = cur + 1;
-        if (nxt >= 2) {
-            nxt = 0;
-        }
-        ai_state->TurnCounter = nxt;
-
-        u32 table = A_byte_810A6B8;
-        u8 action = LD8(table + cur); /* asm: ldrb r0, [r1, r0] indexes with the old counter (r0), not r1 */
-
-        if (action == 1) {
+        } else if (entry != PATTERN_ATTACK && bios_divide(step_positive_rng().value, RANDOM_SKIP_ODDS).remainder == 0) {
+            *skip_value = 0;
             skip = true;
-            r1_on_skip = table;
-        } else if (action != 0) {
-            u32 rand = call_GetPositiveSignedRNG_sub_810A648().r0;
-            u32 rem = (u32)bios_divide(rand, 3).remainder;
-            if (rem == 0) {
-                skip = true;
-                r1_on_skip = 0;
-            }
+        }
+    } else if (flags & FLAG_USES_TURN_PATTERN) {
+        u8 step = ai_state->TurnCounter;
+        u8 next_step = step + 1;
+        if (next_step >= TURN_PATTERN_LENGTH) {
+            next_step = 0;
+        }
+        ai_state->TurnCounter = next_step;
+
+        u8 entry = turn_pattern[step];
+        if (entry == PATTERN_SKIP) {
+            *skip_value = A_byte_810A6B8;
+            skip = true;
+        } else if (entry != PATTERN_ATTACK && bios_divide(step_positive_rng().value, RANDOM_SKIP_ODDS).remainder == 0) {
+            *skip_value = 0;
+            skip = true;
         }
     } else {
-        /* Neither flag set: skip immediately, R1 still holds the bit-13 mask. */
+        /* no pattern: skip */
+        *skip_value = FLAG_USES_TURN_PATTERN;
         skip = true;
-        r1_on_skip = 1u << 13;
     }
 
     if (skip) {
         ai_state->ScriptId = AI_SCRIPT_ATTACK;
-        return r1_on_skip;
+        return;
     }
 
-    /* Arm the attack. */
-    attack_vars->StepTimer = 0x64;
-    u32 r1_from_set = call_object_setAttack0_sub_810A648(9, (u32)(uintptr_t)obj).r1;
+    attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_CHOOSE_CYCLE;
+    set_attack_zero(CYCLE_ATTACK_ACTION, (uintptr_t)obj);
     ai_state->ScriptId = 0;
-    return r1_from_set;
 }
 
 /* battle_aiAttackCycle_810A648(r5 = obj, r6 = ai_state, r7 = attack_vars) -> r1 */
 Next battle_aiAttackCycle_810A648(void) {
-    R1 = choose_ai_attack(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
+    choose_ai_attack(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7), G(const u8, A_byte_810A6B8),
+                     G(const u8, A_byte_810A6BA), &R1);
     RETURN_TO_CALLER();
 }
 

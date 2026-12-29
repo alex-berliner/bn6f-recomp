@@ -8351,94 +8351,90 @@ Next battle_lookupRankedChipValue_8010AE4(void) {
 }
 
 /* ── battle_calcCustGaugeRamp ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4;
-    bool z, n;
-} call_battle_testFlag0x40_800A8F8_result_battle_calcCustGaugeRamp;
-/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
-static inline call_battle_testFlag0x40_800A8F8_result_battle_calcCustGaugeRamp
-call_battle_testFlag0x40_800A8F8_battle_calcCustGaugeRamp(void) {
-    GUEST_CALL(battle_testFlag0x40_800A8F8);
-    return (call_battle_testFlag0x40_800A8F8_result_battle_calcCustGaugeRamp){R4, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 is_battle_flag_0x40_set(void);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
+u16 getCustGauge(void);
 
-typedef struct {
-    Rec_calc_cust_gauge_ramp_entry *r0;
-} call_getEntryPtr_2036120_1D0_802E070_result_battle_calcCustGaugeRamp;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_calcCustGaugeRamp
-call_getEntryPtr_2036120_1D0_802E070_battle_calcCustGaugeRamp(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_battle_calcCustGaugeRamp){
-        G(Rec_calc_cust_gauge_ramp_entry, R0)};
-}
+#define LEVEL_FULL 0x80u /* gauge level at which the gauge is full */
 
-/* register form: generated wrapper: GetCustGauge has no typed C interface yet */
-static inline u32 call_GetCustGauge(void) {
-    GUEST_CALL(GetCustGauge);
-    return R0;
-}
+enum {
+    ENTRY_GAUGE_BONUS = 0x1500, /* added to the per-alliance entry's gauge value */
+    FULL_GAUGE_VALUE = 10,      /* ramp value once the gauge is full */
 
-/* Ramp value for the customs gauge, plus the operands of the final flag-setting ADDS.
- * value: r0 as the original leaves it; leftover: r1 as the original leaves it;
- * flags are those of ADDS(flagLhs, flagRhs), the original's last flag-setting instruction. */
+    LOW_END_LEVEL = 0x40, /* last level of the low segment */
+    LOW_RISE = 0x16,
+    LOW_SPAN = 0x40,
+    LOW_BASE = 10,
 
-/* BIOS Div (svc 6): returns numerator / denominator. The BIOS also leaves
- * r1 = remainder and r3 = |quotient| in the guest registers. */
-static u32 bios_div_battle_calcCustGaugeRamp(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
+    MIDDLE_END_LEVEL = 0x70, /* last level of the middle segment */
+    MIDDLE_RISE = 0x60,
+    MIDDLE_SPAN = 0x30,
+    MIDDLE_BASE = 0x20,
 
-CustGaugeRampResult calc_cust_gauge_ramp(u32 entry_arg) {
+    TOP_RISE = 0x80,
+    TOP_SPAN = 0xF,
+    TOP_BASE = 0x80
+};
+
+/* Ramp value for the customs gauge, plus the operands of the final flag-setting add.
+ * value: the ramp value; leftover: the gauge level when full, else the division remainder;
+ * flags are those of flagLhs + flagRhs. */
+CustGaugeRampResult calc_cust_gauge_ramp(u32 alliance) {
     u32 gauge;
-    /* Z set: use the customs gauge directly. Z clear: use the entry's gauge plus 0x1500. */
-    if (call_battle_testFlag0x40_800A8F8_battle_calcCustGaugeRamp().z) {
-        gauge = call_GetCustGauge();
+    /* Battle flag 0x40 clear: use the customs gauge. Set: use the alliance entry's gauge plus a bonus. */
+    if (is_battle_flag_0x40_set() == 0) {
+        gauge = getCustGauge();
     } else {
-        Rec_calc_cust_gauge_ramp_entry *entry =
-            call_getEntryPtr_2036120_1D0_802E070_battle_calcCustGaugeRamp(entry_arg).r0;
-        gauge = (u32)entry->unk_28 + 0x1500;
+        EntrySlotAddr slot = entry_slot_address(alliance, (u8 *)&unk_2036120);
+        Rec_calc_cust_gauge_ramp_entry *entry = (Rec_calc_cust_gauge_ramp_entry *)slot.sum;
+        gauge = entry->unk_28 + ENTRY_GAUGE_BONUS;
     }
 
     u32 level = gauge >> 7;
 
-    /* Full gauge: fixed value 10. The original sets flags with cmp level, 0x80;
-     * adds level, -0x80 gives the same N, Z, C and V. */
-    if (level >= 0x80) {
-        return (CustGaugeRampResult){10, level, level, 0xFFFFFF80u};
+    /* Full gauge: fixed value. The flags of "compare level with full" equal those of level + (-full). */
+    if (level >= LEVEL_FULL) {
+        return (CustGaugeRampResult){FULL_GAUGE_VALUE, level, level, -LEVEL_FULL};
     }
 
-    /* Low range: 0x16 * level / 0x40 + 10 */
-    if (level <= 0x40) {
-        u32 numerator = 0x16 * level;
-        u32 quotient = bios_div_battle_calcCustGaugeRamp(numerator, 0x40);
-        return (CustGaugeRampResult){quotient + 0xA, numerator % 0x40, quotient, 0xA};
+    /* Low segment of the ramp */
+    if (level <= LOW_END_LEVEL) {
+        BiosDivision ramp = bios_divide(LOW_RISE * level, LOW_SPAN);
+        return (CustGaugeRampResult){ramp.quotient + LOW_BASE, ramp.remainder, ramp.quotient, LOW_BASE};
     }
 
-    /* Middle range: 0x60 * (level - 0x40) / 0x30 + 0x20 */
-    if (level <= 0x70) {
-        u32 numerator = 0x60 * (level - 0x40);
-        u32 quotient = bios_div_battle_calcCustGaugeRamp(numerator, 0x30);
-        return (CustGaugeRampResult){quotient + 0x20, numerator % 0x30, quotient, 0x20};
+    /* Middle segment */
+    if (level <= MIDDLE_END_LEVEL) {
+        BiosDivision ramp = bios_divide(MIDDLE_RISE * (level - LOW_END_LEVEL), MIDDLE_SPAN);
+        return (CustGaugeRampResult){ramp.quotient + MIDDLE_BASE, ramp.remainder, ramp.quotient, MIDDLE_BASE};
     }
 
-    /* Top range (0x70 < level < 0x80): 0x80 * (level - 0x70) / 0xF + 0x80 */
-    u32 numerator = 0x80 * (level - 0x70);
-    u32 quotient = bios_div_battle_calcCustGaugeRamp(numerator, 0xF);
-    return (CustGaugeRampResult){quotient + 0x80, numerator % 0xF, quotient, 0x80};
+    /* Top segment, up to just below full */
+    BiosDivision ramp = bios_divide(TOP_RISE * (level - MIDDLE_END_LEVEL), TOP_SPAN);
+    return (CustGaugeRampResult){ramp.quotient + TOP_BASE, ramp.remainder, ramp.quotient, TOP_BASE};
+}
+
+typedef struct {
+    CustGaugeRampResult ramp;
+    u32 magnitude;
+} CustGaugeRampOutputs;
+
+/* The ramp, plus the quotient magnitude its division leaves behind.
+ * A full gauge does no division, so the incoming magnitude is kept. */
+static CustGaugeRampOutputs ramp_with_magnitude(u32 alliance, u32 magnitude) {
+    CustGaugeRampResult ramp = calc_cust_gauge_ramp(alliance);
+    if (ramp.flagRhs != -LEVEL_FULL) {
+        magnitude = ramp.flagLhs; /* the quotient, never negative here */
+    }
+    return (CustGaugeRampOutputs){ramp, magnitude};
 }
 
 Next battle_calcCustGaugeRamp(void) {
-    CustGaugeRampResult ramp = calc_cust_gauge_ramp(R1);
-    R0 = ramp.value;
-    R1 = ramp.leftover;
-    SET_FLAGS_ADD(ramp.flagLhs, ramp.flagRhs);
+    CustGaugeRampOutputs out = ramp_with_magnitude(R1, R3);
+    R0 = out.ramp.value;
+    R1 = out.ramp.leftover;
+    R3 = out.magnitude;
+    SET_FLAGS_ADD(out.ramp.flagLhs, out.ramp.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -8503,67 +8499,67 @@ Next battle_getMissingHpCapped(void) {
 }
 
 /* ── battle_getPlayerHpMod100 ── */
-typedef struct {
-    BattleObject *player;
-    u32 searchSide, searchIndex;
-    u32 savedSearchState, savedObject, savedList;
-    bool c, v;
-} call_battle_findPlayer_result_battle_getPlayerHpMod100;
+FindPlayerResult find_player_actor(u32 alliance);
 
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_getPlayerHpMod100 call_battle_findPlayer_battle_getPlayerHpMod100(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_getPlayerHpMod100){
-        R0 ? G(BattleObject, R0) : NULL, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-#define SWI_DIV          6
 #define HP_DIGIT_MODULUS 100
 #define SIGN_BIT_32      0x80000000u
 #define UNSIGNED_MAX_32  0xFFFFFFFFu
 #define SIGNED_MAX_32    0x7FFFFFFFu
 
+typedef struct {
+    PlayerHpMod100 hp;
+    u32 hpHundreds;
+} PlayerHpLookup;
+
 /* BIOS Div: returns the remainder. */
-u32 bios_mod(u32 number, u32 divisor) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
-    R0 = number;
-    R1 = divisor;
-    swi_call(SWI_DIV);
-    return R1;
+u32 bios_mod(u32 number, u32 divisor) {
+    return bios_divide(number, divisor).remainder;
+}
+
+/* Split the player's HP into the last two decimal digits (zero if absent) and the
+ * hundreds above them. Without a player, the hundreds value passed in is kept. */
+static PlayerHpLookup look_up_player_hp(u32 alliance, u32 hpHundreds) {
+    PlayerHpLookup lookup = {{0, 0, 0}, hpHundreds};
+    FindPlayerResult search = find_player_actor(alliance);
+
+    if (search.actor != NULL) {
+        BiosDivision division = bios_divide(search.actor->HP, HP_DIGIT_MODULUS);
+        lookup.hp.hpMod100 = division.remainder;
+        lookup.hpHundreds = division.magnitude;
+        return lookup;
+    }
+
+    /* A failed search preserves its carry and overflow flags. */
+    u32 compared = search.flags_lhs;
+    u32 against = search.flags_rhs;
+    bool carry = compared >= against;
+    bool overflow = (((compared ^ against) & (compared ^ (compared - against))) >> 31) != 0;
+
+    if (carry && overflow) {
+        lookup.hp.flagA = SIGN_BIT_32;
+        lookup.hp.flagB = SIGN_BIT_32;
+    } else if (carry) {
+        lookup.hp.flagA = UNSIGNED_MAX_32;
+        lookup.hp.flagB = 1;
+    } else if (overflow) {
+        lookup.hp.flagA = SIGNED_MAX_32;
+        lookup.hp.flagB = 1;
+    }
+    return lookup;
 }
 
 /* Return the last two decimal digits of the player's HP, or zero if absent. */
 PlayerHpMod100 get_player_hp_mod_100(u32 alliance) {
-    PlayerHpMod100 result = {0, 0, 0};
-    call_battle_findPlayer_result_battle_getPlayerHpMod100 search =
-        call_battle_findPlayer_battle_getPlayerHpMod100(alliance);
-
-    if (search.player != NULL) {
-        result.hpMod100 = bios_mod(search.player->HP, HP_DIGIT_MODULUS);
-        return result;
-    }
-
-    /* A failed search preserves its carry and overflow flags. */
-    if (search.c && search.v) {
-        result.flagA = SIGN_BIT_32;
-        result.flagB = SIGN_BIT_32;
-    } else if (search.c) {
-        result.flagA = UNSIGNED_MAX_32;
-        result.flagB = 1;
-    } else if (search.v) {
-        result.flagA = SIGNED_MAX_32;
-        result.flagB = 1;
-    }
-    return result;
+    return look_up_player_hp(alliance, 0).hp;
 }
 
 /* battle_getPlayerHpMod100(r1 = alliance) -> r0 */
 Next battle_getPlayerHpMod100(void) {
-    PlayerHpMod100 result = get_player_hp_mod_100(R1);
-    R0 = result.hpMod100;
-    SET_FLAGS_ADD(result.flagA, result.flagB);
-    SET_FLAGS_NZ(result.hpMod100);
+    PlayerHpLookup lookup = look_up_player_hp(R1, R3);
+    R0 = lookup.hp.hpMod100;
+    R3 = lookup.hpHundreds;
+    SET_FLAGS_ADD(lookup.hp.flagA, lookup.hp.flagB);
+    SET_FLAGS_NZ(lookup.hp.hpMod100);
     RETURN_TO_CALLER();
 }
 
@@ -10610,147 +10606,90 @@ Next nullsub_43(void) {
 }
 
 /* ── battleObject_initSpriteAndCollision_8011504 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5;
-} call_sprite_load_result;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result){R4, R5};
-}
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+CollisionAlloc create_collision_data(BattleObject *object);
+CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *out_ptr, BattleObject *parent_addr,
+                                                                 BattleObject *parent_ptr, u32 table_self,
+                                                                 u32 table_target, u32 hit_modifier,
+                                                                 u32 *frozen_self_flags);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+
+enum {
+    BATTLE_SPRITE_LOAD_FLAGS = 0x80 /* sprite flags a battle object's sprite is loaded with */
+};
 
 typedef struct {
-    u32 r2, r4, r5;
-} call_sprite_loadAnimationData_result;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result){R2, R4, R5};
-}
+    u32 created;              /* 1 if the object got its collision data, else 0 */
+    CollisionAlloc collision; /* the allocation, with the value the last step leaves behind for the caller */
+} SpriteCollisionInit;
 
-/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline void call_sprite_hasShadow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_hasShadow);
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_battleObject_initSpriteAndCollision_8011504(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    bool c, v;
-} call_object_createCollisionData_result_battleObject_initSpriteAndCollision_8011504;
-/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
-static inline call_object_createCollisionData_result_battleObject_initSpriteAndCollision_8011504
-call_object_createCollisionData_battleObject_initSpriteAndCollision_8011504(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_createCollisionData);
-    return (call_object_createCollisionData_result_battleObject_initSpriteAndCollision_8011504){
-        R0, R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r4, r6, r7;
-} call_object_setupCollisionData_result_battleObject_initSpriteAndCollision_8011504;
-/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
-static inline call_object_setupCollisionData_result_battleObject_initSpriteAndCollision_8011504
-call_object_setupCollisionData_battleObject_initSpriteAndCollision_8011504(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_setupCollisionData);
-    return (call_object_setupCollisionData_result_battleObject_initSpriteAndCollision_8011504){R2, R4, R6, R7};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFlip_result_battleObject_initSpriteAndCollision_8011504;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_battleObject_initSpriteAndCollision_8011504
-call_object_getFlip_battleObject_initSpriteAndCollision_8011504(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_battleObject_initSpriteAndCollision_8011504){R0};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_sprite_setFlip_result_battleObject_initSpriteAndCollision_8011504;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result_battleObject_initSpriteAndCollision_8011504
-call_sprite_setFlip_battleObject_initSpriteAndCollision_8011504(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result_battleObject_initSpriteAndCollision_8011504){R1, R2, R3, CARRY_FLAG(),
-                                                                                    OVERFLOW_FLAG()};
-}
-
-/* Shared body of battleObject_initSpriteAndCollision_8011504 (entered at its head and at loc_8011508).
- * packed_anim:      r6, bytes: [0] sprite index, [1] sprite bank, [2] animation, [3] shadow flag
- * packed_collision: r7, bytes: [1] collision arg 3, [2] collision arg 2, [3] collision arg 1
- * object:           r5, the battle object
- * Returns 0 if no collision data could be created, else 1. */
-u32 battle_object_init_body(u32 packed_anim, u32 packed_collision, BattleObject *object) {
+/* Load a battle object's sprite, set its shadow and animation, then give it collision data.
+ * packed_anim, bytes:      [0] sprite index, [1] sprite bank, [2] animation, [3] shadow flag
+ * packed_collision, bytes: [1] hit modifier, [2] target collision type, [3] own collision type */
+static SpriteCollisionInit init_sprite_and_collision(u32 packed_anim, u32 packed_collision, BattleObject *object) {
     u32 sprite_index = packed_anim & 0xFF;
     u32 sprite_bank = (packed_anim >> 8) & 0xFF;
     u32 anim = (packed_anim >> 16) & 0xFF;
     u32 has_shadow = packed_anim >> 24;
+    ObjectHeader *header = (ObjectHeader *)object;
 
-    /* Load the sprite and its animation data. Each call may hand back the object pointer. */
-    object = G(BattleObject, call_sprite_load(0x80, sprite_bank, sprite_index, (uintptr_t)object).r5);
-    object = G(BattleObject, call_sprite_loadAnimationData((uintptr_t)object).r5);
+    load_object_sprite_sprite_load(BATTLE_SPRITE_LOAD_FLAGS, sprite_bank, sprite_index, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
 
     if (has_shadow != 0) {
-        call_sprite_hasShadow((uintptr_t)object);
+        set_sprite_shadow_flags(header);
     } else {
-        call_sprite_noShadow_battleObject_initSpriteAndCollision_8011504((uintptr_t)object);
+        set_sprite_no_shadow(header);
     }
 
     /* Current animation is set; the animation copy is reset to 0xFF (no animation). */
     object->CurAnim = anim;
     object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
 
-    /* Create the collision data. Without it, the init stops and returns 0. */
-    u32 collision = call_object_createCollisionData_battleObject_initSpriteAndCollision_8011504((uintptr_t)object).r0;
-    if (collision == 0) {
-        return 0;
+    /* Create the collision data. Without it, the init stops and reports failure. */
+    CollisionAlloc collision = create_collision_data(object);
+    if (collision.data == NULL) {
+        return (SpriteCollisionInit){0, collision};
     }
 
-    u32 collision_arg1 = packed_collision >> 24;
-    u32 collision_arg2 = (packed_collision >> 16) & 0xFF;
-    u32 collision_arg3 = (packed_collision >> 8) & 0xFF;
-    call_object_setupCollisionData_battleObject_initSpriteAndCollision_8011504(
-        collision, collision_arg1, collision_arg2, collision_arg3, (uintptr_t)object);
+    u32 own_type = packed_collision >> 24;
+    u32 target_type = (packed_collision >> 16) & 0xFF;
+    u32 hit_modifier = (packed_collision >> 8) & 0xFF;
+    u32 frozen_self_flags = target_type;
+    setup_collision_data_reporting_frozen_flags(collision.data, object, object, own_type, target_type, hit_modifier,
+                                                &frozen_self_flags);
 
     /* Apply the object's current flip to its sprite. */
-    u32 flip = call_object_getFlip_battleObject_initSpriteAndCollision_8011504((uintptr_t)object).r0;
-    call_sprite_setFlip_battleObject_initSpriteAndCollision_8011504(flip, (uintptr_t)object);
-    return 1;
+    ObjectFlip facing = read_object_flip(object);
+    SpriteFlipResult sprite_flip = set_sprite_flip_sprite_setFlip(facing.flipped, (uintptr_t)object);
+
+    /* The new sprite frame is what is left behind for the caller after a successful init. */
+    CollisionAlloc after_flip = {collision.data, sprite_flip.frame};
+    return (SpriteCollisionInit){1, after_flip};
+}
+
+/* Sprite and collision setup for a battle object. Returns 0 if no collision data could be created, else 1. */
+u32 battle_object_init_body(u32 packed_anim, u32 packed_collision, BattleObject *object) {
+    return init_sprite_and_collision(packed_anim, packed_collision, object).created;
 }
 
 /* Entry at the head of battleObject_initSpriteAndCollision_8011504: r0 -> r6, r1 -> r7. */
 Next battleObject_initSpriteAndCollision_8011504(void) {
-    R0 = battle_object_init_body(R0, R1, G(BattleObject, R5));
+    SpriteCollisionInit result = init_sprite_and_collision(R0, R1, G(BattleObject, R5));
+    R0 = result.created;
+    R1 = result.collision.r1;
     RETURN_TO_CALLER();
 }
 
 /* Entry at loc_8011508: r6 and r1 are already set, and the caller's {r6, r7, lr} are on the stack. */
 Next loc_8011508(void) {
-    R0 = battle_object_init_body(R6, R1, G(BattleObject, R5));
+    SpriteCollisionInit result = init_sprite_and_collision(R6, R1, G(BattleObject, R5));
+    R0 = result.created;
+    R1 = result.collision.r1;
     SET_FLAGS_NZ(R0);
     RETURN_POP_FRAME(1u << 6 | 1u << 7);
 }
@@ -11344,49 +11283,44 @@ Next object_setAttack4(void) {
 }
 
 /* ── object_setAttack5 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-    bool z, n, c, v;
-} call_ai_clearPwrAtkStateFromBattleObject_801011A_result;
-/* register form: generated wrapper: ai_clearPwrAtkStateFromBattleObject_801011A has no typed C interface yet */
-static inline call_ai_clearPwrAtkStateFromBattleObject_801011A_result call_ai_clearPwrAtkStateFromBattleObject_801011A(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_clearPwrAtkStateFromBattleObject_801011A);
-    return (call_ai_clearPwrAtkStateFromBattleObject_801011A_result){
-        R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+ClearPwrAtkResult clear_pwr_atk_fields(BattleObject *battleObj);
+
+enum {
+    SET_ATTACK5_UNK_1C = 5 /* value object_setAttack5 puts in the attack variable Unk_1c */
+};
 
 /* Attack setup shared by object_setAttack2..5 (bn6f 08011694-080116AE, THUMB).
- * Stores the action and attack variables on the battle object, clears the
- * power-attack state, and returns the value left in r2 (the unk_1c byte). */
-#define AI_ATTACK_VARS_OFFSET_object_setAttack5 0xA0 /* attack vars block inside the AI data struct */
-
-u32 set_object_attack(BattleObject *object, u32 action, u32 unk1c) {
+ * Stores the action and attack variables on the battle object and clears the
+ * power-attack state, returning what that clear hands back. */
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c) {
     /* Set the current action and reset the phase, so the new attack starts fresh. */
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
 
     /* Clear the hit element and set the unk_1c byte in the AI attack variables. */
-    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)object->AIDataPtr + AI_ATTACK_VARS_OFFSET_object_setAttack5);
+    AIAttackVars *attackVars = (AIAttackVars *)object->AIDataPtr->AttackVars;
     attackVars->StepAndInitFlag = 0;
     attackVars->Unk_1c = unk1c;
 
-    /* Clear the power-attack state; the callee's results and flags stay in place. */
-    call_ai_clearPwrAtkStateFromBattleObject_801011A((uintptr_t)object);
-    return unk1c;
+    return clear_pwr_atk_fields(object);
 }
 
 /* object_setAttack5: r0 = action, r5 = battle object; sets r2 = 5 first. */
 Next object_setAttack5(void) {
-    R2 = set_object_attack(G(BattleObject, R5), R0, 5);
+    ClearPwrAtkResult cleared = set_object_attack(G(BattleObject, R5), R0, SET_ATTACK5_UNK_1C);
+    R0 = 0;
+    R1 = cleared.targetClearValue;
+    R2 = SET_ATTACK5_UNK_1C;
+    SET_FLAGS_ADD((u32)(uintptr_t)cleared.aiData, oAIData_AttackVars);
     RETURN_TO_CALLER();
 }
 
 /* loc_8011698: entered directly with r0 = action, r2 = unk_1c, r5 = battle object. */
 Next loc_8011698(void) {
-    R2 = set_object_attack(G(BattleObject, R5), R0, R2);
+    ClearPwrAtkResult cleared = set_object_attack(G(BattleObject, R5), R0, R2);
+    R0 = 0;
+    R1 = cleared.targetClearValue;
+    SET_FLAGS_ADD((u32)(uintptr_t)cleared.aiData, oAIData_AttackVars);
     RETURN_TO_CALLER();
 }
 

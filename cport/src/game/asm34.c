@@ -305,58 +305,35 @@ Next enterLoc812D532WithR2C6_812D528(void) {
 }
 
 /* ── battle_spawnEStructGroupSlot0_812D52E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    bool z, n;
-} call_getStructFrom2008450_result_battle_spawnEStructGroupSlot0_812D52E;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_battle_spawnEStructGroupSlot0_812D52E
-call_getStructFrom2008450_battle_spawnEStructGroupSlot0_812D52E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_battle_spawnEStructGroupSlot0_812D52E){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+StructEntryLookup lookup_struct_entry(u32 index);
+void spawn_estruct_group(EmotionRecord *recordTable, s32 firstIndex, u32 x, u32 leader);
 
-/* register form: generated wrapper: battle_spawnEStructGroup has no typed C interface yet */
-static inline void call_battle_spawnEStructGroup_battle_spawnEStructGroupSlot0_812D52E(u32 r0, u32 r1, u32 r2, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R7 = r7;
-    GUEST_CALL(battle_spawnEStructGroup);
-}
+enum {
+    SPAWN_SLOT = 0,      /* the eStruct slot checked and filled first */
+    SLOT0_GROUP_X = 0x30 /* x position of the group spawned by the main entry */
+};
 
-/* Outputs of the shared body: r5 and r7 as they are on return. The original
- * restores both from the stack on every path, so they always come back unchanged. */
-
-/* Shared body of battle_spawnEStructGroupSlot0_812D52E and loc_812D532.
- * group_arg is the r2 value handed to battle_spawnEStructGroup. */
-SpawnRegs_battle_spawnEStructGroupSlot0_812D52E spawn_group_slot0(u32 group_arg, SubMenu *r5, u32 r7) {
-    SpawnRegs_battle_spawnEStructGroupSlot0_812D52E out = {r5, r7};
-
-    /* Spawn only when getStructFrom2008450(0) sets Z; otherwise return unchanged. */
-    if (!call_getStructFrom2008450_battle_spawnEStructGroupSlot0_812D52E(0).z) {
-        return out;
+/* Spawn the eStruct record group of the given table from slot 0, unless slot 0 is already in use. */
+static void spawn_slot0_group_if_free(EmotionRecord *record_table, u32 x, u32 leader) {
+    if (lookup_struct_entry(SPAWN_SLOT).flagByte != 0) {
+        return;
     }
 
-    call_battle_spawnEStructGroup_battle_spawnEStructGroupSlot0_812D52E(A_byte_812C258, 0, group_arg, r7);
-    return out;
+    spawn_estruct_group(record_table, SPAWN_SLOT, x, leader);
 }
 
-/* battle_spawnEStructGroupSlot0_812D52E: the head sets r2 = 0x30 before the shared body. */
+/* battle_spawnEStructGroupSlot0_812D52E: spawns the group at the fixed x position. */
 Next battle_spawnEStructGroupSlot0_812D52E(void) {
-    SpawnRegs_battle_spawnEStructGroupSlot0_812D52E out = spawn_group_slot0(0x30, G(SubMenu, R5), R7);
-    R5 = (u32)(uintptr_t)out.r5;
-    R7 = out.r7;
+    u32 saved_r5 = R5;
+    spawn_slot0_group_if_free(G(EmotionRecord, A_byte_812C258), SLOT0_GROUP_X, R7);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
-/* loc_812D532: entered with r2 live from the caller. The caller's pushed
+/* loc_812D532: entered with the x position chosen by the caller. The caller's pushed
  * {r4-r7,lr} frame is popped here. */
 Next loc_812D532(void) {
-    SpawnRegs_battle_spawnEStructGroupSlot0_812D52E out = spawn_group_slot0(R2, G(SubMenu, R5), R7);
-    R5 = (u32)(uintptr_t)out.r5;
-    R7 = out.r7;
+    spawn_slot0_group_if_free(G(EmotionRecord, A_byte_812C258), R2, R7);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 

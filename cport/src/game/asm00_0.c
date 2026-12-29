@@ -2173,34 +2173,33 @@ Next stub_returnZero_8000E30(void) {
 /* ── pickWeightedIndex_8000E3A ── */
 /* Weighted random pick from a table of u8 weights.
  *
- * Entry registers: r0 = weight table, r1 = entry count, r10 = toolkit.
  * The routine first draws the RNG once to size a "stir" (high two bits of
  * that draw plus the low two bits of the current frame counter), burns that
- * many more draws, and keeps the last draw (masked to 16 bits) as the roll.
- * It then sums the whole table, takes the roll modulo the total via BIOS
- * Div, adds one to get a target in [1, total], and walks the table from
- * index 0 until the running weight reaches the target. If the walk runs
- * past the end of the table it falls back to index 0.
+ * many more draws plus one, and keeps the last draw (masked to 16 bits) as
+ * the roll. It then sums the whole table, takes the roll modulo the total via
+ * BIOS Div, adds one to get a target in [1, total], and walks the table from
+ * index 0 until the running weight reaches the target. If the walk runs past
+ * the end of the table it falls back to index 0.
  *
- * r0 and r2 both receive the chosen index. r3 receives the last table byte
- * the walk loaded (on the fallback path that is the final entry, not the
- * returned index's byte). r4-r7 and lr are left as the caller set them.
+ * The result holds the chosen index and the last table byte the walk loaded
+ * (on the fallback path that is the final entry, not the returned index's
+ * byte).
  */
 
-/* register form: calls GetRNG outside this file, which has no typed C interface yet */
-static u32 draw_rng(void) {
-    GUEST_CALL(GetRNG);
-    return R0;
-}
+enum {
+    FRAME_STIR_MASK = 3 /* frame counter bits that add to the RNG stir */
+};
+
+RngStep advance_rng_GetRNG(void);
 
 weighted_pick pick_weighted_index(u8 *table, s32 count) {
     /* Stir the RNG: one draw to size the stir, then that many more. */
-    u32 rng = draw_rng();
-    u32 frame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr);
-    s32 extra_draws = (rng >> 30) + (frame & 3);
+    u32 rng = advance_rng_GetRNG().result;
+    u32 frame = *eToolkit.CurFramePtr;
+    s32 extra_draws = (rng >> 30) + (frame & FRAME_STIR_MASK);
 
     do {
-        rng = draw_rng();
+        rng = advance_rng_GetRNG().result;
     } while (--extra_draws >= 0);
     rng &= 0xFFFF;
 
@@ -2213,12 +2212,12 @@ weighted_pick pick_weighted_index(u8 *table, s32 count) {
         total += table[i];
     } while (--i >= 0);
 
-    /* Target point in [1, total]; BIOS Div leaves the remainder in r1. */
+    /* Target point in [1, total]: the division remainder plus one. */
     s32 target = bios_divide(rng, total).remainder + 1;
 
     /* First index whose running weight reaches the target; if the walk
      * passes the end of the table, fall back to index 0. The last byte
-     * loaded is kept because the original leaves it behind in r3. */
+     * loaded is part of the result. */
     weighted_pick res;
     s32 run = 0;
     s32 picked = 0;
@@ -2647,62 +2646,44 @@ Next bbs_requestUnsetFlagRange_8001014(void) {
 }
 
 /* ── sub_8001040 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6;
-} call_sprite_queueOamEntryThunk_802FE28_result_sub_8001040;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_8001040
-call_sprite_queueOamEntryThunk_802FE28_sub_8001040(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_8001040){R4, R5, R6};
-}
-
-typedef struct {
-    u32 r2, r3, r10;
-} call_PlaySoundEffect_result_sub_8001040;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8001040 call_PlaySoundEffect_sub_8001040(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8001040){R2, R3, R10};
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
     BLINK_SOUND = 0x91,
     BLINK_FRAME_BIT = 0x10, /* the tile swaps every 16 frames */
-    BLINK_SOUND_PERIOD_MASK = 0xF
+    BLINK_SOUND_PERIOD_MASK = 0xF,
+    BLINK_BEEP_ON = 1,
+    DEFAULT_LAYER = 1,
+    DEFAULT_LIST_POSITION = 0
 };
 
 /* Queue a sprite that alternates between two tiles (4 apart) every 16 frames,
- * beeping every 16 frames while the flag left in r4 is set.
- * packedPosition: low byte = list position, upper halfword = the queue's r2 argument. */
-void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile, u32 packedPosition) {
-    u32 frame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr);
+ * beeping every 16 frames while beep is nonzero.
+ * packedPosition: low byte = list position, upper halfword = the sprite layer. */
+void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile, u32 packedPosition, u32 beep) {
+    u32 frame = *eToolkit.CurFramePtr;
     u32 attr01 = (x << 16) | attrLow | attrExtra;
     u32 tile = baseTile + ((frame & BLINK_FRAME_BIT) >> 2);
     u32 layer = packedPosition >> 16;
 
-    u32 beep = call_sprite_queueOamEntryThunk_802FE28_sub_8001040(attr01, tile, layer, packedPosition & 0xFF).r4;
+    queue_sprite_oam_entry(attr01, tile, layer, packedPosition & 0xFF);
 
     if (beep != 0 && (frame & BLINK_SOUND_PERIOD_MASK) == 0) {
-        call_PlaySoundEffect_sub_8001040(BLINK_SOUND, layer);
+        play_sound_effect(BLINK_SOUND, layer);
     }
 }
 
-/* Entry with the default packed position: r2 argument 1, list position 0. */
+/* Entry with the default packed position (layer 1, list position 0) and the beep on. */
 void draw_blinking_sprite_default(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile) {
-    draw_blinking_sprite(x, attrLow, attrExtra, baseTile, 1u << 16);
+    draw_blinking_sprite(x, attrLow, attrExtra, baseTile, (DEFAULT_LAYER << 16) | DEFAULT_LIST_POSITION, BLINK_BEEP_ON);
 }
 
 Next sub_8001040(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-    draw_blinking_sprite_default(R0, R1, R2, R3);
+    draw_blinking_sprite(R0, R1, R2, R3, (DEFAULT_LAYER << 16) | DEFAULT_LIST_POSITION, R4);
+    R2 = DEFAULT_LAYER;
+    R3 = DEFAULT_LIST_POSITION;
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -2712,7 +2693,9 @@ Next sub_8001040(void) {
 /* Entry where the caller supplies the packed position in r5. */
 Next loc_8001048(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-    draw_blinking_sprite(R0, R1, R2, R3, R5);
+    draw_blinking_sprite(R0, R1, R2, R3, R5, R4);
+    R2 = savedR5 >> 16;
+    R3 = savedR5 & 0xFF;
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -3317,33 +3300,13 @@ Next object_calcStepDeltas(void) {
 }
 
 /* ── math_calcStepToPointAndArcTerms_80012C6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_calcAngle_800117C_result_sub_80012C6;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_sub_80012C6 call_calcAngle_800117C_sub_80012C6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_sub_80012C6){R0};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-} call_math_getPolarVector_result_sub_80012C6;
-/* register form: generated wrapper: math_getPolarVector has no typed C interface yet */
-static inline call_math_getPolarVector_result_sub_80012C6 call_math_getPolarVector_sub_80012C6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(math_getPolarVector);
-    return (call_math_getPolarVector_result_sub_80012C6){R0, R1, R2, R3};
-}
+AngleResult calc_angle(u32 first, u32 second);
+PolarVector polar_vector(u32 angleIndex, u32 scale);
 
 /* Turns toward the point (pos_x, pos_y) from the reference point stored at ref_pos,
- * then queues a polar step of length (distance / (2 * speed)) along that angle.
- * Only the calls are kept: the callers do not read the register results, and the
- * second divide is kept so its BIOS call (including divide-by-zero behavior) still happens. */
+ * then computes a polar step of length (distance / (2 * speed)) along that angle.
+ * The callers do not read the results; the second divide is kept so its BIOS call
+ * (including divide-by-zero behavior) still happens. */
 static void aim_step(Rec_aim_step_ref_pos *ref_pos, u32 pos_x, u32 pos_y, u32 scale_in, u32 speed) {
     u32 ref_x = ref_pos->unk_00;
     u32 ref_y = ref_pos->unk_04;
@@ -3353,17 +3316,17 @@ static void aim_step(Rec_aim_step_ref_pos *ref_pos, u32 pos_x, u32 pos_y, u32 sc
     u32 dy = pos_y - ref_y;
 
     /* Direction of the offset. */
-    u32 angle = call_calcAngle_800117C_sub_80012C6(dy, dx).r0;
+    u32 angle = calc_angle(dy, dx).angle;
 
     /* Whole-pixel distance from the offset. */
-    u32 dx_px = (u32)((s32)dx >> 8);
-    u32 dy_px = (u32)((s32)dy >> 8);
+    u32 dx_px = (s32)dx >> 8;
+    u32 dy_px = (s32)dy >> 8;
     u32 dist_px = bios_square_root(dx_px * dx_px + dy_px * dy_px);
 
     /* Fixed-point distance divided by twice the speed. */
-    u32 step = (u32)bios_divide(dist_px << 8, speed << 1).quotient;
+    u32 step = bios_divide(dist_px << 8, speed << 1).quotient;
 
-    call_math_getPolarVector_sub_80012C6(angle, step);
+    polar_vector(angle, step);
 
     /* Same divide the original performs; its result is not used by any caller. */
     bios_divide(scale_in << 17, speed * speed);
@@ -6002,31 +5965,25 @@ Next Is_eStruct200a6a0_Initialized(void) {
 }
 
 /* ── bg_scrollToProjectedPos ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r4, r5, r6, r7, r8, r9;
-} call_cameraProjectObject_8003694_result;
-/* register form: generated wrapper: cameraProjectObject_8003694 has no typed C interface yet */
-static inline call_cameraProjectObject_8003694_result call_cameraProjectObject_8003694(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(cameraProjectObject_8003694);
-    return (call_cameraProjectObject_8003694_result){R0, R1, R4, R5, R6, R7, R8, R9};
-}
+ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 
-typedef struct {
-    u32 r3, r6, r7;
-} call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){R3, R6, R7};
-}
+enum {
+    VIEW_WIDTH = 240,
+    VIEW_HEIGHT = 160,
+    VIEW_CENTER_X = VIEW_WIDTH / 2,
+    VIEW_CENTER_Y = VIEW_HEIGHT / 2,
+
+    /* Byte positions inside one layer's record of the layer table. */
+    LAYER_SCROLL_X_FIELD = 0, /* byte offset of the scroll X value in RenderInfo */
+    LAYER_SCROLL_Y_FIELD = 1, /* byte offset of the scroll Y value in RenderInfo */
+    LAYER_TILE_BLOCK = 2,     /* 32x32 tile block the background is drawn into */
+
+    /* Start of each layer's record in the layer table. */
+    FIRST_LAYER_RECORD = 0,
+    SECOND_LAYER_RECORD = 4
+};
 
 /* Clip an edge of the projected background to the visible screen. */
 static u32 clip_background_edge(s32 center, u32 offset, u32 limit) {
@@ -6039,31 +5996,34 @@ static u32 clip_background_edge(s32 center, u32 offset, u32 limit) {
     return center - offset;
 }
 
-static u32 scroll_to_projected_pos(u32 object, u32 tile_ids, u32 width, u32 height, u32 layer_offset) {
-    const u32 layer = A_dword_80025C4 + layer_offset;
+/* Scroll a background so it is centred on the object's on-screen position,
+ * redraw its tiles and set the window around it. Returns the window's bottom edge. */
+static u32 scroll_to_projected_pos(Rec_project_object_to_screen_sub_8003694_obj_ptr *object, u16 *tile_ids, u32 width,
+                                   u32 height, u32 layer_record) {
     const u32 half_width = (width + 1u) >> 1;
     const u32 half_height = (height + 1u) >> 1;
 
-    call_cameraProjectObject_8003694_result projected = call_cameraProjectObject_8003694(object);
-    s32 x = projected.r0;
-    s32 y = projected.r1;
+    ProjectionResult projected = project_object_to_screen_sub_8003694(object);
+    s32 x = projected.screen_x;
+    s32 y = projected.screen_y;
 
     /* Center the background on the object's projected position. */
-    u32 scroll_x = 120u - x - ((240u - width) >> 1);
-    u32 scroll_y = 80u - y - ((160u - height) >> 1);
-    RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    ST16((u32)(uintptr_t)render_info + LD8(layer), scroll_x);
-    ST16((u32)(uintptr_t)render_info + LD8(layer + 1), scroll_y);
+    u32 scroll_x = VIEW_CENTER_X - projected.screen_x - ((VIEW_WIDTH - width) >> 1);
+    u32 scroll_y = VIEW_CENTER_Y - projected.screen_y - ((VIEW_HEIGHT - height) >> 1);
+    /* The layer table picks which halfwords of the render info hold this layer's scroll. */
+    u16 *scroll_values = (u16 *)eToolkit.RenderInfoPtr;
+    scroll_values[dword_80025C4[layer_record + LAYER_SCROLL_X_FIELD] / sizeof(u16)] = scroll_x;
+    scroll_values[dword_80025C4[layer_record + LAYER_SCROLL_Y_FIELD] / sizeof(u16)] = scroll_y;
 
-    call_CopyBackgroundTiles(0, 0, LD8(layer + 2), tile_ids, width >> 3, height >> 3);
+    copy_background_tile_block(0, 0, dword_80025C4[layer_record + LAYER_TILE_BLOCK], tile_ids, width >> 3, height >> 3);
 
     /* Set the visible window bounds, rounding half-sizes up. */
     S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
-    window->Unk_03 = clip_background_edge(x, half_width, 240);
-    window->Unk_02 = clip_background_edge(x, 0u - half_width, 240);
-    window->Win1Top = clip_background_edge(y, half_height, 160);
+    window->Unk_03 = clip_background_edge(x, half_width, VIEW_WIDTH);
+    window->Unk_02 = clip_background_edge(x, 0u - half_width, VIEW_WIDTH);
+    window->Win1Top = clip_background_edge(y, half_height, VIEW_HEIGHT);
 
-    u32 bottom = clip_background_edge(y, 0u - half_height, 160);
+    u32 bottom = clip_background_edge(y, 0u - half_height, VIEW_HEIGHT);
     window->Win1Bottom = bottom;
     return bottom;
 }
@@ -6071,7 +6031,8 @@ static u32 scroll_to_projected_pos(u32 object, u32 tile_ids, u32 width, u32 heig
 Next bg_scrollToProjectedPos(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     u32 saved8 = R8, saved9 = R9;
-    R2 = scroll_to_projected_pos(R0, R1, R2, R3, 4);
+    R2 = scroll_to_projected_pos(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, R0), G(u16, R1), R2, R3,
+                                 SECOND_LAYER_RECORD);
     R4 = saved4, R5 = saved5;
     R6 = saved6, R7 = saved7;
     R8 = saved8, R9 = saved9;
@@ -6081,7 +6042,8 @@ Next bg_scrollToProjectedPos(void) {
 Next loc_80024D8(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     u32 saved8 = R8, saved9 = R9;
-    R2 = scroll_to_projected_pos(R0, R1, R2, R3, 0);
+    R2 = scroll_to_projected_pos(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, R0), G(u16, R1), R2, R3,
+                                 FIRST_LAYER_RECORD);
     R4 = saved4, R5 = saved5;
     R6 = saved6, R7 = saved7;
     R8 = saved8, R9 = saved9;

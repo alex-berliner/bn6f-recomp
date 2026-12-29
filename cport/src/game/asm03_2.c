@@ -14686,29 +14686,12 @@ Next chipTraderGatherUnownedChips(void) {
 }
 
 /* ── chipTrader_pickRandomGroupEntry_804BE88 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_sub_804BE88(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-}
-
-typedef struct {
-    u32 r0, r2, r3;
-} call_GetRNG_result_sub_804BE88;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result_sub_804BE88 call_GetRNG_sub_804BE88(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result_sub_804BE88){R0, R2, R3};
-}
+void zero_fill_by_word(u32 dest, u32 size);
+RngStep advance_rng_GetRNG(void);
 
 enum {
-    ENTRY_SIZE_sub_804BE88 = 4, /* u16 value, u8 param, u8 group */
-    ENTRY_PARAM = 2,
-    ENTRY_GROUP = 3,
     PICK_BUFFER_SIZE = 0x1000,
-    OBJ_ENTRY_COUNT = 0x48 /* r5 struct: number of entries in the list */
+    PICK_ROLL_MASK = 0x3FF /* the random pick uses the low 10 bits of the random number */
 };
 
 /* Return the first group id in the priority list whose enable byte is nonzero. */
@@ -14729,7 +14712,7 @@ static u32 first_enabled_group(u8 *group_list, u8 *group_enabled) {
 PickedEntry pick_random_group_entry(u8 *group_list, u8 *group_enabled, Rec_pick_random_group_entry_obj *obj) {
     u32 group = first_enabled_group(group_list, group_enabled);
 
-    call_ZeroFillByWord_sub_804BE88(A_dword_2034800, PICK_BUFFER_SIZE);
+    zero_fill_by_word(A_dword_2034800, PICK_BUFFER_SIZE);
 
     /* Copy the group's entries into the pick buffer. */
     s32 remaining = obj->unk_48;
@@ -14752,9 +14735,9 @@ PickedEntry pick_random_group_entry(u8 *group_list, u8 *group_enabled, Rec_pick_
     obj->unk_48 = matches;
 
     /* Random index: a 10-bit random number modulo the number of matches. */
-    u32 roll = call_GetRNG_sub_804BE88().r0 & 0x3FF;
-    u32 index = (u32)bios_divide(roll, obj->unk_48).remainder;
-    Rec_dword_2034800 *entry = G(Rec_dword_2034800, A_dword_2034800 + index * ENTRY_SIZE_sub_804BE88);
+    u32 roll = advance_rng_GetRNG().result & PICK_ROLL_MASK;
+    u32 index = bios_divide(roll, obj->unk_48).remainder;
+    Rec_dword_2034800 *entry = &dword_2034800[index];
 
     PickedEntry picked;
     picked.value = entry->unk_00_u16;
@@ -15747,27 +15730,21 @@ Next chatbox_initTextWindowGfx_804C348(void) {
 }
 
 /* ── chatbox_redrawTextWindow ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_t3_loadTextWindowTiles_result;
-/* register form: generated wrapper: t3_loadTextWindowTiles has no typed C interface yet */
-static inline call_t3_loadTextWindowTiles_result call_t3_loadTextWindowTiles(void) {
-    GUEST_CALL(t3_loadTextWindowTiles);
-    return (call_t3_loadTextWindowTiles_result){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+CopyTilesResult load_text_window_tiles(void);
 
 /* chatbox_redrawTextWindow: 0804C3BC-0804C3C4 THUMB, bn6f asm03_2.s:10819.
- * Reloads the text window tiles, then returns to the caller. The original
- * saves r4-r7 and lr on entry and pops them at the end; the typed code does
- * not use the guest stack, so that push/pop is not reproduced here. */
+ * Reloads the chatbox's text window tiles, then returns to the caller. The
+ * original saves and restores a stack frame around the call; the typed code
+ * does not use the guest stack, so that is not reproduced here. */
 
-/* Head work: reload the text window tiles. The callee's result registers
- * and flags are left in place for the caller. */
+/* Reload the text window tiles and hand back where the tile copy ended. */
+static CopyTilesResult reload_text_window(void) {
+    return load_text_window_tiles();
+}
+
+/* Redraw the chatbox's text window. */
 void redraw_text_window(void) {
-    call_t3_loadTextWindowTiles();
+    reload_text_window();
 }
 
 /* Shared tail, entered at locret_804C3C2 after the call returns. Nothing is
@@ -15777,7 +15754,9 @@ static void text_window_tail(void) {
 
 /* Entry point: redraw the text window and return to the caller. */
 Next chatbox_redrawTextWindow(void) {
-    redraw_text_window();
+    CopyTilesResult copy = reload_text_window();
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
     RETURN_TO_CALLER();
 }
 
@@ -17639,39 +17618,36 @@ Next battle_initBeastspBackground(void) {
 }
 
 /* ── battle_initBeastspBgRenderLayer3 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result_battle_initBeastspBgRenderLayer3;
-/* register form: generated wrapper: battle_renderBgLayer3TilesAndHandleEvent_804CDD4 has no typed C interface yet */
-static inline call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result_battle_initBeastspBgRenderLayer3
-call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_battle_initBeastspBgRenderLayer3(
-    Rec_init_beastsp_background_state *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_renderBgLayer3TilesAndHandleEvent_804CDD4);
-    return (call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result_battle_initBeastspBgRenderLayer3){R2, R3};
-}
+CopyTilesResult render_battle_bg_layer3(Rec_init_beastsp_background_state *state);
 
-/* Shared tail (locret_804CDD2): nothing is left to do but restore the saved registers. */
+/* Shared tail of the layer setup: there is nothing left to do. */
 static void finish_beastsp_bg_layer3_init(void) {
 }
 
-/* Set up BG layer 3 for Beast Out SP by drawing its tiles and handling the layer's event.
- * `context` is the caller's r5, passed straight through to the renderer. */
-void init_beastsp_bg_layer3(Rec_init_beastsp_background_state *context) {
-    call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_battle_initBeastspBgRenderLayer3(context);
+/* Draw BG layer 3 for Beast Out SP and handle the layer's event, returning what
+ * the renderer reports about the tiles it copied. */
+static CopyTilesResult draw_beastsp_bg_layer3(Rec_init_beastsp_background_state *context) {
+    CopyTilesResult copy = render_battle_bg_layer3(context);
+
     finish_beastsp_bg_layer3_init();
+    return copy;
+}
+
+/* Set up BG layer 3 for Beast Out SP by drawing its tiles and handling the layer's event.
+ * `context` is the caller's background state, passed straight through to the renderer. */
+void init_beastsp_bg_layer3(Rec_init_beastsp_background_state *context) {
+    draw_beastsp_bg_layer3(context);
 }
 
 /* battle_initBeastspBgRenderLayer3(r5 = context) -> r2, r3 as the renderer leaves them;
  * r4-r7 are preserved across the call. */
 Next battle_initBeastspBgRenderLayer3(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    init_beastsp_bg_layer3(G(Rec_init_beastsp_background_state, saved_r5));
+    u32 saved_r4 = R4, saved_r5 = R5;
+    CopyTilesResult copy = draw_beastsp_bg_layer3(G(Rec_init_beastsp_background_state, saved_r5));
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
     R4 = saved_r4;
     R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

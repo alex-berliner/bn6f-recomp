@@ -19022,47 +19022,41 @@ Next battle_enter802E834WithR7Zero_802E82A(void) {
 }
 
 /* ── getRemainingChipCount ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* Layouts as this function uses them. */
 typedef struct {
-    u32 r0, r2;
-} call_getChip8021DA8_result_getRemainingChipCount;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_getRemainingChipCount call_getChip8021DA8_getRemainingChipCount(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_getRemainingChipCount){R0, R2};
-}
+    u8 pad_00[0x1E];
+    u8 MaxCount; /* most uses of this chip that are allowed */
+} ChipLimitRecord;
 
 typedef struct {
-    u32 r0;
-} call_getEntryPtr_2036120_1D0_802E070_result_getRemainingChipCount;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_getRemainingChipCount
-call_getEntryPtr_2036120_1D0_802E070_getRemainingChipCount(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_getRemainingChipCount){R0};
-}
+    u8 pad_00[0x60];
+    u8 ChipCounts[]; /* uses taken so far, indexed by chip ID */
+} ChipCountEntry;
 
-/* Result of the shared body: the value left in r0 and the count left in r2. */
+enum {
+    NO_CHIPS_REMAINING = 0xFF /* returned when the chip is already at its limit */
+};
+
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 
 /* Shared body of getRemainingChipCount and loc_802E834.
- * entry_index:      slot whose chip-count table is read (r0 on entry).
- * chip_index:       which chip to count (r1 on entry).
- * commit_increment: write the bumped count back to the table (r7 != 0).
+ * entry_index:      slot whose chip-count table is read.
+ * chip_index:       which chip to count.
+ * commit_increment: write the bumped count back to the table.
  * Returns remaining = 0xFF when the count has already reached the chip's limit. */
 ChipCountResult_getRemainingChipCount count_remaining_chips(u32 entry_index, u32 chip_index, bool commit_increment) {
     ChipCountResult_getRemainingChipCount result;
-    u32 chip_data = call_getChip8021DA8_getRemainingChipCount(chip_index).r0;
-    u32 table = call_getEntryPtr_2036120_1D0_802E070_getRemainingChipCount(entry_index).r0 + 0x60;
-    u8 *count_addr = G(u8, table + chip_index);
+    const ChipLimitRecord *chip_data = (const ChipLimitRecord *)chip_data_ptr_getChip8021DA8(chip_index).addr;
+    ChipCountEntry *entry = (ChipCountEntry *)entry_slot_address(entry_index, (u8 *)&unk_2036120).sum;
+    u8 *count_addr = &entry->ChipCounts[chip_index];
     u32 count = *count_addr;
-    u32 limit = LD8(chip_data + 0x1E); /* max count for this chip */
+    u32 limit = chip_data->MaxCount;
 
     result.count = count;
-    if ((s32)count >= (s32)limit) {
+    if (count >= limit) {
         /* Already at the limit: nothing left to take. */
-        result.remaining = 0xFF;
+        result.remaining = NO_CHIPS_REMAINING;
         return result;
     }
 
