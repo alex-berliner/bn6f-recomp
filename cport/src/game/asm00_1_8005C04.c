@@ -1844,58 +1844,48 @@ Next screenFade_advanceAndRepaint_8006366(void) {
 }
 
 /* ── screenFade_tickGreyCountdown_80063C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_palette_fillSoftwareSlot_8002378_result_sub_80063C0;
-/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
-static inline call_palette_fillSoftwareSlot_8002378_result_sub_80063C0 call_palette_fillSoftwareSlot_8002378_sub_80063C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(palette_fillSoftwareSlot_8002378);
-    return (call_palette_fillSoftwareSlot_8002378_result_sub_80063C0){ R5, R6, R7 };
-}
+u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr);
+void load_sprite_palettes(ScreenFade *sprite, u32 paletteArg);
+void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr, u32 callerValue);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadPalettes_result_sub_80063C0;
-/* register form: generated wrapper: sprite_loadPalettes has no typed C interface yet */
-static inline call_sprite_loadPalettes_result_sub_80063C0 call_sprite_loadPalettes_sub_80063C0(ScreenFade *r5, u32 r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(sprite_loadPalettes);
-    return (call_sprite_loadPalettes_result_sub_80063C0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* start of the fade state block, layout as this function uses it */
+typedef struct {
+    u8 pad_00[2];
+    u8 Started;          /* 0 until the first update */
+} GreyCountdownHeader;
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_screenFade_startOrLoadPalettes_8006444_result;
-/* register form: generated wrapper: screenFade_startOrLoadPalettes_8006444 has no typed C interface yet */
-static inline call_screenFade_startOrLoadPalettes_8006444_result call_screenFade_startOrLoadPalettes_8006444(u32 r1, ScreenFade *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(screenFade_startOrLoadPalettes_8006444);
-    return (call_screenFade_startOrLoadPalettes_8006444_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* rest of the fade state block after the active flag, layout as this function uses it */
+typedef struct {
+    u16 Step;            /* amount subtracted from the level each update */
+    u16 Level;           /* current fade level */
+    u16 FillPriority;    /* priority of both palette fills */
+    u16 EndLevel;        /* filling stops at or below this level */
+    u8 PaletteSlot;
+    u8 pad_09[3];
+    u32 PaletteA;
+    u32 PaletteB;
+    u16 ColorCountA;
+    u8 pad_16[2];
+    u16 ColorCountB;
+    u8 pad_1A[2];
+} GreyCountdownState;
 
-/* Fade state block (pointed to by r5) */
-#define FADE_STARTED      0x02  /* u8: 0 until the first update */
-#define FADE_STEP_sub_80063C0         0x04  /* u16: amount subtracted from the level each update */
-#define FADE_LEVEL_sub_80063C0        0x06  /* u16: current fade level */
-#define FADE_FILL_ARG     0x08  /* u16: first argument of both palette fills */
-#define FADE_END_LEVEL    0x0A  /* u16: filling stops at or below this level */
-#define FADE_PALETTE_SLOT 0x0C  /* u8 */
-#define FADE_FILL_A_PTR   0x10  /* u32 */
-#define FADE_FILL_B_PTR   0x14  /* u32 */
-#define FADE_FILL_A_ARG   0x18  /* u16 */
-#define FADE_FILL_B_ARG   0x1C  /* u16 */
+enum {
+    FILL_A_SLOT_OFFSET = 0x12,  /* software palette slots, counted from the fade's slot */
+    FILL_B_SLOT_OFFSET = 0x13
+};
 
 /* Advance a downward fade by one update. While the level is above the end level,
  * fill the two software palette slots with a gray of that brightness and reload
  * the sprite palettes; otherwise hand off to the screen fade routine. */
-void update_fade_down(ScreenFade *fade) {
-    s32 level = LD16((u32)(uintptr_t)fade + FADE_LEVEL_sub_80063C0);
-    s32 step = LD16((u32)(uintptr_t)fade + FADE_STEP_sub_80063C0);
-    u8 started = LD8((u32)(uintptr_t)fade + FADE_STARTED);
+static void update_fade_down(ScreenFade *fade) {
+    GreyCountdownHeader *header = (GreyCountdownHeader *)fade->pad_00;
+    GreyCountdownState *state = (GreyCountdownState *)fade->pad_04;
+    s32 level = state->Level;
+    s32 step = state->Step;
+    u8 started = header->Started;
 
-    ST8((u32)(uintptr_t)fade + FADE_STARTED, 1);
+    header->Started = 1;
 
     /* the first update shows the starting level unchanged */
     if (started != 0) {
@@ -1903,29 +1893,29 @@ void update_fade_down(ScreenFade *fade) {
         if (level < 0)
             level = 0;
     }
-    ST16((u32)(uintptr_t)fade + FADE_LEVEL_sub_80063C0, level);
+    state->Level = level;
 
-    if (level <= (s32)LD16((u32)(uintptr_t)fade + FADE_END_LEVEL)) {
-        call_screenFade_startOrLoadPalettes_8006444(level, fade);
+    if (level <= state->EndLevel) {
+        screenFade_startOrLoadPalettes(level, fade, 1);
         return;
     }
 
     /* same intensity in all three 5-bit color channels */
-    u32 intensity = (u32)level >> 4;
+    u32 intensity = level >> 4;
     u32 gray = intensity | (intensity << 5) | (intensity << 10);
 
-    call_palette_fillSoftwareSlot_8002378_sub_80063C0(
-        LD16((u32)(uintptr_t)fade + FADE_FILL_ARG), gray, LD16((u32)(uintptr_t)fade + FADE_FILL_A_ARG),
-        LD8((u32)(uintptr_t)fade + FADE_PALETTE_SLOT) + 0x12, LD32((u32)(uintptr_t)fade + FADE_FILL_A_PTR));
-    call_palette_fillSoftwareSlot_8002378_sub_80063C0(
-        LD16((u32)(uintptr_t)fade + FADE_FILL_ARG), gray, LD16((u32)(uintptr_t)fade + FADE_FILL_B_ARG),
-        LD8((u32)(uintptr_t)fade + FADE_PALETTE_SLOT) + 0x13, LD32((u32)(uintptr_t)fade + FADE_FILL_B_PTR));
-    call_sprite_loadPalettes_sub_80063C0(fade, gray);
+    Palette20097a0 *slots = (Palette20097a0 *)ePalette20097a0;
+
+    set_palette_slot(&slots[state->PaletteSlot + FILL_A_SLOT_OFFSET],
+                     state->FillPriority, gray, state->ColorCountA, state->PaletteA);
+    set_palette_slot(&slots[state->PaletteSlot + FILL_B_SLOT_OFFSET],
+                     state->FillPriority, gray, state->ColorCountB, state->PaletteB);
+    load_sprite_palettes(fade, gray);
 }
 
 /* screenFade_tickGreyCountdown_80063C0(r5 = fade state); r0-r3 and flags are left as the last callee set them */
 Next screenFade_tickGreyCountdown_80063C0(void) {
-    u32 saved_r4 = R4, saved_r6 = R6;  /* the callee wrappers load these as arguments */
+    u32 saved_r4 = R4, saved_r6 = R6;  /* the callees can leave these changed */
     update_fade_down(G(ScreenFade, R5));
     R4 = saved_r4;
     R6 = saved_r6;

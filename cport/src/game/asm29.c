@@ -604,102 +604,58 @@ Next menu_stateDispatch_80A4BDC(void) {
 }
 
 /* ── sprite_setupEffect_80A4BFC ── */
-/* register form: calls sprite_load outside this file, which has no typed C interface yet */
-static void call_sprite_load(u32 tile_count, u32 tile_slot, u32 pal_slot) {
-    R0 = tile_count;
-    R1 = tile_slot;
-    R2 = pal_slot;
-    GUEST_CALL(sprite_load);
-}
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+s32 check_z_coord_modifiers(u32 object);
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteUpdateResult sprite_tick_with_flag_reset(ObjectHeader *header, OverworldMapObject *object);
 
-/* register form: calls checkZCoordModifiers_8031612 outside this file, which has no typed C interface yet */
-static u32 call_checkZCoordModifiers(u32 coord_ptr) {
-    R0 = coord_ptr;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return R0;
-}
+enum {
+    EFFECT_SPRITE_LOAD_FLAGS = 0x80,  /* sprite flags the effect's sprite is loaded with */
+    MAP_OBJECT_STATE_UPDATE_sprite_setupEffect_80A4BFC = 4       /* overworld map object state: set up, now updating */
+};
 
-/* register form: calls applyLayerEffectToOWObject_8035694 outside this file, which has no typed C interface yet */
-static void call_applyLayerEffectToOWObject(u32 coord_ptr) {
-    R0 = coord_ptr;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-}
-
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void call_sprite_setPriority(void) {
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void call_sprite_setAnimation(u32 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void call_sprite_loadAnimationData(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void call_sprite_noShadow(void) {
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void call_sprite_setPalette(u32 palette) {
-    R0 = palette;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: calls sprite_tickWithFlagReset_80A4C46 outside this file, which has no typed C interface yet */
-static void call_sprite_tickWithFlagReset(void) {
-    GUEST_CALL(sprite_tickWithFlagReset_80A4C46);
-}
-
-/* Sprite setup for a shockwave / effect overworld object: writes the "loaded" state byte,
- * loads the sprite graphics into VRAM, applies Z-coordinate and layer-effect transforms to
- * the object's coord triple, configures priority/animation/palette, then kicks off the
- * per-frame tick. Returns the original Z value loaded from offset 0x14, which the caller
- * observes in r6 (the assembly clobbers r6 with that load). */
+/* Sprite setup for a shockwave / effect overworld object: marks the object active and visible,
+ * loads its sprite, picks the draw layer at the modified height, sets up priority, animation,
+ * shadow and palette, then runs the first animation tick. Returns the object's Z, which the
+ * original also leaves behind for its caller. */
 static u32 setup_effect_sprite(OverworldMapObject *obj) {
-    /* state byte = 3 ("sprite loaded") */
-    obj->Flags = 3;
+    ObjectHeader *header = (ObjectHeader *)obj;
 
-    /* sprite_load(tile_count = 0x80, tile_slot, palette_slot) */
-    call_sprite_load(0x80, obj->Param3, obj->Param4);
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
-    /* The two transform calls operate on the coord triple at obj+0xC and read a "Z bias"
-     * from obj+0x14. The original saves r6 = [obj+0x14], runs checkZCoordModifiers (returns
-     * a value to shift <<16 and write into obj+0x14), runs applyLayerEffectToOWObject (which
-     * reads the shifted value), then restores [obj+0x14] to the saved value. */
+    load_object_sprite_sprite_load(EFFECT_SPRITE_LOAD_FLAGS, obj->Param3, obj->Param4, header);
+
+    /* The layer is chosen with Z temporarily replaced by the modifier's height. */
     u32 saved_z = obj->Z;
-    u32 z_mod   = call_checkZCoordModifiers((uintptr_t)obj + 0xC);
+    u32 z_mod = check_z_coord_modifiers((uintptr_t)&obj->Coords);
     obj->Z = z_mod << 16;
-    call_applyLayerEffectToOWObject((uintptr_t)obj + 0xC);
+    u32 layer = apply_layer_effect_to_ow_object((LayerPoint *)&obj->Coords);
     obj->Z = saved_z;
 
-    /* Priority, animation, palette configuration. */
-    call_sprite_setPriority();
-    call_sprite_setAnimation(obj->Param1);
-    call_sprite_loadAnimationData();
-    call_sprite_noShadow();
-    call_sprite_setPalette(obj->Param2);
+    set_sprite_priority_sprite_setPriority_8002E14(layer, header);
+    set_sprite_animation_sprite_setAnimation(header, obj->Param1);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(obj->Param2, header);
 
-    /* animation-step field = 4 */
-    obj->CurState = 4;
+    obj->CurState = MAP_OBJECT_STATE_UPDATE_sprite_setupEffect_80A4BFC;
 
-    call_sprite_tickWithFlagReset();
+    sprite_tick_with_flag_reset(header, obj);
 
     return saved_z;
 }
 
-/* sprite_setupEffect_80A4BFC: sprite setup for a shockwave/effect overworld object (writes the
- * state byte, loads the sprite, applies Z/layer transforms, sets up animation+palette,
- * kicks off the per-frame tick). r5 holds the object pointer; r6 is clobbered with
- * the original Z value loaded from offset 0x14. */
+/* sprite_setupEffect_80A4BFC: sprite setup for a shockwave/effect overworld object. r5 holds the
+ * object pointer; r6 is left with the object's Z. */
 Next sprite_setupEffect_80A4BFC(void) {
+    u32 caller_lr = LR;
     R6 = setup_effect_sprite(G(OverworldMapObject, R5));
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 
@@ -3954,42 +3910,28 @@ Next getMapGroupVariant(void) {
 }
 
 /* ── ow_spawnLogoutObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
-/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
-static inline u32 call_SpawnOverworldMapObject_ow_spawnLogoutObject(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
-    spawn_overworld_map_object(index, x, y, z, objectId, false);
-    return y;
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_ow_spawnLogoutObject;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_spawnLogoutObject call_PlaySoundEffect_ow_spawnLogoutObject(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_spawnLogoutObject){ R2, R4, R5, R6, R7, R10 };
-}
+enum {
+    LOGOUT_MAP_OBJECT_INDEX = 0x14, /* index of the overworld map object shown on log-out */
+};
 
-/* Spawns the logout object for the overworld: loads its position from the
- * object block at r5 (+0xC/+0x10/+0x14), then plays the log-out sound.
- * The original pops r5 back to its entry value before the sound call, so
- * the function returns that saved r5 as its r5 output. */
+/* Spawns the log-out overworld map object at the X/Y/Z position held in the
+ * given object block, then plays the log-out sound.
+ * The block pointer and object id are handed back unchanged, and the last
+ * member of the result is the toolkit. The third member is left zero: the
+ * spawn and the sound do not produce it. */
+LogoutSpawnResult spawn_logout_object(u32 object_id, Rec_spawn_logout_object_r5 *position) {
+    u32 y = position->unk_10;
 
-LogoutSpawnResult spawn_logout_object(u32 r4, Rec_spawn_logout_object_r5 *r5) {
-    /* Object kind 0x14 at the position stored in the block pointed to by r5. */
-    u32 spawned = call_SpawnOverworldMapObject_ow_spawnLogoutObject(
-        0x14,
-        r5->unk_0C,
-        r5->unk_10,
-        r5->unk_14,
-        r4);
+    /* The incoming overflow flag has no lasting effect here: the sound call sets the flags anew. */
+    spawn_overworld_map_object(LOGOUT_MAP_OBJECT_INDEX, position->unk_0C, y, position->unk_14, object_id, 0);
 
-    /* Play the log-out sound; the sound call gets the object's r2 from the spawn. */
-    call_PlaySoundEffect_result_ow_spawnLogoutObject sound = call_PlaySoundEffect_ow_spawnLogoutObject(SOUND_LOG_OUT_76, spawned);
+    /* The sound's parameter is the spawn's Y coordinate, still held from the spawn call. */
+    play_sound_effect(SOUND_LOG_OUT_76, y);
 
-    /* r5 is restored to its value on entry, as the original's push/pop does. */
-    LogoutSpawnResult result = { sound.r4, r5, sound.r6, sound.r10 };
+    LogoutSpawnResult result = { object_id, position, 0, A_eToolkit };
     return result;
 }
 
@@ -3998,8 +3940,6 @@ Next ow_spawnLogoutObject(void) {
     LogoutSpawnResult result = spawn_logout_object(R4, G(Rec_spawn_logout_object_r5, R5));
     R4 = result.r4;
     R5 = (u32)(uintptr_t)result.r5;
-    R6 = result.r6;
-    R10 = result.r10;
     RETURN_TO_CALLER();
 }
 

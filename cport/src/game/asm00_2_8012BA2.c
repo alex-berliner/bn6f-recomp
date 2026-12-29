@@ -5107,20 +5107,8 @@ static inline u32 call_GetBattleEffects_battle_playerHPRegenTick_8014040(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040){ R0, R6 };
-}
-
-AllianceStatHword look_up_navi_stat_hword(BattleObject *battle_object, u32 stat_offset);
-/* generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject calls its typed function look_up_navi_stat_hword directly (C values, no guest registers) */
-static inline u32 call_GetBattleNaviStatsHword_AllianceFromBattleObject(u32 stat_offset, BattleObject *battle_object) {
-    return look_up_navi_stat_hword(battle_object, stat_offset).value;
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+u32 navi_stats_hword_for_object(BattleObject *battle_object, u32 stat_offset);
 
 void object_add_hp(BattleObject *object, s32 amount);
 /* generated wrapper: object_addHP calls its typed function object_add_hp directly (C values, no guest registers) */
@@ -5128,16 +5116,7 @@ static inline void call_object_addHP(u32 r0, BattleObject *object) {
     object_add_hp(object, (s32)r0);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040 call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040){ R1, R2, R3, R4, R5, R6, R7 };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -5158,38 +5137,38 @@ enum {
 /* battle_tryPlayerHPRegen: the player heals a little HP each tick unless the
  * no-regen effect bit is set or the navi's regen-enabled stat is not 1.
  * Heal amount = ceil(HP stat / 10). Then the heal effect and sound play.
- * The caller has already found the player object; playerAddr is its address.
- * Note: the position is read with LD32 and callee results through the wrappers'
- * result fields, the interfaces available for guest memory and callee results. */
-static void battle_tryPlayerHPRegen(BattleObject *playerAddr) {
+ * The caller has already found the player object.
+ * Returns the heal effect's Z position if the player healed, else
+ * unchangedValue as it was passed in. */
+static u32 battle_tryPlayerHPRegen(BattleObject *player, u32 unchangedValue) {
     if (call_GetBattleEffects_battle_playerHPRegenTick_8014040() & BATTLE_EFFECT_NO_HP_REGEN)
-        return;
+        return unchangedValue;
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(NAVI_STAT_REGEN_ENABLED_OFFSET, playerAddr).r0
-            != HP_REGEN_ENABLED)
-        return;
+    if (get_alliance_navi_stats_byte(player, NAVI_STAT_REGEN_ENABLED_OFFSET) != HP_REGEN_ENABLED)
+        return unchangedValue;
 
     /* round up: (hp + divisor - 1) / divisor, signed as the BIOS Div does */
-    s32 healAmount = (s32)(call_GetBattleNaviStatsHword_AllianceFromBattleObject(NAVI_STAT_HP_OFFSET, playerAddr)
-                           + HP_REGEN_DIVISOR - 1) / HP_REGEN_DIVISOR;
-    call_object_addHP((u32)healAmount, playerAddr);
+    u32 naviHp = navi_stats_hword_for_object(player, NAVI_STAT_HP_OFFSET);
+    s32 healAmount = (s32)(naviHp + HP_REGEN_DIVISOR - 1) / HP_REGEN_DIVISOR;
+    call_object_addHP(healAmount, player);
 
     /* the heal effect spawns at the player's position (X, Y, Z words) */
-    u32 effectX = playerAddr->XCoord;
-    u32 effectY = playerAddr->YCoord;
-    u32 effectZ = playerAddr->ZCoord;
-    call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040 spawned =
-        call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(effectX, effectY, effectZ, HEAL_EFFECT_SPAWN_PARAM);
+    u32 effectX = player->XCoord;
+    u32 effectY = player->YCoord;
+    u32 effectZ = player->ZCoord;
+    spawn_effect_object_0(effectX, effectY, effectZ, HEAL_EFFECT_SPAWN_PARAM);
 
-    call_PlaySoundEffect(SOUND_UNK_8A, spawned.r2);
+    /* the sound's parameter is the Y position used for the effect */
+    call_PlaySoundEffect(SOUND_UNK_8A, effectY);
+    return effectZ;
 }
 
 /* battle_playerHPRegenTick_8014040(alliance): finds the player object, then runs
  * the regen tick. Restores the saved registers as the original's pop does. */
 Next battle_playerHPRegenTick_8014040(void) {
     u32 savedR4 = R4, savedR5 = R5;
-    u32 playerAddr = call_battle_findPlayer(R0);
-    battle_tryPlayerHPRegen(G(BattleObject, playerAddr));
+    R5 = call_battle_findPlayer(R0);
+    R3 = battle_tryPlayerHPRegen(G(BattleObject, R5), R3);
     R4 = savedR4;
     R5 = savedR5;
     RETURN_TO_CALLER();

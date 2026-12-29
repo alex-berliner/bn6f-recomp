@@ -19015,46 +19015,39 @@ Next battleObject_spawnChildOnPanel_80BCCDC(void) {
 void init_double_hero_sprite(BattleObject *self);
 void run_object_action_sub_80BCE4C(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_object; bool z, n, c, v; } call_object_updateSprite_result_dblHeroObject_t1_0x1f_80BCD14;
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline call_object_updateSprite_result_dblHeroObject_t1_0x1f_80BCD14 call_object_updateSprite_dblHeroObject_t1_0x1f_80BCD14(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
-    return (call_object_updateSprite_result_dblHeroObject_t1_0x1f_80BCD14){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+struct updateSprite_out update_object_sprite_object_updateSprite(BattleObject *obj);
 
-/* Selectors of off_80BCD2C (a byte offset; the ROM words, in order: 0x080bcd39, 0x080bce4d, 0x08003459). */
+/* CurState values: byte offsets into the handler table off_80BCD2C. */
 enum {
-    RUN_BATTLE_INIT_DBL_HERO_SPRITE = 0,
-    RUN_BATTLE_OBJECT_DISPATCH_CUR_ACTION_HANDLER_80BCE4C = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80BCD2C = 8,
+    STATE_INIT_dblHeroObject_t1_0x1f_80BCD14 = 0,
+    STATE_UPDATE_dblHeroObject_t1_0x1f_80BCD14 = 4,
+    STATE_FREE_dblHeroObject_t1_0x1f_80BCD14 = 8,
 };
 
 /* Per-frame update of the DblHero object: run the handler for its current state
- * (init sprite, update, or free memory), then update its sprite. */
-static void update_dbl_hero_object(BattleObject *object, u32 object_addr) {
-    u32 state = object->CurState;   /* byte offset into the handler table */
-
-    switch (state) {
-    case RUN_BATTLE_INIT_DBL_HERO_SPRITE:
+ * (init sprite, run the current action, or free memory), then update its sprite. */
+static void update_dbl_hero_object(BattleObject *object) {
+    switch (object->CurState) {
+    case STATE_INIT_dblHeroObject_t1_0x1f_80BCD14:
         init_double_hero_sprite(object);
         break;
-    case RUN_BATTLE_OBJECT_DISPATCH_CUR_ACTION_HANDLER_80BCE4C:
+    case STATE_UPDATE_dblHeroObject_t1_0x1f_80BCD14:
         run_object_action_sub_80BCE4C(object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80BCD2C:
+    case STATE_FREE_dblHeroObject_t1_0x1f_80BCD14:
         release_battle_object_memory(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x6ce8b590) */
+    default:   /* out of domain: the handler table has only these three entries */
         break;
     }
-    call_object_updateSprite_dblHeroObject_t1_0x1f_80BCD14(object_addr);
+    update_object_sprite_object_updateSprite(object);
 }
 
 /* dblHeroObject_t1_0x1f_80BCD14(r5 = battle object) */
 Next dblHeroObject_t1_0x1f_80BCD14(void) {
-    update_dbl_hero_object(G(BattleObject, R5), R5);
+    u32 object = R5;
+    update_dbl_hero_object(G(BattleObject, R5));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -20451,14 +20444,7 @@ Next sprite_setShaderFromDirectionAngle(void) {
 void init_object_from_param1_table(BattleObject *self);
 void dispatch_cur_action_by_param1(BattleObject *object);
 void destroy_battle_object_battleObject_runTeardownAndFree_80BD984(BattleObject *object);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSprite_result_t1_0x20_80BD388;
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline call_object_updateSprite_result_t1_0x20_80BD388 call_object_updateSprite_t1_0x20_80BD388(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
-    return (call_object_updateSprite_result_t1_0x20_80BD388){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+struct updateSprite_out update_object_sprite_object_updateSprite(BattleObject *obj);
 
 /* Selectors of off_80BD3A0 (a byte offset; the ROM words, in order: 0x080bd3ad, 0x080bd479, 0x080bd985). */
 enum {
@@ -20471,9 +20457,7 @@ enum {
  * (init, battle phase, or the third state handler), then animate its sprite. */
 static void update_type1_object_0x20(BattleObject *object) {
     /* CurState is already a byte offset into the pointer table (0, 4, 8). */
-    u32 state_offset = object->CurState;
-
-    switch (state_offset) {
+    switch (object->CurState) {
     case RUN_BATTLE_INIT_OBJECT_FROM_PARAM1_TABLE:
         init_object_from_param1_table(object);
         break;
@@ -20483,15 +20467,17 @@ static void update_type1_object_0x20(BattleObject *object) {
     case RUN_BATTLE_OBJECT_RUN_TEARDOWN_AND_FREE_80BD984:
         destroy_battle_object_battleObject_runTeardownAndFree_80BD984(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4f31b5d0) */
+    default:   /* out of domain: the index is past the table or between its entries */
         break;
     }
-    call_object_updateSprite_t1_0x20_80BD388((uintptr_t)object);
+    update_object_sprite_object_updateSprite(object);
 }
 
-/* t1_0x20_80BD388(battle object); the output registers are those left by the callees. */
+/* t1_0x20_80BD388(battle object); the object stays in place for the caller. */
 Next t1_0x20_80BD388(void) {
-    update_type1_object_0x20(G(BattleObject, R5));
+    u32 object = R5;
+    update_type1_object_0x20(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -29070,16 +29056,9 @@ Next spawnType1Object_0x24_80BF6AE(void) {
 void setup_object_sprite_at_related(BattleObject *object);
 void dispatch_object_action_battle_objectDispatchAction(BattleObject *object);
 void free_enemy_actor(BattleObject *actor);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSprite_result_t1_0x25_80BF6EC;
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline call_object_updateSprite_result_t1_0x25_80BF6EC call_object_updateSprite_t1_0x25_80BF6EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
-    return (call_object_updateSprite_result_t1_0x25_80BF6EC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+struct updateSprite_out update_object_sprite_object_updateSprite(BattleObject *obj);
 
-/* Selectors of off_80BF704 (a byte offset; the ROM words, in order: 0x080bf711, 0x080bf7bd, 0x080bfcb3). */
+/* Selectors of off_80BF704 (a byte offset into the handler table). */
 enum {
     RUN_BATTLE_SETUP_OBJECT_SPRITE_AT_RELATED = 0,
     RUN_BATTLE_OBJECT_DISPATCH_ACTION = 4,
@@ -29088,12 +29067,9 @@ enum {
 
 /* Per-frame update of battle object type 1, index 0x25: run the handler for the
  * object's current state (set up sprite / run action / free the actor), then
- * update its sprite. CurState is already a byte offset into the handler table.
- * The handlers keep the object address intact. */
-static void update_t1_object_0x25(BattleObject *object, u32 object_addr) {
-    u32 state = object->CurState;
-
-    switch (state) {
+ * update its sprite. CurState is already a byte offset into the handler table. */
+static void update_t1_object_0x25(BattleObject *object) {
+    switch (object->CurState) {
     case RUN_BATTLE_SETUP_OBJECT_SPRITE_AT_RELATED:
         setup_object_sprite_at_related(object);
         break;
@@ -29103,16 +29079,17 @@ static void update_t1_object_0x25(BattleObject *object, u32 object_addr) {
     case RUN_OBJECT_FREE_ENEMY_ACTOR:
         free_enemy_actor(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4f29b5d0) */
+    default:   /* out of domain: not an entry of the handler table */
         break;
     }
-    call_object_updateSprite_t1_0x25_80BF6EC(object_addr);
+    update_object_sprite_object_updateSprite(object);
 }
 
-/* t1_0x25_80BF6EC(the battle object); registers and flags are left as the
- * callees set them. */
+/* t1_0x25_80BF6EC(the battle object); the object address is kept for the caller. */
 Next t1_0x25_80BF6EC(void) {
-    update_t1_object_0x25(G(BattleObject, R5), R5);
+    u32 object_addr = R5;
+    update_t1_object_0x25(G(BattleObject, R5));
+    R5 = object_addr;
     RETURN_TO_CALLER();
 }
 

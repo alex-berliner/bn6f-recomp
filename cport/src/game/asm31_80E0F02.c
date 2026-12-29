@@ -49193,31 +49193,9 @@ Next ai_clearAttackVar(void) {
 }
 
 /* ── battle_spawnTempAttackFromActorState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_spawnTempAttackFromActorState;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_spawnTempAttackFromActorState call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_spawnTempAttackFromActorState(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_spawnTempAttackFromActorState){ R0, R1, R6 };
-}
-
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 BattleEmotion forward_battle_emotion(u32 alliance);
-typedef struct { u32 emotion; u32 mood; u32 beastOutCounter; } call_callPossiblyGetBattleEmotion_8015B54_result;
-/* generated wrapper: callPossiblyGetBattleEmotion_8015B54 calls its typed function forward_battle_emotion directly (C values, no guest registers) */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 alliance) {
-    BattleEmotion result = forward_battle_emotion(alliance);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result){ result.emotion, result.mood, result.beastOutCounter };
-}
-
 struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
-typedef struct { u32 flags; u32 ai_data; } call_GetAIDataUnk0x48Flag_result;
-/* generated wrapper: GetAIDataUnk0x48Flag calls its typed function read_ai_data_flags_GetAIDataUnk0x48Flag directly (C values, no guest registers) */
-static inline call_GetAIDataUnk0x48Flag_result call_GetAIDataUnk0x48Flag(BattleObject *battle_object) {
-    struct AIDataFlagsResult_GetAIDataUnk0x48Flag result = read_ai_data_flags_GetAIDataUnk0x48Flag(battle_object);
-    return (call_GetAIDataUnk0x48Flag_result){ result.flags, (u32)(uintptr_t)result.ai_data };
-}
 
 SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_temp_attack(u32 x, u32 y, u32 z, u32 params, BattleObject *related_obj, u32 *result_addr, u32 orig_r0);
 /* generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 calls its typed function spawn_temp_attack directly (C values, no guest registers) */
@@ -49225,20 +49203,51 @@ static inline u32 call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAtt
     return spawn_temp_attack(x, y, z, params, related_obj, result_addr, orig_r0).r1;
 }
 
+enum {
+    ACTOR_TYPE_INDEXED = 1,               /* actor whose variant comes from its AI index */
+
+    ATTACK_TYPE_DEFAULT = 6,
+    ATTACK_TYPE_INDEXED_ACTOR = 0x2B,
+
+    MODIFIER_INDEXED_ACTOR = 0xD,
+    MODIFIER_AI_FLAG = 0xE,
+    MODIFIER_STAT_BASE = 0x14,            /* added to a nonzero modifier stat */
+
+    NAVI_STAT_TRANSFORMATION = 0x2C,
+    NAVI_STAT_ATTACK_MODIFIER = 0x10,
+
+    /* The attack modifier stat lookup leaves the battle NaviStats table address,
+     * which is then passed on as the spawn's X argument. */
+    BATTLE_NAVI_STATS_ADDRESS_battle_spawnTempAttackFromActorState = 0x0203CE00,
+
+    AI_FLAG_ALTERNATE_ATTACK = 0x200,
+
+    TRANSFORMATION_EMOTION_FIRST = 0xB,   /* these two depend on the battle emotion */
+    TRANSFORMATION_EMOTION_SECOND = 0xC,
+    TRANSFORMATION_RANGE_FIRST = 0xD,     /* these map to their own top type byte */
+    TRANSFORMATION_RANGE_LAST = 0x11,
+    TRANSFORMATION_RANGE_TYPE_BASE = 5,
+
+    TRANSFORMED_SPAWN_ARG = 0xE,          /* also the top type byte in the boosted emotion */
+    EMOTION_BOOSTED = 2
+};
+
+/* Spawn the temporary attack object that suits the actor.
+ * Returns the spawn's result, or the actor type if no object is made. */
 static u32 spawn_temp_attack_from_actor_state(
-    u32 *attackSource, u32 attackParam, BattleObject *actor, u32 extraArg1, u32 extraArg2)
+    u32 *resultSlot, u32 attackParam, BattleObject *actor, u32 spawnY, u32 spawnZ)
 {
     AIData *ai = actor->AIDataPtr;
     u32 actorType = ai->ActorType;
-    u32 attackType = 6;
+    u32 attackType = ATTACK_TYPE_DEFAULT;
     u32 variant = 0;
     u32 modifier = 0;
-    u32 attackArg = actorType;
+    u32 spawnX = actorType;
 
-    if (actorType == 1) {
-        attackType = 0x2B;
-        variant = ai->AIIndex - 1u;
-        modifier = 0xD;
+    if (actorType == ACTOR_TYPE_INDEXED) {
+        attackType = ATTACK_TYPE_INDEXED_ACTOR;
+        variant = ai->AIIndex - 1;
+        modifier = MODIFIER_INDEXED_ACTOR;
     } else if (actorType != 0) {
         /* Only the primary actor gets a temporary attack object. */
         if (ai->AIIndex != 0) {
@@ -49246,43 +49255,38 @@ static u32 spawn_temp_attack_from_actor_state(
             return actorType;
         }
 
-        variant = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_spawnTempAttackFromActorState(
-            0x2C, actor).r0;
+        variant = get_alliance_navi_stats_byte(actor, NAVI_STAT_TRANSFORMATION);
 
         if (variant == 0) {
-            call_GetAIDataUnk0x48Flag_result flags =
-                call_GetAIDataUnk0x48Flag(actor);
-            extraArg2 = flags.ai_data;
-            attackArg = 0x200;
+            struct AIDataFlagsResult_GetAIDataUnk0x48Flag aiFlags =
+                read_ai_data_flags_GetAIDataUnk0x48Flag(actor);
+            spawnZ = (uintptr_t)aiFlags.ai_data;
+            spawnX = AI_FLAG_ALTERNATE_ATTACK;
 
-            if (flags.flags & 0x200) {
-                modifier = 0xE;
+            if (aiFlags.flags & AI_FLAG_ALTERNATE_ATTACK) {
+                modifier = MODIFIER_AI_FLAG;
             } else {
-                call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_spawnTempAttackFromActorState stat =
-                    call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_spawnTempAttackFromActorState(
-                        0x10, actor);
-                attackArg = stat.r1;
-                if (stat.r0 != 0)
-                    modifier = 0x14 + stat.r0;
+                u32 modifierStat = get_alliance_navi_stats_byte(actor, NAVI_STAT_ATTACK_MODIFIER);
+                spawnX = BATTLE_NAVI_STATS_ADDRESS_battle_spawnTempAttackFromActorState;
+                if (modifierStat != 0)
+                    modifier = MODIFIER_STAT_BASE + modifierStat;
             }
         } else {
-            attackArg = 0xE;
+            spawnX = TRANSFORMED_SPAWN_ARG;
 
-            if (variant == 0xB || variant == 0xC) {
-                /* These variants gain a modifier in emotion state 2. */
-                call_callPossiblyGetBattleEmotion_8015B54_result emotion =
-                    call_callPossiblyGetBattleEmotion_8015B54(
-                        actor->Alliance);
-                extraArg1 = emotion.mood;
-                extraArg2 = emotion.beastOutCounter;
+            if (variant == TRANSFORMATION_EMOTION_FIRST || variant == TRANSFORMATION_EMOTION_SECOND) {
+                /* These transformations change the attack type in the boosted emotion. */
+                BattleEmotion emotion = forward_battle_emotion(actor->Alliance);
+                spawnY = emotion.mood;
+                spawnZ = emotion.beastOutCounter;
 
-                if (emotion.emotion == 2) {
-                    attackArg = 0xEu << 24;
-                    attackType |= attackArg;
+                if (emotion.emotion == EMOTION_BOOSTED) {
+                    spawnX = TRANSFORMED_SPAWN_ARG << 24;
+                    attackType |= spawnX;
                 }
-            } else if (variant >= 0xD && variant <= 0x11) {
-                attackArg = (5u + variant - 0xD) << 24;
-                attackType |= attackArg;
+            } else if (variant >= TRANSFORMATION_RANGE_FIRST && variant <= TRANSFORMATION_RANGE_LAST) {
+                spawnX = (TRANSFORMATION_RANGE_TYPE_BASE + variant - TRANSFORMATION_RANGE_FIRST) << 24;
+                attackType |= spawnX;
             }
         }
     }
@@ -49291,12 +49295,8 @@ static u32 spawn_temp_attack_from_actor_state(
     u32 packedParam = attackParam << 16;
     u32 attackData = attackType + (variant << 8) + (modifier << 24) + packedParam;
 
-    u32 spawn =
-        call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAttackFromActorState(
-            packedParam, attackArg, extraArg1, extraArg2,
-            attackData, actor, attackSource);
-
-    return spawn;
+    return call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAttackFromActorState(
+        packedParam, spawnX, spawnY, spawnZ, attackData, actor, resultSlot);
 }
 
 Next battle_spawnTempAttackFromActorState(void) {

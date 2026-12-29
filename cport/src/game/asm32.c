@@ -304,85 +304,72 @@ static inline u32 call_object_getFrontDirection(BattleObject *obj) {
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_pickRandomPanelByAlliance_8109708_result_ai_selectMovementTarget_810DA4C;
-/* register form: generated wrapper: pickRandomPanelByAlliance_8109708 has no typed C interface yet */
-static inline call_pickRandomPanelByAlliance_8109708_result_ai_selectMovementTarget_810DA4C call_pickRandomPanelByAlliance_8109708_ai_selectMovementTarget_810DA4C(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(pickRandomPanelByAlliance_8109708);
-    return (call_pickRandomPanelByAlliance_8109708_result_ai_selectMovementTarget_810DA4C){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
+RandomPanelPick pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(u32 panel_x, u32 panel_y, u32 list_index,
+                                                                               const u32 *param_table, BattleObject *object);
 
-typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_selectMovementTarget_810DA4C;
-/* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
-static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_selectMovementTarget_810DA4C call_battleObject_findClosestEnemyBattleObject_80103F8_ai_selectMovementTarget_810DA4C(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
-    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_selectMovementTarget_810DA4C){ R0, R2, R3, R5, R6, R7 };
-}
+enum {
+    SUBSTATE_TARGET_CHOSEN = 4   /* AI sub-state once the target column is stored */
+};
 
-/* AI step: find a movement target tile for the battle object. Reads the front direction, checks the
- * panel ahead via pickRandomPanelByAlliance_8109708, then (if walkable) locates the opposing
- * alliance's object and picks an X-coordinate relative to its panel range. Writes the AI state (r6). */
+/* AI step: find a movement target column for the battle object.
+ * Probes the panel ahead via pickRandomPanelByAlliance_8109708; if that
+ * reports zero, locates the closest opposing object and picks a column
+ * relative to it. Updates the AI state and returns the low end of the
+ * column range (or the value the panel pick left, if it ended the step). */
 static u32 ai_select_movement_target(BattleObject *battle, AIState *ai_state) {
-    /* Probe the tile one step ahead of us. */
-    u32 dir1 = call_object_getFrontDirection(battle);
-    u32 front_x = dir1 + (u32)battle->PanelX;
+    /* Probe the panel one step ahead. */
+    u32 front_x = call_object_getFrontDirection(battle) + battle->PanelX;
     u32 front_y = battle->PanelY;
-    u32 extra_4 = battle->ExtraWord64;
+    u32 pick_param = battle->ExtraWord64;
 
-    call_pickRandomPanelByAlliance_8109708_result_ai_selectMovementTarget_810DA4C walkable =
-        call_pickRandomPanelByAlliance_8109708_ai_selectMovementTarget_810DA4C(front_x, front_y, extra_4, (u32)(uintptr_t)battle);
-    if (walkable.r0 != 0) {
-        /* Panel is blocked – give up, set state byte to 0xC. */
+    RandomPanelPick pick =
+        pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(front_x, front_y, pick_param, ahead_panel_filters, battle);
+    if (pick.panel_x != 0) {
         ai_state->ScriptId = AI_SCRIPT_MOVE;
-        return walkable.r1;
+        return pick.panel_y;
     }
 
-    /* Find the opposing alliance's battle object. */
-    u32 opposing = battle->Alliance ^ 1;
-    call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_selectMovementTarget_810DA4C enemy_res =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_ai_selectMovementTarget_810DA4C(opposing, battle);
-    u32 enemy = enemy_res.r0;
+    /* Find the closest object of the opposing alliance. */
+    BattleObject *enemy = find_closest_enemy(battle->Alliance ^ 1, battle).object;
 
-    ai_state->AttackCounter = LD8(enemy + 0x13);
+    ai_state->AttackCounter = enemy->PanelY;
 
-    /* Build the signed panel-X range [lo, hi] around our column. */
-    u32 dir2 = call_object_getFrontDirection(battle);
-    u32 d = dir2;
-    s32 px = battle->PanelX;
-    s32 lo = px + (s32)d;
-    u32 extra_0 = battle->ExtraWord60;
-    u32 offset = d * extra_0;
-    s32 hi = px + (s32)offset;
+    /* Build the column range [low, high] in front of our column. */
+    u32 direction = call_object_getFrontDirection(battle);
+    s32 own_x = battle->PanelX;
+    s32 low = own_x + direction;
+    u32 reach = battle->ExtraWord60;
+    u32 offset = direction * reach;
+    s32 high = own_x + offset;
 
-    if (lo >= hi) {
-        s32 tmp = lo;
-        lo = hi;
-        hi = tmp;
+    if (low >= high) {
+        s32 swapped = low;
+        low = high;
+        high = swapped;
     }
 
-    /* Decide target X: chase the enemy directly if in range, else step. */
-    s32 enemy_x = LD8(enemy + 0x12);
+    /* Stay in our column if the enemy is in range, else line up at our reach from it. */
+    s32 enemy_x = enemy->PanelX;
     s32 target_x;
-    if (enemy_x >= lo && enemy_x <= hi) {
-        target_x = px;
+    if (enemy_x >= low && enemy_x <= high) {
+        target_x = own_x;
     } else {
         target_x = enemy_x - offset;
     }
 
     ai_state->TurnCounter = target_x;
-    ai_state->SubState = 4;
+    ai_state->SubState = SUBSTATE_TARGET_CHOSEN;
 
-    return (u32)lo;
+    return low;
 }
 
 Next ai_selectMovementTarget_810DA4C(void) {
-    u32 target = ai_select_movement_target(G(BattleObject, R5), G(AIState, R6));
-    R1 = target;
+    u32 caller_r4 = R4;
+    u32 caller_r6 = R6;
+    R1 = ai_select_movement_target(G(BattleObject, R5), G(AIState, R6));
+    R4 = caller_r4;
+    R6 = caller_r6;
     RETURN_TO_CALLER();
 }
 
@@ -33879,125 +33866,71 @@ Next battleObject_updateDispatcher_8118BA4(void) {
 }
 
 /* ── battleObject_initPanelCursor_8118BC8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; SubMenu *r6; } call_initGuiSprite_8002770_result_battleObject_initPanelCursor_8118BC8;
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline call_initGuiSprite_8002770_result_battleObject_initPanelCursor_8118BC8 call_initGuiSprite_8002770_battleObject_initPanelCursor_8118BC8(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(initGuiSprite_8002770);
-    return (call_initGuiSprite_8002770_result_battleObject_initPanelCursor_8118BC8){ R4, R5, G(SubMenu, R6) };
-}
-
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_initPanelCursor_8118BC8(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_battleObject_initPanelCursor_8118BC8(ObjectHeader *object) {
-    load_sprite_animation_data_sprite_loadAnimationData(object);
-    return (u32)(uintptr_t)object;
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battleObject_initPanelCursor_8118BC8(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline void call_sprite_setPriority_8002E14_battleObject_initPanelCursor_8118BC8(u32 priority, ObjectHeader *object) {
-    set_sprite_priority_sprite_setPriority_8002E14(priority, object);
-}
-
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initPanelCursor_8118BC8(u32 value, S2008450 *slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
-}
-
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
-/* generated wrapper: sprite_setSubRecordFieldA_8003060 calls its typed function set_sub_record_field_a_sprite_setSubRecordFieldA_8003060 directly (C values, no guest registers) */
-static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initPanelCursor_8118BC8(u32 value, ObjectHeader *obj) {
-    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(obj, (u8)value);
-}
-
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_initPanelCursor_8118BC8(u32 bank, ObjectHeader *r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, r5, (u32)(uintptr_t)r5);
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_battleObject_initPanelCursor_8118BC8(u32 palette, ObjectHeader *header) {
-    set_sprite_palette(palette, header);
-}
-
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
-/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_setCoordinates_battleObject_initPanelCursor_8118BC8(u32 x, u32 y, BattleObject *sprite) {
-    set_sprite_coordinates(x, y, sprite);
-}
+SpriteUpdateResult battle_object_update_by_type_battleObject_updateByType_8118C2C(S2008450 *obj, SubMenu *type_ptr);
 
-/* register form: generated wrapper: battleObject_updateByType_8118C2C has no typed C interface yet */
-static inline call_battleObject_updateByType_8118C2C_result call_battleObject_updateByType_8118C2C(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_updateByType_8118C2C);
-    return (call_battleObject_updateByType_8118C2C_result){ R2, R3, R5, R10, R11 };
-}
+enum {
+    PANEL_CURSOR_GUI_SPRITE = 0x13,       /* GUI sprite table entry of the panel cursor */
+    PANEL_CURSOR_GUI_SPRITE_BYTE3 = 0x80, /* value the GUI sprite setup uses for sprite byte 3 */
+    PANEL_CURSOR_ANIMATION = 0,
+    PANEL_CURSOR_OAM_PRIORITY = 3,
+    PANEL_CURSOR_SLOT_VALUE = 0x1E0,      /* halfword stored in the sprite's slot */
+    PANEL_CURSOR_SUB_RECORD_FIELD_A = 4,
+    PANEL_CURSOR_PALETTE_BANK = 6,
+    PANEL_CURSOR_PALETTE = 0,
+    PANEL_CURSOR_X = 0x80,
+    PANEL_CURSOR_FIRST_ROW_Y = 0x1B,
+    PANEL_CURSOR_ROW_HEIGHT = 0x14,
+    PANEL_CURSOR_ANIMATION_NONE = 0xFF,   /* no animation recorded yet, before the first update */
+};
 
-/* battleObject_initPanelCursor_8118BC8 (08118BC8): set up a battle object as a
- * panel cursor. `object` is the cursor object (r5), `owner` is the object that
- * supplies the panel row (r6). Returns the final state of the trailing
- * battleObject_updateByType call (r2, r3, r5, r10, r11). */
-call_battleObject_updateByType_8118C2C_result init_panel_cursor(S2008450 *object, SubMenu *owner) {
-    call_initGuiSprite_8002770_result_battleObject_initPanelCursor_8118BC8 gui;
-    u32 anim;
+/* Set up a battle object as the panel cursor and run its first update. `owner`
+ * supplies the cursor row. Returns what the update leaves. */
+static SpriteUpdateResult init_panel_cursor(S2008450 *object, SubMenu *owner) {
     u32 row;
 
-    object->Flags = 0x23;                                  /* object type tag */
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
 
-    /* The callees return the object pointer in r5 and the owner in r6. */
-    gui = call_initGuiSprite_8002770_battleObject_initPanelCursor_8118BC8(0x13, A_unk_2021FF0, (uintptr_t)object);
-    object = G(S2008450, gui.r5);
-    owner = gui.r6;
+    init_gui_sprite_initGuiSprite_8002770(PANEL_CURSOR_GUI_SPRITE, A_unk_2021FF0,
+                                          (uintptr_t)object, PANEL_CURSOR_GUI_SPRITE_BYTE3);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)object, PANEL_CURSOR_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+    set_sprite_no_shadow((ObjectHeader *)object);
+    set_sprite_priority_sprite_setPriority_8002E14(PANEL_CURSOR_OAM_PRIORITY, (ObjectHeader *)object);
+    slot_store_halfword_and_clear_field(PANEL_CURSOR_SLOT_VALUE, object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)object,
+                                                             PANEL_CURSOR_SUB_RECORD_FIELD_A);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(PANEL_CURSOR_PALETTE_BANK,
+                                                                     (ObjectHeader *)object,
+                                                                     (uintptr_t)object);
+    set_sprite_palette(PANEL_CURSOR_PALETTE, (ObjectHeader *)object);
+    object->CurState = CUR_STATE_UPDATE;
 
-    call_sprite_setAnimation_battleObject_initPanelCursor_8118BC8(0, ((ObjectHeader *)object));
-    anim = call_sprite_loadAnimationData_battleObject_initPanelCursor_8118BC8((ObjectHeader *)object);
-    object = G(S2008450, anim);
-    call_sprite_noShadow_battleObject_initPanelCursor_8118BC8(((ObjectHeader *)object));
-    call_sprite_setPriority_8002E14_battleObject_initPanelCursor_8118BC8(3, (ObjectHeader *)object);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initPanelCursor_8118BC8(0x1E0, object);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initPanelCursor_8118BC8(4, ((ObjectHeader *)object));
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initPanelCursor_8118BC8(6, ((ObjectHeader *)object));
-    call_sprite_setPalette_battleObject_initPanelCursor_8118BC8(0, ((ObjectHeader *)object));
-    object->CurState = 4;
-
-    /* Screen X is fixed at 0x80; screen Y is 0x1B plus 20 pixels per row of the owner. */
+    /* Screen X is fixed; screen Y goes down one row height per row of the owner. */
     row = owner->CursorA;
-    call_sprite_setCoordinates_battleObject_initPanelCursor_8118BC8(0x80, 0x1B + row * 0x14, G(BattleObject, object));
+    set_sprite_coordinates(PANEL_CURSOR_X, PANEL_CURSOR_FIRST_ROW_Y + row * PANEL_CURSOR_ROW_HEIGHT,
+                           (BattleObject *)object);
 
-    object->Animation = 0xFF;
-    object->AnimationLoaded = 0xFF;
+    object->Animation = PANEL_CURSOR_ANIMATION_NONE;
+    object->AnimationLoaded = PANEL_CURSOR_ANIMATION_NONE;
 
-    return call_battleObject_updateByType_8118C2C((uintptr_t)object, (uintptr_t)owner);
+    return battle_object_update_by_type_battleObject_updateByType_8118C2C(object, owner);
 }
 
 /* battleObject_initPanelCursor_8118BC8(r5 = object, r6 = owner) -> r2 r3 r5 r10 r11 */
 Next battleObject_initPanelCursor_8118BC8(void) {
-    call_battleObject_updateByType_8118C2C_result res = init_panel_cursor(G(S2008450, R5), G(SubMenu, R6));
-    R2 = res.palette_record;
-    R3 = res.last_sub_frame;
-    R5 = res.object;
-    R10 = res.r10;
-    R11 = res.r11;
+    SpriteUpdateResult update = init_panel_cursor(G(S2008450, R5), G(SubMenu, R6));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 

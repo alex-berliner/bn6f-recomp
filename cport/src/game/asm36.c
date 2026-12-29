@@ -18419,56 +18419,38 @@ Next navicust_exitBoardScreen(void) {
 }
 
 /* ── navicust_checkCellAndSpawnRecords_8136100 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_item_flag_byte(u32 flag_index, u32 slot);
-typedef struct { u32 value; bool z; } call_battle_checkItemFlagFor_813B9B4_result_sub_8136100;
-/* generated wrapper: battle_checkItemFlagFor_813B9B4 calls its typed function read_item_flag_byte directly (C values, no guest registers) */
-static inline call_battle_checkItemFlagFor_813B9B4_result_sub_8136100 call_battle_checkItemFlagFor_813B9B4_sub_8136100(u32 flag_index, u32 slot) {
-    u8 result = read_item_flag_byte(flag_index, slot);
-    return (call_battle_checkItemFlagFor_813B9B4_result_sub_8136100){ 7, result == 0 };
-}
-
-typedef struct { u32 r1, r2, r4, r5, r6; } call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_8136100;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_8136100 call_battle_spawnEStructRecordsFromTable_80465A0_sub_8136100(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_8136100){ R1, R2, R4, R5, R6 };
-}
-
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sub_8136100(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
-/* Sound effect IDs: 0x69 when the item flag check fails, 0x81 when items spawn. */
-#define SFX_NO_ITEM_CHECK  0x69
-#define SFX_ITEM_SPAWNED   0x81
+enum {
+    SFX_NO_ITEM_CHECK = 0x69,          /* the item flag is clear */
+    SFX_ITEM_SPAWNED = 0x81,           /* the records were spawned */
+    MENU_STATE_ITEM_SPAWNED = 0x1C,    /* menu state entered after spawning */
+    ITEM_FLAG_ROW_LENGTH_navicust_checkCellAndSpawnRecords_8136100 = 7           /* item flags per slot row, as used by the flag lookup */
+};
 
-/* Reads the item check inputs from the block at obj (r5). If the check sets Z,
- * plays the plain sound. Otherwise clears the block's two counters, sets its
- * state byte to 0x1C, spawns the E-struct records, and plays the spawn sound. */
+/* Confirm step: checks the item flag selected by the menu. If it is clear,
+ * plays the refusal sound. Otherwise resets the page scroll, advances the menu
+ * state, spawns the E-struct records and plays the spawn sound. */
 void play_item_sound(SubMenu *obj) {
-    call_battle_checkItemFlagFor_813B9B4_result_sub_8136100 check;
-    call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_8136100 spawn;
+    EmotionWalkResult spawn;
 
-    check = call_battle_checkItemFlagFor_813B9B4_sub_8136100(obj->PieceXOrCount,
-                                                 obj->PieceY);
-    if (check.z) {
-        call_PlaySoundEffect_sub_8136100(SFX_NO_ITEM_CHECK, check.value);
+    if (read_item_flag_byte(obj->PieceXOrCount, obj->PieceY) == 0) {
+        play_sound_effect(SFX_NO_ITEM_CHECK, ITEM_FLAG_ROW_LENGTH_navicust_checkCellAndSpawnRecords_8136100);
         return;
     }
 
     obj->PageScroll = 0;
     obj->PageScrollPrev = 0;
-    obj->JumpOffset02 = 0x1C;
+    obj->JumpOffset02 = MENU_STATE_ITEM_SPAWNED;
 
-    spawn = call_battle_spawnEStructRecordsFromTable_80465A0_sub_8136100(A_byte_8135654);
-    call_PlaySoundEffect_sub_8136100(SFX_ITEM_SPAWNED, spawn.r2);
+    /* the walk replaces both starting values from the table entries */
+    spawn = walk_emotion_records(byte_8135654, ITEM_FLAG_ROW_LENGTH_navicust_checkCellAndSpawnRecords_8136100, 0);
+    play_sound_effect(SFX_ITEM_SPAWNED, spawn.value);
 }
 
-/* navicust_checkCellAndSpawnRecords_8136100(r5 = block) -> nothing (r10 is left by the sound callee) */
+/* navicust_checkCellAndSpawnRecords_8136100(r5 = menu block) -> nothing */
 Next navicust_checkCellAndSpawnRecords_8136100(void) {
     play_item_sound(G(SubMenu, R5));
     RETURN_TO_CALLER();

@@ -2343,124 +2343,92 @@ Next object_updateChatboxProgressSprites(void) {
 }
 
 /* ── chipTrader_slideSpritesAndRunScript33_809A6EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A6EC;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A6EC call_sprite_setPositionForIdRange3_8119854_sub_809A6EC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A6EC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
 void run_all_update_handlers(void);
-/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
-static inline void call_entity_runAllUpdateHandlers_80465BC_sub_809A6EC(void) {
-    run_all_update_handlers();
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A6EC;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_sub_809A6EC call_battle_updateEStructSprites_80465F8_sub_809A6EC(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_sub_809A6EC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_809A6EC(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 u32 chatbox_get_state(void);
-/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
-static inline u32 call_chatbox_GetState_8045F4C_sub_809A6EC(void) {
-    return chatbox_get_state();
-}
-
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
-/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader) {
-    draw_trader_tiles_and_text(tile_column, trader, G(u16, A_eTextScript2033404));
-}
+IdRangePlacement place_id_range(u32 x, u32 y, u32 firstId, u32 preservedValue, u32 spriteBlock);
+EStructLastValues update_estruct_sprites(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_809A6EC;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_809A6EC call_chatbox_runScript_sub_809A6EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_809A6EC){ R2, R4, R5, R6, R7 };
-}
+enum {
+    SLIDE_STEP_chipTrader_slideSpritesAndRunScript33_809A6EC = 0x10,          /* how far the sprites slide in each frame */
+    SLIDE_SPRITE_X_BIAS = 0x30, /* sprite x is the slide position minus this */
+    SLIDE_SPRITE_Y_chipTrader_slideSpritesAndRunScript33_809A6EC = 0x58,
+    TRADER_SCRIPT_ID = 0x33,    /* script index inside the chip-trader archive */
+    TRADER_FLAG_HI = 0x17,      /* EVENT_1725, passed as two bytes */
+    TRADER_FLAG_LO = 0x25,
+    CHATBOX_MASK_BIT = 8,       /* chatbox flag checked each frame */
+    TRADER_STATE_SCRIPT = 8     /* state set when the trade script starts */
+};
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_809A6EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
+/* Where the sprites were put this frame; the entity update handlers that run next receive these values. */
+typedef struct {
+    u32 x;           /* x position of the sprites */
+    u32 entryOffset; /* table offset of the last sprite's entry */
+} TraderSpritePlacement;
 
-/* Struct offsets of the trader-menu entity (r5 on entry). */
-#define ENTITY_SLIDE_BYTE    0x04   /* byte: slide position, drops by 16 per frame, floored at 0 */
-#define ENTITY_MENU_FLAG     0x09   /* byte: trader menu active */
-#define ENTITY_MENU_OBJ      0x74   /* word: pointer to the trader menu object */
-#define ENTITY_STATE_WORD    0x84   /* word: set to 8 when the trade script starts */
+/* Slides the trader's sprites one step and places them. */
+static TraderSpritePlacement slide_trader_sprites(Rec_chip_trader_menu_step_traderObj *trader, u32 trader_address,
+                                                  u32 sprite_block) {
+    /* The slide position byte lies in a gap of the trader record. */
+    CutsceneState *scene = (CutsceneState *)trader;
+    TraderSpritePlacement placed;
 
-#define TRADER_SCRIPT_ID     0x33   /* script index inside the chip-trader archive */
-
-/* Event flag EVENT_1725 is passed to ClearEventFlagFromImmediate as the pair (0x17, 0x25). */
-#define TRADER_FLAG_HI       0x17
-#define TRADER_FLAG_LO       0x25
-
-/* Chatbox mask bit checked each frame. */
-#define CHATBOX_MASK_BIT     8
-
-/* Redraws the trader menu tiles and text for this entity. */
-static void redraw_trader_menu(Rec_chip_trader_menu_step_traderObj *entity) {
-    call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(LD32((u32)(uintptr_t)entity + ENTITY_MENU_OBJ), entity);
-}
-
-/* Per-frame update of the trader menu entity.
- * Returns 1 when the chatbox is idle, 0 otherwise. */
-static u32 trader_menu_update(Rec_chip_trader_menu_step_traderObj *entity) {
-    /* Slide the position byte down by 16 each frame, clamped at 0 (signed compare). */
-    u32 slide = LD8((u32)(uintptr_t)entity + ENTITY_SLIDE_BYTE) - 0x10;
-    if ((s32)slide < 0)
+    /* Slide the position down each frame, clamped at 0. */
+    s32 slide = scene->CutsceneParam32 - SLIDE_STEP_chipTrader_slideSpritesAndRunScript33_809A6EC;
+    if (slide < 0)
         slide = 0;
-    ST8((u32)(uintptr_t)entity + ENTITY_SLIDE_BYTE, slide);
+    scene->CutsceneParam32 = slide;
 
-    /* Position the sprites from the slide offset (slide - 0x30), then update the entity sprites. */
-    call_sprite_setPositionForIdRange3_8119854_sub_809A6EC(slide - 0x30, 0x58, 0);
-    call_entity_runAllUpdateHandlers_80465BC_sub_809A6EC();
-    call_battle_updateEStructSprites_80465F8_sub_809A6EC();
+    /* Position the three sprites from the slide offset. */
+    placed.x = slide - SLIDE_SPRITE_X_BIAS;
+    placed.entryOffset = place_id_range(placed.x, SLIDE_SPRITE_Y_chipTrader_slideSpritesAndRunScript33_809A6EC, 0, trader_address, sprite_block).entryOffset;
+    return placed;
+}
 
-    /* Chatbox idle: only redraw the menu. */
-    if (call_chatbox_mask_eFlags2009F38_sub_809A6EC(CHATBOX_MASK_BIT)) {
-        redraw_trader_menu(entity);
+/* Redraws the trader menu tiles and text for this trader. */
+static void redraw_trader_menu(Rec_chip_trader_menu_step_traderObj *trader) {
+    draw_trader_tiles_and_text(trader->unk_74, trader, eTextScript2033404);
+}
+
+/* Updates entities and sprites, then the chip trader menu.
+ * Returns 1 while the chatbox flag is clear, 0 otherwise. */
+static u32 trader_menu_update(Rec_chip_trader_menu_step_traderObj *trader) {
+    run_all_update_handlers();
+    update_estruct_sprites();
+
+    /* Chatbox flag clear: only redraw the menu. */
+    if (chatbox_mask_eFlags(CHATBOX_MASK_BIT) == 0) {
+        redraw_trader_menu(trader);
         return 1;
     }
 
-    /* Chatbox busy with a script that is already showing: hide the menu and redraw. */
-    if (call_chatbox_GetState_8045F4C_sub_809A6EC() != 0) {
-        ST8((u32)(uintptr_t)entity + ENTITY_MENU_FLAG, 0);
-        redraw_trader_menu(entity);
+    /* A script is already showing: hide the menu and redraw. */
+    if (chatbox_get_state() != 0) {
+        trader->unk_09 = 0;
+        redraw_trader_menu(trader);
         return 0;
     }
 
-    /* Chatbox free: start the trade script, clear the flag, and enter the trade state. */
-    call_chatbox_runScript_sub_809A6EC(A_TextScriptChipTrader86C580C, TRADER_SCRIPT_ID);
-    call_ClearEventFlagFromImmediate_sub_809A6EC(TRADER_FLAG_HI, TRADER_FLAG_LO);
-    ST32((u32)(uintptr_t)entity + ENTITY_STATE_WORD, 8);
-    ST8((u32)(uintptr_t)entity + ENTITY_MENU_FLAG, 1);
-    redraw_trader_menu(entity);
+    /* Chatbox free: start the trade script, clear the flag, and enter the script state. */
+    chatbox_runScript_impl(TextScriptChipTrader86C580C, TRADER_SCRIPT_ID);
+    story_flag_clear_from_immediate(TRADER_FLAG_HI, TRADER_FLAG_LO);
+    trader->unk_84 = TRADER_STATE_SCRIPT;
+    trader->unk_09 = 1;
+    redraw_trader_menu(trader);
     return 0;
 }
 
-/* chipTrader_slideSpritesAndRunScript33_809A6EC: r5 = entity -> r0 = 1 if idle, else 0; nz set from r0. */
+/* chipTrader_slideSpritesAndRunScript33_809A6EC: r5 = trader -> r0 = 1 if idle, else 0; nz set from r0. */
 Next chipTrader_slideSpritesAndRunScript33_809A6EC(void) {
-    R0 = trader_menu_update(G(Rec_chip_trader_menu_step_traderObj, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    TraderSpritePlacement placed = slide_trader_sprites(G(Rec_chip_trader_menu_step_traderObj, R5), R5, R3);
+    R0 = placed.x, R1 = SLIDE_SPRITE_Y_chipTrader_slideSpritesAndRunScript33_809A6EC, R2 = placed.entryOffset; /* read by the update handlers */
+    u32 idle = trader_menu_update(G(Rec_chip_trader_menu_step_traderObj, R5));
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
+    R0 = idle;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2510,99 +2478,85 @@ Next mysteryData_advanceSlideWhenClear_809A784(void) {
 }
 
 /* ── npc_chipTraderStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_npc_chipTraderStep(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-u32 chatbox_get_state(void);
-/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
-static inline u32 call_chatbox_GetState_8045F4C_npc_chipTraderStep(void) {
-    return chatbox_get_state();
-}
-
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
-/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader) {
-    draw_trader_tiles_and_text(tile_column, trader, G(u16, A_eTextScript2033404));
-}
-
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 chatbox_get_state(void);
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
-/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_npc_chipTraderStep(u16 *archive, u32 script_idx) {
-    chatbox_runScript_impl(archive, script_idx);
-}
-
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
-static inline void call_ClearEventFlagFromImmediate_npc_chipTraderStep(u32 high, u32 low) {
-    story_flag_clear_from_immediate(high, low);
-}
-
 u32 hide_chatbox_visible(void);
-/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
-static inline void call_chatbox_8040818_npc_chipTraderStep(void) {
-    hide_chatbox_visible();
-}
 
-/* Chip trader NPC field offsets. */
 enum {
-    OFS_COUNTDOWN    = 0x0C,  /* u16: frames left before the trader acts */
-    OFS_BUSY         = 0x09,  /* u8: 1 while the trader waits on the chatbox */
-    OFS_POS          = 0x70,  /* s32: position value, moved each frame during countdown */
-    OFS_POS_STEP     = 0x0F,  /* u8: per-frame amount subtracted from OFS_POS */
-    OFS_DRAW_DATA    = 0x74,  /* pointer passed to the trader tile/text drawer */
-    OFS_INTRO_TIMER  = 0x84,  /* set to 8 when the trade intro starts */
+    CHATBOX_WAIT_FLAG = 0x20,          /* chatbox flag the trader waits for before talking */
+    CHIP_TRADER_SCRIPT = 0x33,         /* entry of the chip trader's text archive to run */
+    EVENT_1725_HIGH_npc_chipTraderStep = 0x17,            /* event flag 0x1725, passed as two bytes */
+    EVENT_1725_LOW_npc_chipTraderStep = 0x25,
+    INTRO_TIMER_FRAMES = 8,
+    TRADER_BUSY = 1                    /* the trader waits on another chatbox */
 };
 
-/* One step of the chip trader. Returns 1 while the trader is still waiting
- * (tiles redrawn), 0 when the intro is running or the chatbox was busy.
- * Callee wrappers leave their flags in the CPU state, so C and V pass through
- * from the last call made here. */
-static u32 chip_trader_step(Rec_chip_trader_menu_step_traderObj *npc) {
-    u32 countdown = LD16((u32)(uintptr_t)npc + OFS_COUNTDOWN);
+/* The trader's countdown fields, a part of the object that its header record leaves as padding
+ * (layout as this function uses it). */
+typedef struct {
+    u8 pad_00[0x0C];
+    u16 Countdown;     /* frames left before the trader acts */
+    u8 pad_0E[1];
+    u8 SlideStep;      /* subtracted from the position each countdown frame */
+} ChipTraderCountdown;
+
+typedef struct {
+    u32 waiting;          /* 1 while the trader is still waiting (menu redrawn) */
+    bool event_cleared;   /* the trader started talking and cleared its event flag */
+} ChipTraderStepResult_npc_chipTraderStep;
+
+/* One step of the chip trader. The scratch value and flag byte address are written only on the
+ * paths where the step itself leaves them behind; otherwise the callees' values stay. */
+static ChipTraderStepResult_npc_chipTraderStep chip_trader_step(Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive,
+                                             u32 *scratch_value, u32 *flag_byte_address) {
+    ChipTraderCountdown *timer = (ChipTraderCountdown *)trader;
 
     /* Countdown still running: tick it down and slide the position. */
-    if (countdown != 0) {
-        ST16((u32)(uintptr_t)npc + OFS_COUNTDOWN, countdown - 1);
-        ST32((u32)(uintptr_t)npc + OFS_POS, LD32((u32)(uintptr_t)npc + OFS_POS) - LD8((u32)(uintptr_t)npc + OFS_POS_STEP));
-        call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32((u32)(uintptr_t)npc + OFS_DRAW_DATA), npc);
-        return 1;
+    if (timer->Countdown != 0) {
+        timer->Countdown--;
+        trader->unk_70 -= timer->SlideStep;
+        draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
+        return (ChipTraderStepResult_npc_chipTraderStep){ 1, false };
     }
 
-    /* Countdown finished: check chatbox flag 0x20. If it is clear, just redraw. */
-    if (call_chatbox_mask_eFlags2009F38_npc_chipTraderStep(0x20)) {
-        call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32((u32)(uintptr_t)npc + OFS_DRAW_DATA), npc);
-        return 1;
+    /* Countdown finished: while the chatbox flag is clear, just redraw. */
+    if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG) == 0) {
+        draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
+        return (ChipTraderStepResult_npc_chipTraderStep){ 1, false };
     }
 
-    /* Chatbox is busy with another script: mark the trader busy and wait. */
-    u32 chatbox_state = call_chatbox_GetState_8045F4C_npc_chipTraderStep();
-    if (chatbox_state != 0) {
-        SET_FLAGS_CMP(chatbox_state, 0);    /* the carry of this compare outlives the call below */
-        call_chatbox_8040818_npc_chipTraderStep();
-        ST8((u32)(uintptr_t)npc + OFS_BUSY, 1);
-        R1 = 1;    /* register form: the original leaves the busy value in r1; the callers go through a table */
-        return 0;
+    /* Chatbox is busy with another script: hide it, mark the trader busy and wait. */
+    if (chatbox_get_state() != 0) {
+        hide_chatbox_visible();
+        trader->unk_09 = TRADER_BUSY;
+        *scratch_value = TRADER_BUSY;
+        return (ChipTraderStepResult_npc_chipTraderStep){ 0, false };
     }
 
-    /* Chatbox is free: redraw, start the chip trader script, set EVENT_1725,
+    /* Chatbox is free: redraw, start the chip trader script, clear EVENT_1725
      * and start the intro timer. */
-    call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32((u32)(uintptr_t)npc + OFS_DRAW_DATA), npc);
-    ST8((u32)(uintptr_t)npc + OFS_BUSY, 0);
-    call_chatbox_runScript_npc_chipTraderStep(G(u16, A_TextScriptChipTrader86C580C), 0x33);
-    call_ClearEventFlagFromImmediate_npc_chipTraderStep(0x17, 0x25);  /* movflag EVENT_1725 */
-    ST32((u32)(uintptr_t)npc + OFS_INTRO_TIMER, 8);
-    R1 = OFS_INTRO_TIMER;    /* register form: as above, the field offset stays in r1 */
-    return 0;
+    draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
+    trader->unk_09 = 0;
+    chatbox_runScript_impl(TextScriptChipTrader86C580C, CHIP_TRADER_SCRIPT);
+    EventFlagByte cleared = story_flag_clear_from_immediate(EVENT_1725_HIGH_npc_chipTraderStep, EVENT_1725_LOW_npc_chipTraderStep);
+    trader->unk_84 = INTRO_TIMER_FRAMES;
+    *scratch_value = offsetof(Rec_chip_trader_menu_step_traderObj, unk_84);
+    *flag_byte_address = cleared.address;
+    return (ChipTraderStepResult_npc_chipTraderStep){ 0, true };
 }
 
 Next npc_chipTraderStep(void) {
-    R0 = chip_trader_step(G(Rec_chip_trader_menu_step_traderObj, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    ChipTraderStepResult_npc_chipTraderStep r = chip_trader_step(G(Rec_chip_trader_menu_step_traderObj, R5),
+                                              G(u16, A_eTextScript2033404), &R1, &R3);
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    R0 = r.waiting;
     SET_FLAGS_NZ(R0);
+    cpu.c = CARRY_FLAG() && !r.event_cleared;      /* clearing the event flag leaves carry clear */
+    cpu.v = OVERFLOW_FLAG() && !r.event_cleared;   /* and overflow clear */
     RETURN_TO_CALLER();
 }
 

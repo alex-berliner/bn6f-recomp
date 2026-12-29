@@ -1952,6 +1952,12 @@ Next battleObject_initMoveStep_80178D4(void) {
 }
 
 /* ── battleObject_applyVerticalMovement_8017992 ── */
+enum {
+    ICE_PANEL_TYPE = 7,
+    AQUA_PRIMARY_ELEMENT = 2,
+    MOVE_SUB_STATE_ARRIVED = 8
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result;
@@ -1973,21 +1979,9 @@ static inline void call_object_removePanelReserve_battleObject_applyVerticalMove
     remove_panel_reserve(gridX, gridY, reserver);
 }
 
-typedef struct { PanelData *r0; u32 r3; } call_object_getPanelDataOffset_result_battleObject_applyVerticalMovement_8017992;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_battleObject_applyVerticalMovement_8017992 call_object_getPanelDataOffset_battleObject_applyVerticalMovement_8017992(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battleObject_applyVerticalMovement_8017992){ G(PanelData, R0), R3 };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_alliance(u32 panel_x, u32 panel_y, u32 r3_in, BattleObject *object);
-/* generated wrapper: battle_objectCheckPanelByAlliance_800E5AC calls its typed function check_panel_by_alliance directly (C values, no guest registers) */
-static inline bool call_battle_objectCheckPanelByAlliance_800E5AC(u32 panel_x, u32 panel_y, BattleObject *object) {
-    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC result = check_panel_by_alliance(panel_x, panel_y, 0, object);
-    return (u32)result.flag_a + (u32)result.flag_b == 0;
-}
 
 reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
 /* generated wrapper: object_reservePanel calls its typed function reserve_panel directly (C values, no guest registers) */
@@ -2001,13 +1995,7 @@ static inline void call_object_setCoordinatesFromPanels_battleObject_applyVertic
     set_coordinates_from_panels(battleObject_addr);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6; bool z, n, c, v; } call_object_updateCollisionPanels_result_battleObject_applyVerticalMovement_8017992;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_battleObject_applyVerticalMovement_8017992 call_object_updateCollisionPanels_battleObject_applyVerticalMovement_8017992(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_battleObject_applyVerticalMovement_8017992){ R0, R1, R2, R3, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
 u32 set_panels_from_object(BattleObject *obj);
 /* generated wrapper: object_setPanelsFromCoordinates calls its typed function set_panels_from_object directly (C values, no guest registers) */
@@ -2033,25 +2021,24 @@ void apply_vertical_movement(BattleObject *object) {
 
         if (!call_IsR2BetweenR0AndR1(newY, oldY, target.y)) {
             call_object_setPanelsFromCoordinates(object);
-            call_object_updateCollisionPanels_battleObject_applyVerticalMovement_8017992((u32)(uintptr_t)object);
+            update_collision_panels_object_updateCollisionPanels(object);
             return;
         }
     }
 
     call_object_removePanelReserve_battleObject_applyVerticalMovement_8017992(
         object->FuturePanelX,
-        object->FuturePanelY, (u32)(uintptr_t)object);
+        object->FuturePanelY, (uintptr_t)object);
 
-    PanelData *panel = call_object_getPanelDataOffset_battleObject_applyVerticalMovement_8017992(
+    PanelDataLookup lookup = panel_data_lookup(
         object->FuturePanelX,
-        object->FuturePanelY).r0;
+        object->FuturePanelY);
 
     /* Ice extends movement by one panel for non-Aqua objects. */
-    if (panel->Type == 7) {
+    if (lookup.panelData->Type == ICE_PANEL_TYPE) {
         CollisionData *collision = object->CollisionDataPtr;
-        if (collision->PrimaryElement != 2) {
-            u32 steps = object->Timer2;
-            object->Timer2 = steps + 1;
+        if (collision->PrimaryElement != AQUA_PRIMARY_ELEMENT) {
+            object->Timer2++;
         }
     }
 
@@ -2062,7 +2049,10 @@ void apply_vertical_movement(BattleObject *object) {
         u32 nextX = object->FuturePanelX + (s8)object->ContactPanelOffsetX;
         u32 nextY = object->FuturePanelY + (s8)object->ContactOffsetY;
 
-        if (!call_battle_objectCheckPanelByAlliance_800E5AC(nextX, nextY, object)) {
+        PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check =
+            check_panel_by_alliance(nextX, nextY, lookup.checkedIndex, object);
+
+        if (check.flag_a + check.flag_b != 0) {
             object->FuturePanelX = nextX;
             object->FuturePanelY = nextY;
             call_object_reservePanel(nextX, nextY, (ObjectHeader *)object);
@@ -2073,9 +2063,9 @@ void apply_vertical_movement(BattleObject *object) {
     /* Stop at the reached panel when movement ends or the next panel is blocked. */
     object->PanelXY = object->FuturePanelXY;
     call_object_setCoordinatesFromPanels_battleObject_applyVerticalMovement_8017992(object);
-    call_object_updateCollisionPanels_battleObject_applyVerticalMovement_8017992((u32)(uintptr_t)object);
+    update_collision_panels_object_updateCollisionPanels(object);
     object->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
-    object->MoveSubState = 8;
+    object->MoveSubState = MOVE_SUB_STATE_ARRIVED;
 }
 
 Next battleObject_applyVerticalMovement_8017992(void) {
@@ -5754,33 +5744,10 @@ static inline u32 call_object_getFlag_object_tickIcePanelFreeze_801A36A(BattleOb
     return object_read_flags(object_addr);
 }
 
-typedef struct { PanelData *r0; u32 r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 void start_player_contact(BattleObject *object);
-/* generated wrapper: battle_startPlayerContact calls its typed function start_player_contact directly (C values, no guest registers) */
-static inline void call_battle_startPlayerContact(BattleObject *object) {
-    start_player_contact(object);
-}
-
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_object_tickIcePanelFreeze_801A36A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 void check_object_contact(BattleObject *object);
-/* generated wrapper: object_checkAndMarkContact_801A3DA calls its typed function check_object_contact directly (C values, no guest registers) */
-static inline void call_sub_801A3DA(BattleObject *object) {
-    check_object_contact(object);
-}
 
 /* Ice-panel freeze constants (bn6f object_tickIcePanelFreeze_801A36A). */
 #define ICE_FREEZE_BLOCK_FLAGS   0x100040u   /* object flags that stop the panel check */
@@ -5789,9 +5756,11 @@ static inline void call_sub_801A3DA(BattleObject *object) {
 #define PANEL_TYPE_CONTACT_MIN   9
 #define PANEL_TYPE_CONTACT_MAX   12
 
-/* Ticks the ice-panel freeze on an object standing on a panel.
- * Returns nothing; each callee leaves its own results in registers. */
-void ice_panel_freeze_tick(BattleObject *object) {
+/* Ticks the ice-panel freeze on an object standing on a panel: counts the freeze
+ * timer down, handles player contact, and releases the freeze when it ends.
+ * Returns the address of the panel lookup routine if a lookup ran (the original
+ * leaves it behind for its caller), else the value passed in. */
+static u32 tick_ice_panel_freeze(BattleObject *object, u32 lookupAddress) {
     CollisionData *collision = object->CollisionDataPtr;
     bool release = false;   /* the freeze countdown ran out this tick */
 
@@ -5809,36 +5778,42 @@ void ice_panel_freeze_tick(BattleObject *object) {
     if (!release) {
         /* Not released by the timer: blocking flags end the tick. */
         if (call_object_getFlag_object_tickIcePanelFreeze_801A36A(object) & ICE_FREEZE_BLOCK_FLAGS)
-            return;
+            return lookupAddress;
 
         /* Player contact on the panel types in the contact range. */
         u32 panelX = collision->PanelX;
         u32 panelY = collision->PanelY;
-        PanelData *panel = call_object_getPanelDataOffset(panelX, panelY).r0;
+        PanelData *panel = panel_data_lookup(panelX, panelY).panelData;
+        lookupAddress = A__object_getPanelDataOffset + 1;
         u8 panelType = panel->Type;
         if (panelType >= PANEL_TYPE_CONTACT_MIN && panelType <= PANEL_TYPE_CONTACT_MAX) {
-            call_battle_startPlayerContact(object);
-            return;
+            start_player_contact(object);
+            return lookupAddress;
         }
 
         /* Otherwise the freeze only ends here if the release flag is set. */
         if (!(call_object_getFlag_object_tickIcePanelFreeze_801A36A(object) & ICE_FREEZE_RELEASE_FLAG))
-            return;
+            return lookupAddress;
     }
 
     /* Release: clear the flag, then run the follow-up on an ice panel. */
-    call_object_clearFlag_object_tickIcePanelFreeze_801A36A(ICE_FREEZE_RELEASE_FLAG, (uintptr_t)object);
+    clear_object_flags(ICE_FREEZE_RELEASE_FLAG, object);
     u32 panelX = collision->PanelX;
     u32 panelY = collision->PanelY;
-    PanelData *panel = call_object_getPanelDataOffset(panelX, panelY).r0;
-    if (panel == 0)
-        return;
-    if (panel->Type == PANEL_TYPE_ICE)
-        call_sub_801A3DA(object);
+    PanelData *panel = panel_data_lookup(panelX, panelY).panelData;
+    lookupAddress = A__object_getPanelDataOffset + 1;
+    if (panel != NULL && panel->Type == PANEL_TYPE_ICE)
+        check_object_contact(object);
+    return lookupAddress;
+}
+
+/* Ticks the ice-panel freeze for callers that need no result. */
+void ice_panel_freeze_tick(BattleObject *object) {
+    tick_ice_panel_freeze(object, 0);
 }
 
 Next object_tickIcePanelFreeze_801A36A(void) {
-    ice_panel_freeze_tick(G(BattleObject, R5));
+    R2 = tick_ice_panel_freeze(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
