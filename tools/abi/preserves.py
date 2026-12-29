@@ -723,7 +723,7 @@ class Source:
             return
         code, _ = lint.strip(text)
         self._types_from(code)
-        for m in re.finditer(r"^[ \t]*#define[ \t]+(\w+)[ \t]+([^\n\\]+)$", code, re.M):
+        for m in re.finditer(r"^[ \t]*#define[ \t]+(\w+)[ \t]+(?:\\\n[ \t]*)?([^\n\\]+)$", code, re.M):
             self.macros.setdefault(m[1], TOKEN_RE.findall(m[2]))
 
     def _types_from(self, code: str, macros: dict[str, list[str]] | None = None,
@@ -770,7 +770,7 @@ class Source:
         local: dict[str, list[str]] = {}
         self.file_fields[rel] = {}
         self._types_from(code, local, self.file_fields[rel])
-        for m in re.finditer(r"^[ \t]*#define[ \t]+(\w+)[ \t]+([^\n\\]+)$", code, re.M):
+        for m in re.finditer(r"^[ \t]*#define[ \t]+(\w+)[ \t]+(?:\\\n[ \t]*)?([^\n\\]+)$", code, re.M):
             local[m[1]] = TOKEN_RE.findall(m[2])
         self.file_macros[rel] = local
         braces = lint.blank_preprocessor(code)

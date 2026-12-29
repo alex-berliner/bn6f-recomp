@@ -10,19 +10,22 @@
 
 /* ── scene_resetAllStateAndReturnZero_808BEFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32 entry_r6, u32 entry_r7,
+                                                                          u32 entry_r9, u32 entry_r11, u32 entry_r12);
 /* generated wrapper: scene_resetAllStateForNewScene_8005D88 calls its typed function reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88 directly (C values, no guest registers) */
-static inline void call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(entry_r4, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
+static inline void call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(u32 entry_r4, u32 entry_r6, u32 entry_r7,
+                                                                           u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(entry_r4, entry_r6, entry_r7, entry_r9,
+                                                                         entry_r11, entry_r12);
 }
 
 /* scene_resetAllStateAndReturnZero_808BEFC (0808BEFC): reset all scene state before entering a new scene.
  * The caller's values are only handed on to the scene reset. The original also produces a zero result
  * that no caller receives as an output, so nothing is returned. */
-static void reset_all_state_for_new_scene(u32 callerValueA, u32 callerValueB, u32 callerValueC,
-                                          u32 callerValueD, u32 callerValueE, u32 callerValueF) {
-    call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(callerValueA, callerValueB, callerValueC,
-                                                            callerValueD, callerValueE, callerValueF);
+static void reset_all_state_for_new_scene(u32 callerValueA, u32 callerValueB, u32 callerValueC, u32 callerValueD,
+                                          u32 callerValueE, u32 callerValueF) {
+    call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(callerValueA, callerValueB, callerValueC, callerValueD,
+                                                            callerValueE, callerValueF);
 }
 
 /* scene_resetAllStateAndReturnZero_808BEFC(r4, r6, r7, r9, r11, r12 passed through) -> - */
@@ -40,19 +43,19 @@ u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 
 /* Work area of the effect inside the cutscene state, layout as this function uses it. */
 typedef struct {
-    u32 timeLeft;    /* frames remaining; callers test it for zero/sign */
-    s32 spawnTimer;  /* frames until the next spawn */
-    s32 crowDelay;   /* frames before the crows start ticking */
-    u32 lastSector;  /* sector (0-7) of the previous random roll */
+    u32 timeLeft;   /* frames remaining; callers test it for zero/sign */
+    s32 spawnTimer; /* frames until the next spawn */
+    s32 crowDelay;  /* frames before the crows start ticking */
+    u32 lastSector; /* sector (0-7) of the previous random roll */
 } CrowPeckWork;
 
 enum {
-    EFFECT_DURATION      = 0x3C,
-    EFFECT_CROW_DELAY    = 0xC,
-    NO_SECTOR            = -1,
-    SPAWNED_OBJECT_TYPE  = 0x17,       /* overworld map object index */
+    EFFECT_DURATION = 0x3C,
+    EFFECT_CROW_DELAY = 0xC,
+    NO_SECTOR = -1,
+    SPAWNED_OBJECT_TYPE = 0x17, /* overworld map object index */
     SPAWNED_OBJECT_PARAM = 0x00200800,
-    SPAWN_Z_OFFSET       = 0x00100000
+    SPAWN_Z_OFFSET = 0x00100000
 };
 
 /* Spawn one map object above the player. Its low parameter byte is random, but
@@ -68,8 +71,7 @@ static void spawn_effect_object(CrowPeckWork *work) {
     } while (sector == work->lastSector);
     work->lastSector = sector;
 
-    spawn_overworld_map_object(SPAWNED_OBJECT_TYPE, player.x, player.y,
-                               player.z + SPAWN_Z_OFFSET,
+    spawn_overworld_map_object(SPAWNED_OBJECT_TYPE, player.x, player.y, player.z + SPAWN_Z_OFFSET,
                                SPAWNED_OBJECT_PARAM + roll, 0);
 }
 
@@ -94,10 +96,11 @@ static u32 update_effect(CutsceneState *cutscene) {
 
     work->timeLeft--;
 
-    if (work->crowDelay > 0)
+    if (work->crowDelay > 0) {
         work->crowDelay--;
-    else
+    } else {
         tick_crows();
+    }
 
     /* one-frame shake of zero magnitude */
     camera_initShakeEffect(0, 1);
@@ -120,7 +123,8 @@ Next cutscene_runCrowPeckEffectFrame_808C378(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 /* generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 calls its typed function move_overworld_player directly (C values, no guest registers) */
-static inline void call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 new_x, u32 new_y, u32 new_z) {
+static inline void call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(
+    u32 new_x, u32 new_y, u32 new_z) {
     move_overworld_player(new_x, new_y, new_z);
 }
 
@@ -132,7 +136,8 @@ static inline void call_SetOWPlayerFacingDirection(u32 facing) {
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
 /* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_teleportPlayerToMapEntrySpot(u32 animation_select) {
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_teleportPlayerToMapEntrySpot(
+    u32 animation_select) {
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
@@ -149,10 +154,11 @@ static void teleport_player_to_map_entry_spot(void) {
     u32 mapGroup = gameState->MapGroup;
     u32 entryIndex;
 
-    if (mapGroup == MAP_GROUP_OVERWORLD)
+    if (mapGroup == MAP_GROUP_OVERWORLD) {
         entryIndex = FIXED_SPOT_ENTRY;
-    else
+    } else {
         entryIndex = gameState->MapNumber;
+    }
 
     const Rec_byte_808C684 *entry = &byte_808C684[entryIndex];
 
@@ -183,7 +189,7 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 #define OVERFLOW_HP_AWARD_FLAG_LO 0xD5
 #define OVERFLOW_HP_AWARD_SOUND   0x6B
 /* HP per unit of the threshold stored in unk_2000B40 */
-#define HP_PER_THRESHOLD_UNIT     100
+#define HP_PER_THRESHOLD_UNIT 100
 
 /* Once per save (guarded by EVENT_9D5): turn the current PET Navi's HP above
  * the threshold into a stat bonus (at least 1).
@@ -199,8 +205,9 @@ static EventFlagByte award_overflow_hp_stat_once(u32 sound_param) {
         s32 navi_hp = get_max_and_cur_hp(0).cur_hp;
         s32 threshold = unk_2000B40.unk_06 * HP_PER_THRESHOLD_UNIT;
         s32 bonus = 1;
-        if (navi_hp > threshold)
+        if (navi_hp > threshold) {
             bonus = navi_hp - threshold;
+        }
 
         cap_navi_stat_and_store(0, bonus);
         award_flag = story_flag_set_from_immediate(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO);
@@ -242,14 +249,17 @@ static inline void call_PlaySoundEffect_camera_runScriptedMove(u32 sound_id, u32
 }
 
 void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z);
-typedef struct { u32 value; u32 value2; } call_GetCameraXYZ_result;
+typedef struct {
+    u32 value;
+    u32 value2;
+} call_GetCameraXYZ_result;
 /* generated wrapper: GetCameraXYZ calls its typed function get_camera_xyz directly (C values, no guest registers) */
 static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
     u32 x;
     u32 y;
     u32 z;
     get_camera_xyz(&x, &y, &z);
-    return (call_GetCameraXYZ_result){ x, y };
+    return (call_GetCameraXYZ_result){x, y};
 }
 
 u32 position_outside_map(Rec_position_outside_map_pos *pos);
@@ -258,12 +268,14 @@ static inline u32 call_sub_80303FC(Rec_position_outside_map_pos *pos) {
     return position_outside_map(pos);
 }
 
-typedef struct { u32 r7; } call_sprite_queueIndexedOamEntry_result;
+typedef struct {
+    u32 r7;
+} call_sprite_queueIndexedOamEntry_result;
 /* register form: generated wrapper: sprite_queueIndexedOamEntry has no typed C interface yet */
 static inline call_sprite_queueIndexedOamEntry_result call_sprite_queueIndexedOamEntry(u32 r0) {
     R0 = r0;
     GUEST_CALL(sprite_queueIndexedOamEntry);
-    return (call_sprite_queueIndexedOamEntry_result){ R7 };
+    return (call_sprite_queueIndexedOamEntry_result){R7};
 }
 
 u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
@@ -278,15 +290,16 @@ static inline void call_sprite_runFrameAlternatingLists(void) {
     run_alternating_lists();
 }
 
-#define KEY_B 0x0002   /* keypad bit 1 (B): selects the second move table */
-#define KEY_L 0x0200   /* keypad bit 9 (L): cancels the scripted move */
+#define KEY_B 0x0002 /* keypad bit 1 (B): selects the second move table */
+#define KEY_L 0x0200 /* keypad bit 9 (L): cancels the scripted move */
 
 /* Index of the first entry in byte_808CA18 whose bits are all held in keys, or 8 if none. */
 static u32 find_scripted_direction(u32 keys) {
     for (u32 i = 0; i < 8; i++) {
         u32 mask = byte_808CA18[i];
-        if ((keys & mask) == mask)
+        if ((keys & mask) == mask) {
             return i;
+        }
     }
     return 8;
 }
@@ -294,9 +307,9 @@ static u32 find_scripted_direction(u32 keys) {
 /* One frame of the scripted camera move. Returns 0 if the L button cancelled it, else 1.
  * unk_r1 and unk_r2 are the caller's r1 and r2, passed through to the calls that use them. */
 static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
-    u32 state = A_unk_2000B40;            /* byte +1 holds the move phase */
+    u32 state = A_unk_2000B40; /* byte +1 holds the move phase */
     u32 phase = LD8(state + 1);
-    u32 r2_value = unk_r2;                /* r2 as left by the last callee that set it */
+    u32 r2_value = unk_r2; /* r2 as left by the last callee that set it */
 
     if (phase == 0) {
         /* First frame of the move: reset the camera setup and read the sub-menu gfx. */
@@ -330,7 +343,8 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     u32 queue_arg = keys;
     if (dir < 8) {
         u32 b_offset = (keys & KEY_B) ? 0x10 : 0;
-        Rec_camera_scriptedMoveStep_entry *entry = G(Rec_camera_scriptedMoveStep_entry, A_byte_808CA24 + dir * 2 + b_offset);
+        Rec_camera_scriptedMoveStep_entry *entry =
+            G(Rec_camera_scriptedMoveStep_entry, A_byte_808CA24 + dir * 2 + b_offset);
         s32 dx = LDS8((u32)(uintptr_t)entry);
         s32 dy = LDS8((u32)(uintptr_t)entry + 1);
         target_x = cam_x + ((u32)dx << 16);
@@ -353,7 +367,8 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
         call_SetCameraXYZ(cam_x, cam_y, 0);
     } else {
         /* Still moving: put the camera at the target (the record may have been updated). */
-        call_SetCameraXYZ(LD32((u32)(uintptr_t)record), LD32((u32)(uintptr_t)record + 4), LD32((u32)(uintptr_t)record + 8));
+        call_SetCameraXYZ(LD32((u32)(uintptr_t)record), LD32((u32)(uintptr_t)record + 4),
+                          LD32((u32)(uintptr_t)record + 8));
     }
     call_sprite_runFrameAlternatingLists();
 
@@ -364,7 +379,7 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
 /* camera_runScriptedMove: 0808C948-0808CA68 THUMB
  * r1 and r2 are passed through; the result is 0 if the move was cancelled, else 1. */
 Next camera_runScriptedMove(void) {
-    u32 saved_r8 = R8;                    /* the original pushes r8 on entry and pops it back on exit */
+    u32 saved_r8 = R8; /* the original pushes r8 on entry and pops it back on exit */
     R0 = camera_scriptedMoveStep(R1, R2);
     R1 = saved_r8;
     R8 = saved_r8;
@@ -457,8 +472,9 @@ static BeastSpScenarioResult init_beast_sp_scenario(u32 caller_object) {
 
     /* If the mode-sync flag is clear, sync the AI mode flags first. */
     EventFlagByte sync_flag = story_flag_test_from_immediate(SCENARIO_FLAG_GROUP, SCENARIO_MODE_SYNC_FLAG);
-    if ((sync_flag.value & sync_flag.mask) == 0)
+    if ((sync_flag.value & sync_flag.mask) == 0) {
         call_sub_808CF50();
+    }
 
     /* The mode-sync flag ends up clear either way. */
     story_flag_clear_from_immediate(SCENARIO_FLAG_GROUP, SCENARIO_MODE_SYNC_FLAG);
@@ -467,15 +483,16 @@ static BeastSpScenarioResult init_beast_sp_scenario(u32 caller_object) {
     spawn_overworld_map_objects();
 
     /* Apply the scenario event flags unless the map group's flag is set. */
-    if (call_ai_testMapGroupEventFlag() != 1)
+    if (call_ai_testMapGroupEventFlag() != 1) {
         call_init_applyBeastSpScenarioEventFlags();
+    }
 
     /* The value left by the flag clearing is also passed to the sound call. */
     u32 cleared_table_value = clear_beast_sp_event_flags();
 
     sound_8000672_impl(SCENARIO_START_SOUND, SCENARIO_START_SOUND_PARAM, cleared_table_value);
 
-    return (BeastSpScenarioResult){ SCENARIO_START_SOUND_PARAM, cleared_table_value, caller_object };
+    return (BeastSpScenarioResult){SCENARIO_START_SOUND_PARAM, cleared_table_value, caller_object};
 }
 
 /* init_beastSpScenario (0x0808CA68): r10 lr in; r1 r2 r3 r5 out, Z set. */
@@ -513,9 +530,9 @@ u32 set_jack_out_lock_state(u8 lock_state);
 enum {
     EVENT_JACKOUT_LOCK_SCENE_SPAWNED = 0x9D6,
     EVENT_JACKOUT_LOCK_AREA_LEFT = 0x9D7,
-    EVENT_JACKOUT_LOCK_LEAVE_NOW = 0x9D8,  /* condition for leaving the area right away */
+    EVENT_JACKOUT_LOCK_LEAVE_NOW = 0x9D8, /* condition for leaving the area right away */
 
-    GAME_STATE_UNK09_JACKOUT_LOCK = 3,     /* GameState Unk_09 value: jack-out locked */
+    GAME_STATE_UNK09_JACKOUT_LOCK = 3, /* GameState Unk_09 value: jack-out locked */
 
     /* bit of the BBS request flag within its flag byte, as its setter leaves it */
     BBS_REQUEST_FLAG_MASK = 0x80
@@ -523,9 +540,9 @@ enum {
 
 /* What the story trigger leaves behind for its caller. */
 typedef struct {
-    u32 flag_mask;              /* bit of the last event flag tested or set */
-    u32 spawn_y;                /* Y position of the last object spawned */
-    u32 flag_address_or_lock;   /* address of the tested flag byte, or the lock setter's result */
+    u32 flag_mask;            /* bit of the last event flag tested or set */
+    u32 spawn_y;              /* Y position of the last object spawned */
+    u32 flag_address_or_lock; /* address of the tested flag byte, or the lock setter's result */
 } JackoutLockSceneResult;
 
 /* Story trigger: queue the beast special graphics, mark the jack-out lock scene
@@ -535,22 +552,21 @@ typedef struct {
  * Event flags are passed to the flag routines split into high byte and low byte. */
 static JackoutLockSceneResult spawn_jackout_lock_scene(u32 departure_object_id) {
     call_init_queueBeastSpGfx_ow_storyTriggerSpawnJackoutLockScene();
-    story_flag_set_from_immediate(EVENT_JACKOUT_LOCK_SCENE_SPAWNED >> 8,
-                                  EVENT_JACKOUT_LOCK_SCENE_SPAWNED & 0xFF);
+    story_flag_set_from_immediate(EVENT_JACKOUT_LOCK_SCENE_SPAWNED >> 8, EVENT_JACKOUT_LOCK_SCENE_SPAWNED & 0xFF);
     u32 spawn_y = spawn_overworld_map_objects();
 
-    EventFlagByte leave_flag = story_flag_test_from_immediate(EVENT_JACKOUT_LOCK_LEAVE_NOW >> 8,
-                                                              EVENT_JACKOUT_LOCK_LEAVE_NOW & 0xFF);
-    if ((leave_flag.value & leave_flag.mask) == 0)
-        return (JackoutLockSceneResult){ leave_flag.mask, spawn_y, leave_flag.address };
+    EventFlagByte leave_flag =
+        story_flag_test_from_immediate(EVENT_JACKOUT_LOCK_LEAVE_NOW >> 8, EVENT_JACKOUT_LOCK_LEAVE_NOW & 0xFF);
+    if ((leave_flag.value & leave_flag.mask) == 0) {
+        return (JackoutLockSceneResult){leave_flag.mask, spawn_y, leave_flag.address};
+    }
 
-    story_flag_set_from_immediate(EVENT_JACKOUT_LOCK_AREA_LEFT >> 8,
-                                  EVENT_JACKOUT_LOCK_AREA_LEFT & 0xFF);
+    story_flag_set_from_immediate(EVENT_JACKOUT_LOCK_AREA_LEFT >> 8, EVENT_JACKOUT_LOCK_AREA_LEFT & 0xFF);
     /* the flag setter's address arithmetic cannot overflow */
     LeaveAreaResult departure = leave_area_event(departure_object_id, false);
     call_reqBBS_setFlag_e17b0f7_8140A00_ow_storyTriggerSpawnJackoutLockScene();
     u32 lock_result = set_jack_out_lock_state(GAME_STATE_UNK09_JACKOUT_LOCK);
-    return (JackoutLockSceneResult){ BBS_REQUEST_FLAG_MASK, departure.spawn_y, lock_result };
+    return (JackoutLockSceneResult){BBS_REQUEST_FLAG_MASK, departure.spawn_y, lock_result};
 }
 
 /* Adapter: runs the story trigger and hands back the values the original leaves behind. */
@@ -564,45 +580,61 @@ Next ow_storyTriggerSpawnJackoutLockScene(void) {
 
 /* ── pet_tryStartRandomEncounterStep_808CB0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C;
+typedef struct {
+    u32 r0, r1, r3;
+    bool z, n, c, v;
+} call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1) {
+static inline call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C
+call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){
+        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r2, r5, r8, r9, r12; } call_ow_clearFlaggedMapTiles_808D11C_result;
+typedef struct {
+    u32 r2, r5, r8, r9, r12;
+} call_ow_clearFlaggedMapTiles_808D11C_result;
 /* register form: generated wrapper: ow_clearFlaggedMapTiles_808D11C has no typed C interface yet */
 static inline call_ow_clearFlaggedMapTiles_808D11C_result call_ow_clearFlaggedMapTiles_808D11C(void) {
     GUEST_CALL(ow_clearFlaggedMapTiles_808D11C);
-    return (call_ow_clearFlaggedMapTiles_808D11C_result){ R2, R5, R8, R9, R12 };
+    return (call_ow_clearFlaggedMapTiles_808D11C_result){R2, R5, R8, R9, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_sound_dispatchSmashHandler_8000672_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r10;
+    bool c, v;
+} call_sound_dispatchSmashHandler_8000672_result;
 /* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
-static inline call_sound_dispatchSmashHandler_8000672_result call_sound_dispatchSmashHandler_8000672(u32 r0, u32 r1, u32 r2) {
+static inline call_sound_dispatchSmashHandler_8000672_result call_sound_dispatchSmashHandler_8000672(u32 r0, u32 r1,
+                                                                                                     u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(sound_dispatchSmashHandler_8000672);
-    return (call_sound_dispatchSmashHandler_8000672_result){ R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sound_dispatchSmashHandler_8000672_result){R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
+typedef struct {
+    u32 r1, r2;
+    bool z, n;
+} call_TestPETMenuDataFlag_result;
 /* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
 static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
     R0 = r0;
     GUEST_CALL(TestPETMenuDataFlag);
-    return (call_TestPETMenuDataFlag_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_TestPETMenuDataFlag_result){R1, R2, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+} call_ReadOWPlayerObjectCoords_result;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
 static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
     GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2, R3 };
+    return (call_ReadOWPlayerObjectCoords_result){R0, R1, R2, R3};
 }
 
 void set_facing_adjusted_coords(Rec_set_facing_adjusted_coords_obj *obj);
@@ -612,35 +644,46 @@ static inline u32 call_field_calcFacingTargetTile_808CCAC(Rec_set_facing_adjuste
     return (u32)(uintptr_t)obj;
 }
 
-typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
+typedef struct {
+    u32 r2, r5, r8, r9, r10, r11, r12;
+    bool z, n;
+} call_reqBBS_pollTouchTrigger_808CD04_result;
 /* register form: generated wrapper: reqBBS_pollTouchTrigger_808CD04 has no typed C interface yet */
 static inline call_reqBBS_pollTouchTrigger_808CD04_result call_reqBBS_pollTouchTrigger_808CD04(void) {
     GUEST_CALL(reqBBS_pollTouchTrigger_808CD04);
-    return (call_reqBBS_pollTouchTrigger_808CD04_result){ R2, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_reqBBS_pollTouchTrigger_808CD04_result){R2, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r2, r5, r10; } call_pet_randomEncounterRewardStep_808CD24_result;
+typedef struct {
+    u32 r2, r5, r10;
+} call_pet_randomEncounterRewardStep_808CD24_result;
 /* register form: generated wrapper: pet_randomEncounterRewardStep_808CD24 has no typed C interface yet */
 static inline call_pet_randomEncounterRewardStep_808CD24_result call_pet_randomEncounterRewardStep_808CD24(u32 r2) {
     R2 = r2;
     GUEST_CALL(pet_randomEncounterRewardStep_808CD24);
-    return (call_pet_randomEncounterRewardStep_808CD24_result){ R2, R5, R10 };
+    return (call_pet_randomEncounterRewardStep_808CD24_result){R2, R5, R10};
 }
 
-typedef struct { bool c, v; } call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C;
+typedef struct {
+    bool c, v;
+} call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C call_ClearEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1) {
+static inline call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C
+call_ClearEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){ CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){CARRY_FLAG(),
+                                                                                             OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r2, r5, r10; } call_jackIn_attemptJackInCheck_808CFB8_result;
+typedef struct {
+    u32 r0, r2, r5, r10;
+} call_jackIn_attemptJackInCheck_808CFB8_result;
 /* register form: generated wrapper: jackIn_attemptJackInCheck_808CFB8 has no typed C interface yet */
 static inline call_jackIn_attemptJackInCheck_808CFB8_result call_jackIn_attemptJackInCheck_808CFB8(void) {
     GUEST_CALL(jackIn_attemptJackInCheck_808CFB8);
-    return (call_jackIn_attemptJackInCheck_808CFB8_result){ R0, R2, R5, R10 };
+    return (call_jackIn_attemptJackInCheck_808CFB8_result){R0, R2, R5, R10};
 }
 
 void ow_setup_map_tiles(void);
@@ -649,31 +692,36 @@ static inline void call_ow_setupMapTiles_808D108(void) {
     ow_setup_map_tiles();
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r10; } call_battle_pickBattleStateInitPtr_808CC34_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r8, r10;
+} call_battle_pickBattleStateInitPtr_808CC34_result;
 /* register form: generated wrapper: battle_pickBattleStateInitPtr_808CC34 has no typed C interface yet */
 static inline call_battle_pickBattleStateInitPtr_808CC34_result call_battle_pickBattleStateInitPtr_808CC34(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_pickBattleStateInitPtr_808CC34);
-    return (call_battle_pickBattleStateInitPtr_808CC34_result){ R0, R1, R2, R3, R8, R10 };
+    return (call_battle_pickBattleStateInitPtr_808CC34_result){R0, R1, R2, R3, R8, R10};
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result;
+typedef struct {
+    u32 r1, r2, r3;
+    bool z, n;
+} call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
 static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_StartCutscene_result){R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* Overworld step data block (its address is read from dword_808CA44) */
-#define STEP_FACING_TIMER   0x03 /* u8: frames until the faced tile is recalculated */
-#define STEP_STARTED        0x0C /* u8: zero until the first-step setup is no longer needed */
-#define STEP_LAST_X         0x1A /* u16: player X, integer part */
-#define STEP_LAST_Y         0x1C /* u16: player Y, integer part */
+#define STEP_FACING_TIMER 0x03 /* u8: frames until the faced tile is recalculated */
+#define STEP_STARTED      0x0C /* u8: zero until the first-step setup is no longer needed */
+#define STEP_LAST_X       0x1A /* u16: player X, integer part */
+#define STEP_LAST_Y       0x1C /* u16: player Y, integer part */
 
-#define FACING_TIMER_RESET  0x20
-#define SILENT_MAP_GROUP    0x85 /* map group that skips the sound request */
+#define FACING_TIMER_RESET 0x20
+#define SILENT_MAP_GROUP   0x85 /* map group that skips the sound request */
 
 /* One overworld step: handle the event-flag gate, refresh the faced tile,
  * poll touch triggers or a jack-in, then start a cutscene if one is picked.
@@ -681,19 +729,22 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
 static void try_start_random_encounter_step(void) {
     u32 data = LD32(A_dword_808CA44);
 
-    if (!call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD6).z) {          /* EVENT_9D6 set */
+    if (!call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD6).z) { /* EVENT_9D6 set */
         call_ow_clearFlaggedMapTiles_808D11C_result cleared = call_ow_clearFlaggedMapTiles_808D11C();
 
-        if (call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD8).z)         /* EVENT_9D8 clear */
+        if (call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD8).z) { /* EVENT_9D8 clear */
             return;
+        }
 
         u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-        if (LD8(game_state + oGameState_MapGroup) != SILENT_MAP_GROUP)
+        if (LD8(game_state + oGameState_MapGroup) != SILENT_MAP_GROUP) {
             call_sound_dispatchSmashHandler_8000672(0x1F, 0x13B, cleared.r2);
+        }
     }
 
-    if (!call_TestPETMenuDataFlag(1).z)
+    if (!call_TestPETMenuDataFlag(1).z) {
         return;
+    }
 
     if (LD8(data + STEP_STARTED) == 0) {
         /* remember where the player is and start the facing timer */
@@ -714,15 +765,16 @@ static void try_start_random_encounter_step(void) {
     if (!touch.z) {
         call_pet_randomEncounterRewardStep_808CD24(touch.r2);
     } else {
-        call_ClearEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(0xB, 0xF1);            /* EVENT_BF1 */
-        if (call_jackIn_attemptJackInCheck_808CFB8().r0 == 1)
+        call_ClearEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(0xB, 0xF1); /* EVENT_BF1 */
+        if (call_jackIn_attemptJackInCheck_808CFB8().r0 == 1) {
             call_ow_setupMapTiles_808D108();
+        }
     }
 
-    call_battle_pickBattleStateInitPtr_808CC34_result script =
-        call_battle_pickBattleStateInitPtr_808CC34(data);
-    if (script.r0 != 0)
+    call_battle_pickBattleStateInitPtr_808CC34_result script = call_battle_pickBattleStateInitPtr_808CC34(data);
+    if (script.r0 != 0) {
         call_StartCutscene(script.r0, script.r1);
+    }
 }
 
 Next pet_tryStartRandomEncounterStep_808CB0C(void) {
@@ -798,10 +850,10 @@ SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2);
 
 /* What the area departure uses, named by their role here. */
 enum {
-    DEPARTURE_MAP_OBJECT_INDEX = 0x11,     /* overworld map object spawned on leaving */
-    DEPARTURE_JACK_OUT_LOCK_STATE = 3,     /* jack-out lock state while leaving */
-    DEPARTURE_SOUND_TABLE_INDEX = 0x1F,    /* sound table entry to dispatch */
-    DEPARTURE_SOUND_ARG = 0x13B            /* value handed to that entry */
+    DEPARTURE_MAP_OBJECT_INDEX = 0x11,  /* overworld map object spawned on leaving */
+    DEPARTURE_JACK_OUT_LOCK_STATE = 3,  /* jack-out lock state while leaving */
+    DEPARTURE_SOUND_TABLE_INDEX = 0x1F, /* sound table entry to dispatch */
+    DEPARTURE_SOUND_ARG = 0x13B         /* value handed to that entry */
 };
 
 /* What leaving an area hands back to its caller. */
@@ -810,7 +862,7 @@ enum {
  * jack-out lock state, and play the departure sound unless the current map
  * group is the excluded one. */
 LeaveAreaResult leave_area_event(u32 object_id, bool overflow) {
-    LeaveAreaResult result = { 0 };
+    LeaveAreaResult result = {0};
 
     spawn_overworld_map_object(DEPARTURE_MAP_OBJECT_INDEX, 0, result.spawn_y, 0, object_id, overflow);
 
@@ -838,22 +890,29 @@ Next overworld_leaveArea_808CBD8(void) {
 
 /* ── battle_checkPlayerActorStoryFlag_808CC10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10;
+typedef struct {
+    u32 r3;
+    bool z, n;
+} call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10 call_TestEventFlagFromImmediate_battle_checkPlayerActorStoryFlag_808CC10(u32 r0, u32 r1) {
+static inline call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10
+call_TestEventFlagFromImmediate_battle_checkPlayerActorStoryFlag_808CC10(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10){R3, ZERO_FLAG(),
+                                                                                             NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
+typedef struct {
+    u32 r3;
+} call_SetEventFlagFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R3 };
+    return (call_SetEventFlagFromImmediate_result){R3};
 }
 
 /* EVENT_9D8, split the way TestEventFlagFromImmediate/SetEventFlagFromImmediate take it:
@@ -868,17 +927,19 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
  * is not yet set, set the flag and report that we just did.
  * r4/r5/r6 are only carried through unchanged (the original pops them back). */
 
-story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6)
-{
-    story_flag_check res = { r4, (uintptr_t)r5, r6, false };
+story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5,
+                                               u32 r6) {
+    story_flag_check res = {r4, (uintptr_t)r5, r6, false};
 
     /* Only the actor in story state 2 triggers the flag. */
-    if (r5->unk_04 != 2)
+    if (r5->unk_04 != 2) {
         return res;
+    }
 
     /* Already set? (TestEventFlagFromImmediate leaves Z clear when the flag is set.) */
-    if (!call_TestEventFlagFromImmediate_battle_checkPlayerActorStoryFlag_808CC10(EVENT_9D8_BANK, EVENT_9D8_INDEX).z)
+    if (!call_TestEventFlagFromImmediate_battle_checkPlayerActorStoryFlag_808CC10(EVENT_9D8_BANK, EVENT_9D8_INDEX).z) {
         return res;
+    }
 
     /* First time here: latch the flag and remember it. */
     call_SetEventFlagFromImmediate(EVENT_9D8_BANK, EVENT_9D8_INDEX);
@@ -888,7 +949,8 @@ story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCur
 
 /* battle_checkPlayerActorStoryFlag_808CC10(r5 = player actor, r10 = flag context) -> nz r3 r4 r5 r6 */
 Next battle_checkPlayerActorStoryFlag_808CC10(void) {
-    story_flag_check res = check_player_actor_story_flag(R4, G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), R6);
+    story_flag_check res =
+        check_player_actor_story_flag(R4, G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), R6);
     R4 = res.r4;
     R5 = res.r5;
     R6 = res.r6;
@@ -898,7 +960,8 @@ Next battle_checkPlayerActorStoryFlag_808CC10(void) {
 }
 
 /* ── battle_pickBattleStateInitPtr_808CC34 ── */
-story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6);
+story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5,
+                                               u32 r6);
 u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource);
 u32 get_ai_mode_for_map_group(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -910,9 +973,9 @@ struct CheckLockedEventsResult check_locked_event_table(void);
  * event table (its match index is used as the mode). If none apply, returns 0, 0.
  * last_flag_address gets the address of the last flag that was tested here or by the locked event scan;
  * events_scanned tells whether that scan ran. */
-static BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *text_source,
-                                                      u32 *last_flag_address,
-                                                      bool *events_scanned) {
+static BattleStateInitPick pick_battle_state_init_ptr(
+    Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *text_source, u32 *last_flag_address,
+    bool *events_scanned) {
     BattleStateInitPick pick;
     pick.init_ptr = 0;
     pick.ai_mode = 0;
@@ -945,8 +1008,9 @@ static BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCurs
 /* battle_pickBattleStateInitPtr_808CC34(r5 = story state arg) -> r0 = init ptr, r1 = AI mode */
 Next battle_pickBattleStateInitPtr_808CC34(void) {
     bool events_scanned;
-    BattleStateInitPick pick = pick_battle_state_init_ptr(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), &R3, &events_scanned);
-    R2 ^= (R2 ^ R8) & (0u - events_scanned);   /* the scan puts r8 back through r2 */
+    BattleStateInitPick pick = pick_battle_state_init_ptr(
+        G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), &R3, &events_scanned);
+    R2 ^= (R2 ^ R8) & (0u - events_scanned); /* the scan puts r8 back through r2 */
     R0 = pick.init_ptr;
     R1 = pick.ai_mode;
     RETURN_TO_CALLER();
@@ -955,18 +1019,23 @@ Next battle_pickBattleStateInitPtr_808CC34(void) {
 /* ── ow_storePlayerPosDup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup;
+typedef struct {
+    u32 x;
+    u32 y;
+} call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup;
 /* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup(void) {
+static inline call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup
+call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup(void) {
     OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup){ result.x, result.y };
+    return (call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup){result.x, result.y};
 }
 
 /* Copy the player's overworld position (fixed point, >>16 to get the integer
  * part) into both position pairs of the object at r5: fields 0x16/0x18 and
  * the duplicates at 0x1A/0x1C. */
 void store_player_pos(Rec_store_player_pos_playerObj *playerObj) {
-    call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup coords = call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup();
+    call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup coords =
+        call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup();
 
     s16 x = coords.x >> 16;
     s16 y = coords.y >> 16;
@@ -986,18 +1055,23 @@ Next ow_storePlayerPosDup(void) {
 /* ── object_snapPosToPlayer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer;
+typedef struct {
+    u32 x;
+    u32 y;
+} call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer;
 /* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer call_ReadOWPlayerObjectCoords_object_snapPosToPlayer(void) {
+static inline call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer
+call_ReadOWPlayerObjectCoords_object_snapPosToPlayer(void) {
     OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer){ result.x, result.y };
+    return (call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer){result.x, result.y};
 }
 
 /* Snap an object's position to the player's overworld coordinates.
  * ReadOWPlayerObjectCoords returns 16.16 fixed-point x (r0) and y (r1);
  * the object stores the integer part at +0x16/+0x18 and +0x1A/+0x1C. */
 static void snap_object_to_player_position(Rec_snap_object_to_player_position_object *object) {
-    call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer player = call_ReadOWPlayerObjectCoords_object_snapPosToPlayer();
+    call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer player =
+        call_ReadOWPlayerObjectCoords_object_snapPosToPlayer();
     u16 x = player.x >> 16;
     u16 y = player.y >> 16;
 
@@ -1022,11 +1096,14 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
 }
 
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result_sub_808CCAC;
+typedef struct {
+    u32 x;
+    u32 y;
+} call_ReadOWPlayerObjectCoords_result_sub_808CCAC;
 /* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result_sub_808CCAC call_ReadOWPlayerObjectCoords_sub_808CCAC(void) {
     OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result_sub_808CCAC){ result.x, result.y };
+    return (call_ReadOWPlayerObjectCoords_result_sub_808CCAC){result.x, result.y};
 }
 
 /* Distance moved by one tile step, in the game's coordinate units. */
@@ -1105,10 +1182,7 @@ static inline u32 call_reqBBS_81409E4(void) {
 }
 
 /* range of touch trigger ids that the BBS records */
-enum {
-    BBS_TRIGGER_ID_FIRST = 0xC0,
-    BBS_TRIGGER_ID_LAST = 0xCC
-};
+enum { BBS_TRIGGER_ID_FIRST = 0xC0, BBS_TRIGGER_ID_LAST = 0xCC };
 
 /* Poll the player's touch trigger and record the BBS id.
  *
@@ -1117,11 +1191,12 @@ enum {
  * nonzero when a trigger id was recorded.
  */
 u32 poll_touch_trigger(void) {
-    Rec_poll_touch_trigger_workBase *workBase = (Rec_poll_touch_trigger_workBase *)dword_808CA44;   /* pointer to the BBS work area */
+    Rec_poll_touch_trigger_workBase *workBase =
+        (Rec_poll_touch_trigger_workBase *)dword_808CA44; /* pointer to the BBS work area */
     u32 triggerId = call_reqBBS_81409E4();
 
     if (triggerId >= BBS_TRIGGER_ID_FIRST && triggerId <= BBS_TRIGGER_ID_LAST) {
-        workBase->unk_05 = triggerId;       /* last touch id */
+        workBase->unk_05 = triggerId; /* last touch id */
         return 1;
     }
     return 0;
@@ -1172,8 +1247,8 @@ static inline void call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_
 }
 
 enum {
-    FIRST_PET_AREA_ID = 0xC0,           /* area byte of the first entry in each flag list */
-    FIRST_REWARD_EVENT_HIGH = 0x0B,     /* EVENT_BF1: some area reward was already granted */
+    FIRST_PET_AREA_ID = 0xC0,       /* area byte of the first entry in each flag list */
+    FIRST_REWARD_EVENT_HIGH = 0x0B, /* EVENT_BF1: some area reward was already granted */
     FIRST_REWARD_EVENT_LOW = 0xF1,
     FIRST_REWARD_JINGLE_SOUND = 0xD4
 };
@@ -1186,27 +1261,30 @@ enum {
  * first time any reward is granted (tracked by EVENT_BF1), also play the
  * jingle.
  */
-void pet_randomEncounterRewardStep_body(u32 sound_param)
-{
+void pet_randomEncounterRewardStep_body(u32 sound_param) {
     /* Pet AI battle-state pointer; query the active AI mode for this map group. */
-    Rec_pet_randomEncounterRewardStep_body_aiState *aiState = (Rec_pet_randomEncounterRewardStep_body_aiState *)dword_808CA44;
+    Rec_pet_randomEncounterRewardStep_body_aiState *aiState =
+        (Rec_pet_randomEncounterRewardStep_body_aiState *)dword_808CA44;
     u32 mode = call_ai_getAIModeForMapGroup_808D084_pet_randomEncounterRewardStep_808CD24();
 
     /* Pick this mode's flag-ID list, then the entry for the current area. */
     u16 *flagList = off_808CD68[mode];
-    u32 area = aiState->unk_05;               /* area byte */
+    u32 area = aiState->unk_05; /* area byte */
     u16 flag = flagList[area - FIRST_PET_AREA_ID];
 
     /* If the area reward flag is already set, nothing to do. */
-    if (!call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(flag))
+    if (!call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(flag)) {
         return;
+    }
 
     call_SetEventFlag_pet_randomEncounterRewardStep_808CD24(flag);
 
     /* First reward ever: play the jingle once. */
-    if (call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(FIRST_REWARD_EVENT_HIGH, FIRST_REWARD_EVENT_LOW)) {
+    if (call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(FIRST_REWARD_EVENT_HIGH,
+                                                                              FIRST_REWARD_EVENT_LOW)) {
         play_sound_effect(FIRST_REWARD_JINGLE_SOUND, sound_param);
-        call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(FIRST_REWARD_EVENT_HIGH, FIRST_REWARD_EVENT_LOW);
+        call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(FIRST_REWARD_EVENT_HIGH,
+                                                                             FIRST_REWARD_EVENT_LOW);
     }
 }
 
@@ -1225,19 +1303,27 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084(void) {
 }
 
 EventFlagByte story_flag_test(u32 flag);
-typedef struct { u32 address; bool z; } call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4;
+typedef struct {
+    u32 address;
+    bool z;
+} call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4;
 /* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
-static inline call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 call_TestEventFlag_battle_checkLockedEventTable_808CDC4(u32 flag) {
+static inline call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4
+call_TestEventFlag_battle_checkLockedEventTable_808CDC4(u32 flag) {
     EventFlagByte result = story_flag_test(flag);
-    return (call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4){ result.address, (result.value & result.mask) == 0 };
+    return (call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4){result.address,
+                                                                            (result.value & result.mask) == 0};
 }
 
 EventFlagRange test_event_flag_range(u32 flag, u32 count);
-typedef struct { u32 lastByte; bool z; } call_TestEventFlagRange_result;
+typedef struct {
+    u32 lastByte;
+    bool z;
+} call_TestEventFlagRange_result;
 /* generated wrapper: TestEventFlagRange calls its typed function test_event_flag_range directly (C values, no guest registers) */
 static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 flag, u32 count) {
     EventFlagRange result = test_event_flag_range(flag, count);
-    return (call_TestEventFlagRange_result){ result.lastByte, result.allSet == 0 };
+    return (call_TestEventFlagRange_result){result.lastByte, result.allSet == 0};
 }
 
 /* Locked-event table used by the battle AI, layout as this function uses it.
@@ -1250,10 +1336,10 @@ typedef struct {
 } LockedEventEntry;
 
 enum {
-    FIRST_LONG_TABLE_AI_MODE = 3,  /* AI modes from this one on have the longer table */
+    FIRST_LONG_TABLE_AI_MODE = 3, /* AI modes from this one on have the longer table */
     SHORT_TABLE_ENTRIES = 3,
     LONG_TABLE_ENTRIES = 4,
-    INDEX_ENTRIES_PER_MODE = 3     /* spacing of the modes in the reported entry index */
+    INDEX_ENTRIES_PER_MODE = 3 /* spacing of the modes in the reported entry index */
 };
 
 /* Scan the locked-event table of the current AI map group.
@@ -1273,8 +1359,9 @@ struct CheckLockedEventsResult check_locked_event_table(void) {
         call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 gate =
             call_TestEventFlag_battle_checkLockedEventTable_808CDC4(entries[i].gateFlag);
         last_flag_address = gate.address;
-        if (gate.z)
+        if (gate.z) {
             continue;
+        }
 
         call_TestEventFlagRange_result range =
             call_TestEventFlagRange(entries[i].rangeStartFlag, entries[i].rangeArgument);
@@ -1287,7 +1374,7 @@ struct CheckLockedEventsResult check_locked_event_table(void) {
     }
 
     u32 entry_index = ai_mode * INDEX_ENTRIES_PER_MODE + matched_entry;
-    return (struct CheckLockedEventsResult){ entry_index, last_flag_address, found };
+    return (struct CheckLockedEventsResult){entry_index, last_flag_address, found};
 }
 
 /* battle_checkLockedEventTable_808CDC4 (r10 = battle context) ->
@@ -1329,14 +1416,14 @@ static inline void call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(u32 
 
 /* One run of Beast SP event flags, layout as this function uses it. */
 typedef struct {
-    u16 GateFlag;   /* the run is cleared only when this flag is set */
+    u16 GateFlag; /* the run is cleared only when this flag is set */
     u16 FirstFlag;
     u16 FlagCount;
     u16 unk_06;
 } BeastSpFlagRange;
 
 enum {
-    FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable = 3,   /* AI modes from this one on have the longer table */
+    FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable = 3, /* AI modes from this one on have the longer table */
     SHORT_TABLE_RANGES = 3,
     LONG_TABLE_RANGES = 4
 };
@@ -1350,11 +1437,13 @@ u32 clear_beast_sp_event_flags(void) {
     /* the table of tables holds u32 addresses */
     const BeastSpFlagRange *ranges = ((BeastSpFlagRange *)off_808CEBC[ai_mode]);
 
-    u32 range_count = ((s32)ai_mode < FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable) ? SHORT_TABLE_RANGES : LONG_TABLE_RANGES;
+    u32 range_count = ((s32)ai_mode < FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable) ? SHORT_TABLE_RANGES
+                                                                                                : LONG_TABLE_RANGES;
 
     for (u32 i = 0; i < range_count; i++) {
-        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable(ranges[i].GateFlag))
+        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable(ranges[i].GateFlag)) {
             call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(ranges[i].FirstFlag, ranges[i].FlagCount);
+        }
     }
 
     return FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable;
@@ -1392,9 +1481,9 @@ static inline void call_ClearEventFlagRange_init_applyBeastSpScenarioEventFlags(
 #define BEAST_SP_FLAG_TABLES off_808CEBC
 
 enum {
-    SPECIAL_MAP_GROUP_AI_MODE = 3,      /* AI mode of the special map group */
-    NORMAL_MODE_ENTRY_COUNT = 3,        /* entries in the tables of modes 0-2 */
-    SPECIAL_MAP_GROUP_ENTRY_COUNT = 4   /* entries in the table of mode 3 */
+    SPECIAL_MAP_GROUP_AI_MODE = 3,    /* AI mode of the special map group */
+    NORMAL_MODE_ENTRY_COUNT = 3,      /* entries in the tables of modes 0-2 */
+    SPECIAL_MAP_GROUP_ENTRY_COUNT = 4 /* entries in the table of mode 3 */
 };
 
 /* Apply the Beast SP scenario event flags of the current AI mode: for each entry
@@ -1402,12 +1491,9 @@ enum {
 void apply_beast_sp_scenario_event_flags(void) {
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_init_applyBeastSpScenarioEventFlags();
 
+    Rec_apply_beast_sp_scenario_event_flags_base *entries = BEAST_SP_FLAG_TABLES[ai_mode];
 
-    Rec_apply_beast_sp_scenario_event_flags_base *entries =
-        BEAST_SP_FLAG_TABLES[ai_mode];
-
-    u32 entry_count = ai_mode < SPECIAL_MAP_GROUP_AI_MODE ? NORMAL_MODE_ENTRY_COUNT
-                                                          : SPECIAL_MAP_GROUP_ENTRY_COUNT;
+    u32 entry_count = ai_mode < SPECIAL_MAP_GROUP_AI_MODE ? NORMAL_MODE_ENTRY_COUNT : SPECIAL_MAP_GROUP_ENTRY_COUNT;
 
     for (u32 i = 0; i < entry_count; i++) {
         /* Set the "achieved" flag for this scenario beat. */
@@ -1449,8 +1535,9 @@ u32 test_map_group_event_flag(void) {
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_ai_testMapGroupEventFlag();
     u16 event_flag = byte_808CF84[ai_mode];
 
-    if (!call_TestEventFlag(event_flag))    /* TestEventFlag: Z clear when the flag is set */
+    if (!call_TestEventFlag(event_flag)) { /* TestEventFlag: Z clear when the flag is set */
         return 1;
+    }
     return 0;
 }
 
@@ -1490,8 +1577,9 @@ void sync_ai_mode_flags(void) {
     u32 aiMode = call_ai_getAIModeForMapGroup_808D084_sub_808CF50();
 
     /* TestEventFlag leaves Z set when the flag is clear, so only then set it. */
-    if (!call_TestEventFlag_sub_808CF50(byte_808CF7C[aiMode]))
+    if (!call_TestEventFlag_sub_808CF50(byte_808CF7C[aiMode])) {
         return;
+    }
 
     call_SetEventFlag_sub_808CF50(byte_808CF84[aiMode]);
 }
@@ -1500,28 +1588,36 @@ void sync_ai_mode_flags(void) {
  * pop {r4-r7,pc} restores it from the stack) */
 Next ai_syncModeEventFlag_808CF50(void) {
     sync_ai_mode_flags();
-    R7 = R7;    /* unchanged output: restored to its entry value */
+    R7 = R7; /* unchanged output: restored to its entry value */
     RETURN_TO_CALLER();
 }
 
 /* ── battle_chatbox_setCursorTextFromEventFlag_808CF8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C;
+typedef struct {
+    u32 r3;
+    bool z, n;
+} call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r1) {
+static inline call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C
+call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C){R3, ZERO_FLAG(),
+                                                                                                      NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r2, r3, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C;
+typedef struct {
+    u32 r2, r3, r5, r6, r7, r10;
+} call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r2) {
+static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C
+call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C){ R2, R3, R5, R6, R7, R10 };
+    return (call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C){R2, R3, R5, R6, R7, R10};
 }
 
 /* Battle chatbox: set the cursor text from an event flag (bn6f 0808CF8C).
@@ -1545,8 +1641,11 @@ static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventF
 u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource) {
     /* movflag EVENT_9D9: the flag id travels as page in r0, index in r1.
      * TestEventFlagFromImmediate leaves Z set when the flag is clear. */
-    if (call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(EVENT_9D9 >> 8, EVENT_9D9 & 0xFF).z)
+    if (call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(EVENT_9D9 >> 8,
+                                                                                          EVENT_9D9 & 0xFF)
+            .z) {
         return 0;
+    }
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = textSource->unk_06;
@@ -1557,7 +1656,8 @@ u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFr
 }
 
 Next battle_chatbox_setCursorTextFromEventFlag_808CF8C(void) {
-    u32 written = battle_chatbox_setCursorTextFromEventFlag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5));
+    u32 written =
+        battle_chatbox_setCursorTextFromEventFlag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5));
     SET_FLAGS_NZ(written);
     RETURN_TO_CALLER();
 }
@@ -1566,16 +1666,16 @@ Next battle_chatbox_setCursorTextFromEventFlag_808CF8C(void) {
 /* Jack-in check state block (address held in dword_808CA44): layout as this function uses it. */
 typedef struct {
     u8 pad_00[4];
-    u8 Result;          /* JACKIN_NOTHING / JACKIN_NEW_SPOT / JACKIN_USED_SPOT */
+    u8 Result; /* JACKIN_NOTHING / JACKIN_NEW_SPOT / JACKIN_USED_SPOT */
     u8 pad_05;
-    u16 RejectCount;    /* saturating count of visits to used spots */
-    u8 SpotGroup;       /* selects the word of UsedSpots */
-    u8 SpotId;          /* selects the bit within that word */
+    u16 RejectCount; /* saturating count of visits to used spots */
+    u8 SpotGroup;    /* selects the word of UsedSpots */
+    u8 SpotId;       /* selects the bit within that word */
     u8 pad_0A[8];
-    u16 Panel;          /* current panel index */
-    u16 LastPanel;      /* panel index last checked */
+    u16 Panel;     /* current panel index */
+    u16 LastPanel; /* panel index last checked */
     u8 pad_16[10];
-    u32 UsedSpots[1];   /* one bit per spot already used, one word per group */
+    u32 UsedSpots[1]; /* one bit per spot already used, one word per group */
 } JackInState;
 
 enum {
@@ -1587,13 +1687,14 @@ enum {
     FIRST_SPOT_ID = 0x71,
     LAST_SPOT_ID = 0x90,
 
-    USED_SPOTS_OFFSET = 0x20,       /* byte offset of UsedSpots in the state block */
+    USED_SPOTS_OFFSET = 0x20, /* byte offset of UsedSpots in the state block */
     REJECT_COUNT_MAX = 0xFFFF,
     SOUND_JACKIN_REJECT = 0x11B
 };
 
 OWPlayerCoords read_ow_player_coords(void);
-PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 battleObject_computePanelOffsetFromCoords_impl(u32 coordX, u32 coordY, BattleObject *obj);
+PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 battleObject_computePanelOffsetFromCoords_impl(
+    u32 coordX, u32 coordY, BattleObject *obj);
 ModeAreaCheck is_pos_in_mode_area(s32 x, s32 y, u32 table_index);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
@@ -1630,8 +1731,9 @@ JackInCheck attempt_jack_in_check(void) {
                 if (used_bits & spot_bit) {
                     /* Spot already used: bump the reject counter and buzz. */
                     s32 count = state->RejectCount + 1;
-                    if (count >= REJECT_COUNT_MAX)
+                    if (count >= REJECT_COUNT_MAX) {
                         count = REJECT_COUNT_MAX;
+                    }
                     state->RejectCount = count;
 
                     play_sound_effect(SOUND_JACKIN_REJECT, lookup_value);
@@ -1646,7 +1748,7 @@ JackInCheck attempt_jack_in_check(void) {
     }
 
     state->Result = result;
-    return (JackInCheck){ result, lookup_value };
+    return (JackInCheck){result, lookup_value};
 }
 
 /* jackIn_attemptJackInCheck_808CFB8() -> r0 = result (0/1/2), r2.
@@ -1665,28 +1767,28 @@ Next jackIn_attemptJackInCheck_808CFB8(void) {
 /* ── battleObject_computePanelOffsetFromCoords_808D034 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 AIModeChipPair ai_getAIModeChipPair(void);
-typedef struct { u32 offsetX; u32 offsetY; } call_ai_getAIModeForChipForMapGroup_808D060_result;
+typedef struct {
+    u32 offsetX;
+    u32 offsetY;
+} call_ai_getAIModeForChipForMapGroup_808D060_result;
 /* generated wrapper: ai_getAIModeForChipForMapGroup_808D060 calls its typed function ai_getAIModeChipPair directly (C values, no guest registers) */
 static inline call_ai_getAIModeForChipForMapGroup_808D060_result call_ai_getAIModeForChipForMapGroup_808D060(void) {
     AIModeChipPair result = ai_getAIModeChipPair();
-    return (call_ai_getAIModeForChipForMapGroup_808D060_result){ (u32)result.mode_a, (u32)result.mode_b };
+    return (call_ai_getAIModeForChipForMapGroup_808D060_result){(u32)result.mode_a, (u32)result.mode_b};
 }
 
 enum {
-    PANEL_COORD_CENTER = 0x80,     /* added to a scaled coordinate to center it */
-    PANEL_INDEX_X_STRIDE = 0x100   /* flat lookup index: X in the high byte, Y in the low byte */
+    PANEL_COORD_CENTER = 0x80,   /* added to a scaled coordinate to center it */
+    PANEL_INDEX_X_STRIDE = 0x100 /* flat lookup index: X in the high byte, Y in the low byte */
 };
-
 
 /* Compute an object's panel position from its 16.16 fixed-point coordinates.
  * The map group's offset pair is added to the integer part of each coordinate,
  * the sum is scaled down to panel units and centered. The panel X and Y are
  * stored into the object, and the flat panel lookup index is returned too. */
 PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 battleObject_computePanelOffsetFromCoords_impl(
-    u32 coordX, u32 coordY, BattleObject *obj)
-{
-    call_ai_getAIModeForChipForMapGroup_808D060_result offset =
-        call_ai_getAIModeForChipForMapGroup_808D060();
+    u32 coordX, u32 coordY, BattleObject *obj) {
+    call_ai_getAIModeForChipForMapGroup_808D060_result offset = call_ai_getAIModeForChipForMapGroup_808D060();
 
     u32 sumX = offset.offsetX + ((s32)coordX >> 16);
     u32 sumY = offset.offsetY + ((s32)coordY >> 16);
@@ -1755,8 +1857,9 @@ enum { OVERWORLD_AI_MODE = 3 };
 u32 get_ai_mode_for_map_group(void) {
     GameState *game_state = eToolkit.GameStatePtr;
 
-    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD) {
         return OVERWORLD_AI_MODE;
+    }
 
     /* Other map groups use the map number as the AI mode. */
     return game_state->MapNumber;
@@ -1776,14 +1879,12 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_isPosInModeArea(void) 
     return get_ai_mode_for_map_group();
 }
 
-
 enum {
     AI_MODE_L_SHAPED = 1, /* X range plus a fallback area to its left */
     AI_MODE_VERTICAL = 3  /* range is on the Y coordinate */
 };
 
 #define AI_MODE_EXTRA_OFFSET (A_byte_808D104 - A_byte_808D0FC)
-
 
 /* Check whether a map position lies inside the area for the current AI mode.
  * The table holds a (min, max) byte pair per mode. The vertical mode tests the Y coordinate
@@ -1801,12 +1902,14 @@ ModeAreaCheck is_pos_in_mode_area(s32 x, s32 y, u32 table_index) {
     out.table_index = table_index;
 
     if (mode == AI_MODE_VERTICAL) {
-        if (y > lo)
+        if (y > lo) {
             return out;
+        }
         out.table_index = pair_index + 1;
         hi = byte_808D0FC[out.table_index];
-        if (y < hi)
+        if (y < hi) {
             return out;
+        }
         out.inside = 1;
         return out;
     }
@@ -1814,16 +1917,18 @@ ModeAreaCheck is_pos_in_mode_area(s32 x, s32 y, u32 table_index) {
     if (x >= lo) {
         out.table_index = pair_index + 1;
         hi = byte_808D0FC[out.table_index];
-        if (x <= hi)
+        if (x <= hi) {
             out.inside = 1;
+        }
         return out;
     }
 
     if (pair_index == (AI_MODE_L_SHAPED << 1)) {
         s32 extra_min_x = byte_808D0FC[AI_MODE_EXTRA_OFFSET];
         s32 extra_min_y = byte_808D0FC[AI_MODE_EXTRA_OFFSET + 1];
-        if (x >= extra_min_x && y >= extra_min_y)
+        if (x >= extra_min_x && y >= extra_min_y) {
             out.inside = 1;
+        }
     }
     return out;
 }
@@ -1880,14 +1985,13 @@ u16 *resolve_map_tile_address(void);
 void redraw_map_tilemaps(void);
 
 enum {
-    TILE_CLEAR_ROWS         = 30,   /* rows of the clear bitmask */
-    TILE_CLEAR_COLUMNS      = 31,   /* bits used per row */
-    TILE_ROW_BASE           = 0x72, /* map tile row of bitmask row 0 */
-    TILE_COLUMN_BASE        = 0x71, /* map tile column of bit 0 */
-    BLANK_TILE_TYPE         = 0,
-    FLAGGED_TILE_EVENT_HIGH = 0x09  /* high byte of EVENT_9D6 */
+    TILE_CLEAR_ROWS = 30,    /* rows of the clear bitmask */
+    TILE_CLEAR_COLUMNS = 31, /* bits used per row */
+    TILE_ROW_BASE = 0x72,    /* map tile row of bitmask row 0 */
+    TILE_COLUMN_BASE = 0x71, /* map tile column of bit 0 */
+    BLANK_TILE_TYPE = 0,
+    FLAGGED_TILE_EVENT_HIGH = 0x09 /* high byte of EVENT_9D6 */
 };
-
 
 /* For every tile flagged in the bitmask, stamp the blank tile template
  * there and redraw the map tilemaps; then clear EVENT_9D6.
@@ -1900,8 +2004,9 @@ void clear_flagged_map_tiles(u32 *row_offset) {
     for (u32 row = 0; row < TILE_CLEAR_ROWS; row++) {
         for (u32 column = 0; column < TILE_CLEAR_COLUMNS; column++) {
             *row_offset = row << 2;
-            if ((state->FlaggedRows[row] & (1u << column)) == 0)
+            if ((state->FlaggedRows[row] & (1u << column)) == 0) {
                 continue;
+            }
 
             state->TileRow = row + TILE_ROW_BASE;
             state->TileColumn = column + TILE_COLUMN_BASE;

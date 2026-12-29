@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools/convert", "tools/verify", "tools/abi", "tools"):
     if str(ROOT / sub) not in sys.path:
         sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 GAME = ROOT / "cport" / "src" / "game"
 TYPES = ROOT / "cport" / "include" / "typed_calls.h"
 WORK = ROOT / "build" / "direct-calls"
@@ -63,7 +64,7 @@ def texts(ref: str = "") -> dict[str, str]:
         return texts_in(WORK / "head" / "game")
     out = {}
     for f in sorted(GAME.glob("*.c")):
-        t = git("show", f"{ref}:cport/src/game/{f.name}") if ref else f.read_text(errors="replace")
+        t = cformat.flat(git("show", f"{ref}:cport/src/game/{f.name}")) if ref else cformat.read(f)
         if layout.PART.search(t):
             out.update({p.owner: p.text for p in layout.parts_of(f.name, t)[1]})
     return out
@@ -73,7 +74,7 @@ def texts_in(folder: Path) -> dict[str, str]:
     import layout
     out = {}
     for f in folder.glob("*.c"):
-        t = f.read_text(errors="replace")
+        t = cformat.read(f)
         if layout.PART.search(t):
             out.update({p.owner: p.text for p in layout.parts_of(f.name, t)[1]})
     return out
@@ -274,14 +275,14 @@ def with_old(which: set[str], new: dict[str, str]) -> None:
             m = re.search(rf"^/\* ── {re.escape(n)} ── \*/\n.*?(?=^/\* ── \w+ ── \*/|\Z)", t, re.M | re.S)
             if m:
                 t = t[:m.start()] + old[n].strip("\n") + "\n\n" + t[m.end():]
-        if (GAME / f).read_text(errors="replace") != t:
-            (GAME / f).write_text(t)
+        if cformat.read(GAME / f) != t:
+            cformat.write(GAME / f, t)
 
 
 def search(name: str, reg: str, done: list[str]) -> set[str]:
     """The part of DONE whose old text takes away the violation (NAME, REG), which its report does not trace to one:
     the change reaches NAME through a jump table. Halving, about 10 runs of preserves.py on NAME alone."""
-    new = {f.name: f.read_text(errors="replace") for f in GAME.glob("*.c")}
+    new = {f.name: cformat.read(f) for f in GAME.glob("*.c")}
 
     def gone(which: list[str]) -> bool:
         with_old(set(which), new)

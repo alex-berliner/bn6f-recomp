@@ -17,38 +17,52 @@ static inline void call_ClearEventFlagFromImmediate_owPlayer_main(u32 r0, u32 r1
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 flagByte, eventState; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owPlayer_main;
+typedef struct {
+    u32 flagByte, eventState;
+    bool z, n, c, v;
+} call_TestEventFlagFromImmediate_result_owPlayer_main;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_owPlayer_main call_TestEventFlagFromImmediate_owPlayer_main(u32 r0, u32 r1) {
+static inline call_TestEventFlagFromImmediate_result_owPlayer_main call_TestEventFlagFromImmediate_owPlayer_main(
+    u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_owPlayer_main){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_TestEventFlagFromImmediate_result_owPlayer_main){
+        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 navi, gameState; } call_GetCurPETNavi_result_owPlayer_main;
+typedef struct {
+    u32 navi, gameState;
+} call_GetCurPETNavi_result_owPlayer_main;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_owPlayer_main call_GetCurPETNavi_owPlayer_main(void) {
     GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_owPlayer_main){ R0, R3 };
+    return (call_GetCurPETNavi_result_owPlayer_main){R0, R3};
 }
 
-typedef struct { u32 statValue, naviStats; bool c, v; } call_GetCurPETNaviStatsByte_result;
+typedef struct {
+    u32 statValue, naviStats;
+    bool c, v;
+} call_GetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_GetCurPETNaviStatsByte_result){R0, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 flagByte; bool c, v; } call_SetEventFlagFromImmediate_result_owPlayer_main;
+typedef struct {
+    u32 flagByte;
+    bool c, v;
+} call_SetEventFlagFromImmediate_result_owPlayer_main;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_owPlayer_main call_SetEventFlagFromImmediate_owPlayer_main(u32 r0, u32 r1) {
+static inline call_SetEventFlagFromImmediate_result_owPlayer_main call_SetEventFlagFromImmediate_owPlayer_main(u32 r0,
+                                                                                                               u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_owPlayer_main){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_owPlayer_main){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -58,23 +72,29 @@ static inline void call_sprite_setAnimation_owPlayer_main(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 animData, loaderScratch, loaderState, spritePtr; } call_sprite_loadAnimationData_result_owPlayer_main;
+typedef struct {
+    u32 animData, loaderScratch, loaderState, spritePtr;
+} call_sprite_loadAnimationData_result_owPlayer_main;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_owPlayer_main call_sprite_loadAnimationData_owPlayer_main(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_owPlayer_main){ R1, R2, R4, R5 };
+    return (call_sprite_loadAnimationData_result_owPlayer_main){R1, R2, R4, R5};
 }
 
-typedef struct { u32 spritePtr, scaledOffset; } call_sprite_makeScalable_result;
+typedef struct {
+    u32 spritePtr, scaledOffset;
+} call_sprite_makeScalable_result;
 /* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
 static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_makeScalable);
-    return (call_sprite_makeScalable_result){ R5, R7 };
+    return (call_sprite_makeScalable_result){R5, R7};
 }
 
-typedef struct { u32 affineParam, affineScratch, spriteOffset, spritePtr, affineTable, affineIndex; } call_sprite_setScaleParameters_result;
+typedef struct {
+    u32 affineParam, affineScratch, spriteOffset, spritePtr, affineTable, affineIndex;
+} call_sprite_setScaleParameters_result;
 /* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
 static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -82,15 +102,17 @@ static inline call_sprite_setScaleParameters_result call_sprite_setScaleParamete
     R2 = r2;
     R5 = r5;
     GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result){ R1, R2, R4, R5, R6, R7 };
+    return (call_sprite_setScaleParameters_result){R1, R2, R4, R5, R6, R7};
 }
 
-typedef struct { u32 spriteFlags, spriteScratch, spritePtr; } call_sprite_makeUnscalable_result;
+typedef struct {
+    u32 spriteFlags, spriteScratch, spritePtr;
+} call_sprite_makeUnscalable_result;
 /* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
 static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result){ R1, R2, R5 };
+    return (call_sprite_makeUnscalable_result){R1, R2, R5};
 }
 
 /* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
@@ -99,12 +121,15 @@ static inline void call_sprite_zeroColorShader(u32 r5) {
     GUEST_CALL(sprite_zeroColorShader);
 }
 
-typedef struct { u32 triggerValue, triggerType, triggerScratch, triggerPtr, triggerObject, shapeData, shapeTemp, coordX, coordY, toolkitAddr, triggerIndex, triggerLimit; } call_checkCoordinateTrigger_8031a7a_result;
+typedef struct {
+    u32 triggerValue, triggerType, triggerScratch, triggerPtr, triggerObject, shapeData, shapeTemp, coordX, coordY,
+        toolkitAddr, triggerIndex, triggerLimit;
+} call_checkCoordinateTrigger_8031a7a_result;
 /* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
 static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTrigger_8031a7a(u32 r0) {
     R0 = r0;
     GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    return (call_checkCoordinateTrigger_8031a7a_result){ R0, R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_checkCoordinateTrigger_8031a7a_result){R0, R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -121,12 +146,16 @@ static inline void call_sprite_setPalette(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-typedef struct { u32 updateResult, spriteState, updateScratch, workAddr, loopCount, spritePtr; bool z, n, c, v; } call_sprite_update_result_owPlayer_main;
+typedef struct {
+    u32 updateResult, spriteState, updateScratch, workAddr, loopCount, spritePtr;
+    bool z, n, c, v;
+} call_sprite_update_result_owPlayer_main;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_owPlayer_main call_sprite_update_owPlayer_main(OWPlayerObject *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_owPlayer_main){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sprite_update_result_owPlayer_main){
+        R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Map "trigger" under the player that tints the sprite, and the tint it applies. */
@@ -135,16 +164,17 @@ static inline call_sprite_update_result_owPlayer_main call_sprite_update_owPlaye
 
 /* Event flags are passed to the event-flag functions as two bytes (high, low). */
 enum {
-    SLIP_RUN_FLAG_HIGH = 0x17,         /* the Slip Run flag (1716) */
+    SLIP_RUN_FLAG_HIGH = 0x17, /* the Slip Run flag (1716) */
     SLIP_RUN_FLAG_LOW = 0x16,
-    SLIP_RUN_BLOCK_FLAG_HIGH = 0x0B,   /* flag that disables the Slip Run check (BE4) */
+    SLIP_RUN_BLOCK_FLAG_HIGH = 0x0B, /* flag that disables the Slip Run check (BE4) */
     SLIP_RUN_BLOCK_FLAG_LOW = 0xE4,
-    SLIP_RUN_STATE_FLAG_HIGH = 0x17,   /* in-Slip-Run state flag (173D) */
+    SLIP_RUN_STATE_FLAG_HIGH = 0x17, /* in-Slip-Run state flag (173D) */
     SLIP_RUN_STATE_FLAG_LOW = 0x3D
 };
 
 /* Run the handler for the player object's current state (spawn, update or despawn). */
-static void run_player_state_handler(u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
+static void run_player_state_handler(
+    u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = stateOffset;
     GUEST_CALL_ADDR(handler);
@@ -158,16 +188,19 @@ static void update_slip_run_flag(void) {
 
     call_ClearEventFlagFromImmediate_owPlayer_main(SLIP_RUN_FLAG_HIGH, SLIP_RUN_FLAG_LOW);
 
-    if (!call_TestEventFlagFromImmediate_owPlayer_main(SLIP_RUN_BLOCK_FLAG_HIGH, SLIP_RUN_BLOCK_FLAG_LOW).z)
+    if (!call_TestEventFlagFromImmediate_owPlayer_main(SLIP_RUN_BLOCK_FLAG_HIGH, SLIP_RUN_BLOCK_FLAG_LOW).z) {
         return;
+    }
 
     navi = call_GetCurPETNavi_owPlayer_main().navi;
-    if (call_GetCurPETNaviStatsByte(navi, offsetof(NaviStats, SlipRun)).statValue == 0)
+    if (call_GetCurPETNaviStatsByte(navi, offsetof(NaviStats, SlipRun)).statValue == 0) {
         return;
+    }
 
     state = eToolkit.GameStatePtr;
-    if (state->MapGroup < INTERNET_MAP_GROUP_START)
+    if (state->MapGroup < INTERNET_MAP_GROUP_START) {
         return;
+    }
 
     call_SetEventFlagFromImmediate_owPlayer_main(SLIP_RUN_FLAG_HIGH, SLIP_RUN_FLAG_LOW);
 }
@@ -183,9 +216,8 @@ static void apply_navi_scaling(u32 playerAddr, u32 *spritePtr, u32 *scratchValue
     horizontal = eStruct2000aa0.OWPlayerNaviHorizontalCompress;
     vertical = eStruct2000aa0.OWPlayerNaviVerticalCompress;
 
-    if (rotation != DEFAULT_OW_PLAYER_NAVI_ROTATION
-            || horizontal != DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS
-            || vertical != DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS) {
+    if (rotation != DEFAULT_OW_PLAYER_NAVI_ROTATION || horizontal != DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS ||
+        vertical != DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS) {
         call_sprite_setScaleParameters_result scaled =
             call_sprite_setScaleParameters(rotation, horizontal, vertical, playerAddr);
         *spritePtr = scaled.spritePtr;
@@ -203,8 +235,9 @@ static void apply_player_color_shader(OWPlayerObject *player, bool onInternet, u
     u32 shader = 0;
     call_checkCoordinateTrigger_8031a7a_result trigger;
 
-    if (onInternet)
+    if (onInternet) {
         shader = eStruct2000aa0.OWPlayerNaviColorShader;
+    }
 
     if (shader != 0) {
         call_sprite_setColorShader(shader, playerAddr);
@@ -215,8 +248,9 @@ static void apply_player_color_shader(OWPlayerObject *player, bool onInternet, u
     trigger = call_checkCoordinateTrigger_8031a7a((uintptr_t)&player->Coords);
     *spritePtr = trigger.triggerObject;
     *scratchValue = trigger.triggerScratch;
-    if (trigger.triggerValue == OW_TINT_TRIGGER)
+    if (trigger.triggerValue == OW_TINT_TRIGGER) {
         call_sprite_setColorShader(OW_TINT_TRIGGER_COLOR, playerAddr);
+    }
 }
 
 /* Per-frame update of the overworld player object.
@@ -250,15 +284,16 @@ static GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *
 
     state = eToolkit.GameStatePtr;
     onInternet = state->MapGroup >= INTERNET_MAP_GROUP_START;
-    if (onInternet)
+    if (onInternet) {
         apply_navi_scaling((u32)(uintptr_t)playerAddr, spritePtr, scratchValue);
+    }
     apply_player_color_shader(player, onInternet, spritePtr, scratchValue);
 
     call_sprite_setPalette(eStruct2000aa0.OWPlayerNaviPaletteIndex, (u32)(uintptr_t)playerAddr);
 
     /* during a Slip Run the sprite only animates while the player is busy or in a cutscene */
-    if (call_TestEventFlagFromImmediate_owPlayer_main(SLIP_RUN_STATE_FLAG_HIGH, SLIP_RUN_STATE_FLAG_LOW).z
-            || eToolkit.GameStatePtr->OWPlayerBusyOrCutscene != 0) {
+    if (call_TestEventFlagFromImmediate_owPlayer_main(SLIP_RUN_STATE_FLAG_HIGH, SLIP_RUN_STATE_FLAG_LOW).z ||
+        eToolkit.GameStatePtr->OWPlayerBusyOrCutscene != 0) {
         call_sprite_update_result_owPlayer_main updated = call_sprite_update_owPlayer_main(playerAddr);
         *spritePtr = updated.spritePtr;
         *scratchValue = updated.updateScratch;
@@ -296,7 +331,9 @@ static inline bool call_TestEventFlagFromImmediate_owPlayer_spawnInit(u32 high, 
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5; } call_sprite_load_result;
+typedef struct {
+    u32 r4, r5;
+} call_sprite_load_result;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
 static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -304,15 +341,17 @@ static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u
     R2 = r2;
     R5 = r5;
     GUEST_CALL(sprite_load);
-    return (call_sprite_load_result){ R4, R5 };
+    return (call_sprite_load_result){R4, R5};
 }
 
-typedef struct { u32 r3; } call_sprite_noShadow_result;
+typedef struct {
+    u32 r3;
+} call_sprite_noShadow_result;
 /* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
 static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result){ R3 };
+    return (call_sprite_noShadow_result){R3};
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -321,9 +360,12 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_owPlayer_update_809D348_result;
+typedef struct {
+    u32 r5, r8, r9, r10, r11, r12;
+} call_owPlayer_update_809D348_result;
 /* register form: generated wrapper: owPlayer_update_809D348 has no typed C interface yet */
-static inline call_owPlayer_update_809D348_result call_owPlayer_update_809D348(u32 r3, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_owPlayer_update_809D348_result call_owPlayer_update_809D348(u32 r3, u32 r4, u32 r5, u32 r6, u32 r8,
+                                                                               u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R5 = r5;
@@ -333,7 +375,7 @@ static inline call_owPlayer_update_809D348_result call_owPlayer_update_809D348(u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(owPlayer_update_809D348);
-    return (call_owPlayer_update_809D348_result){ R5, R8, R9, R10, R11, R12 };
+    return (call_owPlayer_update_809D348_result){R5, R8, R9, R10, R11, R12};
 }
 
 /* owPlayer_spawnInit: 0809D270-0809D348
@@ -381,9 +423,7 @@ typedef struct {
 
 /* Body of owPlayer_spawnInit. r8, r9, r11 and r12 are passed to the update
  * routine, whose wrapper leaves its results in the guest registers. */
-static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry,
-                                            u32 lr_entry, u32 r8, u32 r9,
-                                            u32 r11, u32 r12) {
+static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry, u32 lr_entry, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 anim_id;
     u32 sprite_id;
     call_sprite_load_result loaded;
@@ -417,8 +457,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry,
     ST8(obj + oOWPlayerObject_LayerIndexOverride, 0);
 
     /* Keep only the low three bits of the facing direction. */
-    ST8(obj + oOWPlayerObject_FacingDirection,
-        LD8(obj + oOWPlayerObject_FacingDirection) & 7);
+    ST8(obj + oOWPlayerObject_FacingDirection, LD8(obj + oOWPlayerObject_FacingDirection) & 7);
 
     ST8(obj + oOWPlayerObject_PrevFacingDirection, 0xFF);
     ST16(obj + 0x4C, 0);
@@ -463,19 +502,25 @@ Next owPlayer_spawnInit(void) {
 
 /* ── owPlayer_update_809D348 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_clampPlayerPosition_809E3D6_result_owPlayer_update_809D348;
+typedef struct {
+    u32 r5;
+} call_clampPlayerPosition_809E3D6_result_owPlayer_update_809D348;
 /* register form: generated wrapper: clampPlayerPosition_809E3D6 has no typed C interface yet */
-static inline call_clampPlayerPosition_809E3D6_result_owPlayer_update_809D348 call_clampPlayerPosition_809E3D6_owPlayer_update_809D348(void) {
+static inline call_clampPlayerPosition_809E3D6_result_owPlayer_update_809D348
+call_clampPlayerPosition_809E3D6_owPlayer_update_809D348(void) {
     GUEST_CALL(clampPlayerPosition_809E3D6);
-    return (call_clampPlayerPosition_809E3D6_result_owPlayer_update_809D348){ R5 };
+    return (call_clampPlayerPosition_809E3D6_result_owPlayer_update_809D348){R5};
 }
 
-typedef struct { u32 r0, r5, r8, r9, r10, r11, r12; } call_checkCollision_8030b6a_result_owPlayer_update_809D348;
+typedef struct {
+    u32 r0, r5, r8, r9, r10, r11, r12;
+} call_checkCollision_8030b6a_result_owPlayer_update_809D348;
 /* register form: generated wrapper: checkCollision_8030b6a has no typed C interface yet */
-static inline call_checkCollision_8030b6a_result_owPlayer_update_809D348 call_checkCollision_8030b6a_owPlayer_update_809D348(u32 r0) {
+static inline call_checkCollision_8030b6a_result_owPlayer_update_809D348
+call_checkCollision_8030b6a_owPlayer_update_809D348(u32 r0) {
     R0 = r0;
     GUEST_CALL(checkCollision_8030b6a);
-    return (call_checkCollision_8030b6a_result_owPlayer_update_809D348){ R0, R5, R8, R9, R10, R11, R12 };
+    return (call_checkCollision_8030b6a_result_owPlayer_update_809D348){R0, R5, R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
@@ -485,13 +530,16 @@ static inline void call_SetEventFlagFromImmediate_owPlayer_update_809D348(u32 r0
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_owPlayer_update_809D348;
+typedef struct {
+    u32 r3;
+} call_ClearEventFlagFromImmediate_result_owPlayer_update_809D348;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_owPlayer_update_809D348 call_ClearEventFlagFromImmediate_owPlayer_update_809D348(u32 r0, u32 r1) {
+static inline call_ClearEventFlagFromImmediate_result_owPlayer_update_809D348
+call_ClearEventFlagFromImmediate_owPlayer_update_809D348(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_owPlayer_update_809D348){ R3 };
+    return (call_ClearEventFlagFromImmediate_result_owPlayer_update_809D348){R3};
 }
 
 /* register form: generated wrapper: ow_initSlipRunDirs has no typed C interface yet */
@@ -500,34 +548,46 @@ static inline void call_ow_initSlipRunDirs(u32 r5) {
     GUEST_CALL(ow_initSlipRunDirs);
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E_result;
+typedef struct {
+    u32 r5, r8, r9, r10, r11, r12;
+} call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E_result;
 /* register form: generated wrapper: overworld_CheckPlayerAdvanceForwardTrigger_809E46E has no typed C interface yet */
-static inline call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E_result call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(void) {
+static inline call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E_result
+call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(void) {
     GUEST_CALL(overworld_CheckPlayerAdvanceForwardTrigger_809E46E);
-    return (call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E_result){ R5, R8, R9, R10, R11, R12 };
+    return (call_overworld_CheckPlayerAdvanceForwardTrigger_809E46E_result){R5, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5; } call_owPlayerInputTick_809DB60_result;
+typedef struct {
+    u32 r4, r5;
+} call_owPlayerInputTick_809DB60_result;
 /* register form: generated wrapper: owPlayerInputTick_809DB60 has no typed C interface yet */
 static inline call_owPlayerInputTick_809DB60_result call_owPlayerInputTick_809DB60(u32 r5) {
     R5 = r5;
     GUEST_CALL(owPlayerInputTick_809DB60);
-    return (call_owPlayerInputTick_809DB60_result){ R4, R5 };
+    return (call_owPlayerInputTick_809DB60_result){R4, R5};
 }
 
-typedef struct { bool z, n; } call_owMapObject_isHoveringElevator_0809E3A2_result_owPlayer_update_809D348;
+typedef struct {
+    bool z, n;
+} call_owMapObject_isHoveringElevator_0809E3A2_result_owPlayer_update_809D348;
 /* register form: generated wrapper: owMapObject_isHoveringElevator_0809E3A2 has no typed C interface yet */
-static inline call_owMapObject_isHoveringElevator_0809E3A2_result_owPlayer_update_809D348 call_owMapObject_isHoveringElevator_0809E3A2_owPlayer_update_809D348(void) {
+static inline call_owMapObject_isHoveringElevator_0809E3A2_result_owPlayer_update_809D348
+call_owMapObject_isHoveringElevator_0809E3A2_owPlayer_update_809D348(void) {
     GUEST_CALL(owMapObject_isHoveringElevator_0809E3A2);
-    return (call_owMapObject_isHoveringElevator_0809E3A2_result_owPlayer_update_809D348){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_owMapObject_isHoveringElevator_0809E3A2_result_owPlayer_update_809D348){ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_owPlayer_update_809D348;
+typedef struct {
+    u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_checkZCoordModifiers_8031612_result_owPlayer_update_809D348;
 /* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result_owPlayer_update_809D348 call_checkZCoordModifiers_8031612_owPlayer_update_809D348(u32 r0) {
+static inline call_checkZCoordModifiers_8031612_result_owPlayer_update_809D348
+call_checkZCoordModifiers_8031612_owPlayer_update_809D348(u32 r0) {
     R0 = r0;
     GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result_owPlayer_update_809D348){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_checkZCoordModifiers_8031612_result_owPlayer_update_809D348){R0, R2, R4,  R5,  R6, R7,
+                                                                              R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: owPlayer_809E0C8 has no typed C interface yet */
@@ -535,21 +595,28 @@ static inline void call_owPlayer_809E0C8(void) {
     GUEST_CALL(owPlayer_809E0C8);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_owPlayer_update_809D348;
+typedef struct {
+    u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_applyLayerEffectToOWObject_8035694_result_owPlayer_update_809D348;
 /* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_owPlayer_update_809D348 call_applyLayerEffectToOWObject_8035694_owPlayer_update_809D348(u32 r0) {
+static inline call_applyLayerEffectToOWObject_8035694_result_owPlayer_update_809D348
+call_applyLayerEffectToOWObject_8035694_owPlayer_update_809D348(u32 r0) {
     R0 = r0;
     GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_owPlayer_update_809D348){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_applyLayerEffectToOWObject_8035694_result_owPlayer_update_809D348){R0, R4, R5,  R6,  R7,
+                                                                                    R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3; } call_sprite_setPriority_8002E14_result_owPlayer_update_809D348;
+typedef struct {
+    u32 r3;
+} call_sprite_setPriority_8002E14_result_owPlayer_update_809D348;
 /* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_owPlayer_update_809D348 call_sprite_setPriority_8002E14_owPlayer_update_809D348(u32 r0, u32 r5) {
+static inline call_sprite_setPriority_8002E14_result_owPlayer_update_809D348
+call_sprite_setPriority_8002E14_owPlayer_update_809D348(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_owPlayer_update_809D348){ R3 };
+    return (call_sprite_setPriority_8002E14_result_owPlayer_update_809D348){R3};
 }
 
 /* register form: generated wrapper: owPlayer_isMoving_809DFA0 has no typed C interface yet */
@@ -612,8 +679,9 @@ static u32 call_player_state_handler(u32 stateOffset, u32 previousUnk0d, u32 z, 
 static void count_down_to_zero(u32 counterAddr, u32 step) {
     u32 counter = LD32(counterAddr);
 
-    if (counter == 0)
+    if (counter == 0) {
         return;
+    }
     ST32(counterAddr, (s32)counter >= (s32)step ? counter - step : 0);
 }
 
@@ -640,8 +708,7 @@ static void update_ow_player_owPlayer_update_809D348(u32 player) {
     ST32(player + oOWPlayerObject_PreviousZ, z);
 
     stateOffset = LD8(player + oOWPlayerObject_ActionState);
-    player = call_player_state_handler(stateOffset, previousUnk0d, z,
-                                       LD32(A_off_809D450 + stateOffset));
+    player = call_player_state_handler(stateOffset, previousUnk0d, z, LD32(A_off_809D450 + stateOffset));
 
     /* after a wall hit, clamp the position; if still colliding, abort any slip run */
     if (LD8(player + oOWPlayerObject_wallCollision_0c) != 0) {
@@ -651,8 +718,9 @@ static void update_ow_player_owPlayer_update_809D348(u32 player) {
         player = collision.r5;
 
         if (collision.r0 != 0 && is_event_flag_set(FLAG_HI_17, FLAG_LO_EVENT_1716)) {
-            if (is_event_flag_set(FLAG_HI_17, FLAG_LO_IN_SLIPRUN_STATE))
+            if (is_event_flag_set(FLAG_HI_17, FLAG_LO_IN_SLIPRUN_STATE)) {
                 call_SetEventFlagFromImmediate_owPlayer_update_809D348(FLAG_HI_17, FLAG_LO_EVENT_173F);
+            }
             call_ClearEventFlagFromImmediate_owPlayer_update_809D348(FLAG_HI_17, FLAG_LO_IN_SLIPRUN_STATE);
             call_ClearEventFlagFromImmediate_owPlayer_update_809D348(FLAG_HI_17, FLAG_LO_EVENT_173E);
             call_ow_initSlipRunDirs(player);
@@ -663,9 +731,8 @@ static void update_ow_player_owPlayer_update_809D348(u32 player) {
     player = call_owPlayerInputTick_809DB60(player).r5;
 
     /* while interaction-locked on a hovering elevator, follow the floor height */
-    if (call_owMapObject_isHoveringElevator_0809E3A2_owPlayer_update_809D348().z
-        && LD8(player + oOWPlayerObject_InteractionLocked) != 0
-        && !is_event_flag_set(FLAG_HI_0B, FLAG_LO_EVENT_BE4)) {
+    if (call_owMapObject_isHoveringElevator_0809E3A2_owPlayer_update_809D348().z &&
+        LD8(player + oOWPlayerObject_InteractionLocked) != 0 && !is_event_flag_set(FLAG_HI_0B, FLAG_LO_EVENT_BE4)) {
         call_checkZCoordModifiers_8031612_result_owPlayer_update_809D348 floor =
             call_checkZCoordModifiers_8031612_owPlayer_update_809D348(player + oOWPlayerObject_Coords);
         player = floor.r5;
@@ -703,7 +770,7 @@ static void update_ow_player_owPlayer_update_809D348(u32 player) {
 
 /* owPlayer_update_809D348(r5 = player object) */
 Next owPlayer_update_809D348(void) {
-    SP -= 4;   /* the original keeps lr here, and a callee leaves a stack address in r8 */
+    SP -= 4; /* the original keeps lr here, and a callee leaves a stack address in r8 */
     update_ow_player_owPlayer_update_809D348(R5);
     SP += 4;
     RETURN_TO_CALLER();
@@ -727,11 +794,11 @@ u32 check_player_jumptable_index(OWPlayerObject *player);
 /* Player action states, passed to owPlayer_setJumptableIndex09AndOthers,
  * named after the check that triggers each one. */
 enum {
-    PLAYER_ACTION_STATE_BIT10        = 0x04,
-    PLAYER_ACTION_SLIPRUN            = 0x08,
-    PLAYER_ACTION_TILE_INTERACTION   = 0x0C,
-    PLAYER_ACTION_10                 = 0x10,
-    PLAYER_ACTION_ADVANCE_FORWARD    = 0x14,
+    PLAYER_ACTION_STATE_BIT10 = 0x04,
+    PLAYER_ACTION_SLIPRUN = 0x08,
+    PLAYER_ACTION_TILE_INTERACTION = 0x0C,
+    PLAYER_ACTION_10 = 0x10,
+    PLAYER_ACTION_ADVANCE_FORWARD = 0x14,
 };
 
 /* Sub-state of an action once its first-frame setup is done */
@@ -799,13 +866,13 @@ enum {
 };
 
 /* Movement sub-states: byte offsets into the handler table */
-enum {
-    SUBSTATE_ANIMATE = 0,
-    SUBSTATE_COUNTDOWN = 4
-};
+enum { SUBSTATE_ANIMATE = 0, SUBSTATE_COUNTDOWN = 4 };
 
 /* eStruct200ace0, layout as this function uses it: the second byte is cleared when the player is held */
-typedef struct { u8 unk_00; u8 unk_01; } OwPlayerRunState;
+typedef struct {
+    u8 unk_00;
+    u8 unk_01;
+} OwPlayerRunState;
 
 PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, u32 previousMask);
 void set_player_anim_by_direction(OWPlayerObject *playerObj);
@@ -824,8 +891,9 @@ static void tick_ow_player(OWPlayerObject *player, u32 previousMask) {
 
     if (interaction.movement != 0) {
         /* turning restarts the sub-state */
-        if (player->FacingDirection != player->PrevFacingDirection)
+        if (player->FacingDirection != player->PrevFacingDirection) {
             player->ActionSubState = 0;
+        }
 
         switch (player->ActionSubState) {
         case SUBSTATE_ANIMATE:
@@ -906,23 +974,26 @@ void set_player_anim_by_direction(OWPlayerObject *playerObj) {
     const Rec_set_player_anim_by_direction_entry *const *animTables;
     const Rec_set_player_anim_by_direction_entry *entry;
 
-    if (mapGroup >= INTERNET_MAP_GROUP_START)
+    if (mapGroup >= INTERNET_MAP_GROUP_START) {
         naviOffset = eStruct2000aa0.OWPlayerNaviInternetFlag;
+    }
 
     facing = playerObj->FacingDirection;
 
     /* the test returns true while the flag is clear */
     animTables = off_809D5B0;
     if (!call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(ANIM_TABLE_EVENT_FLAG_HIGH,
-                                                                     ANIM_TABLE_EVENT_FLAG_LOW))
+                                                                     ANIM_TABLE_EVENT_FLAG_LOW)) {
         animTables = off_809D5BC;
+    }
 
     /* the navi offset is in bytes */
     animEntries = animTables[naviOffset / sizeof(animTables[0])];
 
     /* A running script timer overrides the table with the OW routine pointer. */
-    if (eStruct200ace0.ScriptTimer != 0)
+    if (eStruct200ace0.ScriptTimer != 0) {
         animEntries = eStruct200ace0.AnimOverride;
+    }
     entry = animEntries + facing;
     playerObj->Unk_38 = entry->unk_04;
     playerObj->VelocityY = entry->unk_08;
@@ -946,16 +1017,19 @@ Next ow_setPlayerAnimByDirection(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 owPlayer_TickCountdownOrWait(OWPlayerObject *player);
 /* generated wrapper: owPlayer_TickCountdownOrWait_809DDCC calls its typed function owPlayer_TickCountdownOrWait directly (C values, no guest registers) */
-static inline u32 call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(OWPlayerObject *player) {
+static inline u32 call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(
+    OWPlayerObject *player) {
     return owPlayer_TickCountdownOrWait(player);
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result;
+typedef struct {
+    u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_checkZCoordModifiers_8031612_result;
 /* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
 static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers_8031612(u32 r0) {
     R0 = r0;
     GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_checkZCoordModifiers_8031612_result){R1, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -1013,33 +1087,48 @@ Next owPlayer_applyCountdownUpdate_809D5C4(void) {
 
 /* ── owPlayer_runSlipRunOrEngine_0809D61A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+typedef struct {
+    u32 r1, r3;
+    bool z, n, c, v;
+} call_TestEventFlagFromImmediate_result;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_TestEventFlagFromImmediate_result){
+        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r2; OWPlayerObject *r5; u32 r8, r9, r10, r11, r12; } call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A;
+typedef struct {
+    u32 r0, r2;
+    OWPlayerObject *r5;
+    u32 r8, r9, r10, r11, r12;
+} call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A;
 /* register form: generated wrapper: owMapObject_handlePlayerInteract_809D9E0 has no typed C interface yet */
-static inline call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A call_owMapObject_handlePlayerInteract_809D9E0_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
+static inline call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A
+call_owMapObject_handlePlayerInteract_809D9E0_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
     R5 = r5;
     GUEST_CALL(owMapObject_handlePlayerInteract_809D9E0);
-    return (call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, R2, G(OWPlayerObject, R5), R8, R9, R10, R11, R12 };
+    return (call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A){
+        R0, R2, G(OWPlayerObject, R5), R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r0; u8 *r7; } call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A;
+typedef struct {
+    u32 r0;
+    u8 *r7;
+} call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A;
 /* register form: generated wrapper: owPlayer_isJumptableIndex09At0x10_0809DF28 has no typed C interface yet */
-static inline call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A call_owPlayer_isJumptableIndex09At0x10_0809DF28_owPlayer_runSlipRunOrEngine_0809D61A(OWPlayerObject *r5) {
+static inline call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A
+call_owPlayer_isJumptableIndex09At0x10_0809DF28_owPlayer_runSlipRunOrEngine_0809D61A(OWPlayerObject *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(owPlayer_isJumptableIndex09At0x10_0809DF28);
-    return (call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, G(u8, R7) };
+    return (call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A){R0, G(u8, R7)};
 }
 
 /* register form: generated wrapper: owPlayer_setJumptableIndex09AndOthers_809e004 has no typed C interface yet */
-static inline void call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(u32 r0, u32 r5) {
+static inline void call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(u32 r0,
+                                                                                                           u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(owPlayer_setJumptableIndex09AndOthers_809e004);
@@ -1051,19 +1140,29 @@ static inline void call_endSlipRunState_809DE30(void) {
     end_sliprun_state();
 }
 
-typedef struct { u32 r0, r2; OWPlayerObject *r5; u32 r8, r9, r10, r11, r12; } call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A;
+typedef struct {
+    u32 r0, r2;
+    OWPlayerObject *r5;
+    u32 r8, r9, r10, r11, r12;
+} call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A;
 /* register form: generated wrapper: ow_gatePendingTileInteraction_809DED4 has no typed C interface yet */
-static inline call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A call_ow_gatePendingTileInteraction_809DED4_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
+static inline call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A
+call_ow_gatePendingTileInteraction_809DED4_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
     R5 = r5;
     GUEST_CALL(ow_gatePendingTileInteraction_809DED4);
-    return (call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, R2, G(OWPlayerObject, R5), R8, R9, R10, R11, R12 };
+    return (call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A){
+        R0, R2, G(OWPlayerObject, R5), R8, R9, R10, R11, R12};
 }
 
-typedef struct { bool z, n; } call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A;
+typedef struct {
+    bool z, n;
+} call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A;
 /* register form: generated wrapper: event_TestPlayerAdvanceForward_809DB50 has no typed C interface yet */
-static inline call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A call_event_TestPlayerAdvanceForward_809DB50_owPlayer_runSlipRunOrEngine_0809D61A(void) {
+static inline call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A
+call_event_TestPlayerAdvanceForward_809DB50_owPlayer_runSlipRunOrEngine_0809D61A(void) {
     GUEST_CALL(event_TestPlayerAdvanceForward_809DB50);
-    return (call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A){ZERO_FLAG(),
+                                                                                                     NEGATIVE_FLAG()};
 }
 
 /* register form: generated wrapper: overworldObj_testStateBit10_809DAF8 has no typed C interface yet */
@@ -1073,13 +1172,19 @@ static inline u32 call_overworldObj_testStateBit10_809DAF8_owPlayer_runSlipRunOr
     return R0;
 }
 
-typedef struct { u32 r0; OWPlayerObject *r5; u32 r10; } call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A;
+typedef struct {
+    u32 r0;
+    OWPlayerObject *r5;
+    u32 r10;
+} call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A;
 /* register form: generated wrapper: owPlayer_checkSliprunRewardAndPlaySfx_809DB02 has no typed C interface yet */
-static inline call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_owPlayer_runSlipRunOrEngine_0809D61A(u32 r2, u32 r5) {
+static inline call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A
+call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_owPlayer_runSlipRunOrEngine_0809D61A(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
     GUEST_CALL(owPlayer_checkSliprunRewardAndPlaySfx_809DB02);
-    return (call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, G(OWPlayerObject, R5), R10 };
+    return (call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A){
+        R0, G(OWPlayerObject, R5), R10};
 }
 
 /* register form: generated wrapper: oowExitSlipRun_809DDF0 has no typed C interface yet */
@@ -1088,21 +1193,22 @@ static inline void call_oowExitSlipRun_809DDF0(OWPlayerObject *r5) {
     GUEST_CALL(oowExitSlipRun_809DDF0);
 }
 
-#define EVENT_1716_HI              0x17
-#define EVENT_1716_LO              0x16
-#define EVENT_IN_SLIPRUN_STATE_HI  0x17
-#define EVENT_IN_SLIPRUN_STATE_LO  0x3D
+#define EVENT_1716_HI             0x17
+#define EVENT_1716_LO             0x16
+#define EVENT_IN_SLIPRUN_STATE_HI 0x17
+#define EVENT_IN_SLIPRUN_STATE_LO 0x3D
 
 /* Player action states passed to owPlayer_setJumptableIndex09AndOthers_809e004 */
-#define OW_PLAYER_ACTION_IDLE          0x00
-#define OW_PLAYER_ACTION_STATE_BIT10   0x04
-#define OW_PLAYER_ACTION_TILE_EVENT    0x0C
-#define OW_PLAYER_ACTION_INDEX09_0x10  0x10
-#define OW_PLAYER_ACTION_ADVANCE_FWD   0x14
+#define OW_PLAYER_ACTION_IDLE         0x00
+#define OW_PLAYER_ACTION_STATE_BIT10  0x04
+#define OW_PLAYER_ACTION_TILE_EVENT   0x0C
+#define OW_PLAYER_ACTION_INDEX09_0x10 0x10
+#define OW_PLAYER_ACTION_ADVANCE_FWD  0x14
 
 /* Run one slip-run sub-state handler through the table at off_809D6B0
  * (ldr r7,[r7,r0]; mov lr,pc; bx r7). r0 = sub-state offset, r5 = player, r7 = handler. */
-static void run_sliprun_substate_handler(u32 handler, u32 substate, u32 player) { /* register form: calls through a guest code address (noted by the tool) */
+static void run_sliprun_substate_handler(
+    u32 handler, u32 substate, u32 player) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = substate;
     R5 = player;
     R7 = handler;
@@ -1123,8 +1229,8 @@ static void run_sliprun_or_engine(OWPlayerObject *player, u32 return_addr) {
     /* While EVENT_1716 and the slip-run state flag are both set, go straight
      * to the sub-state handler; otherwise let map objects react first. */
     bool event_1716_set = !call_TestEventFlagFromImmediate(EVENT_1716_HI, EVENT_1716_LO).z;
-    bool in_sliprun = event_1716_set &&
-        !call_TestEventFlagFromImmediate(EVENT_IN_SLIPRUN_STATE_HI, EVENT_IN_SLIPRUN_STATE_LO).z;
+    bool in_sliprun =
+        event_1716_set && !call_TestEventFlagFromImmediate(EVENT_IN_SLIPRUN_STATE_HI, EVENT_IN_SLIPRUN_STATE_LO).z;
 
     if (in_sliprun) {
         run_substate = true;
@@ -1135,8 +1241,10 @@ static void run_sliprun_or_engine(OWPlayerObject *player, u32 return_addr) {
         run_substate = interact.r0 != 0;
         if (run_substate) {
             /* Facing changed: restart the slip-run sub-state */
-            if (LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection) != LD8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection))
+            if (LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection) !=
+                LD8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection)) {
                 ST8((u32)(uintptr_t)player + oOWPlayerObject_ActionSubState, 0);
+            }
         }
     }
 
@@ -1151,33 +1259,42 @@ static void run_sliprun_or_engine(OWPlayerObject *player, u32 return_addr) {
         call_owPlayer_isJumptableIndex09At0x10_0809DF28_owPlayer_runSlipRunOrEngine_0809D61A(player);
     if (idx09.r0 != 0) {
         ST8((u32)(uintptr_t)idx09.r7 + 1, 0);
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_INDEX09_0x10, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(
+            OW_PLAYER_ACTION_INDEX09_0x10, (u32)(uintptr_t)player);
         call_endSlipRunState_809DE30();
     } else {
         call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A tile =
             call_ow_gatePendingTileInteraction_809DED4_owPlayer_runSlipRunOrEngine_0809D61A((u32)(uintptr_t)player);
         player = tile.r5;
         if (tile.r0 != 0) {
-            call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_TILE_EVENT, (u32)(uintptr_t)player);
+            call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(
+                OW_PLAYER_ACTION_TILE_EVENT, (u32)(uintptr_t)player);
         } else if (!call_event_TestPlayerAdvanceForward_809DB50_owPlayer_runSlipRunOrEngine_0809D61A().z) {
-            call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_ADVANCE_FWD, (u32)(uintptr_t)player);
+            call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(
+                OW_PLAYER_ACTION_ADVANCE_FWD, (u32)(uintptr_t)player);
             call_endSlipRunState_809DE30();
         } else {
             bool exit_sliprun;
-            if (call_overworldObj_testStateBit10_809DAF8_owPlayer_runSlipRunOrEngine_0809D61A((u32)(uintptr_t)player) != 0) {
-                call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_STATE_BIT10, (u32)(uintptr_t)player);
+            if (call_overworldObj_testStateBit10_809DAF8_owPlayer_runSlipRunOrEngine_0809D61A((u32)(uintptr_t)player) !=
+                0) {
+                call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(
+                    OW_PLAYER_ACTION_STATE_BIT10, (u32)(uintptr_t)player);
                 exit_sliprun = true;
             } else {
                 /* r2 here is what ow_gatePendingTileInteraction left */
                 call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A reward =
-                    call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_owPlayer_runSlipRunOrEngine_0809D61A(tile.r2, (u32)(uintptr_t)player);
+                    call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_owPlayer_runSlipRunOrEngine_0809D61A(
+                        tile.r2, (u32)(uintptr_t)player);
                 player = reward.r5;
                 exit_sliprun = reward.r0 != 0;
-                if (!exit_sliprun)
-                    call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_IDLE, (u32)(uintptr_t)player);
+                if (!exit_sliprun) {
+                    call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(
+                        OW_PLAYER_ACTION_IDLE, (u32)(uintptr_t)player);
+                }
             }
-            if (exit_sliprun)
+            if (exit_sliprun) {
                 call_oowExitSlipRun_809DDF0(player);
+            }
         }
     }
 
@@ -1196,7 +1313,7 @@ Next owPlayer_runSlipRunOrEngine_0809D61A(void) {
  * map groups); each array holds one 12-byte entry per facing direction. */
 
 enum {
-    ANIM_APPLIED_SUB_STATE = 4,   /* player sub-state set once the animation is loaded */
+    ANIM_APPLIED_SUB_STATE = 4, /* player sub-state set once the animation is loaded */
 };
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -1214,8 +1331,9 @@ static void load_facing_anim(OWPlayerObject *player) {
 
     /* The extra group byte only applies to internet map groups. */
     u32 group_offset = 0;
-    if (game_state->MapGroup >= INTERNET_MAP_GROUP_START)
+    if (game_state->MapGroup >= INTERNET_MAP_GROUP_START) {
         group_offset = eStruct2000aa0.OWPlayerNaviInternetFlag;
+    }
 
     u32 facing = player->FacingDirection;
 
@@ -1223,13 +1341,13 @@ static void load_facing_anim(OWPlayerObject *player) {
      * SlipRun sequence and EVENT_173F does not override it. */
     const Rec_load_facing_anim_entry *const *table = off_809D71C;
     if (call_test_event_flag(EVENT_1716)) {
-        if (call_test_event_flag(EVENT_IN_SLIPRUN_STATE) || !call_test_event_flag(EVENT_173F))
+        if (call_test_event_flag(EVENT_IN_SLIPRUN_STATE) || !call_test_event_flag(EVENT_173F)) {
             table = off_809D728;
+        }
     }
 
     /* The group byte is a byte offset into the two-pointer table. */
-    const Rec_load_facing_anim_entry *anim_array =
-        table[group_offset / sizeof(u32)];
+    const Rec_load_facing_anim_entry *anim_array = table[group_offset / sizeof(u32)];
     const Rec_load_facing_anim_entry *entry = &anim_array[facing];
 
     player->Unk_38 = entry->unk_04;
@@ -1307,17 +1425,17 @@ void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value);
 /* Run the handler for the player's current action. */
 static void ow_player_dispatch_action(OWPlayerObject *player_obj) {
     switch (player_obj->ActionSubState) {
-        case ACTION_NPC_CHAT:
-            trigger_npc_chat(player_obj);
-            break;
-        case ACTION_COUNTER_TALK:
-            ow_player_set_counter_talk_after_npc_interact(player_obj);
-            break;
-        case ACTION_CLEAR_STATE:
-            owPlayer_clearStateUnlessFlagged(player_obj);
-            break;
-        default:
-            break; /* outside the handler table */
+    case ACTION_NPC_CHAT:
+        trigger_npc_chat(player_obj);
+        break;
+    case ACTION_COUNTER_TALK:
+        ow_player_set_counter_talk_after_npc_interact(player_obj);
+        break;
+    case ACTION_CLEAR_STATE:
+        owPlayer_clearStateUnlessFlagged(player_obj);
+        break;
+    default:
+        break; /* outside the handler table */
     }
 }
 
@@ -1336,8 +1454,9 @@ static void ow_player_process_action(OWPlayerObject *player_obj) {
     }
 
     /* Check whether a scene transition should begin */
-    if (check_player_jumptable_index(player_obj) == 0)
+    if (check_player_jumptable_index(player_obj) == 0) {
         return;
+    }
 
     /* Begin scene transition: set flag, clear state, queue jumptable */
     ((OWPlayerTransitionRecord *)&eStruct200ace0)->TransitionState = TRANSITION_REQUESTED;
@@ -1355,11 +1474,13 @@ Next ow_player_processAction_809D75E(void) {
 
 /* ── owPlayer_triggerNpcChat ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_IsCutsceneScriptNonNull_result;
+typedef struct {
+    u32 r0;
+} call_IsCutsceneScriptNonNull_result;
 /* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
 static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat(void) {
     GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result){ R0 };
+    return (call_IsCutsceneScriptNonNull_result){R0};
 }
 
 /* register form: the original pushes lr and then branches (not bl) to loc_809D7E2,
@@ -1385,8 +1506,9 @@ static void trigger_npc_chat_inner(OWPlayerObject *player) {
     player->AnimationSelect = player->FacingDirection;
 
     OverworldNPCObject *npc = player->interactedNPC;
-    if (npc->InteractionLocked != 0)
+    if (npc->InteractionLocked != 0) {
         return;
+    }
 
     npc->ChatTriggered = TRUE;
     player->ActionSubState = 4;
@@ -1409,18 +1531,16 @@ Next owPlayer_triggerNpcChat(void) {
 
 /* ── ow_player_setCounterTalkStateAfterNpcInteract_809D7C8 ── */
 /* NPC movement state that allows talking across a counter, and the player action sub-state it leads to. */
-enum {
-    NPC_MOVEMENT_FLAG_TALK_READY = 4,
-    PLAYER_SUBSTATE_COUNTER_TALK = 8
-};
+enum { NPC_MOVEMENT_FLAG_TALK_READY = 4, PLAYER_SUBSTATE_COUNTER_TALK = 8 };
 
 /* If the NPC the player just interacted with is in the talk-ready movement state,
  * put the player into the counter-talk action sub-state. */
 void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
     OverworldNPCObject *npc_obj = player_obj->interactedNPC;
 
-    if (npc_obj->ActionStep == NPC_MOVEMENT_FLAG_TALK_READY)
+    if (npc_obj->ActionStep == NPC_MOVEMENT_FLAG_TALK_READY) {
         player_obj->ActionSubState = PLAYER_SUBSTATE_COUNTER_TALK;
+    }
 }
 
 /* ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(r5 = player object) */
@@ -1431,12 +1551,15 @@ Next ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(void) {
 
 /* ── owPlayerObject_clearStateUnk10_809D7D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+typedef struct {
+    u32 r0, r1;
+    bool z, n;
+} call_chatbox_mask_eFlags2009F38_result;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
     R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_chatbox_mask_eFlags2009F38_result){R0, R1, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* Clear the overworld player's action state: the game state's busy/cutscene flag
@@ -1451,8 +1574,9 @@ static void owPlayer_clearActionState(OWPlayerObject *playerObj) {
 
 /* Head of the routine: skip the clear while flag 0x80 is set (Z clear), else clear. */
 void owPlayer_clearStateUnlessFlagged(OWPlayerObject *playerObj) {
-    if (!call_chatbox_mask_eFlags2009F38(0x80).z)
+    if (!call_chatbox_mask_eFlags2009F38(0x80).z) {
         return;
+    }
     owPlayer_clearActionState(playerObj);
 }
 
@@ -1487,65 +1611,91 @@ Next ow_despawnPlayerObject(void) {
 
 /* ── ow_player_updateCollisionAndPos_809D800 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; u8 *r7; } call_owMapObject_checkPlayerFacingFreeze_809DF36_result;
+typedef struct {
+    u32 r0;
+    u8 *r7;
+} call_owMapObject_checkPlayerFacingFreeze_809DF36_result;
 /* register form: generated wrapper: owMapObject_checkPlayerFacingFreeze_809DF36 has no typed C interface yet */
-static inline call_owMapObject_checkPlayerFacingFreeze_809DF36_result call_owMapObject_checkPlayerFacingFreeze_809DF36(void) {
+static inline call_owMapObject_checkPlayerFacingFreeze_809DF36_result call_owMapObject_checkPlayerFacingFreeze_809DF36(
+    void) {
     GUEST_CALL(owMapObject_checkPlayerFacingFreeze_809DF36);
-    return (call_owMapObject_checkPlayerFacingFreeze_809DF36_result){ R0, G(u8, R7) };
+    return (call_owMapObject_checkPlayerFacingFreeze_809DF36_result){R0, G(u8, R7)};
 }
 
-typedef struct { OWPlayerObject *r5; } call_clampPlayerPosition_809E3D6_result;
+typedef struct {
+    OWPlayerObject *r5;
+} call_clampPlayerPosition_809E3D6_result;
 /* register form: generated wrapper: clampPlayerPosition_809E3D6 has no typed C interface yet */
 static inline call_clampPlayerPosition_809E3D6_result call_clampPlayerPosition_809E3D6(void) {
     GUEST_CALL(clampPlayerPosition_809E3D6);
-    return (call_clampPlayerPosition_809E3D6_result){ G(OWPlayerObject, R5) };
+    return (call_clampPlayerPosition_809E3D6_result){G(OWPlayerObject, R5)};
 }
 
-typedef struct { OWPlayerObject *r5; u32 r8, r9, r10, r11, r12; } call_checkCollision_8030b6a_result;
+typedef struct {
+    OWPlayerObject *r5;
+    u32 r8, r9, r10, r11, r12;
+} call_checkCollision_8030b6a_result;
 /* register form: generated wrapper: checkCollision_8030b6a has no typed C interface yet */
 static inline call_checkCollision_8030b6a_result call_checkCollision_8030b6a(Rec_ow_line_draw_obj *r0) {
     R0 = (u32)(uintptr_t)r0;
     GUEST_CALL(checkCollision_8030b6a);
-    return (call_checkCollision_8030b6a_result){ G(OWPlayerObject, R5), R8, R9, R10, R11, R12 };
+    return (call_checkCollision_8030b6a_result){G(OWPlayerObject, R5), R8, R9, R10, R11, R12};
 }
 
-typedef struct { bool z, n; } call_owMapObject_isHoveringElevator_0809E3A2_result;
+typedef struct {
+    bool z, n;
+} call_owMapObject_isHoveringElevator_0809E3A2_result;
 /* register form: generated wrapper: owMapObject_isHoveringElevator_0809E3A2 has no typed C interface yet */
 static inline call_owMapObject_isHoveringElevator_0809E3A2_result call_owMapObject_isHoveringElevator_0809E3A2(void) {
     GUEST_CALL(owMapObject_isHoveringElevator_0809E3A2);
-    return (call_owMapObject_isHoveringElevator_0809E3A2_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_owMapObject_isHoveringElevator_0809E3A2_result){ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r0, r4; OWPlayerObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800;
+typedef struct {
+    u32 r0, r4;
+    OWPlayerObject *r5;
+    u32 r6, r7, r8, r9, r10, r11, r12;
+} call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800;
 /* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800 call_checkZCoordModifiers_8031612_ow_player_updateCollisionAndPos_809D800(u32 r0) {
+static inline call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800
+call_checkZCoordModifiers_8031612_ow_player_updateCollisionAndPos_809D800(u32 r0) {
     R0 = r0;
     GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800){ R0, R4, G(OWPlayerObject, R5), R6, R7, R8, R9, R10, R11, R12 };
+    return (call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800){
+        R0, R4, G(OWPlayerObject, R5), R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r0, r4; OWPlayerObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result;
+typedef struct {
+    u32 r0, r4;
+    OWPlayerObject *r5;
+    u32 r6, r7, r8, r9, r10, r11, r12;
+} call_applyLayerEffectToOWObject_8035694_result;
 /* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
 static inline call_applyLayerEffectToOWObject_8035694_result call_applyLayerEffectToOWObject_8035694(u32 r0) {
     R0 = r0;
     GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result){ R0, R4, G(OWPlayerObject, R5), R6, R7, R8, R9, R10, R11, R12 };
+    return (call_applyLayerEffectToOWObject_8035694_result){R0,  R4, G(OWPlayerObject, R5), R6, R7, R8, R9, R10,
+                                                            R11, R12};
 }
 
-typedef struct { u32 r1, r2, r3; } call_sprite_setPriority_8002E14_result;
+typedef struct {
+    u32 r1, r2, r3;
+} call_sprite_setPriority_8002E14_result;
 /* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
 static inline call_sprite_setPriority_8002E14_result call_sprite_setPriority_8002E14(u32 r0, OWPlayerObject *r5) {
     R0 = r0;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result){ R1, R2, R3 };
+    return (call_sprite_setPriority_8002E14_result){R1, R2, R3};
 }
 
 /* Offset of the coordinate block handed to the map collision, height and layer routines. */
 #define OW_PLAYER_COORDS 0x1C
 
 /* Run the per-state handler at a code address from the player's jump table. */
-static void run_player_substate(u32 handler, u32 table_offset, u32 prev_y, u32 prev_z) { /* register form: calls through a guest code address (noted by the tool) */
+static void run_player_substate(
+    u32 handler, u32 table_offset, u32 prev_y,
+    u32 prev_z) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = table_offset;
     R1 = prev_y;
     R2 = prev_z;
@@ -1591,8 +1741,7 @@ static void update_player_collision_and_pos(u32 player) {
 
     /* Unless facing is frozen, refresh the word at Unk_08 from a table indexed by
      * byte 1 of the shared struct. */
-    call_owMapObject_checkPlayerFacingFreeze_809DF36_result freeze =
-        call_owMapObject_checkPlayerFacingFreeze_809DF36();
+    call_owMapObject_checkPlayerFacingFreeze_809DF36_result freeze = call_owMapObject_checkPlayerFacingFreeze_809DF36();
     if (freeze.r0 == 0) {
         u32 index = LD8((u32)(uintptr_t)freeze.r7 + 1);
         ST32(player + oOWPlayerObject_Unk_08, byte_809D89C[index]);
@@ -1610,9 +1759,8 @@ static void update_player_collision_and_pos(u32 player) {
     shared->PlayerZ = G(OWPlayerObject, player)->Z;
 
     /* Follow the map's height, except on an elevator or while event flag 0xBE4 is set. */
-    if (call_owMapObject_isHoveringElevator_0809E3A2().z
-        && G(OWPlayerObject, player)->InteractionLocked != 0
-        && is_event_flag_clear(0xB, 0xE4)) {
+    if (call_owMapObject_isHoveringElevator_0809E3A2().z && G(OWPlayerObject, player)->InteractionLocked != 0 &&
+        is_event_flag_clear(0xB, 0xE4)) {
         call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800 height =
             call_checkZCoordModifiers_8031612_ow_player_updateCollisionAndPos_809D800(player + OW_PLAYER_COORDS);
         player = (u32)(uintptr_t)height.r5;
@@ -1667,8 +1815,9 @@ static void update_chatbox_mask_state(OWPlayerObject *obj) {
     }
 
     /* The mask flag is still set: nothing more to do yet. */
-    if (!call_chatbox_mask_eFlags2009F38_sub_809D8CC(CHATBOX_MASK_FLAG))
+    if (!call_chatbox_mask_eFlags2009F38_sub_809D8CC(CHATBOX_MASK_FLAG)) {
         return;
+    }
 
     obj->ActionState = 0;
     obj->ActionSubState = MASK_SUBSTATE_IDLE;
@@ -1708,8 +1857,7 @@ enum {
 /* Runs the handler for the player's action sub-state. Once the jumptable check
  * returns nonzero, clears the record's byte and the advance-forward event flag
  * and moves the player to the next jumptable state. */
-static void dispatch_advance_substate(OWPlayerObject *player, AdvanceClearRecord *record,
-                                      u32 walk_step_argument) {
+static void dispatch_advance_substate(OWPlayerObject *player, AdvanceClearRecord *record, u32 walk_step_argument) {
     switch (player->ActionSubState) {
     case SUB_STATE_SET_FACING:
         ow_player_set_facing_and_state(player);
@@ -1724,13 +1872,13 @@ static void dispatch_advance_substate(OWPlayerObject *player, AdvanceClearRecord
         break; /* past the end of the handler table: out of domain */
     }
 
-    if (check_player_jumptable_index(player) == 0)
+    if (check_player_jumptable_index(player) == 0) {
         return;
+    }
 
     record->unk_01 = 0;
     /* The flag number is passed split into its high and low bytes. */
-    story_flag_clear_from_immediate(EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
-                                    EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF);
+    story_flag_clear_from_immediate(EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8, EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF);
     owPlayer_setJumptableIndex09AndOthers(player, JUMPTABLE_INDEX_AFTER_ADVANCE);
 }
 
@@ -1744,26 +1892,26 @@ Next owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(void) {
 /* ow_playerSetFacingAndState: 0809D92C-0809D964 THUMB, bn6f ow_player.s:1080 */
 
 enum {
-    LAST_LOW_DIRECTION = 3,          /* directions up to this one are moved up */
-    LOW_DIRECTION_REMAP = 4,         /* how far a low direction is moved up */
-    ACTION_SUBSTATE_FACING_SET = 4,  /* sub-state entered once the facing is applied */
+    LAST_LOW_DIRECTION = 3,         /* directions up to this one are moved up */
+    LOW_DIRECTION_REMAP = 4,        /* how far a low direction is moved up */
+    ACTION_SUBSTATE_FACING_SET = 4, /* sub-state entered once the facing is applied */
 };
 
 /* One entry of the facing table, layout as this function uses it. */
 typedef struct {
-    u8 Facing;       /* facing/animation value */
+    u8 Facing; /* facing/animation value */
     u8 pad_01[3];
-    u32 unk_04;      /* copied to the object's Unk_38 */
-    u32 unk_08;      /* copied to the object's Unk_3c */
+    u32 unk_04; /* copied to the object's Unk_38 */
+    u32 unk_08; /* copied to the object's Unk_3c */
 } OWFacingEntry;
 
 /* Overworld player object fields in gaps of the header struct, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x5C];
-    u8 unk_5C;              /* set to 1 after the facing is applied */
+    u8 unk_5C; /* set to 1 after the facing is applied */
     u8 pad_5D[7];
-    u16 Direction;          /* direction to face */
-    u16 RemappedDirection;  /* table index picked from the direction */
+    u16 Direction;         /* direction to face */
+    u16 RemappedDirection; /* table index picked from the direction */
 } OWPlayerFacingFields;
 
 /* Moves a low direction (0..3 become 4..7) up, records it, and applies that
@@ -1771,8 +1919,9 @@ typedef struct {
 void ow_player_set_facing_and_state(OWPlayerObject *player) {
     OWPlayerFacingFields *fields = (OWPlayerFacingFields *)player;
     u16 direction = fields->Direction;
-    if (direction <= LAST_LOW_DIRECTION)
+    if (direction <= LAST_LOW_DIRECTION) {
         direction += LOW_DIRECTION_REMAP;
+    }
     fields->RemappedDirection = direction;
 
     const OWFacingEntry *table = (const OWFacingEntry *)off_809D9DC;
@@ -1799,18 +1948,14 @@ Next ow_playerSetFacingAndState(void) {
 /* ── ow_playerForcedWalkStep ── */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-enum {
-    FOOTSTEP_INTERVAL_FRAMES = 6,
-    SOUND_FOOTSTEP = 0x98,
-    ACTION_SUBSTATE_WALK_ARRIVED = 8
-};
+enum { FOOTSTEP_INTERVAL_FRAMES = 6, SOUND_FOOTSTEP = 0x98, ACTION_SUBSTATE_WALK_ARRIVED = 8 };
 
 /* Forced-walk fields of the overworld player, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x5C];
     u8 FootstepTimer;
     u8 pad_5D[7];
-    u16 unk_64;     /* the walk ends when this equals unk_66 */
+    u16 unk_64; /* the walk ends when this equals unk_66 */
     u16 unk_66;
 } ForcedWalkFields;
 
@@ -1828,8 +1973,9 @@ u32 forced_walk_step(OWPlayerObject *player_address, u32 sound_param) {
         play_sound_effect(SOUND_FOOTSTEP, sound_param);
     }
 
-    if (walk->unk_64 == walk->unk_66)
+    if (walk->unk_64 == walk->unk_66) {
         player->ActionSubState = ACTION_SUBSTATE_WALK_ARRIVED;
+    }
 
     player->X += player->Unk_38;
     player->Y += player->VelocityY;
@@ -1848,8 +1994,8 @@ CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *c
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 /* Trigger range that keeps the player advancing forward. */
-#define COORD_TRIGGER_MIN 0x4C
-#define COORD_TRIGGER_MAX 0x4F
+#define COORD_TRIGGER_MIN            0x4C
+#define COORD_TRIGGER_MAX            0x4F
 #define EVENT_PLAYER_ADVANCE_FORWARD 0x17
 
 /* While the coordinate trigger under the player is inside the range, move the player
@@ -1862,8 +2008,7 @@ void ow_player_advance_forward(OWPlayerObject *player) {
         player->X += player->Unk_38;
         player->Y += player->VelocityY;
     } else {
-        story_flag_clear_from_immediate(EVENT_PLAYER_ADVANCE_FORWARD,
-                                        EVENT_PLAYER_ADVANCE_FORWARD);
+        story_flag_clear_from_immediate(EVENT_PLAYER_ADVANCE_FORWARD, EVENT_PLAYER_ADVANCE_FORWARD);
         player->ActionState = 0;
         player->ActionSubState = 0;
         player->LockedSubAction = 0;
@@ -1884,11 +2029,14 @@ Next ow_playerAdvanceForwardStep(void) {
 /* ── owMapObject_handlePlayerInteract_809D9E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
-typedef struct { u32 result; bool z; } call_IsScreenFadeActive_result;
+typedef struct {
+    u32 result;
+    bool z;
+} call_IsScreenFadeActive_result;
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     u32 result = screen_fade_active_flag();
-    return (call_IsScreenFadeActive_result){ result, (u32)result == (u32)1 };
+    return (call_IsScreenFadeActive_result){result, (u32)result == (u32)1};
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -1898,14 +2046,17 @@ static inline bool call_TestEventFlagFromImmediate_owMapObject_handlePlayerInter
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0, r4, r5, r6, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0;
+typedef struct {
+    u32 r0, r4, r5, r6, r8, r9, r10, r11, r12;
+} call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0;
 /* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
-static inline call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0 call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0(u32 r0) {
+static inline call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0
+call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0(u32 r0) {
     R0 = r0;
     GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    return (call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0){ R0, R4, R5, R6, R8, R9, R10, R11, R12 };
+    return (call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0){R0, R4,  R5,  R6, R8,
+                                                                                                 R9, R10, R11, R12};
 }
-
 
 u32 cutscene_script_position(void);
 /* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
@@ -1930,8 +2081,8 @@ static void check_player_interaction(OWPlayerObject *player, Rec_check_player_in
     gameState->CoordInteractionTriggered = 1;
 }
 
-static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, Rec_check_player_interaction_coords *coords,
-                                                       u32 previousMask) {
+static PlayerInteractionResult read_player_interaction(OWPlayerObject *player,
+                                                       Rec_check_player_interaction_coords *coords, u32 previousMask) {
     u16 held;
 
     if (LD8(A_eStruct200ace0 + oS200ace0_SpecialPlayerModeActive)) {
@@ -1942,22 +2093,24 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
         held = LD16(A_eStruct200ace0 + 0x1A);
     } else {
         call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
-        if (fade.z)
+        if (fade.z) {
             return (PlayerInteractionResult){0, previousMask};
+        }
 
         /* Disabled movement leaves the screen fade result intact. */
-        if (call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(
-                EVENT_PLAYER_CAN_MOVE >> 8,
-                EVENT_PLAYER_CAN_MOVE & 0xFF))
+        if (call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(EVENT_PLAYER_CAN_MOVE >> 8,
+                                                                                     EVENT_PLAYER_CAN_MOVE & 0xFF)) {
             return (PlayerInteractionResult){fade.result, previousMask};
+        }
 
         if (!call_TestEventFlagFromImmediate_owMapObject_handlePlayerInteract_809D9E0(
-                EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
-                EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF))
+                EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8, EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF)) {
             return (PlayerInteractionResult){0, previousMask};
+        }
 
-        if (call_player_has_active_cutscene())
+        if (call_player_has_active_cutscene()) {
             return (PlayerInteractionResult){0, previousMask};
+        }
 
         ST8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection,
             LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection));
@@ -1966,8 +2119,9 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
         u16 pressed = LD16((u32)(uintptr_t)joypad + oJoypad_Pressed);
 
         /* Opening the menu takes priority over interaction and movement. */
-        if (pressed & JOYPAD_START)
+        if (pressed & JOYPAD_START) {
             return (PlayerInteractionResult){0, JOYPAD_START};
+        }
 
         if (pressed & JOYPAD_A) {
             /* register form: Preserve the guest stack depth below the
@@ -1985,8 +2139,9 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
 
     /* Decode the D-pad and select walking or running with B. */
     u32 dpad = (held >> 4) & 0xF;
-    if (!dpad)
+    if (!dpad) {
         return (PlayerInteractionResult){0, 0};
+    }
 
     u32 direction = LD8(A_byte_809DAD8 + dpad);
     u32 mode = (held & 2) ? 0x20 : 0x10;
@@ -1994,8 +2149,7 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-PlayerInteractionResult handle_player_interaction(OWPlayerObject *player,
-                                                         u32 previousMask) {
+PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, u32 previousMask) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)player;
@@ -2012,8 +2166,9 @@ PlayerInteractionResult handle_player_interaction(OWPlayerObject *player,
 
     /* Movement encodes directions starting at one. */
     u32 direction = result.movement & 0xF;
-    if (direction)
+    if (direction) {
         ST8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection, direction - 1);
+    }
 
     SP += 16;
     PlayerInteractionResult closed_result = result;
@@ -2030,9 +2185,7 @@ Next owMapObject_handlePlayerInteract_809D9E0(void) {
 
 /* ── overworldObj_testStateBit10_809DAF8 ── */
 /* Bit 4 of the overworld object's state halfword. */
-enum {
-    OVERWORLD_OBJ_STATE_BIT10 = 0x10
-};
+enum { OVERWORLD_OBJ_STATE_BIT10 = 0x10 };
 
 /* overworldObj_testStateBit10: returns bit 4 (0x10) of the 16-bit state word of the object,
  * masked and not normalized to 0/1. Callers test the result for zero. */
@@ -2082,21 +2235,25 @@ enum {
 u32 check_sliprun_reward(OWPlayerObject *obj, u32 sound_param) {
     u32 status_bit = obj->Unk_4c & SLIPRUN_STATUS_BIT;
 
-    if (status_bit == 0)
+    if (status_bit == 0) {
         return status_bit;
+    }
 
     /* The event test returns true when the flag is clear. */
-    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(
-            SLIPRUN_FLAG_GROUP, SLIPRUN_REWARD_TAKEN_FLAG))
+    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(SLIPRUN_FLAG_GROUP,
+                                                                                       SLIPRUN_REWARD_TAKEN_FLAG)) {
         return status_bit;
+    }
 
-    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(
-            SLIPRUN_FLAG_GROUP, SLIPRUN_REWARD_BLOCKED_FLAG))
+    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(SLIPRUN_FLAG_GROUP,
+                                                                                       SLIPRUN_REWARD_BLOCKED_FLAG)) {
         return status_bit;
+    }
 
-    if (call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(
-            SLIPRUN_FLAG_GROUP, SLIPRUN_PREREQUISITE_FLAG))
+    if (call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(SLIPRUN_FLAG_GROUP,
+                                                                                      SLIPRUN_PREREQUISITE_FLAG)) {
         return status_bit;
+    }
 
     call_SetEventFlagFromImmediate(SLIPRUN_FLAG_GROUP, SLIPRUN_REWARD_TAKEN_FLAG);
     call_SetEventFlagFromImmediate(SLIPRUN_FLAG_GROUP, SLIPRUN_UNLOCK_FLAG);
@@ -2114,11 +2271,16 @@ Next owPlayer_checkSliprunRewardAndPlaySfx_809DB02(void) {
 /* ── event_TestPlayerAdvanceForward_809DB50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-typedef struct { bool z; bool n; } call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50;
+typedef struct {
+    bool z;
+    bool n;
+} call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50;
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50 call_TestEventFlagFromImmediate_event_TestPlayerAdvanceForward_809DB50(u32 high, u32 low) {
+static inline call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50
+call_TestEventFlagFromImmediate_event_TestPlayerAdvanceForward_809DB50(u32 high, u32 low) {
     EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50){ (result.value & result.mask) == 0, (s32)(result.value & result.mask) < 0 };
+    return (call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50){
+        (result.value & result.mask) == 0, (s32)(result.value & result.mask) < 0};
 }
 
 /* EVENT_1717_PLAYER_ADVANCE_FORWARD, split into the two immediates that movflag loads */
@@ -2134,9 +2296,10 @@ static inline call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForw
 u32 test_player_advance_forward(void) {
     call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50 flag =
         call_TestEventFlagFromImmediate_event_TestPlayerAdvanceForward_809DB50(PLAYER_ADVANCE_FORWARD_FLAG_HI,
-                                        PLAYER_ADVANCE_FORWARD_FLAG_LO);
-    if (flag.z)
+                                                                               PLAYER_ADVANCE_FORWARD_FLAG_LO);
+    if (flag.z) {
         return 0;
+    }
     return flag.n ? REQUESTED_NEGATIVE : 1;
 }
 
@@ -2149,7 +2312,8 @@ Next event_TestPlayerAdvanceForward_809DB50(void) {
 
 /* ── owPlayerInputTick_809DB60 ── */
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_area_ptr *area, u32 *output_handle, const OWPlayerObject *player);
+u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_area_ptr *area, u32 *output_handle,
+                                     const OWPlayerObject *player);
 
 /* Run the player's overworld input tick:
  *  - build an interaction area from the base template, its handle in Unk_34;
@@ -2160,24 +2324,20 @@ u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_
  *  - clear all three handle slots on the player object.
  * Returns what the last area setup returned. */
 static u32 ow_player_input_tick(OWPlayerObject *player) {
-    u32 area_result = setup_ow_player_interaction_area(
-        byte_809DBF4, &player->Unk_34, player);
+    u32 area_result = setup_ow_player_interaction_area(byte_809DBF4, &player->Unk_34, player);
 
-    EventFlagByte slip_run = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8,
-                                                            EVENT_IN_SLIPRUN_STATE & 0xFF);
+    EventFlagByte slip_run = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
 
     /* The held buttons are only looked at outside a slip run. */
     if ((slip_run.value & slip_run.mask) != 0 || (eToolkit.JoypadPtr->Held & JOYPAD_ARROWS) != 0) {
         /* The table entries are still plain numbers. */
-        area_result = setup_ow_player_interaction_area(
-            off_809DCEC[player->FacingDirection],
-            &player->FacingAreaHitFlags, player);
+        area_result =
+            setup_ow_player_interaction_area(off_809DCEC[player->FacingDirection], &player->FacingAreaHitFlags, player);
     }
 
     if (eToolkit.GameStatePtr->CoordInteractionTriggered != 0) {
-        area_result = setup_ow_player_interaction_area(
-            off_809DC0C[player->FacingDirection],
-            &player->FacingInteractionFlags, player);
+        area_result = setup_ow_player_interaction_area(off_809DC0C[player->FacingDirection],
+                                                       &player->FacingInteractionFlags, player);
     }
 
     player->Unk_34 = 0;
@@ -2192,14 +2352,14 @@ Next owPlayerInputTick_809DB60(void) {
 }
 
 /* ── createOWPlayerInteractionArea_809DBC4 ── */
-InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags);
+InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags,
+                                                        u32 interactionFlagMask, u32 *interactionFlags);
 
 /* Clear the caller's output handle, then create an interaction area at the player's
  * world position shifted by the template's offsets. Returns the template's first flag
  * word, which the caller still sees afterwards. */
-u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_area_ptr *area,
-                                            u32 *output_handle,
-                                            const OWPlayerObject *player) {
+u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_area_ptr *area, u32 *output_handle,
+                                     const OWPlayerObject *player) {
     *output_handle = 0;
 
     u32 world_x = player->X + area->XOffset;
@@ -2211,8 +2371,7 @@ u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_
     u32 interaction_mask = area->Flags_14;
 
     /* the last argument is the address of the output handle */
-    create_ow_object_interaction_area(world_x, world_y, world_z,
-                                      radius_and_reach, area_flags, interaction_mask,
+    create_ow_object_interaction_area(world_x, world_y, world_z, radius_and_reach, area_flags, interaction_mask,
                                       output_handle);
     return area_flags;
 }
@@ -2244,8 +2403,9 @@ u32 owPlayer_TickCountdownOrWait(OWPlayerObject *player) {
     }
 
     u32 status_word = player->FacingAreaHitFlags;
-    if ((status_word & OW_PLAYER_WAIT_MASK) != 0)
+    if ((status_word & OW_PLAYER_WAIT_MASK) != 0) {
         return 0;
+    }
     return 1;
 }
 
@@ -2263,19 +2423,22 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 void init_slip_run_dirs(OWPlayerObject *player);
 
 /* Bits of the player's Unk_50 that show the slip-run state is still active */
-#define SLIPRUN_ACTIVE_MASK        0xC00000u
+#define SLIPRUN_ACTIVE_MASK 0xC00000u
 
 /* If the player is in a slip-run state (and the relevant event flags are set),
  * exit it: clear the slip-run and 173E flags, set 173F, and set up the slip-run directions. */
 static void sliprun_state_exit(OWPlayerObject *player) {
     EventFlagByte flag = story_flag_test_from_immediate(EVENT_1716 >> 8, EVENT_1716 & 0xFF);
-    if ((flag.value & flag.mask) == 0)
+    if ((flag.value & flag.mask) == 0) {
         return;
+    }
     flag = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
-    if ((flag.value & flag.mask) == 0)
+    if ((flag.value & flag.mask) == 0) {
         return;
-    if ((player->FacingAreaHitFlags & SLIPRUN_ACTIVE_MASK) == 0)
+    }
+    if ((player->FacingAreaHitFlags & SLIPRUN_ACTIVE_MASK) == 0) {
         return;
+    }
 
     story_flag_clear_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
     story_flag_clear_from_immediate(EVENT_173E >> 8, EVENT_173E & 0xFF);
@@ -2291,11 +2454,11 @@ Next oowExitSlipRun_809DDF0(void) {
 
 /* ── endSlipRunState_809DE30 ── */
 /* Event-flag page byte used by all four flags in this routine */
-#define FLAG_PAGE_sub_809DE30           0x17u
-#define EVENT_1716_BYTE     0x16u   /* gate: must be set to proceed */
-#define EVENT_IN_SLIPRUN    0x3Du   /* player is currently slip-running */
-#define EVENT_173F_BYTE     0x3Fu   /* set on slip-run exit */
-#define EVENT_173E_BYTE     0x3Eu   /* cleared on slip-run exit */
+#define FLAG_PAGE_sub_809DE30 0x17u
+#define EVENT_1716_BYTE       0x16u /* gate: must be set to proceed */
+#define EVENT_IN_SLIPRUN      0x3Du /* player is currently slip-running */
+#define EVENT_173F_BYTE       0x3Fu /* set on slip-run exit */
+#define EVENT_173E_BYTE       0x3Eu /* cleared on slip-run exit */
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
@@ -2321,11 +2484,13 @@ static inline void call_flag_clear(u16 page, u16 byte) {
  * slip-run state and the transition flag.  Output registers/flags are left
  * by the callee on whichever path is taken. */
 void end_sliprun_state(void) {
-    if (!call_flag_test(FLAG_PAGE_sub_809DE30, EVENT_1716_BYTE))
-        return;                   /* gate not set – early exit (locret) */
+    if (!call_flag_test(FLAG_PAGE_sub_809DE30, EVENT_1716_BYTE)) {
+        return; /* gate not set – early exit (locret) */
+    }
 
-    if (call_flag_test(FLAG_PAGE_sub_809DE30, EVENT_IN_SLIPRUN))
+    if (call_flag_test(FLAG_PAGE_sub_809DE30, EVENT_IN_SLIPRUN)) {
         call_flag_set(FLAG_PAGE_sub_809DE30, EVENT_173F_BYTE);
+    }
 
     call_flag_clear(FLAG_PAGE_sub_809DE30, EVENT_IN_SLIPRUN);
     call_flag_clear(FLAG_PAGE_sub_809DE30, EVENT_173E_BYTE);
@@ -2381,29 +2546,35 @@ static inline void call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndChe
 /* Story flags are passed to the event flag functions as two bytes: group and index. */
 enum {
     SNEAK_RUN_FLAG_GROUP = 0x17,
-    SNEAK_RUN_GUARD_FLAG_INDEX = 0x16,      /* EVENT_1716 */
-    IN_SLIPRUN_STATE_FLAG_INDEX = 0x3D,     /* EVENT_IN_SLIPRUN_STATE */
-    SLIPRUN_RELATED_FLAG_INDEX = 0x3E,      /* EVENT_173E */
-    SLIPRUN_CANCEL_FLAG_INDEX = 0x3F        /* EVENT_173F */
+    SNEAK_RUN_GUARD_FLAG_INDEX = 0x16,  /* EVENT_1716 */
+    IN_SLIPRUN_STATE_FLAG_INDEX = 0x3D, /* EVENT_IN_SLIPRUN_STATE */
+    SLIPRUN_RELATED_FLAG_INDEX = 0x3E,  /* EVENT_173E */
+    SLIPRUN_CANCEL_FLAG_INDEX = 0x3F    /* EVENT_173F */
 };
 
 /* Sneak-run reset. If the guard flag is not set, clear the three sneak-run flags.
  * If it is set, clear the SlipRun cancel flag unless the B button is held. */
 static void reset_sneak_run_and_check_b_button(void) {
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SNEAK_RUN_GUARD_FLAG_INDEX)) {
+    if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP,
+                                                                                       SNEAK_RUN_GUARD_FLAG_INDEX)) {
         u16 held = eToolkit.JoypadPtr->Held;
 
-        if (held & JOYPAD_B)
+        if (held & JOYPAD_B) {
             return;
+        }
 
-        call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SLIPRUN_CANCEL_FLAG_INDEX);
+        call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP,
+                                                                                       SLIPRUN_CANCEL_FLAG_INDEX);
         return;
     }
 
-    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, IN_SLIPRUN_STATE_FLAG_INDEX);
-    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SLIPRUN_RELATED_FLAG_INDEX);
-    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SLIPRUN_CANCEL_FLAG_INDEX);
+    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP,
+                                                                                   IN_SLIPRUN_STATE_FLAG_INDEX);
+    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP,
+                                                                                   SLIPRUN_RELATED_FLAG_INDEX);
+    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP,
+                                                                                   SLIPRUN_CANCEL_FLAG_INDEX);
 }
 
 /* owPlayer_resetSneakRunAndCheckBButton_809DE98(r10 = toolkit) -> no results */
@@ -2493,8 +2664,9 @@ FindNpcResult ow_tryTileInteraction(OWPlayerObject *playerObj) {
 
     u8 interactionValue = playerObj->DelayedFrontTriggerValue;
     gameState->CoordInteractionValue = interactionValue;
-    if (interactionValue != 0)
+    if (interactionValue != 0) {
         gameState->LastInteractionValue = interactionValue;
+    }
     result.status = 0;
     return result;
 }
@@ -2522,8 +2694,9 @@ enum {
 /* Check the overworld player's jumptable index: returns 0 when it is the one that
  * skips the freeze check, otherwise the result of the player facing-freeze check. */
 u32 check_player_jumptable_index(OWPlayerObject *player) {
-    if (player->ActionState == JUMPTABLE_INDEX_SKIPS_FREEZE_CHECK)
+    if (player->ActionState == JUMPTABLE_INDEX_SKIPS_FREEZE_CHECK) {
         return 0;
+    }
     return call_run_not_at_0x10_path();
 }
 
@@ -2606,18 +2779,17 @@ static MovingCheck check_axis(u32 cur, u32 next) {
  * it is heading toward. Checks stop at the first axis that differs, so later
  * axes are not read in that case. */
 MovingCheck owPlayer_checkMoving(OWPlayerObject *player) {
-    MovingCheck check = check_axis(player->X,
-                                   player->NextX);
-    if (check.moving)
+    MovingCheck check = check_axis(player->X, player->NextX);
+    if (check.moving) {
         return check;
+    }
 
-    check = check_axis(player->Y,
-                       player->NextY);
-    if (check.moving)
+    check = check_axis(player->Y, player->NextY);
+    if (check.moving) {
         return check;
+    }
 
-    return check_axis(player->Z,
-                      player->PreviousZ);
+    return check_axis(player->Z, player->PreviousZ);
 }
 
 /* Thin adapter: returns 1 if the player is still moving, 0 if stationary. */
@@ -2638,8 +2810,8 @@ static inline u32 call_owPlayer_isMoving_809DFA0(OWPlayerObject *player) {
 enum {
     OW_ACTION_JUMP = 4,
     OW_ACTION_LANDING = 8,
-    ALL_FACING_BITS = 0x0F,        /* every one of the four direction bits */
-    FULL_TURN_ACTION_TIMER = 10    /* timer started once all directions were faced */
+    ALL_FACING_BITS = 0x0F,     /* every one of the four direction bits */
+    FULL_TURN_ACTION_TIMER = 10 /* timer started once all directions were faced */
 };
 
 /* Overworld player, layout as this function uses it: the mask of directions faced. */
@@ -2660,8 +2832,9 @@ static void accumulate_landing_facing(OWPlayerObject *player) {
     facedBits |= byte_809DFFC[player->FacingDirection];
     record->FacedBits = facedBits;
 
-    if (facedBits != ALL_FACING_BITS)
+    if (facedBits != ALL_FACING_BITS) {
         return;
+    }
 
     player->ActionTimer = FULL_TURN_ACTION_TIMER;
     record->FacedBits = 0;
@@ -2689,18 +2862,17 @@ Next owPlayer_checkJumpLandingAccumulateFacing_809DFC0(void) {
 /* ── owPlayer_setJumptableIndex09AndOthers_809e004 ── */
 /* Jumptable index value at which a new state is parked in the pending slot
  * instead of replacing the index. */
-enum {
-    OW_PLAYER_JUMPTABLE_INDEX_DEFERRING = 0x10
-};
+enum { OW_PLAYER_JUMPTABLE_INDEX_DEFERRING = 0x10 };
 
 /* Clear the player's action sub-state. Then store `value` into the pending slot
  * if the jumptable index is at its deferring state, otherwise into the jumptable index. */
 void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value) {
     player->ActionSubState = 0;
-    if (player->ActionState == OW_PLAYER_JUMPTABLE_INDEX_DEFERRING)
+    if (player->ActionState == OW_PLAYER_JUMPTABLE_INDEX_DEFERRING) {
         player->LockedSubAction = value;
-    else
+    } else {
         player->ActionState = value;
+    }
 }
 
 /* owPlayer_setJumptableIndex09AndOthers_809e004(r0 = value, r5 = player object), no results */
@@ -2726,14 +2898,15 @@ FindNpcResult find_interactable_npc(OWPlayerObject *player) {
     u32 i;
 
     result.npcTableEnd = A_eOverworldNPCObjects + OW_NPC_TABLE_SIZE;
-    result.status = 1;  /* default: no interactable NPC */
+    result.status = 1; /* default: no interactable NPC */
 
     for (i = 0; i * sizeof(OverworldNPCObject) < OW_NPC_TABLE_SIZE; i++) {
         OverworldNPCObject *npc = &npcs[i];
 
         /* Skip NPC slots that are not in use. */
-        if ((npc->InteractionFlags & 1) == 0)
+        if ((npc->InteractionFlags & 1) == 0) {
             continue;
+        }
 
         u32 flags = npc->UnkFlags_60;
         if (flags & OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION) {
@@ -2779,8 +2952,9 @@ OWPlayerObject *spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param,
  * Returns the player object, or NULL if the object pool is full. */
 OWPlayerObject *spawn_ow_player_for_enter_map(u32 x, u32 y, u32 z, bool overflow_in) {
     OWPlayerObject *player = spawn_ow_player_object(0, x, y, z, 0, overflow_in);
-    if (player == NULL)
+    if (player == NULL) {
         return NULL;
+    }
 
     GameState *state = eToolkit.GameStatePtr;
     state->OverworldPlayerObjectPtr = player;
@@ -2857,13 +3031,18 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, aux, temp; bool is_zero, is_negative, carry, overflow; } call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag;
+typedef struct {
+    u32 result, aux, temp;
+    bool is_zero, is_negative, carry, overflow;
+} call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(u32 r0, u32 r1) {
+static inline call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag
+call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag){
+        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Clear the EVENT_PLAYER_CAN_MOVE event flag, which disables player movement input.
@@ -2882,7 +3061,8 @@ Next ClearPlayerCanMoveEventFlag(void) {
 /* ── owPlayer_lockPlayerForNonNPCDialogue_809E0B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(u32 flag_lo, u32 flag_hi) {
+static inline void call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(u32 flag_lo,
+                                                                                               u32 flag_hi) {
     R0 = flag_lo;
     R1 = flag_hi;
     GUEST_CALL(SetEventFlagFromImmediate);
@@ -3022,7 +3202,7 @@ EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 /* Ends non-NPC dialogue: clears the dialogue byte, re-enables player movement,
  * and clears the EVENT_1719 event flag. Returns where that flag was cleared. */
 EventFlagByte end_nonnpc_dialogue(void) {
-    eStruct200ace0.pad_00[0] = 0;   /* dialogue-busy byte at offset 0x00 (no named member yet) */
+    eStruct200ace0.pad_00[0] = 0; /* dialogue-busy byte at offset 0x00 (no named member yet) */
     set_player_can_move_event_flag();
     return story_flag_clear_from_immediate(EVENT_1719_HIGH_BYTE, EVENT_1719_LOW_BYTE);
 }
@@ -3040,13 +3220,18 @@ Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
 
 /* ── owPlayer_setS200ace0_fixedAnimationSelect_809e13c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 group_out, bit_out; bool c, v; } call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
+typedef struct {
+    u32 group_out, bit_out;
+    bool c, v;
+} call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
+static inline call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c
+call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c){
+        R1, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Event flag EVENT_1719 is set by flag group and bit. */
@@ -3098,8 +3283,8 @@ u32 request_fixed_animation(u32 animationId, u32 passthroughValue) {
     if (call_owPlayer_isBusyOrCutsceneActive_809E462()) {
         /* Not busy or in a cutscene: select the animation and set the event flag */
         eStruct200ace0.owPlayerFixedAnimationSelect_02 = animationId;
-        resultValue = call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(
-            EVENT_1719_FLAG_HIGH_BYTE, EVENT_1719_FLAG_LOW_BYTE);
+        resultValue = call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(EVENT_1719_FLAG_HIGH_BYTE,
+                                                                                            EVENT_1719_FLAG_LOW_BYTE);
     } else {
         /* Busy: keep the request until the player is free. The original stores
          * only the low byte of the 32-bit pending slot, so the upper bytes are kept. */
@@ -3218,14 +3403,13 @@ Next ReadOWPlayerObjectCoords(void) {
     R0 = coords.x;
     R1 = coords.y;
     R2 = coords.z;
-    R3 = (u32)(uintptr_t)coords.object;  /* adapter only: pointer back to the guest address */
+    R3 = (u32)(uintptr_t)coords.object; /* adapter only: pointer back to the guest address */
     RETURN_TO_CALLER();
 }
 
 /* ── ow_getPlayerPosition ── */
 /* ow_getPlayerPosition reads the overworld player object's position.
  * Returns the player's X, Y and Z. */
-
 
 PlayerPos read_player_position(void) {
     GameState *gameState = eToolkit.GameStatePtr;
@@ -3249,9 +3433,9 @@ Next ow_getPlayerPosition(void) {
 /* Position fields of the overworld player object, read by get_overworldPlayerPosition.
  * The game's own names for these fields are unknown, so they are named by offset. */
 typedef struct {
-    u32 field_20;   /* object +0x20 (original r0) */
-    u32 field_1C;   /* object +0x1C (original r1) */
-    u32 field_24;   /* object +0x24 (original r2) */
+    u32 field_20; /* object +0x20 (original r0) */
+    u32 field_1C; /* object +0x1C (original r1) */
+    u32 field_24; /* object +0x24 (original r2) */
 } OverworldPlayerPosition;
 
 /* Read the overworld player's position fields from the player object
@@ -3331,8 +3515,9 @@ Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
 /* Store the script timer if the OW player fix-animation flag is set. */
 u32 update_ow_player_script_timer(u32 timer) {
     u32 fix_anim_flag = eStruct200ace0.SpecialPlayerModeActive;
-    if (fix_anim_flag != 0)
+    if (fix_anim_flag != 0) {
         eStruct200ace0.ScriptTimer16 = timer;
+    }
     return fix_anim_flag;
 }
 
@@ -3572,9 +3757,8 @@ u32 store_ow_navi_sprite_transform(u8 horizontal_compress, u8 vertical_compress,
 
 /* Resets the overworld player navi's sprite transform to its defaults. */
 Next owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2(void) {
-    store_ow_navi_sprite_transform(DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS,
-                                        DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS,
-                                        DEFAULT_OW_PLAYER_NAVI_ROTATION);
+    store_ow_navi_sprite_transform(DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS, DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS,
+                                   DEFAULT_OW_PLAYER_NAVI_ROTATION);
     R2 = DEFAULT_OW_PLAYER_NAVI_ROTATION;
     RETURN_TO_CALLER();
 }
@@ -3787,7 +3971,8 @@ static SpriteUpdateResult restore_player_sprite(void) {
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     ObjectHeader *header = (ObjectHeader *)player;
 
-    load_object_sprite_sprite_load(PLAYER_SPRITE_LOAD_FLAGS_ow_restorePlayerSpriteAfterBeastOut, PLAYER_SPRITE_CATEGORY_ow_restorePlayerSpriteAfterBeastOut,
+    load_object_sprite_sprite_load(PLAYER_SPRITE_LOAD_FLAGS_ow_restorePlayerSpriteAfterBeastOut,
+                                   PLAYER_SPRITE_CATEGORY_ow_restorePlayerSpriteAfterBeastOut,
                                    PLAYER_SPRITE_INDEX_ow_restorePlayerSpriteAfterBeastOut, header);
     set_sprite_animation_sprite_setAnimation(header, player->AnimationSelect);
     load_sprite_animation_data_sprite_loadAnimationData(header);
@@ -3852,8 +4037,7 @@ u32 apply_beast_out_form(u32 caller_object) {
     ObjectHeader *player_header = (ObjectHeader *)player;
 
     /* replace the player's sprite, resuming the animation it was playing */
-    load_object_sprite_sprite_load(BEAST_SPRITE_LOAD_FLAGS, BEAST_SPRITE_CATEGORY, BEAST_SPRITE_INDEX,
-                                   player_header);
+    load_object_sprite_sprite_load(BEAST_SPRITE_LOAD_FLAGS, BEAST_SPRITE_CATEGORY, BEAST_SPRITE_INDEX, player_header);
     set_sprite_animation_sprite_setAnimation(player_header, player->AnimationSelect);
     load_sprite_animation_data_sprite_loadAnimationData(player_header);
     set_sprite_no_shadow(player_header);
@@ -3975,8 +4159,9 @@ typedef struct {
  * If the box's enable byte is clear, this is a no-op. */
 static void clamp_player_position(void) {
     const PlayerClampBounds *bounds = (const PlayerClampBounds *)&eStruct2000aa0;
-    if (bounds->Enabled == 0)
+    if (bounds->Enabled == 0) {
         return;
+    }
 
     GameState *state = eToolkit.GameStatePtr;
     OWPlayerObject *player = state->OverworldPlayerObjectPtr;
@@ -4086,7 +4271,8 @@ Next owPlayer_isBusyOrCutsceneActive_809E462(void) {
 /* ── overworld_CheckPlayerAdvanceForwardTrigger_809E46E ── */
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 /* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline void call_SetEventFlagFromImmediate_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(u32 high, u32 low) {
+static inline void call_SetEventFlagFromImmediate_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(u32 high,
+                                                                                                     u32 low) {
     story_flag_set_from_immediate(high, low);
 }
 
@@ -4114,16 +4300,17 @@ static void check_player_advance_forward_trigger(void) {
     AdvanceTriggerPlayer *player = (AdvanceTriggerPlayer *)game_state->OverworldPlayerObjectPtr;
 
     s32 trigger = find_coordinate_trigger((Rec_check_player_interaction_coords *)player->Coords).id;
-    if (trigger < ADVANCE_TRIGGER_FIRST || trigger > ADVANCE_TRIGGER_LAST)
+    if (trigger < ADVANCE_TRIGGER_FIRST || trigger > ADVANCE_TRIGGER_LAST) {
         return;
+    }
 
     /* The player pointer is read again after the lookup, as in the original. */
     player = (AdvanceTriggerPlayer *)game_state->OverworldPlayerObjectPtr;
     player->AdvanceTileIndex = trigger - ADVANCE_TRIGGER_FIRST;
 
     /* The event flag id is passed as two bytes: high, then low. */
-    call_SetEventFlagFromImmediate_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
-                                   EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF);
+    call_SetEventFlagFromImmediate_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(
+        EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8, EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF);
 }
 
 Next overworld_CheckPlayerAdvanceForwardTrigger_809E46E(void) {
@@ -4205,14 +4392,16 @@ static inline bool call_TestEventFlagFromImmediate_owPlayer_toggleUsingCopybot_8
 
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 /* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline ObjectHeader *call_sprite_load_owPlayer_toggleUsingCopybot_809e4bc(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
+static inline ObjectHeader *call_sprite_load_owPlayer_toggleUsingCopybot_809e4bc(u32 flags2, u32 category, u32 index,
+                                                                                 ObjectHeader *object) {
     load_object_sprite_sprite_load(flags2, category, index, object);
     return object;
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(u32 animationIndex, ObjectHeader *object) {
+static inline void call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(u32 animationIndex,
+                                                                                ObjectHeader *object) {
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
@@ -4229,19 +4418,23 @@ static inline void call_sprite_noShadow_owPlayer_toggleUsingCopybot_809e4bc(Obje
     set_sprite_no_shadow(object);
 }
 
-typedef struct { u32 value2, value3;  } call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc;
+typedef struct {
+    u32 value2, value3;
+} call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc;
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *r5) {
+static inline call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc
+call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *r5) {
     SpriteUpdateResult result = sprite_update_frame(r5);
-    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.palette_record, result.last_sub_frame};
+    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){result.palette_record,
+                                                                           result.last_sub_frame};
 }
 
 /* owPlayer_toggleUsingCopybot_809E4BC (0809E4BC): toggle the COPYBOT event flag,
  * then reload the overworld player sprite with the variant that matches it. */
 
 /* the two halves of the EVENT_COPYBOT_ACTIVE flag number */
-#define EVENT_COPYBOT_ACTIVE_ENTRY_IDX 0x17
+#define EVENT_COPYBOT_ACTIVE_ENTRY_IDX     0x17
 #define EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX 0x29
 
 enum {
@@ -4257,17 +4450,16 @@ static call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc copybot_tog
     u32 sprite_index = PLAYER_SPRITE_INDEX;
 
     /* Flip the flag, then check whether it is now set. */
-    call_ToggleEventFlagFromImmediate(EVENT_COPYBOT_ACTIVE_ENTRY_IDX,
-                                      EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX);
-    bool copybot_inactive =
-        call_TestEventFlagFromImmediate_owPlayer_toggleUsingCopybot_809e4bc(EVENT_COPYBOT_ACTIVE_ENTRY_IDX,
-                                        EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX);
-    if (!copybot_inactive)
+    call_ToggleEventFlagFromImmediate(EVENT_COPYBOT_ACTIVE_ENTRY_IDX, EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX);
+    bool copybot_inactive = call_TestEventFlagFromImmediate_owPlayer_toggleUsingCopybot_809e4bc(
+        EVENT_COPYBOT_ACTIVE_ENTRY_IDX, EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX);
+    if (!copybot_inactive) {
         sprite_index = COPYBOT_SPRITE_INDEX;
+    }
 
     /* Reload the player's sprite. */
-    call_sprite_load_owPlayer_toggleUsingCopybot_809e4bc(PLAYER_SPRITE_LOAD_FLAGS, PLAYER_SPRITE_CATEGORY,
-                                                         sprite_index, (ObjectHeader *)player_obj);
+    call_sprite_load_owPlayer_toggleUsingCopybot_809e4bc(PLAYER_SPRITE_LOAD_FLAGS, PLAYER_SPRITE_CATEGORY, sprite_index,
+                                                         (ObjectHeader *)player_obj);
 
     /* Animation and shadow setup on the player object. */
     call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(player_obj->AnimationSelect,
@@ -4320,12 +4512,17 @@ static inline void call_sprite_noShadow_sub_809E4F8(ObjectHeader *object) {
     set_sprite_no_shadow(object);
 }
 
-typedef struct { bool v; } call_sprite_update_result_sub_809E4F8;
+typedef struct {
+    bool v;
+} call_sprite_update_result_sub_809E4F8;
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sub_809E4F8 call_sprite_update_sub_809E4F8(OWPlayerObject *r5) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
-    return (call_sprite_update_result_sub_809E4F8){ (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_sub_809E4F8){
+        (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) &
+           ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >>
+          31) != 0)};
 }
 
 /* Sets up the overworld player's sprite: loads it, starts the animation the
@@ -4366,8 +4563,9 @@ enum {
 static void current_pet_navi_index(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 navi = game_state->CurPETNavi;
-    if (navi <= LAST_UNSHIFTED_PET_NAVI)
+    if (navi <= LAST_UNSHIFTED_PET_NAVI) {
         return;
+    }
 }
 
 Next ow_getCurPETNaviMinus5IfAbove6_809E520(void) {

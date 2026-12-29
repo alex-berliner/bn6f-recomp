@@ -31,6 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tools/
+import cformat  # noqa: E402
 import funcindex  # noqa: E402
 
 from asmparse import COND, Fn, Ins, asm_lines  # noqa: E402
@@ -210,7 +211,7 @@ C_FLAG = re.compile(r"SET_FLAGS_\w+|\bcpu\.(?:nz|c|v)\b|\b(?:nz|cf)\s*=|\bFLAG_[
 
 
 def c_region(path: str, name: str) -> tuple[int, list[tuple[int, str]]] | None:
-    lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
+    lines = cformat.read(path, keep_lines=True).split("\n")
     hdr = next((i for i, l in enumerate(lines) if l.startswith("/* ── " + name + " ──")), None)
     if hdr is not None:
         end = next((i for i in range(hdr + 1, len(lines)) if lines[i].startswith("/* ── ")), len(lines))
@@ -230,7 +231,7 @@ def c_result_readers(game_dir: str) -> dict[str, list[str]]:
     """callee -> ['file:line', ...] where C code reads .z/.n/.c/.v of a call_<callee>() result."""
     out: dict[str, list[str]] = {}
     for f in sorted(glob.glob(os.path.join(game_dir, "*.c"))):
-        lines = open(f, encoding="utf-8", errors="replace").read().split("\n")
+        lines = cformat.read(f, keep_lines=True).split("\n")
         for k, l in enumerate(lines):
             for m in CALLRES.finditer(l):
                 callee = m.group(1)

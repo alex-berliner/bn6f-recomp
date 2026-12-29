@@ -61,11 +61,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "abi"))
 sys.path.insert(0, str(ROOT / "tools" / "verify"))
+import cformat  # noqa: E402
 OUT = ROOT / "build-claude-convert" / "_unwrap"
 GAME = ROOT / "cport" / "src" / "game"
 
 WRAPPER = re.compile(
-    r"(?P<td>typedef struct \{[^}\n]*\} (?P<tdname>\w+);\n)?"
+    r"(?P<td>typedef struct \{[^{}]*\} (?P<tdname>\w+);\n)?"
     r"(?P<proto>[^\n(]+\([^\n)]*\);\n)?"
     r"/\* (?:register form: )?generated wrapper: (?P<callee>\w+) (?:has no typed C interface yet|"
     r"runs its typed function (?P<typed>\w+) directly[^\n]*?) \*/\n"
@@ -133,7 +134,7 @@ def parts_by_file(game: Path):
 def callees(game: Path = GAME) -> dict[str, Callee]:
     """Register entry -> Callee, for every callee that can be called directly (see the module docstring)."""
     import lint
-    fns = lint.lint([str(game)])
+    fns = lint.lint([str(game)], reading=True)
     count: dict[str, int] = {}
     for f in fns:
         if f.kind != "file":
@@ -167,7 +168,7 @@ def callees(game: Path = GAME) -> dict[str, Callee]:
         if len(names) != 1 or names[0] not in typed:
             continue
         t = typed[names[0]]
-        text = texts.get(t.file) or texts.setdefault(t.file, (game / t.file).read_text(errors="replace"))
+        text = texts.get(t.file) or texts.setdefault(t.file, cformat.read(game / t.file))
         ds = definitions(t.file, text).get(t.name, [])
         if not ds or not re.fullmatch(rf"{PRIMITIVE} \*?", ds[0][2]):
             continue
@@ -366,7 +367,7 @@ def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game
     if t is None or t.kind != "typed":
         WHY_NOT[f.name] = "the typed function is not in the adapter's file" if t is None else f"{a.typed} is {t.kind}"
         return
-    text = texts.get(f.file) or texts.setdefault(f.file, (game / f.file).read_text(errors="replace"))
+    text = texts.get(f.file) or texts.setdefault(f.file, cformat.read(game / f.file))
     ms = definitions(f.file, text).get(a.typed, [])
     if len(ms) != 1:
         WHY_NOT[f.name] = f"{a.typed} has {len(ms)} readable definitions in its file"
@@ -548,7 +549,7 @@ def indirect_reads(f) -> set[str]:
     `A_X | 1`. Everything when the original has no such call."""
     import contract_outputs
     if f.file not in _PART_LINES:
-        t = (GAME / f.file).read_text(errors="replace")
+        t = cformat.read(GAME / f.file)
         ms = list(re.finditer(r"^/\* ── (\w+) ── \*/$", t, re.M))
         ends = [m.start() for m in ms[1:]] + [len(t)]
         _PART_LINES[f.file] = ([t.count("\n", 0, m.start()) + 1 for m in ms], [m[1] for m in ms], [t[m.start():e] for m, e in zip(ms, ends)])
@@ -1993,8 +1994,8 @@ def export(used: set[str], cs: dict[str, Callee], by_file: dict, files: dict[str
     for file, typed in exports:                    # callees with a plain adapter (their name and type stay)
         files[file] = re.sub(rf"^static ((?:const |struct )?\w+ \*?{re.escape(typed)}\()", r"\1", files[file], count=1, flags=re.M)
     for file, text in files.items():
-        if (game / file).read_text(errors="replace") != text:
-            (game / file).write_text(text)
+        if cformat.read(game / file) != text:
+            cformat.write(game / file, text)
 
 
 def leaving_calls(names: set[str], direct: dict[str, dict[str, str]], game: Path = GAME) -> dict[str, list[str]]:
@@ -2056,7 +2057,7 @@ def put_back(texts: dict[str, str], game: Path = GAME) -> None:
     """Write TEXTS (part -> text) in place of those parts."""
     for file, (head, parts) in parts_by_file(game).items():
         if any(p.owner in texts for p in parts):
-            (game / file).write_text(head + "\n\n".join(texts.get(p.owner, p.text).strip("\n") for p in parts) + "\n")
+            cformat.write(game / file, head + "\n\n".join(texts.get(p.owner, p.text).strip("\n") for p in parts) + "\n")
 
 
 def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]:
@@ -2068,12 +2069,12 @@ def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]
         for p in parts:
             old = store / p.owner / "old_part.c"
             if p.owner in names and old.exists():
-                texts.append(old.read_text().rstrip())
+                texts.append(cformat.reading(old.read_text()))
                 gone.append(p.owner)
             else:
                 texts.append(p.text)
         if any(t != p.text for t, p in zip(texts, parts)):
-            (game / file).write_text(head + "\n\n".join(texts) + "\n")
+            cformat.write(game / file, head + "\n\n".join(texts) + "\n")
     for n in gone:
         f = store / n / "result.json"
         r = json.loads(f.read_text())
@@ -2098,14 +2099,14 @@ def reexport(game: Path = GAME, store: Path = OUT, wanted=lambda r: r.get("insta
         path = game / file
         if not path.exists():
             continue
-        text = old = path.read_text(errors="replace")
+        text = old = cformat.read(path)
         for fn in sorted(fns):
             new = re.sub(rf"^static ((?:const |struct )?\w+ \*?{re.escape(fn)}\()", r"\1", text, count=1, flags=re.M)
             if new != text:
                 changed.append(fn)
                 text = new
         if text != old:
-            path.write_text(text)
+            cformat.write(path, text)
     return changed
 
 
@@ -2178,7 +2179,7 @@ def blocked(game: Path = GAME) -> list[tuple[str, str, str, str, str]]:
     run = executed()
     cs = callees(game)
     typed: dict[str, set[str]] = {}
-    for f in lint.lint([str(game)]):
+    for f in lint.lint([str(game)], reading=True):
         if f.kind == "typed":
             typed.setdefault(f.file, set()).add(f.name)
     out = []

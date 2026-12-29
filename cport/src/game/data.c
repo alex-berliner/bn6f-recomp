@@ -11,11 +11,15 @@
 /* ── cutscene_setWords74And78ClearObjByte19_8061408 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
-typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_sub_809F904_result;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
 static inline call_sub_809F904_result call_sub_809F904_sub_8061408(OverworldNPCObject *npc) {
     u32 result = clear_npc_byte_19(npc);
-    return (call_sub_809F904_result){ result, result == 0, (s32)result < 0 };
+    return (call_sub_809F904_result){result, result == 0, (s32)result < 0};
 }
 
 /* Cutscene state, layout as this function uses it: two words set during setup. */
@@ -25,10 +29,7 @@ typedef struct {
     s32 unk_78;
 } CutsceneSetupRecord;
 
-enum {
-    CUTSCENE_UNK_74_INITIAL = -(4 << 16),
-    CUTSCENE_UNK_78_INITIAL = 1 << 15
-};
+enum { CUTSCENE_UNK_74_INITIAL = -(4 << 16), CUTSCENE_UNK_78_INITIAL = 1 << 15 };
 
 /* Initialise two words of the cutscene state, then clear byte 0x19 of the NPC.
  * Returns the result of that clear. */
@@ -50,11 +51,15 @@ Next cutscene_setWords74And78ClearObjByte19_8061408(void) {
 /* ── npc_stepCutsceneMotionFloorZero_8061422 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
-typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061422;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_sub_809F904_result_sub_8061422;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
 static inline call_sub_809F904_result_sub_8061422 call_sub_809F904_sub_8061422(OverworldNPCObject *npc) {
     u32 result = clear_npc_byte_19(npc);
-    return (call_sub_809F904_result_sub_8061422){ result, result == 0, (s32)result < 0 };
+    return (call_sub_809F904_result_sub_8061422){result, result == 0, (s32)result < 0};
 }
 
 /* a value that sets only the N flag when compared with 0 */
@@ -144,11 +149,15 @@ Next npc_initCutsceneStepAndDecay_8061B6C(void) {
 /* ── npc_stepCutsceneMotionFloorNeg20_8061B84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
-typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061B84;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_sub_809F904_result_sub_8061B84;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
 static inline call_sub_809F904_result_sub_8061B84 call_sub_809F904_sub_8061B84(OverworldNPCObject *npc) {
     u32 result = clear_npc_byte_19(npc);
-    return (call_sub_809F904_result_sub_8061B84){ result, result == 0, (s32)result < 0 };
+    return (call_sub_809F904_result_sub_8061B84){result, result == 0, (s32)result < 0};
 }
 
 /* Cutscene motion step for an NPC: it falls under the cutscene's vertical speed while drifting along
@@ -169,9 +178,9 @@ typedef struct {
     u32 ZFixed;
 } CutsceneMotionActor;
 
-#define CUTSCENE_FLOOR_Z      0xFFE00000u  /* -0x20 << 16 */
-#define CUTSCENE_X_STEP       0x18000u     /*  3 << 15    */
-#define NEGATIVE_FLAG_VALUE   0x80000000u  /* any value with the sign bit set */
+#define CUTSCENE_FLOOR_Z    0xFFE00000u /* -0x20 << 16 */
+#define CUTSCENE_X_STEP     0x18000u    /*  3 << 15    */
+#define NEGATIVE_FLAG_VALUE 0x80000000u /* any value with the sign bit set */
 
 static u32 cutscene_scroll_actor(OverworldNPCObject *actor) {
     u32 res;
@@ -213,16 +222,20 @@ Next npc_stepCutsceneMotionFloorNeg20_8061B84(void) {
 /* ── stepObjWord2CWithFloor500000_8061BB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
-typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061BB6;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_sub_809F904_result_sub_8061BB6;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
 static inline call_sub_809F904_result_sub_8061BB6 call_sub_809F904_sub_8061BB6(OverworldNPCObject *npc) {
     u32 result = clear_npc_byte_19(npc);
-    return (call_sub_809F904_result_sub_8061BB6){ result, result == 0, (s32)result < 0 };
+    return (call_sub_809F904_result_sub_8061BB6){result, result == 0, (s32)result < 0};
 }
 
 enum {
     MOVE_STOP_POS = 0x500000, /* 80.0 in 16.16 fixed point */
-    DRIFT_STEP    = 0x18000   /* 1.5 in 16.16 fixed point */
+    DRIFT_STEP = 0x18000      /* 1.5 in 16.16 fixed point */
 };
 
 /* cutscene state, layout as this function uses it: the speed of the slide and how fast it slows */
@@ -233,7 +246,7 @@ typedef struct {
 } CutsceneMotion;
 
 typedef struct {
-    u32 value;        /* new drift position, or sub_809F904's result */
+    u32 value; /* new drift position, or sub_809F904's result */
     u32 deceleration;
 } SlideResult;
 
@@ -280,7 +293,7 @@ Next stepObjWord2CWithFloor500000_8061BB6(void) {
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
 enum {
-    CUTSCENE_UNK_78_RESET = 1 << 15  /* value the word at 0x78 is reset to */
+    CUTSCENE_UNK_78_RESET = 1 << 15 /* value the word at 0x78 is reset to */
 };
 
 /* Cutscene state, layout as this function uses it. */
@@ -307,28 +320,32 @@ Next cutscene_setWords74And78ThenClearByte19_8061BE6(void) {
 /* ── npc_stepWord2CWithSpeedToLowerLimit_8061BFE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
-typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061BFE;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_sub_809F904_result_sub_8061BFE;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
 static inline call_sub_809F904_result_sub_8061BFE call_sub_809F904_sub_8061BFE(OverworldNPCObject *npc) {
     u32 result = clear_npc_byte_19(npc);
-    return (call_sub_809F904_result_sub_8061BFE){ result, result == 0, (s32)result < 0 };
+    return (call_sub_809F904_result_sub_8061BFE){result, result == 0, (s32)result < 0};
 }
 
 /* The object's height is clamped here (-32.0 in 16.16 fixed point). */
-#define OFFSET_LIMIT        0xFFE00000u
+#define OFFSET_LIMIT 0xFFE00000u
 
 /* Speed and deceleration inside the cutscene state; layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x74];
-    u32 Speed;    /* added to the object's height each step */
-    u32 Decel;    /* taken from the speed each step */
+    u32 Speed; /* added to the object's height each step */
+    u32 Decel; /* taken from the speed each step */
 } SlideMotion_sub_8061BFE;
 
 /* Slow the speed by one step and move the object's height by it.
  * When the height reaches the limit, clamp it and call sub_809F904. */
 static u32 step_decelerating_offset_sub_8061BFE(OverworldNPCObject *object) {
     SlideMotion_sub_8061BFE *motion = (SlideMotion_sub_8061BFE *)eToolkit.CutsceneStatePtr;
-    u32 *height = (u32 *)&object->Z;    /* the whole 16.16 word starting at Z */
+    u32 *height = (u32 *)&object->Z; /* the whole 16.16 word starting at Z */
     u32 offset = *height;
     u32 speed = motion->Speed;
     u32 decel = motion->Decel;
@@ -357,10 +374,7 @@ Next npc_stepWord2CWithSpeedToLowerLimit_8061BFE(void) {
 /* ── cutscene_setWords74And78AndClearObjByte19_80652A0 ── */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
-enum {
-    CUTSCENE_UNK_74_INIT = 0x40000,
-    CUTSCENE_UNK_78_INIT = 0x8000
-};
+enum { CUTSCENE_UNK_74_INIT = 0x40000, CUTSCENE_UNK_78_INIT = 0x8000 };
 
 /* The two cutscene state words set here; layout as this function uses it. */
 typedef struct {
@@ -386,15 +400,19 @@ Next cutscene_setWords74And78AndClearObjByte19_80652A0(void) {
 /* ── npc_stepZVelocityUntilFloor_80652B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
-typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_80652B8;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_sub_809F904_result_sub_80652B8;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
 static inline call_sub_809F904_result_sub_80652B8 call_sub_809F904_sub_80652B8(OverworldNPCObject *npc) {
     u32 result = clear_npc_byte_19(npc);
-    return (call_sub_809F904_result_sub_80652B8){ result, result == 0, (s32)result < 0 };
+    return (call_sub_809F904_result_sub_80652B8){result, result == 0, (s32)result < 0};
 }
 
-#define FALL_FLOOR_HEIGHT     0xFFE00000u  /* -0x20 in 16.16 fixed point */
-#define FALL_X_STEP           0x20000u     /* 2.0 in 16.16 fixed point */
+#define FALL_FLOOR_HEIGHT 0xFFE00000u /* -0x20 in 16.16 fixed point */
+#define FALL_X_STEP       0x20000u    /* 2.0 in 16.16 fixed point */
 
 /* The falling motion's part of the cutscene state, layout as this function uses it. */
 typedef struct {
@@ -550,9 +568,9 @@ Next ow_snapObjectToPlayerPos_806B828(void) {
 CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 companionValue);
 
 enum {
-    CAMERA_RAISE_INTERVAL = 10,   /* frames between camera raises */
+    CAMERA_RAISE_INTERVAL = 10, /* frames between camera raises */
     CAMERA_RAISE_CANDIDATE_Y = 0,
-    CAMERA_RAISE_COMPANION_VALUE = 4   /* stored along with the Y limit when it is updated */
+    CAMERA_RAISE_COMPANION_VALUE = 4 /* stored along with the Y limit when it is updated */
 };
 
 /* layout as this function uses it */
@@ -572,7 +590,7 @@ typedef struct {
  * raise the camera Y (within its limit) and restart the count. */
 static CameraTimerResult tick_camera_raise_timer(u32 companionValue, u32 cameraPtr, u32 previousLimitY) {
     CameraRaiseState *state = (CameraRaiseState *)eToolkit.S2001c04_Ptr;
-    CameraTimerResult result = { companionValue, cameraPtr, previousLimitY };
+    CameraTimerResult result = {companionValue, cameraPtr, previousLimitY};
     s32 timer = state->CameraRaiseTimer + 1;
 
     if (timer >= CAMERA_RAISE_INTERVAL) {
@@ -608,10 +626,7 @@ RngStep advance_rng_GetRNG(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* A new countdown is 0x258..0x457 frames */
-enum {
-    SOUND_TIMER_MIN    = 0x258,
-    SOUND_TIMER_SPREAD = 0x1FF
-};
+enum { SOUND_TIMER_MIN = 0x258, SOUND_TIMER_SPREAD = 0x1FF };
 
 /* S2001c04 layout as this function uses it: frames until the next sound effect */
 typedef struct {
@@ -626,8 +641,9 @@ typedef struct {
 static void tick_advance_sound(u32 soundIndex, u32 *delayMin, u32 *rngShifted, u32 *rngSignBit) {
     SoundTimerState *state = (SoundTimerState *)eToolkit.S2001c04_Ptr;
 
-    if (call_check_playerCanAdvanceForward_8034C36())
+    if (call_check_playerCanAdvanceForward_8034C36()) {
         return;
+    }
 
     if (state->SoundTimer > 0) {
         state->SoundTimer--;
@@ -664,10 +680,7 @@ typedef struct {
     u32 unk_3C;
 } S2001c04ResetRecord;
 
-enum {
-    UNK_38_RESET_VALUE = 0,
-    UNK_3C_RESET_VALUE = 0x10
-};
+enum { UNK_38_RESET_VALUE = 0, UNK_3C_RESET_VALUE = 0x10 };
 
 /* Reset two words of the S2001c04 work struct. */
 static void reset_s2001c04_fields(void) {
@@ -690,10 +703,7 @@ typedef struct {
     u32 unk_78;
 } CutsceneStateMaskWords;
 
-enum {
-    CUTSCENE_INITIAL_MASK_74 = 2 << 16,
-    CUTSCENE_INITIAL_MASK_78 = 1 << 13
-};
+enum { CUTSCENE_INITIAL_MASK_74 = 2 << 16, CUTSCENE_INITIAL_MASK_78 = 1 << 13 };
 
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
@@ -723,9 +733,9 @@ typedef struct {
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
 typedef struct {
-    u32 value;     /* new Z word, or the result of clearing the NPC's byte once the speed runs out */
-    u32 speed;     /* speed after deceleration */
-    u32 decel;     /* amount subtracted from the speed */
+    u32 value; /* new Z word, or the result of clearing the NPC's byte once the speed runs out */
+    u32 speed; /* speed after deceleration */
+    u32 decel; /* amount subtracted from the speed */
 } DecelStepResult;
 
 /* Slow the speed down, move the NPC's Z by it, and once the speed is no

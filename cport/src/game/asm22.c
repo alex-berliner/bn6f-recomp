@@ -17,8 +17,8 @@ static inline void call_SpawnOverworldMapObject_sub_8086F18(u32 index, u32 x, u3
 }
 
 enum {
-    DEFAULT_COUNT_ENTRY = 3,        /* count table entry used outside the Beast Out map group */
-    MAP_GROUP_OBJECT_INDEX = 9      /* object index shared by all objects spawned here */
+    DEFAULT_COUNT_ENTRY = 3,   /* count table entry used outside the Beast Out map group */
+    MAP_GROUP_OBJECT_INDEX = 9 /* object index shared by all objects spawned here */
 };
 
 /* Spawn the overworld map objects for the current map group.
@@ -32,10 +32,11 @@ void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState) {
     u32 count;
     u32 i;
 
-    if (gameState->MapGroup == MAP_GROUP_BEAST_OUT)
+    if (gameState->MapGroup == MAP_GROUP_BEAST_OUT) {
         tableIndex = gameState->MapNumber;
-    else
+    } else {
         tableIndex = DEFAULT_COUNT_ENTRY;
+    }
 
     count = dword_8086F58[tableIndex];
     objectState->unk_0A = count;
@@ -64,8 +65,8 @@ Next ow_spawnMapGroupObjects_8086F18(void) {
 /* ── spawn_spawnObjectSwarm ── */
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
-#define SWARM_OBJECT_TYPE   0x0A   /* object type spawned for each swarm member */
-#define SWARM_DEFAULT_SLOT  3      /* swarm-size table index used outside map group 0x81 */
+#define SWARM_OBJECT_TYPE  0x0A /* object type spawned for each swarm member */
+#define SWARM_DEFAULT_SLOT 3    /* swarm-size table index used outside map group 0x81 */
 
 /* Look up how many swarm objects this map needs, record that count in the
  * swarm state, then spawn the objects at (0,0,0) with object IDs 0..count-1.
@@ -78,8 +79,9 @@ SwarmSpawnResult spawn_object_swarm(void) {
     /* Map group 0x81 picks its table entry by map number;
      * every other map group uses the last entry. */
     u32 table_index = SWARM_DEFAULT_SLOT;
-    if (game_state->MapGroup == MAP_GROUP_BEAST_OUT)
+    if (game_state->MapGroup == MAP_GROUP_BEAST_OUT) {
         table_index = game_state->MapNumber;
+    }
 
     s32 swarm_size = dword_8086F9C[table_index];
     swarm_state->unk_0B = swarm_size;
@@ -91,7 +93,7 @@ SwarmSpawnResult spawn_object_swarm(void) {
         index++;
     } while (index < swarm_size);
 
-    SwarmSpawnResult result = { index, swarm_size };
+    SwarmSpawnResult result = {index, swarm_size};
     return result;
 }
 
@@ -107,9 +109,8 @@ Next spawn_spawnObjectSwarm(void) {
 EventFlagByte story_flag_test(u32 flag);
 
 enum {
-    FALLBACK_FLAG_SLOT = 3,     /* table slot used outside the Beast Out map group */
+    FALLBACK_FLAG_SLOT = 3, /* table slot used outside the Beast Out map group */
 };
-
 
 /* Event-flag ID table at byte_8086FD0: halfwords, indexed by a slot number. */
 
@@ -119,16 +120,18 @@ SlotFlagTest battle_slot_flag_is_set(void) {
     GameState *state = eToolkit.GameStatePtr;
     u32 slot;
 
-    if (state->MapGroup == MAP_GROUP_BEAST_OUT)
+    if (state->MapGroup == MAP_GROUP_BEAST_OUT) {
         slot = state->MapNumber;
-    else
+    } else {
         slot = FALLBACK_FLAG_SLOT;
+    }
 
     EventFlagByte flag = story_flag_test(byte_8086FD0[slot]);
 
-    SlotFlagTest result = { 0, flag.mask, flag.address };
-    if (flag.value & flag.mask)
+    SlotFlagTest result = {0, flag.mask, flag.address};
+    if (flag.value & flag.mask) {
         result.is_set = 1;
+    }
     return result;
 }
 
@@ -200,8 +203,9 @@ void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 c
             u32 script = A_beastStartScreenAltCutscene_8086D5C;
             if (check_state_event_flag(state) == 0) {
                 EventFlagByte branch = story_flag_test_from_immediate(CUTSCENE_FLAG_HIGH, BRANCH_CUTSCENE_FLAG_LOW);
-                if ((branch.value & branch.mask) != 0)
+                if ((branch.value & branch.mask) != 0) {
                     script = A_beastStartScreenBranchCutscene_8086D74;
+                }
             }
             start_cutscene_StartCutscene(script, variant);
             return;
@@ -227,8 +231,9 @@ void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 c
         }
 
         EventFlagByte second = story_flag_test_from_immediate(CUTSCENE_FLAG_HIGH, SECOND_REQUEST_FLAG_LOW);
-        if ((second.value & second.mask) == 0)
+        if ((second.value & second.mask) == 0) {
             return;
+        }
         state->unk_05 = SECOND_REQUEST;
         state->unk_07 = SECOND_REQUEST;
         u32 param = story_flag_clear_from_immediate(CUTSCENE_FLAG_HIGH, SECOND_REQUEST_FLAG_LOW).mask;
@@ -271,8 +276,9 @@ void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 c
     }
 
     /* already seen: clean up and repopulate the map */
-    if (eToolkit.GameStatePtr->MapGroup == MAP_GROUP_BEAST_OUT)
+    if (eToolkit.GameStatePtr->MapGroup == MAP_GROUP_BEAST_OUT) {
         queue_sfx_with_volume(BEAST_OUT_CLEANUP_SFX, cutscene_request);
+    }
 
     spawn_map_objects(((Rec_spawn_map_objects_objectState *)areaStatePointer_8086D18));
     spawn_object_swarm();
@@ -294,9 +300,9 @@ Next startScreen_runBeastCutscene_8086FD8(void) {
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
 
 enum {
-    HIGH_VALUE_MIN = 0x32,       /* compared values from here up are lowered before the match */
-    HIGH_VALUE_REBASE = 0x28,    /* amount a high compared value is lowered by */
-    SCRIPT_START_OFFSET = 0x20   /* where the cutscene script starts past its label */
+    HIGH_VALUE_MIN = 0x32,     /* compared values from here up are lowered before the match */
+    HIGH_VALUE_REBASE = 0x28,  /* amount a high compared value is lowered by */
+    SCRIPT_START_OFFSET = 0x20 /* where the cutscene script starts past its label */
 };
 
 /* Start the beast special-attack cutscene. Picks one of two scripts depending on
@@ -308,13 +314,15 @@ CutsceneSourceRecord *battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_c
     u32 compared = obj->unk_06;
     u32 script;
 
-    if (compared >= HIGH_VALUE_MIN)
+    if (compared >= HIGH_VALUE_MIN) {
         compared -= HIGH_VALUE_REBASE;
+    }
 
-    if (selector == compared)
+    if (selector == compared) {
         script = A_byte_80868C8 + SCRIPT_START_OFFSET;
-    else
+    } else {
         script = A_battleBeastSpCameraScript_8086678 + SCRIPT_START_OFFSET;
+    }
 
     start_cutscene_StartCutscene(script, selector);
     return (CutsceneSourceRecord *)obj;
@@ -350,17 +358,26 @@ Next battle_aiGetCurActionPanelY_8087140(void) {
 /* ── init_playerTrailCoords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct { u32 x; u32 y; u32 z; } call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords;
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 z;
+} call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords;
 /* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords call_ReadOWPlayerObjectCoords_init_playerTrailCoords(void) {
+static inline call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords
+call_ReadOWPlayerObjectCoords_init_playerTrailCoords(void) {
     OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords){ result.x, result.y, result.z };
+    return (call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords){result.x, result.y, result.z};
 }
 
 enum { TRAIL_ENTRY_COUNT = 10 };
 
 /* layout as this function uses it: a 16-byte header, then the player's recent positions */
-typedef struct { u32 x; u32 y; u32 z; } PlayerTrailPoint;
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 z;
+} PlayerTrailPoint;
 typedef struct {
     u8 pad_00[0x10];
     PlayerTrailPoint points[TRAIL_ENTRY_COUNT];
@@ -369,15 +386,19 @@ typedef struct {
 /* Fill every entry of the player trail buffer with the player object's
  * current overworld coordinates (X, Y, Z), one axis at a time. */
 void init_player_trail_coords(PlayerTrail *trail) {
-    call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords pos = call_ReadOWPlayerObjectCoords_init_playerTrailCoords();
+    call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords pos =
+        call_ReadOWPlayerObjectCoords_init_playerTrailCoords();
     u32 i;
 
-    for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
+    for (i = 0; i < TRAIL_ENTRY_COUNT; i++) {
         trail->points[i].x = pos.x;
-    for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
+    }
+    for (i = 0; i < TRAIL_ENTRY_COUNT; i++) {
         trail->points[i].y = pos.y;
-    for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
+    }
+    for (i = 0; i < TRAIL_ENTRY_COUNT; i++) {
         trail->points[i].z = pos.z;
+    }
 }
 
 /* init_playerTrailCoords(r5 = trail buffer base); r4-r7 preserved */
@@ -388,8 +409,6 @@ Next init_playerTrailCoords(void) {
 
 /* ── battle_beastSpRefreshAIDataFromBattleObject_8087184 ── */
 enum { TRAIL_SLOTS = 10 };
-
-
 
 OWPlayerCoords read_ow_player_coords(void);
 

@@ -48,6 +48,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 GAME = ROOT / "cport" / "src" / "game"
 INCLUDE = ROOT / "cport" / "include"
 RECORDS = "bn6f_records.h"                  # the layout records: a member that holds an address gets its type there
@@ -109,7 +110,7 @@ class File:
 
     def __init__(self, path: Path, include: Path) -> None:
         self.path, self.name = path, path.name
-        self.text = path.read_text(errors="replace")
+        self.text = cformat.read(path) if path.suffix == ".c" else path.read_text(errors="replace")
         self.ascii = re.sub(r"[^\x00-\x7f]", "?", self.text)
         self.tu = parse(path, self.ascii, include)
         self.K = cindex().CursorKind
@@ -708,7 +709,7 @@ def sources(game: Path, include: Path) -> list[Path]:
 
 def statics_of(path: Path) -> set[str]:
     import struct_pass as sp
-    return set(FN_DEF.findall(sp.blank(path.read_text(errors="replace"))))
+    return set(FN_DEF.findall(sp.blank(cformat.read(path) if path.suffix == ".c" else path.read_text(errors="replace"))))
 
 
 def preserved_registers() -> dict[str, set[str]]:
@@ -1652,7 +1653,7 @@ def main() -> None:
     new, types = rewrite(with_sizes(s, game), game, include, a.jobs, clean_functions())
     write_headers(include, types, s.records)
     for n, t in new.items():
-        ((include if n == SHARED else game) / n).write_text(t)
+        (include / n).write_text(t) if n == SHARED else cformat.write(game / n, t)
     print(f"{sum(n in s.decl or n[0] in 'at' for n in types)} values typed in {len(new)} files")
 
 

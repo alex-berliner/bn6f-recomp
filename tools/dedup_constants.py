@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 
 # field -> why a value of it means the same thing in every function that stores or compares it
 SINGLE_MEANING = {
@@ -201,7 +202,7 @@ def survey():
     out: list[Local] = []
     for part, (file, p) in claude_convert.typed_file_parts().items():
         if file not in files:
-            files[file] = (claude_convert.GAME / file).read_text(errors="replace")
+            files[file] = cformat.read(claude_convert.GAME / file)
         out += locals_of(part, file, p.text, files[file])
     return out
 
@@ -282,10 +283,10 @@ def retire() -> None:
         if not target or target == name:
             sys.exit(f"{name}: no bn6f name for {field} = {value:#x}")
         for f in sorted(constants.ROOT.joinpath("cport/src/game").glob("*.c")):
-            text = f.read_text()
+            text = cformat.read(f)
             new = re.sub(rf"\b{name}\b", target, text)
             if new != text:
-                f.write_text(new)
+                cformat.write(f, new)
                 print(f"retired {name} -> {target} in {f.name}")
         (ROOT / "symbols" / "db" / f"{name}.yaml").unlink(missing_ok=True)
     for g in RETIRED_GROUPS:
@@ -318,7 +319,7 @@ def cmd_apply(a) -> None:
     changed = 0
     for file, plist in sorted(by_file.items()):
         path = claude_convert.GAME / file
-        text = path.read_text()
+        text = cformat.read(path)
         for part, items in plist:
             old = parts[part][1].text
             new = rewrite(old, items)
@@ -328,7 +329,7 @@ def cmd_apply(a) -> None:
             else:
                 kept += [(l, "part text not found once") for l, _ in items]
         if not a.dry:
-            path.write_text(text)
+            cformat.write(path, text)
     print(f"replaced {changed} local names with shared ones in {len(by_file)} files{' (dry)' if a.dry else ''}; "
           f"kept {len(kept)}")
     for l, why in kept:

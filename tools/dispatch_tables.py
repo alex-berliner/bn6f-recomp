@@ -98,6 +98,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     if str(ROOT / sub) not in sys.path:
         sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 
 GAME = ROOT / "cport" / "src" / "game"
 HEADER = ROOT / "cport" / "include" / "bn6f_data.h"
@@ -246,7 +247,7 @@ class Context:
         import lint
         import unwrap
         self.game = game
-        self.fns = lint.lint([str(game)])
+        self.fns = lint.lint([str(game)], reading=True)
         self.by_file: dict[tuple[str, str], list] = collections.defaultdict(list)
         self.by_name: dict[str, list] = collections.defaultdict(list)
         for f in self.fns:
@@ -258,7 +259,7 @@ class Context:
         self.pointers = table_pointers(self.tables)
         self.parts = unwrap.parts_by_file(game)
         self.executed = set() if quick else unwrap.executed()
-        self.texts = {f: (game / f).read_text(errors="replace") for f in self.parts}
+        self.texts = {f: cformat.read(game / f) for f in self.parts}
         self._guest: dict[tuple[str, str], str | None] = {}
 
     def handler(self, entry: str) -> Handler | str:
@@ -1220,15 +1221,15 @@ def apply(plans_: list[Plan], game: Path) -> set[str]:
         head, parts = layout.parts_of(file, text)
         new = [by[p.owner].text.rstrip() if p.owner in by else p.text for p in parts]
         if any(a != b.text for a, b in zip(new, parts)):
-            (game / file).write_text(head + "\n\n".join(new) + "\n")
+            cformat.write(game / file, head + "\n\n".join(new) + "\n")
             changed.add(file)
     for p in by.values():
         for file, typed in p.exports:
             path = game / file
-            t = path.read_text(errors="replace")
+            t = cformat.read(path)
             n = re.sub(rf"^static ({unwrap.PRIMITIVE} \*?{re.escape(typed)}\()", r"\1", t, count=1, flags=re.M)
             if n != t:
-                path.write_text(n)
+                cformat.write(path, n)
                 changed.add(file)
     return changed
 

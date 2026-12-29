@@ -216,8 +216,12 @@ def mark_calls(funcs: list[Function], next_names: set[str]) -> None:
             f.kind = "adapter"
 
 
-def lint(paths: list[str]) -> list[Function]:
-    """Every function (and file scope) of the hand-written C under PATHS."""
+def lint(paths: list[str], reading: bool = False) -> list[Function]:
+    """Every function (and file scope) of the hand-written C under PATHS. With READING the lines, offsets and texts are
+    those of the reading layout (tools/cformat.py, read()), for tools that match the text with patterns."""
+    if reading:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import cformat
     files: list[str] = []
     for p in paths:
         if os.path.isdir(p):
@@ -229,7 +233,7 @@ def lint(paths: list[str]) -> list[Function]:
         next_names |= set(NEXT_PROTO_RE.findall(open(LIFTED_H).read()))
     funcs: list[Function] = []
     for path in files:
-        text = open(path).read()
+        text = cformat.read(path) if reading else open(path).read()
         name = os.path.basename(path)
         if name == "abi_thunks.c" or GENERATED_RE.search("\n".join(text.split("\n")[:3])):
             continue

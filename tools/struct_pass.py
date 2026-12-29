@@ -59,6 +59,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 OUT = ROOT / "build-claude-convert" / "_structs"
 GAME = ROOT / "cport" / "src" / "game"
 HEADER = ROOT / "cport" / "include" / "bn6f_structs.h"
@@ -1696,8 +1697,8 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT, planner
 
     done, chosen = place(files, sorted(todo))
     for file, text in done.items():
-        if (game / file).read_text(encoding="utf-8") != text:
-            (game / file).write_text(text, encoding="utf-8")
+        if cformat.read(game / file) != text:
+            cformat.write(game / file, text)
     if store is not None:
         for n in chosen:
             (store / n / "old_part.c").write_text(todo[n][2] + "\n")
@@ -1718,12 +1719,12 @@ def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]
         for p in parts:
             old = store / p.owner / "old_part.c"
             if p.owner in names and old.exists():
-                texts.append(old.read_text().rstrip())
+                texts.append(cformat.reading(old.read_text()))
                 gone.append(p.owner)
             else:
                 texts.append(p.text)
         if any(a != b.text for a, b in zip(texts, parts)):
-            (game / file).write_text(head + "\n\n".join(texts) + "\n")
+            cformat.write(game / file, head + "\n\n".join(texts) + "\n")
     for n in gone:
         f = store / n / "result.json"
         r = json.loads(f.read_text())

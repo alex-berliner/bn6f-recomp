@@ -16,8 +16,8 @@ static inline void call_byte_fill(u8 *mem, u32 byteCount, u32 fillValue) {
 }
 
 enum {
-    PALETTE_SCRATCH_SIZE = 0x80,  /* bytes in the palette scratch buffer */
-    PALETTE_BLANK_VALUE = 0x80,   /* fill value: blank palette entry */
+    PALETTE_SCRATCH_SIZE = 0x80, /* bytes in the palette scratch buffer */
+    PALETTE_BLANK_VALUE = 0x80,  /* fill value: blank palette entry */
 };
 
 /* Fill the palette scratch buffer with blank entries and clear dword_2001140. */
@@ -88,13 +88,15 @@ static inline void call_startScreen_initGfx_802FCC0(void) {
     init_start_screen_gfx_startScreen_initGfx_802FCC0();
 }
 
-typedef struct { u32 r0, r2, r5; } call_SetScreenFade_result;
+typedef struct {
+    u32 r0, r2, r5;
+} call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R0, R2, R5 };
+    return (call_SetScreenFade_result){R0, R2, R5};
 }
 
 u32 music_game_state_tick(u32 r0_in, u32 r2_in);
@@ -103,44 +105,57 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
     music_game_state_tick(r0_in, r2_in);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnims_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12;
+} call_LoadGFXAnims_result;
 /* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
 static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
     R0 = r0;
     GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+    return (call_LoadGFXAnims_result){R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_save_validateInfoBlockFromSram_803FA42_result;
+typedef struct {
+    u32 r5, r7, r8, r9, r10, r11, r12;
+} call_save_validateInfoBlockFromSram_803FA42_result;
 /* register form: generated wrapper: save_validateInfoBlockFromSram_803FA42 has no typed C interface yet */
-static inline call_save_validateInfoBlockFromSram_803FA42_result call_save_validateInfoBlockFromSram_803FA42(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_save_validateInfoBlockFromSram_803FA42_result call_save_validateInfoBlockFromSram_803FA42(
+    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(save_validateInfoBlockFromSram_803FA42);
-    return (call_save_validateInfoBlockFromSram_803FA42_result){ R5, R7, R8, R9, R10, R11, R12 };
+    return (call_save_validateInfoBlockFromSram_803FA42_result){R5, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_toolkit_initAndVerifyWorkArea_0803F838_result;
+typedef struct {
+    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n;
+} call_toolkit_initAndVerifyWorkArea_0803F838_result;
 /* register form: generated wrapper: toolkit_initAndVerifyWorkArea_0803F838 has no typed C interface yet */
-static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_initAndVerifyWorkArea_0803F838(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_initAndVerifyWorkArea_0803F838(
+    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
-    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){R2, R4,  R5,  R6,  R7,          R8,
+                                                                R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 TitleScreenIcons count_title_screen_icons(void);
-typedef struct { u32 count; u32 bitmask; } call_GetTitleScreenIconCount_result;
+typedef struct {
+    u32 count;
+    u32 bitmask;
+} call_GetTitleScreenIconCount_result;
 /* generated wrapper: GetTitleScreenIconCount calls its typed function count_title_screen_icons directly (C values, no guest registers) */
 static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(void) {
     TitleScreenIcons result = count_title_screen_icons();
-    return (call_GetTitleScreenIconCount_result){ result.count, result.bitmask };
+    return (call_GetTitleScreenIconCount_result){result.count, result.bitmask};
 }
 
 u32 start_screen_zero_value(void);
@@ -166,11 +181,9 @@ static void init_start_screen_gfx(u32 screen) {
     ST8(screen + oStartScreen_HasSaveData, 0);
 
     call_save_validateInfoBlockFromSram_803FA42_result save =
-        call_save_validateInfoBlockFromSram_803FA42(
-            anims.r7, anims.r8, anims.r9, anims.r11, anims.r12);
+        call_save_validateInfoBlockFromSram_803FA42(anims.r7, anims.r8, anims.r9, anims.r11, anims.r12);
 
-    if (call_toolkit_initAndVerifyWorkArea_0803F838(
-            save.r7, save.r8, save.r9, save.r11, save.r12).z) {
+    if (call_toolkit_initAndVerifyWorkArea_0803F838(save.r7, save.r8, save.r9, save.r11, save.r12).z) {
         /* Enable Continue and load the saved achievement icons. */
         ST8(screen + oStartScreen_HasSaveData, 1);
 
@@ -182,8 +195,9 @@ static void init_start_screen_gfx(u32 screen) {
     /* Default to Continue when available, otherwise New Game. */
     u8 cursor = LD8(screen + oStartScreen_HasSaveData) != 0;
     u8 numChoices = 1 + cursor;
-    if (!call_startScreen_TstZero())
+    if (!call_startScreen_TstZero()) {
         numChoices++;
+    }
 
     ST8(screen + oStartScreen_CurrCursorPos, cursor);
     ST8(screen + oStartScreen_NumChoices, numChoices);
@@ -196,7 +210,8 @@ Next startScreen_initGfx_802F574(void) {
 }
 
 /* ── startscreen_802F60C ── */
-static void call_start_screen_handler_startscreen_802F60C(u32 address, u32 offset, u32 self) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_start_screen_handler_startscreen_802F60C(
+    u32 address, u32 offset, u32 self) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = address;
     R1 = offset;
     R5 = self;
@@ -254,7 +269,9 @@ static inline void call_loadTitleBlob_802FB10(void) {
     GUEST_CALL(loadTitleBlob_802FB10);
 }
 
-static void call_start_screen_handler(u32 handler, u32 stateOffset, u32 self) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_start_screen_handler(
+    u32 handler, u32 stateOffset,
+    u32 self) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = stateOffset;
     R5 = self;
@@ -296,8 +313,9 @@ typedef struct {
 
 /* Title menu substate 4: once the screen fade has finished, move on to the next substate. */
 static void update_start_screen_fade(TitleMenuState *menu) {
-    if (!call_IsScreenFadeActive_sub_802F6A4())
+    if (!call_IsScreenFadeActive_sub_802F6A4()) {
         menu->Substate = TITLE_MENU_SUBSTATE_FADE_DONE;
+    }
 }
 
 Next sub_802F6A4(void) {
@@ -332,13 +350,16 @@ static inline void call_sub_802FD54(StartScreen *start_screen) {
     update_start_screen_state(start_screen);
 }
 
-typedef struct { u32 r8, r9, r10, r11, r12; } call_menu_onStartPressBeginTransition_802F7E8_result;
+typedef struct {
+    u32 r8, r9, r10, r11, r12;
+} call_menu_onStartPressBeginTransition_802F7E8_result;
 /* register form: generated wrapper: menu_onStartPressBeginTransition_802F7E8 has no typed C interface yet */
-static inline call_menu_onStartPressBeginTransition_802F7E8_result call_menu_onStartPressBeginTransition_802F7E8(u32 r2, u32 r5) {
+static inline call_menu_onStartPressBeginTransition_802F7E8_result call_menu_onStartPressBeginTransition_802F7E8(
+    u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
     GUEST_CALL(menu_onStartPressBeginTransition_802F7E8);
-    return (call_menu_onStartPressBeginTransition_802F7E8_result){ R8, R9, R10, R11, R12 };
+    return (call_menu_onStartPressBeginTransition_802F7E8_result){R8, R9, R10, R11, R12};
 }
 
 void run_periodic_script_list(void);
@@ -367,10 +388,12 @@ static void update_start_screen_countdown(u32 transitionArg, StartScreen *screen
     }
 
     /* Wait for the title animation before handling Start. */
-    if (timer >= 0xA0A)
+    if (timer >= 0xA0A) {
         return;
-    if (!call_startScreen_IsTitleAnimationFinished_803E928())
+    }
+    if (!call_startScreen_IsTitleAnimationFinished_803E928()) {
         return;
+    }
 
     call_sub_802FD54(screen);
     call_menu_onStartPressBeginTransition_802F7E8(transitionArg, (u32)(uintptr_t)screen);
@@ -399,19 +422,25 @@ Next startScreen_UpdateAndRenderFrame_802F704(void) {
 
 /* ── startScreen_update_802F710 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710;
+typedef struct {
+    u32 r5;
+} call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710;
 /* register form: generated wrapper: startScreen_updateFrame_802F8D8 has no typed C interface yet */
-static inline call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710 call_startScreen_updateFrame_802F8D8_startScreen_update_802F710(u32 r5) {
+static inline call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710
+call_startScreen_updateFrame_802F8D8_startScreen_update_802F710(u32 r5) {
     R5 = r5;
     GUEST_CALL(startScreen_updateFrame_802F8D8);
-    return (call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710){ R5 };
+    return (call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710){R5};
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+typedef struct {
+    u32 r0, r1, r3;
+    bool z, n, c, v;
+} call_IsScreenFadeActive_result;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_IsScreenFadeActive_result){R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: zeroFill_e20094C0 has no typed C interface yet */
@@ -424,40 +453,55 @@ static inline void call_palette_clearEPalette20097a0_80023A8(void) {
     GUEST_CALL(palette_clearEPalette20097a0_80023A8);
 }
 
-typedef struct { u32 r2, r3, r4, r5; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
+typedef struct {
+    u32 r2, r3, r4, r5;
+} call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
 /* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result
+call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
     GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R2, R3, R4, R5 };
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){R2, R3, R4, R5};
 }
 
-typedef struct { u32 r2, r4, r7; } call_zeroFill_813D960_result;
+typedef struct {
+    u32 r2, r4, r7;
+} call_zeroFill_813D960_result;
 /* register form: generated wrapper: zeroFill_813D960 has no typed C interface yet */
 static inline call_zeroFill_813D960_result call_zeroFill_813D960(void) {
     GUEST_CALL(zeroFill_813D960);
-    return (call_zeroFill_813D960_result){ R2, R4, R7 };
+    return (call_zeroFill_813D960_result){R2, R4, R7};
 }
 
-typedef struct { u32 r2; } call_clear_e200AD04_result;
+typedef struct {
+    u32 r2;
+} call_clear_e200AD04_result;
 /* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
 static inline call_clear_e200AD04_result call_clear_e200AD04(void) {
     GUEST_CALL(clear_e200AD04);
-    return (call_clear_e200AD04_result){ R2 };
+    return (call_clear_e200AD04_result){R2};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetStateForNewBattle_803F6B0_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+    bool c, v;
+} call_battle_resetStateForNewBattle_803F6B0_result;
 /* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
 static inline call_battle_resetStateForNewBattle_803F6B0_result call_battle_resetStateForNewBattle_803F6B0(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
-    return (call_battle_resetStateForNewBattle_803F6B0_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_resetStateForNewBattle_803F6B0_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r2, r4; bool z, n, c, v; } call_init_eStartScreenAnimationControl200B1A0_1_result;
+typedef struct {
+    u32 r2, r4;
+    bool z, n, c, v;
+} call_init_eStartScreenAnimationControl200B1A0_1_result;
 /* register form: generated wrapper: init_eStartScreenAnimationControl200B1A0_1 has no typed C interface yet */
-static inline call_init_eStartScreenAnimationControl200B1A0_1_result call_init_eStartScreenAnimationControl200B1A0_1(void) {
+static inline call_init_eStartScreenAnimationControl200B1A0_1_result call_init_eStartScreenAnimationControl200B1A0_1(
+    void) {
     GUEST_CALL(init_eStartScreenAnimationControl200B1A0_1);
-    return (call_init_eStartScreenAnimationControl200B1A0_1_result){ R2, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_init_eStartScreenAnimationControl200B1A0_1_result){
+        R2, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: No generated wrapper for call_803D1AC. */
@@ -471,11 +515,13 @@ static void finish_battle_reset(void) {
 }
 
 static void update_start_screen(u32 screen) {
-    if (LD16(screen + 4) != 0)
+    if (LD16(screen + 4) != 0) {
         screen = call_startScreen_updateFrame_802F8D8_startScreen_update_802F710(screen).r5;
+    }
 
-    if (call_IsScreenFadeActive().z)
+    if (call_IsScreenFadeActive().z) {
         return;
+    }
 
     if (LD16(screen + 4) != 0) {
         /* Select the load-game state and clear its substate. */
@@ -503,11 +549,14 @@ Next startScreen_update_802F710(void) {
 /* ── sub_802F81C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
-typedef struct { u32 result; bool z; } call_IsScreenFadeActive_result_sub_802F81C;
+typedef struct {
+    u32 result;
+    bool z;
+} call_IsScreenFadeActive_result_sub_802F81C;
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_sub_802F81C call_IsScreenFadeActive_sub_802F81C(void) {
     u32 result = screen_fade_active_flag();
-    return (call_IsScreenFadeActive_result_sub_802F81C){ result, (u32)result == (u32)1 };
+    return (call_IsScreenFadeActive_result_sub_802F81C){result, (u32)result == (u32)1};
 }
 
 u32 music_game_state_tick(u32 r0_in, u32 r2_in);
@@ -529,7 +578,7 @@ static inline void call_SetScreenFade_sub_802F81C(u32 fadeIndex, u32 timer) {
 }
 
 enum {
-    MENU_CONFIRM_KEYS = 0x09,      /* A or Start */
+    MENU_CONFIRM_KEYS = 0x09, /* A or Start */
     MENU_UP_KEY = 0x40,
     MENU_DOWN_KEY = 0x80,
     MENU_CONFIRM_SOUND = 0x9D,
@@ -537,7 +586,6 @@ enum {
     MENU_CONFIRM_FADE_TYPE = 0x0C,
     MENU_CONFIRM_FADE_STEP = 0x10
 };
-
 
 /* Confirm the selection with A or Start, or move the cursor with Up/Down. */
 void handle_menu_selection(StartScreen *menu, u32 soundArg) {
@@ -547,8 +595,9 @@ void handle_menu_selection(StartScreen *menu, u32 soundArg) {
 
     if (joypad->Pressed & MENU_CONFIRM_KEYS) {
         call_IsScreenFadeActive_result_sub_802F81C fade = call_IsScreenFadeActive_sub_802F81C();
-        if (fade.z)
+        if (fade.z) {
             return;
+        }
 
         call_musicGameState_8000784_sub_802F81C(fade.result, soundArg);
         call_PlaySoundEffect(MENU_CONFIRM_SOUND, soundArg);
@@ -567,16 +616,18 @@ void handle_menu_selection(StartScreen *menu, u32 soundArg) {
         previous = screen->CurrCursorPos;
         u32 count = screen->NumChoices;
         selection = previous + 1;
-        if (selection >= count)
+        if (selection >= count) {
             selection = 0;
+        }
         soundArg = count;
     } else {
         return;
     }
 
     screen->CurrCursorPos = selection;
-    if (selection != previous)
+    if (selection != previous) {
         call_PlaySoundEffect(SOUND_UNK_66, soundArg);
+    }
 }
 
 Next sub_802F81C(void) {
@@ -593,16 +644,17 @@ static inline void call_scriptListRun_8001158_sub_802F88E(u32 list) {
 }
 
 enum {
-    FRAME_CYCLE_MASK = 0x3F,        /* the cycle is 64 frames long */
-    LAST_SCRIPT_LIST_FRAME = 0x20   /* last frame of the cycle that runs the list */
+    FRAME_CYCLE_MASK = 0x3F,      /* the cycle is 64 frames long */
+    LAST_SCRIPT_LIST_FRAME = 0x20 /* last frame of the cycle that runs the list */
 };
 
 /* Run the script list on frames 0 through 32 of each 64-frame cycle. */
 void run_periodic_script_list(void) {
     u16 frame = *eToolkit.CurFramePtr;
 
-    if ((frame & FRAME_CYCLE_MASK) <= LAST_SCRIPT_LIST_FRAME)
+    if ((frame & FRAME_CYCLE_MASK) <= LAST_SCRIPT_LIST_FRAME) {
         call_scriptListRun_8001158_sub_802F88E(A_byte_802F8AC);
+    }
 }
 
 Next sub_802F88E(void) {
@@ -700,13 +752,15 @@ static inline void call_startScreen_playSfxIfFlagSet_802FC4C(u32 self) {
 u32 update_start_screen_frame(StartScreenFrameState *screen) {
     /* Advance the sprite animation and the 64-frame timer. */
     u32 frame = LD8((u32)(uintptr_t)screen + 6) + 1;
-    if (frame >= 18)
+    if (frame >= 18) {
         frame = 0;
+    }
     ST8((u32)(uintptr_t)screen + 6, frame);
 
     u32 timer = LD8((u32)(uintptr_t)screen + 7) + 1;
-    if (timer >= 64)
+    if (timer >= 64) {
         timer = 0;
+    }
     ST8((u32)(uintptr_t)screen + 7, timer);
 
     /* Queue the animated sprite and submit the current OAM set. */
@@ -715,11 +769,13 @@ u32 update_start_screen_frame(StartScreenFrameState *screen) {
     call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 0);
     call_sprite_submitOamSet_802F994(LD8((u32)(uintptr_t)screen + 8));
 
-    if (LD8((u32)(uintptr_t)screen + 2) != 0)
+    if (LD8((u32)(uintptr_t)screen + 2) != 0) {
         call_playOamSeq_802F9EC(LD8((u32)(uintptr_t)screen + 8));
+    }
 
-    if (call_notZero_eByte200AD04())
+    if (call_notZero_eByte200AD04()) {
         call_startScreen_TstZero_startScreen_updateFrame_802F8D8();
+    }
 
     /* Process start screen triggers and flagged effects in order. */
     call_startScreen_runTriggerHandler_802FC9C((u32)(uintptr_t)screen);
@@ -787,21 +843,42 @@ Next playOamSeq_802F9EC(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is dead_802FA44_typed) */
 static Next L_dead_802FA44(void) {
-#define SAVE do { R0 = r0; R1 = r1; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
     /* 0802FA44: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 0802FA46: ldrb r1, [r5,#9] */
     r1 = LD8(r5 + 9);
     /* 0802FA48: cmp r1, #3 */
-    if ((s32)r1 < (s32)3) goto L_0802FA58;
+    if ((s32)r1 < (s32)3) {
+        goto L_0802FA58;
+    }
     /* 0802FA4A: blt loc_802FA58 */
     /* 0802FA4C: ldr r1, off_802FA70 // =off_802FA74 */
     r1 = A_off_802FA74;
@@ -810,7 +887,14 @@ static Next L_dead_802FA44(void) {
     /* 0802FA50: ldr r0, [r0,r1] */
     r0 = LD32(r0 + r1);
     /* 0802FA52: bl scriptListRun_8001158 // () -> void */
-    { R0 = r0; SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x802FA56 | 1u; CALL_LEAF(scriptListRun_8001158, 0x802FA56); SYNC_CHECK(0x802FA56, R4, R5, R6, R7); lr = LR; RET_ASSERT(0x802FA56); }
+    {
+        R0 = r0;
+        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x802FA56 | 1u;
+        CALL_LEAF(scriptListRun_8001158, 0x802FA56);
+        SYNC_CHECK(0x802FA56, R4, R5, R6, R7);
+        lr = LR;
+        RET_ASSERT(0x802FA56);
+    }
     /* 0802FA56: b locret_802FA62 */
     goto L_0802FA62;
 L_0802FA58:;
@@ -821,17 +905,25 @@ L_0802FA58:;
     /* 0802FA5C: ldr r0, [r0,r1] */
     r0 = LD32(r0 + r1);
     /* 0802FA5E: bl scriptListRun_8001158 // () -> void */
-    { R0 = r0; SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x802FA62 | 1u; CALL_LEAF(scriptListRun_8001158, 0x802FA62); SYNC_CHECK(0x802FA62, R4, R5, R6, R7); lr = LR; RET_ASSERT(0x802FA62); }
+    {
+        R0 = r0;
+        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x802FA62 | 1u;
+        CALL_LEAF(scriptListRun_8001158, 0x802FA62);
+        SYNC_CHECK(0x802FA62, R4, R5, R6, R7);
+        lr = LR;
+        RET_ASSERT(0x802FA62);
+    }
 L_0802FA62:;
     /* 0802FA62: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -883,7 +975,6 @@ static inline void call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802
     run_script_list(list);
 }
 
-
 enum {
     START_SCREEN_FLAG_PLAY_SOUND = 0x80,
 };
@@ -892,8 +983,9 @@ enum {
 void start_screen_play_sound_if_flag_set(StartScreen *self) {
 
     const StartScreen *screen = self;
-    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SOUND)
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SOUND) {
         call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FB64(byte_802FB7C);
+    }
 }
 
 Next startScreen_playSoundIfFlagSet_802FB64(void) {
@@ -909,10 +1001,7 @@ static inline void call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_
     run_script_list(list);
 }
 
-
-enum {
-    START_SCREEN_FLAG_FADE_OUT = 0x40
-};
+enum { START_SCREEN_FLAG_FADE_OUT = 0x40 };
 
 /* Run the start screen fade-out script when its fade-out flag is set. */
 void update_start_screen_fade_out(StartScreen *startScreen) {
@@ -920,8 +1009,9 @@ void update_start_screen_fade_out(StartScreen *startScreen) {
      * a StartScreen * parameter requires changing the callers too. */
     const StartScreen *screen = startScreen;
 
-    if (screen->AchievmentFlags & START_SCREEN_FLAG_FADE_OUT)
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_FADE_OUT) {
         call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_802FB90(byte_802FBA8);
+    }
 }
 
 Next startScreen_fadeOutUpdateIfFlag40_802FB90(void) {
@@ -937,18 +1027,16 @@ static inline void call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FB
     run_script_list(list);
 }
 
-
-enum {
-    START_SCREEN_FLAG_RUN_SCRIPT = 0x20
-};
+enum { START_SCREEN_FLAG_RUN_SCRIPT = 0x20 };
 
 /* Run the start screen script list when the screen's script flag is set. */
 void dispatch_start_screen_script(StartScreen *startScreen) {
     /* other files pass the start screen object as a u32 address */
     const StartScreen *screen = startScreen;
 
-    if (screen->AchievmentFlags & START_SCREEN_FLAG_RUN_SCRIPT)
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_RUN_SCRIPT) {
         call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FBB4(byte_802FBCC);
+    }
 }
 
 Next startScreen_dispatchIfFlag20_802FBB4(void) {
@@ -968,14 +1056,14 @@ enum {
     START_SCREEN_SPRITE_VISIBLE = 0x10, /* flag bit: queue the start screen's sprite list */
 };
 
-
 /* Queue the start screen's sprite list (OAM entries) when its flag is set. */
 void play_start_screen_sound_if_flag_set(StartScreen *startScreen) {
 
     const StartScreen *screen = startScreen;
 
-    if (screen->AchievmentFlags & START_SCREEN_SPRITE_VISIBLE)
+    if (screen->AchievmentFlags & START_SCREEN_SPRITE_VISIBLE) {
         call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FBD8(byte_802FBF0);
+    }
 }
 
 Next startScreen_playSoundIfFlagSet_802FBD8(void) {
@@ -991,17 +1079,15 @@ static inline void call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FB
     run_script_list(list);
 }
 
-
-enum {
-    START_SCREEN_FLAG_PRINT_TEXT = 1 << 3
-};
+enum { START_SCREEN_FLAG_PRINT_TEXT = 1 << 3 };
 
 /* Queue the start screen's two-entry sprite list while its print-text flag is set. */
 void start_screen_print_text_if_flag3(StartScreen *startScreen) {
     const StartScreen *screen = startScreen;
 
-    if (screen->AchievmentFlags & START_SCREEN_FLAG_PRINT_TEXT)
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PRINT_TEXT) {
         call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FBFC(byte_802FC14);
+    }
 }
 
 Next startScreen_printTextIfFlag3_802FBFC(void) {
@@ -1011,9 +1097,7 @@ Next startScreen_printTextIfFlag3_802FBFC(void) {
 
 /* ── startScreen_onStatusBit2_802FC28 ── */
 
-enum {
-    START_SCREEN_STATUS_RUN_SCRIPT = 0x04
-};
+enum { START_SCREEN_STATUS_RUN_SCRIPT = 0x04 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
@@ -1027,8 +1111,9 @@ void run_start_screen_status_script(StartScreen *startScreen) {
 
     const StartScreen *screen = startScreen;
 
-    if (screen->AchievmentFlags & START_SCREEN_STATUS_RUN_SCRIPT)
+    if (screen->AchievmentFlags & START_SCREEN_STATUS_RUN_SCRIPT) {
         call_scriptListRun_8001158_startScreen_onStatusBit2_802FC28(byte_802FC40);
+    }
 }
 
 Next startScreen_onStatusBit2_802FC28(void) {
@@ -1044,18 +1129,16 @@ static inline void call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC
     run_script_list(list);
 }
 
-
-enum {
-    START_SCREEN_FLAG_PLAY_SFX = 0x02
-};
+enum { START_SCREEN_FLAG_PLAY_SFX = 0x02 };
 
 /* Run the start screen sound script when the SFX flag is set. */
 void start_screen_play_sfx_if_flag_set(StartScreen *self) {
 
     const StartScreen *screen = self;
 
-    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SFX)
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SFX) {
         call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC4C(byte_802FC64);
+    }
 }
 
 Next startScreen_playSfxIfFlagSet_802FC4C(void) {
@@ -1071,7 +1154,6 @@ static inline void call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70
     run_script_list(list);
 }
 
-
 enum {
     START_SCREEN_FLAG_PLAY_SFX_startScreen_playFlaggedSfx_802FC70 = 0x100,
 };
@@ -1081,8 +1163,9 @@ void play_flagged_start_screen_sfx(StartScreen *startScreen) {
 
     const StartScreen *screen = startScreen;
 
-    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SFX_startScreen_playFlaggedSfx_802FC70)
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SFX_startScreen_playFlaggedSfx_802FC70) {
         call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70(byte_802FC88);
+    }
 }
 
 Next startScreen_playFlaggedSfx_802FC70(void) {
@@ -1100,14 +1183,13 @@ static inline void call_scriptListRun_8001158_startScreen_runTriggerHandler_802F
 
 /* Start screen state, layout as this function uses it. */
 
-enum {
-    START_SCREEN_FLAG_RUN_TRIGGER = 0x200
-};
+enum { START_SCREEN_FLAG_RUN_TRIGGER = 0x200 };
 
 /* Run the start screen's trigger script when its trigger flag is set. */
 void run_start_screen_trigger(const StartScreen_startScreen_runTriggerHandler_802FC9C *startScreen) {
-    if (startScreen->StateFlags & START_SCREEN_FLAG_RUN_TRIGGER)
+    if (startScreen->StateFlags & START_SCREEN_FLAG_RUN_TRIGGER) {
         call_scriptListRun_8001158_startScreen_runTriggerHandler_802FC9C(A_byte_802FCB4);
+    }
 }
 
 Next startScreen_runTriggerHandler_802FC9C(void) {
@@ -1140,22 +1222,24 @@ Next startScreen_initGfx_802FCC0(void) {
 
 /* ── copyBGTiles_802FD3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width,
+                                            u32 height) {
     copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
-    START_SCREEN_BG_BLOCK = 1,         /* 32x32 background tile block that receives the map */
+    START_SCREEN_BG_BLOCK = 1, /* 32x32 background tile block that receives the map */
     START_SCREEN_MAP_WIDTH_TILES = 32,
     START_SCREEN_MAP_HEIGHT_TILES = 20,
 };
 
 /* Copy the 32x20 start screen tilemap to the top-left of background block 1. */
 static void copy_start_screen_bg_tiles(void) {
-    call_CopyBackgroundTiles(0, 0, START_SCREEN_BG_BLOCK, A_startScreenBgTileMap_87F8EB0,
-                             START_SCREEN_MAP_WIDTH_TILES, START_SCREEN_MAP_HEIGHT_TILES);
+    call_CopyBackgroundTiles(0, 0, START_SCREEN_BG_BLOCK, A_startScreenBgTileMap_87F8EB0, START_SCREEN_MAP_WIDTH_TILES,
+                             START_SCREEN_MAP_HEIGHT_TILES);
 }
 
 Next copyBGTiles_802FD3C(void) {
@@ -1174,11 +1258,7 @@ static inline bool call_startScreen_TstZero_sub_802FD54(void) {
     return result == 0;
 }
 
-enum {
-    MENU_CHOICES_BASE = 2,
-    MENU_CHOICES_WITH_EXTRA = 3
-};
-
+enum { MENU_CHOICES_BASE = 2, MENU_CHOICES_WITH_EXTRA = 3 };
 
 /* Set how many choices the start screen menu offers, unless the precondition test reports zero. */
 u32 update_start_screen_state(StartScreen *start_screen) {
@@ -1230,26 +1310,43 @@ Next sprite_queueOamEntryThunk_802FE28(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sprite_queueOamEntriesThunk_typed) */
 static Next L_sprite_queueOamEntriesThunk(void) {
-#define SAVE do { R4 = r4; LR = lr; } while (0)
-#define LOAD do { r4 = R4; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R4 = r4;                                                                                                       \
+        LR = lr;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r4 = R4, lr = LR;
     /* 0802FE38: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0802FE3A: ldr r4, off_802FE44 // =sprite_queueOamEntries+1 */
     r4 = (A_sprite_queueOamEntries + 1);
     /* 0802FE3C: mov lr, pc */
     lr = 0x802FE40;
     /* 0802FE3E: bx r4 */
-    { R4 = r4;  LR = (u32)0x802FE40; CALL_LEAF(sprite_queueOamEntries, 0x802FE40);  lr = LR; RET_ASSERT(0x802FE40); }
+    {
+        R4 = r4;
+        LR = (u32)0x802FE40;
+        CALL_LEAF(sprite_queueOamEntries, 0x802FE40);
+        lr = LR;
+        RET_ASSERT(0x802FE40);
+    }
     /* 0802FE40: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -1280,12 +1377,7 @@ Next sprite_queueOamEntriesThunk(void) {
 /* Actor-slot bitmap: bit 31 is slot 0, bit 16 is slot 15.
  * A slot is free when its bit is clear. Claim the first free slot, set its bit,
  * and store the bitmap back. If all slots are taken, nothing is written. */
-enum {
-    ACTOR_SLOT_COUNT = 16,
-    ACTOR_SLOT_NONE = 0xFF,
-    ACTOR_FIRST_SLOT_BIT = 0x80000000u
-};
-
+enum { ACTOR_SLOT_COUNT = 16, ACTOR_SLOT_NONE = 0xFF, ACTOR_FIRST_SLOT_BIT = 0x80000000u };
 
 ActorIndexResult allocate_actor_index(void) {
     ActorIndexResult out;
@@ -1296,7 +1388,7 @@ ActorIndexResult allocate_actor_index(void) {
     while (slot < ACTOR_SLOT_COUNT) {
         if ((bitmap & bit) == 0) {
             bitmap |= bit;
-            dword_2009A2C = bitmap;   /* Actor-slot bitmap */
+            dword_2009A2C = bitmap; /* Actor-slot bitmap */
             out.slot = slot;
             out.bitmap = bitmap;
             out.bit = bit;
@@ -1324,7 +1416,7 @@ Next battle_allocateActorIndex_802FE48(void) {
 }
 
 /* ── flags_clearFlagWordBit_802FE6A ── */
-#define FLAG_WORD_BITS 32            /* width of the flag word */
+#define FLAG_WORD_BITS    32          /* width of the flag word */
 #define FLAG_WORD_TOP_BIT 0x80000000u /* the bit that index 0 selects */
 
 /* Clear one bit of the 32-bit flag word at dword_2009A2C.
@@ -1335,8 +1427,9 @@ ClearFlagBitResult clear_flag_word_bit(u32 bit_index) {
     u32 shift = bit_index & 0xFF;
 
     result.mask = 0;
-    if (shift < FLAG_WORD_BITS)
+    if (shift < FLAG_WORD_BITS) {
         result.mask = FLAG_WORD_TOP_BIT >> shift;
+    }
 
     /* only a shift of exactly the word width moves the set top bit into carry */
     result.carry = (shift == FLAG_WORD_BITS);
@@ -1367,7 +1460,7 @@ static inline u32 call_battle_aiDivMod_802FF10(u32 divisor) {
 }
 
 enum {
-    SECOND_MATRIX_OFFSET = 16   /* entries between the two matrices built by one call */
+    SECOND_MATRIX_OFFSET = 16 /* entries between the two matrices built by one call */
 };
 
 /* Entry `index` gets the matrix rotated by `tag`, and entry
@@ -1378,11 +1471,11 @@ enum {
 /* Signed table sample, optionally negated, times scale.
  * Returns the low 32 bits of the product. */
 static u32 scaled_sample(s32 sample, u32 scale, bool negate) {
-    if (negate)
+    if (negate) {
         sample = -sample;
+    }
     return sample * scale;
 }
-
 
 AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) {
     u32 scale_x = raw_x >> 2;
@@ -1449,8 +1542,9 @@ u32 battle_aiDivMod_quotient(u32 divisor) {
     u32 remainder = AI_DIVMOD_DIVIDEND;
     u32 quotient = 0;
 
-    if (divisor == 0)
+    if (divisor == 0) {
         return quotient;
+    }
 
     /* Subtract the divisor while the remainder is not signed-less-than it. */
     while (!((s32)remainder < (s32)divisor)) {
@@ -1530,8 +1624,7 @@ static void camera_save_position(void) {
  * move it to the player, pick the shake setting for the map group, and run
  * the camera update chain. Returns the saved high registers unchanged, since
  * the original pops them back before returning. */
-CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved)
-{
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved) {
     Camera *camera = eToolkit.CameraPtr;
 
     /* Clear the camera block, preserving Unk_03 and Unk_14 across the fill. */
@@ -1592,29 +1685,39 @@ CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_num
  * Leaves c/v and r1/r3/r4 as camera_SavePosition_803011A left them, and
  * restores r5-r9/r12 exactly as the original's epilogue does. */
 Next camera_init_802FF4C(void) {
-    CameraSavedRegisters saved = camera_init(R0, R1, R2, R3, R4,
-        (CameraSavedRegisters){ G(GameState, R5), R6, R7, R8, R9, R12 });
-    R5 = (u32)(uintptr_t)saved.game_state; R6 = saved.r6; R7 = saved.r7;
-    R8 = saved.r8; R9 = saved.r9; R12 = saved.r12;
+    CameraSavedRegisters saved =
+        camera_init(R0, R1, R2, R3, R4, (CameraSavedRegisters){G(GameState, R5), R6, R7, R8, R9, R12});
+    R5 = (u32)(uintptr_t)saved.game_state;
+    R6 = saved.r6;
+    R7 = saved.r7;
+    R8 = saved.r8;
+    R9 = saved.r9;
+    R12 = saved.r12;
     RETURN_TO_CALLER();
 }
 
 /* ── camera_802FFF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 work_c; } call_camera_doShakeEffect_80301e8_result;
+typedef struct {
+    u32 work_c;
+} call_camera_doShakeEffect_80301e8_result;
 /* register form: generated wrapper: camera_doShakeEffect_80301e8 has no typed C interface yet */
 static inline call_camera_doShakeEffect_80301e8_result call_camera_doShakeEffect_80301e8(u32 r5) {
     R5 = r5;
     GUEST_CALL(camera_doShakeEffect_80301e8);
-    return (call_camera_doShakeEffect_80301e8_result){ R4 };
+    return (call_camera_doShakeEffect_80301e8_result){R4};
 }
 
-typedef struct { u32 work_a, work_b, work_c, camera, work_d, work_e, work_f, work_g, work_h, work_i, work_j; bool z, n, c, v; } call_camera_dispatchUpdate_8030054_result;
+typedef struct {
+    u32 work_a, work_b, work_c, camera, work_d, work_e, work_f, work_g, work_h, work_i, work_j;
+    bool z, n, c, v;
+} call_camera_dispatchUpdate_8030054_result;
 /* register form: generated wrapper: camera_dispatchUpdate_8030054 has no typed C interface yet */
 static inline call_camera_dispatchUpdate_8030054_result call_camera_dispatchUpdate_8030054(u32 r5) {
     R5 = r5;
     GUEST_CALL(camera_dispatchUpdate_8030054);
-    return (call_camera_dispatchUpdate_8030054_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_dispatchUpdate_8030054_result){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 camera_save_position_camera_SavePosition_803011A(Camera *camera);
@@ -1629,7 +1732,9 @@ static inline void call_camera_SavePosition_803011A(Camera *camera) {
  * Leaves r10 and r11 as the dispatch update left them. */
 
 typedef struct {
-    u32 r4; GameState *r5; u32 r6, r7, r8, r9, r12;
+    u32 r4;
+    GameState *r5;
+    u32 r6, r7, r8, r9, r12;
 } camera_saved_regs_t;
 
 /* register form: the handler is called through a code address (`mov lr, pc; bx r0`)
@@ -1649,7 +1754,8 @@ static void camera_update(void) {
     /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
     u32 shake_offset = (u32)camera->PositionUpdateMode << 2;
     /* Shake-effect handler table */
-    u32 camera_addr = call_camera_handler((u32)(uintptr_t)camera, off_8030034[shake_offset / sizeof(*off_8030034)], shake_offset);
+    u32 camera_addr =
+        call_camera_handler((u32)(uintptr_t)camera, off_8030034[shake_offset / sizeof(*off_8030034)], shake_offset);
 
     call_camera_doShakeEffect_80301e8(camera_addr);
 
@@ -1670,14 +1776,15 @@ static void camera_update(void) {
 Next camera_802FFF4(void) {
     camera_saved_regs_t saved = {R4, G(GameState, R5), R6, R7, R8, R9, R12};
     camera_update();
-    R4 = saved.r4, R5 = (u32)(uintptr_t)saved.r5, R6 = saved.r6, R7 = saved.r7,
-    R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
+    R4 = saved.r4, R5 = (u32)(uintptr_t)saved.r5, R6 = saved.r6, R7 = saved.r7, R8 = saved.r8, R9 = saved.r9,
+    R12 = saved.r12;
     RETURN_TO_CALLER();
 }
 
 /* ── camera_dispatchUpdate_8030054 ── */
 /* Call the camera update handler selected by the current mode. */
-static void call_camera_mode_handler(u32 handler, u32 mode) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_camera_mode_handler(
+    u32 handler, u32 mode) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = mode;
     GUEST_CALL_ADDR(handler);
@@ -1737,8 +1844,7 @@ CameraOffsets camera_update_derived_offsets(Camera *camera) {
 /* camera_updateDerivedOffsets_803007C(camera = R5) -> R1, R2, R4, R6, R7, R8, nz, c, v */
 Next camera_updateDerivedOffsets_803007C(void) {
     CameraOffsets res = camera_update_derived_offsets(G(Camera, R5));
-    R1 = res.scroll_x, R2 = res.next_z, R4 = res.zero,
-    R6 = res.camera_y, R7 = res.neg_next_y, R8 = res.neg_next_x;
+    R1 = res.scroll_x, R2 = res.next_z, R4 = res.zero, R6 = res.camera_y, R7 = res.neg_next_y, R8 = res.neg_next_x;
     SET_FLAGS_CMP(0, res.y_int);
     RETURN_TO_CALLER();
 }
@@ -1747,16 +1853,19 @@ Next camera_updateDerivedOffsets_803007C(void) {
 /* battle_clampCameraToBounds_80300AC: keep the battle camera's X, Y and Z scroll inside the stage
  * bounds. C is bit 15 of the unshifted difference, and V is the signed overflow of that subtraction. */
 
-
 static void set_carry_overflow_operands(CameraClampResult *out, bool carry, bool overflow) {
     if (carry && !overflow) {
-        out->flags_cmp_a = 0;           out->flags_cmp_b = 0;
+        out->flags_cmp_a = 0;
+        out->flags_cmp_b = 0;
     } else if (!carry && !overflow) {
-        out->flags_cmp_a = 0;           out->flags_cmp_b = 1;
+        out->flags_cmp_a = 0;
+        out->flags_cmp_b = 1;
     } else if (carry && overflow) {
-        out->flags_cmp_a = 0x80000000u; out->flags_cmp_b = 1;
+        out->flags_cmp_a = 0x80000000u;
+        out->flags_cmp_b = 1;
     } else {
-        out->flags_cmp_a = 0x7FFFFFFFu; out->flags_cmp_b = 0xFFFFFFFFu;
+        out->flags_cmp_a = 0x7FFFFFFFu;
+        out->flags_cmp_b = 0xFFFFFFFFu;
     }
 }
 
@@ -1766,11 +1875,13 @@ CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *came
     /* Horizontal: clamp nextX to [MinX16, MaxScrollX], then store the integer part. */
     s32 scrollX = camera->nextX_3c;
     s32 minX = camera->MinX16_16;
-    if (scrollX < minX)
+    if (scrollX < minX) {
         scrollX = minX;
+    }
     s32 maxX = camera->MaxScrollX;
-    if (scrollX > maxX)
+    if (scrollX > maxX) {
         scrollX = maxX;
+    }
     camera->nextX_3c = scrollX;
     out.r1 = scrollX >> 16;
     camera->ScrollX = out.r1;
@@ -1779,11 +1890,13 @@ CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *came
     u32 nextZ = camera->nextZ_44;
     u32 nextY = camera->nextY_40;
     u32 lowY = camera->MinY + nextZ;
-    if ((s32)nextY < (s32)lowY)
+    if ((s32)nextY < (s32)lowY) {
         nextY = lowY;
+    }
     u32 highY = camera->CameraMinZ + nextZ;
-    if ((s32)nextY > (s32)highY)
+    if ((s32)nextY > (s32)highY) {
         nextY = highY;
+    }
     camera->nextY_40 = nextY;
     u32 clampedY = nextY;
 
@@ -1791,12 +1904,14 @@ CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *came
     u32 z = camera->nextZ_44;
     u32 lowZ = camera->MinY + clampedY;
     camera->Unk_2c = lowZ;
-    if ((s32)z < (s32)lowZ)
+    if ((s32)z < (s32)lowZ) {
         z = lowZ;
+    }
     u32 highZ = camera->CameraMinZ + clampedY;
     camera->Unk_28 = highZ;
-    if ((s32)z > (s32)highZ)
+    if ((s32)z > (s32)highZ) {
         z = highZ;
+    }
     camera->nextZ_44 = z;
 
     /* Y integer offset: (clampedY - z) >> 16. The subtraction sets the flags. */
@@ -1807,7 +1922,7 @@ CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *came
     out.r2 = highZ;
     out.r4 = z;
 
-    bool carry = ((diff >> 15) & 1) != 0;                              /* ASRS #16 carry-out */
+    bool carry = ((diff >> 15) & 1) != 0; /* ASRS #16 carry-out */
     bool overflow = (((clampedY ^ z) & (clampedY ^ diff)) >> 31) != 0;
     set_carry_overflow_operands(&out, carry, overflow);
     return out;
@@ -1837,9 +1952,9 @@ Next locret_8030102(void) {
 
 /* ── camera_applyNextPosToScroll ── */
 enum {
-    SCROLL_BASE_OFFSET = 0x80,   /* added to both axes of the integer camera position */
-    SCROLL_X_ADJUST = 8,         /* further X offset (+0x88 in total) */
-    SCROLL_Y_ADJUST = 0x30       /* further Y offset (+0xB0 in total) */
+    SCROLL_BASE_OFFSET = 0x80, /* added to both axes of the integer camera position */
+    SCROLL_X_ADJUST = 8,       /* further X offset (+0x88 in total) */
+    SCROLL_Y_ADJUST = 0x30     /* further Y offset (+0xB0 in total) */
 };
 
 /* Convert the camera's fixed-point next position to pixel scroll values.
@@ -1964,8 +2079,9 @@ void camera_applyScrollToBgLayers(Camera *camera) {
     renderInfo->BGScrollY2 += deltaY;
 
     /* BG2/BG3 pair follows only when the helper returns zero. */
-    if (call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2() != 0)
+    if (call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2() != 0) {
         return;
+    }
 
     renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->BG2ScrollX += deltaX;
@@ -2126,8 +2242,9 @@ static u32 shake_camera_frame(Rec_camera_doShakeEffect_cam *cam, Rec_random_shak
     /* eCamera byte at 0x4C: when nonzero, the X shake offset is mirrored
      * (the header has no named field there yet, so it is read from the padding). */
     u32 mirror = eCamera.pad_4C[0];
-    if (mirror != 0)
+    if (mirror != 0) {
         cam->ShakeOffsetX = (0 - offset_x) << 1;
+    }
 
     u32 offset_y = random_shake_offset(entry);
     cam->nextY_40 = cam->Y + offset_y;
@@ -2138,16 +2255,17 @@ static u32 shake_camera_frame(Rec_camera_doShakeEffect_cam *cam, Rec_random_shak
 /* The duration counter is used while an object is in front of the camera,
  * or while the subsystem is busy, or while time is stopped/paused. */
 static bool use_duration_shake(void) {
-    if (call_camera_isObjectInFrontOfCamera_80269D0() != 0)
+    if (call_camera_isObjectInFrontOfCamera_80269D0() != 0) {
         return true;
-    if (call_IsCurSubsystemInUse())
+    }
+    if (call_IsCurSubsystemInUse()) {
         return true;
+    }
     return call_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4() != 0;
 }
 
 /* Advance the camera shake by one frame and set the next camera position. */
-u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam,
-                         Rec_random_shake_offset_entry *shake_table,
+u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam, Rec_random_shake_offset_entry *shake_table,
                          u32 value_if_idle) {
     if (use_duration_shake()) {
         u16 duration = cam->ShakeDuration;
@@ -2175,8 +2293,7 @@ u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam,
 }
 
 Next camera_doShakeEffect_80301e8(void) {
-    camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5),
-                              G(Rec_random_shake_offset_entry, SHAKE_TABLE), R4);
+    camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5), G(Rec_random_shake_offset_entry, SHAKE_TABLE), R4);
     RETURN_TO_CALLER();
 }
 
@@ -2265,24 +2382,23 @@ enum {
 /* Run the per-frame update for the camera's current mode.
  * The result has the layout of the background sync's result: render info pointer (not used by
  * callers), then the scroll mask and camera address that the mode's handler leaves behind. */
-BgScrollSyncResult camera_runModeHandler(const Camera *camera, u32 camera_addr,
-                                                u32 scroll_mask) {
-    BgScrollSyncResult result = { 0, scroll_mask, camera_addr };
+BgScrollSyncResult camera_runModeHandler(const Camera *camera, u32 camera_addr, u32 scroll_mask) {
+    BgScrollSyncResult result = {0, scroll_mask, camera_addr};
 
     switch (camera->Mode) {
     case CAMERA_MODE_COPY_TO_LAYERS: {
         ScrollCopyResult copied = copy_scroll_to_render_layers();
-        result = (BgScrollSyncResult){ 0, copied.mask, (uintptr_t)copied.camera };
+        result = (BgScrollSyncResult){0, copied.mask, (uintptr_t)copied.camera};
         break;
     }
     case CAMERA_MODE_SNAP_SCROLL: {
         SnapScrollResult snapped = snap_scroll_to_camera();
-        result = (BgScrollSyncResult){ 0, snapped.mask, (uintptr_t)snapped.camera };
+        result = (BgScrollSyncResult){0, snapped.mask, (uintptr_t)snapped.camera};
         break;
     }
     case CAMERA_MODE_CLEAR_SCROLL: {
         ScrollClearResult cleared = clear_scroll_offsets();
-        result = (BgScrollSyncResult){ 0, cleared.mask, (uintptr_t)cleared.camera };
+        result = (BgScrollSyncResult){0, cleared.mask, (uintptr_t)cleared.camera};
         break;
     }
     case CAMERA_MODE_SYNC_BG_SCROLL:
@@ -2353,7 +2469,6 @@ Next camera_CopyScrollToRenderLayers_80302F8(void) {
 
 #define SCROLL_MASK 0xFF
 
-
 /* Snap the render-info background scroll to the camera's scroll position,
  * then reset BG2 X and BG3 Y to zero. */
 SnapScrollResult snap_scroll_to_camera(void) {
@@ -2372,7 +2487,7 @@ SnapScrollResult snap_scroll_to_camera(void) {
     render_info->BG2ScrollX = 0;
     render_info->BG3ScrollY = 0;
 
-    return (SnapScrollResult){ SCROLL_MASK, camera };
+    return (SnapScrollResult){SCROLL_MASK, camera};
 }
 
 /* renderInfo_SnapScrollToCamera_8030316() -> r4 = mask, r5 = camera */
@@ -2451,7 +2566,7 @@ BgScrollSyncResult sync_camera_bg_scroll(void) {
     u32 bg_y = (camera_y - BG_SCROLL_Y_LIFT_PIXELS) & mask;
     render_info->BG1ScrollY = bg_y;
 
-    BgScrollSyncResult result = { (uintptr_t)render_info, mask, (uintptr_t)camera};
+    BgScrollSyncResult result = {(uintptr_t)render_info, mask, (uintptr_t)camera};
     return result;
 }
 
@@ -2478,7 +2593,6 @@ Next nullsub_60(void) {
 /* Tables used to look up a map's data, split by world:
  *  - descriptor tables: [map_group][map_number] -> MapBGDescriptor
  *  - callback tables:   [map_group][map_number] -> 3 function pointers   */
-
 
 /* Set up eMapTilesState200be70 for the given map: resolve the map's BG
  * descriptor (from the real-world or internet table, depending on the map
@@ -2576,10 +2690,12 @@ u32 position_outside_map(Rec_position_outside_map_pos *pos) {
     col += width >> 1;
     row += height >> 1;
 
-    if (col < 0 || col >= width)
+    if (col < 0 || col >= width) {
         return 1;
-    if (row < 0 || row >= height)
+    }
+    if (row < 0 || row >= height) {
         return 1;
+    }
     return 0;
 }
 
@@ -2592,33 +2708,39 @@ Next sub_80303FC(void) {
 
 /* ── decompAndCopyMapTiles_8030472 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
+typedef struct {
+    u32 r2, r3;
+} call_CopyByEightWords_result;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
 static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result){ R2, R3 };
+    return (call_CopyByEightWords_result){R2, R3};
 }
 
-typedef struct { u32 r1, r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+typedef struct {
+    u32 r1, r2, r3;
+} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
 /* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
 static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R1, R2, R3 };
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R1, R2, R3};
 }
 
-typedef struct { u32 r2, r3; } call_CopyWords_result;
+typedef struct {
+    u32 r2, r3;
+} call_CopyWords_result;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
 static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){ R2, R3 };
+    return (call_CopyWords_result){R2, R3};
 }
 
 /* Decompresses and installs the current overworld map's graphics:
@@ -2629,9 +2751,9 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
  *      behind it into the same buffer,
  * and finally dispatches the map state's post-load callback. */
 
-#define BG_VRAM_BASE      0x6000000u
-#define BG_TILESET_COUNT  2
-#define PALETTE_BYTES     (13u << 5)   /* 0x1A0 */
+#define BG_VRAM_BASE     0x6000000u
+#define BG_TILESET_COUNT 2
+#define PALETTE_BYTES    (13u << 5) /* 0x1A0 */
 
 /* register form: the callback is dispatched with `mov lr, pc; bx r0` and takes
  * its arguments from registers plain C cannot reach: the map state pointer in
@@ -2640,14 +2762,12 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
  * address in r0). Right after it returns, the original pops r4-r7 and
  * r8/r9/r12; restoring guest registers around an opaque call cannot be
  * expressed in typed C, so the helper saves and restores them itself. */
-static void run_map_load_callback(u32 callback, u32 state, u32 tileset_base,
-                                  u32 tileset_end,
-                                  u32 swi_r1, u32 swi_r2, u32 swi_r3)
-{
+static void run_map_load_callback(u32 callback, u32 state, u32 tileset_base, u32 tileset_end, u32 swi_r1, u32 swi_r2,
+                                  u32 swi_r3) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
 
-    R0 = callback;      /* the original branches to r0 holding its own address */
+    R0 = callback; /* the original branches to r0 holding its own address */
     R1 = swi_r1;
     R2 = swi_r2;
     R3 = swi_r3;
@@ -2666,8 +2786,7 @@ static void run_map_load_callback(u32 callback, u32 state, u32 tileset_base,
     R12 = saved_r12;
 }
 
-void decomp_and_copy_map_tiles(void)
-{
+void decomp_and_copy_map_tiles(void) {
 
     /* BG palette: skip the 4-byte header, copy 0x1A0 bytes to work RAM. */
     u32 palette_src = eMapTilesState200be70.PalettePtr + 4;
@@ -2678,12 +2797,10 @@ void decomp_and_copy_map_tiles(void)
     u32 tileset_base = eMapTilesState200be70.TilesetPtr;
     u32 tileset = tileset_base;
     for (u32 i = 0; i < BG_TILESET_COUNT; i++) {
-        u32 comp_src = LD32(tileset + oMapBGTilesetHeader_CompressedDataOffset)
-                     + tileset_base;
+        u32 comp_src = LD32(tileset + oMapBGTilesetHeader_CompressedDataOffset) + tileset_base;
         call_SWI_LZ77UnCompReadNormalWrite8bit(comp_src, A_eDecompBuffer2013A00);
 
-        u32 vram_dest = LD32(tileset + oMapBGTilesetHeader_VRAMOffset)
-                      + BG_VRAM_BASE;
+        u32 vram_dest = LD32(tileset + oMapBGTilesetHeader_VRAMOffset) + BG_VRAM_BASE;
         u32 copy_bytes = LD32(tileset + oMapBGTilesetHeader_WordCount) << 2;
         call_CopyByEightWords(A_eDecompBuffer2013A00, vram_dest, copy_bytes);
 
@@ -2692,17 +2809,15 @@ void decomp_and_copy_map_tiles(void)
 
     /* BG tilemap: copy the plain header with CopyWords, then LZ77-decompress
      * the tile entries following it into the buffer behind that header. */
-    Rec_decomp_and_copy_map_tiles_bg_desc *bg_desc = G(Rec_decomp_and_copy_map_tiles_bg_desc, eMapTilesState200be70.MapBGDescriptorPtr);
+    Rec_decomp_and_copy_map_tiles_bg_desc *bg_desc =
+        G(Rec_decomp_and_copy_map_tiles_bg_desc, eMapTilesState200be70.MapBGDescriptorPtr);
     u32 tilemap = bg_desc->unk_08;
     call_CopyWords(tilemap, A_eDecompBuffer2013A00, oMapBGTilemapHeader_Size);
-    call_SWI_LZ77UnCompReadNormalWrite8bit_result decomp =
-        call_SWI_LZ77UnCompReadNormalWrite8bit(
-            tilemap + oMapBGTilemapHeader_Size,
-            A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_result decomp = call_SWI_LZ77UnCompReadNormalWrite8bit(
+        tilemap + oMapBGTilemapHeader_Size, A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size);
 
     /* Hand control to the map's post-load callback. */
-    run_map_load_callback(eMapTilesState200be70.MapLoadCallback,
-                          A_eMapTilesState200be70, tileset_base, tileset,
+    run_map_load_callback(eMapTilesState200be70.MapLoadCallback, A_eMapTilesState200be70, tileset_base, tileset,
                           decomp.r1, decomp.r2, decomp.r3);
 }
 
@@ -2714,11 +2829,20 @@ Next decompAndCopyMapTiles_8030472(void) {
 /* ── LoadBGAnimData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-typedef struct { u32 value; bool c; bool v; } call_QueueEightWordAlignedGFXTransfer_result;
+typedef struct {
+    u32 value;
+    bool c;
+    bool v;
+} call_QueueEightWordAlignedGFXTransfer_result;
 /* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 size) {
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest,
+                                                                                                 u32 size) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer result = queue_eight_word_transfer(src, dest, size);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ result.count_address_or_queue_word, (u32)result.flag_a + (u32)result.flag_b < (u32)result.flag_a, ((~((u32)result.flag_a ^ (u32)result.flag_b) & ((u32)result.flag_a ^ ((u32)result.flag_a + (u32)result.flag_b))) >> 31) != 0 };
+    return (call_QueueEightWordAlignedGFXTransfer_result){
+        result.count_address_or_queue_word, (u32)result.flag_a + (u32)result.flag_b < (u32)result.flag_a,
+        ((~((u32)result.flag_a ^ (u32)result.flag_b) &
+          ((u32)result.flag_a ^ ((u32)result.flag_a + (u32)result.flag_b))) >>
+         31) != 0};
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
@@ -2728,21 +2852,27 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(u32 src
 }
 
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
-typedef struct { u32 src; u32 dest; u32 size; bool z; bool n; bool c; } call_CopyByEightWords_result_LoadBGAnimData;
+typedef struct {
+    u32 src;
+    u32 dest;
+    u32 size;
+    bool z;
+    bool n;
+    bool c;
+} call_CopyByEightWords_result_LoadBGAnimData;
 /* generated wrapper: CopyByEightWords calls its typed function copy_by_eight_words_CopyByEightWords directly (C values, no guest registers) */
-static inline call_CopyByEightWords_result_LoadBGAnimData call_CopyByEightWords_LoadBGAnimData(u32 src, u32 dest, u32 size) {
+static inline call_CopyByEightWords_result_LoadBGAnimData call_CopyByEightWords_LoadBGAnimData(u32 src, u32 dest,
+                                                                                               u32 size) {
     CopyByEightWordsResult result = copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
-    return (call_CopyByEightWords_result_LoadBGAnimData){ result.src, result.dest, result.size, result.num_words == 0, (s32)result.num_words < 0, result.carry != 0 };
+    return (call_CopyByEightWords_result_LoadBGAnimData){
+        result.src, result.dest, result.size, result.num_words == 0, (s32)result.num_words < 0, result.carry != 0};
 }
 
-#define SIGN_BIT_LoadBGAnimData         0x80000000u
-#define ALL_BITS         0xFFFFFFFFu
-#define LARGEST_POSITIVE 0x7FFFFFFFu
+#define SIGN_BIT_LoadBGAnimData 0x80000000u
+#define ALL_BITS                0xFFFFFFFFu
+#define LARGEST_POSITIVE        0x7FFFFFFFu
 
-enum {
-    PALETTE_HEADER_SIZE = 4,
-    TILEMAP_LZ77_OFFSET = 0xC
-};
+enum { PALETTE_HEADER_SIZE = 4, TILEMAP_LZ77_OFFSET = 0xC };
 
 /* Final values and flags of LoadBGAnimData. */
 
@@ -2781,8 +2911,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
         source += PALETTE_HEADER_SIZE;
         dest = anim->PaletteDest;
         size = anim->PaletteSize;
-        call_QueueEightWordAlignedGFXTransfer_result queued =
-            call_QueueEightWordAlignedGFXTransfer(source, dest, size);
+        call_QueueEightWordAlignedGFXTransfer_result queued = call_QueueEightWordAlignedGFXTransfer(source, dest, size);
         last_value = queued.value;
         carry = queued.c;
         overflow = queued.v;
@@ -2790,7 +2919,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 
     Rec_load_bg_anim_data_gfx *gfx = anim->GFXSrc;
     if (gfx == 0) {
-        BGAnimLoadResult unchanged = { source, dest, size, last_value };
+        BGAnimLoadResult unchanged = {source, dest, size, last_value};
         set_carry_overflow(&unchanged, carry, overflow);
         unchanged.nz_value = 0;
         return unchanged;
@@ -2815,7 +2944,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
         call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, tilemap_dest, (width * height) << 1);
 
     /* the copy preserves the last value, so the height is left there */
-    BGAnimLoadResult loaded = { copied.src, copied.dest, copied.size, height };
+    BGAnimLoadResult loaded = {copied.src, copied.dest, copied.size, height};
     /* Overflow is left over from the addition that formed the tilemap address. */
     overflow = ((~(dest_offset ^ tilemap_base) & (dest_offset ^ tilemap_dest)) >> 31) != 0;
     set_carry_overflow(&loaded, copied.c, overflow);
@@ -2845,23 +2974,56 @@ Next LoadBGAnimData(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is bg_decompressAndQueueTiles_typed) */
 static Next L_bg_decompressAndQueueTiles(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r10 = R10; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
-    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r10 = R10, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
+    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r10 = R10, lr = LR, nz = cpu.nz,
+        c = cpu.c, v = cpu.v;
     /* 08030540: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 08030542: mov r5, r0 */
     r5 = r0;
     /* 08030544: ldr r0, [r5,#0x10] */
     r0 = LD32(r5 + 0x10);
     /* 08030546: tst r0, r0 */
-    if ((r0 & r0) == 0) goto L_08030554;
+    if ((r0 & r0) == 0) {
+        goto L_08030554;
+    }
     /* 08030548: beq loc_8030554 */
     /* 0803054A: add r0, #4 */
     r0 = r0 + 4;
@@ -2870,7 +3032,18 @@ static Next L_bg_decompressAndQueueTiles(void) {
     /* 0803054E: ldr r2, [r5,#0x18] */
     r2 = LD32(r5 + 0x18);
     /* 08030550: bl QueueEightWordAlignedGFXTransfer // (queued_src: *const (), mut_queued_dest: *mut (), queued_size: u32) -> () */
-    { R0 = r0; R1 = r1; R2 = r2; R5 = r5; SYNC_SNAP(R4, R6, R7, R10) LR = (u32)0x8030554 | 1u; CALL_LEAF(QueueEightWordAlignedGFXTransfer, 0x8030554); SYNC_CHECK(0x8030554, R4, R6, R7, R10); r3 = R3; lr = LR; RET_ASSERT(0x8030554); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        R5 = r5;
+        SYNC_SNAP(R4, R6, R7, R10) LR = (u32)0x8030554 | 1u;
+        CALL_LEAF(QueueEightWordAlignedGFXTransfer, 0x8030554);
+        SYNC_CHECK(0x8030554, R4, R6, R7, R10);
+        r3 = R3;
+        lr = LR;
+        RET_ASSERT(0x8030554);
+    }
 L_08030554:;
     /* 08030554: ldr r0, [r5,#8] */
     r0 = LD32(r5 + 8);
@@ -2880,7 +3053,15 @@ L_08030554:;
     r0 = ADDS(r0, 0xC);
     nz = r0;
     /* 0803055A: bl SWI_LZ77UnCompReadNormalWrite8bit // (src: *const LZ77Compressed<T>, mut_dest: *mut T -> () */
-    { R0 = r0; R1 = r1; SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x803055E | 1u; CALL_LEAF(SWI_LZ77UnCompReadNormalWrite8bit, 0x803055E); SYNC_CHECK(0x803055E, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x803055E); }
+    {
+        R0 = r0;
+        R1 = r1;
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x803055E | 1u;
+        CALL_LEAF(SWI_LZ77UnCompReadNormalWrite8bit, 0x803055E);
+        SYNC_CHECK(0x803055E, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x803055E);
+    }
     /* 0803055E: ldr r0, off_8030578 // =eDecompressionBuf2034A00 */
     r0 = A_eDecompressionBuf2034A00;
     /* 08030560: ldr r1, [r5,#0xc] */
@@ -2902,16 +3083,27 @@ L_08030554:;
     /* 08030570: lsl r2, r2, #1 */
     r2 = (r2 << 1);
     /* 08030572: bl QueueEightWordAlignedGFXTransfer // (queued_src: *const (), mut_queued_dest: *mut (), queued_size: u32) -> () */
-    { R0 = r0; R1 = r1; R2 = r2; R5 = r5; SYNC_SNAP(R4, R6, R7, R10) LR = (u32)0x8030576 | 1u; CALL_LEAF(QueueEightWordAlignedGFXTransfer, 0x8030576); SYNC_CHECK(0x8030576, R4, R6, R7, R10); lr = LR; RET_ASSERT(0x8030576); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        R5 = r5;
+        SYNC_SNAP(R4, R6, R7, R10) LR = (u32)0x8030576 | 1u;
+        CALL_LEAF(QueueEightWordAlignedGFXTransfer, 0x8030576);
+        SYNC_CHECK(0x8030576, R4, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8030576);
+    }
     /* 08030576: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -2940,11 +3132,11 @@ Next bg_decompressAndQueueTiles(void) {
 /* ── getMapCellTileIds_80305E4 ── */
 
 typedef struct {
-    u32 first;      /* first layer's tile id */
-    u32 second;     /* second layer's tile id */
-    TilemapHeader *tilemap;    /* tilemap the ids were read from */
-    u32 row_offset; /* byte offset of the cell's row within a layer */
-    u32 row_bytes;  /* size of one row of a layer */
+    u32 first;              /* first layer's tile id */
+    u32 second;             /* second layer's tile id */
+    TilemapHeader *tilemap; /* tilemap the ids were read from */
+    u32 row_offset;         /* byte offset of the cell's row within a layer */
+    u32 row_bytes;          /* size of one row of a layer */
 } CellTileIds;
 
 /* Read one tile id from a tilemap layer (rows of u16 ids). */
@@ -2959,8 +3151,7 @@ static CellTileIds map_cell_tile_ids_at(const MapTilesState200be70 *map_state, s
     CellTileIds cell;
     const TilemapHeader *tilemap;
 
-    if (x < 0 || x >= map_state->MapWidth
-            || y < 0 || y >= map_state->MapHeight) {
+    if (x < 0 || x >= map_state->MapWidth || y < 0 || y >= map_state->MapHeight) {
         x = 0;
         y = 0;
     }
@@ -2982,18 +3173,13 @@ Next getMapCellTileIds_80305E4(void) {
     CellTileIds cell = map_cell_tile_ids_at(G(MapTilesState200be70, R5), (s32)R0, (s32)R1);
     R0 = R2 = cell.first, R1 = cell.second;
     R3 = (u32)(uintptr_t)cell.tilemap, R6 = cell.row_offset, R7 = cell.row_bytes;
-    R4 = 0;                /* the layer loop's counter, run down */
-    SET_FLAGS_CMP(0, 0);   /* its last compare */
+    R4 = 0;              /* the layer loop's counter, run down */
+    SET_FLAGS_CMP(0, 0); /* its last compare */
     RETURN_TO_CALLER();
 }
 
 /* ── setBGTileIdsBlocks1And2_8030628 ── */
-enum {
-    BG_TILE_ID_ROWS = 32,
-    BG_TILE_ID_COLUMNS = 32,
-    FIRST_WRITTEN_BLOCK = 1,
-    LAST_WRITTEN_BLOCK = 2
-};
+enum { BG_TILE_ID_ROWS = 32, BG_TILE_ID_COLUMNS = 32, FIRST_WRITTEN_BLOCK = 1, LAST_WRITTEN_BLOCK = 2 };
 
 /* One BG tile id block (a screen of tile ids), layout as this function uses it. */
 typedef struct {
@@ -3018,7 +3204,7 @@ static SetBGTileIdsResult set_bg_tile_ids_blocks_1_and_2(u32 tileId1, u32 tileId
         blocks[block].TileIds[row][col] = block == FIRST_WRITTEN_BLOCK ? tileId1 : tileId2;
     }
 
-    return (SetBGTileIdsResult){ block, rowOffset };
+    return (SetBGTileIdsResult){block, rowOffset};
 }
 
 /* setBGTileIdsBlocks1And2_8030628(r0 = tileId1, r1 = tileId2, r3 = col, r4 = row) -> r2, r6 */
@@ -3039,8 +3225,23 @@ Next setBGTileIdsBlocks1And2_8030628(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8030646_typed) */
 static Next L_bg_setTileIdInBlock2_8030646(void) {
-#define SAVE do { R2 = r2; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r1 = R1; r2 = R2; r3 = R3; r4 = R4; r6 = R6; r7 = R7; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R2 = r2;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r1 = R1, r2 = R2, r3 = R3, r4 = R4, r6 = R6, r7 = R7, r10 = R10, lr = LR;
     /* 08030646: mov r2, #2 */
     r2 = 2;
@@ -3099,8 +3300,23 @@ Next bg_setTileIdInBlock2_8030646(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is chatbox_setBgTile_typed) */
 static Next L_chatbox_setBgTile(void) {
-#define SAVE do { R2 = r2; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r1 = R1; r2 = R2; r3 = R3; r4 = R4; r6 = R6; r7 = R7; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R2 = r2;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r1 = R1, r2 = R2, r3 = R3, r4 = R4, r6 = R6, r7 = R7, r10 = R10, lr = LR;
     /* 0803065A: mov r2, #1 */
     r2 = 1;
@@ -3150,14 +3366,18 @@ Next chatbox_setBgTile(void) {
 
 /* ── ow_redrawTilemapAtCamera ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_redrawBGTileMapWholeWindow_803086C_result;
+typedef struct {
+    u32 r1, r2, r3;
+    bool c, v;
+} call_redrawBGTileMapWholeWindow_803086C_result;
 /* register form: generated wrapper: redrawBGTileMapWholeWindow_803086C has no typed C interface yet */
-static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMapWholeWindow_803086C(u32 r0, u32 r1, MapTilesState200be70 *r5) {
+static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMapWholeWindow_803086C(
+    u32 r0, u32 r1, MapTilesState200be70 *r5) {
     R0 = r0;
     R1 = r1;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(redrawBGTileMapWholeWindow_803086C);
-    return (call_redrawBGTileMapWholeWindow_803086C_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_redrawBGTileMapWholeWindow_803086C_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Redraw the overworld BG tilemap for the whole window, centered on the camera.
@@ -3167,9 +3387,7 @@ static void redraw_tilemap_at_camera(void) {
     s32 camera_x = (s16)camera->ScrollX;
     s32 camera_y = (s16)camera->CameraYInt;
 
-    call_redrawBGTileMapWholeWindow_803086C(camera_x >> 3,
-                                            camera_y >> 3,
-                                            &eMapTilesState200be70);
+    call_redrawBGTileMapWholeWindow_803086C(camera_x >> 3, camera_y >> 3, &eMapTilesState200be70);
 }
 
 /* register form: the original pushes r4-r7, r8, r9 and r12 and pops them after the
@@ -3203,27 +3421,29 @@ Next ow_redrawTilemapAtCamera(void) {
 
 /* ── redrawBGTileIdsWindowCellByCell_8030808 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_getMapCellTileIds_80305E4_result;
+typedef struct {
+    u32 r0, r2;
+} call_getMapCellTileIds_80305E4_result;
 /* register form: generated wrapper: getMapCellTileIds_80305E4 has no typed C interface yet */
 static inline call_getMapCellTileIds_80305E4_result call_getMapCellTileIds_80305E4(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(getMapCellTileIds_80305E4);
-    return (call_getMapCellTileIds_80305E4_result){ R0, R2 };
+    return (call_getMapCellTileIds_80305E4_result){R0, R2};
 }
 
 enum {
-    WINDOW_TILES = 32,       /* the BG window is 32x32 cells */
-    WINDOW_HALF_X = 15,      /* cells from the camera cell to the window's left edge */
-    WINDOW_HALF_Y = 10       /* cells from the camera cell to the window's top edge */
+    WINDOW_TILES = 32,  /* the BG window is 32x32 cells */
+    WINDOW_HALF_X = 15, /* cells from the camera cell to the window's left edge */
+    WINDOW_HALF_Y = 10  /* cells from the camera cell to the window's top edge */
 };
 
 /* Hand one looked-up cell to the window's cell-drawing callback.
  * r0/r2 = tile ids, r3/r4 = position in the 32x32 BG map; r8/r9 carry the
  * unwrapped camera-relative cell, which is also left behind on return. */
-static void draw_window_cell(u32 tile_ids0, u32 tile_ids1, u32 bg_x, u32 bg_y,
-                             u32 cell_x, u32 cell_y, u32 callback) { /* register form: calls through a guest code address (noted by the tool) */
+static void draw_window_cell(u32 tile_ids0, u32 tile_ids1, u32 bg_x, u32 bg_y, u32 cell_x, u32 cell_y,
+                             u32 callback) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = tile_ids0;
     R2 = tile_ids1;
     R3 = bg_x;
@@ -3253,13 +3473,10 @@ static u32 redraw_window_cells(u32 map_state) {
             /* bytes 0 and 1 of the map state are the map's width and height in cells */
             u32 map_x = cell_x - WINDOW_HALF_X + (LD8(map_state) >> 1);
             u32 map_y = cell_y - WINDOW_HALF_Y + (LD8(map_state + 1) >> 1);
-            call_getMapCellTileIds_80305E4_result tiles =
-                call_getMapCellTileIds_80305E4(map_x, map_y, map_state);
+            call_getMapCellTileIds_80305E4_result tiles = call_getMapCellTileIds_80305E4(map_x, map_y, map_state);
 
-            draw_window_cell(tiles.r0, tiles.r2,
-                             cell_x & (WINDOW_TILES - 1), cell_y & (WINDOW_TILES - 1),
-                             cell_x, cell_y,
-                             LD32(map_state + 0x18));
+            draw_window_cell(tiles.r0, tiles.r2, cell_x & (WINDOW_TILES - 1), cell_y & (WINDOW_TILES - 1), cell_x,
+                             cell_y, LD32(map_state + 0x18));
         }
     }
     return camera_cell_x;
@@ -3293,12 +3510,10 @@ enum {
 void redraw_whole_window(u32 window_x, u32 window_y, MapTilesState200be70 *map_state) {
     const TilemapLayerOffsets *header = (const TilemapLayerOffsets *)map_state->TilemapPtr;
 
-    copy_layer_rows((uintptr_t)header + header->Layer1Offset, MAP_LAYER_1,
-                    map_state->MapWidth, map_state->MapHeight,
+    copy_layer_rows((uintptr_t)header + header->Layer1Offset, MAP_LAYER_1, map_state->MapWidth, map_state->MapHeight,
                     window_x, window_y);
 
-    copy_layer_rows((uintptr_t)header + header->Layer2Offset, MAP_LAYER_2,
-                    map_state->MapWidth, map_state->MapHeight,
+    copy_layer_rows((uintptr_t)header + header->Layer2Offset, MAP_LAYER_2, map_state->MapWidth, map_state->MapHeight,
                     window_x, window_y);
 }
 
@@ -3428,27 +3643,34 @@ Next LoadGFXAnimsForMapGroup(void) {
 
 /* ── npc_freeAllObjectsThenSpawnObjectsFromList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 spawn_carry_first, spawn_carry_second, leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f, leftover_g; } call_FreeAllObjectsOfSpecifiedTypes_result;
+typedef struct {
+    u32 spawn_carry_first, spawn_carry_second, leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f,
+        leftover_g;
+} call_FreeAllObjectsOfSpecifiedTypes_result;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5,
+                                                                                             u32 r6, u32 r7) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R3, R4, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){R3, R4, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 object, script_selector, spawn_carry_first, spawn_carry_second; } call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result;
+typedef struct {
+    u32 object, script_selector, spawn_carry_first, spawn_carry_second;
+} call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result;
 /* register form: generated wrapper: npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c has no typed C interface yet */
-static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(u32 r1, u32 r2, u32 r3, u32 r4) {
+static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result
+call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c);
-    return (call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result){ R0, R1, R3, R4 };
+    return (call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result){R0, R1, R3, R4};
 }
 
 #define NPC_LIST_END 0xFF
@@ -3461,9 +3683,8 @@ static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result 
  * list is already the current one. The three free_context values are only
  * forwarded to the object freeing routine; entry_script is returned unchanged
  * when nothing is done. */
-NpcListResult load_npc_list(const u32 *list, u32 entry_script,
-                                   u32 free_context_a, u32 free_context_b,
-                                   u32 free_context_c) {
+NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b,
+                            u32 free_context_c) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 list_address = (uintptr_t)list;
     u32 current_list = game_state->Ptr_20;
@@ -3477,9 +3698,8 @@ NpcListResult load_npc_list(const u32 *list, u32 entry_script,
     }
     game_state->Ptr_20 = list_address;
 
-    call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(OVERWORLD_NPC_OBJECT_F, (uintptr_t)game_state,
-                                            free_context_a, free_context_b, free_context_c);
+    call_FreeAllObjectsOfSpecifiedTypes_result freed = call_FreeAllObjectsOfSpecifiedTypes(
+        OVERWORLD_NPC_OBJECT_F, (uintptr_t)game_state, free_context_a, free_context_b, free_context_c);
 
     u32 carry_first = freed.spawn_carry_first;
     u32 carry_second = freed.spawn_carry_second;
@@ -3519,9 +3739,9 @@ OverworldNPCObject *spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 move
  * runs and stash the animation script pointer in its UnkFlags_60 field (temp
  * storage, overwritten later by npc_init_809E590). Nothing is written if the
  * spawn failed. */
-npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_script, u32 anim_script,
-                                                          u32 position, u32 movement) {
-    npc_spawn_caller_values caller_values = { first_value, which_script, anim_script };
+npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_script, u32 anim_script, u32 position,
+                                                   u32 movement) {
+    npc_spawn_caller_values caller_values = {first_value, which_script, anim_script};
     /* The script selector and script pointer fill the x and y arguments; the NPC script
      * overwrites the coordinates later. */
     OverworldNPCObject *npc = spawn_overworld_npc(0, which_script, anim_script, position, movement);
@@ -3535,7 +3755,7 @@ npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_sc
 
 /* sub_8030A8C(r1 = which script, r2 = animation script, r3, r4 passed through) */
 Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
-    u32 r0 = R0, r1 = R1, r2 = R2;      /* the original pushes and pops them */
+    u32 r0 = R0, r1 = R1, r2 = R2; /* the original pushes and pops them */
     spawn_npc_with_anim_script(r0, r1, r2, R3, R4);
     R0 = r0;
     R1 = r1;
@@ -3565,10 +3785,12 @@ static inline void call_sub_8030B0C(u32 *arg) {
     coordEvent_initTableHeader(arg);
 }
 
-void text_printer_queue_end_command(const u32 *command, u32 cursor, u16 *operand, u32 *next_cursor, u8 *first_marker, u8 *second_marker);
+void text_printer_queue_end_command(const u32 *command, u32 cursor, u16 *operand, u32 *next_cursor, u8 *first_marker,
+                                    u8 *second_marker);
 /* generated wrapper: coordEvent_setHalfwordAndDataPointer_8031600 calls its typed function text_printer_queue_end_command directly (C values, no guest registers) */
 static inline void call_sub_8031600(u32 *arg) {
-    text_printer_queue_end_command(arg, (u32)(uintptr_t)arg, G(u16, A_word_2011A24), G(u32, A_dword_2011A20), G(u8, A_byte_2011A26), G(u8, A_byte_2011A27));
+    text_printer_queue_end_command(arg, (u32)(uintptr_t)arg, G(u16, A_word_2011A24), G(u32, A_dword_2011A20),
+                                   G(u8, A_byte_2011A26), G(u8, A_byte_2011A27));
 }
 
 void chatbox_loadScriptWordAndResetScroll(const u32 *scriptWord, u32 scriptPtr, u8 *secondScrollPosition);
@@ -3592,9 +3814,8 @@ static inline void call_overworldObject55_ReadStreamEntry_8031A68(u32 *arg) {
  * original pushes/pops them around the guest calls, and the guest callees
  * really do trash some of them, so they must be written back on exit.
  */
-void decompress_coord_event(s32 map_group, u32 map_number,
-                                   u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7,
-                                   u32 in_r8, u32 in_r9, u32 in_r12) {
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12) {
     u32 *table;
     u32 group;
     u32 *map_entries;
@@ -3694,10 +3915,11 @@ typedef struct {
 /* Find the first entry with the given id in a sorted table.
  * `upper_bound` is returned unchanged when the table is empty. */
 static EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 upper_bound) {
-    EntrySearch result = { NULL, upper_bound };
+    EntrySearch result = {NULL, upper_bound};
 
-    if (table->count == 0)
+    if (table->count == 0) {
         return result;
+    }
 
     u32 low = 0;
     u32 high = table->count;
@@ -3710,17 +3932,20 @@ static EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 up
         u32 mid = (low + high) >> 1;
         entry = &entries[mid];
         entry_id = entry->id;
-        if (id == entry_id)
+        if (id == entry_id) {
             break;
-        if ((s32)id > entry_id)
+        }
+        if ((s32)id > entry_id) {
             low = mid + 1;
-        else
+        } else {
             high = mid;
+        }
     } while (low < high);
 
     result.upper_bound = high;
-    if (id != entry_id)
+    if (id != entry_id) {
         return result;
+    }
 
     /* step back over duplicates to the first one */
     IdEntry *table_start = table->entries;
@@ -3743,30 +3968,39 @@ Next findFirstEntryWithId_8030B1E(void) {
 
 /* ── checkCollision_8030b6a ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_ow_line_draw_obj *r0; Rec_dword_2011A20 *r5; } call_owObject_lineDraw_8030CAC_result;
+typedef struct {
+    Rec_ow_line_draw_obj *r0;
+    Rec_dword_2011A20 *r5;
+} call_owObject_lineDraw_8030CAC_result;
 /* register form: generated wrapper: owObject_lineDraw_8030CAC has no typed C interface yet */
 static inline call_owObject_lineDraw_8030CAC_result call_owObject_lineDraw_8030CAC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(owObject_lineDraw_8030CAC);
-    return (call_owObject_lineDraw_8030CAC_result){ G(Rec_ow_line_draw_obj, R0), G(Rec_dword_2011A20, R5) };
+    return (call_owObject_lineDraw_8030CAC_result){G(Rec_ow_line_draw_obj, R0), G(Rec_dword_2011A20, R5)};
 }
 
-typedef struct { u32 r2, r3; } call_findFirstEntryWithId_8030B1E_result;
+typedef struct {
+    u32 r2, r3;
+} call_findFirstEntryWithId_8030B1E_result;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result call_findFirstEntryWithId_8030B1E(u32 r1, Rec_dword_2011A20 *r5) {
+static inline call_findFirstEntryWithId_8030B1E_result call_findFirstEntryWithId_8030B1E(u32 r1,
+                                                                                         Rec_dword_2011A20 *r5) {
     R1 = r1;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
-    return (call_findFirstEntryWithId_8030B1E_result){ R2, R3 };
+    return (call_findFirstEntryWithId_8030B1E_result){R2, R3};
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result;
+typedef struct {
+    u32 r3;
+    bool z, n;
+} call_TestEventFlag_result;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     R0 = r0;
     GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_TestEventFlag_result){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* checkCollision_8030b6a: 08030B6A-08030CAC THUMB, bn6f asm03_0.s:24014
@@ -3778,32 +4012,32 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
  * exhausted, or 0 after the object-stack copy. The entry values of r4-r9 and r12 are
  * written back on exit, as the original's pops do. */
 
-#define COLL_BASE_ADDR          A_dword_2011D10   /* collision state block */
-#define COLL_OFF_DATA           0x00   /* u32: pointer to the record data */
-#define COLL_OFF_PASS_HALF      0x06   /* u16: zeroed at the start of each pass */
-#define COLL_OFF_PASS_BYTE      0x0A   /* u8: zeroed at the start of each pass */
-#define COLL_OFF_HIT_TOTAL      0x0B   /* u8: running total of handler results */
-#define COLL_OFF_FLAG_BYTE      0x0C   /* u8: flag byte of the last matched record */
-#define COLL_OFF_CURSOR         0x10   /* u32: scan position in the id list */
-#define COLL_OFF_SCAN_END       0x14   /* u32: end of the id list */
-#define COLL_OFF_SCAN_START     0x18   /* u32: first id-list entry */
-#define COLL_CURSOR_STEP        0x10   /* size of one id-list entry */
-#define COLL_RECORD_STEP        4      /* size of one record: u16 id, u16 data offset */
-#define COLL_OBJ_POS            0x0A   /* signed 16-bit object field tested against the record range */
-#define COLL_EVENT_FLAG_BASE    0x1640 /* first event flag used by record flag bytes */
-#define COLL_OBJECT_PTR         dword_200F3D0  /* holds the current object pointer */
-#define COLL_HANDLER_TABLE      A_dword_8030C40  /* table of handler code addresses */
+#define COLL_BASE_ADDR       A_dword_2011D10 /* collision state block */
+#define COLL_OFF_DATA        0x00            /* u32: pointer to the record data */
+#define COLL_OFF_PASS_HALF   0x06            /* u16: zeroed at the start of each pass */
+#define COLL_OFF_PASS_BYTE   0x0A            /* u8: zeroed at the start of each pass */
+#define COLL_OFF_HIT_TOTAL   0x0B            /* u8: running total of handler results */
+#define COLL_OFF_FLAG_BYTE   0x0C            /* u8: flag byte of the last matched record */
+#define COLL_OFF_CURSOR      0x10            /* u32: scan position in the id list */
+#define COLL_OFF_SCAN_END    0x14            /* u32: end of the id list */
+#define COLL_OFF_SCAN_START  0x18            /* u32: first id-list entry */
+#define COLL_CURSOR_STEP     0x10            /* size of one id-list entry */
+#define COLL_RECORD_STEP     4               /* size of one record: u16 id, u16 data offset */
+#define COLL_OBJ_POS         0x0A            /* signed 16-bit object field tested against the record range */
+#define COLL_EVENT_FLAG_BASE 0x1640          /* first event flag used by record flag bytes */
+#define COLL_OBJECT_PTR      dword_200F3D0   /* holds the current object pointer */
+#define COLL_HANDLER_TABLE   A_dword_8030C40 /* table of handler code addresses */
 
 typedef struct {
-    Rec_ow_line_draw_obj *r0; u32 r1, r2, r3, r12;
+    Rec_ow_line_draw_obj *r0;
+    u32 r1, r2, r3, r12;
 } CollisionHandlerRegs;
 
 /* register form: GUEST_CALL_ADDR returns only R0, but the handler's r1, r2, r3 and r12
  * results are read here after the call. The handler is reached through a table, so no
  * wrapper covers it. */
-static CollisionHandlerRegs call_collision_handler(u32 handler, u32 obj, u32 id, u32 record,
-                                                   u32 arg3, u32 base, u32 rec,
-                                                   u32 idx4, u32 acc) {
+static CollisionHandlerRegs call_collision_handler(u32 handler, u32 obj, u32 id, u32 record, u32 arg3, u32 base,
+                                                   u32 rec, u32 idx4, u32 acc) {
     R0 = obj;
     R1 = id;
     R2 = record;
@@ -3813,19 +4047,19 @@ static CollisionHandlerRegs call_collision_handler(u32 handler, u32 obj, u32 id,
     R7 = rec;
     R12 = acc;
     GUEST_CALL_ADDR(handler);
-    return (CollisionHandlerRegs){ G(Rec_ow_line_draw_obj, R0), R1, R2, R3, R12 };
+    return (CollisionHandlerRegs){G(Rec_ow_line_draw_obj, R0), R1, R2, R3, R12};
 }
 
 /* One full scan. Returns the accumulator, or 0 if a handler result pushed the hit total to 4
  * or more (after copying the object's words, as the original does). */
 static u32 scan_collision_list(u32 obj) {
     Rec_dword_2011A20 *base = G(Rec_dword_2011A20, COLL_BASE_ADDR);
-    u32 acc = 0;   /* the r12 accumulator, updated by handler calls */
+    u32 acc = 0; /* the r12 accumulator, updated by handler calls */
 
     COLL_OBJECT_PTR = G(Rec_camera_move_by_delta_camera, obj);
     base->unk_0B = 0;
 
-    for (;;) {   /* one pass over the id list; a handler result may restart it */
+    for (;;) { /* one pass over the id list; a handler result may restart it */
         base->unk_14 = (u32)(uintptr_t)base + COLL_OFF_SCAN_START;
         base->unk_0A = 0;
         base->unk_06 = 0;
@@ -3840,8 +4074,7 @@ static u32 scan_collision_list(u32 obj) {
         bool restart = false;
         while ((u32)(uintptr_t)cursor != base->unk_14) {
             u32 id = *cursor;
-            call_findFirstEntryWithId_8030B1E_result found =
-                call_findFirstEntryWithId_8030B1E(id, base);
+            call_findFirstEntryWithId_8030B1E_result found = call_findFirstEntryWithId_8030B1E(id, base);
 
             u32 record = found.r2;
             while (record != 0 && LD16(record) == id) {
@@ -3851,7 +4084,7 @@ static u32 scan_collision_list(u32 obj) {
                 s32 max = min + (u32)rec->unk_02;
                 s32 pos = LDS16(obj + COLL_OBJ_POS);
 
-                if (pos < min || pos > max) {       /* outside the range: next record */
+                if (pos < min || pos > max) { /* outside the range: next record */
                     record += COLL_RECORD_STEP;
                     continue;
                 }
@@ -3862,9 +4095,8 @@ static u32 scan_collision_list(u32 obj) {
                 u32 arg3 = pos;
                 if (flags & 0x80) {
                     /* the high bit gates the record on an event flag */
-                    call_TestEventFlag_result te =
-                        call_TestEventFlag(COLL_EVENT_FLAG_BASE + (flags & 0x7F));
-                    if (!te.z) {                    /* flag already set: skip this record */
+                    call_TestEventFlag_result te = call_TestEventFlag(COLL_EVENT_FLAG_BASE + (flags & 0x7F));
+                    if (!te.z) { /* flag already set: skip this record */
                         record += COLL_RECORD_STEP;
                         continue;
                     }
@@ -3873,8 +4105,8 @@ static u32 scan_collision_list(u32 obj) {
 
                 u32 idx4 = (u32)rec->unk_03 << 2;
                 u32 handler = LD32(COLL_HANDLER_TABLE + idx4);
-                CollisionHandlerRegs h = call_collision_handler(handler, obj, id, record,
-                                                                arg3, (u32)(uintptr_t)base, (u32)(uintptr_t)rec, idx4, acc);
+                CollisionHandlerRegs h = call_collision_handler(handler, obj, id, record, arg3, (u32)(uintptr_t)base,
+                                                                (u32)(uintptr_t)rec, idx4, acc);
                 obj = (u32)(uintptr_t)h.r0;
                 id = h.r1;
                 acc = h.r12;
@@ -3891,23 +4123,25 @@ static u32 scan_collision_list(u32 obj) {
                     p->unk_08 = p->unk_14;
                     return 0;
                 }
-                if (h.r3 != 0) {                    /* handler asked for a rescan */
+                if (h.r3 != 0) { /* handler asked for a rescan */
                     restart = true;
                     break;
                 }
-                record = h.r2 + COLL_RECORD_STEP;   /* continue with the next record */
+                record = h.r2 + COLL_RECORD_STEP; /* continue with the next record */
             }
 
-            if (restart)
+            if (restart) {
                 break;
+            }
 
             /* no more matching records for this id: advance the cursor */
             cursor = G(u16, base->unk_10 + COLL_CURSOR_STEP);
             base->unk_10 = (u32)(uintptr_t)cursor;
         }
 
-        if (!restart)
+        if (!restart) {
             return acc;
+        }
     }
 }
 
@@ -3938,8 +4172,8 @@ Next checkCollision_8030b6a(void) {
 /* ── owObject_lineDraw_8030CAC ── */
 void trail_add_tile(s32 x, s32 y);
 /* generated wrapper: owObject_trailAddTile_8030DA2 calls its typed function trail_add_tile directly (C values, no guest registers) */
-static inline void call_draw_tile(u32 obj, u32 dx_abs, u32 dy_abs, u32 step_x,
-                                  u32 tile_x, u32 aux, u32 end_pos, u32 tile_y) {
+static inline void call_draw_tile(u32 obj, u32 dx_abs, u32 dy_abs, u32 step_x, u32 tile_x, u32 aux, u32 end_pos,
+                                  u32 tile_y) {
     trail_add_tile((s32)tile_x, (s32)tile_y);
 }
 
@@ -3971,16 +4205,19 @@ static void ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
 
         for (;;) {
             x += sx;
-            if (x == end_x) break;
+            if (x == end_x) {
+                break;
+            }
             err += BRESENHAM_ERR_SCALE * ady;
-            if (err >= adx) { y += sy; err -= BRESENHAM_ERR_SCALE * adx; }
-            call_draw_tile(sy, adx, ady, sx,
-                      x, err, end_x, y);
+            if (err >= adx) {
+                y += sy;
+                err -= BRESENHAM_ERR_SCALE * adx;
+            }
+            call_draw_tile(sy, adx, ady, sx, x, err, end_x, y);
         }
 
         /* Final draw at cur position. */
-        call_draw_tile((uintptr_t)obj, adx, ady, sx,
-                  end_x, ctx, end_x, obj->unk_06);
+        call_draw_tile((uintptr_t)obj, adx, ady, sx, end_x, ctx, end_x, obj->unk_06);
         return;
     } else if (adx < ady) {
         /* Y-dominant: step along y, conditionally adjust x. */
@@ -3993,16 +4230,18 @@ static void ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
 
         for (;;) {
             y += sy;
-            if (y == end_y) break;
+            if (y == end_y) {
+                break;
+            }
             err += BRESENHAM_ERR_SCALE * adx;
-            if (err >= ady) { x += sx; err -= BRESENHAM_ERR_SCALE * ady; }
-            call_draw_tile(sy, adx, ady, sx,
-                      x, err, end_y, y);
+            if (err >= ady) {
+                x += sx;
+                err -= BRESENHAM_ERR_SCALE * ady;
+            }
+            call_draw_tile(sy, adx, ady, sx, x, err, end_y, y);
         }
 
-        call_draw_tile((uintptr_t)obj, adx, ady, sx,
-                  obj->unk_02, ctx,
-                  end_y, obj->unk_06);
+        call_draw_tile((uintptr_t)obj, adx, ady, sx, obj->unk_02, ctx, end_y, obj->unk_06);
         return;
     } else if (dx != 0) {
         /* |dx| == |dy|, diagonal: step both axes every iteration. */
@@ -4014,22 +4253,19 @@ static void ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
 
         for (;;) {
             y += sy;
-            if (y == end_y) break;
+            if (y == end_y) {
+                break;
+            }
             x += sx;
-            call_draw_tile(sy, adx, ady, sx,
-                      x, ctx, end_y, y);
+            call_draw_tile(sy, adx, ady, sx, x, ctx, end_y, y);
         }
 
-        call_draw_tile((uintptr_t)obj, adx, ady, sx,
-                  obj->unk_02, ctx,
-                  end_y, obj->unk_06);
+        call_draw_tile((uintptr_t)obj, adx, ady, sx, obj->unk_02, ctx, end_y, obj->unk_06);
         return;
     } else {
         /* Degenerate: dx == 0 and dy == 0, no line to draw. */
         s32 tgt_y = obj->NextY;
-        call_draw_tile((uintptr_t)obj, 0, 0, tgt_y,
-                  obj->unk_02, ctx, 0,
-                  obj->unk_06);
+        call_draw_tile((uintptr_t)obj, 0, 0, tgt_y, obj->unk_02, ctx, 0, obj->unk_06);
         return;
     }
 }
@@ -4042,29 +4278,29 @@ Next owObject_lineDraw_8030CAC(void) {
 
 /* ── owObject_trailAddTile_8030DA2 ── */
 enum {
-    TILE_SHIFT = 3,                    /* pixel position to tile number */
-    TILE_PIXELS = 1 << TILE_SHIFT,     /* width and height of a tile */
+    TILE_SHIFT = 3,                /* pixel position to tile number */
+    TILE_PIXELS = 1 << TILE_SHIFT, /* width and height of a tile */
     TRAIL_MAX_ENTRIES = 16
 };
 
 /* One recorded tile of the movement trail; layout as this function uses it. */
 typedef struct {
-    u16 Tile;       /* flattened tile index */
+    u16 Tile; /* flattened tile index */
     u8 pad_02[2];
-    u32 X;          /* pixel x, aligned down to a tile */
-    u32 Y;          /* pixel y, aligned down to a tile */
+    u32 X; /* pixel x, aligned down to a tile */
+    u32 Y; /* pixel y, aligned down to a tile */
     u8 pad_0C[4];
 } TrailEntry;
 
 /* The movement trail recorder at dword_2011D10; layout as this function uses it. */
 typedef struct {
     u8 pad_00[6];
-    u16 LastTile;   /* index of the last tile recorded */
-    u8 Pitch;       /* tiles per row used to flatten a position (low bit ignored) */
-    u8 RowBias;     /* rows the grid origin is shifted down (halved when used) */
-    u8 Count;       /* number of entries recorded so far */
+    u16 LastTile; /* index of the last tile recorded */
+    u8 Pitch;     /* tiles per row used to flatten a position (low bit ignored) */
+    u8 RowBias;   /* rows the grid origin is shifted down (halved when used) */
+    u8 Count;     /* number of entries recorded so far */
     u8 pad_0B[9];
-    u32 BytesUsed;  /* bytes of entry data recorded so far */
+    u32 BytesUsed; /* bytes of entry data recorded so far */
     TrailEntry Entries[TRAIL_MAX_ENTRIES];
 } TrailRecorder;
 
@@ -4083,8 +4319,9 @@ void trail_add_tile(s32 x, s32 y) {
     u32 tile = row * (pitch & ~1u) + column;
 
     u32 count = trail->Count;
-    if (trail->LastTile == tile || count + 1 >= TRAIL_MAX_ENTRIES)
+    if (trail->LastTile == tile || count + 1 >= TRAIL_MAX_ENTRIES) {
         return; /* same tile as the previous entry, or the recorder is full */
+    }
 
     trail->LastTile = tile;
     trail->Count = count + 1;
@@ -4130,7 +4367,6 @@ typedef struct {
     u32 remainder; /* the other value it leaves behind */
 } DivideResult;
 
-
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
 static inline DivideResult call_axis_divide(u32 dividend, u32 divisor) {
@@ -4143,15 +4379,13 @@ static inline DivideResult call_axis_divide(u32 dividend, u32 divisor) {
 
 /* Sign of the segment's (extended) line at (px,py): negative on one side,
  * positive on the other, zero on the line. */
-static s32 line_side(u32 cross, u32 dy, u32 neg_dx, u32 px, u32 py)
-{
+static s32 line_side(u32 cross, u32 dy, u32 neg_dx, u32 px, u32 py) {
     return cross + px * dy + py * neg_dx;
 }
 
 /* Miss: answer (0,0).  The other results keep the last py*neg_dx product, the
  * segment deltas and the mode, and the carried value passes through untouched. */
-static SegmentHit miss(u32 last_product, u32 dy, u32 neg_dx, u32 mode, u32 carried_value)
-{
+static SegmentHit miss(u32 last_product, u32 dy, u32 neg_dx, u32 mode, u32 carried_value) {
     SegmentHit hit;
     hit.x = 0;
     hit.y = 0;
@@ -4163,20 +4397,19 @@ static SegmentHit miss(u32 last_product, u32 dy, u32 neg_dx, u32 mode, u32 carri
     return hit;
 }
 
-SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2,
-                            u32 mode, u32 carried_value)
-{
-    u32 dy     = y2 - y1;            /* segment y delta */
-    u32 neg_dx = x1 - x2;            /* negated segment x delta */
-    u32 cross  = x2 * y1 - x1 * y2;  /* constant of the segment's line */
+SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value) {
+    u32 dy = y2 - y1;              /* segment y delta */
+    u32 neg_dx = x1 - x2;          /* negated segment x delta */
+    u32 cross = x2 * y1 - x1 * y2; /* constant of the segment's line */
 
     u32 ref0_x = points->Ref0X;
     u32 ref0_y = points->Ref0Y;
 
     /* Reference point 0 must lie strictly on the negative side of the line. */
     s32 side0 = line_side(cross, dy, neg_dx, ref0_x, ref0_y);
-    if (side0 >= 0)
+    if (side0 >= 0) {
         return miss(ref0_y * neg_dx, dy, neg_dx, mode, carried_value);
+    }
 
     /* Unless the test is one-sided, reference point 1 must not be on that
      * side too. */
@@ -4184,8 +4417,9 @@ SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u3
         u32 ref1_x = points->Ref1X;
         u32 ref1_y = points->Ref1Y;
         s32 side1 = line_side(cross, dy, neg_dx, ref1_x, ref1_y);
-        if (side1 < 0)
+        if (side1 < 0) {
             return miss(ref1_y * neg_dx, dy, neg_dx, mode, carried_value);
+        }
     }
 
     /* Hit: solve one axis at a time, dividing out the other axis's delta.
@@ -4202,10 +4436,10 @@ SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u3
     SegmentHit hit;
     hit.x = x;
     hit.y = y;
-    hit.reg4 = x;                  /* mirrors the x result */
-    hit.reg6 = x_axis.remainder;   /* the last divide's leftovers */
+    hit.reg4 = x;                /* mirrors the x result */
+    hit.reg6 = x_axis.remainder; /* the last divide's leftovers */
     hit.reg7 = x_axis.quotient;
-    hit.reg8 = y;                  /* mirrors the y result */
+    hit.reg8 = y; /* mirrors the y result */
     hit.reg9 = x;
     return hit;
 }
@@ -4224,11 +4458,17 @@ Next battleObject_segmentHitTestOffset_8030E14(void) {
 /* ── camera_computeScrollDelta_8030E8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
-typedef struct { u32 pass_through; u32 remainder; u32 quotient; } call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C;
+typedef struct {
+    u32 pass_through;
+    u32 remainder;
+    u32 quotient;
+} call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C;
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
-static inline call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(u32 r2, u32 unused_r3, u32 r6, u32 r7) {
+static inline call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C
+call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(u32 r2, u32 unused_r3, u32 r6, u32 r7) {
     ProjectRayResult result = project_ray_divide((s32)r6, (s32)r7);
-    return (call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C){ r2, (u32)result.remainder, (u32)result.quotient };
+    return (call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C){
+        r2, (u32)result.remainder, (u32)result.quotient};
 }
 
 /* camera_computeScrollDelta_8030E8C: 08030E8C-08030F04 THUMB, bn6f asm03_0.s:24452
@@ -4241,20 +4481,17 @@ static inline call_battleObject_collisionProjectRay_8031048_result_camera_comput
 /* One boundary edge: its X and Y coefficients, layout as this function uses it */
 /* The two edges that bound the camera, layout as this function uses it */
 
-enum {
-    BOUNDS_MODE_FIRST_EDGE_ONLY = 1
-};
+enum { BOUNDS_MODE_FIRST_EDGE_ONLY = 1 };
 
 /* Out of bounds: zero deltas. The last edge product, dx, dy and the mode are
  * passed back, and the previous X delta is kept. */
-static ScrollDelta scroll_out_of_bounds(u32 edge_product, u32 dx, u32 dy,
-                                        u32 mode, u32 previous_delta_x) {
-    ScrollDelta d = { 0, 0, edge_product, dx, dy, mode, previous_delta_x };
+static ScrollDelta scroll_out_of_bounds(u32 edge_product, u32 dx, u32 dy, u32 mode, u32 previous_delta_x) {
+    ScrollDelta d = {0, 0, edge_product, dx, dy, mode, previous_delta_x};
     return d;
 }
 
-ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b,
-                                u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x) {
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode,
+                                u32 previous_delta_x) {
     u32 dx = ref_b - ref_a;
     u32 dy = pos_a - pos_b;
     u32 cross = pos_b * ref_a - pos_a * ref_b;
@@ -4263,30 +4500,34 @@ ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b
     u32 first_x_coeff = bounds->first.xCoeff;
     u32 first_y_coeff = bounds->first.yCoeff;
     u32 first_product = first_y_coeff * dy;
-    if ((s32)(cross + first_x_coeff * dx + first_product) >= 0)
+    if ((s32)(cross + first_x_coeff * dx + first_product) >= 0) {
         return scroll_out_of_bounds(first_product, dx, dy, mode, previous_delta_x);
+    }
 
     /* Second boundary edge, checked unless the mode asks for the first only */
     if (mode != BOUNDS_MODE_FIRST_EDGE_ONLY) {
         u32 second_x_coeff = bounds->second.xCoeff;
         u32 second_y_coeff = bounds->second.yCoeff;
         u32 second_product = second_y_coeff * dy;
-        if ((s32)(cross + second_x_coeff * dx + second_product) < 0)
+        if ((s32)(cross + second_x_coeff * dx + second_product) < 0) {
             return scroll_out_of_bounds(second_product, dx, dy, mode, previous_delta_x);
+        }
     }
 
     /* Project a ray along X, then along Y, and take the hit offsets */
     u32 x_ray_dividend = 0 - (first_x_coeff * dx + cross);
     call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C x_hit =
-        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(cross, x_ray_dividend, x_ray_dividend, dy);
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(cross, x_ray_dividend,
+                                                                                        x_ray_dividend, dy);
     u32 delta_y = x_hit.quotient - bounds->first.yCoeff;
 
     u32 y_ray_dividend = 0 - (bounds->first.yCoeff * dy + x_hit.pass_through);
     call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C y_hit =
-        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(x_hit.pass_through, y_ray_dividend, y_ray_dividend, dx);
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(
+            x_hit.pass_through, y_ray_dividend, y_ray_dividend, dx);
     u32 delta_x = y_hit.quotient - bounds->first.xCoeff;
 
-    ScrollDelta d = { delta_x, delta_y, delta_x, y_hit.remainder, y_hit.quotient, delta_y, delta_x };
+    ScrollDelta d = {delta_x, delta_y, delta_x, y_hit.remainder, y_hit.quotient, delta_y, delta_x};
     return d;
 }
 
@@ -4303,32 +4544,22 @@ Next camera_computeScrollDelta_8030E8C(void) {
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
 
 /* Coordinate indices in the box's array of 32-bit words. */
-enum {
-    BOX_A_X = 0,
-    BOX_A_Y = 1,
-    BOX_B_X = 3,
-    BOX_B_Y = 4
-};
+enum { BOX_A_X = 0, BOX_A_Y = 1, BOX_B_X = 3, BOX_B_Y = 4 };
 
 /* A miss preserves the segment direction and previous horizontal offset. */
-static TextboxRayResult textbox_miss(u32 edge_product, u32 dx, u32 dy,
-                                     u32 mode, u32 previous_offset_x) {
-    return (TextboxRayResult){
-        .offset_x = 0,
-        .offset_y = 0,
-        .offset_x_or_edge_product = edge_product,
-        .direction_x = dx,
-        .direction_y = dy,
-        .offset_y_or_mode = mode,
-        .saved_offset_x = previous_offset_x
-    };
+static TextboxRayResult textbox_miss(u32 edge_product, u32 dx, u32 dy, u32 mode, u32 previous_offset_x) {
+    return (TextboxRayResult){.offset_x = 0,
+                              .offset_y = 0,
+                              .offset_x_or_edge_product = edge_product,
+                              .direction_x = dx,
+                              .direction_y = dy,
+                              .offset_y_or_mode = mode,
+                              .saved_offset_x = previous_offset_x};
 }
 
 /* Test the box corners against the segment and project both offsets. */
-TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box,
-                                                         u32 start_x, u32 start_y,
-                                                         u32 end_x, u32 end_y,
-                                                         u32 mode, u32 previous_offset_x) {
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
+                                                  u32 end_y, u32 mode, u32 previous_offset_x) {
     u32 dx = end_x - start_x;
     u32 dy = end_y - start_y;
     u32 line_constant = start_y * start_x - end_y * end_x;
@@ -4338,16 +4569,18 @@ TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box,
     u32 edge_a_y = box[BOX_A_Y] * dy;
     u32 edge_a_x = line_constant + corner_a_x * dx;
 
-    if ((s32)(edge_a_x + edge_a_y) <= 0)
+    if ((s32)(edge_a_x + edge_a_y) <= 0) {
         return textbox_miss(edge_a_y, dx, dy, mode, previous_offset_x);
+    }
 
     /* Mode 1 skips the opposite corner test. */
     if (mode != 1) {
         u32 corner_b_x = box[BOX_B_X];
         u32 edge_b_y = box[BOX_B_Y] * dy;
 
-        if ((s32)(line_constant + corner_b_x * dx + edge_b_y) > 0)
+        if ((s32)(line_constant + corner_b_x * dx + edge_b_y) > 0) {
             return textbox_miss(edge_b_y, dx, dy, mode, previous_offset_x);
+        }
     }
 
     /* Find the vertical offset from corner A. */
@@ -4360,20 +4593,17 @@ TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box,
     ProjectRayResult horizontal = project_ray_divide(horizontal_numerator, dx);
     u32 offset_x = horizontal.quotient - box[BOX_A_X];
 
-    return (TextboxRayResult){
-        .offset_x = offset_x,
-        .offset_y = offset_y,
-        .offset_x_or_edge_product = offset_x,
-        .direction_x = horizontal.remainder,
-        .direction_y = horizontal.quotient,
-        .offset_y_or_mode = offset_y,
-        .saved_offset_x = offset_x
-    };
+    return (TextboxRayResult){.offset_x = offset_x,
+                              .offset_y = offset_y,
+                              .offset_x_or_edge_product = offset_x,
+                              .direction_x = horizontal.remainder,
+                              .direction_y = horizontal.quotient,
+                              .offset_y_or_mode = offset_y,
+                              .saved_offset_x = offset_x};
 }
 
 Next battle_runTextboxUpdateAndSetStateBit1_8030F04(void) {
-    TextboxRayResult result = textbox_projectRaysAcrossSegment(
-        G(u32, R0), R4, R3, R5, R2, R6, R9);
+    TextboxRayResult result = textbox_projectRaysAcrossSegment(G(u32, R0), R4, R3, R5, R2, R6, R9);
     R0 = result.offset_x, R1 = result.offset_y;
     R4 = result.offset_x_or_edge_product;
     R6 = result.direction_x, R7 = result.direction_y;
@@ -4384,11 +4614,15 @@ Next battle_runTextboxUpdateAndSetStateBit1_8030F04(void) {
 /* ── battle_scrollHitTestLineVsWedge_8030F7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
-typedef struct { u32 value; u32 value2; u32 value3; } call_sub_8031048_result;
+typedef struct {
+    u32 value;
+    u32 value2;
+    u32 value3;
+} call_sub_8031048_result;
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
 static inline call_sub_8031048_result call_sub_8031048(u32 r2, u32 unused_r3, u32 r6, u32 r7) {
     ProjectRayResult result = project_ray_divide((s32)r6, (s32)r7);
-    return (call_sub_8031048_result){ r2, (u32)result.remainder, (u32)result.quotient };
+    return (call_sub_8031048_result){r2, (u32)result.remainder, (u32)result.quotient};
 }
 
 /* The two edge points of the wedge, layout as this function uses it. */
@@ -4405,12 +4639,11 @@ enum {
  * the side of the line it lies on. On a miss_battle_scrollHitTestLineVsWedge_8030F7C both offsets are 0.
  * TEST_FIRST_EDGE_ONLY checks only edge 0; otherwise both edges must have the right sign.
  * previousOffsetX is handed back unchanged on a miss_battle_scrollHitTestLineVsWedge_8030F7C. */
-LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB,
-                                           u32 testMode, u32 previousOffsetX)
-{
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode,
+                                    u32 previousOffsetX) {
     /* direction of the line and the 2-D cross product of its end points */
-    u32 dy    = yB - xB;
-    u32 dx    = xA - yA;
+    u32 dy = yB - xB;
+    u32 dx = xA - yA;
     u32 cross = yA * xB - xA * yB;
 
     /* side of the line that edge point 0 is on (signed compare) */
@@ -4419,7 +4652,8 @@ LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, 
     s32 side0 = cross + edge0X * dy + edge0Y * dx;
 
     if (side0 <= 0) {
-        LineWedgeHit miss_battle_scrollHitTestLineVsWedge_8030F7C = {0, 0, edge0Y * dx, dy, dx, testMode, previousOffsetX};
+        LineWedgeHit miss_battle_scrollHitTestLineVsWedge_8030F7C = {0,  0,        edge0Y * dx,    dy,
+                                                                     dx, testMode, previousOffsetX};
         return miss_battle_scrollHitTestLineVsWedge_8030F7C;
     }
 
@@ -4429,7 +4663,8 @@ LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, 
         u32 edge1Y = wedge->Edge1Y;
         s32 side1 = cross + edge1X * dy + edge1Y * dx;
         if (side1 > 0) {
-            LineWedgeHit miss_battle_scrollHitTestLineVsWedge_8030F7C = {0, 0, edge1Y * dx, dy, dx, testMode, previousOffsetX};
+            LineWedgeHit miss_battle_scrollHitTestLineVsWedge_8030F7C = {0,  0,        edge1Y * dx,    dy,
+                                                                         dx, testMode, previousOffsetX};
             return miss_battle_scrollHitTestLineVsWedge_8030F7C;
         }
     }
@@ -4520,25 +4755,50 @@ Next battleObject_collisionProjectRay_8031048(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8031078_typed) */
 static Next L_sub_8031078(void) {
-#define SAVE do { R2 = r2; R3 = r3; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
-#define LOAD do { r2 = R2; r3 = R3; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
     u32 r2 = R2, r3 = R3, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
 L_08031078:;
     /* 08031078: push {r2,r3,lr} */
-    { u32 a = SP - 12; SP = a;
-      ST32(a, r2);
-      ST32(a + 4, r3);
-      ST32(a + 8, lr);
+    {
+        u32 a = SP - 12;
+        SP = a;
+        ST32(a, r2);
+        ST32(a + 4, r3);
+        ST32(a + 8, lr);
     }
     /* 0803107A: mov r2, #0 */
     r2 = 0;
     /* 0803107C: mov r3, #0 */
     r3 = 0;
     /* 0803107E: cmp r7, #0 */
-    if (r7 == 0) goto L_0803109C;
+    if (r7 == 0) {
+        goto L_0803109C;
+    }
     /* 08031080: beq loc_803109C */
     /* 08031082: cmp r6, #0 */
-    if ((s32)r6 >= (s32)0) goto L_0803108A;
+    if ((s32)r6 >= (s32)0) {
+        goto L_0803108A;
+    }
     /* 08031084: bge loc_803108A */
     /* 08031086: neg r6, r6 */
     r6 = 0 - r6;
@@ -4546,7 +4806,9 @@ L_08031078:;
     r3 = ~r3;
 L_0803108A:;
     /* 0803108A: cmp r7, #0 */
-    if ((s32)r7 >= (s32)0) goto L_08031092;
+    if ((s32)r7 >= (s32)0) {
+        goto L_08031092;
+    }
     /* 0803108C: bge loc_8031092 */
     /* 0803108E: neg r7, r7 */
     r7 = 0 - r7;
@@ -4554,7 +4816,9 @@ L_0803108A:;
     r3 = ~r3;
 L_08031092:;
     /* 08031092: cmp r6, r7 */
-    if ((s32)r6 < (s32)r7) goto L_0803109C;
+    if ((s32)r6 < (s32)r7) {
+        goto L_0803109C;
+    }
     /* 08031094: blt loc_803109C */
     /* 08031096: sub r6, r6, r7 */
     r6 = r6 - r7;
@@ -4566,7 +4830,9 @@ L_0803109C:;
     /* 0803109C: lsr r7, r7, #1 */
     r7 = (r7 >> 1);
     /* 0803109E: cmp r6, r7 */
-    if ((s32)r6 < (s32)r7) goto L_080310A4;
+    if ((s32)r6 < (s32)r7) {
+        goto L_080310A4;
+    }
     /* 080310A0: blt loc_80310A4 */
     /* 080310A2: add r2, #1 */
     r2 = r2 + 1;
@@ -4576,7 +4842,9 @@ L_080310A4:;
     /* 080310A6: cmp r3, #0 */
     nz = SUBS(r3, 0);
     /* 080310A8: beq locret_80310AE */
-    if (COND_EQ) goto L_080310AE;
+    if (COND_EQ) {
+        goto L_080310AE;
+    }
     /* 080310AA: neg r7, r7 */
     r7 = 0 - r7;
     /* 080310AC: neg r6, r6 */
@@ -4584,12 +4852,13 @@ L_080310A4:;
     nz = r6;
 L_080310AE:;
     /* 080310AE: pop {r2,r3,pc} */
-    { u32 a = SP;
-      r2 = LD32(a);
-      r3 = LD32(a + 4);
-      u32 t = LD32(a + 8);
-      SP = a + 12;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r2 = LD32(a);
+        r3 = LD32(a + 4);
+        u32 t = LD32(a + 8);
+        SP = a + 12;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4634,7 +4903,7 @@ CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u3
     if (dx == 0 && dy == 0) {
         /* Nothing to move. The original's final compare with zero leaves carry
          * set and overflow clear, and adding -1 and 1 gives the same flags. */
-        return (CameraDeltaResult){ 0, limits_in, y_in, -1, 1 };
+        return (CameraDeltaResult){0, limits_in, y_in, -1, 1};
     }
 
     camera = dword_200F3D0;
@@ -4651,7 +4920,7 @@ CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u3
     new_y = y + y_offset;
     camera->unk_04 = new_y;
 
-    return (CameraDeltaResult){ 1, A_dword_200F3E0, new_y, y, y_offset };
+    return (CameraDeltaResult){1, A_dword_200F3E0, new_y, y, y_offset};
 }
 
 /* camera_moveByDelta_80310B0: r0 = dx, r1 = dy */
@@ -4671,7 +4940,8 @@ static u32 fixed_to_pixels(u32 fixedValue) {
     return (s32)fixedValue >> 14;
 }
 
-void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos) {
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner,
+                             Rec_scroll_accumulate_step_srcBlock *worldPos) {
     Rec_sprite_worldToScreenPos_view *view = owner->view;
     u32 viewX = view->unk_04 << 2;
     u32 viewY = view->unk_08 << 2;
@@ -4693,8 +4963,8 @@ Next sprite_worldToScreenPos_80310EC(void) {
 
 /* ── sub_8031122 ── */
 
-
-void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner,
+                             Rec_scroll_accumulate_step_srcBlock *worldPos);
 
 /* Clear two words of the screen position block at dword_200F3E0, then project
  * the world position into it for the given view owner.
@@ -4717,7 +4987,8 @@ Next sub_8031122(void) {
 
 /* ── battleObject_applyShakeOffsetAndProject_8031136 ── */
 
-void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner,
+                             Rec_scroll_accumulate_step_srcBlock *worldPos);
 
 /* Keep the shake offset of the position, then project the position to screen coordinates.
  * Returns the address of the screen projection block. */
@@ -4737,8 +5008,7 @@ u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner) {
     dword_200F3F8 = shakeX;
     dword_200F3FC = shakeY;
 
-    sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner,
-                            (Rec_scroll_accumulate_step_srcBlock *)coords);
+    sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner, (Rec_scroll_accumulate_step_srcBlock *)coords);
     return A_dword_200F3E0;
 }
 
@@ -4749,7 +5019,8 @@ Next battleObject_applyShakeOffsetAndProject_8031136(void) {
 
 /* ── battle_scrollAccumulateStep_8031176 ── */
 
-void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner,
+                             Rec_scroll_accumulate_step_srcBlock *worldPos);
 
 /* Scroll accumulator update: store the offset between the source block and its
  * scroll reference, then convert the source position to screen coordinates.
@@ -4787,7 +5058,8 @@ Next battle_scrollAccumulateStep_8031176(void) {
 
 /* ── scroll_updateObjectDelta_80311B6 ── */
 
-void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner,
+                             Rec_scroll_accumulate_step_srcBlock *worldPos);
 
 /* Store the object's movement since its last recorded position as the scroll
  * delta (a diagonal move, with both axes nonzero, is dropped), then convert the
@@ -4820,19 +5092,20 @@ Next scroll_updateObjectDelta_80311B6(void) {
 
 /* ── sub_80311F4 ── */
 SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
-PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
+PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(
+    Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
 SpriteScreenBox *update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
 SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
 enum {
-    HIT_AREA_SIZE = 0x20,         /* extent of the diagonal line used by both hit tests */
-    SEGMENT_HIT_MODE = 1,         /* mode of the segment/line crossing test */
-    CAMERA_NUDGE_DONE_FLAGS = 3   /* bits 0 and 1, set whether or not there was a hit */
+    HIT_AREA_SIZE = 0x20,       /* extent of the diagonal line used by both hit tests */
+    SEGMENT_HIT_MODE = 1,       /* mode of the segment/line crossing test */
+    CAMERA_NUDGE_DONE_FLAGS = 3 /* bits 0 and 1, set whether or not there was a hit */
 };
 
 typedef struct {
-    CameraDeltaResult camera;     /* left by the camera move, all zero when nothing was hit */
+    CameraDeltaResult camera; /* left by the camera move, all zero when nothing was hit */
     u32 flags;
 } CameraNudgeResult_sub_80311F4;
 
@@ -4844,20 +5117,18 @@ static u32 neg_lsr1_neg(u32 value) {
 /* Project the position to the screen and, if it is past the hit line, nudge the
  * camera by half of the crossing offset of its latest movement. */
 static CameraNudgeResult_sub_80311F4 nudge_camera_on_panel_hit(Rec_scroll_accumulate_step_srcBlock *position,
-                                                   SpriteViewOwner *viewOwner,
-                                                   u32 carriedValue, u32 flags) {
+                                                               SpriteViewOwner *viewOwner, u32 carriedValue,
+                                                               u32 flags) {
     CameraNudgeResult_sub_80311F4 result;
     SpriteScreenBox *screenPos = reset_and_project_sprite(position, viewOwner);
 
     result.camera = (CameraDeltaResult){0};
-    if (battleObject_panelHitHead((Rec_battleObject_panelHitHead_obj *)screenPos,
-                                  0, HIT_AREA_SIZE, HIT_AREA_SIZE, 0).hit != 0) {
+    if (battleObject_panelHitHead((Rec_battleObject_panelHitHead_obj *)screenPos, 0, HIT_AREA_SIZE, HIT_AREA_SIZE, 0)
+            .hit != 0) {
         SpriteScreenBox *deltaPos = update_scroll_delta(position, viewOwner);
-        SegmentHit hit = segment_line_hit((SegmentRefPoints *)deltaPos,
-                                          0, HIT_AREA_SIZE, HIT_AREA_SIZE, 0,
+        SegmentHit hit = segment_line_hit((SegmentRefPoints *)deltaPos, 0, HIT_AREA_SIZE, HIT_AREA_SIZE, 0,
                                           SEGMENT_HIT_MODE, carriedValue);
-        result.camera = camera_move_by_delta(neg_lsr1_neg(hit.x), neg_lsr1_neg(hit.y),
-                                             hit.reg4, hit.reg6);
+        result.camera = camera_move_by_delta(neg_lsr1_neg(hit.x), neg_lsr1_neg(hit.y), hit.reg4, hit.reg6);
     }
 
     result.flags = flags | CAMERA_NUDGE_DONE_FLAGS;
@@ -4866,8 +5137,8 @@ static CameraNudgeResult_sub_80311F4 nudge_camera_on_panel_hit(Rec_scroll_accumu
 
 Next sub_80311F4(void) {
     u32 position = R0, savedSecond = R1, savedThird = R2, viewOwner = R5;
-    CameraNudgeResult_sub_80311F4 nudge = nudge_camera_on_panel_hit(G(Rec_scroll_accumulate_step_srcBlock, R0),
-                                                        G(SpriteViewOwner, R5), R9, R12);
+    CameraNudgeResult_sub_80311F4 nudge =
+        nudge_camera_on_panel_hit(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5), R9, R12);
     R0 = position, R1 = savedSecond, R2 = savedThird, R5 = viewOwner;
     R3 = nudge.camera.moved;
     R12 = nudge.flags;
@@ -4878,10 +5149,10 @@ Next sub_80311F4(void) {
 /* ── camera_initAndActivate_803123E ── */
 /* Constants of the camera init. */
 enum {
-    CAMERA_CENTER_EXTENT = 0x20,       /* scroll extent of a centered view */
-    CAMERA_SINGLE_POINT  = 1,          /* scroll delta mode: check only the first point */
-    CAMERA_ACTIVE_BIT    = 1 << 0,     /* status: camera is active */
-    CAMERA_READY_BIT     = 1 << 1,     /* status: camera is ready */
+    CAMERA_CENTER_EXTENT = 0x20, /* scroll extent of a centered view */
+    CAMERA_SINGLE_POINT = 1,     /* scroll delta mode: check only the first point */
+    CAMERA_ACTIVE_BIT = 1 << 0,  /* status: camera is active */
+    CAMERA_READY_BIT = 1 << 1,   /* status: camera is ready */
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
@@ -4891,12 +5162,19 @@ static inline u32 call_sub_8031122(Rec_scroll_accumulate_step_srcBlock *worldPos
     return (u32)(uintptr_t)reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
 }
 
-ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
-typedef struct { u32 scrollX; u32 scrollY; } call_camera_computeScrollDelta_8030E8C_result;
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode,
+                                u32 previous_delta_x);
+typedef struct {
+    u32 scrollX;
+    u32 scrollY;
+} call_camera_computeScrollDelta_8030E8C_result;
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
-static inline call_camera_computeScrollDelta_8030E8C_result call_camera_computeScrollDelta_8030E8C(u32 bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode) {
+static inline call_camera_computeScrollDelta_8030E8C_result call_camera_computeScrollDelta_8030E8C(u32 bounds,
+                                                                                                   u32 pos_a, u32 pos_b,
+                                                                                                   u32 ref_a, u32 ref_b,
+                                                                                                   u32 mode) {
     ScrollDelta result = camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0);
-    return (call_camera_computeScrollDelta_8030E8C_result){ result.delta_x, result.delta_y };
+    return (call_camera_computeScrollDelta_8030E8C_result){result.delta_x, result.delta_y};
 }
 
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
@@ -4915,22 +5193,20 @@ typedef struct {
  * setupArg (world position) and cameraArg (view owner) are projected to the
  * screen. The scroll delta is halved and applied to the camera. The active and
  * ready bits are set on the way out. */
-static CameraInitResult camera_initAndActivate(Rec_scroll_accumulate_step_srcBlock *setupArg, u32 entryArg1, u32 entryArg2,
-                                               u32 cameraArg, u32 statusWord) {
+static CameraInitResult camera_initAndActivate(Rec_scroll_accumulate_step_srcBlock *setupArg, u32 entryArg1,
+                                               u32 entryArg2, u32 cameraArg, u32 statusWord) {
     CameraInitResult out;
 
     u32 scrollBase = call_sub_8031122(setupArg, cameraArg);
 
     /* Centered scroll: zero origin, centered extents */
-    call_camera_computeScrollDelta_8030E8C_result delta =
-        call_camera_computeScrollDelta_8030E8C(scrollBase, 0, CAMERA_CENTER_EXTENT,
-                                               0, CAMERA_CENTER_EXTENT, CAMERA_SINGLE_POINT);
+    call_camera_computeScrollDelta_8030E8C_result delta = call_camera_computeScrollDelta_8030E8C(
+        scrollBase, 0, CAMERA_CENTER_EXTENT, 0, CAMERA_CENTER_EXTENT, CAMERA_SINGLE_POINT);
 
     u32 deltaX = delta.scrollX >> 1;
     s32 deltaY = (s32)delta.scrollY >> 1;
 
-    u32 moved =
-        call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(deltaX, deltaY);
+    u32 moved = call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(deltaX, deltaY);
 
     out.setupArg = (uintptr_t)setupArg;
     out.entryArg1 = entryArg1;
@@ -4957,21 +5233,28 @@ Next camera_initAndActivate_803123E(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
 /* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
-static inline u32 call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 viewOwner) {
+static inline u32 call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(
+    Rec_scroll_accumulate_step_srcBlock *worldPos, u32 viewOwner) {
     return (u32)(uintptr_t)reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
 }
 
-TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
-typedef struct { u32 delta_x; u32 delta_y; } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result;
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
+                                                  u32 end_y, u32 mode, u32 previous_offset_x);
+typedef struct {
+    u32 delta_x;
+    u32 delta_y;
+} call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result;
 /* generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 calls its typed function textbox_projectRaysAcrossSegment directly (C values, no guest registers) */
-static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result call_battle_runTextboxUpdateAndSetStateBit1_8030F04(u32 box, u32 end_y, u32 start_y, u32 start_x, u32 end_x, u32 mode) {
+static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result
+call_battle_runTextboxUpdateAndSetStateBit1_8030F04(u32 box, u32 end_y, u32 start_y, u32 start_x, u32 end_x, u32 mode) {
     TextboxRayResult result = textbox_projectRaysAcrossSegment(G(u32, box), start_x, start_y, end_x, end_y, mode, 0);
-    return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result){ result.offset_x, result.offset_y };
+    return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result){result.offset_x, result.offset_y};
 }
 
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
-static inline u32 call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(u32 dx_raw, u32 dy_raw) {
+static inline u32 call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(u32 dx_raw,
+                                                                                                          u32 dy_raw) {
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
@@ -4993,15 +5276,17 @@ typedef struct {
     u32 status_word;
 } CinematicCameraResult;
 
-static CinematicCameraResult advance_cinematic_camera_by_textbox(Rec_scroll_accumulate_step_srcBlock *char_count, u32 saved_arg1,
-                                                                 u32 saved_arg2, u32 camera_context,
+static CinematicCameraResult advance_cinematic_camera_by_textbox(Rec_scroll_accumulate_step_srcBlock *char_count,
+                                                                 u32 saved_arg1, u32 saved_arg2, u32 camera_context,
                                                                  u32 status_word) {
     CinematicCameraResult out;
 
     /* Textbox progress feeds the update; the first call's result is the textbox position. */
-    u32 textbox_progress = call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(char_count, camera_context);
+    u32 textbox_progress =
+        call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(char_count, camera_context);
     call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result textbox =
-        call_battle_runTextboxUpdateAndSetStateBit1_8030F04(textbox_progress, 0, TEXTBOX_WINDOW_SPAN, 0, TEXTBOX_WINDOW_SPAN, 1);
+        call_battle_runTextboxUpdateAndSetStateBit1_8030F04(textbox_progress, 0, TEXTBOX_WINDOW_SPAN, 0,
+                                                            TEXTBOX_WINDOW_SPAN, 1);
 
     /* Halve the horizontal delta, keeping the sign of the negated value. */
     u32 dx = 0u - textbox.delta_x;
@@ -5011,8 +5296,7 @@ static CinematicCameraResult advance_cinematic_camera_by_textbox(Rec_scroll_accu
     /* Halve the vertical delta. */
     u32 dy = textbox.delta_y >> 1;
 
-    u32 camera =
-        call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(dx, dy);
+    u32 camera = call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(dx, dy);
 
     /* Inputs come back unchanged; the camera's first position word is the output; set the status bits. */
     out.char_count = (uintptr_t)char_count;
@@ -5026,7 +5310,8 @@ static CinematicCameraResult advance_cinematic_camera_by_textbox(Rec_scroll_accu
 
 /* battle_advanceCinematicCameraByTextboxCharCount_8031264 (r0 r5 r12 lr -> r0 r1 r2 r3 r5 r12) */
 Next battle_advanceCinematicCameraByTextboxCharCount_8031264(void) {
-    CinematicCameraResult res = advance_cinematic_camera_by_textbox(G(Rec_scroll_accumulate_step_srcBlock, R0), R1, R2, R5, R12);
+    CinematicCameraResult res =
+        advance_cinematic_camera_by_textbox(G(Rec_scroll_accumulate_step_srcBlock, R0), R1, R2, R5, R12);
     R0 = res.char_count;
     R1 = res.saved_arg1;
     R2 = res.saved_arg2;
@@ -5056,12 +5341,17 @@ static inline u32 call_sub_80311B6(Rec_scroll_accumulate_step_srcBlock *obj, u32
     return (u32)(uintptr_t)update_scroll_delta(obj, G(SpriteViewOwner, owner));
 }
 
-LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
-typedef struct { u32 offsetX; u32 offsetY; } call_battle_scrollHitTestLineVsWedge_8030F7C_result;
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode,
+                                    u32 previousOffsetX);
+typedef struct {
+    u32 offsetX;
+    u32 offsetY;
+} call_battle_scrollHitTestLineVsWedge_8030F7C_result;
 /* generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C calls its typed function hit_test_line_vs_wedge directly (C values, no guest registers) */
-static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result call_battle_scrollHitTestLineVsWedge_8030F7C(u32 wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode) {
+static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result call_battle_scrollHitTestLineVsWedge_8030F7C(
+    u32 wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode) {
     LineWedgeHit result = hit_test_line_vs_wedge(G(ScrollWedge, wedge), xA, yA, xB, yB, testMode, 0);
-    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result){ result.offsetX, result.offsetY };
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result){result.offsetX, result.offsetY};
 }
 
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
@@ -5077,9 +5367,9 @@ static inline u32 call_camera_moveByDelta_80310B0_sub_803128E(u32 dx_raw, u32 dy
  * The world position, the view owner and two other caller values are returned unchanged.
  */
 enum {
-    SCROLL_LINE_SPAN = 0x20,            /* the line runs from (0, span) to (span, 0) */
-    HIT_TEST_FIRST_POINT_ONLY = 1,      /* wedge hit test mode that skips the second point */
-    CAMERA_STATE_PAN_CHECKED_BITS = 3   /* bits 0 and 1 of the camera-state word */
+    SCROLL_LINE_SPAN = 0x20,          /* the line runs from (0, span) to (span, 0) */
+    HIT_TEST_FIRST_POINT_ONLY = 1,    /* wedge hit test mode that skips the second point */
+    CAMERA_STATE_PAN_CHECKED_BITS = 3 /* bits 0 and 1 of the camera-state word */
 };
 
 typedef struct {
@@ -5091,8 +5381,8 @@ typedef struct {
     u32 cameraState;
 } ScrollCheckResult;
 
-static ScrollCheckResult scroll_check_and_nudge_camera(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 passThroughA, u32 passThroughB,
-                                                       u32 viewOwner, u32 cameraState) {
+static ScrollCheckResult scroll_check_and_nudge_camera(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 passThroughA,
+                                                       u32 passThroughB, u32 viewOwner, u32 cameraState) {
     ScrollCheckResult result;
 
     /* Project the point to the screen, then test it against the scroll line. */
@@ -5137,11 +5427,15 @@ static inline u32 call_sub_80311B6_sub_80312D0(Rec_scroll_accumulate_step_srcBlo
 }
 
 SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
-typedef struct { u32 hit_x; u32 hit_y; } call_sub_8030E14_result_sub_80312D0;
+typedef struct {
+    u32 hit_x;
+    u32 hit_y;
+} call_sub_8030E14_result_sub_80312D0;
 /* generated wrapper: battleObject_segmentHitTestOffset_8030E14 calls its typed function segment_line_hit directly (C values, no guest registers) */
-static inline call_sub_8030E14_result_sub_80312D0 call_sub_8030E14_sub_80312D0(u32 points, u32 x1, u32 x2, u32 y1, u32 y2, u32 mode) {
+static inline call_sub_8030E14_result_sub_80312D0 call_sub_8030E14_sub_80312D0(u32 points, u32 x1, u32 x2, u32 y1,
+                                                                               u32 y2, u32 mode) {
     SegmentHit result = segment_line_hit(G(SegmentRefPoints, points), x1, y1, x2, y2, mode, 0);
-    return (call_sub_8030E14_result_sub_80312D0){ result.x, result.y };
+    return (call_sub_8030E14_result_sub_80312D0){result.x, result.y};
 }
 
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
@@ -5171,12 +5465,13 @@ typedef struct {
 
 /* Update the scroll delta, hit-test a fixed probe at the resulting point,
  * halve the hit offset, and nudge the camera by that amount. */
-static CameraNudgeResult camera_nudge(Rec_scroll_accumulate_step_srcBlock *scroll_source, u32 view_owner, u32 state_word) {
+static CameraNudgeResult camera_nudge(Rec_scroll_accumulate_step_srcBlock *scroll_source, u32 view_owner,
+                                      u32 state_word) {
     u32 target = call_sub_80311B6_sub_80312D0(scroll_source, view_owner);
 
     /* Probe from (0, 0) to (+offset, -offset) in step mode 1 */
-    call_sub_8030E14_result_sub_80312D0 probe = call_sub_8030E14_sub_80312D0(
-        target, 0, PROBE_OFFSET_PIXELS, 0, -PROBE_OFFSET_PIXELS, 1);
+    call_sub_8030E14_result_sub_80312D0 probe =
+        call_sub_8030E14_sub_80312D0(target, 0, PROBE_OFFSET_PIXELS, 0, -PROBE_OFFSET_PIXELS, 1);
 
     u32 dx = halve_camera_offset(probe.hit_x);
     u32 dy = halve_camera_offset(probe.hit_y);
@@ -5209,9 +5504,12 @@ static inline u32 call_sub_8031122_sub_8031302(Rec_scroll_accumulate_step_srcBlo
     return (u32)(uintptr_t)reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
 }
 
-typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_camera_computeScrollDelta_8030E8C_result_sub_8031302;
+typedef struct {
+    u32 r0, r1, r4, r6, r7, r8, r9;
+} call_camera_computeScrollDelta_8030E8C_result_sub_8031302;
 /* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
-static inline call_camera_computeScrollDelta_8030E8C_result_sub_8031302 call_camera_computeScrollDelta_8030E8C_sub_8031302(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+static inline call_camera_computeScrollDelta_8030E8C_result_sub_8031302
+call_camera_computeScrollDelta_8030E8C_sub_8031302(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
@@ -5219,16 +5517,20 @@ static inline call_camera_computeScrollDelta_8030E8C_result_sub_8031302 call_cam
     R5 = r5;
     R6 = r6;
     GUEST_CALL(camera_computeScrollDelta_8030E8C);
-    return (call_camera_computeScrollDelta_8030E8C_result_sub_8031302){ R0, R1, R4, R6, R7, R8, R9 };
+    return (call_camera_computeScrollDelta_8030E8C_result_sub_8031302){R0, R1, R4, R6, R7, R8, R9};
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_sub_8031302;
+typedef struct {
+    u32 r3, r4, r6;
+    bool c, v;
+} call_camera_moveByDelta_80310B0_result_sub_8031302;
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_sub_8031302 call_camera_moveByDelta_80310B0_sub_8031302(u32 r0, u32 r1) {
+static inline call_camera_moveByDelta_80310B0_result_sub_8031302 call_camera_moveByDelta_80310B0_sub_8031302(u32 r0,
+                                                                                                             u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_sub_8031302){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_moveByDelta_80310B0_result_sub_8031302){R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Camera follow step: probe the scroll position, compute the scroll delta for a fixed
@@ -5265,7 +5567,8 @@ Next camera_moveByHalfScrollDelta_8031302(void) {
 
 /* ── camera_moveByHalvedDelta_8031330 ── */
 SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
-TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
+                                                  u32 end_y, u32 mode, u32 previous_offset_x);
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
 enum {
@@ -5284,9 +5587,9 @@ static u32 run_textbox_and_camera_step(Rec_scroll_accumulate_step_srcBlock *worl
                                        u32 accumulator, u32 previousOffsetX, CameraDeltaResult *camera) {
     SpriteScreenBox *box = reset_and_project_sprite(worldPos, viewOwner);
 
-    TextboxRayResult textbox = textbox_projectRaysAcrossSegment(
-        (const volatile u32 *)box, TEXTBOX_START_X, TEXTBOX_START_Y, TEXTBOX_END_X, TEXTBOX_END_Y,
-        TEXTBOX_RAY_MODE, previousOffsetX);
+    TextboxRayResult textbox =
+        textbox_projectRaysAcrossSegment((const volatile u32 *)box, TEXTBOX_START_X, TEXTBOX_START_Y, TEXTBOX_END_X,
+                                         TEXTBOX_END_Y, TEXTBOX_RAY_MODE, previousOffsetX);
 
     u32 deltaX = 0u - ((0u - textbox.offset_x) >> 1);
     u32 deltaY = textbox.offset_y >> 1;
@@ -5299,8 +5602,8 @@ static u32 run_textbox_and_camera_step(Rec_scroll_accumulate_step_srcBlock *worl
 Next camera_moveByHalvedDelta_8031330(void) {
     u32 r0 = R0, r1 = R1, r2 = R2, r5 = R5;
     CameraDeltaResult camera;
-    R12 = run_textbox_and_camera_step(G(Rec_scroll_accumulate_step_srcBlock, r0), G(SpriteViewOwner, r5),
-                                      R12, R9, &camera);
+    R12 = run_textbox_and_camera_step(G(Rec_scroll_accumulate_step_srcBlock, r0), G(SpriteViewOwner, r5), R12, R9,
+                                      &camera);
     R3 = camera.moved;
     R0 = r0, R1 = r1, R2 = r2, R5 = r5;
     RETURN_TO_CALLER();
@@ -5309,47 +5612,39 @@ Next camera_moveByHalvedDelta_8031330(void) {
 /* ── camera_recenterAndSetCtrlBits_803135E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpriteScreenBox *update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
-LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode,
+                                    u32 previousOffsetX);
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
 /* The line handed to the scroll wedge hit test, and the bits set in the control word afterwards. */
 enum {
-    RECENTER_LINE_XA   = 0,
-    RECENTER_LINE_YA   = 0x20,
-    RECENTER_LINE_XB   = 0x40,
-    RECENTER_LINE_YB   = 0x20,
+    RECENTER_LINE_XA = 0,
+    RECENTER_LINE_YA = 0x20,
+    RECENTER_LINE_XB = 0x40,
+    RECENTER_LINE_YB = 0x20,
     RECENTER_TEST_MODE = 1, /* the hit test's single-point mode */
     RECENTER_CTRL_BITS = 3
 };
 
 typedef struct {
-    CameraDeltaResult move;  /* what the camera move leaves for the caller */
-    u32 ctrl;                /* control word with the recenter bits set */
+    CameraDeltaResult move; /* what the camera move leaves for the caller */
+    u32 ctrl;               /* control word with the recenter bits set */
 } RecenterResult;
 
 /* Recenter the camera: update the object's scroll delta, run it through the wedge
  * hit test, move the camera by half of the result, and return the control word
  * with its two low bits set. */
 static RecenterResult recenter_camera_and_set_ctrl_bits(Rec_scroll_accumulate_step_srcBlock *position,
-                                                        SpriteViewOwner *owner,
-                                                        u32 ctrl,
-                                                        u32 previousOffsetX) {
+                                                        SpriteViewOwner *owner, u32 ctrl, u32 previousOffsetX) {
     SpriteScreenBox *wedge = update_scroll_delta(position, owner);
 
-    LineWedgeHit hit = hit_test_line_vs_wedge((ScrollWedge *)wedge,
-                                              RECENTER_LINE_XA,
-                                              RECENTER_LINE_YA,
-                                              RECENTER_LINE_XB,
-                                              RECENTER_LINE_YB,
-                                              RECENTER_TEST_MODE,
-                                              previousOffsetX);
+    LineWedgeHit hit = hit_test_line_vs_wedge((ScrollWedge *)wedge, RECENTER_LINE_XA, RECENTER_LINE_YA,
+                                              RECENTER_LINE_XB, RECENTER_LINE_YB, RECENTER_TEST_MODE, previousOffsetX);
 
-    CameraDeltaResult move = camera_move_by_delta(hit.offsetX >> 1,
-                                                  hit.offsetY >> 1,
-                                                  hit.lastProductOrOffsetX,
-                                                  hit.lineDyOrRemainder);
+    CameraDeltaResult move =
+        camera_move_by_delta(hit.offsetX >> 1, hit.offsetY >> 1, hit.lastProductOrOffsetX, hit.lineDyOrRemainder);
 
-    return (RecenterResult){ move, ctrl | RECENTER_CTRL_BITS };
+    return (RecenterResult){move, ctrl | RECENTER_CTRL_BITS};
 }
 
 /* camera_recenterAndSetCtrlBits_803135E(r0, r5, r12) -> r3, r12; r0, r1, r2, r5 are kept */
@@ -5376,7 +5671,8 @@ typedef struct {
 } call_battleObject_segmentHitTestOffset_8030E14_result;
 
 /* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
-static inline call_battleObject_segmentHitTestOffset_8030E14_result call_battleObject_segmentHitTestOffset_8030E14(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+static inline call_battleObject_segmentHitTestOffset_8030E14_result call_battleObject_segmentHitTestOffset_8030E14(
+    u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
@@ -5384,7 +5680,7 @@ static inline call_battleObject_segmentHitTestOffset_8030E14_result call_battleO
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
-    return (call_battleObject_segmentHitTestOffset_8030E14_result){ R0, R4, R6, R7, R8, R9 };
+    return (call_battleObject_segmentHitTestOffset_8030E14_result){R0, R4, R6, R7, R8, R9};
 }
 
 typedef struct {
@@ -5393,30 +5689,26 @@ typedef struct {
 } call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388;
 
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388 call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(u32 r0, u32 r1) {
+static inline call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388
+call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388){
+        R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-enum {
-    FULLSCREEN_SHAKE_TEST_EXTENT = 0x20,
-    CAMERA_SHAKE_UPDATED = 1
-};
+enum { FULLSCREEN_SHAKE_TEST_EXTENT = 0x20, CAMERA_SHAKE_UPDATED = 1 };
 
 /* Project the shaken object and apply the horizontal camera bump for this frame. */
 static u32 apply_fullscreen_shake_and_camera_bump(u32 shakeOffset, u32 object, u32 shakeFlags) {
     u32 projected = call_battleObject_applyShakeOffsetAndProject_8031136(shakeOffset, object);
 
     /* Use the crossing offset from the full-screen segment test. */
-    u32 cameraDeltaX = call_battleObject_segmentHitTestOffset_8030E14(
-        projected, -1, -1, FULLSCREEN_SHAKE_TEST_EXTENT, 0, 1
-    ).offsetX;
+    u32 cameraDeltaX =
+        call_battleObject_segmentHitTestOffset_8030E14(projected, -1, -1, FULLSCREEN_SHAKE_TEST_EXTENT, 0, 1).offsetX;
 
-    call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(
-        cameraDeltaX, 0
-    );
+    call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(cameraDeltaX, 0);
 
     return shakeFlags | CAMERA_SHAKE_UPDATED;
 }
@@ -5435,11 +5727,12 @@ Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
 /* The message window setup scrolls the camera against a 0x20 by 0x20 window. */
 enum {
     MESSAGE_WINDOW_SIZE = 0x20,
-    SCROLL_MODE_IGNORE_PREVIOUS_POINT = 1  /* no check of the previous position */
+    SCROLL_MODE_IGNORE_PREVIOUS_POINT = 1 /* no check of the previous position */
 };
 
 SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
-ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode,
+                                u32 previous_delta_x);
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
 /* Values the message window setup computes for the caller. */
@@ -5451,15 +5744,12 @@ typedef struct {
  * compute the scroll delta for a message-sized window, move the camera by that delta,
  * and set bit 0 of the request flags. */
 static MessageWindowOutputs battle_setupMessageWindow(Rec_scroll_accumulate_step_srcBlock *position,
-                                                      SpriteViewOwner *owner, u32 previous_delta_x,
-                                                      u32 request_flags) {
+                                                      SpriteViewOwner *owner, u32 previous_delta_x, u32 request_flags) {
     MessageWindowOutputs out;
 
     /* The step returns the address of the bounds to correct against, as a u32. */
     const CameraBounds *bounds = (const CameraBounds *)scroll_accumulate_step(position, owner);
-    ScrollDelta delta = camera_scroll_delta(bounds,
-                                            MESSAGE_WINDOW_SIZE, MESSAGE_WINDOW_SIZE,
-                                            0, MESSAGE_WINDOW_SIZE,
+    ScrollDelta delta = camera_scroll_delta(bounds, MESSAGE_WINDOW_SIZE, MESSAGE_WINDOW_SIZE, 0, MESSAGE_WINDOW_SIZE,
                                             SCROLL_MODE_IGNORE_PREVIOUS_POINT, previous_delta_x);
     /* The last two arguments are only handed back, and nobody reads them here. */
     CameraDeltaResult moved = camera_move_by_delta(delta.delta_x, 0, 0, 0);
@@ -5470,8 +5760,8 @@ static MessageWindowOutputs battle_setupMessageWindow(Rec_scroll_accumulate_step
 }
 
 Next battle_setupMessageWindow_80313B0(void) {
-    MessageWindowOutputs out = battle_setupMessageWindow(G(Rec_scroll_accumulate_step_srcBlock, R0),
-                                                         G(SpriteViewOwner, R5), R9, R12);
+    MessageWindowOutputs out =
+        battle_setupMessageWindow(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5), R9, R12);
     R3 = out.camera_move_value;
     R12 = out.request_flags;
     RETURN_TO_CALLER();
@@ -5481,7 +5771,8 @@ Next battle_setupMessageWindow_80313B0(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
 /* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
-static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 coords, u32 owner) {
+static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(
+    u32 coords, u32 owner) {
     return applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
 }
 
@@ -5490,7 +5781,10 @@ typedef struct {
 } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
 
 /* register form: generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 has no typed C interface yet */
-static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4
+call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r2,
+                                                                                                   u32 r3, u32 r4,
+                                                                                                   u32 r5, u32 r6) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
@@ -5498,7 +5792,8 @@ static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battle_runTextboxUpdateAndSetStateBit1_8030F04);
-    return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){ R1, R4, R6, R7, R8, R9 };
+    return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){
+        R1, R4, R6, R7, R8, R9};
 }
 
 typedef struct {
@@ -5507,17 +5802,16 @@ typedef struct {
 } call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
 
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r1) {
+static inline call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4
+call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){
+        R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-enum {
-    BATTLE_TEXTBOX_UPDATE_SIZE = 0x20,
-    BATTLE_STATE_TEXTBOX_UPDATED = 1 << 1
-};
+enum { BATTLE_TEXTBOX_UPDATE_SIZE = 0x20, BATTLE_STATE_TEXTBOX_UPDATED = 1 << 1 };
 
 static const u32 BATTLE_TEXTBOX_FILL_VALUE = 0xFFFFFFFFu;
 
@@ -5530,11 +5824,9 @@ static u32 battle_runTextboxUpdateAndSetStateBit1(u32 projectionInput, u32 objec
 
     call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 textbox =
         call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(
-            projectedPosition, BATTLE_TEXTBOX_UPDATE_SIZE, 0,
-            BATTLE_TEXTBOX_FILL_VALUE, BATTLE_TEXTBOX_FILL_VALUE, 1);
+            projectedPosition, BATTLE_TEXTBOX_UPDATE_SIZE, 0, BATTLE_TEXTBOX_FILL_VALUE, BATTLE_TEXTBOX_FILL_VALUE, 1);
 
-    call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(
-        0, textbox.cameraDelta);
+    call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(0, textbox.cameraDelta);
 
     return stateFlags | BATTLE_STATE_TEXTBOX_UPDATED;
 }
@@ -5552,7 +5844,8 @@ Next battle_runTextboxUpdateAndSetStateBit1_80313D4(void) {
 
 /* ── battle_scrollTickStepOrStop_80313FC ── */
 SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
-LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode,
+                                    u32 previousOffsetX);
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
 enum {
@@ -5578,13 +5871,11 @@ static battle_scrollTickResult battle_scrollTickStepOrStop(Rec_scroll_accumulate
 
     /* Advance the scroll and test the new position against the wedge */
     SpriteScreenBox *wedge = scroll_accumulate_step(scrollInput, scrollObject);
-    LineWedgeHit wedgeHit = hit_test_line_vs_wedge((ScrollWedge *)wedge, 0, WEDGE_HIT_EXTENT,
-                                                   WEDGE_HIT_EXTENT, WEDGE_HIT_EXTENT,
-                                                   WEDGE_TEST_SINGLE_POINT, previousOffsetX);
+    LineWedgeHit wedgeHit = hit_test_line_vs_wedge((ScrollWedge *)wedge, 0, WEDGE_HIT_EXTENT, WEDGE_HIT_EXTENT,
+                                                   WEDGE_HIT_EXTENT, WEDGE_TEST_SINGLE_POINT, previousOffsetX);
 
     /* Move the camera by the hit test's vertical offset only */
-    out.camera = camera_move_by_delta(0, wedgeHit.offsetY, wedgeHit.lastProductOrOffsetX,
-                                      wedgeHit.lineDyOrRemainder);
+    out.camera = camera_move_by_delta(0, wedgeHit.offsetY, wedgeHit.lastProductOrOffsetX, wedgeHit.lineDyOrRemainder);
 
     out.statusFlags = statusFlags | SCROLL_ARRIVED_FLAG;
     return out;
@@ -5592,8 +5883,8 @@ static battle_scrollTickResult battle_scrollTickStepOrStop(Rec_scroll_accumulate
 
 Next battle_scrollTickStepOrStop_80313FC(void) {
     u32 scrollInput = R0, callerArg1 = R1, callerArg2 = R2, scrollObject = R5;
-    battle_scrollTickResult res = battle_scrollTickStepOrStop(G(Rec_scroll_accumulate_step_srcBlock, R0),
-                                                              G(SpriteViewOwner, R5), R12, R9);
+    battle_scrollTickResult res =
+        battle_scrollTickStepOrStop(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5), R12, R9);
     R0 = scrollInput, R1 = callerArg1, R2 = callerArg2, R5 = scrollObject;
     R3 = res.camera.moved;
     R12 = res.statusFlags;
@@ -5620,7 +5911,8 @@ static inline u32 call_camera_moveByDelta_80310B0(u32 dx_raw, u32 dy_raw) {
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
-TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
+                                                  u32 end_y, u32 mode, u32 previous_offset_x);
 /* generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 calls its typed function textbox_projectRaysAcrossSegment directly (C values, no guest registers) */
 static inline u32 call_sub_8030F04(u32 *box, u32 end_y, u32 start_y, u32 start_x, u32 end_x, u32 mode) {
     return textbox_projectRaysAcrossSegment(box, start_x, start_y, end_x, end_y, mode, 0).offset_y;
@@ -5652,17 +5944,14 @@ typedef struct {
     u32 r12;
 } EdgeScrollResult;
 
-static EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12)
-{
+static EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
     EdgeScrollResult out;
 
     /* Pass 1: re-anchor, then request a scroll with extents
      * (x = -1, y = -1, width 0x20, height 0, layer 0) and apply it. */
     u32 anchor = call_sub_8031136(r0, r5);
-    u32 delta0 =
-        call_sub_8030E14(anchor, -1, -1, 0x20, 0, 0);
-    u32 move0 =
-        call_camera_moveByDelta_80310B0(delta0, 0);
+    u32 delta0 = call_sub_8030E14(anchor, -1, -1, 0x20, 0, 0);
+    u32 move0 = call_camera_moveByDelta_80310B0(delta0, 0);
 
     r12 |= move0;
 
@@ -5674,16 +5963,15 @@ static EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r
     out.r12 = r12;
 
     /* Status 1 after the first move: the scroll is complete, stop here. */
-    if (move0 == 1)
+    if (move0 == 1) {
         return out;
+    }
 
     /* Pass 2: re-anchor again, then request the opposite scroll
      * (x = 0x20, y = 0, width -1, height -1, layer 0) and apply it. */
     anchor = call_sub_8031136(r0, r5);
-    u32 delta1 =
-        call_sub_8030F04(G(u32, anchor), 0x20, 0, -1, -1, 0);
-    u32 move1 =
-        call_camera_moveByDelta_80310B0(0, delta1);
+    u32 delta1 = call_sub_8030F04(G(u32, anchor), 0x20, 0, -1, -1, 0);
+    u32 move1 = call_camera_moveByDelta_80310B0(0, delta1);
 
     out.r3 = move1;
     out.r12 = r12 | (move1 << 1);
@@ -5706,7 +5994,8 @@ Next camera_edgeScrollTwoPass_8031420(void) {
 /* ── battle_camScrollTwoPass_8031478 ── */
 SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
 
-ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode,
+                                u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
 static inline u32 call_sub_8030E8C(u32 bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode) {
     return camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0).delta_x;
@@ -5718,10 +6007,10 @@ static inline u32 call_camera_moveByDelta_80310B0_sub_8031478(u32 dx_raw, u32 dy
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
-
 u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
 
-TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
+                                                  u32 end_y, u32 mode, u32 previous_offset_x);
 /* generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 calls its typed function textbox_projectRaysAcrossSegment directly (C values, no guest registers) */
 static inline u32 call_sub_8030F04_sub_8031478(u32 box, u32 end_y, u32 start_y, u32 start_x, u32 end_x, u32 mode) {
     return textbox_projectRaysAcrossSegment(G(u32, box), start_x, start_y, end_x, end_y, mode, 0).offset_y;
@@ -5739,22 +6028,25 @@ enum {
     SEGMENT_END_Y = 0x20,
 };
 
-typedef struct { u32 last_move; u32 scroll_bits; } cam_scroll_result_t;
+typedef struct {
+    u32 last_move;
+    u32 scroll_bits;
+} cam_scroll_result_t;
 
-static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlock *coords,
-                                               SpriteViewOwner *owner, u32 scroll_bits) {
+static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlock *coords, SpriteViewOwner *owner,
+                                               u32 scroll_bits) {
     /* Pass 1: accumulate the scroll step, then nudge the camera horizontally (dy = 0). */
     u32 bounds = (uintptr_t)scroll_accumulate_step(coords, owner);
-    u32 delta_x = call_sub_8030E8C(bounds, BOUNDARY_LINE_X, BOUNDARY_LINE_X,
-                                   0, BOUNDARY_LINE_END_Y, 0);
+    u32 delta_x = call_sub_8030E8C(bounds, BOUNDARY_LINE_X, BOUNDARY_LINE_X, 0, BOUNDARY_LINE_END_Y, 0);
     u32 horizontal_move = call_camera_moveByDelta_80310B0_sub_8031478(delta_x, 0);
 
     /* Fold the horizontal result (shift 0) into the accumulated mask. */
     scroll_bits |= horizontal_move;
 
     /* If the horizontal result is exactly one, skip the vertical pass. */
-    if (horizontal_move == 1)
-        return (cam_scroll_result_t){ .last_move = horizontal_move, .scroll_bits = scroll_bits };
+    if (horizontal_move == 1) {
+        return (cam_scroll_result_t){.last_move = horizontal_move, .scroll_bits = scroll_bits};
+    }
 
     /* Pass 2: apply the shake offset, then nudge the camera vertically (dx = 0). */
     u32 box = applyShakeOffsetAndProject((ShakeCoords *)coords, owner);
@@ -5764,7 +6056,7 @@ static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlo
     /* Fold the vertical result (shift 1) into the mask. */
     scroll_bits |= vertical_move << 1;
 
-    return (cam_scroll_result_t){ .last_move = vertical_move, .scroll_bits = scroll_bits };
+    return (cam_scroll_result_t){.last_move = vertical_move, .scroll_bits = scroll_bits};
 }
 
 /* battle_camScrollTwoPass_8031478(r0, r5, r12) -> r0 r1 r2 r3 r5 r12
@@ -5772,8 +6064,8 @@ static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlo
  * r3, r12 are computed by the two-pass scroll. */
 Next battle_camScrollTwoPass_8031478(void) {
     u32 s0 = R0, s1 = R1, s2 = R2, s5 = R5;
-    cam_scroll_result_t res = two_pass_cam_scroll(G(Rec_scroll_accumulate_step_srcBlock, s0),
-                                                  G(SpriteViewOwner, s5), R12);
+    cam_scroll_result_t res =
+        two_pass_cam_scroll(G(Rec_scroll_accumulate_step_srcBlock, s0), G(SpriteViewOwner, s5), R12);
     R0 = s0, R1 = s1, R2 = s2, R5 = s5, R3 = res.last_move, R12 = res.scroll_bits;
     RETURN_TO_CALLER();
 }
@@ -5788,9 +6080,13 @@ static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_sc
     return R0;
 }
 
-typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC;
+typedef struct {
+    u32 r0, r4, r6, r7, r8, r9;
+} call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC;
 /* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
-static inline call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+static inline call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC
+call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5,
+                                                                         u32 r6) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
@@ -5798,16 +6094,20 @@ static inline call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrol
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
-    return (call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC){ R0, R4, R6, R7, R8, R9 };
+    return (call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC){R0, R4, R6, R7, R8, R9};
 }
 
-typedef struct { u32 r3, r4, r6; bool v; } call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC;
+typedef struct {
+    u32 r3, r4, r6;
+    bool v;
+} call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC;
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(u32 r0, u32 r1) {
+static inline call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC
+call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC){ R3, R4, R6, OVERFLOW_FLAG() };
+    return (call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC){R3, R4, R6, OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
@@ -5818,9 +6118,12 @@ static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollStep_803
     return R0;
 }
 
-typedef struct { u32 r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC;
+typedef struct {
+    u32 r1, r4, r6, r7, r8, r9;
+} call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC;
 /* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
-static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC
+call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
@@ -5828,7 +6131,7 @@ static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollS
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
-    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC){ R1, R4, R6, R7, R8, R9 };
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC){R1, R4, R6, R7, R8, R9};
 }
 
 /* battle_scrollStep_80314CC (0x080314CC), with its shared tail entered at loc_803150E. The original
@@ -5841,7 +6144,8 @@ typedef struct {
     u32 nz;
 } CmpOperands_battle_scrollStep_80314CC;
 
-static CmpOperands_battle_scrollStep_80314CC cmp_operands_for_flags_battle_scrollStep_80314CC(u32 result, bool carry, bool overflow) {
+static CmpOperands_battle_scrollStep_80314CC cmp_operands_for_flags_battle_scrollStep_80314CC(u32 result, bool carry,
+                                                                                              bool overflow) {
     CmpOperands_battle_scrollStep_80314CC o;
 
     o.a = overflow ? (carry ? 0x80000000u : 0x7FFFFFFFu) : carry;
@@ -5857,7 +6161,8 @@ typedef struct {
 } CameraOut;
 
 static CameraOut camera_move(u32 r0, u32 r1) {
-    call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC cam = call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(r0, r1);
+    call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC cam =
+        call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(r0, r1);
     CameraOut c;
     c.r3 = cam.r3;
     c.r4 = cam.r4;
@@ -5897,7 +6202,8 @@ static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits
     /* Shake the object, hit-test its segment, then step the camera. */
     u32 shaken = call_battleObject_applyShakeOffsetAndProject_8031136_battle_scrollStep_80314CC(entry_r0, entry_r5);
     call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC seg =
-        call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(shaken, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x20, 0, 0);
+        call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(shaken, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x20,
+                                                                                 0, 0);
     CameraOut first = camera_move(seg.r0, 0);
     u32 bits = scroll_bits | first.r3;
 
@@ -5954,9 +6260,12 @@ Next loc_803150E(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
 
-ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode,
+                                u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
-static inline u32 call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(u32 bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode) {
+static inline u32 call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(u32 bounds, u32 pos_a,
+                                                                                                 u32 pos_b, u32 ref_a,
+                                                                                                 u32 ref_b, u32 mode) {
     return camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0).delta_x;
 }
 
@@ -5966,19 +6275,23 @@ static inline u32 call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelSte
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
-LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode,
+                                    u32 previousOffsetX);
 /* generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C calls its typed function hit_test_line_vs_wedge directly (C values, no guest registers) */
-static inline u32 call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(u32 wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode) {
+static inline u32 call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(u32 wedge,
+                                                                                                       u32 xA, u32 yA,
+                                                                                                       u32 xB, u32 yB,
+                                                                                                       u32 testMode) {
     return hit_test_line_vs_wedge(G(ScrollWedge, wedge), xA, yA, xB, yB, testMode, 0).offsetY;
 }
 
 /* What the panel-step scroll reports to its caller. */
 typedef struct {
-    u32 lastMoveFlag;   /* flag of the last camera move made */
-    u32 hitMask;        /* the caller's mask with the move flags added */
+    u32 lastMoveFlag; /* flag of the last camera move made */
+    u32 hitMask;      /* the caller's mask with the move flags added */
 } ScrollStepResult;
 
-#define PANEL_STEP_PX 0x20   /* one battle panel is 32 px */
+#define PANEL_STEP_PX 0x20 /* one battle panel is 32 px */
 
 /* Advance the camera by one panel step against collision, adding each move's flag to the hit mask. */
 static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_srcBlock *srcBlock,
@@ -5991,16 +6304,16 @@ static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_
 
     /* First move: scroll by the collision-adjusted delta of the accumulated step. */
     scrollStep = (uintptr_t)scroll_accumulate_step(srcBlock, owner);
-    deltaX = call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(scrollStep, PANEL_STEP_PX,
-                                                   PANEL_STEP_PX, 0, PANEL_STEP_PX, 0);
+    deltaX = call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(
+        scrollStep, PANEL_STEP_PX, PANEL_STEP_PX, 0, PANEL_STEP_PX, 0);
     moveFlag = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(deltaX, 0);
     hitMask |= moveFlag;
 
     /* Unless the first move's flag is 1, also move by the wedge hit-test offset. */
     if (moveFlag != 1) {
         scrollStep = (uintptr_t)scroll_accumulate_step(srcBlock, owner);
-        offsetY = call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(scrollStep, 0,
-                                                           PANEL_STEP_PX, PANEL_STEP_PX, PANEL_STEP_PX, 0);
+        offsetY = call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(
+            scrollStep, 0, PANEL_STEP_PX, PANEL_STEP_PX, PANEL_STEP_PX, 0);
         moveFlag = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(0, offsetY);
         hitMask |= moveFlag << 1;
     }
@@ -6013,8 +6326,8 @@ static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_
 /* battle_scrollAdvanceByPanelStep_8031520(r0, r5, r12) -> r0 r1 r2 r3 r5 r12 */
 Next battle_scrollAdvanceByPanelStep_8031520(void) {
     u32 owner = R5;
-    ScrollStepResult res = advance_scroll_by_panel_step(G(Rec_scroll_accumulate_step_srcBlock, R0),
-                                                        G(SpriteViewOwner, owner), R12);
+    ScrollStepResult res =
+        advance_scroll_by_panel_step(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, owner), R12);
     R3 = res.lastMoveFlag;
     R5 = owner;
     R12 = res.hitMask;
@@ -6025,7 +6338,6 @@ Next battle_scrollAdvanceByPanelStep_8031520(void) {
 /* Panel-rectangle hit test (bn6f 0x08031570). The object's two stored extents are
  * scaled by the rectangle's width and height and offset by the cross term. The
  * object counts as hit when the total is negative. */
-
 
 /* Sign test: a negative total means the object overlaps the rectangle. */
 static u32 panel_hit_verdict(u32 total) {
@@ -6050,7 +6362,8 @@ static PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 panel_hit_tail(u3
 /* Head of battleObject_isHitByPanelRectangle_8031570: r0 = object, r2 = ya,
  * r3 = yb, r4 = xa, r5 = xb. Computes the rectangle deltas and cross term,
  * then the shared tail does the rest. */
-PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb) {
+PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(
+    Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb) {
     u32 dx = xb - xa;
     u32 dy = ya - yb;
     u32 cross = yb * xa - ya * xb;
@@ -6065,7 +6378,8 @@ PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHea
 
 /* Entry at battleObject_isHitByPanelRectangle_8031570 */
 Next battleObject_isHitByPanelRectangle_8031570(void) {
-    PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 out = battleObject_panelHitHead(G(Rec_battleObject_panelHitHead_obj, R0), R2, R3, R4, R5);
+    PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 out =
+        battleObject_panelHitHead(G(Rec_battleObject_panelHitHead_obj, R0), R2, R3, R4, R5);
     R0 = out.hit, R2 = out.cross, R3 = out.edgeSum, R4 = out.edgeB, R5 = out.total, R6 = out.dx, R7 = out.dy;
     RETURN_TO_CALLER();
 }
@@ -6100,8 +6414,7 @@ Next loc_803158C(void) {
 /* Tests a point (x first, then y) against the line described by
  * (line_p, line_q, line_r, line_s). The point is inside when the sum of the
  * cross term and the dot term is negative. */
-struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q,
-                                            u32 line_r, u32 line_s) {
+struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s) {
     struct HalfPlaneTest test;
 
     test.span_s_r = line_s - line_r;
@@ -6134,10 +6447,11 @@ static CursorBlinkRegs cursor_blink_advance_tail(u32 r2, u32 r3, u32 r4, u32 r5,
     CursorBlinkRegs out;
     r3 = r3 + r4;
     r5 = r5 + r3;
-    if ((s32)r5 > 0)
+    if ((s32)r5 > 0) {
         out.above_zero = 1;
-    else
+    } else {
         out.above_zero = 0;
+    }
     out.r2 = r2;
     out.r3 = r3;
     out.r4 = r4;
@@ -6204,15 +6518,11 @@ Next math_pointLeftOfLineTest_80315DC(void) {
 }
 
 /* ── coordEvent_setHalfwordAndDataPointer_8031600 ── */
-enum {
-    TEXT_COMMAND_SIZE = 4,
-    TEXT_PRINTER_END_BYTE = 0xFE
-};
+enum { TEXT_COMMAND_SIZE = 4, TEXT_PRINTER_END_BYTE = 0xFE };
 
 /* Queue the command operand and mark the text printer idle. */
-void text_printer_queue_end_command(const u32 *command, u32 cursor,
-                                          u16 *operand, u32 *next_cursor,
-                                          u8 *first_marker, u8 *second_marker) {
+void text_printer_queue_end_command(const u32 *command, u32 cursor, u16 *operand, u32 *next_cursor, u8 *first_marker,
+                                    u8 *second_marker) {
     u32 entry = *command;
 
     *operand = entry;
@@ -6222,38 +6532,42 @@ void text_printer_queue_end_command(const u32 *command, u32 cursor,
 }
 
 Next coordEvent_setHalfwordAndDataPointer_8031600(void) {
-    text_printer_queue_end_command(G(u32, R0), R0,
-                                   G(u16, A_word_2011A24),
-                                   G(u32, A_dword_2011A20),
-                                   G(u8, A_byte_2011A26),
-                                   G(u8, A_byte_2011A27));
+    text_printer_queue_end_command(G(u32, R0), R0, G(u16, A_word_2011A24), G(u32, A_dword_2011A20),
+                                   G(u8, A_byte_2011A26), G(u8, A_byte_2011A27));
     RETURN_TO_CALLER();
 }
 
 /* ── checkZCoordModifiers_8031612 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612;
+typedef struct {
+    u32 r1, r3;
+} call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612;
 /* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612 call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(u32 r0, Rec_dword_2011A20 *r5) {
+static inline call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612
+call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(u32 r0, Rec_dword_2011A20 *r5) {
     R0 = r0;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    return (call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612){ R1, R3 };
+    return (call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612){R1, R3};
 }
 
-typedef struct { u32 r2; Rec_check_z_coord_modifiers_best *r3; } call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612;
+typedef struct {
+    u32 r2;
+    Rec_check_z_coord_modifiers_best *r3;
+} call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612 call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(u32 r1, Rec_dword_2011A20 *r5) {
+static inline call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612
+call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(u32 r1, Rec_dword_2011A20 *r5) {
     R1 = r1;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
-    return (call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612){ R2, G(Rec_check_z_coord_modifiers_best, R3) };
+    return (call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612){
+        R2, G(Rec_check_z_coord_modifiers_best, R3)};
 }
 
 /* register form: The modifier handlers use the scan registers as arguments
  * and return multiple registers and flags directly to the caller. */
-static void call_z_modifier_handler(u32 object, u32 cell, u32 entry,
-                                    u32 modifier, u32 lastModifier, u32 type) {
+static void call_z_modifier_handler(u32 object, u32 cell, u32 entry, u32 modifier, u32 lastModifier, u32 type) {
     u32 offset = type * 4;
     u32 handler = LD32(A_dword_8031690 + offset);
 
@@ -6298,9 +6612,9 @@ s32 check_z_coord_modifiers(u32 object) {
             s32 height = (s32)LDS8((u32)(uintptr_t)lastModifier);
             s32 objectHeight = (s32)LDS16(object + 0xA);
 
-            if (objectHeight >= height &&
-                (best == 0 || (s32)LDS8((u32)(uintptr_t)best) <= height))
+            if (objectHeight >= height && (best == 0 || (s32)LDS8((u32)(uintptr_t)best) <= height)) {
                 best = lastModifier;
+            }
 
             entry += 4;
         }
@@ -6329,7 +6643,7 @@ s32 check_z_coord_modifiers(u32 object) {
     R8 = saved8;
     R9 = saved9;
     R12 = saved12;
-    return (s32)R0;   /* the height the handler gives */
+    return (s32)R0; /* the height the handler gives */
 }
 
 Next checkZCoordModifiers_8031612(void) {
@@ -6339,7 +6653,7 @@ Next checkZCoordModifiers_8031612(void) {
 
 /* ── getOWObjectGridCellIndex_80316F8 ── */
 #define GRID_TILE_SHIFT 3
-#define GRID_TILE_MASK 7
+#define GRID_TILE_MASK  7
 
 /* An overworld object's position, layout as this function uses it: the pixel coordinates. */
 typedef struct {
@@ -6407,13 +6721,7 @@ Next getOWObjectGridCellIndex_80316F8(void) {
  * Returns the block, the source address and the last value written. */
 
 /* Slots of the scratch block. */
-enum {
-    REL_X = 0,
-    REL_Y = 1,
-    REL_NEXT_X = 3,
-    REL_NEXT_Y = 4
-};
-
+enum { REL_X = 0, REL_Y = 1, REL_NEXT_X = 3, REL_NEXT_Y = 4 };
 
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
 
@@ -6436,7 +6744,7 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
     value = (coords->nextY >> 15) - target_y2;
     block[REL_NEXT_Y] = value;
 
-    return (RelPosResult){ block};
+    return (RelPosResult){block};
 }
 
 Next battle_calcRelPosToTarget_803172E(void) {
@@ -6459,10 +6767,11 @@ EntryHeaderRegs get_current_entry_header(u32 selector) {
     regs.header_ptr = dword_2011A34;
     regs.signed_byte0 = regs.header_ptr->unk_00;
 
-    if (selector == 1)
+    if (selector == 1) {
         regs.byte2 = regs.header_ptr->unk_02;
-    else
+    } else {
         regs.byte2 = 0;
+    }
 
     regs.byte1 = regs.header_ptr->unk_01;
     return regs;
@@ -6488,20 +6797,30 @@ Next table_GetCurrentEntryHeader_8031760(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8031784_typed) */
 static Next L_returnZero_8031784(void) {
-#define SAVE do { R0 = r0; } while (0)
-#define LOAD do { r0 = R0; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, lr = LR;
     /* 08031784: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 08031786: mov r0, #0 */
     r0 = 0;
     /* 08031788: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6531,7 +6850,8 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline const u32 *call_battle_calcRelPosToTarget_803172E_sub_803178A(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline const u32 *call_battle_calcRelPosToTarget_803172E_sub_803178A(SourceCoords *source,
+                                                                            Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
@@ -6542,12 +6862,7 @@ static inline const u32 *call_battle_calcRelPosToTarget_803172E_sub_803178A(Sour
  */
 
 /* End points (x0, y0) and (x1, y1) of the edge for the half-plane test. */
-enum {
-    EDGE_X0 = 4,
-    EDGE_X1 = 4,
-    EDGE_Y0 = 0,
-    EDGE_Y1 = 0x10
-};
+enum { EDGE_X0 = 4, EDGE_X1 = 4, EDGE_Y0 = 0, EDGE_Y1 = 0x10 };
 
 /* Sum of the two header bytes, its operands, and what the header read leaves for the caller. */
 typedef struct {
@@ -6588,29 +6903,28 @@ CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2
 EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline void *call_battle_calcRelPosToTarget_803172E_sub_80317A6(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline void *call_battle_calcRelPosToTarget_803172E_sub_80317A6(SourceCoords *source,
+                                                                       Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(Rec_cursor_blink_setup_cursor *cursor, u32 first_extent, u32 second_extent, u32 start, u32 limit) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(Rec_cursor_blink_setup_cursor *cursor,
+                                                                             u32 first_extent, u32 second_extent,
+                                                                             u32 start, u32 limit) {
     return cursor_blink_setup(cursor, first_extent, second_extent, start, limit).above_zero;
 }
 
 /* Settings of the Z-coordinate test run on the relative position. */
-enum {
-    ZTEST_FIRST_EXTENT = 8,
-    ZTEST_SECOND_EXTENT = 8,
-    ZTEST_LIMIT = 0x10
-};
+enum { ZTEST_FIRST_EXTENT = 8, ZTEST_SECOND_EXTENT = 8, ZTEST_LIMIT = 0x10 };
 
 /* The two header bytes that are added together, plus the rest of the header
  * lookup that is left for the caller. */
 typedef struct {
-    u32 base;                                    /* header byte 0, sign-extended */
-    u32 offset;                                  /* header byte 2, or 0 when it is not requested */
-    Rec_EntryHeaderRegs_header_ptr *header_ptr;  /* current entry header */
-    u32 byte1;                                   /* header byte 1 */
+    u32 base;                                   /* header byte 0, sign-extended */
+    u32 offset;                                 /* header byte 2, or 0 when it is not requested */
+    Rec_EntryHeaderRegs_header_ptr *header_ptr; /* current entry header */
+    u32 byte1;                                  /* header byte 1 */
 } EntryModifier;
 
 /* Take the position of `object` relative to its target, run the Z-coordinate
@@ -6618,17 +6932,18 @@ typedef struct {
  * result selects. */
 static EntryModifier find_entry_for_target_position(SourceCoords *source, Rec_calc_rel_pos_to_target_target *object) {
     Rec_cursor_blink_setup_cursor *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317A6(source, object);
-    u32 selector = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(
-        rel_pos, ZTEST_FIRST_EXTENT, ZTEST_SECOND_EXTENT, 0, ZTEST_LIMIT);
+    u32 selector = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(rel_pos, ZTEST_FIRST_EXTENT,
+                                                                              ZTEST_SECOND_EXTENT, 0, ZTEST_LIMIT);
     EntryHeaderRegs header = get_current_entry_header(selector);
 
-    EntryModifier modifier = { header.signed_byte0, header.byte2, header.header_ptr, header.byte1 };
+    EntryModifier modifier = {header.signed_byte0, header.byte2, header.header_ptr, header.byte1};
     return modifier;
 }
 
 /* ow_zModifierTest80315B8_80317A6(r0, r5 = object) -> r0 = base + offset, r1 = 0, r2 = entry header, r3 = header byte 1 */
 Next ow_zModifierTest80315B8_80317A6(void) {
-    EntryModifier modifier = find_entry_for_target_position(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    EntryModifier modifier =
+        find_entry_for_target_position(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = modifier.base + modifier.offset;
     R1 = 0;
     R2 = (u32)(uintptr_t)modifier.header_ptr;
@@ -6650,12 +6965,14 @@ CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2
 EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline Rec_cursor_blink_setup_cursor *call_battle_calcRelPosToTarget_803172E_sub_80317C2(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline Rec_cursor_blink_setup_cursor *call_battle_calcRelPosToTarget_803172E_sub_80317C2(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return (Rec_cursor_blink_setup_cursor *)calc_rel_pos_to_target(source, target).relative_position;
 }
 
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8(Rec_cursor_blink_setup_cursor *point, u32 start_x, u32 end_x, u32 start_y, u32 end_y) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8(Rec_cursor_blink_setup_cursor *point, u32 start_x,
+                                                                 u32 end_x, u32 start_y, u32 end_y) {
     return cursor_blink_setup(point, start_x, end_x, start_y, end_y).above_zero;
 }
 
@@ -6675,9 +6992,8 @@ typedef struct {
 static EntrySumResult compute_cursor_entry_sum(SourceCoords *source, Rec_calc_rel_pos_to_target_target *scratch) {
     Rec_cursor_blink_setup_cursor *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317C2(source, scratch);
 
-    u32 line_side_textbox_sumCursorEntryHeader_80317C2 = call_textbox_computeCursorBlinkAdvance_80315B8(rel_pos,
-                                                                   TEST_LINE_START_X, TEST_LINE_END_X,
-                                                                   TEST_LINE_Y, TEST_LINE_Y);
+    u32 line_side_textbox_sumCursorEntryHeader_80317C2 = call_textbox_computeCursorBlinkAdvance_80315B8(
+        rel_pos, TEST_LINE_START_X, TEST_LINE_END_X, TEST_LINE_Y, TEST_LINE_Y);
 
     EntryHeaderRegs header = get_current_entry_header(line_side_textbox_sumCursorEntryHeader_80317C2);
 
@@ -6707,31 +7023,29 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline const void *call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline const void *call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 /* The fixed edge that the relative position is tested against. */
-enum {
-    EDGE_LINE_P = 0,
-    EDGE_LINE_Q = 0x10,
-    EDGE_LINE_R = 0xC,
-    EDGE_LINE_S = 0xC
-};
+enum { EDGE_LINE_P = 0, EDGE_LINE_Q = 0x10, EDGE_LINE_R = 0xC, EDGE_LINE_S = 0xC };
 
 /* Relative position to the target, then a half-plane test against the fixed
  * edge. The test's outcome selects how the current table entry header is read. */
-static EntryHeaderRegs battle_edgeTest_currentEntryHeader(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
-    struct HalfPlaneTest edge_test = half_plane_test(
-        call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(source, target),
-        EDGE_LINE_P, EDGE_LINE_Q, EDGE_LINE_R, EDGE_LINE_S);
+static EntryHeaderRegs battle_edgeTest_currentEntryHeader(SourceCoords *source,
+                                                          Rec_calc_rel_pos_to_target_target *target) {
+    struct HalfPlaneTest edge_test =
+        half_plane_test(call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(source, target),
+                        EDGE_LINE_P, EDGE_LINE_Q, EDGE_LINE_R, EDGE_LINE_S);
     return get_current_entry_header(edge_test.inside);
 }
 
 /* battle_edgeTestGetCurrentTableEntry: 080317DE-080317FA THUMB inputs: r0 r5 lr; outputs: nz c v r0 r1
  * r2 r3 lr Returns the sum of header bytes 0 and 2 in r0. */
 Next battle_edgeTestGetCurrentTableEntry(void) {
-    EntryHeaderRegs header = battle_edgeTest_currentEntryHeader(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    EntryHeaderRegs header =
+        battle_edgeTest_currentEntryHeader(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = (u32)header.signed_byte0 + header.byte2;
     R1 = 0;
     R2 = (u32)(uintptr_t)header.header_ptr;
@@ -6743,7 +7057,7 @@ Next battle_edgeTestGetCurrentTableEntry(void) {
 EntryHeaderRegs get_current_entry_header(u32 selector);
 
 enum {
-    HEADER_SELECT_WITH_BYTE2 = 1   /* selector that also reads header byte 2 */
+    HEADER_SELECT_WITH_BYTE2 = 1 /* selector that also reads header byte 2 */
 };
 
 /* The column count together with the header it was computed from. */
@@ -6775,7 +7089,8 @@ Next table_GetCurrentEntryColumnCount_80317FA(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
@@ -6794,16 +7109,16 @@ EntryHeaderRegs get_current_entry_header(u32 selector);
  */
 
 enum {
-    SHIFT_WIDTH_BITS = 32,      /* shifting by this much or more moves every bit out */
-    MODIFIER_BASE = 2,          /* value shifted by n for the second result */
-    BASE_CARRY_OUT_SHIFT = 2    /* the shift that moves the base's set bit into carry */
+    SHIFT_WIDTH_BITS = 32,   /* shifting by this much or more moves every bit out */
+    MODIFIER_BASE = 2,       /* value shifted by n for the second result */
+    BASE_CARRY_OUT_SHIFT = 2 /* the shift that moves the base's set bit into carry */
 };
 
 typedef struct {
     u32 z_modifier;
-    u32 shifted_base;       /* 2 >> n */
-    u32 shifted_position;   /* first relative position word >> n */
-    u32 header_byte1;       /* the shift amount as read from the header */
+    u32 shifted_base;     /* 2 >> n */
+    u32 shifted_position; /* first relative position word >> n */
+    u32 header_byte1;     /* the shift amount as read from the header */
     bool carry;
     bool overflow;
 } ZModifierResult;
@@ -6819,10 +7134,9 @@ static s32 asr_by_amount(s32 value, u32 amount) {
 }
 
 static ZModifierResult ow_z_modifier_shifted_half(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
-    u32 *rel_pos =
-        call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(source, target);
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(source, target);
 
-    EntryHeaderRegs header = get_current_entry_header(1);   /* selector 1: also read header byte 2 */
+    EntryHeaderRegs header = get_current_entry_header(1); /* selector 1: also read header byte 2 */
     u32 shift = header.byte1 & 0xFF;
 
     u32 header_sum = header.signed_byte0 + header.byte2;
@@ -6837,10 +7151,11 @@ static ZModifierResult ow_z_modifier_shifted_half(SourceCoords *source, Rec_calc
     out.header_byte1 = header.byte1;
 
     /* A shift by 0 keeps the carry of the halving, which is bit 0 of the difference. */
-    if (shift == 0)
+    if (shift == 0) {
         out.carry = (diff & 1) != 0;
-    else
+    } else {
         out.carry = (shift == BASE_CARRY_OUT_SHIFT);
+    }
 
     /* Signed overflow of doubled - shifted. */
     out.overflow = (((doubled ^ shifted) & (doubled ^ diff)) >> 31) != 0;
@@ -6863,7 +7178,8 @@ Next ow_computeZModifierShiftedHalf_8031808(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
@@ -6872,10 +7188,10 @@ EntryHeaderRegs get_current_entry_header(u32 selector);
 /* battle_calcPanelDistance_803182A: 0803182A-08031852 THUMB, bn6f asm03_0.s:25936 */
 
 enum {
-    HEADER_WITH_BYTE2 = 1,  /* entry header selector that also reads header byte 2 */
-    SHIFT_LIMIT = 32,       /* register shifts of this much or more shift every bit out */
-    SPAN_BIAS = 8,          /* subtracted (scaled) from the sum of the header counts */
-    STEP_BASE = 2           /* scaled by the header shift and returned with the distance */
+    HEADER_WITH_BYTE2 = 1, /* entry header selector that also reads header byte 2 */
+    SHIFT_LIMIT = 32,      /* register shifts of this much or more shift every bit out */
+    SPAN_BIAS = 8,         /* subtracted (scaled) from the sum of the header counts */
+    STEP_BASE = 2          /* scaled by the header shift and returned with the distance */
 };
 
 #define OVERFLOW_CARRY_SET_A   0x80000000u
@@ -6886,26 +7202,30 @@ enum {
 /* Thumb shift-by-register uses the low byte of the shift register, and shifts
  * of 32 or more saturate (ASR fills with the sign bit, LSR yields zero). */
 static u32 asr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
-    if (shift == 0)
+    if (shift == 0) {
         return value;
-    if (shift >= SHIFT_LIMIT)
+    }
+    if (shift >= SHIFT_LIMIT) {
         return (s32)value >> 31;
+    }
     return (s32)value >> shift;
 }
 
 static u32 lsr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
-    if (shift == 0)
+    if (shift == 0) {
         return value;
-    if (shift >= SHIFT_LIMIT)
+    }
+    if (shift >= SHIFT_LIMIT) {
         return 0;
+    }
     return value >> shift;
 }
 
 typedef struct {
     u32 distance;
-    u32 step;           /* STEP_BASE >> shift */
-    u32 scaled_offset;  /* the relative position value >> shift */
-    u32 header_byte1;   /* the entry header's shift byte, as read */
+    u32 step;          /* STEP_BASE >> shift */
+    u32 scaled_offset; /* the relative position value >> shift */
+    u32 header_byte1;  /* the entry header's shift byte, as read */
 } PanelDistanceResult;
 
 /* Panel distance from the source entity to its target, adjusted by the current
@@ -6934,12 +7254,13 @@ static PanelDistanceResult calc_panel_distance(SourceCoords *source, Rec_calc_re
 
     /* C is the last bit shifted out by the step's shift, or by the halving
      * when the step is not shifted */
-    if (shift == 0)
+    if (shift == 0) {
         carry = sum & 1;
-    else if (shift > SHIFT_LIMIT)
+    } else if (shift > SHIFT_LIMIT) {
         carry = 0;
-    else
+    } else {
         carry = (STEP_BASE >> (shift - 1)) & 1;
+    }
 
     return out;
 }
@@ -6957,7 +7278,8 @@ Next battle_calcPanelDistance_803182A(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
@@ -6974,22 +7296,24 @@ EntryHeaderRegs get_current_entry_header(u32 selector);
 
 enum {
     WORD_BITS_battle_calcDistPanelBetween_8031852 = 32,
-    UNSCALED_STEP = 2,      /* step before the entry's shift is applied */
-    STEP_CARRY_SHIFT = 2    /* the only nonzero shift that carries the step's set bit out */
+    UNSCALED_STEP = 2,   /* step before the entry's shift is applied */
+    STEP_CARRY_SHIFT = 2 /* the only nonzero shift that carries the step's set bit out */
 };
 
 typedef struct {
-    u32 distance;       /* half the difference */
-    u32 step;           /* unscaled step >> shift */
-    u32 scaled_offset;  /* relative position word arithmetically shifted by shift */
-    u32 header_shift;   /* byte 1 of the entry header, as read */
-    bool carry;         /* carry of the last shift */
-    bool overflow;      /* signed overflow of the subtraction */
+    u32 distance;      /* half the difference */
+    u32 step;          /* unscaled step >> shift */
+    u32 scaled_offset; /* relative position word arithmetically shifted by shift */
+    u32 header_shift;  /* byte 1 of the entry header, as read */
+    bool carry;        /* carry of the last shift */
+    bool overflow;     /* signed overflow of the subtraction */
 } DistPanelResult;
 
 /* Arithmetic right shift by a variable amount: 32 or more fills with the sign bit. */
 static u32 asr_by_reg(u32 value, u32 amount) {
-    return (s32)value >> (amount >= WORD_BITS_battle_calcDistPanelBetween_8031852 ? WORD_BITS_battle_calcDistPanelBetween_8031852 - 1 : amount);
+    return (s32)value >> (amount >= WORD_BITS_battle_calcDistPanelBetween_8031852
+                              ? WORD_BITS_battle_calcDistPanelBetween_8031852 - 1
+                              : amount);
 }
 
 /* Logical right shift by a variable amount: 32 or more gives zero. */
@@ -7000,7 +7324,7 @@ static u32 lsr_by_reg(u32 value, u32 amount) {
 static DistPanelResult calc_dist_panel_between(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     DistPanelResult result;
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(source, target);
-    EntryHeaderRegs header = get_current_entry_header(1);    /* selector 1: also read header byte 2 */
+    EntryHeaderRegs header = get_current_entry_header(1); /* selector 1: also read header byte 2 */
     u32 shift = header.byte1 & 0xFF;
     u32 doubled = (header.signed_byte0 + header.byte2) << 1;
     u32 scaled = asr_by_reg(rel_pos[1], shift);
@@ -7012,10 +7336,11 @@ static DistPanelResult calc_dist_panel_between(SourceCoords *source, Rec_calc_re
     result.header_shift = header.byte1;
 
     /* A zero shift of the step keeps the carry left by halving the difference. */
-    if (shift == 0)
+    if (shift == 0) {
         result.carry = (diff & 1) != 0;
-    else
+    } else {
         result.carry = shift == STEP_CARRY_SHIFT;
+    }
 
     result.overflow = (((doubled ^ scaled) & (doubled ^ diff)) >> 31) != 0;
     return result;
@@ -7036,47 +7361,56 @@ Next battle_calcDistPanelBetween_8031852(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031874(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031874(SourceCoords *source,
+                                                                      Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
-typedef struct { u32 value; u32 byte2; u32 byte1; } call_table_GetCurrentEntryHeader_8031760_result_sub_8031874;
+typedef struct {
+    u32 value;
+    u32 byte2;
+    u32 byte1;
+} call_table_GetCurrentEntryHeader_8031760_result_sub_8031874;
 /* generated wrapper: table_GetCurrentEntryHeader_8031760 calls its typed function get_current_entry_header directly (C values, no guest registers) */
-static inline call_table_GetCurrentEntryHeader_8031760_result_sub_8031874 call_table_GetCurrentEntryHeader_8031760_sub_8031874(u32 selector) {
+static inline call_table_GetCurrentEntryHeader_8031760_result_sub_8031874
+call_table_GetCurrentEntryHeader_8031760_sub_8031874(u32 selector) {
     EntryHeaderRegs result = get_current_entry_header(selector);
-    return (call_table_GetCurrentEntryHeader_8031760_result_sub_8031874){ (u32)result.signed_byte0, result.byte2, result.byte1 };
+    return (call_table_GetCurrentEntryHeader_8031760_result_sub_8031874){(u32)result.signed_byte0, result.byte2,
+                                                                         result.byte1};
 }
 
 enum {
-    WORD_BITS = 32,          /* shift amounts from here on move every bit out */
-    SIGN_BIT = 31,           /* position of the sign bit in a word */
-    EXTENT_INSET = 8,        /* inset taken off the entry extent, before scaling */
-    SCALE_BASE = 2,          /* value shifted down to give the returned scale */
-    SCALE_CARRY_SHIFT = 2    /* the one shift amount that carries out the set bit of SCALE_BASE */
+    WORD_BITS = 32,       /* shift amounts from here on move every bit out */
+    SIGN_BIT = 31,        /* position of the sign bit in a word */
+    EXTENT_INSET = 8,     /* inset taken off the entry extent, before scaling */
+    SCALE_BASE = 2,       /* value shifted down to give the returned scale */
+    SCALE_CARRY_SHIFT = 2 /* the one shift amount that carries out the set bit of SCALE_BASE */
 };
 
 /* Arithmetic shift right by a variable amount: large amounts fill with the sign bit. */
 static u32 asr_by_reg_sub_8031874(u32 value, u32 amount) {
-    if (amount >= WORD_BITS)
+    if (amount >= WORD_BITS) {
         amount = SIGN_BIT;
+    }
     return (s32)value >> amount;
 }
 
 /* Logical shift right by a variable amount: large amounts give zero. */
 static u32 lsr_by_reg_sub_8031874(u32 value, u32 amount) {
-    if (amount >= WORD_BITS)
+    if (amount >= WORD_BITS) {
         return 0;
+    }
     return value >> amount;
 }
 
 typedef struct {
-    u32 midpoint;      /* halved (extent + position field) */
-    u32 scale;         /* SCALE_BASE shifted down by the entry's shift amount */
-    u32 scaled_field;  /* field from the position record, shifted */
-    u32 shift_raw;     /* the entry header's shift byte, unmasked */
-    bool carry;        /* carry flag left for the caller */
-    bool overflow;     /* overflow flag left for the caller */
+    u32 midpoint;     /* halved (extent + position field) */
+    u32 scale;        /* SCALE_BASE shifted down by the entry's shift amount */
+    u32 scaled_field; /* field from the position record, shifted */
+    u32 shift_raw;    /* the entry header's shift byte, unmasked */
+    bool carry;       /* carry flag left for the caller */
+    bool overflow;    /* overflow flag left for the caller */
 } ScaledMidpoint;
 
 /* Midpoint of the battle-relative position and the current entry's extent,
@@ -7109,10 +7443,11 @@ static ScaledMidpoint calc_scaled_midpoint(SourceCoords *source, Rec_calc_rel_po
 
     /* Carry comes from the scale shift. A shift of 0 keeps the carry of the
      * halving before it, which is the low bit of the sum. */
-    if (amount != 0)
+    if (amount != 0) {
         out.carry = (amount == SCALE_CARRY_SHIFT);
-    else
+    } else {
         out.carry = (sum & 1) != 0;
+    }
 
     /* Overflow comes from extent + field: signed overflow. */
     out.overflow = (((~(extent ^ field)) & (extent ^ sum)) >> 31) != 0;
@@ -7133,14 +7468,10 @@ Next ow_zModifierCalcFromRelPos_8031874(void) {
 }
 
 /* ── chatbox_loadScriptWordAndResetScroll_803189C ── */
-enum {
-    CHATBOX_SCRIPT_WORD_SIZE = 4,
-    CHATBOX_SCROLL_RESET = 0xFE
-};
+enum { CHATBOX_SCRIPT_WORD_SIZE = 4, CHATBOX_SCROLL_RESET = 0xFE };
 
 /* Latch the low halfword of the next script word and reset both scroll positions. */
-void chatbox_loadScriptWordAndResetScroll(const u32 *scriptWord, u32 scriptPtr,
-                                                u8 *secondScrollPosition) {
+void chatbox_loadScriptWordAndResetScroll(const u32 *scriptWord, u32 scriptPtr, u8 *secondScrollPosition) {
     word_2013944 = *scriptWord;
     dword_2013940 = scriptPtr + CHATBOX_SCRIPT_WORD_SIZE;
     byte_2013946 = CHATBOX_SCROLL_RESET;
@@ -7155,14 +7486,17 @@ Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
 
 /* ── checkLayerPriority_80318b0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0;
+typedef struct {
+    u32 r1, r3;
+} call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0;
 /* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0 call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(u32 r0, u32 r5) {
+static inline call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0
+call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(u32 r0, u32 r5) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = r0;
     R5 = r5;
     GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0 left = { R1, R3 };
+    call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0 left = {R1, R3};
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;
@@ -7173,14 +7507,17 @@ static inline call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80
     return left;
 }
 
-typedef struct { u32 r2; } call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0;
+typedef struct {
+    u32 r2;
+} call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0 call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(u32 r1, u32 r5) {
+static inline call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0
+call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(u32 r1, u32 r5) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
-    call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0 left = { R2 };
+    call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0 left = {R2};
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;
@@ -7194,8 +7531,8 @@ static inline call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b
 /* Call a zone record's handler through its code address. Handlers take the object,
  * cell id, list entry and height in r0-r3, their own address in r4, and the data
  * table, kind * 4 and record in r5-r7. */
-static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height,
-                            u32 handler, u32 table, u32 kind_offset, u32 record) { /* register form: calls through a guest code address (noted by the tool) */
+static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height, u32 handler, u32 table, u32 kind_offset,
+                            u32 record) { /* register form: calls through a guest code address (noted by the tool) */
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = obj;
     R1 = id;
@@ -7224,12 +7561,13 @@ static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height,
 u32 check_layer_priority(u32 obj) {
     u32 table = A_dword_2013940;
 
-    ST32(A_dword_200F3D0, obj);    /* remember the object being tested */
+    ST32(A_dword_200F3D0, obj); /* remember the object being tested */
 
     u32 id = call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(obj, table).r1;
     u32 entry = call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(id, table).r2;
-    if (entry == 0)
+    if (entry == 0) {
         return 2;
+    }
 
     /* Entries with the same cell id are contiguous. */
     for (; LD16(entry) == id; entry += 4) {
@@ -7237,12 +7575,14 @@ u32 check_layer_priority(u32 obj) {
         s32 bottom = LDS8(record);
         s32 y = LDS16(obj + 0xA);
 
-        if (y < bottom)
+        if (y < bottom) {
             continue;
+        }
 
         u32 height = LD8(record + 2);
-        if (y > bottom + (s32)height)
+        if (y > bottom + (s32)height) {
             continue;
+        }
 
         ST32(table + (A_dword_2013954 - A_dword_2013940), record);
 
@@ -7255,8 +7595,8 @@ u32 check_layer_priority(u32 obj) {
 
 /* checkLayerPriority_80318b0(r0 = object) -> r0 */
 Next checkLayerPriority_80318b0(void) {
-    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;    /* the calls below change these; */
-    u32 r8 = R8, r9 = R9, r12 = R12;           /* the original saves and restores them */
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7; /* the calls below change these; */
+    u32 r8 = R8, r9 = R9, r12 = R12;        /* the original saves and restores them */
     R0 = check_layer_priority(R0);
     R4 = r4, R5 = r5, R6 = r6, R7 = r7;
     R8 = r8, R9 = r9, R12 = r12;
@@ -7273,8 +7613,9 @@ enum {
 /* battle_aiIndexToActorCount_8031980: maps an AI index to an actor count.
  * Returns 3 when the index is 1, otherwise 2. */
 u32 actor_count_for_ai_index(u32 aiIndex) {
-    if (aiIndex == 1)
+    if (aiIndex == 1) {
         return ACTOR_COUNT_AI_SUBSTATE_ONE;
+    }
     return ACTOR_COUNT_AI_SUBSTATE_OTHER;
 }
 
@@ -7294,20 +7635,30 @@ Next battle_aiIndexToActorCount_8031980(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8031998_typed) */
 static Next L_returnZero_8031998(void) {
-#define SAVE do { R0 = r0; } while (0)
-#define LOAD do { r0 = R0; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, lr = LR;
     /* 08031998: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0803199A: mov r0, #0 */
     r0 = 0;
     /* 0803199C: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -7343,13 +7694,16 @@ enum {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 /* generated wrapper: math_pointCrossHalfPlaneTest_8031594 calls its typed function half_plane_test directly (C values, no guest registers) */
-static inline u32 call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountForTargetSide(u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s) {
+static inline u32 call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountForTargetSide(u32 *point, u32 line_p,
+                                                                                             u32 line_q, u32 line_r,
+                                                                                             u32 line_s) {
     return half_plane_test(point, line_p, line_q, line_r, line_s).inside;
 }
 
@@ -7365,11 +7719,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountFor
 static u32 count_actors_on_target_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(target, actor);
     u32 sideIndex = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountForTargetSide(
-        relPos,
-        AI_SIDE_EDGE_START_X,
-        AI_SIDE_EDGE_START_Y,
-        AI_SIDE_EDGE_END_X,
-        AI_SIDE_EDGE_END_Y);
+        relPos, AI_SIDE_EDGE_START_X, AI_SIDE_EDGE_START_Y, AI_SIDE_EDGE_END_X, AI_SIDE_EDGE_END_Y);
 
     return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountForTargetSide(sideIndex);
 }
@@ -7384,13 +7734,15 @@ Next battle_aiActorCountForTargetSide(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319B6(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319B6(SourceCoords *source,
+                                                                      Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(Rec_cursor_blink_setup_cursor *cursor,
+                                                                             u32 r2, u32 r3, u32 r4, u32 r5) {
     return cursor_blink_setup(cursor, r2, r3, r4, r5).above_zero;
 }
 
@@ -7401,12 +7753,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_80319B6(u32 aiInde
 }
 
 /* Fixed box arguments of the check made against the relative position. */
-enum {
-    TARGET_BOX_X_EXTENT = 8,
-    TARGET_BOX_Y_EXTENT = 8,
-    TARGET_BOX_Z_OFFSET = 0,
-    TARGET_BOX_Z_EXTENT = 0x10
-};
+enum { TARGET_BOX_X_EXTENT = 8, TARGET_BOX_Y_EXTENT = 8, TARGET_BOX_Z_OFFSET = 0, TARGET_BOX_Z_EXTENT = 0x10 };
 
 /* Resolve a battle target's relative position, run the cursor blink step
  * on it with the fixed box arguments, then map the result to an actor count.
@@ -7414,8 +7761,8 @@ enum {
 static u32 resolve_target_actor_count(SourceCoords *targetSlot, Rec_calc_rel_pos_to_target_target *relArg) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319B6(targetSlot, relArg);
     u32 blinkResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(
-        (Rec_cursor_blink_setup_cursor *)relPos,
-        TARGET_BOX_X_EXTENT, TARGET_BOX_Y_EXTENT, TARGET_BOX_Z_OFFSET, TARGET_BOX_Z_EXTENT);
+        (Rec_cursor_blink_setup_cursor *)relPos, TARGET_BOX_X_EXTENT, TARGET_BOX_Y_EXTENT, TARGET_BOX_Z_OFFSET,
+        TARGET_BOX_Z_EXTENT);
     return call_battle_aiIndexToActorCount_8031980_sub_80319B6(blinkResult);
 }
 
@@ -7429,13 +7776,15 @@ Next layerRegion_handlerArgs8_8_0_16_80319B6(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319CE(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319CE(SourceCoords *source,
+                                                                      Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(Rec_cursor_blink_setup_cursor *cursor,
+                                                                             u32 r2, u32 r3, u32 r4, u32 r5) {
     return cursor_blink_setup(cursor, r2, r3, r4, r5).above_zero;
 }
 
@@ -7446,11 +7795,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_80319CE(u32 aiInde
 }
 
 /* size of the region checked around the target's relative position */
-enum {
-    TARGET_REGION_DEPTH = 0x10,
-    TARGET_REGION_EXTENT_X = 8,
-    TARGET_REGION_EXTENT_Y = 8
-};
+enum { TARGET_REGION_DEPTH = 0x10, TARGET_REGION_EXTENT_X = 8, TARGET_REGION_EXTENT_Y = 8 };
 
 /* Refresh the cursor for a target and return the actor count for the AI index.
  * The original passes the target's relative position through the cursor blink
@@ -7458,8 +7803,8 @@ enum {
 static u32 refresh_target_cursor_and_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *slot) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319CE(target, slot);
     u32 cursorResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(
-        (Rec_cursor_blink_setup_cursor *)relPos, 0, TARGET_REGION_DEPTH,
-        TARGET_REGION_EXTENT_X, TARGET_REGION_EXTENT_Y);
+        (Rec_cursor_blink_setup_cursor *)relPos, 0, TARGET_REGION_DEPTH, TARGET_REGION_EXTENT_X,
+        TARGET_REGION_EXTENT_Y);
     return call_battle_aiIndexToActorCount_8031980_sub_80319CE(cursorResult);
 }
 
@@ -7473,13 +7818,16 @@ Next layerRegion_handlerArgs0_16_8_8_80319CE(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 /* generated wrapper: math_pointCrossHalfPlaneTest_8031594 calls its typed function half_plane_test directly (C values, no guest registers) */
-static inline u32 call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountByTargetSide(u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s) {
+static inline u32 call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountByTargetSide(u32 *point, u32 line_p,
+                                                                                            u32 line_q, u32 line_r,
+                                                                                            u32 line_s) {
     return half_plane_test(point, line_p, line_q, line_r, line_s).inside;
 }
 
@@ -7490,12 +7838,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByT
 }
 
 /* Rectangle-style limits passed to the half-plane test as its extra arguments. */
-enum {
-    HALF_PLANE_ARG_X_MIN = 0,
-    HALF_PLANE_ARG_Y_MIN = 0x10,
-    HALF_PLANE_ARG_X_MAX = 0xC,
-    HALF_PLANE_ARG_Y_MAX = 0xC
-};
+enum { HALF_PLANE_ARG_X_MIN = 0, HALF_PLANE_ARG_Y_MIN = 0x10, HALF_PLANE_ARG_X_MAX = 0xC, HALF_PLANE_ARG_Y_MAX = 0xC };
 
 /* AI query: work out where the target is relative to the acting object,
  * classify that offset with the half-plane test, and return the actor count
@@ -7504,11 +7847,7 @@ static u32 count_actors_by_target_side(SourceCoords *target, Rec_calc_rel_pos_to
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(target, actor);
 
     u32 side_index = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountByTargetSide(
-        rel_pos,
-        HALF_PLANE_ARG_X_MIN,
-        HALF_PLANE_ARG_Y_MIN,
-        HALF_PLANE_ARG_X_MAX,
-        HALF_PLANE_ARG_Y_MAX);
+        rel_pos, HALF_PLANE_ARG_X_MIN, HALF_PLANE_ARG_Y_MIN, HALF_PLANE_ARG_X_MAX, HALF_PLANE_ARG_Y_MAX);
 
     return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByTargetSide(side_index);
 }
@@ -7526,12 +7865,14 @@ enum { AI_RANGE_RECT_SIZE = 0x10 };
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult result = calc_rel_pos_to_target(source, target);
     return (u32)(uintptr_t)result.relative_position;
 }
 
-PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
+PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(
+    Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
 /* generated wrapper: battleObject_isHitByPanelRectangle_8031570 calls its typed function battleObject_panelHitHead directly (C values, no guest registers) */
 static inline u32 call_battleObject_isHitByPanelRectangle_8031570(u32 obj, u32 ya, u32 yb, u32 xa, u32 xb) {
     return battleObject_panelHitHead(G(Rec_battleObject_panelHitHead_obj, obj), ya, yb, xa, xb).hit;
@@ -7548,7 +7889,8 @@ static inline u32 call_battle_aiIndexToActorCount_8031980(u32 aiIndex) {
  * The rectangle check uses offset (0, 0) with an AI_RANGE_RECT_SIZE x AI_RANGE_RECT_SIZE size. */
 static u32 ai_target_in_range_actor_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *rel_pos_mode) {
     u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(target, rel_pos_mode);
-    u32 ai_index = call_battleObject_isHitByPanelRectangle_8031570(rel_pos, 0, AI_RANGE_RECT_SIZE, AI_RANGE_RECT_SIZE, 0);
+    u32 ai_index =
+        call_battleObject_isHitByPanelRectangle_8031570(rel_pos, 0, AI_RANGE_RECT_SIZE, AI_RANGE_RECT_SIZE, 0);
     return call_battle_aiIndexToActorCount_8031980(ai_index);
 }
 
@@ -7562,13 +7904,15 @@ Next battle_aiTargetInRangeActorCount(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A16(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A16(SourceCoords *source,
+                                                                      Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 /* generated wrapper: math_pointCrossHalfPlaneTest_8031594 calls its typed function half_plane_test directly (C values, no guest registers) */
-static inline u32 call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s) {
+static inline u32 call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(u32 *point, u32 line_p, u32 line_q, u32 line_r,
+                                                                        u32 line_s) {
     return half_plane_test(point, line_p, line_q, line_r, line_s).inside;
 }
 
@@ -7579,17 +7923,15 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_8031A16(u32 aiInde
 }
 
 /* The region's edge runs from (0, 0) to (REGION_EDGE_END, REGION_EDGE_END). */
-enum {
-    REGION_EDGE_END = 0x10
-};
+enum { REGION_EDGE_END = 0x10 };
 
 /* Find the source's position relative to the target, test that point against the region edge's
  * half-plane, then look up the actor count using the test result as the AI index.
  * Returns the actor count. The condition flags are left as the final callee set them. */
 static u32 count_actors_past_halfplane(SourceCoords *source_position, Rec_calc_rel_pos_to_target_target *target) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A16(source_position, target);
-    u32 ai_index = call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(rel_pos, 0, REGION_EDGE_END,
-                                                                        0, REGION_EDGE_END);
+    u32 ai_index =
+        call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(rel_pos, 0, REGION_EDGE_END, 0, REGION_EDGE_END);
     return call_battle_aiIndexToActorCount_8031980_sub_8031A16(ai_index);
 }
 
@@ -7603,13 +7945,15 @@ Next map_layerRegionEdgeTest_8031A16(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A2E(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A2E(SourceCoords *source,
+                                                                      Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_8031A2E(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_8031A2E(Rec_cursor_blink_setup_cursor *cursor,
+                                                                             u32 r2, u32 r3, u32 r4, u32 r5) {
     return cursor_blink_setup(cursor, r2, r3, r4, r5).above_zero;
 }
 
@@ -7620,8 +7964,8 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_8031A2E(u32 aiInde
 }
 
 enum {
-    REGION_WIDTH = 16,  /* width of the layer region that is checked */
-    REGION_HEIGHT = 16  /* height of the layer region that is checked */
+    REGION_WIDTH = 16, /* width of the layer region that is checked */
+    REGION_HEIGHT = 16 /* height of the layer region that is checked */
 };
 
 /* Resolve the AI actor count for a battle target: convert the target to a
@@ -7647,13 +7991,15 @@ enum { FIELD_DIAGONAL_EXTENT = 0x10 };
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
 /* generated wrapper: math_pointLeftOfLineTest_80315DC calls its typed function math_point_left_of_line directly (C values, no guest registers) */
-static inline u32 call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(u32 *point, u32 y2, u32 y1, u32 x1, u32 x2) {
+static inline u32 call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(u32 *point, u32 y2, u32 y1,
+                                                                                       u32 x1, u32 x2) {
     return math_point_left_of_line(point, y2, y1, x1, x2).leftOfLine;
 }
 
@@ -7668,8 +8014,8 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByF
  * returns the actor count for that side. */
 static u32 ai_actor_count_by_field_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(target, actor);
-    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(
-        rel_pos, 0, FIELD_DIAGONAL_EXTENT, FIELD_DIAGONAL_EXTENT, 0);
+    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(rel_pos, 0, FIELD_DIAGONAL_EXTENT,
+                                                                                    FIELD_DIAGONAL_EXTENT, 0);
     return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByFieldSide(side);
 }
 
@@ -7702,15 +8048,10 @@ Next battleObject_getChipLockColourOne_8031A5E(void) {
 }
 
 /* ── overworldObject55_ReadStreamEntry_8031A68 ── */
-enum {
-    STREAM_ENTRY_SIZE = sizeof(u32),
-    STREAM_END_MARKER = 0xFE
-};
+enum { STREAM_ENTRY_SIZE = sizeof(u32), STREAM_END_MARKER = 0xFE };
 
 /* Save the entry's low half, advance the stream, and reset both sentinels. */
-void read_stream_entry(u32 stream_addr, const u32 *stream,
-                              u16 *last_value, u8 *first_marker,
-                              u8 *second_marker) {
+void read_stream_entry(u32 stream_addr, const u32 *stream, u16 *last_value, u8 *first_marker, u8 *second_marker) {
     u32 entry = *stream;
     *last_value = entry;
     dword_2013920 = stream_addr + STREAM_ENTRY_SIZE;
@@ -7719,21 +8060,23 @@ void read_stream_entry(u32 stream_addr, const u32 *stream,
 }
 
 Next overworldObject55_ReadStreamEntry_8031A68(void) {
-    read_stream_entry(R0, G(u32, R0), G(u16, A_word_2013924),
-                      G(u8, A_byte_2013926), G(u8, A_byte_2013927));
+    read_stream_entry(R0, G(u32, R0), G(u16, A_word_2013924), G(u8, A_byte_2013926), G(u8, A_byte_2013927));
     RETURN_TO_CALLER();
 }
 
 /* ── checkCoordinateTrigger_8031a7a ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result;
+typedef struct {
+    u32 r1, r3;
+} call_getOWObjectGridCellIndex_80316F8_result;
 /* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridCellIndex_80316F8(Rec_check_player_interaction_coords *r0, Rec_dword_2011A20 *r5) {
+static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridCellIndex_80316F8(
+    Rec_check_player_interaction_coords *r0, Rec_dword_2011A20 *r5) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = (u32)(uintptr_t)r0;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    call_getOWObjectGridCellIndex_80316F8_result left = { R1, R3 };
+    call_getOWObjectGridCellIndex_80316F8_result left = {R1, R3};
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;
@@ -7744,14 +8087,17 @@ static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridC
     return left;
 }
 
-typedef struct { u32 r2; } call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a;
+typedef struct {
+    u32 r2;
+} call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(u32 r1, Rec_dword_2011A20 *r5) {
+static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a
+call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(u32 r1, Rec_dword_2011A20 *r5) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R1 = r1;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
-    call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a left = { R2 };
+    call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a left = {R2};
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;
@@ -7762,13 +8108,16 @@ static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_80
     return left;
 }
 
-typedef struct { bool z, n; } call_TestEventFlag_result_checkCoordinateTrigger_8031a7a;
+typedef struct {
+    bool z, n;
+} call_TestEventFlag_result_checkCoordinateTrigger_8031a7a;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a call_TestEventFlag_checkCoordinateTrigger_8031a7a(u32 r0) {
+static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a
+call_TestEventFlag_checkCoordinateTrigger_8031a7a(u32 r0) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = r0;
     GUEST_CALL(TestEventFlag);
-    call_TestEventFlag_result_checkCoordinateTrigger_8031a7a left = { ZERO_FLAG(), NEGATIVE_FLAG() };
+    call_TestEventFlag_result_checkCoordinateTrigger_8031a7a left = {ZERO_FLAG(), NEGATIVE_FLAG()};
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;
@@ -7779,16 +8128,15 @@ static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a call_Test
     return left;
 }
 
-#define TRIGGER_X_OFFSET      0xA     /* s16 coordinate in the caller's position data that is range-checked */
-#define TRIGGER_LAST_FLAGGED  0xE     /* results up to this one also need their event flag set */
-#define TRIGGER_FLAG_BASE     0x16EF  /* event flag of result N is TRIGGER_FLAG_BASE + N */
-
+#define TRIGGER_X_OFFSET     0xA    /* s16 coordinate in the caller's position data that is range-checked */
+#define TRIGGER_LAST_FLAGGED 0xE    /* results up to this one also need their event flag set */
+#define TRIGGER_FLAG_BASE    0x16EF /* event flag of result N is TRIGGER_FLAG_BASE + N */
 
 /* register form: a call through a jump-table address, whose shape tests receive the
  * lookup state in fixed registers (r0-r7 and r12), which no typed wrapper covers.
  * A nonzero result means "hit". */
-static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 width,
-                            u32 triggers, u32 table_offset, u32 record, u32 type) {
+static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 width, u32 triggers, u32 table_offset,
+                            u32 record, u32 type) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = coords;
     R1 = cell;
@@ -7813,45 +8161,53 @@ static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 wi
 
 /* Find the first trigger in the grid cell under `coords` that the position hits. */
 CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords) {
-    CoordinateTrigger trigger = { 0, 0, 0 };
+    CoordinateTrigger trigger = {0, 0, 0};
     u32 cell, entry;
 
     dword_200F3D0 = (Rec_camera_move_by_delta_camera *)coords;
     cell = call_getOWObjectGridCellIndex_80316F8(coords, G(Rec_dword_2011A20, A_dword_2013920)).r1;
-    entry = call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, G(Rec_dword_2011A20, A_dword_2013920)).r2;
-    if (entry == 0)
+    entry =
+        call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, G(Rec_dword_2011A20, A_dword_2013920))
+            .r2;
+    if (entry == 0) {
         return trigger;
+    }
 
     /* entries are { u16 cell; u16 record offset }, grouped by cell */
     for (; LD16(entry) == cell; entry += 4) {
-        Rec_find_coordinate_trigger_record *record = G(Rec_find_coordinate_trigger_record, LD16(entry + 2) + dword_2013920);
+        Rec_find_coordinate_trigger_record *record =
+            G(Rec_find_coordinate_trigger_record, LD16(entry + 2) + dword_2013920);
         s32 start = record->unk_00;
         s32 position = coords->unk_0A;
         u32 width, type, table_offset, handler, result;
 
-        if (position < start)
+        if (position < start) {
             continue;
+        }
         width = record->unk_02;
-        if (position > (s32)(start + width))
+        if (position > (s32)(start + width)) {
             continue;
+        }
 
         /* run the shape test for this record's type */
         dword_2013934 = (u32)(uintptr_t)record;
         type = record->unk_03;
         table_offset = type * 4;
         handler = jt_8031B10[table_offset / sizeof(*jt_8031B10)];
-        result = run_trigger_test(handler, (uintptr_t)coords, cell, entry, width,
-                                  A_dword_2013920, table_offset, (u32)(uintptr_t)record, type);
-        if (result == 0)
+        result = run_trigger_test(handler, (uintptr_t)coords, cell, entry, width, A_dword_2013920, table_offset,
+                                  (u32)(uintptr_t)record, type);
+        if (result == 0) {
             continue;
+        }
 
         trigger.id = result;
         trigger.result = result;
         trigger.type = type;
         /* TestEventFlag: Z set when the flag is clear */
         if ((s32)result <= TRIGGER_LAST_FLAGGED &&
-            call_TestEventFlag_checkCoordinateTrigger_8031a7a(result + TRIGGER_FLAG_BASE).z)
+            call_TestEventFlag_checkCoordinateTrigger_8031a7a(result + TRIGGER_FLAG_BASE).z) {
             trigger.id = 0;
+        }
         return trigger;
     }
     return trigger;
@@ -7923,20 +8279,30 @@ Next chatbox_getCursorBlinkState_8031B7C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8031B94_typed) */
 static Next L_returnZero_8031B94(void) {
-#define SAVE do { R0 = r0; } while (0)
-#define LOAD do { r0 = R0; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, lr = LR;
     /* 08031B94: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 08031B96: mov r0, #0 */
     r0 = 0;
     /* 08031B98: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -7964,7 +8330,8 @@ Next returnZero_8031B94(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline const u32 *call_battle_calcRelPosToTarget_803172E(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline const u32 *call_battle_calcRelPosToTarget_803172E(SourceCoords *source,
+                                                                Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
@@ -7972,29 +8339,23 @@ struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
 /* The directed edge the relative position is tested against. */
-enum {
-    HIT_EDGE_LINE_P = 4,
-    HIT_EDGE_LINE_Q = 4,
-    HIT_EDGE_LINE_R = 0,
-    HIT_EDGE_LINE_S = 0x10
-};
+enum { HIT_EDGE_LINE_P = 4, HIT_EDGE_LINE_Q = 4, HIT_EDGE_LINE_R = 0, HIT_EDGE_LINE_S = 0x10 };
 
 /* Compute the object's position relative to the target, test it against the hit edge,
  * then pass the side flag on as the mode of the cursor blink state query. */
-static ChatboxBlinkResult battleObject_checkCollisionWithTarget(SourceCoords *object, Rec_calc_rel_pos_to_target_target *target) {
+static ChatboxBlinkResult battleObject_checkCollisionWithTarget(SourceCoords *object,
+                                                                Rec_calc_rel_pos_to_target_target *target) {
     const u32 *relativePoint = call_battle_calcRelPosToTarget_803172E(object, target);
-    struct HalfPlaneTest sideTest = half_plane_test(relativePoint,
-                                                    HIT_EDGE_LINE_P,
-                                                    HIT_EDGE_LINE_Q,
-                                                    HIT_EDGE_LINE_R,
-                                                    HIT_EDGE_LINE_S);
+    struct HalfPlaneTest sideTest =
+        half_plane_test(relativePoint, HIT_EDGE_LINE_P, HIT_EDGE_LINE_Q, HIT_EDGE_LINE_R, HIT_EDGE_LINE_S);
 
     return chatbox_getCursorBlinkState(sideTest.inside);
 }
 
 /* battleObject_checkCollisionWithTarget_8031B9A: r0 r5 -> r0 r5 */
 Next battleObject_checkCollisionWithTarget_8031B9A(void) {
-    ChatboxBlinkResult result = battleObject_checkCollisionWithTarget(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    ChatboxBlinkResult result =
+        battleObject_checkCollisionWithTarget(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.state_base;
     RETURN_TO_CALLER();
@@ -8004,32 +8365,41 @@ Next battleObject_checkCollisionWithTarget_8031B9A(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult result = calc_rel_pos_to_target(source, target);
     return (u32)(uintptr_t)result.relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(u32 cursor,
+                                                                                                        u32 r2, u32 r3,
+                                                                                                        u32 r4,
+                                                                                                        u32 r5) {
     return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
-typedef struct { u32 blink_state; u32 cursor_aux; } call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2;
+typedef struct {
+    u32 blink_state;
+    u32 cursor_aux;
+} call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2;
 /* generated wrapper: chatbox_getCursorBlinkState_8031B7C calls its typed function chatbox_getCursorBlinkState directly (C values, no guest registers) */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2 call_chatbox_getCursorBlinkState_8031B7C_text_setupTextboxAndStartPrint_8031BB2(u32 mode) {
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2
+call_chatbox_getCursorBlinkState_8031B7C_text_setupTextboxAndStartPrint_8031BB2(u32 mode) {
     ChatboxBlinkResult result = chatbox_getCursorBlinkState(mode);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2){ result.blink_state, result.state_base };
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2){result.blink_state,
+                                                                                                    result.state_base};
 }
 
 /* Fixed parameters of the cursor-blink textbox print. The names describe the
  * first, second and fifth arguments of the blink-advance call; their exact
  * meaning is inferred from the call and should be confirmed against the game. */
 enum {
-    TEXTBOX_BLINK_WIDTH  = 8,     /* first fixed argument after the object position */
-    TEXTBOX_BLINK_HEIGHT = 8,     /* second fixed argument */
-    TEXTBOX_BLINK_LIMIT  = 0x10   /* last fixed argument */
+    TEXTBOX_BLINK_WIDTH = 8,   /* first fixed argument after the object position */
+    TEXTBOX_BLINK_HEIGHT = 8,  /* second fixed argument */
+    TEXTBOX_BLINK_LIMIT = 0x10 /* last fixed argument */
 };
 
 /* Result of the two-value return: the final blink state and the auxiliary value
@@ -8041,24 +8411,24 @@ typedef struct {
 
 /* Locate the target relative to the object, start the cursor-blink textbox
  * print with fixed parameters, then query the chatbox blink state. */
-static TextboxSetupResult setup_textbox_and_start_print(SourceCoords *object, Rec_calc_rel_pos_to_target_target *target) {
-    u32 relative =
-        call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(object, target);
+static TextboxSetupResult setup_textbox_and_start_print(SourceCoords *object,
+                                                        Rec_calc_rel_pos_to_target_target *target) {
+    u32 relative = call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(object, target);
 
-    u32 advance =
-        call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(
-            relative, TEXTBOX_BLINK_WIDTH, TEXTBOX_BLINK_HEIGHT, 0, TEXTBOX_BLINK_LIMIT);
+    u32 advance = call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(
+        relative, TEXTBOX_BLINK_WIDTH, TEXTBOX_BLINK_HEIGHT, 0, TEXTBOX_BLINK_LIMIT);
 
     call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2 state =
         call_chatbox_getCursorBlinkState_8031B7C_text_setupTextboxAndStartPrint_8031BB2(advance);
 
-    TextboxSetupResult result = { state.blink_state, state.cursor_aux };
+    TextboxSetupResult result = {state.blink_state, state.cursor_aux};
     return result;
 }
 
 /* text_setupTextboxAndStartPrint_8031BB2: r0 r5 -> r0 r5 */
 Next text_setupTextboxAndStartPrint_8031BB2(void) {
-    TextboxSetupResult result = setup_textbox_and_start_print(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    TextboxSetupResult result =
+        setup_textbox_and_start_print(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.cursor_aux;
     RETURN_TO_CALLER();
@@ -8068,23 +8438,31 @@ Next text_setupTextboxAndStartPrint_8031BB2(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult result = calc_rel_pos_to_target(source, target);
     return (u32)(uintptr_t)result.relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_textbox_StepAndRefreshWindow_8031BCA(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_textbox_StepAndRefreshWindow_8031BCA(u32 cursor,
+                                                                                                      u32 r2, u32 r3,
+                                                                                                      u32 r4, u32 r5) {
     return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
-typedef struct { u32 blinkState; u32 blinkExtra; } call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA;
+typedef struct {
+    u32 blinkState;
+    u32 blinkExtra;
+} call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA;
 /* generated wrapper: chatbox_getCursorBlinkState_8031B7C calls its typed function chatbox_getCursorBlinkState directly (C values, no guest registers) */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA call_chatbox_getCursorBlinkState_8031B7C_textbox_StepAndRefreshWindow_8031BCA(u32 mode) {
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA
+call_chatbox_getCursorBlinkState_8031B7C_textbox_StepAndRefreshWindow_8031BCA(u32 mode) {
     ChatboxBlinkResult result = chatbox_getCursorBlinkState(mode);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA){ result.blink_state, result.state_base };
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA){result.blink_state,
+                                                                                                  result.state_base};
 }
 
 /* Blink advance parameters passed by the textbox refresh (meaning of the values not yet known). */
@@ -8103,12 +8481,14 @@ typedef struct {
     u32 blinkExtra;
 } CursorRefreshResult;
 
-static CursorRefreshResult textbox_stepAndRefreshWindow(SourceCoords *targetArg, Rec_calc_rel_pos_to_target_target *refArg) {
+static CursorRefreshResult textbox_stepAndRefreshWindow(SourceCoords *targetArg,
+                                                        Rec_calc_rel_pos_to_target_target *refArg) {
     CursorRefreshResult result;
     u32 relPos = call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(targetArg, refArg);
     u32 blinkAdvance = call_textbox_computeCursorBlinkAdvance_80315B8_textbox_StepAndRefreshWindow_8031BCA(
         relPos, 0, CURSOR_BLINK_ADVANCE_RANGE, CURSOR_BLINK_ADVANCE_STEP_A, CURSOR_BLINK_ADVANCE_STEP_B);
-    call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA state = call_chatbox_getCursorBlinkState_8031B7C_textbox_StepAndRefreshWindow_8031BCA(blinkAdvance);
+    call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA state =
+        call_chatbox_getCursorBlinkState_8031B7C_textbox_StepAndRefreshWindow_8031BCA(blinkAdvance);
     result.blinkState = state.blinkState;
     result.blinkExtra = state.blinkExtra;
     return result;
@@ -8116,7 +8496,8 @@ static CursorRefreshResult textbox_stepAndRefreshWindow(SourceCoords *targetArg,
 
 /* Thin adapter: r0 and r5 in, r0 and r5 out. */
 Next textbox_StepAndRefreshWindow_8031BCA(void) {
-    CursorRefreshResult res = textbox_stepAndRefreshWindow(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    CursorRefreshResult res =
+        textbox_stepAndRefreshWindow(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = res.blinkState;
     R5 = res.blinkExtra;
     RETURN_TO_CALLER();
@@ -8133,22 +8514,29 @@ enum {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 *call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 /* generated wrapper: math_pointCrossHalfPlaneTest_8031594 calls its typed function half_plane_test directly (C values, no guest registers) */
-static inline u32 call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s) {
+static inline u32 call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(
+    u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s) {
     return half_plane_test(point, line_p, line_q, line_r, line_s).inside;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
-typedef struct { u32 blinkState; u32 extent; } call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2;
+typedef struct {
+    u32 blinkState;
+    u32 extent;
+} call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2;
 /* generated wrapper: chatbox_getCursorBlinkState_8031B7C calls its typed function chatbox_getCursorBlinkState directly (C values, no guest registers) */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2 call_chatbox_getCursorBlinkState_8031B7C_battleObject_checkInAttackRange_08031BE2(u32 mode) {
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2
+call_chatbox_getCursorBlinkState_8031B7C_battleObject_checkInAttackRange_08031BE2(u32 mode) {
     ChatboxBlinkResult result = chatbox_getCursorBlinkState(mode);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2){ result.blink_state, result.state_base };
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2){
+        result.blink_state, result.state_base};
 }
 
 /* Result of the check: the blink state, and the extent value the lookup left behind. */
@@ -8160,9 +8548,11 @@ typedef struct {
 /* Relative position of the battle object to its target, then a half-plane test
  * against fixed bounds (offset 0, width ATTACK_RANGE_WIDTH, extent ATTACK_RANGE_EXTENT),
  * then the chatbox cursor blink lookup on the test result. */
-static CheckInRangeResult battleObject_checkInAttackRange(SourceCoords *battleObject, Rec_calc_rel_pos_to_target_target *target) {
+static CheckInRangeResult battleObject_checkInAttackRange(SourceCoords *battleObject,
+                                                          Rec_calc_rel_pos_to_target_target *target) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(battleObject, target);
-    u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(relPos, 0, ATTACK_RANGE_WIDTH, ATTACK_RANGE_EXTENT, ATTACK_RANGE_EXTENT);
+    u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(
+        relPos, 0, ATTACK_RANGE_WIDTH, ATTACK_RANGE_EXTENT, ATTACK_RANGE_EXTENT);
     call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2 blink =
         call_chatbox_getCursorBlinkState_8031B7C_battleObject_checkInAttackRange_08031BE2(halfPlaneResult);
 
@@ -8174,7 +8564,8 @@ static CheckInRangeResult battleObject_checkInAttackRange(SourceCoords *battleOb
 
 /* battleObject_checkInAttackRange_08031BE2(r0 = battleObject, r5 = target) -> r0, r5 */
 Next battleObject_checkInAttackRange_08031BE2(void) {
-    CheckInRangeResult result = battleObject_checkInAttackRange(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    CheckInRangeResult result =
+        battleObject_checkInAttackRange(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blinkState;
     R5 = result.extent;
     RETURN_TO_CALLER();
@@ -8184,23 +8575,31 @@ Next battleObject_checkInAttackRange_08031BE2(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult result = calc_rel_pos_to_target(source, target);
     return (u32)(uintptr_t)result.relative_position;
 }
 
-PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
+PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(
+    Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
 /* generated wrapper: battleObject_isHitByPanelRectangle_8031570 calls its typed function battleObject_panelHitHead directly (C values, no guest registers) */
-static inline u32 call_battleObject_isHitByPanelRectangle_8031570_battle_aiUpdate_8031BFA(u32 obj, u32 ya, u32 yb, u32 xa, u32 xb) {
+static inline u32 call_battleObject_isHitByPanelRectangle_8031570_battle_aiUpdate_8031BFA(u32 obj, u32 ya, u32 yb,
+                                                                                          u32 xa, u32 xb) {
     return battleObject_panelHitHead(G(Rec_battleObject_panelHitHead_obj, obj), ya, yb, xa, xb).hit;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
-typedef struct { u32 blinkState; u32 blinkAux; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA;
+typedef struct {
+    u32 blinkState;
+    u32 blinkAux;
+} call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA;
 /* generated wrapper: chatbox_getCursorBlinkState_8031B7C calls its typed function chatbox_getCursorBlinkState directly (C values, no guest registers) */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA call_chatbox_getCursorBlinkState_8031B7C_battle_aiUpdate_8031BFA(u32 mode) {
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA
+call_chatbox_getCursorBlinkState_8031B7C_battle_aiUpdate_8031BFA(u32 mode) {
     ChatboxBlinkResult result = chatbox_getCursorBlinkState(mode);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA){ result.blink_state, result.state_base };
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA){result.blink_state,
+                                                                                     result.state_base};
 }
 
 /* Panel rectangle used by the hit test: x = 0, y = 0x10, size 0x10. */
@@ -8222,8 +8621,10 @@ typedef struct {
 static AiUpdateResult battle_aiUpdate(SourceCoords *targetArg, Rec_calc_rel_pos_to_target_target *entityArg) {
     AiUpdateResult res;
     u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(targetArg, entityArg);
-    u32 hit = call_battleObject_isHitByPanelRectangle_8031570_battle_aiUpdate_8031BFA(relPos, PANEL_RECT_X, PANEL_RECT_Y, PANEL_RECT_SIZE, 0);
-    call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA blink = call_chatbox_getCursorBlinkState_8031B7C_battle_aiUpdate_8031BFA(hit);
+    u32 hit = call_battleObject_isHitByPanelRectangle_8031570_battle_aiUpdate_8031BFA(relPos, PANEL_RECT_X,
+                                                                                      PANEL_RECT_Y, PANEL_RECT_SIZE, 0);
+    call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA blink =
+        call_chatbox_getCursorBlinkState_8031B7C_battle_aiUpdate_8031BFA(hit);
     res.blinkState = blink.blinkState;
     res.blinkAux = blink.blinkAux;
     return res;
@@ -8277,17 +8678,19 @@ ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 /* Relative position of `target` from `source`, then advance the textbox cursor blink
  * with fixed parameters (advance step 1, period CURSOR_BLINK_PERIOD) and return the
  * resulting chatbox blink state. */
-static ChatboxBlinkResult calc_rel_pos_and_advance_textbox_blink(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static ChatboxBlinkResult calc_rel_pos_and_advance_textbox_blink(SourceCoords *source,
+                                                                 Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult rel_pos = calc_rel_pos_to_target(source, target);
-    CursorBlinkRegs blink = cursor_blink_setup((Rec_cursor_blink_setup_cursor *)rel_pos.relative_position,
-                                                  1, CURSOR_BLINK_PERIOD, 1, CURSOR_BLINK_PERIOD);
+    CursorBlinkRegs blink = cursor_blink_setup((Rec_cursor_blink_setup_cursor *)rel_pos.relative_position, 1,
+                                               CURSOR_BLINK_PERIOD, 1, CURSOR_BLINK_PERIOD);
     return chatbox_getCursorBlinkState(blink.above_zero);
 }
 
 /* battle_calcRelPosAndAdvanceTextboxBlink_8031C2A: 08031C2A-08031C42 THUMB
  * source, target -> blink state and chatbox state base (from the blink state call) */
 Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
-    ChatboxBlinkResult result = calc_rel_pos_and_advance_textbox_blink(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    ChatboxBlinkResult result =
+        calc_rel_pos_and_advance_textbox_blink(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.state_base;
     RETURN_TO_CALLER();
@@ -8297,25 +8700,29 @@ Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).relative_position;
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
 /* generated wrapper: math_pointLeftOfLineTest_80315DC calls its typed function math_point_left_of_line directly (C values, no guest registers) */
-static inline u32 call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(u32 point, u32 y2, u32 y1, u32 x1, u32 x2) {
+static inline u32 call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(u32 point, u32 y2,
+                                                                                                 u32 y1, u32 x1,
+                                                                                                 u32 x2) {
     return math_point_left_of_line(G(u32, point), y2, y1, x1, x2).leftOfLine;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
 enum {
-    AI_SIDE_LINE_END = 0xE  /* far coordinate of the fixed diagonal line used by the side test */
+    AI_SIDE_LINE_END = 0xE /* far coordinate of the fixed diagonal line used by the side test */
 };
 
 /* AI side-of-line check: take the position relative to the target, test whether it lies left of a
  * fixed diagonal line, and feed that verdict to the cursor blink query, whose result is returned. */
-static ChatboxBlinkResult ai_point_left_of_line_side_test(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static ChatboxBlinkResult ai_point_left_of_line_side_test(SourceCoords *source,
+                                                          Rec_calc_rel_pos_to_target_target *target) {
     u32 relative_pos = call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(source, target);
 
     u32 left_of_line = call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(
@@ -8326,7 +8733,8 @@ static ChatboxBlinkResult ai_point_left_of_line_side_test(SourceCoords *source, 
 
 /* battle_aiPointLeftOfLineSideTest_8031C42(r0, r5) -> r0, r5 */
 Next battle_aiPointLeftOfLineSideTest_8031C42(void) {
-    ChatboxBlinkResult result = ai_point_left_of_line_side_test(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    ChatboxBlinkResult result =
+        ai_point_left_of_line_side_test(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.state_base;
     RETURN_TO_CALLER();
@@ -8365,23 +8773,21 @@ enum {
 /* Cursor blink for a target on the negative side: relative position of the target,
  * a half-plane test against a fixed edge, then the blink state.
  * Returns the blink state and the chatbox state base that the chatbox query hands back. */
-static ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source,
+                                                        Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult rel_pos = calc_rel_pos_to_target(source, target);
     /* The first member of the result is the address of the relative-position block;
      * the header names it after a register, so it is read through the result's address. */
     const u32 *rel_pos_block = *(u32 **)&rel_pos;
-    struct HalfPlaneTest test = half_plane_test(
-        rel_pos_block,
-        HALF_PLANE_EDGE_START_X,
-        HALF_PLANE_EDGE_START_Y,
-        HALF_PLANE_EDGE_END_X,
-        HALF_PLANE_EDGE_END_Y);
+    struct HalfPlaneTest test = half_plane_test(rel_pos_block, HALF_PLANE_EDGE_START_X, HALF_PLANE_EDGE_START_Y,
+                                                HALF_PLANE_EDGE_END_X, HALF_PLANE_EDGE_END_Y);
     return chatbox_getCursorBlinkState(test.inside);
 }
 
 /* battle_getCursorBlinkIfTargetOnNegativeSide (0x08031C64): source and target -> blink state */
 Next battle_getCursorBlinkIfTargetOnNegativeSide(void) {
-    ChatboxBlinkResult result = cursor_blink_on_negative_side(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    ChatboxBlinkResult result =
+        cursor_blink_on_negative_side(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.state_base;
     RETURN_TO_CALLER();
@@ -8391,7 +8797,8 @@ Next battle_getCursorBlinkIfTargetOnNegativeSide(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult result = calc_rel_pos_to_target(source, target);
     return (u32)(uintptr_t)result.relative_position;
 }
@@ -8400,7 +8807,10 @@ static inline u32 call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCur
  * values the callee leaves in working registers; this step does not use them. */
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(u32 cursor,
+                                                                                                        u32 r2, u32 r3,
+                                                                                                        u32 r4,
+                                                                                                        u32 r5) {
     return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
@@ -8414,16 +8824,19 @@ enum {
 
 /* Battle cursor step: position the cursor, advance its blink timer with fixed
  * cursor geometry, then read back the blink state. Returns that blink state. */
-static ChatboxBlinkResult chatbox_render_battle_cursor_step(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static ChatboxBlinkResult chatbox_render_battle_cursor_step(SourceCoords *source,
+                                                            Rec_calc_rel_pos_to_target_target *target) {
     u32 relPos = call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(source, target);
     /* Cursor geometry: size, size, unused offset, span */
-    u32 blinkMode = call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(relPos, CURSOR_BLINK_SIZE, CURSOR_BLINK_SIZE, 0, CURSOR_BLINK_SPAN);
+    u32 blinkMode = call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(
+        relPos, CURSOR_BLINK_SIZE, CURSOR_BLINK_SIZE, 0, CURSOR_BLINK_SPAN);
     return chatbox_getCursorBlinkState(blinkMode);
 }
 
 /* chatbox_renderBattleCursorStep_8031C7C: r0 r5 -> r0 r5 */
 Next chatbox_renderBattleCursorStep_8031C7C(void) {
-    ChatboxBlinkResult blink = chatbox_render_battle_cursor_step(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    ChatboxBlinkResult blink =
+        chatbox_render_battle_cursor_step(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = blink.blink_state;
     R5 = blink.state_base;
     RETURN_TO_CALLER();
@@ -8433,23 +8846,30 @@ Next chatbox_renderBattleCursorStep_8031C7C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(
+    SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult result = calc_rel_pos_to_target(source, target);
     return (u32)(uintptr_t)result.relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
-static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_battle_aiStorySub3_8031C94(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_battle_aiStorySub3_8031C94(u32 cursor, u32 r2, u32 r3,
+                                                                                            u32 r4, u32 r5) {
     return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
-typedef struct { u32 blink_state; u32 blink_flag; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94;
+typedef struct {
+    u32 blink_state;
+    u32 blink_flag;
+} call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94;
 /* generated wrapper: chatbox_getCursorBlinkState_8031B7C calls its typed function chatbox_getCursorBlinkState directly (C values, no guest registers) */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94 call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(u32 mode) {
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94
+call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(u32 mode) {
     ChatboxBlinkResult result = chatbox_getCursorBlinkState(mode);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94){ result.blink_state, result.state_base };
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94){result.blink_state,
+                                                                                        result.state_base};
 }
 
 /* battle_aiStorySub3_8031C94: runs the relative-position calculation, advances the
@@ -8473,13 +8893,14 @@ static StoryBlinkResult ai_story_sub3_cursor_update(SourceCoords *target, Rec_ca
 
     call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94 state =
         call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(advanced);
-    StoryBlinkResult result = { state.blink_state, state.blink_flag };
+    StoryBlinkResult result = {state.blink_state, state.blink_flag};
     return result;
 }
 
 /* battle_aiStorySub3_8031C94(r0 = target, r5 = rel_arg) -> r0, r5 */
 Next battle_aiStorySub3_8031C94(void) {
-    StoryBlinkResult result = ai_story_sub3_cursor_update(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    StoryBlinkResult result =
+        ai_story_sub3_cursor_update(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.blink_flag;
     RETURN_TO_CALLER();
@@ -8487,12 +8908,7 @@ Next battle_aiStorySub3_8031C94(void) {
 
 /* ── sub_8031CAC ── */
 /* Directed edge of the hard-coded half-plane test applied to the target's relative position. */
-enum {
-    TEST_EDGE_P = 0,
-    TEST_EDGE_Q = 16,
-    TEST_EDGE_R = 14,
-    TEST_EDGE_S = 14
-};
+enum { TEST_EDGE_P = 0, TEST_EDGE_Q = 16, TEST_EDGE_R = 14, TEST_EDGE_S = 14 };
 
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -8502,12 +8918,14 @@ ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
  * as the mode for reading the chatbox cursor blink state. */
 static ChatboxBlinkResult update_target_cursor_blink(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult relative = calc_rel_pos_to_target(source, target);
-    struct HalfPlaneTest test = half_plane_test(relative.relative_position, TEST_EDGE_P, TEST_EDGE_Q, TEST_EDGE_R, TEST_EDGE_S);
+    struct HalfPlaneTest test =
+        half_plane_test(relative.relative_position, TEST_EDGE_P, TEST_EDGE_Q, TEST_EDGE_R, TEST_EDGE_S);
     return chatbox_getCursorBlinkState(test.inside);
 }
 
 Next sub_8031CAC(void) {
-    ChatboxBlinkResult result = update_target_cursor_blink(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    ChatboxBlinkResult result =
+        update_target_cursor_blink(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.state_base;
     RETURN_TO_CALLER();

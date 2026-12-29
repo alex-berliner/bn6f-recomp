@@ -29,9 +29,9 @@ LTOFLAGS := -flto
 LDFLAGS += -flto=$(shell nproc) $(LIFTED_OPT)
 endif
 
-LIFTED  := $(wildcard src/lifted/*.c)
-GAME    := $(wildcard src/game/*.c)
-RUNTIME := $(wildcard src/runtime/*.c) $(wildcard src/gba/*.c) $(GAME)
+LIFTED  := $(sort $(wildcard src/lifted/*.c))
+GAME    := $(sort $(wildcard src/game/*.c))
+RUNTIME := $(sort $(wildcard src/runtime/*.c)) $(sort $(wildcard src/gba/*.c)) $(GAME)
 OBJS    := $(patsubst src/%.c,$(BUILD)/%.o,$(LIFTED) $(RUNTIME)) $(BUILD)/base.o
 
 all: $(BUILD)/bn6f_lifted.gba

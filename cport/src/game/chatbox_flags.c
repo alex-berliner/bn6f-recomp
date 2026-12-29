@@ -35,4 +35,3 @@ Next chatbox_clearFlags_3e(void) {
     chatbox_clear_flags(R0, G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
-

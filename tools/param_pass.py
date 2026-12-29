@@ -26,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / d) for d in ("tools", "tools/abi", "tools/verify", "tools/convert")]
+import cformat  # noqa: E402
 import layout  # noqa: E402
 import param_types as pt  # noqa: E402
 import struct_pass as sp  # noqa: E402
@@ -45,7 +46,7 @@ def write(swap: dict[str, str], own: dict[str, str]) -> None:
     files = layout.read_game(game_dir=str(GAME))
     for file in {own[o] for o in swap}:
         head, parts = layout.parts_of(file, files[file])
-        (GAME / file).write_text(head + "\n\n".join(swap.get(p.owner, p.text) for p in parts) + "\n")
+        cformat.write(GAME / file, head + "\n\n".join(swap.get(p.owner, p.text) for p in parts) + "\n")
 
 
 def texts() -> dict[str, str]:

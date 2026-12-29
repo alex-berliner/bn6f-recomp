@@ -29,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/abi")]
+import cformat                # noqa: E402
 import header_sync as hs     # noqa: E402
 import name_data as nd       # noqa: E402
 
@@ -224,6 +225,8 @@ def apply(rows: list[tuple[str, str, str]], build: bool = True) -> int:
         n_m, left = fix_members({(s, old): new for s, old, new in rows}, undo)
         if left:
             raise RuntimeError("the port does not compile:\n" + left[:3000])
+        for p in filter(cformat.is_game, undo):         # another name length, other line breaks
+            cformat.write(p, p.read_text(errors="surrogateescape"))
         differ = [n for n, s in (assembly() if build else {}).items() if s != rx.sub(lambda m: names[m[1]], was[n])]
         bad_c = [n for n, s in was.items() if s.startswith("fails: ")]
         if differ or bad_c:

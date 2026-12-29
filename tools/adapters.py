@@ -356,7 +356,7 @@ def flag(f: tuple | None, which: str) -> str:
 def all_adapters(game: Path = ROOT / "cport" / "src" / "game"):
     """(lint function, Adapter or the reason it is not read) for every adapter of the tree."""
     import lint
-    fns = lint.lint([str(game)])
+    fns = lint.lint([str(game)], reading=True)
     texts = {(f.file, f.name): f.text for f in fns if f.kind == "typed"}
     for f in fns:
         if f.kind == "adapter" and not f.static and not f.exception:

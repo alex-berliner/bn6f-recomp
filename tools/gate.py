@@ -16,6 +16,8 @@ Checks, each only when the commit touches what it checks:
            their reproduce lines name exist in the entries the commit touches; the stamp report
            (tools/stamps.py: what changed since each function was stamped, and the action) is
            shown, not enforced
+  format   tools/cformat.py: the C files of cport/src/game that the commit changes (all of them with --all, or
+           when the style or the tool changes) are laid out by the pinned clang-format
   leftovers tools/abi/leftovers.py --deep --check (a few seconds): no readable code reads a register or
            flag a callee leaves behind but does not return (R1-A21), unless the site carries a note
   preserves tools/abi/preserves.py (about 10 s): no readable function may leave changed a register, flag
@@ -70,6 +72,8 @@ PRESERVES_TESTS = "tools/abi/tests/preserves/"
 STALE = "tools/abi/stale_regs.py"
 STALE_TESTS = "tools/abi/tests/stale/"
 ASM_SIM = "tools/abi/asm_sim.py"
+FORMAT_TOOL = "tools/cformat.py"
+FORMAT_STYLE = "cport/src/game/.clang-format"
 LIFTER = "tools/lifter/"
 GOLDEN = "tools/lifter/golden.py"
 WF = "tools/wf/"
@@ -228,6 +232,30 @@ def check_lint(hook: bool, changed: list[str]) -> Result:
                     res.notes.append(f"lint baseline: {before} -> {after} hits ({moved})")
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    return res
+
+
+# ── format ──
+
+def check_format(hook: bool, changed: list[str]) -> Result:
+    import cformat
+    res = Result("format")
+    every = not hook or FORMAT_TOOL in changed or FORMAT_STYLE in changed
+    paths = [p for p in (git("ls-files", "-z", "--", GAME).split("\0") if every else changed)
+             if p.startswith(GAME) and p.endswith(".c")]
+    texts = {p: git("show", f":{p}", check=False) if hook else Path(ROOT, p).read_text(encoding="utf-8")
+             for p in paths if hook or os.path.exists(os.path.join(ROOT, p))}
+    texts = {p: t for p, t in texts.items() if t}       # an empty one is deleted by this commit
+    try:
+        bad = cformat.unformatted(texts)
+    except cformat.FormatError as e:
+        res.failures.append(str(e))
+        return res
+    if bad:
+        res.failures.append(f"not formatted: {' '.join(bad)}. Run python3 {FORMAT_TOOL} apply {' '.join(bad)}"
+                            + (" and stage the result" if hook else ""))
+    else:
+        res.notes.append(f"{len(texts)} files formatted")
     return res
 
 
@@ -482,6 +510,8 @@ def main() -> int:
     jobs: list[tuple[str, Callable[[], Result]]] = []
     if touches(GAME, BASELINE, LINT, RETYPE_QUEUE):
         jobs.append(("lint", lambda: check_lint(hook, changed)))
+    if touches(GAME, FORMAT_TOOL):
+        jobs.append(("format", lambda: check_format(hook, changed)))
     if touches(GAME, LEFTOVERS, "tools/abi/lint.py"):
         jobs.append(("leftovers", lambda: check_leftovers(hook, changed)))
     if touches(GAME, PRESERVES, PRESERVES_TESTS, STALE, STALE_TESTS, ASM_SIM, LEFTOVERS, "tools/abi/lint.py"):

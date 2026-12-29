@@ -71,6 +71,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Callable, Iterable
+import cformat  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build-claude-convert"
@@ -634,7 +635,7 @@ def part_owners(names: set[str], game: Path | None = None) -> set[str]:
     knows somethingWriteChipParams_80126E4 (2026-12-23: the batch would have stopped there)."""
     owner = {}
     for f in (game or GAME_DIR).glob("*.c"):
-        for part in re.split(r"^(?=/\* ── \w+ ── \*/$)", f.read_text(), flags=re.M)[1:]:
+        for part in re.split(r"^(?=/\* ── \w+ ── \*/$)", cformat.read(f), flags=re.M)[1:]:
             head = re.match(r"/\* ── (\w+)", part)[1]
             owner |= {e: head for e in re.findall(r"^Next (\w+)\(void\)", part, re.M)}
     return {owner.get(n, n) for n in names}
@@ -644,7 +645,7 @@ def reached(name: str, depth: int) -> set[str]:
     """The functions NAME's readable C calls by GUEST_CALL, and theirs, DEPTH calls deep."""
     bodies: dict[str, str] = {}
     for f in GAME_DIR.glob("*.c"):
-        text = f.read_text()
+        text = cformat.read(f)
         for m in re.finditer(r"^/\* ── (\w+) ── \*/$", text, re.M):
             end = text.find("/* ── ", m.end())
             bodies[m[1]] = text[m.end(): end if end > 0 else len(text)]

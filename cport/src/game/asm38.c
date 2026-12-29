@@ -9,7 +9,7 @@
 #include "runtime.h"
 
 /* ── irq_mainHandler_3005B00 ── */
-#define IRQ_IE_IF_ADDRESS      0x04000200  /* IE in the low half, IF in the high half */
+#define IRQ_IE_IF_ADDRESS      0x04000200 /* IE in the low half, IF in the high half */
 #define IRQ_IF_ADDRESS         0x04000202
 #define IRQ_IME_ADDRESS        0x04000208
 #define IRQ_SOUNDCNT_X_ADDRESS 0x04000084
@@ -23,9 +23,9 @@
 #define PSR_N              0x80000000u
 #define PSR_Z              0x40000000u
 #define PSR_C              0x20000000u
-#define PSR_MODE_IRQ_MASKS 0xDF  /* mode bits and IRQ/FIQ disables */
-#define PSR_SYSTEM_MODE    0x1F  /* system mode, interrupts enabled */
-#define PSR_IRQ_MODE       0x92  /* IRQ mode, IRQs disabled */
+#define PSR_MODE_IRQ_MASKS 0xDF /* mode bits and IRQ/FIQ disables */
+#define PSR_SYSTEM_MODE    0x1F /* system mode, interrupts enabled */
+#define PSR_IRQ_MODE       0x92 /* IRQ mode, IRQs disabled */
 
 typedef struct {
     u32 spsr;
@@ -35,8 +35,7 @@ typedef struct {
 
 /* register form: calls the handler through its code address, keeping the
  * interrupted code's system-mode LR on the system stack around the call. */
-static void call_interrupt_handler(u32 handler, u32 table_entry, u32 ie_if_left,
-                                   u32 cpsr, u32 table_offset) {
+static void call_interrupt_handler(u32 handler, u32 table_entry, u32 ie_if_left, u32 cpsr, u32 table_offset) {
     R0 = handler;
     R1 = table_entry;
     R2 = ie_if_left;
@@ -54,8 +53,8 @@ static void call_interrupt_handler(u32 handler, u32 table_entry, u32 ie_if_left,
 static InterruptedState handle_interrupt(void) {
     /* bit numbers in priority order; the second list is used while the flag
      * at dword_3001D60 is set, which lowers the priority of V-count */
-    static const u8 normal_order[14]  = { 2, 7, 6, 0, 1, 3, 4, 5, 8, 9, 10, 11, 12, 13 };
-    static const u8 flagged_order[14] = { 7, 6, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13 };
+    static const u8 normal_order[14] = {2, 7, 6, 0, 1, 3, 4, 5, 8, 9, 10, 11, 12, 13};
+    static const u8 flagged_order[14] = {7, 6, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13};
 
     InterruptedState saved;
     saved.ie_if = LD32(IRQ_IE_IF_ADDRESS);
@@ -78,8 +77,9 @@ static InterruptedState handle_interrupt(void) {
     }
 
     /* every handler except V-count (in the normal order) may be interrupted */
-    if (!(order == normal_order && irq == IRQ_VCOUNT))
+    if (!(order == normal_order && irq == IRQ_VCOUNT)) {
         ST16(IRQ_IME_ADDRESS, 1);
+    }
 
     /* cartridge removed: turn the sound off and hang */
     if (irq == IRQ_GAMEPAK) {
@@ -95,10 +95,12 @@ static InterruptedState handle_interrupt(void) {
     /* switch to system mode, with the flags left by the last priority test */
     u32 cpsr = cpu_get_cpsr();
     cpsr = (cpsr & ~(PSR_MODE_IRQ_MASKS | PSR_N | PSR_Z)) | PSR_SYSTEM_MODE;
-    if (irq == 0)
+    if (irq == 0) {
         cpsr |= PSR_Z;
-    if (irq == 0 || irq >= 0x100)
+    }
+    if (irq == 0 || irq >= 0x100) {
         cpsr &= ~PSR_C;
+    }
     cpu_set_cpsr(cpsr, 9);
 
     u32 table_entry = A_iInterruptCallbackTable + table_offset;
@@ -136,14 +138,16 @@ Next nullsub_38(void) {
 
 /* ── t1_dispatchJumpTable ── */
 /* Returns the jump-table byte offset for the current state of eStruct200BC30. */
-static u32 get_jump_offset(void) { /* register form: calls eStruct200BC30_getJumpOffset00_pushpop, which has no typed C interface yet (noted by the tool) */
+static u32 get_jump_offset(
+    void) { /* register form: calls eStruct200BC30_getJumpOffset00_pushpop, which has no typed C interface yet (noted by the tool) */
     GUEST_CALL(eStruct200BC30_getJumpOffset00_pushpop);
     return R0;
 }
 
 /* Runs one jump-table handler. It is entered with its own address in r0 and
  * its table offset in r1, as in the original. */
-static void run_handler(u32 handler, u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
+static void run_handler(u32 handler,
+                        u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = offset;
     GUEST_CALL_ADDR(handler);
@@ -151,7 +155,8 @@ static void run_handler(u32 handler, u32 offset) { /* register form: calls throu
 
 /* The code that directly follows the dispatcher, which it falls through into.
  * r0 still holds the popped return address at that point. */
-static void run_following_routine(u32 return_address) { /* register form: calls main_processDmaRequestAndIncFrameCounter_3005CF0, which has no typed C interface yet (noted by the tool) */
+static void run_following_routine(
+    u32 return_address) { /* register form: calls main_processDmaRequestAndIncFrameCounter_3005CF0, which has no typed C interface yet (noted by the tool) */
     R0 = return_address;
     GUEST_CALL(main_processDmaRequestAndIncFrameCounter_3005CF0);
 }
@@ -198,11 +203,7 @@ Next main_processDmaRequestAndIncFrameCounter_3005CF0(void) {
 
 /* ── dma0_processPendingRequest ── */
 /* The first byte of the DMA0 request block selects idle, cancel or copy. */
-enum {
-    DMA0_REQUEST_IDLE = 0,
-    DMA0_REQUEST_CANCEL = 0x80,
-    DMA_ENABLE_BIT = 0x80000000u
-};
+enum { DMA0_REQUEST_IDLE = 0, DMA0_REQUEST_CANCEL = 0x80, DMA_ENABLE_BIT = 0x80000000u };
 
 void copy_words_wrapper(u32 src, u32 dest, u32 size);
 /* generated wrapper: copyWordsWrapper calls its typed function copy_words_wrapper directly (C values, no guest registers) */
@@ -214,8 +215,9 @@ static inline void call_copy_words_via_wrapper(u32 src, u32 dst, u32 ctrl) {
 void dma0_process_pending_request(void) {
     u8 kind = byte_20081B0;
 
-    if (kind == DMA0_REQUEST_IDLE)
+    if (kind == DMA0_REQUEST_IDLE) {
         return;
+    }
 
     /* Access the DMA0 count and control registers together as one word. */
     volatile u32 *dmaControl = (volatile u32 *)&REG_DMA0CNT_L;
@@ -354,13 +356,13 @@ Next _SetInterruptCallback(void) {
 /* irq_enableBits: ORs bits into the interrupt enable register (REG_IE). Interrupts are masked (IME =
  * 0) during the write and IME is then restored. */
 static void irq_enable_bits(u32 bits) {
-    u16 saved_ime = REG_IME;    /* remember whether interrupts were enabled */
-    REG_IME = 0;                /* mask all interrupts while changing IE */
+    u16 saved_ime = REG_IME; /* remember whether interrupts were enabled */
+    REG_IME = 0;             /* mask all interrupts while changing IE */
 
     u32 enabled_irqs = REG_IE | bits;
     REG_IE = enabled_irqs;
 
-    REG_IME = saved_ime;        /* restore the previous IME setting */
+    REG_IME = saved_ime; /* restore the previous IME setting */
 }
 
 Next irq_enableBits(void) {
@@ -398,9 +400,9 @@ Next start_clearIrqEnableBits(void) {
  * flag, then restores the saved IME value. */
 void clear_flag_with_irqs_masked(void) {
     u16 saved_ime = REG_IME;
-    REG_IME = 0;          /* disable all interrupts */
+    REG_IME = 0; /* disable all interrupts */
     dword_3001D60 = FALSE;
-    REG_IME = saved_ime;  /* restore previous IME state */
+    REG_IME = saved_ime; /* restore previous IME state */
 }
 
 /* irq_clearDword3001D60WithImeOff_3005E18: clears dword_3001D60 with interrupts masked. r4 is
@@ -414,10 +416,7 @@ Next irq_clearDword3001D60WithImeOff_3005E18(void) {
 void set_interrupt_callback__SetInterruptCallback(u32 interrupt_idx, u32 callback);
 
 /* Callback table positions used by the comm system, as _SetInterruptCallback takes them. */
-enum {
-    COMM_SIO_INTERRUPT = 0x18,
-    COMM_LINK_STATE_INTERRUPT = 0x1C
-};
+enum { COMM_SIO_INTERRUPT = 0x18, COMM_LINK_STATE_INTERRUPT = 0x1C };
 
 /* init_installCommIntrHandlers: 03005E2C-03005E60 THUMB, bn6f asm38.s:397
  * Saves the interrupt master enable, turns all interrupts off, sets the comm
@@ -464,7 +463,7 @@ Next disableInterrupts(void) {
 }
 
 /* ── iCopyBackgroundTiles ── */
-enum { BG_BLOCK_SIDE = 32 };   /* cells per row and per column of a block */
+enum { BG_BLOCK_SIDE = 32 }; /* cells per row and per column of a block */
 
 /* Set in a column or row number that lies outside the block. */
 #define OUTSIDE_BLOCK_MASK (~(BG_BLOCK_SIDE - 1u))
@@ -478,15 +477,15 @@ typedef struct {
  * tile-id block. Cells outside 0..31 on either axis are skipped, but the
  * source pointer still advances past their ids. The source pointer is not
  * reset between rows, so ids are consumed in one continuous sequence. */
-CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index,
-                                             u16 *tile_ids_addr, u32 width, u32 height) {
+CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                      u32 height) {
     u32 end_col = start_col + width;
     u32 end_row = start_row + height;
     BgTileIdBlock *block = (BgTileIdBlock *)eToolkit.iBGTileIdBlocks_Ptr + block_index;
     u16 *tile_id = tile_ids_addr;
     u32 row = start_row;
-    u32 offset = 0;   /* byte offset of the last written cell, or the outside mask */
-    u32 last = 0;     /* last tile id copied, or the combined position of a skipped cell */
+    u32 offset = 0; /* byte offset of the last written cell, or the outside mask */
+    u32 last = 0;   /* last tile id copied, or the combined position of a skipped cell */
 
     /* The original uses do-while loops, so the body always runs at least once. */
     do {
@@ -502,7 +501,7 @@ CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_in
             } else {
                 offset = OUTSIDE_BLOCK_MASK;
             }
-            tile_id++;   /* advances for every cell, written or not */
+            tile_id++; /* advances for every cell, written or not */
             col++;
         } while ((s32)col < (s32)end_col);
         row++;
@@ -524,32 +523,30 @@ CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_in
  * does not reproduce that scratch slot. r0 is left untouched. */
 Next iCopyBackgroundTiles(void) {
     CopyTilesResult res = copy_background_tiles(R0, R1, R2, G(u16, R3), R4, R5);
-    R1 = res.row, R2 = res.offset, R3 = res.tile_ptr, R4 = res.end_col,
-    R5 = res.end_row, R6 = res.block, R7 = res.last;
+    R1 = res.row, R2 = res.offset, R3 = res.tile_ptr, R4 = res.end_col, R5 = res.end_row, R6 = res.block, R7 = res.last;
     /* The last flag-setting instruction is the loop's cmp r1, r5. */
     RETURN_TO_CALLER();
 }
 
 /* ── bg_fillTilemapRect_3005EBA ── */
 enum {
-    TILEMAP_WIDTH = 32,             /* cells per row of a tilemap */
-    TILEMAP_LAYER_STRIDE = 0x800    /* bytes from one layer's tilemap to the next */
+    TILEMAP_WIDTH = 32,          /* cells per row of a tilemap */
+    TILEMAP_LAYER_STRIDE = 0x800 /* bytes from one layer's tilemap to the next */
 };
 
 /* Set in a coordinate that lies outside the 32x32 map. */
 #define OFF_MAP_BITS (~0x1Fu)
 
 typedef struct {
-    u32 y;            /* final row counter */
-    u32 cell;         /* last cell byte offset; OFF_MAP_BITS if the last cell was off-map */
-    u32 x_end;        /* x0 + width */
-    u32 y_end;        /* y0 + height */
+    u32 y;     /* final row counter */
+    u32 cell;  /* last cell byte offset; OFF_MAP_BITS if the last cell was off-map */
+    u32 x_end; /* x0 + width */
+    u32 y_end; /* y0 + height */
 } FillRectResult;
 
 /* Writes `tile` into every cell of a width x height rectangle at (x0, y0) of
  * the 32x32 tilemap on `layer`. Cells outside the 32x32 map are skipped. */
-static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
-                                        u32 width, u32 height) {
+static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile, u32 width, u32 height) {
     FillRectResult out;
     u16 *tilemap = (u16 *)((u8 *)eToolkit.iBGTileIdBlocks_Ptr + layer * TILEMAP_LAYER_STRIDE);
     u16 *entries = tilemap;
@@ -567,7 +564,7 @@ static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
             cell = OFF_MAP_BITS;
             if ((last_column & OFF_MAP_BITS) == 0) {
                 last_column = x << 1;
-                cell = (y << 6) + last_column;   /* 32 entries of 2 bytes per row */
+                cell = (y << 6) + last_column; /* 32 entries of 2 bytes per row */
                 entries[y * TILEMAP_WIDTH + x] = tile;
             }
             x++;
@@ -651,8 +648,8 @@ Next palette_subtractColorsWithCarryMask_3005F56(void) {
 /* ── color_lerpTowardWhite ── */
 /* BGR555 colours hold three 5-bit channels: red in bits 0-4, green in 5-9, blue in 10-14. */
 enum {
-    BGR555_CHANNEL_MAX = 31,     /* largest value of one 5-bit channel */
-    BGR555_CHANNEL_MASK = 0x1F,  /* isolates one 5-bit channel */
+    BGR555_CHANNEL_MAX = 31,    /* largest value of one 5-bit channel */
+    BGR555_CHANNEL_MASK = 0x1F, /* isolates one 5-bit channel */
 };
 
 /* One colour channel of the fade: (31 - c) * factor / 16, computed in 32 bits
@@ -666,13 +663,13 @@ static u32 fade_channel_toward_white(u32 channel5, u32 factor) {
  * factor, the scaled channels are repacked into BGR555 positions, and the
  * original colour value is added to the result. */
 static u32 color_lerp_toward_white(u32 color, u32 factorR, u32 factorG, u32 factorB) {
-    u32 red   = color & BGR555_CHANNEL_MASK;
+    u32 red = color & BGR555_CHANNEL_MASK;
     u32 green = (color >> 5) & BGR555_CHANNEL_MASK;
-    u32 blue  = (color >> 10) & BGR555_CHANNEL_MASK;
+    u32 blue = (color >> 10) & BGR555_CHANNEL_MASK;
 
-    u32 red_out   = fade_channel_toward_white(red, factorR);
+    u32 red_out = fade_channel_toward_white(red, factorR);
     u32 green_out = fade_channel_toward_white(green, factorG);
-    u32 blue_out  = fade_channel_toward_white(blue, factorB);
+    u32 blue_out = fade_channel_toward_white(blue, factorB);
 
     u32 packed = red_out | (green_out << 5) | (blue_out << 10);
     return color + packed;
@@ -691,21 +688,21 @@ Next color_lerpTowardWhite(void) {
 /* One 5-bit colour channel: red at bit 0, green at bit 5, blue at bit 10 of a BGR555 colour. */
 enum {
     CHANNEL_MASK = 0x1F,
-    GREEN_SHIFT  = 5,
-    BLUE_SHIFT   = 10,
+    GREEN_SHIFT = 5,
+    BLUE_SHIFT = 10,
 };
 
 /* Subtract a colour-scaled copy of a 15-bit BGR colour from the colour itself.
  * Each 5-bit channel (red bits 0-4, green 5-9, blue 10-14) is multiplied by its
  * 16.16 fixed-point scale factor and shifted back into place. */
 static u32 subtract_scaled_color(u32 color, u32 red_scale, u32 green_scale, u32 blue_scale) {
-    u32 red   = color & CHANNEL_MASK;
+    u32 red = color & CHANNEL_MASK;
     u32 green = (color >> GREEN_SHIFT) & CHANNEL_MASK;
-    u32 blue  = (color >> BLUE_SHIFT) & CHANNEL_MASK;
+    u32 blue = (color >> BLUE_SHIFT) & CHANNEL_MASK;
 
-    u32 scaled_red   = ((red << 12) * red_scale) >> 16;
+    u32 scaled_red = ((red << 12) * red_scale) >> 16;
     u32 scaled_green = (((green << 12) * green_scale) >> 16) << GREEN_SHIFT;
-    u32 scaled_blue  = (((blue << 12) * blue_scale) >> 16) << BLUE_SHIFT;
+    u32 scaled_blue = (((blue << 12) * blue_scale) >> 16) << BLUE_SHIFT;
 
     u32 scaled = scaled_red | scaled_green | scaled_blue;
     return color - scaled;
@@ -720,7 +717,9 @@ Next palette_subtractScaledColor_3005FFA(void) {
 
 /* ── sprite_acquireObjPaletteSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r9, r10, r11, r12; } call_palette_addOrSubtractColor_result;
+typedef struct {
+    u32 r3, r5, r6, r9, r10, r11, r12;
+} call_palette_addOrSubtractColor_result;
 /* register form: generated wrapper: palette_addOrSubtractColor has no typed C interface yet */
 static inline call_palette_addOrSubtractColor_result call_palette_addOrSubtractColor(u32 r0, u32 r2, u32 r6, u32 r7) {
     R0 = r0;
@@ -728,15 +727,20 @@ static inline call_palette_addOrSubtractColor_result call_palette_addOrSubtractC
     R6 = r6;
     R7 = r7;
     GUEST_CALL(palette_addOrSubtractColor);
-    return (call_palette_addOrSubtractColor_result){ R3, R5, R6, R9, R10, R11, R12 };
+    return (call_palette_addOrSubtractColor_result){R3, R5, R6, R9, R10, R11, R12};
 }
 
 ThresholdCompare compare_with_threshold(s32 value);
-typedef struct { u32 at_or_above; bool v; } call_sub_3006428_result;
+typedef struct {
+    u32 at_or_above;
+    bool v;
+} call_sub_3006428_result;
 /* generated wrapper: sprite_isAtOrAboveByte20098A8_3006428 calls its typed function compare_with_threshold directly (C values, no guest registers) */
 static inline call_sub_3006428_result call_sub_3006428(u32 r1) {
     ThresholdCompare result = compare_with_threshold((s32)r1);
-    return (call_sub_3006428_result){ result.at_or_above, ((((u32)r1 ^ (u32)result.threshold) & ((u32)r1 ^ ((u32)r1 - (u32)result.threshold))) >> 31) != 0 };
+    return (call_sub_3006428_result){
+        result.at_or_above,
+        ((((u32)r1 ^ (u32)result.threshold) & ((u32)r1 ^ ((u32)r1 - (u32)result.threshold))) >> 31) != 0};
 }
 
 /* sprite_acquireObjPaletteSlot: 03006108-030061A8, bn6f asm38.s:880
@@ -746,40 +750,41 @@ static inline call_sub_3006428_result call_sub_3006428(u32 r1) {
  * its palette. Returns the slot index, or 0xF if the table is full.
  */
 
-#define PALETTE_SLOT_BYTES      32    /* one 16-colour palette: 8 words */
-#define PALETTE_SLOT_MAX        15    /* the saved-palette table holds 15 entries */
-#define PALETTE_SLOT_FULL       0xF   /* returned when the table is full */
-#define PALETTE_LAST_WORD_OFF   0x1C  /* palettes are compared and copied from word 7 down to word 0 */
-#define PALETTE_LOOP_EXIT       (-4)  /* counter value left behind by a downward word loop */
-#define OBJ_PALETTE_IN_USE      0x10  /* bit set in the object's byte at +3 */
+#define PALETTE_SLOT_BYTES    32   /* one 16-colour palette: 8 words */
+#define PALETTE_SLOT_MAX      15   /* the saved-palette table holds 15 entries */
+#define PALETTE_SLOT_FULL     0xF  /* returned when the table is full */
+#define PALETTE_LAST_WORD_OFF 0x1C /* palettes are compared and copied from word 7 down to word 0 */
+#define PALETTE_LOOP_EXIT     (-4) /* counter value left behind by a downward word loop */
+#define OBJ_PALETTE_IN_USE    0x10 /* bit set in the object's byte at +3 */
 
 typedef struct {
-    u32  slot;    /* r0: slot index, 0xF if full, or the source palette address */
-    u32  count;   /* r4: saved-palette count on exit */
-    u32  object;  /* r5 and r8 on exit */
-    u32  r3;      /* r3 left by the original */
-    u32  r6;      /* r6 left by the original's loops */
-    bool v;       /* V flag left by the last flag-setting instruction */
+    u32 slot;   /* r0: slot index, 0xF if full, or the source palette address */
+    u32 count;  /* r4: saved-palette count on exit */
+    u32 object; /* r5 and r8 on exit */
+    u32 r3;     /* r3 left by the original */
+    u32 r6;     /* r6 left by the original's loops */
+    bool v;     /* V flag left by the last flag-setting instruction */
 } PaletteSlotResult;
 
 typedef struct {
-    s32  index;   /* matching slot, or the first free slot */
+    s32 index; /* matching slot, or the first free slot */
     bool found;
-    s32  r6;      /* r6 left by the compare loop */
+    s32 r6; /* r6 left by the compare loop */
 } PaletteScan;
 
 /* Source palette for this object: ((obj+0x1C)->+4 + 4) + obj+0x18 + 32*(obj+4 + obj+5). */
 static u32 object_palette_source(ObjectSprite *object) {
     u32 base = LD32((u32)(uintptr_t)object->AnimationSubFramePtr + 4) + 4;
-    u32 row  = (object->PaletteIndex + object->PaletteRowIndex) * PALETTE_SLOT_BYTES;
+    u32 row = (object->PaletteIndex + object->PaletteRowIndex) * PALETTE_SLOT_BYTES;
     return base + (u32)(uintptr_t)object->AnimationResourcePtr + row;
 }
 
 /* Copies one palette, from word 7 down to word 0 as the original does. */
 static void copy_palette_words(u32 dst, u32 src) {
     s32 off;
-    for (off = PALETTE_LAST_WORD_OFF; off >= 0; off -= 4)
+    for (off = PALETTE_LAST_WORD_OFF; off >= 0; off -= 4) {
         ST32(dst + off, LD32(src + off));
+    }
 }
 
 /* Compares a saved palette with src, from word 7 down to word 0.
@@ -787,8 +792,9 @@ static void copy_palette_words(u32 dst, u32 src) {
 static s32 palette_mismatch_offset(u32 slot, u32 src) {
     s32 off;
     for (off = PALETTE_LAST_WORD_OFF; off >= 0; off -= 4) {
-        if (LD32(slot + off) != LD32(src + off))
+        if (LD32(slot + off) != LD32(src + off)) {
             return off;
+        }
     }
     return PALETTE_LOOP_EXIT;
 }
@@ -827,8 +833,7 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
     if (shader != 0) {
         copy_palette_words(A_iPallete3001750, src);
         call_palette_addOrSubtractColor_result shaded =
-            call_palette_addOrSubtractColor(shader, (shader >> 15) << 2, 0x20,
-                                            A_iPallete3001750);
+            call_palette_addOrSubtractColor(shader, (shader >> 15) << 2, 0x20, A_iPallete3001750);
         src = A_iPallete3001750;
         obj = G(ObjectSprite, shaded.r5);
         r3 = shaded.r3;
@@ -844,7 +849,7 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
 
         if (scan.found) {
             slot = scan.index;
-            r3 = LD32(src);   /* the compare loop's last load: word 0 of the palette */
+            r3 = LD32(src); /* the compare loop's last load: word 0 of the palette */
         } else {
             call_sub_3006428_result room = call_sub_3006428(scan.index);
             r3 = room.at_or_above;
@@ -902,19 +907,13 @@ static TableLookup find_table_entry(u32 key, u32 last_key) {
     while (remaining != 0) {
         last_key = entry->unk_00;
         if (key == last_key) {
-            return (TableLookup){
-                .value = entry->unk_04,
-                .not_found = 0
-            };
+            return (TableLookup){.value = entry->unk_04, .not_found = 0};
         }
         --remaining;
         ++entry;
     }
 
-    return (TableLookup){
-        .value = 1,
-        .not_found = 1
-    };
+    return (TableLookup){.value = 1, .not_found = 1};
 }
 
 Next sprite_findTableValueByKey_30061A8(void) {
@@ -943,17 +942,17 @@ Next sprite_pushGfxRequest(void) {
 
 /* ── sprite_projectWorldToScreen_300631C ── */
 /* Sprite-struct offsets written by sprite_projectWorldToScreen_300631C. */
-#define SPRITE_FLAGS_OFFSET     3      /* byte: bit 2 selects the raw-Z path */
-#define SPRITE_FLAG_RAW_Z       0x04
-#define CAMERA_Z_BIAS           0x00800000   /* 0x80 << 16 */
+#define SPRITE_FLAGS_OFFSET 3 /* byte: bit 2 selects the raw-Z path */
+#define SPRITE_FLAG_RAW_Z   0x04
+#define CAMERA_Z_BIAS       0x00800000 /* 0x80 << 16 */
 
 typedef struct {
-    u32 screen_x;   /* r1: stored as halfword at +0xC */
-    u32 cam_z;      /* r2: camera Z, left behind by the original */
-    u32 offset_a;   /* r6: stored as byte at +0xE */
-    u32 offset_b;   /* r7: stored as byte at +0xF */
-    u32 rel_x;      /* r8: object X minus camera X */
-    u32 z_term;     /* r9: Z term used for offset_b */
+    u32 screen_x; /* r1: stored as halfword at +0xC */
+    u32 cam_z;    /* r2: camera Z, left behind by the original */
+    u32 offset_a; /* r6: stored as byte at +0xE */
+    u32 offset_b; /* r7: stored as byte at +0xF */
+    u32 rel_x;    /* r8: object X minus camera X */
+    u32 z_term;   /* r9: Z term used for offset_b */
 } SpriteProjection;
 
 /* Arithmetic (sign-preserving) right shift, as the original's asr. */
@@ -980,15 +979,17 @@ static u32 run_zcoord_modifier(u32 obj_pos) {
 
 /* Place a sprite on screen from an object's world position (obj_pos: X, Y, Z
  * words at +0, +4, +8) relative to the camera's next position. */
-static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_obj_pos *obj_pos, Rec_project_sprite_to_screen_sprite *sprite) {
+static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_obj_pos *obj_pos,
+                                                 Rec_project_sprite_to_screen_sprite *sprite) {
     SpriteProjection out;
     u32 z_term;
 
     /* Flag bit 2 means use the stored Z directly; otherwise run the Z modifier. */
-    if (sprite->unk_03 & SPRITE_FLAG_RAW_Z)
+    if (sprite->unk_03 & SPRITE_FLAG_RAW_Z) {
         z_term = obj_pos->unk_08;
-    else
+    } else {
         z_term = run_zcoord_modifier((uintptr_t)obj_pos) << 16;
+    }
 
     Camera *cam = eToolkit.CameraPtr;
     u32 cam_x = cam->nextX_3c;
@@ -1024,7 +1025,8 @@ static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_ob
 
 /* sprite_projectWorldToScreen_300631C(r0 = object position ptr, r5 = sprite ptr) -> r1 r2 r6 r7 r8 r9 */
 Next sprite_projectWorldToScreen_300631C(void) {
-    SpriteProjection p = project_sprite_to_screen(G(Rec_project_sprite_to_screen_obj_pos, R0), G(Rec_project_sprite_to_screen_sprite, R5));
+    SpriteProjection p = project_sprite_to_screen(G(Rec_project_sprite_to_screen_obj_pos, R0),
+                                                  G(Rec_project_sprite_to_screen_sprite, R5));
     R1 = p.screen_x;
     R2 = p.cam_z;
     R6 = p.offset_a;
@@ -1036,42 +1038,45 @@ Next sprite_projectWorldToScreen_300631C(void) {
 
 /* ── sprite_projectFromCamera ── */
 /* Screen-space origin added to projected X and Y, and sprite flag bits used by the projection. */
-#define SPRITE_SCREEN_X_ORIGIN 0x78
-#define SPRITE_SCREEN_Y_ORIGIN 0x50
-#define LEFTOVER_COUNT_VALUE 4
-#define FACING_BITS_MASK 0x30u
-#define FACING_MIRROR_FLIP 0x10u
+#define SPRITE_SCREEN_X_ORIGIN       0x78
+#define SPRITE_SCREEN_Y_ORIGIN       0x50
+#define LEFTOVER_COUNT_VALUE         4
+#define FACING_BITS_MASK             0x30u
+#define FACING_MIRROR_FLIP           0x10u
 #define FLAG16_KEEP_FACING_ON_MIRROR 0x2
-#define FLAG3_FINAL_Y_FOR_BYTE_F 0x20
+#define FLAG3_FINAL_Y_FOR_BYTE_F     0x20
 #define FLAG3_PROJECTED_Y_FROM_FINAL 0x4
 
 /* Projects a sprite's world position into screen space using the camera.
  * Writes the screen X, Y, and depth-adjusted values into the sprite record.
  * Returns the values the original leaves behind. */
 typedef struct {
-    u32 x;               /* screen X, mirrored if requested, plus the screen X origin */
-    u32 leftover_count;  /* always LEFTOVER_COUNT_VALUE, left behind by the original's last mov */
-    u32 y;               /* final Y after subtracting depth */
-    u32 projected_y;     /* screen Y, or final Y when the sprite's projection-from-final flag is set */
+    u32 x;              /* screen X, mirrored if requested, plus the screen X origin */
+    u32 leftover_count; /* always LEFTOVER_COUNT_VALUE, left behind by the original's last mov */
+    u32 y;              /* final Y after subtracting depth */
+    u32 projected_y;    /* screen Y, or final Y when the sprite's projection-from-final flag is set */
 } ProjectedSprite;
 
-static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera_pos *pos, Rec_project_sprite_from_camera_sprite *sprite, bool mirrored) {
+static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera_pos *pos,
+                                                  Rec_project_sprite_from_camera_sprite *sprite, bool mirrored) {
     Camera *cam = eToolkit.CameraPtr;
 
     /* Screen X: world X minus camera X (16.16 fixed point, shake included). */
     u32 scroll_x = (s32)(cam->nextX_3c + cam->MirrorShakeCorrectionX) >> 16;
     u32 x = pos->unk_02 - scroll_x;
-    if (mirrored)
+    if (mirrored) {
         x = 0 - x;
+    }
 
     /* Facing bits of sprite[+0x13] come from sprite[+0x16].
      * A mirrored sprite flips the mirror bit unless the keep-facing flag is set. */
     u32 flags16 = sprite->unk_16;
     u32 facing_bits;
-    if (mirrored && (flags16 & FLAG16_KEEP_FACING_ON_MIRROR) == 0)
+    if (mirrored && (flags16 & FLAG16_KEEP_FACING_ON_MIRROR) == 0) {
         facing_bits = (flags16 ^ FACING_MIRROR_FLIP) & FACING_BITS_MASK;
-    else
+    } else {
         facing_bits = flags16 & FACING_BITS_MASK;
+    }
     sprite->unk_13 = (sprite->unk_13 & ~FACING_BITS_MASK) | facing_bits;
 
     x += SPRITE_SCREEN_X_ORIGIN;
@@ -1091,21 +1096,24 @@ static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera
 
     /* sprite[+3] bit 5 selects final Y for the byte at [+0xF]. */
     u32 flags3 = sprite->unk_03;
-    if (flags3 & FLAG3_FINAL_Y_FOR_BYTE_F)
+    if (flags3 & FLAG3_FINAL_Y_FOR_BYTE_F) {
         sprite->unk_0F = final_y;
+    }
 
     /* sprite[+3] bit 2 selects final Y as the projected Y result. */
     u32 projected_y = screen_y;
-    if (flags3 & FLAG3_PROJECTED_Y_FROM_FINAL)
+    if (flags3 & FLAG3_PROJECTED_Y_FROM_FINAL) {
         projected_y = final_y;
+    }
 
-    return (ProjectedSprite){ .x = x, .leftover_count = LEFTOVER_COUNT_VALUE, .y = final_y, .projected_y = projected_y };
+    return (ProjectedSprite){.x = x, .leftover_count = LEFTOVER_COUNT_VALUE, .y = final_y, .projected_y = projected_y};
 }
 
 /* sprite_projectFromCamera: r0 = position record, r4 = mirror flag, r5 = sprite record
  * -> r1 = screen X, r2 = leftover count, r6 = final Y, r7 = projected Y */
 Next sprite_projectFromCamera(void) {
-    ProjectedSprite p = project_sprite_from_camera(G(Rec_project_sprite_from_camera_pos, R0), G(Rec_project_sprite_from_camera_sprite, R5), R4 != 0);
+    ProjectedSprite p = project_sprite_from_camera(G(Rec_project_sprite_from_camera_pos, R0),
+                                                   G(Rec_project_sprite_from_camera_sprite, R5), R4 != 0);
     R1 = p.x;
     R2 = p.leftover_count;
     R6 = p.y;
@@ -1121,9 +1129,9 @@ Next sprite_projectFromCamera(void) {
 #define SPRITE_TILE_INDEX_BASE 0x30
 
 typedef struct {
-    u32 cmpLhs;   /* first operand of the CMP that sets C and V */
-    u32 cmpRhs;   /* second operand of that CMP */
-    u32 result;   /* 1 if index >= limit (signed), else 0 */
+    u32 cmpLhs; /* first operand of the CMP that sets C and V */
+    u32 cmpRhs; /* second operand of that CMP */
+    u32 result; /* 1 if index >= limit (signed), else 0 */
 } TileRangeResult;
 
 static TileRangeResult check_tile_index_in_range(const u16 *spriteTileIndex, u32 tileOffset) {
@@ -1140,8 +1148,8 @@ static TileRangeResult check_tile_index_in_range(const u16 *spriteTileIndex, u32
 /* sprite_checkTileIndexInRange(r0 = sprite pointer, r4 = offset) -> r3 */
 Next sprite_checkTileIndexInRange(void) {
     TileRangeResult res = check_tile_index_in_range(G(u16, R0), R4);
-    SET_FLAGS_CMP(res.cmpLhs, res.cmpRhs);  /* C and V come from the CMP */
-    SET_FLAGS_NZ(res.result);               /* the final MOV sets only N and Z */
+    SET_FLAGS_CMP(res.cmpLhs, res.cmpRhs); /* C and V come from the CMP */
+    SET_FLAGS_NZ(res.result);              /* the final MOV sets only N and Z */
     R3 = res.result;
     RETURN_TO_CALLER();
 }
@@ -1153,10 +1161,11 @@ Next sprite_checkTileIndexInRange(void) {
 ThresholdCompare compare_with_threshold(s32 value) {
     ThresholdCompare result;
     result.threshold = byte_20098A8.unk_00;
-    if (value >= (s32)result.threshold)
+    if (value >= (s32)result.threshold) {
         result.at_or_above = 1;
-    else
+    } else {
         result.at_or_above = 0;
+    }
     return result;
 }
 
@@ -1175,19 +1184,19 @@ Next sprite_isAtOrAboveByte20098A8_3006428(void) {
  * The original's push/pop of its two result temporaries (scratch stack words
  * below SP, never read back by the caller) is not reproduced. */
 
-#define TRANSFORM_FLIP_MASK  (3u << 8)      /* any of these bits: transformed path */
-#define TRANSFORM_SIDE_BIT   (0x20u << 24)  /* added when the object is on side 1 */
+#define TRANSFORM_FLIP_MASK (3u << 8)     /* any of these bits: transformed path */
+#define TRANSFORM_SIDE_BIT  (0x20u << 24) /* added when the object is on side 1 */
 
 enum {
-    PIECE_ENTRY_SIZE = 12,             /* bytes per rotation/scale entry */
-    PIECE_TABLE_COLUMNS = 4,           /* bytes per row of the piece correction tables */
-    PIECE_TABLE_ROW_MASK = 0xF,        /* table row bits of piece byte 4 */
-    PIECE_TABLE_COLUMN_MASK = 0xF,     /* table column bits of piece byte 3 */
-    OBJECT_PIECE_FLIP_X = 0x10,        /* header byte 0x13: mirror horizontally */
-    OBJECT_PIECE_FLIP_Y = 0x20,        /* header byte 0x13: mirror vertically */
-    OBJECT_ENTRY_INDEX_MASK = 0x3E,    /* header byte 0x13: rotation/scale entry number, times two */
-    SIDE_1_ENTRY_OFFSET = 0x10,        /* side 1 uses the entries this far further on */
-    ANGLE_QUARTER_TURN = 0x40          /* in 256ths of a turn */
+    PIECE_ENTRY_SIZE = 12,          /* bytes per rotation/scale entry */
+    PIECE_TABLE_COLUMNS = 4,        /* bytes per row of the piece correction tables */
+    PIECE_TABLE_ROW_MASK = 0xF,     /* table row bits of piece byte 4 */
+    PIECE_TABLE_COLUMN_MASK = 0xF,  /* table column bits of piece byte 3 */
+    OBJECT_PIECE_FLIP_X = 0x10,     /* header byte 0x13: mirror horizontally */
+    OBJECT_PIECE_FLIP_Y = 0x20,     /* header byte 0x13: mirror vertically */
+    OBJECT_ENTRY_INDEX_MASK = 0x3E, /* header byte 0x13: rotation/scale entry number, times two */
+    SIDE_1_ENTRY_OFFSET = 0x10,     /* side 1 uses the entries this far further on */
+    ANGLE_QUARTER_TURN = 0x40       /* in 256ths of a turn */
 };
 
 /* Results: y goes in r0, x in r1; transform and side are r6 and r7 as the caller left them. */
@@ -1198,8 +1207,12 @@ typedef struct {
     u32 side;
 } PieceOffsets;
 
-static s32 wrap_mul(s32 a, s32 b) { return a * (u32)b; }
-static s32 wrap_add(s32 a, s32 b) { return a + (u32)b; }
+static s32 wrap_mul(s32 a, s32 b) {
+    return a * (u32)b;
+}
+static s32 wrap_add(s32 a, s32 b) {
+    return a + (u32)b;
+}
 
 /* Signed byte from a 4-column table: row from piece byte 4 (low nibble),
  * column from piece byte 3 (low nibble). */
@@ -1211,16 +1224,19 @@ static s32 piece_table_s8(const s8 *table, Rec_piece_offsets_plain_piece *piece)
 
 /* Untransformed piece: raw offsets, with the object's two flip flags
  * each mirroring one axis and adding a per-piece correction. */
-static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
+static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Rec_piece_offsets_plain_object *object,
+                                        u32 transform, u32 side) {
     PieceOffsets out;
     u32 object_flags = object->unk_13;
     s32 x = piece->unk_01;
     s32 y = piece->unk_02;
 
-    if (object_flags & OBJECT_PIECE_FLIP_X)
+    if (object_flags & OBJECT_PIECE_FLIP_X) {
         x = -x + piece_table_s8(byte_300670C_rom, piece);
-    if (object_flags & OBJECT_PIECE_FLIP_Y)
+    }
+    if (object_flags & OBJECT_PIECE_FLIP_Y) {
         y = -y + piece_table_s8(byte_3006718_rom, piece);
+    }
 
     out.x = x;
     out.y = y;
@@ -1230,7 +1246,8 @@ static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Re
 }
 
 /* Transformed piece: rotate the piece's offset by the entry's angle and scale them. */
-static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *piece, Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
+static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *piece,
+                                              Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
     PieceOffsets out;
     u32 entry_index = (object->unk_13 & OBJECT_ENTRY_INDEX_MASK) >> 1;
     S200A6F0 *entry;
@@ -1239,14 +1256,14 @@ static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *pie
     s32 dx, dy, sum_x, sum_y;
 
     if (side == 1) {
-        transform = transform + TRANSFORM_SIDE_BIT;   /* original uses ADD, not OR */
+        transform = transform + TRANSFORM_SIDE_BIT; /* original uses ADD, not OR */
         entry_index += SIDE_1_ENTRY_OFFSET;
     } else {
         transform &= ~TRANSFORM_SIDE_BIT;
     }
 
     entry = &(&word_200A6F0)[entry_index];
-    angle = ((entry->RotationAngle + ANGLE_QUARTER_TURN) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
+    angle = ((entry->RotationAngle + ANGLE_QUARTER_TURN) & 0xFF) << 1; /* byte offset into 16-bit trig tables */
     scale_x = entry->ScreenScaleX;
     scale_y = entry->ScreenScaleY;
     sin_v = (s16)math_sinTable[angle / sizeof(*math_sinTable)];
@@ -1255,10 +1272,8 @@ static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *pie
     dx = piece->unk_01 - piece_table_s8(byte_30066F4_rom, piece);
     dy = piece->unk_02 - piece_table_s8(byte_3006700_rom, piece);
 
-    sum_x = wrap_add(wrap_mul(wrap_mul(dx, scale_x), sin_v),
-                     wrap_mul(wrap_mul(dy, scale_y), cos_v));
-    sum_y = wrap_add(wrap_mul(wrap_mul(dx, scale_x), -cos_v),
-                     wrap_mul(wrap_mul(dy, scale_y), sin_v));
+    sum_x = wrap_add(wrap_mul(wrap_mul(dx, scale_x), sin_v), wrap_mul(wrap_mul(dy, scale_y), cos_v));
+    sum_y = wrap_add(wrap_mul(wrap_mul(dx, scale_x), -cos_v), wrap_mul(wrap_mul(dy, scale_y), sin_v));
 
     out.x = (sum_x >> 12) + piece_table_s8(byte_300670C_rom, piece);
     out.y = (sum_y >> 12) + piece_table_s8(byte_3006718_rom, piece);
@@ -1267,14 +1282,17 @@ static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *pie
     return out;
 }
 
-static PieceOffsets transform_piece_offsets(Rec_piece_offsets_plain_piece *piece, Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
-    if (transform & TRANSFORM_FLIP_MASK)
+static PieceOffsets transform_piece_offsets(Rec_piece_offsets_plain_piece *piece,
+                                            Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
+    if (transform & TRANSFORM_FLIP_MASK) {
         return piece_offsets_transformed(piece, object, transform, side);
+    }
     return piece_offsets_plain(piece, object, transform, side);
 }
 
 Next sprite_transformPieceOffsets(void) {
-    PieceOffsets out = transform_piece_offsets(G(Rec_piece_offsets_plain_piece, R2), G(Rec_piece_offsets_plain_object, R5), R6, R7);
+    PieceOffsets out =
+        transform_piece_offsets(G(Rec_piece_offsets_plain_piece, R2), G(Rec_piece_offsets_plain_object, R5), R6, R7);
     R0 = (u32)out.y;
     R1 = (u32)out.x;
     R6 = out.transform;
@@ -1286,9 +1304,7 @@ Next sprite_transformPieceOffsets(void) {
 /* Animation sub-frame data for one sprite, plus the values the adapter needs to reproduce the
  * original's final flags. */
 
-enum {
-    SPRITE_FLAGS2_ALTERNATE_LAYOUT = 0x80
-};
+enum { SPRITE_FLAGS2_ALTERNATE_LAYOUT = 0x80 };
 
 #define SIGN_BIT 0x80000000u
 
@@ -1320,16 +1336,14 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
         sprite->AnimationSubFramePtr = (Rec_get_shadow_offset_subframe *)subframe;
 
         frame_table = (AnimOffsetTable *)((u8 *)resource + subframe->unk_08);
-        frame = (Rec_load_animation_frame_frame *)((u8 *)frame_table +
-                                                   frame_table->Offset[sprite->AnimationIndex]);
+        frame = (Rec_load_animation_frame_frame *)((u8 *)frame_table + frame_table->Offset[sprite->AnimationIndex]);
         sprite->AnimFrameDataPtr = (u8 *)frame;
         sprite->AnimFrameTimer = frame->unk_01;
         sprite->FrameFlags = frame->unk_02;
     } else {
         /* Flagged sprites: the sub-frame is selected by the animation index,
          * and duration and attributes come from the sub-frame header. */
-        subframe = (Rec_load_animation_frame_subframe *)((u8 *)resource +
-                                                         resource->Offset[sprite->AnimationIndex]);
+        subframe = (Rec_load_animation_frame_subframe *)((u8 *)resource + resource->Offset[sprite->AnimationIndex]);
         sprite->AnimationSubFramePtr = (Rec_get_shadow_offset_subframe *)subframe;
 
         frame_table = (AnimOffsetTable *)((u8 *)resource + subframe->unk_08);
@@ -1392,26 +1406,26 @@ Next _sprite_loadAnimationData(void) {
 }
 
 /* ── _sprite_update ── */
-#define SPRITE_FLAG2_SUB_FRAME 0x80  /* SpriteFlags2 bit 7: play the sub-frame list */
-#define FRAME_FLAG_END         0x80  /* frame flag bit 7: end marker, do not advance */
-#define FRAME_FLAG_RELOAD      0x40  /* frame flag bit 6: reload the animation data */
+#define SPRITE_FLAG2_SUB_FRAME 0x80 /* SpriteFlags2 bit 7: play the sub-frame list */
+#define FRAME_FLAG_END         0x80 /* frame flag bit 7: end marker, do not advance */
+#define FRAME_FLAG_RELOAD      0x40 /* frame flag bit 6: reload the animation data */
 
 enum {
-    FRAME_INDEX = 0,            /* AnimFrameDataPtr entry: frame record index */
-    FRAME_DURATION = 1,         /* AnimFrameDataPtr entry: ticks to show it */
-    FRAME_FLAGS = 2,            /* AnimFrameDataPtr entry: frame flags */
-    FRAME_SIZE = 3,             /* bytes per AnimFrameDataPtr entry */
-    RECORD_PALETTE_BYTE = 4     /* frame record: palette row in the high nibble */
+    FRAME_INDEX = 0,        /* AnimFrameDataPtr entry: frame record index */
+    FRAME_DURATION = 1,     /* AnimFrameDataPtr entry: ticks to show it */
+    FRAME_FLAGS = 2,        /* AnimFrameDataPtr entry: frame flags */
+    FRAME_SIZE = 3,         /* bytes per AnimFrameDataPtr entry */
+    RECORD_PALETTE_BYTE = 4 /* frame record: palette row in the high nibble */
 };
 
 /* AnimationSubFramePtr record, layout as this function uses it. */
 typedef struct {
     u8 pad_00[8];
-    u32 FrameListOffset;        /* 0x08: offset of the frame list table in the animation resource */
+    u32 FrameListOffset; /* 0x08: offset of the frame list table in the animation resource */
     u8 pad_0C[4];
-    u8 Duration;                /* 0x10 */
+    u8 Duration; /* 0x10 */
     u8 pad_11[1];
-    u8 Flags;                   /* 0x12 */
+    u8 Flags; /* 0x12 */
     u8 pad_13[1];
 } AnimSubFrame;
 
@@ -1444,8 +1458,9 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 sub_frame_i
     for (;;) {
         s32 time_left = sprite->AnimFrameTimer - 1;
         sprite->AnimFrameTimer = time_left;
-        if (time_left >= 0)
+        if (time_left >= 0) {
             break;
+        }
 
         u32 frame_flags;
         if ((sprite->SpriteFlags2 & SPRITE_FLAG2_SUB_FRAME) == 0) {
@@ -1477,10 +1492,11 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 sub_frame_i
         }
 
         /* End marker: reload the animation if asked, else hold for one more tick. */
-        if (frame_flags & FRAME_FLAG_RELOAD)
+        if (frame_flags & FRAME_FLAG_RELOAD) {
             last_sub_frame = load_animation_frame(sprite).subframe;
-        else
+        } else {
             sprite->AnimFrameTimer = 1;
+        }
     }
 
     /* Look up the current frame's record and take its palette row (high nibble). */
@@ -1491,8 +1507,8 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 sub_frame_i
     u32 palette_row = record[RECORD_PALETTE_BYTE] >> 4;
     sprite->PaletteRowIndex = palette_row;
 
-    SpriteUpdateResult result = { table_offset, palette_row, (uintptr_t)record, last_sub_frame,
-                                  sprite_update_carry_overflow(record, table) };
+    SpriteUpdateResult result = {table_offset, palette_row, (uintptr_t)record, last_sub_frame,
+                                 sprite_update_carry_overflow(record, table)};
     return result;
 }
 
@@ -1503,20 +1519,22 @@ Next _sprite_update(void) {
     R1 = regs.palette_row;
     R2 = regs.palette_record;
     R3 = regs.last_sub_frame;
-    SET_FLAGS_ADD(regs.carry_overflow, regs.carry_overflow);  /* C and V */
+    SET_FLAGS_ADD(regs.carry_overflow, regs.carry_overflow); /* C and V */
     SET_FLAGS_NZ(regs.palette_row);
     RETURN_TO_CALLER();
 }
 
 /* ── shellSortByKey ── */
-#define ENTRY_BYTES   32u   /* one sortable entry is 8 words */
-#define KEY_SLOT_OFS  0x20u /* spare word just past the scratch copy of an entry; holds the saved key */
-#define SCRATCH_BELOW 72u   /* the original's frame: the scratch buffer is 72 bytes below the entry SP (see push_caller_registers) */
+#define ENTRY_BYTES  32u   /* one sortable entry is 8 words */
+#define KEY_SLOT_OFS 0x20u /* spare word just past the scratch copy of an entry; holds the saved key */
+#define SCRATCH_BELOW                                                                                                  \
+    72u /* the original's frame: the scratch buffer is 72 bytes below the entry SP (see push_caller_registers) */
 
 /* Copy one 32-byte entry in guest memory, word by word. */
 static void copy_entry(u32 dst, u32 src) {
-    for (u32 off = 0; off < ENTRY_BYTES; off += 4)
+    for (u32 off = 0; off < ENTRY_BYTES; off += 4) {
         ST32(dst + off, LD32(src + off));
+    }
 }
 
 /* Recreate the original's stack frame, so that a key word index >= 8 reads the same
@@ -1525,9 +1543,8 @@ static void copy_entry(u32 dst, u32 src) {
  *   sp-36: r8 r9 r10 r12    (push {r4-r7} after copying r8-r10, r12 into r4-r7)
  *   sp-72: 36-byte scratch buffer for the entry being inserted
  * Key word indices are not range-checked, so the scratch buffer lives on the guest stack. */
-static void push_caller_registers(u32 entry_sp, u32 callerR4, u32 callerR5, u32 callerR6,
-                                  u32 callerR7, u32 callerLR, u32 callerR8,
-                                  u32 callerR9, u32 callerR10, u32 callerR12) {
+static void push_caller_registers(u32 entry_sp, u32 callerR4, u32 callerR5, u32 callerR6, u32 callerR7, u32 callerLR,
+                                  u32 callerR8, u32 callerR9, u32 callerR10, u32 callerR12) {
     ST32(entry_sp - 20, callerR4);
     ST32(entry_sp - 16, callerR5);
     ST32(entry_sp - 12, callerR6);
@@ -1541,18 +1558,17 @@ static void push_caller_registers(u32 entry_sp, u32 callerR4, u32 callerR5, u32 
 
 /* Shell sort of `count` entries at `base`, ordered by the signed word at `keyWord`.
  * Gap sequence 3h+1 (1, 4, 13, ...), largest gap that fits in count first. */
-static void shell_sort_by_key(u32 base, s32 count, u32 keyWord, u32 sp,
-                              u32 callerR4, u32 callerR5, u32 callerR6, u32 callerR7,
-                              u32 callerLR, u32 callerR8, u32 callerR9,
-                              u32 callerR10, u32 callerR12) {
-    push_caller_registers(sp + SCRATCH_BELOW, callerR4, callerR5, callerR6, callerR7, callerLR,
-                          callerR8, callerR9, callerR10, callerR12);
+static void shell_sort_by_key(u32 base, s32 count, u32 keyWord, u32 sp, u32 callerR4, u32 callerR5, u32 callerR6,
+                              u32 callerR7, u32 callerLR, u32 callerR8, u32 callerR9, u32 callerR10, u32 callerR12) {
+    push_caller_registers(sp + SCRATCH_BELOW, callerR4, callerR5, callerR6, callerR7, callerLR, callerR8, callerR9,
+                          callerR10, callerR12);
     u32 scratch = sp;
-    u32 keyOffset = keyWord << 2;   /* byte offset of the key word inside an entry */
+    u32 keyOffset = keyWord << 2; /* byte offset of the key word inside an entry */
 
     s32 gap = 1;
-    while (gap <= count)
+    while (gap <= count) {
         gap = gap * 3u + 1u;
+    }
     gap /= 3;
 
     for (; gap > 0; gap /= 3) {
@@ -1563,11 +1579,8 @@ static void shell_sort_by_key(u32 base, s32 count, u32 keyWord, u32 sp,
             s32 j = i - gap;
             if (j >= 0) {
                 ST32(scratch + KEY_SLOT_OFS, LD32(scratch + keyOffset));
-                while (j >= 0 &&
-                       (s32)LD32(base + j * ENTRY_BYTES + keyOffset) >
-                           (s32)LD32(scratch + KEY_SLOT_OFS)) {
-                    copy_entry(base + (j + gap) * ENTRY_BYTES,
-                               base + j * ENTRY_BYTES);
+                while (j >= 0 && (s32)LD32(base + j * ENTRY_BYTES + keyOffset) > (s32)LD32(scratch + KEY_SLOT_OFS)) {
+                    copy_entry(base + (j + gap) * ENTRY_BYTES, base + j * ENTRY_BYTES);
                     j -= gap;
                 }
             }
@@ -1593,47 +1606,51 @@ Next shellSortByKey(void) {
 #define SORT_RECORD_SIZE  (SORT_RECORD_WORDS * 4)
 
 /* Layout of the original's stack frame, measured from its stack pointer. */
-#define SORT_FRAME_SIZE   0x48   /* from the frame base up to the caller's stack */
-#define SORT_SAVED_OFFSET 0x24   /* first of the registers saved on entry */
+#define SORT_FRAME_SIZE   0x48 /* from the frame base up to the caller's stack */
+#define SORT_SAVED_OFFSET 0x24 /* first of the registers saved on entry */
 #define SORT_SAVED_WORDS  9
 
 /* The caller's registers, in the order they lie in the original's stack frame. */
 typedef struct {
-    u32 words[SORT_SAVED_WORDS];   /* r8, r9, r10, r12, r4, r5, r6, r7, lr */
+    u32 words[SORT_SAVED_WORDS]; /* r8, r9, r10, r12, r4, r5, r6, r7, lr */
 } SortSavedRegs;
 
 /* Copy one 32-byte record within guest memory. */
 static void copy_record(u32 *dest, u32 *src) {
-    for (u32 word = 0; word < SORT_RECORD_WORDS; word++)
+    for (u32 word = 0; word < SORT_RECORD_WORDS; word++) {
         dest[word] = src[word];
+    }
 }
 
 /* The key of the record being inserted. A key index past the end of the record
  * reads whatever follows it in the original's stack frame, or the caller's stack. */
 static s32 held_key(const u32 *held, u32 keyOffset, u32 frameBase, const SortSavedRegs *saved) {
-    if (keyOffset < SORT_RECORD_SIZE)
+    if (keyOffset < SORT_RECORD_SIZE) {
         return held[keyOffset / 4];
-    if (keyOffset >= SORT_SAVED_OFFSET && keyOffset < SORT_FRAME_SIZE)
+    }
+    if (keyOffset >= SORT_SAVED_OFFSET && keyOffset < SORT_FRAME_SIZE) {
         return saved->words[(keyOffset - SORT_SAVED_OFFSET) / 4];
+    }
     return LD32(frameBase + keyOffset);
 }
 
 /* Shell sort `count` 32-byte records at `records` into descending order of the signed
  * word at index `keyIndex`. Gaps follow 1, 4, 13, 40, ... */
-static void shell_sort_records_by_field(u32 records, s32 count, u32 keyIndex,
-                                        u32 stackTop, SortSavedRegs saved) {
+static void shell_sort_records_by_field(u32 records, s32 count, u32 keyIndex, u32 stackTop, SortSavedRegs saved) {
     u32 keyOffset = keyIndex * 4;
     u32 frameBase = stackTop - SORT_FRAME_SIZE;
 
     s32 gap = 1;
-    while (gap <= count)
+    while (gap <= count) {
         gap = gap * 3 + 1;
+    }
 
     for (gap /= 3; gap > 0; gap /= 3) {
         for (s32 i = gap; i < count; i++) {
-            u32 held[SORT_RECORD_WORDS];   /* the record being inserted */
-            for (u32 word = 0; word < SORT_RECORD_WORDS; word++)
+            u32 held[SORT_RECORD_WORDS]; /* the record being inserted */
+            for (u32 word = 0; word < SORT_RECORD_WORDS; word++) {
                 held[word] = LD32(records + i * SORT_RECORD_SIZE + word * 4);
+            }
 
             /* shift records with smaller keys up by one gap */
             s32 j = i - gap;
@@ -1641,63 +1658,67 @@ static void shell_sort_records_by_field(u32 records, s32 count, u32 keyIndex,
                 s32 key = held_key(held, keyOffset, frameBase, &saved);
                 do {
                     u32 record = records + j * SORT_RECORD_SIZE;
-                    if ((s32)LD32(record + keyOffset) >= key)
+                    if ((s32)LD32(record + keyOffset) >= key) {
                         break;
+                    }
                     copy_record(G(u32, records + (j + gap) * SORT_RECORD_SIZE), G(u32, record));
                     j -= gap;
                 } while (j >= 0);
             }
 
             u32 *slot = G(u32, records + (j + gap) * SORT_RECORD_SIZE);
-            for (u32 word = 0; word < SORT_RECORD_WORDS; word++)
+            for (u32 word = 0; word < SORT_RECORD_WORDS; word++) {
                 slot[word] = held[word];
+            }
         }
     }
 }
 
 /* sprite_shellSortRecordsByField_3006A5E(r0 = records, r1 = count, r2 = key word index) */
 Next sprite_shellSortRecordsByField_3006A5E(void) {
-    shell_sort_records_by_field(R0, (s32)R1, R2, SP,
-                                (SortSavedRegs){{R8, R9, R10, R12, R4, R5, R6, R7, LR}});
+    shell_sort_records_by_field(R0, (s32)R1, R2, SP, (SortSavedRegs){{R8, R9, R10, R12, R4, R5, R6, R7, LR}});
     RETURN_TO_CALLER();
 }
 
 /* ── textGfx_renderScriptToBuffer_3006B94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6; } call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94;
+typedef struct {
+    u32 r0, r2, r4, r5, r6;
+} call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94;
 /* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
-static inline call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94 call_chatbox_addOffsetToRow_textGfx_renderScriptToBuffer_3006B94(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
+static inline call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94
+call_chatbox_addOffsetToRow_textGfx_renderScriptToBuffer_3006B94(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
     R1 = r1;
     R2 = r2;
     R4 = r4;
     R5 = r5;
     R6 = r6;
     GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94){ R0, R2, R4, R5, R6 };
+    return (call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94){R0, R2, R4, R5, R6};
 }
 
-#define SCRIPT_CHAR_EXTENDED  0xE4  /* two-byte character: 0xE4, n -> glyph 0xE4 + n */
-#define SCRIPT_FIRST_COMMAND  0xE5  /* bytes from here up are script commands */
+#define SCRIPT_CHAR_EXTENDED 0xE4 /* two-byte character: 0xE4, n -> glyph 0xE4 + n */
+#define SCRIPT_FIRST_COMMAND 0xE5 /* bytes from here up are script commands */
 
 #define TOOLKIT_TEXT_RENDER_PTR 0x38
 
 /* fields of the text render work area */
-#define TEXT_RENDER_WIDTH      0x00
-#define TEXT_RENDER_AREA       0x01
-#define TEXT_RENDER_UNK_30     0x30
-#define TEXT_RENDER_UNK_34     0x34
-#define TEXT_RENDER_FONT       0x38
+#define TEXT_RENDER_WIDTH  0x00
+#define TEXT_RENDER_AREA   0x01
+#define TEXT_RENDER_UNK_30 0x30
+#define TEXT_RENDER_UNK_34 0x34
+#define TEXT_RENDER_FONT   0x38
 
 /* Interpreter state shared with the script command handlers. */
 typedef struct {
-    u32 script;      /* r0: next script byte */
-    u32 tiles;       /* r2: tile buffer write position */
-    u32 running;     /* r3: a command clears this to end the script */
-    u32 r4;          /* r4-r6: text position state, also used by chatbox_addOffsetToRow */
+    u32 script;  /* r0: next script byte */
+    u32 tiles;   /* r2: tile buffer write position */
+    u32 running; /* r3: a command clears this to end the script */
+    u32 r4;      /* r4-r6: text position state, also used by chatbox_addOffsetToRow */
     u32 r5;
     u32 r6;
-    u32 fontOffset;  /* r8 */
-    u32 charCount;   /* r9 */
+    u32 fontOffset; /* r8 */
+    u32 charCount;  /* r9 */
 } ScriptRender;
 
 /* register form: the command handlers take and update the interpreter state in registers.
@@ -1741,7 +1762,8 @@ static void queue_rendered_tiles(u32 src, u32 dest, u32 end) {
 /* Draw one glyph and advance to the next tile position. */
 static void draw_script_char(ScriptRender *state, u32 glyph) {
     call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94 row =
-        call_chatbox_addOffsetToRow_textGfx_renderScriptToBuffer_3006B94(glyph, state->tiles, state->r4, state->r5, state->r6);
+        call_chatbox_addOffsetToRow_textGfx_renderScriptToBuffer_3006B94(glyph, state->tiles, state->r4, state->r5,
+                                                                         state->r6);
 
     state->tiles = row.r2;
     state->r4 = row.r4;
@@ -1752,8 +1774,8 @@ static void draw_script_char(ScriptRender *state, u32 glyph) {
 
 /* Render a text script into a tile buffer, then queue the tiles for transfer to vramDest
  * (if it is not 0). Returns the number of characters drawn. */
-static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width,
-                                   u32 height, u32 r6, u32 fontOffset) {
+static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 r6,
+                                   u32 fontOffset) {
     S200A220 *render = eToolkit.Unk200a220_Ptr;
     ScriptRender state;
 
@@ -1846,9 +1868,7 @@ Next sub_3006C38(void) {
 /* ── chatbox_takePendingValueOrPadRows_3006C3C ── */
 u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
 
-enum {
-    WORDS_PER_ROW = 16
-};
+enum { WORDS_PER_ROW = 16 };
 
 /* Chatbox renderer state where the header struct has no member; layout as this function uses it. */
 typedef struct {
@@ -1919,22 +1939,19 @@ u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
  * using the first source row. The script cursor moves on by one and the row
  * index restarts at 0. */
 
-enum {
-    CHATBOX_ROW_WORDS_chatbox_skipRows = 16,
-    CHATBOX_ROW_BYTES = 0x40
-};
+enum { CHATBOX_ROW_WORDS_chatbox_skipRows = 16, CHATBOX_ROW_BYTES = 0x40 };
 
 typedef struct {
     u32 scriptCursor;
-    u32 dstAdvance;     /* bytes the output pointer moves forward */
+    u32 dstAdvance; /* bytes the output pointer moves forward */
     u32 rowIndex;
     u32 rowCounter;
-    u32 lastRowValue;   /* result for the last skipped row */
+    u32 lastRowValue; /* result for the last skipped row */
     u32 rowCount;
 } ChatboxSkipResult;
 
-static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, u32 *dstRow,
-                                           s32 rowIndex, u32 rowCounter, u32 lastRowValue) {
+static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, u32 *dstRow, s32 rowIndex,
+                                           u32 rowCounter, u32 lastRowValue) {
     u8 rowCount = eToolkit.Unk200a220_Ptr->Unk_00;
     u32 dstAdvance = 0;
 
@@ -1947,7 +1964,7 @@ static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, 
         rowCounter++;
     }
 
-    return (ChatboxSkipResult){ scriptCursor + 1, dstAdvance, 0, rowCounter, lastRowValue, rowCount };
+    return (ChatboxSkipResult){scriptCursor + 1, dstAdvance, 0, rowCounter, lastRowValue, rowCount};
 }
 
 /* chatbox_skipRows(r0, r2, r4, r5, r6, r7 unchanged on no-call path) -> r0 r2 r4 r5 r6 r7 r8 */
@@ -1965,15 +1982,15 @@ Next chatbox_skipRows(void) {
 /* ── sub_3006CA8 ── */
 /* A tile grid command entry is a 3-byte record; these index its bytes. */
 enum {
-    ENTRY_TYPE = 1,          /* 1 = the entry advances the counters */
-    ENTRY_STEP_COUNT = 2,    /* how far the counters move */
+    ENTRY_TYPE = 1,       /* 1 = the entry advances the counters */
+    ENTRY_STEP_COUNT = 2, /* how far the counters move */
     ENTRY_SIZE = 3
 };
 
 /* Result of consuming one command entry. */
 typedef struct {
-    const u8 *next_entry;    /* the entry after this one */
-    u32 old_counter;         /* counter 1C before the update, else the incoming value */
+    const u8 *next_entry; /* the entry after this one */
+    u32 old_counter;      /* counter 1C before the update, else the incoming value */
 } EntryAdvance;
 
 /* Entries whose type byte is 1 add their step count to two counters in the
@@ -1986,10 +2003,11 @@ static EntryAdvance advance_entry(const u8 *entry, u32 old_counter) {
     u32 counter_before;
 
     result.next_entry = &entry[ENTRY_SIZE];
-    result.old_counter = old_counter;    /* passed through unless a counter is read */
+    result.old_counter = old_counter; /* passed through unless a counter is read */
 
-    if (entry[ENTRY_TYPE] != 1)
+    if (entry[ENTRY_TYPE] != 1) {
         return result;
+    }
 
     steps = entry[ENTRY_STEP_COUNT];
     state = eToolkit.Unk200a220_Ptr;
@@ -2014,7 +2032,9 @@ Next sub_3006CA8(void) {
 
 /* ── chatbox_printNumber ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_chatbox_addOffsetToRow_result;
+typedef struct {
+    u32 r0, r2, r4, r5, r6, r7;
+} call_chatbox_addOffsetToRow_result;
 /* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
 static inline call_chatbox_addOffsetToRow_result call_chatbox_addOffsetToRow(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
     R1 = r1;
@@ -2023,7 +2043,7 @@ static inline call_chatbox_addOffsetToRow_result call_chatbox_addOffsetToRow(u32
     R5 = r5;
     R6 = r6;
     GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result){ R0, R2, R4, R5, R6, R7 };
+    return (call_chatbox_addOffsetToRow_result){R0, R2, R4, R5, R6, R7};
 }
 
 /* chatbox_printNumber: prints a BCD-converted number into the chat box, one
@@ -2031,10 +2051,10 @@ static inline call_chatbox_addOffsetToRow_result call_chatbox_addOffsetToRow(u32
 
 /* Cursor state carried between chat-box calls. */
 typedef struct {
-    u32 r2, r4, r5;   /* chat-box cursor arguments; each call hands back new values */
-    u32 r6;           /* constant across the calls */
-    u32 r7;           /* r7 as the last trailing-pad call left it */
-    u32 printed;      /* r9: characters printed so far */
+    u32 r2, r4, r5; /* chat-box cursor arguments; each call hands back new values */
+    u32 r6;         /* constant across the calls */
+    u32 r7;         /* r7 as the last trailing-pad call left it */
+    u32 printed;    /* r9: characters printed so far */
 } PrintState;
 
 typedef struct {
@@ -2061,8 +2081,9 @@ static inline u32 call_count_hex_digits_guest(u32 bcd) {
 /* ARM LSR by register: only the low byte of the amount counts; 32 or more gives 0. */
 static u32 lsr_by_reg(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32)
+    if (amount >= 32) {
         return 0;
+    }
     return value >> amount;
 }
 
@@ -2070,8 +2091,7 @@ static u32 lsr_by_reg(u32 value, u32 amount) {
  * returns the callee's r7. The callee's r0 is not used: the original does not
  * reload it, so the digit mask and pad character stay as they were. */
 static u32 print_char(PrintState *st, u32 offset) {
-    call_chatbox_addOffsetToRow_result res =
-        call_chatbox_addOffsetToRow(offset, st->r2, st->r4, st->r5, st->r6);
+    call_chatbox_addOffsetToRow_result res = call_chatbox_addOffsetToRow(offset, st->r2, st->r4, st->r5, st->r6);
     st->r2 = res.r2;
     st->r4 = res.r4;
     st->r5 = res.r5;
@@ -2085,10 +2105,9 @@ static void print_counted_char(PrintState *st, u32 offset) {
     st->r7 = st->printed;
 }
 
-static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 r2, u32 r4,
-                                              u32 r5, u32 r6, u32 r9) {
-    PrintState st = { .r2 = r2, .r4 = r4, .r5 = r5, .r6 = r6,
-                      .r7 = 0, .printed = r9 };
+static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 r2, u32 r4, u32 r5,
+                                              u32 r6, u32 r9) {
+    PrintState st = {.r2 = r2, .r4 = r4, .r5 = r5, .r6 = r6, .r7 = 0, .printed = r9};
 
     /* Fetch the value. Flag bit 0x80 selects a 16-bit value through a table;
      * otherwise a 32-bit value comes from the toolkit's table at +0x38. */
@@ -2111,8 +2130,9 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descripto
     u32 width_byte = descriptor->unk_02;
     bool pad_before = width_byte >= 0x80;
     s32 pad = (s32)width_byte - digit_count;
-    if (pad_before)
+    if (pad_before) {
         pad -= 0x80;
+    }
     u32 pad_char = 0;
     if (pad >= 0x40) {
         pad -= 0x40;
@@ -2223,16 +2243,19 @@ Next copyTableBlockToNextSlot_3006DC8(void) {
 
 /* ── chatbox_applyRowOffsets ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6; } call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets;
+typedef struct {
+    u32 r2, r4, r5, r6;
+} call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets;
 /* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
-static inline call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
+static inline call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets
+call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
     R1 = r1;
     R2 = r2;
     R4 = r4;
     R5 = r5;
     R6 = r6;
     GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets){ R2, R4, R5, R6 };
+    return (call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets){R2, R4, R5, R6};
 }
 
 /* Toolkit field 0x38 points to a block whose table of per-line data pointers starts at +8. */
@@ -2245,8 +2268,8 @@ typedef struct {
 } RowCursor;
 
 typedef struct {
-    u32 offset;     /* r0: offset for the current row */
-    u32 next_data;  /* r1: line data past the value just read */
+    u32 offset;    /* r0: offset for the current row */
+    u32 next_data; /* r1: line data past the value just read */
 } RowOffset;
 
 typedef struct {
@@ -2255,8 +2278,7 @@ typedef struct {
 } RowOffsetsResult;
 
 /* register form: calls chatbox_8040D5C through its address to decode the next row offset. */
-static RowOffset read_row_offset(u32 rows_left, u32 data, u32 skip_zero_flag, u32 row_number,
-                                 RowCursor *cursor) {
+static RowOffset read_row_offset(u32 rows_left, u32 data, u32 skip_zero_flag, u32 row_number, RowCursor *cursor) {
     u32 saved_r3 = R3;
     u32 saved_r7 = R7;
     RowOffset result;
@@ -2305,7 +2327,8 @@ static RowOffsetsResult apply_row_offsets(Rec_apply_row_offsets_header *header, 
 
         if (!(skip_zero_flag & 0x10) || row.offset != 0) {
             call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets moved =
-                call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(row.offset, cursor.r2, cursor.r4, cursor.r5, cursor.r6);
+                call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(row.offset, cursor.r2, cursor.r4, cursor.r5,
+                                                                    cursor.r6);
             cursor.r2 = moved.r2;
             cursor.r4 = moved.r4;
             cursor.r5 = moved.r5;
@@ -2326,7 +2349,8 @@ static RowOffsetsResult apply_row_offsets(Rec_apply_row_offsets_header *header, 
  * r7 is kept: the row calls may overwrite it, so it is restored here. */
 Next chatbox_applyRowOffsets(void) {
     u32 header = R0, saved_r7 = R7;
-    RowOffsetsResult result = apply_row_offsets(G(Rec_apply_row_offsets_header, header), (RowCursor){ R2, R4, R5, R6 }, R9);
+    RowOffsetsResult result =
+        apply_row_offsets(G(Rec_apply_row_offsets_header, header), (RowCursor){R2, R4, R5, R6}, R9);
     R0 = header + 4;
     R1 = result.data_end;
     R7 = saved_r7;
@@ -2345,7 +2369,7 @@ Next chatbox_applyRowOffsets(void) {
  * code address unless the callee changes it. r3 and r7 are restored to their
  * entry values, as the original's pop does. */
 
-#define SPRITE_ANIM_TYPE_OFFSET 1   /* byte at sprite+1 selects the handler */
+#define SPRITE_ANIM_TYPE_OFFSET 1 /* byte at sprite+1 selects the handler */
 
 /* Call a guest handler through its code address with r0 = sprite.
  * The original leaves the handler address in r1 for its bx, so r1 is set
@@ -2384,7 +2408,8 @@ Next sprite_dispatchAnimHandler(void) {
 
 /* CopyBytes(src, dst, count) through its code address; r0 = src, r1 = dst, r2 = count.
  * CopyBytes clobbers r1-r3, which the original preserves by push/pop, so restore them here. */
-static void copy_bytes_helper(u32 src, u32 dst, u32 count) { /* register form: calls through a guest code address (noted by the tool) */
+static void copy_bytes_helper(u32 src, u32 dst,
+                              u32 count) { /* register form: calls through a guest code address (noted by the tool) */
     u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
     R0 = src;
     R1 = dst;
@@ -2403,8 +2428,9 @@ static u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
 
     /* Pick the frame: byte 2 is the index, and byte 1 being nonzero selects the second bank. */
     u32 table_index = anim->unk_02;
-    if (anim->unk_01 != 0)
+    if (anim->unk_01 != 0) {
         table_index += 2;
+    }
     u32 frame_src = LD32(IWRAM_ROM(A_off_3006EEC) + (table_index << 2));
 
     /* Copy the 64-byte frame into the chatbox slot at the current slot index. */
@@ -2450,8 +2476,8 @@ Next sprite_skipDescriptorHeader_3006F20(void) {
 /* A command entry either names a slot in the text archive's table of 16-bit
  * offsets (byte +2), or carries its data inline right after that byte. */
 enum {
-    NO_TABLE_INDEX = 0xFF,   /* the entry has no table slot: its data is inline */
-    INLINE_DATA_OFFSET = 3   /* inline data starts just past the index byte */
+    NO_TABLE_INDEX = 0xFF, /* the entry has no table slot: its data is inline */
+    INLINE_DATA_OFFSET = 3 /* inline data starts just past the index byte */
 };
 
 typedef struct {
@@ -2539,8 +2565,8 @@ Next get_variantOffsetPtr(void) {
  * still cast to a pointer here. Declaring byte_3006F6C as a byte table in the
  * headers is needed to remove that cast. */
 typedef struct {
-    u32 next_address;  /* descriptor address advanced past this entry */
-    u32 type_index;    /* descriptor type, byte 1 of the descriptor */
+    u32 next_address; /* descriptor address advanced past this entry */
+    u32 type_index;   /* descriptor type, byte 1 of the descriptor */
 } TileDescriptorSkip;
 
 static TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor) {
@@ -2578,8 +2604,8 @@ Next sprite_skipTileDescriptor3_3006F70(void) {
 
 /* ── sprite_lookupTileStepOffset_3006F74 ── */
 typedef struct {
-    u32 next;   /* address of the record advanced by the step for its kind */
-    u32 kind;   /* byte 1 of the record; handed back to the caller */
+    u32 next; /* address of the record advanced by the step for its kind */
+    u32 kind; /* byte 1 of the record; handed back to the caller */
 } TileStep;
 
 /* Step past a sprite record: the step size (2 or 4 for the known kinds) is
@@ -2594,8 +2620,7 @@ static TileStep lookup_tile_step(Rec_lookup_tile_step_record *record, const u8 *
 
 /* sprite_lookupTileStepOffset_3006F74(r0 = record) -> r0 = next, r7 = kind */
 Next sprite_lookupTileStepOffset_3006F74(void) {
-    TileStep step = lookup_tile_step(G(Rec_lookup_tile_step_record, R0),
-                                     G(u8, IWRAM_ROM(A_byte_3006F84)));
+    TileStep step = lookup_tile_step(G(Rec_lookup_tile_step_record, R0), G(u8, IWRAM_ROM(A_byte_3006F84)));
     R0 = step.next;
     R7 = step.kind;
     RETURN_TO_CALLER();
@@ -2622,25 +2647,25 @@ typedef struct {
 /* Variable shifts use the low byte of the count and discard all bits at word width. */
 static u32 shift_left(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= WORD_BITS_chatbox_blitGlyph)
+    if (amount >= WORD_BITS_chatbox_blitGlyph) {
         return 0;
+    }
     return value << amount;
 }
 
 static u32 shift_right(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= WORD_BITS_chatbox_blitGlyph)
+    if (amount >= WORD_BITS_chatbox_blitGlyph) {
         return 0;
+    }
     return value >> amount;
 }
 
 /* Draw a dialog glyph at the current bit position and advance the text cursor. */
-static void blit_glyph(u32 character, Chatbox *chatbox, u32 position,
-                       const u32 *color_offsets) {
+static void blit_glyph(u32 character, Chatbox *chatbox, u32 position, const u32 *color_offsets) {
     u32 *dest = &unk_200BEA0[position >> 5];
     u32 shift = position & WORD_BIT_MASK;
-    const Rec_byte_86ACD60 *glyph =
-        &chatboxFontGlyphTiles_86ACD60[character * GLYPH_ROWS];
+    const Rec_byte_86ACD60 *glyph = &chatboxFontGlyphTiles_86ACD60[character * GLYPH_ROWS];
     u32 width = byte_8043CA4[character];
     u32 width_bits = width * GLYPH_BITS_PER_PIXEL;
 
@@ -2680,21 +2705,17 @@ Next chatbox_blitGlyph(void) {
 /* Sizes of the subtitle blit. */
 enum {
     WORD_BITS = 32,
-    BITS_PER_PIXEL_SHIFT = 2,          /* 4 bits per pixel */
-    GLYPH_ROW_BITS = 2 * WORD_BITS,    /* a source row is two words */
-    SUBTITLE_ROWS = 12,                /* rows per line */
-    SUBTITLE_SRC_ROW_WORDS = 2,        /* source words per row */
-    SUBTITLE_SRC_LINE_WORDS = SUBTITLE_ROWS * SUBTITLE_SRC_ROW_WORDS,  /* source words per line index */
-    SUBTITLE_DST_STRIDE = 0x60,        /* bytes per destination row */
+    BITS_PER_PIXEL_SHIFT = 2,                                         /* 4 bits per pixel */
+    GLYPH_ROW_BITS = 2 * WORD_BITS,                                   /* a source row is two words */
+    SUBTITLE_ROWS = 12,                                               /* rows per line */
+    SUBTITLE_SRC_ROW_WORDS = 2,                                       /* source words per row */
+    SUBTITLE_SRC_LINE_WORDS = SUBTITLE_ROWS * SUBTITLE_SRC_ROW_WORDS, /* source words per line index */
+    SUBTITLE_DST_STRIDE = 0x60,                                       /* bytes per destination row */
     SUBTITLE_DST_STRIDE_WORDS = SUBTITLE_DST_STRIDE / sizeof(u32)
 };
 
 /* The destination words a shifted source row covers. */
-enum {
-    DST_FIRST_WORD = 0,
-    DST_MIDDLE_WORD = 1,
-    DST_LAST_WORD = 2
-};
+enum { DST_FIRST_WORD = 0, DST_MIDDLE_WORD = 1, DST_LAST_WORD = 2 };
 
 /* Shifts where the amount is the low byte of the value given, and an amount of
  * a whole word or more gives 0. */
@@ -2711,9 +2732,9 @@ static u32 lsr_u32(u32 value, u32 amount) {
 /* Packs one subtitle line's glyph rows into the bitmap at pixel offset x_pixel,
  * OR-ing the first word into what is already there. */
 static void pack_subtitle_line(u32 line_index, u32 x_pixel) {
-    u32 *dst = &unk_200BEA0[x_pixel >> 5];             /* word-aligned destination */
-    u32 bit_offset = x_pixel & (WORD_BITS - 1);        /* bit position inside that word */
-    u32 out_shift = WORD_BITS - bit_offset;            /* bits carried into the next word */
+    u32 *dst = &unk_200BEA0[x_pixel >> 5];      /* word-aligned destination */
+    u32 bit_offset = x_pixel & (WORD_BITS - 1); /* bit position inside that word */
+    u32 out_shift = WORD_BITS - bit_offset;     /* bits carried into the next word */
     const u32 *src = (const u32 *)chatboxFontGlyphTiles_86ACD60 + SUBTITLE_SRC_LINE_WORDS * line_index;
     u32 width_shift = GLYPH_ROW_BITS - (byte_8043CA4[line_index] << BITS_PER_PIXEL_SHIFT);
 
@@ -2750,8 +2771,8 @@ Next chatbox_renderLineSubtitleGfx_03007038(void) {
 enum {
     BOX_TILE_COLUMNS = 4,
     BOX_TILE_ROWS = 8,
-    BOX_TILE_ROW_STRIDE = 0x60,      /* source bytes between two rows of a column */
-    BOX_LAYOUT_ENTRY_SIZE = 8,       /* u32 source pointer, then u8 step[4] */
+    BOX_TILE_ROW_STRIDE = 0x60, /* source bytes between two rows of a column */
+    BOX_LAYOUT_ENTRY_SIZE = 8,  /* u32 source pointer, then u8 step[4] */
     BOX_TILES_SIZE = 0xF00
 };
 
@@ -2767,11 +2788,13 @@ typedef struct {
     u32 r1;
     u32 r8;
     u32 r9;
-    u32 flagsValue;                  /* value the final N/Z flags reflect */
+    u32 flagsValue; /* value the final N/Z flags reflect */
 } DrawBoxResult;
 
 /* QueueEightWordAlignedGFXTransfer(source, destination, size), called through r3. */
-static void queue_box_tiles_transfer(u32 source, u32 dest, u32 size, u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+static void queue_box_tiles_transfer(
+    u32 source, u32 dest, u32 size,
+    u32 target) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = source;
     R1 = dest;
     R2 = size;
@@ -2780,7 +2803,8 @@ static void queue_box_tiles_transfer(u32 source, u32 dest, u32 size, u32 target)
 }
 
 /* chatbox_maskFlags_3e(mask) with the chatbox in r5, called through r3. */
-static MaskFlagsRegs mask_chatbox_flags(u32 mask, u32 chatbox, u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+static MaskFlagsRegs mask_chatbox_flags(
+    u32 mask, u32 chatbox, u32 target) { /* register form: calls through a guest code address (noted by the tool) */
     MaskFlagsRegs regs;
     u32 savedR5 = R5;
 
@@ -2804,10 +2828,11 @@ static DrawBoxResult draw_custom_box_tiles(u32 boxType, u32 savedR8, u32 savedR9
     MaskFlagsRegs masked;
     DrawBoxResult result;
 
-    if (boxType == 1)
+    if (boxType == 1) {
         dest += 0x80;
-    else if (boxType != 0)
+    } else if (boxType != 0) {
         dest += 0x680;
+    }
 
     /* The layout list ends with a null source pointer. */
     while ((source = LD32(layout)) != 0) {
@@ -2826,8 +2851,7 @@ static DrawBoxResult draw_custom_box_tiles(u32 boxType, u32 savedR8, u32 savedR9
         layout += BOX_LAYOUT_ENTRY_SIZE;
     }
 
-    queue_box_tiles_transfer(A_dword_200CDA0, BOX_TILES_VRAM, BOX_TILES_SIZE,
-                             A_QueueEightWordAlignedGFXTransfer + 1);
+    queue_box_tiles_transfer(A_dword_200CDA0, BOX_TILES_VRAM, BOX_TILES_SIZE, A_QueueEightWordAlignedGFXTransfer + 1);
 
     chatbox = eToolkit.ChatboxPtr;
     masked = mask_chatbox_flags(FLAGS_3E_UNK_0400, (uintptr_t)chatbox, A_chatbox_maskFlags_3e + 1);
@@ -2880,8 +2904,8 @@ enum {
     TYPE_HITS_IN_TIME_STOP = 0x10000,
     TYPE_HITS_EVADE_A = 0x4,
     TYPE_HITS_EVADE_B = 0x1008,
-    TYPE_HITS_EVADE_C = 0xC003000,        /* accepted when the target is evading */
-    TYPE_HITS_OWN_EVADE_C = 0x3000,       /* accepted when the hit object is evading */
+    TYPE_HITS_EVADE_C = 0xC003000,  /* accepted when the target is evading */
+    TYPE_HITS_OWN_EVADE_C = 0x3000, /* accepted when the hit object is evading */
     TYPE_HITS_EVADE_D = 0x80,
 
     /* Guard breaking */
@@ -2893,7 +2917,7 @@ enum {
     TYPE_NOT_KEPT_ON_GUARD = 0x10,
     TYPES_WITHOUT_FLIP_MARK = 0xC005000,
     COLLISION_FLIP_MARKED = 0x20000,
-    SHIFT_LIMIT = 32,                     /* a shift this large leaves no bit */
+    SHIFT_LIMIT = 32, /* a shift this large leaves no bit */
 
     /* These two types never hit each other */
     TYPE_EXCLUSIVE_FIRST = 0x100000,
@@ -2948,16 +2972,27 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
 
     /* During time stop, a hit is ignored unless one of the two objects may act in it */
     if (battle_time_stop_flag() != 0 && !(self_state & STATE_ACTS_IN_TIME_STOP) &&
-        !(other->SelfCollisionTypeFlags & TYPE_HITS_IN_TIME_STOP))
+        !(other->SelfCollisionTypeFlags & TYPE_HITS_IN_TIME_STOP)) {
         return self_type;
+    }
 
     /* Filters on the other object's state flags, checked against our type flags */
     other_state = other->ObjectFlags1;
-    if ((other_state & STATE_EVADE_A) && !(self_type & TYPE_HITS_EVADE_A)) return self_type;
-    if ((other_state & STATE_EVADE_B) && !(self_type & TYPE_HITS_EVADE_B)) return self_type;
-    if ((other_state & STATE_EVADE_C) && !(self_type & TYPE_HITS_EVADE_C)) return self_type;
-    if (other_state & STATE_UNHITTABLE) return self_type;
-    if ((other_state & STATE_EVADE_D) && !(self_type & TYPE_HITS_EVADE_D)) return self_type;
+    if ((other_state & STATE_EVADE_A) && !(self_type & TYPE_HITS_EVADE_A)) {
+        return self_type;
+    }
+    if ((other_state & STATE_EVADE_B) && !(self_type & TYPE_HITS_EVADE_B)) {
+        return self_type;
+    }
+    if ((other_state & STATE_EVADE_C) && !(self_type & TYPE_HITS_EVADE_C)) {
+        return self_type;
+    }
+    if (other_state & STATE_UNHITTABLE) {
+        return self_type;
+    }
+    if ((other_state & STATE_EVADE_D) && !(self_type & TYPE_HITS_EVADE_D)) {
+        return self_type;
+    }
 
     /* Filters on our state flags, checked against the other object's type flags.
      * A failed check returns the other's type flags; passing checks keep exit_flags. */
@@ -2966,51 +3001,68 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
 
     if (self_state & STATE_EVADE_A) {
         exit_flags = other_type;
-        if (!(other_type & TYPE_HITS_EVADE_A)) return exit_flags;
+        if (!(other_type & TYPE_HITS_EVADE_A)) {
+            return exit_flags;
+        }
     }
     if (self_state & STATE_EVADE_B) {
         exit_flags = other_type;
-        if (!(other_type & TYPE_HITS_EVADE_B)) return exit_flags;
+        if (!(other_type & TYPE_HITS_EVADE_B)) {
+            return exit_flags;
+        }
     }
     if (self_state & STATE_EVADE_C) {
         exit_flags = other_type;
-        if (!(other_type & TYPE_HITS_OWN_EVADE_C)) return exit_flags;
+        if (!(other_type & TYPE_HITS_OWN_EVADE_C)) {
+            return exit_flags;
+        }
     }
-    if (self_state & STATE_UNHITTABLE) return exit_flags;
+    if (self_state & STATE_UNHITTABLE) {
+        return exit_flags;
+    }
     if (self_state & STATE_EVADE_D) {
         exit_flags = other_type;
-        if (!(other_type & TYPE_HITS_EVADE_D)) return exit_flags;
+        if (!(other_type & TYPE_HITS_EVADE_D)) {
+            return exit_flags;
+        }
     }
 
     /* Guarding: record the guarded hit unless the attack breaks the guard */
     if (self_state & STATE_GUARDING) {
-        u32 breaking_types = (other_type & TYPE_STRONG_ATTACK) ? TYPE_STRONG_BREAKS_GUARD
-                                                              : TYPE_BREAKS_GUARD;
-        if (!(other_type & breaking_types))
+        u32 breaking_types = (other_type & TYPE_STRONG_ATTACK) ? TYPE_STRONG_BREAKS_GUARD : TYPE_BREAKS_GUARD;
+        if (!(other_type & breaking_types)) {
             return mark_hit_result(self, other, other_type);
+        }
     }
 
     /* Type pairs that never hit each other */
     if (self_type & TYPE_EXCLUSIVE_FIRST) {
         exit_flags = other_type;
-        if (other_type & TYPE_EXCLUSIVE_SECOND) return exit_flags;
+        if (other_type & TYPE_EXCLUSIVE_SECOND) {
+            return exit_flags;
+        }
     }
     exit_flags = self_type;
     if (self_type & TYPE_EXCLUSIVE_SECOND) {
         exit_flags = other_type;
-        if (other_type & TYPE_EXCLUSIVE_FIRST) return exit_flags;
+        if (other_type & TYPE_EXCLUSIVE_FIRST) {
+            return exit_flags;
+        }
     }
 
     /* Already flagged as hit: nothing more to do */
-    if (self_state & STATE_ALREADY_HIT) return exit_flags;
+    if (self_state & STATE_ALREADY_HIT) {
+        return exit_flags;
+    }
 
     /* Accumulate the other's flags into ours */
     self->HitByMask |= other->CollisionIndexBit;
     self->FlagsFromCollision |= other_type;
     self->HitSecondaryElements |= other->SecondaryElement;
 
-    if (other->StatusEffectBase != 0)
+    if (other->StatusEffectBase != 0) {
         self->StatusEffectFinal = other->StatusEffectBase;
+    }
 
     convert_panel_on_collision(self, other);
 
@@ -3020,13 +3072,14 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
         u32 stamina_damage = stamina & STAMINA_DAMAGE_MASK;
         u32 mood_damage = stamina_damage;
 
-        if (self->CounterTimer != 0 && stamina_damage != 0 && !(stamina & STAMINA_COUNTER_DISABLED))
+        if (self->CounterTimer != 0 && stamina_damage != 0 && !(stamina & STAMINA_COUNTER_DISABLED)) {
             self->FlagsFromCollision |= COLLISION_COUNTER_HIT;
+        }
 
         if (!(stamina & STAMINA_COUNTER_DISABLED) && stamina_damage != 0) {
             if (self->CounterTimer != 0) {
                 self->MoodHitAccumulator = MOOD_COUNTER_HIT;
-                mood_damage = 0;   /* a counter hit adds no ordinary mood damage */
+                mood_damage = 0; /* a counter hit adds no ordinary mood damage */
             } else {
                 self->MoodHitAccumulator += stamina_damage;
             }
@@ -3035,22 +3088,23 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
         self->MoodDamage += mood_damage;
     }
 
-    if (other_type & TYPE_COUNTS_HEAL_HIT)
+    if (other_type & TYPE_COUNTS_HEAL_HIT) {
         self->CounterHealHits++;
+    }
 
     self->HitModifierFinal |= other->HitModifierBase;
 
     {
         u32 bug = other->BugToInflict;
-        if (bug & 0xFF)
+        if (bug & 0xFF) {
             ((CollisionBugRecord *)self)->InflictedBug = bug;
+        }
     }
 
     /* Damage multiplier from element weaknesses, the bubble and the hit-state reset */
     mult = 1;
     mult += primary_element_weakness(self->PrimaryElement, other->PrimaryElement);
-    mult += secondary_element_weakness_multiplier(self->SecondaryElementWeakness,
-                                                  other->SecondaryElement, other);
+    mult += secondary_element_weakness_multiplier(self->SecondaryElementWeakness, other->SecondaryElement, other);
     self->WeaknessBonus = mult - 1;
 
     mult += end_hit_state_and_clear_parent(self, other);
@@ -3063,8 +3117,9 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
         u32 element = other->PrimaryElement;
 
         /* only the low halfword of the electric accumulator is updated */
-        if (element == ELEM_ELEC)
+        if (element == ELEM_ELEC) {
             *(u16 *)&self->ElecElementDamageAccumulator += self_damage;
+        }
 
         (&self->PanelDamage1)[element] += self_damage * mult;
     }
@@ -3115,10 +3170,10 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
 SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 r7);
 
 enum {
-    FREEZING_HIT_ELEMENT = 2,                    /* primary element: aqua */
-    FREEZE_TARGET_TYPE_FLAGS = 0xC000000,        /* collision types that stand to be frozen */
-    FROZEN_FROM_PANEL_TYPE = 7,                  /* panel type: ice */
-    FROZEN_TO_PANEL_TYPE = 2,                    /* panel type: normal */
+    FREEZING_HIT_ELEMENT = 2,             /* primary element: aqua */
+    FREEZE_TARGET_TYPE_FLAGS = 0xC000000, /* collision types that stand to be frozen */
+    FROZEN_FROM_PANEL_TYPE = 7,           /* panel type: ice */
+    FROZEN_TO_PANEL_TYPE = 2,             /* panel type: normal */
     PANEL_FREEZE_STATUS_EFFECT = 0x50
 };
 
@@ -3126,25 +3181,30 @@ enum {
  * blocks it, turn the panel back to normal and give the object the freeze
  * status effect. */
 void convert_panel_on_collision(CollisionData *collision, CollisionData *object) {
-    if (collision->PrimaryElement != FREEZING_HIT_ELEMENT)
+    if (collision->PrimaryElement != FREEZING_HIT_ELEMENT) {
         return;
-    if ((object->SelfCollisionTypeFlags & FREEZE_TARGET_TYPE_FLAGS) == 0)
+    }
+    if ((object->SelfCollisionTypeFlags & FREEZE_TARGET_TYPE_FLAGS) == 0) {
         return;
-    if ((collision->SelfCollisionTypeFlags & FREEZE_TARGET_TYPE_FLAGS) != 0)
+    }
+    if ((collision->SelfCollisionTypeFlags & FREEZE_TARGET_TYPE_FLAGS) != 0) {
         return;
-    if (object->InvulnerabilityTimer != 0)
+    }
+    if (object->InvulnerabilityTimer != 0) {
         return;
-    if (collision->FlagsFromCollision & 1)
+    }
+    if (collision->FlagsFromCollision & 1) {
         return;
+    }
 
     /* Look up the panel under the object. */
     PanelData *panel = lookup_panel_data(object->PanelX, object->PanelY).panelData;
-    if (panel->Type != FROZEN_FROM_PANEL_TYPE)
+    if (panel->Type != FROZEN_FROM_PANEL_TYPE) {
         return;
+    }
 
     /* Change the panel, then mark the object. */
-    set_panel_type__object_setPanelType(object->PanelX, object->PanelY, FROZEN_TO_PANEL_TYPE,
-                                        (uintptr_t)object);
+    set_panel_type__object_setPanelType(object->PanelX, object->PanelY, FROZEN_TO_PANEL_TYPE, (uintptr_t)object);
     object->StatusEffectFinal = PANEL_FREEZE_STATUS_EFFECT;
 }
 
@@ -3169,10 +3229,12 @@ Next battle_collisionElement2ConvertType7Panel_3007460(void) {
 static const u32 ELEC_MULTIPLIER_TARGET_FLAG = 0x80000000u;
 
 u32 elecOnBubbleMultiplier(CollisionData *objData, CollisionData *attackData) {
-    if ((objData->ObjectFlags1 & ELEC_MULTIPLIER_TARGET_FLAG) == 0)
+    if ((objData->ObjectFlags1 & ELEC_MULTIPLIER_TARGET_FLAG) == 0) {
         return 0;
-    if (attackData->PrimaryElement != ELEM_ELEC)
+    }
+    if (attackData->PrimaryElement != ELEM_ELEC) {
         return 0;
+    }
     return 1;
 }
 
@@ -3184,10 +3246,10 @@ Next applyElecOnBubbleMultipler_30074a2(void) {
 
 /* ── battleObject_endHitStateAndClearParent ── */
 /* Hit-state flag bits (values from the literal pool and tst masks). */
-#define COLLISION_FLAG_HIT_STATE     0x10000u  /* ObjectFlags1: hit state is active */
-#define COLLISION_FLAG_COLLIDED      0x2u      /* FlagsFromCollision: collision landed this frame */
-#define OTHER_OBJECT_STATE_OFFSET    0x19u     /* byte in the other object; 0x10 means "in hit state" */
-#define OTHER_OBJECT_STATE_HIT       0x10u
+#define COLLISION_FLAG_HIT_STATE  0x10000u /* ObjectFlags1: hit state is active */
+#define COLLISION_FLAG_COLLIDED   0x2u     /* FlagsFromCollision: collision landed this frame */
+#define OTHER_OBJECT_STATE_OFFSET 0x19u    /* byte in the other object; 0x10 means "in hit state" */
+#define OTHER_OBJECT_STATE_HIT    0x10u
 
 u32 clear_hit_flags(BattleObject *object);
 /* generated wrapper: battleObject_clearHitFlags_801A29A calls its typed function clear_hit_flags directly (C values, no guest registers) */
@@ -3199,13 +3261,15 @@ static inline void call_clearHitFlags_801A29A(BattleObject *parent) {
  * and either the collision registered a hit or the other object is in its hit state,
  * clear the hit flags on the parent object. Returns 1 if the hit state was ended, else 0. */
 u32 end_hit_state_and_clear_parent(CollisionData *obj, CollisionData *other) {
-    if ((obj->ObjectFlags1 & COLLISION_FLAG_HIT_STATE) == 0)
+    if ((obj->ObjectFlags1 & COLLISION_FLAG_HIT_STATE) == 0) {
         return 0;
+    }
 
     bool collided = (obj->FlagsFromCollision & COLLISION_FLAG_COLLIDED) != 0;
     /* Only look at the other object when the collision did not register a hit, as the original does. */
-    if (!collided && other->SecondaryElement != OTHER_OBJECT_STATE_HIT)
+    if (!collided && other->SecondaryElement != OTHER_OBJECT_STATE_HIT) {
         return 0;
+    }
 
     BattleObject *parent = obj->ParentObjectPtr;
     call_clearHitFlags_801A29A(parent);
@@ -3237,11 +3301,13 @@ Next battleObject_endHitStateAndClearParent(void) {
  *   otherwise: only the secondary-weakness element counts, and only when the
  *   collision object has the self-collision type flag set. */
 u32 secondary_element_weakness_multiplier(u32 element, u32 mask, CollisionData *collision_data) {
-    if ((element & mask) != 0)
+    if ((element & mask) != 0) {
         return 1;
+    }
 
-    if (element != SECONDARY_WEAKNESS_ELEMENT)
+    if (element != SECONDARY_WEAKNESS_ELEMENT) {
         return 0;
+    }
 
     u32 collision_type_flags = collision_data->SelfCollisionTypeFlags;
     return (collision_type_flags & SELF_COLLISION_TYPE_FLAG) != 0;
@@ -3255,19 +3321,26 @@ Next getSecondaryElementWeaknessMultipler_30074e2(void) {
 
 /* ── _object_removeCollisionData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n; } call_object_testAndClearCollisionIndexBit_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n;
+} call_object_testAndClearCollisionIndexBit_result;
 /* register form: generated wrapper: object_testAndClearCollisionIndexBit has no typed C interface yet */
-static inline call_object_testAndClearCollisionIndexBit_result call_object_testAndClearCollisionIndexBit(u32 r0, u32 r1, u32 r2) {
+static inline call_object_testAndClearCollisionIndexBit_result call_object_testAndClearCollisionIndexBit(u32 r0, u32 r1,
+                                                                                                         u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_testAndClearCollisionIndexBit);
-    return (call_object_testAndClearCollisionIndexBit_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_object_testAndClearCollisionIndexBit_result){R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call__object_updatePanelParameters_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+} call__object_updatePanelParameters_result;
 /* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline call__object_updatePanelParameters_result call__object_updatePanelParameters(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call__object_updatePanelParameters_result call__object_updatePanelParameters(u32 r0, u32 r1, u32 r4,
+                                                                                           u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
@@ -3275,27 +3348,33 @@ static inline call__object_updatePanelParameters_result call__object_updatePanel
     R6 = r6;
     R7 = r7;
     GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result){ R3, R4, R5, R6, R7 };
+    return (call__object_updatePanelParameters_result){R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_object_linkCollisionData_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+} call_object_linkCollisionData_result;
 /* register form: generated wrapper: object_linkCollisionData has no typed C interface yet */
 static inline call_object_linkCollisionData_result call_object_linkCollisionData(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_linkCollisionData);
-    return (call_object_linkCollisionData_result){ R3, R4, R5, R6, R7 };
+    return (call_object_linkCollisionData_result){R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_object_applyElementPanelRules_3007708_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+} call_object_applyElementPanelRules_3007708_result;
 /* register form: generated wrapper: object_applyElementPanelRules_3007708 has no typed C interface yet */
-static inline call_object_applyElementPanelRules_3007708_result call_object_applyElementPanelRules_3007708(u32 r0, u32 r1, u32 r2) {
+static inline call_object_applyElementPanelRules_3007708_result call_object_applyElementPanelRules_3007708(u32 r0,
+                                                                                                           u32 r1,
+                                                                                                           u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_applyElementPanelRules_3007708);
-    return (call_object_applyElementPanelRules_3007708_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+    return (call_object_applyElementPanelRules_3007708_result){R0, R1, R2, R3, R4, R5, R6, R7};
 }
 
 /* Panel offset lists end with the signed byte 0x7F. */
@@ -3306,13 +3385,14 @@ static inline call_object_applyElementPanelRules_3007708_result call_object_appl
 typedef struct {
     u32 r0;
     u32 r4, r5, r6, r7;
-    u32 flagLhs;   /* final flags are those of CMP flagLhs, flagRhs */
+    u32 flagLhs; /* final flags are those of CMP flagLhs, flagRhs */
     u32 flagRhs;
 } RemoveCollisionExit;
 
 /* object_getFlipDirection(r0 = alliance, r1 = flip) -> r0, called through a code pointer.
  * The pointer is loaded into r2, where the original leaves it. */
-static u32 object_getFlipDirection_call(u32 alliance, u32 flip) { /* register form: calls through a guest code address (noted by the tool) */
+static u32 object_getFlipDirection_call(
+    u32 alliance, u32 flip) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = alliance;
     R1 = flip;
     R2 = A_object_getFlipDirection + 1;
@@ -3323,7 +3403,8 @@ static u32 object_getFlipDirection_call(u32 alliance, u32 flip) { /* register fo
 /* object_isValidPanel(r0 = panel X, r1 = panel Y, r2 = collision data), called through a
  * code pointer that is loaded into r3, where the original leaves it.
  * Returns the Z flag, which is set when the panel is NOT valid. */
-static bool object_isValidPanel_zero(u32 panelX, u32 panelY, u32 collision) { /* register form: calls through a guest code address (noted by the tool) */
+static bool object_isValidPanel_zero(
+    u32 panelX, u32 panelY, u32 collision) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = panelX;
     R1 = panelY;
     R2 = collision;
@@ -3355,7 +3436,7 @@ static RemoveCollisionExit clear_grid_panels(u32 entryR4, u32 collision) {
     }
 
     /* The last compare in the original is cmp r7 (= 4), #3. */
-    return (RemoveCollisionExit){ .r0 = lastR0, .flagLhs = 4, .flagRhs = 3 };
+    return (RemoveCollisionExit){.r0 = lastR0, .flagLhs = 4, .flagRhs = 3};
 }
 
 /* Region bit 0x80 clear: walk the (dx, dy) offset list for this region, relative to the
@@ -3364,8 +3445,7 @@ static RemoveCollisionExit clear_grid_panels(u32 entryR4, u32 collision) {
 static RemoveCollisionExit clear_shape_panels(u32 region, CollisionData *collision_addr, u32 entryR7) {
     CollisionData *collision = collision_addr;
     u32 listPtr = (u32)(uintptr_t)PanelOffsetListsPointerTable[region];
-    u32 flip = object_getFlipDirection_call(collision->Alliance,
-                                            collision->Flip);
+    u32 flip = object_getFlipDirection_call(collision->Alliance, collision->Flip);
 
     while (LDS8(listPtr) != PANEL_LIST_END) {
         u32 panelX = LDS8(listPtr) * flip + collision->PanelX;
@@ -3382,22 +3462,20 @@ static RemoveCollisionExit clear_shape_panels(u32 region, CollisionData *collisi
     }
 
     /* The loop ends on cmp r0, #0x7F with r0 = 0x7F. */
-    return (RemoveCollisionExit){ .r0 = PANEL_LIST_END,
-                                  .flagLhs = PANEL_LIST_END,
-                                  .flagRhs = PANEL_LIST_END };
+    return (RemoveCollisionExit){.r0 = PANEL_LIST_END, .flagLhs = PANEL_LIST_END, .flagRhs = PANEL_LIST_END};
 }
 
 /* Remove the battle object's collision data from every panel it touches. */
-static RemoveCollisionExit remove_collision_data(BattleObject *battleObject, u32 entryR4,
-                                                 u32 entryR6, u32 entryR7) {
+static RemoveCollisionExit remove_collision_data(BattleObject *battleObject, u32 entryR4, u32 entryR6, u32 entryR7) {
     CollisionData *collision = battleObject->CollisionDataPtr;
     u32 region = collision->Region;
     RemoveCollisionExit exit;
 
-    if (region & 0x80)
+    if (region & 0x80) {
         exit = clear_grid_panels(entryR4, (uintptr_t)collision);
-    else
+    } else {
         exit = clear_shape_panels(region, collision, entryR7);
+    }
 
     /* The original pops r4-r7 back to their entry values before returning. */
     exit.r4 = entryR4;
@@ -3420,8 +3498,8 @@ Next _object_removeCollisionData(void) {
 }
 
 /* ── object_linkCollisionData ── */
-#define PANEL_ROW_SHIFT   3             /* the panel mask table has 8 words per row */
-#define FIRST_OBJECT_BIT  0x80000000u   /* panel mask bit of the current collision array entry */
+#define PANEL_ROW_SHIFT  3           /* the panel mask table has 8 words per row */
+#define FIRST_OBJECT_BIT 0x80000000u /* panel mask bit of the current collision array entry */
 
 u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *otherCollision);
 
@@ -3436,8 +3514,9 @@ static inline bool call_battle_is_running(void) {
  * been linked with yet. Returns the last pair check's value, the panel table address if
  * no pair was checked, or the passed-in value while paused. */
 static u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collision, u32 paused_value) {
-    if (!call_battle_is_running())
+    if (!call_battle_is_running()) {
         return paused_value;
+    }
 
     u32 pair_value = A_unk_2034F60;
 
@@ -3489,8 +3568,9 @@ u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *other
     u32 targetFlags = collision->TargetCollisionTypeFlags;
     u32 otherSelfFlags = otherCollision->SelfCollisionTypeFlags;
 
-    if ((targetFlags & otherSelfFlags) == 0)
+    if ((targetFlags & otherSelfFlags) == 0) {
         return otherSelfFlags;
+    }
 
     process_collision_hit_battle_processCollisionHit(collision, otherCollision);
     return collide_heat_on_grass(collision, otherCollision);
@@ -3514,7 +3594,6 @@ enum {
     SELF_DAMAGE_PANEL_GRASS = 6, /* panel type on which a heat hit costs the attacker */
 };
 
-
 /* Heat hitting grass deals its self-damage to the attacker; any other hit deals none.
  * collision: the object's collision data (panel X/Y), attack: the attack's collision data
  * (primary element, self-damage). */
@@ -3526,9 +3605,10 @@ HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionD
     u32 panel_type = lookup.panelData->Type;
     u32 element = attack->PrimaryElement;
 
-    HeatOnGrassDamage result = { 0, lookup.checkedIndex };
-    if (element == ELEM_HEAT && panel_type == SELF_DAMAGE_PANEL_GRASS)
+    HeatOnGrassDamage result = {0, lookup.checkedIndex};
+    if (element == ELEM_HEAT && panel_type == SELF_DAMAGE_PANEL_GRASS) {
         result.damage = attack->SelfDamage;
+    }
     return result;
 }
 
@@ -3543,19 +3623,27 @@ Next applyHeatOnGrassDamage_300766c(void) {
 /* ── battle_applyCollisionHitDamage_3007692 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack);
-typedef struct { u32 damage; u32 checkedIndex; } call_applyHeatOnGrassDamage_300766c_result;
+typedef struct {
+    u32 damage;
+    u32 checkedIndex;
+} call_applyHeatOnGrassDamage_300766c_result;
 /* generated wrapper: applyHeatOnGrassDamage_300766c calls its typed function heat_on_grass_self_damage directly (C values, no guest registers) */
-static inline call_applyHeatOnGrassDamage_300766c_result call_applyHeatOnGrassDamage_300766c(CollisionData *collision, CollisionData *attack) {
+static inline call_applyHeatOnGrassDamage_300766c_result call_applyHeatOnGrassDamage_300766c(CollisionData *collision,
+                                                                                             CollisionData *attack) {
     HeatOnGrassDamage result = heat_on_grass_self_damage(collision, attack);
-    return (call_applyHeatOnGrassDamage_300766c_result){ result.damage, result.checkedIndex };
+    return (call_applyHeatOnGrassDamage_300766c_result){result.damage, result.checkedIndex};
 }
 
 /* Probe the time-stop check. The caller branches on the Z flag the callee leaves behind
  * and, on one early-exit path, returns the r3 value the callee leaves behind.
  * register form: both the flag and the leftover r3 come from the callee, not from a wrapper. */
-typedef struct { u32 r3; bool z; } TimeStopProbe;
+typedef struct {
+    u32 r3;
+    bool z;
+} TimeStopProbe;
 
-static TimeStopProbe call_battle_isTimeStop_probe(void) { /* register form: calls through a guest code address (noted by the tool) */
+static TimeStopProbe call_battle_isTimeStop_probe(
+    void) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(A_battle_isTimeStop + 1);
     TimeStopProbe probe;
     probe.r3 = R3;
@@ -3572,38 +3660,35 @@ u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
 
     /* Early out: no collision when time is running, neither side has the
      * blocking bits, and the other side's type flags are clear. */
-    if (!timeStop.z
-        && (selfObjectFlags & 0x1000000) == 0
-        && (other->SelfCollisionTypeFlags & 0x10000) == 0)
+    if (!timeStop.z && (selfObjectFlags & 0x1000000) == 0 && (other->SelfCollisionTypeFlags & 0x10000) == 0) {
         return timeStop.r3;
+    }
 
     u32 selfTypeFlags = self->SelfCollisionTypeFlags;
 
     /* Other's 0x3C flag 0x20 blocks unless self carries 0x80. */
-    if ((other->ObjectFlags1 & 0x20) != 0 && (selfTypeFlags & 0x80) == 0)
+    if ((other->ObjectFlags1 & 0x20) != 0 && (selfTypeFlags & 0x80) == 0) {
         return selfTypeFlags;
+    }
 
     /* Self's object flag 0x20 blocks unless other's 0x30 field carries 0x80. */
-    if ((selfObjectFlags & 0x20) != 0 && (other->SelfCollisionTypeFlags & 0x80) == 0)
+    if ((selfObjectFlags & 0x20) != 0 && (other->SelfCollisionTypeFlags & 0x80) == 0) {
         return selfTypeFlags;
+    }
 
     /* Merge the collision type flags and the secondary element into self. */
-    u32 collisionFlags = self->HitByTypeFlags
-                       | other->SelfCollisionTypeFlags;
+    u32 collisionFlags = self->HitByTypeFlags | other->SelfCollisionTypeFlags;
     self->HitByTypeFlags = collisionFlags;
 
     u8 secondaryElement = other->SecondaryElement;
     self->CollisionSecondaryElements = self->CollisionSecondaryElements | secondaryElement;
 
     /* Add the self-damage into the slot picked by other's primary element (2 bytes per entry). */
-    u32 elementSlot = (u32)other->PrimaryElement * 2
-                    + oCollisionData_PrimaryElementDamages;
-    ST16((uintptr_t)self + elementSlot,
-         LD16((uintptr_t)self + elementSlot) + other->SelfDamage);
+    u32 elementSlot = (u32)other->PrimaryElement * 2 + oCollisionData_PrimaryElementDamages;
+    ST16((uintptr_t)self + elementSlot, LD16((uintptr_t)self + elementSlot) + other->SelfDamage);
 
     /* Apply the grass heat damage and add it to the primary-element damage slot. */
-    call_applyHeatOnGrassDamage_300766c_result heat =
-        call_applyHeatOnGrassDamage_300766c(self, other);
+    call_applyHeatOnGrassDamage_300766c_result heat = call_applyHeatOnGrassDamage_300766c(self, other);
     self->PrimaryElementDamages = self->PrimaryElementDamages + heat.damage;
     return heat.checkedIndex;
 }
@@ -3636,7 +3721,8 @@ enum {
 
 /* Converts the panel at (x, y). The values passed to the panel type change are
  * stored in the results first, so whatever it does not overwrite keeps them. */
-static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outTypeFlags, SetPanelTypeResult *outChange) {
+static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outTypeFlags,
+                          SetPanelTypeResult *outChange) {
     *outValue = x;
     *outDetail = y;
     *outTypeFlags = PANEL_RULE_RESULT_TYPE;
@@ -3648,12 +3734,13 @@ static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outT
  * collision has the exempting type flags set. */
 static void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision, u32 *outValue, u32 *outDetail,
                                           u32 *outTypeFlags, SetPanelTypeResult *outChange) {
-    if (query_battle_paused().paused)
+    if (query_battle_paused().paused) {
         return;
+    }
 
     PanelDataLookup panel = lookup_panel_data(x, y);
     /* without a panel change, the checked index of the lookup is what remains */
-    *outChange = (SetPanelTypeResult){ panel.checkedIndex, 0 };
+    *outChange = (SetPanelTypeResult){panel.checkedIndex, 0};
     if (panel.panelData == NULL) {
         *outValue = 0;
         *outDetail = panel.auxValue;
@@ -3694,7 +3781,7 @@ static void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision
 /* object_applyElementPanelRules_3007708(r0 = x, r1 = y, r2 = collision) -> r0, r1, r2, r3 */
 Next object_applyElementPanelRules_3007708(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    SetPanelTypeResult panelChange = { R3, 0 };
+    SetPanelTypeResult panelChange = {R3, 0};
     object_applyElementPanelRules(R0, R1, G(CollisionData, R2), &R0, &R1, &R2, &panelChange);
     R3 = panelChange.r3;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
@@ -3703,19 +3790,27 @@ Next object_applyElementPanelRules_3007708(void) {
 
 /* ── object_updateCollisionPanels_300777C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_setPanelCollisionBit_result;
+typedef struct {
+    u32 r2;
+} call_object_setPanelCollisionBit_result;
 /* register form: generated wrapper: object_setPanelCollisionBit has no typed C interface yet */
 static inline call_object_setPanelCollisionBit_result call_object_setPanelCollisionBit(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_setPanelCollisionBit);
-    return (call_object_setPanelCollisionBit_result){ R2 };
+    return (call_object_setPanelCollisionBit_result){R2};
 }
 
-typedef struct { u32 r1, r2, r3, r4; CollisionData *r5; u32 r6, r7; } call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C;
+typedef struct {
+    u32 r1, r2, r3, r4;
+    CollisionData *r5;
+    u32 r6, r7;
+} call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C;
 /* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C call__object_updatePanelParameters_object_updateCollisionPanels_300777C(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C
+call__object_updatePanelParameters_object_updateCollisionPanels_300777C(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6,
+                                                                        u32 r7) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
@@ -3723,7 +3818,8 @@ static inline call__object_updatePanelParameters_result_object_updateCollisionPa
     R6 = r6;
     R7 = r7;
     GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C){ R1, R2, R3, R4, G(CollisionData, R5), R6, R7 };
+    return (call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C){
+        R1, R2, R3, R4, G(CollisionData, R5), R6, R7};
 }
 
 /* Operands of the final compare. The adapter sets N Z C V from lhs - rhs. */
@@ -3734,9 +3830,9 @@ typedef struct {
 
 /* Exit state that the adapter writes back to the guest registers. */
 typedef struct {
-    u32 object;              /* r0 and r8 on exit: the collision data pointer */
-    u32 r4, r5, r6, r7;      /* restored to their entry values (pop on exit) */
-    u32 flag_lhs, flag_rhs;  /* operands of the final compare */
+    u32 object;             /* r0 and r8 on exit: the collision data pointer */
+    u32 r4, r5, r6, r7;     /* restored to their entry values (pop on exit) */
+    u32 flag_lhs, flag_rhs; /* operands of the final compare */
 } CollisionUpdateExit;
 
 /* register form: the original sets r2 to the function pointer and r3 to the
@@ -3789,14 +3885,13 @@ static CompareOperands update_offset_list_panels(CollisionData *object, u32 entr
     u32 region = object->Region;
     u32 list = (u32)(uintptr_t)PanelOffsetListsPointerTable[region];
     CollisionData *data = object;
-    u32 flip = guest_getFlipDirection(data->Alliance,
-                                      data->Flip,
-                                      entry_r8);
+    u32 flip = guest_getFlipDirection(data->Alliance, data->Flip, entry_r8);
 
     for (;;) {
         s32 dx = LDS8(list);
-        if (dx == 0x7F)
-            break;                                  /* end-of-list marker */
+        if (dx == 0x7F) {
+            break; /* end-of-list marker */
+        }
 
         s32 dy = LDS8(list + 1);
         u32 panel_y_byte = data->PanelY;
@@ -3806,7 +3901,8 @@ static CompareOperands update_offset_list_panels(CollisionData *object, u32 entr
         if (!guest_isValidPanel_Z(panel_x, panel_y, panel_y_byte)) {
             call_object_setPanelCollisionBit(panel_x, panel_y, (u32)(uintptr_t)data);
             call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C upd =
-                call__object_updatePanelParameters_object_updateCollisionPanels_300777C(panel_x, panel_y, list, (u32)(uintptr_t)data, flip, panel_x);
+                call__object_updatePanelParameters_object_updateCollisionPanels_300777C(
+                    panel_x, panel_y, list, (u32)(uintptr_t)data, flip, panel_x);
             list = upd.r4;
             data = upd.r5;
             flip = upd.r6;
@@ -3814,7 +3910,7 @@ static CompareOperands update_offset_list_panels(CollisionData *object, u32 entr
         list += 2;
     }
 
-    last.lhs = 0x7F;                                /* final cmp: 0x7F against 0x7F */
+    last.lhs = 0x7F; /* final cmp: 0x7F against 0x7F */
     last.rhs = 0x7F;
     return last;
 }
@@ -3825,7 +3921,7 @@ static CompareOperands update_fixed_block_panels(CollisionData *object, u32 entr
     CompareOperands last;
     CollisionData *data = object;
     u32 region = data->Region;
-    const Rec_byte_8019C34 *table = &byte_8019C34[(region & 0x7F)];   /* 8-byte entries */
+    const Rec_byte_8019C34 *table = &byte_8019C34[(region & 0x7F)]; /* 8-byte entries */
     u32 word0 = table->unk_00;
     u32 word1 = table->unk_04;
     u32 r4 = entry_r4;
@@ -3838,32 +3934,34 @@ static CompareOperands update_fixed_block_panels(CollisionData *object, u32 entr
             if (guest_checkPanelParameters(column, row, word0, word1) != 0) {
                 call_object_setPanelCollisionBit(column, row, (u32)(uintptr_t)data);
                 call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C upd =
-                    call__object_updatePanelParameters_object_updateCollisionPanels_300777C(row, entry_r8, r4, (u32)(uintptr_t)data, column, row);
+                    call__object_updatePanelParameters_object_updateCollisionPanels_300777C(
+                        row, entry_r8, r4, (u32)(uintptr_t)data, column, row);
                 r4 = upd.r4;
                 data = upd.r5;
-                column = upd.r6;                    /* loop counters come back from the callee */
+                column = upd.r6; /* loop counters come back from the callee */
                 row = upd.r7;
             }
-            guest_setBlockTableRegs(word0, word1);  /* iteration end restores r2/r3 */
+            guest_setBlockTableRegs(word0, word1); /* iteration end restores r2/r3 */
         }
     }
 
-    last.lhs = row;                                 /* final cmp: row (now 4) against 3 */
+    last.lhs = row; /* final cmp: row (now 4) against 3 */
     last.rhs = 3;
     return last;
 }
 
 /* Typed core. Registers the original restores on exit are passed in and returned. */
-static CollisionUpdateExit update_collision_panels(CollisionData *object, u32 entry_r4, u32 entry_r5,
-                                                   u32 entry_r6, u32 entry_r7, u32 entry_r8) {
+static CollisionUpdateExit update_collision_panels(CollisionData *object, u32 entry_r4, u32 entry_r5, u32 entry_r6,
+                                                   u32 entry_r7, u32 entry_r8) {
     CollisionUpdateExit out;
     CompareOperands last;
     u32 region = object->Region;
 
-    if (region & 0x80)
+    if (region & 0x80) {
         last = update_fixed_block_panels(object, entry_r4, entry_r8);
-    else
+    } else {
         last = update_offset_list_panels(object, entry_r8);
+    }
 
     out.object = (u32)(uintptr_t)object;
     out.r4 = entry_r4;
@@ -3887,7 +3985,8 @@ Next object_updateCollisionPanels_300777C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, CollisionData *collisionData);
 /* generated wrapper: object_testAndClearCollisionIndexBit calls its typed function test_and_clear_collision_index_bit directly (C values, no guest registers) */
-static inline void call_object_testAndClearCollisionIndexBit_battle_clearObjectCollisionArea(u32 column, u32 row, CollisionData *collisionData) {
+static inline void call_object_testAndClearCollisionIndexBit_battle_clearObjectCollisionArea(
+    u32 column, u32 row, CollisionData *collisionData) {
     test_and_clear_collision_index_bit(column, row, collisionData);
 }
 
@@ -3916,8 +4015,9 @@ static void clear_object_collision_area(CollisionData *object) {
 
     for (;;) {
         s32 dx = entry->dx;
-        if (dx == PANEL_LIST_END_battle_clearObjectCollisionArea)
+        if (dx == PANEL_LIST_END_battle_clearObjectCollisionArea) {
             break;
+        }
         s32 dy = entry->dy;
 
         u32 column = dx * direction + object->PanelX;
@@ -3990,12 +4090,7 @@ Next object_testAndClearCollisionIndexBit(void) {
 /* ── object_updateAllPanelParameters ── */
 u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY);
 
-enum {
-    FIRST_PANEL_COLUMN = 1,
-    FIRST_PANEL_ROW = 1,
-    LAST_PANEL_COLUMN = 7,
-    LAST_PANEL_ROW = 4
-};
+enum { FIRST_PANEL_COLUMN = 1, FIRST_PANEL_ROW = 1, LAST_PANEL_COLUMN = 7, LAST_PANEL_ROW = 4 };
 
 /* Recompute the parameters of every battle panel, from the last row and column down to the first. */
 static void update_all_panel_parameters(void) {
@@ -4015,22 +4110,31 @@ Next object_updateAllPanelParameters(void) {
 
 /* ── _object_updatePanelParameters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool c, v; } call__object_getPanelDataOffset_result__object_updatePanelParameters;
+typedef struct {
+    u32 r0, r1, r3;
+    bool c, v;
+} call__object_getPanelDataOffset_result__object_updatePanelParameters;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
-static inline call__object_getPanelDataOffset_result__object_updatePanelParameters call__object_getPanelDataOffset__object_updatePanelParameters(u32 r0, u32 r1) {
+static inline call__object_getPanelDataOffset_result__object_updatePanelParameters
+call__object_getPanelDataOffset__object_updatePanelParameters(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result__object_updatePanelParameters){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call__object_getPanelDataOffset_result__object_updatePanelParameters){R0, R1, R3, CARRY_FLAG(),
+                                                                                  OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_orHighCollisionFlagsForMaskedEntities_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool c, v;
+} call_object_orHighCollisionFlagsForMaskedEntities_result;
 /* register form: generated wrapper: object_orHighCollisionFlagsForMaskedEntities has no typed C interface yet */
-static inline call_object_orHighCollisionFlagsForMaskedEntities_result call_object_orHighCollisionFlagsForMaskedEntities(u32 r0, u32 r1) {
+static inline call_object_orHighCollisionFlagsForMaskedEntities_result
+call_object_orHighCollisionFlagsForMaskedEntities(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(object_orHighCollisionFlagsForMaskedEntities);
-    return (call_object_orHighCollisionFlagsForMaskedEntities_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_orHighCollisionFlagsForMaskedEntities_result){R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: object_orHighCollisionFlagsForMaskedEntities returns r3 but takes no r3 argument, so it
@@ -4042,10 +4146,12 @@ static u32 or_entity_collision_flags(u32 panelX, u32 panelY, u32 liveR3) {
 
 /* Add the "reserved" bit and the flags of the entities on the panel, then store the panel's flags.
  * Returns the stored flags. */
-static u32 finish_panel_flags(Rec_finish_panel_flags_panel *panel, u32 flags, u32 reserver, u32 panelX, u32 panelY, u32 liveR3) {
+static u32 finish_panel_flags(Rec_finish_panel_flags_panel *panel, u32 flags, u32 reserver, u32 panelX, u32 panelY,
+                              u32 liveR3) {
     u32 reservedFlag = 0;
-    if (reserver != 0)
+    if (reserver != 0) {
         reservedFlag = 0x80;
+    }
     flags |= reservedFlag;
 
     flags |= or_entity_collision_flags(panelX, panelY, liveR3);
@@ -4057,8 +4163,9 @@ static u32 finish_panel_flags(Rec_finish_panel_flags_panel *panel, u32 flags, u3
  * Returns the new flags, or 0 if there is no panel at (panelX, panelY). */
 u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY) {
     u32 panel = call__object_getPanelDataOffset__object_updatePanelParameters(panelX, panelY).r0;
-    if (panel == 0)
+    if (panel == 0) {
         return 0;
+    }
 
     u32 type = G(PanelData, panel)->Type;
     G(PanelData, panel)->CachedType = type;
@@ -4069,7 +4176,8 @@ u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY
 
     u32 flags = type | typeFlags | (alliance << 5);
     BattleObject *reserver = G(BattleObject, G(PanelData, panel)->ReserverObjectPtr);
-    return finish_panel_flags(G(Rec_finish_panel_flags_panel, panel), flags, (uintptr_t)reserver, panelX, panelY, typeFlags);
+    return finish_panel_flags(G(Rec_finish_panel_flags_panel, panel), flags, (uintptr_t)reserver, panelX, panelY,
+                              typeFlags);
 }
 
 /* _object_updatePanelParameters(r0 = panel x, r1 = panel y) */
@@ -4091,10 +4199,9 @@ Next call_3007904(void) {
  * address of the panel at (panelX, panelY), where panelX is in [1,6] and panelY is in [1,3]. Outside
  * that range the result is 0. */
 enum {
-    PANEL_GRID_COLUMNS = 6,   /* valid panelX is 1..6 */
-    PANEL_GRID_ROWS = 3       /* valid panelY is 1..3 */
+    PANEL_GRID_COLUMNS = 6, /* valid panelX is 1..6 */
+    PANEL_GRID_ROWS = 3     /* valid panelY is 1..3 */
 };
-
 
 PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
     PanelDataLookup out;
@@ -4104,9 +4211,9 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
     /* Panel x must be in [1,6]: columnIndex < PANEL_GRID_COLUMNS */
     if (columnIndex >= PANEL_GRID_COLUMNS) {
         out.panelData = NULL;
-        out.auxValue = panelY;               /* unchanged */
+        out.auxValue = panelY; /* unchanged */
         out.checkedIndex = columnIndex;
-        out.flagLhs = columnIndex;           /* compare against the column limit */
+        out.flagLhs = columnIndex; /* compare against the column limit */
         out.flagRhs = 0u - PANEL_GRID_COLUMNS;
         return out;
     }
@@ -4114,9 +4221,9 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
     /* Panel y must be in [1,3]: rowIndex < PANEL_GRID_ROWS */
     if (rowIndex >= PANEL_GRID_ROWS) {
         out.panelData = NULL;
-        out.auxValue = panelY;               /* unchanged */
+        out.auxValue = panelY; /* unchanged */
         out.checkedIndex = rowIndex;
-        out.flagLhs = rowIndex;              /* compare against the row limit */
+        out.flagLhs = rowIndex; /* compare against the row limit */
         out.flagRhs = 0u - PANEL_GRID_ROWS;
         return out;
     }
@@ -4125,10 +4232,10 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
     u32 panelIndex = (panelY << 3) + panelX;
 
     out.panelData = (PanelData *)ePanelData + panelIndex;
-    out.auxValue = A_ePanelData;             /* the table base */
+    out.auxValue = A_ePanelData; /* the table base */
     out.checkedIndex = rowIndex;
-    out.flagLhs = panelIndex << 5;           /* the final add: byte offset of the entry */
-    out.flagRhs = A_ePanelData;              /* plus the table base */
+    out.flagLhs = panelIndex << 5; /* the final add: byte offset of the entry */
+    out.flagRhs = A_ePanelData;    /* plus the table base */
     return out;
 }
 
@@ -4153,8 +4260,8 @@ typedef struct {
     u32 lastFlags;
 } CollisionFlagsResult;
 
-#define COLLISION_ENTRY_SIZE 0xA8
-#define FIRST_ENTITY_BIT 0x80000000u
+#define COLLISION_ENTRY_SIZE      0xA8
+#define FIRST_ENTITY_BIT          0x80000000u
 #define HIGH_COLLISION_FLAGS_MASK 0xFFFF0000u
 
 /* Detect signed overflow in a 32-bit addition. */
@@ -4163,8 +4270,7 @@ bool add_overflows_s32(u32 a, u32 b) {
     return (((a ^ sum) & (b ^ sum)) >> 31) != 0;
 }
 
-static CollisionFlagsResult or_high_collision_flags_for_masked_entities(
-    u32 maskIndex, u32 slot, u32 previousFlags) {
+static CollisionFlagsResult or_high_collision_flags_for_masked_entities(u32 maskIndex, u32 slot, u32 previousFlags) {
     u32 slotOffset = slot << 3;
     u32 mask = unk_2034F60[maskIndex + slotOffset];
     CollisionData *entry = eToolkit.CollisionDataPtr;
@@ -4187,10 +4293,7 @@ static CollisionFlagsResult or_high_collision_flags_for_masked_entities(
     }
 
     return (CollisionFlagsResult){
-        .combinedFlags = combinedFlags,
-        .nextEntry = entry,
-        .remainingMask = mask,
-        .lastFlags = lastFlags};
+        .combinedFlags = combinedFlags, .nextEntry = entry, .remainingMask = mask, .lastFlags = lastFlags};
 }
 
 Next object_orHighCollisionFlagsForMaskedEntities(void) {
@@ -4205,18 +4308,26 @@ Next object_orHighCollisionFlagsForMaskedEntities(void) {
 
 /* ── _object_setPanelType ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1; bool c, v; } call__object_getPanelDataOffset_result;
+typedef struct {
+    PanelData *r0;
+    u32 r1;
+    bool c, v;
+} call__object_getPanelDataOffset_result;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
 static inline call__object_getPanelDataOffset_result call__object_getPanelDataOffset(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result){ G(PanelData, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call__object_getPanelDataOffset_result){G(PanelData, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call__object_updatePanelParameters_result__object_setPanelType;
+typedef struct {
+    u32 r0, r1, r2, r3, r7;
+    bool z, n, c, v;
+} call__object_updatePanelParameters_result__object_setPanelType;
 /* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline call__object_updatePanelParameters_result__object_setPanelType call__object_updatePanelParameters__object_setPanelType(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call__object_updatePanelParameters_result__object_setPanelType
+call__object_updatePanelParameters__object_setPanelType(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
@@ -4224,14 +4335,14 @@ static inline call__object_updatePanelParameters_result__object_setPanelType cal
     R6 = r6;
     R7 = r7;
     GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result__object_setPanelType){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call__object_updatePanelParameters_result__object_setPanelType){
+        R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Panel types FIRST..LAST (inclusive) restart the panel's status flags. */
 #define PANEL_TYPE_STATUS_RESET_FIRST 9
 #define PANEL_TYPE_STATUS_RESET_LAST  0xC
 #define PANEL_STATUS_RESET_VALUE      0x708
-
 
 /* Change the type of the panel at (x, y), unless its current type is 0.
  * r7 is only handed on to the panel parameter update. */
@@ -4247,8 +4358,9 @@ SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u
     }
 
     panel->Type = type;
-    if (type >= PANEL_TYPE_STATUS_RESET_FIRST && type <= PANEL_TYPE_STATUS_RESET_LAST)
+    if (type >= PANEL_TYPE_STATUS_RESET_FIRST && type <= PANEL_TYPE_STATUS_RESET_LAST) {
         panel->TypeTimer = PANEL_STATUS_RESET_VALUE;
+    }
 
     call__object_updatePanelParameters_result__object_setPanelType update =
         call__object_updatePanelParameters__object_setPanelType(x, y, x, y, type, r7);

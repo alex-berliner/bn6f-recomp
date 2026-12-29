@@ -20,35 +20,42 @@
 #include "runtime.h"
 
 /* ── layouts ─────────────────────────────────────────────────────────── */
-enum {  /* object header */
-    OBJ_FLAGS = 0x00,           /* bit3: cull by position only */
-    OBJ_SPRITE_OFFSET = 0x02,   /* high nibble: offset of the sprite struct / 16 */
+enum {                           /* object header */
+       OBJ_FLAGS = 0x00,         /* bit3: cull by position only */
+       OBJ_SPRITE_OFFSET = 0x02, /* high nibble: offset of the sprite struct / 16 */
 };
-enum {  /* object sprite (see sprite_oam.c) */
-    SPR_FLAGS = 0x03,           /* bit1 visible, bit2 single-position, bit3 any non-first piece
+enum {                   /* object sprite (see sprite_oam.c) */
+       SPR_FLAGS = 0x03, /* bit1 visible, bit2 single-position, bit3 any non-first piece
                                    visible, bit4 not drawable this frame, bit5 alt Y everywhere */
-    SPR_PAL_BANK = 0x04, SPR_PAL_INDEX = 0x05,
-    SPR_PAL_EFFECT = 0x06,      /* u16 effect colour; bit15 selects subtract */
-    SPR_TILE = 0x08, SPR_DEPTH = 0x0A, SPR_X = 0x0C, SPR_Y = 0x0E, SPR_Y_FIRST = 0x0F,
-    SPR_FLIP = 0x13,            /* bit4 h-flip, bit5 v-flip */
-    SPR_ATTR2_HI = 0x15,        /* high nibble: OBJ palette slot (0xF: fixed) */
-    SPR_MIRROR = 0x16,          /* bits4-5 facing; bit1 keep facing when the camera mirrors */
-    SPR_DATA = 0x18, SPR_HEADER = 0x1C, SPR_FRAME = 0x20,
-    SPR_UPLOADED = 0x24,        /* graphics pointer currently in VRAM for this sprite */
-    SPR_PIECE_MASK = 0x28,
+       SPR_PAL_BANK = 0x04,
+       SPR_PAL_INDEX = 0x05,
+       SPR_PAL_EFFECT = 0x06, /* u16 effect colour; bit15 selects subtract */
+       SPR_TILE = 0x08,
+       SPR_DEPTH = 0x0A,
+       SPR_X = 0x0C,
+       SPR_Y = 0x0E,
+       SPR_Y_FIRST = 0x0F,
+       SPR_FLIP = 0x13,     /* bit4 h-flip, bit5 v-flip */
+       SPR_ATTR2_HI = 0x15, /* high nibble: OBJ palette slot (0xF: fixed) */
+       SPR_MIRROR = 0x16,   /* bits4-5 facing; bit1 keep facing when the camera mirrors */
+       SPR_DATA = 0x18,
+       SPR_HEADER = 0x1C,
+       SPR_FRAME = 0x20,
+       SPR_UPLOADED = 0x24, /* graphics pointer currently in VRAM for this sprite */
+       SPR_PIECE_MASK = 0x28,
 };
-enum { POS_X = 0x00, POS_Y = 0x04, POS_Z = 0x08 };   /* 16.16 fixed point */
+enum { POS_X = 0x00, POS_Y = 0x04, POS_Z = 0x08 }; /* 16.16 fixed point */
 enum { TK_CAMERA = 0x0C };
 enum { CAM_X = 0x3C, CAM_Y = 0x40, CAM_Z = 0x44, CAM_X_OFFSET = 0x48 };
 
-#define CAMERA_SCROLL    0x020099CCu   /* eCamera+0x4C: screen-space X scroll / mirror flag */
-#define SPRITE_LIMITS    0x020098A8u   /* byte_20098A8: [0] palette slots, [1] camera mode*4, [2] u16 tile limit */
-#define TILE_ALLOCATORS  0x030060E8u   /* off_30060E8 (IWRAM routine block): u16 next free tile */
-#define TILE_CACHE_COUNT 0x020093A8u   /* dword_20093A8 */
-#define TILE_CACHE       0x0200A890u   /* dword_200A890: {graphics, tile} */
-#define PALETTE_COUNT    0x0200F340u   /* dword_200F340 */
-#define PALETTE_CACHE    0x03001550u   /* byte_3001550: 15 x 16 colours */
-#define PALETTE_SCRATCH  0x03001750u   /* iPallete3001750 */
+#define CAMERA_SCROLL    0x020099CCu /* eCamera+0x4C: screen-space X scroll / mirror flag */
+#define SPRITE_LIMITS    0x020098A8u /* byte_20098A8: [0] palette slots, [1] camera mode*4, [2] u16 tile limit */
+#define TILE_ALLOCATORS  0x030060E8u /* off_30060E8 (IWRAM routine block): u16 next free tile */
+#define TILE_CACHE_COUNT 0x020093A8u /* dword_20093A8 */
+#define TILE_CACHE       0x0200A890u /* dword_200A890: {graphics, tile} */
+#define PALETTE_COUNT    0x0200F340u /* dword_200F340 */
+#define PALETTE_CACHE    0x03001550u /* byte_3001550: 15 x 16 colours */
+#define PALETTE_SCRATCH  0x03001750u /* iPallete3001750 */
 #define OBJ_VRAM         0x06010000u
 #define FIRST_ALLOC_TILE 0x30
 
@@ -58,7 +65,9 @@ enum { CAM_X = 0x3C, CAM_Y = 0x40, CAM_Z = 0x44, CAM_X_OFFSET = 0x48 };
 #define S16(a) (*(s16 *)(uintptr_t)(u32)(a))
 #define U32(a) (*(u32 *)(uintptr_t)(u32)(a))
 
-static inline Rec_palette_slot_spr *sprite_of(OWPlayerObject *obj) { return G(Rec_palette_slot_spr, (u32)(uintptr_t)obj + (U8((u32)(uintptr_t)obj + OBJ_SPRITE_OFFSET) & 0xF0)); }
+static inline Rec_palette_slot_spr *sprite_of(OWPlayerObject *obj) {
+    return G(Rec_palette_slot_spr, (u32)(uintptr_t)obj + (U8((u32)(uintptr_t)obj + OBJ_SPRITE_OFFSET) & 0xF0));
+}
 
 static inline u32 frame_pieces(Rec_palette_slot_spr *spr) {
     u32 *data = G(u32, U32((u32)(uintptr_t)spr + SPR_DATA) + U32(U32((u32)(uintptr_t)spr + SPR_HEADER) + 0x0C));
@@ -67,7 +76,9 @@ static inline u32 frame_pieces(Rec_palette_slot_spr *spr) {
 
 /* ── projection ──────────────────────────────────────────────────────── */
 
-typedef struct { s32 x, y, y_first; } ScreenPos;
+typedef struct {
+    s32 x, y, y_first;
+} ScreenPos;
 
 /* Isometric camera (sprite_projectWorldToScreen_300631C): screen x from x+y, screen y from (y-x)/2
  * minus height. The first piece may use a separate height (e.g. a shadow on
@@ -76,7 +87,7 @@ IWRAM_HELPER static ScreenPos project_iso(u32 pos, Rec_palette_slot_spr *spr) {
     u32 z_first;
     if (!(U8((u32)(uintptr_t)spr + SPR_FLAGS) & 4)) {
         R0 = pos;
-        GUEST_CALL(checkZCoordModifiers_8031612);   /* floor height under the object */
+        GUEST_CALL(checkZCoordModifiers_8031612); /* floor height under the object */
         z_first = R0 << 16;
     } else {
         z_first = U32(pos + POS_Z);
@@ -100,12 +111,14 @@ IWRAM_HELPER static ScreenPos project_iso(u32 pos, Rec_palette_slot_spr *spr) {
 IWRAM_HELPER static ScreenPos project_side(u32 pos, Rec_palette_slot_spr *spr, u32 mirror) {
     Rec_project_side_cam *cam = G(Rec_project_side_cam, U32(R10 + TK_CAMERA));
     ScreenPos s;
-    s32 x = S16(pos + POS_X + 2) - ((s32)(U32((u32)(uintptr_t)cam + CAM_X) + U32((u32)(uintptr_t)cam + CAM_X_OFFSET)) >> 16);
+    s32 x = S16(pos + POS_X + 2) -
+            ((s32)(U32((u32)(uintptr_t)cam + CAM_X) + U32((u32)(uintptr_t)cam + CAM_X_OFFSET)) >> 16);
     u32 facing = U8((u32)(uintptr_t)spr + SPR_MIRROR) & 0x30;
     if (mirror) {
         x = -x;
-        if (!(U8((u32)(uintptr_t)spr + SPR_MIRROR) & 2))
+        if (!(U8((u32)(uintptr_t)spr + SPR_MIRROR) & 2)) {
             facing = (U8((u32)(uintptr_t)spr + SPR_MIRROR) ^ 0x10) & 0x30;
+        }
     }
     U8((u32)(uintptr_t)spr + SPR_FLIP) = (u8)((U8((u32)(uintptr_t)spr + SPR_FLIP) & ~0x30u) | facing);
     s.x = x + 0x78;
@@ -116,8 +129,9 @@ IWRAM_HELPER static ScreenPos project_side(u32 pos, Rec_palette_slot_spr *spr, u
     U8((u32)(uintptr_t)spr + SPR_Y) = (u8)s.y;
     U8((u32)(uintptr_t)spr + SPR_Y_FIRST) = (u8)ground;
     u32 flags = U8((u32)(uintptr_t)spr + SPR_FLAGS);
-    if (flags & 0x20)
+    if (flags & 0x20) {
         U8((u32)(uintptr_t)spr + SPR_Y_FIRST) = (u8)s.y;
+    }
     s.y_first = flags & 4 ? s.y : ground;
     return s;
 }
@@ -134,9 +148,14 @@ IWRAM_CODE Next sprite_projectAndCull(void) {
     Rec_palette_slot_spr *spr = sprite_of(G(OWPlayerObject, obj));
     ScreenPos s;
     switch (U8(SPRITE_LIMITS + 1)) {
-    case 0: s = project_iso(pos, spr); break;
-    case 4: s = project_side(pos, spr, mirror); break;
-    default: rt_fatal("sprite camera mode", U8(SPRITE_LIMITS + 1));
+    case 0:
+        s = project_iso(pos, spr);
+        break;
+    case 4:
+        s = project_side(pos, spr, mirror);
+        break;
+    default:
+        rt_fatal("sprite camera mode", U8(SPRITE_LIMITS + 1));
     }
     u32 scroll = U8(CAMERA_SCROLL);
 
@@ -147,13 +166,15 @@ IWRAM_CODE Next sprite_projectAndCull(void) {
         visible = on_screen(s.x, s.y, scroll);
     } else {
         s32 y = U8((u32)(uintptr_t)spr + SPR_FLAGS) & 1 ? s.y_first : s.y;
-        int hflip = (U8((u32)(uintptr_t)spr + SPR_FLIP) & 0x10) != 0, vflip = (U8((u32)(uintptr_t)spr + SPR_FLIP) & 0x20) != 0;
+        int hflip = (U8((u32)(uintptr_t)spr + SPR_FLIP) & 0x10) != 0,
+            vflip = (U8((u32)(uintptr_t)spr + SPR_FLIP) & 0x20) != 0;
         u32 bit = 0x80000000u;
         for (u32 p = frame_pieces(spr); U8(p) != 0xFF; p += 5, bit >>= 1) {
             s32 px = hflip ? -S8(p + 1) : S8(p + 1);
             s32 py = vflip ? -S8(p + 2) : S8(p + 2);
-            if (on_screen(px + s.x, py + y, scroll))
+            if (on_screen(px + s.x, py + y, scroll)) {
                 visible |= bit;
+            }
             y = s.y;
         }
     }
@@ -172,11 +193,12 @@ IWRAM_CODE Next sprite_projectAndCull(void) {
 
 IWRAM_HELPER static int tile_cache_find(u32 gfx, u32 *tile) {
     u32 e = TILE_CACHE;
-    for (u32 n = U32(TILE_CACHE_COUNT); n; n--, e += 8)
+    for (u32 n = U32(TILE_CACHE_COUNT); n; n--, e += 8) {
         if (U32(e) == gfx) {
             *tile = U32(e + 4);
             return 1;
         }
+    }
     return 0;
 }
 
@@ -190,14 +212,17 @@ IWRAM_HELPER static void tile_cache_add(u32 gfx, u32 tile) {
 /* ── palettes ────────────────────────────────────────────────────────── */
 
 static inline void copy_palette(u32 dst, u32 src) {
-    for (s32 i = 0x1C; i >= 0; i -= 4)
+    for (s32 i = 0x1C; i >= 0; i -= 4) {
         U32(dst + i) = U32(src + i);
+    }
 }
 
 static inline int palettes_equal(u32 a, u32 b) {
-    for (s32 i = 0x1C; i >= 0; i -= 4)
-        if (U32(a + i) != U32(b + i))
+    for (s32 i = 0x1C; i >= 0; i -= 4) {
+        if (U32(a + i) != U32(b + i)) {
             return 0;
+        }
+    }
     return 1;
 }
 
@@ -205,7 +230,10 @@ static inline int palettes_equal(u32 a, u32 b) {
  * rare, so it stays out of IWRAM. */
 COLD_PATH static u32 tinted_palette(u32 pal, u32 effect) {
     copy_palette(PALETTE_SCRATCH, pal);
-    R0 = effect; R2 = (effect >> 15) << 2; R6 = 0x20; R7 = PALETTE_SCRATCH;
+    R0 = effect;
+    R2 = (effect >> 15) << 2;
+    R6 = 0x20;
+    R7 = PALETTE_SCRATCH;
     GUEST_CALL(palette_addOrSubtractColor);
     return PALETTE_SCRATCH;
 }
@@ -215,18 +243,22 @@ COLD_PATH static u32 tinted_palette(u32 pal, u32 effect) {
  * every slot taken, the sprite is skipped this frame (and, as in the
  * original, the palette's address comes back instead of a slot). */
 IWRAM_HELPER static u32 palette_slot(Rec_palette_slot_spr *spr) {
-    u32 pal = U32(U32((u32)(uintptr_t)spr + SPR_HEADER) + 4) + 4 + U32((u32)(uintptr_t)spr + SPR_DATA)
-              + (U8((u32)(uintptr_t)spr + SPR_PAL_BANK) + U8((u32)(uintptr_t)spr + SPR_PAL_INDEX)) * 32;
+    u32 pal = U32(U32((u32)(uintptr_t)spr + SPR_HEADER) + 4) + 4 + U32((u32)(uintptr_t)spr + SPR_DATA) +
+              (U8((u32)(uintptr_t)spr + SPR_PAL_BANK) + U8((u32)(uintptr_t)spr + SPR_PAL_INDEX)) * 32;
     u32 effect = U16((u32)(uintptr_t)spr + SPR_PAL_EFFECT);
-    if (effect)
+    if (effect) {
         pal = tinted_palette(pal, effect);
+    }
     s32 used = (s32)U32(PALETTE_COUNT);
-    if (used >= 0xF)
+    if (used >= 0xF) {
         return 0xF;
+    }
     s32 i = 0;
-    for (u32 slot = PALETTE_CACHE; i < used; i++, slot += 0x20)
-        if (palettes_equal(slot, pal))
+    for (u32 slot = PALETTE_CACHE; i < used; i++, slot += 0x20) {
+        if (palettes_equal(slot, pal)) {
             return (u32)i;
+        }
+    }
     if (i >= (s32)U8(SPRITE_LIMITS)) {
         U8((u32)(uintptr_t)spr + SPR_FLAGS) |= 0x10;
         U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
@@ -249,18 +281,20 @@ IWRAM_CODE Next sprite_ensureGfxResident(void) {
     }
     /* every entry of the allocator table is dword_200F350 */
     u32 alloc = U32(IWRAM_ROM(TILE_ALLOCATORS) + which * 4);
-    u32 gfx = U32(U32((u32)(uintptr_t)spr + SPR_HEADER)) + U32((u32)(uintptr_t)spr + SPR_DATA);   /* {u32 size; tiles...} */
+    u32 gfx =
+        U32(U32((u32)(uintptr_t)spr + SPR_HEADER)) + U32((u32)(uintptr_t)spr + SPR_DATA); /* {u32 size; tiles...} */
     u32 tile;
     if (tile_cache_find(gfx, &tile)) {
         U16((u32)(uintptr_t)spr + SPR_TILE) = (u16)tile;
         U32((u32)(uintptr_t)spr + SPR_UPLOADED) = gfx;
     } else {
         u32 next = U16(alloc);
-        if (next != U16((u32)(uintptr_t)spr + SPR_TILE))
+        if (next != U16((u32)(uintptr_t)spr + SPR_TILE)) {
             U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
+        }
         u32 tiles = U32(gfx) >> 5;
         if ((s32)(next - FIRST_ALLOC_TILE + tiles) >= (s32)U16(SPRITE_LIMITS + 2)) {
-            U8((u32)(uintptr_t)spr + SPR_FLAGS) |= 0x10;            /* out of OBJ VRAM: skip this frame */
+            U8((u32)(uintptr_t)spr + SPR_FLAGS) |= 0x10; /* out of OBJ VRAM: skip this frame */
             U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
             RETURN_TO_CALLER();
         }

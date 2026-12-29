@@ -34,31 +34,31 @@
 
 /* ---- one slot of ePanelData (0x20 bytes each) ---- */
 enum {
-    PANEL_ACTIVE    = 0x00,  /* 0: the slot holds no panel */
-    PANEL_FLASH     = 0x01,  /* one-shot: draw overlay (value - 1) over the panel */
-    PANEL_UNK_02    = 0x02,  /* not read here */
-    PANEL_UNK_03    = 0x03,  /* not read here */
-    PANEL_ART       = 0x06,  /* tile-set family the panel is drawn with */
-    PANEL_SIDE      = 0x07,  /* side variant of that family (player / enemy) */
-    PANEL_NEW_ART   = 0x08,  /* one-shot redraw: family drawn while +0xD is set */
-    PANEL_NEW_SIDE  = 0x09,
-    PANEL_COLUMN    = 0x0A,
-    PANEL_ROW       = 0x0B,
-    PANEL_STRIP     = 0x0C,  /* draw the strip under the panel */
-    PANEL_REDRAW    = 0x0D,  /* draw the +8/+9 family this one frame */
+    PANEL_ACTIVE = 0x00,  /* 0: the slot holds no panel */
+    PANEL_FLASH = 0x01,   /* one-shot: draw overlay (value - 1) over the panel */
+    PANEL_UNK_02 = 0x02,  /* not read here */
+    PANEL_UNK_03 = 0x03,  /* not read here */
+    PANEL_ART = 0x06,     /* tile-set family the panel is drawn with */
+    PANEL_SIDE = 0x07,    /* side variant of that family (player / enemy) */
+    PANEL_NEW_ART = 0x08, /* one-shot redraw: family drawn while +0xD is set */
+    PANEL_NEW_SIDE = 0x09,
+    PANEL_COLUMN = 0x0A,
+    PANEL_ROW = 0x0B,
+    PANEL_STRIP = 0x0C,  /* draw the strip under the panel */
+    PANEL_REDRAW = 0x0D, /* draw the +8/+9 family this one frame */
 };
 #define PANEL_STRIDE 0x20
-#define PANEL_COUNT  0x28      /* slots the walker visits */
+#define PANEL_COUNT  0x28 /* slots the walker visits */
 
-enum { ART_BLANK = 0xFF };     /* the family that blanks a panel's block */
+enum { ART_BLANK = 0xFF }; /* the family that blanks a panel's block */
 
 /* one panel tile animation (off_800C1DC lists pointers to them) */
 enum {
-    ANIM_FRAME_SLOT  = 0x00,   /* counter slot holding the current frame */
+    ANIM_FRAME_SLOT = 0x00, /* counter slot holding the current frame */
     ANIM_FRAME_COUNT = 0x01,
-    ANIM_DELAY_SLOT  = 0x02,   /* counter slot holding frames to the next one */
-    ANIM_BUFFER      = 0x04,   /* where the current frame's tiles are copied */
-    ANIM_FRAMES      = 0x08,   /* frames: tile data *, delay (u8, at +4) */
+    ANIM_DELAY_SLOT = 0x02, /* counter slot holding frames to the next one */
+    ANIM_BUFFER = 0x04,     /* where the current frame's tiles are copied */
+    ANIM_FRAMES = 0x08,     /* frames: tile data *, delay (u8, at +4) */
 };
 
 /* ---- where a panel's tile block sits ---- */
@@ -91,21 +91,23 @@ static u32 block_row(u32 row) {
 static void draw_panel(u32 column, u32 row, u32 art, u32 side) {
     u32 flip = field_flipped();
     u32 variant = side ^ flip;
-    if (flip != 0 && (s32)art >= 0xB)
+    if (flip != 0 && (s32)art >= 0xB) {
         art = (art == 0xC) ? 0xB : 0xC;
+    }
 
     u32 ids;
-    if (art == ART_BLANK)
-        ids = A_byte_800C08C;                                /* all-zero tile ids */
-    else
+    if (art == ART_BLANK) {
+        ids = A_byte_800C08C; /* all-zero tile ids */
+    } else {
         ids = A_battlePanelArtTileIds + (art * 6 + variant * 3 + row - 1) * 0x20;
+    }
 
     R0 = block_column(A_byte_800C0AA, column);
     R1 = block_row(row);
-    R2 = 2;                    /* tile block 2 */
+    R2 = 2; /* tile block 2 */
     R3 = ids;
-    R4 = 5;                    /* tiles wide */
-    R5 = 3;                    /* tiles tall */
+    R4 = 5; /* tiles wide */
+    R5 = 3; /* tiles tall */
     GUEST_CALL(iCopyBackgroundTiles);
 }
 
@@ -114,7 +116,7 @@ static void draw_panel_overlay(u32 column, u32 row, u32 which) {
     R0 = block_column(A_byte_800C0AA, column);
     R1 = block_row(row);
     R2 = 2;
-    R3 = LD32(A_off_800C0F4 + which * 4);                    /* the overlay tile ids */
+    R3 = LD32(A_off_800C0F4 + which * 4); /* the overlay tile ids */
     R4 = 5;
     R5 = 3;
     GUEST_CALL(CopyBackgroundTiles);
@@ -140,15 +142,16 @@ static void advance_panel_animations(void) {
     u32 list = A_off_800C1DC;
     for (;;) {
         Rec_advance_panel_animations_anim *anim = G(Rec_advance_panel_animations_anim, LD32(list));
-        if (anim == 0)
+        if (anim == 0) {
             return;
+        }
 
         u32 delay_slot = LD8((u32)(uintptr_t)anim + ANIM_DELAY_SLOT);
         u32 delay = LD8((u32)(uintptr_t)counters + delay_slot) - 1;
         ST8((u32)(uintptr_t)counters + delay_slot, delay);
-        R2 = delay;                          /* leftover register, as the original */
+        R2 = delay; /* leftover register, as the original */
 
-        if ((s32)delay > 0) {                /* still waiting for the next frame */
+        if ((s32)delay > 0) { /* still waiting for the next frame */
             list += 4;
             continue;
         }
@@ -156,15 +159,17 @@ static void advance_panel_animations(void) {
         /* the wait is over: the next frame, wrapping, and its delay */
         u32 frame_slot = LD8((u32)(uintptr_t)anim + ANIM_FRAME_SLOT);
         u32 frame_count = LD8((u32)(uintptr_t)anim + ANIM_FRAME_COUNT);
-        R3 = frame_count;                    /* leftover register, as the original */
+        R3 = frame_count; /* leftover register, as the original */
         u32 frame = LD8((u32)(uintptr_t)counters + frame_slot) + 1;
-        if ((s32)frame >= (s32)frame_count)
+        if ((s32)frame >= (s32)frame_count) {
             frame = 0;
+        }
         ST8((u32)(uintptr_t)counters + frame_slot, frame);
 
-        Rec_advance_panel_animations_next *next = G(Rec_advance_panel_animations_next, (u32)(uintptr_t)anim + ANIM_FRAMES + frame * 8);
+        Rec_advance_panel_animations_next *next =
+            G(Rec_advance_panel_animations_next, (u32)(uintptr_t)anim + ANIM_FRAMES + frame * 8);
         ST8((u32)(uintptr_t)counters + delay_slot, (u8)LD32((u32)(uintptr_t)next + 4));
-        R0 = LD32((u32)(uintptr_t)next);                     /* the frame's tiles */
+        R0 = LD32((u32)(uintptr_t)next); /* the frame's tiles */
         R1 = LD32((u32)(uintptr_t)anim + ANIM_BUFFER);
         R2 = 0x20;
         GUEST_CALL(CopyByEightWords);
@@ -192,8 +197,9 @@ static void update_panels(void) {
         u32 column = LD8(panel + PANEL_COLUMN);
         u32 row = LD8(panel + PANEL_ROW);
 
-        if (!panel_on_field(column, row))    /* off the field: nothing to draw */
+        if (!panel_on_field(column, row)) { /* off the field: nothing to draw */
             continue;
+        }
 
         if (LD8(panel + PANEL_ACTIVE) == 0) {
             /* the slot holds no panel: blank its tiles, then draw what
@@ -209,8 +215,7 @@ static void update_panels(void) {
         if (LD8(panel + PANEL_REDRAW) != 0) {
             /* a one-shot redraw with the panel's changed art */
             ST8(panel + PANEL_REDRAW, 0);
-            draw_panel(column, row, LD8(panel + PANEL_NEW_ART),
-                       LD8(panel + PANEL_NEW_SIDE));
+            draw_panel(column, row, LD8(panel + PANEL_NEW_ART), LD8(panel + PANEL_NEW_SIDE));
         } else if (LD8(panel + PANEL_FLASH) != 0) {
             /* a one-shot overlay over the panel */
             u32 which = LD8(panel + PANEL_FLASH) - 1;
@@ -220,8 +225,9 @@ static void update_panels(void) {
             draw_panel(column, row, LD8(panel + PANEL_ART), LD8(panel + PANEL_SIDE));
         }
 
-        if (LD8(panel + PANEL_STRIP) != 0)
+        if (LD8(panel + PANEL_STRIP) != 0) {
             draw_panel_strip(column, row + 1, LD8(panel + PANEL_SIDE));
+        }
     }
 }
 
@@ -232,21 +238,30 @@ static void update_panels(void) {
 Next drawPanel_800C01C(void) {
     const u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     draw_panel(R0, R1, R2, R3);
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 Next drawPanelOverlay_800C0BA(void) {
     const u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     draw_panel_overlay(R0, R1, R2);
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 Next drawPanelUnderStrip_800C100(void) {
     const u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     draw_panel_strip(R0, R1, R2);
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -263,7 +278,10 @@ Next stepPanelTileAnimations_800C192(void) {
 Next updateBattlePanels_800C5E0(void) {
     const u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     update_panels();
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_CMP(PANEL_COUNT, PANEL_COUNT);
     RETURN_TO_CALLER();
 }

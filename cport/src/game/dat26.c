@@ -25,31 +25,28 @@ static inline void call_e_setFieldC(u32 enable) {
 /* Bytes of the cutscene state used by this step, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0xA];
-    u8 Phase;       /* phase of this step */
-    u8 PassCount;   /* number of passes done */
+    u8 Phase;     /* phase of this step */
+    u8 PassCount; /* number of passes done */
 } CutsceneDrainState;
 
-enum {
-    PHASE_DRAINING = 0x80,
-    PHASE_DRAIN_DONE = 0x81,
-    DRAIN_THRESHOLD = 0x96,
-    DRAIN_PASSES = 3
-};
+enum { PHASE_DRAINING = 0x80, PHASE_DRAIN_DONE = 0x81, DRAIN_THRESHOLD = 0x96, DRAIN_PASSES = 3 };
 
 /* While in the draining phase, pass whatever groundmanMinigame_getWordC_8143F72 reports above the
  * threshold to e_setFieldC, for up to three passes. If nothing is above the
  * threshold, pass 0 and finish at once.
  * Returns 0 on the call that finishes the phase, otherwise 1. */
 static u32 update_drain_phase(CutsceneDrainState *step) {
-    if (step->Phase != PHASE_DRAINING)
+    if (step->Phase != PHASE_DRAINING) {
         return 1;
+    }
 
     s32 value = call_sub_8143F72();
     if (value > DRAIN_THRESHOLD) {
         call_e_setFieldC(value - DRAIN_THRESHOLD);
 
-        if (++step->PassCount != DRAIN_PASSES)
+        if (++step->PassCount != DRAIN_PASSES) {
             return 1;
+        }
     } else {
         call_e_setFieldC(0);
     }
@@ -61,8 +58,8 @@ static u32 update_drain_phase(CutsceneDrainState *step) {
 /* cutscene_passExcessOver0x96ToFieldC_8092E44(r5 = cutscene state) -> r0, flags */
 Next cutscene_passExcessOver0x96ToFieldC_8092E44(void) {
     R0 = update_drain_phase(G(CutsceneDrainState, R5));
-    SET_FLAGS_ADD(R0, 0);   /* mov r0, r4 clears C and V */
-    SET_FLAGS_NZ(R0);       /* tst r0, r0 */
+    SET_FLAGS_ADD(R0, 0); /* mov r0, r4 clears C and V */
+    SET_FLAGS_NZ(R0);     /* tst r0, r0 */
     RETURN_TO_CALLER();
 }
 
@@ -112,19 +109,20 @@ u32 pick_tile_toward_object(void);
 OWPlayerCoords read_ow_player_coords(void);
 u32 groundman_player_grid_index(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
+                         Rec_offset_ow_player_coords_params *motion);
 AngleResult calc_angle(u32 first, u32 second);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
-    CENTERING_STEPS = 0x10,         /* length of the motion onto the panel */
-    STATE_CENTERING = 4,            /* minigame object state while the player moves */
-    ANGLE_ROUNDING = 0x10,          /* half of one of the 16 angle steps */
+    CENTERING_STEPS = 0x10, /* length of the motion onto the panel */
+    STATE_CENTERING = 4,    /* minigame object state while the player moves */
+    ANGLE_ROUNDING = 0x10,  /* half of one of the 16 angle steps */
     ANGLE_STEP_SHIFT = 4,
     ANGLE_STEP_MASK = 0xF,
-    FACING_MASK = 7,                /* 8 facings */
-    FIXED_ANIM_BASE = 8             /* first of the 8 fixed walking-direction animations */
+    FACING_MASK = 7,    /* 8 facings */
+    FIXED_ANIM_BASE = 8 /* first of the 8 fixed walking-direction animations */
 };
 
 /* Groundman minigame: start centering the overworld player on the panel they are on.
@@ -138,8 +136,8 @@ static u32 groundman_minigame_center_player_on_panel(u8 *state, u32 state_addres
 
     OWPlayerCoords player = read_ow_player_coords();
     MapCoords panel = convert_groundman_grid_to_map(groundman_player_grid_index());
-    setup_linear_motion(panel.x, panel.y, player.x, player.y, CENTERING_STEPS,
-                        state_address, (Rec_offset_ow_player_coords_params *)motion);
+    setup_linear_motion(panel.x, panel.y, player.x, player.y, CENTERING_STEPS, state_address,
+                        (Rec_offset_ow_player_coords_params *)motion);
 
     /* Read the positions again to work out which way the player should face */
     player = read_ow_player_coords();
@@ -174,10 +172,10 @@ Next groundmanMinigame_startCenterOnCell_8092EC4(void) {
 
 /* ── groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E ── */
 enum {
-    STEP_STATE_PLAYER_FACED = 8,     /* value of the state's first byte once the player is placed and turned */
+    STEP_STATE_PLAYER_FACED = 8,         /* value of the state's first byte once the player is placed and turned */
     FIXED_ANIMATION_EVENT_FLAG = 0x1719, /* event flag raised by the fixed animation setter */
     EVENT_FLAGS_PER_BYTE = 8,
-    EVENT_FLAG_FIRST_BIT = 0x80      /* flags are numbered from the high bit of each byte */
+    EVENT_FLAG_FIRST_BIT = 0x80 /* flags are numbered from the high bit of each byte */
 };
 
 OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
@@ -204,14 +202,14 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
 
 /* Shift the overworld player by the step offsets. Once the countdown has expired, snap the player
  * to its grid cell, turn it toward the goal cell and play the matching facing animation. */
-static u32 face_player_toward_goal(CutsceneState *state,
-                                                   const Rec_offset_ow_player_coords_params *params,
-                                                   const u32 *goal_cell_ptr) {
+static u32 face_player_toward_goal(CutsceneState *state, const Rec_offset_ow_player_coords_params *params,
+                                   const u32 *goal_cell_ptr) {
     OWPlayerShift shift = offset_ow_player_coords(params);
 
     /* Still counting down: only the shift happens this frame. */
-    if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result == 0)
+    if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result == 0) {
         return shift.z;
+    }
 
     /* Place the player on the map at the cell they are standing on. */
     MapCoords map_pos = convert_groundman_grid_to_map(groundman_player_grid_index());
@@ -235,10 +233,10 @@ static u32 face_player_toward_goal(CutsceneState *state,
 
 Next groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E(void) {
     u32 state_addr = R5, params_addr = R7;
-    u32 left = face_player_toward_goal(G(CutsceneState, state_addr),
-        G(Rec_offset_ow_player_coords_params, params_addr), G(u32, params_addr));
-    R5 = state_addr, R7 = params_addr;   /* the original pops both back to their entry values */
-    R0 = 1;                              /* both paths return 1 */
+    u32 left = face_player_toward_goal(G(CutsceneState, state_addr), G(Rec_offset_ow_player_coords_params, params_addr),
+                                       G(u32, params_addr));
+    R5 = state_addr, R7 = params_addr; /* the original pops both back to their entry values */
+    R0 = 1;                            /* both paths return 1 */
     R2 = left;
     RETURN_TO_CALLER();
 }
@@ -254,7 +252,9 @@ static inline void call_e_resetStateFields(void) {
 AiChipQueueSlotsSetup init_ai_chip_queue_slots(void);
 
 /* First byte of the cutscene state block, as this function uses it: the current state number. */
-typedef struct { u8 State; } CutsceneStateHeader;
+typedef struct {
+    u8 State;
+} CutsceneStateHeader;
 
 enum { STATE_AFTER_RESET = 0x0C };
 
@@ -283,10 +283,10 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 BounceResult bounce_value(u32 sound_param, u32 limit);
 
-#define PRESSED_A                 0x0001
-#define PRESSED_B                 0x0002
+#define PRESSED_A 0x0001
+#define PRESSED_B 0x0002
 
-#define SOUND_CONFIRM_CHOICE      0x182
+#define SOUND_CONFIRM_CHOICE 0x182
 
 enum {
     CANCEL_COUNTDOWN_FRAMES = 0xA,
@@ -301,16 +301,16 @@ enum {
 
 typedef struct {
     u32 handled;
-    u32 velocity;       /* from the bounce step or the entry clearing, else the incoming value */
-    u32 acceleration;   /* from the bounce step or the entry clearing, else the incoming value */
-    u32 limit;          /* from the bounce step or the entry clearing, else the incoming value */
+    u32 velocity;     /* from the bounce step or the entry clearing, else the incoming value */
+    u32 acceleration; /* from the bounce step or the entry clearing, else the incoming value */
+    u32 limit;        /* from the bounce step or the entry clearing, else the incoming value */
 } ConfirmCancelResult;
 
 /* Handle A/B input on this screen: B backs out, A confirms, otherwise keep bouncing.
  * `state` points to the screen's state byte. Always reports the input as handled. */
 static ConfirmCancelResult handle_confirm_cancel_input(u32 velocity, u32 sound_param, u32 limit,
                                                        Rec_handle_confirm_cancel_input_state *state) {
-    ConfirmCancelResult result = { 1, velocity, sound_param, limit };
+    ConfirmCancelResult result = {1, velocity, sound_param, limit};
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
 
@@ -338,8 +338,7 @@ static ConfirmCancelResult handle_confirm_cancel_input(u32 velocity, u32 sound_p
 /* groundmanMinigame_handleABInput_8092F76(r1, r2, r3, r5 = state byte pointer) -> r0 = 1; r1-r3 from the step taken */
 Next groundmanMinigame_handleABInput_8092F76(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    ConfirmCancelResult result =
-        handle_confirm_cancel_input(R1, R2, R3, G(Rec_handle_confirm_cancel_input_state, R5));
+    ConfirmCancelResult result = handle_confirm_cancel_input(R1, R2, R3, G(Rec_handle_confirm_cancel_input_state, R5));
     R0 = result.handled;
     R1 = result.velocity, R2 = result.acceleration, R3 = result.limit;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
@@ -350,7 +349,7 @@ Next groundmanMinigame_handleABInput_8092F76(void) {
 /* layout as this function uses it: a byte in a gap of CutsceneState */
 typedef struct {
     u8 pad_00[8];
-    u8 LongPause3Done;   /* 0x08: set to 1 once the countdown has run out */
+    u8 LongPause3Done; /* 0x08: set to 1 once the countdown has run out */
 } CutsceneLongPauseRecord;
 
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
@@ -358,10 +357,10 @@ CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_ad
 /* Tick the long pause countdown of cutscene script 3. Once it has run out,
  * mark the pause as done. */
 static u32 tick_long_pause(CutsceneState *cutscene) {
-    CountdownStep_e_countdownExpired step =
-        tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
-    if (step.result == 0)
+    CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
+    if (step.result == 0) {
         return 1;
+    }
     ((CutsceneLongPauseRecord *)cutscene)->LongPause3Done = 1;
     return 0;
 }
@@ -375,39 +374,55 @@ Next sub8092_setByte8UnlessCountdownZ_8092FBE(void) {
 
 /* ── groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_e_countdownExpired_result_sub_8092FD2;
+typedef struct {
+    bool z, n, c, v;
+} call_e_countdownExpired_result_sub_8092FD2;
 /* register form: generated wrapper: e_countdownExpired has no typed C interface yet */
 static inline call_e_countdownExpired_result_sub_8092FD2 call_e_countdownExpired_sub_8092FD2(u32 r5) {
     R5 = r5;
     GUEST_CALL(e_countdownExpired);
-    return (call_e_countdownExpired_result_sub_8092FD2){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_e_countdownExpired_result_sub_8092FD2){ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r2, r3, r5; u32 *r7; } call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2;
+typedef struct {
+    u32 r2, r3, r5;
+    u32 *r7;
+} call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2;
 /* register form: generated wrapper: battle_clearGroundmanMinigameEntries3and4 has no typed C interface yet */
-static inline call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2 call_battle_clearGroundmanMinigameEntries3and4_sub_8092FD2(void) {
+static inline call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2
+call_battle_clearGroundmanMinigameEntries3and4_sub_8092FD2(void) {
     GUEST_CALL(battle_clearGroundmanMinigameEntries3and4);
-    return (call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2){ R2, R3, R5, G(u32, R7) };
+    return (call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2){R2, R3, R5, G(u32, R7)};
 }
 
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2;
+typedef struct {
+    u32 r0, r1, r4, r5, r6, r7;
+} call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2;
 /* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2 call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092FD2(u32 r0) {
+static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2
+call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092FD2(u32 r0) {
     R0 = r0;
     GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2){ R0, R1, R4, R5, R6, R7 };
+    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2){R0, R1, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r0, r2, r5, r7; } call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2;
+typedef struct {
+    u32 r0, r2, r5, r7;
+} call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2;
 /* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2 call_groundmanMinigameGetPlayerGridIndex_sub_8092FD2(void) {
+static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2
+call_groundmanMinigameGetPlayerGridIndex_sub_8092FD2(void) {
     GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2){ R0, R2, R5, R7 };
+    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2){R0, R2, R5, R7};
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sub_809323A_result_sub_8092FD2;
+typedef struct {
+    u32 r1, r2, r3, r5;
+    bool c, v;
+} call_sub_809323A_result_sub_8092FD2;
 /* register form: generated wrapper: sub_809323A has no typed C interface yet */
-static inline call_sub_809323A_result_sub_8092FD2 call_sub_809323A_sub_8092FD2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+static inline call_sub_809323A_result_sub_8092FD2 call_sub_809323A_sub_8092FD2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
+                                                                               u32 r5, u32 r7) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -416,7 +431,7 @@ static inline call_sub_809323A_result_sub_8092FD2 call_sub_809323A_sub_8092FD2(u
     R5 = r5;
     R7 = r7;
     GUEST_CALL(sub_809323A);
-    return (call_sub_809323A_result_sub_8092FD2){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_809323A_result_sub_8092FD2){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
@@ -426,20 +441,28 @@ static inline void call_sub_80931FA_sub_8092FD2(u32 r0, u32 r5) {
     GUEST_CALL(minigame_setCountdown_80931FA);
 }
 
-typedef struct { u32 r1, r2, r3; Rec_sub_8144010_result_r5 *r5; } call_sub_8144010_result;
+typedef struct {
+    u32 r1, r2, r3;
+    Rec_sub_8144010_result_r5 *r5;
+} call_sub_8144010_result;
 /* register form: generated wrapper: groundmanMinigame_getGaugeLevel_8144010 has no typed C interface yet */
 static inline call_sub_8144010_result call_sub_8144010(void) {
     GUEST_CALL(groundmanMinigame_getGaugeLevel_8144010);
-    return (call_sub_8144010_result){ R1, R2, R3, G(Rec_sub_8144010_result_r5, R5) };
+    return (call_sub_8144010_result){R1, R2, R3, G(Rec_sub_8144010_result_r5, R5)};
 }
 
-typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_PlaySoundEffect_result_sub_8092FD2;
+typedef struct {
+    u32 r1, r2, r3;
+    u8 *r5;
+    u32 r10;
+    bool c, v;
+} call_PlaySoundEffect_result_sub_8092FD2;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_8092FD2 call_PlaySoundEffect_sub_8092FD2(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8092FD2){ R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_PlaySoundEffect_result_sub_8092FD2){R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Result of the routine: r0 is its return value. r4-r7 are the caller's values, which the
@@ -477,10 +500,7 @@ static GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
             call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092FD2(playerIndex.r0);
 
         call_sub_809323A_result_sub_8092FD2 placed = call_sub_809323A_sub_8092FD2(
-            playerMap.r0, playerMap.r1,
-            storedMap.r0, storedMap.r1,
-            0x40,
-            playerMap.r5, playerMap.r7);
+            playerMap.r0, playerMap.r1, storedMap.r0, storedMap.r1, 0x40, playerMap.r5, playerMap.r7);
 
         call_sub_80931FA_sub_8092FD2(8, placed.r5);
 
@@ -518,12 +538,12 @@ Next loc_809300E(void) {
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
 
-enum {
-    STATE_SHIFT_FINISHED = 0x1C
-};
+enum { STATE_SHIFT_FINISHED = 0x1C };
 
 /* Leading byte of the cutscene state block (padding in CutsceneState), layout as this function uses it. */
-typedef struct { u8 State; } CutsceneStateHeader_owPlayer_shiftByOffsetThenSetState1C_8093012;
+typedef struct {
+    u8 State;
+} CutsceneStateHeader_owPlayer_shiftByOffsetThenSetState1C_8093012;
 
 /* Shift the overworld player by the parameter block's X/Y offsets. When the pause countdown has expired,
  * switch the state byte to STATE_SHIFT_FINISHED. */
@@ -532,15 +552,16 @@ static OWPlayerShift shift_player_until_countdown_expires(CutsceneState *cutscen
     OWPlayerShift shift = offset_ow_player_coords(params);
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
-    if (countdown.result != 0)
+    if (countdown.result != 0) {
         ((CutsceneStateHeader_owPlayer_shiftByOffsetThenSetState1C_8093012 *)cutscene)->State = STATE_SHIFT_FINISHED;
+    }
     return shift;
 }
 
 /* owPlayer_shiftByOffsetThenSetState1C_8093012: r0 = 1 on return, always. */
 Next owPlayer_shiftByOffsetThenSetState1C_8093012(void) {
-    OWPlayerShift shift = shift_player_until_countdown_expires(G(CutsceneState, R5),
-                                                               G(Rec_offset_ow_player_coords_params, R7));
+    OWPlayerShift shift =
+        shift_player_until_countdown_expires(G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
     R0 = 1;
     R2 = shift.z;
     RETURN_TO_CALLER();
@@ -605,8 +626,8 @@ u32 disablePlayerWallCollision(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
-    SOUND_START_MOVE_TO_TILE = 0xC8 + 0xFF,   /* sound effect 0x1C7 */
-    STATE_AFTER_MOVE_STARTED = 0x24           /* sequence state that follows this step */
+    SOUND_START_MOVE_TO_TILE = 0xC8 + 0xFF, /* sound effect 0x1C7 */
+    STATE_AFTER_MOVE_STARTED = 0x24         /* sequence state that follows this step */
 };
 
 /* Once the step's countdown has expired: start the motion to the tile ahead of the player,
@@ -639,7 +660,8 @@ Next owPlayer_startMoveToTileAheadOnTimer_8093054(void) {
 u32 groundman_player_grid_index(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
+                         Rec_offset_ow_player_coords_params *motion);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -647,10 +669,7 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return get_ow_player_facing_direction(A_eToolkit);
 }
 
-enum {
-    GROUNDMAN_STEP_DISTANCE_TILES = 1,
-    GROUNDMAN_STEP_DURATION_FRAMES = 10
-};
+enum { GROUNDMAN_STEP_DISTANCE_TILES = 1, GROUNDMAN_STEP_DURATION_FRAMES = 10 };
 
 /* Record the tile ahead of the player and start moving toward its center.
  * The motion record begins with the destination tile. */
@@ -666,9 +685,7 @@ void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_playe
 
     MapCoords targetPos = convert_groundman_grid_to_map(ahead.packed);
 
-    setup_linear_motion(targetPos.x, targetPos.y,
-                        playerPos.x, playerPos.y,
-                        GROUNDMAN_STEP_DURATION_FRAMES,
+    setup_linear_motion(targetPos.x, targetPos.y, playerPos.x, playerPos.y, GROUNDMAN_STEP_DURATION_FRAMES,
                         callerContext, motion);
 }
 
@@ -697,7 +714,8 @@ u32 groundman_player_grid_index(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 u32 get_ow_player_facing_direction(u32 unused);
 PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
+                         Rec_offset_ow_player_coords_params *motion);
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -705,15 +723,15 @@ void set_owPlayer_fixed_animation_select(u8 animation_select);
 u32 getMinigameCountdown(Rec_getMinigameCountdown_state *state);
 
 enum {
-    PHASE_STEP_ONTO_TILE      = 0x28,
-    PHASE_OUT_OF_STEPS        = 0x2C,
-    COUNTDOWN_CHECK_TILE      = 5,     /* countdown value at which the tile underfoot is checked */
-    OUT_OF_STEPS_SHAKE_POWER  = 2,
+    PHASE_STEP_ONTO_TILE = 0x28,
+    PHASE_OUT_OF_STEPS = 0x2C,
+    COUNTDOWN_CHECK_TILE = 5, /* countdown value at which the tile underfoot is checked */
+    OUT_OF_STEPS_SHAKE_POWER = 2,
     OUT_OF_STEPS_SHAKE_FRAMES = 0x14,
-    OUT_OF_STEPS_WAIT_FRAMES  = 0x1E,
-    OUT_OF_STEPS_SOUND        = 0xC0,
-    LAST_STEP_MOTION_STEPS    = 0x40,
-    LAST_STEP_WAIT_FRAMES     = 0x10,
+    OUT_OF_STEPS_WAIT_FRAMES = 0x1E,
+    OUT_OF_STEPS_SOUND = 0xC0,
+    LAST_STEP_MOTION_STEPS = 0x40,
+    LAST_STEP_WAIT_FRAMES = 0x10,
 };
 
 /* A word the update leaves behind: either its own value, or whatever a callee left (all bits kept). */
@@ -731,11 +749,11 @@ typedef struct {
 } GroundmanMoveResult;
 
 static Leftover left_value(u32 value) {
-    return (Leftover){ 0, value };
+    return (Leftover){0, value};
 }
 
 static Leftover left_by_callee(void) {
-    return (Leftover){ ~0u, 0 };
+    return (Leftover){~0u, 0};
 }
 
 /* One update of the Groundman minigame while the player is being moved.
@@ -743,9 +761,7 @@ static Leftover left_by_callee(void) {
 static GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state,
                                                           Rec_offset_ow_player_coords_params *work) {
     OWPlayerShift shift = offset_ow_player_coords(work);
-    GroundmanMoveResult result = {
-        1, left_value(shift.y), left_value(shift.z), left_value(shift.setter_result)
-    };
+    GroundmanMoveResult result = {1, left_value(shift.y), left_value(shift.z), left_value(shift.setter_result)};
 
     if (getMinigameCountdown((Rec_getMinigameCountdown_state *)state) == COUNTDOWN_CHECK_TILE) {
         if (state->unk_09 == 0) {
@@ -783,8 +799,9 @@ static GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_can
         }
     }
 
-    if (tick_countdown_e_countdownExpired(&state->unk_18).result == 0)
+    if (tick_countdown_e_countdownExpired(&state->unk_18).result == 0) {
         return result;
+    }
 
     s32 steps_left = state->unk_09 - 1;
     state->unk_09 = steps_left;
@@ -797,8 +814,9 @@ static GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_can
         FindActiveEntryResult entry = find_active_entry(work->unk_00);
         result.last_value = left_value(entry.entry_index);
         result.last_address = left_by_callee();
-        if (entry.found == 0)
+        if (entry.found == 0) {
             result.last_address = left_value(enable_player_wall_collision(A_eToolkit));
+        }
         return result;
     }
 
@@ -822,13 +840,14 @@ static GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_can
 
 /* groundmanMinigame_updateTileMove_80930A4(r5 = minigame state, r7 = work pointer) -> r0 */
 Next groundmanMinigame_updateTileMove_80930A4(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;   /* the calls made along the way may overwrite these */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6,
+        saved_r7 = R7; /* the calls made along the way may overwrite these */
     GroundmanMoveResult result = update_groundman_minigame_move(G(Rec_handle_confirm_cancel_input_state, R5),
                                                                 G(Rec_offset_ow_player_coords_params, R7));
     R0 = result.keep_going;
     R1 = (R1 & result.last_value.keep_mask) | result.last_value.value,
-        R2 = (R2 & result.last_param.keep_mask) | result.last_param.value,
-        R3 = (R3 & result.last_address.keep_mask) | result.last_address.value;
+    R2 = (R2 & result.last_param.keep_mask) | result.last_param.value,
+    R3 = (R3 & result.last_address.keep_mask) | result.last_address.value;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -865,7 +884,7 @@ u32 enable_player_wall_collision(u32 unused);
 static GroundmanFinishStep finish_groundman_minigame_after_move(
     CutsceneState *cutscene, const Rec_offset_ow_player_coords_params *shift_params) {
     OWPlayerShift shift = offset_ow_player_coords(shift_params);
-    GroundmanFinishStep step = { 0, shift.z};
+    GroundmanFinishStep step = {0, shift.z};
 
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
@@ -883,8 +902,8 @@ static GroundmanFinishStep finish_groundman_minigame_after_move(
 }
 
 Next groundmanMinigame_finishAfterMove_809316C(void) {
-    GroundmanFinishStep step = finish_groundman_minigame_after_move(
-        G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
+    GroundmanFinishStep step =
+        finish_groundman_minigame_after_move(G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
     R0 = step.still_running;
     R2 = step.z;
     RETURN_TO_CALLER();
@@ -894,13 +913,14 @@ Next groundmanMinigame_finishAfterMove_809316C(void) {
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 u32 groundman_player_grid_index(void);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
+                         Rec_offset_ow_player_coords_params *motion);
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 
 enum {
-    MOTION_STEPS = 0x40,            /* steps of the movement between the two cells */
-    NEXT_COUNTDOWN_FRAMES = 0x10,   /* countdown started along with the movement */
-    STATE_AFTER_COUNTDOWN = 0x30    /* state byte once the movement is set up */
+    MOTION_STEPS = 0x40,          /* steps of the movement between the two cells */
+    NEXT_COUNTDOWN_FRAMES = 0x10, /* countdown started along with the movement */
+    STATE_AFTER_COUNTDOWN = 0x30  /* state byte once the movement is set up */
 };
 
 typedef struct {
@@ -911,38 +931,36 @@ typedef struct {
 
 /* Groundman minigame: tick the countdown and, once it has run out, set up the movement
  * from the packed grid cell towards the player's cell. The value is 1 on both paths. */
-static GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_cancel_input_state *state,
-                                                         u32 state_addr,
+static GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_cancel_input_state *state, u32 state_addr,
                                                          const u32 *packed_cell,
                                                          Rec_offset_ow_player_coords_params *motion) {
     CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(&state->unk_18);
     if (step.result == 0) {
         /* Still counting: carry and overflow are those of the timer's compare with 1. */
-        return (GroundmanCountdownResult){ 1, step.before >= 1, false };
+        return (GroundmanCountdownResult){1, step.before >= 1, false};
     }
 
     MapCoords cell_coords = convert_groundman_grid_to_map(*packed_cell);
     u32 player_cell = groundman_player_grid_index();
     MapCoords player_coords = convert_groundman_grid_to_map(player_cell);
 
-    setup_linear_motion(player_coords.x, player_coords.y,
-                        cell_coords.x, cell_coords.y,
-                        MOTION_STEPS, state_addr, motion);
+    setup_linear_motion(player_coords.x, player_coords.y, cell_coords.x, cell_coords.y, MOTION_STEPS, state_addr,
+                        motion);
 
     setMinigameCountdown(state, NEXT_COUNTDOWN_FRAMES);
     state->unk_00 = STATE_AFTER_COUNTDOWN;
 
     /* Carry and overflow are clear after the movement setup. */
-    return (GroundmanCountdownResult){ 1, false, false };
+    return (GroundmanCountdownResult){1, false, false};
 }
 
 /* minigame_groundmanStartMotionToPlayerCell_809319C: countdown check for the groundman minigame. Returns r0 = 1.
  * The original restores r4-r7 from its stack on return, so they are restored here. */
 Next minigame_groundmanStartMotionToPlayerCell_809319C(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    GroundmanCountdownResult result = groundman_countdown_step(
-        G(Rec_handle_confirm_cancel_input_state, entry_r5), entry_r5,
-        G(u32, entry_r7), G(Rec_offset_ow_player_coords_params, entry_r7));
+    GroundmanCountdownResult result =
+        groundman_countdown_step(G(Rec_handle_confirm_cancel_input_state, entry_r5), entry_r5, G(u32, entry_r7),
+                                 G(Rec_offset_ow_player_coords_params, entry_r7));
     R0 = result.value;
     R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
     cpu.c = result.carry;
@@ -967,33 +985,32 @@ OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 u32 enable_player_wall_collision(u32 unused);
 
-enum {
-    FIXED_ANIMATION_EVENT_FLAG_MASK = 0x40
-};
+enum { FIXED_ANIMATION_EVENT_FLAG_MASK = 0x40 };
 
 /* Cutscene state, layout as this function uses it (a gap of CutsceneState). */
 typedef struct {
     u8 pad_00[0x8];
-    u8 unk_08;              /* set to 1 once the shift countdown has expired */
+    u8 unk_08; /* set to 1 once the shift countdown has expired */
 } CutsceneShiftRecord;
 
 typedef struct {
-    u32 stillShifting;      /* 1 while the countdown is running, 0 once it has expired */
+    u32 stillShifting; /* 1 while the countdown is running, 0 once it has expired */
     u32 shiftedZ;
 } OWPlayerShiftStep;
 
 /* Shift the overworld player by the given offsets and tick the countdown. Once the countdown
  * has expired, apply the facing direction as the fixed animation, re-enable wall collision
  * and mark the cutscene state. */
-static OWPlayerShiftStep shift_ow_player_until_countdown_expires(
-        CutsceneState *cutscene, const Rec_offset_ow_player_coords_params *offsets) {
+static OWPlayerShiftStep shift_ow_player_until_countdown_expires(CutsceneState *cutscene,
+                                                                 const Rec_offset_ow_player_coords_params *offsets) {
     OWPlayerShift shift = offset_ow_player_coords(offsets);
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
-    OWPlayerShiftStep step = { 1, shift.z};
+    OWPlayerShiftStep step = {1, shift.z};
 
-    if (countdown.result == 0)
+    if (countdown.result == 0) {
         return step;
+    }
 
     u32 facing = call_GetOWPlayerFacingDirection_sub_80931CA();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80931CA(facing);
@@ -1005,8 +1022,8 @@ static OWPlayerShiftStep shift_ow_player_until_countdown_expires(
 
 /* ow_player_shiftUntilCountdownExpires_80931CA(r5 = cutscene state, r7 = shift offsets) -> r0: 1 while the countdown runs, else 0 */
 Next ow_player_shiftUntilCountdownExpires_80931CA(void) {
-    OWPlayerShiftStep step = shift_ow_player_until_countdown_expires(
-        G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
+    OWPlayerShiftStep step =
+        shift_ow_player_until_countdown_expires(G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
     R0 = step.stillShifting;
     R2 = step.shiftedZ;
     RETURN_TO_CALLER();
@@ -1097,10 +1114,10 @@ AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6
 
 /* The actor slot that owns each of the two AI chip queue slots, and the index of each queue slot. */
 enum {
-    AI_CHIP_QUEUE_ACTOR_SLOT_FIRST  = 0xA,
+    AI_CHIP_QUEUE_ACTOR_SLOT_FIRST = 0xA,
     AI_CHIP_QUEUE_ACTOR_SLOT_SECOND = 0xB,
-    AI_CHIP_QUEUE_INDEX_FIRST       = 3,
-    AI_CHIP_QUEUE_INDEX_SECOND      = 4,
+    AI_CHIP_QUEUE_INDEX_FIRST = 3,
+    AI_CHIP_QUEUE_INDEX_SECOND = 4,
 };
 
 /* What is known after setting up the queue slots: the second slot's offset and initial data. */
@@ -1109,12 +1126,12 @@ enum {
 AiChipQueueSlotsSetup init_ai_chip_queue_slots(void) {
     const u32 initial_data = 0;
 
-    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(
-        AI_CHIP_QUEUE_ACTOR_SLOT_FIRST, AI_CHIP_QUEUE_INDEX_FIRST, initial_data);
+    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(AI_CHIP_QUEUE_ACTOR_SLOT_FIRST,
+                                                                     AI_CHIP_QUEUE_INDEX_FIRST, initial_data);
     AiChipQueueSlot second = init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(
         AI_CHIP_QUEUE_ACTOR_SLOT_SECOND, AI_CHIP_QUEUE_INDEX_SECOND, initial_data);
 
-    return (AiChipQueueSlotsSetup){ second.offset, initial_data };
+    return (AiChipQueueSlotsSetup){second.offset, initial_data};
 }
 
 Next battle_initAIChipQueueSlots_8093212(void) {
@@ -1130,10 +1147,7 @@ Next battle_initAIChipQueueSlots_8093212(void) {
 CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *caller_context);
 
 /* Battle array entries used by the Groundman minigame. */
-enum {
-    GROUNDMAN_FIRST_ENTRY = 3,
-    GROUNDMAN_SECOND_ENTRY = 4
-};
+enum { GROUNDMAN_FIRST_ENTRY = 3, GROUNDMAN_SECOND_ENTRY = 4 };
 
 /* Groundman minigame: clear battle entries 3 and 4 and make them unscalable again. */
 void clear_groundman_minigame_entries_3_and_4(CutsceneState *context) {
@@ -1172,8 +1186,8 @@ static u32 bios_div(u32 num, u32 den, u32 r2) { /* register form: a BIOS call (s
 
 /* Set the X/Y velocity that moves from the start point to the target in `steps` steps,
  * then hand the step count to minigame_setCountdown_80931FA. */
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y,
-                                u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion) {
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
+                         Rec_offset_ow_player_coords_params *motion) {
     u32 velocity_x = bios_div(target_x - start_x, steps, start_x);
     motion->unk_04 = velocity_x;
 
@@ -1186,7 +1200,7 @@ void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y,
 /* sub_809323A(r0 = target X, r1 = target Y, r2 = start X, r3 = start Y,
  *             r4 = step count, r5 = passed to minigame_setCountdown_80931FA, r7 = motion data) */
 Next sub_809323A(void) {
-    SET_FLAGS_ADD(R4, 0);   /* C = V = 0, unless minigame_setCountdown_80931FA changes them */
+    SET_FLAGS_ADD(R4, 0); /* C = V = 0, unless minigame_setCountdown_80931FA changes them */
     setup_linear_motion(R0, R1, R2, R3, R4, R5, G(Rec_offset_ow_player_coords_params, R7));
     RETURN_TO_CALLER();
 }
@@ -1205,7 +1219,7 @@ OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *
     u32 y = position.y + params->unk_08;
     u32 setter_result = set_player_coords(x, y, position.z);
 
-    return (OWPlayerShift){ y, position.z, setter_result };
+    return (OWPlayerShift){y, position.z, setter_result};
 }
 
 /* sub_8093258(r7 = offset parameters) -> r1 = new y, r2 = z, r3 = coordinate setter's result */
@@ -1223,17 +1237,17 @@ MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 ob
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Parameters of the spawned overworld object; positions are 16.16 fixed point. */
-#define OW_SPAWN_OBJECT_KIND    2u
-#define OW_SPAWN_OFFSET_X       (8u << 16)
-#define OW_SPAWN_OFFSET_Y       (8u << 16)
-#define OW_SPAWN_OFFSET_Z       (0x24u << 16)
-#define OW_SPAWN_PACKED_PARAM   0x7C1C0000u
-#define SFX_OW_OBJECT_SPAWN     0xA5u
+#define OW_SPAWN_OBJECT_KIND  2u
+#define OW_SPAWN_OFFSET_X     (8u << 16)
+#define OW_SPAWN_OFFSET_Y     (8u << 16)
+#define OW_SPAWN_OFFSET_Z     (0x24u << 16)
+#define OW_SPAWN_PACKED_PARAM 0x7C1C0000u
+#define SFX_OW_OBJECT_SPAWN   0xA5u
 
 typedef struct {
-    u32 status;                  /* always 0 */
-    u32 y;                 /* where the object was spawned */
-    SoundQueueFlags soundFlags;  /* flag operands left by queuing the sound */
+    u32 status;                 /* always 0 */
+    u32 y;                      /* where the object was spawned */
+    SoundQueueFlags soundFlags; /* flag operands left by queuing the sound */
 } SpawnAtPlayerResult;
 
 /* Spawn an overworld object just off the player's position and play its sound. */
@@ -1250,7 +1264,7 @@ static SpawnAtPlayerResult spawn_object_at_player(void) {
     /* the sound's second parameter is the spawn's Y position */
     SoundQueueFlags soundFlags = play_sound_effect(SFX_OW_OBJECT_SPAWN, y);
 
-    return (SpawnAtPlayerResult){ 0, y, soundFlags };
+    return (SpawnAtPlayerResult){0, y, soundFlags};
 }
 
 /* ow_spawnMapObjectAbovePlayer_809332C() -> r0 = 0, N/Z from it; C and V are left as the sound call

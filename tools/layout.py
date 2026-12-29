@@ -57,6 +57,7 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cformat  # noqa: E402
 import gamepaths  # noqa: E402  # tools/gamepaths.py: where bn6f.elf is
 import stamps  # noqa: E402  # tools/stamps.py: the C item parser, staged-tree reads, db entry homes
 
@@ -460,14 +461,15 @@ def part_problems(dest: str, parts: list[Part]) -> list[Conflict]:
 # ── the tree ──
 
 def read_game(staged: bool = False, game_dir: str | None = None) -> dict[str, str]:
-    """Every .c file of cport/src/game: in the working tree, the index (staged), or another tree."""
+    """Every .c file of cport/src/game, in the reading layout (tools/cformat.py): in the working tree, the index
+    (staged), or another tree."""
     if game_dir is not None:
-        return {f: open(os.path.join(game_dir, f), encoding="utf-8").read()
+        return {f: cformat.read(os.path.join(game_dir, f))
                 for f in sorted(os.listdir(game_dir)) if f.endswith(".c")}
     tree = stamps.Tree(staged=staged)
     paths = tree.listdir(GAME, ".c")
     tree.prefetch(paths)
-    return {os.path.basename(p): (tree.read(p) or b"").decode("utf-8") for p in paths}
+    return {os.path.basename(p): cformat.flat((tree.read(p) or b"").decode("utf-8")) for p in paths}
 
 
 def write_game(p: Plan, game_dir: str) -> None:
@@ -477,8 +479,7 @@ def write_game(p: Plan, game_dir: str) -> None:
             if os.path.exists(path):
                 os.unlink(path)
         else:
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(text)
+            cformat.write(path, text)
 
 
 def lay_out(game_dir: str = os.path.join(ROOT, GAME), inbox: Iterable[str] = (),

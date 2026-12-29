@@ -12,7 +12,7 @@
 Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 
 enum {
-    DEFAULT_SCRIPT_TABLE_INDEX = 0x19    /* which 20-byte table entry this cutscene uses */
+    DEFAULT_SCRIPT_TABLE_INDEX = 0x19 /* which 20-byte table entry this cutscene uses */
 };
 
 /* Point the cutscene's default script table at its entry in the 20-byte-entry table.
@@ -29,7 +29,7 @@ static Indexed20ByteEntry load_default_script_table(CutsceneState *cutscene) {
 Next sub_80950B8(void) {
     Indexed20ByteEntry entry = load_default_script_table(G(CutsceneState, R5));
     R2 = entry.byte_offset;
-    SET_FLAGS_NZ(0);    /* the original ends by returning 0 */
+    SET_FLAGS_NZ(0); /* the original ends by returning 0 */
     RETURN_TO_CALLER();
 }
 
@@ -103,7 +103,7 @@ Next copy_setHeaderTemplateRow1(void) {
 Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 
 enum {
-    DEFAULT_SCRIPT_TABLE_ENTRY = 0x1B   /* entry of the 20-byte-entry table used by cutscenes */
+    DEFAULT_SCRIPT_TABLE_ENTRY = 0x1B /* entry of the 20-byte-entry table used by cutscenes */
 };
 
 /* Look up the cutscene's entry of the 20-byte-entry table and store its address as the default script table. */
@@ -117,7 +117,7 @@ static Indexed20ByteEntry load_default_script_table_sub_80958BC(CutsceneState *c
 Next sub_80958BC(void) {
     Indexed20ByteEntry entry = load_default_script_table_sub_80958BC(G(CutsceneState, R5));
     R2 = entry.byte_offset;
-    SET_FLAGS_NZ(0);    /* the original ends by zeroing its return value */
+    SET_FLAGS_NZ(0); /* the original ends by zeroing its return value */
     RETURN_TO_CALLER();
 }
 
@@ -182,7 +182,7 @@ typedef struct {
 static SetDefaultScriptTableResult set_object_table_entry(CutsceneState *cutscene) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(DEFAULT_SCRIPT_TABLE_ENTRY_sub_8095C58);
     cutscene->DefaultScriptTable = entry.entry_address;
-    return (SetDefaultScriptTableResult){ 0, entry.byte_offset };
+    return (SetDefaultScriptTableResult){0, entry.byte_offset};
 }
 
 /* sub_8095C58(r5 = cutscene state) -> flags N/Z */
@@ -232,7 +232,10 @@ Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 enum { DEFAULT_SCRIPT_TABLE_ENTRY_INDEX = 0x1D };
 
 /* The function's status (always 0), plus the table base and byte offset of the lookup. */
-typedef struct { u32 status;  u32 byte_offset; } LoadTableEntry1DResult;
+typedef struct {
+    u32 status;
+    u32 byte_offset;
+} LoadTableEntry1DResult;
 
 /* Look up entry 0x1D of the 20-byte-entry table and store its address as the cutscene's
  * default script table. Always returns status 0. */
@@ -240,7 +243,7 @@ static LoadTableEntry1DResult load_table_entry_1d(CutsceneState *cutscene) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(DEFAULT_SCRIPT_TABLE_ENTRY_INDEX);
 
     cutscene->DefaultScriptTable = entry.entry_address;
-    return (LoadTableEntry1DResult){ 0, entry.byte_offset };
+    return (LoadTableEntry1DResult){0, entry.byte_offset};
 }
 
 /* cutscene_loadObjectTableEntry1D_80968B0(r5 = cutscene state) -> Z set */
@@ -279,14 +282,16 @@ Next get_areAllKeyIconsEarned(void) {
 }
 
 /* ── cutscene_resetGameStateForScene_8097580 ── */
-void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6,
+                               u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
 
 /* Reset the game state ahead of a new scene. Always returns 0 (so Z is set for the caller).
  * The six scene arguments are forwarded unchanged; their meaning is not recorded yet. */
-static u32 clear_state_for_new_scene(u32 scene_arg0, u32 scene_arg1, u32 scene_arg2, u32 scene_arg3, u32 scene_arg4, u32 scene_arg5) {
+static u32 clear_state_for_new_scene(u32 scene_arg0, u32 scene_arg1, u32 scene_arg2, u32 scene_arg3, u32 scene_arg4,
+                                     u32 scene_arg5) {
     /* the full reset takes the first three arguments twice */
-    reset_state_for_new_scene(scene_arg0, scene_arg1, scene_arg2,
-                              scene_arg0, scene_arg1, scene_arg2, scene_arg3, scene_arg4, scene_arg5);
+    reset_state_for_new_scene(scene_arg0, scene_arg1, scene_arg2, scene_arg0, scene_arg1, scene_arg2, scene_arg3,
+                              scene_arg4, scene_arg5);
     return 0;
 }
 
@@ -303,7 +308,8 @@ Next cutscene_resetGameStateForScene_8097580(void) {
 }
 
 /* ── cutscene_resetGameStateReturnZero_8097654 ── */
-u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c, u32 entry_r4,
+                                         u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
 
 /* Reset the game state, then report 0 (the caller sees the Z flag set).
  * The six inputs are passed through to the reset unchanged; their game
@@ -311,9 +317,8 @@ u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b,
  * caller is stored through reset_value. */
 static u32 reset_game_state_and_return_zero(u32 init_arg_a, u32 init_arg_b, u32 init_arg_c, u32 init_arg_d,
                                             u32 init_arg_e, u32 init_arg_f, u32 *reset_value) {
-    *reset_value = reset_game_state_init_resetGameState(init_arg_a, init_arg_b, init_arg_c,
-                                                        init_arg_a, init_arg_b, init_arg_c,
-                                                        init_arg_d, init_arg_e, init_arg_f);
+    *reset_value = reset_game_state_init_resetGameState(init_arg_a, init_arg_b, init_arg_c, init_arg_a, init_arg_b,
+                                                        init_arg_c, init_arg_d, init_arg_e, init_arg_f);
     return 0;
 }
 
@@ -437,16 +442,13 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return get_ow_player_facing_direction(A_eToolkit);
 }
 
-enum {
-    FACING_DIR_UNSET = 0xFF,
-    FACING_DIR_HALF_TURN = 4,
-    FACING_DIR_MASK = 7
-};
+enum { FACING_DIR_UNSET = 0xFF, FACING_DIR_HALF_TURN = 4, FACING_DIR_MASK = 7 };
 
 /* Face the player by reversing their direction if the object's facing is unset. */
 static void face_toward_player_if_unset(CutsceneState *object) {
-    if (object->Unk_06 != FACING_DIR_UNSET)
+    if (object->Unk_06 != FACING_DIR_UNSET) {
         return;
+    }
 
     u32 player_dir = call_GetOWPlayerFacingDirection();
     object->Unk_06 = (player_dir + FACING_DIR_HALF_TURN) & FACING_DIR_MASK;
@@ -460,8 +462,8 @@ Next ow_faceObjectTowardPlayerIfUnset_8098440(void) {
 
 /* ── ow_attachObjectRecordTableEntry_80988CC ── */
 /* Layout of the records in overworldObjectRecordTable_80984C8 */
-#define RECORD_SIZE         0x14
-#define RECORD_COPIED_BYTE  0x10
+#define RECORD_SIZE        0x14
+#define RECORD_COPIED_BYTE 0x10
 
 typedef struct {
     u32 copied_byte;

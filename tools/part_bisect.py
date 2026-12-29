@@ -26,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools")]
+import cformat       # noqa: E402
 import claude_batch  # noqa: E402
 import layout        # noqa: E402
 
@@ -41,8 +42,8 @@ def say(*a: object) -> None:
 def good_files(ref: str) -> Files:
     names = subprocess.run(["git", "ls-tree", "--name-only", f"{ref}:cport/src/game"], cwd=ROOT, text=True,
                            capture_output=True, check=True).stdout.split()
-    return {n: subprocess.run(["git", "show", f"{ref}:cport/src/game/{n}"], cwd=ROOT, text=True, capture_output=True,
-                              check=True).stdout for n in names if n.endswith(".c")}
+    return {n: cformat.reading(subprocess.run(["git", "show", f"{ref}:cport/src/game/{n}"], cwd=ROOT, text=True, capture_output=True,
+                                              check=True).stdout) + "\n" for n in names if n.endswith(".c")}
 
 
 def parts(files: Files) -> dict[str, tuple[str, str]]:

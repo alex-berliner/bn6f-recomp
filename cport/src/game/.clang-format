@@ -1,0 +1,20 @@
+# Style of cport/src/game (docs/PROCESS.md, "Formatting"): the layout most parts already have, 120 columns.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+SortIncludes: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AlignConsecutiveMacros: Consecutive
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+ReflowComments: Never
+MaxEmptyLinesToKeep: 1
+IndentCaseLabels: false
+SpaceAfterCStyleCast: false
+InsertBraces: true
+PenaltyReturnTypeOnItsOwnLine: 100000

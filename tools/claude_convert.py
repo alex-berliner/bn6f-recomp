@@ -76,6 +76,7 @@ try:   # farm.py imports tools/llm.py without using it, and the outside-model dr
 except ImportError:
     import types
     sys.modules["llm"] = types.ModuleType("llm")
+import cformat  # noqa: E402
 import farm  # noqa: E402  # tools/convert/farm.py: prompts, test(), finished()
 import funcindex  # noqa: E402
 import layout  # noqa: E402  # tools/layout.py
@@ -1161,19 +1162,19 @@ def cmd_recheck(args: argparse.Namespace) -> None:
 
 
 def passed_code(name: str) -> str | None:
-    """The passing attempt's code, as the farm keeps it (finished: wrappers and register-form notes)."""
+    """The passing attempt's code, as the farm keeps it (finished: wrappers and register-form notes), in the reading layout."""
     result = load_result(name)
     if not result or not result["passed"]:
         return None
     model, number = result["winner"]
-    return farm.finished(name, (rdir(name) / f"{model}.attempt{number}.c").read_text()).strip()
+    return cformat.reading(farm.finished(name, (rdir(name) / f"{model}.attempt{number}.c").read_text())).strip()
 
 
 # ── install ───────────────────────────────────────────────────────────────────────────────────────────────
 
 _COMMENT_OR_STRING = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 _DEFINED = (
-    re.compile(r"^static\s+(?:inline\s+)?(?:const\s+)?[\w\s*]*?\b(\w+)\s*\(", re.M),
+    re.compile(r"^(?:IWRAM_\w+ __attribute__\(\(.*?\)\) )?static\s+(?:inline\s+)?(?:const\s+)?[\w\s*]*?\b(\w+)\s*\(", re.M),
     re.compile(r"^static\s+(?:const\s+)?[\w\s*]*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*(?:=|;)", re.M),
     re.compile(r"^#define\s+(\w+)", re.M),
     re.compile(r"^typedef\b[^;{]*?\b(\w+)\s*;", re.M),
@@ -1417,7 +1418,7 @@ def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], m
         result["installed"] = True
         (rdir(name) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     for file in {where[n][0] for n in placed}:
-        (GAME / file).write_text(files[file])
+        cformat.write(GAME / file, files[file])
     done = [n for n in todo if (r := load_result(n)) and r["installed"]]
     unwrap_installed(done)
     reexport_idiomatic()
@@ -1462,14 +1463,14 @@ def uninstall(names: list[str]) -> list[str]:
         for p in parts:
             result = load_result(p.owner) if p.owner in names else None
             if result and (result.get("retype") or result.get("idiomatic")) and (rdir(p.owner) / "old_part.c").exists():
-                texts.append((rdir(p.owner) / "old_part.c").read_text().rstrip())   # the part as it was again
+                texts.append(cformat.reading((rdir(p.owner) / "old_part.c").read_text()))   # the part as it was again
                 gone.append(p.owner)
             elif p.owner in names:
                 gone.append(p.owner)
             else:
                 texts.append(p.text)
         if len(texts) != len(parts) or any(t != p.text for t, p in zip(texts, parts)):
-            (GAME / file).write_text(head + "\n\n".join(texts) + "\n")
+            cformat.write(GAME / file, head + "\n\n".join(texts) + "\n")
     for n in gone:
         if (result := load_result(n)) is not None:
             result.update(installed=False, passed=False, taken_out="the route suite failed with it installed")

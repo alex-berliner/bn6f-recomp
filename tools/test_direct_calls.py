@@ -70,7 +70,7 @@ def test_search_halves_to_the_part(tmp_path, monkeypatch):
     monkeypatch.setattr(dc, "texts_in", lambda d: {n: t.replace("new", "old") for n, t in new.items()})
     monkeypatch.setattr(dc, "preserves", lambda *n: [{"function": "z", "reg": "r5"}] if "new d" in (game / "x.c").read_text() else [])
     assert dc.search("z", "r5", list("abcde")) == {"d"}
-    assert (game / "x.c").read_text() == "".join(new.values())
+    assert (game / "x.c").read_text() == "".join(new.values()).rstrip() + "\n"
 
 
 def test_a_selector_name_belongs_to_one_part():

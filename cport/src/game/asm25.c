@@ -16,15 +16,18 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_thunk_tailLoc808FA90_r0eq0_808FA7C_result;
+typedef struct {
+    u32 r4, r5, r6, r7;
+} call_thunk_tailLoc808FA90_r0eq0_808FA7C_result;
 /* register form: generated wrapper: thunk_tailLoc808FA90_r0eq0_808FA7C has no typed C interface yet */
-static inline call_thunk_tailLoc808FA90_r0eq0_808FA7C_result call_thunk_tailLoc808FA90_r0eq0_808FA7C(u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call_thunk_tailLoc808FA90_r0eq0_808FA7C_result call_thunk_tailLoc808FA90_r0eq0_808FA7C(u32 r4, u32 r5,
+                                                                                                     u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(thunk_tailLoc808FA90_r0eq0_808FA7C);
-    return (call_thunk_tailLoc808FA90_r0eq0_808FA7C_result){ R4, R5, R6, R7 };
+    return (call_thunk_tailLoc808FA90_r0eq0_808FA7C_result){R4, R5, R6, R7};
 }
 
 u32 disablePlayerWallCollision(void);
@@ -33,11 +36,16 @@ static inline void call_owPlayer_disableWallCollision_809e254_weatherComp_putPla
     disablePlayerWallCollision();
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7;
+    bool z, n;
+} call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810;
 /* register form: generated wrapper: owPlayer_stepTowardTarget has no typed C interface yet */
-static inline call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810(void) {
+static inline call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810
+call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810(void) {
     GUEST_CALL(owPlayer_stepTowardTarget);
-    return (call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810){
+        R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 u32 enable_player_wall_collision(u32 unused);
@@ -48,13 +56,16 @@ static inline void call_owPlayer_enableWallCollision_809e248_weatherComp_putPlay
 
 void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 /* generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 calls its typed function move_overworld_player directly (C values, no guest registers) */
-static inline void call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(u32 new_x, u32 new_y, u32 new_z) {
+static inline void
+call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(
+    u32 new_x, u32 new_y, u32 new_z) {
     move_overworld_player(new_x, new_y, new_z);
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
 /* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(u32 animation_select) {
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(
+    u32 animation_select) {
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
@@ -64,11 +75,14 @@ static inline void call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808
     set_ow_player_facing_direction((u8)facing);
 }
 
-typedef struct { u32 r2; } call_weatherComp_spawnPlayerAfterReset_808F8AC_result;
+typedef struct {
+    u32 r2;
+} call_weatherComp_spawnPlayerAfterReset_808F8AC_result;
 /* register form: generated wrapper: weatherComp_spawnPlayerAfterReset_808F8AC has no typed C interface yet */
-static inline call_weatherComp_spawnPlayerAfterReset_808F8AC_result call_weatherComp_spawnPlayerAfterReset_808F8AC(void) {
+static inline call_weatherComp_spawnPlayerAfterReset_808F8AC_result call_weatherComp_spawnPlayerAfterReset_808F8AC(
+    void) {
     GUEST_CALL(weatherComp_spawnPlayerAfterReset_808F8AC);
-    return (call_weatherComp_spawnPlayerAfterReset_808F8AC_result){ R2 };
+    return (call_weatherComp_spawnPlayerAfterReset_808F8AC_result){R2};
 }
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
@@ -77,7 +91,9 @@ static inline void call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F
     story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_808FA8C_result;
+typedef struct {
+    u32 r4, r5, r6, r7;
+} call_sub_808FA8C_result;
 /* register form: generated wrapper: ow_player_loadPlacementFromTable2_808FA8C has no typed C interface yet */
 static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -85,7 +101,7 @@ static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u
     R6 = r6;
     R7 = r7;
     GUEST_CALL(ow_player_loadPlacementFromTable2_808FA8C);
-    return (call_sub_808FA8C_result){ R4, R5, R6, R7 };
+    return (call_sub_808FA8C_result){R4, R5, R6, R7};
 }
 
 void request_map_params(void);
@@ -95,25 +111,23 @@ static inline void call_weather_requestMapParams_808FD64(void) {
 }
 
 /* Weather-component state block, reached through the pointer stored at A_owPlayerStatePtr_808F5D4. */
-#define PUTBACK_PHASE      (A_byte_2000312 - 0x2000310)   /* step counter of the put-back sequence */
-#define PUTBACK_MARKER     (A_byte_2000321 - 0x2000310)   /* set to 0xFF when the sequence starts */
-#define PUTBACK_TARGET_X   (A_word_2000322 - 0x2000310)   /* saved target X (16-bit, shown in 16.16) */
-#define PUTBACK_TARGET_Y   (A_dword_2000324 - 0x2000310)  /* saved target Y (16-bit, shown in 16.16) */
-#define PUTBACK_ANIM       (A_byte_200031F - 0x2000310)   /* fixed animation index */
-#define PUTBACK_FACING     (A_byte_2000320 - 0x2000310)   /* facing direction for the player */
+#define PUTBACK_PHASE    (A_byte_2000312 - 0x2000310)  /* step counter of the put-back sequence */
+#define PUTBACK_MARKER   (A_byte_2000321 - 0x2000310)  /* set to 0xFF when the sequence starts */
+#define PUTBACK_TARGET_X (A_word_2000322 - 0x2000310)  /* saved target X (16-bit, shown in 16.16) */
+#define PUTBACK_TARGET_Y (A_dword_2000324 - 0x2000310) /* saved target Y (16-bit, shown in 16.16) */
+#define PUTBACK_ANIM     (A_byte_200031F - 0x2000310)  /* fixed animation index */
+#define PUTBACK_FACING   (A_byte_2000320 - 0x2000310)  /* facing direction for the player */
 
 /* The original pops r4, r5 and r7 on exit, so they return to their entry values. */
 typedef struct {
-    u32 result;       /* becomes r0: 0 = finished, 1 = still running */
-    u32 r4, r5, r7;   /* entry values, restored on exit */
+    u32 result;     /* becomes r0: 0 = finished, 1 = still running */
+    u32 r4, r5, r7; /* entry values, restored on exit */
 } PutBackExit;
 
 /* Move the player onto the saved target, then set its animation and facing. */
 static void weatherComp_putPlayerBack_placeOnTarget(u32 state) {
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(
-        LD16(state + PUTBACK_TARGET_X) << 16,
-        LD16(state + PUTBACK_TARGET_Y) << 16,
-        0x40u << 16);
+        LD16(state + PUTBACK_TARGET_X) << 16, LD16(state + PUTBACK_TARGET_Y) << 16, 0x40u << 16);
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_ANIM));
     call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_FACING));
 }
@@ -130,7 +144,7 @@ static u32 weatherComp_putPlayerBack_run(u32 aux6, u32 aux7) {
     if ((s32)phase <= 0) {
         call_thunk_tailLoc808FA90_r0eq0_808FA7C_result thunk;
         ST8(state + PUTBACK_MARKER, 0xFF);
-        R0 = 0xFF;  /* register form: the original passes r0 = 0xFF to the thunk, and the wrapper has no r0 parameter */
+        R0 = 0xFF; /* register form: the original passes r0 = 0xFF to the thunk, and the wrapper has no r0 parameter */
         thunk = call_thunk_tailLoc808FA90_r0eq0_808FA7C(phase, state, aux6, aux7);
         phase = thunk.r4;
         state = thunk.r5;
@@ -144,21 +158,22 @@ static u32 weatherComp_putPlayerBack_run(u32 aux6, u32 aux7) {
     /* Phase 1: wait until the player has stepped to the target, then place it. */
     if ((s32)phase <= 1) {
         call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 step;
-        R4 = phase;  /* register form: stepTowardTarget reads r4 (phase) and r5 (state) as the original left them */
+        R4 = phase; /* register form: stepTowardTarget reads r4 (phase) and r5 (state) as the original left them */
         R5 = state;
         step = call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810();
         phase = step.r4;
         state = step.r5;
         aux6 = step.r6;
         aux7 = step.r7;
-        if (!step.z)
+        if (!step.z) {
             return 1;
+        }
         call_owPlayer_enableWallCollision_809e248_weatherComp_putPlayerBack_808F810();
         phase += 1;
         ST8(state + PUTBACK_PHASE, phase);
         weatherComp_putPlayerBack_placeOnTarget(state);
         call_weatherComp_spawnPlayerAfterReset_808F8AC();
-        call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(0xB, 0xE4);   /* movflag EVENT_BE4 */
+        call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(0xB, 0xE4); /* movflag EVENT_BE4 */
         return 1;
     }
 
@@ -177,14 +192,15 @@ static u32 weatherComp_putPlayerBack_run(u32 aux6, u32 aux7) {
     /* Phase 3: wait for the step to finish, then place the player and request map params. */
     {
         call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 step;
-        R4 = phase;  /* register form: see the note on the phase 1 call */
+        R4 = phase; /* register form: see the note on the phase 1 call */
         R5 = state;
         step = call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810();
         state = step.r5;
         aux6 = step.r6;
         aux7 = step.r7;
-        if (!step.z)
+        if (!step.z) {
             return 1;
+        }
     }
     ST8(state + PUTBACK_PHASE, 0);
     weatherComp_putPlayerBack_placeOnTarget(state);
@@ -253,7 +269,6 @@ u32 spawn_player_after_reset(void) {
     set_sprite_no_shadow(player_header);
     sprite_update_frame(player_header);
 
-
     OWPlayerStepState *palette_source = owPlayerStatePtr_808F5D4;
     store_ow_player_navi_palette_index(palette_source->unk_1C);
 
@@ -291,12 +306,12 @@ u32 set_ow_player_facing_direction(u8 facing);
 BbsClearResult bbs_clear_request_flag(void);
 
 enum {
-    STEP_BEGIN = 0,                  /* ride not started yet */
-    STEP_WALK_TO_BUS = 1,            /* player walks to the bus */
-    STEP_BOARD = 2,                  /* bus spawns and the player is seated */
+    STEP_BEGIN = 0,       /* ride not started yet */
+    STEP_WALK_TO_BUS = 1, /* player walks to the bus */
+    STEP_BOARD = 2,       /* bus spawns and the player is seated */
 
-    PLACEMENT_SET_DEPARTURE = 0,     /* placement table set used when the ride begins */
-    PLACEMENT_SET_BOARDING = 1,      /* placement table set used when boarding */
+    PLACEMENT_SET_DEPARTURE = 0, /* placement table set used when the ride begins */
+    PLACEMENT_SET_BOARDING = 1,  /* placement table set used when boarding */
 
     RIDE_STARTED_MARK = 0xFF,
     EVENT_BE4_INDEX = 0xE4,
@@ -307,13 +322,13 @@ enum {
 /* Bus-ride state block, layout as this function uses it. */
 typedef struct {
     u8 pad_00[2];
-    u8 State;            /* current sequence step */
+    u8 State; /* current sequence step */
     u8 pad_03[11];
     u8 unk_0E;
-    u8 ArrivalAnim;      /* animation at the destination */
-    u8 ArrivalFacing;    /* facing at the destination */
-    u8 RideStarted;      /* ride-started marker */
-    u16 ArrivalX;        /* whole part of the 16.16 arrival position */
+    u8 ArrivalAnim;   /* animation at the destination */
+    u8 ArrivalFacing; /* facing at the destination */
+    u8 RideStarted;   /* ride-started marker */
+    u16 ArrivalX;     /* whole part of the 16.16 arrival position */
     u16 ArrivalY;
 } BusRideState;
 
@@ -330,8 +345,7 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
         bus->RideStarted = RIDE_STARTED_MARK;
         story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE4_INDEX);
         story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE5_INDEX);
-        state = run_shared_body(PLACEMENT_SET_DEPARTURE, state, (uintptr_t)bus,
-                                caller_value, caller_address);
+        state = run_shared_body(PLACEMENT_SET_DEPARTURE, state, (uintptr_t)bus, caller_value, caller_address);
         owPlayer_clearWallCollision(A_eToolkit);
         state++;
         bus->State = state;
@@ -339,8 +353,9 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
 
     /* Step the player towards the bus until it has reached it. */
     if (state <= STEP_WALK_TO_BUS) {
-        if (ow_player_step_toward_target() != 0)
-            return 1;                   /* player still walking */
+        if (ow_player_step_toward_target() != 0) {
+            return 1; /* player still walking */
+        }
         state++;
         bus->State = state;
     }
@@ -348,8 +363,7 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
     /* The bus has pulled in: reset the player's navi palette, spawn the
      * bus map object and seat the player inside it. */
     if (state <= STEP_BOARD) {
-        state = run_shared_body(PLACEMENT_SET_BOARDING, state, (uintptr_t)bus,
-                                caller_value, caller_address);
+        state = run_shared_body(PLACEMENT_SET_BOARDING, state, (uintptr_t)bus, caller_value, caller_address);
         zero_ow_player_navi_palette_index();
         spawn_map_object_1b((Rec_read_map_entry_objPtr *)bus, 0, 0);
         seat_player_for_bus_ride(0);
@@ -360,8 +374,9 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
 
     /* Ride over: walk the player off the bus, then restore wall collision
      * and place the player at the arrival coordinates. */
-    if (ow_player_step_toward_target() != 0)
+    if (ow_player_step_toward_target() != 0) {
         return 1;
+    }
 
     enable_player_wall_collision(A_eToolkit);
     bus->State = STEP_BEGIN;
@@ -375,7 +390,7 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
     set_ow_player_facing_direction(bus->ArrivalFacing);
     bbs_clear_request_flag();
 
-    return 0;                           /* ride complete */
+    return 0; /* ride complete */
 }
 
 /* busStation_runBusMoveSequence_controller_808F900(r4-r7 passed through) -> r0, nz */
@@ -400,18 +415,17 @@ AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-typedef struct { u32 palette_row, palette_record, last_value, carry_overflow; } call_sprite_update_result;
+typedef struct {
+    u32 palette_row, palette_record, last_value, carry_overflow;
+} call_sprite_update_result;
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(ObjectHeader *object) {
     SpriteUpdateResult result = sprite_update_frame(object);
-    return (call_sprite_update_result){ result.palette_row, result.palette_record, result.last_sub_frame, result.carry_overflow };
+    return (call_sprite_update_result){result.palette_row, result.palette_record, result.last_sub_frame,
+                                       result.carry_overflow};
 }
 
-enum {
-    SEATED_SPRITE_LOAD_FLAGS = 0x80,
-    SEATED_SPRITE_CATEGORY = 0x18,
-    SEATED_SPRITE_INDEX = 0x37
-};
+enum { SEATED_SPRITE_LOAD_FLAGS = 0x80, SEATED_SPRITE_CATEGORY = 0x18, SEATED_SPRITE_INDEX = 0x37 };
 
 #define MOST_NEGATIVE_WORD 0x80000000u
 #define MOST_POSITIVE_WORD 0x7FFFFFFFu
@@ -419,29 +433,27 @@ enum {
 /* ow_seatPlayerForBusRide (0x0808F990): seat the overworld player for a bus ride. Locks player
  * interaction, resets the player's sprite to the seated animation, and updates the sprite. */
 
-
 static cmp_operands_ow_seatPlayerForBusRide carry_overflow_operands(bool carry, bool overflow) {
     cmp_operands_ow_seatPlayerForBusRide op;
     if (overflow) {
-        if (carry) {                      /* C=1, V=1 */
+        if (carry) { /* C=1, V=1 */
             op.a = MOST_NEGATIVE_WORD;
             op.b = MOST_POSITIVE_WORD;
-        } else {                          /* C=0, V=1 */
+        } else { /* C=0, V=1 */
             op.a = MOST_POSITIVE_WORD;
             op.b = MOST_NEGATIVE_WORD;
         }
     } else {
-        if (carry) {                      /* C=1, V=0 */
+        if (carry) { /* C=1, V=0 */
             op.a = 1;
             op.b = 0;
-        } else {                          /* C=0, V=0 */
+        } else { /* C=0, V=0 */
             op.a = 0;
             op.b = 1;
         }
     }
     return op;
 }
-
 
 seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value) {
     OWPlayerObject *player;
@@ -458,8 +470,8 @@ seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value) {
     player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
     sprite_object = (ObjectHeader *)player;
 
-    load_object_sprite_sprite_load(SEATED_SPRITE_LOAD_FLAGS, SEATED_SPRITE_CATEGORY,
-                                   SEATED_SPRITE_INDEX, sprite_object);
+    load_object_sprite_sprite_load(SEATED_SPRITE_LOAD_FLAGS, SEATED_SPRITE_CATEGORY, SEATED_SPRITE_INDEX,
+                                   sprite_object);
 
     /* Use the animation id stored in the player object. */
     set_sprite_animation_sprite_setAnimation(sprite_object, player->AnimationSelect);
@@ -472,14 +484,9 @@ seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value) {
     overflow = ((update.carry_overflow ^ (update.carry_overflow << 1)) >> 31) != 0;
 
     /* In the result's field order; the fourth value is not produced here (the adapter does not write it). */
-    return (seat_bus_result){
-        update.palette_row,
-        update.palette_record,
-        update.last_value,
-        0,
-        caller_saved_value,
-        carry_overflow_operands(carry, overflow)
-    };
+    return (seat_bus_result){update.palette_row, update.palette_record,
+                             update.last_value,  0,
+                             caller_saved_value, carry_overflow_operands(carry, overflow)};
 }
 
 Next ow_seatPlayerForBusRide(void) {
@@ -495,22 +502,25 @@ OWPlayerCoords read_ow_player_coords(void);
 void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 
 /* Positions and targets are 16.16 fixed point. */
-#define OW_STEP_UNIT 0x10000u          /* distance moved per axis in one step */
+#define OW_STEP_UNIT     0x10000u      /* distance moved per axis in one step */
 #define OW_PLAYER_STEP_Z (0x40u << 16) /* height the player is placed at */
 
 /* One axis of the step. Positions are compared as signed values. Moves pos one unit
  * toward target, but only if at least one full unit remains. Sets *stepped when it moves. */
 static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
-    if (pos == target)
+    if (pos == target) {
         return pos;
+    }
     if ((s32)pos < (s32)target) {
-        if ((s32)(target - pos) < (s32)OW_STEP_UNIT)
+        if ((s32)(target - pos) < (s32)OW_STEP_UNIT) {
             return pos;
+        }
         *stepped = true;
         return pos + OW_STEP_UNIT;
     }
-    if ((s32)(pos - target) < (s32)OW_STEP_UNIT)
+    if ((s32)(pos - target) < (s32)OW_STEP_UNIT) {
         return pos;
+    }
     *stepped = true;
     return pos - OW_STEP_UNIT;
 }
@@ -555,11 +565,14 @@ Next owPlayer_stepTowardTarget(void) {
 /* ── owPlayer_turnTowardTarget_808FA38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct { u32 x; u32 y; } call_ReadOWPlayerObjectCoords_result;
+typedef struct {
+    u32 x;
+    u32 y;
+} call_ReadOWPlayerObjectCoords_result;
 /* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
     OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result){ result.x, result.y };
+    return (call_ReadOWPlayerObjectCoords_result){result.x, result.y};
 }
 
 u32 angle_octant(u32 dx, u32 dy);
@@ -573,7 +586,6 @@ void set_owPlayer_fixed_animation_select(u8 animation_select);
 static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808FA38(u32 animation_select) {
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
-
 
 /*
  * owPlayer_turnTowardTarget_808FA38 -- turn the overworld player to face the map's target position.
@@ -596,12 +608,14 @@ void player_turn_toward_target(void) {
     u32 dy = (player->TargetY << 16) - coords.y;
 
     u32 octant = call_battle_calcAngleOctant_800118A(dx, dy);
-    if (octant == 0)
-        return;                         /* already facing the target */
+    if (octant == 0) {
+        return; /* already facing the target */
+    }
 
-    u32 anim = byte_808FA74[octant];    /* angle octant -> walk animation id */
-    if (anim == player->FixedAnim)
-        return;                         /* already playing that animation */
+    u32 anim = byte_808FA74[octant]; /* angle octant -> walk animation id */
+    if (anim == player->FixedAnim) {
+        return; /* already playing that animation */
+    }
 
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808FA38(anim);
     player->FixedAnim = anim;
@@ -700,12 +714,13 @@ void load_player_frame_data(u32 table_select) {
 
     /* Row index: special map group 0x85 always uses row 3, others read byte +5 of the game state. */
     u32 row;
-    if (map_group == MAP_GROUP_OVERWORLD)
+    if (map_group == MAP_GROUP_OVERWORLD) {
         row = 3;
-    else
+    } else {
         row = game_state->MapNumber;
+    }
 
-    u32 frame = player->unk_0E;     /* byte_200031E */
+    u32 frame = player->unk_0E; /* byte_200031E */
 
     /* Pick the table and the size of each frame entry for this selector. */
     u32 *table_base;
@@ -722,7 +737,8 @@ void load_player_frame_data(u32 table_select) {
     }
 
     /* The table holds one pointer per row; that pointer leads to the frame list. */
-    Rec_load_player_frame_data_record *record = G(Rec_load_player_frame_data_record, table_base[row] + entry_stride * frame);
+    Rec_load_player_frame_data_record *record =
+        G(Rec_load_player_frame_data_record, table_base[row] + entry_stride * frame);
 
     /* Copy the record's two halfwords and two bytes into the player state. */
     player->unk_12 = record->unk_00;
@@ -745,7 +761,7 @@ Next loc_808FA90(void) {
 
 /* ── ow_endEventResetPlayer ── */
 enum {
-    END_EVENT_FLAG_HIGH_BYTE = 0xB  /* high byte of both end-of-event flags */
+    END_EVENT_FLAG_HIGH_BYTE = 0xB /* high byte of both end-of-event flags */
 };
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -755,9 +771,9 @@ seat_bus_result seat_player_for_bus_ride(u32 entry_r5);
 u32 clear_player_interaction_locked(void);
 
 typedef struct {
-    u32 spawn_value;         /* what spawning the map object hands back */
-    u32 caller_object;       /* the caller's object, kept unchanged */
-    seat_bus_result seat;    /* values and compare left by seating the player */
+    u32 spawn_value;      /* what spawning the map object hands back */
+    u32 caller_object;    /* the caller's object, kept unchanged */
+    seat_bus_result seat; /* values and compare left by seating the player */
 } EndEventResetResult;
 
 /* Clear the two end-of-event flags, reset the bus/interaction state, and zero
@@ -774,7 +790,8 @@ static EndEventResetResult end_event_reset_player(u32 caller_object) {
     result.seat = seat_player_for_bus_ride(caller_object);
     clear_player_interaction_locked();
 
-    Rec_end_event_reset_player_player_state *player_state = (Rec_end_event_reset_player_player_state *)owPlayerStatePtr_808F5D4;
+    Rec_end_event_reset_player_player_state *player_state =
+        (Rec_end_event_reset_player_player_state *)owPlayerStatePtr_808F5D4;
     player_state->unk_1C = 0;
     return result;
 }
@@ -797,9 +814,9 @@ EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 typedef struct {
-    u32 was_clear;    /* 1 if the flag was already clear, 0 if it was set and got cleared */
-    bool carry;       /* clear after either flag access */
-    bool overflow;    /* clear after either flag access */
+    u32 was_clear; /* 1 if the flag was already clear, 0 if it was set and got cleared */
+    bool carry;    /* clear after either flag access */
+    bool overflow; /* clear after either flag access */
 } CheckEventBE7Result;
 
 /* If EVENT_BE7 is set, clear it and report 0. Otherwise report 1 and leave it alone. */
@@ -811,7 +828,7 @@ static CheckEventBE7Result check_and_clear_event_be7(void) {
         flag = story_flag_clear_from_immediate(EVENT_BE7_BANK, EVENT_BE7_INDEX);
         was_clear = 0;
     }
-    return (CheckEventBE7Result){ was_clear, false, false };
+    return (CheckEventBE7Result){was_clear, false, false};
 }
 
 /* e_checkAndClearEventBE7(void) -> r0 (1 if the flag was clear, else 0 after clearing it);
@@ -842,14 +859,14 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
  * has ended.
  */
 
-#define OW_FALL_DISTANCE (4u << 16)  /* 4 tiles, 16.16 fixed point */
+#define OW_FALL_DISTANCE (4u << 16) /* 4 tiles, 16.16 fixed point */
 #define SFX_OW_FALL      0x1AE
 #define CARRY_OUT_ADDEND 0xFFFFFFFFu /* adding 1 to it carries out without signed overflow */
 
 typedef struct {
     u32 still_falling;
-    u32 height;                /* height the player was moved to */
-    SoundQueueFlags flags;     /* addition that yields the final carry and overflow */
+    u32 height;            /* height the player was moved to */
+    SoundQueueFlags flags; /* addition that yields the final carry and overflow */
 } TryFallResult;
 
 static TryFallResult try_fall_down_4_tiles(void) {
@@ -863,7 +880,7 @@ static TryFallResult try_fall_down_4_tiles(void) {
         result.still_falling = 1;
         result.height = new_z;
         /* carry set, overflow clear */
-        result.flags = (SoundQueueFlags){ CARRY_OUT_ADDEND, 1 };
+        result.flags = (SoundQueueFlags){CARRY_OUT_ADDEND, 1};
         return result;
     }
 
@@ -883,19 +900,24 @@ Next owPlayer_tryFallDown4Tiles(void) {
     TryFallResult r = try_fall_down_4_tiles();
     R0 = r.still_falling;
     R2 = r.height;
-    SET_FLAGS_ADD(r.flags.lhs, r.flags.rhs);  /* sets C and V as the original does */
-    SET_FLAGS_NZ(R0);                         /* then N and Z from the result */
+    SET_FLAGS_ADD(r.flags.lhs, r.flags.rhs); /* sets C and V as the original does */
+    SET_FLAGS_NZ(R0);                        /* then N and Z from the result */
     RETURN_TO_CALLER();
 }
 
 /* ── ow_spawnObject1BAtPlayer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct { u32 x; u32 y; u32 z; } call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer;
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 z;
+} call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer;
 /* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer(void) {
+static inline call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer
+call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer(void) {
     OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer){ result.x, result.y, result.z };
+    return (call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer){result.x, result.y, result.z};
 }
 
 u32 get_ow_player_facing_direction(u32 unused);
@@ -913,7 +935,8 @@ enum {
 /* Spawns overworld map object 0x1B at the player's position, facing the player's direction.
  * Returns that facing direction. */
 u32 spawn_map_object_at_player(bool overflow_in) {
-    call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer pos = call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer();
+    call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer pos =
+        call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer();
     u32 facing = call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer();
 
     spawn_overworld_map_object(OW_OBJECT_AT_PLAYER_TYPE, pos.x, pos.y, pos.z, facing, overflow_in);
@@ -942,7 +965,7 @@ u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
 
 enum {
     CAMERA_TARGET_COUNT = 3,
-    CAMERA_SNAP_Z = 0x40 << 16  /* fixed camera height, 16.16 */
+    CAMERA_SNAP_Z = 0x40 << 16 /* fixed camera height, 16.16 */
 };
 
 /* Overworld player state, layout as this function uses it: a table of stored camera targets,
@@ -956,8 +979,8 @@ typedef struct {
 } CameraSnapState;
 
 typedef struct {
-    u32 y;              /* 16.16 */
-    u32 z;              /* 16.16 */
+    u32 y; /* 16.16 */
+    u32 z; /* 16.16 */
 } CameraSnapPos;
 
 /* Move the camera straight to the stored target selected in the overworld player state.
@@ -968,7 +991,7 @@ static CameraSnapPos snap_camera_to_indexed_target(const CameraSnapState *state,
     u8 target = state->TargetIndex;
     u32 x = state->TargetX[target] << 16;
     u32 y = state->TargetY[target] << 16;
-    CameraSnapPos pos = { y, CAMERA_SNAP_Z };
+    CameraSnapPos pos = {y, CAMERA_SNAP_Z};
 
     set_camera_xyz(x, pos.y, pos.z);
     return pos;
@@ -991,8 +1014,8 @@ Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 #define FIXED_CAMERA_ENTRY 3
 
 typedef struct {
-    u32 status;           /* always 0 */
-    u32 camera_z;         /* starting Z given to the camera */
+    u32 status;   /* always 0 */
+    u32 camera_z; /* starting Z given to the camera */
 } LoadMapCameraPosResult;
 
 /* Put the camera at the current map's starting position (Z = 0).
@@ -1004,10 +1027,11 @@ static LoadMapCameraPosResult load_map_camera_pos(u32 position_src) {
     set_camera_shake_and_source(0, position_src);
 
     game_state = eToolkit.GameStatePtr;
-    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD) {
         entry = FIXED_CAMERA_ENTRY;
-    else
+    } else {
         entry = game_state->MapNumber;
+    }
 
     /* the table's integer coordinates become 16.16 fixed point */
     x = byte_808FC24[entry].unk_00 << 16;
@@ -1015,7 +1039,7 @@ static LoadMapCameraPosResult load_map_camera_pos(u32 position_src) {
     z = 0;
     set_xyz_result = set_camera_xyz(x, y, z);
 
-    return (LoadMapCameraPosResult){ 0, z};
+    return (LoadMapCameraPosResult){0, z};
 }
 
 Next camera_loadMapCameraPos(void) {
@@ -1072,8 +1096,8 @@ Next clearActiveEventFlag(void) {
 EventFlagByte story_flag_clear(u32 flag);
 
 enum {
-    SPECIAL_MAP_GROUP_clearScenarioEventFlag = 0x85,  /* this group ignores the map number */
-    SPECIAL_MAP_GROUP_SLOT = 3                        /* and always uses this table entry */
+    SPECIAL_MAP_GROUP_clearScenarioEventFlag = 0x85, /* this group ignores the map number */
+    SPECIAL_MAP_GROUP_SLOT = 3                       /* and always uses this table entry */
 };
 
 /* Clear the scenario event flag belonging to the current map.
@@ -1083,10 +1107,11 @@ static EventFlagByte clear_scenario_event_flag(void) {
     GameState *state = eToolkit.GameStatePtr;
     u32 slot;
 
-    if (state->MapGroup == SPECIAL_MAP_GROUP_clearScenarioEventFlag)
+    if (state->MapGroup == SPECIAL_MAP_GROUP_clearScenarioEventFlag) {
         slot = SPECIAL_MAP_GROUP_SLOT;
-    else
+    } else {
         slot = state->MapNumber;
+    }
 
     return story_flag_clear(byte_808FCA8[slot]);
 }
@@ -1102,9 +1127,7 @@ Next clearScenarioEventFlag(void) {
 EventFlagByte story_flag_set(u32 flag);
 
 /* Table index used for the overworld map group */
-enum {
-    FIXED_ENTRY_INDEX = 3
-};
+enum { FIXED_ENTRY_INDEX = 3 };
 
 /* Set the event flag that the table assigns to the current map.
  * The table is indexed by map number, except in the overworld map group, which always uses entry 3. */
@@ -1112,10 +1135,11 @@ static EventFlagByte set_event_flag_for_current_chapter(void) {
     GameState *state = eToolkit.GameStatePtr;
     u32 index;
 
-    if (state->MapGroup == MAP_GROUP_OVERWORLD)
+    if (state->MapGroup == MAP_GROUP_OVERWORLD) {
         index = FIXED_ENTRY_INDEX;
-    else
+    } else {
         index = state->MapNumber;
+    }
 
     /* byte_808FCD8 holds one 16-bit event flag number per entry */
     return story_flag_set(byte_808FCD8[index]);
@@ -1130,9 +1154,14 @@ Next ow_setEventFlagForCurrentChapter(void) {
 
 /* ── cutscene_endScenarioEffect_808FCE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h, out_i, out_j, out_k; } call_endScenarioEffectMaybe_8003940_result;
+typedef struct {
+    u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h, out_i, out_j, out_k;
+} call_endScenarioEffectMaybe_8003940_result;
 /* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
-static inline call_endScenarioEffectMaybe_8003940_result call_endScenarioEffectMaybe_8003940(u32 arg_a, u32 arg_b, u32 arg_c, u32 arg_d, u32 arg_e, u32 arg_f, u32 arg_g, u32 arg_h) {
+static inline call_endScenarioEffectMaybe_8003940_result call_endScenarioEffectMaybe_8003940(u32 arg_a, u32 arg_b,
+                                                                                             u32 arg_c, u32 arg_d,
+                                                                                             u32 arg_e, u32 arg_f,
+                                                                                             u32 arg_g, u32 arg_h) {
     R2 = arg_a;
     R3 = arg_b;
     R4 = arg_c;
@@ -1142,7 +1171,7 @@ static inline call_endScenarioEffectMaybe_8003940_result call_endScenarioEffectM
     R11 = arg_g;
     R12 = arg_h;
     GUEST_CALL(endScenarioEffectMaybe_8003940);
-    return (call_endScenarioEffectMaybe_8003940_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+    return (call_endScenarioEffectMaybe_8003940_result){R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12};
 }
 
 /* Run endScenarioEffectMaybe_8003940, then report zero (Z set, N clear) to the caller.
@@ -1174,7 +1203,7 @@ static inline void call_PlaySoundEffect_ow_startBeastOutHit(u32 sound_id, u32 so
 }
 
 enum {
-    HIT_TIMER_FRAMES = 15   /* length of the hit reaction */
+    HIT_TIMER_FRAMES = 15 /* length of the hit reaction */
 };
 
 /* ow_startBeastOutHit -- overworld "Beast Out seized by a hit" kickoff.
@@ -1198,7 +1227,7 @@ static void start_beast_out_hit(u32 sound_param) {
 
 Next ow_startBeastOutHit(void) {
     start_beast_out_hit(R2);
-    SET_FLAGS_NZ(0);          /* movs r0, #0 before the return */
+    SET_FLAGS_NZ(0); /* movs r0, #0 before the return */
     RETURN_TO_CALLER();
 }
 
@@ -1213,25 +1242,25 @@ void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 enum {
     STEP_DIRECTION_PLUS_X = 1,
     STEP_DIRECTION_PLUS_Y = 3,
-    STEP_DIRECTION_MINUS_X = 5,          /* any other direction steps toward minus Y */
-    OW_STEP_DISTANCE = 8 << 16,          /* 16.16 fixed point */
-    OW_STEP_Z = 0x40 << 16               /* height the player is placed at while stepping */
+    STEP_DIRECTION_MINUS_X = 5, /* any other direction steps toward minus Y */
+    OW_STEP_DISTANCE = 8 << 16, /* 16.16 fixed point */
+    OW_STEP_Z = 0x40 << 16      /* height the player is placed at while stepping */
 };
 
 typedef struct {
     bool moved;
-    u32 z;              /* Z coordinate of the step, else the value passed in */
+    u32 z; /* Z coordinate of the step, else the value passed in */
 } OWStepResult;
 
 static OWStepResult ow_player_step(u32 z_in) {
-    OWStepResult result = { false, z_in};
-
+    OWStepResult result = {false, z_in};
 
     OWPlayerStepState *state = owPlayerStatePtr_808F5D4;
 
     /* unk_17: steps left in this move */
-    if (--state->unk_17 == 0)
+    if (--state->unk_17 == 0) {
         return result;
+    }
 
     OWPlayerCoords coords = read_ow_player_coords();
     u32 x = coords.x;
@@ -1239,14 +1268,15 @@ static OWStepResult ow_player_step(u32 z_in) {
 
     /* unk_18: facing direction */
     u8 direction = state->unk_18;
-    if (direction == STEP_DIRECTION_PLUS_X)
+    if (direction == STEP_DIRECTION_PLUS_X) {
         x += OW_STEP_DISTANCE;
-    else if (direction == STEP_DIRECTION_PLUS_Y)
+    } else if (direction == STEP_DIRECTION_PLUS_Y) {
         y += OW_STEP_DISTANCE;
-    else if (direction == STEP_DIRECTION_MINUS_X)
+    } else if (direction == STEP_DIRECTION_MINUS_X) {
         x -= OW_STEP_DISTANCE;
-    else
+    } else {
         y -= OW_STEP_DISTANCE;
+    }
 
     move_overworld_player(x, y, OW_STEP_Z);
 
@@ -1269,7 +1299,7 @@ void store_four_params(u32 param0, u32 param1, u32 param2, u32 param3);
  * The selected entry's halfwords are requested as the high halves of the four
  * parameters. */
 enum {
-    OVERWORLD_GROUP_ENTRY = 3   /* entry used by every map of the overworld group */
+    OVERWORLD_GROUP_ENTRY = 3 /* entry used by every map of the overworld group */
 };
 
 /* The last three parameters requested, which this function's callers also receive. */
@@ -1280,15 +1310,15 @@ typedef struct {
 } SentMapParams;
 
 /* Load the four halfwords for the current map and queue them as a request. */
-static SentMapParams send_map_params(void)
-{
+static SentMapParams send_map_params(void) {
     GameState *gameState = eToolkit.GameStatePtr;
 
     u32 index;
-    if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
+    if (gameState->MapGroup == MAP_GROUP_OVERWORLD) {
         index = OVERWORLD_GROUP_ENTRY;
-    else
+    } else {
         index = gameState->MapNumber;
+    }
 
     const Rec_byte_808FD98 *entry = &byte_808FD98[index];
     u32 param0 = entry->unk_00 << 16;
@@ -1300,8 +1330,7 @@ static SentMapParams send_map_params(void)
     return sent;
 }
 
-void request_map_params(void)
-{
+void request_map_params(void) {
     send_map_params();
 }
 
@@ -1342,23 +1371,23 @@ static inline void call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(v
 
 /* Event flags, as (group, index) pairs for the *EventFlagFromImmediate functions */
 enum {
-    WEATHER_FLAG_GROUP     = 0x0B,
-    FLAG_BE0               = 0xE0,
-    FLAG_BE9               = 0xE9,  /* first of the flags BE9.. cleared on reset */
-    FLAG_BF2               = 0xF2,
-    FLAG_BF4               = 0xF4,  /* first of the flags BF4.. cleared on reset */
-    FLAG_STATE_INITIALIZED = 0xFB,  /* when set, the saved state is kept */
+    WEATHER_FLAG_GROUP = 0x0B,
+    FLAG_BE0 = 0xE0,
+    FLAG_BE9 = 0xE9, /* first of the flags BE9.. cleared on reset */
+    FLAG_BF2 = 0xF2,
+    FLAG_BF4 = 0xF4,               /* first of the flags BF4.. cleared on reset */
+    FLAG_STATE_INITIALIZED = 0xFB, /* when set, the saved state is kept */
 
-    BE9_FLAG_COUNT         = 6,
-    BF4_FLAG_COUNT         = 7,
+    BE9_FLAG_COUNT = 6,
+    BF4_FLAG_COUNT = 7,
 
-    WORK_SIZE              = 0x60,  /* bytes of the work area zeroed on reset */
+    WORK_SIZE = 0x60, /* bytes of the work area zeroed on reset */
 
-    INITIAL_UNK_04         = 0xFF,
-    INITIAL_UNK_16         = 3,
-    INITIAL_UNK_20         = 0xFF,
+    INITIAL_UNK_04 = 0xFF,
+    INITIAL_UNK_16 = 3,
+    INITIAL_UNK_20 = 0xFF,
 
-    WEATHER_SCENARIO_EFFECT = 1     /* scenario effect started by this comp */
+    WEATHER_SCENARIO_EFFECT = 1 /* scenario effect started by this comp */
 };
 
 /* The Mr. Weather comp's persistent work area: layout as this function uses it */
@@ -1397,8 +1426,9 @@ static u32 init_weather_comp(u32 carried_value, u32 carried_extra) {
     WeatherCompState *work = (WeatherCompState *)off_808FDB8[0];
 
     EventFlagByte initialized = story_flag_test_from_immediate(WEATHER_FLAG_GROUP, FLAG_STATE_INITIALIZED);
-    if ((initialized.value & initialized.mask) == 0)
+    if ((initialized.value & initialized.mask) == 0) {
         reset_weather_state(work);
+    }
 
     call_clearWorkArea_808FE64();
     spawn_overworld_map_objects_1a((Rec_spawn_encounter_table_byte_spawn_ptr *)work);
@@ -1422,8 +1452,8 @@ Next weatherComp_init_808FDC0(void) {
 }
 
 /* ── ow_initBus ── */
-#define BUS_STATE_SIZE 0x60              /* bytes of the bus state block cleared on a fresh start */
-#define BUS_SPAWN_PARAM_INIT 0xFF        /* starting value of the word at +0x20 of the block */
+#define BUS_STATE_SIZE       0x60 /* bytes of the bus state block cleared on a fresh start */
+#define BUS_SPAWN_PARAM_INIT 0xFF /* starting value of the word at +0x20 of the block */
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void zero_fill_by_word(u32 dest, u32 size);
@@ -1438,10 +1468,11 @@ static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b) {
     Rec_read_map_entry_objPtr *bus_state = (Rec_read_map_entry_objPtr *)off_808FDB8[0];
     EventFlagByte flag = story_flag_test_from_immediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF);
 
-    if ((flag.value & flag.mask) == 0)
+    if ((flag.value & flag.mask) == 0) {
         zero_fill_by_word((uintptr_t)off_808FDB8[0], BUS_STATE_SIZE);
+    }
 
-    dword_2000330 = BUS_SPAWN_PARAM_INIT;    /* the word at +0x20 of the bus state block */
+    dword_2000330 = BUS_SPAWN_PARAM_INIT; /* the word at +0x20 of the bus state block */
 
     spawn_map_object_1b(bus_state, caller_value_a, caller_value_b);
     bbs_request_scene();
@@ -1484,19 +1515,26 @@ Next clearWorkArea_808FE64(void) {
 
 /* ── cutsceneWeather_update_808FE74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fade_slot_active, fade_slot_arg1, fade_slot_arg2; bool z, n, c, v; } call_IsScreenFadeActive_result;
+typedef struct {
+    u32 fade_slot_active, fade_slot_arg1, fade_slot_arg2;
+    bool z, n, c, v;
+} call_IsScreenFadeActive_result;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_IsScreenFadeActive_result){R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base);
-typedef struct { Rec_spawn_object_near_player_weather *weather_component; bool z; } call_weatherComp_checkRingCapture_809019C_result;
+typedef struct {
+    Rec_spawn_object_near_player_weather *weather_component;
+    bool z;
+} call_weatherComp_checkRingCapture_809019C_result;
 /* generated wrapper: weatherComp_checkRingCapture_809019C calls its typed function check_ring_capture directly (C values, no guest registers) */
-static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(Rec_spawn_object_near_player_weather *weather_comp_ptr) {
+static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(
+    Rec_spawn_object_near_player_weather *weather_comp_ptr) {
     u32 result = check_ring_capture((RingCaptureRecord *)weather_comp_ptr, A_eToolkit);
-    return (call_weatherComp_checkRingCapture_809019C_result){ weather_comp_ptr, result == 0 };
+    return (call_weatherComp_checkRingCapture_809019C_result){weather_comp_ptr, result == 0};
 }
 
 u32 orb_trail_logic(BattleObject *battle_ptr);
@@ -1508,26 +1546,33 @@ static inline bool call_weatherComp_layOrbTrail_809005C(u32 battle_ptr) {
 
 void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather);
 /* generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 calls its typed function spawn_object_near_player directly (C values, no guest registers) */
-static inline Rec_spawn_object_near_player_weather *call_weatherComp_spawnObject1DNearPlayer_80900C8(Rec_spawn_object_near_player_weather *weather) {
+static inline Rec_spawn_object_near_player_weather *call_weatherComp_spawnObject1DNearPlayer_80900C8(
+    Rec_spawn_object_near_player_weather *weather) {
     spawn_object_near_player(weather);
     return weather;
 }
 
-typedef struct { u32 script_id, script_param, script_extra_a, script_extra_b, state_a, state_b, state_c, state_d, state_e; } call_weatherComp_pickScript_8090104_result;
+typedef struct {
+    u32 script_id, script_param, script_extra_a, script_extra_b, state_a, state_b, state_c, state_d, state_e;
+} call_weatherComp_pickScript_8090104_result;
 /* register form: generated wrapper: weatherComp_pickScript_8090104 has no typed C interface yet */
-static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickScript_8090104(Rec_spawn_object_near_player_weather *r5) {
+static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickScript_8090104(
+    Rec_spawn_object_near_player_weather *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(weatherComp_pickScript_8090104);
-    return (call_weatherComp_pickScript_8090104_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12 };
+    return (call_weatherComp_pickScript_8090104_result){R0, R1, R2, R3, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 script_slot_a, script_slot_b, script_slot_c; bool z, n; } call_StartCutscene_result;
+typedef struct {
+    u32 script_slot_a, script_slot_b, script_slot_c;
+    bool z, n;
+} call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
 static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_StartCutscene_result){R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* Per-frame update of the cutscene weather controller.
@@ -1536,11 +1581,13 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
  * object 0x1D near the player. Then it picks a cutscene script and starts it
  * if one was chosen. */
 static void update_cutscene_weather(void) {
-    Rec_spawn_object_near_player_weather *weather_component = G(Rec_spawn_object_near_player_weather, off_808FDB8[0]);    /* weather component state */
+    Rec_spawn_object_near_player_weather *weather_component =
+        G(Rec_spawn_object_near_player_weather, off_808FDB8[0]); /* weather component state */
 
     /* IsScreenFadeActive: Z set while the fade is still running */
-    if (call_IsScreenFadeActive().z)
+    if (call_IsScreenFadeActive().z) {
         return;
+    }
 
     call_weatherComp_checkRingCapture_809019C_result capture =
         call_weatherComp_checkRingCapture_809019C(weather_component);
@@ -1548,14 +1595,15 @@ static void update_cutscene_weather(void) {
 
     if (capture.z) {
         /* No ring captured: lay the trail, then maybe spawn the object */
-        if (!call_weatherComp_layOrbTrail_809005C((uintptr_t)weather_component))
+        if (!call_weatherComp_layOrbTrail_809005C((uintptr_t)weather_component)) {
             weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component);
+        }
     }
 
-    call_weatherComp_pickScript_8090104_result pick =
-        call_weatherComp_pickScript_8090104(weather_component);
-    if (pick.script_id != 0)
+    call_weatherComp_pickScript_8090104_result pick = call_weatherComp_pickScript_8090104(weather_component);
+    if (pick.script_id != 0) {
         call_StartCutscene(pick.script_id, pick.script_param);
+    }
 }
 
 /* cutsceneWeather_update_808FE74(toolkit) -> (callee results left in the
@@ -1572,9 +1620,11 @@ Next cutsceneWeather_update_808FE74(void) {
 }
 
 /* ── battle_runBattleFrameForCyberWorld_808FEA4 ── */
-Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(Rec_battleObject_togglePlayerAllyLockout_object *object);
+Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(
+    Rec_battleObject_togglePlayerAllyLockout_object *object);
 void run_ai_dispatch(void);
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
+SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
 
 enum {
     CYBER_WORLD_MAP_GROUP = 0x83,
@@ -1589,23 +1639,23 @@ enum {
  * enemy AI and refreshes every object's sprite graphics.
  *
  * `caller` holds the values the sprite refresh carries over for the caller. */
-static void runCyberWorldFrame(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller)
-{
+static void runCyberWorldFrame(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapGroup = gameState->MapGroup;
     u8 mapNumber = gameState->MapNumber;
 
-    if (mapGroup != CYBER_WORLD_MAP_GROUP
-        && (mapGroup != MAP_GROUP_OVERWORLD || mapNumber != CYBER_WORLD_OVERWORLD_MAP))
+    if (mapGroup != CYBER_WORLD_MAP_GROUP &&
+        (mapGroup != MAP_GROUP_OVERWORLD || mapNumber != CYBER_WORLD_OVERWORLD_MAP)) {
         return;
-
+    }
 
     Rec_battleObject_togglePlayerAllyLockout_object *lockoutState =
         battleObject_togglePlayerAllyLockout(off_808FDB8[0]);
 
     /* lockout byte set: no AI or sprite refresh this frame */
-    if (lockoutState->unk_05 != 0)
+    if (lockoutState->unk_05 != 0) {
         return;
+    }
 
     run_ai_dispatch();
 
@@ -1613,7 +1663,7 @@ static void runCyberWorldFrame(SavedRegs_battleObject_updateSpriteGfxForAll_8046
 }
 
 Next battle_runBattleFrameForCyberWorld_808FEA4(void) {
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = { R4, R5, R6, R7, R8, R9, R12 };
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = {R4, R5, R6, R7, R8, R9, R12};
 
     runCyberWorldFrame(saved);
 
@@ -1632,7 +1682,8 @@ u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_p
 
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 /* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
-static inline void call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+static inline void call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(u32 index, u32 x, u32 y, u32 z,
+                                                                               u32 objectId) {
     spawn_overworld_map_object(index, x, y, z, objectId, false);
 }
 
@@ -1660,13 +1711,17 @@ Next spawnOverworldMapObjects1aLoop(void) {
 
 /* ── spawn_getEncounterTableByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte;
+typedef struct {
+    u32 r1, r3;
+    bool z, n;
+} call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(u32 r0, u32 r1) {
+static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte
+call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte){R1, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* Encounter table: the spawn byte is read from one of four rows of dword_808FF2C.
@@ -1676,17 +1731,19 @@ static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte
 u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 row;
-    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD) {
         row = 3;
-    else
+    } else {
         row = game_state->MapNumber;
+    }
 
     u32 table_byte = dword_808FF2C[row];
     spawn_ptr->unk_0A = table_byte;
 
     /* TestEventFlagFromImmediate(EVENT_BFB): Z set means the flag is not set */
-    if (call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(0xB, 0xFB).z)
+    if (call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(0xB, 0xFB).z) {
         spawn_ptr->unk_0B = table_byte;
+    }
     return table_byte;
 }
 
@@ -1718,7 +1775,8 @@ static inline void call_initWorkArea5_80468BA(void) {
 
 AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
 /* generated wrapper: battleObject_initAIChipQueueSlot_80468C6 calls its typed function init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6 directly (C values, no guest registers) */
-static inline void call_battleObject_initAIChipQueueSlot_80468C6_battle_initAIChipQueueSlot(u32 owner, u32 index, u32 data) {
+static inline void call_battleObject_initAIChipQueueSlot_80468C6_battle_initAIChipQueueSlot(u32 owner, u32 index,
+                                                                                            u32 data) {
     init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
 }
 
@@ -1763,14 +1821,15 @@ static inline void call_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 
  * If the PET menu data flag is set, lock the ally out.
  * Otherwise, if the ally was locked out, clear its AI chip queue and
  * unlock it; if it was already unlocked, do nothing. */
-Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(Rec_battleObject_togglePlayerAllyLockout_object *object) {
+Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(
+    Rec_battleObject_togglePlayerAllyLockout_object *object) {
     /* the wrapper returns true when the flag is clear */
     if (!call_TestPETMenuDataFlag(1)) {
-        object->unk_05 = 1;                       /* ally locked out */
+        object->unk_05 = 1; /* ally locked out */
     } else if (object->unk_05 != 0) {
         call_sub_80468BA();
         call_battleObject_initAIChipQueueSlot_80468C6(0, 0, 0);
-        object->unk_05 = 0;                       /* ally unlocked */
+        object->unk_05 = 0; /* ally unlocked */
     }
     return object;
 }
@@ -1785,11 +1844,15 @@ Next battleObject_togglePlayerAllyLockout_808FF44(void) {
 /* ── spawnSevenOverworldMapObjects ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
-typedef struct { u32 y; u32 objectId; } call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects;
+typedef struct {
+    u32 y;
+    u32 objectId;
+} call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects;
 /* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
-static inline call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+static inline call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects
+call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
     spawn_overworld_map_object(index, x, y, z, objectId, false);
-    return (call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects){ y, objectId };
+    return (call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects){y, objectId};
 }
 
 /* Spawn seven overworld map objects of type 0x1C, all at position (0, 0, 0).
@@ -1820,14 +1883,14 @@ u32 spawn_seven_overworld_map_objects(void) {
         call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects spawn =
             call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects(0x1C, 0, 0, 0, count);
 
-        R5 = LD32(SP);              /* pop {r5} */
+        R5 = LD32(SP); /* pop {r5} */
         SP += 4;
 
         lastSpawnR2 = spawn.y;
-        count = spawn.objectId + 1;       /* add r4, #1 on the r4 the callee left */
-    } while ((s32)count < 7);       /* cmp r4, #7; blt */
+        count = spawn.objectId + 1; /* add r4, #1 on the r4 the callee left */
+    } while ((s32)count < 7); /* cmp r4, #7; blt */
 
-    R4 = LD32(SP);                  /* pop {r4} (the return address is not
+    R4 = LD32(SP); /* pop {r4} (the return address is not
                                      * needed: lr is a clobber and the
                                      * framework returns to the caller
                                      * itself) */
@@ -1858,15 +1921,20 @@ Next checkObjectField20Zero_808FF8C(void) {
 
 /* ── ow_spawnMapObject1b ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_getAreaTableEntry_808FFC0_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+} call_getAreaTableEntry_808FFC0_result;
 /* register form: generated wrapper: getAreaTableEntry_808FFC0 has no typed C interface yet */
 static inline call_getAreaTableEntry_808FFC0_result call_getAreaTableEntry_808FFC0(u32 r5) {
     R5 = r5;
     GUEST_CALL(getAreaTableEntry_808FFC0);
-    return (call_getAreaTableEntry_808FFC0_result){ R0, R1, R2, R3 };
+    return (call_getAreaTableEntry_808FFC0_result){R0, R1, R2, R3};
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_SpawnOverworldMapObject_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6;
+    bool c, v;
+} call_SpawnOverworldMapObject_result;
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
 static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -1875,7 +1943,7 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
     R3 = r3;
     R4 = r4;
     GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SpawnOverworldMapObject_result){R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* ow_spawnMapObject1b: spawns overworld map object 0x1B for the area table entry
@@ -1920,20 +1988,18 @@ Next ow_spawnMapObject1b(void) {
  * them by shifting down) and its two bytes. */
 
 enum {
-    FIXED_AREA_TABLE_INDEX = 3,   /* table used by the special map group */
+    FIXED_AREA_TABLE_INDEX = 3, /* table used by the special map group */
 };
 
-
-MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr)
-{
+MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 tableIndex;
 
-    if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
+    if (gameState->MapGroup == MAP_GROUP_OVERWORLD) {
         tableIndex = FIXED_AREA_TABLE_INDEX;
-    else
+    } else {
         tableIndex = gameState->MapNumber;
-
+    }
 
     AreaTableEntry *areaTable = off_808FFF4[tableIndex];
     AreaTableEntry *entry = &areaTable[objPtr->unk_0E];
@@ -1974,19 +2040,18 @@ static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004(void) {
  * pick weather 0..9, which is written to the object at [r5+0xE]; anything else
  * selects nothing.
  * Returns whether a weather was selected (the caller tests the Z flag). */
-bool weatherComp_checkTrigger70(Rec_weatherComp_checkTrigger70_weatherObj *weatherObj)
-{
+bool weatherComp_checkTrigger70(Rec_weatherComp_checkTrigger70_weatherObj *weatherObj) {
     s32 requestId = call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004();
 
-    if (requestId < WEATHER_REQUEST_FIRST || requestId > WEATHER_REQUEST_LAST)
+    if (requestId < WEATHER_REQUEST_FIRST || requestId > WEATHER_REQUEST_LAST) {
         return false;
+    }
 
     weatherObj->unk_0E = requestId - WEATHER_REQUEST_FIRST;
     return true;
 }
 
-Next weatherComp_checkTrigger70_8090004(void)
-{
+Next weatherComp_checkTrigger70_8090004(void) {
     bool triggered = weatherComp_checkTrigger70(G(Rec_weatherComp_checkTrigger70_weatherObj, R5));
     SET_FLAGS_NZ(triggered);
     RETURN_TO_CALLER();
@@ -2033,13 +2098,18 @@ Next weatherComp_checkTrigger60_8090020(void) {
 
 /* ── bbs_requestOnEventBE4_809003C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flag_bit_mask, flag_byte_address; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809003C;
+typedef struct {
+    u32 flag_bit_mask, flag_byte_address;
+    bool z, n, c, v;
+} call_TestEventFlagFromImmediate_result_sub_809003C;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_809003C call_TestEventFlagFromImmediate_sub_809003C(u32 r0, u32 r1) {
+static inline call_TestEventFlagFromImmediate_result_sub_809003C call_TestEventFlagFromImmediate_sub_809003C(u32 r0,
+                                                                                                             u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_809003C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_TestEventFlagFromImmediate_result_sub_809003C){
+        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
@@ -2065,7 +2135,7 @@ static void play_sound_loc_809E306(u32 sound_id) {
 
 /* Story event BE4: bank 0x0B, flag 0xE4. */
 #define EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C 0x0B
-#define EVENT_BE4_FLAG 0xE4
+#define EVENT_BE4_FLAG                               0xE4
 
 /* Sound effect played when the BBS mailbox request is raised. */
 #define SOUND_MAILBOX 4
@@ -2077,12 +2147,13 @@ static void play_sound_loc_809E306(u32 sound_id) {
  * Nothing happens while the event flag is still clear. */
 void bbs_request_scene(void) {
     /* TestEventFlagFromImmediate leaves Z set when the flag is clear. */
-    if (call_TestEventFlagFromImmediate_sub_809003C(EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C, EVENT_BE4_FLAG).z)
+    if (call_TestEventFlagFromImmediate_sub_809003C(EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C, EVENT_BE4_FLAG).z) {
         return;
+    }
 
     play_sound_loc_809E306(SOUND_MAILBOX);
     call_gameState_setUnk09_8001172(GAME_STATE_SUBSTATE_BBS);
-    set_event_flag_e17_b0_f7();         /* raise BBS request e17b0f7 */
+    set_event_flag_e17_b0_f7(); /* raise BBS request e17b0f7 */
 }
 
 /* bbs_requestOnEventBE4_809003C: sets no registers itself; the callees leave
@@ -2138,9 +2209,9 @@ enum {
     TRAIL_EXTRA_FLAG_HIGH = 0x17,
     TRAIL_EXTRA_FLAG_LOW = 0x39,
 
-    TRAIL_TIMER_LIMIT = 250,      /* the trail is reset once its timer gets this far */
-    FIRST_ORB_DELAY_FRAMES = 1,   /* delay before the first orb of a new trail */
-    ORB_INTERVAL_FRAMES = 5       /* delay between two orbs */
+    TRAIL_TIMER_LIMIT = 250,    /* the trail is reset once its timer gets this far */
+    FIRST_ORB_DELAY_FRAMES = 1, /* delay before the first orb of a new trail */
+    ORB_INTERVAL_FRAMES = 5     /* delay between two orbs */
 };
 
 /* The orb trail's 16-bit timer inside its object, layout as this function uses it. */
@@ -2157,33 +2228,38 @@ typedef struct {
 u32 orb_trail_logic(BattleObject *battle_ptr) {
     OrbTrailTimer *trail = (OrbTrailTimer *)battle_ptr;
 
-    if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(TRAIL_READY_FLAG_HIGH, TRAIL_READY_FLAG_LOW))
+    if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(TRAIL_READY_FLAG_HIGH, TRAIL_READY_FLAG_LOW)) {
         return 0;
+    }
 
-    if (call_sub_808FF8C(battle_ptr))
+    if (call_sub_808FF8C(battle_ptr)) {
         return 0;
+    }
 
     /* The timer has run too long or A is not held: reset the trail. */
     if (trail->Timer >= TRAIL_TIMER_LIMIT || !(eToolkit.JoypadPtr->Held & 1)) {
         battle_ptr->CurState = FIRST_ORB_DELAY_FRAMES;
 
-        if (trail->Timer == 0)    /* no trail to clean up */
+        if (trail->Timer == 0) { /* no trail to clean up */
             return 0;
+        }
 
         trail->Timer = 0;
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(TRAIL_ACTIVE_FLAG_HIGH, TRAIL_ACTIVE_FLAG_LOW);
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(PET_DISABLED_FLAG_HIGH, PET_DISABLED_FLAG_LOW);
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(TRAIL_EXTRA_FLAG_HIGH, TRAIL_EXTRA_FLAG_LOW);
-        call_sub_808FE64();    /* clear the work area */
+        call_sub_808FE64(); /* clear the work area */
         return 0;
     }
 
     /* A is held: the delay only counts down when the player position check passes. */
-    if (call_sub_8090308())
+    if (call_sub_8090308()) {
         return 0;
+    }
 
-    if (--battle_ptr->CurState != 0)
+    if (--battle_ptr->CurState != 0) {
         return 0;
+    }
 
     battle_ptr->CurState = ORB_INTERVAL_FRAMES;
     return 1;
@@ -2199,16 +2275,23 @@ Next weatherComp_layOrbTrail_809005C(void) {
 /* ── weatherComp_spawnObject1DNearPlayer_80900C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct { u32 x; u32 y; u32 z; } call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8;
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 z;
+} call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8;
 /* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8(void) {
+static inline call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8
+call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8(void) {
     OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8){ result.x, result.y, result.z };
+    return (call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8){result.x, result.y,
+                                                                                              result.z};
 }
 
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 /* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
-static inline u32 call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+static inline u32 call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(u32 index, u32 x, u32 y,
+                                                                                           u32 z, u32 objectId) {
     spawn_overworld_map_object(index, x, y, z, objectId, false);
     return objectId;
 }
@@ -2220,9 +2303,9 @@ static inline void call_SetEventFlagFromImmediate_weatherComp_spawnObject1DNearP
 }
 
 enum {
-    NEARBY_OBJECT_TYPE = 0x1D,     /* overworld map object spawned by this routine */
-    NEARBY_OBJECT_OFFSET = 0x20,   /* distance from the player on each axis */
-    OFFSET_SPAWN_COUNT = 6         /* u16 in the weather component: objects spawned so far */
+    NEARBY_OBJECT_TYPE = 0x1D,   /* overworld map object spawned by this routine */
+    NEARBY_OBJECT_OFFSET = 0x20, /* distance from the player on each axis */
+    OFFSET_SPAWN_COUNT = 6       /* u16 in the weather component: objects spawned so far */
 };
 
 static void set_event_flag(u32 flag) {
@@ -2232,15 +2315,16 @@ static void set_event_flag(u32 flag) {
 /* Spawn one map object next to the player, count it in the weather component,
  * then set the three related event flags (including "PET disabled"). */
 void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather) {
-    call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 player = call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8();
+    call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 player =
+        call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8();
     u32 x = player.x + NEARBY_OBJECT_OFFSET;
     u32 y = player.y - NEARBY_OBJECT_OFFSET;
     u32 z = player.z - NEARBY_OBJECT_OFFSET;
     u32 spawn_count = weather->unk_06;
 
     /* The count is passed in r4, and the increment applies to the r4 handed back. */
-    u32 spawned =
-        call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(NEARBY_OBJECT_TYPE, x, y, z, spawn_count);
+    u32 spawned = call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(NEARBY_OBJECT_TYPE, x, y, z,
+                                                                                           spawn_count);
     weather->unk_06 = spawned + 1;
 
     set_event_flag(EVENT_BE5);
@@ -2258,28 +2342,39 @@ Next weatherComp_spawnObject1DNearPlayer_80900C8(void) {
 
 /* ── weatherComp_pickScript_8090104 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool z, n; } call_weatherComp_checkTrigger70_8090004_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12;
+    bool z, n;
+} call_weatherComp_checkTrigger70_8090004_result;
 /* register form: generated wrapper: weatherComp_checkTrigger70_8090004 has no typed C interface yet */
 static inline call_weatherComp_checkTrigger70_8090004_result call_weatherComp_checkTrigger70_8090004(u32 r5) {
     R5 = r5;
     GUEST_CALL(weatherComp_checkTrigger70_8090004);
-    return (call_weatherComp_checkTrigger70_8090004_result){ R1, R2, R3, R4, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_weatherComp_checkTrigger70_8090004_result){R1, R2,  R3,  R4,  R5,          R8,
+                                                            R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool z, n; } call_weatherComp_checkTrigger60_8090020_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12;
+    bool z, n;
+} call_weatherComp_checkTrigger60_8090020_result;
 /* register form: generated wrapper: weatherComp_checkTrigger60_8090020 has no typed C interface yet */
 static inline call_weatherComp_checkTrigger60_8090020_result call_weatherComp_checkTrigger60_8090020(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
     GUEST_CALL(weatherComp_checkTrigger60_8090020);
-    return (call_weatherComp_checkTrigger60_8090020_result){ R1, R2, R3, R4, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_weatherComp_checkTrigger60_8090020_result){R1, R2,  R3,  R4,  R5,          R8,
+                                                            R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r1, r3, r4, r5; bool z, n; } call_checkCurrentMapEventFlag_80902DC_result;
+typedef struct {
+    u32 r1, r3, r4, r5;
+    bool z, n;
+} call_checkCurrentMapEventFlag_80902DC_result;
 /* register form: generated wrapper: checkCurrentMapEventFlag_80902DC has no typed C interface yet */
 static inline call_checkCurrentMapEventFlag_80902DC_result call_checkCurrentMapEventFlag_80902DC(void) {
     GUEST_CALL(checkCurrentMapEventFlag_80902DC);
-    return (call_checkCurrentMapEventFlag_80902DC_result){ R1, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_checkCurrentMapEventFlag_80902DC_result){R1, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 bool field_is_zero(BattleObject *object_ptr);
@@ -2289,29 +2384,39 @@ static inline bool call_checkObjectField20Zero_808FF8C(BattleObject *object_ptr)
     return result == 0;
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104;
+typedef struct {
+    u32 r1, r3;
+    bool z, n;
+} call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(u32 r0, u32 r1) {
+static inline call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104
+call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104){R1, R3, ZERO_FLAG(),
+                                                                                   NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r3; } call_SetOWPlayerNaviPaletteIndex_result;
+typedef struct {
+    u32 r3;
+} call_SetOWPlayerNaviPaletteIndex_result;
 /* register form: generated wrapper: SetOWPlayerNaviPaletteIndex has no typed C interface yet */
 static inline call_SetOWPlayerNaviPaletteIndex_result call_SetOWPlayerNaviPaletteIndex(u32 r0) {
     R0 = r0;
     GUEST_CALL(SetOWPlayerNaviPaletteIndex);
-    return (call_SetOWPlayerNaviPaletteIndex_result){ R3 };
+    return (call_SetOWPlayerNaviPaletteIndex_result){R3};
 }
 
-typedef struct { u32 r1, r3, r4; bool z, n; } call_weatherComp_findRingCapture_80901EC_result;
+typedef struct {
+    u32 r1, r3, r4;
+    bool z, n;
+} call_weatherComp_findRingCapture_80901EC_result;
 /* register form: generated wrapper: weatherComp_findRingCapture_80901EC has no typed C interface yet */
 static inline call_weatherComp_findRingCapture_80901EC_result call_weatherComp_findRingCapture_80901EC(u32 r5) {
     R5 = r5;
     GUEST_CALL(weatherComp_findRingCapture_80901EC);
-    return (call_weatherComp_findRingCapture_80901EC_result){ R1, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_weatherComp_findRingCapture_80901EC_result){R1, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* weatherComp_pickScript_8090104: choose the weather-component script for the object in r5.
@@ -2323,35 +2428,41 @@ u32 pick_script(u32 obj) {
     call_weatherComp_checkTrigger70_8090004_result t70 = call_weatherComp_checkTrigger70_8090004(obj);
     u32 r4 = t70.r4;
     obj = t70.r5;
-    if (!t70.z)
+    if (!t70.z) {
         return A_byte_808F668;
+    }
 
     /* Gate 2: trigger 60. */
     call_weatherComp_checkTrigger60_8090020_result t60 = call_weatherComp_checkTrigger60_8090020(r4, obj);
     r4 = t60.r4;
     obj = t60.r5;
-    if (!t60.z)
+    if (!t60.z) {
         return A_byte_808F67C;
+    }
 
     /* Gate 3: a set map event flag ends the pick with the current r4. */
     call_checkCurrentMapEventFlag_80902DC_result map = call_checkCurrentMapEventFlag_80902DC();
     r4 = map.r4;
     obj = map.r5;
-    if (!map.z)
+    if (!map.z) {
         return r4;
+    }
 
     /* Object field 0x20 non-zero: EVENT_BF2 must be set, else use the BF2 script. */
     bool field = call_checkObjectField20Zero_808FF8C(G(BattleObject, obj));
     if (!field) {
         /* movflag EVENT_BF2 -> r0 = 0x0B, r1 = 0xF2 */
-        call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 bf2 = call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xF2);
-        if (bf2.z)
+        call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 bf2 =
+            call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xF2);
+        if (bf2.z) {
             return A_byte_808F728;
+        }
     }
 
     /* EVENT_BE6 set: count down the navi-palette timer at obj+0x16. */
     /* movflag EVENT_BE6 -> r0 = 0x0B, r1 = 0xE6 */
-    call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 be6 = call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xE6);
+    call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 be6 =
+        call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xE6);
     if (!be6.z) {
         u32 timer = LD8(obj + 0x16) - 1;
         ST8(obj + 0x16, timer);
@@ -2371,12 +2482,14 @@ u32 pick_script(u32 obj) {
     /* Ring capture check. */
     call_weatherComp_findRingCapture_80901EC_result ring = call_weatherComp_findRingCapture_80901EC(obj);
     r4 = ring.r4;
-    if (!ring.z)
+    if (!ring.z) {
         return A_byte_808F748;
+    }
 
     /* Mark the ring as pending (0xFF at +0x0B) only if it is currently clear. */
-    if (LD8(obj + 0x0B) != 0)
+    if (LD8(obj + 0x0B) != 0) {
         return r4;
+    }
     ST8(obj + 0x0B, 0xFF);
     return A_byte_808F788;
 }
@@ -2406,16 +2519,16 @@ enum {
     RING_CAPTURE_ENABLED_FLAG_LOW = 0xE8
 };
 
-
 /* Capture every tornado that is inside the ring and not captured yet.
  * Each capture sets the tornado's "captured" event flag and counts down the
  * remaining captures, stopping when none are left.
  * Returns 1 if a capture occurred, 0 otherwise. */
 u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base) {
-    EventFlagByte enabled = story_flag_test_from_immediate(RING_CAPTURE_ENABLED_FLAG_HIGH,
-                                                           RING_CAPTURE_ENABLED_FLAG_LOW);
-    if ((enabled.value & enabled.mask) == 0)
+    EventFlagByte enabled =
+        story_flag_test_from_immediate(RING_CAPTURE_ENABLED_FLAG_HIGH, RING_CAPTURE_ENABLED_FLAG_LOW);
+    if ((enabled.value & enabled.mask) == 0) {
         return 0;
+    }
 
     /* The exported interface passes the component's address as a number. */
     RingCaptureRecord *weather = weather_comp_ptr;
@@ -2423,19 +2536,22 @@ u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base)
     s32 tornado = 0;
     /* The tornado count is only checked after each pass, so tornado 0 is always examined. */
     do {
-        if (!is_position_in_tornado_ring((TornadoWeatherRecord *)weather, tornado))
+        if (!is_position_in_tornado_ring((TornadoWeatherRecord *)weather, tornado)) {
             continue;
+        }
 
         /* Skip tornadoes whose "processed" event flag is already set. */
         EventFlagByte processed = story_flag_test(byte_8090226[tornado]);
-        if ((processed.value & processed.mask) != 0)
+        if ((processed.value & processed.mask) != 0) {
             continue;
+        }
 
         story_flag_set(byte_8090220[tornado]);
         found = 1;
 
-        if (--weather->RemainingCaptures == 0)
+        if (--weather->RemainingCaptures == 0) {
             break;
+        }
     } while (++tornado < weather->TornadoCount);
 
     return found;
@@ -2451,11 +2567,15 @@ Next weatherComp_checkRingCapture_809019C(void) {
 /* ── weatherComp_findRingCapture_80901EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test(u32 flag);
-typedef struct { u32 mask; u32 address; bool z; } call_TestEventFlag_result;
+typedef struct {
+    u32 mask;
+    u32 address;
+    bool z;
+} call_TestEventFlag_result;
 /* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
 static inline call_TestEventFlag_result call_TestEventFlag(u32 flag) {
     EventFlagByte result = story_flag_test(flag);
-    return (call_TestEventFlag_result){ result.mask, result.address, (result.value & result.mask) == 0 };
+    return (call_TestEventFlag_result){result.mask, result.address, (result.value & result.mask) == 0};
 }
 
 /* Weather computer ring-capture check.
@@ -2484,7 +2604,7 @@ find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u
         call_TestEventFlag_result f = call_TestEventFlag(flag);
         res.last_mask = f.mask;
         res.last_address = f.address;
-        if (!f.z) {                 /* Z clear: this flag is set */
+        if (!f.z) { /* Z clear: this flag is set */
             res.found = 1;
             state->unk_0C = i;
             break;
@@ -2507,7 +2627,7 @@ Next weatherComp_findRingCapture_80901EC(void) {
 
 /* ── weatherComp_isTornadoInRing_809022C ── */
 #define TORNADO_RING_MAX_POINTS 0x19
-#define TORNADO_RING_Y_TABLE    0x3C  /* offset of the y coordinates after the x coordinates */
+#define TORNADO_RING_Y_TABLE    0x3C /* offset of the y coordinates after the x coordinates */
 
 /* Is tracked position `slot` of the weather object inside the tornado ring?
  * Ray cast towards +x: count the ring edges that cross the position's y, using each
@@ -2534,21 +2654,25 @@ bool is_position_in_tornado_ring(TornadoWeatherRecord *object, u32 slot) {
             s32 next = i + 1;
             s32 last = TORNADO_RING_MAX_POINTS - 1;
             s32 count = LD16((u32)(uintptr_t)object + 6);
-            if (count < TORNADO_RING_MAX_POINTS)
+            if (count < TORNADO_RING_MAX_POINTS) {
                 last = count - 1;
-            if (i >= last)
+            }
+            if (i >= last) {
                 next = 0;
+            }
 
             s32 end_y = ring[next + 30];
             bool above_end = y > end_y;
 
-            if (above_start != above_end)
+            if (above_start != above_end) {
                 ST8((u32)(uintptr_t)object + 9, LD8((u32)(uintptr_t)object + 9) + 1);
+            }
         }
 
         point_count = LD16((u32)(uintptr_t)object + 6);
-        if (point_count >= TORNADO_RING_MAX_POINTS)
+        if (point_count >= TORNADO_RING_MAX_POINTS) {
             point_count = TORNADO_RING_MAX_POINTS;
+        }
         i++;
     } while (i < point_count);
 
@@ -2571,16 +2695,13 @@ EventFlagByte story_flag_test(u32 flag);
 /* The MAP_GROUP_OVERWORLD group ignores the map number and always uses this table entry. */
 #define SPECIAL_MAP_ENTRY 3
 
-
 /* Test the event flag selected for the map the player is currently on.
  * Returns the flag's byte, bit mask and location; the flag is set when
  * the byte has the mask's bit. */
 EventFlagByte check_current_map_event_flag(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 group = game_state->MapGroup;
-    u32 entry = (group == MAP_GROUP_OVERWORLD)
-        ? SPECIAL_MAP_ENTRY
-        : game_state->MapNumber;
+    u32 entry = (group == MAP_GROUP_OVERWORLD) ? SPECIAL_MAP_ENTRY : game_state->MapNumber;
 
     u16 flag_id = MAP_FLAG_TABLE[entry];
     return story_flag_test(flag_id);
@@ -2636,17 +2757,23 @@ Next ow_checkPlayerPosChanged_8090308(void) {
 
 /* ── ow_endScenarioEffect1IfActive_809032C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r4, r6, r7; bool z, n; } call_e_scenarioEffectStateIdIs_result;
+typedef struct {
+    u32 r1, r4, r6, r7;
+    bool z, n;
+} call_e_scenarioEffectStateIdIs_result;
 /* register form: generated wrapper: e_scenarioEffectStateIdIs has no typed C interface yet */
 static inline call_e_scenarioEffectStateIdIs_result call_e_scenarioEffectStateIdIs(u32 r0) {
     R0 = r0;
     GUEST_CALL(e_scenarioEffectStateIdIs);
-    return (call_e_scenarioEffectStateIdIs_result){ R1, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_e_scenarioEffectStateIdIs_result){R1, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r7, r8, r9, r10, r11, r12; } call_endScenarioEffectMaybe_8003940_result_sub_809032C;
+typedef struct {
+    u32 r1, r2, r3, r4, r7, r8, r9, r10, r11, r12;
+} call_endScenarioEffectMaybe_8003940_result_sub_809032C;
 /* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
-static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endScenarioEffectMaybe_8003940_sub_809032C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endScenarioEffectMaybe_8003940_sub_809032C(
+    u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
     R4 = r4;
@@ -2656,7 +2783,7 @@ static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endSce
     R11 = r11;
     R12 = r12;
     GUEST_CALL(endScenarioEffectMaybe_8003940);
-    return (call_endScenarioEffectMaybe_8003940_result_sub_809032C){ R1, R2, R3, R4, R7, R8, R9, R10, R11, R12 };
+    return (call_endScenarioEffectMaybe_8003940_result_sub_809032C){R1, R2, R3, R4, R7, R8, R9, R10, R11, R12};
 }
 
 /* If scenario effect state 1 is the current one, end it. The r* parameters are register values that
@@ -2664,8 +2791,9 @@ static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endSce
 void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_e_scenarioEffectStateIdIs_result state = call_e_scenarioEffectStateIdIs(1);
 
-    if (!state.z)
+    if (!state.z) {
         call_endScenarioEffectMaybe_8003940_sub_809032C(r2, r3, state.r4, state.r6, r8, r9, r11, r12);
+    }
 }
 
 /* ow_endScenarioEffect1IfActive_809032C() -> registers as left by the callees */

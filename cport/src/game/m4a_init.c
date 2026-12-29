@@ -11,4 +11,3 @@
  * used for the port's own IWRAM code.
  */
 #include "game.h"
-

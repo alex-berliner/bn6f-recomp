@@ -37,6 +37,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools")]
 import data_flow as df      # noqa: E402
+import cformat  # noqa: E402
 import field_flow as ff     # noqa: E402
 import name_data as nd      # noqa: E402
 import north_star as ns     # noqa: E402
@@ -401,7 +402,7 @@ def parts() -> dict[str, str]:
     """asm function -> its C without comments, wrappers and adapter"""
     out = {}
     for p in sorted((ROOT / "cport/src/game").glob("*.c")):
-        for t in PART.split(p.read_text(errors="replace")):
+        for t in PART.split(cformat.read(p)):
             m = re.match(r"/\* ── (\w+) ── \*/", t)
             if not m:
                 continue

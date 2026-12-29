@@ -16,7 +16,6 @@
 
 #define CHIP_DATA_STRIDE 44
 
-
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip) {
     ChipDataPtr p;
     p.stride = CHIP_DATA_STRIDE;
@@ -38,23 +37,28 @@ Next getChip8021DA8(void) {
 
 /* ── sChip_loadRecordIntoSlot_8021AB4 ── */
 Bitfield9Split split9BitsFromBitfield(u32 bitfield);
-typedef struct { u32 low; u32 high; } call_split9BitsFromBitfield_8021AE0_result;
+typedef struct {
+    u32 low;
+    u32 high;
+} call_split9BitsFromBitfield_8021AE0_result;
 /* generated wrapper: split9BitsFromBitfield_8021AE0 calls its typed function split9BitsFromBitfield directly (C values, no guest registers) */
 static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitfield_8021AE0(u32 bitfield) {
     Bitfield9Split result = split9BitsFromBitfield(bitfield);
-    return (call_split9BitsFromBitfield_8021AE0_result){ result.low, result.high };
+    return (call_split9BitsFromBitfield_8021AE0_result){result.low, result.high};
 }
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 PackAddResult pack_add_chip(u32 chip_idx, u32 search_item, u32 count, u32 status);
 
 enum {
-    CHIPS_PER_RECORD = 30,      /* packed chip entries in one record */
-    CHIP_COPIES_PER_ENTRY = 1   /* copies added to the pack for each entry */
+    CHIPS_PER_RECORD = 30,    /* packed chip entries in one record */
+    CHIP_COPIES_PER_ENTRY = 1 /* copies added to the pack for each entry */
 };
 
 /* One slot of the S-chip table, layout as this function uses it. */
-typedef struct { u16 chips[CHIPS_PER_RECORD]; } SChipRecord;
+typedef struct {
+    u16 chips[CHIPS_PER_RECORD];
+} SChipRecord;
 
 /* Copy one chip record from src into the slot at slot_index in the toolkit's
  * S-chip table, then add the chip of each packed entry to the chip pack, which
@@ -71,8 +75,7 @@ void load_record_into_slot(u32 src, u32 slot_index) {
 
     /* The record holds one packed pair of 9-bit values per halfword. */
     for (u32 i = 0; i < CHIPS_PER_RECORD; i++) {
-        call_split9BitsFromBitfield_8021AE0_result ids =
-            call_split9BitsFromBitfield_8021AE0(slot->chips[i]);
+        call_split9BitsFromBitfield_8021AE0_result ids = call_split9BitsFromBitfield_8021AE0(slot->chips[i]);
         PackAddResult added = pack_add_chip(ids.low, ids.high, CHIP_COPIES_PER_ENTRY, status);
         status = added.status;
     }
@@ -139,8 +142,9 @@ GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count
     out.entryField = codeLetter;
     out.countField = count;
     out.status = priorStatus;
-    if (count == 0)
+    if (count == 0) {
         return out;
+    }
 
     /* Set the chip's event flag. */
     story_flag_set(CHIP_EVENT_FLAG_BASE + chipIdx);
@@ -230,11 +234,10 @@ Next pack_addChipByIdSetLibraryFlag_8021B2A(void) {
 #define CHIP_PACK_MAX 99
 
 enum {
-    CHIP_ADD_OK = 0,            /* added in full */
-    CHIP_ADD_ALREADY_FULL = 1,  /* pack was already at the cap; nothing added */
-    CHIP_ADD_CAPPED = 2         /* added, but clamped to the cap */
+    CHIP_ADD_OK = 0,           /* added in full */
+    CHIP_ADD_ALREADY_FULL = 1, /* pack was already at the cap; nothing added */
+    CHIP_ADD_CAPPED = 2        /* added, but clamped to the cap */
 };
-
 
 /* Adds `amount` chips to the chip pack count byte, clamped to CHIP_PACK_MAX.
  * The sum is compared as a signed value, as the original's signed branch does. */
@@ -283,11 +286,11 @@ static inline u8 *call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQu
 
 /* Apply pack encryption for nonzero quantities, then update the chip code's count. */
 u32 set_chip_quantity(u32 chipIndex, u32 chipCode, u32 quantity) {
-    if (quantity != 0)
+    if (quantity != 0) {
         call_encryption_applyPack_8006e70_pack_setChipQuantity(chipIndex);
+    }
 
-    u8 *quantityAddr =
-        call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(chipIndex, chipCode);
+    u8 *quantityAddr = call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(chipIndex, chipCode);
     *quantityAddr = quantity;
     return quantity;
 }
@@ -300,7 +303,7 @@ Next pack_setChipQuantity(void) {
 /* ── TakeChips ── */
 /* Outcome codes TakeChips reports to its caller. */
 enum TakeChipsStatus {
-    TAKE_TAKEN      = 0, /* chips were removed (or exactly as many as owned) */
+    TAKE_TAKEN = 0,      /* chips were removed (or exactly as many as owned) */
     TAKE_NONE_OWNED = 1, /* the owned count was already zero */
     TAKE_NOT_ENOUGH = 2  /* fewer owned than requested; nothing is taken */
 };
@@ -378,13 +381,14 @@ static u8 *chip_code_quantity_addr(u32 chip_idx, u32 search_item, u32 off) {
     R1 = search_item;
     R2 = off;
     GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    return G(u8, R0);                   /* pointer to the quantity byte for this code */
+    return G(u8, R0); /* pointer to the quantity byte for this code */
 }
 
 /* Return the number of copies owned with this chip code. */
 u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset) {
-    if (!call_chip_code_is_valid(chip_id, code))
+    if (!call_chip_code_is_valid(chip_id, code)) {
         return 0;
+    }
 
     const u8 *quantity = (const u8 *)(uintptr_t)chip_code_quantity_addr(chip_id, code, quantity_offset);
     return *quantity;
@@ -403,13 +407,12 @@ static inline bool call_pack_test_passes(u32 chip_id) {
     return (result.flag_result == 0);
 }
 
-
 /* Total owned count of a chip: the sum of its 4 count bytes in the toolkit's chip table,
  * or 0 if the pack integrity test fails for that chip. */
 ChipSum compute_chip_count(u32 chip_id) {
-    if (!call_pack_test_passes(chip_id))
+    if (!call_pack_test_passes(chip_id)) {
         return (ChipSum){0, 0};
-
+    }
 
     Rec_compute_chip_count_entry *chip_table = ((Rec_compute_chip_count_entry *)eToolkit.Unk2002230_Ptr);
     Rec_compute_chip_count_entry *entry = &chip_table[chip_id];
@@ -468,8 +471,9 @@ ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId
             u32 entryId = entry & CHIP_ID_MASK;
             u32 entryCode = entry >> 9;
             if (chipId == entryId && chipCode == entryCode) {
-                if (pack_has_chip_of_code(entryId, entryCode) == 0)
+                if (pack_has_chip_of_code(entryId, entryCode) == 0) {
                     count++;
+                }
             }
         }
         folderIdx++;
@@ -537,8 +541,9 @@ typedef struct {
  * search_code, or 0 if none match. */
 static u32 find_chip_code_index(u8 *chip_data, u32 search_code) {
     for (u32 index = 0; index < CHIP_CODE_SLOTS; index++) {
-        if (chip_data[index] == search_code)
+        if (chip_data[index] == search_code) {
             return index;
+        }
     }
     return 0;
 }
@@ -568,17 +573,17 @@ Next getOffsetToQuantityOfChipCodeMaybe_8021c7c(void) {
 }
 
 /* ── battle_countValidChipSlots_8021CA8 ── */
-#define NUM_CHIPS           0x140
-#define SLOTS_PER_CHIP      4
-#define CHIP_TABLE_STRIDE   0xC
-#define CHIP_EMPTY          0xFF
-#define CHIP_FLAGS_EXCLUDE  0x20
-#define CHIP_TYPE_SUBTOTAL  2   /* chip type whose entries also feed a subtotal */
+#define NUM_CHIPS          0x140
+#define SLOTS_PER_CHIP     4
+#define CHIP_TABLE_STRIDE  0xC
+#define CHIP_EMPTY         0xFF
+#define CHIP_FLAGS_EXCLUDE 0x20
+#define CHIP_TYPE_SUBTOTAL 2 /* chip type whose entries also feed a subtotal */
 
 /* Byte positions inside the 44-byte chip data record. */
 enum {
-    CHIP_RECORD_TYPE_BYTE  = 7,  /* chip type */
-    CHIP_RECORD_FLAGS_BYTE = 9,  /* chip flags; bit 5 excludes the chip */
+    CHIP_RECORD_TYPE_BYTE = 7,  /* chip type */
+    CHIP_RECORD_FLAGS_BYTE = 9, /* chip flags; bit 5 excludes the chip */
 };
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -605,19 +610,23 @@ s32 count_valid_chip_slots(void) {
 
     for (s32 chip_index = 0; chip_index < NUM_CHIPS; chip_index++) {
         u8 *chip = call_get_chip_data(chip_index);
-        if (!call_chip_pack_eligible(chip_index))
+        if (!call_chip_pack_eligible(chip_index)) {
             continue;
+        }
 
         for (s32 slot = 0; slot < SLOTS_PER_CHIP; slot++) {
-            if (chip[slot] == CHIP_EMPTY)
+            if (chip[slot] == CHIP_EMPTY) {
                 continue;
-            if (chip[CHIP_RECORD_FLAGS_BYTE] & CHIP_FLAGS_EXCLUDE)
+            }
+            if (chip[CHIP_RECORD_FLAGS_BYTE] & CHIP_FLAGS_EXCLUDE) {
                 continue;
+            }
 
             u8 entry = *(u8 *)(chip_count_table + CHIP_TABLE_STRIDE * chip_index + slot);
             total += entry;
-            if (chip[CHIP_RECORD_TYPE_BYTE] == CHIP_TYPE_SUBTOTAL)
+            if (chip[CHIP_RECORD_TYPE_BYTE] == CHIP_TYPE_SUBTOTAL) {
                 type_subtotal += entry;
+            }
         }
     }
     (void)type_subtotal;
@@ -635,9 +644,7 @@ void zero_fill_halfwords(u32 dest, u32 size);
 
 /* Clears the battle work buffer at unk_203A0A0 (0x2E0 bytes) by zero-filling it
  * halfword by halfword. */
-enum {
-    BATTLE_WORK_BUFFER_SIZE = 0x2E0
-};
+enum { BATTLE_WORK_BUFFER_SIZE = 0x2E0 };
 
 static void clear_battle_work_buffer(void) {
     zero_fill_halfwords(A_unk_203A0A0, BATTLE_WORK_BUFFER_SIZE);
@@ -693,10 +700,7 @@ Next getByteInStructArray(void) {
 void zero_fill_halfwords(u32 dest, u32 size);
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-enum {
-    WORK_BUFFER_BYTES = 0x40,
-    TEXT_BUFFER_INIT_BYTES = 8
-};
+enum { WORK_BUFFER_BYTES = 0x40, TEXT_BUFFER_INIT_BYTES = 8 };
 
 /* Clear the work buffer and initialize both pairs of text buffers. */
 void reset_text_buffers(void) {

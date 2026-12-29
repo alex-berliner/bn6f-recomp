@@ -113,6 +113,7 @@ def rewrite_part(part: str, text: str, fns: list) -> tuple[str, Counter, Counter
 
 
 def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
+    import lint
     import north_star
     import struct_pass
     typed = north_star.typed_parts()
@@ -120,7 +121,8 @@ def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
     for f, p in struct_pass.game_parts(game):
         if (only is not None and p.owner not in only) or p.owner not in typed:
             continue
-        new, done, left = rewrite_part(p.owner, p.text, typed[p.owner])
+        fns = [fn for fn in lint.scan_file(f, p.text) if north_star.judged(fn)]     # their text as it stands in p.text
+        new, done, left = rewrite_part(p.owner, p.text, fns)
         if new != p.text:
             out.append(Plan(p.owner, f, new, p.text, done, left))
     return out

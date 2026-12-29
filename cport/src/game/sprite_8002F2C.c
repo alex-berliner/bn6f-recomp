@@ -13,7 +13,6 @@
  * the object address plus the offset in the header's TypeAndSpriteOffset byte. */
 #define SPRITE_MOSAIC_BIT 0x10
 
-
 ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address) {
     ClearMosaicResult result;
     u32 sprite_address = object_address + object_sprite_offset(header);
@@ -73,7 +72,6 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
 /* CurFrame is a halfword; its high byte belongs to another field and is kept as it is. */
 #define CUR_FRAME_HIGH_BYTE_MASK 0xFF00
 
-
 /* Set the flip state of an object's sprite.
  * flipMode is shifted into bits 4-5: bit 0 and bit 1 select the two flips. */
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object) {
@@ -116,10 +114,7 @@ Next sprite_setFlip(void) {
 }
 
 /* ── sprite_getFlip ── */
-enum {
-    SPRITE_FRAME_FLIP_MASK = 0x30,
-    SPRITE_FRAME_FLIP_SHIFT = 4
-};
+enum { SPRITE_FRAME_FLIP_MASK = 0x30, SPRITE_FRAME_FLIP_SHIFT = 4 };
 
 /* Return the horizontal and vertical flip bits of the current sprite frame. */
 u32 get_sprite_flip_bits(BattleObject *object_addr) {
@@ -140,8 +135,7 @@ Next sprite_getFlip(void) {
  * The sprite block is found from the high nibble of the object's SpriteOffset
  * (times 16), added to the object pointer. */
 
-#define SPRITE_FLAG2_NO_SHADOW   4      /* SpriteFlags2 bit 2: shadow off */
-
+#define SPRITE_FLAG2_NO_SHADOW 4 /* SpriteFlags2 bit 2: shadow off */
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
     SpriteNoShadowResult result;
@@ -159,7 +153,7 @@ SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
 /* sprite_noShadow(r5 = object) -> r0 (new flags), r1 (1), r3 (sprite pointer), nz c v. */
 Next sprite_noShadow(void) {
     SpriteNoShadowResult res = set_sprite_no_shadow(G(ObjectHeader, R5));
-    R3 = (u32)res.sprite;   /* guest address of the sprite block */
+    R3 = (u32)res.sprite; /* guest address of the sprite block */
     R0 = res.flags;
     R1 = res.resultFlag;
     RETURN_TO_CALLER();
@@ -175,7 +169,7 @@ SpriteSlot store_script_param(ObjectHeader *header, u32 script_param) {
     u32 sprite_offset = object_sprite_offset(header);
     u32 sprite_addr = (u32)header + sprite_offset;
     object_sprite(header)->ScriptParam = script_param;
-    return (SpriteSlot){ sprite_addr, sprite_offset };
+    return (SpriteSlot){sprite_addr, sprite_offset};
 }
 
 /* sprite_setUnk0x2c(r0 = script param, r5 = object) -> r3, flags from the add */
@@ -212,8 +206,8 @@ Next sprite_getUnk0x2c(void) {
 /* The object's sprite block starts at the offset given by the high nibble of
  * its SpriteOffset byte. */
 #define SPRITE_BLOCK_OFFSET_MASK 0xF0
-#define WORD_TOP_BIT 0x80000000u
-#define WORD_BITS 32
+#define WORD_TOP_BIT             0x80000000u
+#define WORD_BITS                32
 
 /* Sets one bit in the 32-bit word at +0x2C of the object's sprite block.
  * Bit `shift` counts from the top: shift 0 sets bit 31, shift 31 sets bit 0,
@@ -239,8 +233,8 @@ Next sprite_setBitFromTopAt2C_8002FBE(void) {
  * SPRITE_FLAG_COUNT: number of bits in the sprite block's flag word.
  * FIRST_SPRITE_FLAG: flag number 0 is the top bit of that word. */
 #define SPRITE_OFFSET_MASK_sub_8002FD4 0xF0
-#define SPRITE_FLAG_COUNT 32
-#define FIRST_SPRITE_FLAG 0x80000000u
+#define SPRITE_FLAG_COUNT              32
+#define FIRST_SPRITE_FLAG              0x80000000u
 
 /* Clear one flag in the sprite block of the object. The flag is selected by the
  * low byte of flag_index, counted from the top of the word. An index of 32 or
@@ -251,8 +245,9 @@ static void clear_sub_block_flag(ObjectHeader *obj, u32 flag_index) {
     u32 shift = flag_index & 0xFF;
     u32 mask = 0;
 
-    if (shift < SPRITE_FLAG_COUNT)
+    if (shift < SPRITE_FLAG_COUNT) {
         mask = FIRST_SPRITE_FLAG >> shift;
+    }
 
     sprite->unk_2C &= ~mask;
 }
@@ -284,7 +279,8 @@ Next object_writeSubstructField30_8002FEC(void) {
 
 /* ── sprite_clearWordAt34ByByte2HighNibble_8002FF8 ── */
 enum {
-    SPRITE_BLOCK_OFFSET_MASK_sub_8002FF8 = 0xF0, /* high nibble of SpriteOffset: byte offset of the sprite block in the object */
+    SPRITE_BLOCK_OFFSET_MASK_sub_8002FF8 =
+        0xF0, /* high nibble of SpriteOffset: byte offset of the sprite block in the object */
 };
 
 /* Clears the 32-bit word at +0x34 of an object's sprite block. The block
@@ -292,7 +288,8 @@ enum {
  * by the high nibble of the header's SpriteOffset byte. */
 static void clear_sprite_subslot_field(ObjectHeader *object) {
     Rec_clear_sprite_subslot_field_subslot *sprite_block =
-        (Rec_clear_sprite_subslot_field_subslot *)((u8 *)object + (object->SpriteOffset & SPRITE_BLOCK_OFFSET_MASK_sub_8002FF8));
+        (Rec_clear_sprite_subslot_field_subslot *)((u8 *)object +
+                                                   (object->SpriteOffset & SPRITE_BLOCK_OFFSET_MASK_sub_8002FF8));
     sprite_block->unk_34 = 0;
 }
 
@@ -346,8 +343,8 @@ Next sprite_clearSlotFlag20_8003018(void) {
 /* ── sprite_setCurFrameBits0CAndFlags2Bit40_800302A ── */
 enum {
     CUR_FRAME_FIELD_SHIFT = 2,
-    CUR_FRAME_FIELD_MASK = 0x0C,          /* bits 2-3 of CurFrame's low byte */
-    SPRITE_FLAGS2_FRAME_FIELD_SET = 0x40  /* set whenever that field is written */
+    CUR_FRAME_FIELD_MASK = 0x0C,         /* bits 2-3 of CurFrame's low byte */
+    SPRITE_FLAGS2_FRAME_FIELD_SET = 0x40 /* set whenever that field is written */
 };
 
 /* Sets the 2-bit field (bits 2-3) of the object's sprite CurFrame from the low
@@ -369,32 +366,37 @@ Next sprite_setCurFrameBits0CAndFlags2Bit40_800302A(void) {
 
 /* ── sprite_setSubEntryPaletteBank_800304A ── */
 
-#define SIGN_BIT_MASK         0x80000000u
-#define SIGNED_MAX            0x7FFFFFFFu
-#define ALL_BITS_SET          0xFFFFFFFFu
-#define PALETTE_BANK_MASK     0x0F
-#define PALETTE_BANK_SHIFT    4
-#define BANK_CARRY_SHIFT      28
+#define SIGN_BIT_MASK      0x80000000u
+#define SIGNED_MAX         0x7FFFFFFFu
+#define ALL_BITS_SET       0xFFFFFFFFu
+#define PALETTE_BANK_MASK  0x0F
+#define PALETTE_BANK_SHIFT 4
+#define BANK_CARRY_SHIFT   28
 
 static void flag_operands_for(bool carry, bool overflow, u32 *a, u32 *b) {
     if (carry) {
         if (overflow) {
-            *a = SIGN_BIT_MASK;  *b = SIGN_BIT_MASK;  /* C=1, V=1 */
+            *a = SIGN_BIT_MASK;
+            *b = SIGN_BIT_MASK; /* C=1, V=1 */
         } else {
-            *a = ALL_BITS_SET;   *b = 1;              /* C=1, V=0 */
+            *a = ALL_BITS_SET;
+            *b = 1; /* C=1, V=0 */
         }
     } else {
         if (overflow) {
-            *a = SIGNED_MAX;     *b = 1;              /* C=0, V=1 */
+            *a = SIGNED_MAX;
+            *b = 1; /* C=0, V=1 */
         } else {
-            *a = 0;              *b = 0;              /* C=0, V=0 */
+            *a = 0;
+            *b = 0; /* C=0, V=0 */
         }
     }
 }
 
 /* Set the palette bank nibble (high nibble of OamAttributes) of the object's sprite block
  * (object_sprite()). object_addr is the numeric address of object. */
-PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr) {
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr) {
     PaletteBankResult res;
     u32 offset = object_sprite_offset(object);
     u32 sub_entry_addr = offset + object_addr;
@@ -417,7 +419,8 @@ PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_80030
 }
 
 Next sprite_setSubEntryPaletteBank_800304A(void) {
-    PaletteBankResult res = set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(R0, G(ObjectHeader, R5), R5);
+    PaletteBankResult res =
+        set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(R0, G(ObjectHeader, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -431,7 +434,7 @@ enum { SPRITE_OFFSET_MASK = 0xF0 };
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value) {
     u32 spriteOffset = obj->SpriteOffset & SPRITE_OFFSET_MASK;
     ObjectSprite *sprite = (ObjectSprite *)((u8 *)obj + spriteOffset);
-    *(u8 *)&sprite->SpriteExtraBytes = value;   /* only the first byte is written */
+    *(u8 *)&sprite->SpriteExtraBytes = value; /* only the first byte is written */
     return spriteOffset;
 }
 
@@ -443,9 +446,7 @@ Next sprite_setSubRecordFieldA_8003060(void) {
 }
 
 /* ── slotList_storeHalfwordAndClearField_800306C ── */
-enum {
-    SLOT_SELECTOR_MASK = 0xF0
-};
+enum { SLOT_SELECTOR_MASK = 0xF0 };
 
 /* The selector's high nibble gives the byte offset of the selected slot. */
 static Rec_slot_store_halfword_and_clear_field_entry *slot_entry_base(Rec_slot_entry_base_slot *slot) {
@@ -486,7 +487,7 @@ SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite) {
     block->X = x;
     block->Y = y;
 
-    SpriteBlock result = { (uintptr_t)block, index * sizeof(SpriteSubBlock) };
+    SpriteBlock result = {(uintptr_t)block, index * sizeof(SpriteSubBlock)};
     return result;
 }
 
@@ -557,9 +558,7 @@ typedef struct ShadowRecord {
     u8 pad_03[2];
 } ShadowRecord;
 
-enum {
-    SHADOW_LIST_END = 0xFF
-};
+enum { SHADOW_LIST_END = 0xFF };
 
 /* Walk the shadow offset list of the sprite's current animation frame and return
  * the (X,Y) shadow offset of record target_frame, or (0,0) if the list ends first. */
@@ -577,11 +576,13 @@ struct ShadowOffset get_shadow_offset(ObjectHeader *sprite_object, u32 target_fr
     const u32 *list_offsets = (const u32 *)shadow_data;
     const ShadowRecord *record = (const ShadowRecord *)(shadow_data + list_offsets[frame_index]);
 
-    for (u32 i = 0; ; i++, record++) {
-        if (record->flag == SHADOW_LIST_END)
-            return (struct ShadowOffset){ 0, 0 };
-        if (i == target_frame)
-            return (struct ShadowOffset){ record->x, record->y };
+    for (u32 i = 0;; i++, record++) {
+        if (record->flag == SHADOW_LIST_END) {
+            return (struct ShadowOffset){0, 0};
+        }
+        if (i == target_frame) {
+            return (struct ShadowOffset){record->x, record->y};
+        }
     }
 }
 

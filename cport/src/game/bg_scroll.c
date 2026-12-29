@@ -20,31 +20,38 @@
 #include "game.h"
 #include "runtime.h"
 #include <stdbool.h>
+
 /* ── drawBGTileMapLeftColumns_803066E ── */
-enum {  /* bn6f include/structs/MapTilesState200be70.inc, not in the shared header */
-    TILES_MAP_WIDTH = 0x00, TILES_MAP_HEIGHT = 0x01,
-    TILES_WINDOW_X = 0x04, TILES_WINDOW_Y = 0x06,  /* Unk_04/06: the camera tile the window was drawn for */
+enum { /* bn6f include/structs/MapTilesState200be70.inc, not in the shared header */
+       TILES_MAP_WIDTH = 0x00,
+       TILES_MAP_HEIGHT = 0x01,
+       TILES_WINDOW_X = 0x04,
+       TILES_WINDOW_Y = 0x06, /* Unk_04/06: the camera tile the window was drawn for */
 };
-enum {  /* bn6f include/structs/Camera.inc */
-    CAMERA_X = 0x04, CAMERA_Y = 0x06,              /* Unk_04/06: position in pixels */
+enum { /* bn6f include/structs/Camera.inc */
+       CAMERA_X = 0x04,
+       CAMERA_Y = 0x06, /* Unk_04/06: position in pixels */
 };
-#define MAP_TILES_STATE A_eMapTilesState200be70  /* eMapTilesState200be70 */
-#define WINDOW_TILES    32  /* the BG tile-id blocks are 32x32 */
-#define REDRAW_DISTANCE 5   /* the camera jumped this many tiles: redraw everything */
+#define MAP_TILES_STATE A_eMapTilesState200be70 /* eMapTilesState200be70 */
+#define WINDOW_TILES    32                      /* the BG tile-id blocks are 32x32 */
+#define REDRAW_DISTANCE 5                       /* the camera jumped this many tiles: redraw everything */
 
 /* ── the map's tile ids ──────────────────────────────────────────────── */
 
-typedef struct { u32 first, second; } TileIds;  /* a map cell's ids in the tilemap's two layers */
+typedef struct {
+    u32 first, second;
+} TileIds; /* a map cell's ids in the tilemap's two layers */
 
 static bool on_map(u32 tiles, u32 x, u32 y) {
-    return (s32)x >= 0 && (s32)x < (s32)LD8(tiles + TILES_MAP_WIDTH)
-        && (s32)y >= 0 && (s32)y < (s32)LD8(tiles + TILES_MAP_HEIGHT);
+    return (s32)x >= 0 && (s32)x < (s32)LD8(tiles + TILES_MAP_WIDTH) && (s32)y >= 0 &&
+           (s32)y < (s32)LD8(tiles + TILES_MAP_HEIGHT);
 }
 
 /* The tile ids of map cell (x, y); off the map, those of cell (0, 0). */
 static TileIds tile_ids_at(u32 tiles, u32 x, u32 y) {
-    if (!on_map(tiles, x, y))
+    if (!on_map(tiles, x, y)) {
         x = y = 0;
+    }
     u32 tilemap = LD32(tiles + oMapTilesState200be70_TilemapPtr);
     u32 cell = x * 2 + y * (LD8(tiles + TILES_MAP_WIDTH) * 2);
     return (TileIds){
@@ -60,17 +67,17 @@ static TileIds tile_ids_at(u32 tiles, u32 x, u32 y) {
  * cell (cx + map_dx + MapWidth/2, cy + map_dy + MapHeight/2) in window entry
  * ((cx + window_dx) & 31, (cy + window_dy) & 31). */
 typedef struct {
-    bool column;          /* a column (the camera moved sideways) or a row (up or down) */
-    s32 next_strip;       /* where the next strip is when several scrolled into view */
+    bool column;    /* a column (the camera moved sideways) or a row (up or down) */
+    s32 next_strip; /* where the next strip is when several scrolled into view */
     s32 map_dx, map_dy;
     s32 window_dx, window_dy;
 } Edge;
 
 /* (The original adds -32 for the left and top edges: the same window entries.) */
-static const Edge LEFT_EDGE   = { .column = true,  .next_strip = +1, .map_dx = -15, .map_dy = -10, .window_dx = 0 };
-static const Edge RIGHT_EDGE  = { .column = true,  .next_strip = -1, .map_dx = +15, .map_dy = -10, .window_dx = 30 };
-static const Edge TOP_EDGE    = { .column = false, .next_strip = +1, .map_dx = -15, .map_dy = -10, .window_dy = 0 };
-static const Edge BOTTOM_EDGE = { .column = false, .next_strip = -1, .map_dx = -15, .map_dy = +10, .window_dy = 20 };
+static const Edge LEFT_EDGE = {.column = true, .next_strip = +1, .map_dx = -15, .map_dy = -10, .window_dx = 0};
+static const Edge RIGHT_EDGE = {.column = true, .next_strip = -1, .map_dx = +15, .map_dy = -10, .window_dx = 30};
+static const Edge TOP_EDGE = {.column = false, .next_strip = +1, .map_dx = -15, .map_dy = -10, .window_dy = 0};
+static const Edge BOTTOM_EDGE = {.column = false, .next_strip = -1, .map_dx = -15, .map_dy = +10, .window_dy = 20};
 
 static void put_tile_ids(u32 tiles, TileIds ids, u32 column, u32 row) {
     R0 = ids.first;
@@ -86,10 +93,11 @@ static void put_tile_ids(u32 tiles, TileIds ids, u32 column, u32 row) {
  * redraw the whole window when it moved REDRAW_DISTANCE tiles or more.
  * Returns whether it redrew everything. */
 static bool draw_edge(u32 tiles, u32 x, u32 y, u32 count, const Edge *edge) {
-    if (edge->column)
+    if (edge->column) {
         ST16(tiles + TILES_WINDOW_X, x);
-    else
+    } else {
         ST16(tiles + TILES_WINDOW_Y, y);
+    }
 
     if ((s32)count >= REDRAW_DISTANCE) {
         R0 = x;
@@ -106,10 +114,11 @@ static bool draw_edge(u32 tiles, u32 x, u32 y, u32 count, const Edge *edge) {
                                       cy + edge->map_dy + (LD8(tiles + TILES_MAP_HEIGHT) >> 1));
             put_tile_ids(tiles, ids, (cx + edge->window_dx) & 31, (cy + edge->window_dy) & 31);
         }
-        if (edge->column)
+        if (edge->column) {
             x += edge->next_strip;
-        else
+        } else {
             y += edge->next_strip;
+        }
     } while ((s32)--count > 0);
     return false;
 }
@@ -118,13 +127,25 @@ static bool draw_edge(u32 tiles, u32 x, u32 y, u32 count, const Edge *edge) {
  * scrollBGTileMapToCamera_8030580 below, which calls draw_edge directly, so they promise only
  * r5 and r10 (cport/host/difftest.cfg).
  * (r0 = camera tile x, r1 = camera tile y, r2 = tiles moved, r5 = eMapTilesState200be70) */
-Next drawBGTileMapLeftColumns_803066E(void) { draw_edge(R5, R0, R1, R2, (Edge *)&LEFT_EDGE);   RETURN_TO_CALLER(); }
+Next drawBGTileMapLeftColumns_803066E(void) {
+    draw_edge(R5, R0, R1, R2, (Edge *)&LEFT_EDGE);
+    RETURN_TO_CALLER();
+}
 
-Next drawBGTileMapRightColumns_80306C8(void) { draw_edge(R5, R0, R1, R2, (Edge *)&RIGHT_EDGE);  RETURN_TO_CALLER(); }
+Next drawBGTileMapRightColumns_80306C8(void) {
+    draw_edge(R5, R0, R1, R2, (Edge *)&RIGHT_EDGE);
+    RETURN_TO_CALLER();
+}
 
-Next drawBGTileMapTopRows_8030722(void) { draw_edge(R5, R0, R1, R2, (Edge *)&TOP_EDGE);    RETURN_TO_CALLER(); }
+Next drawBGTileMapTopRows_8030722(void) {
+    draw_edge(R5, R0, R1, R2, (Edge *)&TOP_EDGE);
+    RETURN_TO_CALLER();
+}
 
-Next drawBGTileMapBottomRows_803077C(void) { draw_edge(R5, R0, R1, R2, (Edge *)&BOTTOM_EDGE); RETURN_TO_CALLER(); }
+Next drawBGTileMapBottomRows_803077C(void) {
+    draw_edge(R5, R0, R1, R2, (Edge *)&BOTTOM_EDGE);
+    RETURN_TO_CALLER();
+}
 
 /* ── every frame ─────────────────────────────────────────────────────── */
 
@@ -141,31 +162,39 @@ Next scrollBGTileMapToCamera_8030580(void) {
     u32 tiles = MAP_TILES_STATE;
 
     s32 window_x = (s32)LDS16(tiles + TILES_WINDOW_X);
-    if ((s32)x < window_x)
+    if ((s32)x < window_x) {
         draw_edge(tiles, x, y, (u32)window_x - x, (Edge *)&LEFT_EDGE);
-    else if ((s32)x > window_x)
+    } else if ((s32)x > window_x) {
         draw_edge(tiles, x, y, x - (u32)window_x, (Edge *)&RIGHT_EDGE);
+    }
 
     s32 window_y = (s32)LDS16(tiles + TILES_WINDOW_Y);
     bool redrew = false;
-    if ((s32)y < window_y)
+    if ((s32)y < window_y) {
         redrew = draw_edge(tiles, x, y, (u32)window_y - y, (Edge *)&TOP_EDGE);
-    else if ((s32)y > window_y)
+    } else if ((s32)y > window_y) {
         redrew = draw_edge(tiles, x, y, y - (u32)window_y, (Edge *)&BOTTOM_EDGE);
+    }
 
     /* flags as the original leaves them: its `cmp r1, r2` when the window did not
      * move vertically, the redraw callback's after a redraw, else the row loop's
      * last `cmp r2, #0` */
-    if (y == (u32)window_y)
+    if (y == (u32)window_y) {
         SET_FLAGS_CMP(y, (u32)window_y);
-    else if (!redrew)
+    } else if (!redrew) {
         SET_FLAGS_CMP(0, 0);
+    }
 
     /* registers as the original's pops leave them (`pop {r1-r3}` brings back r8, r9, r12) */
     R1 = saved_r8;
     R2 = saved_r9;
     R3 = saved_r12;
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
-    R8 = saved_r8; R9 = saved_r9; R12 = saved_r12;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
     RETURN_TO_CALLER();
 }

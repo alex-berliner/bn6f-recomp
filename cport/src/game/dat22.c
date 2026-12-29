@@ -16,24 +16,24 @@
 enum {
     CUTSCENE_HEADER_BYTES = 9,
     CUTSCENE_BLOCK_WORDS = 0x21,
-    CUTSCENE_BLOCK_SRC = 0x10,     /* offset of the block in the source record */
-    CUTSCENE_BLOCK_DST = 0x5C      /* offset of the block in the cutscene state */
+    CUTSCENE_BLOCK_SRC = 0x10, /* offset of the block in the source record */
+    CUTSCENE_BLOCK_DST = 0x5C  /* offset of the block in the cutscene state */
 };
 
 /* layout as this function uses it */
 typedef struct {
     u8 pad_00[0x5];
-    u8 header[CUTSCENE_HEADER_BYTES];    /* 0x05 */
+    u8 header[CUTSCENE_HEADER_BYTES]; /* 0x05 */
     u8 pad_0E[0x2];
-    u32 block[CUTSCENE_BLOCK_WORDS];     /* 0x10 */
+    u32 block[CUTSCENE_BLOCK_WORDS]; /* 0x10 */
 } BeastCutsceneSource;
 
 /* layout as this function uses it */
 typedef struct {
     u8 unk_00;
-    u8 header[CUTSCENE_HEADER_BYTES];    /* 0x01 */
+    u8 header[CUTSCENE_HEADER_BYTES]; /* 0x01 */
     u8 pad_0A[0x52];
-    u32 block[CUTSCENE_BLOCK_WORDS];     /* 0x5C */
+    u32 block[CUTSCENE_BLOCK_WORDS]; /* 0x5C */
 } BeastCutsceneState;
 
 CutsceneCopyResult copy_cutscene_state(CutsceneSourceRecord *record) {
@@ -43,11 +43,13 @@ CutsceneCopyResult copy_cutscene_state(CutsceneSourceRecord *record) {
     BeastCutsceneState *state = (BeastCutsceneState *)(&areaStatePointer_8086D18)[1];
     u32 i;
 
-    for (i = 0; i < CUTSCENE_HEADER_BYTES; i++)
+    for (i = 0; i < CUTSCENE_HEADER_BYTES; i++) {
         state->header[i] = source->header[i];
+    }
 
-    for (i = 0; i < CUTSCENE_BLOCK_WORDS; i++)
+    for (i = 0; i < CUTSCENE_BLOCK_WORDS; i++) {
         state->block[i] = source->block[i];
+    }
 
     /* byte offsets just past the copied block on each side */
     result.srcOffset = CUTSCENE_BLOCK_SRC + sizeof(source->block);
@@ -75,11 +77,7 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-enum {
-    TRAIL_HEADER_BYTES = 9,
-    TRAIL_WORDS = 33
-};
-
+enum { TRAIL_HEADER_BYTES = 9, TRAIL_WORDS = 33 };
 
 /* Active player trail buffer, layout as this function uses it. */
 typedef struct {
@@ -97,11 +95,13 @@ u32 copy_player_trail_from_save(PlayerTrail *trail) {
     SavedPlayerTrail *save = beastStartScreenCutscene_8086D1C;
     u32 i;
 
-    for (i = 0; i < TRAIL_HEADER_BYTES; i++)
+    for (i = 0; i < TRAIL_HEADER_BYTES; i++) {
         trail->header[i] = save->header[i];
+    }
 
-    for (i = 0; i < TRAIL_WORDS; i++)
+    for (i = 0; i < TRAIL_WORDS; i++) {
         trail->words[i] = save->words[i];
+    }
 
     call_reqBBS_setFlag_e17b0f7_8140A00();
     return sizeof(SavedPlayerTrail);

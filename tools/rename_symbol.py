@@ -28,6 +28,7 @@ the pairs are listed in its body, one per line.
 import datetime, os, re, subprocess, sys
 import yaml
 
+import cformat  # tools/cformat.py: the layout of cport/src/game
 import gamepaths  # tools/gamepaths.py: the game profile (tools/paths.env)
 import snapshot_names  # tools/snapshot_names.py: the snapshot store under today's names
 
@@ -117,6 +118,8 @@ def main():
         for old, new in pairs:
             new_text = word(old, prefixes).sub(lambda m: m.group(1)[:len(m.group(1)) - len(old)] + new, new_text)
         if new_text != text:
+            if cformat.is_game(path):       # another name length, other line breaks
+                new_text = cformat.pretty(new_text)
             touched.setdefault(path, text)
             open(path, "w", encoding="utf-8", errors="surrogateescape").write(new_text)
     for p in bn6f_files():

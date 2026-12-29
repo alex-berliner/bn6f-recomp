@@ -48,6 +48,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 import struct_pass as sp          # noqa: E402
 
 GAME = ROOT / "cport" / "src" / "game"
@@ -87,7 +88,7 @@ def load(game: Path) -> list[Fn]:
     m = sp.model()
     fns: list[Fn] = []
     for path in sorted(game.glob("*.c")):
-        text = path.read_text(errors="replace")
+        text = cformat.read(path, keep_lines=True)
         b = sp.blank(text)
         for f in lint.scan_file(path.name, text):
             if f.kind not in ("typed", "next"):

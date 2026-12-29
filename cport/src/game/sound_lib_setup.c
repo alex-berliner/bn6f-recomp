@@ -27,39 +27,39 @@
 
 /* m4a's SoundInfo layout (bn6f libs.s), not one of the game's structs. */
 enum {
-    SOUND_INFO_IDENT                  = 0x00,
-    SOUND_INFO_PCM_DMA_COUNTER        = 0x04, /* u8 */
-    SOUND_INFO_FREQ                   = 0x08, /* the rate index, 1-12 */
-    SOUND_INFO_PCM_DMA_PERIOD         = 0x0B, /* u8 */
+    SOUND_INFO_IDENT = 0x00,
+    SOUND_INFO_PCM_DMA_COUNTER = 0x04, /* u8 */
+    SOUND_INFO_FREQ = 0x08,            /* the rate index, 1-12 */
+    SOUND_INFO_PCM_DMA_PERIOD = 0x0B,  /* u8 */
     SOUND_INFO_PCM_SAMPLES_PER_VBLANK = 0x10,
-    SOUND_INFO_PCM_FREQ               = 0x14,
-    SOUND_INFO_DIV_FREQ               = 0x18,
-    SOUND_INFO_PCM_BUFFER             = 0x350,
+    SOUND_INFO_PCM_FREQ = 0x14,
+    SOUND_INFO_DIV_FREQ = 0x18,
+    SOUND_INFO_PCM_BUFFER = 0x350,
 };
 
 /* m4a's own numbers, as the setup code uses them. */
-#define SOUND_INFO_PTR         A_byte_3007FF0   /* the word holding the SoundInfo pointer */
-#define ID_NUMBER              ((u32)0x68736D53)  /* m4a's ident: 'Smsh' */
-#define ID_STEP                ((u32)10)          /* how far the ident moves off and back on */
-#define ID_TEST_ADDEND         ((u32)0x978C92AD)  /* -ID_NUMBER: the tag test sums this in */
+#define SOUND_INFO_PTR A_byte_3007FF0    /* the word holding the SoundInfo pointer */
+#define ID_NUMBER      ((u32)0x68736D53) /* m4a's ident: 'Smsh' */
+#define ID_STEP        ((u32)10)         /* how far the ident moves off and back on */
+#define ID_TEST_ADDEND ((u32)0x978C92AD) /* -ID_NUMBER: the tag test sums this in */
 
-#define PCM_RATE_TABLE         A_pcmSamplesPerVBlankTable  /* m4a's pcmSamplesPerVBlank table */
-#define PCM_DMA_BUF_SIZE       ((u32)1584)     /* the bytes one PCM buffer holds */
-#define PCM_FREQ_NUMERATOR     ((u32)597275)   /* 0x91D1B; with the two below this is */
-#define PCM_FREQ_ROUNDING      ((u32)5000)     /* 0x1388  pcmFreq = (597275 * samples */
-#define PCM_FREQ_DIVISOR       ((u32)10000)    /* 0x2710      + 5000) / 10000 */
-#define TIMER_CLOCK            ((u32)16777216) /* 0x1000000: the timers' 16.78 MHz clock */
-#define TIMER_RELOAD_NUMERATOR ((u32)280896)   /* 0x44940: m4a's reload numerator */
-#define VCOUNT_START_LINE      ((u8)159)       /* where Timer 0 is restarted */
+#define PCM_RATE_TABLE         A_pcmSamplesPerVBlankTable /* m4a's pcmSamplesPerVBlank table */
+#define PCM_DMA_BUF_SIZE       ((u32)1584)                /* the bytes one PCM buffer holds */
+#define PCM_FREQ_NUMERATOR     ((u32)597275)              /* 0x91D1B; with the two below this is */
+#define PCM_FREQ_ROUNDING      ((u32)5000)                /* 0x1388  pcmFreq = (597275 * samples */
+#define PCM_FREQ_DIVISOR       ((u32)10000)               /* 0x2710      + 5000) / 10000 */
+#define TIMER_CLOCK            ((u32)16777216)            /* 0x1000000: the timers' 16.78 MHz clock */
+#define TIMER_RELOAD_NUMERATOR ((u32)280896)              /* 0x44940: m4a's reload numerator */
+#define VCOUNT_START_LINE      ((u8)159)                  /* where Timer 0 is restarted */
 
 /* the DMA words m4a writes while taking its two PCM DMAs down and back up */
-#define DMA_ACTIVE_BIT         ((u32)0x02000000)
-#define DMA_PAUSE_WORD         ((u32)0x84400004)
-#define DMA_32BIT_CONTROL      ((u16)0x0400)
-#define DMA_RESTART_CONTROL    ((u16)0xB600)
+#define DMA_ACTIVE_BIT      ((u32)0x02000000)
+#define DMA_PAUSE_WORD      ((u32)0x84400004)
+#define DMA_32BIT_CONTROL   ((u16)0x0400)
+#define DMA_RESTART_CONTROL ((u16)0xB600)
 
-#define SWI_CPU_SET  0x0B               /* CpuSet, used here as CpuFill32 */
-#define CPU_FILL_32BIT        ((u32)0x5000318)  /* mode: 32-bit, source fixed, 0x318 words */
+#define SWI_CPU_SET    0x0B             /* CpuSet, used here as CpuFill32 */
+#define CPU_FILL_32BIT ((u32)0x5000318) /* mode: 32-bit, source fixed, 0x318 words */
 
 /* ── divsi3 ──────────────────────────────────────────────────────────── */
 
@@ -71,44 +71,47 @@ typedef struct {
     u32 r1, r2, r3, r12;
 } Division;
 
-
-
 /* ── taking the PCM DMA off ──────────────────────────────────────────── */
 
 /* What m4aSoundVSyncOff leaves in r2/r3: the SoundInfo pointer and the tag
  * test constant when the block was already offline, else whatever the CpuSet
  * BIOS call left. */
-typedef struct { u32 r2, r3; } VsyncOffRegisters;
+typedef struct {
+    u32 r2, r3;
+} VsyncOffRegisters;
 
 static VsyncOffRegisters sound_vsync_off(void) {
     u32 *info = G(u32, LD32(SOUND_INFO_PTR));
     u32 ident = LD32((u32)(uintptr_t)info + SOUND_INFO_IDENT);
 
-    if ((u32)(ident + ID_TEST_ADDEND) > 1u)  /* neither ID_NUMBER nor ID_NUMBER + 1 */
-        return (VsyncOffRegisters){ .r2 = (u32)(uintptr_t)info, .r3 = ID_TEST_ADDEND };
+    if ((u32)(ident + ID_TEST_ADDEND) > 1u) { /* neither ID_NUMBER nor ID_NUMBER + 1 */
+        return (VsyncOffRegisters){.r2 = (u32)(uintptr_t)info, .r3 = ID_TEST_ADDEND};
+    }
 
     ST32((u32)(uintptr_t)info + SOUND_INFO_IDENT, ident + ID_STEP);
 
-    ST16(A_Timer0Control, 0);                    /* stop Timer 0 */
+    ST16(A_Timer0Control, 0); /* stop Timer 0 */
 
-    if (LD32(A_DMA1WordCount) & DMA_ACTIVE_BIT)  /* still repeating: reload the word */
+    if (LD32(A_DMA1WordCount) & DMA_ACTIVE_BIT) { /* still repeating: reload the word */
         ST32(A_DMA1WordCount, DMA_PAUSE_WORD);
-    if (LD32(A_DMA2WordCount) & DMA_ACTIVE_BIT)
+    }
+    if (LD32(A_DMA2WordCount) & DMA_ACTIVE_BIT) {
         ST32(A_DMA2WordCount, DMA_PAUSE_WORD);
+    }
 
-    ST16(A_DMA1Control, DMA_32BIT_CONTROL);      /* both controls: 32-bit transfers */
+    ST16(A_DMA1Control, DMA_32BIT_CONTROL); /* both controls: 32-bit transfers */
     ST16(A_DMA1Control + 0xC, DMA_32BIT_CONTROL);
 
-    u32 *zero = G(u32, SP -= 4);                          /* the word the fill reads over and over */
+    u32 *zero = G(u32, SP -= 4); /* the word the fill reads over and over */
     ST32((u32)(uintptr_t)zero, 0);
 
     R0 = (u32)(uintptr_t)zero;
     R1 = (u32)(uintptr_t)info + SOUND_INFO_PCM_BUFFER;
     R2 = CPU_FILL_32BIT;
-    R3 = 0x400;                                  /* as the original: its shifted control word */
-    swi_call(SWI_CPU_SET);                       /* CpuFill32 zero over pcmBuffer */
+    R3 = 0x400;            /* as the original: its shifted control word */
+    swi_call(SWI_CPU_SET); /* CpuFill32 zero over pcmBuffer */
 
-    VsyncOffRegisters left = { .r2 = R2, .r3 = R3 };
+    VsyncOffRegisters left = {.r2 = R2, .r3 = R3};
     SP += 4;
     return left;
 }
@@ -127,12 +130,8 @@ Next m4aSoundVSyncOff_814EF14(void) {
  * it. */
 typedef struct {
     u32 r1, r2, r3, r12;
-    bool started;      /* Timer 0 was restarted, so the flags are that start's */
-    u32 negated;       /* the reload before `neg r0, r0`, for C and V */
+    bool started; /* Timer 0 was restarted, so the flags are that start's */
+    u32 negated;  /* the reload before `neg r0, r0`, for C and V */
 } VsyncOnRegisters;
 
-
-
 /* ── a sound id's rate group and the constants derived from it ────────── */
-
-

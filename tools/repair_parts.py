@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/convert"), str(ROOT / "tools/verify")]
+import cformat  # noqa: E402
 import claude_convert as cc  # noqa: E402
 import farm  # noqa: E402
 import layout  # noqa: E402
@@ -103,11 +104,11 @@ def apply(names: list[str]) -> list[str]:
         file = where[n][0]
         head, ps = layout.parts_of(file, files[file])
         old = next(p for p in ps if p.owner == n)
-        if old.text.rstrip() != (OUT / n / "old_part.c").read_text().rstrip():
+        if old.text.rstrip() != cformat.reading((OUT / n / "old_part.c").read_text()):
             print(f"not applied {n}: the part changed since")
             continue
         others = set().union(*(cc.defined_names(p.text) for p in ps if p.owner != n))
-        code = cc.kept_apart([(n, body((OUT / n / "new_part.c").read_text().rstrip()))], others)[0][1]
+        code = cc.kept_apart([(n, body(cformat.reading((OUT / n / "new_part.c").read_text())))], others)[0][1]
         new = f"/* ── {n} ── */\n{code.strip()}"
         trial = files | {file: head + "\n\n".join(new if p.owner == n else p.text for p in ps) + "\n"}
         plan = layout.plan(trial, base=files)
@@ -115,7 +116,7 @@ def apply(names: list[str]) -> list[str]:
             print(f"not applied {n}: {'; '.join(plan.problems)[:200] or 'the layout would move parts'}")
             continue
         files = trial
-        (cc.GAME / file).write_text(files[file])
+        cformat.write(cc.GAME / file, files[file])
         r["installed"] = True
         (OUT / n / "result.json").write_text(json.dumps(r, indent=1) + "\n")
         done.append(n)

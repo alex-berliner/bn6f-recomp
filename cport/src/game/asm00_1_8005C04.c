@@ -67,8 +67,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
 
     /* Warp table indices start at one. */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    u32 warp_entry = (uintptr_t)warp->WarpDataPtr
-        + (warp->WarpIndex - 1) * WARP_ENTRY_BYTES;
+    u32 warp_entry = (uintptr_t)warp->WarpDataPtr + (warp->WarpIndex - 1) * WARP_ENTRY_BYTES;
     call_copy_words(warp_entry, (uintptr_t)warp, WARP_ENTRY_BYTES);
 
     game_state = eToolkit.GameStatePtr;
@@ -91,16 +90,14 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
                 game_state->SavedRealWorldY = player->Y;
                 game_state->SavedRealWorldZ = player->Z;
                 game_state->SavedRealWorldFacingDirection = player->FacingDirection;
-                game_state->SavedRealWorldMapId =
-                    (game_state->MapNumber << 8) | game_state->MapGroup;
+                game_state->SavedRealWorldMapId = (game_state->MapNumber << 8) | game_state->MapGroup;
             } else {
                 OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
                 game_state->SavedInternetX = player->X;
                 game_state->SavedInternetY = player->Y;
                 game_state->SavedInternetZ = player->Z;
                 game_state->SavedInternetFacingDirection = player->FacingDirection;
-                game_state->SavedInternetMapId =
-                    (game_state->MapNumber << 8) | game_state->MapGroup;
+                game_state->SavedInternetMapId = (game_state->MapNumber << 8) | game_state->MapGroup;
             }
         }
     }
@@ -168,12 +165,14 @@ Next map_triggerEnterMapOnWarp_8005C04(void) {
 
 /* ── subsystem_launchBBS ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_reqBBS_813E07C_result;
+typedef struct {
+    u32 r2;
+} call_reqBBS_813E07C_result;
 /* register form: generated wrapper: reqBBS_813E07C has no typed C interface yet */
 static inline call_reqBBS_813E07C_result call_reqBBS_813E07C(u32 r0) {
     R0 = r0;
     GUEST_CALL(reqBBS_813E07C);
-    return (call_reqBBS_813E07C_result){ R2 };
+    return (call_reqBBS_813E07C_result){R2};
 }
 
 void copy_overworld_player_to_game_state(void);
@@ -182,13 +181,16 @@ static inline void call_updatePlayerGameState_800107A_subsystem_launchBBS(void) 
     copy_overworld_player_to_game_state();
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchBBS;
+typedef struct {
+    u32 r1, r2, r3, r5;
+    bool c, v;
+} call_SetScreenFade_result_subsystem_launchBBS;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_subsystem_launchBBS call_SetScreenFade_subsystem_launchBBS(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_subsystem_launchBBS){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result_subsystem_launchBBS){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Subsystem index that cbGameState_80050EC dispatches to gameState_runFrameAndTeardownOnFadeEnd_800555A. */
@@ -234,11 +236,7 @@ static inline ScreenFadeResult call_SetScreenFade_subsystem_launchReqBBS(u32 fad
     return set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
-enum {
-    BBS_FADE_ID = 0xC,
-    BBS_FADE_SPEED = 0x10,
-    SUBSYSTEM_OVERWORLD_SCENE_STEP = 0x30
-};
+enum { BBS_FADE_ID = 0xC, BBS_FADE_SPEED = 0x10, SUBSYSTEM_OVERWORLD_SCENE_STEP = 0x30 };
 
 /* subsystem_launchReqBBS: switch to the BBS subsystem.
  * Resets the Request BBS GUI entry, remembers the current map group as the
@@ -254,8 +252,7 @@ ScreenFadeResult launch_req_bbs(u32 initArg) {
 
     call_updatePlayerGameState_800107A_subsystem_launchReqBBS();
 
-    ScreenFadeResult fade =
-        call_SetScreenFade_subsystem_launchReqBBS(BBS_FADE_ID, BBS_FADE_SPEED);
+    ScreenFadeResult fade = call_SetScreenFade_subsystem_launchReqBBS(BBS_FADE_ID, BBS_FADE_SPEED);
 
     /* Trigger gamestate_runOverworldSceneStep_80055CE via cbGameState_80050EC. */
     state->SubsystemIndex = SUBSYSTEM_OVERWORLD_SCENE_STEP;
@@ -274,12 +271,14 @@ Next subsystem_launchReqBBS(void) {
 
 /* ── subsystem_launchShop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_reqBBS_initRequestWorkArea_8046CC8_result;
+typedef struct {
+    u32 r2;
+} call_reqBBS_initRequestWorkArea_8046CC8_result;
 /* register form: generated wrapper: reqBBS_initRequestWorkArea_8046CC8 has no typed C interface yet */
 static inline call_reqBBS_initRequestWorkArea_8046CC8_result call_reqBBS_initRequestWorkArea_8046CC8(u32 r0) {
     R0 = r0;
     GUEST_CALL(reqBBS_initRequestWorkArea_8046CC8);
-    return (call_reqBBS_initRequestWorkArea_8046CC8_result){ R2 };
+    return (call_reqBBS_initRequestWorkArea_8046CC8_result){R2};
 }
 
 void copy_overworld_player_to_game_state(void);
@@ -288,13 +287,16 @@ static inline void call_updatePlayerGameState_800107A(void) {
     copy_overworld_player_to_game_state();
 }
 
-typedef struct { u32 r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchShop;
+typedef struct {
+    u32 r2, r3, r5;
+    bool c, v;
+} call_SetScreenFade_result_subsystem_launchShop;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_subsystem_launchShop(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_subsystem_launchShop){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result_subsystem_launchShop){R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Switch to the shop subsystem. Remember the map group being left, fade the
@@ -352,8 +354,8 @@ ChipTraderLaunchResult launch_chip_trader(u32 requiredChips) {
 
     if (availableChips < (s32)requiredChips) {
         /* No fade is started: the caller gets the category 2 and 5 counts in the third and fourth values. */
-        ScreenFadeResult noFade = { 0, 0, counts.cat2_count, counts.cat5_count, 0, 0, 0 };
-        return (ChipTraderLaunchResult){ CHIP_TRADER_TOO_FEW_CHIPS, noFade };
+        ScreenFadeResult noFade = {0, 0, counts.cat2_count, counts.cat5_count, 0, 0, 0};
+        return (ChipTraderLaunchResult){CHIP_TRADER_TOO_FEW_CHIPS, noFade};
     }
 
     call_submenu_initSceneChipTrader(requiredChips);
@@ -368,9 +370,9 @@ ChipTraderLaunchResult launch_chip_trader(u32 requiredChips) {
 
     /* Fade out, then switch to the trader scene. */
     gameState->SubsystemIndex = SUBSYSTEM_FADE_TRANSITION;
-    ScreenFadeResult fade = set_screen_fade(SCREEN_FADE_CHIP_TRADER, SCREEN_FADE_CHIP_TRADER_TIMER,
-                                            counts.cat2_count, (uintptr_t)gameState, counts.cat5_count);
-    return (ChipTraderLaunchResult){ CHIP_TRADER_LAUNCHED, fade };
+    ScreenFadeResult fade = set_screen_fade(SCREEN_FADE_CHIP_TRADER, SCREEN_FADE_CHIP_TRADER_TIMER, counts.cat2_count,
+                                            (uintptr_t)gameState, counts.cat5_count);
+    return (ChipTraderLaunchResult){CHIP_TRADER_LAUNCHED, fade};
 }
 
 /* subsystem_launchChipTrader(required chip count) -> flags NZ (Z set if launched) */
@@ -385,12 +387,16 @@ Next subsystem_launchChipTrader(void) {
 
 /* ── scene_resetAllStateForNewScene_8005D88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88 call_FreeAllObjectsOfSpecifiedTypes_scene_resetAllStateForNewScene_8005D88(u32 r0) {
+static inline call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88
+call_FreeAllObjectsOfSpecifiedTypes_scene_resetAllStateForNewScene_8005D88(u32 r0) {
     R0 = r0;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88){R2, R3, R4,  R5,  R6, R7,
+                                                                                               R8, R9, R10, R11, R12};
 }
 
 u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
@@ -435,15 +441,20 @@ static inline void call_sub_80385F0(void) {
     reset_scratch_and_set_main_state();
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result;
+typedef struct {
+    u32 r1, r2, r4, r5, r6, r7;
+    bool c, v;
+} call_RandomizeExtraToolkitPointers_result;
 /* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
 static inline call_RandomizeExtraToolkitPointers_result call_RandomizeExtraToolkitPointers(void) {
     GUEST_CALL(RandomizeExtraToolkitPointers);
-    return (call_RandomizeExtraToolkitPointers_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_RandomizeExtraToolkitPointers_result){R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline void call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNewScene_8005D88(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+static inline void call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNewScene_8005D88(u32 r4, u32 r5, u32 r6,
+                                                                                               u32 r7, u32 r9, u32 r11,
+                                                                                               u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -459,7 +470,8 @@ static inline void call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNe
  * graphics, effect, and toolkit setup steps in their original order. The last
  * step reloads the Navi stat boosts from the registers the earlier calls left. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32 entry_r6, u32 entry_r7,
+                                                                          u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -471,7 +483,8 @@ void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 en
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->Ptr_20 = 0;
 
-    call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88 freed = call_FreeAllObjectsOfSpecifiedTypes_scene_resetAllStateForNewScene_8005D88(0x25);
+    call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88 freed =
+        call_FreeAllObjectsOfSpecifiedTypes_scene_resetAllStateForNewScene_8005D88(0x25);
     call_resetAllGraphicsState_8005F40();
     call_runSetupStepAndClearWorkArea_8005F6C();
     call_sprite_initBattleFadeGfxState_80027C4();
@@ -483,8 +496,8 @@ void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 en
 
     /* r9, r11 and r12 are not touched by the calls after FreeAllObjectsOfSpecifiedTypes,
      * so their values come from its result. r4-r7 come from the last setup step. */
-    call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNewScene_8005D88(toolkit.r4, toolkit.r5, toolkit.r6, toolkit.r7,
-                                         freed.r9, freed.r11, freed.r12);
+    call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNewScene_8005D88(
+        toolkit.r4, toolkit.r5, toolkit.r6, toolkit.r7, freed.r9, freed.r11, freed.r12);
     R4 = kept_r4;
     R6 = kept_r6;
     R7 = kept_r7;
@@ -587,33 +600,46 @@ void clear_state_and_advance(void);
 
 /* generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet.
  * Its outputs are the work values the object walk leaves; only the last three are read. */
-typedef struct { u32 walk_2, walk_3, walk_4, walk_5, walk_6, walk_7, walk_8, walk_9, walk_10, walk_11, walk_12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+typedef struct {
+    u32 walk_2, walk_3, walk_4, walk_5, walk_6, walk_7, walk_8, walk_9, walk_10, walk_11, walk_12;
+} call_FreeAllObjectsOfSpecifiedTypes_result;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 object_types, u32 arg_a, u32 game_state_addr, u32 arg_b, u32 arg_c) {
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 object_types,
+                                                                                             u32 arg_a,
+                                                                                             u32 game_state_addr,
+                                                                                             u32 arg_b, u32 arg_c) {
     R0 = object_types;
     R4 = arg_a;
     R5 = game_state_addr;
     R6 = arg_b;
     R7 = arg_c;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* generated wrapper: zeroFill_8003AB2 has no typed C interface yet; it keeps the work values
  * that the last fill leaves behind (only fill_4 to fill_7 are read). */
-typedef struct { u32 fill_2, fill_3, fill_4, fill_5, fill_6, fill_7; } call_zeroFill_8003AB2_result;
+typedef struct {
+    u32 fill_2, fill_3, fill_4, fill_5, fill_6, fill_7;
+} call_zeroFill_8003AB2_result;
 /* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
     init_struct_2001010();
-    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7 };
+    return (call_zeroFill_8003AB2_result){R2, R3, R4, R5, R6, R7};
 }
 
 /* generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet; its
  * outputs are not used here. Its call leaves the final value of r2 behind, which the entry
  * hands back to its caller. */
-typedef struct { u32 out_1, out_2, out_3, out_8, out_9, out_10, out_11, out_12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
+typedef struct {
+    u32 out_1, out_2, out_3, out_8, out_9, out_10, out_11, out_12;
+    bool c, v;
+} call_reloadCurNaviStatBoosts_813c3ac_result;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 fill_4, u32 fill_5, u32 fill_6, u32 fill_7, u32 walk_9, u32 walk_11, u32 walk_12) {
+static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 fill_4, u32 fill_5,
+                                                                                               u32 fill_6, u32 fill_7,
+                                                                                               u32 walk_9, u32 walk_11,
+                                                                                               u32 walk_12) {
     R4 = fill_4;
     R5 = fill_5;
     R6 = fill_6;
@@ -622,7 +648,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
     R11 = walk_11;
     R12 = walk_12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reloadCurNaviStatBoosts_813c3ac_result){R1,  R2,  R3,  R8,           R9,
+                                                         R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Object types to free on a scene change (bit mask passed to FreeAllObjectsOfSpecifiedTypes). */
@@ -633,7 +660,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
  * The three caller values are passed through to the object-freeing routine. The value
  * left in r2 is the one the last callee (the navi reload) produces, so it is not set here. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6,
+                               u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -645,9 +673,8 @@ void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_ar
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->Ptr_20 = 0;
 
-    call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, caller_arg_a,
-                                            (uintptr_t)game_state, caller_arg_b, caller_arg_c);
+    call_FreeAllObjectsOfSpecifiedTypes_result freed = call_FreeAllObjectsOfSpecifiedTypes(
+        NEW_SCENE_FREED_OBJECT_TYPES, caller_arg_a, (uintptr_t)game_state, caller_arg_b, caller_arg_c);
 
     reset_all_graphics_state_resetAllGraphicsState_8005F40();
     run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
@@ -658,8 +685,8 @@ void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_ar
     clear_state_and_advance();
 
     /* The last fill's values and the object walk's leftover values are the inputs of the navi reload. */
-    call_reloadCurNaviStatBoosts_813c3ac(work.fill_4, work.fill_5, work.fill_6, work.fill_7,
-                                         freed.walk_9, freed.walk_11, freed.walk_12);
+    call_reloadCurNaviStatBoosts_813c3ac(work.fill_4, work.fill_5, work.fill_6, work.fill_7, freed.walk_9,
+                                         freed.walk_11, freed.walk_12);
     R4 = kept_r4;
     R6 = kept_r6;
     R7 = kept_r7;
@@ -677,16 +704,20 @@ Next clear_gameStateForNewScene(void) {
 
 /* ── init_resetGameState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 tmp_a, tmp_b, keep_a, keep_b, keep_c, keep_d, tmp_c, ctx_a, toolkit_ptr, ctx_b, ctx_c; } call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState;
+typedef struct {
+    u32 tmp_a, tmp_b, keep_a, keep_b, keep_c, keep_d, tmp_c, ctx_a, toolkit_ptr, ctx_b, ctx_c;
+} call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState
+call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState){R2, R3, R4,  R5,  R6, R7,
+                                                                            R8, R9, R10, R11, R12};
 }
 
 u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
@@ -725,16 +756,22 @@ static inline void call_zeroFill_8003AB2_init_resetGameState(void) {
     init_struct_2001010();
 }
 
-typedef struct { u32 tmp_a, keep_a, keep_b, keep_c, keep_d; } call_sub_8038A9C_result;
+typedef struct {
+    u32 tmp_a, keep_a, keep_b, keep_c, keep_d;
+} call_sub_8038A9C_result;
 /* register form: generated wrapper: title_checkIconsAndAdvanceState_8038A9C has no typed C interface yet */
 static inline call_sub_8038A9C_result call_sub_8038A9C(void) {
     GUEST_CALL(title_checkIconsAndAdvanceState_8038A9C);
-    return (call_sub_8038A9C_result){ R2, R4, R5, R6, R7 };
+    return (call_sub_8038A9C_result){R2, R4, R5, R6, R7};
 }
 
-typedef struct { u32 out_a, aux_value, out_c, out_d, ctx_a, toolkit_ptr, ctx_b, ctx_c; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState;
+typedef struct {
+    u32 out_a, aux_value, out_c, out_d, ctx_a, toolkit_ptr, ctx_b, ctx_c;
+    bool c, v;
+} call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState call_reloadCurNaviStatBoosts_813c3ac_init_resetGameState(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState
+call_reloadCurNaviStatBoosts_813c3ac_init_resetGameState(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -743,7 +780,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState ca
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState){
+        R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Object types freed on a game reset (bit mask for FreeAllObjectsOfSpecifiedTypes). */
@@ -754,7 +792,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState ca
  * The pass-through values are only handed on to the object-freeing routine.
  * Returns the auxiliary value the stat-boost reload leaves behind. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c, u32 entry_r4,
+                                         u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -767,7 +806,8 @@ u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b,
     gameState->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState freed =
-        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, pass_through_a, (uintptr_t)gameState, pass_through_b, pass_through_c);
+        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, pass_through_a,
+                                                                (uintptr_t)gameState, pass_through_b, pass_through_c);
 
     call_resetAllGraphicsState_8005F40_init_resetGameState();
     call_runSetupStepAndClearWorkArea_8005F6C_init_resetGameState();
@@ -780,7 +820,7 @@ u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b,
     /* The kept values are as the last reset step left them; the context values come from the object free. */
     call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState reloaded =
         call_reloadCurNaviStatBoosts_813c3ac_init_resetGameState(last.keep_a, last.keep_b, last.keep_c, last.keep_d,
-                                         freed.ctx_a, freed.ctx_b, freed.ctx_c);
+                                                                 freed.ctx_a, freed.ctx_b, freed.ctx_c);
     u32 closed_result = reloaded.aux_value;
     R4 = kept_r4;
     R6 = kept_r6;
@@ -810,16 +850,34 @@ Next init_resetGameState(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is dead_8005E54_typed) */
 static Next L_dead_8005E54(void) {
-#define SAVE do { R0 = r0; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r0 = R0; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r10 = R10, lr = LR;
     /* 08005E54: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 08005E56: mov r5, r10 */
     r5 = r10;
@@ -832,32 +890,95 @@ static Next L_dead_8005E54(void) {
     /* 08005E5E: mov r0, #0x25 */
     r0 = 0x25;
     /* 08005E60: bl FreeAllObjectsOfSpecifiedTypes */
-    { R0 = r0; R5 = r5; SYNC_SNAP(R4, R6, R7) LR = (u32)0x8005E64 | 1u; CALL_LEAF(FreeAllObjectsOfSpecifiedTypes, 0x8005E64); SYNC_CHECK(0x8005E64, R4, R6, R7); r10 = R10; lr = LR; RET_ASSERT(0x8005E64); }
+    {
+        R0 = r0;
+        R5 = r5;
+        SYNC_SNAP(R4, R6, R7) LR = (u32)0x8005E64 | 1u;
+        CALL_LEAF(FreeAllObjectsOfSpecifiedTypes, 0x8005E64);
+        SYNC_CHECK(0x8005E64, R4, R6, R7);
+        r10 = R10;
+        lr = LR;
+        RET_ASSERT(0x8005E64);
+    }
     /* 08005E64: bl resetAllGraphicsState_8005F40 */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E68 | 1u; CALL_LEAF(resetAllGraphicsState_8005F40, 0x8005E68); SYNC_CHECK(0x8005E68, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E68); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E68 | 1u;
+        CALL_LEAF(resetAllGraphicsState_8005F40, 0x8005E68);
+        SYNC_CHECK(0x8005E68, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E68);
+    }
     /* 08005E68: bl runSetupStepAndClearWorkArea_8005F6C */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E6C | 1u; CALL_LEAF(runSetupStepAndClearWorkArea_8005F6C, 0x8005E6C); SYNC_CHECK(0x8005E6C, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E6C); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E6C | 1u;
+        CALL_LEAF(runSetupStepAndClearWorkArea_8005F6C, 0x8005E6C);
+        SYNC_CHECK(0x8005E6C, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E6C);
+    }
     /* 08005E6C: bl sprite_initBattleFadeGfxState_80027C4 */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E70 | 1u; CALL_LEAF(sprite_initBattleFadeGfxState_80027C4, 0x8005E70); SYNC_CHECK(0x8005E70, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E70); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E70 | 1u;
+        CALL_LEAF(sprite_initBattleFadeGfxState_80027C4, 0x8005E70);
+        SYNC_CHECK(0x8005E70, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E70);
+    }
     /* 08005E70: bl zeroFill_80024A2 */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E74 | 1u; CALL_LEAF(zeroFill_80024A2, 0x8005E74); SYNC_CHECK(0x8005E74, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E74); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E74 | 1u;
+        CALL_LEAF(zeroFill_80024A2, 0x8005E74);
+        SYNC_CHECK(0x8005E74, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E74);
+    }
     /* 08005E74: bl scenario_initEffectState_8003962 */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E78 | 1u; CALL_LEAF(scenario_initEffectState_8003962, 0x8005E78); SYNC_CHECK(0x8005E78, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E78); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E78 | 1u;
+        CALL_LEAF(scenario_initEffectState_8003962, 0x8005E78);
+        SYNC_CHECK(0x8005E78, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E78);
+    }
     /* 08005E78: bl zeroFill_8003AB2 */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E7C | 1u; CALL_LEAF(zeroFill_8003AB2, 0x8005E7C); SYNC_CHECK(0x8005E7C, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E7C); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E7C | 1u;
+        CALL_LEAF(zeroFill_8003AB2, 0x8005E7C);
+        SYNC_CHECK(0x8005E7C, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E7C);
+    }
     /* 08005E7C: bl call_803D1AC // () -> void */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E80 | 1u; CALL_LEAF(call_803D1AC, 0x8005E80); SYNC_CHECK(0x8005E80, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E80); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E80 | 1u;
+        CALL_LEAF(call_803D1AC, 0x8005E80);
+        SYNC_CHECK(0x8005E80, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E80);
+    }
     /* 08005E80: bl reloadCurNaviStatBoosts_813c3ac */
-    { R0 = r0; SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x8005E84 | 1u; CALL_LEAF(reloadCurNaviStatBoosts_813c3ac, 0x8005E84); SYNC_CHECK(0x8005E84, R4, R5, R6, R7); r0 = R0; r10 = R10; lr = LR; if (__builtin_expect(cpu.ret != (u32)0x8005E84, 0)) {  RET_MISMATCH(0x8005E84); } }
+    {
+        R0 = r0;
+        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x8005E84 | 1u;
+        CALL_LEAF(reloadCurNaviStatBoosts_813c3ac, 0x8005E84);
+        SYNC_CHECK(0x8005E84, R4, R5, R6, R7);
+        r0 = R0;
+        r10 = R10;
+        lr = LR;
+        if (__builtin_expect(cpu.ret != (u32)0x8005E84, 0)) {
+            RET_MISMATCH(0x8005E84);
+        }
+    }
     /* 08005E84: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -899,16 +1020,36 @@ Next dead_8005E54(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is ow_startWarpTransition_typed) */
 static Next L_ow_startWarpTransition(void) {
-#define SAVE do { R0 = r0; R1 = r1; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r10 = R10, lr = LR;
     /* 08005E86: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 08005E88: mov r5, r10 */
     r5 = r10;
@@ -919,26 +1060,42 @@ static Next L_ow_startWarpTransition(void) {
     /* 08005E8E: strh r0, [r5,#oGameState_LastMapGroup] */
     ST16(r5 + oGameState_LastMapGroup, r0);
     /* 08005E90: bl updatePlayerGameState_800107A // () -> void */
-    {  SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E94 | 1u; CALL_LEAF(updatePlayerGameState_800107A, 0x8005E94); SYNC_CHECK(0x8005E94, R4, R5, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E94); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7, R10) LR = (u32)0x8005E94 | 1u;
+        CALL_LEAF(updatePlayerGameState_800107A, 0x8005E94);
+        SYNC_CHECK(0x8005E94, R4, R5, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E94);
+    }
     /* 08005E94: mov r0, #0xc */
     r0 = 0xC;
     /* 08005E96: mov r1, #0x10 */
     r1 = 0x10;
     /* 08005E98: bl SetScreenFade // (int a1, int a2) -> void */
-    { R0 = r0; R1 = r1; R5 = r5; SYNC_SNAP(R4, R6, R7, R10) LR = (u32)0x8005E9C | 1u; CALL_LEAF(SetScreenFade, 0x8005E9C); SYNC_CHECK(0x8005E9C, R4, R6, R7, R10); lr = LR; RET_ASSERT(0x8005E9C); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R5 = r5;
+        SYNC_SNAP(R4, R6, R7, R10) LR = (u32)0x8005E9C | 1u;
+        CALL_LEAF(SetScreenFade, 0x8005E9C);
+        SYNC_CHECK(0x8005E9C, R4, R6, R7, R10);
+        lr = LR;
+        RET_ASSERT(0x8005E9C);
+    }
     /* 08005E9C: mov r0, #0x28 */
     r0 = 0x28;
     /* 08005E9E: strb r0, [r5,#oGameState_SubsystemIndex] */
     ST8(r5, r0);
     /* 08005EA0: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -975,7 +1132,7 @@ ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 cal
 enum {
     MAP_TRANSITION_FADE_TYPE = 0xC,
     MAP_TRANSITION_FADE_STEP = 0x10,
-    SUBSYSTEM_PET_SCENE_RELOAD = 0x2C  /* pet scene tick that reloads the map once the fade ends */
+    SUBSYSTEM_PET_SCENE_RELOAD = 0x2C /* pet scene tick that reloads the map once the fade ends */
 };
 
 /* Begin a map change: remember the map being left and where the player stood,
@@ -990,14 +1147,14 @@ MapTransitionRegs begin_map_transition(u32 keptValue) {
     call_updatePlayerGameState_800107A_startMapTransition();
 
     /* The fade is started here, so there is no earlier parameter address or slot offset to keep. */
-    ScreenFadeResult fade = set_screen_fade(MAP_TRANSITION_FADE_TYPE, MAP_TRANSITION_FADE_STEP, 0,
-                                            (uintptr_t)gameState, 0);
+    ScreenFadeResult fade =
+        set_screen_fade(MAP_TRANSITION_FADE_TYPE, MAP_TRANSITION_FADE_STEP, 0, (uintptr_t)gameState, 0);
 
     /* Switch the game state to the pet scene once the fade completes.
      * The store goes through the game state pointer loaded at entry. */
     gameState->SubsystemIndex = SUBSYSTEM_PET_SCENE_RELOAD;
 
-    MapTransitionRegs result = { fade.fade_params, fade.slot_offset, keptValue };
+    MapTransitionRegs result = {fade.fade_params, fade.slot_offset, keptValue};
     return result;
 }
 
@@ -1018,20 +1175,23 @@ static inline void call_sub_8127990(u32 r0) {
     flag_submenu_after_pet_prepare(r0);
 }
 
-typedef struct { u32 leftover_first, leftover_second, leftover_third; bool c, v; } call_SetScreenFade_result;
+typedef struct {
+    u32 leftover_first, leftover_second, leftover_third;
+    bool c, v;
+} call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Local names for this hand-off, taken from what the function does with each value */
 enum {
-    MAIL_SUBSYSTEM_INDEX = 0x34,  /* GameState subsystem that runs the mail scene */
-    MAIL_OPEN_FADE_ID = 0xC,      /* which screen fade to start when opening mail */
-    MAIL_OPEN_FADE_SPEED = 0x10   /* second argument of SetScreenFade for that fade */
+    MAIL_SUBSYSTEM_INDEX = 0x34, /* GameState subsystem that runs the mail scene */
+    MAIL_OPEN_FADE_ID = 0xC,     /* which screen fade to start when opening mail */
+    MAIL_OPEN_FADE_SPEED = 0x10  /* second argument of SetScreenFade for that fade */
 };
 
 /* subsystem_launchMail (0x08005EC0): copies the overworld player's position and
@@ -1069,8 +1229,7 @@ Next subsystem_launchMail(void) {
 enum { WARP_STATE_PENDING = 1 };
 
 /* Arm a map warp and convert the target index to one-based numbering. */
-void arm_pending_transition(WarpDataEntry *warp_data_ptr, u32 map_index,
-                            u32 transition_type) {
+void arm_pending_transition(WarpDataEntry *warp_data_ptr, u32 map_index, u32 transition_type) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     warp->WarpState = WARP_STATE_PENDING;
@@ -1094,9 +1253,7 @@ static inline void call_warp_ArmPendingTransition_8005EEC(u32 warp_data_ptr, u32
 
 TickResult tick_countdown_table(void);
 
-enum {
-    SUBSYSTEM_INDEX_WARP = 0x10
-};
+enum { SUBSYSTEM_INDEX_WARP = 0x10 };
 
 /* warp_setSubsystemIndexTo0x10AndOthers_8005f00
  * Arms the pending warp transition, switches the game state to the warp subsystem,
@@ -1345,10 +1502,10 @@ static inline void call_clear_chatbox_flag_block(u32 flag_bits) {
 }
 
 enum {
-    OPENING_LCD_CONTROL = 0x40,          /* display control: one-dimensional sprite tile mapping */
+    OPENING_LCD_CONTROL = 0x40,           /* display control: one-dimensional sprite tile mapping */
     OPENING_CHATBOX_FLAGS_CLEARED = 0x40, /* chatbox event flag bits dropped with the scene */
-    OPENING_MAIN_JUMPTABLE_INDEX = 4,    /* main jumptable step the game restarts from */
-    OPENING_FADE_TYPE = 8                /* map-entry fade type of the opening state */
+    OPENING_MAIN_JUMPTABLE_INDEX = 4,     /* main jumptable step the game restarts from */
+    OPENING_FADE_TYPE = 8                 /* map-entry fade type of the opening state */
 };
 
 /* Tear the current scene down and send the game back to its opening state: restore the LCD render
@@ -1378,26 +1535,26 @@ Next resetGameStateToOpening_8005F84(void) {
 
 /* ── SetScreenFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade;
+typedef struct {
+    u32 r5;
+} call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade;
 /* register form: generated wrapper: screenFade_StopAndFreePalettes_8006330 has no typed C interface yet */
-static inline call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(u32 r0) {
+static inline call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade
+call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(u32 r0) {
     R0 = r0;
     GUEST_CALL(screenFade_StopAndFreePalettes_8006330);
-    return (call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade){ R5 };
+    return (call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade){R5};
 }
-
 
 /* Start screen fade `fadeIndex` in the fade slot at `slotOffset` within eScreenFade.
  * Fade index 0xFF means "no fade" and changes nothing. A timer of 0xFF is stored as 0x100.
  * `callerR2` is only replaced when a fade is started; `callerR5` is handed back unchanged. */
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
-                                 u32 callerR5, u32 slotOffset) {
-    ScreenFadeResult result = {
-        fadeIndex, timer, callerR2, slotOffset, callerR5, fadeIndex, 0xFF, 0xFFFFFFFF
-    };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset) {
+    ScreenFadeResult result = {fadeIndex, timer, callerR2, slotOffset, callerR5, fadeIndex, 0xFF, 0xFFFFFFFF};
 
-    if (fadeIndex == 0xFF)
+    if (fadeIndex == 0xFF) {
         return result;
+    }
 
     u32 fade = A_eScreenFade + slotOffset;
 
@@ -1462,7 +1619,7 @@ Next loc_8006274(void) {
 /* Reads the two fade state bytes (zero-extended). */
 ScreenFadeBytes read_screen_fade_bytes(void) {
     ScreenFadeBytes bytes;
-    bytes.fade_mode = eScreenFade.pad_00[1];  /* byte +1: fade mode, not yet a named member */
+    bytes.fade_mode = eScreenFade.pad_00[1]; /* byte +1: fade mode, not yet a named member */
     bytes.active_flag = eScreenFade.ActiveFlag;
     return bytes;
 }
@@ -1492,7 +1649,7 @@ u32 run_shared_body_with_mode(u32 mode, u32 entry_r5) {
     ST32(SP + 4, return_address);
 
     R0 = mode;
-    GUEST_CALL(loc_80062DA);   /* restores r5 and releases the frame */
+    GUEST_CALL(loc_80062DA); /* restores r5 and releases the frame */
 
     LR = return_address;
     return R5;
@@ -1506,21 +1663,26 @@ Next screenFade_enterSub80062DAWithZero_80062D0(void) {
 
 /* ── screenFade_clearSecondSlot_80062D6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5; } call_screenFade_StopAndFreePalettes_8006330_result;
+typedef struct {
+    u32 r2, r5;
+} call_screenFade_StopAndFreePalettes_8006330_result;
 /* register form: generated wrapper: screenFade_StopAndFreePalettes_8006330 has no typed C interface yet */
 static inline call_screenFade_StopAndFreePalettes_8006330_result call_screenFade_StopAndFreePalettes_8006330(u32 r0) {
     R0 = r0;
     GUEST_CALL(screenFade_StopAndFreePalettes_8006330);
-    return (call_screenFade_StopAndFreePalettes_8006330_result){ R2, R5 };
+    return (call_screenFade_StopAndFreePalettes_8006330_result){R2, R5};
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result;
+typedef struct {
+    u32 r1, r2, r3;
+    bool c, v;
+} call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ZeroFillByWord_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 #define SCREEN_FADE_BLOCK_BYTES 0x20
@@ -1636,9 +1798,9 @@ Next IsScreenFadeActive_common(void) {
 }
 
 /* ── subsystem_triggerTransition_800630A ── */
-#define SCREEN_FADE_SLOTS      2
-#define SCREEN_FADE_SLOT_SIZE  0x20
-#define SCREEN_FADE_ACTIVE     1
+#define SCREEN_FADE_SLOTS     2
+#define SCREEN_FADE_SLOT_SIZE 0x20
+#define SCREEN_FADE_ACTIVE    1
 
 /* register form: the fade handler is called through a code address and takes its
  * slot in r5 (slot number in r4).  The original saves r4-r7 and its return
@@ -1666,8 +1828,9 @@ static void update_screen_fades(void) {
     for (u32 i = 0; i < SCREEN_FADE_SLOTS; i++) {
         u32 slot = A_eScreenFade + i * SCREEN_FADE_SLOT_SIZE;
 
-        if (LD8(slot) != SCREEN_FADE_ACTIVE)
+        if (LD8(slot) != SCREEN_FADE_ACTIVE) {
             continue;
+        }
 
         /* byte 1 of the slot is a byte offset into the handler table */
         u32 stateOffset = LD8(slot + 1);
@@ -1698,10 +1861,7 @@ typedef struct {
 } ScreenFadePaletteRecord;
 
 /* The fade's two palette pool slots, counted from its palette base. */
-enum {
-    FADE_FIRST_PALETTE_SLOT = 0x12,
-    FADE_SECOND_PALETTE_SLOT = 0x13
-};
+enum { FADE_FIRST_PALETTE_SLOT = 0x12, FADE_SECOND_PALETTE_SLOT = 0x13 };
 
 /* Stop one screen fade and free the two palette slots it was using.
  * fadeOffset is the byte offset of the fade's entry in eScreenFade.
@@ -1729,7 +1889,7 @@ ScreenFade *init_screen_fade_block(u32 fadeOffset, ScreenFade *callerFade) {
     /* layout of the bytes that ScreenFade leaves as padding */
     Rec_init_screen_fade_block_block *block = (Rec_init_screen_fade_block_block *)fade;
 
-    block->unk_0C = fadeOffset >> 4;  /* step count from the block offset */
+    block->unk_0C = fadeOffset >> 4; /* step count from the block offset */
     fade->ActiveFlag = 0;
     block->unk_00 = 0;
     block->unk_02 = 0;
@@ -1746,16 +1906,16 @@ Next screenFade_InitFadeBlock_800634C(void) {
 
 /* ── screenFade_advanceAndRepaint_8006366 ── */
 /* Field layout of one entry in the eScreenFade array (the fade this routine steps). */
-#define oScreenFade_Started     0x2   /* u8  - latched on the first update; the countdown starts the frame after */
-#define oScreenFade_Step        0x4   /* u16 - amount taken off Counter on each update */
-#define oScreenFade_Counter     0x6   /* u16 - fade time left; grey level = Counter >> 4 */
-#define oScreenFade_Id          0x8   /* u16 - id handed to both palette repaint calls */
-#define oScreenFade_EndCounter  0xA   /* u16 - Counter value at which the fade is finished */
-#define oScreenFade_PalBase     0xC   /* u8  - base palette slot; repaints use PalBase+0x12 / +0x13 */
-#define oScreenFade_Palette1    0x10  /* u32 - palette repainted through slot PalBase+0x12 */
-#define oScreenFade_Palette2    0x14  /* u32 - palette repainted through slot PalBase+0x13 */
-#define oScreenFade_RepaintArg1 0x18  /* u16 - extra argument of the first repaint call */
-#define oScreenFade_RepaintArg2 0x1C  /* u16 - extra argument of the second repaint call */
+#define oScreenFade_Started     0x2  /* u8  - latched on the first update; the countdown starts the frame after */
+#define oScreenFade_Step        0x4  /* u16 - amount taken off Counter on each update */
+#define oScreenFade_Counter     0x6  /* u16 - fade time left; grey level = Counter >> 4 */
+#define oScreenFade_Id          0x8  /* u16 - id handed to both palette repaint calls */
+#define oScreenFade_EndCounter  0xA  /* u16 - Counter value at which the fade is finished */
+#define oScreenFade_PalBase     0xC  /* u8  - base palette slot; repaints use PalBase+0x12 / +0x13 */
+#define oScreenFade_Palette1    0x10 /* u32 - palette repainted through slot PalBase+0x12 */
+#define oScreenFade_Palette2    0x14 /* u32 - palette repainted through slot PalBase+0x13 */
+#define oScreenFade_RepaintArg1 0x18 /* u16 - extra argument of the first repaint call */
+#define oScreenFade_RepaintArg2 0x1C /* u16 - extra argument of the second repaint call */
 
 /* register form: calls palette_fillSoftwareSlot_8002378 outside this file, which has no typed C interface yet.
  * The grey colour travels in r1 and again in r6 (the original parks a copy in r6 across
@@ -1807,10 +1967,11 @@ void screen_fade_update(Rec_screen_fade_update_fade *fade) {
 
     /* The frame the fade appears on does not tick down yet. */
     if (started) {
-        if (counter >= step)
+        if (counter >= step) {
             counter -= step;
-        else
+        } else {
             counter = 0;
+        }
     }
     fade->unk_06 = counter;
 
@@ -1824,14 +1985,8 @@ void screen_fade_update(Rec_screen_fade_update_fade *fade) {
     u32 level = counter >> 4;
     u32 color = level | (level << 5) | (level << 10);
 
-    repaint_fade_palette(fade->unk_08, color,
-                         fade->unk_18,
-                         fade->unk_0C + 0x12,
-                         fade->unk_10);
-    repaint_fade_palette(fade->unk_08, color,
-                         fade->unk_1C,
-                         fade->unk_0C + 0x13,
-                         fade->unk_14);
+    repaint_fade_palette(fade->unk_08, color, fade->unk_18, fade->unk_0C + 0x12, fade->unk_10);
+    repaint_fade_palette(fade->unk_08, color, fade->unk_1C, fade->unk_0C + 0x13, fade->unk_14);
 }
 
 /* screenFade_advanceAndRepaint_8006366(r5 = fade entry): per-frame update of one screen fade.
@@ -1851,15 +2006,15 @@ void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr, u32 
 /* start of the fade state block, layout as this function uses it */
 typedef struct {
     u8 pad_00[2];
-    u8 Started;          /* 0 until the first update */
+    u8 Started; /* 0 until the first update */
 } GreyCountdownHeader;
 
 /* rest of the fade state block after the active flag, layout as this function uses it */
 typedef struct {
-    u16 Step;            /* amount subtracted from the level each update */
-    u16 Level;           /* current fade level */
-    u16 FillPriority;    /* priority of both palette fills */
-    u16 EndLevel;        /* filling stops at or below this level */
+    u16 Step;         /* amount subtracted from the level each update */
+    u16 Level;        /* current fade level */
+    u16 FillPriority; /* priority of both palette fills */
+    u16 EndLevel;     /* filling stops at or below this level */
     u8 PaletteSlot;
     u8 pad_09[3];
     u32 PaletteA;
@@ -1871,7 +2026,7 @@ typedef struct {
 } GreyCountdownState;
 
 enum {
-    FILL_A_SLOT_OFFSET = 0x12,  /* software palette slots, counted from the fade's slot */
+    FILL_A_SLOT_OFFSET = 0x12, /* software palette slots, counted from the fade's slot */
     FILL_B_SLOT_OFFSET = 0x13
 };
 
@@ -1890,8 +2045,9 @@ static void update_fade_down(ScreenFade *fade) {
     /* the first update shows the starting level unchanged */
     if (started != 0) {
         level -= step;
-        if (level < 0)
+        if (level < 0) {
             level = 0;
+        }
     }
     state->Level = level;
 
@@ -1906,16 +2062,16 @@ static void update_fade_down(ScreenFade *fade) {
 
     Palette20097a0 *slots = (Palette20097a0 *)ePalette20097a0;
 
-    set_palette_slot(&slots[state->PaletteSlot + FILL_A_SLOT_OFFSET],
-                     state->FillPriority, gray, state->ColorCountA, state->PaletteA);
-    set_palette_slot(&slots[state->PaletteSlot + FILL_B_SLOT_OFFSET],
-                     state->FillPriority, gray, state->ColorCountB, state->PaletteB);
+    set_palette_slot(&slots[state->PaletteSlot + FILL_A_SLOT_OFFSET], state->FillPriority, gray, state->ColorCountA,
+                     state->PaletteA);
+    set_palette_slot(&slots[state->PaletteSlot + FILL_B_SLOT_OFFSET], state->FillPriority, gray, state->ColorCountB,
+                     state->PaletteB);
     load_sprite_palettes(fade, gray);
 }
 
 /* screenFade_tickGreyCountdown_80063C0(r5 = fade state); r0-r3 and flags are left as the last callee set them */
 Next screenFade_tickGreyCountdown_80063C0(void) {
-    u32 saved_r4 = R4, saved_r6 = R6;  /* the callees can leave these changed */
+    u32 saved_r4 = R4, saved_r6 = R6; /* the callees can leave these changed */
     update_fade_down(G(ScreenFade, R5));
     R4 = saved_r4;
     R6 = saved_r6;
@@ -1924,24 +2080,29 @@ Next screenFade_tickGreyCountdown_80063C0(void) {
 
 /* ── sprite_loadPalettes ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7; bool z, n, c, v; } call_palette_fillSoftwareSlot_8002378_result;
+typedef struct {
+    u32 r3, r5, r6, r7;
+    bool z, n, c, v;
+} call_palette_fillSoftwareSlot_8002378_result;
 /* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
-static inline call_palette_fillSoftwareSlot_8002378_result call_palette_fillSoftwareSlot_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+static inline call_palette_fillSoftwareSlot_8002378_result call_palette_fillSoftwareSlot_8002378(u32 r0, u32 r1, u32 r2,
+                                                                                                 u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(palette_fillSoftwareSlot_8002378);
-    return (call_palette_fillSoftwareSlot_8002378_result){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_palette_fillSoftwareSlot_8002378_result){
+        R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* One palette fill for a sprite. The fill source is the palette block at
  * sprite+baseOffset, offset by the 16-bit index at sprite+indexOffset
  * (32 bytes per entry). The palette ID comes from sprite+8 and the slot from
  * sprite+0xC plus slotBase. */
-static void load_sprite_palette_block(u32 sprite, u32 paletteArg, u32 baseOffset,
-                                      u32 indexOffset, u32 paletteCount, u32 slotBase) {
+static void load_sprite_palette_block(u32 sprite, u32 paletteArg, u32 baseOffset, u32 indexOffset, u32 paletteCount,
+                                      u32 slotBase) {
     u32 dest = LD32(sprite + baseOffset);
     dest += (u32)LD16(sprite + indexOffset) << 5;
     u32 paletteId = LD16(sprite + 8);
@@ -1967,8 +2128,8 @@ Next sprite_loadPalettes(void) {
 
 /* ── screenFade_startOrLoadPalettes_8006444 ── */
 enum {
-    FIRST_PALETTE_LOAD_INDEX = 0x10,  /* indices below this start a screen fade instead */
-    GRAY_FADE_ID = 0x64,              /* screen fade started by those low indices */
+    FIRST_PALETTE_LOAD_INDEX = 0x10, /* indices below this start a screen fade instead */
+    GRAY_FADE_ID = 0x64,             /* screen fade started by those low indices */
     GRAY_FADE_TIMER = 0xFF
 };
 
@@ -2009,7 +2170,10 @@ Next screenFade_startOrLoadPalettes_8006444(void) {
 
 /* ── screenFade_stepGrayTwoSlots_800647C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7; bool z, n, c, v; } call_sub_8002378_result;
+typedef struct {
+    u32 r3, r5, r6, r7;
+    bool z, n, c, v;
+} call_sub_8002378_result;
 /* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
 static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -2018,21 +2182,21 @@ static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u
     R3 = r3;
     R4 = r4;
     GUEST_CALL(palette_fillSoftwareSlot_8002378);
-    return (call_sub_8002378_result){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_8002378_result){R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Fields of the fade state that r5 points to */
 enum {
-    FADE_ACTIVE    = 0x03,  /* u8: cleared once the level reaches its limit */
-    FADE_STEP      = 0x04,  /* u16: added to the level on each update */
-    FADE_LEVEL     = 0x06,  /* u16: current level, in 1/16ths of a color step */
-    FADE_ARG0      = 0x08,  /* u16: first argument of both palette_fillSoftwareSlot_8002378 calls */
-    FADE_LIMIT     = 0x0A,  /* u16: level at which the fade ends */
-    FADE_SLOT      = 0x0C,  /* u8: base of the two slot numbers */
-    FADE_FIRST_R4  = 0x10,  /* u32 */
-    FADE_SECOND_R4 = 0x14,  /* u32 */
-    FADE_FIRST_R2  = 0x18,  /* u16 */
-    FADE_SECOND_R2 = 0x1C   /* u16 */
+    FADE_ACTIVE = 0x03,    /* u8: cleared once the level reaches its limit */
+    FADE_STEP = 0x04,      /* u16: added to the level on each update */
+    FADE_LEVEL = 0x06,     /* u16: current level, in 1/16ths of a color step */
+    FADE_ARG0 = 0x08,      /* u16: first argument of both palette_fillSoftwareSlot_8002378 calls */
+    FADE_LIMIT = 0x0A,     /* u16: level at which the fade ends */
+    FADE_SLOT = 0x0C,      /* u8: base of the two slot numbers */
+    FADE_FIRST_R4 = 0x10,  /* u32 */
+    FADE_SECOND_R4 = 0x14, /* u32 */
+    FADE_FIRST_R2 = 0x18,  /* u16 */
+    FADE_SECOND_R2 = 0x1C  /* u16 */
 };
 
 /* Advance the fade by one step (stopping at its limit), then pass the matching
@@ -2052,16 +2216,8 @@ u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4) {
     u32 intensity = level >> 4;
     u32 gray = intensity | (intensity << 5) | (intensity << 10);
 
-    call_sub_8002378(fade->unk_08,
-                     gray,
-                     fade->unk_18,
-                     fade->unk_0C + 0x12,
-                     fade->unk_10);
-    call_sub_8002378(fade->unk_08,
-                     gray,
-                     fade->unk_1C,
-                     fade->unk_0C + 0x13,
-                     fade->unk_14);
+    call_sub_8002378(fade->unk_08, gray, fade->unk_18, fade->unk_0C + 0x12, fade->unk_10);
+    call_sub_8002378(fade->unk_08, gray, fade->unk_1C, fade->unk_0C + 0x13, fade->unk_14);
 
     return saved_r4;
 }
@@ -2108,16 +2264,15 @@ enum {
     SECOND_FADE_SLOT = 0x13
 };
 
-
 FadeTickResult fade_tick(Rec_fade_tick_state *state) {
-    FadeTickResult result = { 0, 0, 0 };
+    FadeTickResult result = {0, 0, 0};
     u32 end = state->unk_0A;
     u32 pos = state->unk_06 + (u32)state->unk_04;
     u32 handler = FADE_HANDLER_STEP;
 
     if ((s32)pos >= (s32)end) {
-        state->unk_03 = 0;            /* fade finished: clear the running flag ... */
-        pos = end;                    /* ... and clamp the position at the end value */
+        state->unk_03 = 0; /* fade finished: clear the running flag ... */
+        pos = end;         /* ... and clamp the position at the end value */
         handler = FADE_HANDLER_END;
     }
     state->unk_06 = pos;
@@ -2129,20 +2284,19 @@ FadeTickResult fade_tick(Rec_fade_tick_state *state) {
 
     set_palette_slot((Palette20097a0 *)ePalette20097a0 + state->unk_0C + FIRST_FADE_SLOT_fade_tick_80064BE,
                      state->unk_08, color, state->unk_18, state->unk_10);
-    u32 second_fill = set_palette_slot(
-        (Palette20097a0 *)ePalette20097a0 + state->unk_0C + SECOND_FADE_SLOT,
-        state->unk_08, color, state->unk_1C, state->unk_14);
+    u32 second_fill = set_palette_slot((Palette20097a0 *)ePalette20097a0 + state->unk_0C + SECOND_FADE_SLOT,
+                                       state->unk_08, color, state->unk_1C, state->unk_14);
 
     switch (handler) {
     case FADE_HANDLER_STEP:
         result.handler_value = step_color_cycle((Rec_step_color_cycle_object *)state);
-        result.slot_kept_mask = KEEP_ALL_BITS;    /* the step repaints its own slots */
+        result.slot_kept_mask = KEEP_ALL_BITS; /* the step repaints its own slots */
         break;
     case FADE_HANDLER_END:
         result.handler_value = teardown_transform_effect((Rec_teardown_transform_effect_effect *)state);
-        result.slot_value = second_fill;       /* the teardown fills no slot */
+        result.slot_value = second_fill; /* the teardown fills no slot */
         break;
-    default:                          /* no other table entry is selected */
+    default: /* no other table entry is selected */
         break;
     }
     return result;
@@ -2163,16 +2317,19 @@ Next fade_tick_80064BE(void) {
 
 /* ── e_stepColorCycle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7; } call_sub_8002378_result_e_stepColorCycle;
+typedef struct {
+    u32 r3, r5, r6, r7;
+} call_sub_8002378_result_e_stepColorCycle;
 /* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
-static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepColorCycle(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepColorCycle(u32 r0, u32 r1, u32 r2, u32 r3,
+                                                                                         u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(palette_fillSoftwareSlot_8002378);
-    return (call_sub_8002378_result_e_stepColorCycle){ R3, R5, R6, R7 };
+    return (call_sub_8002378_result_e_stepColorCycle){R3, R5, R6, R7};
 }
 
 /* Number of steps in the color cycle; the step counter stops advancing at the last one. */
@@ -2203,8 +2360,9 @@ u32 step_color_cycle(Rec_step_color_cycle_object *object) {
 
     /* Advance the cycle, holding at the last step */
     u32 next_step = (u32)object->unk_0D + 1;
-    if (next_step < COLOR_CYCLE_STEPS)
+    if (next_step < COLOR_CYCLE_STEPS) {
         object->unk_0D = next_step;
+    }
 
     /* Flag the three render layer controls */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
@@ -2305,16 +2463,27 @@ Next copyWordsWrapper(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80068E8_typed) */
 static Next L_sys_pushRegsBranchToLoc80068F2_80068E8(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
     /* 080068E8: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 080068EA: b loc_80068F2 */
     TAIL(loc_80068F2);
@@ -2354,10 +2523,8 @@ Next sys_pushRegsBranchToLoc80068F2_80068E8(void) {
 #define TASK_BUFFER      A_unk_2008E80
 #define TASK_BUFFER_SIZE 0x500
 
-
 /* Fill in the single task request slot, then mark it pending. */
-static EnqueuedTask write_task_request(u32 arg0, u32 arg1, u32 type, u32 packedParam,
-                                       u32 buffer, u32 bufferSize) {
+static EnqueuedTask write_task_request(u32 arg0, u32 arg1, u32 type, u32 packedParam, u32 buffer, u32 bufferSize) {
     EnqueuedTask task;
 
     task.param = packedParam >> 16;
@@ -2370,7 +2537,7 @@ static EnqueuedTask write_task_request(u32 arg0, u32 arg1, u32 type, u32 packedP
     dword_20081B8 = arg1;
     dword_20081BC = buffer;
     dword_20081C0 = bufferSize;
-    byte_20081B0 = task.pending;   /* set last, once the request is complete */
+    byte_20081B0 = task.pending; /* set last, once the request is complete */
 
     return task;
 }
@@ -2434,7 +2601,7 @@ static inline void call_win_buildDiagonalEdgeTable(u32 table, u32 size, u32 edge
 enum {
     CHATBOX_WINDOW_STATE_SIZE = 0x30,
     WINDOW_STATE_WORD_C_INIT = 2 << 16,
-    WINDOW_PARAM_WORDS = 8,             /* request words 1..8 */
+    WINDOW_PARAM_WORDS = 8, /* request words 1..8 */
     REQUEST_FLAG_WORD = 9,
     EDGE_TABLE_SIZE_chatbox_initWindowReqAndEnqueue = 0xA0 << 3,
     EDGE_TABLE_EDGE = 0xA0,
@@ -2458,27 +2625,29 @@ static inline void call_enqueue_task(u32 src, u32 dest, u32 count, u32 control) 
 /* Set up the chatbox window from a 10-word request, build its diagonal edge
  * table and queue the transfer of that table to the Window 0 horizontal bounds. */
 static void init_chatbox_window(const u32 *request) {
-    u32 *window_params = &dword_20096B0;    /* consecutive words of the window state */
+    u32 *window_params = &dword_20096B0; /* consecutive words of the window state */
 
     call_zero_fill_words(A_unk_20096A0, CHATBOX_WINDOW_STATE_SIZE);
     dword_20096A4.unk_00 = 0;
     dword_20096AC = WINDOW_STATE_WORD_C_INIT;
 
     dword_20096A8 = *request;
-    for (u32 i = 0; i < WINDOW_PARAM_WORDS; i++)
+    for (u32 i = 0; i < WINDOW_PARAM_WORDS; i++) {
         window_params[i] = request[i + 1];
+    }
     /* only the low byte of the flag word is kept */
     byte_20096A3 = request[REQUEST_FLAG_WORD];
 
-    call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE_chatbox_initWindowReqAndEnqueue, EDGE_TABLE_EDGE);
+    call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE_chatbox_initWindowReqAndEnqueue,
+                                    EDGE_TABLE_EDGE);
     /* the queued task takes the address of WIN0H as its destination */
-    call_enqueue_task(A_chatboxDiagonalEdgeTable, (uintptr_t)&REG_WIN0H,
-                      WINDOW_TRANSFER_COUNT, WINDOW_TRANSFER_CONTROL);
+    call_enqueue_task(A_chatboxDiagonalEdgeTable, (uintptr_t)&REG_WIN0H, WINDOW_TRANSFER_COUNT,
+                      WINDOW_TRANSFER_CONTROL);
 }
 
 /* chatbox_initWindowReqAndEnqueue(r0 = window request) */
 Next chatbox_initWindowReqAndEnqueue(void) {
-    u32 saved_r5 = R5;      /* the edge table builder changes r5 */
+    u32 saved_r5 = R5; /* the edge table builder changes r5 */
     init_chatbox_window(G(u32, R0));
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -2499,33 +2668,33 @@ static inline u32 call_sub_8006B3A(u32 centerX, u32 rowOffset, u32 radius) {
 }
 
 /* State of the overworld marker projectile (unk_20096A0) */
-#define MARKER_LIMIT        byte_20096A3          /* upper bound for travel and size */
+#define MARKER_LIMIT        byte_20096A3 /* upper bound for travel and size */
 #define MARKER_TRAVEL       dword_20096A4
-#define MARKER_TRAVEL_VEL   dword_20096A8         /* 16.16 */
-#define MARKER_SIZE         dword_20096AC         /* 16.16 */
-#define MARKER_SIZE_VEL     dword_20096B0         /* 16.16 */
+#define MARKER_TRAVEL_VEL   dword_20096A8 /* 16.16 */
+#define MARKER_SIZE         dword_20096AC /* 16.16 */
+#define MARKER_SIZE_VEL     dword_20096B0 /* 16.16 */
 #define MARKER_TRAVEL_ACCEL dword_20096B4
 #define MARKER_SIZE_ACCEL   dword_20096B8
 #define MARKER_TRAVEL_VMAX  dword_20096BC
 #define MARKER_SIZE_VMAX    dword_20096C0
-#define MARKER_POSITION     (A_unk_20096A0 + 0x24)  /* world position */
+#define MARKER_POSITION     (A_unk_20096A0 + 0x24) /* world position */
 
-#define MARKER_TRAVEL_END   0xFF
-#define MARKER_MAX_SIZE     0x10
+#define MARKER_TRAVEL_END 0xFF
+#define MARKER_MAX_SIZE   0x10
 
 enum {
-    MARKER_WINDOW_INSIDE_LAYERS  = 0x3F,  /* effect setting: everything shows inside the window */
-    MARKER_WINDOW_OUTSIDE_LAYERS = 0x17,  /* effect setting: layers that show outside the window */
-    MARKER_SHAPE_X               = 0x48,  /* first fixed byte of the shape buffer */
-    MARKER_SHAPE_Y               = 0x37   /* second fixed byte of the shape buffer */
+    MARKER_WINDOW_INSIDE_LAYERS = 0x3F,  /* effect setting: everything shows inside the window */
+    MARKER_WINDOW_OUTSIDE_LAYERS = 0x17, /* effect setting: layers that show outside the window */
+    MARKER_SHAPE_X = 0x48,               /* first fixed byte of the shape buffer */
+    MARKER_SHAPE_Y = 0x37                /* second fixed byte of the shape buffer */
 };
 
 typedef struct {
-    u32 finished;     /* 1 once the travel counter reaches the end */
-    u32 travel;       /* travel counter that was compared against the end */
-    u32 size_vel;     /* size velocity after acceleration (16.16) */
-    u32 size_accel;   /* size acceleration */
-    u32 size_limit;   /* upper bound of the size (16.16) */
+    u32 finished;   /* 1 once the travel counter reaches the end */
+    u32 travel;     /* travel counter that was compared against the end */
+    u32 size_vel;   /* size velocity after acceleration (16.16) */
+    u32 size_accel; /* size acceleration */
+    u32 size_limit; /* upper bound of the size (16.16) */
 } MarkerProjResult;
 
 /* The registers the original saves on the stack around its calls */
@@ -2535,7 +2704,8 @@ typedef struct {
 
 ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr);
 /* generated wrapper: cameraProjectObject_8003694 calls its typed function project_object_to_screen_sub_8003694 directly (C values, no guest registers) */
-static inline u32 call_project_marker(Rec_project_object_to_screen_sub_8003694_obj_ptr *position, u32 *screen_y, u32 *on_screen) {
+static inline u32 call_project_marker(Rec_project_object_to_screen_sub_8003694_obj_ptr *position, u32 *screen_y,
+                                      u32 *on_screen) {
     ProjectionResult result = project_object_to_screen_sub_8003694(position);
     *screen_y = result.screen_y;
     *on_screen = result.visible;
@@ -2573,13 +2743,15 @@ static MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003
     /* accelerate the travel; the velocity stops being saved once it passes its maximum */
     u32 travel = MARKER_TRAVEL.unk_00;
     u32 travel_vel = MARKER_TRAVEL_VEL + MARKER_TRAVEL_ACCEL;
-    if ((s32)travel_vel <= (s32)MARKER_TRAVEL_VMAX)
+    if ((s32)travel_vel <= (s32)MARKER_TRAVEL_VMAX) {
         MARKER_TRAVEL_VEL = travel_vel;
+    }
 
     travel += travel_vel >> 16;
     u32 travel_limit = MARKER_LIMIT;
-    if ((s32)travel > (s32)travel_limit)
+    if ((s32)travel > (s32)travel_limit) {
         travel = travel_limit;
+    }
     MARKER_TRAVEL.unk_00 = travel;
 
     /* grow the size the same way */
@@ -2587,17 +2759,20 @@ static MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003
     u32 size_vel = MARKER_SIZE_VEL;
     u32 size_accel = MARKER_SIZE_ACCEL;
     size_vel += size_accel;
-    if ((s32)size_vel <= (s32)MARKER_SIZE_VMAX)
+    if ((s32)size_vel <= (s32)MARKER_SIZE_VMAX) {
         MARKER_SIZE_VEL = size_vel;
+    }
 
     size += size_vel;
     u32 size_limit = MARKER_LIMIT << 16;
-    if ((s32)size > (s32)size_limit)
+    if ((s32)size > (s32)size_limit) {
         size = size_limit;
+    }
     MARKER_SIZE = size;
 
-    if ((MARKER_SIZE >> 16) >= MARKER_MAX_SIZE)
+    if ((MARKER_SIZE >> 16) >= MARKER_MAX_SIZE) {
         MARKER_SIZE = MARKER_MAX_SIZE << 16;
+    }
 
     result.travel = MARKER_TRAVEL.unk_00;
     result.finished = (s32)result.travel >= MARKER_TRAVEL_END;
@@ -2609,13 +2784,12 @@ static MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003
 
 /* ow_updateMarkerProj(r10 = toolkit) -> r0 = finished, flags */
 Next ow_updateMarkerProj(void) {
-    SavedRegs_ow_updateMarkerProj saved = { R4, R5, R6, R7, R8, R9, R12 };
+    SavedRegs_ow_updateMarkerProj saved = {R4, R5, R6, R7, R8, R9, R12};
     MarkerProjResult result = update_marker_proj(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, MARKER_POSITION));
-    R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7,
-        R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
+    R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7, R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
     R0 = result.finished, R1 = result.size_vel, R2 = result.size_accel, R3 = result.size_limit;
-    SET_FLAGS_CMP(result.travel, MARKER_TRAVEL_END);  /* C and V come from the compare */
-    SET_FLAGS_NZ(result.finished);                    /* N and Z from the final mov */
+    SET_FLAGS_CMP(result.travel, MARKER_TRAVEL_END); /* C and V come from the compare */
+    SET_FLAGS_NZ(result.finished);                   /* N and Z from the final mov */
     RETURN_TO_CALLER();
 }
 
@@ -2640,22 +2814,26 @@ Next sys_setByte20081B0To80SavingRegs_8006A5C(void) {
 
 /* ── win_buildCircleEdgeTable_8006A6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_win_buildDiagonalEdgeTable_result_sub_8006A6C;
+typedef struct {
+    u32 r5;
+} call_win_buildDiagonalEdgeTable_result_sub_8006A6C;
 /* register form: generated wrapper: win_buildDiagonalEdgeTable has no typed C interface yet */
-static inline call_win_buildDiagonalEdgeTable_result_sub_8006A6C call_win_buildDiagonalEdgeTable_sub_8006A6C(u32 r0, u32 r1, u32 r2) {
+static inline call_win_buildDiagonalEdgeTable_result_sub_8006A6C call_win_buildDiagonalEdgeTable_sub_8006A6C(u32 r0,
+                                                                                                             u32 r1,
+                                                                                                             u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(win_buildDiagonalEdgeTable);
-    return (call_win_buildDiagonalEdgeTable_result_sub_8006A6C){ R5 };
+    return (call_win_buildDiagonalEdgeTable_result_sub_8006A6C){R5};
 }
 
-#define SCREEN_WIDTH       0xF0
-#define SCREEN_HEIGHT      0xA0
-#define EDGE_ENTRY_SIZE    8       /* bytes of the edge table per scanline */
-#define EDGE_TABLE_SIZE    (SCREEN_HEIGHT * EDGE_ENTRY_SIZE)
-#define EMPTY_LINE_LEFT    0xFF
-#define SWI_SQRT           8
+#define SCREEN_WIDTH    0xF0
+#define SCREEN_HEIGHT   0xA0
+#define EDGE_ENTRY_SIZE 8 /* bytes of the edge table per scanline */
+#define EDGE_TABLE_SIZE (SCREEN_HEIGHT * EDGE_ENTRY_SIZE)
+#define EMPTY_LINE_LEFT 0xFF
+#define SWI_SQRT        8
 
 /* BIOS square root. */
 static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc SWI_SQRT) (noted by the tool) */
@@ -2671,36 +2849,39 @@ static u32 circle_line_edges(u32 centerX, u32 halfWidth) {
     s32 left = (s16)(centerX - halfWidth);
 
     if (right >= 0) {
-        if (right > SCREEN_WIDTH)
+        if (right > SCREEN_WIDTH) {
             right = SCREEN_WIDTH;
-        if (left < 0)
+        }
+        if (left < 0) {
             left = 0;
-        if (left < SCREEN_WIDTH)
+        }
+        if (left < SCREEN_WIDTH) {
             return (left << 8) | (u32)right;
+        }
     }
     return EMPTY_LINE_LEFT << 8;
 }
 
 /* Store a line's edges if its table offset is on screen. */
 static void put_line_edges(u32 offset, u32 edges) {
-    if ((u16)offset < EDGE_TABLE_SIZE)
+    if ((u16)offset < EDGE_TABLE_SIZE) {
         chatboxDiagonalEdgeTable[((u16)offset) / sizeof(*chatboxDiagonalEdgeTable)] = edges;
+    }
 }
 
 /* Build the chatbox window edge table for a circle: the circle's scanlines are written
  * in mirrored pairs, and the lines above and below it get the diagonal edge pattern. */
 void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
-    u32 line = centerY - radius;                    /* current line of the upper half */
+    u32 line = centerY - radius; /* current line of the upper half */
     u32 upperOffset;
     u32 lowerOffset = (centerY + radius) * EDGE_ENTRY_SIZE - EDGE_ENTRY_SIZE;
-    u32 dy = radius;                                /* distance from the center line */
+    u32 dy = radius; /* distance from the center line */
 
     /* lines above the circle */
     if ((s16)line > 0) {
         if ((s32)(line - SCREEN_HEIGHT) >= 0) {
             /* circle starts below the screen: the whole table is outside it */
-            call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE,
-                                            SCREEN_HEIGHT);
+            call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE, SCREEN_HEIGHT);
             return;
         }
         call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable, line * EDGE_ENTRY_SIZE, line);
@@ -2724,8 +2905,7 @@ void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
     line = (u16)(line + radius);
     if (line < SCREEN_HEIGHT) {
         call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable + line * EDGE_ENTRY_SIZE,
-                                        (SCREEN_HEIGHT - line) * EDGE_ENTRY_SIZE,
-                                        SCREEN_HEIGHT);
+                                                    (SCREEN_HEIGHT - line) * EDGE_ENTRY_SIZE, SCREEN_HEIGHT);
     }
 }
 
@@ -2757,8 +2937,9 @@ static u32 bios_sqrt_sub_8006B3A(u32 value) { /* register form: a BIOS call (svc
 u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
     u32 edgeY, halfWidth, rightSum, leftDiff, left, right;
 
-    if ((s32)(rowOffset - radius) >= 0)
+    if ((s32)(rowOffset - radius) >= 0) {
         return 0;
+    }
 
     /* Half chord length, measured at the far side of this line */
     edgeY = rowOffset + 1;
@@ -2766,11 +2947,13 @@ u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
 
     /* Right edge: only the low 17 bits matter; negative or overflowed hides the line */
     rightSum = halfWidth + centerX;
-    if (rightSum & SPAN_RIGHT_EDGE_HIDDEN_MASK)
+    if (rightSum & SPAN_RIGHT_EDGE_HIDDEN_MASK) {
         return CIRCLE_SPAN_OFFSCREEN;
+    }
     right = (u16)rightSum;
-    if (right >= SCREEN_WIDTH_sub_8006B3A)
+    if (right >= SCREEN_WIDTH_sub_8006B3A) {
         right = SCREEN_WIDTH_sub_8006B3A;
+    }
 
     /* Left edge: clamp to the screen's left side, hide the line if it starts past the right side */
     leftDiff = centerX - halfWidth;
@@ -2778,8 +2961,9 @@ u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
         left = 0;
     } else {
         left = (u16)leftDiff;
-        if (left >= SCREEN_WIDTH_sub_8006B3A)
+        if (left >= SCREEN_WIDTH_sub_8006B3A) {
             return CIRCLE_SPAN_OFFSCREEN;
+        }
     }
 
     return (left << 8) | right;
@@ -2804,8 +2988,8 @@ Next ow_computeCircleWindowSpan_8006B3A(void) {
  * `size` is the table size in bytes and `edge` the left bound of the last entry.
  * Returns the final (negative) byte offset, from which the exit flags follow. */
 s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge) {
-    u32 bounds = (edge << 8) | (edge + 1) | EDGE_VERTICAL_BOUNDS;  /* left << 8 | right */
-    u32 offset = size - sizeof(u32);  /* in bytes; the sign ends the loop */
+    u32 bounds = (edge << 8) | (edge + 1) | EDGE_VERTICAL_BOUNDS; /* left << 8 | right */
+    u32 offset = size - sizeof(u32);                              /* in bytes; the sign ends the loop */
 
     do {
         table[(s32)offset >> 2] = bounds;
@@ -2846,7 +3030,8 @@ static void copy_words_SetPrimaryToolkitPointers(u32 src, u32 dest, u32 size) {
  * function's own return address.  r1/r2 and the nz/c flags are simply left as
  * CopyWords left them. */
 u32 set_primary_toolkit_pointers(u32 saved_return_address) {
-    copy_words_SetPrimaryToolkitPointers(A_ToolkitPointers, A_eToolkit, TOOLKIT_POINTERS_SIZE_SetPrimaryToolkitPointers);
+    copy_words_SetPrimaryToolkitPointers(A_ToolkitPointers, A_eToolkit,
+                                         TOOLKIT_POINTERS_SIZE_SetPrimaryToolkitPointers);
     return saved_return_address;
 }
 
@@ -2863,14 +3048,14 @@ Next SetPrimaryToolkitPointers(void) {
 /* ── SetPrimaryToolkitPointersWrapper ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 unused_result_a;   /* second word the callee leaves in the result registers */
-    u32 unused_result_b;   /* third word the callee leaves in the result registers */
-    u32 toolkit_base;      /* eToolkit base the callee sets for the toolkit code */
+    u32 unused_result_a; /* second word the callee leaves in the result registers */
+    u32 unused_result_b; /* third word the callee leaves in the result registers */
+    u32 toolkit_base;    /* eToolkit base the callee sets for the toolkit code */
 } call_SetPrimaryToolkitPointers_result;
 /* register form: generated wrapper: SetPrimaryToolkitPointers has no typed C interface yet */
 static inline call_SetPrimaryToolkitPointers_result call_SetPrimaryToolkitPointers(void) {
     GUEST_CALL(SetPrimaryToolkitPointers);
-    return (call_SetPrimaryToolkitPointers_result){ R2, R3, R10 };
+    return (call_SetPrimaryToolkitPointers_result){R2, R3, R10};
 }
 
 /* Calls SetPrimaryToolkitPointers and passes back the toolkit base it sets.
@@ -2888,12 +3073,12 @@ Next SetPrimaryToolkitPointersWrapper(void) {
 
 /* ── RandomizeExtraToolkitPointers ── */
 /* Layout constants from the disassembly. */
-#define TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers   0x3C   /* ToolkitPointersEnd - ToolkitPointers */
-#define TOOLKIT_EXTRA_MEM_SIZE   0x35BC /* ToolkitExtraPtrsMemorySize */
+#define TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers 0x3C   /* ToolkitPointersEnd - ToolkitPointers */
+#define TOOLKIT_EXTRA_MEM_SIZE                              0x35BC /* ToolkitExtraPtrsMemorySize */
 
 /* The original compares the byte counter after adding one word, so the last pass
  * runs at byte 0x54 and the counter is left at 0x58 when the loop exits. */
-#define EXTRA_PTR_LOOP_BOUND     0x58   /* ToolkitExtraPtrsOffsetsEnd - ToolkitExtraPtrsOffsets + 4 */
+#define EXTRA_PTR_LOOP_BOUND 0x58 /* ToolkitExtraPtrsOffsetsEnd - ToolkitExtraPtrsOffsets + 4 */
 
 enum {
     /* One more slot than the offsets table has entries: the last offset is the
@@ -2904,7 +3089,7 @@ enum {
 /* The toolkit's pointer table, layout as this function uses it: the extra
  * pointer slots follow the main toolkit pointers. */
 typedef struct {
-    u8  pad_00[TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers];
+    u8 pad_00[TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers];
     u32 ExtraPtrs[EXTRA_PTR_SLOTS];
 } ToolkitExtraPtrSlots;
 
@@ -2928,18 +3113,21 @@ static inline void call_copy_words_RandomizeExtraToolkitPointers(u32 *src, u32 *
  * of eGameState. GetRNG still runs, so the RNG state advances exactly as in
  * the original. */
 u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void) {
-    u32 new_offset = call_get_rng_RandomizeExtraToolkitPointers() & 0u;  /* drawn offset, masked to zero */
-    u32 old_offset = eUnusedExtraToolkitPtrsOffset.unk_00 & 0u;          /* read, then masked to zero */
+    u32 new_offset = call_get_rng_RandomizeExtraToolkitPointers() & 0u; /* drawn offset, masked to zero */
+    u32 old_offset = eUnusedExtraToolkitPtrsOffset.unk_00 & 0u;         /* read, then masked to zero */
 
     eUnusedExtraToolkitPtrsOffset.unk_00 = new_offset;
 
-    call_copy_words_RandomizeExtraToolkitPointers(&eToolkitExtraPtrsMemory[old_offset / sizeof(*eToolkitExtraPtrsMemory)], &eToolkitExtraPtrsMemory[new_offset / sizeof(*eToolkitExtraPtrsMemory)], TOOLKIT_EXTRA_MEM_SIZE);
+    call_copy_words_RandomizeExtraToolkitPointers(
+        &eToolkitExtraPtrsMemory[old_offset / sizeof(*eToolkitExtraPtrsMemory)],
+        &eToolkitExtraPtrsMemory[new_offset / sizeof(*eToolkitExtraPtrsMemory)], TOOLKIT_EXTRA_MEM_SIZE);
 
     ToolkitExtraPtrSlots *toolkit_slots = (ToolkitExtraPtrSlots *)&eToolkit;
     u32 block_base = A_eToolkitExtraPtrsMemory + eUnusedExtraToolkitPtrsOffset.unk_00;
 
-    for (u32 slot = 0; slot < EXTRA_PTR_SLOTS; slot++)
+    for (u32 slot = 0; slot < EXTRA_PTR_SLOTS; slot++) {
         toolkit_slots->ExtraPtrs[slot] = block_base + ToolkitExtraPtrsOffsets[slot];
+    }
 
     return block_base;
 }
@@ -2972,8 +3160,9 @@ void set_extra_toolkit_pointers(void) {
     u32 *pointer_slots = (u32 *)&eToolkit.GameStatePtr;
     s32 i;
 
-    for (i = 0; i < TOOLKIT_EXTRA_PTR_COUNT; i++)
+    for (i = 0; i < TOOLKIT_EXTRA_PTR_COUNT; i++) {
         pointer_slots[i] = ToolkitExtraPtrsOffsets[i] + base;
+    }
 }
 
 Next SetExtraToolkitPointers(void) {
@@ -3019,10 +3208,9 @@ static inline void call_init_modcards_anticheat(void) {
 /* Fill a byte array with random XOR-keyed values, storing the bitwise complement
  * in the corresponding toolkit buffer.  Retries each byte until the masked/XORed
  * result is non-zero.  Iterates from count-1 down to 0 to match RNG call order. */
-static void fill_encryption_bytes(u32 field_off,
-                                  u8 *target, u32 count, u32 xor_key) {
+static void fill_encryption_bytes(u32 field_off, u8 *target, u32 count, u32 xor_key) {
     u8 *buffer = G(u8, LD32((u32)(uintptr_t)&eToolkit + field_off));
-    for (u32 i = count; i-- > 0; ) {
+    for (u32 i = count; i-- > 0;) {
         u32 val;
         do {
             val = (call_get_rng() & 0xFF) ^ xor_key;
@@ -3058,14 +3246,11 @@ void encryption_init_all(void) {
     ptrs_addr->unk_04 = call_get_rng();
 
     /* Fill 0x200-byte item-name table (XOR 0x6F) and 0x200-byte pet table (XOR 0x81). */
-    fill_encryption_bytes(oToolkit_Unk2004a8c_Ptr,
-                          byte_20004E0, 0x200, 0x6F);
-    fill_encryption_bytes(oToolkit_Unk2004c20_Ptr,
-                          byte_20008A0, 0x200, 0x81);
+    fill_encryption_bytes(oToolkit_Unk2004a8c_Ptr, byte_20004E0, 0x200, 0x6F);
+    fill_encryption_bytes(oToolkit_Unk2004c20_Ptr, byte_20008A0, 0x200, 0x81);
 
     /* Fill 4-byte short-string table (XOR 0xFE). */
-    fill_encryption_bytes(oToolkit_Unk2004e24_Ptr,
-                          byte_2001600, 4, 0xFE);
+    fill_encryption_bytes(oToolkit_Unk2004e24_Ptr, byte_2001600, 4, 0xFE);
 
     /* Zenny obfuscation key → initialize Zenny encryption state. */
     dword_2000060 = make_encryption_key(0x802412C);
@@ -3121,8 +3306,9 @@ static void encryption_xor_buffer(u8 *buffer, u32 length) {
 
     for (;;) {
         buffer[index] ^= key;
-        if (index < 1)
+        if (index < 1) {
             break;
+        }
         index--;
     }
 
@@ -3145,8 +3331,9 @@ void xor_buffer_with_key(u8 *base, u32 size) {
     u32 index = size - 1;
     for (;;) {
         base[index] = base[index] ^ key;
-        if ((s32)index < 1)
+        if ((s32)index < 1) {
             break;
+        }
         index--;
     }
     eUnusedExtraToolkitPtrsOffset.unk_04 = key;
@@ -3160,11 +3347,14 @@ Next encryption_save_memSetFlags_8006E0E(void) {
 
 /* ── rollRngSeedIntoExtraToolkitPtrs_8006e26 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; Rec_GetRNG_result_r7 *r7; } call_GetRNG_result;
+typedef struct {
+    u32 r0;
+    Rec_GetRNG_result_r7 *r7;
+} call_GetRNG_result;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result call_GetRNG(void) {
     GUEST_CALL(GetRNG);
-    return (call_GetRNG_result){ R0, G(Rec_GetRNG_result_r7, R7) };
+    return (call_GetRNG_result){R0, G(Rec_GetRNG_result_r7, R7)};
 }
 
 /* Keep calling GetRNG until it returns something other than 0xFFFFFFFF, then store
@@ -3180,8 +3370,8 @@ static void roll_rng_into_extra_toolkit_ptrs(void) {
 
 /* rollRngSeedIntoExtraToolkitPtrs_8006e26: 08006E26-08006E3C THUMB, bn6f asm00_1.s:8324 */
 Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
-    u32 saved_r7 = R7;                      /* r7 is callee-saved: restore it on exit */
-    R7 = A_eUnusedExtraToolkitPtrsOffset;   /* the first GetRNG call sees r7 = slot base */
+    u32 saved_r7 = R7;                    /* r7 is callee-saved: restore it on exit */
+    R7 = A_eUnusedExtraToolkitPtrsOffset; /* the first GetRNG call sees r7 = slot base */
     roll_rng_into_extra_toolkit_ptrs();
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -3213,9 +3403,7 @@ Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
  * toolkit. The result is 0 for a match and 1 for a mismatch; callers only branch
  * on its N/Z flags (Z set on a match). */
 
-enum {
-    NAVICUST_BYTE_XOR_KEY = 0x6F
-};
+enum { NAVICUST_BYTE_XOR_KEY = 0x6F };
 
 u32 navicust_check_byte(u32 index) {
     u32 navicust_byte = byte_20004E0[index] ^ NAVICUST_BYTE_XOR_KEY;
@@ -3261,7 +3449,7 @@ Next encryption_applyPack_8006e70(void) {
  * The original's push/pop of the other saved registers is not reproduced. */
 
 enum {
-    PACK_BYTE_XOR_KEY = 0x81    /* obfuscation key of the checked copy of the pack bytes */
+    PACK_BYTE_XOR_KEY = 0x81 /* obfuscation key of the checked copy of the pack bytes */
 };
 
 PackByteCheck check_pack_byte(u32 index) {
@@ -3271,11 +3459,11 @@ PackByteCheck check_pack_byte(u32 index) {
     u32 stored = pack_ptr[index];
 
     if (expected == stored) {
-        result.return_value = index;   /* match: the index comes back unchanged */
-        result.flag_result = 0;        /* CMP of equal values: Z set, N clear */
+        result.return_value = index; /* match: the index comes back unchanged */
+        result.flag_result = 0;      /* CMP of equal values: Z set, N clear */
     } else {
-        result.return_value = 1;       /* mismatch: return 1 */
-        result.flag_result = 1;        /* MOVS of 1: Z clear, N clear */
+        result.return_value = 1; /* mismatch: return 1 */
+        result.flag_result = 1;  /* MOVS of 1: Z clear, N clear */
     }
     return result;
 }
@@ -3301,18 +3489,20 @@ ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 
 /* The game code a chip may carry: 0xFF stands for "any code". */
-#define CHIP_CODE_ANY 0xFF
-#define CHIP_CODE_SLOTS 4   /* ChipData starts with the chip's 4 possible codes */
+#define CHIP_CODE_ANY   0xFF
+#define CHIP_CODE_SLOTS 4 /* ChipData starts with the chip's 4 possible codes */
 
 /* Is the chip in the player's pack with the given code (or any code when
  * code == CHIP_CODE_ANY)? Returns 0 if it is, 1 if not, as the original does. */
 u32 pack_has_chip_of_code(u32 chip, u32 code) {
     /* The pack failed its integrity check: treat the chip as missing. */
-    if (!call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(chip))
+    if (!call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(chip)) {
         return 1;
+    }
 
-    if (code == CHIP_CODE_ANY)
+    if (code == CHIP_CODE_ANY) {
         return 0;
+    }
 
     /* The chip must be able to come in this code at all. */
     ChipDataPtr chip_data = chip_data_ptr_getChip8021DA8(chip);
@@ -3324,8 +3514,9 @@ u32 pack_has_chip_of_code(u32 chip, u32 code) {
             break;
         }
     }
-    if (!code_valid)
+    if (!code_valid) {
         return 1;
+    }
 
     /* And the pack must hold at least one copy in that code. */
     ChipCodeLookup stock = lookup_chip_code_entry(chip, code);
@@ -3346,7 +3537,7 @@ Next pack_hasChipOfCode_8006EA4(void) {
 /* ── validateChipCode_8006EE8 ── */
 enum {
     CHIP_CODE_NONE = 0xFF, /* empty code marker, accepted for any chip that passes the pack test */
-    CHIP_CODE_COUNT_validateChipCode_8006EE8 = 4    /* code bytes at the start of a chip data record */
+    CHIP_CODE_COUNT_validateChipCode_8006EE8 = 4 /* code bytes at the start of a chip data record */
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
@@ -3368,18 +3559,21 @@ static inline u8 *call_getChip8021DA8_validateChipCode_8006EE8(u32 which_chip) {
  * the empty code marker or one of the chip's code bytes. */
 u32 validate_chip_code(u32 chipIndex, u32 code) {
     /* Pack test failed: nothing to check against. */
-    if (!call_encryption_testPack_8006e84_validateChipCode_8006EE8(chipIndex))
+    if (!call_encryption_testPack_8006e84_validateChipCode_8006EE8(chipIndex)) {
         return 1;
+    }
 
     /* The empty code marker is always valid. */
-    if (code == CHIP_CODE_NONE)
+    if (code == CHIP_CODE_NONE) {
         return 0;
+    }
 
     /* A code matching any of the chip's code bytes is valid. */
     u8 *chipData = call_getChip8021DA8_validateChipCode_8006EE8(chipIndex);
     for (u32 offset = 0; offset < CHIP_CODE_COUNT_validateChipCode_8006EE8; offset++) {
-        if (chipData[offset] == code)
+        if (chipData[offset] == code) {
             return 0;
+        }
     }
     return 1;
 }
@@ -3413,23 +3607,26 @@ static inline u8 *call_getChip8021DA8_sub_8006F1E(u32 which_chip) {
     return G(u8, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-#define CHIP_CODE_COUNT 4    /* codes listed at the start of each ChipData entry */
-#define CHIP_CODE_ANY_sub_8006F1E   0xFF /* code that is accepted for every chip */
+#define CHIP_CODE_COUNT           4    /* codes listed at the start of each ChipData entry */
+#define CHIP_CODE_ANY_sub_8006F1E 0xFF /* code that is accepted for every chip */
 
 /* Check a chip/code pair. Returns 0 if it is acceptable, 1 if it is rejected:
  * either encryption_80070e6 reports non-zero for the chip, or the code is not
  * one of the chip's listed codes. */
 u32 is_chip_code_invalid(u32 chip_id, u32 code) {
-    if (!call_encryption_80070e6(chip_id))
+    if (!call_encryption_80070e6(chip_id)) {
         return 1;
+    }
 
-    if (code == CHIP_CODE_ANY_sub_8006F1E)
+    if (code == CHIP_CODE_ANY_sub_8006F1E) {
         return 0;
+    }
 
     u8 *chip_data = call_getChip8021DA8_sub_8006F1E(chip_id);
     for (u32 i = 0; i < CHIP_CODE_COUNT; i++) {
-        if (chip_data[i] == code)
+        if (chip_data[i] == code) {
             return 0;
+        }
     }
     return 1;
 }
@@ -3457,8 +3654,9 @@ void update_zenny_checksum_encryption_zenny_8006f54(void) {
     u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
     /* Store the inverted Zenny as a mirror unless the anti-tamper flag bit is set. */
-    if ((anti_tamper_flags & 1) == 0)
+    if ((anti_tamper_flags & 1) == 0) {
         game_state->ZennyChecksumMirror = ~protected_zenny;
+    }
 
     /* Encrypt the Zenny value with the global key and publish it. */
     u32 key = dword_2000060;
@@ -3483,15 +3681,17 @@ u32 check_zenny_encryption(void) {
     u32 protected_zenny = game_state->ProtectedZenny;
     u32 checksum_mirror = game_state->ZennyChecksumMirror;
 
-    if (protected_zenny != ~checksum_mirror)
+    if (protected_zenny != ~checksum_mirror) {
         game_state->AntiTamperFlags |= 1;
+    }
 
     u32 key = dword_2000060;
     u32 decrypted_zenny = protected_zenny ^ key;
     u32 expected_zenny = *eToolkit.Unk2005028_Ptr;
 
-    if (decrypted_zenny == expected_zenny)
+    if (decrypted_zenny == expected_zenny) {
         return 0;
+    }
     return 1;
 }
 
@@ -3520,8 +3720,9 @@ void encryption_bugfrags(void) {
     u32 protected_bugfrags = game_state->ProtectedBugfrags;
     u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
-    if ((anti_tamper_flags & ANTI_TAMPER_KEEP_BUGFRAGS_COPY) == 0)
+    if ((anti_tamper_flags & ANTI_TAMPER_KEEP_BUGFRAGS_COPY) == 0) {
         game_state->ProtectedBugfragsObfuscated = ~protected_bugfrags;
+    }
 
     u32 key = dword_20018B8;
     u32 *output_ptr = eToolkit.Unk2005030_Ptr;
@@ -3588,22 +3789,52 @@ Next encryption_bugfrags_8006fd0(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is anticheat_modCardsSet_8007004_typed) */
 static Next L_anticheat_modCardsSet_8007004(void) {
-#define SAVE do { R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r10 = R10, lr = LR;
     /* 08007004: push {r1-r7,lr} */
-    { u32 a = SP - 32; SP = a;
-      ST32(a, r1);
-      ST32(a + 4, r2);
-      ST32(a + 8, r3);
-      ST32(a + 12, r4);
-      ST32(a + 16, r5);
-      ST32(a + 20, r6);
-      ST32(a + 24, r7);
-      ST32(a + 28, lr);
+    {
+        u32 a = SP - 32;
+        SP = a;
+        ST32(a, r1);
+        ST32(a + 4, r2);
+        ST32(a + 8, r3);
+        ST32(a + 12, r4);
+        ST32(a + 16, r5);
+        ST32(a + 20, r6);
+        ST32(a + 24, r7);
+        ST32(a + 28, lr);
     }
     /* 08007006: bl encryption_800708c */
-    {  SYNC_SNAP(R1, R2, R3, R4, R5, R6) LR = (u32)0x800700A | 1u; CALL_LEAF(encryption_800708c, 0x800700A); SYNC_CHECK(0x800700A, R1, R2, R3, R4, R5, R6); r0 = R0; lr = LR; RET_ASSERT(0x800700A); }
+    {
+        SYNC_SNAP(R1, R2, R3, R4, R5, R6) LR = (u32)0x800700A | 1u;
+        CALL_LEAF(encryption_800708c, 0x800700A);
+        SYNC_CHECK(0x800700A, R1, R2, R3, R4, R5, R6);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x800700A);
+    }
     /* 0800700A: ldr r5, off_8007088 // =byte_2000670 */
     r5 = A_byte_2000670;
     /* 0800700C: mov r7, r10 */
@@ -3621,17 +3852,18 @@ static Next L_anticheat_modCardsSet_8007004(void) {
     /* 08007018: strb r1, [r7,r0] */
     ST8(r7 + r0, r1);
     /* 0800701A: pop {r1-r7,pc} */
-    { u32 a = SP;
-      r1 = LD32(a);
-      r2 = LD32(a + 4);
-      r3 = LD32(a + 8);
-      r4 = LD32(a + 12);
-      r5 = LD32(a + 16);
-      r6 = LD32(a + 20);
-      r7 = LD32(a + 24);
-      u32 t = LD32(a + 28);
-      SP = a + 32;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r1 = LD32(a);
+        r2 = LD32(a + 4);
+        r3 = LD32(a + 8);
+        r4 = LD32(a + 12);
+        r5 = LD32(a + 16);
+        r6 = LD32(a + 20);
+        r7 = LD32(a + 24);
+        u32 t = LD32(a + 28);
+        SP = a + 32;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -3669,22 +3901,52 @@ Next anticheat_modCardsSet_8007004(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is anticheat_modCardsUnset_800701c_typed) */
 static Next L_anticheat_modCardsUnset_800701c(void) {
-#define SAVE do { R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r10 = R10, lr = LR;
     /* 0800701C: push {r1-r7,lr} */
-    { u32 a = SP - 32; SP = a;
-      ST32(a, r1);
-      ST32(a + 4, r2);
-      ST32(a + 8, r3);
-      ST32(a + 12, r4);
-      ST32(a + 16, r5);
-      ST32(a + 20, r6);
-      ST32(a + 24, r7);
-      ST32(a + 28, lr);
+    {
+        u32 a = SP - 32;
+        SP = a;
+        ST32(a, r1);
+        ST32(a + 4, r2);
+        ST32(a + 8, r3);
+        ST32(a + 12, r4);
+        ST32(a + 16, r5);
+        ST32(a + 20, r6);
+        ST32(a + 24, r7);
+        ST32(a + 28, lr);
     }
     /* 0800701E: bl encryption_800708c */
-    {  SYNC_SNAP(R1, R2, R3, R4, R5, R6) LR = (u32)0x8007022 | 1u; CALL_LEAF(encryption_800708c, 0x8007022); SYNC_CHECK(0x8007022, R1, R2, R3, R4, R5, R6); r0 = R0; lr = LR; RET_ASSERT(0x8007022); }
+    {
+        SYNC_SNAP(R1, R2, R3, R4, R5, R6) LR = (u32)0x8007022 | 1u;
+        CALL_LEAF(encryption_800708c, 0x8007022);
+        SYNC_CHECK(0x8007022, R1, R2, R3, R4, R5, R6);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x8007022);
+    }
     /* 08007022: ldr r5, off_8007088 // =byte_2000670 */
     r5 = A_byte_2000670;
     /* 08007024: mov r7, r10 */
@@ -3704,17 +3966,18 @@ static Next L_anticheat_modCardsUnset_800701c(void) {
     /* 08007032: strb r1, [r7,r0] */
     ST8(r7 + r0, r1);
     /* 08007034: pop {r1-r7,pc} */
-    { u32 a = SP;
-      r1 = LD32(a);
-      r2 = LD32(a + 4);
-      r3 = LD32(a + 8);
-      r4 = LD32(a + 12);
-      r5 = LD32(a + 16);
-      r6 = LD32(a + 20);
-      r7 = LD32(a + 24);
-      u32 t = LD32(a + 28);
-      SP = a + 32;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r1 = LD32(a);
+        r2 = LD32(a + 4);
+        r3 = LD32(a + 8);
+        r4 = LD32(a + 12);
+        r5 = LD32(a + 16);
+        r6 = LD32(a + 20);
+        r7 = LD32(a + 24);
+        u32 t = LD32(a + 28);
+        SP = a + 32;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -3749,7 +4012,7 @@ static inline u32 call_GetRNG_anticheat_modCardsInit_8007036(void) {
     return advance_rng_GetRNG().result;
 }
 
-#define MOD_CARDS_TABLE_SIZE 0x100
+#define MOD_CARDS_TABLE_SIZE     0x100
 #define MOD_CARDS_FORBIDDEN_BYTE 0x8D
 
 /* Fill the mod card anticheat table with random nonzero bytes, from the last
@@ -3794,22 +4057,53 @@ Next anticheat_modCardsInit_8007036(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is anticheat_modCardsTest_8007068_typed) */
 static Next L_anticheat_modCardsTest_8007068(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r10 = R10, lr = LR;
     /* 08007068: push {r1-r7,lr} */
-    { u32 a = SP - 32; SP = a;
-      ST32(a, r1);
-      ST32(a + 4, r2);
-      ST32(a + 8, r3);
-      ST32(a + 12, r4);
-      ST32(a + 16, r5);
-      ST32(a + 20, r6);
-      ST32(a + 24, r7);
-      ST32(a + 28, lr);
+    {
+        u32 a = SP - 32;
+        SP = a;
+        ST32(a, r1);
+        ST32(a + 4, r2);
+        ST32(a + 8, r3);
+        ST32(a + 12, r4);
+        ST32(a + 16, r5);
+        ST32(a + 20, r6);
+        ST32(a + 24, r7);
+        ST32(a + 28, lr);
     }
     /* 0800706A: bl encryption_800708c */
-    {  SYNC_SNAP(R1, R2, R3, R4, R5, R6) LR = (u32)0x800706E | 1u; CALL_LEAF(encryption_800708c, 0x800706E); SYNC_CHECK(0x800706E, R1, R2, R3, R4, R5, R6); r0 = R0; lr = LR; RET_ASSERT(0x800706E); }
+    {
+        SYNC_SNAP(R1, R2, R3, R4, R5, R6) LR = (u32)0x800706E | 1u;
+        CALL_LEAF(encryption_800708c, 0x800706E);
+        SYNC_CHECK(0x800706E, R1, R2, R3, R4, R5, R6);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x800706E);
+    }
     /* 0800706E: ldr r5, off_8007088 // =byte_2000670 */
     r5 = A_byte_2000670;
     /* 08007070: mov r7, r10 */
@@ -3827,23 +4121,26 @@ static Next L_anticheat_modCardsTest_8007068(void) {
     /* 0800707C: ldrb r2, [r7,r0] */
     r2 = LD8(r7 + r0);
     /* 0800707E: cmp r1, r2 */
-    if (r1 == r2) goto L_08007084;
+    if (r1 == r2) {
+        goto L_08007084;
+    }
     /* 08007080: beq locret_8007084 */
     /* 08007082: mov r0, #1 */
     r0 = 1;
 L_08007084:;
     /* 08007084: pop {r1-r7,pc} */
-    { u32 a = SP;
-      r1 = LD32(a);
-      r2 = LD32(a + 4);
-      r3 = LD32(a + 8);
-      r4 = LD32(a + 12);
-      r5 = LD32(a + 16);
-      r6 = LD32(a + 20);
-      r7 = LD32(a + 24);
-      u32 t = LD32(a + 28);
-      SP = a + 32;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r1 = LD32(a);
+        r2 = LD32(a + 4);
+        r3 = LD32(a + 8);
+        r4 = LD32(a + 12);
+        r5 = LD32(a + 16);
+        r6 = LD32(a + 20);
+        r7 = LD32(a + 24);
+        u32 t = LD32(a + 28);
+        SP = a + 32;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -3881,19 +4178,42 @@ Next anticheat_modCardsTest_8007068(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is encryption_800708c_typed) */
 static Next L_encryption_800708c(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
     /* 0800708C: push {r1-r7,lr} */
-    { u32 a = SP - 32; SP = a;
-      ST32(a, r1);
-      ST32(a + 4, r2);
-      ST32(a + 8, r3);
-      ST32(a + 12, r4);
-      ST32(a + 16, r5);
-      ST32(a + 20, r6);
-      ST32(a + 24, r7);
-      ST32(a + 28, lr);
+    {
+        u32 a = SP - 32;
+        SP = a;
+        ST32(a, r1);
+        ST32(a + 4, r2);
+        ST32(a + 8, r3);
+        ST32(a + 12, r4);
+        ST32(a + 16, r5);
+        ST32(a + 20, r6);
+        ST32(a + 24, r7);
+        ST32(a + 28, lr);
     }
     /* 0800708E: ldr r7, off_80070A8 // =word_80070AC */
     r7 = A_word_80070AC;
@@ -3903,14 +4223,18 @@ L_08007092:;
     /* 08007092: ldrh r3, [r7] */
     r3 = LD16(r7);
     /* 08007094: cmp r3, r0 */
-    if (r3 == r0) goto L_080070A2;
+    if (r3 == r0) {
+        goto L_080070A2;
+    }
     /* 08007096: beq loc_80070A2 */
     /* 08007098: add r7, #4 */
     r7 = r7 + 4;
     /* 0800709A: add r4, #1 */
     r4 = r4 + 1;
     /* 0800709C: cmp r4, #4 */
-    if ((s32)r4 < (s32)4) goto L_08007092;
+    if ((s32)r4 < (s32)4) {
+        goto L_08007092;
+    }
     /* 0800709E: blt loc_8007092 */
 L_080070A0:;
     /* 080070A0: b loc_80070A0 */
@@ -3921,17 +4245,18 @@ L_080070A2:;
     /* 080070A4: add r0, r3, r1 */
     r0 = r3 + r1;
     /* 080070A6: pop {r1-r7,pc} */
-    { u32 a = SP;
-      r1 = LD32(a);
-      r2 = LD32(a + 4);
-      r3 = LD32(a + 8);
-      r4 = LD32(a + 12);
-      r5 = LD32(a + 16);
-      r6 = LD32(a + 20);
-      r7 = LD32(a + 24);
-      u32 t = LD32(a + 28);
-      SP = a + 32;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r1 = LD32(a);
+        r2 = LD32(a + 4);
+        r3 = LD32(a + 8);
+        r4 = LD32(a + 12);
+        r5 = LD32(a + 16);
+        r6 = LD32(a + 20);
+        r7 = LD32(a + 24);
+        u32 t = LD32(a + 28);
+        SP = a + 32;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -3969,9 +4294,9 @@ static inline bool call_TestEventFlag(u32 flag) {
 
 /* encryption_80070bc: 080070BC-080070E6 THUMB, bn6f asm00_1.s:8892 */
 
-#define ENCRYPT_FLAG_BASE 0x2020   /* first event flag of the scrambled range */
-#define ENCRYPT_COUNT     0x200    /* number of flags, and of bytes, to process */
-#define ENCRYPT_KEY       0xFE     /* XOR key applied to each source byte */
+#define ENCRYPT_FLAG_BASE 0x2020 /* first event flag of the scrambled range */
+#define ENCRYPT_COUNT     0x200  /* number of flags, and of bytes, to process */
+#define ENCRYPT_KEY       0xFE   /* XOR key applied to each source byte */
 
 /* For each flag in the range that is set, copy the matching byte from
  * byte_2001600 into the toolkit's output buffer, XORed with the key. */
@@ -3980,8 +4305,9 @@ void encrypt_flagged_bytes(void) {
         u32 flag = ENCRYPT_FLAG_BASE + i;
 
         /* TestEventFlag: Z is set when the flag is clear, so skip those. */
-        if (call_TestEventFlag(flag))
+        if (call_TestEventFlag(flag)) {
             continue;
+        }
 
         u8 *buffer = eToolkit.Unk2004e24_Ptr;
         u8 plain = byte_2001600[i];
@@ -4017,19 +4343,21 @@ enum {
  * from the de-obfuscated stored copy. An entry for which the pack byte test reports Z passes
  * without the comparison. A passing result carries the index, a failing one carries 1. */
 Encryption80070eResult encryption_80070e6_compare(u32 index) {
-    Encryption80070eResult passed = { index, 0 };
+    Encryption80070eResult passed = {index, 0};
 
-    if (call_encryption_testPack_8006e84(index))
+    if (call_encryption_testPack_8006e84(index)) {
         return passed;
+    }
 
     u8 *live_pack = eToolkit.Unk2004e24_Ptr;
     u8 expected = byte_2001600[index] ^ PACK_COPY_XOR_KEY;
     u8 actual = live_pack[index];
 
-    if (expected == actual)
+    if (expected == actual) {
         return passed;
+    }
 
-    Encryption80070eResult failed = { 1, 1 };
+    Encryption80070eResult failed = {1, 1};
     return failed;
 }
 
@@ -4063,10 +4391,10 @@ static inline bool call_encryption_testPack_8006e84_encryption_800710a(u32 index
 }
 
 enum {
-    ENCRYPTION_FLAG_COUNT   = 0x200,
-    ENCRYPTION_FLAGS_FIRST  = 0x2020,
+    ENCRYPTION_FLAG_COUNT = 0x200,
+    ENCRYPTION_FLAGS_FIRST = 0x2020,
     ENCRYPTION_FLAGS_SECOND = 0x2220,
-    ENCRYPTION_FLAGS_PACK   = 0x1E20
+    ENCRYPTION_FLAGS_PACK = 0x1E20
 };
 
 /* For every set event flag in the block, run encryption_80070e6 on its index.
@@ -4075,8 +4403,9 @@ static bool any_flagged_entry_fails(u32 firstFlag) {
     s32 i;
 
     for (i = 0; i < ENCRYPTION_FLAG_COUNT; i++) {
-        if (!call_TestEventFlag_encryption_800710a(firstFlag + i) && !call_encryption_80070e6_encryption_800710a(i))
+        if (!call_TestEventFlag_encryption_800710a(firstFlag + i) && !call_encryption_80070e6_encryption_800710a(i)) {
             return true;
+        }
     }
     return false;
 }
@@ -4086,8 +4415,10 @@ static bool any_flagged_pack_entry_fails(u32 firstFlag) {
     s32 i;
 
     for (i = 0; i < ENCRYPTION_FLAG_COUNT; i++) {
-        if (!call_TestEventFlag_encryption_800710a(firstFlag + i) && !call_encryption_testPack_8006e84_encryption_800710a(i))
+        if (!call_TestEventFlag_encryption_800710a(firstFlag + i) &&
+            !call_encryption_testPack_8006e84_encryption_800710a(i)) {
             return true;
+        }
     }
     return false;
 }
@@ -4095,22 +4426,23 @@ static bool any_flagged_pack_entry_fails(u32 firstFlag) {
 /* Run all three scans in order, stopping at the first failure.
  * Returns 1 if any check failed, else 0. */
 u32 check_encryption_entries(void) {
-    if (any_flagged_entry_fails(ENCRYPTION_FLAGS_FIRST))
+    if (any_flagged_entry_fails(ENCRYPTION_FLAGS_FIRST)) {
         return 1;
-    if (any_flagged_entry_fails(ENCRYPTION_FLAGS_SECOND))
+    }
+    if (any_flagged_entry_fails(ENCRYPTION_FLAGS_SECOND)) {
         return 1;
-    if (any_flagged_pack_entry_fails(ENCRYPTION_FLAGS_PACK))
+    }
+    if (any_flagged_pack_entry_fails(ENCRYPTION_FLAGS_PACK)) {
         return 1;
+    }
     return 0;
 }
 
 /* encryption_800710a() -> nz (NE if a check failed); r1-r7 keep their entry values */
 Next encryption_800710a(void) {
-    u32 entryR1 = R1, entryR2 = R2, entryR3 = R3, entryR4 = R4,
-        entryR5 = R5, entryR6 = R6, entryR7 = R7;
+    u32 entryR1 = R1, entryR2 = R2, entryR3 = R3, entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
     u32 failed = check_encryption_entries();
-    R1 = entryR1, R2 = entryR2, R3 = entryR3, R4 = entryR4,
-    R5 = entryR5, R6 = entryR6, R7 = entryR7;
+    R1 = entryR1, R2 = entryR2, R3 = entryR3, R4 = entryR4, R5 = entryR5, R6 = entryR6, R7 = entryR7;
     SET_FLAGS_NZ(failed);
     RETURN_TO_CALLER();
 }
@@ -4125,8 +4457,15 @@ Next encryption_800710a(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800718C_typed) */
 static Next L_testFlags20093A4_800718C(void) {
-#define SAVE do { R1 = r1; } while (0)
-#define LOAD do { r1 = R1; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R1 = r1;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r1 = R1;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r1 = R1, lr = LR;
     /* 0800718C: ldr r1, off_80071BC // =flags32_20093A4 */
     r1 = A_flags32_20093A4;
@@ -4169,8 +4508,15 @@ Next testFlags20093A4_800718C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is get_flags32_20093A4_typed) */
 static Next L_get_flags32_20093A4(void) {
-#define SAVE do { R0 = r0; } while (0)
-#define LOAD do { r0 = R0; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, lr = LR;
     /* 08007194: ldr r0, off_80071C0 // =flags32_20093A4 */
     r0 = A_flags32_20093A4;
@@ -4238,8 +4584,16 @@ Next clear_flags32_20093A4(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is assign_flags32_20093A4_typed) */
 static Next L_assign_flags32_20093A4(void) {
-#define SAVE do { R1 = r1; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R1 = r1;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
     /* 080071AE: ldr r1, off_80071CC // =flags32_20093A4 */
     r1 = A_flags32_20093A4;
@@ -4311,7 +4665,7 @@ static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u
     R3 = r3;
     R4 = r4;
     GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_camera_init_802FF4C_result){R1, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 typedef struct {
@@ -4330,8 +4684,7 @@ enum { CAMERA_RESET_MAP_GROUP = 0xF0 };
 void camera_reset_to_origin(void) {
     call_mapTiles_ResetDimensionsToDefault_80303E8();
 
-    call_camera_init_802FF4C_result init =
-        call_camera_init_802FF4C(0, 0, 0, CAMERA_RESET_MAP_GROUP, 0);
+    call_camera_init_802FF4C_result init = call_camera_init_802FF4C(0, 0, 0, CAMERA_RESET_MAP_GROUP, 0);
 
     call_camera_writeUnk03_14_80301b2(0, init.cameraField14);
 }
@@ -4405,8 +4758,9 @@ void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state,
     for (;;) {
         /* 0xF0 in the high nibble terminates the list */
         u32 kind = LD8(entry) & 0xF0;
-        if (kind == 0xF0)
+        if (kind == 0xF0) {
             break;
+        }
 
         /* Table index is 4 bytes per handler entry */
         u32 table_index = kind >> 2;
@@ -4422,8 +4776,7 @@ void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state,
     /* Copy the alive battle-actor list and the battle actor table from the toolkit's battle state */
     BattleState *toolkit_battle_state = eToolkit.BattleStatePtr;
     call_CopyWords((uintptr_t)toolkit_battle_state + oBattleState_AliveBattleActors,
-                   (uintptr_t)toolkit_battle_state + oBattleState_BattleActors,
-                   0x20);
+                   (uintptr_t)toolkit_battle_state + oBattleState_BattleActors, 0x20);
 }
 
 /* Entry point: r0 = EnemySetup list, r5 = battle state, r10 = toolkit. */
@@ -4458,8 +4811,7 @@ static void spawn_mega_man(const u8 enemy_setup[]) {
     u32 panel_x = position & ENEMY_SETUP_PANEL_X_MASK;
     u32 alliance = enemy_setup[0] & ENEMY_SETUP_ALLIANCE_MASK;
 
-    call_battle_spawnNaviOnPanel_800753C(panel_x, panel_y, alliance,
-                                         ENEMY_SETUP_ALLIANCE_MASK);
+    call_battle_spawnNaviOnPanel_800753C(panel_x, panel_y, alliance, ENEMY_SETUP_ALLIANCE_MASK);
 }
 
 /* spawnMegaMan_80073CC(r6 = EnemySetup*) */
@@ -4472,7 +4824,8 @@ Next spawnMegaMan_80073CC(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
 u32 adjust_enemy_index(u32 enemy_idx);
-void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
+                               u32 entry_r6, u32 entry_r7);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
     return get_battle_effects_GetBattleEffects();
@@ -4489,7 +4842,8 @@ enum {
  *   byte 1:             panel X (bits 0-2), panel Y (bits 4-7)
  *   byte 2 and byte 3:  12-bit enemy index (viruses, and navis above 0xFF)
  * The two passthrough values are not used here, only handed on to the object spawner. */
-static void spawn_enemy_from_setup(u32 passthrough_first, Rec_spawn_enemy_from_setup_setup *setup, u32 passthrough_second) {
+static void spawn_enemy_from_setup(u32 passthrough_first, Rec_spawn_enemy_from_setup_setup *setup,
+                                   u32 passthrough_second) {
     u32 position = setup->unk_01;
     u32 panel_x = position & SETUP_PANEL_X_MASK;
     u32 panel_y = position >> 4;
@@ -4502,8 +4856,8 @@ static void spawn_enemy_from_setup(u32 passthrough_first, Rec_spawn_enemy_from_s
     }
 
     /* the spawner's fifth-register argument is always 0 here; it also receives the setup entry's address */
-    spawn_enemy_battle_object(enemy_idx, panel_x, panel_y, alliance,
-                              passthrough_first, 0, (uintptr_t)setup, passthrough_second);
+    spawn_enemy_battle_object(enemy_idx, panel_x, panel_y, alliance, passthrough_first, 0, (uintptr_t)setup,
+                              passthrough_second);
 }
 
 /* spawnEnemy_80073E2(r6 = EnemySetup*, r4, r7) -> r4, r6, r7 as the spawner leaves them; r5 is preserved */
@@ -4526,8 +4880,8 @@ static inline u32 call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(u32 table_in
 }
 
 enum {
-    SPAWN_ROLL_RANGE = 15,  /* the spawn roll is 0..14 */
-    PANEL_X_MASK = 7        /* panel column bits of the packed panel byte */
+    SPAWN_ROLL_RANGE = 15, /* the spawn roll is 0..14 */
+    PANEL_X_MASK = 7       /* panel column bits of the packed panel byte */
 };
 
 /* Battle-start mystery data: roll once against byte 2 of the EnemySetup record.
@@ -4538,8 +4892,9 @@ static void spawn_mystery_data(Rec_spawn_mystery_data_setup *setup) {
     u32 roll = step_positive_rng().value % SPAWN_ROLL_RANGE;
     u8 spawn_byte = setup->unk_02;
 
-    if (spawn_byte <= roll)
+    if (spawn_byte <= roll) {
         return;
+    }
 
     u32 table_index = spawn_byte >> 4;
     u32 contents = call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(table_index);
@@ -4564,13 +4919,14 @@ Next spawnMysteryData_8007424(void) {
 
 /* ── spawnRock_8007450 ── */
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
-u32 spawn_panel_object_sub_80D2430(const u8 *flags_source, u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance, u32 damage, u32 extra_vars);
+u32 spawn_panel_object_sub_80D2430(const u8 *flags_source, u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
+                                   u32 alliance, u32 damage, u32 extra_vars);
 
 enum {
-    ROCK_SLOTS_OFFSET = 0xB8,       /* the two rock slots within the battle data */
+    ROCK_SLOTS_OFFSET = 0xB8, /* the two rock slots within the battle data */
     ROCK_SLOT_COUNT = 2,
-    PANEL_COLUMN_MASK = 7,          /* setup position byte: column in bits 0-2, row in bits 4-7 */
-    PANEL_ALLIANCE_FLAG = 0x20,     /* panel parameter bit that gives the rock its alliance */
+    PANEL_COLUMN_MASK = 7,      /* setup position byte: column in bits 0-2, row in bits 4-7 */
+    PANEL_ALLIANCE_FLAG = 0x20, /* panel parameter bit that gives the rock its alliance */
     ROCK_DAMAGE = 0xC8
 };
 
@@ -4587,29 +4943,27 @@ typedef struct {
  * height is the value the lookup leaves there. low_memory is the start of the
  * address space; the spawn routine's flags source is the address equal to the
  * column number. */
-static void spawn_rock(BattleState *battle, u32 battle_address,
-                       Rec_spawn_rock_enemy_setup *enemy_setup,
+static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup,
                        const u32 *spawn_z, const u8 *low_memory) {
     SpawnRockBattleData *data = (SpawnRockBattleData *)battle;
     u32 slot = 0;
     if (data->RockSlots[slot] != 0) {
         slot++;
-        if (data->RockSlots[slot] != 0)
+        if (data->RockSlots[slot] != 0) {
             return;
+        }
     }
 
     u32 position = enemy_setup->unk_01;
-    PanelLookup_object_getPanelParameters panel =
-        find_panel_parameters(position & PANEL_COLUMN_MASK, position >> 4);
+    PanelLookup_object_getPanelParameters panel = find_panel_parameters(position & PANEL_COLUMN_MASK, position >> 4);
     u32 alliance = (panel.flags & PANEL_ALLIANCE_FLAG) >> 5;
 
     /* the position byte is read again, as in the original */
     position = enemy_setup->unk_01;
     u32 column = position & PANEL_COLUMN_MASK;
     u32 slot_address = battle_address + ROCK_SLOTS_OFFSET + slot * sizeof(data->RockSlots[0]);
-    data->RockSlots[slot] =
-        spawn_panel_object_sub_80D2430(low_memory + column, column, position >> 4, 0,
-                                       *spawn_z, alliance, ROCK_DAMAGE, slot_address);
+    data->RockSlots[slot] = spawn_panel_object_sub_80D2430(low_memory + column, column, position >> 4, 0, *spawn_z,
+                                                           alliance, ROCK_DAMAGE, slot_address);
 }
 
 /* spawnRock_8007450(r5 = battle data, r6 = enemy setup entry)
@@ -4626,7 +4980,8 @@ Next spawnRock_8007450(void) {
 
 /* ── spawnMetalCube_800748A ── */
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
-battle_spawn_result spawn_battle_object_sub_80D85F0(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance, u32 caller_object, u32 damage, u32 extra_word);
+battle_spawn_result spawn_battle_object_sub_80D85F0(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance,
+                                                    u32 caller_object, u32 damage, u32 extra_word);
 
 /* spawnMetalCube_800748A: 0800748A-080074C4 THUMB (bn6f asm00_1.s:9394)
  *
@@ -4638,10 +4993,11 @@ battle_spawn_result spawn_battle_object_sub_80D85F0(u32 panel_x, u32 panel_y, u3
 
 enum {
     METAL_CUBE_SLOTS_OFFSET = 0xB8,
-    PANEL_COLUMN_MASK_spawnMetalCube_800748A = 0x7,          /* low bits of the packed panel position; the row is the high nibble */
-    PANEL_ALLIANCE_MASK = 0x20,       /* panel flags bit giving the side the panel belongs to */
+    PANEL_COLUMN_MASK_spawnMetalCube_800748A =
+        0x7,                    /* low bits of the packed panel position; the row is the high nibble */
+    PANEL_ALLIANCE_MASK = 0x20, /* panel flags bit giving the side the panel belongs to */
     PANEL_ALLIANCE_SHIFT = 5,
-    METAL_CUBE_DURABILITY = 0x64      /* damage/stamina counter of a new cube */
+    METAL_CUBE_DURABILITY = 0x64 /* damage/stamina counter of a new cube */
 };
 
 /* layout as this function uses it: the metal cube handles kept in the battle state */
@@ -4652,8 +5008,7 @@ typedef struct {
 
 /* The spawn height is a value the panel lookup leaves behind without returning it in its
  * result, so it is read through leftover_height only after the lookup has run. */
-static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup,
-                             const u32 *leftover_height) {
+static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup, const u32 *leftover_height) {
     MetalCubeBattleState *cubes = (MetalCubeBattleState *)battle;
     u32 *free_slot;
 
@@ -4676,9 +5031,8 @@ static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup
     u32 cube_column = setup->unk_01 & PANEL_COLUMN_MASK_spawnMetalCube_800748A;
     u32 cube_row = setup->unk_01 >> 4;
     battle_spawn_result cube =
-        spawn_battle_object_sub_80D85F0(cube_column, cube_row, 0, *leftover_height, alliance,
-                                        (uintptr_t)battle, METAL_CUBE_DURABILITY,
-                                        (uintptr_t)free_slot);
+        spawn_battle_object_sub_80D85F0(cube_column, cube_row, 0, *leftover_height, alliance, (uintptr_t)battle,
+                                        METAL_CUBE_DURABILITY, (uintptr_t)free_slot);
 
     /* Remember the new cube (0 if the spawn failed). */
     *free_slot = cube.object;
@@ -4705,8 +5059,13 @@ Next spawnMetalCube_800748A(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is nullsub_40_typed) */
 static Next L_nullsub_40(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_080074C4:;
     /* 080074C4: mov pc, lr */
@@ -4743,8 +5102,13 @@ Next nullsub_40(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is nullsub_41_typed) */
 static Next L_nullsub_41(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_080074C6:;
     /* 080074C6: mov pc, lr */
@@ -4783,14 +5147,26 @@ Next nullsub_41(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80074C8_typed) */
 static Next L_battle_spawnType41FromSetup_80074C8(void) {
-#define SAVE do { R0 = r0; R4 = r4; } while (0)
-#define LOAD do { r0 = R0; r4 = R4; r6 = R6; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r4 = R4, r6 = R6, lr = LR;
 L_080074C8:;
     /* 080074C8: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 080074CA: mov r4, #1 */
     r4 = 1;
@@ -4807,13 +5183,22 @@ L_080074C8:;
     /* 080074D6: add r4, r4, r0 */
     r4 = r4 + r0;
     /* 080074D8: bl battle_spawnType4Obj41SetAllianceFromParam2_80E5368 */
-    { R4 = r4; SYNC_SNAP(R6) LR = (u32)0x80074DC | 1u; CALL_LEAF(battle_spawnType4Obj41SetAllianceFromParam2_80E5368, 0x80074DC); SYNC_CHECK(0x80074DC, R6); r0 = R0; lr = LR; RET_ASSERT(0x80074DC); }
+    {
+        R4 = r4;
+        SYNC_SNAP(R6) LR = (u32)0x80074DC | 1u;
+        CALL_LEAF(battle_spawnType4Obj41SetAllianceFromParam2_80E5368, 0x80074DC);
+        SYNC_CHECK(0x80074DC, R6);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x80074DC);
+    }
     /* 080074DC: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4856,13 +5241,31 @@ Next battle_spawnType41FromSetup_80074C8(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80074DE_typed) */
 static Next L_battle_unpackSetupEntryForSub80D8D5A_80074DE(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r6 = R6; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r6 = R6, lr = LR;
 L_080074DE:;
     /* 080074DE: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 080074E0: ldrb r0, [r6,#1] */
     r0 = LD8(r6 + 1);
@@ -4885,12 +5288,26 @@ L_080074DE:;
     /* 080074F2: lsr r3, r3, #0x16 */
     r3 = (r3 >> 22);
     /* 080074F4: bl battle_spawnType3Object9CWithHp_80D8D5A */
-    { R1 = r1; R2 = r2; R3 = r3; R4 = r4; SYNC_SNAP(R6) LR = (u32)0x80074F8 | 1u; CALL_LEAF(battle_spawnType3Object9CWithHp_80D8D5A, 0x80074F8); SYNC_CHECK(0x80074F8, R6); r0 = R0; r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80074F8); }
+    {
+        R1 = r1;
+        R2 = r2;
+        R3 = r3;
+        R4 = r4;
+        SYNC_SNAP(R6) LR = (u32)0x80074F8 | 1u;
+        CALL_LEAF(battle_spawnType3Object9CWithHp_80D8D5A, 0x80074F8);
+        SYNC_CHECK(0x80074F8, R6);
+        r0 = R0;
+        r1 = R1;
+        r2 = R2;
+        lr = LR;
+        RET_ASSERT(0x80074F8);
+    }
     /* 080074F8: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4919,24 +5336,28 @@ Next battle_unpackSetupEntryForSub80D8D5A_80074DE(void) {
 
 /* ── spawnRockCube_80074FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *panel; } call_object_getPanelDataOffset_result;
+typedef struct {
+    PanelData *panel;
+} call_object_getPanelDataOffset_result;
 PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 /* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
     PanelDataLookup result = panel_data_lookup(r0, r1);
-    return (call_object_getPanelDataOffset_result){ result.panelData };
+    return (call_object_getPanelDataOffset_result){result.panelData};
 }
 
-FieldPanelSpawnResult spawn_field_panel_object(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage);
+FieldPanelSpawnResult spawn_field_panel_object(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams,
+                                               u32 damage);
 /* generated wrapper: battle_spawnFieldPanelObject calls its typed function spawn_field_panel_object directly (C values, no guest registers) */
-static inline void call_battle_spawnFieldPanelObject(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage) {
+static inline void call_battle_spawnFieldPanelObject(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams,
+                                                     u32 damage) {
     spawn_field_panel_object(panelX, panelY, alliance, spawnZ, spawnParams, damage);
 }
 
 enum {
-    PANEL_X_MASK_spawnRockCube_80074FA = 7,               /* panel column bits of the packed position */
-    PANEL_Y_SHIFT = 4,              /* panel row is in the high nibble */
-    ROCK_CUBE_BASE_PARAMS = 0x30000, /* spawn parameter word; the variant is added to it */
+    PANEL_X_MASK_spawnRockCube_80074FA = 7, /* panel column bits of the packed position */
+    PANEL_Y_SHIFT = 4,                      /* panel row is in the high nibble */
+    ROCK_CUBE_BASE_PARAMS = 0x30000,        /* spawn parameter word; the variant is added to it */
     ROCK_CUBE_DAMAGE = 0xC8
 };
 
@@ -4953,8 +5374,7 @@ static void spawn_rock_cube(Rec_spawn_rock_cube_setup *setup) {
 
     u32 variant = setup->unk_02;
 
-    call_battle_spawnFieldPanelObject(panel_x, panel_y, alliance, variant,
-                                      ROCK_CUBE_BASE_PARAMS + variant,
+    call_battle_spawnFieldPanelObject(panel_x, panel_y, alliance, variant, ROCK_CUBE_BASE_PARAMS + variant,
                                       ROCK_CUBE_DAMAGE);
 }
 
@@ -4971,18 +5391,25 @@ Next spawnRockCube_80074FA(void) {
 
 /* ── spawnGuardian_800751C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; } call_object_getPanelDataOffset_result_spawnGuardian_800751C;
+typedef struct {
+    PanelData *r0;
+} call_object_getPanelDataOffset_result_spawnGuardian_800751C;
 /* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_spawnGuardian_800751C call_object_getPanelDataOffset_spawnGuardian_800751C(u32 r0, u32 r1) {
+static inline call_object_getPanelDataOffset_result_spawnGuardian_800751C
+call_object_getPanelDataOffset_spawnGuardian_800751C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_spawnGuardian_800751C){ G(PanelData, R0) };
+    return (call_object_getPanelDataOffset_result_spawnGuardian_800751C){G(PanelData, R0)};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r7; bool z, n, c, v; } call_spawnGuardianObject_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r5, r7;
+    bool z, n, c, v;
+} call_spawnGuardianObject_result;
 /* register form: generated wrapper: spawnGuardianObject has no typed C interface yet */
-static inline call_spawnGuardianObject_result call_spawnGuardianObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+static inline call_spawnGuardianObject_result call_spawnGuardianObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                                                                       u32 r6) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -4991,7 +5418,8 @@ static inline call_spawnGuardianObject_result call_spawnGuardianObject(u32 r0, u
     R5 = r5;
     R6 = r6;
     GUEST_CALL(spawnGuardianObject);
-    return (call_spawnGuardianObject_result){ R0, R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_spawnGuardianObject_result){
+        R0, R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Spawn the guardian object described by an EnemySetup record.
@@ -5030,16 +5458,19 @@ Next spawnGuardian_800751C(void) {
 
 /* register form: calls object_spawnType1 outside this file, which has no typed C interface yet */
 static BattleObject *helper_spawn_type1(void) {
-    R0 = 0; R4 = 0;
+    R0 = 0;
+    R4 = 0;
     GUEST_CALL(object_spawnType1);
     return G(BattleObject, R5);
 }
 
 /* register form: calls object_getCoordinatesForPanels outside this file, which has no typed C interface yet */
 static void helper_panel_to_coords(u32 px, u32 py, u32 *x, u32 *y) {
-    R0 = px; R1 = py;
+    R0 = px;
+    R1 = py;
     GUEST_CALL(object_getCoordinatesForPanels);
-    *x = R0; *y = R1;
+    *x = R0;
+    *y = R1;
 }
 
 /* register form: calls object_createAIData outside this file, which has no typed C interface yet */
@@ -5055,7 +5486,8 @@ static void helper_free_memory(void) {
 
 /* register form: calls GetBattleNaviStatsByte outside this file, which has no typed C interface yet */
 static u32 helper_navi_stats_byte(u32 alliance, u32 stat) {
-    R0 = alliance; R1 = stat;
+    R0 = alliance;
+    R1 = stat;
     GUEST_CALL(GetBattleNaviStatsByte);
     return R0;
 }
@@ -5073,7 +5505,8 @@ static void helper_teardown_aidata(u32 ptr) {
 }
 
 /* register form: calls GetVerActorTyAndAIIdx_80182B4 outside this file, which has no typed C interface yet */
-static Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *helper_ver_actor_ty_ai(u32 enemy_idx) {
+static Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *helper_ver_actor_ty_ai(
+    u32 enemy_idx) {
     R0 = enemy_idx;
     GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
     return G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0);
@@ -5088,7 +5521,8 @@ static u8 *helper_enemy_get_struct1(u32 name_id) {
 
 /* register form: calls battle_addObjectToAllianceEntryList_80077D2 outside this file, which has no typed C interface yet */
 static void helper_add_to_alliance_list(u32 ai, u32 obj) {
-    R4 = ai; R5 = obj;
+    R4 = ai;
+    R5 = obj;
     GUEST_CALL(battle_addObjectToAllianceEntryList_80077D2);
 }
 
@@ -5107,10 +5541,13 @@ void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
 
     if (obj == 0) {
         /* register form: replicate original's pop {r0-r2} and tst r5,r5; callee clobbered R0-R2 */
-        R0 = panel_x; R1 = panel_y; R2 = alliance;
+        R0 = panel_x;
+        R1 = panel_y;
+        R2 = alliance;
         SET_FLAGS_NZ(obj);
         /* register form: restore preserved regs (original's pop {r4,r5,pc}) */
-        R4 = saved_r4; R5 = saved_r5;
+        R4 = saved_r4;
+        R5 = saved_r5;
         return;
     }
 
@@ -5140,7 +5577,8 @@ void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
         /* AI allocation failed: free the slot and return; callee sets R0/R1/R2/flags. */
         helper_free_memory();
         /* register form: restore preserved regs (original's pop {r4,r5,pc}) */
-        R4 = saved_r4; R5 = saved_r5;
+        R4 = saved_r4;
+        R5 = saved_r5;
         return;
     }
 
@@ -5159,7 +5597,8 @@ void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
     }
 
     /* Populate AI fields from the version/actor-type/AI-index lookup table. */
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *ver_entry = helper_ver_actor_ty_ai(name_id);
+    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *ver_entry =
+        helper_ver_actor_ty_ai(name_id);
     ST8(ai + 0x16, LD8((u32)(uintptr_t)ver_entry));
     ST8(ai + 0x17, LD8((u32)(uintptr_t)ver_entry));
     ST8(ai, LD8((u32)(uintptr_t)ver_entry + 1));
@@ -5174,7 +5613,8 @@ void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
     helper_add_to_alliance_list(ai, (u32)(uintptr_t)obj);
 
     /* register form: restore preserved regs (original's pop {r4,r5,pc}) */
-    R4 = saved_r4; R5 = saved_r5;
+    R4 = saved_r4;
+    R5 = saved_r5;
 }
 
 /* battle_spawnNaviOnPanel_800753C(r0=panel_x, r1=panel_y, r2=alliance) -> r0 r1 r2 r3, nz c v, r4 r5 r6 r7 preserved */
@@ -5199,9 +5639,9 @@ static inline void call_lz77_unpack_wide(u32 src, u32 dst) {
 }
 
 enum {
-    SCENE_TILE_BUFFER_VRAM = 0x6008000,  /* VRAM area cleared before the scene loads */
+    SCENE_TILE_BUFFER_VRAM = 0x6008000, /* VRAM area cleared before the scene loads */
     SCENE_TILE_BUFFER_BYTES = 0x40,
-    SCENE_TILE_SET_VRAM = 0x6001460      /* VRAM destination of the unpacked tile set */
+    SCENE_TILE_SET_VRAM = 0x6001460 /* VRAM destination of the unpacked tile set */
 };
 
 /* Load this scene's graphics:
@@ -5226,9 +5666,9 @@ Next loadSceneGfx_80075CA(void) {
  * Each table is a sequence of (u16 byte-offset, u16 value) pairs terminated by offset 0xFF. */
 
 typedef struct {
-    S200F3A0 *base_ptr;    /* second destination region */
-    u32 table_end;   /* address of the terminator in table 2 */
-    u16 value;       /* last value written to the second region */
+    S200F3A0 *base_ptr; /* second destination region */
+    u32 table_end;      /* address of the terminator in table 2 */
+    u16 value;          /* last value written to the second region */
 } InitTablesResult;
 
 enum {
@@ -5302,7 +5742,8 @@ static void spawn_enemy_object_default(void) {
 /* Spawn an enemy battle object on its panel for its alliance, with the extra spawn word
  * left at its default of zero. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
+                               u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R0 = entry_r0;
     R1 = entry_r1;
@@ -5333,16 +5774,28 @@ Next battle_spawnEnemyObject_800768C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is dead_8007696_typed) */
 static Next L_dead_8007696(void) {
-#define SAVE do { R4 = r4; } while (0)
-#define LOAD do { r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
     /* 08007696: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 08007698: sub sp, sp, #0x14 */
     SP = SP - 0x14;
@@ -5385,24 +5838,34 @@ Next dead_8007696(void) {
 
 /* ── battle_spawnEnemyObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
+typedef struct {
+    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *r0;
+} call_GetVerActorTyAndAIIdx_80182B4_result;
 /* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
 static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
     R0 = r0;
     GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result){ G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0) };
+    return (call_GetVerActorTyAndAIIdx_80182B4_result){
+        G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0)};
 }
 
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result;
+typedef struct {
+    u32 r0, r1;
+} call_object_getCoordinatesForPanels_result;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
 static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result){ R0, R1 };
+    return (call_object_getCoordinatesForPanels_result){R0, R1};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; bool c, v; } call_object_spawnType1_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+    BattleObject *r5;
+    u32 r6, r7;
+    bool c, v;
+} call_object_spawnType1_result;
 /* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
 static inline call_object_spawnType1_result call_object_spawnType1(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -5411,22 +5874,30 @@ static inline call_object_spawnType1_result call_object_spawnType1(u32 r0, u32 r
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType1);
-    return (call_object_spawnType1_result){ R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_spawnType1_result){
+        R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { Rec_eAIData *r0; u32 r5; } call_object_createAIData_result;
+typedef struct {
+    Rec_eAIData *r0;
+    u32 r5;
+} call_object_createAIData_result;
 /* register form: generated wrapper: object_createAIData has no typed C interface yet */
 static inline call_object_createAIData_result call_object_createAIData(void) {
     GUEST_CALL(object_createAIData);
-    return (call_object_createAIData_result){ G(Rec_eAIData, R0), R5 };
+    return (call_object_createAIData_result){G(Rec_eAIData, R0), R5};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r5;
+    bool z, n, c, v;
+} call_object_freeMemory_result;
 /* register form: generated wrapper: object_freeMemory has no typed C interface yet */
 static inline call_object_freeMemory_result call_object_freeMemory(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_freeMemory);
-    return (call_object_freeMemory_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_freeMemory_result){
+        R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 has no typed C interface yet */
@@ -5436,12 +5907,14 @@ static inline u32 call_modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_80077
     return R0;
 }
 
-typedef struct { u32 r3; } call_battle_freeAIDataBits_800ED80_result;
+typedef struct {
+    u32 r3;
+} call_battle_freeAIDataBits_800ED80_result;
 /* register form: generated wrapper: battle_freeAIDataBits_800ED80 has no typed C interface yet */
 static inline call_battle_freeAIDataBits_800ED80_result call_battle_freeAIDataBits_800ED80(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_freeAIDataBits_800ED80);
-    return (call_battle_freeAIDataBits_800ED80_result){ R3 };
+    return (call_battle_freeAIDataBits_800ED80_result){R3};
 }
 
 /* register form: generated wrapper: enemy_getStruct1 has no typed C interface yet */
@@ -5451,45 +5924,52 @@ static inline u8 *call_enemy_getStruct1_battle_spawnEnemyObject(u32 r0) {
     return G(u8, R0);
 }
 
-typedef struct { u32 r0, r3; } call_enemy_getStruct2_result_battle_spawnEnemyObject;
+typedef struct {
+    u32 r0, r3;
+} call_enemy_getStruct2_result_battle_spawnEnemyObject;
 /* register form: generated wrapper: enemy_getStruct2 has no typed C interface yet */
-static inline call_enemy_getStruct2_result_battle_spawnEnemyObject call_enemy_getStruct2_battle_spawnEnemyObject(u32 r0) {
+static inline call_enemy_getStruct2_result_battle_spawnEnemyObject call_enemy_getStruct2_battle_spawnEnemyObject(
+    u32 r0) {
     R0 = r0;
     GUEST_CALL(enemy_getStruct2);
-    return (call_enemy_getStruct2_result_battle_spawnEnemyObject){ R0, R3 };
+    return (call_enemy_getStruct2_result_battle_spawnEnemyObject){R0, R3};
 }
 
-typedef struct { u32 r3; } call_battle_addObjectToAllianceEntryList_80077D2_result;
+typedef struct {
+    u32 r3;
+} call_battle_addObjectToAllianceEntryList_80077D2_result;
 /* register form: generated wrapper: battle_addObjectToAllianceEntryList_80077D2 has no typed C interface yet */
-static inline call_battle_addObjectToAllianceEntryList_80077D2_result call_battle_addObjectToAllianceEntryList_80077D2(u32 r5) {
+static inline call_battle_addObjectToAllianceEntryList_80077D2_result call_battle_addObjectToAllianceEntryList_80077D2(
+    u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_addObjectToAllianceEntryList_80077D2);
-    return (call_battle_addObjectToAllianceEntryList_80077D2_result){ R3 };
+    return (call_battle_addObjectToAllianceEntryList_80077D2_result){R3};
 }
 
 /* Spawn an enemy's battle object on a panel and set up its AI data and stats.
  * counterDisabled is nonzero for the alternate entry's spawns: it is stored in the
  * AI data and object, and such enemies are not added to the alliance entry list.
  * Returns the new object; on failure, whatever the failing step leaves in r0. */
-u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
-                              BattleObject *bubbleSource, u32 counterDisabled) {
+u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance, BattleObject *bubbleSource,
+                       u32 counterDisabled) {
     /* (version, actor type, AI index) for this enemy */
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *actorInfo = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
+    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *actorInfo =
+        call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
 
-    call_object_getCoordinatesForPanels_result coords =
-        call_object_getCoordinatesForPanels(panelX, panelY);
-    call_object_spawnType1_result spawned =
-        call_object_spawnType1(0, coords.r0, coords.r1, 0, actorInfo->unk_00);
+    call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(panelX, panelY);
+    call_object_spawnType1_result spawned = call_object_spawnType1(0, coords.r0, coords.r1, 0, actorInfo->unk_00);
     BattleObject *object = spawned.r5;
-    if (object == 0)
+    if (object == 0) {
         return spawned.r0;
+    }
 
     object->Alliance = alliance;
 
     Rec_eAIData *aiData = call_object_createAIData().r0;
     ST32((u32)(uintptr_t)object + oBattleObject_AIDataPtr, (u32)(uintptr_t)aiData);
-    if (aiData == 0)
+    if (aiData == 0) {
         return call_object_freeMemory((u32)(uintptr_t)object).r0;
+    }
 
     G(AIData, aiData)->IsUncountedActor = counterDisabled;
     object->Param2 = counterDisabled;
@@ -5505,7 +5985,8 @@ u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
     ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
     object->NameID = enemyIndex;
 
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
+    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *info =
+        call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
     u8 version = info->unk_00;
     G(AIData, aiData)->Version_16 = version;
     G(AIData, aiData)->AppliedVersion = version;
@@ -5534,8 +6015,9 @@ u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
     object->Chip = 0xFFFF;
     G(AIData, aiData)->AISubordinateSlot = 0xFF;
 
-    if (counterDisabled == 0)
+    if (counterDisabled == 0) {
         call_battle_addObjectToAllianceEntryList_80077D2((u32)(uintptr_t)object);
+    }
 
     return (u32)(uintptr_t)object;
 }
@@ -5546,8 +6028,7 @@ static u32 spawn_enemy_object_from_frame(u32 enemyIndex, u32 panelX, u32 panelY,
     u32 counterDisabled = LD32(frame + stack_800768C_unk_10);
     /* this slot is the saved r4, so the caller gets the bubble source back in r4 */
     ST32(frame + stack_800768C_unk_14, (u32)(uintptr_t)bubbleSource);
-    return spawn_enemy_object(enemyIndex, panelX, panelY, alliance, bubbleSource,
-                              counterDisabled);
+    return spawn_enemy_object(enemyIndex, panelX, panelY, alliance, bubbleSource, counterDisabled);
 }
 
 /* battle_spawnEnemyObject(r0 = enemy index, r1 = panel x, r2 = panel y, r3 = alliance,
@@ -5570,11 +6051,7 @@ Next loc_80076A8(void) {
 }
 
 /* ── modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 ── */
-enum {
-    ALLIANCE_COUNT = 2,
-    ACTOR_SLOTS_PER_ALLIANCE = 4,
-    ALIVE_COUNTS_OFFSET = 4
-};
+enum { ALLIANCE_COUNT = 2, ACTOR_SLOTS_PER_ALLIANCE = 4, ALIVE_COUNTS_OFFSET = 4 };
 
 /* The alive-actor counts and slot lists within the battle state, layout as this function uses it. */
 typedef struct {
@@ -5592,14 +6069,16 @@ u32 register_alive_actor(BattleObject *actor) {
     BattleStateActorLists *lists = (BattleStateActorLists *)eToolkit.BattleStatePtr;
 
     for (u32 i = 0; i < ACTOR_SLOTS_PER_ALLIANCE; i++) {
-        if (lists->AliveBattleActors[alliance][i] != NULL)
+        if (lists->AliveBattleActors[alliance][i] != NULL) {
             continue;
+        }
 
         lists->AliveBattleActors[alliance][i] = actor;
 
         AIData *ai_data = actor->AIDataPtr;
-        if (ai_data->IsUncountedActor != 1)
+        if (ai_data->IsUncountedActor != 1) {
             lists->AliveActorCount[alliance]++;
+        }
         return 1;
     }
     return 0;
@@ -5613,7 +6092,7 @@ Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
 
 /* ── RemoveGivenAliveBattleActorFromList ── */
 enum {
-    ALIVE_ACTOR_SLOTS = 8  /* actor slots walked in the alive-actor list */
+    ALIVE_ACTOR_SLOTS = 8 /* actor slots walked in the alive-actor list */
 };
 
 /* Clears every slot of the battle state's alive-player-actor list that holds
@@ -5644,7 +6123,7 @@ Next RemoveGivenAliveBattleActorFromList(void) {
     RemoveActorScan scan = remove_alive_actor(R0);
     R1 = scan.end_ptr;
     R2 = scan.last_value;
-    R3 = ALIVE_ACTOR_SLOTS;                        /* loop counter ends at the slot count */
+    R3 = ALIVE_ACTOR_SLOTS; /* loop counter ends at the slot count */
     RETURN_TO_CALLER();
 }
 
@@ -5686,21 +6165,27 @@ Next battle_addObjectToAllianceEntryList_80077D2(void) {
 
 /* ── battle_main_8007800 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateCustomGauge_801FE6C_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battle_updateCustomGauge_801FE6C_result;
 /* register form: generated wrapper: battle_updateCustomGauge_801FE6C has no typed C interface yet */
-static inline call_battle_updateCustomGauge_801FE6C_result call_battle_updateCustomGauge_801FE6C(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_battle_updateCustomGauge_801FE6C_result call_battle_updateCustomGauge_801FE6C(u32 r5, u32 r8, u32 r9,
+                                                                                                 u32 r11, u32 r12) {
     R5 = r5;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_updateCustomGauge_801FE6C);
-    return (call_battle_updateCustomGauge_801FE6C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_updateCustomGauge_801FE6C_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_checkTerminateFlagAndDispatch_8020140_result;
+typedef struct {
+    u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
+} call_battleObject_checkTerminateFlagAndDispatch_8020140_result;
 /* register form: generated wrapper: battleObject_checkTerminateFlagAndDispatch_8020140 has no typed C interface yet */
-static inline call_battleObject_checkTerminateFlagAndDispatch_8020140_result call_battleObject_checkTerminateFlagAndDispatch_8020140(u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_battleObject_checkTerminateFlagAndDispatch_8020140_result
+call_battleObject_checkTerminateFlagAndDispatch_8020140(u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -5709,7 +6194,7 @@ static inline call_battleObject_checkTerminateFlagAndDispatch_8020140_result cal
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battleObject_checkTerminateFlagAndDispatch_8020140);
-    return (call_battleObject_checkTerminateFlagAndDispatch_8020140_result){ R2, R3, R4, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battleObject_checkTerminateFlagAndDispatch_8020140_result){R2, R3, R4, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -5718,11 +6203,14 @@ static inline u32 call_GetBattleEffects_battle_main_8007800(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r1; } call_battle_getStateByteNibbles_800A832_result_battle_main_8007800;
+typedef struct {
+    u32 r0, r1;
+} call_battle_getStateByteNibbles_800A832_result_battle_main_8007800;
 /* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
-static inline call_battle_getStateByteNibbles_800A832_result_battle_main_8007800 call_battle_getStateByteNibbles_800A832_battle_main_8007800(void) {
+static inline call_battle_getStateByteNibbles_800A832_result_battle_main_8007800
+call_battle_getStateByteNibbles_800A832_battle_main_8007800(void) {
     GUEST_CALL(battle_getStateByteNibbles_800A832);
-    return (call_battle_getStateByteNibbles_800A832_result_battle_main_8007800){ R0, R1 };
+    return (call_battle_getStateByteNibbles_800A832_result_battle_main_8007800){R0, R1};
 }
 
 /* battle_main_8007800: per-frame battle dispatcher.
@@ -5734,10 +6222,11 @@ static inline call_battle_getStateByteNibbles_800A832_result_battle_main_8007800
  * Preserved: r4, r5 (saved/restored via push/pop in original).
  * Flags on return: N,Z from TST(R0,R0); C=0; V=0. */
 
-
 /* Call a battle-state handler through its jump table address (self in r5).
  * Returns r5 as the handler leaves it, which the bookkeeping afterwards uses. */
-static u32 run_state_handler(u32 stateByte, u32 handler, u32 battleState) { /* register form: calls through a guest code address (noted by the tool) */
+static u32 run_state_handler(
+    u32 stateByte, u32 handler,
+    u32 battleState) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = stateByte;
     R1 = handler;
     R5 = battleState;
@@ -5746,7 +6235,8 @@ static u32 run_state_handler(u32 stateByte, u32 handler, u32 battleState) { /* r
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry_r2, u32 entry_r4, u32 entry_r6,
+                             u32 entry_r7) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
@@ -5760,10 +6250,9 @@ BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry
     BattleMainResult result;
 
     /* Pre-frame global state updates */
-    call_battle_updateCustomGauge_801FE6C_result gauge =
-        call_battle_updateCustomGauge_801FE6C(r5, r8, r9, r11, r12);
-    call_battleObject_checkTerminateFlagAndDispatch_8020140(
-        gauge.r4, gauge.r5, gauge.r6, gauge.r8, gauge.r9, gauge.r11, gauge.r12);
+    call_battle_updateCustomGauge_801FE6C_result gauge = call_battle_updateCustomGauge_801FE6C(r5, r8, r9, r11, r12);
+    call_battleObject_checkTerminateFlagAndDispatch_8020140(gauge.r4, gauge.r5, gauge.r6, gauge.r8, gauge.r9, gauge.r11,
+                                                            gauge.r12);
 
     /* Fetch BattleState pointer from Toolkit */
     BattleState *battleState = eToolkit.BattleStatePtr;
@@ -5772,7 +6261,8 @@ BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry
      * The byte at offset 0 is used directly as a table byte-offset
      * (entries at 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14). */
     u32 stateByte = battleState->StateIndex;
-    battleState = G(BattleState, run_state_handler(stateByte, JumpTable8007838[stateByte / sizeof(*JumpTable8007838)], (uintptr_t)battleState));
+    battleState = G(BattleState, run_state_handler(stateByte, JumpTable8007838[stateByte / sizeof(*JumpTable8007838)],
+                                                   (uintptr_t)battleState));
 
     /* Increment the per-frame battle counter */
     battleState->FrameCounter = battleState->FrameCounter + 1;
@@ -5781,7 +6271,8 @@ BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry
     result.effectsCount = call_GetBattleEffects_battle_main_8007800();
 
     /* Get low byte and upper nibble of the current state byte */
-    call_battle_getStateByteNibbles_800A832_result_battle_main_8007800 nibbles = call_battle_getStateByteNibbles_800A832_battle_main_8007800();
+    call_battle_getStateByteNibbles_800A832_result_battle_main_8007800 nibbles =
+        call_battle_getStateByteNibbles_800A832_battle_main_8007800();
     result.nibbleLo = nibbles.r0;
     result.nibbleHi = nibbles.r1;
 
@@ -5814,18 +6305,26 @@ static inline u32 call_eStruct203F7D8_getUnk01(void) {
     return get_eStruct203F7D8_unk01();
 }
 
-typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850;
+typedef struct {
+    u32 r0, r1;
+} call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850 call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850(void) {
+static inline call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850
+call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850){ R0, R1 };
+    return (call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850){R0, R1};
 }
 
-typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850;
+typedef struct {
+    u32 r2, r3, r4, r5;
+    bool c, v;
+} call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850;
 /* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850 call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_finishBattle_8007850(void) {
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850
+call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_finishBattle_8007850(void) {
     GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850){
+        R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: battle_clearSubstateFlag_801FE64 has no typed C interface yet */
@@ -5856,13 +6355,16 @@ static inline u32 call_GetBattleEffects_battle_finishBattle_8007850(void) {
     return R0;
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result;
+typedef struct {
+    u32 r1, r3;
+    bool c, v;
+} call_SetEventFlagFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetEventFlagFromImmediate_result){R1, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: eStruct2038160_getBattleTerminate01 has no typed C interface yet */
@@ -5871,13 +6373,16 @@ static inline u32 call_eStruct2038160_getBattleTerminate01(void) {
     return R0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStruct200BC30_dispatchStateHandler_801FEEE_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_eStruct200BC30_dispatchStateHandler_801FEEE_result;
 /* register form: generated wrapper: eStruct200BC30_dispatchStateHandler_801FEEE has no typed C interface yet */
-static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result call_eStruct200BC30_dispatchStateHandler_801FEEE(u32 r0) {
+static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result call_eStruct200BC30_dispatchStateHandler_801FEEE(
+    u32 r0) {
     R0 = r0;
-    R4 = r0;    /* the original has the step in r4 too */
+    R4 = r0; /* the original has the step in r4 too */
     GUEST_CALL(eStruct200BC30_dispatchStateHandler_801FEEE);
-    return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* battle_finishBattle_8007850: 08007850-0800794C THUMB, bn6f asm00_1.s:10032 */
@@ -5885,7 +6390,7 @@ static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result call_eStru
 /* Calls the battle phase handler at off_8007940[Index_01]. The original enters it with
  * R0 = index, R1 = handler, R4 = 0, and restores the entry R4 on return (pop {r4,pc}). */
 static void call_phase_handler_battle_finishBattle_8007850(u32 handler, u32 index) {
-    u32 saved_r4 = R4;  /* register form: the handler runs with R4 = 0, then R4 is restored */
+    u32 saved_r4 = R4; /* register form: the handler runs with R4 = 0, then R4 is restored */
     R0 = index;
     R1 = handler;
     R4 = 0;
@@ -5912,8 +6417,9 @@ static void begin_finish_transition(BattleState *battle_state, u32 set_two_struc
  * then set the event flags unless the battle effects bit 3 is set. */
 static void finish_battle_sequence(BattleState *battle_state) {
     u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0;
-    if (jump_offset != 4 && jump_offset != 8)
+    if (jump_offset != 4 && jump_offset != 8) {
         call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_finishBattle_8007850();
+    }
 
     call_sub_801FE64_battle_finishBattle_8007850();
 
@@ -5930,23 +6436,26 @@ static void finish_battle_sequence(BattleState *battle_state) {
 
     begin_finish_transition(battle_state, next);
 
-    if (call_GetBattleEffects_battle_finishBattle_8007850() & 8)
+    if (call_GetBattleEffects_battle_finishBattle_8007850() & 8) {
         return;
+    }
 
-    call_SetEventFlagFromImmediate(0x17, 0x33);  /* EVENT_1733 */
-    call_SetEventFlagFromImmediate(0x17, 0x35);  /* EVENT_1735 */
+    call_SetEventFlagFromImmediate(0x17, 0x33); /* EVENT_1733 */
+    call_SetEventFlagFromImmediate(0x17, 0x35); /* EVENT_1735 */
 }
 
 /* Original loc_8007918: count the low-HP alert timer; after 0xB4 ticks, end the battle with result 0xEE. */
 static void low_hp_alert_tick(BattleState *battle_state) {
     u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0;
-    if (jump_offset == 4 || jump_offset == 8)
+    if (jump_offset == 4 || jump_offset == 8) {
         return;
+    }
 
     u32 timer = (u32)battle_state->LowHPAlertTimers + 1;
     battle_state->LowHPAlertTimers = timer;
-    if (timer < 0xB4)
+    if (timer < 0xB4) {
         return;
+    }
 
     eBattleResult = 0xEE;
     finish_battle_sequence(battle_state);
@@ -5958,8 +6467,9 @@ static void battle_terminate_path(BattleState *battle_state, u32 unk) {
     u32 terminate = call_eStruct2038160_getBattleTerminate01();
     if (terminate == 0) {
         call_eStruct200BC30_dispatchStateHandler_801FEEE(unk);
-        if ((unk & 8) != 0)
+        if ((unk & 8) != 0) {
             return;
+        }
         run_selected_phase(battle_state);
         return;
     }
@@ -5977,10 +6487,11 @@ static void battle_finish(BattleState *battle_state) {
         return;
     }
 
-    if (unk == 2 || (call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0 & 0xC) != 0)
+    if (unk == 2 || (call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0 & 0xC) != 0) {
         battle_terminate_path(battle_state, unk);
-    else
+    } else {
         low_hp_alert_tick(battle_state);
+    }
 }
 
 Next battle_finishBattle_8007850(void) {
@@ -6043,11 +6554,13 @@ static inline void call_resetBattleBuffers_801BE70(void) {
     reset_battle_buffers();
 }
 
-typedef struct { u32 last_copied_word; } call_copy_8002668_result;
+typedef struct {
+    u32 last_copied_word;
+} call_copy_8002668_result;
 /* register form: generated wrapper: copy_8002668 has no typed C interface yet */
 static inline call_copy_8002668_result call_copy_8002668(void) {
     GUEST_CALL(copy_8002668);
-    return (call_copy_8002668_result){ R2 };
+    return (call_copy_8002668_result){R2};
 }
 
 /* Reset the battle subsystems for a match start, then set the battle state
@@ -6075,12 +6588,7 @@ Next battle_initForMatchStart_0800794C(void) {
 /* Battle phase dispatch: the StatePhase byte of the battle state is a byte offset
  * (0x00, 0x04, 0x08, 0x0C) that selects the handler of the current phase. */
 
-enum {
-    PHASE_CUE = 0x00,
-    PHASE_END_WITH_EFFECT = 0x04,
-    PHASE_FINISH_BATTLE = 0x08,
-    PHASE_REVEAL_FIELD_COLUMNS = 0x0C
-};
+enum { PHASE_CUE = 0x00, PHASE_END_WITH_EFFECT = 0x04, PHASE_FINISH_BATTLE = 0x08, PHASE_REVEAL_FIELD_COLUMNS = 0x0C };
 
 void cue_then_set_state4(BattleState *state, u32 battle_state_address, u32 buffer_a, u32 buffer_b);
 void end_phase_with_effect(BattleState *battle_state);
@@ -6089,8 +6597,7 @@ void reveal_field_columns(BattleState *battle_state);
 
 /* Runs the handler of the current battle phase. The address of the battle state and
  * the two buffer values are only handed on to the cue phase. */
-static void dispatch_battle_phase(BattleState *battle_state, u32 battle_state_address,
-                                  u32 buffer_a, u32 buffer_b) {
+static void dispatch_battle_phase(BattleState *battle_state, u32 battle_state_address, u32 buffer_a, u32 buffer_b) {
     switch (battle_state->StatePhase) {
     case PHASE_CUE:
         cue_then_set_state4(battle_state, battle_state_address, buffer_a, buffer_b);
@@ -6123,8 +6630,7 @@ enum { STATE_PHASE_END_WITH_EFFECT = 4 };
 
 /* Start or restart the battle-effects overlay, then set the battle state's phase to
  * end-phase-with-effect. */
-void cue_then_set_state4(BattleState *state, u32 battle_state_address,
-                                u32 buffer_a, u32 buffer_b) {
+void cue_then_set_state4(BattleState *state, u32 battle_state_address, u32 buffer_a, u32 buffer_b) {
     start_link_session(battle_state_address, buffer_a, buffer_b);
     state->StatePhase = STATE_PHASE_END_WITH_EFFECT;
 }
@@ -6151,21 +6657,19 @@ static inline u32 call_sub_803DD60(void) {
 
 void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input);
 
-enum {
-    BATTLE_EFFECT_USE_LINK_SIDE = 0x8,
-    BATTLE_PHASE_FINISH = 8
-};
+enum { BATTLE_EFFECT_USE_LINK_SIDE = 0x8, BATTLE_PHASE_FINISH = 8 };
 
 /* Record the player side for the battle and camera, initialize the battle state buffer
  * with the given context value, then queue the finish phase. */
 static void end_phase_with_context(BattleState *battle_state, u32 init_context) {
     u32 player_side = 0;
 
-    if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & BATTLE_EFFECT_USE_LINK_SIDE)
+    if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & BATTLE_EFFECT_USE_LINK_SIDE) {
         player_side = call_sub_803DD60();
+    }
 
     battle_state->PlayerSide = player_side;
-    eCamera.pad_4C[0] = player_side;  /* Camera's player side. */
+    eCamera.pad_4C[0] = player_side; /* Camera's player side. */
 
     init_battle_state_battle_initBattleStateBuffer_800B144(init_context);
     battle_state->StatePhase = BATTLE_PHASE_FINISH;
@@ -6195,14 +6699,15 @@ static inline void call_battle_resetLinkSyncFlags_800B460(void) {
 }
 
 enum {
-    TRACKED_ID_PAIR                   = 0x12345678, /* value both link tracking slots must hold */
+    TRACKED_ID_PAIR = 0x12345678, /* value both link tracking slots must hold */
     BATTLE_PHASE_REVEAL_FIELD_COLUMNS = 0x0C,
 };
 
 /* Wait for both tracked IDs before saving battle stats and revealing the field. */
 void battle_finish_phase(void) {
-    if (!match_tracked_ids(TRACKED_ID_PAIR).matched)
+    if (!match_tracked_ids(TRACKED_ID_PAIR).matched) {
         return;
+    }
 
     call_battle_resetLinkSyncFlags_800B460();
     copy_battle_structs();
@@ -6236,7 +6741,7 @@ static inline void call_battle_populateBattleFolder_800A3E4(void) {
 }
 
 enum {
-    BATTLE_STEP_AFTER_FIELD_REVEAL = 8  /* battle-state script step that follows the reveal */
+    BATTLE_STEP_AFTER_FIELD_REVEAL = 8 /* battle-state script step that follows the reveal */
 };
 
 /* battle_RevealFieldColumnsStep_80079F0 (080079F0-08007A0C THUMB)
@@ -6271,8 +6776,8 @@ bool decompress_listed_sprites(u32 entry);
 void clear_enemy_fadein_list(void);
 
 enum {
-    BATTLE_EFFECT_SKIP_SPRITE_LOAD = 0x8,  /* battle-effects bit: no extra sprites to decompress */
-    BATTLE_STATE_UPDATE = 4                /* battle state index of the per-frame battle update */
+    BATTLE_EFFECT_SKIP_SPRITE_LOAD = 0x8, /* battle-effects bit: no extra sprites to decompress */
+    BATTLE_STATE_UPDATE = 4               /* battle state index of the per-frame battle update */
 };
 
 /* Perform all one-time setup when entering a new battle.
@@ -6288,7 +6793,8 @@ static void setup_battle_entry(BattleState *battle_state, u32 panel_update_value
 
     u32 effects = get_battle_effects_GetBattleEffects();
     if (!(effects & BATTLE_EFFECT_SKIP_SPRITE_LOAD)) {
-        Rec_setup_battle_entry_battle_settings *battle_settings = (Rec_setup_battle_entry_battle_settings *)battle_state->BattleSettings;
+        Rec_setup_battle_entry_battle_settings *battle_settings =
+            (Rec_setup_battle_entry_battle_settings *)battle_state->BattleSettings;
         decompress_listed_sprites(battle_settings->unk_0C);
     }
 
@@ -6327,13 +6833,17 @@ static inline void call_eStruct200FE00_setUnk04To15h_battle_update_8007A44(void)
     GUEST_CALL(eStruct200FE00_setUnk04To15h);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44;
 /* register form: generated wrapper: eStruct200BC30_dispatchStateHandler_801FEEE has no typed C interface yet */
-static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44 call_eStruct200BC30_dispatchStateHandler_801FEEE_battle_update_8007A44(u32 r0) {
+static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44
+call_eStruct200BC30_dispatchStateHandler_801FEEE_battle_update_8007A44(u32 r0) {
     R0 = r0;
-    R4 = r0;    /* the original has the step in r4 too */
+    R4 = r0; /* the original has the step in r4 too */
     GUEST_CALL(eStruct200BC30_dispatchStateHandler_801FEEE);
-    return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44){R2, R3, R4,  R5,  R6, R7,
+                                                                                           R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: eStruct2038160_getBattleTerminate01 has no typed C interface yet */
@@ -6360,10 +6870,13 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_RunBattleObjectLogic_result_battle_update_8007A44;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_RunBattleObjectLogic_result_battle_update_8007A44;
 void run_battle_object_logic(void);
 /* register form: generated wrapper: RunBattleObjectLogic runs its typed function run_battle_object_logic directly (the adapter's statements, no GUEST_CALL) */
-static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBattleObjectLogic_battle_update_8007A44(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBattleObjectLogic_battle_update_8007A44(
+    u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
     R8 = r8;
@@ -6371,59 +6884,81 @@ static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBat
     R11 = r11;
     R12 = r12;
     run_battle_object_logic();
-    return (call_RunBattleObjectLogic_result_battle_update_8007A44){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_RunBattleObjectLogic_result_battle_update_8007A44){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4; GameState *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_camera_802FFF4_result;
+typedef struct {
+    u32 r4;
+    GameState *r5;
+    u32 r6, r7, r8, r9, r10, r11, r12;
+} call_camera_802FFF4_result;
 /* register form: generated wrapper: camera_802FFF4 has no typed C interface yet */
 static inline call_camera_802FFF4_result call_camera_802FFF4(void) {
     GUEST_CALL(camera_802FFF4);
-    return (call_camera_802FFF4_result){ R4, G(GameState, R5), R6, R7, R8, R9, R10, R11, R12 };
+    return (call_camera_802FFF4_result){R4, G(GameState, R5), R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4; BattleState *r5; u32 r6, r7, r10; } call_panel_800BFC4_result_battle_update_8007A44;
+typedef struct {
+    u32 r4;
+    BattleState *r5;
+    u32 r6, r7, r10;
+} call_panel_800BFC4_result_battle_update_8007A44;
 /* register form: generated wrapper: panel_800BFC4 has no typed C interface yet */
 static inline call_panel_800BFC4_result_battle_update_8007A44 call_panel_800BFC4_battle_update_8007A44(u32 r6) {
     R6 = r6;
     GUEST_CALL(panel_800BFC4);
-    return (call_panel_800BFC4_result_battle_update_8007A44){ R4, G(BattleState, R5), R6, R7, R10 };
+    return (call_panel_800BFC4_result_battle_update_8007A44){R4, G(BattleState, R5), R6, R7, R10};
 }
 
-typedef struct { u32 r4; BattleState *r5; u32 r6; } call_setChipsForPlayerObjects_800FDC0_result;
+typedef struct {
+    u32 r4;
+    BattleState *r5;
+    u32 r6;
+} call_setChipsForPlayerObjects_800FDC0_result;
 /* register form: generated wrapper: setChipsForPlayerObjects_800FDC0 has no typed C interface yet */
 static inline call_setChipsForPlayerObjects_800FDC0_result call_setChipsForPlayerObjects_800FDC0(void) {
     GUEST_CALL(setChipsForPlayerObjects_800FDC0);
-    return (call_setChipsForPlayerObjects_800FDC0_result){ R4, G(BattleState, R5), R6 };
+    return (call_setChipsForPlayerObjects_800FDC0_result){R4, G(BattleState, R5), R6};
 }
 
-typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; } call_battle_dispatchFlaggedUpdates_801BEE0_result;
+typedef struct {
+    u32 r5, r6, r8, r9, r10, r11, r12;
+} call_battle_dispatchFlaggedUpdates_801BEE0_result;
 void dispatch_flagged_updates(void);
 /* register form: generated wrapper: battle_dispatchFlaggedUpdates_801BEE0 runs its typed function dispatch_flagged_updates directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchFlaggedUpdates_801BEE0_result call_battle_dispatchFlaggedUpdates_801BEE0(u32 r4) {
     R4 = r4;
     dispatch_flagged_updates();
-    return (call_battle_dispatchFlaggedUpdates_801BEE0_result){ R5, R6, R8, R9, R10, R11, R12 };
+    return (call_battle_dispatchFlaggedUpdates_801BEE0_result){R5, R6, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4; } call_runPendingHandlerForEntryPair_802CEC8_result;
+typedef struct {
+    u32 r4;
+} call_runPendingHandlerForEntryPair_802CEC8_result;
 /* register form: generated wrapper: runPendingHandlerForEntryPair_802CEC8 has no typed C interface yet */
 static inline call_runPendingHandlerForEntryPair_802CEC8_result call_runPendingHandlerForEntryPair_802CEC8(void) {
     GUEST_CALL(runPendingHandlerForEntryPair_802CEC8);
-    return (call_runPendingHandlerForEntryPair_802CEC8_result){ R4 };
+    return (call_runPendingHandlerForEntryPair_802CEC8_result){R4};
 }
 
-typedef struct { u32 r4; BattleState *r5; u32 r6, r8, r9, r10, r11, r12; } call_handleVariableDamageChip_800AEE8_result;
+typedef struct {
+    u32 r4;
+    BattleState *r5;
+    u32 r6, r8, r9, r10, r11, r12;
+} call_handleVariableDamageChip_800AEE8_result;
 /* register form: generated wrapper: handleVariableDamageChip_800AEE8 has no typed C interface yet */
 static inline call_handleVariableDamageChip_800AEE8_result call_handleVariableDamageChip_800AEE8(void) {
     GUEST_CALL(handleVariableDamageChip_800AEE8);
-    return (call_handleVariableDamageChip_800AEE8_result){ R4, G(BattleState, R5), R6, R8, R9, R10, R11, R12 };
+    return (call_handleVariableDamageChip_800AEE8_result){R4, G(BattleState, R5), R6, R8, R9, R10, R11, R12};
 }
 
-typedef struct { bool z, n; } call_battle_isTimeStop_result;
+typedef struct {
+    bool z, n;
+} call_battle_isTimeStop_result;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result call_battle_isTimeStop(void) {
     GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_battle_isTimeStop_result){ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 void wrap_counters_to_u16(void);
@@ -6432,12 +6967,17 @@ static inline void call_wrapCountersAt203CFB0ToU16_802CDFE(void) {
     wrap_counters_to_u16();
 }
 
-typedef struct { u32 r2, r3, r4; BattleState *r5; u32 r6; bool c, v; } call_handleCustHPBug_80102AC_result;
+typedef struct {
+    u32 r2, r3, r4;
+    BattleState *r5;
+    u32 r6;
+    bool c, v;
+} call_handleCustHPBug_80102AC_result;
 /* register form: generated wrapper: handleCustHPBug_80102AC has no typed C interface yet */
 static inline call_handleCustHPBug_80102AC_result call_handleCustHPBug_80102AC(u32 r0) {
     R0 = r0;
     GUEST_CALL(handleCustHPBug_80102AC);
-    return (call_handleCustHPBug_80102AC_result){ R2, R3, R4, G(BattleState, R5), R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_handleCustHPBug_80102AC_result){R2, R3, R4, G(BattleState, R5), R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -6458,51 +6998,68 @@ static inline void call_sprite_resetPaletteCount_800286C_battle_update_8007A44(v
     sprite_resetPaletteCount();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_projectAndQueueSprites_8003E18_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battleObject_projectAndQueueSprites_8003E18_result;
 void update_sprites(void);
 /* register form: generated wrapper: battleObject_projectAndQueueSprites_8003E18 runs its typed function update_sprites directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battleObject_projectAndQueueSprites_8003E18_result call_battleObject_projectAndQueueSprites_8003E18(void) {
+static inline call_battleObject_projectAndQueueSprites_8003E18_result call_battleObject_projectAndQueueSprites_8003E18(
+    void) {
     update_sprites();
-    return (call_battleObject_projectAndQueueSprites_8003E18_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battleObject_projectAndQueueSprites_8003E18_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderObjectSprites_8004218_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battle_renderObjectSprites_8004218_result;
 u32 render_object_sprites(u32 r3);
 /* register form: generated wrapper: battle_renderObjectSprites_8004218 runs its typed function render_object_sprites directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_renderObjectSprites_8004218_result call_battle_renderObjectSprites_8004218(void) {
     R3 = render_object_sprites(R3);
-    return (call_battle_renderObjectSprites_8004218_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_renderObjectSprites_8004218_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateSprites_8004510_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battle_updateSprites_8004510_result;
 void update_battle_sprites(void);
 /* register form: generated wrapper: battle_updateSprites_8004510 runs its typed function update_battle_sprites directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_updateSprites_8004510_result call_battle_updateSprites_8004510(void) {
     update_battle_sprites();
-    return (call_battle_updateSprites_8004510_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_updateSprites_8004510_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_updateBattlePanels_800C5E0_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+    bool v;
+} call_updateBattlePanels_800C5E0_result;
 /* register form: generated wrapper: updateBattlePanels_800C5E0 has no typed C interface yet */
 static inline call_updateBattlePanels_800C5E0_result call_updateBattlePanels_800C5E0(void) {
     GUEST_CALL(updateBattlePanels_800C5E0);
-    return (call_updateBattlePanels_800C5E0_result){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+    return (call_updateBattlePanels_800C5E0_result){R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_runFlaggedCallbacks_801BF64_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_runFlaggedCallbacks_801BF64_result;
 /* register form: generated wrapper: runFlaggedCallbacks_801BF64 has no typed C interface yet */
 static inline call_runFlaggedCallbacks_801BF64_result call_runFlaggedCallbacks_801BF64(u32 r4) {
     R4 = r4;
     GUEST_CALL(runFlaggedCallbacks_801BF64);
-    return (call_runFlaggedCallbacks_801BF64_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_runFlaggedCallbacks_801BF64_result){R3, R4,  R5,  R6,  R7,           R8,
+                                                     R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r4; bool c, v; } call_battle_updateCustGaugeFromAI_802E156_result;
+typedef struct {
+    u32 r4;
+    bool c, v;
+} call_battle_updateCustGaugeFromAI_802E156_result;
 void update_cust_gauge_from_ai(void);
 /* register form: generated wrapper: battle_updateCustGaugeFromAI_802E156 runs its typed function update_cust_gauge_from_ai directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_updateCustGaugeFromAI_802E156_result call_battle_updateCustGaugeFromAI_802E156(void) {
     update_cust_gauge_from_ai();
-    return (call_battle_updateCustGaugeFromAI_802E156_result){ R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_updateCustGaugeFromAI_802E156_result){R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 void reset_sprite_palette_count(void);
@@ -6523,20 +7080,29 @@ static inline void call_battleObject_finishQueuedSpriteGroup_80049B0(void) {
     finish_queued_sprite_group();
 }
 
-typedef struct { u32 r2, r3, r4; BattleState *r5; u32 r6, r7; } call_battle_queueAllOamEntries_8009FCC_result;
+typedef struct {
+    u32 r2, r3, r4;
+    BattleState *r5;
+    u32 r6, r7;
+} call_battle_queueAllOamEntries_8009FCC_result;
 /* register form: generated wrapper: battle_queueAllOamEntries_8009FCC has no typed C interface yet */
 static inline call_battle_queueAllOamEntries_8009FCC_result call_battle_queueAllOamEntries_8009FCC(void) {
     GUEST_CALL(battle_queueAllOamEntries_8009FCC);
-    return (call_battle_queueAllOamEntries_8009FCC_result){ R2, R3, R4, G(BattleState, R5), R6, R7 };
+    return (call_battle_queueAllOamEntries_8009FCC_result){R2, R3, R4, G(BattleState, R5), R6, R7};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battleObject_setupCustomChipCursorState_803C59C_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r5, r6, r7;
+    bool z, n, c, v;
+} call_battleObject_setupCustomChipCursorState_803C59C_result;
 /* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline call_battleObject_setupCustomChipCursorState_803C59C_result call_battleObject_setupCustomChipCursorState_803C59C(u32 r0, u32 r1) {
+static inline call_battleObject_setupCustomChipCursorState_803C59C_result
+call_battleObject_setupCustomChipCursorState_803C59C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-    return (call_battleObject_setupCustomChipCursorState_803C59C_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battleObject_setupCustomChipCursorState_803C59C_result){
+        R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* battle_update_8007A44: battle state tick, typed port.
@@ -6545,30 +7111,48 @@ static inline call_battleObject_setupCustomChipCursorState_803C59C_result call_b
  * through BattleRegs. Entry r4 is restored on exit, as the original's pop does. */
 
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9; Toolkit *r10; u32 r11, r12;
+    u32 r2, r3, r4, r5, r6, r7, r8, r9;
+    Toolkit *r10;
+    u32 r11, r12;
 } BattleRegs;
 
-#define BATTLE_INDEX_RUN_FRAME     0x0C  /* battle_main_8007800: battle_runFrame */
-#define BATTLE_INDEX_SUB_8007F4E   0x10  /* battle_main_8007800: battle_runPhaseHandlerAndDraw_8007F4E */
-#define BATTLE_MODE_PRIMARY        0x09
-#define BATTLE_MODE_SECONDARY      0x0A
-#define PANEL_TURN_COUNT_LIMIT     0x14
-#define PANEL_TURN_STEP_LIMIT      0xB4
-#define STATUS_SKIP_MASK           0x08  /* getUnk01 status bit that skips the frame */
-#define BATTLE_EFFECT_HP_BUG       0x08  /* GetBattleEffects bit that re-runs handleCustHPBug */
+#define BATTLE_INDEX_RUN_FRAME   0x0C /* battle_main_8007800: battle_runFrame */
+#define BATTLE_INDEX_SUB_8007F4E 0x10 /* battle_main_8007800: battle_runPhaseHandlerAndDraw_8007F4E */
+#define BATTLE_MODE_PRIMARY      0x09
+#define BATTLE_MODE_SECONDARY    0x0A
+#define PANEL_TURN_COUNT_LIMIT   0x14
+#define PANEL_TURN_STEP_LIMIT    0xB4
+#define STATUS_SKIP_MASK         0x08 /* getUnk01 status bit that skips the frame */
+#define BATTLE_EFFECT_HP_BUG     0x08 /* GetBattleEffects bit that re-runs handleCustHPBug */
 
 /* register form: the battle-mode handler is entered through the jump table (mov lr, pc; bx rN)
  * with r0 = handler and r1 = table address. It reads r2..r12 and leaves them in states no
  * typed signature can name, so the whole register file goes in and comes back out. */
 static BattleRegs call_battle_mode_handler(BattleRegs regs, u32 handler) {
-    R2 = regs.r2;  R3 = regs.r3;  R4 = regs.r4;  R5 = regs.r5;  R6 = regs.r6;
-    R7 = regs.r7;  R8 = regs.r8;  R9 = regs.r9;  R10 = (u32)(uintptr_t)regs.r10; R11 = regs.r11;
+    R2 = regs.r2;
+    R3 = regs.r3;
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
+    R8 = regs.r8;
+    R9 = regs.r9;
+    R10 = (u32)(uintptr_t)regs.r10;
+    R11 = regs.r11;
     R12 = regs.r12;
     R0 = handler;
     R1 = A_off_8007B50;
     GUEST_CALL_ADDR(handler);
-    regs.r2 = R2;  regs.r3 = R3;  regs.r4 = R4;  regs.r5 = R5;  regs.r6 = R6;
-    regs.r7 = R7;  regs.r8 = R8;  regs.r9 = R9;  regs.r10 = G(Toolkit, R10); regs.r11 = R11;
+    regs.r2 = R2;
+    regs.r3 = R3;
+    regs.r4 = R4;
+    regs.r5 = R5;
+    regs.r6 = R6;
+    regs.r7 = R7;
+    regs.r8 = R8;
+    regs.r9 = R9;
+    regs.r10 = G(Toolkit, R10);
+    regs.r11 = R11;
     regs.r12 = R12;
     return regs;
 }
@@ -6604,31 +7188,56 @@ static BattleRegs battle_end_of_frame(BattleRegs regs) {
 
     call_battleObject_projectAndQueueSprites_8003E18_result sprites =
         call_battleObject_projectAndQueueSprites_8003E18();
-    regs.r4 = sprites.r4;   regs.r5 = sprites.r5;   regs.r6 = sprites.r6;
-    regs.r7 = sprites.r7;   regs.r8 = sprites.r8;   regs.r9 = sprites.r9;
-    regs.r10 = G(Toolkit, sprites.r10); regs.r11 = sprites.r11; regs.r12 = sprites.r12;
+    regs.r4 = sprites.r4;
+    regs.r5 = sprites.r5;
+    regs.r6 = sprites.r6;
+    regs.r7 = sprites.r7;
+    regs.r8 = sprites.r8;
+    regs.r9 = sprites.r9;
+    regs.r10 = G(Toolkit, sprites.r10);
+    regs.r11 = sprites.r11;
+    regs.r12 = sprites.r12;
 
-    call_battle_renderObjectSprites_8004218_result rendered =
-        call_battle_renderObjectSprites_8004218();
-    regs.r4 = rendered.r4;   regs.r5 = rendered.r5;   regs.r6 = rendered.r6;
-    regs.r7 = rendered.r7;   regs.r8 = rendered.r8;   regs.r9 = rendered.r9;
-    regs.r10 = G(Toolkit, rendered.r10); regs.r11 = rendered.r11; regs.r12 = rendered.r12;
+    call_battle_renderObjectSprites_8004218_result rendered = call_battle_renderObjectSprites_8004218();
+    regs.r4 = rendered.r4;
+    regs.r5 = rendered.r5;
+    regs.r6 = rendered.r6;
+    regs.r7 = rendered.r7;
+    regs.r8 = rendered.r8;
+    regs.r9 = rendered.r9;
+    regs.r10 = G(Toolkit, rendered.r10);
+    regs.r11 = rendered.r11;
+    regs.r12 = rendered.r12;
 
     call_battle_updateSprites_8004510_result updated = call_battle_updateSprites_8004510();
-    regs.r4 = updated.r4;   regs.r5 = updated.r5;   regs.r6 = updated.r6;
-    regs.r7 = updated.r7;   regs.r8 = updated.r8;   regs.r9 = updated.r9;
-    regs.r10 = G(Toolkit, updated.r10); regs.r11 = updated.r11; regs.r12 = updated.r12;
+    regs.r4 = updated.r4;
+    regs.r5 = updated.r5;
+    regs.r6 = updated.r6;
+    regs.r7 = updated.r7;
+    regs.r8 = updated.r8;
+    regs.r9 = updated.r9;
+    regs.r10 = G(Toolkit, updated.r10);
+    regs.r11 = updated.r11;
+    regs.r12 = updated.r12;
 
     call_updateBattlePanels_800C5E0_result panels = call_updateBattlePanels_800C5E0();
-    regs.r4 = panels.r4; regs.r5 = panels.r5; regs.r6 = panels.r6; regs.r7 = panels.r7;
+    regs.r4 = panels.r4;
+    regs.r5 = panels.r5;
+    regs.r6 = panels.r6;
+    regs.r7 = panels.r7;
 
     call_runFlaggedCallbacks_801BF64_result callbacks = call_runFlaggedCallbacks_801BF64(regs.r4);
-    regs.r4 = callbacks.r4;   regs.r5 = callbacks.r5;   regs.r6 = callbacks.r6;
-    regs.r7 = callbacks.r7;   regs.r8 = callbacks.r8;   regs.r9 = callbacks.r9;
-    regs.r10 = G(Toolkit, callbacks.r10); regs.r11 = callbacks.r11; regs.r12 = callbacks.r12;
+    regs.r4 = callbacks.r4;
+    regs.r5 = callbacks.r5;
+    regs.r6 = callbacks.r6;
+    regs.r7 = callbacks.r7;
+    regs.r8 = callbacks.r8;
+    regs.r9 = callbacks.r9;
+    regs.r10 = G(Toolkit, callbacks.r10);
+    regs.r11 = callbacks.r11;
+    regs.r12 = callbacks.r12;
 
-    call_battle_updateCustGaugeFromAI_802E156_result gauge =
-        call_battle_updateCustGaugeFromAI_802E156();
+    call_battle_updateCustGaugeFromAI_802E156_result gauge = call_battle_updateCustGaugeFromAI_802E156();
     regs.r4 = gauge.r4;
 
     call_battle_resetSpritePaletteCount_8003C70();
@@ -6636,11 +7245,16 @@ static BattleRegs battle_end_of_frame(BattleRegs regs) {
     call_battleObject_finishQueuedSpriteGroup_80049B0();
 
     call_battle_queueAllOamEntries_8009FCC_result oam = call_battle_queueAllOamEntries_8009FCC();
-    regs.r4 = oam.r4; regs.r5 = (u32)(uintptr_t)oam.r5; regs.r6 = oam.r6; regs.r7 = oam.r7;
+    regs.r4 = oam.r4;
+    regs.r5 = (u32)(uintptr_t)oam.r5;
+    regs.r6 = oam.r6;
+    regs.r7 = oam.r7;
 
     call_battleObject_setupCustomChipCursorState_803C59C_result cursor =
         call_battleObject_setupCustomChipCursorState_803C59C(0xE0, 0x90);
-    regs.r5 = cursor.r5; regs.r6 = cursor.r6; regs.r7 = cursor.r7;
+    regs.r5 = cursor.r5;
+    regs.r6 = cursor.r6;
+    regs.r7 = cursor.r7;
 
     return regs;
 }
@@ -6655,36 +7269,60 @@ static BattleRegs battle_run_frame_battle_update_8007A44(BattleRegs regs) {
 
     call_RunBattleObjectLogic_result_battle_update_8007A44 objects =
         call_RunBattleObjectLogic_battle_update_8007A44(regs.r2, regs.r3, regs.r8, regs.r9, regs.r11, regs.r12);
-    regs.r4 = objects.r4;   regs.r5 = objects.r5;   regs.r6 = objects.r6;
-    regs.r7 = objects.r7;   regs.r8 = objects.r8;   regs.r9 = objects.r9;
-    regs.r10 = G(Toolkit, objects.r10); regs.r11 = objects.r11; regs.r12 = objects.r12;
+    regs.r4 = objects.r4;
+    regs.r5 = objects.r5;
+    regs.r6 = objects.r6;
+    regs.r7 = objects.r7;
+    regs.r8 = objects.r8;
+    regs.r9 = objects.r9;
+    regs.r10 = G(Toolkit, objects.r10);
+    regs.r11 = objects.r11;
+    regs.r12 = objects.r12;
 
     call_camera_802FFF4_result camera = call_camera_802FFF4();
-    regs.r4 = camera.r4;   regs.r5 = (u32)(uintptr_t)camera.r5;   regs.r6 = camera.r6;
-    regs.r7 = camera.r7;   regs.r8 = camera.r8;   regs.r9 = camera.r9;
-    regs.r10 = G(Toolkit, camera.r10); regs.r11 = camera.r11; regs.r12 = camera.r12;
+    regs.r4 = camera.r4;
+    regs.r5 = (u32)(uintptr_t)camera.r5;
+    regs.r6 = camera.r6;
+    regs.r7 = camera.r7;
+    regs.r8 = camera.r8;
+    regs.r9 = camera.r9;
+    regs.r10 = G(Toolkit, camera.r10);
+    regs.r11 = camera.r11;
+    regs.r12 = camera.r12;
 
     call_panel_800BFC4_result_battle_update_8007A44 panel = call_panel_800BFC4_battle_update_8007A44(regs.r6);
-    regs.r4 = panel.r4;   regs.r5 = (u32)(uintptr_t)panel.r5;   regs.r6 = panel.r6;
-    regs.r7 = panel.r7;   regs.r10 = G(Toolkit, panel.r10);
+    regs.r4 = panel.r4;
+    regs.r5 = (u32)(uintptr_t)panel.r5;
+    regs.r6 = panel.r6;
+    regs.r7 = panel.r7;
+    regs.r10 = G(Toolkit, panel.r10);
 
     call_setChipsForPlayerObjects_800FDC0_result chips = call_setChipsForPlayerObjects_800FDC0();
-    regs.r4 = chips.r4; regs.r5 = (u32)(uintptr_t)chips.r5; regs.r6 = chips.r6;
+    regs.r4 = chips.r4;
+    regs.r5 = (u32)(uintptr_t)chips.r5;
+    regs.r6 = chips.r6;
 
-    call_battle_dispatchFlaggedUpdates_801BEE0_result flagged =
-        call_battle_dispatchFlaggedUpdates_801BEE0(regs.r4);
-    regs.r5 = flagged.r5;   regs.r6 = flagged.r6;   regs.r8 = flagged.r8;
-    regs.r9 = flagged.r9;   regs.r10 = G(Toolkit, flagged.r10); regs.r11 = flagged.r11;
+    call_battle_dispatchFlaggedUpdates_801BEE0_result flagged = call_battle_dispatchFlaggedUpdates_801BEE0(regs.r4);
+    regs.r5 = flagged.r5;
+    regs.r6 = flagged.r6;
+    regs.r8 = flagged.r8;
+    regs.r9 = flagged.r9;
+    regs.r10 = G(Toolkit, flagged.r10);
+    regs.r11 = flagged.r11;
     regs.r12 = flagged.r12;
 
-    call_runPendingHandlerForEntryPair_802CEC8_result pending =
-        call_runPendingHandlerForEntryPair_802CEC8();
+    call_runPendingHandlerForEntryPair_802CEC8_result pending = call_runPendingHandlerForEntryPair_802CEC8();
     regs.r4 = pending.r4;
 
     call_handleVariableDamageChip_800AEE8_result damage = call_handleVariableDamageChip_800AEE8();
-    regs.r4 = damage.r4;   regs.r5 = (u32)(uintptr_t)damage.r5;   regs.r6 = damage.r6;
-    regs.r8 = damage.r8;   regs.r9 = damage.r9;   regs.r10 = G(Toolkit, damage.r10);
-    regs.r11 = damage.r11; regs.r12 = damage.r12;
+    regs.r4 = damage.r4;
+    regs.r5 = (u32)(uintptr_t)damage.r5;
+    regs.r6 = damage.r6;
+    regs.r8 = damage.r8;
+    regs.r9 = damage.r9;
+    regs.r10 = G(Toolkit, damage.r10);
+    regs.r11 = damage.r11;
+    regs.r12 = damage.r12;
 
     /* The original loads the game state into r7 whether or not the game is paused. */
     GameState *game_state = regs.r10->GameStatePtr;
@@ -6694,21 +7332,29 @@ static BattleRegs battle_run_frame_battle_update_8007A44(BattleRegs regs) {
     /* A paused game skips the panel counters and the wrap. */
     if (game_state->BattlePaused == 0) {
         call_battle_isTimeStop_result time_stop = call_battle_isTimeStop();
-        if (time_stop.z)
+        if (time_stop.z) {
             advance_panel_counters(G(BattleState, regs.r5));
+        }
         call_wrapCountersAt203CFB0ToU16_802CDFE();
     }
 
     call_handleCustHPBug_80102AC_result hp = call_handleCustHPBug_80102AC(0);
-    regs.r2 = hp.r2; regs.r3 = hp.r3; regs.r4 = hp.r4; regs.r5 = (u32)(uintptr_t)hp.r5; regs.r6 = hp.r6;
+    regs.r2 = hp.r2;
+    regs.r3 = hp.r3;
+    regs.r4 = hp.r4;
+    regs.r5 = (u32)(uintptr_t)hp.r5;
+    regs.r6 = hp.r6;
 
     if ((call_GetBattleEffects_battle_update_8007A44() & BATTLE_EFFECT_HP_BUG) != 0) {
         hp = call_handleCustHPBug_80102AC(1);
-        regs.r2 = hp.r2; regs.r3 = hp.r3; regs.r4 = hp.r4; regs.r5 = (u32)(uintptr_t)hp.r5; regs.r6 = hp.r6;
+        regs.r2 = hp.r2;
+        regs.r3 = hp.r3;
+        regs.r4 = hp.r4;
+        regs.r5 = (u32)(uintptr_t)hp.r5;
+        regs.r6 = hp.r6;
     }
 
-    ST32(regs.r5 + oBattleState_SpriteRenderFrameCounter,
-         LD32(regs.r5 + oBattleState_SpriteRenderFrameCounter) + 1);
+    ST32(regs.r5 + oBattleState_SpriteRenderFrameCounter, LD32(regs.r5 + oBattleState_SpriteRenderFrameCounter) + 1);
     return regs;
 }
 
@@ -6723,8 +7369,9 @@ static BattleRegs battle_update_core(BattleRegs regs) {
             call_eStruct200FE00_setUnk04To15h_battle_update_8007A44();
             return battle_end_of_frame(battle_submit_mode(regs, BATTLE_MODE_PRIMARY));
         }
-        if (kind == 2)
+        if (kind == 2) {
             return battle_end_of_frame(battle_submit_mode(regs, BATTLE_MODE_PRIMARY));
+        }
 
         ST32(regs.r5 + oBattleState_StateIndex, BATTLE_INDEX_RUN_FRAME);
         return battle_end_of_frame(regs);
@@ -6732,17 +7379,27 @@ static BattleRegs battle_update_core(BattleRegs regs) {
 
     call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44 d =
         call_eStruct200BC30_dispatchStateHandler_801FEEE_battle_update_8007A44(status);
-    regs.r2 = d.r2;   regs.r3 = d.r3;   regs.r4 = d.r4;   regs.r5 = d.r5;
-    regs.r6 = d.r6;   regs.r7 = d.r7;   regs.r8 = d.r8;   regs.r9 = d.r9;
-    regs.r10 = G(Toolkit, d.r10); regs.r11 = d.r11; regs.r12 = d.r12;
+    regs.r2 = d.r2;
+    regs.r3 = d.r3;
+    regs.r4 = d.r4;
+    regs.r5 = d.r5;
+    regs.r6 = d.r6;
+    regs.r7 = d.r7;
+    regs.r8 = d.r8;
+    regs.r9 = d.r9;
+    regs.r10 = G(Toolkit, d.r10);
+    regs.r11 = d.r11;
+    regs.r12 = d.r12;
 
     /* The original tests the status value saved before the dispatch call. */
-    if ((status & STATUS_SKIP_MASK) != 0)
+    if ((status & STATUS_SKIP_MASK) != 0) {
         return battle_end_of_frame(regs);
+    }
 
     u32 terminate = call_eStruct2038160_getBattleTerminate01_battle_update_8007A44();
-    if (terminate == 0)
+    if (terminate == 0) {
         return battle_end_of_frame(battle_run_frame_battle_update_8007A44(regs));
+    }
 
     u32 mode = (terminate == 1) ? BATTLE_MODE_PRIMARY : BATTLE_MODE_SECONDARY;
     return battle_end_of_frame(battle_submit_mode(regs, mode));
@@ -6752,10 +7409,10 @@ static BattleRegs battle_update_core(BattleRegs regs) {
  * r4 is preserved, so its entry value is restored on exit. */
 Next battle_update_8007A44(void) {
     u32 entry_r4 = R4;
-    BattleRegs in = { 0, R3, entry_r4, R5, R6, R7, R8, R9, G(Toolkit, R10), R11, R12 };
+    BattleRegs in = {0, R3, entry_r4, R5, R6, R7, R8, R9, G(Toolkit, R10), R11, R12};
     BattleRegs out = battle_update_core(in);
-    (R4 = entry_r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8,
-     R9 = out.r9, R10 = (u32)(uintptr_t)out.r10, R11 = out.r11, R12 = out.r12);
+    (R4 = entry_r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8, R9 = out.r9, R10 = (u32)(uintptr_t)out.r10,
+     R11 = out.r11, R12 = out.r12);
     RETURN_TO_CALLER();
 }
 
@@ -6789,9 +7446,12 @@ static inline void call_fifo_resetWriteCounter_800A01C(void) {
     fifo_clearWriteCounter();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_RunBattleObjectLogic_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_RunBattleObjectLogic_result;
 /* register form: generated wrapper: RunBattleObjectLogic has no typed C interface yet */
-static inline call_RunBattleObjectLogic_result call_RunBattleObjectLogic(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_RunBattleObjectLogic_result call_RunBattleObjectLogic(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11,
+                                                                         u32 r12) {
     R2 = r2;
     R3 = r3;
     R8 = r8;
@@ -6799,15 +7459,17 @@ static inline call_RunBattleObjectLogic_result call_RunBattleObjectLogic(u32 r2,
     R11 = r11;
     R12 = r12;
     GUEST_CALL(RunBattleObjectLogic);
-    return (call_RunBattleObjectLogic_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_RunBattleObjectLogic_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_panel_800BFC4_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r10;
+} call_panel_800BFC4_result;
 /* register form: generated wrapper: panel_800BFC4 has no typed C interface yet */
 static inline call_panel_800BFC4_result call_panel_800BFC4(u32 r6) {
     R6 = r6;
     GUEST_CALL(panel_800BFC4);
-    return (call_panel_800BFC4_result){ R4, R5, R6, R7, R10 };
+    return (call_panel_800BFC4_result){R4, R5, R6, R7, R10};
 }
 
 void sprite_set_render_flush_state(void);
@@ -6835,8 +7497,8 @@ static void call_state_handler(u32 phase, u32 handler_address) {
     GUEST_CALL_ADDR(handler_address);
 }
 
-static void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_r3,
-                             u32 logic_r8, u32 logic_r9, u32 logic_r11, u32 logic_r12) {
+static void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_r3, u32 logic_r8, u32 logic_r9,
+                             u32 logic_r11, u32 logic_r12) {
     call_fifo_resetWriteCounter_800A01C();
 
     /* The handler table is indexed by the state phase byte. */
@@ -6862,8 +7524,8 @@ Next battle_runFrame_8007B9C(void) {
 
 /* ── battle_stateCountdownTick_8007BD0 ── */
 /* Countdown timer values used by the countdown tick. */
-#define COUNTDOWN_FRAMES        10
-#define PHASE_AFTER_COUNTDOWN   4
+#define COUNTDOWN_FRAMES      10
+#define PHASE_AFTER_COUNTDOWN 4
 
 /* Runs one frame of the countdown on the battle state.
  * First frame (sub-phase init flag clear): arm the countdown and set the flag.
@@ -6878,8 +7540,9 @@ void battle_countdown_tick_frame(BattleState *state) {
     /* The timer is a u16. Decrement in signed 32-bit so that going below zero is visible. */
     s32 timer = state->CountdownTimer - 1;
     state->CountdownTimer = timer;
-    if (timer < 0)
+    if (timer < 0) {
         state->StatePhaseAndInitFlag = PHASE_AFTER_COUNTDOWN;
+    }
 }
 
 /* battle_stateCountdownTick_8007BD0: r5 = battle state. No register outputs; clobbers r0 only. */
@@ -6925,7 +7588,7 @@ void dispatch_jump_offset00(BattleState *battleState, BattleState *battle_state,
     case RUN_SUB_8007C50_AT_8:
         battle_phase_check(battle_state, wait_arg);
         break;
-    default:   /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf018b500) */
+    default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf018b500) */
         break;
     }
 }
@@ -6938,11 +7601,13 @@ Next eStruct200BC30_dispatchJumpOffset00_8007BF0(void) {
 
 /* ── battle_stepSubstateToState4_8007C14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battle_getSubstateFinishedFlag_801FE5E_result;
+typedef struct {
+    u32 r0, r3;
+} call_battle_getSubstateFinishedFlag_801FE5E_result;
 /* register form: generated wrapper: battle_getSubstateFinishedFlag_801FE5E has no typed C interface yet */
 static inline call_battle_getSubstateFinishedFlag_801FE5E_result call_battle_getSubstateFinishedFlag_801FE5E(void) {
     GUEST_CALL(battle_getSubstateFinishedFlag_801FE5E);
-    return (call_battle_getSubstateFinishedFlag_801FE5E_result){ R0, R3 };
+    return (call_battle_getSubstateFinishedFlag_801FE5E_result){R0, R3};
 }
 
 void init_link_state(void);
@@ -6951,18 +7616,28 @@ static inline void call_initLinkState(void) {
     init_link_state();
 }
 
-typedef struct { u32 r0, r1; Rec_rfu_isLinkBusy_result_r4 *r4; u32 r5, r6, r7; } call_rfu_isLinkBusy_result;
+typedef struct {
+    u32 r0, r1;
+    Rec_rfu_isLinkBusy_result_r4 *r4;
+    u32 r5, r6, r7;
+} call_rfu_isLinkBusy_result;
 /* register form: generated wrapper: rfu_isLinkBusy has no typed C interface yet */
 static inline call_rfu_isLinkBusy_result call_rfu_isLinkBusy(void) {
     GUEST_CALL(rfu_isLinkBusy);
-    return (call_rfu_isLinkBusy_result){ R0, R1, G(Rec_rfu_isLinkBusy_result_r4, R4), R5, R6, R7 };
+    return (call_rfu_isLinkBusy_result){R0, R1, G(Rec_rfu_isLinkBusy_result_r4, R4), R5, R6, R7};
 }
 
-typedef struct { u32 r2, r3, r4; BattleState *r5; bool c, v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
+typedef struct {
+    u32 r2, r3, r4;
+    BattleState *r5;
+    bool c, v;
+} call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
 /* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result
+call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
     GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R2, R3, R4, G(BattleState, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){
+        R2, R3, R4, G(BattleState, R5), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 clear_substate_flag(void);
@@ -6996,8 +7671,9 @@ void battle_stepSubstateToState4(BattleState *battleState) {
     /* Link is busy and its status byte (at r4+1) is 2: keep waiting. */
     call_rfu_isLinkBusy_result link = call_rfu_isLinkBusy();
     if (link.r0 != 0) {
-        if (link.r4->unk_01 == 2)
+        if (link.r4->unk_01 == 2) {
             return;
+        }
     }
 
     /* Otherwise reset the link hardware and buffers, then advance to state 4.
@@ -7028,20 +7704,28 @@ BattleResultNibbles get_battle_result_nibbles(void);
 CustChargeCompare compare_phase_to_cust_charge(void);
 
 u32 init_wait_timer(S200BC50 *self, u32 *status);
-typedef struct { u32 result; u32 value; bool z; bool n; } call_battle_initWaitTimer_result;
+typedef struct {
+    u32 result;
+    u32 value;
+    bool z;
+    bool n;
+} call_battle_initWaitTimer_result;
 /* generated wrapper: battle_initWaitTimer calls its typed function init_wait_timer directly (C values, no guest registers) */
 static inline call_battle_initWaitTimer_result call_battle_initWaitTimer(S200BC50 *self) {
     u32 status;
     u32 result = init_wait_timer(self, &status);
-    return (call_battle_initWaitTimer_result){ result, status, status == 0, (s32)status < 0 };
+    return (call_battle_initWaitTimer_result){result, status, status == 0, (s32)status < 0};
 }
 
 FlagByteRead read_eS200BC50_flag_byte(void);
-typedef struct { u32 value; u32 block; } call_test0x200bc50_0x5_813D60C_result_sub_8007C50;
+typedef struct {
+    u32 value;
+    u32 block;
+} call_test0x200bc50_0x5_813D60C_result_sub_8007C50;
 /* generated wrapper: test0x200bc50_0x5_813D60C calls its typed function read_eS200BC50_flag_byte directly (C values, no guest registers) */
 static inline call_test0x200bc50_0x5_813D60C_result_sub_8007C50 call_test0x200bc50_0x5_813D60C_sub_8007C50(void) {
     FlagByteRead result = read_eS200BC50_flag_byte();
-    return (call_test0x200bc50_0x5_813D60C_result_sub_8007C50){ result.value, result.block };
+    return (call_test0x200bc50_0x5_813D60C_result_sub_8007C50){result.value, result.block};
 }
 
 u32 clear_substate_flag(void);
@@ -7055,7 +7739,7 @@ enum {
     RESULT_ALWAYS_WAITS_FIRST = 5,         /* low result nibbles that never skip the wait */
     RESULT_ALWAYS_WAITS_SECOND = 9,
     RESULT_ALWAYS_WAITS_THIRD = 10,
-    PHASE_INDEX_AFTER_WAIT = 4             /* phase index set once this step is over */
+    PHASE_INDEX_AFTER_WAIT = 4 /* phase index set once this step is over */
 };
 
 /* End the battle sub-phase. */
@@ -7071,8 +7755,8 @@ static u32 run_phase_check(BattleState *state, S200BC50 *wait_arg, u32 scratch) 
     if ((call_GetBattleEffects_sub_8007C50() & EFFECT_WAIT_DEPENDS_ON_CHARGE) != 0) {
         BattleResultNibbles nibbles = get_battle_result_nibbles();
         scratch = nibbles.mask;
-        if (nibbles.low != RESULT_ALWAYS_WAITS_FIRST && nibbles.low != RESULT_ALWAYS_WAITS_SECOND
-            && nibbles.low != RESULT_ALWAYS_WAITS_THIRD) {
+        if (nibbles.low != RESULT_ALWAYS_WAITS_FIRST && nibbles.low != RESULT_ALWAYS_WAITS_SECOND &&
+            nibbles.low != RESULT_ALWAYS_WAITS_THIRD) {
             CustChargeCompare charge = compare_phase_to_cust_charge();
             scratch = charge.event_count;
             if (charge.result == 0) {
@@ -7089,8 +7773,9 @@ static u32 run_phase_check(BattleState *state, S200BC50 *wait_arg, u32 scratch) 
         return scratch;
     }
 
-    if (call_test0x200bc50_0x5_813D60C_sub_8007C50().value != 0)
+    if (call_test0x200bc50_0x5_813D60C_sub_8007C50().value != 0) {
         return scratch;
+    }
 
     call_battle_clearSubstateFlag_801FE64_sub_8007C50();
     reset_phase((Rec_reset_phase_state *)state);
@@ -7114,13 +7799,17 @@ Next battle_optionalWaitThenSetStateIndex4_8007C50(void) {
 
 /* ── battle_state_tick_8007CA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; Toolkit *r10; bool c, v; } call_musicGameState_8000784_result;
+typedef struct {
+    u32 r3, r5;
+    Toolkit *r10;
+    bool c, v;
+} call_musicGameState_8000784_result;
 /* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
 static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(musicGameState_8000784);
-    return (call_musicGameState_8000784_result){ R3, R5, G(Toolkit, R10), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_musicGameState_8000784_result){R3, R5, G(Toolkit, R10), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -7129,18 +7818,23 @@ static inline u32 call_GetBattleEffects_battle_state_tick_8007CA0(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r1, r2; } call_battle_getStateByteNibbles_800A832_result;
+typedef struct {
+    u32 r0, r1, r2;
+} call_battle_getStateByteNibbles_800A832_result;
 /* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
 static inline call_battle_getStateByteNibbles_800A832_result call_battle_getStateByteNibbles_800A832(void) {
     GUEST_CALL(battle_getStateByteNibbles_800A832);
-    return (call_battle_getStateByteNibbles_800A832_result){ R0, R1, R2 };
+    return (call_battle_getStateByteNibbles_800A832_result){R0, R1, R2};
 }
 
-typedef struct { u32 r0, r2, r4, r5; bool c, v; } call_battle_comparePhaseToCustCharge_result;
+typedef struct {
+    u32 r0, r2, r4, r5;
+    bool c, v;
+} call_battle_comparePhaseToCustCharge_result;
 /* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
 static inline call_battle_comparePhaseToCustCharge_result call_battle_comparePhaseToCustCharge(void) {
     GUEST_CALL(battle_comparePhaseToCustCharge);
-    return (call_battle_comparePhaseToCustCharge_result){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_comparePhaseToCustCharge_result){R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 install_dummy_bg_scroll_callbacks(void);
@@ -7179,20 +7873,25 @@ static inline void call_setByte_200AD04_803F4EC(u32 r0) {
     GUEST_CALL(setByte_200AD04_803F4EC);
 }
 
-typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+typedef struct {
+    u32 r3;
+    bool z, n, c, v;
+} call_TestEventFlagFromImmediate_result;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_TestEventFlagFromImmediate_result){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r4, r5, r6; } call_battle_snapshotPlayerHP_800FAE0_result;
+typedef struct {
+    u32 r4, r5, r6;
+} call_battle_snapshotPlayerHP_800FAE0_result;
 /* register form: generated wrapper: battle_snapshotPlayerHP_800FAE0 has no typed C interface yet */
 static inline call_battle_snapshotPlayerHP_800FAE0_result call_battle_snapshotPlayerHP_800FAE0(void) {
     GUEST_CALL(battle_snapshotPlayerHP_800FAE0);
-    return (call_battle_snapshotPlayerHP_800FAE0_result){ R4, R5, R6 };
+    return (call_battle_snapshotPlayerHP_800FAE0_result){R4, R5, R6};
 }
 
 void scan_alive_battle_actors(void);
@@ -7201,58 +7900,72 @@ static inline void call_sub_800A86E(void) {
     scan_alive_battle_actors();
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+typedef struct {
+    u32 r0, r3;
+} call_GetCurPETNavi_result;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0, R3 };
+    return (call_GetCurPETNavi_result){R0, R3};
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_SetCurPETNaviStatsHword_result;
+typedef struct {
+    u32 r2, r3;
+    bool c, v;
+} call_SetCurPETNaviStatsHword_result;
 /* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
 static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsHword);
-    return (call_SetCurPETNaviStatsHword_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetCurPETNaviStatsHword_result){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
+typedef struct {
+    u32 r1, r2, r4, r5, r6;
+} call_callPossiblyGetBattleEmotion_8015B54_result;
 BattleEmotion forward_battle_emotion(u32 alliance);
 /* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 runs its typed function forward_battle_emotion directly; r4 to r6 are the values the callee leaves alone */
 static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
     BattleEmotion emotion = forward_battle_emotion(r0);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result){ emotion.transformation, emotion.mood, R4, R5, R6 };
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){emotion.transformation, emotion.mood, R4, R5, R6};
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_SetCurPETNaviStatsByte_result;
+typedef struct {
+    u32 r2, r3;
+    bool c, v;
+} call_SetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetCurPETNaviStatsByte_result){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
+typedef struct {
+    u32 r0, r6;
+} call_GetBattleNaviStatsByte_result;
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
 /* register form: generated wrapper: GetBattleNaviStatsByte runs its typed function get_navi_stats_byte_GetBattleNaviStatsByte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     R0 = get_navi_stats_byte_GetBattleNaviStatsByte(R0, R1);
-    return (call_GetBattleNaviStatsByte_result){ R0, R6 };
+    return (call_GetBattleNaviStatsByte_result){R0, R6};
 }
 
-typedef struct { u32 r0; } call_table_GetByte16Row_203EAE0_800AB3A_result;
+typedef struct {
+    u32 r0;
+} call_table_GetByte16Row_203EAE0_800AB3A_result;
 /* register form: generated wrapper: table_GetByte16Row_203EAE0_800AB3A has no typed C interface yet */
 static inline call_table_GetByte16Row_203EAE0_800AB3A_result call_table_GetByte16Row_203EAE0_800AB3A(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(table_GetByte16Row_203EAE0_800AB3A);
-    return (call_table_GetByte16Row_203EAE0_800AB3A_result){ R0 };
+    return (call_table_GetByte16Row_203EAE0_800AB3A_result){R0};
 }
 
 void update_slot_best_records(void);
@@ -7261,19 +7974,25 @@ static inline void call_battle_updateSlotBestRecords_802C9B8(void) {
     update_slot_best_records();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_SetCurNaviHPToFull_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+    bool c, v;
+} call_SetCurNaviHPToFull_result;
 /* register form: generated wrapper: SetCurNaviHPToFull has no typed C interface yet */
 static inline call_SetCurNaviHPToFull_result call_SetCurNaviHPToFull(void) {
     GUEST_CALL(SetCurNaviHPToFull);
-    return (call_SetCurNaviHPToFull_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetCurNaviHPToFull_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_eStruct200A008_redrawOnDirtyFlags_802CA82_result;
+typedef struct {
+    u32 r4, r5, r6, r7;
+} call_eStruct200A008_redrawOnDirtyFlags_802CA82_result;
 /* register form: generated wrapper: eStruct200A008_redrawOnDirtyFlags_802CA82 has no typed C interface yet */
-static inline call_eStruct200A008_redrawOnDirtyFlags_802CA82_result call_eStruct200A008_redrawOnDirtyFlags_802CA82(u32 r2) {
+static inline call_eStruct200A008_redrawOnDirtyFlags_802CA82_result call_eStruct200A008_redrawOnDirtyFlags_802CA82(
+    u32 r2) {
     R2 = r2;
     GUEST_CALL(eStruct200A008_redrawOnDirtyFlags_802CA82);
-    return (call_eStruct200A008_redrawOnDirtyFlags_802CA82_result){ R4, R5, R6, R7 };
+    return (call_eStruct200A008_redrawOnDirtyFlags_802CA82_result){R4, R5, R6, R7};
 }
 
 void zero_fill_palette_buffer(void);
@@ -7288,9 +8007,12 @@ static inline void call_SetRenderInfoLCDControl(u32 r0) {
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_tickCustomScreenEffect_800A892_result;
+typedef struct {
+    u32 r5, r8, r9, r10, r11, r12;
+} call_battle_tickCustomScreenEffect_800A892_result;
 /* register form: generated wrapper: battle_tickCustomScreenEffect_800A892 has no typed C interface yet */
-static inline call_battle_tickCustomScreenEffect_800A892_result call_battle_tickCustomScreenEffect_800A892(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+static inline call_battle_tickCustomScreenEffect_800A892_result call_battle_tickCustomScreenEffect_800A892(
+    u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R6 = r6;
     R7 = r7;
@@ -7298,7 +8020,7 @@ static inline call_battle_tickCustomScreenEffect_800A892_result call_battle_tick
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_tickCustomScreenEffect_800A892);
-    return (call_battle_tickCustomScreenEffect_800A892_result){ R5, R8, R9, R10, R11, R12 };
+    return (call_battle_tickCustomScreenEffect_800A892_result){R5, R8, R9, R10, R11, R12};
 }
 
 void clear_flags32(u32 mask);
@@ -7307,44 +8029,52 @@ static inline void call_clear_flags32_20093A4(u32 mask) {
     clear_flags32(mask);
 }
 
-typedef struct { u32 r3; bool v; } call_ClearEventFlagFromImmediate_result;
+typedef struct {
+    u32 r3;
+    bool v;
+} call_ClearEventFlagFromImmediate_result;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R3, OVERFLOW_FLAG() };
+    return (call_ClearEventFlagFromImmediate_result){R3, OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c; } call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0;
+typedef struct {
+    u32 r0, r1, r2, r3, r10;
+    bool z, n, c;
+} call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0;
 /* register form: generated wrapper: SetPrimaryToolkitPointers has no typed C interface yet */
-static inline call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0 call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0(void) {
+static inline call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0
+call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0(void) {
     GUEST_CALL(SetPrimaryToolkitPointers);
-    return (call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+    return (call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0){
+        R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG()};
 }
 
-#define BATTLE_EFFECT_PLAYER_HP_SNAPSHOT  0x40
-#define BATTLE_EFFECT_SKIP_NAVI_UPDATE    0x08
-#define BATTLE_EFFECT_FULL_HP             0x10
-#define BATTLE_EFFECT_CUSTOM_RESTART      0x400
-#define BATTLE_EFFECT_KEEP_EMOTION        0x10000
-#define BATTLE_EFFECT_FULL_HP_ON_LOSE     0x800000
-#define BATTLE_EFFECT_FULL_FORM_ON_LOSE   0x1000
-#define BATTLE_EFFECT_EMOTION_ON_LOSE     0x40000
-#define BATTLE_EFFECT_FIXED_FORM_LEVEL    0x400000
+#define BATTLE_EFFECT_PLAYER_HP_SNAPSHOT 0x40
+#define BATTLE_EFFECT_SKIP_NAVI_UPDATE   0x08
+#define BATTLE_EFFECT_FULL_HP            0x10
+#define BATTLE_EFFECT_CUSTOM_RESTART     0x400
+#define BATTLE_EFFECT_KEEP_EMOTION       0x10000
+#define BATTLE_EFFECT_FULL_HP_ON_LOSE    0x800000
+#define BATTLE_EFFECT_FULL_FORM_ON_LOSE  0x1000
+#define BATTLE_EFFECT_EMOTION_ON_LOSE    0x40000
+#define BATTLE_EFFECT_FIXED_FORM_LEVEL   0x400000
 
-#define BATTLE_RESULT_WIN       1
-#define BATTLE_RESULT_LOSE      2
-#define BATTLE_RESULT_ESCAPE    5
-#define BATTLE_RESULT_STATE_9   9
-#define BATTLE_RESULT_STATE_10  10
+#define BATTLE_RESULT_WIN      1
+#define BATTLE_RESULT_LOSE     2
+#define BATTLE_RESULT_ESCAPE   5
+#define BATTLE_RESULT_STATE_9  9
+#define BATTLE_RESULT_STATE_10 10
 
-#define NAVI_STAT_HP_HWORD      0x40
-#define NAVI_STAT_EMOTION       0x0E
-#define NAVI_STAT_FORM_LEVEL    0x21
-#define EMOTION_DEFAULT         0x80
-#define MAX_FORM_LEVEL          3
-#define BATTLE_COUNTER_MAX      0x11
+#define NAVI_STAT_HP_HWORD   0x40
+#define NAVI_STAT_EMOTION    0x0E
+#define NAVI_STAT_FORM_LEVEL 0x21
+#define EMOTION_DEFAULT      0x80
+#define MAX_FORM_LEVEL       3
+#define BATTLE_COUNTER_MAX   0x11
 
 /* register form: loc_8007204 is a mid-function entry (no wrapper) that takes the
  * battle settings in r0 and the toolkit pointers in r6/r7. */
@@ -7373,8 +8103,7 @@ static void clear_battle_screen(void) {
 
 /* Per-frame end-of-battle tick: handles custom-screen restarts, escape, and
  * writes the battle results (HP, emotion, form level) back to the PET navi. */
-static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_state,
-                              u32 r9, u32 r11, u32 r12) {
+static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_state, u32 r9, u32 r11, u32 r12) {
     Toolkit *toolkit = call_musicGameState_8000784(music_r0, music_r2).r10;
 
     S2001c04 *s2001c04 = G(Toolkit, toolkit)->S2001c04_Ptr;
@@ -7384,8 +8113,7 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
     /* Custom-screen restart handling */
     if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_CUSTOM_RESTART) {
         u32 state = call_battle_getStateByteNibbles_800A832().r0;
-        if (state != BATTLE_RESULT_ESCAPE && state != BATTLE_RESULT_STATE_9 &&
-            state != BATTLE_RESULT_STATE_10) {
+        if (state != BATTLE_RESULT_ESCAPE && state != BATTLE_RESULT_STATE_9 && state != BATTLE_RESULT_STATE_10) {
             u32 phase = call_battle_comparePhaseToCustCharge().r0;
             if (phase == 0) {
                 /* Restart the battle, keeping the current phase step */
@@ -7397,12 +8125,13 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
                 return;
             }
             u32 mode;
-            if (phase == 2)
+            if (phase == 2) {
                 mode = 3;
-            else if (phase == 1)
+            } else if (phase == 1) {
                 mode = 1;
-            else
+            } else {
                 mode = 2;
+            }
             call_setTwoStructs_800A840_battle_state_tick_8007CA0(mode);
         }
     }
@@ -7410,22 +8139,23 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
     u32 result = call_battle_getStateByteNibbles_800A832().r0;
     if (result == BATTLE_RESULT_WIN) {
         u32 count = dword_2000B30.unk_00_u16;
-        if (count < BATTLE_COUNTER_MAX)
+        if (count < BATTLE_COUNTER_MAX) {
             dword_2000B30.unk_00_u16 = count + 1;
+        }
     }
 
     if (result == BATTLE_RESULT_ESCAPE) {
         if (!(call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_SKIP_NAVI_UPDATE)) {
             call_setByte_200AD04_803F4EC(0);
-            if (!call_TestEventFlagFromImmediate(0x17, 0x33).z) {   /* EVENT_1733 set */
+            if (!call_TestEventFlagFromImmediate(0x17, 0x33).z) { /* EVENT_1733 set */
                 clear_battle_screen();
-                restart_battle_80071FE((u32)(uintptr_t)battle_state->BattleSettings,
-                                       main_jumptable, (u32)(uintptr_t)game_state);
+                restart_battle_80071FE((u32)(uintptr_t)battle_state->BattleSettings, main_jumptable,
+                                       (u32)(uintptr_t)game_state);
                 return;
             }
         }
     } else {
-        u32 redraw_arg;   /* the r2 the last callee left behind, passed to the redraw */
+        u32 redraw_arg; /* the r2 the last callee left behind, passed to the redraw */
 
         call_battle_snapshotPlayerHP_800FAE0();
         call_sub_800A86E();
@@ -7433,8 +8163,9 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
         if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_PLAYER_HP_SNAPSHOT) {
             u32 navi = call_GetCurPETNavi().r0;
             u32 hp = battle_state->PlayerHPSnapshot;
-            if (hp == 0)
+            if (hp == 0) {
                 hp = 1;
+            }
             call_SetCurPETNaviStatsHword(navi, NAVI_STAT_HP_HWORD, hp);
         }
 
@@ -7442,9 +8173,9 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
         if (!(effects & BATTLE_EFFECT_SKIP_NAVI_UPDATE)) {
             /* Carry the battle emotion over to the PET navi */
             u32 emotion = EMOTION_DEFAULT;
-            if (!(effects & BATTLE_EFFECT_KEEP_EMOTION))
-                emotion = call_callPossiblyGetBattleEmotion_8015B54(
-                              battle_state->PlayerSide).r2;
+            if (!(effects & BATTLE_EFFECT_KEEP_EMOTION)) {
+                emotion = call_callPossiblyGetBattleEmotion_8015B54(battle_state->PlayerSide).r2;
+            }
             call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0, NAVI_STAT_EMOTION, emotion);
 
             /* Form level: fixed at max, or raised by one if the table allows it */
@@ -7452,15 +8183,16 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
             if (!(call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_FIXED_FORM_LEVEL)) {
                 u32 side = battle_state->PlayerSide;
                 level = call_GetBattleNaviStatsByte(side, NAVI_STAT_FORM_LEVEL).r0;
-                u32 row = call_table_GetByte16Row_203EAE0_800AB3A(
-                              battle_state->PlayerSide, 2).r0;
-                if (row == 0 && (s32)level < MAX_FORM_LEVEL)
+                u32 row = call_table_GetByte16Row_203EAE0_800AB3A(battle_state->PlayerSide, 2).r0;
+                if (row == 0 && (s32)level < MAX_FORM_LEVEL) {
                     level += 1;
+                }
             }
             call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0, NAVI_STAT_FORM_LEVEL, level);
 
-            if (call_battle_getStateByteNibbles_800A832().r0 == BATTLE_RESULT_WIN)
+            if (call_battle_getStateByteNibbles_800A832().r0 == BATTLE_RESULT_WIN) {
                 call_battle_updateSlotBestRecords_802C9B8();
+            }
 
             s2001c04->EncounterStepAccumulator = 0;
             s2001c04->LastEncounterCheckSteps = 0;
@@ -7470,18 +8202,22 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
         redraw_arg = nibbles.r2;
         if (nibbles.r0 == BATTLE_RESULT_LOSE) {
             u32 lose_effects = call_GetBattleEffects_battle_state_tick_8007CA0();
-            if (lose_effects & BATTLE_EFFECT_FULL_HP_ON_LOSE)
+            if (lose_effects & BATTLE_EFFECT_FULL_HP_ON_LOSE) {
                 redraw_arg = call_SetCurNaviHPToFull().r2;
-            if (lose_effects & BATTLE_EFFECT_FULL_FORM_ON_LOSE)
-                redraw_arg = call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0,
-                                                         NAVI_STAT_FORM_LEVEL, MAX_FORM_LEVEL).r2;
-            if (lose_effects & BATTLE_EFFECT_EMOTION_ON_LOSE)
-                redraw_arg = call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0,
-                                                         NAVI_STAT_EMOTION, EMOTION_DEFAULT).r2;
+            }
+            if (lose_effects & BATTLE_EFFECT_FULL_FORM_ON_LOSE) {
+                redraw_arg =
+                    call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0, NAVI_STAT_FORM_LEVEL, MAX_FORM_LEVEL).r2;
+            }
+            if (lose_effects & BATTLE_EFFECT_EMOTION_ON_LOSE) {
+                redraw_arg =
+                    call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0, NAVI_STAT_EMOTION, EMOTION_DEFAULT).r2;
+            }
         }
 
-        if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_FULL_HP)
+        if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_FULL_HP) {
             redraw_arg = call_SetCurNaviHPToFull().r2;
+        }
 
         call_eStruct200A008_redrawOnDirtyFlags_802CA82(redraw_arg);
     }
@@ -7490,9 +8226,10 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
     game_state->BattlePaused = 0;
     call_zeroFill_e20097A0();
     call_SetRenderInfoLCDControl(0x40);
-    call_battle_tickCustomScreenEffect_800A892((u32)(uintptr_t)s2001c04, main_jumptable, (u32)(uintptr_t)game_state, r9, r11, r12);
+    call_battle_tickCustomScreenEffect_800A892((u32)(uintptr_t)s2001c04, main_jumptable, (u32)(uintptr_t)game_state, r9,
+                                               r11, r12);
     call_clear_flags32_20093A4(1);
-    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x22);   /* EVENT_1722_BEAST_LINK_GATE_RELATED */
+    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x22); /* EVENT_1722_BEAST_LINK_GATE_RELATED */
     battle_state->PauseFlag = 0;
     call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0();
 }
@@ -7521,47 +8258,70 @@ static inline void call_sprite_resetPaletteCount_800286C_battle_runFrame(void) {
     GUEST_CALL(sprite_resetPaletteCount_800286C);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_projectAndQueueSprites_8003E18_result_battle_runFrame;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battleObject_projectAndQueueSprites_8003E18_result_battle_runFrame;
 /* register form: generated wrapper: battleObject_projectAndQueueSprites_8003E18 has no typed C interface yet */
-static inline call_battleObject_projectAndQueueSprites_8003E18_result_battle_runFrame call_battleObject_projectAndQueueSprites_8003E18_battle_runFrame(void) {
+static inline call_battleObject_projectAndQueueSprites_8003E18_result_battle_runFrame
+call_battleObject_projectAndQueueSprites_8003E18_battle_runFrame(void) {
     GUEST_CALL(battleObject_projectAndQueueSprites_8003E18);
-    return (call_battleObject_projectAndQueueSprites_8003E18_result_battle_runFrame){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battleObject_projectAndQueueSprites_8003E18_result_battle_runFrame){R3, R4, R5,  R6,  R7,
+                                                                                     R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderObjectSprites_8004218_result_battle_runFrame;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battle_renderObjectSprites_8004218_result_battle_runFrame;
 /* register form: generated wrapper: battle_renderObjectSprites_8004218 has no typed C interface yet */
-static inline call_battle_renderObjectSprites_8004218_result_battle_runFrame call_battle_renderObjectSprites_8004218_battle_runFrame(void) {
+static inline call_battle_renderObjectSprites_8004218_result_battle_runFrame
+call_battle_renderObjectSprites_8004218_battle_runFrame(void) {
     GUEST_CALL(battle_renderObjectSprites_8004218);
-    return (call_battle_renderObjectSprites_8004218_result_battle_runFrame){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_renderObjectSprites_8004218_result_battle_runFrame){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateSprites_8004510_result_battle_runFrame;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battle_updateSprites_8004510_result_battle_runFrame;
 /* register form: generated wrapper: battle_updateSprites_8004510 has no typed C interface yet */
-static inline call_battle_updateSprites_8004510_result_battle_runFrame call_battle_updateSprites_8004510_battle_runFrame(void) {
+static inline call_battle_updateSprites_8004510_result_battle_runFrame
+call_battle_updateSprites_8004510_battle_runFrame(void) {
     GUEST_CALL(battle_updateSprites_8004510);
-    return (call_battle_updateSprites_8004510_result_battle_runFrame){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_updateSprites_8004510_result_battle_runFrame){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_updateBattlePanels_800C5E0_result_battle_runFrame;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+    bool v;
+} call_updateBattlePanels_800C5E0_result_battle_runFrame;
 /* register form: generated wrapper: updateBattlePanels_800C5E0 has no typed C interface yet */
-static inline call_updateBattlePanels_800C5E0_result_battle_runFrame call_updateBattlePanels_800C5E0_battle_runFrame(void) {
+static inline call_updateBattlePanels_800C5E0_result_battle_runFrame call_updateBattlePanels_800C5E0_battle_runFrame(
+    void) {
     GUEST_CALL(updateBattlePanels_800C5E0);
-    return (call_updateBattlePanels_800C5E0_result_battle_runFrame){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+    return (call_updateBattlePanels_800C5E0_result_battle_runFrame){R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_runFlaggedCallbacks_801BF64_result_battle_runFrame;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_runFlaggedCallbacks_801BF64_result_battle_runFrame;
 /* register form: generated wrapper: runFlaggedCallbacks_801BF64 has no typed C interface yet */
-static inline call_runFlaggedCallbacks_801BF64_result_battle_runFrame call_runFlaggedCallbacks_801BF64_battle_runFrame(u32 r4) {
+static inline call_runFlaggedCallbacks_801BF64_result_battle_runFrame call_runFlaggedCallbacks_801BF64_battle_runFrame(
+    u32 r4) {
     R4 = r4;
     GUEST_CALL(runFlaggedCallbacks_801BF64);
-    return (call_runFlaggedCallbacks_801BF64_result_battle_runFrame){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_runFlaggedCallbacks_801BF64_result_battle_runFrame){R3, R4,  R5,  R6,  R7,           R8,
+                                                                     R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r4; bool c, v; } call_battle_updateCustGaugeFromAI_802E156_result_battle_runFrame;
+typedef struct {
+    u32 r4;
+    bool c, v;
+} call_battle_updateCustGaugeFromAI_802E156_result_battle_runFrame;
 /* register form: generated wrapper: battle_updateCustGaugeFromAI_802E156 has no typed C interface yet */
-static inline call_battle_updateCustGaugeFromAI_802E156_result_battle_runFrame call_battle_updateCustGaugeFromAI_802E156_battle_runFrame(void) {
+static inline call_battle_updateCustGaugeFromAI_802E156_result_battle_runFrame
+call_battle_updateCustGaugeFromAI_802E156_battle_runFrame(void) {
     GUEST_CALL(battle_updateCustGaugeFromAI_802E156);
-    return (call_battle_updateCustGaugeFromAI_802E156_result_battle_runFrame){ R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_updateCustGaugeFromAI_802E156_result_battle_runFrame){R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: battle_resetSpritePaletteCount_8003C70 has no typed C interface yet */
@@ -7574,18 +8334,26 @@ static inline void call_gameMode_switchToMode2_80046F8_battle_runFrame(void) {
     GUEST_CALL(gameMode_switchToMode2_80046F8);
 }
 
-typedef struct { u32 r2; } call_battleObject_finishQueuedSpriteGroup_80049B0_result;
+typedef struct {
+    u32 r2;
+} call_battleObject_finishQueuedSpriteGroup_80049B0_result;
 /* register form: generated wrapper: battleObject_finishQueuedSpriteGroup_80049B0 has no typed C interface yet */
-static inline call_battleObject_finishQueuedSpriteGroup_80049B0_result call_battleObject_finishQueuedSpriteGroup_80049B0_battle_runFrame(void) {
+static inline call_battleObject_finishQueuedSpriteGroup_80049B0_result
+call_battleObject_finishQueuedSpriteGroup_80049B0_battle_runFrame(void) {
     GUEST_CALL(battleObject_finishQueuedSpriteGroup_80049B0);
-    return (call_battleObject_finishQueuedSpriteGroup_80049B0_result){ R2 };
+    return (call_battleObject_finishQueuedSpriteGroup_80049B0_result){R2};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_queueAllOamEntries_8009FCC_result_battle_runFrame;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+    bool c, v;
+} call_battle_queueAllOamEntries_8009FCC_result_battle_runFrame;
 /* register form: generated wrapper: battle_queueAllOamEntries_8009FCC has no typed C interface yet */
-static inline call_battle_queueAllOamEntries_8009FCC_result_battle_runFrame call_battle_queueAllOamEntries_8009FCC_battle_runFrame(void) {
+static inline call_battle_queueAllOamEntries_8009FCC_result_battle_runFrame
+call_battle_queueAllOamEntries_8009FCC_battle_runFrame(void) {
     GUEST_CALL(battle_queueAllOamEntries_8009FCC);
-    return (call_battle_queueAllOamEntries_8009FCC_result_battle_runFrame){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_queueAllOamEntries_8009FCC_result_battle_runFrame){R2, R3, R4,           R5,
+                                                                           R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Frame-status byte value written at the end of every battle frame. */
@@ -7660,15 +8428,15 @@ void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* battle_showCommError (0x08007EB8): shows the comm-error text box and moves the
  * battle state to index 4. The script depends on the pet navi and battle effect bits. */
 
-#define COMM_ERROR_FLAG_BITS            0x280000u
-#define BATTLE_EFFECT_SUPPRESS_PET      0x200000u  /* effect bit 21: pet navi ignored */
-#define BATTLE_EFFECT_ALT_SCRIPT        0x8u       /* effect bit 3: use the 0x5C script range */
-#define BATTLE_EFFECT_SLOT_BONUS        0x20u      /* effect bit 5: no +3 script offset */
+#define COMM_ERROR_FLAG_BITS       0x280000u
+#define BATTLE_EFFECT_SUPPRESS_PET 0x200000u /* effect bit 21: pet navi ignored */
+#define BATTLE_EFFECT_ALT_SCRIPT   0x8u      /* effect bit 3: use the 0x5C script range */
+#define BATTLE_EFFECT_SLOT_BONUS   0x20u     /* effect bit 5: no +3 script offset */
 
 enum {
     COMM_ERROR_SCRIPT_BASE = 0x5C,
     SCRIPTS_PER_PET_NAVI = 4,
-    DEFAULT_SCRIPT_OFFSET = 3,      /* added within a navi's scripts without the effect bit 5 */
+    DEFAULT_SCRIPT_OFFSET = 3, /* added within a navi's scripts without the effect bit 5 */
     BATTLE_RESULT_COMM_ERROR = 5,
     BATTLE_STATE_AFTER_COMM_ERROR = 4
 };
@@ -7676,13 +8444,16 @@ enum {
 /* Pick the text script number from the effect bits and the current pet navi. */
 static u32 comm_error_script_index(u32 effects, u32 petNavi) {
     u32 pet = petNavi;
-    if ((effects & BATTLE_EFFECT_SUPPRESS_PET) != 0)
+    if ((effects & BATTLE_EFFECT_SUPPRESS_PET) != 0) {
         pet = 0;
-    if ((effects & BATTLE_EFFECT_ALT_SCRIPT) != 0)
+    }
+    if ((effects & BATTLE_EFFECT_ALT_SCRIPT) != 0) {
         return COMM_ERROR_SCRIPT_BASE + pet;
+    }
     pet *= SCRIPTS_PER_PET_NAVI;
-    if ((effects & BATTLE_EFFECT_SLOT_BONUS) == 0)
+    if ((effects & BATTLE_EFFECT_SLOT_BONUS) == 0) {
         pet += DEFAULT_SCRIPT_OFFSET;
+    }
     return pet;
 }
 
@@ -7738,15 +8509,16 @@ typedef struct {
 /* While the chatbox flag is set, do nothing. Otherwise start a screen fade and advance the battle phase.
  * Returns the held chatbox flag, or the new phase. The fade values and the carry/overflow conditions are
  * left unchanged when no fade is started. */
-u32 fade_when_chatbox_idle(BattleState *state, u32 stateAddress, u32 *fadeTimer, u32 *fadeParams,
-                           u32 *fadeSlot, ChatFadeConditions *conditions) {
+u32 fade_when_chatbox_idle(BattleState *state, u32 stateAddress, u32 *fadeTimer, u32 *fadeParams, u32 *fadeSlot,
+                           ChatFadeConditions *conditions) {
     u32 heldFlags = chatbox_mask_eFlags(CHATBOX_FLAG_HOLDS_FADE);
 
-    if (heldFlags != 0)
+    if (heldFlags != 0) {
         return heldFlags;
+    }
 
-    ScreenFadeResult fade = set_screen_fade(BATTLE_END_FADE_TYPE, BATTLE_END_FADE_STEP, *fadeParams,
-                                            stateAddress, FIRST_FADE_SLOT);
+    ScreenFadeResult fade =
+        set_screen_fade(BATTLE_END_FADE_TYPE, BATTLE_END_FADE_STEP, *fadeParams, stateAddress, FIRST_FADE_SLOT);
     state->PhaseIndex = PHASE_AFTER_FADE_START;
 
     *fadeTimer = fade.timer;
@@ -7762,7 +8534,7 @@ u32 fade_when_chatbox_idle(BattleState *state, u32 stateAddress, u32 *fadeTimer,
 
 /* battle_startFadeWhenChatFlag80Clear_8007F14(r5 = battle state) -> r0..r3, r5, nz, c, v */
 Next battle_startFadeWhenChatFlag80Clear_8007F14(void) {
-    ChatFadeConditions conditions = { CARRY_FLAG(), OVERFLOW_FLAG() };
+    ChatFadeConditions conditions = {CARRY_FLAG(), OVERFLOW_FLAG()};
     R0 = fade_when_chatbox_idle(G(BattleState, R5), R5, &R1, &R2, &R3, &conditions);
     cpu.c = conditions.carry;
     cpu.v = conditions.overflow;
@@ -7790,9 +8562,9 @@ static inline void call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(u32 
 }
 
 enum {
-    STAGE_OBJECT_TYPES_MASK = 0x1A,   /* object type bits freed when leaving this state */
-    NEXT_BATTLE_STATE_INDEX = 8,      /* battle state machine: state to run next */
-    NEXT_BATTLE_PHASE_INDEX = 4       /* phase within that state */
+    STAGE_OBJECT_TYPES_MASK = 0x1A, /* object type bits freed when leaving this state */
+    NEXT_BATTLE_STATE_INDEX = 8,    /* battle state machine: state to run next */
+    NEXT_BATTLE_PHASE_INDEX = 4     /* phase within that state */
 };
 
 /* battle_initNextState: once the screen fade has finished, run the battle transition. Tears down the
@@ -7800,8 +8572,9 @@ enum {
 void battle_init_next_state(Rec_battle_init_next_state_battleState *battleState, u32 musicArg) {
     u32 fadeActive = call_IsScreenFadeActive();
 
-    if (fadeActive != 0)
+    if (fadeActive != 0) {
         return;
+    }
 
     call_musicGameState_8000784_battle_initNextState(0, musicArg);
     call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(STAGE_OBJECT_TYPES_MASK);
@@ -7819,11 +8592,13 @@ Next battle_initNextState(void) {
 
 /* ── battle_runPhaseHandlerAndDraw_8007F4E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_fifo_resetWriteCounter_800A01C_result;
+typedef struct {
+    bool z, n;
+} call_fifo_resetWriteCounter_800A01C_result;
 /* register form: generated wrapper: fifo_resetWriteCounter_800A01C has no typed C interface yet */
 static inline call_fifo_resetWriteCounter_800A01C_result call_fifo_resetWriteCounter_800A01C_sub_8007F4E(void) {
     GUEST_CALL(fifo_resetWriteCounter_800A01C);
-    return (call_fifo_resetWriteCounter_800A01C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_fifo_resetWriteCounter_800A01C_result){ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
@@ -7836,47 +8611,67 @@ static inline void call_sprite_resetPaletteCount_800286C_sub_8007F4E(void) {
     GUEST_CALL(sprite_resetPaletteCount_800286C);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_projectAndQueueSprites_8003E18_result_sub_8007F4E;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battleObject_projectAndQueueSprites_8003E18_result_sub_8007F4E;
 /* register form: generated wrapper: battleObject_projectAndQueueSprites_8003E18 has no typed C interface yet */
-static inline call_battleObject_projectAndQueueSprites_8003E18_result_sub_8007F4E call_battleObject_projectAndQueueSprites_8003E18_sub_8007F4E(void) {
+static inline call_battleObject_projectAndQueueSprites_8003E18_result_sub_8007F4E
+call_battleObject_projectAndQueueSprites_8003E18_sub_8007F4E(void) {
     GUEST_CALL(battleObject_projectAndQueueSprites_8003E18);
-    return (call_battleObject_projectAndQueueSprites_8003E18_result_sub_8007F4E){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battleObject_projectAndQueueSprites_8003E18_result_sub_8007F4E){R3, R4, R5,  R6,  R7,
+                                                                                 R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderObjectSprites_8004218_result_sub_8007F4E;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battle_renderObjectSprites_8004218_result_sub_8007F4E;
 /* register form: generated wrapper: battle_renderObjectSprites_8004218 has no typed C interface yet */
-static inline call_battle_renderObjectSprites_8004218_result_sub_8007F4E call_battle_renderObjectSprites_8004218_sub_8007F4E(void) {
+static inline call_battle_renderObjectSprites_8004218_result_sub_8007F4E
+call_battle_renderObjectSprites_8004218_sub_8007F4E(void) {
     GUEST_CALL(battle_renderObjectSprites_8004218);
-    return (call_battle_renderObjectSprites_8004218_result_sub_8007F4E){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_renderObjectSprites_8004218_result_sub_8007F4E){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateSprites_8004510_result_sub_8007F4E;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_battle_updateSprites_8004510_result_sub_8007F4E;
 /* register form: generated wrapper: battle_updateSprites_8004510 has no typed C interface yet */
 static inline call_battle_updateSprites_8004510_result_sub_8007F4E call_battle_updateSprites_8004510_sub_8007F4E(void) {
     GUEST_CALL(battle_updateSprites_8004510);
-    return (call_battle_updateSprites_8004510_result_sub_8007F4E){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_updateSprites_8004510_result_sub_8007F4E){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_updateBattlePanels_800C5E0_result_sub_8007F4E;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+    bool v;
+} call_updateBattlePanels_800C5E0_result_sub_8007F4E;
 /* register form: generated wrapper: updateBattlePanels_800C5E0 has no typed C interface yet */
 static inline call_updateBattlePanels_800C5E0_result_sub_8007F4E call_updateBattlePanels_800C5E0_sub_8007F4E(void) {
     GUEST_CALL(updateBattlePanels_800C5E0);
-    return (call_updateBattlePanels_800C5E0_result_sub_8007F4E){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+    return (call_updateBattlePanels_800C5E0_result_sub_8007F4E){R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_runFlaggedCallbacks_801BF64_result_sub_8007F4E;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_runFlaggedCallbacks_801BF64_result_sub_8007F4E;
 /* register form: generated wrapper: runFlaggedCallbacks_801BF64 has no typed C interface yet */
 static inline call_runFlaggedCallbacks_801BF64_result_sub_8007F4E call_runFlaggedCallbacks_801BF64_sub_8007F4E(u32 r4) {
     R4 = r4;
     GUEST_CALL(runFlaggedCallbacks_801BF64);
-    return (call_runFlaggedCallbacks_801BF64_result_sub_8007F4E){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_runFlaggedCallbacks_801BF64_result_sub_8007F4E){R3, R4,  R5,  R6,  R7,           R8,
+                                                                 R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r4; bool c, v; } call_battle_updateCustGaugeFromAI_802E156_result_sub_8007F4E;
+typedef struct {
+    u32 r4;
+    bool c, v;
+} call_battle_updateCustGaugeFromAI_802E156_result_sub_8007F4E;
 /* register form: generated wrapper: battle_updateCustGaugeFromAI_802E156 has no typed C interface yet */
-static inline call_battle_updateCustGaugeFromAI_802E156_result_sub_8007F4E call_battle_updateCustGaugeFromAI_802E156_sub_8007F4E(void) {
+static inline call_battle_updateCustGaugeFromAI_802E156_result_sub_8007F4E
+call_battle_updateCustGaugeFromAI_802E156_sub_8007F4E(void) {
     GUEST_CALL(battle_updateCustGaugeFromAI_802E156);
-    return (call_battle_updateCustGaugeFromAI_802E156_result_sub_8007F4E){ R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_updateCustGaugeFromAI_802E156_result_sub_8007F4E){R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: battle_resetSpritePaletteCount_8003C70 has no typed C interface yet */
@@ -7889,21 +8684,30 @@ static inline void call_gameMode_switchToMode2_80046F8_sub_8007F4E(void) {
     GUEST_CALL(gameMode_switchToMode2_80046F8);
 }
 
-typedef struct { u32 r2; } call_battleObject_finishQueuedSpriteGroup_80049B0_result_sub_8007F4E;
+typedef struct {
+    u32 r2;
+} call_battleObject_finishQueuedSpriteGroup_80049B0_result_sub_8007F4E;
 /* register form: generated wrapper: battleObject_finishQueuedSpriteGroup_80049B0 has no typed C interface yet */
-static inline call_battleObject_finishQueuedSpriteGroup_80049B0_result_sub_8007F4E call_battleObject_finishQueuedSpriteGroup_80049B0_sub_8007F4E(void) {
+static inline call_battleObject_finishQueuedSpriteGroup_80049B0_result_sub_8007F4E
+call_battleObject_finishQueuedSpriteGroup_80049B0_sub_8007F4E(void) {
     GUEST_CALL(battleObject_finishQueuedSpriteGroup_80049B0);
-    return (call_battleObject_finishQueuedSpriteGroup_80049B0_result_sub_8007F4E){ R2 };
+    return (call_battleObject_finishQueuedSpriteGroup_80049B0_result_sub_8007F4E){R2};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+    bool c, v;
+} call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E;
 /* register form: generated wrapper: battle_queueAllOamEntries_8009FCC has no typed C interface yet */
-static inline call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E call_battle_queueAllOamEntries_8009FCC_sub_8007F4E(void) {
+static inline call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E
+call_battle_queueAllOamEntries_8009FCC_sub_8007F4E(void) {
     GUEST_CALL(battle_queueAllOamEntries_8009FCC);
-    return (call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E){R2, R3, R4,           R5,
+                                                                       R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-static void call_state_handler_sub_8007F4E(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_state_handler_sub_8007F4E(
+    u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(handler);
 }
 
@@ -7967,10 +8771,10 @@ static inline u32 call_IsScreenFadeActive_battle_pauseAndFadeOut(void) {
 }
 
 enum {
-    PAUSE_FADE_OUT_ID = 0x0C,      /* screen fade used when the battle pauses */
-    PAUSE_FADE_OUT_TIMER = 0x10,   /* timer value given to that fade */
-    FIRST_FADE_SLOT_OFFSET = 0,    /* the slot that IsScreenFadeActive checks */
-    BATTLE_PHASE_AFTER_FADE = 4    /* battle phase entered once the fade is done */
+    PAUSE_FADE_OUT_ID = 0x0C,    /* screen fade used when the battle pauses */
+    PAUSE_FADE_OUT_TIMER = 0x10, /* timer value given to that fade */
+    FIRST_FADE_SLOT_OFFSET = 0,  /* the slot that IsScreenFadeActive checks */
+    BATTLE_PHASE_AFTER_FADE = 4  /* battle phase entered once the fade is done */
 };
 
 /* Pause the battle and start the screen fade-out the first time through. Each later call waits for the
@@ -7988,8 +8792,9 @@ void pause_and_fade_out(BattleState *battle_state) {
     }
 
     /* Wait until the fade is no longer active, then advance the battle phase. */
-    if (call_IsScreenFadeActive_battle_pauseAndFadeOut() == 0)
+    if (call_IsScreenFadeActive_battle_pauseAndFadeOut() == 0) {
         battle_state->StatePhaseAndInitFlag = BATTLE_PHASE_AFTER_FADE;
+    }
 }
 
 Next battle_pauseAndFadeOut(void) {
@@ -8008,18 +8813,19 @@ static inline u32 call_test0x200bc50_0x5_813D60C(void) {
 }
 
 enum {
-    REQUESTED_BATTLE_STATE = 8,        /* main dispatcher index of the state being switched to */
-    REQUESTED_BATTLE_STATE_TICK = 4    /* state tick handler index to start that state with */
+    REQUESTED_BATTLE_STATE = 8,     /* main dispatcher index of the state being switched to */
+    REQUESTED_BATTLE_STATE_TICK = 4 /* state tick handler index to start that state with */
 };
 
 /* Switch the battle engine to the requested state, unless the eS200BC50 flag byte is set. */
 void battle_request_state_transition(BattleState *battleState) {
     u32 gateResult = call_test0x200bc50_0x5_813D60C();
-    if (gateResult != 0)
+    if (gateResult != 0) {
         return;
+    }
 
-    battleState->StateIndex = REQUESTED_BATTLE_STATE;       /* main dispatcher: state handler */
-    battleState->PhaseIndex = REQUESTED_BATTLE_STATE_TICK;  /* state tick handler */
+    battleState->StateIndex = REQUESTED_BATTLE_STATE;      /* main dispatcher: state handler */
+    battleState->PhaseIndex = REQUESTED_BATTLE_STATE_TICK; /* state tick handler */
     battleState->StatePhaseAndInitFlag = 0;
 }
 

@@ -42,6 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import cformat  # noqa: E402
 import north_star as ns  # noqa: E402
 
 OUT = ROOT / "build-claude-convert"
@@ -222,7 +223,7 @@ def resolve(expr: str, fn_text: str, params: str, depth: int = 0) -> tuple[str, 
 
 @functools.lru_cache(None)
 def game_text() -> str:
-    return "\n".join(p.read_text(errors="replace") for p in sorted((ROOT / "cport/src/game").glob("*.c")))
+    return "\n".join(cformat.read(p) for p in sorted((ROOT / "cport/src/game").glob("*.c")))
 
 
 @functools.lru_cache(None)

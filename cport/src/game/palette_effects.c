@@ -27,14 +27,18 @@ static inline u32 bgr555_add_mask(u32 a, u32 b) {
     u32 carry = (((a & b) << 1) + ((a ^ b) & 0x7BDE)) & 0x8420;
     return (((carry << 16) >> 21) + 0x3DEF) ^ 0x3DEF;
 }
-static inline u32 bgr555_add_saturate(u32 a, u32 b, u32 mask) { return ((a + b) - mask) | mask; }
+static inline u32 bgr555_add_saturate(u32 a, u32 b, u32 mask) {
+    return ((a + b) - mask) | mask;
+}
 
 /* Per-channel saturating subtract: max(b - a, 0), same parallel borrow trick. */
 static inline u32 bgr555_sub_mask(u32 a, u32 b) {
     u32 borrow = (((a & ~b) << 1) + ((~b ^ a) & 0x7BDE)) & 0x8420;
     return (((borrow << 16) >> 21) + 0x3DEF) ^ 0x3DEF;
 }
-static inline u32 bgr555_sub_saturate(u32 a, u32 b, u32 mask) { return (b | mask) - (a | mask); }
+static inline u32 bgr555_sub_saturate(u32 a, u32 b, u32 mask) {
+    return (b | mask) - (a | mask);
+}
 
 /* Move each channel of `c` toward 31 (white) by factor/16 of the distance. */
 static inline u32 bgr555_lighten(u32 c, u32 fr, u32 fg, u32 fb) {
@@ -79,9 +83,12 @@ IWRAM_THUMB Next palette_addOrSubtractColor(void) {
     R4 = mask;
     R6 = (u32)off;
     R8 = 0x3DEF;
-    R9 = subtract ? 0x03005F57u : 0x03005F35u;   /* palette_subtractColorsWithCarryMask_3005F56 / palette_combineColorsCarryMask_3005F34 (Thumb) */
+    R9 =
+        subtract
+            ? 0x03005F57u
+            : 0x03005F35u; /* palette_subtractColorsWithCarryMask_3005F56 / palette_combineColorsCarryMask_3005F34 (Thumb) */
     R12 = color;
-    SET_FLAGS_CMP((u32)off + 2, 2);            /* sub r6, #2 */
+    SET_FLAGS_CMP((u32)off + 2, 2); /* sub r6, #2 */
     RETURN_TO_CALLER();
 }
 
@@ -93,8 +100,7 @@ IWRAM_THUMB Next palette_fadeTowardWhiteOrBlack(void) {
     u32 pal = R7;
     for (s32 off = (s32)R6 - 2; off >= 0; off -= 2) {
         u32 entry = PAL_ENTRY_LD(pal, off);
-        PAL_ENTRY_ST(pal, off, darken ? bgr555_darken(entry, fr, fg, fb)
-                                      : bgr555_lighten(entry, fr, fg, fb));
+        PAL_ENTRY_ST(pal, off, darken ? bgr555_darken(entry, fr, fg, fb) : bgr555_lighten(entry, fr, fg, fb));
     }
     RETURN_TO_CALLER();
 }

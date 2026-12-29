@@ -11,11 +11,16 @@
 /* ── sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
-typedef struct { u32 flagByte; u32 value; bool z; } call_getStructFrom2008450_result_sub_812EFE4;
+typedef struct {
+    u32 flagByte;
+    u32 value;
+    bool z;
+} call_getStructFrom2008450_result_sub_812EFE4;
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sub_812EFE4 call_getStructFrom2008450(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sub_812EFE4){ result.flagByte, (u32)(uintptr_t)result.address, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_sub_812EFE4){result.flagByte, (u32)(uintptr_t)result.address,
+                                                          result.flagByte == 0};
 }
 
 void restore_saved_registers_and_return(void);
@@ -37,16 +42,18 @@ enum {
  * failure) or those of the state compare, so they must be set here, on that path only */
 static u32 run_unless_state_1e(void) {
     call_getStructFrom2008450_result_sub_812EFE4 entry = call_getStructFrom2008450(STRUCT_2008450_INDEX);
-    if (!entry.z)
+    if (!entry.z) {
         return entry.flagByte;
+    }
 
     u32 state = LD8(entry.value + 1);
     if (state == STATE_1D) {
         SET_FLAGS_CMP(state, STATE_1D);
     } else {
         SET_FLAGS_CMP(state, STATE_1E);
-        if (state == STATE_1E)
+        if (state == STATE_1E) {
             return state;
+        }
     }
     call_sub_812EFD4_sub_812EFE4();
     return state;
@@ -61,7 +68,7 @@ Next sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4(void) {
 /* ── chatbox_runScript41AndSetState30_812F000 ── */
 enum {
     SUBMENU_STATE_DIALOGUE_WAIT = 0x30,
-    DIALOGUE_WAIT_SCRIPT = 0x41,   /* script index in eTextScript201BA20 */
+    DIALOGUE_WAIT_SCRIPT = 0x41, /* script index in eTextScript201BA20 */
     DIALOGUE_WAIT_FRAMES = 0xF0
 };
 
@@ -112,11 +119,15 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_sub_812F014(void) {
 }
 
 call_SWI_CpuSet_result reset_comm_hardware(void);
-typedef struct { bool c; bool v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014;
+typedef struct {
+    bool c;
+    bool v;
+} call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014;
 /* generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 calls its typed function reset_comm_hardware directly (C values, no guest registers) */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014 call_link_resetHardwareAndClearLinkBuffers_81440D8_sub_812F014(void) {
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014
+call_link_resetHardwareAndClearLinkBuffers_81440D8_sub_812F014(void) {
     reset_comm_hardware();
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014){ false, false };
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014){false, false};
 }
 
 u32 init_wait_timer(S200BC50 *self, u32 *status);
@@ -137,17 +148,17 @@ enum {
 };
 
 static CmpOperands_sub_812F014 cmpOperandsForCarryOverflow(bool carry, bool overflow) {
-    CmpOperands_sub_812F014 ops = {0, 1};                   /* 0 - 1: C=0, V=0 */
+    CmpOperands_sub_812F014 ops = {0, 1}; /* 0 - 1: C=0, V=0 */
     if (carry) {
         if (overflow) {
-            ops.a = COMM_MENU_INT32_MIN_BITS;   /* INT32_MIN - 1: C=1, V=1 */
+            ops.a = COMM_MENU_INT32_MIN_BITS; /* INT32_MIN - 1: C=1, V=1 */
             ops.b = 1;
         } else {
-            ops.a = 0;                          /* 0 - 0: C=1, V=0 */
+            ops.a = 0; /* 0 - 0: C=1, V=0 */
             ops.b = 0;
         }
     } else if (overflow) {
-        ops.a = COMM_MENU_INT32_MAX_BITS;       /* INT32_MAX - INT32_MIN: C=0, V=1 */
+        ops.a = COMM_MENU_INT32_MAX_BITS; /* INT32_MAX - INT32_MIN: C=0, V=1 */
         ops.b = COMM_MENU_INT32_MIN_BITS;
     }
     return ops;
@@ -159,8 +170,9 @@ CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct
     bool carry = true;
     bool overflow = false;
 
-    if (call_screenFade_80062C8_sub_812F014() == COMM_MENU_FADE_MODE_FADED_OUT)
+    if (call_screenFade_80062C8_sub_812F014() == COMM_MENU_FADE_MODE_FADED_OUT) {
         call_SetScreenFade_sub_812F014(COMM_MENU_FADE_TYPE, COMM_MENU_FADE_STEP);
+    }
 
     if (call_eStruct200BC30_getJumpOffset00_sub_812F014() == 0) {
         call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014 link =
@@ -189,58 +201,83 @@ Next commMenu_resetLinkOrStartWaitAndSetState1C_812F014(void) {
 
 /* ── commMenu_dispatchStateAndUpdateObjects_812F094 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094;
 /* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094 call_entity_runAllUpdateHandlers_80465BC_sub_812F094(void) {
+static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094
+call_entity_runAllUpdateHandlers_80465BC_sub_812F094(void) {
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_sub_812F094;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_battle_updateEStructSprites_80465F8_result_sub_812F094;
 /* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_sub_812F094 call_battle_updateEStructSprites_80465F8_sub_812F094(void) {
+static inline call_battle_updateEStructSprites_80465F8_result_sub_812F094
+call_battle_updateEStructSprites_80465F8_sub_812F094(void) {
     GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_sub_812F094){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_updateEStructSprites_80465F8_result_sub_812F094){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_sub_812F094;
+typedef struct {
+    u32 r0, r1;
+} call_eStruct200BC30_getJumpOffset00_result_sub_812F094;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812F094 call_eStruct200BC30_getJumpOffset00_sub_812F094(void) {
+static inline call_eStruct200BC30_getJumpOffset00_result_sub_812F094 call_eStruct200BC30_getJumpOffset00_sub_812F094(
+    void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812F094){ R0, R1 };
+    return (call_eStruct200BC30_getJumpOffset00_result_sub_812F094){R0, R1};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    bool z, n, c, v;
+} call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094;
 /* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094 call_battleObject_setupCustomChipCursorState_803C59C_sub_812F094(u32 r0, u32 r1) {
+static inline call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094
+call_battleObject_setupCustomChipCursorState_803C59C_sub_812F094(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-    return (call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094){
+        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Operands x, y for which CMP x, y leaves the given N, Z, C, V flags. Used to
  * reproduce flags left by a callee. Combinations no compare can produce map to 0, 0. */
-typedef struct { u32 a; u32 b; } CmpOperands_sub_812F094;
+typedef struct {
+    u32 a;
+    u32 b;
+} CmpOperands_sub_812F094;
 
 static CmpOperands_sub_812F094 cmp_operands_for_flags_sub_812F094(bool z, bool n, bool c, bool v) {
-    CmpOperands_sub_812F094 ops = {0, 0};                /* Z=1 N=0 C=1 V=0 */
-    if (z)
+    CmpOperands_sub_812F094 ops = {0, 0}; /* Z=1 N=0 C=1 V=0 */
+    if (z) {
         return ops;
-    if (c && !v)
+    }
+    if (c && !v) {
         return n ? (CmpOperands_sub_812F094){0x80000001u, 1u} : (CmpOperands_sub_812F094){1u, 0u};
-    if (!c && !v)
+    }
+    if (!c && !v) {
         return n ? (CmpOperands_sub_812F094){0u, 1u} : (CmpOperands_sub_812F094){0u, 0x80000001u};
-    if (c && v && !n)
+    }
+    if (c && v && !n) {
         return (CmpOperands_sub_812F094){0x80000000u, 1u};
-    if (!c && v && n)
+    }
+    if (!c && v && n) {
         return (CmpOperands_sub_812F094){0x7FFFFFFFu, 0xFFFFFFFFu};
-    return ops;                              /* unreachable with CMP */
+    }
+    return ops; /* unreachable with CMP */
 }
 
 /* Calls a dispatch-table routine through its code address (mov lr, pc; bx r0).
  * r0 = routine address from the table, r1 = byte offset of its table entry. */
-static void run_table_routine(u32 routine, u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
+static void run_table_routine(u32 routine,
+                              u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = routine;
     R1 = offset;
     GUEST_CALL_ADDR(routine);
@@ -258,8 +295,9 @@ static CmpOperands_sub_812F094 dispatch_entity_and_update(Rec_dispatch_entity_an
     call_battle_updateEStructSprites_80465F8_sub_812F094();
 
     call_eStruct200BC30_getJumpOffset00_result_sub_812F094 jump = call_eStruct200BC30_getJumpOffset00_sub_812F094();
-    if (jump.r0 == 0)
-        return (CmpOperands_sub_812F094){jump.r0, 0};    /* flags from cmp r0, #0 */
+    if (jump.r0 == 0) {
+        return (CmpOperands_sub_812F094){jump.r0, 0}; /* flags from cmp r0, #0 */
+    }
 
     call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094 cursor =
         call_battleObject_setupCustomChipCursorState_803C59C_sub_812F094(0, 0);
@@ -275,9 +313,12 @@ Next commMenu_dispatchStateAndUpdateObjects_812F094(void) {
 
 /* ── link_waitBothSendDcThenSceneInit_812F0F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8 call_link_dispatchModeHandler_803EAE4_sub_812F0F8(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8
+call_link_dispatchModeHandler_803EAE4_sub_812F0F8(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -286,14 +327,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { Rec_update_link_wait_sub_812F0F8_link_copy *r0; u32 r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812F0F8;
+typedef struct {
+    Rec_update_link_wait_sub_812F0F8_link_copy *r0;
+    u32 r4;
+    bool c, v;
+} call_camera_copyLinkStateToEnd_result_sub_812F0F8;
 /* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F0F8 call_camera_copyLinkStateToEnd_sub_812F0F8(void) {
     GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812F0F8){ G(Rec_update_link_wait_sub_812F0F8_link_copy, R0), R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F0F8){G(Rec_update_link_wait_sub_812F0F8_link_copy, R0), R4,
+                                                               CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 LinkState *eLinkState_address(void);
@@ -309,13 +356,15 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F0F8(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812F0F8;
+typedef struct {
+    u32 r0, r2, r3, r6;
+} call_sub_81323B0_result_sub_812F0F8;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812F0F8 call_sub_81323B0_sub_812F0F8(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812F0F8){ R0, R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812F0F8){R0, R2, R3, R6};
 }
 
 u32 screen_fade_active_flag(void);
@@ -325,32 +374,41 @@ static inline bool call_IsScreenFadeActive_sub_812F0F8(void) {
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_t4_sceneInit_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_t4_sceneInit_result;
 /* register form: generated wrapper: t4_sceneInit has no typed C interface yet */
 static inline call_t4_sceneInit_result call_t4_sceneInit(u32 r4, u32 r5, u32 r6) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     GUEST_CALL(t4_sceneInit);
-    return (call_t4_sceneInit_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_t4_sceneInit_result){
+        R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812F0F8;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812F0F8;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812F0F8 call_npc_startDialogScript_sub_812F0F8(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812F0F8 call_npc_startDialogScript_sub_812F0F8(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F0F8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F0F8){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 enum {
-    LINK_MODE_DONE_sub_812F0F8      = 1,
-    LINK_MODE_DIALOG    = 4,
-    LINK_FLAG_BUSY      = 0x08,
+    LINK_MODE_DONE_sub_812F0F8 = 1,
+    LINK_MODE_DIALOG = 4,
+    LINK_FLAG_BUSY = 0x08,
     LINK_FLAG_KEEP_SYNC = 0x10,
-    LINK_SYNC_MAGIC     = 0xFEDC,
-    LINK_RECORD_SIZE_sub_812F0F8    = 0x10
+    LINK_SYNC_MAGIC = 0xFEDC,
+    LINK_RECORD_SIZE_sub_812F0F8 = 0x10
 };
 
 /* register form: each exit leaves different r1-r3 and compare flags (other exits keep the
@@ -366,10 +424,11 @@ static void leave_after_compare(u32 r1, u32 r2, u32 r3, u32 lhs, u32 rhs) {
  * on the path, so the adapter cannot set them without branching. */
 static void leave_link_busy(bool keep_carry_overflow) {
     R1 = LINK_FLAG_BUSY;
-    if (keep_carry_overflow)
+    if (keep_carry_overflow) {
         SET_FLAGS_NZ(LINK_FLAG_BUSY);
-    else
+    } else {
         SET_FLAGS_ADD(LINK_FLAG_BUSY, 0);
+    }
 }
 
 /* register form: only this exit leaves the sync magic in r2; the callee's other registers
@@ -380,8 +439,7 @@ static void leave_sync_magic_in_r2(void) {
 
 /* Run the link mode handler for this object. Once the link is idle, check that both
  * link records match the local link state, then start the next scene. */
-static void update_link_wait_sub_812F0F8(SubMenu *object, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9,
-                             u32 r11, u32 r12) {
+static void update_link_wait_sub_812F0F8(SubMenu *object, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     object->MenuFlags = 0;
     object->TextParam = 0xC;
 
@@ -411,7 +469,8 @@ static void update_link_wait_sub_812F0F8(SubMenu *object, u32 r3, u32 r4, u32 r6
     }
 
     LinkState *link_state = call_link_getELinkStateAddress_803E8F8_sub_812F0F8();
-    call_sub_81323B0_result_sub_812F0F8 found = call_sub_81323B0_sub_812F0F8(call_get_eLinkStateUnk38_sub_812F0F8(), (uintptr_t)object);
+    call_sub_81323B0_result_sub_812F0F8 found =
+        call_sub_81323B0_sub_812F0F8(call_get_eLinkStateUnk38_sub_812F0F8(), (uintptr_t)object);
     u32 record = found.r0;
     if (record == 0xFFFFFFFF) {
         leave_after_compare(0xFFFFFFFF, found.r2, found.r3, record, 0xFFFFFFFF);
@@ -440,8 +499,7 @@ static void update_link_wait_sub_812F0F8(SubMenu *object, u32 r3, u32 r4, u32 r6
 
         u32 record_magic = LD16(record + 0xA);
         if (record_magic != LINK_SYNC_MAGIC) {
-            leave_after_compare(record_magic, LINK_SYNC_MAGIC, pending,
-                                record_magic, LINK_SYNC_MAGIC);
+            leave_after_compare(record_magic, LINK_SYNC_MAGIC, pending, record_magic, LINK_SYNC_MAGIC);
             return;
         }
         pending >>= 1;
@@ -478,9 +536,12 @@ static inline u32 call_sub_813040C(void) {
     return get_work_flag_word();
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F190;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F190;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F190 call_link_dispatchModeHandler_803EAE4_sub_812F190(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F190
+call_link_dispatchModeHandler_803EAE4_sub_812F190(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -489,14 +550,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F190 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F190){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F190){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { Rec_handle_link_entries_linkStateEnd *r0; u32 r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812F190;
+typedef struct {
+    Rec_handle_link_entries_linkStateEnd *r0;
+    u32 r4;
+    bool c, v;
+} call_camera_copyLinkStateToEnd_result_sub_812F190;
 /* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F190 call_camera_copyLinkStateToEnd_sub_812F190(void) {
     GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812F190){ G(Rec_handle_link_entries_linkStateEnd, R0), R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F190){G(Rec_handle_link_entries_linkStateEnd, R0), R4,
+                                                               CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 LinkState *eLinkState_address(void);
@@ -518,31 +585,42 @@ static inline u32 call_sub_81323B0_sub_812F190(LinkRecord_sub_81323B0 *record, S
     return scan_and_advance(record, obj).result;
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_e_compareLinkStates_result;
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r7;
+} call_e_compareLinkStates_result;
 /* register form: generated wrapper: e_compareLinkStates has no typed C interface yet */
 static inline call_e_compareLinkStates_result call_e_compareLinkStates(u32 r0) {
     R0 = r0;
     GUEST_CALL(e_compareLinkStates);
-    return (call_e_compareLinkStates_result){ R0, R3, R4, R5, R6, R7 };
+    return (call_e_compareLinkStates_result){R0, R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r0, r4, r5; } call_link_resetOrStartWaitTimer_8130864_result;
+typedef struct {
+    u32 r0, r4, r5;
+} call_link_resetOrStartWaitTimer_8130864_result;
 /* register form: generated wrapper: link_resetOrStartWaitTimer_8130864 has no typed C interface yet */
-static inline call_link_resetOrStartWaitTimer_8130864_result call_link_resetOrStartWaitTimer_8130864(SubMenu *r5, u32 r7) {
+static inline call_link_resetOrStartWaitTimer_8130864_result call_link_resetOrStartWaitTimer_8130864(SubMenu *r5,
+                                                                                                     u32 r7) {
     R5 = (u32)(uintptr_t)r5;
     R7 = r7;
     GUEST_CALL(link_resetOrStartWaitTimer_8130864);
-    return (call_link_resetOrStartWaitTimer_8130864_result){ R0, R4, R5 };
+    return (call_link_resetOrStartWaitTimer_8130864_result){R0, R4, R5};
 }
 
-typedef struct { u32 r2, r3, r4; Rec_handle_link_entries_menuAfter *r5; u32 r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F190;
+typedef struct {
+    u32 r2, r3, r4;
+    Rec_handle_link_entries_menuAfter *r5;
+    u32 r6, r7;
+} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F190;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F190 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F190(u32 r0, u32 r4, u32 r5) {
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F190
+call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F190(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F190){ R2, R3, R4, G(Rec_handle_link_entries_menuAfter, R5), R6, R7 };
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F190){
+        R2, R3, R4, G(Rec_handle_link_entries_menuAfter, R5), R6, R7};
 }
 
 ModeCheckResult check_mode_or_link_state(void);
@@ -557,13 +635,17 @@ static inline void call_SetScreenFade_sub_812F190(u32 fadeIndex, u32 timer) {
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool v; } call_npc_startDialogScript_result_sub_812F190;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7;
+    bool v;
+} call_npc_startDialogScript_result_sub_812F190;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812F190 call_npc_startDialogScript_sub_812F190(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812F190 call_npc_startDialogScript_sub_812F190(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F190){ R1, R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F190){R1, R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
 }
 
 u32 screen_fade_active_flag(void);
@@ -579,43 +661,52 @@ static inline void call_sub_8130370(u32 r4_arg, SubMenu *menu, u32 r6_arg) {
     folder_menu_frame(menu, r4_arg, r6_arg);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_object_queueChoiceOam_result_sub_812F190;
+typedef struct {
+    u32 r4, r5, r6, r7;
+} call_object_queueChoiceOam_result_sub_812F190;
 /* register form: generated wrapper: object_queueChoiceOam has no typed C interface yet */
 static inline call_object_queueChoiceOam_result_sub_812F190 call_object_queueChoiceOam_sub_812F190(void) {
     GUEST_CALL(object_queueChoiceOam);
-    return (call_object_queueChoiceOam_result_sub_812F190){ R4, R5, R6, R7 };
+    return (call_object_queueChoiceOam_result_sub_812F190){R4, R5, R6, R7};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t4_drawPlayerBox_result_sub_812F190;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_t4_drawPlayerBox_result_sub_812F190;
 /* register form: generated wrapper: t4_drawPlayerBox has no typed C interface yet */
 static inline call_t4_drawPlayerBox_result_sub_812F190 call_t4_drawPlayerBox_sub_812F190(void) {
     GUEST_CALL(t4_drawPlayerBox);
-    return (call_t4_drawPlayerBox_result_sub_812F190){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_t4_drawPlayerBox_result_sub_812F190){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define ENTRY_NOT_FOUND 0xFFFFFFFFu   /* link_storeRecordsAndGetCounterSlot_81323B0 lookup failed */
-#define ENTRY_SIZE      0x10          /* the lookup returns a pair of these */
-#define ENTRY_ID_LIMIT  0x8003        /* ids above this only wait for the screen fade */
+#define ENTRY_NOT_FOUND 0xFFFFFFFFu /* link_storeRecordsAndGetCounterSlot_81323B0 lookup failed */
+#define ENTRY_SIZE      0x10        /* the lookup returns a pair of these */
+#define ENTRY_ID_LIMIT  0x8003      /* ids above this only wait for the screen fade */
 #define ENTRY_ID_UNSET  0xFEDC
 
 /* Once the screen fade allows it, run t4_folderScreenHandleInput_8130370 on the current entry. */
 static void finish_after_fade_sub_812F190(u32 entry, SubMenu *menu, u32 linkState) {
-    if (!call_IsScreenFadeActive_sub_812F190())
+    if (!call_IsScreenFadeActive_sub_812F190()) {
         call_sub_8130370(entry, menu, linkState);
+    }
 }
 
 /* Both looked-up entries must match the link state's word at 0x1C and halfword at 0xA. */
 static bool entry_pair_matches(u32 entry, Rec_entry_pair_matches_linkState *linkState) {
     u32 lastEntry = entry + ENTRY_SIZE;
     u32 cursor = entry;
-    u32 remaining = 8;                /* halved per passed check; 0 after two entries */
+    u32 remaining = 8; /* halved per passed check; 0 after two entries */
 
     do {
-        if (LD32(cursor + 4) != linkState->unk_1C)
+        if (LD32(cursor + 4) != linkState->unk_1C) {
             return false;
+        }
         remaining >>= 1;
-        if (LD16(cursor + 2) != linkState->unk_0A)
+        if (LD16(cursor + 2) != linkState->unk_0A) {
             return false;
+        }
         remaining >>= 1;
         cursor += ENTRY_SIZE;
     } while ((s32)cursor <= (s32)lastEntry);
@@ -628,10 +719,12 @@ static void handle_link_entries(SubMenu *menu) {
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F190();
     u32 entry = call_sub_81323B0_sub_812F190(G(LinkRecord_sub_81323B0, call_get_eLinkStateUnk38_sub_812F190()), menu);
 
-    if (entry == ENTRY_NOT_FOUND)
+    if (entry == ENTRY_NOT_FOUND) {
         return;
-    if (!entry_pair_matches(entry, G(Rec_entry_pair_matches_linkState, linkState)))
+    }
+    if (!entry_pair_matches(entry, G(Rec_entry_pair_matches_linkState, linkState))) {
         return;
+    }
 
     if (LD16(entry + 0xA) > ENTRY_ID_LIMIT || LD16(entry + ENTRY_SIZE + 0xA) > ENTRY_ID_LIMIT) {
         finish_after_fade_sub_812F190(entry, menu, (uintptr_t)linkState);
@@ -644,23 +737,28 @@ static void handle_link_entries(SubMenu *menu) {
         call_link_resetOrStartWaitTimer_8130864(menu, entry + ENTRY_SIZE);
         menu->FolderSlotBPrev = 4;
         menu->TextParam = 4;
-        if (comparison == 2)
+        if (comparison == 2) {
             return;
+        }
 
         /* show text script 0x40; the chatbox call may hand back a different r5 */
-        Rec_handle_link_entries_menuAfter *menuAfter = call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F190(0x40, entry, (uintptr_t)menu).r5;
+        Rec_handle_link_entries_menuAfter *menuAfter =
+            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F190(0x40, entry, (uintptr_t)menu).r5;
         u32 nextState = 3;
-        if (menuAfter->unk_26 == 8)
+        if (menuAfter->unk_26 == 8) {
             nextState = 4;
+        }
         menuAfter->unk_10 = nextState;
         menuAfter->unk_26 = 0x10;
     } else if (comparison == 0xFF) {
         finish_after_fade_sub_812F190(entry, menu, (uintptr_t)linkState);
     } else {
-        if (call_sub_803DD60_sub_812F190() != 0)
+        if (call_sub_803DD60_sub_812F190() != 0) {
             entry += ENTRY_SIZE;
-        if (LD16(entry + 0xA) == ENTRY_ID_UNSET)
+        }
+        if (LD16(entry + 0xA) == ENTRY_ID_UNSET) {
             return;
+        }
 
         menu->JumpOffset02 = 8;
         menu->JumpOffset03 = 0;
@@ -686,16 +784,18 @@ static void dispatch_link_menu(u32 r3, u32 r4, SubMenu *menu, u32 r6, u32 r8, u3
         call_npc_startDialogScript_sub_812F190(handler.r4, menu);
         return;
     }
-    if (mode == 1)
+    if (mode == 1) {
         return;
+    }
 
     if (!(mode & 0x10)) {
         Rec_handle_link_entries_linkStateEnd *linkStateEnd = call_camera_copyLinkStateToEnd_sub_812F190().r0;
         linkStateEnd->unk_08 = menu->CursorBPrev;
         linkStateEnd->unk_0A = menu->ListRow;
     }
-    if (!(mode & 8))
+    if (!(mode & 8)) {
         handle_link_entries(menu);
+    }
 }
 
 /* Per-frame update of the link menu, followed by its choice cursor and player box. */
@@ -723,18 +823,20 @@ Next link_exchangeAndCompareStates_812F190(void) {
 
 enum {
     STEP_FADE = 0,
-    STEP_FADE_ALT = 4,                  /* second table entry, same handler as the first */
+    STEP_FADE_ALT = 4, /* second table entry, same handler as the first */
     STEP_CHECK_STATE_RECORDS = 8,
     STEP_CHECK_BOTH_RECORDS = 0xC
 };
 
 Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12);
-LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32 dialog, SubMenu *state, u32 context, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
-LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12);
+LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32 dialog, SubMenu *state, u32 context,
+                                                            u32 arg8, u32 arg9, u32 arg11, u32 arg12);
+LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6, u32 in_r8, u32 in_r9, u32 in_r11,
+                            u32 in_r12);
 
 /* The values after the submenu are only handed on to the chosen handler. */
-static void dispatch_second_table(SubMenu *object, u32 dispatch_arg, u32 dialog, u32 context,
-                                  u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+static void dispatch_second_table(SubMenu *object, u32 dispatch_arg, u32 dialog, u32 context, u32 arg8, u32 arg9,
+                                  u32 arg11, u32 arg12) {
     switch (object->JumpOffset03) {
     case STEP_FADE:
     case STEP_FADE_ALT:
@@ -761,9 +863,14 @@ Next link_dispatchSubstate_812F2C0_812F2AC(void) {
 
 /* ── submenu_linkFadeStep_812F2D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0;
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+    SubMenu *r5;
+    u32 r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0 call_link_dispatchModeHandler_803EAE4_sub_812F2D0(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0
+call_link_dispatchModeHandler_803EAE4_sub_812F2D0(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -772,15 +879,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0){ R0, R1, R2, R3, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0){R0, R1, R2,  R3,  R4, G(SubMenu, R5), R6, R7,
+                                                                      R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F2D0;
+typedef struct {
+    u32 result;
+    bool c;
+    bool v;
+} call_camera_copyLinkStateToEnd_result_sub_812F2D0;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F2D0 call_camera_copyLinkStateToEnd_sub_812F2D0(void) {
     u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result_sub_812F2D0){ result, false, false };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F2D0){result, false, false};
 }
 
 LinkState *eLinkState_address(void);
@@ -796,42 +908,65 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F2D0(void) {
 }
 
 SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj);
-typedef struct { u32 result; u32 value; } call_sub_81323B0_result_sub_812F2D0;
+typedef struct {
+    u32 result;
+    u32 value;
+} call_sub_81323B0_result_sub_812F2D0;
 /* generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 calls its typed function scan_and_advance directly (C values, no guest registers) */
-static inline call_sub_81323B0_result_sub_812F2D0 call_sub_81323B0_sub_812F2D0(LinkRecord_sub_81323B0 *record, SubMenu *obj) {
+static inline call_sub_81323B0_result_sub_812F2D0 call_sub_81323B0_sub_812F2D0(LinkRecord_sub_81323B0 *record,
+                                                                               SubMenu *obj) {
     SlotScanResult_sub_81323B0 result = scan_and_advance(record, obj);
-    return (call_sub_81323B0_result_sub_812F2D0){ result.result, result.r2 };
+    return (call_sub_81323B0_result_sub_812F2D0){result.result, result.r2};
 }
 
-typedef struct { u32 r2, r3, r4; SubMenu *r5; u32 r6, r7; } call_npc_startDialogScript_result_sub_812F2D0;
+typedef struct {
+    u32 r2, r3, r4;
+    SubMenu *r5;
+    u32 r6, r7;
+} call_npc_startDialogScript_result_sub_812F2D0;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812F2D0 call_npc_startDialogScript_sub_812F2D0(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812F2D0 call_npc_startDialogScript_sub_812F2D0(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F2D0){ R2, R3, R4, G(SubMenu, R5), R6, R7 };
+    return (call_npc_startDialogScript_result_sub_812F2D0){R2, R3, R4, G(SubMenu, R5), R6, R7};
 }
 
 u32 screen_fade_active_flag(void);
-typedef struct { u32 value; u32 value2; bool z; bool c; bool v; } call_IsScreenFadeActive_result_sub_812F2D0;
+typedef struct {
+    u32 value;
+    u32 value2;
+    bool z;
+    bool c;
+    bool v;
+} call_IsScreenFadeActive_result_sub_812F2D0;
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_sub_812F2D0 call_IsScreenFadeActive_sub_812F2D0(void) {
     u32 result = screen_fade_active_flag();
-    return (call_IsScreenFadeActive_result_sub_812F2D0){ 1, 0, (u32)result == (u32)1, (u32)result >= (u32)1, ((((u32)result ^ (u32)1) & ((u32)result ^ ((u32)result - (u32)1))) >> 31) != 0 };
+    return (call_IsScreenFadeActive_result_sub_812F2D0){
+        1, 0, (u32)result == (u32)1, (u32)result >= (u32)1,
+        ((((u32)result ^ (u32)1) & ((u32)result ^ ((u32)result - (u32)1))) >> 31) != 0};
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_object_queueChoiceOam_result_sub_812F2D0;
+typedef struct {
+    u32 r4, r5, r6, r7;
+} call_object_queueChoiceOam_result_sub_812F2D0;
 /* register form: generated wrapper: object_queueChoiceOam has no typed C interface yet */
 static inline call_object_queueChoiceOam_result_sub_812F2D0 call_object_queueChoiceOam_sub_812F2D0(void) {
     GUEST_CALL(object_queueChoiceOam);
-    return (call_object_queueChoiceOam_result_sub_812F2D0){ R4, R5, R6, R7 };
+    return (call_object_queueChoiceOam_result_sub_812F2D0){R4, R5, R6, R7};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t4_drawPlayerBox_result_sub_812F2D0;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_t4_drawPlayerBox_result_sub_812F2D0;
 /* register form: generated wrapper: t4_drawPlayerBox has no typed C interface yet */
 static inline call_t4_drawPlayerBox_result_sub_812F2D0 call_t4_drawPlayerBox_sub_812F2D0(void) {
     GUEST_CALL(t4_drawPlayerBox);
-    return (call_t4_drawPlayerBox_result_sub_812F2D0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_t4_drawPlayerBox_result_sub_812F2D0){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 SubMenu *init_bg_and_layers(SubMenu *context);
@@ -840,41 +975,42 @@ static inline SubMenu *call_battle_initBgAndLayers(SubMenu *context) {
     return init_bg_and_layers(context);
 }
 
-typedef struct { u32 r2, r4; SubMenu *r5; u32 r6, r7; } call_sub_8130850_result_sub_812F2D0;
+typedef struct {
+    u32 r2, r4;
+    SubMenu *r5;
+    u32 r6, r7;
+} call_sub_8130850_result_sub_812F2D0;
 /* register form: generated wrapper: callSub3005EBAWithFixedArgs_8130850 has no typed C interface yet */
 static inline call_sub_8130850_result_sub_812F2D0 call_sub_8130850_sub_812F2D0(void) {
     GUEST_CALL(callSub3005EBAWithFixedArgs_8130850);
-    return (call_sub_8130850_result_sub_812F2D0){ R2, R4, G(SubMenu, R5), R6, R7 };
+    return (call_sub_8130850_result_sub_812F2D0){R2, R4, G(SubMenu, R5), R6, R7};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetScreenFade_result_sub_812F2D0;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_SetScreenFade_result_sub_812F2D0;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_sub_812F2D0 call_SetScreenFade_sub_812F2D0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812F2D0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result_sub_812F2D0){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Result of one tick: r0-r3 as left behind, plus a pair of addends whose ADDS
  * reproduces the final N/Z/C/V flags (the flags come from a different source on each path). */
 
-static Sub812F2D0Result make_result_sub_812F2D0(u32 r0, u32 r1, u32 r2, u32 r3,
-                                    bool n, bool z, bool c, bool v) {
+static Sub812F2D0Result make_result_sub_812F2D0(u32 r0, u32 r1, u32 r2, u32 r3, bool n, bool z, bool c, bool v) {
     /* indexed by N:Z:C:V; unlisted combinations cannot come out of an add or subtract */
     static const u32 addends[16][2] = {
-        [0x0] = { 0x00000000, 0x00000001 },
-        [0x2] = { 0xFFFFFFFF, 0x00000002 },
-        [0x3] = { 0x80000000, 0x80000001 },
-        [0x4] = { 0x00000000, 0x00000000 },
-        [0x6] = { 0xFFFFFFFF, 0x00000001 },
-        [0x7] = { 0x80000000, 0x80000000 },
-        [0x8] = { 0x80000000, 0x00000000 },
-        [0x9] = { 0x7FFFFFFF, 0x00000001 },
-        [0xA] = { 0xFFFFFFFF, 0xFFFFFFFF },
+        [0x0] = {0x00000000, 0x00000001}, [0x2] = {0xFFFFFFFF, 0x00000002}, [0x3] = {0x80000000, 0x80000001},
+        [0x4] = {0x00000000, 0x00000000}, [0x6] = {0xFFFFFFFF, 0x00000001}, [0x7] = {0x80000000, 0x80000000},
+        [0x8] = {0x80000000, 0x00000000}, [0x9] = {0x7FFFFFFF, 0x00000001}, [0xA] = {0xFFFFFFFF, 0xFFFFFFFF},
     };
     u32 index = (n << 3) | (z << 2) | (c << 1) | v;
-    Sub812F2D0Result result = { r0, r1, r2, r3, addends[index][0], addends[index][1] };
+    Sub812F2D0Result result = {r0, r1, r2, r3, addends[index][0], addends[index][1]};
     return result;
 }
 
@@ -887,16 +1023,20 @@ static u32 scan_link_records(u32 record, Rec_scan_link_records_linkState *linkSt
 
     do {
         compared = linkState->unk_1C;
-        if (LD32(record + 4) != compared)
+        if (LD32(record + 4) != compared) {
             break;
+        }
         compared = linkState->unk_0A;
-        if (LD16(record + 2) != compared)
+        if (LD16(record + 2) != compared) {
             break;
-        if (LD16(record + 8) == 0)
+        }
+        if (LD16(record + 8) == 0) {
             break;
+        }
         compared = 0x8003;
-        if (LD16(record + 0xA) > compared)
+        if (LD16(record + 0xA) > compared) {
             break;
+        }
         record += 0x10;
     } while ((s32)record <= (s32)lastRecord);
 
@@ -914,8 +1054,7 @@ static Sub812F2D0Result start_fade(SubMenu *object) {
 }
 
 /* One tick of the object's link-mode state: run the link mode handler, then react to its status. */
-Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
-                                           u32 r8, u32 r9, u32 r11, u32 r12) {
+Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     object->TextParam = 0x13;
     call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0 link =
         call_link_dispatchModeHandler_803EAE4_sub_812F2D0(r3, r4, r6, r8, r9, r11, r12);
@@ -926,8 +1065,9 @@ Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
         object = call_npc_startDialogScript_sub_812F2D0(link.r4, object).r5;
         return start_fade(object);
     }
-    if (status == 1)
+    if (status == 1) {
         return make_result_sub_812F2D0(status, link.r1, link.r2, link.r3, false, true, true, false);
+    }
 
     u32 result0 = status;
     bool carry = false;
@@ -941,23 +1081,26 @@ Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
         ST16(camera.result + 8, object->CursorBPrev);
         ST16(camera.result + 0xA, object->ListRow);
     }
-    if (status & 8)
+    if (status & 8) {
         return make_result_sub_812F2D0(result0, 8, link.r2, link.r3, false, false, carry, overflow);
+    }
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F2D0();
     u32 unk38 = call_get_eLinkStateUnk38_sub_812F2D0();
     call_sub_81323B0_result_sub_812F2D0 lookup = call_sub_81323B0_sub_812F2D0(G(LinkRecord_sub_81323B0, unk38), object);
     u32 compared = lookup.value;
-    if (lookup.result != 0xFFFFFFFF)
+    if (lookup.result != 0xFFFFFFFF) {
         compared = scan_link_records(lookup.result, G(Rec_scan_link_records_linkState, linkState));
+    }
 
     call_IsScreenFadeActive_result_sub_812F2D0 screen = call_IsScreenFadeActive_sub_812F2D0();
     u32 state = object->JumpOffset03;
 
     if (screen.z) {
-        if (state != 0)
-            return make_result_sub_812F2D0(state, screen.value, compared, screen.value2,
-                               false, false, screen.c, screen.v);
+        if (state != 0) {
+            return make_result_sub_812F2D0(state, screen.value, compared, screen.value2, false, false, screen.c,
+                                           screen.v);
+        }
         call_object_queueChoiceOam_sub_812F2D0();
         call_t4_drawPlayerBox_result_sub_812F2D0 box = call_t4_drawPlayerBox_sub_812F2D0();
         return make_result_sub_812F2D0(box.r0, box.r1, box.r2, box.r3, box.n, box.z, box.c, box.v);
@@ -973,8 +1116,7 @@ Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
 
 Next submenu_linkFadeStep_812F2D0(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    Sub812F2D0Result result =
-        update_link_object(G(SubMenu, savedR5), R3, savedR4, savedR6, R8, R9, R11, R12);
+    Sub812F2D0Result result = update_link_object(G(SubMenu, savedR5), R3, savedR4, savedR6, R8, R9, R11, R12);
     R0 = result.r0, R1 = result.r1;
     R2 = result.r2, R3 = result.r3;
     SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
@@ -984,9 +1126,13 @@ Next submenu_linkFadeStep_812F2D0(void) {
 
 /* ── link_checkStateRecordsStep_812F390 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result call_link_dispatchModeHandler_803EAE4(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result call_link_dispatchModeHandler_803EAE4(u32 r3, u32 r4, u32 r6,
+                                                                                                 u32 r8, u32 r9,
+                                                                                                 u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -995,15 +1141,21 @@ static inline call_link_dispatchModeHandler_803EAE4_result call_link_dispatchMod
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 result; bool z; bool n; bool c; bool v; } call_camera_copyLinkStateToEnd_result;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+    bool c;
+    bool v;
+} call_camera_copyLinkStateToEnd_result;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result call_camera_copyLinkStateToEnd(void) {
     u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result){ result, result == 0, (s32)result < 0, false, false };
+    return (call_camera_copyLinkStateToEnd_result){result, result == 0, (s32)result < 0, false, false};
 }
 
 LinkState *eLinkState_address(void);
@@ -1018,90 +1170,103 @@ static inline u32 call_get_eLinkStateUnk38(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { u32 r0, r2, r3, r6, r7; } call_sub_81323B0_result;
+typedef struct {
+    u32 r0, r2, r3, r6, r7;
+} call_sub_81323B0_result;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result call_sub_81323B0(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result){ R0, R2, R3, R6, R7 };
+    return (call_sub_81323B0_result){R0, R2, R3, R6, R7};
 }
 
 LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 entry_r7);
-typedef struct { u32 value; u32 value2; } call_e_compareLinkStates_result_sub_812F390;
+typedef struct {
+    u32 value;
+    u32 value2;
+} call_e_compareLinkStates_result_sub_812F390;
 /* generated wrapper: e_compareLinkStates calls its typed function compare_link_states directly (C values, no guest registers) */
-static inline call_e_compareLinkStates_result_sub_812F390 call_e_compareLinkStates_sub_812F390(LinkEntry_e_compareLinkStates *list) {
+static inline call_e_compareLinkStates_result_sub_812F390 call_e_compareLinkStates_sub_812F390(
+    LinkEntry_e_compareLinkStates *list) {
     LinkCompareResult result = compare_link_states(list, 0);
-    return (call_e_compareLinkStates_result_sub_812F390){ result.r0, result.r3 };
+    return (call_e_compareLinkStates_result_sub_812F390){result.r0, result.r3};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_chatbox_runScript_803FD9C_on_eTextScript201BA20(u32 r0, u32 r4, u32 r5) {
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result
+call_chatbox_runScript_803FD9C_on_eTextScript201BA20(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result){ R3, R4, R5, R6, R7 };
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result){R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812FFA0_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_sub_812FFA0_result;
 /* register form: generated wrapper: storeHalfwordPairAndSetState_812FFA0 has no typed C interface yet */
 static inline call_sub_812FFA0_result call_sub_812FFA0(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
     GUEST_CALL(storeHalfwordPairAndSetState_812FFA0);
-    return (call_sub_812FFA0_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_812FFA0_result){R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812F390;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812F390;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812F390 call_npc_startDialogScript_sub_812F390(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812F390 call_npc_startDialogScript_sub_812F390(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F390){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F390){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 read_pressed_buttons(void);
-typedef struct { u32 result; bool z; } call_IsButtonPressed_result_sub_812F390;
+typedef struct {
+    u32 result;
+    bool z;
+} call_IsButtonPressed_result_sub_812F390;
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
 static inline call_IsButtonPressed_result_sub_812F390 call_IsButtonPressed(u32 r0) {
     u32 result = read_pressed_buttons();
-    return (call_IsButtonPressed_result_sub_812F390){ result, (r0 & result) == 0 };
+    return (call_IsButtonPressed_result_sub_812F390){result, (r0 & result) == 0};
 }
 
-
 /* Reproduce a comparison followed by an independent N/Z test. */
-static LinkUpdateResult_sub_812F390 link_update_result(u32 value, u32 detail,
-                                            u32 expected, u32 progress,
-                                            u32 left, u32 right, u32 testValue) {
-    return (LinkUpdateResult_sub_812F390){
-        value, detail, expected, progress, left, right, testValue
-    };
+static LinkUpdateResult_sub_812F390 link_update_result(u32 value, u32 detail, u32 expected, u32 progress, u32 left,
+                                                       u32 right, u32 testValue) {
+    return (LinkUpdateResult_sub_812F390){value, detail, expected, progress, left, right, testValue};
 }
 
 /* Encode the flags returned by a dialog or link-state operation. */
-static LinkUpdateResult_sub_812F390 link_operation_result(u32 value, u32 detail,
-                                               u32 expected, u32 progress,
-                                               bool zero, bool negative,
-                                               bool carry, bool overflow) {
+static LinkUpdateResult_sub_812F390 link_operation_result(u32 value, u32 detail, u32 expected, u32 progress, bool zero,
+                                                          bool negative, bool carry, bool overflow) {
     u32 left = overflow ? (carry ? 0x80000000u : 0x7FFFFFFFu) : 0;
     u32 right = overflow ? (carry ? 1u : 0xFFFFFFFFu) : !carry;
     u32 testValue = zero ? 0 : (negative ? 0x80000000u : 1);
 
-    return link_update_result(value, detail, expected, progress,
-                              left, right, testValue);
+    return link_update_result(value, detail, expected, progress, left, right, testValue);
 }
 
 /* Allow the player to cancel while waiting for matching link states. */
 static LinkUpdateResult_sub_812F390 check_link_cancel(Rec_check_link_cancel_state *state, u32 expected, u32 progress,
-                                           u32 left, u32 right) {
+                                                      u32 left, u32 right) {
     call_IsButtonPressed_result_sub_812F390 button = call_IsButtonPressed(JOYPAD_B);
 
-    if (button.z)
-        return link_update_result(JOYPAD_B, button.result, expected, progress,
-                                  left, right, 0);
+    if (button.z) {
+        return link_update_result(JOYPAD_B, button.result, expected, progress, left, right, 0);
+    }
 
     state->unk_02 = 0x0C;
     state->unk_14 = 0;
@@ -1110,46 +1275,41 @@ static LinkUpdateResult_sub_812F390 check_link_cancel(Rec_check_link_cancel_stat
     state->unk_26 = 0;
 
     /* Publish the cancellation to the other player. */
-    call_camera_copyLinkStateToEnd_result outgoing =
-        call_camera_copyLinkStateToEnd();
+    call_camera_copyLinkStateToEnd_result outgoing = call_camera_copyLinkStateToEnd();
     ST16(outgoing.result + 8, state->unk_26);
     state->unk_2A = 0xFEDC;
     ST16(outgoing.result + 0x0A, 0xFEDC);
 
-    return link_operation_result(outgoing.result, 0xFEDC, expected, progress,
-                                 outgoing.z, outgoing.n, outgoing.c, outgoing.v);
+    return link_operation_result(outgoing.result, 0xFEDC, expected, progress, outgoing.z, outgoing.n, outgoing.c,
+                                 outgoing.v);
 }
 
-LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32 dialog,
-                                            SubMenu *state, u32 context,
-                                            u32 arg8, u32 arg9,
-                                            u32 arg11, u32 arg12) {
+LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32 dialog, SubMenu *state, u32 context,
+                                                            u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
     state->TextParam = 0x13;
 
     call_link_dispatchModeHandler_803EAE4_result mode =
-        call_link_dispatchModeHandler_803EAE4(
-            dispatchArg, dialog, context, arg8, arg9, arg11, arg12);
+        call_link_dispatchModeHandler_803EAE4(dispatchArg, dialog, context, arg8, arg9, arg11, arg12);
 
     if (mode.r0 == 4) {
-        call_npc_startDialogScript_result_sub_812F390 script =
-            call_npc_startDialogScript_sub_812F390(dialog, state);
-        return link_operation_result(script.r0, script.r1, script.r2, script.r3,
-                                     script.z, script.n, script.c, script.v);
+        call_npc_startDialogScript_result_sub_812F390 script = call_npc_startDialogScript_sub_812F390(dialog, state);
+        return link_operation_result(script.r0, script.r1, script.r2, script.r3, script.z, script.n, script.c,
+                                     script.v);
     }
 
-    if (mode.r0 == 1)
+    if (mode.r0 == 1) {
         return link_update_result(1, mode.r1, mode.r2, mode.r3, 1, 1, 0);
+    }
 
     /* Send the local selection unless the link handler suppresses it. */
     if (!(mode.r0 & 0x10)) {
-        call_camera_copyLinkStateToEnd_result outgoing =
-            call_camera_copyLinkStateToEnd();
+        call_camera_copyLinkStateToEnd_result outgoing = call_camera_copyLinkStateToEnd();
         ST16(outgoing.result + 8, state->CursorBPrev);
         ST16(outgoing.result + 0x0A, state->ListRow & 0x7FFF);
 
-        if (mode.r0 & 8)
-            return link_operation_result(outgoing.result, 8, 0x8000, mode.r3,
-                                         false, false, false, outgoing.v);
+        if (mode.r0 & 8) {
+            return link_operation_result(outgoing.result, 8, 0x8000, mode.r3, false, false, false, outgoing.v);
+        }
     } else if (mode.r0 & 8) {
         return link_update_result(mode.r0, 8, mode.r2, mode.r3, 0, 1, 8);
     }
@@ -1159,9 +1319,9 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
     call_sub_81323B0_result lookup = call_sub_81323B0(linkIndex, (uintptr_t)state);
     u32 records = lookup.r0;
 
-    if (records == 0xFFFFFFFFu)
-        return check_link_cancel(G(Rec_check_link_cancel_state, state), lookup.r2, lookup.r3,
-                                 records, 0xFFFFFFFFu);
+    if (records == 0xFFFFFFFFu) {
+        return check_link_cancel(G(Rec_check_link_cancel_state, state), lookup.r2, lookup.r3, records, 0xFFFFFFFFu);
+    }
 
     /* Both players must belong to this session and report a valid selection. */
     u32 lastRecord = records + 0x10;
@@ -1172,56 +1332,58 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
     do {
         u32 session = LD32(record + 4);
         expected = link->Unk_1c;
-        if (session != expected)
+        if (session != expected) {
             return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress, session, expected);
+        }
 
         progress >>= 1;
         u32 identifier = LD16(record + 2);
         expected = link->LinkModeId;
-        if (identifier != expected)
-            return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress,
-                                     identifier, expected);
+        if (identifier != expected) {
+            return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress, identifier, expected);
+        }
 
         u32 selection = LD16(record + 8);
-        if (selection == 2)
+        if (selection == 2) {
             return link_update_result(record, 2, expected, progress, 2, 2, 0);
+        }
 
         if (selection != 8) {
-            if (selection != 4)
-                return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress,
-                                         selection, 4);
+            if (selection != 4) {
+                return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress, selection, 4);
+            }
 
             u32 option = LD16(record + 0x0A);
             expected = 3;
-            if (option > 3)
+            if (option > 3) {
                 return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress, option, 3);
+            }
         }
 
         progress >>= 1;
         record += 0x10;
     } while ((s32)record <= (s32)lastRecord);
 
-    if (progress != 0)
+    if (progress != 0) {
         return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress, record, lastRecord);
+    }
 
     call_e_compareLinkStates_result_sub_812F390 comparison =
         call_e_compareLinkStates_sub_812F390(G(LinkEntry_e_compareLinkStates, records));
     u32 outcome = comparison.value;
 
     if ((s32)outcome > 2) {
-        if (outcome == 0xFF)
-            return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, comparison.value2,
-                                     outcome, 0xFF);
+        if (outcome == 0xFF) {
+            return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, comparison.value2, outcome, 0xFF);
+        }
 
         call_sub_812FFA0_result next = call_sub_812FFA0(records, (uintptr_t)state);
-        return link_operation_result(next.r0, next.r1, next.r2, next.r3,
-                                     next.z, next.n, next.c, next.v);
+        return link_operation_result(next.r0, next.r1, next.r2, next.r3, next.z, next.n, next.c, next.v);
     }
 
     /* Save the current dialog state while the link message is displayed. */
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result message =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20(
-            0x40, records, (uintptr_t)state);
+        call_chatbox_runScript_803FD9C_on_eTextScript201BA20(0x40, records, (uintptr_t)state);
     state = G(SubMenu, message.r5);
 
     state->FolderSlotBPrev = state->JumpOffset02;
@@ -1229,8 +1391,9 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
     state->Unk_16 = 0;
     state->TextParam = 4;
 
-    if (outcome == 2)
+    if (outcome == 2) {
         return check_link_cancel(G(Rec_check_link_cancel_state, state), 0x49, message.r3, outcome, 2);
+    }
 
     u32 selection = state->CursorBPrev;
     state->TextParam = selection == 8 ? 4 : 3;
@@ -1241,8 +1404,7 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
 
 Next link_checkStateRecordsStep_812F390(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    LinkUpdateResult_sub_812F390 result = update_link_dialog_sub_812F390(
-        R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
+    LinkUpdateResult_sub_812F390 result = update_link_dialog_sub_812F390(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.value, R1 = result.detail;
     R2 = result.expected, R3 = result.progress;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
@@ -1253,9 +1415,14 @@ Next link_checkStateRecordsStep_812F390(void) {
 
 /* ── link_checkBothRecordsSetStep8_812F494 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F494;
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+    SubMenu *r5;
+    u32 r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F494;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F494 call_link_dispatchModeHandler_803EAE4_sub_812F494(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F494
+call_link_dispatchModeHandler_803EAE4_sub_812F494(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -1264,15 +1431,19 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F494 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F494){ R0, R1, R2, R3, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F494){R0, R1, R2,  R3,  R4, G(SubMenu, R5), R6, R7,
+                                                                      R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 result; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F494;
+typedef struct {
+    u32 result;
+    bool v;
+} call_camera_copyLinkStateToEnd_result_sub_812F494;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F494 call_camera_copyLinkStateToEnd_sub_812F494(void) {
     u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result_sub_812F494){ result, false };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F494){result, false};
 }
 
 LinkState *eLinkState_address(void);
@@ -1287,22 +1458,29 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F494(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812F494;
+typedef struct {
+    u32 r0, r2, r3, r6;
+} call_sub_81323B0_result_sub_812F494;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812F494 call_sub_81323B0_sub_812F494(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812F494){ R0, R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812F494){R0, R2, R3, R6};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812F494;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812F494;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812F494 call_npc_startDialogScript_sub_812F494(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812F494 call_npc_startDialogScript_sub_812F494(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F494){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F494){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* link_checkBothRecordsSetStep8_812F494 (0812F494-0812F530). Sets the object's mode to 0x13 and
@@ -1310,20 +1488,23 @@ static inline call_npc_startDialogScript_result_sub_812F494 call_npc_startDialog
  * bit 4 is clear, the link state is first copied to the camera record. Then, unless bit 3 is set, the
  * link entry table is searched. */
 
-#define LINK_MODE_STATE            0x13u
-#define LINK_DISPATCH_DIALOG       4u    /* start a dialog script */
-#define LINK_DISPATCH_DONE         1u    /* nothing more to do */
-#define LINK_RESULT_BIT_COPY       0x10u /* clear: copy link state to camera first */
-#define LINK_RESULT_BIT_STOP       0x8u  /* set: stop without searching */
-#define LINK_ENTRY_NOT_FOUND       0xFFFFFFFFu
-#define LINK_ENTRY_FIELD_LIMIT     0x8003u
+#define LINK_MODE_STATE        0x13u
+#define LINK_DISPATCH_DIALOG   4u    /* start a dialog script */
+#define LINK_DISPATCH_DONE     1u    /* nothing more to do */
+#define LINK_RESULT_BIT_COPY   0x10u /* clear: copy link state to camera first */
+#define LINK_RESULT_BIT_STOP   0x8u  /* set: stop without searching */
+#define LINK_ENTRY_NOT_FOUND   0xFFFFFFFFu
+#define LINK_ENTRY_FIELD_LIMIT 0x8003u
 
-
-static LinkExit make_exit(u32 r0, u32 r1, u32 r2, u32 r3,
-                          u32 cvA, u32 cvB, u32 nzValue) {
+static LinkExit make_exit(u32 r0, u32 r1, u32 r2, u32 r3, u32 cvA, u32 cvB, u32 nzValue) {
     LinkExit e;
-    e.r0 = r0; e.r1 = r1; e.r2 = r2; e.r3 = r3;
-    e.cvA = cvA; e.cvB = cvB; e.nzValue = nzValue;
+    e.r0 = r0;
+    e.r1 = r1;
+    e.r2 = r2;
+    e.r3 = r3;
+    e.cvA = cvA;
+    e.cvB = cvB;
+    e.nzValue = nzValue;
     return e;
 }
 
@@ -1332,44 +1513,44 @@ static LinkExit exit_after_cmp(u32 r0, u32 a, u32 b, u32 r3) {
 }
 
 static u32 cv_operand_a(bool carry, bool overflow) {
-    if (carry)
+    if (carry) {
         return overflow ? 0x80000000u : 0u;
+    }
     return overflow ? 0x7FFFFFFFu : 0u;
 }
 
 static u32 cv_operand_b(bool carry, bool overflow) {
-    if (carry)
+    if (carry) {
         return overflow ? 1u : 0u;
+    }
     return overflow ? 0xFFFFFFFFu : 1u;
 }
 
-static LinkExit exit_with_cv(u32 r0, u32 r1, u32 r2, u32 r3,
-                             bool carry, bool overflow, u32 nzValue) {
-    return make_exit(r0, r1, r2, r3,
-                     cv_operand_a(carry, overflow),
-                     cv_operand_b(carry, overflow),
-                     nzValue);
+static LinkExit exit_with_cv(u32 r0, u32 r1, u32 r2, u32 r3, bool carry, bool overflow, u32 nzValue) {
+    return make_exit(r0, r1, r2, r3, cv_operand_a(carry, overflow), cv_operand_b(carry, overflow), nzValue);
 }
 
 static u32 nz_value(bool zero, bool negative) {
-    if (zero)
+    if (zero) {
         return 0;
+    }
     return negative ? 0x80000000u : 1u;
 }
 
 /* Look up the link entry table for this object. */
 static LinkExit search_link_entries(SubMenu *obj) {
     call_sub_81323B0_result_sub_812F494 found;
-    LinkState *linkState; u32 unk, cursor, endAddr, mask, lastHalf;
+    LinkState *linkState;
+    u32 unk, cursor, endAddr, mask, lastHalf;
 
     /* The original keeps the link state pointer in r6 for the table compare. */
     linkState = call_link_getELinkStateAddress_803E8F8_sub_812F494();
     unk = call_get_eLinkStateUnk38_sub_812F494();
     found = call_sub_81323B0_sub_812F494(unk, (uintptr_t)obj);
 
-    if (found.r0 == LINK_ENTRY_NOT_FOUND)
-        return make_exit(found.r0, LINK_ENTRY_NOT_FOUND, found.r2, found.r3,
-                         found.r0, LINK_ENTRY_NOT_FOUND, 0);
+    if (found.r0 == LINK_ENTRY_NOT_FOUND) {
+        return make_exit(found.r0, LINK_ENTRY_NOT_FOUND, found.r2, found.r3, found.r0, LINK_ENTRY_NOT_FOUND, 0);
+    }
 
     cursor = found.r0;
     endAddr = cursor + 0x10;
@@ -1381,63 +1562,65 @@ static LinkExit search_link_entries(SubMenu *obj) {
         u32 refWord = linkState->Unk_1c;
         u32 entryHalf, refHalf;
 
-        if (entryWord != refWord)
+        if (entryWord != refWord) {
             return exit_after_cmp(cursor, entryWord, refWord, mask);
+        }
         mask >>= 1;
 
         entryHalf = LD16(cursor + 2);
         refHalf = linkState->LinkModeId;
-        if (entryHalf != refHalf)
+        if (entryHalf != refHalf) {
             return exit_after_cmp(cursor, entryHalf, refHalf, mask);
+        }
 
         lastHalf = LD16(cursor + 0xA);
-        if (lastHalf > LINK_ENTRY_FIELD_LIMIT)
+        if (lastHalf > LINK_ENTRY_FIELD_LIMIT) {
             return exit_after_cmp(cursor, lastHalf, LINK_ENTRY_FIELD_LIMIT, mask);
+        }
 
         mask >>= 1;
         cursor += 0x10;
-        if ((s32)cursor > (s32)endAddr)
+        if ((s32)cursor > (s32)endAddr) {
             break;
+        }
     }
 
     /* Ran off the end of the table. */
-    if (mask != 0)
-        return make_exit(cursor, lastHalf, LINK_ENTRY_FIELD_LIMIT, mask,
-                         cursor, endAddr, mask);
+    if (mask != 0) {
+        return make_exit(cursor, lastHalf, LINK_ENTRY_FIELD_LIMIT, mask, cursor, endAddr, mask);
+    }
 
     obj->JumpOffset03 = 8;
-    return make_exit(8, lastHalf, LINK_ENTRY_FIELD_LIMIT, 0,
-                     cursor, endAddr, 8);
+    return make_exit(8, lastHalf, LINK_ENTRY_FIELD_LIMIT, 0, cursor, endAddr, 8);
 }
 
 /* Mode dispatch and follow-up, with the entry registers as parameters. */
-LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6,
-                                   u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
+LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6, u32 in_r8, u32 in_r9, u32 in_r11,
+                            u32 in_r12) {
     call_link_dispatchModeHandler_803EAE4_result_sub_812F494 d;
     call_camera_copyLinkStateToEnd_result_sub_812F494 cam;
     call_npc_startDialogScript_result_sub_812F494 npc;
     u32 status;
 
     obj->TextParam = LINK_MODE_STATE;
-    d = call_link_dispatchModeHandler_803EAE4_sub_812F494(in_r3, in_r4, in_r6, in_r8,
-                                              in_r9, in_r11, in_r12);
+    d = call_link_dispatchModeHandler_803EAE4_sub_812F494(in_r3, in_r4, in_r6, in_r8, in_r9, in_r11, in_r12);
     status = d.r0;
-    obj = d.r5;   /* r5 as the dispatcher left it */
+    obj = d.r5; /* r5 as the dispatcher left it */
 
     if (status == LINK_DISPATCH_DIALOG) {
         npc = call_npc_startDialogScript_sub_812F494(d.r4, obj);
-        return exit_with_cv(npc.r0, npc.r1, npc.r2, npc.r3,
-                            npc.c, npc.v, nz_value(npc.z, npc.n));
+        return exit_with_cv(npc.r0, npc.r1, npc.r2, npc.r3, npc.c, npc.v, nz_value(npc.z, npc.n));
     }
 
-    if (status == LINK_DISPATCH_DONE)
-        return make_exit(d.r0, d.r1, d.r2, d.r3,
-                         status, LINK_DISPATCH_DONE, status - LINK_DISPATCH_DONE);
+    if (status == LINK_DISPATCH_DONE) {
+        return make_exit(d.r0, d.r1, d.r2, d.r3, status, LINK_DISPATCH_DONE, status - LINK_DISPATCH_DONE);
+    }
 
     if ((status & LINK_RESULT_BIT_COPY) != 0) {
-        if ((status & LINK_RESULT_BIT_STOP) != 0)
-            return make_exit(status, LINK_RESULT_BIT_STOP, d.r2, d.r3,
-                             status, LINK_DISPATCH_DONE, status & LINK_RESULT_BIT_STOP);
+        if ((status & LINK_RESULT_BIT_STOP) != 0) {
+            return make_exit(status, LINK_RESULT_BIT_STOP, d.r2, d.r3, status, LINK_DISPATCH_DONE,
+                             status & LINK_RESULT_BIT_STOP);
+        }
         return search_link_entries(obj);
     }
 
@@ -1447,9 +1630,10 @@ LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6,
     ST16(cam.result + 0xA, obj->ListRow & ~0x8000u);
 
     /* The original tests the status value it kept in r4 across the copy. */
-    if ((status & LINK_RESULT_BIT_STOP) != 0)
-        return exit_with_cv(cam.result, LINK_RESULT_BIT_STOP, 0x8000u, d.r3,
-                            false, cam.v, status & LINK_RESULT_BIT_STOP);
+    if ((status & LINK_RESULT_BIT_STOP) != 0) {
+        return exit_with_cv(cam.result, LINK_RESULT_BIT_STOP, 0x8000u, d.r3, false, cam.v,
+                            status & LINK_RESULT_BIT_STOP);
+    }
     return search_link_entries(obj);
 }
 
@@ -1462,16 +1646,23 @@ Next link_checkBothRecordsSetStep8_812F494(void) {
 /* ── submenu_linkCursorWaitFedc_812F530 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
-typedef struct { u32 index; u32 last_loaded; } call_menu_moveCursorUpDown_811FA22_result_sub_812F530;
+typedef struct {
+    u32 index;
+    u32 last_loaded;
+} call_menu_moveCursorUpDown_811FA22_result_sub_812F530;
 /* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
-static inline call_menu_moveCursorUpDown_811FA22_result_sub_812F530 call_menu_moveCursorUpDown_811FA22_sub_812F530(u32 keys, u32 count, u32 options, u32 index, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
+static inline call_menu_moveCursorUpDown_811FA22_result_sub_812F530 call_menu_moveCursorUpDown_811FA22_sub_812F530(
+    u32 keys, u32 count, u32 options, u32 index, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
     CursorMove result = move_cursor_up_down(keys, count, options, index);
-    return (call_menu_moveCursorUpDown_811FA22_result_sub_812F530){ result.index, result.last_loaded };
+    return (call_menu_moveCursorUpDown_811FA22_result_sub_812F530){result.index, result.last_loaded};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F530;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F530;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F530 call_link_dispatchModeHandler_803EAE4_sub_812F530(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F530
+call_link_dispatchModeHandler_803EAE4_sub_812F530(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -1480,7 +1671,8 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F530 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F530){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F530){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
@@ -1514,12 +1706,15 @@ static inline u32 call_e_compareLinkStates_sub_812F530(LinkEntry_e_compareLinkSt
     return compare_link_states(list, 0).r0;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_camera_beginLinkPan_result;
+typedef struct {
+    u32 r0, r1, r2;
+    bool z, n, c, v;
+} call_camera_beginLinkPan_result;
 /* register form: generated wrapper: camera_beginLinkPan has no typed C interface yet */
 static inline call_camera_beginLinkPan_result call_camera_beginLinkPan(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(camera_beginLinkPan);
-    return (call_camera_beginLinkPan_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_beginLinkPan_result){R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 ModeCheckResult check_mode_or_link_state(void);
@@ -1541,11 +1736,14 @@ static inline void call_SetScreenFade_sub_812F530(u32 fadeIndex, u32 timer) {
 }
 
 u32 screen_fade_active_flag(void);
-typedef struct { u32 result; bool z; } call_IsScreenFadeActive_result_sub_812F530;
+typedef struct {
+    u32 result;
+    bool z;
+} call_IsScreenFadeActive_result_sub_812F530;
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_sub_812F530 call_IsScreenFadeActive_sub_812F530(void) {
     u32 result = screen_fade_active_flag();
-    return (call_IsScreenFadeActive_result_sub_812F530){ result, (u32)result == (u32)1 };
+    return (call_IsScreenFadeActive_result_sub_812F530){result, (u32)result == (u32)1};
 }
 
 void reset_entity_records(void);
@@ -1590,48 +1788,46 @@ static inline void call_t4_loadSceneBackground(void) {
     load_scene_background();
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812F530;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812F530;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812F530 call_npc_startDialogScript_sub_812F530(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812F530 call_npc_startDialogScript_sub_812F530(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F530){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F530){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-enum {
-    LINK_RECORD_SIZE_sub_812F530 = 0x10,
-    LINK_EXIT_MARKER = 0xFEDC,
-    LINK_SKIP_COPY = 0x10,
-    LINK_WAIT = 8
-};
+enum { LINK_RECORD_SIZE_sub_812F530 = 0x10, LINK_EXIT_MARKER = 0xFEDC, LINK_SKIP_COPY = 0x10, LINK_WAIT = 8 };
 
 /* register form: Early exits expose different subsets of the comparison
  * operands and flags. Other exits retain the last callee's registers and
  * flags, including carry and overflow across flag-setting moves. */
-static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7,
-                                   u32 context8, u32 context9,
-                                   u32 context11, u32 context12) {
+static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7, u32 context8, u32 context9, u32 context11,
+                                   u32 context12) {
     ST8((u32)(uintptr_t)menu + 0x10, 0x13);
 
     Joypad *joypad = G(Joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
     u16 pressed = LD16((u32)(uintptr_t)joypad + oJoypad_Pressed);
     u8 selection = LD8((u32)(uintptr_t)menu + 0x14);
-    call_menu_moveCursorUpDown_811FA22_result_sub_812F530 cursor =
-        call_menu_moveCursorUpDown_811FA22_sub_812F530(pressed, 7, 1, selection,
-                                           selection, (u32)(uintptr_t)menu, context6, context7);
+    call_menu_moveCursorUpDown_811FA22_result_sub_812F530 cursor = call_menu_moveCursorUpDown_811FA22_sub_812F530(
+        pressed, 7, 1, selection, selection, (u32)(uintptr_t)menu, context6, context7);
 
-    if (cursor.index != selection)
+    if (cursor.index != selection) {
         ST8((u32)(uintptr_t)menu + 0x14, cursor.index);
+    }
 
-    call_link_dispatchModeHandler_803EAE4_result_sub_812F530 link =
-        call_link_dispatchModeHandler_803EAE4_sub_812F530(cursor.last_loaded, selection, context6,
-                                              context8, context9,
-                                              context11, context12);
+    call_link_dispatchModeHandler_803EAE4_result_sub_812F530 link = call_link_dispatchModeHandler_803EAE4_sub_812F530(
+        cursor.last_loaded, selection, context6, context8, context9, context11, context12);
     u32 status = link.r0;
 
-    if (status == 4)
+    if (status == 4) {
         return call_npc_startDialogScript_sub_812F530(selection, menu).r0;
+    }
 
     if (status == 1) {
         SET_FLAGS_CMP(status, 1);
@@ -1693,8 +1889,9 @@ static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7,
     } while ((s32)record <= (s32)lastRecord);
 
     R2 = LD16((u32)(uintptr_t)linkState + 0xA);
-    if (call_e_compareLinkStates_sub_812F530(G(LinkEntry_e_compareLinkStates, records)) == 4)
+    if (call_e_compareLinkStates_sub_812F530(G(LinkEntry_e_compareLinkStates, records)) == 4) {
         return call_camera_beginLinkPan(menu).r0;
+    }
 
     u32 player = call_sub_803DD60_sub_812F530();
     u32 playerRecord = player ? lastRecord : records;
@@ -1717,8 +1914,9 @@ static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7,
     }
 
     call_IsScreenFadeActive_result_sub_812F530 fade = call_IsScreenFadeActive_sub_812F530();
-    if (fade.z)
+    if (fade.z) {
         return fade.result;
+    }
 
     /* Rebuild the folder screen and advance the menu state. */
     call_SetScreenFade_sub_812F530(8, 0x10);
@@ -1753,18 +1951,25 @@ static inline bool call_IsButtonPressed_sub_812F628(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_812F628;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r10;
+    bool z, n, c, v;
+} call_PlaySoundEffect_result_sub_812F628;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_812F628 call_PlaySoundEffect_sub_812F628(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_812F628){ R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_PlaySoundEffect_result_sub_812F628){
+        R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628;
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6, r7, r10;
+} call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628;
 /* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
-static inline call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628 call_menu_moveCursorLeftRight_811FA0C_sub_812F628(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628
+call_menu_moveCursorLeftRight_811FA0C_sub_812F628(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -1774,12 +1979,15 @@ static inline call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628 call_menu
     R6 = r6;
     R7 = r7;
     GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
-    return (call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628){ R0, R2, R3, R4, R5, R6, R7, R10 };
+    return (call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628){R0, R2, R3, R4, R5, R6, R7, R10};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F628;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F628;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F628 call_link_dispatchModeHandler_803EAE4_sub_812F628(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F628
+call_link_dispatchModeHandler_803EAE4_sub_812F628(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -1788,15 +1996,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F628 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F628){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F628){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F628;
+typedef struct {
+    u32 result;
+    bool c;
+    bool v;
+} call_camera_copyLinkStateToEnd_result_sub_812F628;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F628 call_camera_copyLinkStateToEnd_sub_812F628(void) {
     u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result_sub_812F628){ result, false, false };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F628){result, false, false};
 }
 
 LinkState *eLinkState_address(void);
@@ -1811,73 +2024,100 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F628(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { Rec_slot_type_slot *r0; u32 r2, r3, r6; } call_sub_81323B0_result_sub_812F628;
+typedef struct {
+    Rec_slot_type_slot *r0;
+    u32 r2, r3, r6;
+} call_sub_81323B0_result_sub_812F628;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812F628 call_sub_81323B0_sub_812F628(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812F628){ G(Rec_slot_type_slot, R0), R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812F628){G(Rec_slot_type_slot, R0), R2, R3, R6};
 }
 
-typedef struct { u32 r0, r1, r3, r5; } call_sub_81324A8_result_sub_812F628;
+typedef struct {
+    u32 r0, r1, r3, r5;
+} call_sub_81324A8_result_sub_812F628;
 /* register form: generated wrapper: link_getEntryPairCode_81324A8 has no typed C interface yet */
 static inline call_sub_81324A8_result_sub_812F628 call_sub_81324A8_sub_812F628(u32 r0) {
     R0 = r0;
     GUEST_CALL(link_getEntryPairCode_81324A8);
-    return (call_sub_81324A8_result_sub_812F628){ R0, R1, R3, R5 };
+    return (call_sub_81324A8_result_sub_812F628){R0, R1, R3, R5};
 }
 
-typedef struct { u32 r1, r2, r4, r5; } call_e_setEntryValue0CWrap_result;
+typedef struct {
+    u32 r1, r2, r4, r5;
+} call_e_setEntryValue0CWrap_result;
 /* register form: generated wrapper: e_setEntryValue0CWrap has no typed C interface yet */
 static inline call_e_setEntryValue0CWrap_result call_e_setEntryValue0CWrap(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(e_setEntryValue0CWrap);
-    return (call_e_setEntryValue0CWrap_result){ R1, R2, R4, R5 };
+    return (call_e_setEntryValue0CWrap_result){R1, R2, R4, R5};
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_e_spawnStructsFromTable_result;
+typedef struct {
+    u32 r0, r1, r2;
+    bool z, n, c, v;
+} call_e_spawnStructsFromTable_result;
 /* register form: generated wrapper: e_spawnStructsFromTable has no typed C interface yet */
 static inline call_e_spawnStructsFromTable_result call_e_spawnStructsFromTable(void) {
     GUEST_CALL(e_spawnStructsFromTable);
-    return (call_e_spawnStructsFromTable_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_e_spawnStructsFromTable_result){
+        R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_812F628;
+typedef struct {
+    u32 r1, r2, r3, r5;
+    bool c, v;
+} call_SetScreenFade_result_sub_812F628;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_sub_812F628 call_SetScreenFade_sub_812F628(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812F628){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result_sub_812F628){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sub_811A940_result_sub_812F628;
+typedef struct {
+    u32 r0, r1, r2, r3, r5;
+    bool z, n, c, v;
+} call_sub_811A940_result_sub_812F628;
 /* register form: generated wrapper: sprite_startAnimationNoShadow_811A940 has no typed C interface yet */
 static inline call_sub_811A940_result_sub_812F628 call_sub_811A940_sub_812F628(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(sprite_startAnimationNoShadow_811A940);
-    return (call_sub_811A940_result_sub_812F628){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_811A940_result_sub_812F628){
+        R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_applyObjOamAttrByIndex_result_sub_812F628;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_battle_applyObjOamAttrByIndex_result_sub_812F628;
 /* register form: generated wrapper: battle_applyObjOamAttrByIndex has no typed C interface yet */
-static inline call_battle_applyObjOamAttrByIndex_result_sub_812F628 call_battle_applyObjOamAttrByIndex_sub_812F628(u32 r0, u32 r1) {
+static inline call_battle_applyObjOamAttrByIndex_result_sub_812F628 call_battle_applyObjOamAttrByIndex_sub_812F628(
+    u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_applyObjOamAttrByIndex);
-    return (call_battle_applyObjOamAttrByIndex_result_sub_812F628){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_applyObjOamAttrByIndex_result_sub_812F628){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
 static inline call_npc_startDialogScript_result call_npc_startDialogScript(u32 r4, SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Final r0-r3 and flags. C/V are expressed as the operands of an ADDS, N/Z as a result value. */
@@ -1894,10 +2134,10 @@ typedef struct {
 
 static LinkMenuResult make_result(u32 r0, u32 r1, u32 r2, u32 r3, u32 flagValue, bool carry, bool overflow) {
     /* ADDS operand pairs giving each carry/overflow combination, indexed by C + 2*V */
-    static const u32 lhs[4] = { 1, 0xFFFFFFFF, 0x7FFFFFFF, 0x80000000 };
-    static const u32 rhs[4] = { 1, 1, 1, 0x80000000 };
+    static const u32 lhs[4] = {1, 0xFFFFFFFF, 0x7FFFFFFF, 0x80000000};
+    static const u32 rhs[4] = {1, 1, 1, 0x80000000};
     u32 index = (carry ? 1 : 0) + (overflow ? 2 : 0);
-    LinkMenuResult result = { r0, r1, r2, r3, lhs[index], rhs[index], flagValue };
+    LinkMenuResult result = {r0, r1, r2, r3, lhs[index], rhs[index], flagValue};
     return result;
 }
 
@@ -1909,15 +2149,15 @@ static LinkMenuResult compare_result(u32 r0, u32 r1, u32 r2, u32 r3, u32 a, u32 
 }
 
 /* Result of a path that ends on a callee's flags */
-static LinkMenuResult callee_result(u32 r0, u32 r1, u32 r2, u32 r3,
-                                    bool zero, bool negative, bool carry, bool overflow) {
+static LinkMenuResult callee_result(u32 r0, u32 r1, u32 r2, u32 r3, bool zero, bool negative, bool carry,
+                                    bool overflow) {
     u32 flagValue = zero ? 0 : (negative ? 0x80000000 : 1);
     return make_result(r0, r1, r2, r3, flagValue, carry, overflow);
 }
 
 /* Cursor movement and A/B handling while the menu accepts input */
 static LinkMenuInputRegs handle_menu_input(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 r6, u32 r7) {
-    LinkMenuInputRegs regs = { r3, r4, r6 };
+    LinkMenuInputRegs regs = {r3, r4, r6};
 
     state->TextParam = 0x16;
 
@@ -1961,13 +2201,15 @@ static LinkMenuInputRegs handle_menu_input(u32 r2, u32 r3, u32 r4, SubMenu *stat
 
     /* confirm the selected option */
     u32 choice = 4;
-    if (state->ByteTimer != 0)
+    if (state->ByteTimer != 0) {
         choice = 8;
+    }
     state->CursorBPrev = choice;
 
     u32 soundId = 0x81;
-    if (state->CursorBPrev != 4)
+    if (state->CursorBPrev != 4) {
         soundId = 0x83;
+    }
     call_PlaySoundEffect_result_sub_812F628 sound = call_PlaySoundEffect_sub_812F628(soundId, r2);
     regs.r3 = sound.r3;
     regs.r4 = sound.r4;
@@ -2004,16 +2246,14 @@ static LinkMenuResult apply_link_outcome(u32 found, SubMenu *state, u32 r2) {
         ST16(camera.result + 0xA, state->ListRow);
         call_e_setEntryValue0CWrap(0x80, 1);
         call_e_spawnStructsFromTable_result spawn = call_e_spawnStructsFromTable();
-        return callee_result(spawn.r0, spawn.r1, spawn.r2, outcome.r3,
-                             spawn.z, spawn.n, spawn.c, spawn.v);
+        return callee_result(spawn.r0, spawn.r1, spawn.r2, outcome.r3, spawn.z, spawn.n, spawn.c, spawn.v);
     }
 
     if (mode == 0xFF) {
         if (state->JumpOffset03 == 4) {
             state->JumpOffset03 = 0;
             call_sub_811A940_result_sub_812F628 anim = call_sub_811A940_sub_812F628(0, 6);
-            return callee_result(anim.r0, anim.r1, anim.r2, anim.r3,
-                                 anim.z, anim.n, anim.c, anim.v);
+            return callee_result(anim.r0, anim.r1, anim.r2, anim.r3, anim.z, anim.n, anim.c, anim.v);
         }
         call_battle_applyObjOamAttrByIndex_result_sub_812F628 oam =
             call_battle_applyObjOamAttrByIndex_sub_812F628(state->ByteTimer, 6);
@@ -2038,8 +2278,8 @@ static LinkMenuResult apply_link_outcome(u32 found, SubMenu *state, u32 r2) {
 }
 
 /* One frame of the link menu: read input, run the link mode handler, react to its status */
-static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 r6, u32 r7,
-                                    u32 r8, u32 r9, u32 r11, u32 r12) {
+static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                    u32 r12) {
     LinkMenuInputRegs input = handle_menu_input(r2, r3, r4, state, r6, r7);
     call_link_dispatchModeHandler_803EAE4_result_sub_812F628 link =
         call_link_dispatchModeHandler_803EAE4_sub_812F628(input.r3, input.r4, input.r6, r8, r9, r11, r12);
@@ -2047,11 +2287,11 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
 
     if (status == 4) {
         call_npc_startDialogScript_result dialog = call_npc_startDialogScript(link.r4, state);
-        return callee_result(dialog.r0, dialog.r1, dialog.r2, dialog.r3,
-                             dialog.z, dialog.n, dialog.c, dialog.v);
+        return callee_result(dialog.r0, dialog.r1, dialog.r2, dialog.r3, dialog.z, dialog.n, dialog.c, dialog.v);
     }
-    if (status == 1)
+    if (status == 1) {
         return compare_result(status, link.r1, link.r2, link.r3, status, 1);
+    }
 
     /* unless bit 4 is set, mirror our choice into the link state */
     u32 r0 = status;
@@ -2065,15 +2305,17 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
         carry = camera.c;
         overflow = camera.v;
     }
-    if (status & 8)
+    if (status & 8) {
         return make_result(r0, 8, link.r2, link.r3, status & 8, carry, overflow);
+    }
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F628();
     u32 key = call_get_eLinkStateUnk38_sub_812F628();
     call_sub_81323B0_result_sub_812F628 search = call_sub_81323B0_sub_812F628(key, (uintptr_t)state);
     Rec_slot_type_slot *found = search.r0;
-    if (found == 0xFFFFFFFF)
+    if (found == 0xFFFFFFFF) {
         return compare_result((uintptr_t)found, 0xFFFFFFFF, search.r2, search.r3, (uintptr_t)found, 0xFFFFFFFF);
+    }
 
     /* both 0x10-byte entries must match this frame and still be unset */
     u32 entry = (uintptr_t)found;
@@ -2083,18 +2325,21 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
     do {
         u32 frame = LD32(entry + 4);
         u32 ourFrame = linkState->Unk_1c;
-        if (frame != ourFrame)
+        if (frame != ourFrame) {
             return compare_result(entry, frame, ourFrame, pending, frame, ourFrame);
+        }
         pending >>= 1;
 
         u32 id = LD16(entry + 2);
         u32 ourId = linkState->LinkModeId;
-        if (id != ourId)
+        if (id != ourId) {
             return compare_result(entry, id, ourId, pending, id, ourId);
+        }
 
         value = LD16(entry + 0xA);
-        if (value != 0xFEDB)
+        if (value != 0xFEDB) {
             return compare_result(entry, value, 0xFEDB, pending, value, 0xFEDB);
+        }
         pending >>= 1;
         entry += 0x10;
     } while ((s32)entry <= (s32)lastEntry);
@@ -2120,9 +2365,12 @@ Next link_chooseOfTwoAndSync_812F628(void) {
 
 /* ── link_checkRecordsFed8ThenRunScript41_812F7C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8 call_link_dispatchModeHandler_803EAE4_sub_812F7C8(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8
+call_link_dispatchModeHandler_803EAE4_sub_812F7C8(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -2131,15 +2379,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F7C8;
+typedef struct {
+    u32 result;
+    bool c;
+    bool v;
+} call_camera_copyLinkStateToEnd_result_sub_812F7C8;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F7C8 call_camera_copyLinkStateToEnd_sub_812F7C8(void) {
     u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result_sub_812F7C8){ result, false, false };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F7C8){result, false, false};
 }
 
 LinkState *eLinkState_address(void);
@@ -2154,45 +2407,58 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F7C8(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812F7C8;
+typedef struct {
+    u32 r0, r2, r3, r6;
+} call_sub_81323B0_result_sub_812F7C8;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812F7C8 call_sub_81323B0_sub_812F7C8(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812F7C8){ R0, R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812F7C8){R0, R2, R3, R6};
 }
 
-typedef struct { u32 r4, r5; } call_battle_packChipEntryRecord_result;
+typedef struct {
+    u32 r4, r5;
+} call_battle_packChipEntryRecord_result;
 /* register form: generated wrapper: battle_packChipEntryRecord has no typed C interface yet */
 static inline call_battle_packChipEntryRecord_result call_battle_packChipEntryRecord(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_packChipEntryRecord);
-    return (call_battle_packChipEntryRecord_result){ R4, R5 };
+    return (call_battle_packChipEntryRecord_result){R4, R5};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F7C8;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F7C8;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F7C8 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F7C8(u32 r0, u32 r4, u32 r5) {
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F7C8
+call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F7C8(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F7C8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F7C8){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812F7C8;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812F7C8;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
 static inline call_npc_startDialogScript_result_sub_812F7C8 call_npc_startDialogScript_sub_812F7C8(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F7C8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F7C8){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define LINK_MODE_RECORD_UNUSED 0xFFFFFFFF
-#define LINK_RECORD_SIZE_sub_812F7C8        0x10
-#define LINK_RECORD_MAGIC       0xFED8
+#define LINK_MODE_RECORD_UNUSED      0xFFFFFFFF
+#define LINK_RECORD_SIZE_sub_812F7C8 0x10
+#define LINK_RECORD_MAGIC            0xFED8
 
 /* Final registers and flags. Negative/Zero come from zeroSignValue; Carry/Overflow
  * are those of the addition cvLhs + cvRhs. */
@@ -2228,8 +2494,8 @@ static void set_result_compare(LinkStepResult_sub_812F7C8 *res, u32 lhs, u32 rhs
 }
 
 /* Flags as returned by a callee. */
-static void set_result_flags_sub_812F7C8(LinkStepResult_sub_812F7C8 *res, bool zero, bool negative,
-                             bool carry, bool overflow) {
+static void set_result_flags_sub_812F7C8(LinkStepResult_sub_812F7C8 *res, bool zero, bool negative, bool carry,
+                                         bool overflow) {
     res->zeroSignValue = negative ? 0x80000000 : (zero ? 0 : 1);
     set_result_cv(res, carry, overflow);
 }
@@ -2237,8 +2503,8 @@ static void set_result_flags_sub_812F7C8(LinkStepResult_sub_812F7C8 *res, bool z
 /* One step of a link sequence: run the link mode handler, then react to its status.
  * When both link records match the local link state, pack the chip entry and start
  * the text script. */
-static LinkStepResult_sub_812F7C8 run_link_record_step(u32 r3, u32 r4, SubMenu *object, u32 r6,
-                                           u32 r8, u32 r9, u32 r11, u32 r12) {
+static LinkStepResult_sub_812F7C8 run_link_record_step(u32 r3, u32 r4, SubMenu *object, u32 r6, u32 r8, u32 r9, u32 r11,
+                                                       u32 r12) {
     LinkStepResult_sub_812F7C8 res;
 
     object->TextParam = 0x16;
@@ -2261,8 +2527,9 @@ static LinkStepResult_sub_812F7C8 run_link_record_step(u32 r3, u32 r4, SubMenu *
     res.r2 = mode.r2;
     res.r3 = mode.r3;
     set_result_compare(&res, status, 1);
-    if (status == 1)
+    if (status == 1) {
         return res;
+    }
 
     /* keeping a copy of the status clears carry and overflow */
     set_result_cv(&res, false, false);
@@ -2284,7 +2551,8 @@ static LinkStepResult_sub_812F7C8 run_link_record_step(u32 r3, u32 r4, SubMenu *
     }
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F7C8();
-    call_sub_81323B0_result_sub_812F7C8 lookup = call_sub_81323B0_sub_812F7C8(call_get_eLinkStateUnk38_sub_812F7C8(), (uintptr_t)object);
+    call_sub_81323B0_result_sub_812F7C8 lookup =
+        call_sub_81323B0_sub_812F7C8(call_get_eLinkStateUnk38_sub_812F7C8(), (uintptr_t)object);
     u32 record = lookup.r0;
 
     res.r0 = record;
@@ -2292,8 +2560,9 @@ static LinkStepResult_sub_812F7C8 run_link_record_step(u32 r3, u32 r4, SubMenu *
     res.r2 = lookup.r2;
     res.r3 = lookup.r3;
     set_result_compare(&res, record, LINK_MODE_RECORD_UNUSED);
-    if (record == LINK_MODE_RECORD_UNUSED)
+    if (record == LINK_MODE_RECORD_UNUSED) {
         return res;
+    }
 
     /* check two consecutive records against the local link state */
     u32 lastRecord = record + LINK_RECORD_SIZE_sub_812F7C8;
@@ -2355,9 +2624,12 @@ Next link_checkRecordsFed8ThenRunScript41_812F7C8(void) {
 
 /* ── link_waitBothRecordsThenAdvancePuzzle_812F858 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F858;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F858;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F858 call_link_dispatchModeHandler_803EAE4_sub_812F858(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F858
+call_link_dispatchModeHandler_803EAE4_sub_812F858(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -2366,15 +2638,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F858 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F858){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F858){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F858;
+typedef struct {
+    u32 result;
+    bool c;
+    bool v;
+} call_camera_copyLinkStateToEnd_result_sub_812F858;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F858 call_camera_copyLinkStateToEnd_sub_812F858(void) {
     u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result_sub_812F858){ result, false, false };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F858){result, false, false};
 }
 
 u32 write_sprite_fields(Rec_write_sprite_fields_dst *dst, SubMenu *obj);
@@ -2396,32 +2673,44 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F858(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { Rec_npc_verify_code_entry_entry *r0; u32 r2, r3, r6; } call_sub_81323B0_result_sub_812F858;
+typedef struct {
+    Rec_npc_verify_code_entry_entry *r0;
+    u32 r2, r3, r6;
+} call_sub_81323B0_result_sub_812F858;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812F858 call_sub_81323B0_sub_812F858(u32 r0, u32 r3, u32 r5) {
     R0 = r0;
-    R3 = r3;      /* handed back when the second record is not valid */
+    R3 = r3; /* handed back when the second record is not valid */
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812F858){ G(Rec_npc_verify_code_entry_entry, R0), R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812F858){G(Rec_npc_verify_code_entry_entry, R0), R2, R3, R6};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_verifyCodePuzzleEntry_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_verifyCodePuzzleEntry_result;
 /* register form: generated wrapper: npc_verifyCodePuzzleEntry has no typed C interface yet */
 static inline call_npc_verifyCodePuzzleEntry_result call_npc_verifyCodePuzzleEntry(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(npc_verifyCodePuzzleEntry);
-    return (call_npc_verifyCodePuzzleEntry_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_verifyCodePuzzleEntry_result){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812F858;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812F858;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812F858 call_npc_startDialogScript_sub_812F858(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812F858 call_npc_startDialogScript_sub_812F858(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F858){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F858){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 enum {
@@ -2460,7 +2749,7 @@ static PuzzleFlags compare_flags(u32 a, u32 b) {
 }
 
 static PuzzleStepResult puzzle_result(u32 r0, u32 r1, u32 r2, u32 r3, PuzzleFlags flags) {
-    PuzzleStepResult result = { r0, r1, r2, r3, 0, 0 };
+    PuzzleStepResult result = {r0, r1, r2, r3, 0, 0};
 
     if (flags.z) {
         if (flags.c && flags.v) {
@@ -2504,8 +2793,8 @@ static void set_verify_passthrough(u32 r1, u32 r2, u32 r3, u32 old_progress) {
 }
 
 /* One step of the link-mode code puzzle for the script object at `object`. */
-static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u32 r6,
-                                              u32 r8, u32 r9, u32 r11, u32 r12) {
+static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u32 r6, u32 r8, u32 r9, u32 r11,
+                                              u32 r12) {
     object->TextParam = 0x16;
 
     call_link_dispatchModeHandler_803EAE4_result_sub_812F858 handler =
@@ -2513,13 +2802,14 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
     u32 mode = handler.r0;
 
     if (mode == LINK_MODE_START_DIALOG) {
-        call_npc_startDialogScript_result_sub_812F858 dialog = call_npc_startDialogScript_sub_812F858(handler.r4, object);
-        PuzzleFlags flags = { dialog.n, dialog.z, dialog.c, dialog.v };
+        call_npc_startDialogScript_result_sub_812F858 dialog =
+            call_npc_startDialogScript_sub_812F858(handler.r4, object);
+        PuzzleFlags flags = {dialog.n, dialog.z, dialog.c, dialog.v};
         return puzzle_result(dialog.r0, dialog.r1, dialog.r2, dialog.r3, flags);
     }
-    if (mode == LINK_MODE_DONE)
-        return puzzle_result(mode, handler.r1, handler.r2, handler.r3,
-                             compare_flags(mode, LINK_MODE_DONE));
+    if (mode == LINK_MODE_DONE) {
+        return puzzle_result(mode, handler.r1, handler.r2, handler.r3, compare_flags(mode, LINK_MODE_DONE));
+    }
 
     u32 status = mode;
     PuzzleFlags carried = compare_flags(mode, LINK_MODE_DONE);
@@ -2538,12 +2828,14 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
     u32 table_position = call_sub_81306F0(G(Rec_write_sprite_fields_dst, status), object);
     LinkState *link_state = call_link_getELinkStateAddress_803E8F8_sub_812F858();
     u32 puzzle_id = call_get_eLinkStateUnk38_sub_812F858();
-    call_sub_81323B0_result_sub_812F858 lookup = call_sub_81323B0_sub_812F858(puzzle_id, table_position, (uintptr_t)object);
+    call_sub_81323B0_result_sub_812F858 lookup =
+        call_sub_81323B0_sub_812F858(puzzle_id, table_position, (uintptr_t)object);
 
     Rec_npc_verify_code_entry_entry *first_entry = lookup.r0;
-    if (first_entry == NO_PUZZLE_ENTRY)
+    if (first_entry == NO_PUZZLE_ENTRY) {
         return puzzle_result((uintptr_t)first_entry, NO_PUZZLE_ENTRY, lookup.r2, lookup.r3,
                              compare_flags((uintptr_t)first_entry, NO_PUZZLE_ENTRY));
+    }
 
     /* Both entries must match the link state and the object's progress. */
     u32 entry = (uintptr_t)first_entry;
@@ -2553,22 +2845,22 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
     for (int i = 0; i < PUZZLE_ENTRY_COUNT; i++) {
         actual = LD32(entry + 4);
         expected = link_state->Unk_1c;
-        if (actual != expected)
-            return puzzle_result(entry, actual, expected, checks_left,
-                                 compare_flags(actual, expected));
+        if (actual != expected) {
+            return puzzle_result(entry, actual, expected, checks_left, compare_flags(actual, expected));
+        }
         checks_left >>= 1;
 
         actual = LD16(entry + 2);
         expected = link_state->LinkModeId;
-        if (actual != expected)
-            return puzzle_result(entry, actual, expected, checks_left,
-                                 compare_flags(actual, expected));
+        if (actual != expected) {
+            return puzzle_result(entry, actual, expected, checks_left, compare_flags(actual, expected));
+        }
 
         actual = LD16(entry + 0xA);
         expected = 0xFED9 + object->ListTop;
-        if (actual != expected)
-            return puzzle_result(entry, actual, expected, checks_left,
-                                 compare_flags(actual, expected));
+        if (actual != expected) {
+            return puzzle_result(entry, actual, expected, checks_left, compare_flags(actual, expected));
+        }
         checks_left >>= 1;
 
         entry += PUZZLE_ENTRY_SIZE;
@@ -2582,7 +2874,7 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
     set_verify_passthrough(actual, expected, checks_left, progress);
     call_npc_verifyCodePuzzleEntry_result verify =
         call_npc_verifyCodePuzzleEntry((uintptr_t)first_entry, (uintptr_t)object);
-    PuzzleFlags flags = { verify.n, verify.z, verify.c, verify.v };
+    PuzzleFlags flags = {verify.n, verify.z, verify.c, verify.v};
     return puzzle_result(verify.r0, verify.r1, verify.r2, verify.r3, flags);
 }
 
@@ -2608,7 +2900,7 @@ static void call_substate_handler(u32 handler_addr, u32 index) {
 }
 
 static void dispatch_battle_substate(Rec_dispatch_battle_substate_object *object) {
-    u32 index = object->unk_03;                    /* sub-state index stored in the object */
+    u32 index = object->unk_03;                                   /* sub-state index stored in the object */
     u32 handler_addr = off_812F918[index / sizeof(*off_812F918)]; /* table entry for that index */
     call_substate_handler(handler_addr, index);
 }
@@ -2621,9 +2913,12 @@ Next dispatchByByte3Offset_812F904(void) {
 
 /* ── link_checkRecordsAndOpenFolderScreen_812F920 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F920;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812F920;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F920 call_link_dispatchModeHandler_803EAE4_sub_812F920(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F920
+call_link_dispatchModeHandler_803EAE4_sub_812F920(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -2632,15 +2927,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F920 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F920){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812F920){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F920;
+typedef struct {
+    u32 result;
+    bool c;
+    bool v;
+} call_camera_copyLinkStateToEnd_result_sub_812F920;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F920 call_camera_copyLinkStateToEnd_sub_812F920(void) {
     u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result_sub_812F920){ result, false, false };
+    return (call_camera_copyLinkStateToEnd_result_sub_812F920){result, false, false};
 }
 
 LinkState *eLinkState_address(void);
@@ -2655,13 +2955,15 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F920(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812F920;
+typedef struct {
+    u32 r0, r2, r3, r6;
+} call_sub_81323B0_result_sub_812F920;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812F920 call_sub_81323B0_sub_812F920(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812F920){ R0, R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812F920){R0, R2, R3, R6};
 }
 
 ModeCheckResult check_mode_or_link_state(void);
@@ -2671,11 +2973,26 @@ static inline u32 call_sub_803DD60(void) {
 }
 
 u32 screen_fade_active_flag(void);
-typedef struct { u32 result; u32 value; u32 value2; bool z; bool n; bool c; bool v; } call_IsScreenFadeActive_result;
+typedef struct {
+    u32 result;
+    u32 value;
+    u32 value2;
+    bool z;
+    bool n;
+    bool c;
+    bool v;
+} call_IsScreenFadeActive_result;
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     u32 result = screen_fade_active_flag();
-    return (call_IsScreenFadeActive_result){ result, 1, 0, (u32)result == (u32)1, (s32)((u32)result - (u32)1) < 0, (u32)result >= (u32)1, ((((u32)result ^ (u32)1) & ((u32)result ^ ((u32)result - (u32)1))) >> 31) != 0 };
+    return (call_IsScreenFadeActive_result){result,
+                                            1,
+                                            0,
+                                            (u32)result == (u32)1,
+                                            (s32)((u32)result - (u32)1) < 0,
+                                            (u32)result >= (u32)1,
+                                            ((((u32)result ^ (u32)1) & ((u32)result ^ ((u32)result - (u32)1))) >> 31) !=
+                                                0};
 }
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
@@ -2708,46 +3025,74 @@ static inline void call_sprite_queueStaticOamBatch8(void) {
     queue_static_sprite_strip();
 }
 
-typedef struct { u32 r5, r7; } call_t4_refreshChipPackBuffer_result;
+typedef struct {
+    u32 r5, r7;
+} call_t4_refreshChipPackBuffer_result;
 /* register form: generated wrapper: t4_refreshChipPackBuffer has no typed C interface yet */
 static inline call_t4_refreshChipPackBuffer_result call_t4_refreshChipPackBuffer(u32 r4, u32 r5, u32 r6) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     GUEST_CALL(t4_refreshChipPackBuffer);
-    return (call_t4_refreshChipPackBuffer_result){ R5, R7 };
+    return (call_t4_refreshChipPackBuffer_result){R5, R7};
 }
 
-typedef struct { u32 r5, r7; } call_battle_drawFolderScreen_result;
+typedef struct {
+    u32 r5, r7;
+} call_battle_drawFolderScreen_result;
 /* register form: generated wrapper: battle_drawFolderScreen has no typed C interface yet */
 static inline call_battle_drawFolderScreen_result call_battle_drawFolderScreen_sub_812F920(void) {
     GUEST_CALL(battle_drawFolderScreen);
-    return (call_battle_drawFolderScreen_result){ R5, R7 };
+    return (call_battle_drawFolderScreen_result){R5, R7};
 }
 
 CopyTilesResult copy_scene_background(void);
-typedef struct { u32 value; u32 row; u32 offset; u32 tile_ptr; bool z; bool n; bool c; bool v; } call_t4_loadSceneBackground_result;
+typedef struct {
+    u32 value;
+    u32 row;
+    u32 offset;
+    u32 tile_ptr;
+    bool z;
+    bool n;
+    bool c;
+    bool v;
+} call_t4_loadSceneBackground_result;
 /* generated wrapper: t4_loadSceneBackground calls its typed function copy_scene_background directly (C values, no guest registers) */
 static inline call_t4_loadSceneBackground_result call_t4_loadSceneBackground_sub_812F920(void) {
     CopyTilesResult result = copy_scene_background();
-    return (call_t4_loadSceneBackground_result){ 0, result.row, result.offset, result.tile_ptr, (u32)result.row == (u32)result.end_row, (s32)((u32)result.row - (u32)result.end_row) < 0, (u32)result.row >= (u32)result.end_row, ((((u32)result.row ^ (u32)result.end_row) & ((u32)result.row ^ ((u32)result.row - (u32)result.end_row))) >> 31) != 0 };
+    return (call_t4_loadSceneBackground_result){
+        0,
+        result.row,
+        result.offset,
+        result.tile_ptr,
+        (u32)result.row == (u32)result.end_row,
+        (s32)((u32)result.row - (u32)result.end_row) < 0,
+        (u32)result.row >= (u32)result.end_row,
+        ((((u32)result.row ^ (u32)result.end_row) & ((u32)result.row ^ ((u32)result.row - (u32)result.end_row))) >>
+         31) != 0};
 }
 
-typedef struct { u32 r0, r1, r3, r5; } call_e_compareLinkStates_result_sub_812F920;
+typedef struct {
+    u32 r0, r1, r3, r5;
+} call_e_compareLinkStates_result_sub_812F920;
 /* register form: generated wrapper: e_compareLinkStates has no typed C interface yet */
 static inline call_e_compareLinkStates_result_sub_812F920 call_e_compareLinkStates_sub_812F920(u32 r0) {
     R0 = r0;
     GUEST_CALL(e_compareLinkStates);
-    return (call_e_compareLinkStates_result_sub_812F920){ R0, R1, R3, R5 };
+    return (call_e_compareLinkStates_result_sub_812F920){R0, R1, R3, R5};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812F920;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812F920;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
 static inline call_npc_startDialogScript_result_sub_812F920 call_npc_startDialogScript_sub_812F920(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812F920){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812F920){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -2761,68 +3106,49 @@ typedef struct {
 } LinkSceneResult;
 
 /* Keep the comparison operands so the caller sees the same condition flags. */
-static LinkSceneResult link_scene_comparison(u32 value, u32 field,
-                                             u32 expected, u32 remaining,
-                                             u32 left, u32 right) {
-    return (LinkSceneResult){
-        value, field, expected, remaining, left, right, left - right
-    };
+static LinkSceneResult link_scene_comparison(u32 value, u32 field, u32 expected, u32 remaining, u32 left, u32 right) {
+    return (LinkSceneResult){value, field, expected, remaining, left, right, left - right};
 }
 
 /* Reproduce a callee's carry and overflow while retaining its N/Z result. */
-static LinkSceneResult link_scene_flags(u32 value, u32 field, u32 expected,
-                                        u32 remaining, bool negative, bool zero,
+static LinkSceneResult link_scene_flags(u32 value, u32 field, u32 expected, u32 remaining, bool negative, bool zero,
                                         bool carry, bool overflow) {
     u32 left = carry ? 0x80000000u : 0;
-    u32 right = overflow ? (carry ? 1u : 0x80000000u)
-                         : (carry ? 0u : 1u);
+    u32 right = overflow ? (carry ? 1u : 0x80000000u) : (carry ? 0u : 1u);
     u32 flagValue = zero ? 0u : (negative ? 0x80000000u : 1u);
 
-    return (LinkSceneResult){
-        value, field, expected, remaining, left, right, flagValue
-    };
+    return (LinkSceneResult){value, field, expected, remaining, left, right, flagValue};
 }
 
-static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context,
-                                                u32 scene, u32 linkArg,
-                                                u32 arg8, u32 arg9,
+static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context, u32 scene, u32 linkArg, u32 arg8, u32 arg9,
                                                 u32 arg11, u32 arg12) {
-    enum {
-        RECORD_SIZE = 0x10,
-        UNSET_MARKER = 0xFEDB,
-        FOLDER_MARKER = 0xFEDC
-    };
+    enum { RECORD_SIZE = 0x10, UNSET_MARKER = 0xFEDB, FOLDER_MARKER = 0xFEDC };
 
     ST8(scene + 0x10, 0x13);
     call_link_dispatchModeHandler_803EAE4_result_sub_812F920 dispatch =
-        call_link_dispatchModeHandler_803EAE4_sub_812F920(
-            modeArg, context, linkArg, arg8, arg9, arg11, arg12);
+        call_link_dispatchModeHandler_803EAE4_sub_812F920(modeArg, context, linkArg, arg8, arg9, arg11, arg12);
     u32 status = dispatch.r0;
 
     if (status == 4) {
-        call_npc_startDialogScript_result_sub_812F920 dialog =
-            call_npc_startDialogScript_sub_812F920(context, scene);
-        return link_scene_flags(dialog.r0, dialog.r1, dialog.r2, dialog.r3,
-                                dialog.n, dialog.z, dialog.c, dialog.v);
+        call_npc_startDialogScript_result_sub_812F920 dialog = call_npc_startDialogScript_sub_812F920(context, scene);
+        return link_scene_flags(dialog.r0, dialog.r1, dialog.r2, dialog.r3, dialog.n, dialog.z, dialog.c, dialog.v);
     }
 
-    if (status == 1)
-        return link_scene_comparison(status, dispatch.r1, dispatch.r2,
-                                     dispatch.r3, status, 1);
+    if (status == 1) {
+        return link_scene_comparison(status, dispatch.r1, dispatch.r2, dispatch.r3, status, 1);
+    }
 
     /* Publish this player's selection and link marker unless updates are paused. */
     if (!(status & 0x10)) {
-        call_camera_copyLinkStateToEnd_result_sub_812F920 outgoing =
-            call_camera_copyLinkStateToEnd_sub_812F920();
+        call_camera_copyLinkStateToEnd_result_sub_812F920 outgoing = call_camera_copyLinkStateToEnd_sub_812F920();
         ST16(outgoing.result + 8, LD16(scene + 0x26));
         ST16(outgoing.result + 0xA, LD16(scene + 0x2A));
 
-        if (status & 8)
-            return link_scene_flags(outgoing.result, 8, dispatch.r2, dispatch.r3,
-                                    false, false, outgoing.c, outgoing.v);
+        if (status & 8) {
+            return link_scene_flags(outgoing.result, 8, dispatch.r2, dispatch.r3, false, false, outgoing.c, outgoing.v);
+        }
     } else if (status & 8) {
-        return link_scene_flags(status, 8, dispatch.r2, dispatch.r3,
-                                false, false, false, false);
+        return link_scene_flags(status, 8, dispatch.r2, dispatch.r3, false, false, false, false);
     }
 
     u32 linkState = call_link_getELinkStateAddress_803E8F8_sub_812F920();
@@ -2830,9 +3156,9 @@ static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context,
     call_sub_81323B0_result_sub_812F920 lookup = call_sub_81323B0_sub_812F920(linkKey, scene);
     u32 records = lookup.r0;
 
-    if (records == 0xFFFFFFFFu)
-        return link_scene_comparison(records, 0xFFFFFFFFu, lookup.r2,
-                                     lookup.r3, records, 0xFFFFFFFFu);
+    if (records == 0xFFFFFFFFu) {
+        return link_scene_comparison(records, 0xFFFFFFFFu, lookup.r2, lookup.r3, records, 0xFFFFFFFFu);
+    }
 
     /* Both players' records must match the current link session. */
     u32 remaining = 8;
@@ -2841,50 +3167,46 @@ static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context,
     do {
         u32 field = LD32(record + 4);
         u32 expected = LD32(linkState + 0x1C);
-        if (field != expected)
-            return link_scene_comparison(record, field, expected, remaining,
-                                         field, expected);
+        if (field != expected) {
+            return link_scene_comparison(record, field, expected, remaining, field, expected);
+        }
         remaining >>= 1;
 
         field = LD16(record + 2);
         expected = LD16(linkState + 0xA);
-        if (field != expected)
-            return link_scene_comparison(record, field, expected, remaining,
-                                         field, expected);
+        if (field != expected) {
+            return link_scene_comparison(record, field, expected, remaining, field, expected);
+        }
         remaining >>= 1;
 
         record += RECORD_SIZE;
     } while ((s32)record <= (s32)second);
 
-    if (LD16(records + 0xA) == UNSET_MARKER &&
-        LD16(second + 0xA) == UNSET_MARKER) {
-        call_e_compareLinkStates_result_sub_812F920 match =
-            call_e_compareLinkStates_sub_812F920(records);
+    if (LD16(records + 0xA) == UNSET_MARKER && LD16(second + 0xA) == UNSET_MARKER) {
+        call_e_compareLinkStates_result_sub_812F920 match = call_e_compareLinkStates_sub_812F920(records);
 
-        if (match.r0 != 4)
-            return link_scene_comparison(match.r0, match.r1, UNSET_MARKER,
-                                         match.r3, match.r0, 4);
+        if (match.r0 != 4) {
+            return link_scene_comparison(match.r0, match.r1, UNSET_MARKER, match.r3, match.r0, 4);
+        }
 
         /* Advance the scene and start the 60-frame timer. */
         ST8(scene + 2, 0x18);
         ST8(scene + 0x14, 0);
         ST16(scene + 0x28, 60);
-        return (LinkSceneResult){
-            60, match.r1, UNSET_MARKER, match.r3, 4, 4, 60
-        };
+        return (LinkSceneResult){60, match.r1, UNSET_MARKER, match.r3, 4, 4, 60};
     }
 
     u32 player = call_sub_803DD60();
     u32 selected = player ? second : records;
     u32 marker = LD16(selected + 0xA);
-    if (marker != FOLDER_MARKER)
-        return link_scene_comparison(player, marker, FOLDER_MARKER, remaining,
-                                     marker, FOLDER_MARKER);
+    if (marker != FOLDER_MARKER) {
+        return link_scene_comparison(player, marker, FOLDER_MARKER, remaining, marker, FOLDER_MARKER);
+    }
 
     call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
-    if (fade.z)
-        return link_scene_flags(fade.result, fade.value, FOLDER_MARKER, fade.value2,
-                                fade.n, fade.z, fade.c, fade.v);
+    if (fade.z) {
+        return link_scene_flags(fade.result, fade.value, FOLDER_MARKER, fade.value2, fade.n, fade.z, fade.c, fade.v);
+    }
 
     /* Rebuild the folder screen during the fade. */
     call_SetScreenFade_sub_812F920(8, 0x10);
@@ -2895,18 +3217,14 @@ static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context,
     call_sprite_queueStaticOamBatch8();
     call_t4_refreshChipPackBuffer(selected, scene, linkState);
     call_battle_drawFolderScreen_sub_812F920();
-    call_t4_loadSceneBackground_result background =
-        call_t4_loadSceneBackground_sub_812F920();
-    return link_scene_flags(background.value, background.row,
-                            background.offset, background.tile_ptr,
-                            background.n, background.z,
-                            background.c, background.v);
+    call_t4_loadSceneBackground_result background = call_t4_loadSceneBackground_sub_812F920();
+    return link_scene_flags(background.value, background.row, background.offset, background.tile_ptr, background.n,
+                            background.z, background.c, background.v);
 }
 
 Next link_checkRecordsAndOpenFolderScreen_812F920(void) {
     u32 saved4 = R4, saved6 = R6;
-    LinkSceneResult result = update_link_folder_scene(
-        R3, R4, R5, R6, R8, R9, R11, R12);
+    LinkSceneResult result = update_link_folder_scene(R3, R4, R5, R6, R8, R9, R11, R12);
     R4 = saved4, R6 = saved6;
     R0 = result.value, R1 = result.field;
     R2 = result.expected, R3 = result.remaining;
@@ -2923,16 +3241,22 @@ static inline void call_object_queueChoiceOam(void) {
     queue_choice_oam(0, 0, 0, 0);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_t4_drawPlayerBox_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+    bool c, v;
+} call_t4_drawPlayerBox_result;
 /* register form: generated wrapper: t4_drawPlayerBox has no typed C interface yet */
 static inline call_t4_drawPlayerBox_result call_t4_drawPlayerBox(void) {
     GUEST_CALL(t4_drawPlayerBox);
-    return (call_t4_drawPlayerBox_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_t4_drawPlayerBox_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C call_link_dispatchModeHandler_803EAE4_sub_812FA0C(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C
+call_link_dispatchModeHandler_803EAE4_sub_812FA0C(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -2941,7 +3265,8 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
@@ -2963,13 +3288,15 @@ static inline u32 call_get_eLinkStateUnk38_sub_812FA0C(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812FA0C;
+typedef struct {
+    u32 r0, r2, r3, r6;
+} call_sub_81323B0_result_sub_812FA0C;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812FA0C call_sub_81323B0_sub_812FA0C(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812FA0C){ R0, R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812FA0C){R0, R2, R3, R6};
 }
 
 ModeCheckResult check_mode_or_link_state(void);
@@ -2979,35 +3306,43 @@ static inline u32 call_sub_803DD60_sub_812FA0C(void) {
 }
 
 u32 screen_fade_active_flag(void);
-typedef struct { u32 result; u32 value; u32 value2; bool z; } call_IsScreenFadeActive_result_sub_812FA0C;
+typedef struct {
+    u32 result;
+    u32 value;
+    u32 value2;
+    bool z;
+} call_IsScreenFadeActive_result_sub_812FA0C;
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_sub_812FA0C call_IsScreenFadeActive_sub_812FA0C(void) {
     u32 result = screen_fade_active_flag();
-    return (call_IsScreenFadeActive_result_sub_812FA0C){ result, 1, 0, (u32)result == (u32)1 };
+    return (call_IsScreenFadeActive_result_sub_812FA0C){result, 1, 0, (u32)result == (u32)1};
 }
 
-typedef struct { u32 r0, r1, r3, r5; } call_e_compareLinkStates_result_sub_812FA0C;
+typedef struct {
+    u32 r0, r1, r3, r5;
+} call_e_compareLinkStates_result_sub_812FA0C;
 /* register form: generated wrapper: e_compareLinkStates has no typed C interface yet */
 static inline call_e_compareLinkStates_result_sub_812FA0C call_e_compareLinkStates_sub_812FA0C(u32 r0) {
     R0 = r0;
     GUEST_CALL(e_compareLinkStates);
-    return (call_e_compareLinkStates_result_sub_812FA0C){ R0, R1, R3, R5 };
+    return (call_e_compareLinkStates_result_sub_812FA0C){R0, R1, R3, R5};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812FA0C;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812FA0C;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812FA0C call_npc_startDialogScript_sub_812FA0C(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812FA0C call_npc_startDialogScript_sub_812FA0C(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812FA0C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812FA0C){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-enum {
-    LINK_RECORD_SIZE = 0x10,
-    LINK_CHOICE_READY = 0xFEDB,
-    LINK_CHOICE_CANCEL = 0xFEDC
-};
+enum { LINK_RECORD_SIZE = 0x10, LINK_CHOICE_READY = 0xFEDB, LINK_CHOICE_CANCEL = 0xFEDC };
 
 typedef struct {
     u32 r0, r1, r2, r3;
@@ -3015,21 +3350,19 @@ typedef struct {
 
 /* register form: Different exits retain callee flags, change only N/Z,
  * or return all four flags from a comparison. */
-static LinkChoiceResult update_link_choice(u32 context, SubMenu *menu, u32 linkArg,
-                                           u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+static LinkChoiceResult update_link_choice(u32 context, SubMenu *menu, u32 linkArg, u32 arg8, u32 arg9, u32 arg11,
+                                           u32 arg12) {
     call_object_queueChoiceOam();
     call_t4_drawPlayerBox_result box = call_t4_drawPlayerBox();
     ST8((u32)(uintptr_t)menu + 0x10, 0x13);
 
     call_link_dispatchModeHandler_803EAE4_result_sub_812FA0C mode =
-        call_link_dispatchModeHandler_803EAE4_sub_812FA0C(box.r3, context, linkArg,
-                                             arg8, arg9, arg11, arg12);
-    LinkChoiceResult result = { mode.r0, mode.r1, mode.r2, mode.r3 };
+        call_link_dispatchModeHandler_803EAE4_sub_812FA0C(box.r3, context, linkArg, arg8, arg9, arg11, arg12);
+    LinkChoiceResult result = {mode.r0, mode.r1, mode.r2, mode.r3};
 
     if (mode.r0 == 4) {
-        call_npc_startDialogScript_result_sub_812FA0C dialog =
-            call_npc_startDialogScript_sub_812FA0C(context, menu);
-        return (LinkChoiceResult){ dialog.r0, dialog.r1, dialog.r2, dialog.r3 };
+        call_npc_startDialogScript_result_sub_812FA0C dialog = call_npc_startDialogScript_sub_812FA0C(context, menu);
+        return (LinkChoiceResult){dialog.r0, dialog.r1, dialog.r2, dialog.r3};
     }
 
     if (mode.r0 == 1) {
@@ -3057,7 +3390,7 @@ static LinkChoiceResult update_link_choice(u32 context, SubMenu *menu, u32 linkA
     call_sub_81323B0_result_sub_812FA0C records = call_sub_81323B0_sub_812FA0C(linkData, (u32)(uintptr_t)menu);
     u32 first = records.r0;
 
-    result = (LinkChoiceResult){ first, 0xFFFFFFFFu, records.r2, records.r3 };
+    result = (LinkChoiceResult){first, 0xFFFFFFFFu, records.r2, records.r3};
     if (first == 0xFFFFFFFFu) {
         SET_FLAGS_CMP(first, 0xFFFFFFFFu);
         return result;
@@ -3085,12 +3418,9 @@ static LinkChoiceResult update_link_choice(u32 context, SubMenu *menu, u32 linkA
         result.r3 >>= 1;
     }
 
-    if (LD16(first + 0xA) == LINK_CHOICE_READY &&
-        LD16(second + 0xA) == LINK_CHOICE_READY) {
+    if (LD16(first + 0xA) == LINK_CHOICE_READY && LD16(second + 0xA) == LINK_CHOICE_READY) {
         call_e_compareLinkStates_result_sub_812FA0C comparison = call_e_compareLinkStates_sub_812FA0C(first);
-        result = (LinkChoiceResult){
-            comparison.r0, comparison.r1, LINK_CHOICE_READY, comparison.r3
-        };
+        result = (LinkChoiceResult){comparison.r0, comparison.r1, LINK_CHOICE_READY, comparison.r3};
         SET_FLAGS_CMP(comparison.r0, 4);
         if (comparison.r0 == 4) {
             /* Both choices agree. Start the 60-frame wait. */
@@ -3113,9 +3443,10 @@ static LinkChoiceResult update_link_choice(u32 context, SubMenu *menu, u32 linkA
     }
 
     call_IsScreenFadeActive_result_sub_812FA0C fade = call_IsScreenFadeActive_sub_812FA0C();
-    result = (LinkChoiceResult){ fade.result, fade.value, LINK_CHOICE_CANCEL, fade.value2 };
-    if (fade.z)
+    result = (LinkChoiceResult){fade.result, fade.value, LINK_CHOICE_CANCEL, fade.value2};
+    if (fade.z) {
         return result;
+    }
 
     /* Return to the previous menu state and acknowledge cancellation. */
     ST8((u32)(uintptr_t)menu + 2, 4);
@@ -3178,28 +3509,35 @@ static inline u32 call_isFolderSlotInUse_81377EC(u32 key) {
 }
 
 Bitfield9Split split9BitsFromBitfield(u32 bitfield);
-typedef struct { u32 low; u32 high; } call_split9BitsFromBitfield_8021AE0_result;
+typedef struct {
+    u32 low;
+    u32 high;
+} call_split9BitsFromBitfield_8021AE0_result;
 /* generated wrapper: split9BitsFromBitfield_8021AE0 calls its typed function split9BitsFromBitfield directly (C values, no guest registers) */
 static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitfield_8021AE0(u32 bitfield) {
     Bitfield9Split result = split9BitsFromBitfield(bitfield);
-    return (call_split9BitsFromBitfield_8021AE0_result){ result.low, result.high };
+    return (call_split9BitsFromBitfield_8021AE0_result){result.low, result.high};
 }
 
-typedef struct { u32 r2, r3, r4, r7; } call_TakeChips_result_sub_812FC50;
+typedef struct {
+    u32 r2, r3, r4, r7;
+} call_TakeChips_result_sub_812FC50;
 /* register form: generated wrapper: TakeChips has no typed C interface yet */
 static inline call_TakeChips_result_sub_812FC50 call_TakeChips_sub_812FC50(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(TakeChips);
-    return (call_TakeChips_result_sub_812FC50){ R2, R3, R4, R7 };
+    return (call_TakeChips_result_sub_812FC50){R2, R3, R4, R7};
 }
 
-typedef struct { u32 r0, r7; } call_sub_803DD60_result_sub_812FC50;
+typedef struct {
+    u32 r0, r7;
+} call_sub_803DD60_result_sub_812FC50;
 /* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
 static inline call_sub_803DD60_result_sub_812FC50 call_sub_803DD60_sub_812FC50(void) {
     GUEST_CALL(link_checkModeByteOrStateBits_803DD60);
-    return (call_sub_803DD60_result_sub_812FC50){ R0, R7 };
+    return (call_sub_803DD60_result_sub_812FC50){R0, R7};
 }
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
@@ -3208,27 +3546,36 @@ static inline void call_CopyWords(u32 src, u32 dest, u32 size) {
     copy_words_CopyWords(src, dest, size);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_chatbox_getTextScriptPointerByIndex_804A24C_result;
+typedef struct {
+    u32 r0, r4, r5, r6, r7;
+} call_chatbox_getTextScriptPointerByIndex_804A24C_result;
 /* register form: generated wrapper: chatbox_getTextScriptPointerByIndex_804A24C has no typed C interface yet */
-static inline call_chatbox_getTextScriptPointerByIndex_804A24C_result call_chatbox_getTextScriptPointerByIndex_804A24C(u32 r0) {
+static inline call_chatbox_getTextScriptPointerByIndex_804A24C_result call_chatbox_getTextScriptPointerByIndex_804A24C(
+    u32 r0) {
     R0 = r0;
     GUEST_CALL(chatbox_getTextScriptPointerByIndex_804A24C);
-    return (call_chatbox_getTextScriptPointerByIndex_804A24C_result){ R0, R4, R5, R6, R7 };
+    return (call_chatbox_getTextScriptPointerByIndex_804A24C_result){R0, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveChips_result_sub_812FC50;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7;
+} call_GiveChips_result_sub_812FC50;
 /* register form: generated wrapper: GiveChips has no typed C interface yet */
 static inline call_GiveChips_result_sub_812FC50 call_GiveChips_sub_812FC50(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(GiveChips);
-    return (call_GiveChips_result_sub_812FC50){ R1, R2, R3, R4, R5, R6, R7 };
+    return (call_GiveChips_result_sub_812FC50){R1, R2, R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803F798_result_sub_812FC50;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sub_803F798_result_sub_812FC50;
 /* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
-static inline call_sub_803F798_result_sub_812FC50 call_sub_803F798_sub_812FC50(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_sub_803F798_result_sub_812FC50 call_sub_803F798_sub_812FC50(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                                                                               u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                               u32 r12) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
@@ -3241,38 +3588,48 @@ static inline call_sub_803F798_result_sub_812FC50 call_sub_803F798_sub_812FC50(u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
-    return (call_sub_803F798_result_sub_812FC50){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sub_803F798_result_sub_812FC50){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_812FC50;
+typedef struct {
+    u32 r4, r5, r6, r7, r10;
+} call_PlaySoundEffect_result_sub_812FC50;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_812FC50 call_PlaySoundEffect_sub_812FC50(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_812FC50){ R4, R5, R6, R7, R10 };
+    return (call_PlaySoundEffect_result_sub_812FC50){R4, R5, R6, R7, R10};
 }
 
-typedef struct { u32 r1, r2, r3; Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50_r5 *r5; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50;
+typedef struct {
+    u32 r1, r2, r3;
+    Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50_r5 *r5;
+    bool c, v;
+} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FC50(u32 r0, u32 r4, u32 r5) {
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50
+call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FC50(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50){ R1, R2, R3, G(Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50_r5, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50){
+        R1,           R2,
+        R3,           G(Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50_r5, R5),
+        CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Constants for subMenu_fillFolderSlot26_812FC50 (folder slot lists, the chip request, and the state byte). */
-#define OBJ_CHIP_REQUEST       0x2C   /* halfword on the request object; only the low 15 bits matter */
-#define OBJ_STATE_BYTE         0x0C   /* state byte, set to OBJ_STATE_DONE when the update finishes */
-#define OBJ_STATE_DONE         8
-#define FOLDER_SLOT_QUERY      0x22   /* argument to isFolderSlotInUse */
-#define FOLDER_SLOT_FALLBACK   3      /* no fixed slot: use the toolkit's next-slot counter */
-#define CHIP_SLOT_SIZE         0x3C   /* bytes per chip slot (30 halfword chip entries) */
-#define SLOT_MARK_VALUE        0x26   /* byte written into the slot-mark buffer */
-#define CHAT_TEXT_INDEX        2      /* text script fetched for the folder copy */
-#define CHAT_SCRIPT_INDEX      0x3D   /* chat box script run at the end */
+#define OBJ_CHIP_REQUEST     0x2C /* halfword on the request object; only the low 15 bits matter */
+#define OBJ_STATE_BYTE       0x0C /* state byte, set to OBJ_STATE_DONE when the update finishes */
+#define OBJ_STATE_DONE       8
+#define FOLDER_SLOT_QUERY    0x22 /* argument to isFolderSlotInUse */
+#define FOLDER_SLOT_FALLBACK 3    /* no fixed slot: use the toolkit's next-slot counter */
+#define CHIP_SLOT_SIZE       0x3C /* bytes per chip slot (30 halfword chip entries) */
+#define SLOT_MARK_VALUE      0x26 /* byte written into the slot-mark buffer */
+#define CHAT_TEXT_INDEX      2    /* text script fetched for the folder copy */
+#define CHAT_SCRIPT_INDEX    0x3D /* chat box script run at the end */
 
 /* Pointer to the chip list of one slot. */
 static u32 chip_slot_base(u32 slot) {
@@ -3283,8 +3640,7 @@ static u32 chip_slot_base(u32 slot) {
 static u32 take_chips_in_slot(u32 slotBase) {
     u32 base = slotBase;
     for (u32 offset = 0; offset < CHIP_SLOT_SIZE; offset += 2) {
-        call_split9BitsFromBitfield_8021AE0_result id =
-            call_split9BitsFromBitfield_8021AE0(LD16(base + offset));
+        call_split9BitsFromBitfield_8021AE0_result id = call_split9BitsFromBitfield_8021AE0(LD16(base + offset));
         base = call_TakeChips_sub_812FC50(id.low, id.high, 1).r7;
     }
     return base;
@@ -3297,8 +3653,7 @@ static call_GiveChips_result_sub_812FC50 give_chips_in_slot(u32 slotBase) {
     u32 offset = 0;
     call_GiveChips_result_sub_812FC50 last;
     do {
-        call_split9BitsFromBitfield_8021AE0_result id =
-            call_split9BitsFromBitfield_8021AE0(LD16(base + offset));
+        call_split9BitsFromBitfield_8021AE0_result id = call_split9BitsFromBitfield_8021AE0(LD16(base + offset));
         last = call_GiveChips_sub_812FC50(id.low, id.high, 1);
         base = last.r7;
         offset = last.r6 + 2;
@@ -3309,8 +3664,8 @@ static call_GiveChips_result_sub_812FC50 give_chips_in_slot(u32 slotBase) {
 /* Shared ending: enterLoc803F7A2WithR4Zero_803F798 (called with r1..r12 as the original leaves them), the sound,
  * then the chat box script. The state byte is written through the r5 the script call returns,
  * as the original does. */
-static u32 finish_chip_update(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                              u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static u32 finish_chip_update(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                              u32 r12) {
     call_sub_803F798_result_sub_812FC50 afterSub =
         call_sub_803F798_sub_812FC50(r1, r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
     call_PlaySoundEffect_result_sub_812FC50 sound = call_PlaySoundEffect_sub_812FC50(SOUND_UNK_73, afterSub.r2);
@@ -3323,13 +3678,14 @@ static u32 finish_chip_update(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
 /* Apply a chip-folder change for the request object: mark a folder slot, move chips between
  * the folder and the chip list, copy the folder and its text, then finish.
  * The entry_* parameters are the registers the original passes through unchanged. */
-static void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entry_r4,
-                              u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9,
-                              u32 entry_r11, u32 entry_r12) {
+static void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r7,
+                               u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 field = obj->PieceY;
-    if ((field & 0x7FFF) == 0)
-        { finish_chip_update(field, entry_r2, entry_r3, entry_r4, (uintptr_t)obj,
-                                  entry_r6, entry_r7, entry_r8, entry_r9, entry_r11, entry_r12); return; }
+    if ((field & 0x7FFF) == 0) {
+        finish_chip_update(field, entry_r2, entry_r3, entry_r4, (uintptr_t)obj, entry_r6, entry_r7, entry_r8, entry_r9,
+                           entry_r11, entry_r12);
+        return;
+    }
 
     u32 slot = call_isFolderSlotInUse_81377EC(FOLDER_SLOT_QUERY);
     if (slot != FOLDER_SLOT_FALLBACK) {
@@ -3354,8 +3710,8 @@ static void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 ent
     call_CopyWords(text.r6, text.r0, 0x20);
 
     call_GiveChips_result_sub_812FC50 last = give_chips_in_slot(text.r7);
-    finish_chip_update(last.r1, last.r2, last.r3, last.r4, last.r5, last.r6, last.r7,
-                              entry_r8, entry_r9, entry_r11, entry_r12);
+    finish_chip_update(last.r1, last.r2, last.r3, last.r4, last.r5, last.r6, last.r7, entry_r8, entry_r9, entry_r11,
+                       entry_r12);
 }
 
 /* The original pushes and pops r4-r7, so they are restored to their entry values. */
@@ -3417,11 +3773,13 @@ typedef struct {
 /* If chatbox flag 8 is set, reset the wireless-link work struct (keeping its jump offset and
  * restart flag), advance the submenu's sub-state and start the screen fade.
  * The fade step, parameters, slot, carry and overflow pass through unchanged when the flag is clear. */
-static LinkResetFadeResult restart_link_and_fade(SubMenu *menu, u32 menu_address, u32 fade_params, u32 fade_slot, bool carry, bool overflow) {
+static LinkResetFadeResult restart_link_and_fade(SubMenu *menu, u32 menu_address, u32 fade_params, u32 fade_slot,
+                                                 bool carry, bool overflow) {
     u32 flag_bits = chatbox_mask_eFlags(CHATBOX_MASK_FLAG);
 
-    if (flag_bits == 0)
-        return (LinkResetFadeResult){ fade_params, fade_slot,carry, overflow };
+    if (flag_bits == 0) {
+        return (LinkResetFadeResult){fade_params, fade_slot, carry, overflow};
+    }
 
     /* Save the link state, clear the work struct, and restore the saved values. */
     u32 saved_jump_offset = read_jump_offset00().offset_byte;
@@ -3431,15 +3789,13 @@ static LinkResetFadeResult restart_link_and_fade(SubMenu *menu, u32 menu_address
     call_eStruct200BC30_setByte01_sub_812FD10(restart_flag);
 
     menu->SubStateOffset = SUB_STATE_AFTER_LINK_RESET;
-    ScreenFadeResult fade = set_screen_fade(LINK_RESET_FADE_TYPE, LINK_RESET_FADE_STEP,
-                                            fade_params, menu_address, FIRST_FADE_SLOT_OFFSET_eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10);
+    ScreenFadeResult fade = set_screen_fade(LINK_RESET_FADE_TYPE, LINK_RESET_FADE_STEP, fade_params, menu_address,
+                                            FIRST_FADE_SLOT_OFFSET_eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10);
 
     /* The flags are those of the fade's last compare. */
     u32 difference = fade.cmpLhs - fade.cmpRhs;
-    return (LinkResetFadeResult){fade.fade_params, fade.slot_offset,
-        fade.cmpLhs >= fade.cmpRhs,
-        (((fade.cmpLhs ^ fade.cmpRhs) & (fade.cmpLhs ^ difference)) >> 31) != 0
-    };
+    return (LinkResetFadeResult){fade.fade_params, fade.slot_offset, fade.cmpLhs >= fade.cmpRhs,
+                                 (((fade.cmpLhs ^ fade.cmpRhs) & (fade.cmpLhs ^ difference)) >> 31) != 0};
 }
 
 Next eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10(void) {
@@ -3452,17 +3808,23 @@ Next eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10(void) {
 
 /* ── t4_dispatchAndUpdateChoiceOam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_t4_updateChoiceOamAndPlayerBox_result_t4_dispatchAndUpdateChoiceOam;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    bool z, n, c, v;
+} call_t4_updateChoiceOamAndPlayerBox_result_t4_dispatchAndUpdateChoiceOam;
 /* register form: generated wrapper: t4_updateChoiceOamAndPlayerBox has no typed C interface yet */
-static inline call_t4_updateChoiceOamAndPlayerBox_result_t4_dispatchAndUpdateChoiceOam call_t4_updateChoiceOamAndPlayerBox_t4_dispatchAndUpdateChoiceOam(u32 r5) {
+static inline call_t4_updateChoiceOamAndPlayerBox_result_t4_dispatchAndUpdateChoiceOam
+call_t4_updateChoiceOamAndPlayerBox_t4_dispatchAndUpdateChoiceOam(u32 r5) {
     R5 = r5;
     GUEST_CALL(t4_updateChoiceOamAndPlayerBox);
-    return (call_t4_updateChoiceOamAndPlayerBox_result_t4_dispatchAndUpdateChoiceOam){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_t4_updateChoiceOamAndPlayerBox_result_t4_dispatchAndUpdateChoiceOam){
+        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Calls one T4 sub-type handler through its code address, like `mov lr, pc; bx r0`.
  * Entry: r0 = handler address, r1 = sub-type byte, r5 = T4 object. */
-static void call_t4_subtype_handler(u32 handler, u32 subtype, u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_t4_subtype_handler(
+    u32 handler, u32 subtype, u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = subtype;
     R5 = obj;
@@ -3499,21 +3861,21 @@ u32 set_struct_byte_01(u8 value);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 enum {
-    CHATBOX_FLAG_LINK_ACTIVE = 0x80,     /* clear: restart the link */
-    CHATBOX_FLAG_STOP_REQUESTED = 0x8,   /* clear: nothing to do yet */
-    RFU_MODE_CAN_STOP = 2,               /* the adapter can simply be put into stop mode */
+    CHATBOX_FLAG_LINK_ACTIVE = 0x80,   /* clear: restart the link */
+    CHATBOX_FLAG_STOP_REQUESTED = 0x8, /* clear: nothing to do yet */
+    RFU_MODE_CAN_STOP = 2,             /* the adapter can simply be put into stop mode */
     SUB_STATE_RESTART_FADE = 8,
     SUB_STATE_STOPPED = 0xC,
     RESTART_FADE_TYPE = 0xC,
     RESTART_FADE_STEP = 0x10,
     FIRST_FADE_SLOT_OFFSET = 0,
-    WAIT_REQUEST_RETURN_ADDRESS = 0x0812FD95  /* Thumb address following the wait call */
+    WAIT_REQUEST_RETURN_ADDRESS = 0x0812FD95 /* Thumb address following the wait call */
 };
 
 /* The wireless link work struct, layout as this function uses it. */
 typedef struct {
     u8 pad_00[14];
-    u8 Mode;     /* 0x0E */
+    u8 Mode; /* 0x0E */
 } Struct200BC30Record;
 
 /* The screen fade started by a restart (all zero when none was started) and the
@@ -3527,8 +3889,8 @@ typedef struct {
 
 /* Restart path: keep the jump offset and the restart flag across clearing the
  * link work struct, then fade the screen out. */
-static LinkStepResult restart_wireless_link(SubMenu *menu, u32 menu_address, u32 fade_params,
-                                            u32 *jump_offset, u32 *restart_flag) {
+static LinkStepResult restart_wireless_link(SubMenu *menu, u32 menu_address, u32 fade_params, u32 *jump_offset,
+                                            u32 *restart_flag) {
     *jump_offset = read_jump_offset00().offset_byte;
     *restart_flag = rfu_should_restart_wireless_link();
     clear_eStruct200BC30();
@@ -3537,26 +3899,24 @@ static LinkStepResult restart_wireless_link(SubMenu *menu, u32 menu_address, u32
     menu->SubStateOffset = SUB_STATE_RESTART_FADE;
 
     LinkStepResult result = {0};
-    result.fade = set_screen_fade(RESTART_FADE_TYPE, RESTART_FADE_STEP, fade_params,
-                                  menu_address, FIRST_FADE_SLOT_OFFSET);
+    result.fade =
+        set_screen_fade(RESTART_FADE_TYPE, RESTART_FADE_STEP, fade_params, menu_address, FIRST_FADE_SLOT_OFFSET);
 
     u32 difference = result.fade.cmpLhs - result.fade.cmpRhs;
     result.flags_value = difference;
     result.carry = result.fade.cmpLhs >= result.fade.cmpRhs;
-    result.overflow = (((result.fade.cmpLhs ^ result.fade.cmpRhs) &
-                        (result.fade.cmpLhs ^ difference)) >> 31) != 0;
+    result.overflow = (((result.fade.cmpLhs ^ result.fade.cmpRhs) & (result.fade.cmpLhs ^ difference)) >> 31) != 0;
     return result;
 }
 
 /* Sequencer step: stop the RFU link if it is in the expected mode, otherwise restart it.
  * The pointed-to values change only on the paths that produce them. */
-static LinkStepResult recover_link_state(SubMenu *menu, u32 menu_address,
-                                         u32 *status, u32 *caller_address, u32 fade_params,
-                                         u32 *jump_offset, u32 *restart_flag,
-                                         u32 stop_context, u32 stop_extra,
-                                         bool carry, bool overflow) {
-    if (chatbox_mask_eFlags(CHATBOX_FLAG_LINK_ACTIVE) == 0)
+static LinkStepResult recover_link_state(SubMenu *menu, u32 menu_address, u32 *status, u32 *caller_address,
+                                         u32 fade_params, u32 *jump_offset, u32 *restart_flag, u32 stop_context,
+                                         u32 stop_extra, bool carry, bool overflow) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_LINK_ACTIVE) == 0) {
         return restart_wireless_link(menu, menu_address, fade_params, jump_offset, restart_flag);
+    }
 
     LinkStepResult result = {0};
     result.carry = carry;
@@ -3569,10 +3929,10 @@ static LinkStepResult recover_link_state(SubMenu *menu, u32 menu_address,
         return result;
     }
 
-
     Struct200BC30Record *link = (Struct200BC30Record *)eStruct200BC30_address();
-    if (link->Mode != RFU_MODE_CAN_STOP)
+    if (link->Mode != RFU_MODE_CAN_STOP) {
         return restart_wireless_link(menu, menu_address, fade_params, jump_offset, restart_flag);
+    }
 
     /* Stop the link and wait for the request to complete. */
     menu->SubStateOffset = SUB_STATE_STOPPED;
@@ -3585,8 +3945,8 @@ static LinkStepResult recover_link_state(SubMenu *menu, u32 menu_address,
 
 /* eStruct200BC30_stopRfuOrResetAndFade_812FD6C: state machine step for the RFU wireless link. */
 Next eStruct200BC30_stopRfuOrResetAndFade_812FD6C(void) {
-    LinkStepResult res = recover_link_state(G(SubMenu, R5), R5, &R0, &R1, R2, &R4, &R6,
-                                            R9, R11, CARRY_FLAG(), OVERFLOW_FLAG());
+    LinkStepResult res =
+        recover_link_state(G(SubMenu, R5), R5, &R0, &R1, R2, &R4, &R6, R9, R11, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = (res.fade.fade_index & res.fade.done_mask) | (R0 & ~res.fade.done_mask),
     R1 = (res.fade.timer & res.fade.done_mask) | (R1 & ~res.fade.done_mask),
     R2 = (res.fade.fade_params & res.fade.done_mask) | (R2 & ~res.fade.done_mask),
@@ -3612,9 +3972,12 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_sub_812FDC0(void) {
     return read_jump_offset00().offset_byte;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result_sub_812FDC0;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_stopMode_result_sub_812FDC0;
 /* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
-static inline call_rfu_REQ_stopMode_result_sub_812FDC0 call_rfu_REQ_stopMode_sub_812FDC0(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_stopMode_result_sub_812FDC0 call_rfu_REQ_stopMode_sub_812FDC0(u32 r6, u32 r7, u32 r8, u32 r9,
+                                                                                         u32 r11, u32 r12) {
     R6 = r6;
     R7 = r7;
     R8 = r8;
@@ -3622,7 +3985,7 @@ static inline call_rfu_REQ_stopMode_result_sub_812FDC0 call_rfu_REQ_stopMode_sub
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result_sub_812FDC0){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_stopMode_result_sub_812FDC0){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
@@ -3630,35 +3993,46 @@ static inline void call_rfu_waitREQComplete_sub_812FDC0(void) {
     GUEST_CALL(rfu_waitREQComplete);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8130850_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+} call_sub_8130850_result;
 /* register form: generated wrapper: callSub3005EBAWithFixedArgs_8130850 has no typed C interface yet */
 static inline call_sub_8130850_result call_sub_8130850(void) {
     GUEST_CALL(callSub3005EBAWithFixedArgs_8130850);
-    return (call_sub_8130850_result){ R2, R3, R4, R5, R6, R7 };
+    return (call_sub_8130850_result){R2, R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_initScene_8129248_result_sub_812FDC0;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+    bool z, n, c, v;
+} call_battle_initScene_8129248_result_sub_812FDC0;
 /* register form: generated wrapper: battle_initScene_8129248 has no typed C interface yet */
 static inline call_battle_initScene_8129248_result_sub_812FDC0 call_battle_initScene_8129248_sub_812FDC0(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_initScene_8129248);
-    return (call_battle_initScene_8129248_result_sub_812FDC0){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_initScene_8129248_result_sub_812FDC0){
+        R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0;
+typedef struct {
+    u32 r2, r4, r5, r6, r7;
+} call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0;
 /* register form: generated wrapper: loadEntityJumpOffset00Gfx_812B530 has no typed C interface yet */
-static inline call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0 call_loadEntityJumpOffset00Gfx_812B530_sub_812FDC0(u32 r5) {
+static inline call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0
+call_loadEntityJumpOffset00Gfx_812B530_sub_812FDC0(u32 r5) {
     R5 = r5;
     GUEST_CALL(loadEntityJumpOffset00Gfx_812B530);
-    return (call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0){ R2, R4, R5, R6, R7 };
+    return (call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0){R2, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8132614_result_sub_812FDC0;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sub_8132614_result_sub_812FDC0;
 /* register form: generated wrapper: sub_8132614 has no typed C interface yet */
 static inline call_sub_8132614_result_sub_812FDC0 call_sub_8132614_sub_812FDC0(u32 r5) {
     R5 = r5;
     GUEST_CALL(sub_8132614);
-    return (call_sub_8132614_result_sub_812FDC0){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sub_8132614_result_sub_812FDC0){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -3667,11 +4041,13 @@ static inline void call_ZeroFillByWord_sub_812FDC0(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_screens3_loadBackgroundTiles_result_sub_812FDC0;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_screens3_loadBackgroundTiles_result_sub_812FDC0;
 /* register form: generated wrapper: screens3_loadBackgroundTiles has no typed C interface yet */
 static inline call_screens3_loadBackgroundTiles_result_sub_812FDC0 call_screens3_loadBackgroundTiles_sub_812FDC0(void) {
     GUEST_CALL(screens3_loadBackgroundTiles);
-    return (call_screens3_loadBackgroundTiles_result_sub_812FDC0){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_screens3_loadBackgroundTiles_result_sub_812FDC0){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
@@ -3685,14 +4061,15 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(
  * clears the work bytes of the object, and spawns the choice E-structs.
  * The callee wrappers leave the guest registers and flags as the original does, so the
  * adapter writes no results of its own. */
-#define CHOICE_OBJ_PHASE    0x03    /* byte, set to 0x10 on reset */
-#define CHOICE_OBJ_FLAG     0x1E    /* byte, cleared on reset */
-#define CHOICE_WORK_BYTES   0x10    /* size of the EWRAM choice work buffer */
+#define CHOICE_OBJ_PHASE  0x03 /* byte, set to 0x10 on reset */
+#define CHOICE_OBJ_FLAG   0x1E /* byte, cleared on reset */
+#define CHOICE_WORK_BYTES 0x10 /* size of the EWRAM choice work buffer */
 
 static void choice_state_reset(SubMenu *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* Bail out when the screen-fade check reports Z set. */
-    if (call_IsScreenFadeActive_sub_812FDC0())
+    if (call_IsScreenFadeActive_sub_812FDC0()) {
         return;
+    }
 
     /* Stop the link only when the jump-offset record is non-zero. */
     if (call_eStruct200BC30_getJumpOffset00_sub_812FDC0() != 0) {
@@ -3741,17 +4118,24 @@ Next t4_noOp_812FE0C(void) {
 
 /* ── t4_linkCheckEntriesAndTypes_812FE10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_t4_updateChoiceOamAndPlayerBox_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7;
+    bool z, n, c, v;
+} call_t4_updateChoiceOamAndPlayerBox_result;
 /* register form: generated wrapper: t4_updateChoiceOamAndPlayerBox has no typed C interface yet */
 static inline call_t4_updateChoiceOamAndPlayerBox_result call_t4_updateChoiceOamAndPlayerBox(u32 r5) {
     R5 = r5;
     GUEST_CALL(t4_updateChoiceOamAndPlayerBox);
-    return (call_t4_updateChoiceOamAndPlayerBox_result){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_t4_updateChoiceOamAndPlayerBox_result){
+        R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812FE10;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812FE10;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FE10 call_link_dispatchModeHandler_803EAE4_sub_812FE10(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FE10
+call_link_dispatchModeHandler_803EAE4_sub_812FE10(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -3760,14 +4144,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FE10 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812FE10){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812FE10){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { Rec_update_link_choice_sub_812FE10_linkEnd *r0; u32 r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812FE10;
+typedef struct {
+    Rec_update_link_choice_sub_812FE10_linkEnd *r0;
+    u32 r4;
+    bool c, v;
+} call_camera_copyLinkStateToEnd_result_sub_812FE10;
 /* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
 static inline call_camera_copyLinkStateToEnd_result_sub_812FE10 call_camera_copyLinkStateToEnd_sub_812FE10(void) {
     GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812FE10){ G(Rec_update_link_choice_sub_812FE10_linkEnd, R0), R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_camera_copyLinkStateToEnd_result_sub_812FE10){G(Rec_update_link_choice_sub_812FE10_linkEnd, R0), R4,
+                                                               CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 LinkState *eLinkState_address(void);
@@ -3783,13 +4173,16 @@ static inline u32 call_get_eLinkStateUnk38_sub_812FE10(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { Rec_link_players_ready_records *r0; u32 r2, r3, r6, r7; } call_sub_81323B0_result_sub_812FE10;
+typedef struct {
+    Rec_link_players_ready_records *r0;
+    u32 r2, r3, r6, r7;
+} call_sub_81323B0_result_sub_812FE10;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812FE10 call_sub_81323B0_sub_812FE10(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812FE10){ G(Rec_link_players_ready_records, R0), R2, R3, R6, R7 };
+    return (call_sub_81323B0_result_sub_812FE10){G(Rec_link_players_ready_records, R0), R2, R3, R6, R7};
 }
 
 ModeCheckResult check_mode_or_link_state(void);
@@ -3799,20 +4192,29 @@ static inline u32 call_sub_803DD60_sub_812FE10(void) {
 }
 
 LinkConnectionTypes read_link_connection_type(Rec_link_players_ready_records *base);
-typedef struct { u32 first; u32 second; } call_camera_readLinkConnectionType_result_sub_812FE10;
+typedef struct {
+    u32 first;
+    u32 second;
+} call_camera_readLinkConnectionType_result_sub_812FE10;
 /* generated wrapper: camera_readLinkConnectionType calls its typed function read_link_connection_type directly (C values, no guest registers) */
-static inline call_camera_readLinkConnectionType_result_sub_812FE10 call_camera_readLinkConnectionType_sub_812FE10(Rec_link_players_ready_records *base) {
+static inline call_camera_readLinkConnectionType_result_sub_812FE10 call_camera_readLinkConnectionType_sub_812FE10(
+    Rec_link_players_ready_records *base) {
     LinkConnectionTypes result = read_link_connection_type(base);
-    return (call_camera_readLinkConnectionType_result_sub_812FE10){ result.first, result.second };
+    return (call_camera_readLinkConnectionType_result_sub_812FE10){result.first, result.second};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812FE10;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812FE10;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812FE10 call_npc_startDialogScript_sub_812FE10(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812FE10 call_npc_startDialogScript_sub_812FE10(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812FE10){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812FE10){
+        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: The dialog path returns the callee's flags unchanged, while
@@ -3820,11 +4222,9 @@ static inline call_npc_startDialogScript_result_sub_812FE10 call_npc_startDialog
  * or comparisons. Several intermediate values also survive across calls
  * whose generated wrappers have no parameters for those registers. */
 static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
-    call_t4_updateChoiceOamAndPlayerBox_result choice =
-        call_t4_updateChoiceOamAndPlayerBox(menu);
+    call_t4_updateChoiceOamAndPlayerBox_result choice = call_t4_updateChoiceOamAndPlayerBox(menu);
     call_link_dispatchModeHandler_803EAE4_result_sub_812FE10 dispatch =
-        call_link_dispatchModeHandler_803EAE4_sub_812FE10(
-            choice.r3, choice.r4, choice.r6, arg8, arg9, arg11, arg12);
+        call_link_dispatchModeHandler_803EAE4_sub_812FE10(choice.r3, choice.r4, choice.r6, arg8, arg9, arg11, arg12);
 
     u32 status = dispatch.r0;
     menu = dispatch.r5;
@@ -3835,8 +4235,9 @@ static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg
     }
 
     SET_FLAGS_CMP(status, 1);
-    if (status == 1)
+    if (status == 1) {
         return;
+    }
 
     R4 = status;
     SET_FLAGS_ADD(status, 0);
@@ -3850,8 +4251,9 @@ static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg
 
     R1 = 8;
     SET_FLAGS_NZ(status & 8);
-    if (status & 8)
+    if (status & 8) {
         return;
+    }
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812FE10();
     R6 = (u32)(uintptr_t)linkState;
@@ -3861,8 +4263,9 @@ static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg
     R4 = (u32)(uintptr_t)records;
     R1 = 0xFFFFFFFFu;
     SET_FLAGS_CMP((u32)(uintptr_t)records, 0xFFFFFFFFu);
-    if ((u32)(uintptr_t)records == 0xFFFFFFFFu)
+    if ((u32)(uintptr_t)records == 0xFFFFFFFFu) {
         return;
+    }
 
     /* Both player records must match both fields of the link state. */
     u32 lastRecord = (u32)(uintptr_t)records + 0x10;
@@ -3879,14 +4282,16 @@ static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg
         R2 = expectedId;
         R3 = pending;
         SET_FLAGS_CMP(playerId, expectedId);
-        if (playerId != expectedId)
+        if (playerId != expectedId) {
             return;
+        }
 
         pending >>= 1;
         u32 playerChoice = LD16(record + 2);
         u32 expectedChoice = LD16((u32)(uintptr_t)linkState + 0x0A);
-        if (playerChoice == expectedChoice)
+        if (playerChoice == expectedChoice) {
             pending >>= 1;
+        }
 
         R1 = playerChoice;
         R2 = expectedChoice;
@@ -3897,16 +4302,18 @@ static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg
     R3 = pending;
     SET_FLAGS_CMP(record, lastRecord);
     SET_FLAGS_NZ(pending);
-    if (pending != 0)
+    if (pending != 0) {
         return;
+    }
 
     u32 requestedType = LD16(menu + 0x26);
     R1 = requestedType;
     SET_FLAGS_CMP(requestedType, 0x10);
     if (requestedType != 0x10) {
         SET_FLAGS_CMP(requestedType, 8);
-        if (requestedType != 8)
+        if (requestedType != 8) {
             return;
+        }
     }
 
     /* The player's side determines the order of the connection types. */
@@ -3918,23 +4325,27 @@ static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg
 
     if (requestedType == 0x10) {
         SET_FLAGS_CMP(localType, 0x10);
-        if (localType != 0x10)
+        if (localType != 0x10) {
             return;
+        }
 
         SET_FLAGS_CMP(remoteType, 0x10);
         if (remoteType != 0x10) {
             SET_FLAGS_CMP(remoteType, 8);
-            if (remoteType != 8)
+            if (remoteType != 8) {
                 return;
+            }
         }
     } else {
         SET_FLAGS_CMP(remoteType, 0x10);
-        if (remoteType != 0x10)
+        if (remoteType != 0x10) {
             return;
+        }
 
         SET_FLAGS_CMP(localType, 8);
-        if (localType != 8)
+        if (localType != 8) {
             return;
+        }
     }
 
     /* Advance the menu once both connection types are compatible. */
@@ -3952,9 +4363,12 @@ Next t4_linkCheckEntriesAndTypes_812FE10(void) {
 
 /* ── link_waitRecordsAndFlagThenFade_812FEF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0 call_link_dispatchModeHandler_803EAE4_sub_812FEF0(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0
+call_link_dispatchModeHandler_803EAE4_sub_812FEF0(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R3 = r3;
     R4 = r4;
     R6 = r6;
@@ -3963,15 +4377,20 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0 call_link
     R11 = r11;
     R12 = r12;
     GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0){R0, R1, R2, R3,  R4,  R5, R6,
+                                                                      R7, R8, R9, R10, R11, R12};
 }
 
 u8 *copy_link_state_to_end(void);
-typedef struct { u32 value; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812FEF0;
+typedef struct {
+    u32 value;
+    bool c;
+    bool v;
+} call_camera_copyLinkStateToEnd_result_sub_812FEF0;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812FEF0 call_camera_copyLinkStateToEnd_sub_812FEF0(void) {
     u8 *result = copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result_sub_812FEF0){ (u32)(uintptr_t)result, false, false };
+    return (call_camera_copyLinkStateToEnd_result_sub_812FEF0){(u32)(uintptr_t)result, false, false};
 }
 
 LinkState *eLinkState_address(void);
@@ -3986,21 +4405,26 @@ static inline u32 call_get_eLinkStateUnk38_sub_812FEF0(void) {
     return get_link_state_unk38();
 }
 
-typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812FEF0;
+typedef struct {
+    u32 r0, r2, r3, r6;
+} call_sub_81323B0_result_sub_812FEF0;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
 static inline call_sub_81323B0_result_sub_812FEF0 call_sub_81323B0_sub_812FEF0(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_sub_812FEF0){ R0, R2, R3, R6 };
+    return (call_sub_81323B0_result_sub_812FEF0){R0, R2, R3, R6};
 }
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
-typedef struct { u32 result; bool z; } call_chatbox_mask_eFlags2009F38_result_sub_812FEF0;
+typedef struct {
+    u32 result;
+    bool z;
+} call_chatbox_mask_eFlags2009F38_result_sub_812FEF0;
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
 static inline call_chatbox_mask_eFlags2009F38_result_sub_812FEF0 call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
     u32 result = chatbox_mask_eFlags(flag_mask);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_812FEF0){ result, result == 0 };
+    return (call_chatbox_mask_eFlags2009F38_result_sub_812FEF0){result, result == 0};
 }
 
 u32 hide_chatbox_visible(void);
@@ -4009,22 +4433,30 @@ static inline void call_chatbox_8040818(void) {
     hide_chatbox_visible();
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result;
+typedef struct {
+    u32 r1, r2, r3, r5;
+    bool c, v;
+} call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result_sub_812FEF0;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_npc_startDialogScript_result_sub_812FEF0;
 /* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result_sub_812FEF0 call_npc_startDialogScript_sub_812FEF0(u32 r4, SubMenu *r5) {
+static inline call_npc_startDialogScript_result_sub_812FEF0 call_npc_startDialogScript_sub_812FEF0(u32 r4,
+                                                                                                   SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result_sub_812FEF0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_npc_startDialogScript_result_sub_812FEF0){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Link-state result table: two 0x10-byte entries are checked against the local link state */
@@ -4038,8 +4470,9 @@ typedef struct {
 
 /* A value whose sign and zero-ness match the given flags */
 static u32 sub_812FEF0_flag_value(bool zero, bool negative) {
-    if (zero)
+    if (zero) {
         return 0;
+    }
     return negative ? 0x80000000u : 1;
 }
 
@@ -4052,8 +4485,8 @@ static void sub_812FEF0_compare(Sub812FEF0Result *out, u32 a, u32 b) {
 
 /* Link menu step: run the link mode handler, then either start the dialog script or, once both
  * table entries agree with the local link state, fade out and move on to the next state. */
-static Sub812FEF0Result link_wait_for_matching_entries(u32 r3, u32 r4, SubMenu *menu, u32 r6,
-                                                       u32 r8, u32 r9, u32 r11, u32 r12) {
+static Sub812FEF0Result link_wait_for_matching_entries(u32 r3, u32 r4, SubMenu *menu, u32 r6, u32 r8, u32 r9, u32 r11,
+                                                       u32 r12) {
     Sub812FEF0Result out;
 
     menu->TextParam = 0x13;
@@ -4100,7 +4533,8 @@ static Sub812FEF0Result link_wait_for_matching_entries(u32 r3, u32 r4, SubMenu *
     }
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812FEF0();
-    call_sub_81323B0_result_sub_812FEF0 table = call_sub_81323B0_sub_812FEF0(call_get_eLinkStateUnk38_sub_812FEF0(), (u32)(uintptr_t)menu);
+    call_sub_81323B0_result_sub_812FEF0 table =
+        call_sub_81323B0_sub_812FEF0(call_get_eLinkStateUnk38_sub_812FEF0(), (u32)(uintptr_t)menu);
     u32 entry = table.r0;
     out.r0 = entry;
     out.r1 = 0xFFFFFFFF;
@@ -4220,8 +4654,8 @@ typedef struct {
 /* Copy the two link-state halfwords from the source entry into the sprite's
  * pending fields. When both fields are zero, also run the link-start script
  * and finish with the other rest offset. */
-SpriteOffsetSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMenu *sprite,
-                                           u32 slotPass, u32 slotOffset) {
+SpriteOffsetSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMenu *sprite, u32 slotPass,
+                                           u32 slotOffset) {
     u32 fieldA = entry->unk_0A;
     u32 fieldB = entry->unk_1A;
 
@@ -4251,7 +4685,7 @@ SpriteOffsetSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry,
      * differ, or against 0 when they are equal and nonzero. */
     if (offA != offB || offA != 0) {
         u32 comparedWith = (offA == offB) ? 0 : offB;
-        return (SpriteOffsetSyncResult){ offA, offB, slotPass, slotOffset, offA, comparedWith };
+        return (SpriteOffsetSyncResult){offA, offB, slotPass, slotOffset, offA, comparedWith};
     }
 
     /* Both zero: start the link script, then set the final rest offset. */
@@ -4269,8 +4703,8 @@ SpriteOffsetSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry,
     finalCamera->spriteOffset = SPRITE_OFFSET_A;
 
     /* This path reports the flags of comparing zero with zero. */
-    return (SpriteOffsetSyncResult){ (uintptr_t)finalCamera, SPRITE_OFFSET_A,
-                                     slot.pass_or_after, slot.offset_or_mask, 0, 0 };
+    return (SpriteOffsetSyncResult){
+        (uintptr_t)finalCamera, SPRITE_OFFSET_A, slot.pass_or_after, slot.offset_or_mask, 0, 0};
 }
 
 Next storeHalfwordPairAndSetState_812FFA0(void) {

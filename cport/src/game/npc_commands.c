@@ -10,8 +10,9 @@
  */
 #include "game.h"
 #include "runtime.h"
+
 /* ── npc_disableScript0x19_809f51e ── */
-enum { NPC_CUR_ACTION = 0x09, NPC_ACTION_STOP = 0 };   /* bn6f include/structs/OverworldNPCObject.inc */
+enum { NPC_CUR_ACTION = 0x09, NPC_ACTION_STOP = 0 }; /* bn6f include/structs/OverworldNPCObject.inc */
 
 /* npc_disableScript0x19_809f51e(r5 = NPC object): Marks the NPC's script as terminated (sets the
  * "disable script 0x19" flag to 1) so the overworld script handler stops running it. */

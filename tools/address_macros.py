@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import cformat  # noqa: E402
 import struct_pass as sp  # noqa: E402
 
 GAME = ROOT / "cport" / "src" / "game"
@@ -138,7 +139,7 @@ def main() -> None:
         n = sum(x != p.text for x, p in zip(new, parts))
         changed += n
         if n and a.cmd != "stats":
-            (Path(a.game) / file).write_text(head + "\n\n".join(new) + "\n")
+            cformat.write(Path(a.game) / file, head + "\n\n".join(new) + "\n")
     if a.cmd == "close":
         print(f"{done['variable']} macros name a variable now, {done['address']} an address as before; {changed} parts")
         return

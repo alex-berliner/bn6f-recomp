@@ -62,6 +62,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools/convert", "tools/verify", "tools/abi", "tools"):
     if str(ROOT / sub) not in sys.path:
         sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 import claude_convert as cc  # noqa: E402
 import farm  # noqa: E402
 import layout  # noqa: E402
@@ -106,8 +107,20 @@ def squash(text: str) -> str:
 
 
 def digest(text: str) -> str:
-    """Of a part's text, however it is spaced; a typed function may have lost its `static` since (cmd_exports)."""
+    """Of a part's text, in whatever layout it is; a typed function may have lost its `static` since (cmd_exports)."""
+    return spaced_digest(cformat.pretty(text))
+
+
+def spaced_digest(text: str) -> str:
+    """digest() as it was until 2026-12-29, before cport/src/game had one layout: only the spacing did not count."""
     return hashlib.sha1(re.sub(r"\bstatic (?=(?:inline )?(?:const |struct )?\w+ \*?\w+\()", "", squash(text)).encode()).hexdigest()
+
+
+def digest_of(recorded: str, file: Path) -> str:
+    """The digest a result RECORDED of the text in FILE. One recorded before 2026-12-29 is brought up to date from that text."""
+    if recorded and file.exists() and recorded == spaced_digest(text := file.read_text()):
+        return digest(text)
+    return recorded
 
 
 # ── which parts ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -425,7 +438,7 @@ def call_prompt(name: str) -> str:
 
 @functools.lru_cache(None)
 def sources() -> dict[str, list[str]]:
-    return {p.name: p.read_text(errors="replace").splitlines() for p in sorted(cc.GAME.glob("*.c"))}
+    return {p.name: cformat.read(p).splitlines() for p in sorted(cc.GAME.glob("*.c"))}
 
 
 @functools.lru_cache(None)
@@ -454,7 +467,7 @@ def call_sites(name: str, limit: int = 6) -> list[str]:
         for f, i in mentions().get(fn, []):
             line = sources()[f][i].strip()
             who = owner_at(f, i)
-            if who == name or line.startswith(("/*", "*", "Next ")) or line.endswith(";") and re.match(r"(?:static |struct |const )*\w+ \*?\w+\([^=]*\);$", line) and "=" not in line and not line.startswith(fn):
+            if who == name or line.startswith(("/*", "*", "Next ")) or line.endswith(";") and re.match(r"(?!return\b|else\b)(?:static |struct |const )*\w+ \*?\w+\([^=]*\);$", line) and "=" not in line and not line.startswith(fn):
                 continue
             out.append(f"{who}: `{line[:150]}`")
     return list(dict.fromkeys(out))[:limit]
@@ -746,6 +759,7 @@ TEST_SLOTS: Any = None             # a semaphore: more model calls than tests at
 def check(name: str, code: str, old: str, task: str = "own") -> tuple[bool, str]:
     with TEST_SLOTS or contextlib.nullcontext():
         ok, report = cc.check(name, code)
+    code, old = cformat.reading(code), cformat.reading(old)         # compared in one layout; the report above gives the lines of CODE
     bad = tricks(code, old) + register_calls(name, code)
     if not bad and (ok or report.startswith(cc.NOT_IDIOMATIC[:40])):
         bad = [f"{t}.{f}: the header struct {h} has this member as `{g}`; use {h} (a local layout is for memory no header struct names)"
@@ -885,13 +899,15 @@ def in_batch() -> set[str]:
 
 def open_parts(task: str, which: str = "", retry: bool = False) -> list[str]:
     names = TASKS[task][0]()
+    cformat.prepare([cc.typed_file_parts()[n][1].text for n in names if n in cc.typed_file_parts()]
+                    + [f.read_text() for n in names if (f := rdir(n) / "old_part.c").exists()])
     busy = in_batch() | (set() if retry else refused_parts())
     out = []
     for n in names:
         if n in busy or unreachable(n):
             continue
         r = record(n)
-        if r and not retry and (r["installed"] or r["passed"] or r["old"] == digest(cc.typed_file_parts()[n][1].text)):
+        if r and not retry and (r["installed"] or r["passed"] or digest_of(r["old"], rdir(n) / "old_part.c") == digest(cc.typed_file_parts()[n][1].text)):
             continue
         if which and not re.fullmatch(which, group(n)):
             continue
@@ -992,7 +1008,7 @@ def recheck_one(name: str) -> tuple[str, bool, str]:
     assert r is not None
     old = cc.typed_file_parts()[name][1].text
     try:
-        code = with_prototypes(name, (d / "code.c").read_text())
+        code = with_prototypes(name, cformat.reading((d / "code.c").read_text()))
         ok, report = check(name, code, layout_body(old), r["task"])
     except Exception as e:      # a stored text from another tree (a header member it knew by another name) fails alone, not the run
         return name, False, f"{type(e).__name__}: {str(e)[:300]}"
@@ -1109,6 +1125,7 @@ def refill(name: str) -> dict[str, Any] | None:
 
 def machine_code(name: str, code: str) -> str:
     """The adapters of CODE compiled (-O2, everything of the part inlined), without labels: equal text is equal behaviour on every path."""
+    code = cformat.reading(code)
     src = farm_includes() + re.sub(r"^((?:const |struct )?\w+ \*?\w+\([^;{}()]*\) \{)", r"static inline \1", re.sub(r"^static inline ", "static ", farm.finished(name, code), flags=re.M), flags=re.M)
     r = subprocess.run(["gcc", "-m32", "-w", "-O2", "-S", "-xc", "-", "-o", "-", "-fno-asynchronous-unwind-tables", "-fno-strict-aliasing", "-DTARGET_FLAT", "-DDIFFTEST",
                         f"-I{ROOT}/cport/include", f"-I{ROOT}/cport/host"], input=src.replace("static inline Next", "Next"), capture_output=True, text=True, timeout=120)
@@ -1144,7 +1161,8 @@ def coverage_one(name: str) -> tuple[str, dict[str, Any]]:
 def waits(r: dict[str, Any]) -> str:
     """Why the result R waits: a branch no call takes, in code that the rewrite changed."""
     c = r.get("coverage")
-    if c is None or c["code"] != digest((rdir(r["name"]) / "code.c").read_text()):
+    code = rdir(r["name"]) / "code.c"
+    if c is None or digest_of(c["code"], code) != digest(code.read_text()):
         return "its branch coverage is not measured (model_tasks.py coverage)"
     if c["missing"] and not c["same_code"]:
         return "no call takes " + "; ".join(f"{n}: {', '.join(m)}" for n, m in c["missing"].items())
@@ -1189,10 +1207,10 @@ def stale(name: str) -> str:
     if digest(parts[name][1].text) != digest((rdir(name) / "old_part.c").read_text()):
         return "the part changed since"
     was, now = json.loads((rdir(name) / "deps.json").read_text()), interface(name)
-    gone = [k for k in now if was.get(k) != now[k]]
+    gone = [k for k in now if squash(was.get(k, "")) != squash(now[k])]
     if gone:
         return f"its {', '.join(gone)} changed since"
-    return "; ".join(x for x in register_calls(name, (rdir(name) / "code.c").read_text()) if x.startswith("the prototype"))
+    return "; ".join(x for x in register_calls(name, cformat.reading((rdir(name) / "code.c").read_text())) if x.startswith("the prototype"))
 
 
 def cmd_exports(a: argparse.Namespace) -> None:
@@ -1252,7 +1270,7 @@ def cmd_install(a: argparse.Namespace) -> None:
             print(f"not installed {n}: {why}")
         else:
             todo.append(n)
-    held = clashes({n: (rdir(n) / "code.c").read_text() for n in todo}, {n: cc.typed_file_parts()[n][1].text for n in todo})
+    held = clashes({n: cformat.reading((rdir(n) / "code.c").read_text()) for n in todo}, {n: cc.typed_file_parts()[n][1].text for n in todo})
     for n, why in sorted(held.items()):
         print(f"not installed {n}: {why}")
     todo = [n for n in todo if n not in held]
@@ -1261,12 +1279,12 @@ def cmd_install(a: argparse.Namespace) -> None:
         return
     parts = cc.typed_file_parts()
     home = {n: parts[n][0] for n in todo}
-    files, placed, refused = place(todo, home, {n: farm.finished(n, (rdir(n) / "code.c").read_text().rstrip()) for n in todo},
+    files, placed, refused = place(todo, home, {n: cformat.reading(farm.finished(n, (rdir(n) / "code.c").read_text().rstrip())) for n in todo},
                                             layout.read_game(game_dir=str(cc.GAME)))
     for n, why in refused.items():
         print(f"not installed {n}: {why}")
     for f in {home[n] for n in placed}:
-        (cc.GAME / f).write_text(files[f])
+        cformat.write(cc.GAME / f, files[f])
     for n in placed:
         r = record(n)
         r["installed"] = True
@@ -1280,7 +1298,7 @@ def old_parts(files: dict[str, str], names: Iterable[str]) -> dict[str, str]:
     for file, text in files.items():
         head, parts = layout.parts_of(file, text)
         if any(p.owner in gone for p in parts):
-            texts = [(rdir(p.owner) / "old_part.c").read_text().rstrip("\n") if p.owner in gone else p.text for p in parts]
+            texts = [cformat.reading((rdir(p.owner) / "old_part.c").read_text()) if p.owner in gone else p.text for p in parts]
             out[file] = head + "\n\n".join(texts) + "\n"
     return out
 
@@ -1288,7 +1306,7 @@ def old_parts(files: dict[str, str], names: Iterable[str]) -> dict[str, str]:
 def take_out(names: dict[str, str]) -> None:
     """Put the parts from before the rewrite back for NAMES (name -> why); their results stay stored, refused."""
     for file, text in old_parts(layout.read_game(game_dir=str(cc.GAME)), names).items():
-        (cc.GAME / file).write_text(text)
+        cformat.write(cc.GAME / file, text)
     for n, why in names.items():
         r = record(n)
         assert r is not None

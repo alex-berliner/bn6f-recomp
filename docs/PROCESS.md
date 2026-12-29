@@ -115,6 +115,27 @@ or comments (check exits 2 then).
 | `tools/lifter/splits.txt` | Where large lifted modules are split into parts (fixed addresses). |
 | `tools/lifter/golden/` | The golden test's reference (`golden.py`). |
 
+### Formatting
+
+The C in `cport/src/game` has one layout, made by clang-format 21.1.2 with the style file
+`cport/src/game/.clang-format` (120 columns, braces around every body). The version is pinned, because
+another version lays code out differently. Install it with `uv tool install clang-format==21.1.2`.
+
+- `python3 tools/cformat.py check` lists the files that are not formatted. `python3 tools/cformat.py apply
+  [FILES]` formats them.
+- The gate has a `format` check for the staged files. `python3 tools/gate.py --all` checks every file.
+- Generated and lifted C, the headers and `cport/src/gba` are not formatted.
+
+Many tools read this C with regular expressions that expect a statement or a function head on one line.
+They do not read the files directly. `cformat.read(path)` gives the *reading layout*: the file with every
+wrapped statement and function head joined to one line. A tool edits that text and saves it with
+`cformat.write(path, text)`, which formats it. `cformat.reading(text)` does the same for C from outside the
+tree (a stored rewrite, a model's answer), so a rewrite saved in an older layout still installs. A new
+tool that matches this C with patterns uses these three functions.
+
+A layout change must not change the ROM. `./build.sh && sha1sum cport/build/bn6f_lifted.gba` in a clean clone
+shows it: the folder in the old and in the new layout gives the same hash.
+
 ### Writing readable code
 
 - Registers: `R0`..`R12`, `SP`, `LR`; memory: `LD8/16/32`, `ST8/16/32`,
@@ -1872,4 +1893,4 @@ prints 91.
   - 12 captured functions were never called on any route.
   - The NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-11 21:55 EST
+Last updated: 2026-12-29 04:09 EST

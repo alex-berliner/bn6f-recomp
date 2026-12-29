@@ -60,7 +60,7 @@ Next sprite_update(void) {
     R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
-    SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow);  /* C and V */
+    SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow); /* C and V */
     SET_FLAGS_NZ(update.palette_row);
     RETURN_TO_CALLER();
 }
@@ -117,8 +117,9 @@ u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHe
         const u32 *categoryList = SpritePointersList[category / sizeof(u32)];
         spriteData = categoryList[index];
         /* Entries with the top bit set fall back to the white dot placeholder */
-        if ((s32)spriteData < 0)
+        if ((s32)spriteData < 0) {
             spriteData = A_spriteWhiteDot;
+        }
     }
 
     call_sprite_initialize(spriteData, sprite);
@@ -130,15 +131,15 @@ u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHe
 Next sprite_load(void) {
     ObjectHeader *object = G(ObjectHeader, R5);
     R1 = load_object_sprite_sprite_load(R0, R1, R2, object);
-    R5 = (u32)(uintptr_t)object;    /* r5 is preserved, though sprite_initialize was given the sprite pointer */
+    R5 = (u32)(uintptr_t)object; /* r5 is preserved, though sprite_initialize was given the sprite pointer */
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_initialize ── */
 /* Sprite field defaults. */
 enum {
-    ANIMATION_RESOURCE_OFFSET = 4,   /* the animation resource pointer is the base plus this */
-    DEFAULT_CELL_SIZE_8X8 = 8,       /* default OamAttributes and CurFrame */
+    ANIMATION_RESOURCE_OFFSET = 4, /* the animation resource pointer is the base plus this */
+    DEFAULT_CELL_SIZE_8X8 = 8,     /* default OamAttributes and CurFrame */
 };
 
 /* Value stored in SpriteAttrs2Ptr when no attribute block is attached. */
@@ -219,8 +220,9 @@ void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32
     u32 spriteData = guiSpritePtrs[spriteId];
 
     /* negative entries (ROM/RAM pointers with bit 31 set) fall back */
-    if ((s32)spriteData < 0)
+    if ((s32)spriteData < 0) {
         spriteData = fallbackSprite;
+    }
 
     call_sprite_initialize_initGuiSprite_8002770(spriteData, (uintptr_t)sprite);
     sprite->SpriteFlags2 = spriteByte3;
@@ -252,7 +254,7 @@ static inline void call_sprite_initialize_sprite_initMugshot(u32 resource_base, 
 }
 
 enum {
-    MUGSHOT_INITIAL_FRAME = 0x80  /* current-frame value given to a freshly set up mugshot */
+    MUGSHOT_INITIAL_FRAME = 0x80 /* current-frame value given to a freshly set up mugshot */
 };
 
 /* sprite_initMugshot: looks up the mugshot sprite data for an index, initializes
@@ -293,7 +295,7 @@ Next sprite_setRenderFlushState_80027B4(void) {
 /* ── sprite_initBattleFadeGfxState_80027C4 ── */
 /* Reset values for the battle fade graphics state block. */
 #define FADE_GFX_RESET_IS_ACTIVE 0xC
-#define FADE_GFX_RESET_TIMER 0x32F
+#define FADE_GFX_RESET_TIMER     0x32F
 
 /* Reset the battle fade graphics state block: clear the index byte, set the
  * active byte at +0 to FADE_GFX_RESET_IS_ACTIVE, and set the timer halfword to
@@ -313,11 +315,7 @@ Next sprite_initBattleFadeGfxState_80027C4(void) {
 }
 
 /* ── palette_InitTransferState_80027D4 ── */
-enum {
-    PALETTE_DMA_ENTRY_SIZE = 4,
-    PALETTE_DMA_ENTRY_COUNT = 10,
-    PALETTE_DMA_TRANSFER_LENGTH = 0x2FF
-};
+enum { PALETTE_DMA_ENTRY_SIZE = 4, PALETTE_DMA_ENTRY_COUNT = 10, PALETTE_DMA_TRANSFER_LENGTH = 0x2FF };
 
 /* Initialize the palette DMA transfer task. */
 static void palette_init_transfer_state(void) {
@@ -338,10 +336,10 @@ Next palette_InitTransferState_80027D4(void) {
  *   +0x2 (u16): 0x2FF
  * The literal pool word at 0x08002810 is 0x2FF. The disassembly comment "=0xff"
  * is wrong: the game stores 0x2FF, so byte +0x3 becomes 0x02. */
-#define SPRITE_PROJECTION_BLOCK   byte_20098A8
-#define SPRITE_PROJECTION_MODE_A  8
-#define SPRITE_PROJECTION_MODE_B  4
-#define SPRITE_PROJECTION_LIMIT   0x2FF
+#define SPRITE_PROJECTION_BLOCK  byte_20098A8
+#define SPRITE_PROJECTION_MODE_A 8
+#define SPRITE_PROJECTION_MODE_B 4
+#define SPRITE_PROJECTION_LIMIT  0x2FF
 
 /* Reset the sprite projection parameter block. */
 static void init_sprite_projection(void) {
@@ -359,12 +357,12 @@ Next battle_initSpriteProjection(void) {
 
 /* ── sprite_initPlacementSettings ── */
 /* Starting values of the sprite placement block at byte_20098A8. */
-#define PLACEMENT_BYTE_START_VALUE 0x10     /* byte_20098A8 (unk_00) */
-#define PLACEMENT_WORD_START_VALUE 0x2FF    /* halfword at 0x20098AA */
+#define PLACEMENT_BYTE_START_VALUE 0x10  /* byte_20098A8 (unk_00) */
+#define PLACEMENT_WORD_START_VALUE 0x2FF /* halfword at 0x20098AA */
 
 /* Reset the sprite placement settings to their starting values. */
 void init_placement_settings(void) {
-    byte_20098A8.unk_01 = 0;                /* projection: isometric */
+    byte_20098A8.unk_01 = 0; /* projection: isometric */
     byte_20098A8.unk_00 = PLACEMENT_BYTE_START_VALUE;
     word_20098AA = PLACEMENT_WORD_START_VALUE;
 }
@@ -412,13 +410,15 @@ u32 load_sprite_palette(u32 sprite) {
     u32 slot = LD8(sprite + 0x15) >> 4;
     u32 dest = A_byte_3001550 + slot * PALETTE_SIZE;
 
-    for (u32 offset = 0; offset < PALETTE_SIZE; offset += 4)
+    for (u32 offset = 0; offset < PALETTE_SIZE; offset += 4) {
         ST32(dest + offset, LD32(source + offset));
+    }
 
     /* Tint halfword: bit 15 selects subtraction, bits 0-14 are an RGB15 colour. */
     u32 tint = LD16(sprite + 6);
-    if (tint == 0)
+    if (tint == 0) {
         return dest;
+    }
 
     u32 color = tint & 0x7FFF;
     u32 operation = (tint >> 15) * 4;
@@ -445,14 +445,18 @@ Next sprite_resetPaletteCount_800286C(void) {
 
 /* ── sprite_loadAnimFrameTiles_8002874 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r6; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result;
+typedef struct {
+    u32 r3, r4, r6;
+    bool c, v;
+} call_QueueEightWordAlignedGFXTransfer_result;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1,
+                                                                                                 u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_QueueEightWordAlignedGFXTransfer_result){R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Upload the animation frame that the object's frame pointer now selects.
@@ -461,14 +465,15 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
 void load_anim_frame_tiles(Rec_load_anim_frame_tiles_obj *obj) {
     u32 *frame = G(u32, *obj->unk_1C + obj->unk_18);
 
-    if ((u32)(uintptr_t)frame == obj->unk_24)
+    if ((u32)(uintptr_t)frame == obj->unk_24) {
         return;
+    }
 
-    obj->unk_24 = (u32)(uintptr_t)frame;                 /* remember the uploaded frame */
+    obj->unk_24 = (u32)(uintptr_t)frame; /* remember the uploaded frame */
 
-    u32 tile_bytes = *frame;            /* size word at the frame record */
-    u32 tile_src = (u32)(uintptr_t)frame + 4;                /* tile data follows the size word */
-    u32 vram_dest = 0x06010000u + ((u32)obj->unk_08 << 5);   /* OBJ tile base + slot offset */
+    u32 tile_bytes = *frame;                               /* size word at the frame record */
+    u32 tile_src = (u32)(uintptr_t)frame + 4;              /* tile data follows the size word */
+    u32 vram_dest = 0x06010000u + ((u32)obj->unk_08 << 5); /* OBJ tile base + slot offset */
 
     call_QueueEightWordAlignedGFXTransfer(tile_src, vram_dest, tile_bytes);
 }
@@ -482,7 +487,7 @@ Next sprite_loadAnimFrameTiles_8002874(void) {
 /* ── sprite_resetObjVars_800289C ── */
 void word_fill_WordFill(u32 dest, u32 size, u32 value);
 
-#define WORD_ALL_ONES 0xFFFFFFFF   /* a word with every bit set */
+#define WORD_ALL_ONES 0xFFFFFFFF /* a word with every bit set */
 
 enum {
     SPRITE_OBJ_TABLE_FILL_SIZE = 0x388 /* size of the object table, as handed to WordFill */
@@ -542,8 +547,8 @@ void init_uncomp_sprite_state(u32 slot_value) {
 
     call_ZeroFillByWord(A_byte_200DCA0, ZERO_FILL_STATE_RECORD);
     dword_200DCEC = slot_value;
-    fill_halfwords_HalfwordFill(A_byte_200DCA0 + STATE_HALFWORD_TABLE_OFFSET,
-                                STATE_HALFWORD_TABLE_BYTES, STATE_HALFWORD_TABLE_FILL);
+    fill_halfwords_HalfwordFill(A_byte_200DCA0 + STATE_HALFWORD_TABLE_OFFSET, STATE_HALFWORD_TABLE_BYTES,
+                                STATE_HALFWORD_TABLE_FILL);
     call_ByteFill(state->ByteTable, STATE_BYTE_TABLE_BYTES, STATE_BYTE_TABLE_FILL);
 }
 
@@ -557,22 +562,25 @@ Next initUncompSpriteState_80028d4(void) {
 
 /* ── uncompSprite_8002906 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+typedef struct {
+    u32 r3;
+} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
 /* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit_uncompSprite_8002906(u32 r0, u32 r1) {
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit_uncompSprite_8002906(
+    u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R3 };
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R3};
 }
 
 /* Queue-table layout at the base of A_byte_200DCA0 (the sprite load queue). */
-#define SPRITE_VRAM_LIMIT        0x2040000u /* a load may not end at or past this address */
-#define LOAD_QUEUE_MAX           12         /* the queue holds at most 12 loads */
-#define LOAD_QUEUE_COUNT         0x00       /* byte: number of queued loads */
-#define LOAD_QUEUE_KEYS          0x04       /* halfword per entry: (type << 8) | index */
-#define LOAD_QUEUE_DESTS         0x1C       /* word per entry: destination + 4 */
-#define LOAD_QUEUE_NEXT_DEST     0x4C       /* word: next free destination in VRAM */
+#define SPRITE_VRAM_LIMIT    0x2040000u /* a load may not end at or past this address */
+#define LOAD_QUEUE_MAX       12         /* the queue holds at most 12 loads */
+#define LOAD_QUEUE_COUNT     0x00       /* byte: number of queued loads */
+#define LOAD_QUEUE_KEYS      0x04       /* halfword per entry: (type << 8) | index */
+#define LOAD_QUEUE_DESTS     0x1C       /* word per entry: destination + 4 */
+#define LOAD_QUEUE_NEXT_DEST 0x4C       /* word: next free destination in VRAM */
 
 /* Decompresses every sprite in the list into VRAM and records it in the load queue.
  * Stops at the 0xFF terminator (returns TRUE), or returns FALSE without decompressing
@@ -585,8 +593,9 @@ u32 uncomp_sprite_list(u32 sprite_load) {
 
     for (;;) {
         u32 type = LD8(p + oSpriteLoadData_SpriteTypeOffset);
-        if (type == 0xFF)
+        if (type == 0xFF) {
             return TRUE;
+        }
 
         u32 index = LD8(p + oSpriteLoadData_SpriteIndex);
 
@@ -598,10 +607,12 @@ u32 uncomp_sprite_list(u32 sprite_load) {
         u32 size = LD32(src) >> 8;
         u32 key = (type << 8) | index;
 
-        if ((s32)(dest + size) >= (s32)SPRITE_VRAM_LIMIT)
+        if ((s32)(dest + size) >= (s32)SPRITE_VRAM_LIMIT) {
             return FALSE;
-        if (LD8(queue + LOAD_QUEUE_COUNT) >= LOAD_QUEUE_MAX)
+        }
+        if (LD8(queue + LOAD_QUEUE_COUNT) >= LOAD_QUEUE_MAX) {
             return FALSE;
+        }
 
         /* Record the load in the queue. */
         u32 count = LD8(queue + LOAD_QUEUE_COUNT);
@@ -628,15 +639,15 @@ Next uncompSprite_8002906(void) {
 /* Table of ids and their 32-bit values, searched by id; layout as this function uses it. */
 enum { ID_TABLE_COUNT = 12 };
 
-
 /* Returns the value of the first entry whose id matches, or 0 if none does. */
 u32 lookup_value_for_id(u32 id) {
     /* byte_200DCA0 has no typed global in the headers */
     const IdValueTable *table = byte_200DCA0;
 
     for (u32 i = 0; i < ID_TABLE_COUNT; i++) {
-        if (id == table->ids[i])
+        if (id == table->ids[i]) {
             return table->values[i];
+        }
     }
     return 0;
 }
@@ -649,12 +660,14 @@ Next lookupValueForIdInTableAt_200DCA0_8002986(void) {
 
 /* ── decompSprites_80029A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4; } call_enemy_getArmPosition_800F26C_result;
+typedef struct {
+    u32 r0, r1, r4;
+} call_enemy_getArmPosition_800F26C_result;
 /* register form: generated wrapper: enemy_getArmPosition_800F26C has no typed C interface yet */
 static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition_800F26C(u32 r0) {
     R0 = r0;
     GUEST_CALL(enemy_getArmPosition_800F26C);
-    return (call_enemy_getArmPosition_800F26C_result){ R0, R1, R4 };
+    return (call_enemy_getArmPosition_800F26C_result){R0, R1, R4};
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
@@ -664,18 +677,18 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
 }
 
 /* Layout of the decompressed-sprite cache at byte_200DCA0 */
-#define SPRITE_CACHE        A_byte_200DCA0
-#define CACHE_COUNT         0x00    /* u8: number of slots in use */
-#define CACHE_IDS           0x04    /* u16[12]: sprite id held by each slot */
-#define CACHE_DATA_PTRS     0x1C    /* u32[12]: decompressed data of each slot */
-#define CACHE_NEXT_FREE     0x4C    /* u32: next free byte of the decompression area */
-#define CACHE_SLOTS         12
-#define CACHE_AREA_END      A_dword_2033000
+#define SPRITE_CACHE    A_byte_200DCA0
+#define CACHE_COUNT     0x00 /* u8: number of slots in use */
+#define CACHE_IDS       0x04 /* u16[12]: sprite id held by each slot */
+#define CACHE_DATA_PTRS 0x1C /* u32[12]: decompressed data of each slot */
+#define CACHE_NEXT_FREE 0x4C /* u32: next free byte of the decompression area */
+#define CACHE_SLOTS     12
+#define CACHE_AREA_END  A_dword_2033000
 
-#define LIST_ENTRY_SIZE     4
-#define LIST_TYPE_MASK      0xF0
-#define LIST_TYPE_END       0xF0
-#define LIST_TYPE_EMPTY     0x00
+#define LIST_ENTRY_SIZE 4
+#define LIST_TYPE_MASK  0xF0
+#define LIST_TYPE_END   0xF0
+#define LIST_TYPE_EMPTY 0x00
 
 /* Turn a list entry's index into a sprite id: (category offset << 8) | sprite number.
  * register form: the sprite table base lives in r4 across enemy_getArmPosition_800F26C,
@@ -691,8 +704,9 @@ static u32 lookup_sprite_id(u32 index, u32 *spriteTable) {
 
 static bool is_sprite_cached(u32 spriteId) {
     for (u32 slot = 0; slot < CACHE_SLOTS; slot++) {
-        if (LD16(SPRITE_CACHE + CACHE_IDS + slot * 2) == spriteId)
+        if (LD16(SPRITE_CACHE + CACHE_IDS + slot * 2) == spriteId) {
             return true;
+        }
     }
     return false;
 }
@@ -705,31 +719,37 @@ bool decompress_listed_sprites(u32 entry) {
 
     for (;; entry += LIST_ENTRY_SIZE) {
         u32 type = LD8(entry) & LIST_TYPE_MASK;
-        if (type == LIST_TYPE_END)
+        if (type == LIST_TYPE_END) {
             return true;
-        if (type == LIST_TYPE_EMPTY)
+        }
+        if (type == LIST_TYPE_EMPTY) {
             continue;
+        }
 
         /* 9-bit index: byte 2 plus the low bit of byte 3 */
         u32 index = LD8(entry + 2);
         index += (LD8(entry + 3) & 1) << 8;
 
         u32 spriteId = lookup_sprite_id(index, &spriteTable);
-        if (is_sprite_cached(spriteId))
+        if (is_sprite_cached(spriteId)) {
             continue;
+        }
 
         u32 *categoryTable = G(u32, LD32(spriteTable + (spriteId >> 8)));
         u32 spritePtr = categoryTable[(spriteId & 0xFF)];
-        if ((s32)spritePtr >= 0)
-            continue;                       /* top bit clear: not compressed */
+        if ((s32)spritePtr >= 0) {
+            continue; /* top bit clear: not compressed */
+        }
 
         u32 *src = G(u32, spritePtr & 0x7FFFFFFF);
-        u32 size = *src >> 8;          /* size from the LZ77 header */
-        if ((s32)(dest + size) >= (s32)CACHE_AREA_END)
+        u32 size = *src >> 8; /* size from the LZ77 header */
+        if ((s32)(dest + size) >= (s32)CACHE_AREA_END) {
             return false;
+        }
 
-        if (LD8(SPRITE_CACHE + CACHE_COUNT) >= CACHE_SLOTS)
+        if (LD8(SPRITE_CACHE + CACHE_COUNT) >= CACHE_SLOTS) {
             return false;
+        }
 
         /* claim a slot, then decompress into it */
         u32 slot = LD8(SPRITE_CACHE + CACHE_COUNT);
@@ -762,13 +782,13 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(u32 
  *   +0x04  u16  sprite key of each entry
  *   +0x1C  u32  address of each entry's sprite data
  * dword_200DCEC holds the next free address in the decompression buffer. */
-#define LOADED_SPRITE_COUNT     A_byte_200DCA0
-#define LOADED_SPRITE_KEYS      (A_byte_200DCA0 + 0x04)
-#define LOADED_SPRITE_DATA      (A_byte_200DCA0 + 0x1C)
-#define SPRITE_BUFFER_NEXT      dword_200DCEC
-#define SPRITE_BUFFER_END       A_dword_2033000
-#define MAX_LOADED_SPRITES      12
-#define SPRITE_COMPRESSED_FLAG  0x80000000u
+#define LOADED_SPRITE_COUNT    A_byte_200DCA0
+#define LOADED_SPRITE_KEYS     (A_byte_200DCA0 + 0x04)
+#define LOADED_SPRITE_DATA     (A_byte_200DCA0 + 0x1C)
+#define SPRITE_BUFFER_NEXT     dword_200DCEC
+#define SPRITE_BUFFER_END      A_dword_2033000
+#define MAX_LOADED_SPRITES     12
+#define SPRITE_COMPRESSED_FLAG 0x80000000u
 
 /* If the sprite is stored compressed, unpack it into the sprite buffer and
  * record it in the loaded-sprite table.
@@ -782,20 +802,23 @@ bool decompress_sprite(u32 category, u32 index) {
 
     u32 *list = G(u32, LD32(A_SpritePointersList + (key >> 8)));
     u32 pointer = list[(key & 0xFF)];
-    if (!(pointer & SPRITE_COMPRESSED_FLAG))
+    if (!(pointer & SPRITE_COMPRESSED_FLAG)) {
         return false;
+    }
 
     u32 *src = G(u32, pointer & ~SPRITE_COMPRESSED_FLAG);
-    u32 size = *src >> 8;          /* unpacked size, from the LZ77 header */
-    if ((s32)(dest + size) >= (s32)SPRITE_BUFFER_END)
+    u32 size = *src >> 8; /* unpacked size, from the LZ77 header */
+    if ((s32)(dest + size) >= (s32)SPRITE_BUFFER_END) {
         return false;
+    }
 
     u32 count = LD8(LOADED_SPRITE_COUNT);
-    if (count >= MAX_LOADED_SPRITES)
+    if (count >= MAX_LOADED_SPRITES) {
         return false;
+    }
 
     ST16(LOADED_SPRITE_KEYS + count * 2, key);
-    ST32(LOADED_SPRITE_DATA + count * 4, dest + 4);   /* data starts after a 4-byte prefix */
+    ST32(LOADED_SPRITE_DATA + count * 4, dest + 4); /* data starts after a 4-byte prefix */
     ST8(LOADED_SPRITE_COUNT, count + 1);
 
     call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress((uintptr_t)src, dest);
@@ -813,11 +836,10 @@ Next sprite_decompress(void) {
 /* Sprite-queue pop for sprite_popLastEntryIfBit31_8002ADE (bn6f sprite.s:783).
  * Queue at A_byte_200DCA0: byte count at +0, 16-bit entries from +4,
  * 32-bit slots from +0x1C, running 32-bit total at +0x4C. */
-#define SPRITE_QUEUE          A_byte_200DCA0
-#define SPRITE_QUEUE_ENTRIES  4                                  /* 16-bit entries start here */
-#define SPRITE_QUEUE_SLOTS    0x1C                               /* 32-bit slots start here */
-#define SPRITE_QUEUE_TOTAL    (A_dword_200DCEC - A_byte_200DCA0) /* running total */
-
+#define SPRITE_QUEUE         A_byte_200DCA0
+#define SPRITE_QUEUE_ENTRIES 4                                  /* 16-bit entries start here */
+#define SPRITE_QUEUE_SLOTS   0x1C                               /* 32-bit slots start here */
+#define SPRITE_QUEUE_TOTAL   (A_dword_200DCEC - A_byte_200DCA0) /* running total */
 
 SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     SpriteQueuePopResult res;
@@ -829,8 +851,9 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     res.record_address = r8;
     res.count_or_bank = count;
 
-    if (count == 0)                       /* empty queue: nothing to pop */
+    if (count == 0) { /* empty queue: nothing to pop */
         return res;
+    }
 
     /* Look at the newest entry: its high byte selects a sprite bank, its low byte a word offset. */
     top = count - 1;
@@ -839,8 +862,9 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     value = LD32(bank + ((entry & 0xFF) << 2));
     res.entry_value = value;
     res.count_or_bank = bank;
-    if ((s32)value >= 0)                  /* not marked for release: leave the queue alone */
+    if ((s32)value >= 0) { /* not marked for release: leave the queue alone */
         return res;
+    }
 
     /* Marked entry: the low 31 bits point at a record whose top 24 bits are
      * taken off the running total. The entry is then removed from the queue. */
@@ -867,13 +891,15 @@ Next sprite_popLastEntryIfBit31_8002ADE(void) {
 
 /* ── sprite_decompressTemp ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_sprite_clearSlot_8002BCC_result;
+typedef struct {
+    u32 r0, r5;
+} call_sprite_clearSlot_8002BCC_result;
 void sprite_clear_slot(BattleObject *slot_base);
 /* register form: generated wrapper: sprite_clearSlot_8002BCC runs its typed function sprite_clear_slot directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC(BattleObject *r5) {
     R5 = (u32)(uintptr_t)r5;
     sprite_clear_slot(G(BattleObject, R5));
-    return (call_sprite_clearSlot_8002BCC_result){ R0, R5 };
+    return (call_sprite_clearSlot_8002BCC_result){R0, R5};
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
@@ -889,12 +915,12 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(
  * Returns r0 = 1 on success, 0 on failure. r1..r3 on exit hold the entry values of
  * r8, r9, r12; r4..r9 and r12 are unchanged. */
 
-#define SLOT_KEY_LIST_OFFSET   4        /* 12 halfword keys follow the count byte */
-#define SLOT_KEY_LIST_BYTES    0x18     /* 12 entries * 2 bytes */
-#define SLOT_DEST_LIST_OFFSET  0x1C     /* 12 destination pointers, 4 bytes each */
-#define SLOT_MAX_ENTRIES       0xC
-#define SLOT_FREE_PTR_OFFSET   (A_dword_200DCEC - A_byte_200DCA0)
-#define SLOT_BUFFER_LIMIT      A_dword_2033000
+#define SLOT_KEY_LIST_OFFSET  4    /* 12 halfword keys follow the count byte */
+#define SLOT_KEY_LIST_BYTES   0x18 /* 12 entries * 2 bytes */
+#define SLOT_DEST_LIST_OFFSET 0x1C /* 12 destination pointers, 4 bytes each */
+#define SLOT_MAX_ENTRIES      0xC
+#define SLOT_FREE_PTR_OFFSET  (A_dword_200DCEC - A_byte_200DCA0)
+#define SLOT_BUFFER_LIMIT     A_dword_2033000
 
 /* Result of the lookup/decompress step. cmp_a and cmp_b are the operands of the
  * last flag-setting compare on that path (SET_FLAGS_CMP gives the C and V flags). */
@@ -902,7 +928,6 @@ typedef struct {
     u32 loaded;
     u32 cmp_a, cmp_b;
 } DecompressOutcome;
-
 
 static DecompressOutcome outcome(u32 loaded, u32 cmp_a, u32 cmp_b) {
     DecompressOutcome out;
@@ -922,27 +947,31 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
     /* Key already listed in this slot: nothing to do. */
     for (i = 0; i < SLOT_KEY_LIST_BYTES; i += 2) {
         u32 listed = LD16(slot + SLOT_KEY_LIST_OFFSET + i);
-        if (key == listed)
+        if (key == listed) {
             return outcome(0, key, listed);
+        }
     }
 
     /* Look up the compressed data. The sprite has data only when bit 31 is set. */
     u32 *table = G(u32, LD32(A_SpritePointersList + (key >> 8)));
     u32 data_word = table[(key & 0xFF)];
-    if ((s32)data_word >= 0)
+    if ((s32)data_word >= 0) {
         return outcome(0, data_word, 0);
+    }
     u32 *src = G(u32, data_word & 0x7FFFFFFF);
 
     /* The decompressed size is in the LZ77 header. It must stay below the buffer limit. */
     u32 size = *src >> 8;
     u32 new_free = free_ptr + size;
-    if ((s32)new_free >= (s32)SLOT_BUFFER_LIMIT)
+    if ((s32)new_free >= (s32)SLOT_BUFFER_LIMIT) {
         return outcome(0, new_free, SLOT_BUFFER_LIMIT);
+    }
 
     /* The slot must have room for one more entry. */
     u32 count = LD8(slot);
-    if (count >= SLOT_MAX_ENTRIES)
+    if (count >= SLOT_MAX_ENTRIES) {
         return outcome(0, count, SLOT_MAX_ENTRIES);
+    }
 
     /* Record the key and the destination (free pointer + 4), then decompress into free_ptr.
      * The slot count is not changed here. */
@@ -955,9 +984,8 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
-                                                     BattleObject *entry_r5, u32 entry_r8,
-                                                     u32 entry_r9, u32 entry_r12) {
+SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1, BattleObject *entry_r5, u32 entry_r8,
+                                              u32 entry_r9, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R0 = entry_r0;
     SpriteDecompressResult res;
@@ -1054,12 +1082,13 @@ ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, Obj
     u32 sprite_offset = object_sprite_offset(object);
     ObjectSprite *sprite = object_sprite(object);
 
-    if ((sprite->OamModeFlags & SPRITE_SCALE_FLAGS_MASK) == 0)
-        return (ScaleParameters){ sprite_offset, raw_x, raw_y };
+    if ((sprite->OamModeFlags & SPRITE_SCALE_FLAGS_MASK) == 0) {
+        return (ScaleParameters){sprite_offset, raw_x, raw_y};
+    }
 
     u32 affine_index = (sprite->OamFlipAffine & SPRITE_AFFINE_INDEX_MASK) >> 1;
     AffineSetup setup = set_affine_entries(affine_tag, raw_x, affine_index, raw_y);
-    return (ScaleParameters){ setup.scale_y, A_math_sinTable, setup.table_index };
+    return (ScaleParameters){setup.scale_y, A_math_sinTable, setup.table_index};
 }
 
 /* Returns the object's sprite offset when its sprite does not use scaling,
@@ -1080,9 +1109,9 @@ Next sprite_setScaleParameters(void) {
 
 /* ── sprite_setObjWindowMode ── */
 /* Object-window mode lives in bits 2-3 of the sprite flags. */
-static const u32 SPRITE_OBJ_WINDOW_MODE_MASK = 0xC;  /* bits 2-3: object-window mode field */
-static const u32 SPRITE_OBJ_WINDOW_MODE = 0x8;       /* object-window mode value */
-static const u32 OBJ_WINDOW_MODE_RESULT = 0x8;       /* fixed value returned to the caller */
+static const u32 SPRITE_OBJ_WINDOW_MODE_MASK = 0xC; /* bits 2-3: object-window mode field */
+static const u32 SPRITE_OBJ_WINDOW_MODE = 0x8;      /* object-window mode value */
+static const u32 OBJ_WINDOW_MODE_RESULT = 0x8;      /* fixed value returned to the caller */
 
 /* Set the object-window mode bits (bits 2-3) on an object's sprite block.
  * Returns the fixed value 8, the new sprite flags, and the address of the
@@ -1116,17 +1145,13 @@ Next sprite_setObjWindowMode(void) {
  * The sprite data sits at the object base plus the high nibble of its
  * type/sprite-offset byte. Returns the sprite address and the new flag
  * value. */
-enum {
-    SPRITE_OFFSET_MASK = 0xF0,
-    SPRITE_OBJ_WINDOW_MASK = 0x0C
-};
+enum { SPRITE_OFFSET_MASK = 0xF0, SPRITE_OBJ_WINDOW_MASK = 0x0C };
 
 /* Layout of the object's sprite data as this function uses it. */
 typedef struct {
     u8 pad_00[0x11];
     u8 Flags;
 } ObjWindowSprite;
-
 
 SpriteFlagsResult disable_obj_window_mode(ObjectHeader *object) {
     u32 sprite_offset = object->SpriteOffset & SPRITE_OFFSET_MASK;
@@ -1135,7 +1160,7 @@ SpriteFlagsResult disable_obj_window_mode(ObjectHeader *object) {
     u32 flags = sprite->Flags & ~SPRITE_OBJ_WINDOW_MASK;
     sprite->Flags = flags;
 
-    SpriteFlagsResult result = { (uintptr_t)sprite, flags };
+    SpriteFlagsResult result = {(uintptr_t)sprite, flags};
     return result;
 }
 
@@ -1146,14 +1171,18 @@ Next sprite_disableObjWindowMode(void) {
 
 /* ── sprite_setAlpha_8002c7a ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_sprite_setAlpha_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r7;
+    bool z, n, c, v;
+} call_sprite_setAlpha_result;
 /* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
 static inline call_sprite_setAlpha_result call_sprite_setAlpha(u32 r0, u32 r2, u32 r5) {
     R0 = r0;
     R2 = r2;
     R5 = r5;
     GUEST_CALL(sprite_setAlpha);
-    return (call_sprite_setAlpha_result){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sprite_setAlpha_result){
+        R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Sprite alpha mode 4 (sprite flag bits 2-3): alpha blending. */
@@ -1175,10 +1204,10 @@ Next sprite_setAlpha_8002c7a(void) {
 /* ── sprite_setAlpha ── */
 
 enum {
-    SPRITE_BLEND_FLAGS_MASK = 0x0C,    /* sprite flag bits replaced by the caller's bits */
-    BLEND_FIRST_TARGETS_MASK = 0x3F,   /* first blend targets, without the effect mode bits */
-    BLEND_ALL_SECOND_TARGETS = 0x3F,   /* every layer is a second blend target */
-    BLEND_COEFFICIENT_MAX = 16         /* the two blend coefficients add up to this */
+    SPRITE_BLEND_FLAGS_MASK = 0x0C,  /* sprite flag bits replaced by the caller's bits */
+    BLEND_FIRST_TARGETS_MASK = 0x3F, /* first blend targets, without the effect mode bits */
+    BLEND_ALL_SECOND_TARGETS = 0x3F, /* every layer is a second blend target */
+    BLEND_COEFFICIENT_MAX = 16       /* the two blend coefficients add up to this */
 };
 
 /* Set the object's sprite blend flags and write the alpha level into the toolkit's alpha block. */
@@ -1197,13 +1226,8 @@ SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, Ob
     blend->BlendSecondTargets = BLEND_ALL_SECOND_TARGETS;
 
     /* The values the original leaves behind, then the operand of its last negation (for the flags). */
-    SpriteAlphaResult_sprite_setAlpha res = {
-        BLEND_ALL_SECOND_TARGETS,
-        firstTargets,
-        0,
-        (uintptr_t)blend,
-        alpha - BLEND_COEFFICIENT_MAX
-    };
+    SpriteAlphaResult_sprite_setAlpha res = {BLEND_ALL_SECOND_TARGETS, firstTargets, 0, (uintptr_t)blend,
+                                             alpha - BLEND_COEFFICIENT_MAX};
     return res;
 }
 
@@ -1232,8 +1256,7 @@ enum {
 /* Set the two-bit mode field in the flag byte of an object's sprite record to 1,
  * leaving the other bits as they are. */
 static void set_sprite_mode_field(ObjectHeader *obj) {
-    SpriteModeRecord *sprite =
-        (SpriteModeRecord *)((u8 *)obj + (obj->SpriteOffset & SPRITE_RECORD_OFFSET_MASK));
+    SpriteModeRecord *sprite = (SpriteModeRecord *)((u8 *)obj + (obj->SpriteOffset & SPRITE_RECORD_OFFSET_MASK));
     sprite->ModeFlags = (sprite->ModeFlags & ~SPRITE_MODE_FIELD_MASK) | SPRITE_MODE_FIELD_ONE;
 }
 
@@ -1325,7 +1348,8 @@ Next sprite_getRecordByte11Bit2_8002CF6(void) {
 /* ── sprite_projectAndCullLongcall ── */
 /* Long call into sprite_projectAndCull, which is reached through its code address.
  * r5 (the caller's object) is restored afterwards, as the original's push/pop does. */
-static void longcall_project_and_cull(u32 arg, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+static void longcall_project_and_cull(
+    u32 arg, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = arg;
     R5 = object;
     GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
@@ -1361,7 +1385,7 @@ void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr) {
     R5 = (u32)(uintptr_t)obj;
     u32 raw_off = obj->SpriteOffset;
     u32 rounded = (raw_off >> 4) << 4;
-    u32 scaled  = obj_addr + rounded;
+    u32 scaled = obj_addr + rounded;
     tail_cont_scalable(G(ObjectSprite, scaled), rounded);
 }
 
@@ -1373,21 +1397,23 @@ Next sprite_makeScalable(void) {
 
 /* ── battle_assignActorSlotToSprite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_battle_allocateActorIndex_802FE48_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+} call_battle_allocateActorIndex_802FE48_result;
 /* register form: generated wrapper: battle_allocateActorIndex_802FE48 has no typed C interface yet */
 static inline call_battle_allocateActorIndex_802FE48_result call_battle_allocateActorIndex_802FE48(void) {
     GUEST_CALL(battle_allocateActorIndex_802FE48);
-    return (call_battle_allocateActorIndex_802FE48_result){ R0, R1, R2, R3 };
+    return (call_battle_allocateActorIndex_802FE48_result){R0, R1, R2, R3};
 }
 
 enum {
-    SPRITE_ACTOR_SLOT_ASSIGNED = 3,     /* SpriteFlags bits set while the sprite holds a slot */
-    SPRITE_ACTOR_SLOT_MASK = 0x3E,      /* SpriteFlags3 bits 1-5: the slot index */
+    SPRITE_ACTOR_SLOT_ASSIGNED = 3, /* SpriteFlags bits set while the sprite holds a slot */
+    SPRITE_ACTOR_SLOT_MASK = 0x3E,  /* SpriteFlags3 bits 1-5: the slot index */
     NO_ACTOR_SLOT = 0xFF
 };
 
 typedef struct {
-    u32 assigned;   /* 1 if a slot was given to the sprite, else 0 */
+    u32 assigned; /* 1 if a slot was given to the sprite, else 0 */
     u32 r1;
     u32 r2;
 } ActorSlotResult;
@@ -1455,14 +1481,14 @@ Next loc_8002D22(void) {
 
 /* ── sprite_makeUnscalable ── */
 /* Sprite scale mode lives in the low two bits of SpriteFlags. */
-#define SPRITE_SCALE_MODE_MASK   0x03u
+#define SPRITE_SCALE_MODE_MASK 0x03u
 /* Bits 1..5 of SpriteFlags3 hold the flag-word bit index of that mode. */
-#define SPRITE_SCALE_INDEX_MASK  0x3Eu
+#define SPRITE_SCALE_INDEX_MASK 0x3Eu
 /* ADDS operands that give the N/Z/C flags wanted (see add_operands_for_nzc). */
-#define ADD_ALL_ONES             0xFFFFFFFFu
-#define ADD_SIGN_BIT             0x80000000u
-#define ADD_NEG_CARRY_OPERAND    0xC0000000u
-#define ADD_TWO                  2u
+#define ADD_ALL_ONES          0xFFFFFFFFu
+#define ADD_SIGN_BIT          0x80000000u
+#define ADD_NEG_CARRY_OPERAND 0xC0000000u
+#define ADD_TWO               2u
 
 typedef struct {
     u32 a, b;
@@ -1685,9 +1711,8 @@ Next sprite_getFinalPalette(void) {
 /* Clear the high nibble of a sprite's final-palette byte. The sprite is located at header +
  * (type_nibble << 4); its OAM attribute byte is masked to the low nibble only. */
 
-#define SPRITE_PALETTE_LOW_NIBBLE_MASK 0x0F  /* keeps the palette index, drops the high nibble */
-#define FINAL_PALETTE_HIGH_NIBBLE      0xF0  /* the nibble cleared from the final palette */
-
+#define SPRITE_PALETTE_LOW_NIBBLE_MASK 0x0F /* keeps the palette index, drops the high nibble */
+#define FINAL_PALETTE_HIGH_NIBBLE      0xF0 /* the nibble cleared from the final palette */
 
 SpritePaletteInfo clear_final_palette(ObjectHeader *header) {
     u8 shifted = object_sprite_offset(header);
@@ -1696,13 +1721,13 @@ SpritePaletteInfo clear_final_palette(ObjectHeader *header) {
     u8 masked = sprite->OamPalettePriority & SPRITE_PALETTE_LOW_NIBBLE_MASK;
     sprite->OamPalettePriority = masked;
 
-    return (SpritePaletteInfo){ .masked = masked, .shifted = shifted };
+    return (SpritePaletteInfo){.masked = masked, .shifted = shifted};
 }
 
 Next sprite_clearFinalPalette(void) {
     SpritePaletteInfo info = clear_final_palette(G(ObjectHeader, R5));
-    R3 = R5 + info.shifted;             /* guest address of the sprite */
-    SET_FLAGS_ADD(info.shifted, R5);    /* C, V from the header + offset addition */
+    R3 = R5 + info.shifted;          /* guest address of the sprite */
+    SET_FLAGS_ADD(info.shifted, R5); /* C, V from the header + offset addition */
     RETURN_TO_CALLER();
 }
 
@@ -1725,8 +1750,9 @@ struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(Ob
     p.anim_frame_duration = p.sprite->AnimFrameTimer;
 
     /* A frame with a duration keeps only the attribute bits outside the mask. */
-    if (p.anim_frame_duration != 0)
+    if (p.anim_frame_duration != 0) {
         p.attr_flags &= ~FRAME_ATTR_CLEAR_MASK;
+    }
 
     p.anim_index = p.sprite->AnimationIndex;
     return p;
@@ -1747,11 +1773,7 @@ Next sprite_getFrameParameters(void) {
 }
 
 /* ── checkSubEntryHiddenFlag_8002E04 ── */
-enum {
-    SUB_ENTRY_OFFSET_MASK = 0xF0,
-    SUB_ENTRY_HIDDEN = 1 << 3
-};
-
+enum { SUB_ENTRY_OFFSET_MASK = 0xF0, SUB_ENTRY_HIDDEN = 1 << 3 };
 
 SubEntryAttr read_sub_entry_attr(ObjectHeader *obj) {
     u32 offset = obj->SpriteOffset & SUB_ENTRY_OFFSET_MASK;
@@ -1771,7 +1793,7 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
 
 /* ── sprite_setPriority_8002E14 ── */
 
-#define OAM_PRIORITY_MASK 0xC
+#define OAM_PRIORITY_MASK  0xC
 #define OAM_PRIORITY_SHIFT 2
 
 /* Set the OAM priority of the sprite belonging to an object.
@@ -1804,7 +1826,7 @@ typedef struct {
 
 enum {
     SPRITE_RECORD_OFFSET_MASK_sub_8002E2A = 0xF0, /* bits of the header byte that locate the record */
-    RECORD_FIELD_MASK = 0x0C,         /* bits 2-3 of the record's byte */
+    RECORD_FIELD_MASK = 0x0C,                     /* bits 2-3 of the record's byte */
     RECORD_FIELD_SHIFT = 2
 };
 
@@ -1829,10 +1851,9 @@ Next sprite_getByte15Bits2To3_8002E2A(void) {
  * 0xF0). */
 
 enum {
-    SPRITE_FLAGS2_SHADOW_BIT = 1,       /* bit 0: draw the shadow */
-    SPRITE_FLAGS2_NO_SHADOW_BIT = 4,    /* bit 2: no-shadow flag */
+    SPRITE_FLAGS2_SHADOW_BIT = 1,    /* bit 0: draw the shadow */
+    SPRITE_FLAGS2_NO_SHADOW_BIT = 4, /* bit 2: no-shadow flag */
 };
-
 
 ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object) {
     ShadowFlagResult res;
@@ -1865,7 +1886,6 @@ Next sprite_hasShadow(void) {
 #define SPRITE_FLAG2_SHADOW_A 0x01
 #define SPRITE_FLAG2_SHADOW_B 0x04
 
-
 ShadowClearResult clear_shadow_flags(ObjectHeader *object) {
     ShadowClearResult res;
     res.offset = object_sprite_offset(object);
@@ -1889,7 +1909,7 @@ Next sprite_removeShadow(void) {
 
 /* ── sprite_getIndirectWordShr5_8002E68 ── */
 enum {
-    SPRITE_OFFSET_HIGH_NIBBLE = 0xF0  /* part of SpriteOffset that locates the sprite data in the object */
+    SPRITE_OFFSET_HIGH_NIBBLE = 0xF0 /* part of SpriteOffset that locates the sprite data in the object */
 };
 
 /* layout as this function uses it: the sprite data inside an object */
@@ -1904,8 +1924,7 @@ typedef struct {
  * the data base pointer, and returns the word at the stored offset shifted right by 5.
  * Read-only: no memory is written. */
 static u32 read_sprite_data_word_shifted(ObjectHeader *object) {
-    SpriteDataRecord *sprite =
-        (SpriteDataRecord *)((u8 *)object + (object->SpriteOffset & SPRITE_OFFSET_HIGH_NIBBLE));
+    SpriteDataRecord *sprite = (SpriteDataRecord *)((u8 *)object + (object->SpriteOffset & SPRITE_OFFSET_HIGH_NIBBLE));
     u8 *data_base = *sprite->DataBasePtr;
     u32 *word = (u32 *)(data_base + sprite->WordOffset);
     return *word >> 5;
@@ -1934,8 +1953,9 @@ typedef struct {
  * whole records past it. */
 static EntryFields read_entry_fields(Rec_read_entry_fields_entry *entry) {
     EntryFields out = {0, 0, 0};
-    if (entry->unk_00 == 0)
+    if (entry->unk_00 == 0) {
         return out;
+    }
 
     Rec_read_entry_fields_entry *block = &entry[entry->unk_02 >> 4];
     out.value_c = block->unk_0C & ENTRY_VALUE_C_MASK;
@@ -1981,8 +2001,8 @@ typedef struct {
 } Sub8002EBERecord;
 
 enum {
-    SPRITE_OFFSET_MASK_sub_8002EBE = 0xF0,  /* the high nibble of SpriteOffset locates the sprite block */
-    SPRITE_FLAG_UNKNOWN = 0x02  /* sprite flag cleared here; meaning not shown by this code */
+    SPRITE_OFFSET_MASK_sub_8002EBE = 0xF0, /* the high nibble of SpriteOffset locates the sprite block */
+    SPRITE_FLAG_UNKNOWN = 0x02             /* sprite flag cleared here; meaning not shown by this code */
 };
 
 /* Clear one flag of the sprite that belongs to obj. The sprite sits inside the
@@ -2007,7 +2027,7 @@ Next sprite_clearBit1At16_8002EBE(void) {
  * block address, so the flags come from adding the object address to the offset. */
 u32 set_color_shader(u32 color_shader, ObjectHeader *header) {
     u8 type_and_offset = header->TypeAndSpriteOffset;
-    u32 sprite_offset = (type_and_offset >> 4) << 4;   /* clear the low nibble */
+    u32 sprite_offset = (type_and_offset >> 4) << 4; /* clear the low nibble */
     ObjectSprite *sprite = object_sprite(header);
     sprite->ColorShader = color_shader;
     return sprite_offset;
@@ -2065,8 +2085,7 @@ Next sprite_zeroColorShader(void) {
 
 /* ── sprite_setMosaicSize ── */
 #define SPRITE_FLAG_MOSAIC 0x10
-#define MOSAIC_OBJ_MASK    0xFF00   /* OBJ half of the mosaic size value */
-
+#define MOSAIC_OBJ_MASK    0xFF00 /* OBJ half of the mosaic size value */
 
 /* register form: sprite_clearMosaic has no wrapper, and what it leaves in r0-r3
  * is also this function's result on that path (r3 goes in untouched). */
@@ -2087,8 +2106,9 @@ static MosaicRegs clear_mosaic(u32 size, u32 sizeY, u32 spriteFlag) {
 /* Turn on mosaic for an object's sprite and set the OBJ mosaic size.
  * A zero size or zero flag turns the sprite's mosaic off instead. */
 static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader *object) {
-    if (spriteFlag == 0 || size == 0)
+    if (spriteFlag == 0 || size == 0) {
         return clear_mosaic(size, sizeY, spriteFlag);
+    }
 
     /* the header's high nibble gives the sprite struct's offset within the object */
     ObjectSprite *sprite = G(ObjectSprite, (uintptr_t)object + ((object->TypeAndSpriteOffset >> 4) << 4));
@@ -2100,7 +2120,7 @@ static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader
     u32 mosaic = (renderInfo->MosaicSize & ~MOSAIC_OBJ_MASK) | objSize;
     renderInfo->MosaicSize = mosaic;
 
-    MosaicRegs out = { objSize, mosaic, MOSAIC_OBJ_MASK, (uintptr_t)renderInfo };
+    MosaicRegs out = {objSize, mosaic, MOSAIC_OBJ_MASK, (uintptr_t)renderInfo};
     return out;
 }
 

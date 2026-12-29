@@ -52,6 +52,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 OUT = ROOT / "build-claude-convert" / "_casts"
 CACHE = OUT / "cache"
 GAME = ROOT / "cport" / "src" / "game"
@@ -350,7 +351,7 @@ def file_parts(game: Path = GAME) -> dict[str, tuple[str, str, str]]:
     next header, trailing space removed)."""
     out = {}
     for path in sorted(game.glob("*.c")):
-        text = path.read_text(errors="replace")
+        text = cformat.read(path)
         marks = list(PART_HEADER.finditer(text))
         for i, m in enumerate(marks):
             end = marks[i + 1].start() if i + 1 < len(marks) else len(text)

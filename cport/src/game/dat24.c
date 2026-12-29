@@ -13,10 +13,7 @@
  * counts up by one to a maximum of 2 (it is only stored while the new value is
  * within that limit). The position at +0xD then grows by the step, but only
  * while the result stays below 0xF0. */
-enum {
-    COUNTER_STEP_MAX = 2,
-    COUNTER_POSITION_LIMIT = 0xF0
-};
+enum { COUNTER_STEP_MAX = 2, COUNTER_POSITION_LIMIT = 0xF0 };
 
 /* Layout of eStruct200a6a0 as this function uses it. */
 typedef struct {
@@ -29,12 +26,14 @@ static u32 tick_counters(void) {
     AcceleratingCounter *accel = (AcceleratingCounter *)&eStruct200a6a0;
 
     u32 next_step = accel->Step + 1;
-    if (next_step <= COUNTER_STEP_MAX)
+    if (next_step <= COUNTER_STEP_MAX) {
         accel->Step = next_step;
+    }
 
     u32 sum = accel->Position + accel->Step;
-    if (sum < COUNTER_POSITION_LIMIT)
+    if (sum < COUNTER_POSITION_LIMIT) {
         accel->Position = sum;
+    }
 
     u32 result;
     result = sum;

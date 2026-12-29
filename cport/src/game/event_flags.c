@@ -15,17 +15,23 @@
 #include "game.h"
 #include "runtime.h"
 
-static inline u32 flag_array(void) { return LD32(R10 + oToolkit_EventFlagsPtr); }
-static inline u32 flag_mask(u32 flag) { return 0x80u >> (flag & 7); }
+static inline u32 flag_array(void) {
+    return LD32(R10 + oToolkit_EventFlagsPtr);
+}
+static inline u32 flag_mask(u32 flag) {
+    return 0x80u >> (flag & 7);
+}
 
-static inline u32 from_immediate(u32 high, u32 low) { return (high << 8) | low; }
+static inline u32 from_immediate(u32 high, u32 low) {
+    return (high << 8) | low;
+}
 
 /* ---- single flags ---- */
 
 static EventFlagByte event_flag_byte(u32 flag) {
     u32 array = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
     u32 address = array + (flag >> 3);
-    return (EventFlagByte){ LD8(address), flag_mask(flag), address, array };
+    return (EventFlagByte){LD8(address), flag_mask(flag), address, array};
 }
 
 EventFlagByte story_flag_test(u32 flag) {
@@ -53,10 +59,18 @@ EventFlagByte story_flag_toggle(u32 flag) {
     return at;
 }
 
-EventFlagByte story_flag_test_from_immediate(u32 high, u32 low)   { return story_flag_test(from_immediate(high, low)); }
-EventFlagByte story_flag_set_from_immediate(u32 high, u32 low)    { return story_flag_set(from_immediate(high, low)); }
-EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low)  { return story_flag_clear(from_immediate(high, low)); }
-EventFlagByte story_flag_toggle_from_immediate(u32 high, u32 low) { return story_flag_toggle(from_immediate(high, low)); }
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low) {
+    return story_flag_test(from_immediate(high, low));
+}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low) {
+    return story_flag_set(from_immediate(high, low));
+}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low) {
+    return story_flag_clear(from_immediate(high, low));
+}
+EventFlagByte story_flag_toggle_from_immediate(u32 high, u32 low) {
+    return story_flag_toggle(from_immediate(high, low));
+}
 
 /* The adapters. V is from `add r3, r3, r1` (array + flag / 8), C is 0 (both shifts that follow shift out a zero
  * bit), N and Z are from the last orr, bic, eor or tst. */
@@ -148,10 +162,11 @@ Next TestEventFlagFromImmediate(void) {
     RETURN_TO_CALLER();
 }
 
-
 enum FlagOp { SET, CLEAR, TOGGLE };
 
-static inline u32 range_from_immediate(void) { return from_immediate(R0, R1); }
+static inline u32 range_from_immediate(void) {
+    return from_immediate(R0, R1);
+}
 
 /* ---- ranges: r0 = first flag, r2 = count; r4, r5 (and r6, r7 for the
  * test) are preserved. The original's loop is `sub r2, #1; bgt`: it runs
@@ -175,16 +190,21 @@ static Next change_range(u32 flag, enum FlagOp op) {
     RETURN_TO_CALLER();
 }
 
-Next ToggleEventFlagRange(void)              { return change_range(R0, TOGGLE); }
-Next ToggleEventFlagRangeFromImmediate(void) { return change_range(range_from_immediate(), TOGGLE); }
+Next ToggleEventFlagRange(void) {
+    return change_range(R0, TOGGLE);
+}
+Next ToggleEventFlagRangeFromImmediate(void) {
+    return change_range(range_from_immediate(), TOGGLE);
+}
 
 /* r0 = 1 (Z clear) if every flag in the range is set. */
 static Next test_range(u32 flag) {
     u32 array = flag_array(), count = R2, left = count, before, set = 0;
     do {
         u32 byte = array + (flag >> 3), mask = flag_mask(flag);
-        if (LD8(byte) & mask)
+        if (LD8(byte) & mask) {
             set++;
+        }
         R1 = mask;
         R3 = byte;
         flag++;
@@ -192,8 +212,7 @@ static Next test_range(u32 flag) {
     } while ((s32)before > 1);
     R2 = left;
     R0 = set == count;
-    SET_FLAGS_CMP(set, count);            /* cmp r6, r7: C and V */
-    SET_FLAGS_NZ(R0);                     /* tst r0, r0 */
+    SET_FLAGS_CMP(set, count); /* cmp r6, r7: C and V */
+    SET_FLAGS_NZ(R0);          /* tst r0, r0 */
     RETURN_TO_CALLER();
 }
-

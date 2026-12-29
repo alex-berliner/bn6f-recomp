@@ -12,16 +12,19 @@
  * and flag-triggered script lists all live here.
  */
 
-
 /* Generated wrappers for functions this subsystem calls outside itself. */
-typedef struct { u32 r0, r1; } U32Pair;   /* a result in r0 and r1 */
+typedef struct {
+    u32 r0, r1;
+} U32Pair; /* a result in r0 and r1 */
 
-typedef struct { bool z; } PlaySoundEffect_result;   /* z: the Z flag it leaves */
+typedef struct {
+    bool z;
+} PlaySoundEffect_result; /* z: the Z flag it leaves */
 /* register form: generated typed wrapper: PlaySoundEffect's signature is confident (symbols/db PlaySoundEffect.yaml, signature:) */
 static inline PlaySoundEffect_result call_PlaySoundEffect(u8 r0) {
     R0 = r0;
     GUEST_CALL(PlaySoundEffect);
-    return (PlaySoundEffect_result){ ZERO_FLAG() };
+    return (PlaySoundEffect_result){ZERO_FLAG()};
 }
 
 /* register form: generated typed wrapper: music_80005F2's signature is confident (symbols/db music_80005F2.yaml, signature:) */
@@ -40,7 +43,7 @@ static inline void call_sound_dispatchCueHandler_800068A(u32 cueId) {
 static inline U32Pair call_musicGameState_8000784(u8 r0) {
     R0 = r0;
     GUEST_CALL(musicGameState_8000784);
-    return (U32Pair){ R0, R1 };
+    return (U32Pair){R0, R1};
 }
 
 /* register form: generated typed wrapper: ZeroFillByEightWords's signature is confident (symbols/db ZeroFillByEightWords.yaml, signature:) */
@@ -67,7 +70,7 @@ static inline void call_CopyByEightWords(u32 r0, u32 r1, u16 r2) {
 }
 
 /* register form: generated typed wrapper: WordFill's signature is confident (symbols/db WordFill.yaml, signature:) */
-static inline void call_WordFill(u32 value, u32 * dest, u32 size) {
+static inline void call_WordFill(u32 value, u32 *dest, u32 size) {
     R0 = value;
     R1 = (u32)(uintptr_t)dest;
     R2 = size;
@@ -83,11 +86,11 @@ static inline void call_decompAndCopyData(u32 r0) {
 /* register form: generated typed wrapper: GetTitleScreenIconCount's signature is confident (symbols/db GetTitleScreenIconCount.yaml, signature:) */
 static inline U32Pair call_GetTitleScreenIconCount(void) {
     GUEST_CALL(GetTitleScreenIconCount);
-    return (U32Pair){ R0, R1 };
+    return (U32Pair){R0, R1};
 }
 
 /* register form: generated typed wrapper: scriptListRun_8001158's signature is confident (symbols/db scriptListRun_8001158.yaml, signature:) */
-static inline void call_scriptListRun_8001158(const u8 * r0) {
+static inline void call_scriptListRun_8001158(const u8 *r0) {
     R0 = (u32)(uintptr_t)r0;
     GUEST_CALL(scriptListRun_8001158);
 }
@@ -147,7 +150,7 @@ static inline void call_zeroFill_e20094C0(void) {
 }
 
 /* register form: generated typed wrapper: LoadGFXAnim's signature is confident (symbols/db LoadGFXAnim.yaml, signature:) */
-static inline void call_LoadGFXAnim(const u8 * r0) {
+static inline void call_LoadGFXAnim(const u8 *r0) {
     R0 = (u32)(uintptr_t)r0;
     GUEST_CALL(LoadGFXAnim);
 }
@@ -179,20 +182,28 @@ static inline void call_initNewGameData_8004DF0(u32 r7) {
     GUEST_CALL(initNewGameData_8004DF0);
 }
 
-typedef struct { u32 r0; u32 r1; bool z; } SetScreenFade_result;   /* z: the Z flag it leaves */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    bool z;
+} SetScreenFade_result; /* z: the Z flag it leaves */
 /* register form: generated typed wrapper: SetScreenFade's signature is confident (symbols/db SetScreenFade.yaml, signature:) */
 static inline SetScreenFade_result call_SetScreenFade(u8 r0, u8 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (SetScreenFade_result){ R0, R1, ZERO_FLAG() };
+    return (SetScreenFade_result){R0, R1, ZERO_FLAG()};
 }
 
-typedef struct { u32 r0; u32 r1; bool z; } IsScreenFadeActive_result;   /* z: the Z flag it leaves */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    bool z;
+} IsScreenFadeActive_result; /* z: the Z flag it leaves */
 /* register form: generated typed wrapper: IsScreenFadeActive's signature is confident (symbols/db IsScreenFadeActive.yaml, signature:) */
 static inline IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
-    return (IsScreenFadeActive_result){ R0, R1, ZERO_FLAG() };
+    return (IsScreenFadeActive_result){R0, R1, ZERO_FLAG()};
 }
 
 /* register form: generated typed wrapper: SetEventFlagFromImmediate's signature is confident (symbols/db SetEventFlagFromImmediate.yaml, signature:) */
@@ -215,13 +226,13 @@ static inline u8 call_sub_802FE28(u32 r0, u16 r1, u32 r2, u32 r3) {
 /* register form: generated typed wrapper: game_resetStateAndSetMode_8039570's signature is confident (symbols/db game_resetStateAndSetMode_8039570.yaml, signature:) */
 static inline U32Pair call_sub_8039570(void) {
     GUEST_CALL(game_resetStateAndSetMode_8039570);
-    return (U32Pair){ R0, R1 };
+    return (U32Pair){R0, R1};
 }
 
 /* register form: generated typed wrapper: call_803D1AC's signature is confident (symbols/db call_803D1AC.yaml, signature:) */
 static inline U32Pair call_call_803D1AC(void) {
     GUEST_CALL(call_803D1AC);
-    return (U32Pair){ R0, R1 };
+    return (U32Pair){R0, R1};
 }
 
 /* register form: generated typed wrapper: init_eStartScreenAnimationControl200B1A0_1's signature is confident (symbols/db init_eStartScreenAnimationControl200B1A0_1.yaml, signature:) */
@@ -232,13 +243,13 @@ static inline void call_init_eStartScreenAnimationControl200B1A0_1(void) {
 /* register form: generated typed wrapper: startScreen_IsTitleAnimationFinished_803E928's signature is confident (symbols/db startScreen_IsTitleAnimationFinished_803E928.yaml, signature:) */
 static inline bool call_startScreen_IsTitleAnimationFinished_803E928(void) {
     GUEST_CALL(startScreen_IsTitleAnimationFinished_803E928);
-    return ZERO_FLAG();   /* z set */
+    return ZERO_FLAG(); /* z set */
 }
 
 /* register form: generated typed wrapper: startScreen_TstZero's signature is confident (symbols/db startScreen_TstZero.yaml, signature:) */
 static inline bool call_startScreen_TstZero(void) {
     GUEST_CALL(startScreen_TstZero);
-    return ZERO_FLAG();   /* z set */
+    return ZERO_FLAG(); /* z set */
 }
 
 /* register form: generated typed wrapper: startScreen_AnimatePressStart_803E938's signature is confident (symbols/db startScreen_AnimatePressStart_803E938.yaml, signature:) */
@@ -267,11 +278,15 @@ static inline void call_loc_803F512(void) {
     GUEST_CALL(loc_803F512);
 }
 
-typedef struct { u32 r0; u32 r1; bool z; } notZero_eByte200AD04_result;   /* z: the Z flag it leaves */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    bool z;
+} notZero_eByte200AD04_result; /* z: the Z flag it leaves */
 /* register form: generated typed wrapper: notZero_eByte200AD04's signature is confident (symbols/db notZero_eByte200AD04.yaml, signature:) */
 static inline notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
     GUEST_CALL(notZero_eByte200AD04);
-    return (notZero_eByte200AD04_result){ R0, R1, ZERO_FLAG() };
+    return (notZero_eByte200AD04_result){R0, R1, ZERO_FLAG()};
 }
 
 /* register form: generated typed wrapper: battle_resetStateForNewBattle_803F6B0's signature is confident (symbols/db battle_resetStateForNewBattle_803F6B0.yaml, signature:) */
@@ -283,7 +298,7 @@ static inline void call_sub_803F6B0(u32 table_index) {
 /* register form: generated typed wrapper: toolkit_initAndVerifyWorkArea_0803F838's signature is confident (symbols/db toolkit_initAndVerifyWorkArea_0803F838.yaml, signature:); r7, r8, r9, r11, r12 pass through as the guest has them (no call site here sets them: the original passes its own caller's values on) */
 static inline bool call_sub_803F838(void) {
     GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
-    return ZERO_FLAG();   /* z set */
+    return ZERO_FLAG(); /* z set */
 }
 
 /* register form: generated typed wrapper: save_validateInfoBlockFromSram_803FA42's signature is confident (symbols/db save_validateInfoBlockFromSram_803FA42.yaml, signature:) */
@@ -358,11 +373,8 @@ static const RenderHandler jt_802F560[4] = {
 };
 
 static const MenuStateHandler jt_802F654[5] = {
-    start_screen_menu_init,
-    start_screen_menu_wait_fade,
-    start_screen_menu_title_wait,
-    start_screen_menu_update_render,
-    start_screen_menu_update,
+    start_screen_menu_init,          start_screen_menu_wait_fade, start_screen_menu_title_wait,
+    start_screen_menu_update_render, start_screen_menu_update,
 };
 
 /* startscreen_render_802F544 */
@@ -540,44 +552,45 @@ static void start_screen_load_game(StartScreen *self) {
     call_zeroFill_813D960();
 
     switch (self->CurrCursorPos) {
-        case 0:
-            call_resetOverworldScene_800260C();
-            call_initNewGameData_8004DF0((u32)(uintptr_t)toolkit);
+    case 0:
+        call_resetOverworldScene_800260C();
+        call_initNewGameData_8004DF0((u32)(uintptr_t)toolkit);
+        call_scenario_prepareEnterMap_8004D48();
+        call_sub_81440D8();
+        call_rfu_REQ_stopMode((u32)(uintptr_t)toolkit);
+        if (self->Unk_02 != 0) {
+            call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
+        }
+        break;
+
+    case 1:
+        if (self->Unk_02 != 0) {
             call_scenario_prepareEnterMap_8004D48();
+            call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
             call_sub_81440D8();
             call_rfu_REQ_stopMode((u32)(uintptr_t)toolkit);
-            if (self->Unk_02 != 0) {
-                call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
-            }
             break;
+        }
+        /* fall through when Unk_02 == 0 */
 
-        case 1:
-            if (self->Unk_02 != 0) {
-                call_scenario_prepareEnterMap_8004D48();
-                call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
-                call_sub_81440D8();
-                call_rfu_REQ_stopMode((u32)(uintptr_t)toolkit);
-                break;
-            }
-            /* fall through when Unk_02 == 0 */
-
-        default:
-            call_sub_813D90C(0);
-            call_scenario_prepareEnterMap_8004D48();
-            (void)call_sub_8039570();
-            call_clearStruct200BC30_803EBAC();
-            call_eStruct200BC30_setJumpOffset00(0xc);
-            if (self->Unk_02 != 0) {
-                call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
-            }
-            call_sub_81440D8();
-            break;
+    default:
+        call_sub_813D90C(0);
+        call_scenario_prepareEnterMap_8004D48();
+        (void)call_sub_8039570();
+        call_clearStruct200BC30_803EBAC();
+        call_eStruct200BC30_setJumpOffset00(0xc);
+        if (self->Unk_02 != 0) {
+            call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
+        }
+        call_sub_81440D8();
+        break;
     }
 }
 
 /* menu_onStartPressBeginTransition_802F7E8 */
 static void menu_on_start_press_begin_transition(StartScreen *self) {
-    Rec_menu_on_start_press_begin_transition_joypad *joypad = G(Rec_menu_on_start_press_begin_transition_joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
+    Rec_menu_on_start_press_begin_transition_joypad *joypad =
+        G(Rec_menu_on_start_press_begin_transition_joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
     u16 held_start = LD16((u32)(uintptr_t)joypad + 2);
 
     if (held_start & 8) {
@@ -797,7 +810,8 @@ static void start_screen_set_num_choices(StartScreen *self) {
 
 /* start_screen_resetSpritePoolFromTable0_802FDB0 / start_screen_resetSpritePoolFromTable1_802FDB4 */
 u32 start_screen_init_sprite_pool(u32 table_index) {
-    Rec_start_screen_init_sprite_pool_src *src = G(Rec_start_screen_init_sprite_pool_src, LD32(A_off_802FDF4 + table_index));
+    Rec_start_screen_init_sprite_pool_src *src =
+        G(Rec_start_screen_init_sprite_pool_src, LD32(A_off_802FDF4 + table_index));
 
     call_CopyWords((u32)(uintptr_t)src, A_iSpriteLayerLists, 0x20);
 

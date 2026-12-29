@@ -77,9 +77,7 @@ Next ow_refreshMapTilemap(void) {
 void zero_fill_by_word(u32 dest, u32 size);
 void blit_tilemap_block_and_redraw(u32 block);
 
-enum {
-    OVERWORLD_TILEMAP_BYTES = 0x1000
-};
+enum { OVERWORLD_TILEMAP_BYTES = 0x1000 };
 
 /* Clear the overworld tilemap buffer, then redraw it from the tilemap block.
  * Always returns 0. */
@@ -109,25 +107,24 @@ static inline void call_ow_redrawTilemapAtCamera(void) {
 
 /* A 34-row block of tilemap entries. Source rows are packed, 0x64 apart. */
 enum {
-    BLOCK_ROWS       = 0x22,
-    BLOCK_ROW_SIZE   = 0x64,  /* source row pitch, also the count given to CopyHalfwords */
-    BLOCK_DEST_ROW   = 0x2B,  /* map row where the block starts */
-    BLOCK_DEST_X_OFF = 0x42,  /* byte offset of the starting column (0x21 tiles) */
-    TILE_ENTRY_SIZE  = 2      /* bytes per tilemap entry */
+    BLOCK_ROWS = 0x22,
+    BLOCK_ROW_SIZE = 0x64,   /* source row pitch, also the count given to CopyHalfwords */
+    BLOCK_DEST_ROW = 0x2B,   /* map row where the block starts */
+    BLOCK_DEST_X_OFF = 0x42, /* byte offset of the starting column (0x21 tiles) */
+    TILE_ENTRY_SIZE = 2      /* bytes per tilemap entry */
 };
 
 /* Paste a tilemap block into the current overworld map, then redraw the
  * visible tiles at the camera position. */
 void blit_tilemap_block_and_redraw(u32 block) {
-    Rec_blit_tilemap_block_and_redraw_map_header *map_header = (Rec_blit_tilemap_block_and_redraw_map_header *)eMapTilesState200be70.TilemapPtr;
+    Rec_blit_tilemap_block_and_redraw_map_header *map_header =
+        (Rec_blit_tilemap_block_and_redraw_map_header *)eMapTilesState200be70.TilemapPtr;
     u32 tilemap = (uintptr_t)map_header + map_header->unk_08;
-    u32 map_row_size = eMapTilesState200be70.MapWidth * TILE_ENTRY_SIZE;   /* map width is in tiles */
+    u32 map_row_size = eMapTilesState200be70.MapWidth * TILE_ENTRY_SIZE; /* map width is in tiles */
     u32 dest = tilemap + BLOCK_DEST_X_OFF + BLOCK_DEST_ROW * map_row_size;
 
     for (s32 row = 0; row < BLOCK_ROWS; row++) {
-        copy_halfwords_CopyHalfwords(block + row * BLOCK_ROW_SIZE,
-                                     dest + row * map_row_size,
-                                     BLOCK_ROW_SIZE);
+        copy_halfwords_CopyHalfwords(block + row * BLOCK_ROW_SIZE, dest + row * map_row_size, BLOCK_ROW_SIZE);
     }
 
     call_ow_redrawTilemapAtCamera();
@@ -136,7 +133,7 @@ void blit_tilemap_block_and_redraw(u32 block) {
 /* ow_blitTilemapBlockAndRedraw(r0 = source block); the other outputs are left by the last copy and the redraw */
 Next ow_blitTilemapBlockAndRedraw(void) {
     u32 block = R0;
-    R2 = BLOCK_ROW_SIZE;   /* the size the last copy leaves behind, seen by the redraw */
+    R2 = BLOCK_ROW_SIZE; /* the size the last copy leaves behind, seen by the redraw */
     blit_tilemap_block_and_redraw(block);
     RETURN_TO_CALLER();
 }

@@ -59,6 +59,8 @@ from pathlib import Path
 
 import yaml
 
+import cformat
+
 ROOT = Path(__file__).resolve().parent.parent
 BN6F = ROOT / "bn6f"
 GAME = ROOT / "cport" / "src" / "game"
@@ -149,7 +151,7 @@ def index_references(wanted: set[str]) -> dict[str, list[tuple[Path, int, str]]]
                     refs[t].append((p, i, cur))
     for p in sorted(GAME.glob("*.c")):
         cur = ""
-        for i, raw in enumerate(p.read_text(errors="replace").splitlines()):
+        for i, raw in enumerate(cformat.read(p, keep_lines=True).splitlines()):
             m = C_DEF.match(raw)
             if m:
                 cur = m[1]
@@ -165,7 +167,7 @@ def index_references(wanted: set[str]) -> dict[str, list[tuple[Path, int, str]]]
 def c_function_comments() -> dict[str, str]:
     out = {}
     for p in sorted(GAME.glob("*.c")):
-        lines = p.read_text(errors="replace").splitlines()
+        lines = cformat.read(p, keep_lines=True).splitlines()
         for i, raw in enumerate(lines):
             m = C_DEF.match(raw)
             if not m:
@@ -2466,7 +2468,7 @@ def c_field_uses(fields: list[dict]) -> dict[str, list[tuple[Path, int, str]]]:
     syms = {f["sym"] for f in fields}
     out = collections.defaultdict(list)
     for p in sorted(GAME.glob("*.c")):
-        lines = p.read_text(errors="replace").splitlines()
+        lines = cformat.read(p, keep_lines=True).splitlines()
         cur, start = "", 0
         for i, raw in enumerate(lines):
             m = C_DEF.match(raw)

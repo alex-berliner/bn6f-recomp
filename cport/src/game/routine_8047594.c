@@ -49,41 +49,41 @@
 
 /* ── the entry array and the screen state ─────────────────────────── */
 
-enum {  /* one 8-byte row of the list (asm03_2.s, not in the shared header) */
-    ENTRY_KIND      = 0x00,  /* u8: which drawing path, see the header */
-    ENTRY_HAS_CODE  = 0x01,  /* u8: set → the chip has a code letter */
-    ENTRY_CHIP      = 0x02,  /* u16: chip id = bank << 8 | name index */
-    ENTRY_CODE      = 0x04,  /* u8: the code letter, index into the code script */
-    ENTRY_PALETTE   = 0x05,  /* u8: added to the strip's tiles as palette << 13 */
-    ENTRY_VALUE     = 0x06,  /* u16: a number; menu_scaleValueUnlessModeOne_8047CDC leaves it times 100
+enum {                        /* one 8-byte row of the list (asm03_2.s, not in the shared header) */
+       ENTRY_KIND = 0x00,     /* u8: which drawing path, see the header */
+       ENTRY_HAS_CODE = 0x01, /* u8: set → the chip has a code letter */
+       ENTRY_CHIP = 0x02,     /* u16: chip id = bank << 8 | name index */
+       ENTRY_CODE = 0x04,     /* u8: the code letter, index into the code script */
+       ENTRY_PALETTE = 0x05,  /* u8: added to the strip's tiles as palette << 13 */
+       ENTRY_VALUE = 0x06,    /* u16: a number; menu_scaleValueUnlessModeOne_8047CDC leaves it times 100
                                 (view 1: unchanged) and that result goes to Unk200a220+8 */
-    ENTRY_SIZE      = 0x08,
+       ENTRY_SIZE = 0x08,
 };
 
 enum { KIND_PLAIN = 1, KIND_CODED = 2, KIND_SECRET = 3 };
 
-enum {  /* the screen state passed in r5 */
-    MENU_VIEW_PTR      = 0x1C,  /* u32* → the view word below */
-    MENU_SYMBOL_SCRIPT = 0x24,  /* the script with the blank / strip tiles */
+enum {                            /* the screen state passed in r5 */
+       MENU_VIEW_PTR = 0x1C,      /* u32* → the view word below */
+       MENU_SYMBOL_SCRIPT = 0x24, /* the script with the blank / strip tiles */
 };
 
-enum {  /* the view word at [MENU_VIEW_PTR] */
-    VIEW_DIMMED  = 1,  /* every strip takes the dim variant */
-    VIEW_LIBRARY = 2,  /* unregistered chips lose their code and their strip */
+enum {                   /* the view word at [MENU_VIEW_PTR] */
+       VIEW_DIMMED = 1,  /* every strip takes the dim variant */
+       VIEW_LIBRARY = 2, /* unregistered chips lose their code and their strip */
 };
 
-enum {  /* event flags checked as chip id + base (which is which is a guess) */
-    FLAG_CHIP_KNOWN = 0x1E20,
-    FLAG_CHIP_OWNED = 0x2420,
+enum { /* event flags checked as chip id + base (which is which is a guess) */
+       FLAG_CHIP_KNOWN = 0x1E20,
+       FLAG_CHIP_OWNED = 0x2420,
 };
 
 /* ── the drawing surfaces ─────────────────────────────────────────── */
 
-#define ROW_BYTES 0x400  /* each screen row owns this much of every buffer and map */
+#define ROW_BYTES 0x400 /* each screen row owns this much of every buffer and map */
 
-#define NAME_SCRIPT  A_TextScript873D9FC       /* the fixed name script (kind 1) */
-#define CODE_SCRIPT  A_TextScript86EF71C  /* the code letters */
-#define NAME_BANKS   A_off_80476E4        /* {TextScriptChipNames0, TextScriptChipNames1} */
+#define NAME_SCRIPT  A_TextScript873D9FC /* the fixed name script (kind 1) */
+#define CODE_SCRIPT  A_TextScript86EF71C /* the code letters */
+#define NAME_BANKS   A_off_80476E4       /* {TextScriptChipNames0, TextScriptChipNames1} */
 #define DECOMP_NAMES A_eDecompBuffer2013A00
 #define DECOMP_CODE  A_unk_2013C00
 #define DECOMP_STRIP A_unk_2013C40
@@ -92,12 +92,12 @@ enum {  /* event flags checked as chip id + base (which is which is a guess) */
 #define VRAM_STRIP   0x6008640
 #define COLOUR_LUT   A_textFontGlyphTiles_86A5D60
 
-enum {  /* char indices into the scripts */
-    STRIP_DIM    = 0x0D,  /* symbol script: the dim strip variant */
-    STRIP_NORMAL = 0x0F,  /* symbol script: the strip */
-    SYM_BLANK    = 0x10,  /* symbol script: the blank tile / blank strip */
-    SYM_NO_CODE  = 0x11,  /* symbol script: the "no code" strip */
-    CODE_NONE    = 0x1B,  /* code script: the no-code letter */
+enum {                      /* char indices into the scripts */
+       STRIP_DIM = 0x0D,    /* symbol script: the dim strip variant */
+       STRIP_NORMAL = 0x0F, /* symbol script: the strip */
+       SYM_BLANK = 0x10,    /* symbol script: the blank tile / blank strip */
+       SYM_NO_CODE = 0x11,  /* symbol script: the "no code" strip */
+       CODE_NONE = 0x1B,    /* code script: the no-code letter */
 };
 
 /* ── shared helpers ───────────────────────────────────────────────── */
@@ -106,8 +106,14 @@ enum {  /* char indices into the scripts */
  * decompressed through `decomp` into the BG map at `vram`; every call
  * here uses mode 1, no flip and the fixed colour table. */
 static void render_tiles(u32 script, u32 code, u32 decomp, u32 vram, u32 count) {
-    R0 = script; R1 = code; R2 = decomp; R3 = vram;
-    R4 = count; R5 = 1; R6 = COLOUR_LUT; R7 = 0;
+    R0 = script;
+    R1 = code;
+    R2 = decomp;
+    R3 = vram;
+    R4 = count;
+    R5 = 1;
+    R6 = COLOUR_LUT;
+    R7 = 0;
     GUEST_CALL(renderTextGfx_8045F8C);
 }
 
@@ -119,7 +125,9 @@ static bool event_flag_set(u32 flag) {
     return (R0 & R1) != 0;
 }
 
-static u32 view_mode(Rec_view_mode_menu *menu) { return LD32(LD32((u32)(uintptr_t)menu + MENU_VIEW_PTR)); }
+static u32 view_mode(Rec_view_mode_menu *menu) {
+    return LD32(LD32((u32)(uintptr_t)menu + MENU_VIEW_PTR));
+}
 
 /* ── the name rows ────────────────────────────────────────────────── */
 
@@ -142,8 +150,9 @@ static void draw_coded_chip_row(u32 slot, u32 chip, u32 code, u32 has_code, u32 
     render_tiles(names, chip & 0xFF, DECOMP_NAMES + row, VRAM_NAMES + row, 8);
 
     u32 letter = CODE_NONE;
-    if (has_code)
+    if (has_code) {
         letter = code;
+    }
     render_tiles(CODE_SCRIPT, letter, DECOMP_CODE + row, VRAM_CODE + row, 1);
 }
 
@@ -177,10 +186,14 @@ static void draw_blank_chip_row(u32 slot, Rec_draw_blank_chip_row_menu *menu) {
  * is not shown by this code.  The strip itself takes the dim variant in
  * view 1, a blank strip in the library view for chips whose chip+0x2420
  * flag is clear, and the "no code" strip for chips without a code. */
-static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip,
-                                u32 palette, u32 menu, Toolkit *toolkit) {
-    R0 = slot; R1 = value; R2 = has_code; R3 = chip; R4 = palette; R5 = menu;
-    R7 = palette << 3;                 /* as the original passes it on */
+static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip, u32 palette, u32 menu, Toolkit *toolkit) {
+    R0 = slot;
+    R1 = value;
+    R2 = has_code;
+    R3 = chip;
+    R4 = palette;
+    R5 = menu;
+    R7 = palette << 3; /* as the original passes it on */
     GUEST_CALL(menu_scaleValueUnlessModeOne_8047CDC);
     u32 row = ROW_BYTES * slot;
     ST32(LD32((u32)(uintptr_t)toolkit + oToolkit_Unk200a220_Ptr) + 8, R1);
@@ -188,11 +201,12 @@ static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip,
     u32 view = view_mode(G(Rec_view_mode_menu, menu));
     u32 strip;
     if (view == VIEW_LIBRARY && palette != 0 && !event_flag_set(chip + FLAG_CHIP_OWNED)) {
-        strip = SYM_BLANK;             /* unregistered: skips the no-code check */
+        strip = SYM_BLANK; /* unregistered: skips the no-code check */
     } else {
         strip = view == VIEW_DIMMED ? STRIP_DIM : STRIP_NORMAL;
-        if (has_code == 0)
+        if (has_code == 0) {
             strip = SYM_NO_CODE;
+        }
     }
     render_tiles(LD32(menu + MENU_SYMBOL_SCRIPT), strip, DECOMP_STRIP + row, VRAM_STRIP + row, 7);
 }
@@ -206,29 +220,38 @@ static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip,
  * palette << 13 added on top.  `branch_byte` is only the r3 the
  * original's kind branch leaves on the counter call (the has-code byte,
  * or the kind for secret rows). */
-static void dim_unowned_chip_strip(u32 slot, u32 entry, u32 chip, u32 code,
-                                   u32 palette, u32 branch_byte, bool secret) {
+static void dim_unowned_chip_strip(u32 slot, u32 entry, u32 chip, u32 code, u32 palette, u32 branch_byte, bool secret) {
     /* the counters take the chip and code in r0/r1; r2-r7 ride along as
      * the original leaves them */
-    R2 = code; R3 = branch_byte; R4 = palette;
-    R5 = palette << 13; R6 = slot; R7 = entry;
+    R2 = code;
+    R3 = branch_byte;
+    R4 = palette;
+    R5 = palette << 13;
+    R6 = slot;
+    R7 = entry;
     if (secret) {
-        R0 = chip + 0x90; R1 = code;
+        R0 = chip + 0x90;
+        R1 = code;
         GUEST_CALL(npc_checkKeyItemTrampoline_803D138);
     } else {
-        R0 = chip; R1 = code;
+        R0 = chip;
+        R1 = code;
         GUEST_CALL(GetChipCountOfCode);
     }
-    if (R0 != 0)
-        return;                        /* the player owns one: nothing to dim */
+    if (R0 != 0) {
+        return; /* the player owns one: nothing to dim */
+    }
 
     u32 mark = (slot & 1) ? 0x4000 : 0x3000;
     u32 shift = palette << 13;
     u16 *strip = G(u16, A_byte_202F800 + slot * 0x48);
-    for (u32 i = 0; i < 10; i++)
+    for (u32 i = 0; i < 10; i++) {
         ST16((u32)(uintptr_t)strip + i * 2, ((LD16((u32)(uintptr_t)strip + i * 2) & 0xFFF) | mark) + shift);
-    for (u32 i = 0; i < 10; i++)
-        ST16((u32)(uintptr_t)strip + 0x24 + i * 2, ((LD16((u32)(uintptr_t)strip + 0x24 + i * 2) & 0xFFF) | mark) + shift);
+    }
+    for (u32 i = 0; i < 10; i++) {
+        ST16((u32)(uintptr_t)strip + 0x24 + i * 2,
+             ((LD16((u32)(uintptr_t)strip + 0x24 + i * 2) & 0xFFF) | mark) + shift);
+    }
 }
 
 /* ── the five rows (drawChipListFiveRows_8047594) ──────────────────────────────────── */
@@ -245,8 +268,8 @@ u32 draw_chip_list_rows(u32 first, Rec_byte_2019A00 *entries, u32 menu, Toolkit 
         case KIND_CODED:
             dim_unowned_chip_strip(slot, entry, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE),
                                    LD8(entry + ENTRY_PALETTE), LD8(entry + ENTRY_HAS_CODE), false);
-            draw_coded_chip_row(slot, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE),
-                                LD8(entry + ENTRY_HAS_CODE), menu);
+            draw_coded_chip_row(slot, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE), LD8(entry + ENTRY_HAS_CODE),
+                                menu);
             break;
         case KIND_SECRET:
             dim_unowned_chip_strip(slot, entry, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE),
@@ -255,10 +278,10 @@ u32 draw_chip_list_rows(u32 first, Rec_byte_2019A00 *entries, u32 menu, Toolkit 
             break;
         default:
             draw_blank_chip_row(slot, G(Rec_draw_blank_chip_row_menu, menu));
-            continue;                  /* a blank row draws no strip */
+            continue; /* a blank row draws no strip */
         }
-        draw_chip_row_strip(slot, LD16(entry + ENTRY_VALUE), LD8(entry + ENTRY_HAS_CODE),
-                            LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_PALETTE), menu, toolkit);
+        draw_chip_row_strip(slot, LD16(entry + ENTRY_VALUE), LD8(entry + ENTRY_HAS_CODE), LD16(entry + ENTRY_CHIP),
+                            LD8(entry + ENTRY_PALETTE), menu, toolkit);
     }
     return entry;
 }
@@ -285,7 +308,9 @@ Next drawChipListFiveRows_8047594(void) {
 Next drawPlainChipRow_804760E(void) {
     const u32 slot = R0, menu = R5, entry = R7;
     draw_plain_chip_row(slot, R1, G(Rec_draw_plain_chip_row_menu, menu));
-    R0 = slot; R5 = menu; R7 = entry;  /* the original's pops; r6 keeps the render's leftover */
+    R0 = slot;
+    R5 = menu;
+    R7 = entry; /* the original's pops; r6 keeps the render's leftover */
     RETURN_TO_CALLER();
 }
 
@@ -294,7 +319,9 @@ Next drawPlainChipRow_804760E(void) {
 Next drawCodedChipRow_8047664(void) {
     const u32 slot = R0, menu = R5, entry = R7;
     draw_coded_chip_row(slot, R1, R2, R3, menu);
-    R0 = slot; R5 = menu; R7 = entry;  /* the original's pops; r6 keeps the render's leftover */
+    R0 = slot;
+    R5 = menu;
+    R7 = entry; /* the original's pops; r6 keeps the render's leftover */
     RETURN_TO_CALLER();
 }
 
@@ -302,7 +329,9 @@ Next drawCodedChipRow_8047664(void) {
 Next drawBlankChipRow_8047760(void) {
     const u32 slot = R0, menu = R5, entry = R7;
     draw_blank_chip_row(slot, G(Rec_draw_blank_chip_row_menu, menu));
-    R0 = slot; R5 = menu; R7 = entry;  /* the original's pops; r2/r4 keep the render's leftovers */
+    R0 = slot;
+    R5 = menu;
+    R7 = entry; /* the original's pops; r2/r4 keep the render's leftovers */
     RETURN_TO_CALLER();
 }
 
@@ -312,7 +341,8 @@ Next drawBlankChipRow_8047760(void) {
 Next sub_8047790(void) {
     const u32 slot = R0, menu = R5, entry = R7;
     draw_chip_row_strip(slot, R1, R2, R3, R4, menu, G(Toolkit, R10));
-    R0 = slot; R5 = menu; R7 = entry;  /* the original's pops; r2/r4 keep the render's leftovers */
+    R0 = slot;
+    R5 = menu;
+    R7 = entry; /* the original's pops; r2/r4 keep the render's leftovers */
     RETURN_TO_CALLER();
 }
-

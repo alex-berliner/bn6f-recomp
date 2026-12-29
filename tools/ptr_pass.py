@@ -66,6 +66,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 import cast_pass as cp  # noqa: E402
 import gen_structs as gs  # noqa: E402
 
@@ -278,7 +279,7 @@ def outside_uses(game: Path, names: set[str]) -> Counter:
     """Unsafe uses in the hand-written C that is not a game part: the part-less files and the headers (counted as blockers)."""
     out: Counter = Counter()
     for f in gs.source_files(str(game)):
-        text = Path(f).read_text(errors="replace")
+        text = cformat.read(f)
         if Path(f).parent == game and cp.PART_HEADER.search(text):
             head = text[:cp.PART_HEADER.search(text).start()]
             body = head
@@ -431,7 +432,8 @@ def flip(game: Path = GAME, only: set[str] | None = None, write: bool = True) ->
     import struct_sig
     fields = {f: t for f, t in target_fields().items() if not only or f in only}
     paths = {f: Path(f) for f in gs.source_files(str(game))}
-    tree = struct_sig.Tree({f: p.read_text(errors="replace") for f, p in paths.items()}, {f: f for f in paths})
+    source = lambda p: cformat.read(p) if p.parent == game else p.read_text(errors="replace")  # noqa: E731
+    tree = struct_sig.Tree({f: source(p) for f, p in paths.items()}, {f: f for f in paths})
     left: dict[str, str] = {}
     for f in tree.text:
         b = tree.blank(f)
@@ -469,8 +471,8 @@ def flip(game: Path = GAME, only: set[str] | None = None, write: bool = True) ->
         edits = [e for e in edits if e[1] > e[0] or not any(lo <= e[0] < hi for lo, hi in whole)]
         for lo, hi, new in sorted(edits, reverse=True):
             t = t[:lo] + new + t[hi:]
-        if write and t != paths[f].read_text(errors="replace"):
-            paths[f].write_text(t)
+        if write and t != source(paths[f]):
+            cformat.write(paths[f], t) if paths[f].parent == game else paths[f].write_text(t)
     if write and fields:
         typed = header_sync.typed_fields(HEADER.read_text())
         header_sync.generate(HEADER, header_sync.LINKER, str(game), typed | set(fields), set(left))

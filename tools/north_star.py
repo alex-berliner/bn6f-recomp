@@ -53,6 +53,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import cformat  # noqa: E402
 import funcindex  # noqa: E402
 import project_stats  # noqa: E402
 
@@ -236,7 +237,7 @@ def parameters(fn) -> str:
     lines = _SOURCES.get(fn.file)
     if lines is None:
         path = ROOT / "cport/src/game" / fn.file
-        lines = _SOURCES[fn.file] = path.read_text(errors="replace").splitlines() if path.exists() else []
+        lines = _SOURCES[fn.file] = cformat.read(path, keep_lines=True).splitlines() if path.exists() else []
     head = " ".join(lines[fn.line - 1:fn.line + 7])
     head = head.split("{", 1)[0]
     m = re.search(r"\b" + re.escape(fn.name) + r"\s*\((.*)\)", head)
@@ -307,7 +308,7 @@ def typed_parts() -> dict[str, list]:
         _PARTS = {}
         _TEXTS = {}
         for path in sorted((ROOT / "cport/src/game").glob("*.c")):
-            text = path.read_text(errors="replace")
+            text = cformat.read(path, keep_lines=True)
             heads = [(text.count("\n", 0, m.start()) + 1, m[1]) for m in PART_HEADER.finditer(text)]
             if not heads:
                 continue
@@ -522,6 +523,7 @@ def idiomatic_text(code: str) -> tuple[bool, list[str]]:
     none breaks a criterion, `function: reason` entries for the ones that do)."""
     sys.path.insert(0, str(ROOT / "tools" / "abi"))
     import lint
+    code = cformat.flat(code, keep_lines=True)
     _SOURCES["candidate.c"] = code.splitlines()
     fns = [fn for fn in lint.scan_file("candidate.c", code) if judged(fn)]
     why = [f"{fn.name}: {s}" for fn in fns for s in snippets(fn)]
@@ -619,7 +621,7 @@ def internal_typed() -> dict[str, str]:
         rc, fn = re.search(r"^readable_c: (\S+)", text, re.M), INTERNAL.search(text)
         if not rc or not fn or not (ROOT / rc[1]).exists():
             continue
-        if re.search(rf"^static[^;{{}}]*\b{fn[1]}\([^;{{}}]*\)\s*\{{", (ROOT / rc[1]).read_text(), re.M):
+        if re.search(rf"^static[^;{{}}]*\b{fn[1]}\([^;{{}}]*\)\s*\{{", cformat.read(ROOT / rc[1]), re.M):
             out[path.stem] = fn[1]
     return out
 

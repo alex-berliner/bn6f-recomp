@@ -9,12 +9,13 @@
 #include "runtime.h"
 
 /* ── CopyBackgroundTiles812EAAC ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 
 enum {
     SCREEN_BLOCK_START_COL = 0,
     SCREEN_BLOCK_START_ROW = 0,
-    SCREEN_TILE_BLOCK = 1,     /* which 32x32 background tile block receives the copy */
+    SCREEN_TILE_BLOCK = 1, /* which 32x32 background tile block receives the copy */
     SCREEN_WIDTH_TILES = 30,
     SCREEN_HEIGHT_TILES = 20
 };
@@ -23,8 +24,8 @@ enum {
  * tile block 1 at background position (0, 0). No typed global for the buffer
  * is available to this part, so its address is converted to a pointer here. */
 CopyTilesResult copy_screen_tiles_from_buffer(void) {
-    return copy_background_tile_block(SCREEN_BLOCK_START_COL, SCREEN_BLOCK_START_ROW, SCREEN_TILE_BLOCK,
-                                      unk_201EE20, SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
+    return copy_background_tile_block(SCREEN_BLOCK_START_COL, SCREEN_BLOCK_START_ROW, SCREEN_TILE_BLOCK, unk_201EE20,
+                                      SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
 }
 
 void copy_background_tiles_from_buffer(void) {
@@ -73,40 +74,44 @@ static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
 /* Caller-visible registers that the original restores from its push/pop. */
 
 /* Submenu state fields this routine updates (offsets into submenu_getStatePtr's struct). */
-#define STATE_ENTRY_COUNT   0x1E   /* number of entries collected */
-#define STATE_SCROLL_TOP    0x20   /* first visible row */
-#define STATE_CURSOR        0x24   /* selected row within the window */
+#define STATE_ENTRY_COUNT 0x1E /* number of entries collected */
+#define STATE_SCROLL_TOP  0x20 /* first visible row */
+#define STATE_CURSOR      0x24 /* selected row within the window */
 
 #define KEY_ID_FIRST        0x91
 #define KEY_ID_LIMIT        0x14C
-#define KEY_ID_TO_OBJ_INDEX 0x90   /* key ID minus this gives the battle object index */
+#define KEY_ID_TO_OBJ_INDEX 0x90 /* key ID minus this gives the battle object index */
 #define TOOLKIT_SLOT_COUNT  0x31
 #define VISIBLE_ROWS        7
 
 /* Build the list of held key items that are not yet assigned to a toolkit slot.
  * Each entry is {u16 keyId, u16 count}, written from A_word_2023FA0 + 4. */
-CallerRegs_battle_collectUnassignedKeyPresses collect_unassigned_key_presses(CallerRegs_battle_collectUnassignedKeyPresses caller) {
+CallerRegs_battle_collectUnassignedKeyPresses collect_unassigned_key_presses(
+    CallerRegs_battle_collectUnassignedKeyPresses caller) {
     u32 state = (u32)(uintptr_t)call_submenu_getStatePtr_battle_collectUnassignedKeyPresses();
     Rec_word_2023FA0 *list_base = word_2023FA0;
-    Rec_word_2023FA0 *cursor = list_base + 1;          /* next free list entry */
+    Rec_word_2023FA0 *cursor = list_base + 1; /* next free list entry */
 
     call_ZeroFillByEightWords((u32)(uintptr_t)list_base, 0xBC << 2);
     list_base->unk_00 = 0x90;
     list_base->unk_02 = 1;
 
     for (u32 key = KEY_ID_FIRST; key < KEY_ID_LIMIT; key++) {
-        u32 count = call_CheckKeyItem(key);   /* nonzero if the key item is held */
-        if (count == 0)
+        u32 count = call_CheckKeyItem(key); /* nonzero if the key item is held */
+        if (count == 0) {
             continue;
+        }
 
         /* Discount every toolkit slot that already uses this key. */
         for (u32 slot = 0; slot < TOOLKIT_SLOT_COUNT; slot++) {
             u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(slot);
-            if (LD16(entry) + 0x90 == key)
+            if (LD16(entry) + 0x90 == key) {
                 count--;
+            }
         }
-        if (count == 0)
+        if (count == 0) {
             continue;
+        }
 
         /* Only list keys whose battle object is flagged. */
         u32 obj = call_battleObject_getByIndex_813B780(key - KEY_ID_TO_OBJ_INDEX);
@@ -126,18 +131,20 @@ CallerRegs_battle_collectUnassignedKeyPresses collect_unassigned_key_presses(Cal
         if ((s32)LD16(state + STATE_CURSOR) > overflow) {
             ST16(state + STATE_CURSOR, overflow);
             s32 top = LD16(state + STATE_SCROLL_TOP) - overflow;
-            if (top > VISIBLE_ROWS)
+            if (top > VISIBLE_ROWS) {
                 ST16(state + STATE_SCROLL_TOP, top);
+            }
         }
     } else {
         s32 top = LD16(state + STATE_SCROLL_TOP);
-        if (top >= (s32)entry_count)
+        if (top >= (s32)entry_count) {
             top = entry_count;
+        }
         ST16(state + STATE_SCROLL_TOP, top);
         ST16(state + STATE_CURSOR, 0);
     }
 
-    return caller;   /* r4-r7 are restored by the original's pop */
+    return caller; /* r4-r7 are restored by the original's pop */
 }
 
 Next battle_collectUnassignedKeyPresses(void) {
@@ -221,12 +228,14 @@ Next submenu_initEntryTable(void) {
 
 /* ── battle_spawnTable812DAC4IfSlot0Free_812EB92 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_getStructFrom2008450_result;
+typedef struct {
+    bool z, n;
+} call_getStructFrom2008450_result;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result call_getStructFrom2008450_sub_812EB92(u32 r0) {
     R0 = r0;
     GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_getStructFrom2008450_result){ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* register form: generated wrapper: e_spawnFromTableAndPlaceByAltY has no typed C interface yet */
@@ -240,8 +249,9 @@ static inline void call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(u32 r0, u32 r
 /* battle_spawnTable812DAC4IfSlot0Free_812EB92 and loc_812EB9A share one body. Spawn the table entry for `slot`
  * unless getStructFrom2008450(slot) returns with Z clear (the original's bne exit). */
 void spawn_slot_if_free(u32 table, u32 slot, u32 count) {
-    if (!call_getStructFrom2008450_sub_812EB92(slot).z)
+    if (!call_getStructFrom2008450_sub_812EB92(slot).z) {
         return;
+    }
     call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(table, slot, count);
 }
 
@@ -273,15 +283,13 @@ static inline void call_e_spawnFromTableAndPlaceByAltY(u32 record_table, u32 str
     spawn_from_table_and_place_by_alt_y(G(EmotionRecord, record_table), struct_id, alt_y);
 }
 
-enum {
-    BATTLE_RECORD_SLOT = 1,
-    BATTLE_SPAWN_ALT_Y = 0xB4
-};
+enum { BATTLE_RECORD_SLOT = 1, BATTLE_SPAWN_ALT_Y = 0xB4 };
 
 /* Spawn the battle records only if slot 1 is free. */
 void spawn_table_entry_if_slot_free(void) {
-    if (!call_getStructFrom2008450(BATTLE_RECORD_SLOT))
+    if (!call_getStructFrom2008450(BATTLE_RECORD_SLOT)) {
         return;
+    }
 
     call_e_spawnFromTableAndPlaceByAltY(A_byte_812DACC, BATTLE_RECORD_SLOT, BATTLE_SPAWN_ALT_Y);
 }
@@ -301,11 +309,15 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0(EmotionRecor
 }
 
 StructEntryLookup lookup_struct_entry(u32 index);
-typedef struct { BattleObject *address; bool z; } call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY;
+typedef struct {
+    BattleObject *address;
+    bool z;
+} call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY;
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
-static inline call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(u32 index) {
+static inline call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY
+call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY){ result.address, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY){result.address, result.flagByte == 0};
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -325,14 +337,16 @@ void spawn_from_table_and_place_by_alt_y(EmotionRecord *record_table, u32 struct
 
     call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY found =
         call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(struct_id);
-    if (found.z)
+    if (found.z) {
         return; /* The selected record is unused. */
+    }
 
     u32 y;
-    if (alt_y == SPRITE_LOWER_Y)
+    if (alt_y == SPRITE_LOWER_Y) {
         y = SPRITE_UPPER_Y;
-    else
+    } else {
         y = SPRITE_LOWER_Y;
+    }
 
     call_sprite_setCoordinates(alt_y, y, found.address);
 }
@@ -347,8 +361,8 @@ Next e_spawnFromTableAndPlaceByAltY(void) {
 
 /* ── submenu_loadSelectedEntry ── */
 enum {
-    ENTRY_WINDOW_STATE_BYTE = 0,   /* state byte stored in the window record */
-    ENTRY_WINDOW_RECORD = 9        /* which window record receives the selected entry */
+    ENTRY_WINDOW_STATE_BYTE = 0, /* state byte stored in the window record */
+    ENTRY_WINDOW_RECORD = 9      /* which window record receives the selected entry */
 };
 
 /* Submenu list state, layout as this function uses it. */
@@ -359,14 +373,14 @@ typedef struct {
     u16 ScrollOffset;
 } SubmenuListState_submenu_loadSelectedEntry;
 
-
 Rec_unk_2037780 *submenu_state_address(void);
 u32 set_window_state_if_in_use(u32 stateWord, u32 stateByte, u32 lookupKey, u32 extraWord);
 
 /* Look up the selected submenu entry and load its window state.
  * The entry index is cursor + scroll offset; the entry's first halfword is the window id. */
 LoadedEntry load_entry_window(void) {
-    SubmenuListState_submenu_loadSelectedEntry *state = (SubmenuListState_submenu_loadSelectedEntry *)submenu_state_address();
+    SubmenuListState_submenu_loadSelectedEntry *state =
+        (SubmenuListState_submenu_loadSelectedEntry *)submenu_state_address();
     LoadedEntry entry;
 
     entry.slot = state->Cursor + state->ScrollOffset;
@@ -441,7 +455,7 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
 
 enum {
     SUBMENU_VISIBLE_ROWS = 6,
-    SCROLL_STEP_SNAP = 12,              /* the scroll step stays here once it has snapped */
+    SCROLL_STEP_SNAP = 12, /* the scroll step stays here once it has snapped */
     SUBMENU_RESULT_CONFIRM = 4,
     SUBMENU_RESULT_CANCEL = 8,
     SOUND_SUBMENU_CONFIRM = 0x81,
@@ -450,8 +464,8 @@ enum {
 
 /* What the cursor handler reports beyond the cursor itself; unchanged when it does not run. */
 typedef struct {
-    u32 last_row;   /* index of the bottom visible row */
-    u32 wrap;       /* cursor wrap mode */
+    u32 last_row; /* index of the bottom visible row */
+    u32 wrap;     /* cursor wrap mode */
 } SubmenuCursorInfo;
 
 /* Low-sensitivity held buttons. */
@@ -464,7 +478,7 @@ static SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCur
     /* the submenu state block has the SubMenu layout */
     SubMenu *state = (SubMenu *)call_submenu_getStatePtr();
     u32 scroll_delta = prior_delta;
-    u32 result;   /* written to the item; selects the sound */
+    u32 result; /* written to the item; selects the sound */
 
     /* Latch the current cursor position. */
     state->CursorAPrev = state->CursorA;
@@ -472,8 +486,7 @@ static SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCur
 
     if (state->EntryCount != 0) {
         u32 snap = 0;
-        MenuCursorResult menu = adjust_menu_cursor(held_low_sensitivity(), SUBMENU_VISIBLE_ROWS, 0, 0,
-                                                   (u8 *)state);
+        MenuCursorResult menu = adjust_menu_cursor(held_low_sensitivity(), SUBMENU_VISIBLE_ROWS, 0, 0, (u8 *)state);
 
         cursor_info.last_row = menu.lastRow;
         cursor_info.wrap = menu.wrap;
@@ -499,8 +512,9 @@ static SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCur
         item->MenuFlags |= 1;
         result = SUBMENU_RESULT_CANCEL;
     } else {
-        if (call_IsButtonPressed(JOYPAD_A))
-            return cursor_info;           /* neither button pressed */
+        if (call_IsButtonPressed(JOYPAD_A)) {
+            return cursor_info; /* neither button pressed */
+        }
         result = SUBMENU_RESULT_CONFIRM;
         if (item->ExitFlags != 0) {
             item->MenuFlags |= 1;
@@ -509,17 +523,15 @@ static SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCur
     }
 
     item->CursorBPrev = result;
-    call_PlaySoundEffect(result == SUBMENU_RESULT_CONFIRM ? SOUND_SUBMENU_CONFIRM : SOUND_SUBMENU_CANCEL,
-                         scroll_delta);
+    call_PlaySoundEffect(result == SUBMENU_RESULT_CONFIRM ? SOUND_SUBMENU_CONFIRM : SOUND_SUBMENU_CANCEL, scroll_delta);
     return cursor_info;
 }
-
 
 /* submenu_handleCursorAndABInput_812ECAC: r2 = prior scroll delta, r5 = item. The original pops r4-r7 back to their
  * entry values on every return path, so the adapter restores them. r9 and r12 come from the cursor handler. */
 Next submenu_handleCursorAndABInput_812ECAC(void) {
     u32 saved_r4 = R4, item = R5, saved_r6 = R6, saved_r7 = R7;
-    SubmenuCursorInfo info = tick_submenu(R2, G(SubMenu, item), (SubmenuCursorInfo){ R9, R12 });
+    SubmenuCursorInfo info = tick_submenu(R2, G(SubMenu, item), (SubmenuCursorInfo){R9, R12});
     R4 = saved_r4, R5 = item;
     R6 = saved_r6, R7 = saved_r7;
     R9 = info.last_row;
@@ -582,13 +594,17 @@ static inline u32 call_screenFade_80062C8_sub_812ED58(void) {
     return read_screen_fade_bytes().fade_mode;
 }
 
-typedef struct { u32 r2, r3; SubMenu *r5; bool c, v; } call_SetScreenFade_result_sub_812ED58;
+typedef struct {
+    u32 r2, r3;
+    SubMenu *r5;
+    bool c, v;
+} call_SetScreenFade_result_sub_812ED58;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_sub_812ED58 call_SetScreenFade_sub_812ED58(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812ED58){ R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result_sub_812ED58){R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 Rec_eStruct200BC30 *eStruct200BC30_address(void);
@@ -597,16 +613,20 @@ static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_sub_812ED58(void) {
     return eStruct200BC30_address();
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    bool z, n, c, v;
+} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(u32 r0, u32 r4, u32 r5) {
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58
+call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58){
+        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
-
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
@@ -618,8 +638,9 @@ ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
      * either the fade comparison or SetScreenFade. The script path
      * instead returns all four flags directly from the chatbox call. */
     SET_FLAGS_CMP(fade, 0xC);
-    if (fade == 0xC)
+    if (fade == 0xC) {
         state = call_SetScreenFade_sub_812ED58(8, 0x10).r5;
+    }
 
     /* Advance to the next state and reset its counters. */
     ST8((u32)(uintptr_t)state + 2, 0x1C);
@@ -628,8 +649,9 @@ ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
 
     u32 options = LD8((u32)(uintptr_t)state + 0x1B);
     SET_FLAGS_NZ(options & 1);
-    if (options & 1)
-        return (ChatboxTransitionResult){ 1, options };
+    if (options & 1) {
+        return (ChatboxTransitionResult){1, options};
+    }
 
     /* Select the script for the current mode. */
     u32 ref = (u32)(uintptr_t)call_eStruct200BC30_getRef_sub_812ED58();
@@ -637,7 +659,7 @@ ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58 result =
         call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(script, context, (u32)(uintptr_t)state);
 
-    return (ChatboxTransitionResult){ result.r0, result.r1 };
+    return (ChatboxTransitionResult){result.r0, result.r1};
 }
 
 Next submenu_setState1cAndRunScript_812ED58(void) {
@@ -649,23 +671,31 @@ Next submenu_setState1cAndRunScript_812ED58(void) {
 
 /* ── battle_restoreMapBackground ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillGFX30025c0_result_battle_restoreMapBackground;
+typedef struct {
+    u32 r2, r3;
+} call_ZeroFillGFX30025c0_result_battle_restoreMapBackground;
 /* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
 static inline call_ZeroFillGFX30025c0_result_battle_restoreMapBackground call_ZeroFillGFX30025c0(void) {
     GUEST_CALL(ZeroFillGFX30025c0);
-    return (call_ZeroFillGFX30025c0_result_battle_restoreMapBackground){ R2, R3 };
+    return (call_ZeroFillGFX30025c0_result_battle_restoreMapBackground){R2, R3};
 }
 
-typedef struct { u32 r6, r7; } call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground;
+typedef struct {
+    u32 r6, r7;
+} call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground;
 /* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground call_battle_resetEStructRecords_8046664_battle_restoreMapBackground(void) {
+static inline call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground
+call_battle_resetEStructRecords_8046664_battle_restoreMapBackground(void) {
     GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground){ R6, R7 };
+    return (call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground){R6, R7};
 }
 
-typedef struct { u32 r3, r4, r6, r7; } call_CopyBackgroundTiles_result_battle_restoreMapBackground;
+typedef struct {
+    u32 r3, r4, r6, r7;
+} call_CopyBackgroundTiles_result_battle_restoreMapBackground;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_battle_restoreMapBackground call_CopyBackgroundTiles_battle_restoreMapBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline call_CopyBackgroundTiles_result_battle_restoreMapBackground
+call_CopyBackgroundTiles_battle_restoreMapBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -673,10 +703,12 @@ static inline call_CopyBackgroundTiles_result_battle_restoreMapBackground call_C
     R4 = r4;
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_battle_restoreMapBackground){ R3, R4, R6, R7 };
+    return (call_CopyBackgroundTiles_result_battle_restoreMapBackground){R3, R4, R6, R7};
 }
 
-typedef struct { Rec_restore_map_background_battle *r5; } call_sub_812EB92_result;
+typedef struct {
+    Rec_restore_map_background_battle *r5;
+} call_sub_812EB92_result;
 /* register form: generated wrapper: battle_spawnTable812DAC4IfSlot0Free_812EB92 has no typed C interface yet */
 static inline call_sub_812EB92_result call_sub_812EB92(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -684,26 +716,30 @@ static inline call_sub_812EB92_result call_sub_812EB92(u32 r4, u32 r5, u32 r6, u
     R6 = r6;
     R7 = r7;
     GUEST_CALL(battle_spawnTable812DAC4IfSlot0Free_812EB92);
-    return (call_sub_812EB92_result){ G(Rec_restore_map_background_battle, R5) };
+    return (call_sub_812EB92_result){G(Rec_restore_map_background_battle, R5)};
 }
 
-typedef struct { u32 r0, r2, r4, r5; } call_battleSetSelectedWindow_result;
+typedef struct {
+    u32 r0, r2, r4, r5;
+} call_battleSetSelectedWindow_result;
 /* register form: generated wrapper: battleSetSelectedWindow has no typed C interface yet */
 static inline call_battleSetSelectedWindow_result call_battleSetSelectedWindow(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(battleSetSelectedWindow);
-    return (call_battleSetSelectedWindow_result){ R0, R2, R4, R5 };
+    return (call_battleSetSelectedWindow_result){R0, R2, R4, R5};
 }
 
-typedef struct { u32 r4, r5; } call_t3_renderTextByWindowId_result;
+typedef struct {
+    u32 r4, r5;
+} call_t3_renderTextByWindowId_result;
 /* register form: generated wrapper: t3_renderTextByWindowId has no typed C interface yet */
 static inline call_t3_renderTextByWindowId_result call_t3_renderTextByWindowId(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(t3_renderTextByWindowId);
-    return (call_t3_renderTextByWindowId_result){ R4, R5 };
+    return (call_t3_renderTextByWindowId_result){R4, R5};
 }
 
 /* register form: generated wrapper: battle_spawnTableEntryIfSlotFree_812EBB8 has no typed C interface yet */
@@ -711,18 +747,21 @@ static inline void call_battle_spawnTableEntryIfSlotFree_812EBB8(void) {
     GUEST_CALL(battle_spawnTableEntryIfSlotFree_812EBB8);
 }
 
-typedef struct { u32 r2; } call_battle_spawnSceneEStructRecords_812EDE4_result;
+typedef struct {
+    u32 r2;
+} call_battle_spawnSceneEStructRecords_812EDE4_result;
 /* register form: generated wrapper: battle_spawnSceneEStructRecords_812EDE4 has no typed C interface yet */
 static inline call_battle_spawnSceneEStructRecords_812EDE4_result call_battle_spawnSceneEStructRecords_812EDE4(void) {
     GUEST_CALL(battle_spawnSceneEStructRecords_812EDE4);
-    return (call_battle_spawnSceneEStructRecords_812EDE4_result){ R2 };
+    return (call_battle_spawnSceneEStructRecords_812EDE4_result){R2};
 }
 
 /* Offset in the r5 battle structure of the value given to the first selected window. */
 #define STATE_WINDOW_VALUE 0x2A
 
 /* loc_812EE38 has no generated wrapper (r0 = its argument). */
-static void call_loc_812ee38(u32 arg) { /* register form: calls loc_812EE38, which has no typed C interface yet (noted by the tool) */
+static void call_loc_812ee38(
+    u32 arg) { /* register form: calls loc_812EE38, which has no typed C interface yet (noted by the tool) */
     R0 = arg;
     GUEST_CALL(loc_812EE38);
 }
@@ -772,10 +811,12 @@ Next battle_restoreMapBackground(void) {
 /* ── battle_spawnSceneEStructRecords_812EDE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(u32 r0) {
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4
+call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4){
+        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* battle_spawnSceneEStructRecords_812EDE4: 0812EDE4-0812EDFC THUMB, bn6f asm35.s:510. Spawns the
@@ -783,7 +824,8 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spa
  * selects the other table (byte_812DADC). Both then share the same spawn call. */
 
 /* Shared body: spawn the E-struct records described by one table. */
-call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 battle_spawnSceneEStructRecords(u32 recordTable) {
+call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4
+battle_spawnSceneEStructRecords(u32 recordTable) {
     return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(recordTable);
 }
 
@@ -813,10 +855,7 @@ u32 render_indexed_text(u32 column, u32 row, u32 string_index);
 
 /* t3_renderTextByWindowId: 0812EDFC-0812EE20 THUMB, bn6f asm35.s:533 */
 
-enum {
-    FIRST_TEXT_WINDOW_ID = 0x90,
-    TEXT_WINDOW_ROW = 0xA
-};
+enum { FIRST_TEXT_WINDOW_ID = 0x90, TEXT_WINDOW_ROW = 0xA };
 
 /* Render the text picked by textId from the table of text pointers. The window
  * id selects the string index: one index per four ids, counted from the first
@@ -840,9 +879,13 @@ Next t3_renderTextByWindowId(void) {
 
 /* ── copy_drawEntry8x2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_call_sub_3005EBA_result_copy_drawEntry8x2;
+typedef struct {
+    u32 r6, r7;
+} call_call_sub_3005EBA_result_copy_drawEntry8x2;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_copy_drawEntry8x2 call_call_sub_3005EBA_copy_drawEntry8x2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline call_call_sub_3005EBA_result_copy_drawEntry8x2 call_call_sub_3005EBA_copy_drawEntry8x2(u32 r0, u32 r1,
+                                                                                                     u32 r2, u32 r3,
+                                                                                                     u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -850,12 +893,15 @@ static inline call_call_sub_3005EBA_result_copy_drawEntry8x2 call_call_sub_3005E
     R4 = r4;
     R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_copy_drawEntry8x2){ R6, R7 };
+    return (call_call_sub_3005EBA_result_copy_drawEntry8x2){R6, R7};
 }
 
-typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_copy_drawEntry8x2;
+typedef struct {
+    u32 r2, r3;
+} call_CopyBackgroundTiles_result_copy_drawEntry8x2;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_copy_drawEntry8x2 call_CopyBackgroundTiles_copy_drawEntry8x2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline call_CopyBackgroundTiles_result_copy_drawEntry8x2 call_CopyBackgroundTiles_copy_drawEntry8x2(
+    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -863,12 +909,12 @@ static inline call_CopyBackgroundTiles_result_copy_drawEntry8x2 call_CopyBackgro
     R4 = r4;
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_copy_drawEntry8x2){ R2, R3 };
+    return (call_CopyBackgroundTiles_result_copy_drawEntry8x2){R2, R3};
 }
 
 enum {
-    ENTRY_WIDTH = 8,            /* tiles */
-    ENTRY_HEIGHT = 2,           /* tiles */
+    ENTRY_WIDTH = 8,  /* tiles */
+    ENTRY_HEIGHT = 2, /* tiles */
     ENTRY_BG_BLOCK = 2,
     FIRST_ENTRY_COLUMN = 4,
     FIRST_ENTRY_ROW_OFFSET = 16,
@@ -879,8 +925,7 @@ enum {
  * shifted right by the current slide offset. */
 static void draw_entry_8x2(u32 tile_ids, u32 column, u32 slid_column, u32 row) {
     call_call_sub_3005EBA_copy_drawEntry8x2(column, row, ENTRY_BG_BLOCK, 0, ENTRY_WIDTH, ENTRY_HEIGHT);
-    call_CopyBackgroundTiles_copy_drawEntry8x2(slid_column, row, ENTRY_BG_BLOCK, tile_ids,
-                             ENTRY_WIDTH, ENTRY_HEIGHT);
+    call_CopyBackgroundTiles_copy_drawEntry8x2(slid_column, row, ENTRY_BG_BLOCK, tile_ids, ENTRY_WIDTH, ENTRY_HEIGHT);
 }
 
 /* The first entry: fixed column and row, with its own slide-offset table. */
@@ -929,13 +974,12 @@ Next loc_812EE38(void) {
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
 enum {
-    ROW_TABLE_START = 2,  /* the rows follow the two columns in byte_812EEBC */
+    ROW_TABLE_START = 2, /* the rows follow the two columns in byte_812EEBC */
     FILL_BACKGROUND = 2,
     FILL_TILE = 0,
     FILL_WIDTH = 8,
     FILL_HEIGHT = 2
 };
-
 
 /* Fill a background rectangle whose column and row are picked from byte_812EEBC
  * by index; the size, background and tile are fixed. */
@@ -943,7 +987,7 @@ TableRectFill draw_table_pair(u32 index) {
     u32 column = byte_812EEBC[index];
     u32 row = byte_812EEBC[index + ROW_TABLE_START];
     u32 fill_result = fill_background_rect(column, row, FILL_BACKGROUND, FILL_TILE, FILL_WIDTH, FILL_HEIGHT);
-    return (TableRectFill){ row + FILL_HEIGHT, fill_result, FILL_TILE };
+    return (TableRectFill){row + FILL_HEIGHT, fill_result, FILL_TILE};
 }
 
 /* r4 and r5 keep their entry values. */
@@ -978,17 +1022,17 @@ static inline Rec_unk_2037780 *call_submenu_getStatePtr_submenu_getScrollStep(vo
 
 enum {
     SCROLL_STEP_NONE = 0,
-    SCROLL_STEP_BELOW = 4,   /* cur < dst */
-    SCROLL_STEP_ABOVE = 8,   /* cur > dst */
+    SCROLL_STEP_BELOW = 4, /* cur < dst */
+    SCROLL_STEP_ABOVE = 8, /* cur > dst */
     SCROLL_STEP_MAX = 0xC,
-    SCROLL_DELTA_MAX = 6     /* |cur - dst| that forces SCROLL_STEP_MAX */
+    SCROLL_DELTA_MAX = 6 /* |cur - dst| that forces SCROLL_STEP_MAX */
 };
 
 /* Submenu state, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x24];
-    u16 CurPos;   /* 0x24 */
-    u16 DstPos;   /* 0x26 */
+    u16 CurPos; /* 0x24 */
+    u16 DstPos; /* 0x26 */
 } SubmenuScrollState;
 
 ScrollStepResult_submenu_getScrollStep scroll_step_for(u32 snap, u32 prior_delta) {
@@ -1007,10 +1051,11 @@ ScrollStepResult_submenu_getScrollStep scroll_step_for(u32 snap, u32 prior_delta
 
     s32 delta = cur - dst;
     u32 abs_delta;
-    if (delta < 0)
+    if (delta < 0) {
         abs_delta = -delta;
-    else
+    } else {
         abs_delta = delta;
+    }
     res.abs_delta = abs_delta;
 
     if (abs_delta == SCROLL_DELTA_MAX) {
@@ -1037,7 +1082,8 @@ Next submenu_getScrollStep(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_state_address(void);
 
-SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 caller_value_a, u32 caller_value_b, u32 caller_value_c, u32 caller_value_d);
+SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 caller_value_a, u32 caller_value_b,
+                                                  u32 caller_value_c, u32 caller_value_d);
 /* generated wrapper: renderTextWindowToBg calls its typed function render_text_window directly (C values, no guest registers) */
 static inline void call_renderTextWindowToBg(u32 window) {
     render_text_window(window, 0, 0, 0, 0);
@@ -1054,8 +1100,8 @@ static inline u32 call_t3_renderTextByWindowId_submenu_renderSelectedWindow(u32 
 void draw_first_entry_8x2(Rec_draw_first_entry_8x2_state *state);
 
 enum {
-    WINDOW_ENTRY_BASE = 0x90,     /* table entry of the first text window */
-    SELECTED_WINDOW_MODE = 9      /* overlay window mode used for the selected entry */
+    WINDOW_ENTRY_BASE = 0x90, /* table entry of the first text window */
+    SELECTED_WINDOW_MODE = 9  /* overlay window mode used for the selected entry */
 };
 
 /* Submenu state, layout as this function uses it: the two halfwords add up to the selected entry. */
@@ -1100,10 +1146,13 @@ Next submenu_renderSelectedWindow(void) {
 
 /* ── renderTextWindowToBg ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
+                               u32 glyph_tiles, u32 palette_offset);
 /* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
-static inline void call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
-    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
+static inline void call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width,
+                                              u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles,
+                      palette_offset);
 }
 
 void fill_text_window_tilemap(void);
@@ -1112,17 +1161,19 @@ static inline void call_t3_fillTextWindowTilemap(void) {
     fill_text_window_tilemap();
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 start_col, u32 start_row, u32 block_index,
+                                                                 u32 tile_ids_addr, u32 width, u32 height) {
     copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
-    TEXT_GLYPH_VRAM = 0x600B800,    /* VRAM destination of the rendered window text */
+    TEXT_GLYPH_VRAM = 0x600B800, /* VRAM destination of the rendered window text */
     TEXT_WIDTH = 10,
     TEXT_LINES = 3,
-    WINDOW_COLUMN = 3,              /* where the window's tile block goes in the background */
+    WINDOW_COLUMN = 3, /* where the window's tile block goes in the background */
     WINDOW_ROW = 13,
     WINDOW_BG_BLOCK = 3,
     WINDOW_WIDTH_TILES = 10,
@@ -1135,15 +1186,15 @@ enum {
 SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 caller_value_a, u32 caller_value_b,
                                                   u32 caller_value_c, u32 caller_value_d) {
     /* Render the window text graphics. */
-    call_renderTextGfx_8045F8C(A_unk_2025070, window, A_byte_201B200, TEXT_GLYPH_VRAM,
-                               TEXT_WIDTH, TEXT_LINES, A_textFontGlyphTiles_86A5D60, 0);
+    call_renderTextGfx_8045F8C(A_unk_2025070, window, A_byte_201B200, TEXT_GLYPH_VRAM, TEXT_WIDTH, TEXT_LINES,
+                               A_textFontGlyphTiles_86A5D60, 0);
     /* Clear and fill the window tilemap. */
     call_t3_fillTextWindowTilemap();
     /* Copy the window tile block into the background. */
     call_CopyBackgroundTiles_renderTextWindowToBg(WINDOW_COLUMN, WINDOW_ROW, WINDOW_BG_BLOCK, A_unk_2025A70,
                                                   WINDOW_WIDTH_TILES, WINDOW_HEIGHT_TILES);
 
-    SavedRegs_renderTextWindowToBg kept = { caller_value_a, caller_value_b, caller_value_c, caller_value_d };
+    SavedRegs_renderTextWindowToBg kept = {caller_value_a, caller_value_b, caller_value_c, caller_value_d};
     return kept;
 }
 
@@ -1161,9 +1212,9 @@ Next renderTextWindowToBg(void) {
  * It is filled as three blocks of two rows of 10 tiles. Within a block the numbers
  * run down each column: upper row first, then the lower row. */
 enum {
-    TEXT_WINDOW_FIRST_TILE    = 0x21C0,
-    TEXT_WINDOW_COLUMNS       = 10,
-    TEXT_WINDOW_BLOCKS        = 3,
+    TEXT_WINDOW_FIRST_TILE = 0x21C0,
+    TEXT_WINDOW_COLUMNS = 10,
+    TEXT_WINDOW_BLOCKS = 3,
     TEXT_WINDOW_BLOCK_ENTRIES = 2 * TEXT_WINDOW_COLUMNS
 };
 

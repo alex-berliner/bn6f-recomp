@@ -15,10 +15,7 @@ BbsClearResult bbs_clear_request_flag(void);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 /* the event flag cleared at the end of the teardown (EVENT_701), as its two bytes */
-enum {
-    TEARDOWN_EVENT_FLAG_HIGH = 7,
-    TEARDOWN_EVENT_FLAG_LOW = 1
-};
+enum { TEARDOWN_EVENT_FLAG_HIGH = 7, TEARDOWN_EVENT_FLAG_LOW = 1 };
 
 /* Finish the Beast Out teardown: restore the player sprite, reset the state at
  * 0x2000AA0, clear the BBS request flag, then clear EVENT_701. */
@@ -42,19 +39,17 @@ Next ow_restorePlayerAndClearEvent701_8089E28(void) {
 /* ── dispatch_8089E90 ── */
 /* Cutscene controller, layout as this function and its state handlers use it. */
 typedef struct {
-    u8 State;                     /* index of the handler to run */
+    u8 State; /* index of the handler to run */
     u8 pad_01[3];
-    OverworldMapObject *Context;  /* the map object or script entry the handler works on */
+    OverworldMapObject *Context; /* the map object or script entry the handler works on */
 } CutsceneController;
 
-enum {
-    STATE_FACE_AND_START_BATTLE = 0,
-    STATE_SPIN_PLAYER = 1,
-    STATE_SET_WARP_TRIGGER = 2
-};
+enum { STATE_FACE_AND_START_BATTLE = 0, STATE_SPIN_PLAYER = 1, STATE_SET_WARP_TRIGGER = 2 };
 
-BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object, OverworldMapObject *target, u32 object_address);
-PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value_state *state, OverworldMapObject *center);
+BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object, OverworldMapObject *target,
+                                       u32 object_address);
+PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value_state *state,
+                                                OverworldMapObject *center);
 WarpTriggerFromEntryResult set_warp_trigger_from_entry(OverworldMapObject *entry);
 
 /* Run the handler for the controller's current state and return the handler's status. */
@@ -67,8 +62,7 @@ static u32 run_controller_state(CutsceneController *controller, u32 controller_a
 
     switch (controller->State) {
     case STATE_FACE_AND_START_BATTLE:
-        status = start_bbs_encounter((Rec_start_bbs_encounter_object *)controller, context,
-                                     controller_address).started;
+        status = start_bbs_encounter((Rec_start_bbs_encounter_object *)controller, context, controller_address).started;
         break;
     case STATE_SPIN_PLAYER:
         step_until_enemy_table_value((Rec_step_until_enemy_table_value_state *)controller, context);
@@ -105,16 +99,14 @@ u32 apply_beast_out_form(u32 caller_r5);
 void store_four_params(u32 param0, u32 param1, u32 param2, u32 param3);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-#define SOUND_BBS_ENCOUNTER  0x19B  /* 0x9C + 0xFF */
-
+#define SOUND_BBS_ENCOUNTER 0x19B /* 0x9C + 0xFF */
 
 /* Turn the object toward the player and record the distance to it. Then start the
  * BBS encounter battle for the current map group and play its sound.
  * object: the overworld object being turned; object_address is its guest address.
  * target: the map object holding the reference coordinates. */
-BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object,
-                                              OverworldMapObject *target,
-                                              u32 object_address) {
+BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object, OverworldMapObject *target,
+                                       u32 object_address) {
     OWPlayerCoords player = read_ow_player_coords();
     u32 dx = player.x - target->X;
     u32 dy = player.y - target->Y;
@@ -142,12 +134,13 @@ BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object,
     play_sound_effect(SOUND_BBS_ENCOUNTER, param2);
 
     object->unk_00 = 1;
-    return (BbsEncounterResult){ 1, param1, param2, param3 };
+    return (BbsEncounterResult){1, param1, param2, param3};
 }
 
 Next ow_faceBbsEncounterStartBattle_8089EBC(void) {
     u32 object_address = R5;
-    BbsEncounterResult result = start_bbs_encounter(G(Rec_start_bbs_encounter_object, R5), G(OverworldMapObject, R7), R5);
+    BbsEncounterResult result =
+        start_bbs_encounter(G(Rec_start_bbs_encounter_object, R5), G(OverworldMapObject, R7), R5);
     R0 = result.started;
     R2 = result.param2;
     R5 = object_address;
@@ -159,14 +152,13 @@ u32 get_shifted_enemy_table_byte(void);
 SpinStepResult spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center);
 
 enum {
-    SPIN_STATE_TARGET_REACHED = 2   /* sequence state once the spin has reached its target */
+    SPIN_STATE_TARGET_REACHED = 2 /* sequence state once the spin has reached its target */
 };
-
 
 /* Advance the player's spin around the center object by one frame, count the step, and once the
  * new Z coordinate reaches the value from the enemy table, move the sequence's state on. */
 PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value_state *state,
-                                                       OverworldMapObject *center) {
+                                                OverworldMapObject *center) {
     u32 target_z = get_shifted_enemy_table_byte();
 
     /* The spin works on the same state block as the step counter. */
@@ -175,15 +167,16 @@ PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value
     u32 step_count = state->unk_18 + 1;
     state->unk_18 = step_count;
 
-    if (spin.z == target_z)
+    if (spin.z == target_z) {
         state->unk_00 = SPIN_STATE_TARGET_REACHED;
+    }
 
-    return (PlayerSpinProgress){ step_count, spin.z, spin.facing_value };
+    return (PlayerSpinProgress){step_count, spin.z, spin.facing_value};
 }
 
 Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
-    PlayerSpinProgress progress = step_until_enemy_table_value(G(Rec_step_until_enemy_table_value_state, R5),
-                                                               G(OverworldMapObject, R7));
+    PlayerSpinProgress progress =
+        step_until_enemy_table_value(G(Rec_step_until_enemy_table_value_state, R5), G(OverworldMapObject, R7));
     R0 = 1;
     R2 = progress.z;
     RETURN_TO_CALLER();
@@ -191,7 +184,6 @@ Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
 
 /* ── cutscene_setWarpTriggerFromEntry_8089F5E ── */
 u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index);
-
 
 /* Register the warp trigger described by this overworld script/object entry:
  * its position and its ObjectID, used as the trigger index. */
@@ -202,7 +194,7 @@ WarpTriggerFromEntryResult set_warp_trigger_from_entry(OverworldMapObject *entry
     u32 index = entry->SpawnParams;
 
     u32 trigger_value = set_warp_trigger(x, y, z, index);
-    return (WarpTriggerFromEntryResult){ 0, trigger_value, z, index };
+    return (WarpTriggerFromEntryResult){0, trigger_value, z, index};
 }
 
 Next cutscene_setWarpTriggerFromEntry_8089F5E(void) {
@@ -224,13 +216,12 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 an
 }
 
 enum {
-    SPIN_ANGLE_STEP = 4,               /* 256 angle units per turn */
-    SPIN_RISE_PER_FRAME = 0x8000,      /* half a pixel, 16.16 fixed point */
-    SPIN_ANIMATION_BASE = 0x10,        /* first of the 8 directional animations */
+    SPIN_ANGLE_STEP = 4,          /* 256 angle units per turn */
+    SPIN_RISE_PER_FRAME = 0x8000, /* half a pixel, 16.16 fixed point */
+    SPIN_ANIMATION_BASE = 0x10,   /* first of the 8 directional animations */
     FACING_DIRECTION_COUNT = 8,
-    FACING_DIRECTION_OFFSET = 2        /* turns the facing relative to the spin angle */
+    FACING_DIRECTION_OFFSET = 2 /* turns the facing relative to the spin angle */
 };
-
 
 /* One frame of the overworld player spiralling around a center point while rising:
  * place the player on the circle, advance the angle and turn them to match.
@@ -259,11 +250,12 @@ SpinStepResult spin_player_around_center(Rec_spin_player_around_center_spin *spi
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(SPIN_ANIMATION_BASE + direction);
     u32 facing_value = set_ow_player_facing_direction(direction);
 
-    return (SpinStepResult){ z, facing_value };
+    return (SpinStepResult){z, facing_value};
 }
 
 Next cutscene_spinPlayerAroundCenterStep_8089F70(void) {
-    SpinStepResult result = spin_player_around_center(G(Rec_spin_player_around_center_spin, R5), G(OverworldMapObject, R7));
+    SpinStepResult result =
+        spin_player_around_center(G(Rec_spin_player_around_center_spin, R5), G(OverworldMapObject, R7));
     R0 = result.z;
     R2 = result.z;
     RETURN_TO_CALLER();
@@ -276,16 +268,12 @@ RestoreOverworldPlayerResult restore_overworld_player(const Rec_restore_overworl
 
 /* Start of the cutscene object, layout as this function uses it. */
 typedef struct {
-    u8 State;                       /* selects the handler */
+    u8 State; /* selects the handler */
     u8 pad_01[3];
     OverworldMapObject *ObjectData; /* data the handler works on */
 } CutsceneDispatchRecord;
 
-enum {
-    STATE_AIM_AT_PLAYER = 0,
-    STATE_TICK_STEP_AND_COUNTDOWN = 1,
-    STATE_RESTORE_PLAYER = 2
-};
+enum { STATE_AIM_AT_PLAYER = 0, STATE_TICK_STEP_AND_COUNTDOWN = 1, STATE_RESTORE_PLAYER = 2 };
 
 /* Run the handler for the cutscene object's current state on its data.
  * Returns the handler's result; the caller tests it for zero. */
@@ -383,11 +371,13 @@ update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *ob
 
     u32 timer = object->unk_18;
     u32 decremented = timer - 1;
-    if (timer != 0)
+    if (timer != 0) {
         object->unk_18 = decremented;
+    }
 
-    if (step_value == target && object->unk_18 == 0)
+    if (step_value == target && object->unk_18 == 0) {
         object->unk_00 = STATE_ORBIT_FINISHED;
+    }
 
     result.status = 1;
     result.timer_minus_one = decremented;
@@ -396,7 +386,8 @@ update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *ob
 
 Next cutsceneObject_tickStepAndCountdown_808A084(void) {
     u32 object_addr = R5;
-    update_result res = update_countdown_state(G(Rec_orbit_player_around_anchor_orbitObj, object_addr), G(OverworldMapObject, R7));
+    update_result res =
+        update_countdown_state(G(Rec_orbit_player_around_anchor_orbitObj, object_addr), G(OverworldMapObject, R7));
     R0 = res.status;
     R5 = object_addr;
     RETURN_TO_CALLER();
@@ -438,10 +429,10 @@ void set_owPlayer_fixed_animation_select(u8 animation_select);
 u32 set_ow_player_facing_direction(u8 facing);
 
 enum {
-    ORBIT_ANGLE_STEP = 4,       /* how far the orbit angle moves back each frame */
-    ORBIT_SINK_SPEED = 0x8000,  /* drop per frame while above the anchor */
-    ORBIT_FACING_OFFSET = 2,    /* turns the orbit octant into the direction of travel */
-    ORBIT_FACING_MASK = 7       /* wraps to the 8 facing directions */
+    ORBIT_ANGLE_STEP = 4,      /* how far the orbit angle moves back each frame */
+    ORBIT_SINK_SPEED = 0x8000, /* drop per frame while above the anchor */
+    ORBIT_FACING_OFFSET = 2,   /* turns the orbit octant into the direction of travel */
+    ORBIT_FACING_MASK = 7      /* wraps to the 8 facing directions */
 };
 
 /* Orbit the player around a centre point: advance the orbit angle stored in the
@@ -466,8 +457,9 @@ static u32 orbit_step(Rec_orbit_player_around_anchor_orbitObj *orbitObj, Overwor
     /* Drift down toward the anchor height when the player is above it */
     u32 z = playerZ;
     s32 anchorZ = anchor->Z;
-    if (anchorZ < (s32)playerZ)
+    if (anchorZ < (s32)playerZ) {
         z = playerZ - ORBIT_SINK_SPEED;
+    }
 
     set_player_coords(x, y, z);
 
@@ -558,11 +550,7 @@ static inline void call_sub_814189A(void) {
 }
 
 /* The two fixed event flags (0x677 and 0x678), each given as high and low byte. */
-enum {
-    FIXED_FLAGS_HIGH_BYTE = 0x06,
-    FIRST_FIXED_FLAG_LOW_BYTE = 0x77,
-    SECOND_FIXED_FLAG_LOW_BYTE = 0x78
-};
+enum { FIXED_FLAGS_HIGH_BYTE = 0x06, FIRST_FIXED_FLAG_LOW_BYTE = 0x77, SECOND_FIXED_FLAG_LOW_BYTE = 0x78 };
 
 /* Clears the event flags for the current enemy group and the two fixed flags (0x677, 0x678).
  * Returns 0. */
@@ -606,7 +594,7 @@ typedef struct {
 static SelectTableEntryResult select_table_entry(CutsceneState *cutscene) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(SELECTED_ENTRY_INDEX);
     cutscene->DefaultScriptTable = entry.entry_address;
-    return (SelectTableEntryResult){ 0, entry.byte_offset };
+    return (SelectTableEntryResult){0, entry.byte_offset};
 }
 
 /* cutscene_storeTableEntryInObject_808B9A0(r5 = cutscene state) -> flags of 0 */

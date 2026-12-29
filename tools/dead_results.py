@@ -30,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / d) for d in ("tools", "tools/abi", "tools/verify", "tools/convert")]
+import cformat  # noqa: E402
 import contract_outputs as co  # noqa: E402
 import struct_pass as sp  # noqa: E402
 
@@ -642,7 +643,7 @@ def plans(only: set[str] | None = None, skip: frozenset[str] | set[str] = frozen
     real = co.all_real_outputs()
     files, parts, why = {}, {}, Counter()
     for path in sorted(GAME.glob("*.c")):
-        text = path.read_text()
+        text = cformat.read(path)
         ms = list(HEAD.finditer(text))
         out = text[:ms[0].start()] if ms else text
         for i, m in enumerate(ms):
@@ -678,8 +679,8 @@ def main() -> None:
             sys.stdout.writelines(difflib.unified_diff(old.splitlines(True), new.splitlines(True), n, n, n=1))
     if a.cmd == "apply":
         for path, text in files.items():
-            if path.read_text() != text:
-                path.write_text(text)
+            if cformat.read(path) != text:
+                cformat.write(path, text)
     print(len(parts), "parts change;", ", ".join(f"{v} {k}" for k, v in why.most_common()), file=sys.stderr)
 
 

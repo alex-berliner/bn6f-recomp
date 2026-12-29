@@ -9,8 +9,11 @@
  */
 #include "game.h"
 #include "runtime.h"
+
 /* ── sprite_setPalette ── */
-enum { OBJ_TYPE_AND_SPRITE_OFFSET = 0x02 };   /* bn6f include/structs/ObjectHeader.inc: high nibble = sprite struct offset / 16 */
+enum {
+    OBJ_TYPE_AND_SPRITE_OFFSET = 0x02
+}; /* bn6f include/structs/ObjectHeader.inc: high nibble = sprite struct offset / 16 */
 
 /* sprite_setFlip(r0 = flip mode, r5 = object header): Applies the requested flip mode to an object's
  * sprite. The sprite block lives at header + (sprite-offset byte at header+0x02, rounded down to a
@@ -23,10 +26,10 @@ SpriteFlip set_sprite_flip(u32 flipMode, ObjectHeader *header) {
     ObjectSprite *sprite = object_sprite(header);
     u32 flags = (sprite->OamFlipAffine & ~FLIP_BITS) | (flipMode << 4);
     sprite->OamFlipAffine = flags;
-    u8 *mirror = (u8 *)&sprite->CurFrame;        /* its low byte only */
+    u8 *mirror = (u8 *)&sprite->CurFrame; /* its low byte only */
     u32 frame = (*mirror & ~FLIP_BITS) | (flags & FLIP_BITS);
     *mirror = frame;
-    return (SpriteFlip){ frame, flags & FLIP_BITS, (uintptr_t)sprite, (uintptr_t)sprite - (uintptr_t)header };
+    return (SpriteFlip){frame, flags & FLIP_BITS, (uintptr_t)sprite, (uintptr_t)sprite - (uintptr_t)header};
 }
 
 /* sprite_setPalette(r0 = palette index, r5 = object header):

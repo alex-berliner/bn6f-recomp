@@ -14,10 +14,10 @@ EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u3
 /* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
 static inline Rec_resolve_enemy_ai_record_info *call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
     u32 offset;
-    Rec_resolve_enemy_ai_record_info *result = G(Rec_resolve_enemy_ai_record_info, get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset));
+    Rec_resolve_enemy_ai_record_info *result =
+        G(Rec_resolve_enemy_ai_record_info, get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset));
     return result;
 }
-
 
 enum {
     AI_VERSION_RECORD_SIZE = 0x20 /* bytes of chip data for each version of an enemy */
@@ -29,7 +29,6 @@ EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex) {
     u8 actorType = info->unk_01;
     u8 aiIndex = info->unk_02;
     u8 version = info->unk_00;
-
 
     EnemyVersionRecords *aiTable = off_80AED74[actorType];
     u32 aiOffset = aiIndex * sizeof(u32);

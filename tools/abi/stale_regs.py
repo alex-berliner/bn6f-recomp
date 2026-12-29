@@ -203,6 +203,25 @@ class MayEntry(asm_sim.AsmSim):
         return (before, after) if found else None
 
 
+def statement_start(toks: list[str], i: int) -> int:
+    """The first token of the statement around token I, or of its part of `R3 = a, R1 = b;`, wherever its lines break."""
+    depth, comma = 0, None
+    for k in range(min(i, len(toks) - 1) - 1, -1, -1):
+        t = toks[k]
+        if t in (")", "]"):
+            depth += 1
+        elif t in ("(", "["):
+            if depth:
+                depth -= 1
+            else:
+                comma = None          # that comma was between the arguments of a call around I
+        elif t == "," and not depth:
+            comma = k if comma is None else comma
+        elif t in (";", "{", "}") and not depth:
+            return k + 1 if comma is None else comma + 1
+    return 0 if comma is None else comma + 1
+
+
 class Stale:
     """The hooks preserves.Frame calls (used, calls) while it interprets a function."""
 
@@ -260,8 +279,7 @@ class Stale:
         root = fr.chain[0]
         if reg == "r10" or reg not in self.own(root):     # r10: the toolkit, everywhere
             return
-        line = fr.fd.lines[min(i, len(fr.fd.lines) - 1)]
-        first = fr.fd.lines.index(line)
+        first = statement_start(fr.fd.toks, i)
         if fr.fd.toks[first:first + 2] == [reg.upper(), "="]:
             return                    # `R2 = (out & keep) | (R2 & ~keep)`: writes it, or leaves it alone
         ins = self.inputs(root)

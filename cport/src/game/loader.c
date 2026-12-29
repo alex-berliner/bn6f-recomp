@@ -12,7 +12,8 @@
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_map_tiles_state(u32 map_group, u32 map_number);
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -44,11 +45,8 @@ static inline void call_ACDCTown_SpawnMapObjectsForMap(u32 r5) {
  * The carried words are values of the caller that are handed on to the
  * coordinate-event and camera setup; what the camera setup gives back is
  * returned. */
-static CameraSavedRegisters acdc_town_enter_map_group(GameState *gameState,
-                                                      u32 carriedWord6,
-                                                      u32 carriedWord8,
-                                                      u32 carriedWord9,
-                                                      u32 carriedWord12) {
+static CameraSavedRegisters acdc_town_enter_map_group(GameState *gameState, u32 carriedWord6, u32 carriedWord8,
+                                                      u32 carriedWord9, u32 carriedWord12) {
     u32 mapNumber = gameState->MapNumber;
     u32 warpTableOffset = mapNumber << 2;
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
@@ -59,24 +57,13 @@ static CameraSavedRegisters acdc_town_enter_map_group(GameState *gameState,
 
     /* Map tiles and coordinate-triggered events */
     init_map_tiles_state(gameState->MapGroup, gameState->MapNumber);
-    decompress_coord_event(gameState->MapGroup,
-                           gameState->MapNumber,
-                           warpTableOffset,
-                           (uintptr_t)gameState,
-                           carriedWord6,
-                           A_eToolkit,
-                           carriedWord8,
-                           carriedWord9,
-                           carriedWord12);
+    decompress_coord_event(gameState->MapGroup, gameState->MapNumber, warpTableOffset, (uintptr_t)gameState,
+                           carriedWord6, A_eToolkit, carriedWord8, carriedWord9, carriedWord12);
 
     /* Camera centred on the player */
-    cameraSaved = camera_init(gameState->PlayerX,
-                              gameState->PlayerY,
-                              gameState->PlayerZ,
-                              gameState->MapGroup,
-                              gameState->MapNumber,
-                              (CameraSavedRegisters){ gameState, carriedWord6, A_eToolkit,
-                                                      carriedWord8, carriedWord9, carriedWord12 });
+    cameraSaved = camera_init(
+        gameState->PlayerX, gameState->PlayerY, gameState->PlayerZ, gameState->MapGroup, gameState->MapNumber,
+        (CameraSavedRegisters){gameState, carriedWord6, A_eToolkit, carriedWord8, carriedWord9, carriedWord12});
     call_decompAndCopyMapTiles_8030472();
 
     /* Uncompressed sprites used by this map */
@@ -124,7 +111,7 @@ static void load_acdc_town_gfx_anims(u32 table_offset) {
 /* ACDCTown_LoadGFXAnims(r1 = map index within ACDC Town) */
 Next ACDCTown_LoadGFXAnims(void) {
     u32 table_offset = R1 * 4;
-    R1 = table_offset;   /* the original leaves the scaled index in r1 unless the loader replaces it */
+    R1 = table_offset; /* the original leaves the scaled index in r1 unless the loader replaces it */
     load_acdc_town_gfx_anims(table_offset);
     RETURN_TO_CALLER();
 }
@@ -133,7 +120,7 @@ Next ACDCTown_LoadGFXAnims(void) {
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* ACDC Town: one spawn list per map number (byte_804CFBC, byte_804CFD4, dword_804D08C, ...). */
-#define ACDC_TOWN_SPAWN_LISTS  off_804CF9C
+#define ACDC_TOWN_SPAWN_LISTS off_804CF9C
 
 enum {
     ACDC_SPAWN_LIST_TERMINATOR = 0xFF /* type byte that ends a spawn list */
@@ -141,8 +128,7 @@ enum {
 
 /* Spawn the map objects of the current ACDC Town map.
  * The object is handed on to the spawn handlers. */
-void spawn_acdc_town_map_objects(u32 object)
-{
+void spawn_acdc_town_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = ACDC_TOWN_SPAWN_LISTS[map_number];
@@ -157,7 +143,8 @@ Next ACDCTown_SpawnMapObjectsForMap(void) {
 
 /* ── CentralTown_EnterMapGroup ── */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -166,17 +153,17 @@ GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 void spawn_central_town_map_objects(u32 state_address);
 
 /* Per-map-number ROM tables for the Central Town map group (word entries). */
-#define CENTRAL_TOWN_WARP_DATA    asm04                              /* off_804E38C */
-#define CENTRAL_TOWN_SPRITE_LISTS off_804E698                        /* sprites to decompress */
+#define CENTRAL_TOWN_WARP_DATA    asm04       /* off_804E38C */
+#define CENTRAL_TOWN_SPRITE_LISTS off_804E698 /* sprites to decompress */
 #define CENTRAL_TOWN_UNK_64_TABLE off_804E9CC
-#define MAP_SPRITE_STATE_BUFFER   A_eT4BattleObject20_LinkedList_Prev  /* unk_2037800 */
+#define MAP_SPRITE_STATE_BUFFER   A_eT4BattleObject20_LinkedList_Prev /* unk_2037800 */
 
 /* Load everything needed to enter a Central Town map: warp data, tiles,
  * collision/event data, camera, sprites, text and map objects.
  * The carried values are only handed on to the loaders; the result holds what
  * the camera setup hands back. */
-static CameraSavedRegisters central_town_enter_map(GameState *state, u32 carried_a, u32 carried_b,
-                                                   u32 carried_c, u32 carried_d) {
+static CameraSavedRegisters central_town_enter_map(GameState *state, u32 carried_a, u32 carried_b, u32 carried_c,
+                                                   u32 carried_d) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_map = state->MapNumber;
     warp->WarpDataPtr = CENTRAL_TOWN_WARP_DATA[warp_map];
@@ -190,8 +177,8 @@ static CameraSavedRegisters central_town_enter_map(GameState *state, u32 carried
     u32 event_group = state->MapGroup;
     u32 event_map = state->MapNumber;
     u32 warp_table_offset = warp_map << 2;
-    decompress_coord_event(event_group, event_map, warp_table_offset, (uintptr_t)state,
-                           carried_a, A_eToolkit, carried_b, carried_c, carried_d);
+    decompress_coord_event(event_group, event_map, warp_table_offset, (uintptr_t)state, carried_a, A_eToolkit,
+                           carried_b, carried_c, carried_d);
 
     /* camera on the player */
     u32 player_x = state->PlayerX;
@@ -199,8 +186,9 @@ static CameraSavedRegisters central_town_enter_map(GameState *state, u32 carried
     u32 player_z = state->PlayerZ;
     u32 map_group = state->MapGroup;
     u32 map_number = state->MapNumber;
-    CameraSavedRegisters loaded = camera_init(player_x, player_y, player_z, map_group, map_number,
-        (CameraSavedRegisters){ state, carried_a, A_eToolkit, carried_b, carried_c, carried_d });
+    CameraSavedRegisters loaded =
+        camera_init(player_x, player_y, player_z, map_group, map_number,
+                    (CameraSavedRegisters){state, carried_a, A_eToolkit, carried_b, carried_c, carried_d});
     state = loaded.game_state;
 
     decomp_and_copy_map_tiles();
@@ -288,7 +276,8 @@ Next CentralTown_SpawnMapObjectsForMap(void) {
 /* ── CyberAcademy_EnterMapGroup ── */
 /* typed functions of the game it calls */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -301,11 +290,8 @@ void spawn_cyber_academy_map_objects(u32 game_state_address);
  * The caller_scratch values are not used here: they are handed on to the
  * coordinate event and camera setup, and what the camera setup returns for
  * them is returned to the caller. */
-static CameraSavedRegisters cyber_academy_enter_map_group(GameState *game,
-                                                          u32 caller_scratch_a,
-                                                          u32 caller_scratch_b,
-                                                          u32 caller_scratch_c,
-                                                          u32 caller_scratch_d) {
+static CameraSavedRegisters cyber_academy_enter_map_group(GameState *game, u32 caller_scratch_a, u32 caller_scratch_b,
+                                                          u32 caller_scratch_c, u32 caller_scratch_d) {
     u32 map_number = game->MapNumber;
     u32 warp_table_offset = map_number << 2;
     CameraSavedRegisters kept;
@@ -314,28 +300,13 @@ static CameraSavedRegisters cyber_academy_enter_map_group(GameState *game,
     eToolkit.Warp2011bb0_Ptr->WarpDataPtr = asm05[map_number];
 
     init_map_tiles_state(game->MapGroup, game->MapNumber);
-    decompress_coord_event(game->MapGroup,
-                           game->MapNumber,
-                           warp_table_offset,
-                           (uintptr_t)game,
-                           caller_scratch_a,
-                           A_eToolkit,
-                           caller_scratch_b,
-                           caller_scratch_c,
-                           caller_scratch_d);
+    decompress_coord_event(game->MapGroup, game->MapNumber, warp_table_offset, (uintptr_t)game, caller_scratch_a,
+                           A_eToolkit, caller_scratch_b, caller_scratch_c, caller_scratch_d);
 
     /* Place the camera at the player's position */
-    kept = camera_init(game->PlayerX,
-                       game->PlayerY,
-                       game->PlayerZ,
-                       game->MapGroup,
-                       game->MapNumber,
-                       (CameraSavedRegisters){ game,
-                                               caller_scratch_a,
-                                               A_eToolkit,
-                                               caller_scratch_b,
-                                               caller_scratch_c,
-                                               caller_scratch_d });
+    kept = camera_init(game->PlayerX, game->PlayerY, game->PlayerZ, game->MapGroup, game->MapNumber,
+                       (CameraSavedRegisters){game, caller_scratch_a, A_eToolkit, caller_scratch_b, caller_scratch_c,
+                                              caller_scratch_d});
     decomp_and_copy_map_tiles();
 
     /* Load this map's sprite set */
@@ -396,7 +367,7 @@ Next CyberAcademy_LoadGFXAnims(void) {
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
-    SPAWN_LIST_END = 0xFF   /* type byte that ends a map object spawn list */
+    SPAWN_LIST_END = 0xFF /* type byte that ends a map object spawn list */
 };
 
 /* Pick the spawn list of the current Cyber Academy map (GameState.MapNumber
@@ -423,7 +394,8 @@ Next CyberAcademy_SpawnMapObjectsForMap(void) {
 /* ── SeasideTown_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -435,24 +407,20 @@ void spawn_seaside_town_map_objects(u32 game_state_address);
  * events, camera, sprites, text archives and map objects.
  * The caller_value arguments are the caller's working values, which the coordinate
  * event loader and the camera setup take along and keep. */
-static void seaside_town_enter_map_group(GameState *game_state, u32 caller_value_a,
-                                         u32 caller_value_b, u32 caller_value_c,
-                                         u32 caller_value_d) {
+static void seaside_town_enter_map_group(GameState *game_state, u32 caller_value_a, u32 caller_value_b,
+                                         u32 caller_value_c, u32 caller_value_d) {
     u32 warp_table_offset = game_state->MapNumber << 2;
 
     /* per-map warp data */
     eToolkit.Warp2011bb0_Ptr->WarpDataPtr = asm06[game_state->MapNumber];
 
     init_map_tiles_state(game_state->MapGroup, game_state->MapNumber);
-    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset,
-                           (uintptr_t)game_state, caller_value_a, A_eToolkit,
-                           caller_value_b, caller_value_c, caller_value_d);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset, (uintptr_t)game_state,
+                           caller_value_a, A_eToolkit, caller_value_b, caller_value_c, caller_value_d);
 
     CameraSavedRegisters kept = camera_init(
-        game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ,
-        game_state->MapGroup, game_state->MapNumber,
-        (CameraSavedRegisters){ game_state, caller_value_a, A_eToolkit,
-                                caller_value_b, caller_value_c, caller_value_d });
+        game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ, game_state->MapGroup, game_state->MapNumber,
+        (CameraSavedRegisters){game_state, caller_value_a, A_eToolkit, caller_value_b, caller_value_c, caller_value_d});
     game_state = kept.game_state;
 
     decomp_and_copy_map_tiles();
@@ -471,8 +439,7 @@ static void seaside_town_enter_map_group(GameState *game_state, u32 caller_value
 /* SeasideTown_EnterMapGroup(r5 = game state, r10 = toolkit) */
 Next SeasideTown_EnterMapGroup(void) {
     /* the map setup steps use these as scratch; the original leaves them as on entry */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7,
-        saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     seaside_town_enter_map_group(G(GameState, R5), R6, R8, R9, R12);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
@@ -530,7 +497,8 @@ Next SeasideTown_SpawnMapObjectsForMap(void) {
 
 /* ── GreenTown_EnterMapGroup ── */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -543,9 +511,8 @@ void green_town_spawn_map_objects(u32 game_state_address);
  * then remember the map's per-map data pointer.
  * The passthrough values are not used here; they are handed to the event and
  * camera loaders, and the camera setup returns the set it kept. */
-static CameraSavedRegisters green_town_enter_map_group(GameState *game_state, u32 passthrough_a,
-                                                       u32 passthrough_b, u32 passthrough_c,
-                                                       u32 passthrough_d) {
+static CameraSavedRegisters green_town_enter_map_group(GameState *game_state, u32 passthrough_a, u32 passthrough_b,
+                                                       u32 passthrough_c, u32 passthrough_d) {
     u32 map_number = game_state->MapNumber;
 
     /* Point the warp state at this map's warp table */
@@ -554,19 +521,13 @@ static CameraSavedRegisters green_town_enter_map_group(GameState *game_state, u3
     u32 warp_table_offset = map_number << 2;
 
     init_map_tiles_state(game_state->MapGroup, game_state->MapNumber);
-    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset,
-                           (uintptr_t)game_state, passthrough_a, A_eToolkit, passthrough_b,
-                           passthrough_c, passthrough_d);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset, (uintptr_t)game_state,
+                           passthrough_a, A_eToolkit, passthrough_b, passthrough_c, passthrough_d);
 
     /* Center the camera on the player */
-    CameraSavedRegisters kept = camera_init(game_state->PlayerX,
-                                            game_state->PlayerY,
-                                            game_state->PlayerZ,
-                                            game_state->MapGroup,
-                                            game_state->MapNumber,
-                                            (CameraSavedRegisters){ game_state, passthrough_a,
-                                                                    A_eToolkit, passthrough_b,
-                                                                    passthrough_c, passthrough_d });
+    CameraSavedRegisters kept = camera_init(
+        game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ, game_state->MapGroup, game_state->MapNumber,
+        (CameraSavedRegisters){game_state, passthrough_a, A_eToolkit, passthrough_b, passthrough_c, passthrough_d});
     decomp_and_copy_map_tiles();
 
     /* Load this map's uncompressed sprite set */
@@ -652,7 +613,8 @@ static inline void call_initMapTilesState_803037c_SkyTown_EnterMapGroup(u32 map_
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -692,22 +654,12 @@ static CameraSavedRegisters sky_town_enter_map_group(GameState *state, u32 carri
     warp->WarpDataPtr = asm08[map_number];
 
     call_initMapTilesState_803037c_SkyTown_EnterMapGroup(state->MapGroup, state->MapNumber);
-    decompress_coord_event(state->MapGroup,
-                           state->MapNumber,
+    decompress_coord_event(state->MapGroup, state->MapNumber,
                            map_number * sizeof(asm08[0]), /* byte offset of the warp table entry */
-                           (uintptr_t)state,
-                           carried_first,
-                           A_eToolkit,
-                           carried_second,
-                           carried_third,
-                           carried_fourth);
-    camera = camera_init(state->PlayerX,
-                         state->PlayerY,
-                         state->PlayerZ,
-                         state->MapGroup,
-                         state->MapNumber,
-                         (CameraSavedRegisters){ state, carried_first, A_eToolkit,
-                                                 carried_second, carried_third, carried_fourth });
+                           (uintptr_t)state, carried_first, A_eToolkit, carried_second, carried_third, carried_fourth);
+    camera = camera_init(
+        state->PlayerX, state->PlayerY, state->PlayerZ, state->MapGroup, state->MapNumber,
+        (CameraSavedRegisters){state, carried_first, A_eToolkit, carried_second, carried_third, carried_fourth});
     call_decompAndCopyMapTiles_8030472_SkyTown_EnterMapGroup();
 
     /* load this map's sprites */
@@ -749,8 +701,7 @@ static inline void call_LoadGFXAnims_SkyTown_LoadGFXAnims(u32 *gfxAnimList) {
  * table A_off_8060418 has one entry per Sky Town sub-area. */
 
 /* Start the background tile animations for the given Sky Town sub-area. */
-static void load_sky_town_gfx_anims(u32 area)
-{
+static void load_sky_town_gfx_anims(u32 area) {
     u32 *scriptList = off_8060418[area];
     call_LoadGFXAnims_SkyTown_LoadGFXAnims(scriptList);
 }
@@ -783,7 +734,8 @@ Next SkyTown_SpawnMapObjectsForMap(void) {
 
 /* ── ExpoSite_EnterMapGroup ── */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -792,10 +744,10 @@ GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 void expo_site_spawn_map_objects(u32 game_state);
 
 /* Per-map tables of the Expo Site map group, indexed by map number. */
-#define EXPO_WARP_DATA_TABLE     asm09                               /* off_8062728 */
+#define EXPO_WARP_DATA_TABLE     asm09 /* off_8062728 */
 #define EXPO_SPRITE_LOAD_TABLE   off_8062B1C
 #define EXPO_MAP_UNK64_TABLE     off_8063008
-#define EXPO_UNCOMP_SPRITE_STATE A_eT4BattleObject20_LinkedList_Prev   /* unk_2037800 */
+#define EXPO_UNCOMP_SPRITE_STATE A_eT4BattleObject20_LinkedList_Prev /* unk_2037800 */
 
 /* Load everything needed to enter a map of the Expo Site group:
  * warp data, map tiles, coordinate events, camera, sprites, text archives
@@ -811,13 +763,13 @@ static CameraSavedRegisters expo_site_enter_map_group(GameState *state, u32 call
     warp->WarpDataPtr = EXPO_WARP_DATA_TABLE[warp_map_number];
 
     init_map_tiles_state(state->MapGroup, state->MapNumber);
-    decompress_coord_event(state->MapGroup, state->MapNumber, map_table_offset, (uintptr_t)state,
-                           caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d);
+    decompress_coord_event(state->MapGroup, state->MapNumber, map_table_offset, (uintptr_t)state, caller_word_a,
+                           A_eToolkit, caller_word_b, caller_word_c, caller_word_d);
 
     /* Place the camera on the player */
     CameraSavedRegisters kept = camera_init(
         state->PlayerX, state->PlayerY, state->PlayerZ, state->MapGroup, state->MapNumber,
-        (CameraSavedRegisters){ state, caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d });
+        (CameraSavedRegisters){state, caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d});
 
     decomp_and_copy_map_tiles();
 
@@ -869,11 +821,11 @@ Next ExpoSite_LoadGFXAnims(void) {
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
-    SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap = 0xFF   /* type byte that ends an object spawn list */
+    SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap = 0xFF /* type byte that ends an object spawn list */
 };
 
 /* Per-map object spawn lists for the Expo Site area, indexed by map number. */
-#define EXPO_SITE_SPAWN_LIST_TABLE  pt_8062BE4
+#define EXPO_SITE_SPAWN_LIST_TABLE pt_8062BE4
 
 /* Spawn the map objects of the current Expo Site map: look up the spawn list
  * for the game state's map number and hand it to the list spawner, along with
@@ -895,7 +847,8 @@ Next ExpoSite_SpawnMapObjectsForMap(void) {
 /* ── RobotControlComp_EnterMapGroup ── */
 void load_robot_control_comp_bg_anim(void);
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -910,8 +863,8 @@ void try_start_cutscene_on_map_enter_after_jack_in(void);
  * game_state_addr is the same game state as an address, for the loaders and the object spawner.
  * The carried words belong to the caller: they are handed through the coordinate event
  * loader and the camera setup, and returned as the camera setup leaves them. */
-static CameraSavedRegisters enter_map_group(GameState *game_state, u32 game_state_addr,
-                                            u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d) {
+static CameraSavedRegisters enter_map_group(GameState *game_state, u32 game_state_addr, u32 carried_a, u32 carried_b,
+                                            u32 carried_c, u32 carried_d) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
     u32 table_offset = map_number << 2;
@@ -929,8 +882,8 @@ static CameraSavedRegisters enter_map_group(GameState *game_state, u32 game_stat
 
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    decompress_coord_event(map_group, map_number, table_offset, game_state_addr, carried_a,
-                           A_eToolkit, carried_b, carried_c, carried_d);
+    decompress_coord_event(map_group, map_number, table_offset, game_state_addr, carried_a, A_eToolkit, carried_b,
+                           carried_c, carried_d);
 
     /* Place the camera on the player. */
     u32 player_x = game_state->PlayerX;
@@ -938,9 +891,9 @@ static CameraSavedRegisters enter_map_group(GameState *game_state, u32 game_stat
     u32 player_z = game_state->PlayerZ;
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    CameraSavedRegisters carried = camera_init(
-        player_x, player_y, player_z, map_group, map_number,
-        (CameraSavedRegisters){ game_state, carried_a, A_eToolkit, carried_b, carried_c, carried_d });
+    CameraSavedRegisters carried =
+        camera_init(player_x, player_y, player_z, map_group, map_number,
+                    (CameraSavedRegisters){game_state, carried_a, A_eToolkit, carried_b, carried_c, carried_d});
 
     decomp_and_copy_map_tiles();
 
@@ -959,7 +912,8 @@ static CameraSavedRegisters enter_map_group(GameState *game_state, u32 game_stat
 
 /* RobotControlComp_EnterMapGroup: the game state is in r5 */
 Next RobotControlComp_EnterMapGroup(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;   /* callees may change these; the original restores them */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6,
+        saved_r7 = R7; /* callees may change these; the original restores them */
     CameraSavedRegisters carried = enter_map_group(G(GameState, R5), R5, R6, R8, R9, R12);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     R8 = carried.r8;
@@ -1002,7 +956,8 @@ static inline u32 call_GetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(void)
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -1016,11 +971,8 @@ static BGAnimLoadResult load_map_bg_anim_RobotControlComp_LoadBGAnim(u32 extra_a
     /* Per-map table of scroll callbacks and LCD control flags */
     const Rec_off_80664D4 *scroll_data = &off_80664D4[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_data->Callback0,
-                                                    scroll_data->Callback1,
-                                                    scroll_data->HBlankCallback,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_data->Callback0, scroll_data->Callback1,
+                                                    scroll_data->HBlankCallback, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_RobotControlComp_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_data->LCDControlFlags);
@@ -1029,9 +981,7 @@ static BGAnimLoadResult load_map_bg_anim_RobotControlComp_LoadBGAnim(u32 extra_a
      * table offset of the entry */
     u32 map = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_80664F8[map],
-                                            map * sizeof(off_80664F8[0]),
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_80664F8[map], map * sizeof(off_80664F8[0]), scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -1053,10 +1003,7 @@ void do_nothing_nullsub_29(void);
 void loader_null_callback(void);
 
 /* Byte offsets into the robot control computer's per-map handler table. */
-enum {
-    MAP_HANDLER_EMPTY = 0,
-    MAP_HANDLER_NULL_CALLBACK = 4
-};
+enum { MAP_HANDLER_EMPTY = 0, MAP_HANDLER_NULL_CALLBACK = 4 };
 
 /* Run the robot-control handler for the current map (both entries are empty routines). */
 void robot_control_run_map_handler(void) {
@@ -1105,7 +1052,7 @@ Next nullsub_30(void) {
 
 /* ── RobotControlComp_SpawnMapObjectsForMap ── */
 enum {
-    OBJECT_LIST_END = 0xFF,  /* type byte that ends an object spawn list */
+    OBJECT_LIST_END = 0xFF, /* type byte that ends an object spawn list */
 };
 
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
@@ -1114,7 +1061,7 @@ u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    Rec_spawner_entry *spawn_list = off_8066558[map_number];  /* per-map MapObjectSpawnData list */
+    Rec_spawner_entry *spawn_list = off_8066558[map_number]; /* per-map MapObjectSpawnData list */
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -1141,7 +1088,8 @@ static inline void call_initMapTilesState_803037c_AquariumComp_EnterMapGroup(u32
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -1195,10 +1143,9 @@ static CameraSavedRegisters aquarium_comp_enter_map_group(GameState *state, u32 
     decompress_coord_event(state->MapGroup, state->MapNumber, warp_table_offset, (uintptr_t)state, carried_first,
                            A_eToolkit, carried_second, carried_third, carried_fourth);
 
-    CameraSavedRegisters camera_carried =
-        camera_init(state->PlayerX, state->PlayerY, state->PlayerZ, state->MapGroup, state->MapNumber,
-                    (CameraSavedRegisters){ state, carried_first, A_eToolkit, carried_second, carried_third,
-                                            carried_fourth });
+    CameraSavedRegisters camera_carried = camera_init(
+        state->PlayerX, state->PlayerY, state->PlayerZ, state->MapGroup, state->MapNumber,
+        (CameraSavedRegisters){state, carried_first, A_eToolkit, carried_second, carried_third, carried_fourth});
     call_decompAndCopyMapTiles_8030472_AquariumComp_EnterMapGroup();
 
     /* Load this map's uncompressed sprite set */
@@ -1262,7 +1209,8 @@ static inline u32 call_GetRenderInfoLCDControl(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -1275,11 +1223,8 @@ static BGAnimLoadResult load_aquarium_map_background(u32 extra_a, u32 extra_b) {
     /* Per map: three scroll callbacks, then the LCD control bits to OR in. */
     const Rec_off_8067CC0 *scroll_entry = &off_8067CC0[map_number];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
-                                                    scroll_entry->unk_04,
-                                                    scroll_entry->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
@@ -1287,9 +1232,7 @@ static BGAnimLoadResult load_aquarium_map_background(u32 extra_a, u32 extra_b) {
     /* The map number is re-read here, as the original does. */
     map_number = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_8067CF4[map_number],
-                                            map_number << 2,
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_8067CF4[map_number], map_number << 2, scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -1336,7 +1279,7 @@ void aquarium_comp_run_map_handler(void) {
     case RUN_NULLSUB_66:
         nullsub_66_body();
         break;
-    default:   /* out of domain: index 3 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
+    default: /* out of domain: index 3 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -1418,7 +1361,8 @@ static inline void call_initMapTilesState_803037c_JudgeTreeComp_EnterMapGroup(u3
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -1456,9 +1400,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_JudgeTree
  * starts the map's jack-in cutscene if one applies.
  * The carried values are handed through to the coordinate event loader and the
  * camera setup; returns the values the camera setup hands back. */
-static CameraSavedRegisters judge_tree_comp_enter_map_group(GameState *gameState, u32 carriedA,
-                                                            u32 carriedB, u32 carriedC,
-                                                            u32 carriedD) {
+static CameraSavedRegisters judge_tree_comp_enter_map_group(GameState *gameState, u32 carriedA, u32 carriedB,
+                                                            u32 carriedC, u32 carriedD) {
     u32 mapNumber = gameState->MapNumber;
     u32 warpTableOffset = mapNumber << 2;
 
@@ -1468,18 +1411,14 @@ static CameraSavedRegisters judge_tree_comp_enter_map_group(GameState *gameState
 
     call_JudgeTreeComp_LoadBGAnim();
 
-    call_initMapTilesState_803037c_JudgeTreeComp_EnterMapGroup(gameState->MapGroup,
-                                                               gameState->MapNumber);
-    decompress_coord_event(gameState->MapGroup, gameState->MapNumber, warpTableOffset,
-                           (uintptr_t)gameState, carriedA, A_eToolkit, carriedB, carriedC,
-                           carriedD);
+    call_initMapTilesState_803037c_JudgeTreeComp_EnterMapGroup(gameState->MapGroup, gameState->MapNumber);
+    decompress_coord_event(gameState->MapGroup, gameState->MapNumber, warpTableOffset, (uintptr_t)gameState, carriedA,
+                           A_eToolkit, carriedB, carriedC, carriedD);
 
     /* Place the camera on the player */
-    CameraSavedRegisters cameraResult =
-        camera_init(gameState->PlayerX, gameState->PlayerY, gameState->PlayerZ,
-                    gameState->MapGroup, gameState->MapNumber,
-                    (CameraSavedRegisters){ gameState, carriedA, A_eToolkit, carriedB, carriedC,
-                                            carriedD });
+    CameraSavedRegisters cameraResult = camera_init(
+        gameState->PlayerX, gameState->PlayerY, gameState->PlayerZ, gameState->MapGroup, gameState->MapNumber,
+        (CameraSavedRegisters){gameState, carriedA, A_eToolkit, carriedB, carriedC, carriedD});
     call_decompAndCopyMapTiles_8030472_JudgeTreeComp_EnterMapGroup();
 
     /* Map-specific sprites */
@@ -1500,8 +1439,7 @@ static CameraSavedRegisters judge_tree_comp_enter_map_group(GameState *gameState
  * the callees leave them. */
 Next JudgeTreeComp_EnterMapGroup(void) {
     u32 savedR4 = R4, gameState = R5, savedR6 = R6, savedR7 = R7;
-    CameraSavedRegisters left = judge_tree_comp_enter_map_group(G(GameState, gameState), savedR6,
-                                                                R8, R9, R12);
+    CameraSavedRegisters left = judge_tree_comp_enter_map_group(G(GameState, gameState), savedR6, R8, R9, R12);
     R4 = savedR4, R6 = savedR6, R7 = savedR7;
     R5 = gameState;
     R8 = left.r8, R9 = left.r9, R12 = left.r12;
@@ -1535,7 +1473,8 @@ Next JudgeTreeComp_LoadGFXAnims(void) {
 }
 
 /* ── JudgeTreeComp_LoadBGAnim ── */
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
@@ -1557,8 +1496,8 @@ static BGAnimLoadResult load_judge_tree_bg(u32 scroll_extra_a, u32 scroll_extra_
 
     /* Per-map entry: { scroll cb 0, scroll cb 1, scroll cb 2, LCD control bits } */
     const Rec_off_8069178 *entry = &off_8069178[map_number];
-    BGScrollResult scroll = set_bg_scroll_callbacks(entry->unk_00, entry->unk_04, entry->unk_08,
-                                                    scroll_extra_a, scroll_extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(entry->unk_00, entry->unk_04, entry->unk_08, scroll_extra_a, scroll_extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | entry->unk_0C);
@@ -1567,10 +1506,8 @@ static BGAnimLoadResult load_judge_tree_bg(u32 scroll_extra_a, u32 scroll_extra_
      * Map number is re-read, as the original does. */
     map_number = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_80691AC[map_number],
-                                            map_number << 2, /* table byte offset */
-                                            scroll.previous_handler,
-                                            scroll.extra_a);
+    return load_bg_anim_data_LoadBGAnimData(off_80691AC[map_number], map_number << 2, /* table byte offset */
+                                            scroll.previous_handler, scroll.extra_a);
 }
 
 void judge_tree_comp_load_bg_anim(void) {
@@ -1592,9 +1529,7 @@ void nullsub_31_body(void);
 void do_nothing_nullsub_32(void);
 void nullsub_33_body(void);
 /* Size in bytes of one entry of the per-map handler table. */
-enum {
-    MAP_HANDLER_ENTRY_SIZE = 4
-};
+enum { MAP_HANDLER_ENTRY_SIZE = 4 };
 
 /* Selectors of off_80691EC (a byte offset; the ROM words, in order: 0x080691f9, 0x080691fb, 0x080691fd). */
 enum {
@@ -1618,7 +1553,7 @@ void run_judge_tree_comp_map_handler(void) {
     case RUN_NULLSUB_33:
         nullsub_33_body();
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x46f746f7) */
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -1700,7 +1635,8 @@ static inline void call_initMapTilesState_803037c_MrWeatherComp_EnterMapGroup(u3
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -1733,20 +1669,17 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeather
 }
 
 /* Per-map warp data table and per-map sprite load data table for this map group. */
-#define MRWEATHER_WARP_DATA_TABLE    off_80698DC
-#define MRWEATHER_SPRITE_LOAD_TABLE  off_806A04C
-#define MRWEATHER_SPRITE_STATE_BUF   A_eT4BattleObject20_LinkedList_Prev
+#define MRWEATHER_WARP_DATA_TABLE   off_80698DC
+#define MRWEATHER_SPRITE_LOAD_TABLE off_806A04C
+#define MRWEATHER_SPRITE_STATE_BUF  A_eT4BattleObject20_LinkedList_Prev
 
 /* Enter a map of the Mr. Weather computer group: set the warp data, load the BG
  * animation, map tiles, coord events, camera, sprites, text archives and map
  * objects, then try to start the cutscene for entering after a jack-in.
  * The caller's values are handed on to the coord event and camera setup;
  * the first of the high ones is returned unchanged. */
-static u32 mrweather_enter_map_group(GameState *game_state,
-                                     u32 caller_value_low,
-                                     u32 caller_value_high_a,
-                                     u32 caller_value_high_b,
-                                     u32 caller_value_high_c) {
+static u32 mrweather_enter_map_group(GameState *game_state, u32 caller_value_low, u32 caller_value_high_a,
+                                     u32 caller_value_high_b, u32 caller_value_high_c) {
     u32 map_number = game_state->MapNumber;
     u32 warp_table_offset = map_number << 2;
 
@@ -1755,27 +1688,19 @@ static u32 mrweather_enter_map_group(GameState *game_state,
 
     call_MrWeatherComp_LoadBGAnim();
 
-    call_initMapTilesState_803037c_MrWeatherComp_EnterMapGroup(game_state->MapGroup,
-                                                               game_state->MapNumber);
-    decompress_coord_event(game_state->MapGroup, game_state->MapNumber,
-                           warp_table_offset, (uintptr_t)game_state,
-                           caller_value_low, A_eToolkit,
-                           caller_value_high_a, caller_value_high_b, caller_value_high_c);
+    call_initMapTilesState_803037c_MrWeatherComp_EnterMapGroup(game_state->MapGroup, game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset, (uintptr_t)game_state,
+                           caller_value_low, A_eToolkit, caller_value_high_a, caller_value_high_b, caller_value_high_c);
 
-    camera_init(game_state->PlayerX,
-                game_state->PlayerY,
-                game_state->PlayerZ,
-                game_state->MapGroup,
+    camera_init(game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ, game_state->MapGroup,
                 game_state->MapNumber,
-                (CameraSavedRegisters){ game_state, caller_value_low, A_eToolkit,
-                                        caller_value_high_a, caller_value_high_b,
-                                        caller_value_high_c });
+                (CameraSavedRegisters){game_state, caller_value_low, A_eToolkit, caller_value_high_a,
+                                       caller_value_high_b, caller_value_high_c});
     call_decompAndCopyMapTiles_8030472_MrWeatherComp_EnterMapGroup();
 
     /* Load this map's sprites */
     init_uncomp_sprite_state(MRWEATHER_SPRITE_STATE_BUF);
-    call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(
-        MRWEATHER_SPRITE_LOAD_TABLE[game_state->MapNumber]);
+    call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(MRWEATHER_SPRITE_LOAD_TABLE[game_state->MapNumber]);
 
     game_state = chatbox_uncomp_map_text_archives(game_state);
     call_MrWeatherComp_SpawnMapObjectsForMap((uintptr_t)game_state);
@@ -1831,7 +1756,8 @@ static inline u32 call_GetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -1847,11 +1773,7 @@ static BGAnimLoadResult load_map_background(u32 extra_a, u32 extra_b) {
     const Rec_off_806A158 *setup = &off_806A158[map_number];
 
     /* Install this map's background scroll callbacks */
-    BGScrollResult scroll = set_bg_scroll_callbacks(setup->unk_00,
-                                                    setup->unk_04,
-                                                    setup->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll = set_bg_scroll_callbacks(setup->unk_00, setup->unk_04, setup->unk_08, extra_a, extra_b);
 
     /* Enable this map's extra display-control bits */
     u32 lcd_control = call_GetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim();
@@ -1861,9 +1783,7 @@ static BGAnimLoadResult load_map_background(u32 extra_a, u32 extra_b) {
     map_number = game_state->MapNumber;
     u32 table_offset = map_number << 2;
 
-    return load_bg_anim_data_LoadBGAnimData(off_806A18C[map_number],
-                                            table_offset,
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_806A18C[map_number], table_offset, scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -1886,7 +1806,7 @@ void nullsub_67_body(void);
 void nullsub_68_body(void);
 void do_nothing_nullsub_69(void);
 enum {
-    HANDLER_TABLE_ENTRY_SIZE = 4  /* size of one code pointer in the per-map handler table */
+    HANDLER_TABLE_ENTRY_SIZE = 4 /* size of one code pointer in the per-map handler table */
 };
 
 /* Selectors of off_806A1CC (a byte offset; the ROM words, in order: 0x0806a1d9, 0x0806a1db, 0x0806a1dd). */
@@ -1911,7 +1831,7 @@ void run_mr_weather_comp_map_handler(void) {
     case RUN_NULLSUB_69:
         do_nothing_nullsub_69();
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x46f746f7) */
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -1989,7 +1909,8 @@ static inline void call_initMapTilesState_803037c_PavilionComp_EnterMapGroup(u32
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -2026,9 +1947,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionC
  * then start any cutscene that triggers on entering the map after jacking in.
  * The caller words are only carried through the event and camera loaders.
  * Returns the values the camera setup carried through. */
-static CameraSavedRegisters pavilion_comp_enter_map_group(GameState *game_state, u32 caller_word_a,
-                                                          u32 caller_word_b, u32 caller_word_c,
-                                                          u32 caller_word_d) {
+static CameraSavedRegisters pavilion_comp_enter_map_group(GameState *game_state, u32 caller_word_a, u32 caller_word_b,
+                                                          u32 caller_word_c, u32 caller_word_d) {
     CameraSavedRegisters carried;
     GameState *current_state;
 
@@ -2047,8 +1967,8 @@ static CameraSavedRegisters pavilion_comp_enter_map_group(GameState *game_state,
     {
         u32 group = game_state->MapGroup;
         u32 number = game_state->MapNumber;
-        decompress_coord_event(group, number, warp_map_number << 2, (uintptr_t)game_state,
-                               caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d);
+        decompress_coord_event(group, number, warp_map_number << 2, (uintptr_t)game_state, caller_word_a, A_eToolkit,
+                               caller_word_b, caller_word_c, caller_word_d);
     }
 
     /* Centre the camera on the player, then draw the map. */
@@ -2058,9 +1978,9 @@ static CameraSavedRegisters pavilion_comp_enter_map_group(GameState *game_state,
         u32 z = game_state->PlayerZ;
         u32 group = game_state->MapGroup;
         u32 number = game_state->MapNumber;
-        carried = camera_init(x, y, z, group, number,
-                              (CameraSavedRegisters){ game_state, caller_word_a, A_eToolkit,
-                                                      caller_word_b, caller_word_c, caller_word_d });
+        carried = camera_init(
+            x, y, z, group, number,
+            (CameraSavedRegisters){game_state, caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d});
     }
     call_decompAndCopyMapTiles_8030472_PavilionComp_EnterMapGroup();
 
@@ -2126,7 +2046,8 @@ static inline u32 call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -2137,11 +2058,8 @@ static BGAnimLoadResult load_current_pavilion_bg(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_806ABCC *scroll_entry = &off_806ABCC[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
-                                                    scroll_entry->unk_04,
-                                                    scroll_entry->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
@@ -2150,9 +2068,7 @@ static BGAnimLoadResult load_current_pavilion_bg(u32 extra_a, u32 extra_b) {
     u32 map_number = game_state->MapNumber;
     u32 table_offset = map_number * sizeof(off_806AC20[0]);
 
-    return load_bg_anim_data_LoadBGAnimData(off_806AC20[map_number],
-                                            table_offset,
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_806AC20[map_number], table_offset, scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -2207,7 +2123,7 @@ static void run_pavilion_comp_map_handler(void) {
     case RUN_PAVILION_COMP_MAP_HOOK_NOOP_806ACFC:
         stub_806ACFC();
         break;
-    default:   /* out of domain: index 5 or more would jump through the code that follows the table (ROM word 0xbd00b500) */
+    default: /* out of domain: index 5 or more would jump through the code that follows the table (ROM word 0xbd00b500) */
         break;
     }
 }
@@ -2283,7 +2199,7 @@ Next pavilionComp_mapHookNoop_806ACFC(void) {
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
-    PAVILION_SPAWN_LIST_END = 0xFF   /* type byte that ends an object spawn list */
+    PAVILION_SPAWN_LIST_END = 0xFF /* type byte that ends an object spawn list */
 };
 
 /* Spawn the map objects of the current Pavilion comp map: the map number picks
@@ -2307,7 +2223,8 @@ Next PavilionComp_SpawnMapObjectsForMap(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void homepages_load_bg_anim(void);
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -2317,18 +2234,17 @@ void spawn_home_page_map_objects(u32 object_context);
 void try_start_cutscene_on_map_enter_after_jack_in(void);
 
 /* Per-map tables of the HomePages map group, indexed by map number. */
-#define HOMEPAGES_WARP_DATA_TABLE    off_806BFF8   /* warp data pointer per map */
-#define HOMEPAGES_SPRITE_LOAD_TABLE  off_806C2A0   /* SpriteLoadData pointer per map */
-#define HOMEPAGES_SPRITE_STATE_BUF   A_eT4BattleObject20_LinkedList_Prev /* unk_2037800 */
+#define HOMEPAGES_WARP_DATA_TABLE   off_806BFF8                         /* warp data pointer per map */
+#define HOMEPAGES_SPRITE_LOAD_TABLE off_806C2A0                         /* SpriteLoadData pointer per map */
+#define HOMEPAGES_SPRITE_STATE_BUF  A_eT4BattleObject20_LinkedList_Prev /* unk_2037800 */
 
 /* Set up a HomePages map: warp data, BG animation, tiles, coord events, camera,
  * sprites, map text, map objects, and any jack-in cutscene for the map.
  * Map group and number are re-read from the game state before each use, as the
  * original does. The carried values are handed through the coord event and
  * camera setup, whose result is returned. */
-static CameraSavedRegisters homepages_enter_map_group(GameState *game_state, u32 carried_b,
-                                                      u32 carried_d, u32 carried_e,
-                                                      u32 carried_f) {
+static CameraSavedRegisters homepages_enter_map_group(GameState *game_state, u32 carried_b, u32 carried_d,
+                                                      u32 carried_e, u32 carried_f) {
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
@@ -2339,9 +2255,8 @@ static CameraSavedRegisters homepages_enter_map_group(GameState *game_state, u32
 
     init_map_tiles_state(game_state->MapGroup, game_state->MapNumber);
 
-    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset,
-                           (uintptr_t)game_state, carried_b, A_eToolkit, carried_d,
-                           carried_e, carried_f);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset, (uintptr_t)game_state,
+                           carried_b, A_eToolkit, carried_d, carried_e, carried_f);
 
     /* Place the camera on the player */
     u32 player_x = game_state->PlayerX;
@@ -2349,9 +2264,9 @@ static CameraSavedRegisters homepages_enter_map_group(GameState *game_state, u32
     u32 player_z = game_state->PlayerZ;
     u32 map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    CameraSavedRegisters carried = camera_init(
-        player_x, player_y, player_z, map_group, map_number,
-        (CameraSavedRegisters){ game_state, carried_b, A_eToolkit, carried_d, carried_e, carried_f });
+    CameraSavedRegisters carried =
+        camera_init(player_x, player_y, player_z, map_group, map_number,
+                    (CameraSavedRegisters){game_state, carried_b, A_eToolkit, carried_d, carried_e, carried_f});
 
     decomp_and_copy_map_tiles();
 
@@ -2407,7 +2322,8 @@ Next HomePages_LoadGFXAnims(void) {
 }
 
 /* ── HomePages_LoadBGAnim ── */
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -2428,11 +2344,7 @@ static BGAnimLoadResult load_home_page_bg_anim(u32 extraA, u32 extraB) {
     /* Per map: three BG scroll callbacks and the extra LCD control bits. */
     const Rec_JumpTable806C394 *entry = &JumpTable806C394[mapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(entry->unk_00,
-                                                    entry->unk_04,
-                                                    entry->unk_08,
-                                                    extraA,
-                                                    extraB);
+    BGScrollResult scroll = set_bg_scroll_callbacks(entry->unk_00, entry->unk_04, entry->unk_08, extraA, extraB);
 
     u32 lcdControl = call_GetRenderInfoLCDControl_HomePages_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcdControl | entry->unk_0C);
@@ -2441,9 +2353,7 @@ static BGAnimLoadResult load_home_page_bg_anim(u32 extraA, u32 extraB) {
     mapNumber = gameState->MapNumber;
     u32 tableOffset = mapNumber << 2;
 
-    return load_bg_anim_data_LoadBGAnimData(off_806C408[mapNumber],
-                                            tableOffset,
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_806C408[mapNumber], tableOffset, scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -2469,13 +2379,17 @@ static inline void call_SetEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r3; bool v; } call_ClearEventFlagFromImmediate_result_HomePages_UnkFunction_806c4b0;
+typedef struct {
+    u32 r3;
+    bool v;
+} call_ClearEventFlagFromImmediate_result_HomePages_UnkFunction_806c4b0;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_HomePages_UnkFunction_806c4b0 call_ClearEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(u32 r0, u32 r1) {
+static inline call_ClearEventFlagFromImmediate_result_HomePages_UnkFunction_806c4b0
+call_ClearEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_HomePages_UnkFunction_806c4b0){ R3, OVERFLOW_FLAG() };
+    return (call_ClearEventFlagFromImmediate_result_HomePages_UnkFunction_806c4b0){R3, OVERFLOW_FLAG()};
 }
 
 /* register form: the handler is entered through a jump table with the dispatcher's r5 (GameState),
@@ -2502,8 +2416,8 @@ static void call_home_page_handler(u32 handler, u32 arg0, u32 arg1, u32 gameStat
 
 /* Set event flag 0x8E, clear event flag 0x8F, then run the current map's home page handler. */
 static void run_home_page_map_handler(u32 arg0, u32 arg1) {
-    call_SetEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8E);    /* EVENT_8E */
-    call_ClearEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8F);  /* EVENT_8F */
+    call_SetEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8E);   /* EVENT_8E */
+    call_ClearEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8F); /* EVENT_8F */
 
     GameState *gameState = eToolkit.GameStatePtr;
     u32 tableOffset = (u32)gameState->MapNumber * 4;
@@ -2536,21 +2450,21 @@ enum {
 /* Load the home page GFX animation script and set event flag 0x16F1,
  * unless the caller passes (SKIP_LOAD_MODE, SKIP_LOAD_STEP), in which case nothing happens
  * and the values passed in come back unchanged. */
-HomePageLoadResult load_anim_and_set_flag_16F1(u32 mode, u32 step, u32 skipped_value,
-                                                      u32 spare_value, u32 loaded_value,
-                                                      Rec_load_gfx_anim_script *script) {
-    if (mode == SKIP_LOAD_MODE && step == SKIP_LOAD_STEP)
-        return (HomePageLoadResult){ step, skipped_value, spare_value };
+HomePageLoadResult load_anim_and_set_flag_16F1(u32 mode, u32 step, u32 skipped_value, u32 spare_value, u32 loaded_value,
+                                               Rec_load_gfx_anim_script *script) {
+    if (mode == SKIP_LOAD_MODE && step == SKIP_LOAD_STEP) {
+        return (HomePageLoadResult){step, skipped_value, spare_value};
+    }
 
     load_gfx_anim(script);
     EventFlagByte flag = story_flag_set_from_immediate(EVENT_16F1_GROUP, EVENT_16F1_INDEX);
-    return (HomePageLoadResult){ flag.mask, loaded_value, flag.address };
+    return (HomePageLoadResult){flag.mask, loaded_value, flag.address};
 }
 
 /* homePages_loadGfxAnimAndSetFlag16F1_806C4F8(mode, step) */
 Next homePages_loadGfxAnimAndSetFlag16F1_806C4F8(void) {
-    HomePageLoadResult result = load_anim_and_set_flag_16F1(
-        R0, R1, R2, R3, R9, G(Rec_load_gfx_anim_script, A_off_806C1C4));
+    HomePageLoadResult result =
+        load_anim_and_set_flag_16F1(R0, R1, R2, R3, R9, G(Rec_load_gfx_anim_script, A_off_806C1C4));
     R1 = result.step_or_flag_mask;
     R2 = result.carried_value;
     R3 = result.spare_or_flag_address;
@@ -2565,14 +2479,16 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
  * caller's own values when no flag was touched. */
 
 /* If either value is non-zero, swap the story flags: clear EVENT_8E and set EVENT_8F. */
-StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514 update_event_flags_8e_8f_sub_806C514(u32 first, u32 second, u32 untouched) {
-    if (first == 0 && second == 0)
-        return (StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514){ second, untouched };
+StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514 update_event_flags_8e_8f_sub_806C514(u32 first, u32 second,
+                                                                                              u32 untouched) {
+    if (first == 0 && second == 0) {
+        return (StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514){second, untouched};
+    }
 
     /* each flag number is passed split into high and low bytes */
     story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
     EventFlagByte flag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
-    return (StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514){ flag.mask, flag.address };
+    return (StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514){flag.mask, flag.address};
 }
 
 /* homePages_swapStoryFlags8E8F_806C514(r0, r1) -> r1, r3: the set flag's mask and byte address,
@@ -2589,10 +2505,7 @@ EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* The one map where the two flags are left alone while the saved real-world Z is 0. */
-enum {
-    EXEMPT_MAP_GROUP = 3,
-    EXEMPT_MAP_NUMBER = 2
-};
+enum { EXEMPT_MAP_GROUP = 3, EXEMPT_MAP_NUMBER = 2 };
 
 typedef struct {
     u32 flagMaskOrGameState; /* the set flag's bit mask, or the game state's address when skipped */
@@ -2604,13 +2517,14 @@ typedef struct {
 static EventFlagUpdate update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 incomingByteAddress) {
     if (mapGroup == EXEMPT_MAP_GROUP && mapNumber == EXEMPT_MAP_NUMBER) {
         GameState *gameState = eToolkit.GameStatePtr;
-        if (gameState->SavedRealWorldZ == 0)
-            return (EventFlagUpdate){ (uintptr_t)gameState, incomingByteAddress };
+        if (gameState->SavedRealWorldZ == 0) {
+            return (EventFlagUpdate){(uintptr_t)gameState, incomingByteAddress};
+        }
     }
 
     story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
     EventFlagByte setFlag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
-    return (EventFlagUpdate){ setFlag.mask, setFlag.address };
+    return (EventFlagUpdate){setFlag.mask, setFlag.address};
 }
 
 /* homePages_updateEventFlags8E8F_806C532(r0 = map group, r1 = map number, r10 = toolkit) -> r1, r3 */
@@ -2627,26 +2541,27 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 enum {
     EVENT_8E_HI = 0x00,
-    EVENT_8E_LO = 0x8E,   /* event flag 0x8E */
+    EVENT_8E_LO = 0x8E, /* event flag 0x8E */
     EVENT_8F_HI = 0x00,
-    EVENT_8F_LO = 0x8F,   /* event flag 0x8F */
+    EVENT_8F_LO = 0x8F, /* event flag 0x8F */
     SKIP_ADVANCE_FIRST_ARG = 4,
     SKIP_ADVANCE_SECOND_ARG = 1
 };
 
 typedef struct {
-    u32 flagMask;      /* bit of the flag that was set, or the second argument if skipped */
-    u32 flagAddress;   /* byte holding that flag, or the incoming value if skipped */
+    u32 flagMask;    /* bit of the flag that was set, or the second argument if skipped */
+    u32 flagAddress; /* byte holding that flag, or the incoming value if skipped */
 } StoryAdvanceResult;
 
 /* Advance story progress unless the arguments match the excluded pair. */
 static StoryAdvanceResult switch_event_8E_to_8F(u32 firstArg, u32 secondArg, u32 flagAddress) {
-    if (firstArg == SKIP_ADVANCE_FIRST_ARG && secondArg == SKIP_ADVANCE_SECOND_ARG)
-        return (StoryAdvanceResult){ secondArg, flagAddress };
+    if (firstArg == SKIP_ADVANCE_FIRST_ARG && secondArg == SKIP_ADVANCE_SECOND_ARG) {
+        return (StoryAdvanceResult){secondArg, flagAddress};
+    }
 
     story_flag_clear_from_immediate(EVENT_8E_HI, EVENT_8E_LO);
     EventFlagByte flag = story_flag_set_from_immediate(EVENT_8F_HI, EVENT_8F_LO);
-    return (StoryAdvanceResult){ flag.mask, flag.address };
+    return (StoryAdvanceResult){flag.mask, flag.address};
 }
 
 /* storyProgress_advance8Eto8F_806C55A(r0, r1) -> r1, r3 (as left by SetEventFlagFromImmediate, or unchanged) */
@@ -2663,29 +2578,31 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* Event flag ids, passed to the *FromImmediate routines as high byte and low byte. */
 enum {
-    FLAG_HIGH_BYTE   = 0x00,
+    FLAG_HIGH_BYTE = 0x00,
     FLAG_8E_LOW_BYTE = 0x8E,
     FLAG_8F_LOW_BYTE = 0x8F,
 
     /* The argument pair that leaves both event flags alone. */
-    SKIP_PAIR_FIRST  = 5,
+    SKIP_PAIR_FIRST = 5,
     SKIP_PAIR_SECOND = 1
 };
 
 typedef struct {
-    u32 flag_mask;     /* the bit of flag 0x8F, or the second argument when skipped */
-    u32 flag_address;  /* the address of the byte of flag 0x8F, or the value from before when skipped */
+    u32 flag_mask;    /* the bit of flag 0x8F, or the second argument when skipped */
+    u32 flag_address; /* the address of the byte of flag 0x8F, or the value from before when skipped */
 } StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578;
 
 /* Swap event flag 0x8E off and 0x8F on, except for the skip pair,
  * which leaves both flags alone. */
-static StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578 update_event_flags_8e_8f_sub_806C578(u32 first, u32 second, u32 unchanged_value) {
-    if (first == SKIP_PAIR_FIRST && second == SKIP_PAIR_SECOND)
-        return (StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578){ second, unchanged_value };
+static StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578 update_event_flags_8e_8f_sub_806C578(
+    u32 first, u32 second, u32 unchanged_value) {
+    if (first == SKIP_PAIR_FIRST && second == SKIP_PAIR_SECOND) {
+        return (StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578){second, unchanged_value};
+    }
 
     story_flag_clear_from_immediate(FLAG_HIGH_BYTE, FLAG_8E_LOW_BYTE);
     EventFlagByte set_flag = story_flag_set_from_immediate(FLAG_HIGH_BYTE, FLAG_8F_LOW_BYTE);
-    return (StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578){ set_flag.mask, set_flag.address };
+    return (StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578){set_flag.mask, set_flag.address};
 }
 
 /* Adapter: passes the two story progress arguments on. The output values are
@@ -2722,7 +2639,8 @@ Next HomePages_SpawnMapObjectsForMap(void) {
 /* ── Comps1_EnterMapGroup ── */
 void load_comps1_bg_anim(void);
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -2752,17 +2670,17 @@ static CameraSavedRegisters enter_map_group_Comps1_EnterMapGroup(GameState *game
 
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    decompress_coord_event(map_group, map_number, warp_table_offset, (uintptr_t)game_state, kept_a, A_eToolkit,
-                           kept_b, kept_c, kept_d);
+    decompress_coord_event(map_group, map_number, warp_table_offset, (uintptr_t)game_state, kept_a, A_eToolkit, kept_b,
+                           kept_c, kept_d);
 
     u32 player_x = game_state->PlayerX;
     u32 player_y = game_state->PlayerY;
     u32 player_z = game_state->PlayerZ;
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    CameraSavedRegisters kept = camera_init(
-        player_x, player_y, player_z, map_group, map_number,
-        (CameraSavedRegisters){ game_state, kept_a, A_eToolkit, kept_b, kept_c, kept_d });
+    CameraSavedRegisters kept =
+        camera_init(player_x, player_y, player_z, map_group, map_number,
+                    (CameraSavedRegisters){game_state, kept_a, A_eToolkit, kept_b, kept_c, kept_d});
 
     decomp_and_copy_map_tiles();
 
@@ -2824,7 +2742,8 @@ static inline u32 call_GetRenderInfoLCDControl_Comps1_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -2837,11 +2756,8 @@ static BGAnimLoadResult load_map_bg_anim_Comps1_LoadBGAnim(u32 extra_a, u32 extr
     /* Per-map entry: three scroll callbacks, then the bits to turn on in the LCD control value. */
     const Rec_off_806DA90 *scroll_entry = &off_806DA90[map_number];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
-                                                    scroll_entry->unk_04,
-                                                    scroll_entry->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Comps1_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
@@ -2850,9 +2766,7 @@ static BGAnimLoadResult load_map_bg_anim_Comps1_LoadBGAnim(u32 extra_a, u32 extr
     map_number = game_state->MapNumber;
     u32 anim_table_offset = map_number << 2;
 
-    return load_bg_anim_data_LoadBGAnimData(off_806DB94[map_number],
-                                            anim_table_offset,
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_806DB94[map_number], anim_table_offset, scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -2873,16 +2787,13 @@ Next Comps1_LoadBGAnim(void) {
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 void do_nothing_nullsub_70(void);
-StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode, u32 unchanged_address);
+StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode,
+                                                                           u32 unchanged_address);
 StoryFlagSwapResult swap_story_flags_8e_8f(u32 kind, u32 param, u32 incomingAddress);
 FlagSwitchResult switch_event_8e_to_8f(u32 first, u32 second, u32 unchanged);
 
 /* Comps1 maps whose entry in the handler table is not the empty routine. */
-enum {
-    MAP_ADVANCES_STORY_FLAGS = 1,
-    MAP_SWAPS_STORY_FLAGS = 10,
-    MAP_SWITCHES_STORY_FLAGS = 15
-};
+enum { MAP_ADVANCES_STORY_FLAGS = 1, MAP_SWAPS_STORY_FLAGS = 10, MAP_SWITCHES_STORY_FLAGS = 15 };
 
 /* Set event flag 0x8E, clear event flag 0x8F, then run the current map's handler.
  * Returns the flag bit and flag byte address the handler leaves; a handler that
@@ -2891,7 +2802,7 @@ static FlagSwitchResult comps1_run_map_handler(u32 arg0, u32 arg1) {
     story_flag_set_from_immediate(0, EVENT_8E);
     EventFlagByte cleared = story_flag_clear_from_immediate(0, EVENT_8F);
 
-    FlagSwitchResult result = { arg1, cleared.address };
+    FlagSwitchResult result = {arg1, cleared.address};
 
     switch (eToolkit.GameStatePtr->MapNumber) {
     case MAP_ADVANCES_STORY_FLAGS: {
@@ -2945,21 +2856,19 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 #define EVENT_8E 0x8E
 #define EVENT_8F 0x8F
 
-enum {
-    STORY_PROGRESS_SKIP_MODE = 2,
-    STORY_PROGRESS_SKIP_SUBMODE = 9
-};
-
+enum { STORY_PROGRESS_SKIP_MODE = 2, STORY_PROGRESS_SKIP_SUBMODE = 9 };
 
 /* Advance story progress from event 0x8E to 0x8F unless the mode pair prevents it.
  * Returns the new event's flag bit and where it lives; when skipped, both values passed in come back unchanged. */
-StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode, u32 unchanged_address) {
-    if (mode == STORY_PROGRESS_SKIP_MODE && sub_mode == STORY_PROGRESS_SKIP_SUBMODE)
-        return (StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A){ sub_mode, unchanged_address };
+StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode,
+                                                                           u32 unchanged_address) {
+    if (mode == STORY_PROGRESS_SKIP_MODE && sub_mode == STORY_PROGRESS_SKIP_SUBMODE) {
+        return (StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A){sub_mode, unchanged_address};
+    }
 
     story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
     EventFlagByte flag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
-    return (StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A){ flag.mask, flag.address };
+    return (StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A){flag.mask, flag.address};
 }
 
 Next storyProgress_advance8Eto8F_806DC7A(void) {
@@ -2973,21 +2882,17 @@ Next storyProgress_advance8Eto8F_806DC7A(void) {
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-enum {
-    COMPS1_PRESERVE_STORY_FLAGS_KIND = 4,
-    COMPS1_PRESERVE_STORY_FLAGS_PARAM = 0
-};
-
+enum { COMPS1_PRESERVE_STORY_FLAGS_KIND = 4, COMPS1_PRESERVE_STORY_FLAGS_PARAM = 0 };
 
 /* Swap story flag 0x8E for 0x8F, except for the exempt kind and parameter pair. */
 StoryFlagSwapResult swap_story_flags_8e_8f(u32 kind, u32 param, u32 incomingAddress) {
-    if (kind == COMPS1_PRESERVE_STORY_FLAGS_KIND &&
-        param == COMPS1_PRESERVE_STORY_FLAGS_PARAM)
-        return (StoryFlagSwapResult){ param, incomingAddress };
+    if (kind == COMPS1_PRESERVE_STORY_FLAGS_KIND && param == COMPS1_PRESERVE_STORY_FLAGS_PARAM) {
+        return (StoryFlagSwapResult){param, incomingAddress};
+    }
 
     story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
     EventFlagByte setFlag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
-    return (StoryFlagSwapResult){ setFlag.mask, setFlag.address };
+    return (StoryFlagSwapResult){setFlag.mask, setFlag.address};
 }
 
 Next comps1_swapStoryFlags8E8FUnlessKind4_806DC98(void) {
@@ -3001,24 +2906,20 @@ Next comps1_swapStoryFlags8E8FUnlessKind4_806DC98(void) {
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-enum {
-    SKIP_FLAG_SWITCH_FIRST_ARG = 5,
-    SKIP_FLAG_SWITCH_SECOND_ARG = 0
-};
-
+enum { SKIP_FLAG_SWITCH_FIRST_ARG = 5, SKIP_FLAG_SWITCH_SECOND_ARG = 0 };
 
 /* Advance the story from EVENT_8E to EVENT_8F unless the arguments
  * match the exception that leaves both flags unchanged.
  * Returns the mask and byte address of the flag that was set; when nothing
  * is switched, the two values passed in come back unchanged. */
 FlagSwitchResult switch_event_8e_to_8f(u32 first, u32 second, u32 unchanged) {
-    if (first == SKIP_FLAG_SWITCH_FIRST_ARG &&
-        second == SKIP_FLAG_SWITCH_SECOND_ARG)
-        return (FlagSwitchResult){ second, unchanged };
+    if (first == SKIP_FLAG_SWITCH_FIRST_ARG && second == SKIP_FLAG_SWITCH_SECOND_ARG) {
+        return (FlagSwitchResult){second, unchanged};
+    }
 
     story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
     EventFlagByte set = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
-    return (FlagSwitchResult){ set.mask, set.address };
+    return (FlagSwitchResult){set.mask, set.address};
 }
 
 Next event_switchFlag8EToFlag8F_806DCB6(void) {
@@ -3035,7 +2936,7 @@ u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 #define COMPS1_SPAWN_LIST_TABLE pt_806DCEC
 
 enum {
-    SPAWN_LIST_TERMINATOR = 0xFF  /* type byte that ends a spawn list */
+    SPAWN_LIST_TERMINATOR = 0xFF /* type byte that ends a spawn list */
 };
 
 /* Spawn the map objects for the current Comps1 map.
@@ -3043,7 +2944,7 @@ enum {
  * SpawnObjectsFromList. */
 void comps1_spawn_map_objects_for_map(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
-    u8  mapNumber = gameState->MapNumber;
+    u8 mapNumber = gameState->MapNumber;
     Rec_spawner_entry *spawnList = COMPS1_SPAWN_LIST_TABLE[mapNumber];
 
     spawn_objects_from_list(spawnList, object);
@@ -3068,7 +2969,8 @@ static inline void call_initMapTilesState_803037c_Comps2_EnterMapGroup(u32 map_g
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -3132,8 +3034,8 @@ static CameraSavedRegisters enter_map_group_Comps2_EnterMapGroup(GameState *game
     number = game_state->MapNumber;
     CameraSavedRegisters carried_after_camera =
         camera_init(player_x, player_y, player_z, group, number,
-                    (CameraSavedRegisters){ game_state, carried_low, A_eToolkit, carried_high_first,
-                                            carried_high_second, carried_scratch });
+                    (CameraSavedRegisters){game_state, carried_low, A_eToolkit, carried_high_first, carried_high_second,
+                                           carried_scratch});
     call_decompAndCopyMapTiles_8030472_Comps2_EnterMapGroup();
 
     /* Set up the sprite decompression buffer (unk_2037800), then load this map's sprites. */
@@ -3197,7 +3099,8 @@ static inline u32 call_GetRenderInfoLCDControl_Comps2_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -3209,11 +3112,8 @@ static BGAnimLoadResult setup_comps2_background(u32 extra_a, u32 extra_b) {
     /* Per-map entry: three BG scroll callbacks and LCD control bits. */
     const Rec_off_806FD8C *scroll_entry = &off_806FD8C[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
-                                                    scroll_entry->unk_04,
-                                                    scroll_entry->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Comps2_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
@@ -3221,9 +3121,7 @@ static BGAnimLoadResult setup_comps2_background(u32 extra_a, u32 extra_b) {
     /* The map number is read again to pick the animation data. */
     u32 map = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_806FE90[map],
-                                            map * sizeof(u32),
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_806FE90[map], map * sizeof(u32), scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -3245,7 +3143,9 @@ Next Comps2_LoadBGAnim(void) {
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 StoryFlagSwapResult_ow_swapStoryFlags swap_story_flags(u32 area, u32 sub_area, u32 untouched_value);
-StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 flag_address);
+StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(u32 mode,
+                                                                                                      u32 submode,
+                                                                                                      u32 flag_address);
 void do_nothing_nullsub_27(void);
 FlagSwapResult swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber, u32 unchangedAddress);
 
@@ -3270,12 +3170,11 @@ static MapStoryFlagsResult update_map_story_flags(u32 map_group, u32 map_number)
     story_flag_set_from_immediate(0, ENTRY_SET_STORY_FLAG);
     EventFlagByte cleared = story_flag_clear_from_immediate(0, ENTRY_CLEARED_STORY_FLAG);
 
-    MapStoryFlagsResult result = { map_number, cleared.address };
+    MapStoryFlagsResult result = {map_number, cleared.address};
     u32 table_offset = eToolkit.GameStatePtr->MapNumber << 2;
     switch (table_offset) {
     case HANDLER_SWAP_STORY_FLAGS: {
-        StoryFlagSwapResult_ow_swapStoryFlags swapped =
-            swap_story_flags(map_group, map_number, result.flag_address);
+        StoryFlagSwapResult_ow_swapStoryFlags swapped = swap_story_flags(map_group, map_number, result.flag_address);
         result.flag_mask = swapped.flag_mask;
         result.flag_address = swapped.flag_address;
         break;
@@ -3324,19 +3223,15 @@ Next nullsub_27(void) {
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-enum {
-    STORY_FLAG_SWAP_EXCLUDED_AREA = 2,
-    STORY_FLAG_SWAP_EXCLUDED_SUB_AREA = 0xA
-};
-
+enum { STORY_FLAG_SWAP_EXCLUDED_AREA = 2, STORY_FLAG_SWAP_EXCLUDED_SUB_AREA = 0xA };
 
 /* Advance story progress except on the map that preserves the current flags. */
 StoryFlagSwapResult_ow_swapStoryFlags swap_story_flags(u32 area, u32 sub_area, u32 untouched_value) {
-    StoryFlagSwapResult_ow_swapStoryFlags result = { sub_area, untouched_value };
+    StoryFlagSwapResult_ow_swapStoryFlags result = {sub_area, untouched_value};
 
-    if (area == STORY_FLAG_SWAP_EXCLUDED_AREA &&
-        sub_area == STORY_FLAG_SWAP_EXCLUDED_SUB_AREA)
+    if (area == STORY_FLAG_SWAP_EXCLUDED_AREA && sub_area == STORY_FLAG_SWAP_EXCLUDED_SUB_AREA) {
         return result;
+    }
 
     story_flag_clear_from_immediate(0, EVENT_8E);
     EventFlagByte set_flag = story_flag_set_from_immediate(0, EVENT_8F);
@@ -3357,31 +3252,31 @@ EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* The (mode, submode) pair in which a saved real-world position keeps the flags as they are. */
-enum {
-    KEEP_FLAGS_MODE = 3,
-    KEEP_FLAGS_SUBMODE = 2
-};
+enum { KEEP_FLAGS_MODE = 3, KEEP_FLAGS_SUBMODE = 2 };
 
 /* What the flag swap leaves for its caller. */
 
 /* Clear story flag 8E and set story flag 8F.
  * Skipped in the keep-flags (mode, submode) when a real-world Z position is saved. */
-StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 flag_address) {
+StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(
+    u32 mode, u32 submode, u32 flag_address) {
     if (mode == KEEP_FLAGS_MODE && submode == KEEP_FLAGS_SUBMODE) {
         GameState *state = eToolkit.GameStatePtr;
 
-        if (state->SavedRealWorldZ != 0)
-            return (StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94){ (uintptr_t)state, flag_address };
+        if (state->SavedRealWorldZ != 0) {
+            return (StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94){(uintptr_t)state, flag_address};
+        }
     }
 
     story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
     EventFlagByte set_flag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
-    return (StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94){ set_flag.mask, set_flag.address };
+    return (StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94){set_flag.mask, set_flag.address};
 }
 
 /* comps2_swapStoryFlags8E8FUnlessSaved_806FF94(r0 = mode, r1 = submode, r10 = toolkit) -> r1, r3 */
 Next comps2_swapStoryFlags8E8FUnlessSaved_806FF94(void) {
-    StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 result = update_event_flags_8e_8f_sub_806FF94(R0, R1, R3);
+    StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 result =
+        update_event_flags_8e_8f_sub_806FF94(R0, R1, R3);
     R1 = result.value;
     R3 = result.flag_address;
     RETURN_TO_CALLER();
@@ -3391,21 +3286,17 @@ Next comps2_swapStoryFlags8E8FUnlessSaved_806FF94(void) {
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-enum {
-    STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP = 3,
-    STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER = 4
-};
-
+enum { STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP = 3, STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER = 4 };
 
 /* Swap story flag 0x8E for 0x8F, leaving both unchanged on the excluded map. */
 FlagSwapResult swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber, u32 unchangedAddress) {
-    if (mapGroup == STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP &&
-        mapNumber == STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER)
-        return (FlagSwapResult){ mapNumber, unchangedAddress };
+    if (mapGroup == STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP && mapNumber == STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER) {
+        return (FlagSwapResult){mapNumber, unchangedAddress};
+    }
 
     story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
     EventFlagByte setFlag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
-    return (FlagSwapResult){ setFlag.mask, setFlag.address };
+    return (FlagSwapResult){setFlag.mask, setFlag.address};
 }
 
 Next story_swapFlag8EFor8F_806FFBC(void) {
@@ -3419,7 +3310,7 @@ Next story_swapFlag8EFor8F_806FFBC(void) {
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
-    SPAWN_LIST_TERMINATOR_Comps2_SpawnMapObjectsForMap = 0xFF,    /* type byte that ends a map object spawn list */
+    SPAWN_LIST_TERMINATOR_Comps2_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a map object spawn list */
 };
 
 /* Spawn the map objects listed for the current map number.
@@ -3441,7 +3332,8 @@ Next Comps2_SpawnMapObjectsForMap(void) {
 /* ── CentralArea_EnterMapGroup ── */
 void central_area_load_bg_anim(void);
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -3456,14 +3348,13 @@ void try_start_cutscene_on_map_enter_after_jack_in(void);
  * The values carried through the camera setup are returned to the caller. */
 
 /* Per-map pointers to this group's warp data (indexed by map number). */
-#define CENTRAL_AREA_WARP_DATA_TABLE    off_8071584
+#define CENTRAL_AREA_WARP_DATA_TABLE off_8071584
 /* Per-map SpriteLoadData lists (byte_8071BC0, byte_8071BCA, byte_8071BD2). */
-#define CENTRAL_AREA_SPRITE_LOAD_TABLE  off_8071BB4
+#define CENTRAL_AREA_SPRITE_LOAD_TABLE off_8071BB4
 /* Uncompressed-sprite state buffer (unk_2037800). */
-#define UNCOMP_SPRITE_STATE_BUFFER      A_eT4BattleObject20_LinkedList_Prev
+#define UNCOMP_SPRITE_STATE_BUFFER A_eT4BattleObject20_LinkedList_Prev
 
-static CameraSavedRegisters central_area_enter_map_group(GameState *game_state,
-                                                         u32 carried_a, u32 carried_b,
+static CameraSavedRegisters central_area_enter_map_group(GameState *game_state, u32 carried_a, u32 carried_b,
                                                          u32 carried_c, u32 carried_d) {
     WarpDataEntry *const *warp_data_table = CENTRAL_AREA_WARP_DATA_TABLE;
     const u32 *sprite_load_table = CENTRAL_AREA_SPRITE_LOAD_TABLE;
@@ -3478,18 +3369,13 @@ static CameraSavedRegisters central_area_enter_map_group(GameState *game_state,
     central_area_load_bg_anim();
 
     init_map_tiles_state(game_state->MapGroup, game_state->MapNumber);
-    decompress_coord_event(game_state->MapGroup, game_state->MapNumber,
-                           warp_table_offset, (uintptr_t)game_state, carried_a,
-                           A_eToolkit, carried_b, carried_c, carried_d);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset, (uintptr_t)game_state,
+                           carried_a, A_eToolkit, carried_b, carried_c, carried_d);
 
     /* Centre the camera on the player. */
-    carried = camera_init(game_state->PlayerX,
-                          game_state->PlayerY,
-                          game_state->PlayerZ,
-                          game_state->MapGroup,
+    carried = camera_init(game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ, game_state->MapGroup,
                           game_state->MapNumber,
-                          (CameraSavedRegisters){ game_state, carried_a, A_eToolkit,
-                                                  carried_b, carried_c, carried_d });
+                          (CameraSavedRegisters){game_state, carried_a, A_eToolkit, carried_b, carried_c, carried_d});
     decomp_and_copy_map_tiles();
 
     /* Load this map's sprites (NetCafe sign and similar). */
@@ -3556,7 +3442,8 @@ static inline u32 call_GetRenderInfoLCDControl_CentralArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -3570,11 +3457,8 @@ static BGAnimLoadResult load_central_area_bg(u32 extraA, u32 extraB) {
 
     /* Per-map entry: two scroll callbacks, the HBlank callback and the LCD control bits. */
     const Rec_off_8071C68 *scrollEntry = &off_8071C68[mapNumber];
-    BGScrollResult scroll = set_bg_scroll_callbacks(scrollEntry->unk_00,
-                                                    scrollEntry->unk_04,
-                                                    scrollEntry->unk_08,
-                                                    extraA,
-                                                    extraB);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scrollEntry->unk_00, scrollEntry->unk_04, scrollEntry->unk_08, extraA, extraB);
 
     u32 lcdControl = call_GetRenderInfoLCDControl_CentralArea_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcdControl | scrollEntry->unk_0C);
@@ -3583,10 +3467,8 @@ static BGAnimLoadResult load_central_area_bg(u32 extraA, u32 extraB) {
     mapNumber = gameState->MapNumber;
     /* The animation table holds plain u32 addresses. */
     Rec_load_bg_anim_data_anim *anim = off_8071C9C[mapNumber];
-    return load_bg_anim_data_LoadBGAnimData(anim,
-                                            mapNumber << 2, /* byte offset into the animation table */
-                                            scroll.previous_handler,
-                                            scroll.extra_a);
+    return load_bg_anim_data_LoadBGAnimData(anim, mapNumber << 2, /* byte offset into the animation table */
+                                            scroll.previous_handler, scroll.extra_a);
 }
 
 void central_area_load_bg_anim(void) {
@@ -3608,11 +3490,7 @@ void do_nothing_nullsub_72(void);
 void nullsub_73_body(void);
 
 /* Map numbers that have an entry in the Central Area hook table. */
-enum {
-    CENTRAL_AREA_MAP_1 = 0,
-    CENTRAL_AREA_MAP_2 = 1,
-    CENTRAL_AREA_MAP_3 = 2
-};
+enum { CENTRAL_AREA_MAP_1 = 0, CENTRAL_AREA_MAP_2 = 1, CENTRAL_AREA_MAP_3 = 2 };
 
 /* Run the Central Area hook for the current map, chosen by map number.
  * All three hooks are empty routines in this version. */
@@ -3677,9 +3555,7 @@ Next nullsub_73(void) {
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Type byte that ends a spawn list; the list walk leaves it behind. */
-enum {
-    SPAWN_LIST_END_TYPE_CentralArea_SpawnMapObjectsForMap = 0xFF
-};
+enum { SPAWN_LIST_END_TYPE_CentralArea_SpawnMapObjectsForMap = 0xFF };
 
 /* Spawn the map objects belonging to the current Central Area map.
  * off_8071D08 holds one MapObjectSpawnData list pointer per map number. */
@@ -3710,7 +3586,8 @@ static inline void call_initMapTilesState_803037c_SeasideArea_EnterMapGroup(u32 
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -3747,11 +3624,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SeasideAr
  * and map objects, then start any post-jack-in cutscene.
  * The carried values belong to the caller; they are only handed on to the
  * event and camera loaders, and the camera's copy of them is returned. */
-static CameraSavedRegisters enter_seaside_map_group(GameState *game_state,
-                                                    u32 carried_first,
-                                                    u32 carried_second,
-                                                    u32 carried_third,
-                                                    u32 carried_fourth) {
+static CameraSavedRegisters enter_seaside_map_group(GameState *game_state, u32 carried_first, u32 carried_second,
+                                                    u32 carried_third, u32 carried_fourth) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
     u32 warp_table_offset = map_number << 2;
@@ -3760,28 +3634,12 @@ static CameraSavedRegisters enter_seaside_map_group(GameState *game_state,
     warp->WarpDataPtr = off_8074F30[map_number];
 
     call_SeasideArea_LoadBGAnim();
-    call_initMapTilesState_803037c_SeasideArea_EnterMapGroup(game_state->MapGroup,
-                                                             game_state->MapNumber);
-    decompress_coord_event(game_state->MapGroup,
-                           game_state->MapNumber,
-                           warp_table_offset,
-                           (uintptr_t)game_state,
-                           carried_first,
-                           A_eToolkit,
-                           carried_second,
-                           carried_third,
-                           carried_fourth);
-    CameraSavedRegisters carried = camera_init(game_state->PlayerX,
-                                               game_state->PlayerY,
-                                               game_state->PlayerZ,
-                                               game_state->MapGroup,
-                                               game_state->MapNumber,
-                                               (CameraSavedRegisters){ game_state,
-                                                                       carried_first,
-                                                                       A_eToolkit,
-                                                                       carried_second,
-                                                                       carried_third,
-                                                                       carried_fourth });
+    call_initMapTilesState_803037c_SeasideArea_EnterMapGroup(game_state->MapGroup, game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset, (uintptr_t)game_state,
+                           carried_first, A_eToolkit, carried_second, carried_third, carried_fourth);
+    CameraSavedRegisters carried = camera_init(
+        game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ, game_state->MapGroup, game_state->MapNumber,
+        (CameraSavedRegisters){game_state, carried_first, A_eToolkit, carried_second, carried_third, carried_fourth});
     call_decompAndCopyMapTiles_8030472_SeasideArea_EnterMapGroup();
 
     /* load the sprite list for this map */
@@ -3828,7 +3686,9 @@ static void load_seaside_gfx_anims(u32 variant_offset) {
  * call, and LoadGFXAnims can leave it unchanged, so the scaled value must be in
  * the register when LoadGFXAnims runs. */
 Next SeasideArea_LoadGFXAnims(void) {
-    R1 = R1 << 2;   /* register form: the scaled variant offset stays in the register because LoadGFXAnims can leave it unchanged */
+    R1 =
+        R1
+        << 2; /* register form: the scaled variant offset stays in the register because LoadGFXAnims can leave it unchanged */
     load_seaside_gfx_anims(R1);
     RETURN_TO_CALLER();
 }
@@ -3840,7 +3700,8 @@ static inline u32 call_GetRenderInfoLCDControl_SeasideArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -3851,11 +3712,7 @@ static BGAnimLoadResult setup_seaside_area_bg(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     Rec_off_8075568 *setup = &off_8075568[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(setup->unk_00,
-                                                    setup->unk_04,
-                                                    setup->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll = set_bg_scroll_callbacks(setup->unk_00, setup->unk_04, setup->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_SeasideArea_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | setup->unk_0C);
@@ -3865,10 +3722,7 @@ static BGAnimLoadResult setup_seaside_area_bg(u32 extra_a, u32 extra_b) {
     u32 table_offset = map << 2;
     /* one animation data pointer per map */
     Rec_load_bg_anim_data_anim *const *anim_table = (Rec_load_bg_anim_data_anim *const *)off_807559C;
-    return load_bg_anim_data_LoadBGAnimData(anim_table[map],
-                                            table_offset,
-                                            scroll.previous_handler,
-                                            scroll.extra_a);
+    return load_bg_anim_data_LoadBGAnimData(anim_table[map], table_offset, scroll.previous_handler, scroll.extra_a);
 }
 
 /* Background setup for callers that need none of the handed-through values. */
@@ -3891,11 +3745,7 @@ void do_nothing_75(void);
 void do_nothing_nullsub_76(void);
 
 /* Map numbers within Seaside Area, one per handler. */
-enum {
-    SEASIDE_AREA_1,
-    SEASIDE_AREA_2,
-    SEASIDE_AREA_3
-};
+enum { SEASIDE_AREA_1, SEASIDE_AREA_2, SEASIDE_AREA_3 };
 
 /* Run the Seaside Area handler for the current map number.
  * All three handlers do nothing. */
@@ -3958,10 +3808,11 @@ Next nullsub_76(void) {
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Per-map spawn lists for the Seaside area, indexed by map number. */
-#define SEASIDE_AREA_MAP_SPAWN_LISTS  off_8075608
+#define SEASIDE_AREA_MAP_SPAWN_LISTS off_8075608
 
 enum {
-    SPAWN_LIST_TERMINATOR_SeasideArea_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list; the spawner leaves it behind */
+    SPAWN_LIST_TERMINATOR_SeasideArea_SpawnMapObjectsForMap =
+        0xFF, /* type byte that ends a spawn list; the spawner leaves it behind */
 };
 
 /* Spawn the map objects for the current Seaside map. The pointer table is read with
@@ -3982,7 +3833,8 @@ Next SeasideArea_SpawnMapObjectsForMap(void) {
 /* ── GreenArea_EnterMapGroup ── */
 void green_area_load_bg_anim(void);
 void init_map_tiles_state(u32 map_group, u32 map_number);
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
 void init_uncomp_sprite_state(u32 slot_value);
@@ -4006,8 +3858,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea
  * cutscene that should play after jacking in.
  * The carried values are whatever the caller held; the event data and camera
  * loaders take them along unchanged. */
-static void green_area_enter_map_group(GameState *game_state, u32 carried_a, u32 carried_b,
-                                       u32 carried_c, u32 carried_d) {
+static void green_area_enter_map_group(GameState *game_state, u32 carried_a, u32 carried_b, u32 carried_c,
+                                       u32 carried_d) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
     u32 warp_table_offset = map_number << 2;
@@ -4024,8 +3876,8 @@ static void green_area_enter_map_group(GameState *game_state, u32 carried_a, u32
 
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    decompress_coord_event(map_group, map_number, warp_table_offset, (uintptr_t)game_state,
-                           carried_a, toolkit_address, carried_b, carried_c, carried_d);
+    decompress_coord_event(map_group, map_number, warp_table_offset, (uintptr_t)game_state, carried_a, toolkit_address,
+                           carried_b, carried_c, carried_d);
 
     u32 player_x = game_state->PlayerX;
     u32 player_y = game_state->PlayerY;
@@ -4033,8 +3885,7 @@ static void green_area_enter_map_group(GameState *game_state, u32 carried_a, u32
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
     camera_init(player_x, player_y, player_z, map_group, map_number,
-                (CameraSavedRegisters){ game_state, carried_a, toolkit_address,
-                                        carried_b, carried_c, carried_d });
+                (CameraSavedRegisters){game_state, carried_a, toolkit_address, carried_b, carried_c, carried_d});
 
     decomp_and_copy_map_tiles();
 
@@ -4093,7 +3944,8 @@ static inline u32 call_GetRenderInfoLCDControl_GreenArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -4105,11 +3957,8 @@ static BGAnimLoadResult load_green_area_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_8077E18 *scroll_setup = &off_8077E18[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_setup->unk_00,
-                                                    scroll_setup->unk_04,
-                                                    scroll_setup->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scroll_setup->unk_00, scroll_setup->unk_04, scroll_setup->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_GreenArea_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_setup->unk_0C);
@@ -4117,10 +3966,8 @@ static BGAnimLoadResult load_green_area_background(u32 extra_a, u32 extra_b) {
     /* The map number is read again to pick the map's animation list. */
     u32 map_number = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_8077E3C[map_number],
-                                            map_number * sizeof(off_8077E3C[0]),
-                                            scroll.previous_handler,
-                                            scroll.extra_a);
+    return load_bg_anim_data_LoadBGAnimData(off_8077E3C[map_number], map_number * sizeof(off_8077E3C[0]),
+                                            scroll.previous_handler, scroll.extra_a);
 }
 
 /* Set up the current Green Area map's background. */
@@ -4159,7 +4006,7 @@ static void run_green_area_map_handler(void) {
     case RUN_NULLSUB_78:
         do_nothing_nullsub_78();
         break;
-    default:   /* out of domain: index 2 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
+    default: /* out of domain: index 2 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -4231,7 +4078,8 @@ static inline void call_initMapTilesState_803037c_Underground_EnterMapGroup(u32 
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -4267,9 +4115,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undergrou
  * animation, tiles, coordinate events, camera, sprites, text and map objects.
  * The kept values are only handed on to the event and camera setup; returns
  * the values the camera setup hands back. */
-static CameraSavedRegisters enter_underground_map_group(GameState *gameState, u32 keptValueA,
-                                                        u32 keptValueB, u32 keptValueC,
-                                                        u32 keptValueD) {
+static CameraSavedRegisters enter_underground_map_group(GameState *gameState, u32 keptValueA, u32 keptValueB,
+                                                        u32 keptValueC, u32 keptValueD) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 mapNumber = gameState->MapNumber;
     u32 warpTableOffset = mapNumber << 2;
@@ -4280,17 +4127,14 @@ static CameraSavedRegisters enter_underground_map_group(GameState *gameState, u3
 
     call_Underground_LoadBGAnim();
 
-    call_initMapTilesState_803037c_Underground_EnterMapGroup(gameState->MapGroup,
-                                                             gameState->MapNumber);
-    decompress_coord_event(gameState->MapGroup, gameState->MapNumber, warpTableOffset,
-                           (uintptr_t)gameState, keptValueA, A_eToolkit, keptValueB,
-                           keptValueC, keptValueD);
+    call_initMapTilesState_803037c_Underground_EnterMapGroup(gameState->MapGroup, gameState->MapNumber);
+    decompress_coord_event(gameState->MapGroup, gameState->MapNumber, warpTableOffset, (uintptr_t)gameState, keptValueA,
+                           A_eToolkit, keptValueB, keptValueC, keptValueD);
 
     /* Place the camera on the player */
-    cameraKept = camera_init(gameState->PlayerX, gameState->PlayerY, gameState->PlayerZ,
-                             gameState->MapGroup, gameState->MapNumber,
-                             (CameraSavedRegisters){ gameState, keptValueA, A_eToolkit,
-                                                     keptValueB, keptValueC, keptValueD });
+    cameraKept = camera_init(
+        gameState->PlayerX, gameState->PlayerY, gameState->PlayerZ, gameState->MapGroup, gameState->MapNumber,
+        (CameraSavedRegisters){gameState, keptValueA, A_eToolkit, keptValueB, keptValueC, keptValueD});
     call_decompAndCopyMapTiles_8030472_Underground_EnterMapGroup();
 
     /* Reset the uncompressed sprite buffer (0x02037800), then load this map's sprites */
@@ -4343,10 +4187,12 @@ Next Underground_LoadGFXAnims(void) {
 }
 
 /* ── Underground_LoadBGAnim ── */
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u16 get_render_info_lcd_control(u32 unused);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
-BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 incoming_dest, u32 incoming_size, u32 incoming_height);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 incoming_dest,
+                                                  u32 incoming_size, u32 incoming_height);
 
 /* Set up the background of the current Underground map: install its scroll
  * callbacks, enable its LCD control bits and load its BG tile animation.
@@ -4355,16 +4201,16 @@ static BGAnimLoadResult setup_underground_background(u32 extra_in_a, u32 extra_i
     GameState *game_state = eToolkit.GameStatePtr;
     Rec_off_8079420 *bg_entry = &off_8079420[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(bg_entry->unk_00, bg_entry->unk_04, bg_entry->unk_08,
-                                                    extra_in_a, extra_in_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(bg_entry->unk_00, bg_entry->unk_04, bg_entry->unk_08, extra_in_a, extra_in_b);
 
     u32 lcd_control = get_render_info_lcd_control(A_eToolkit);
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | bg_entry->unk_0C);
 
     u32 map_number = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_8079444[map_number],
-                                            map_number * sizeof(u32), scroll.previous_handler, scroll.extra_a);
+    return load_bg_anim_data_LoadBGAnimData(off_8079444[map_number], map_number * sizeof(u32), scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
 void load_underground_bg_anim(void) {
@@ -4469,7 +4315,8 @@ static inline void call_initMapTilesState_803037c_SkyACDCArea_EnterMapGroup(u32 
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -4521,8 +4368,8 @@ static CameraSavedRegisters sky_acdc_area_enter_map_group(GameState *gameState, 
     u32 eventMapGroup = gameState->MapGroup;
     u32 eventMapNumber = gameState->MapNumber;
     u32 warpTableOffset = warpMapNumber << 2;
-    decompress_coord_event(eventMapGroup, eventMapNumber, warpTableOffset, (uintptr_t)gameState, carriedA,
-                           A_eToolkit, carriedB, carriedC, carriedD);
+    decompress_coord_event(eventMapGroup, eventMapNumber, warpTableOffset, (uintptr_t)gameState, carriedA, A_eToolkit,
+                           carriedB, carriedC, carriedD);
 
     /* Center the camera on the player */
     u32 playerX = gameState->PlayerX;
@@ -4532,7 +4379,7 @@ static CameraSavedRegisters sky_acdc_area_enter_map_group(GameState *gameState, 
     u32 cameraMapNumber = gameState->MapNumber;
     CameraSavedRegisters cameraSaved =
         camera_init(playerX, playerY, playerZ, cameraMapGroup, cameraMapNumber,
-                    (CameraSavedRegisters){ gameState, carriedA, A_eToolkit, carriedB, carriedC, carriedD });
+                    (CameraSavedRegisters){gameState, carriedA, A_eToolkit, carriedB, carriedC, carriedD});
 
     call_decompAndCopyMapTiles_8030472_SkyACDCArea_EnterMapGroup();
 
@@ -4578,7 +4425,7 @@ static void load_sky_acdc_gfx_anims(u32 list_offset) {
 
 /* SkyACDCArea_LoadGFXAnims(r1 = map index within the area) */
 Next SkyACDCArea_LoadGFXAnims(void) {
-    R1 = R1 << 2;   /* callers see the table offset in r1 unless LoadGFXAnims changes it */
+    R1 = R1 << 2; /* callers see the table offset in r1 unless LoadGFXAnims changes it */
     load_sky_acdc_gfx_anims(R1);
     RETURN_TO_CALLER();
 }
@@ -4590,7 +4437,8 @@ static inline u32 call_GetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -4612,8 +4460,8 @@ static BGAnimLoadResult load_map_bg_effects(u32 extra_a, u32 extra_b) {
      * and the callback setup's values as they are, so they are passed on. */
     map_number = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_807AA68[map_number],
-                                            map_number << 2, scroll.previous_handler, scroll.extra_a);
+    return load_bg_anim_data_LoadBGAnimData(off_807AA68[map_number], map_number << 2, scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
 void skyacdc_area_load_bg_anim(void) {
@@ -4631,7 +4479,8 @@ Next SkyACDCArea_LoadBGAnim(void) {
 
 /* ── sub_807A9FE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 /* generated wrapper: SetBGScrollCallbacks calls its typed function set_bg_scroll_callbacks directly (C values, no guest registers) */
 static inline void call_SetBGScrollCallbacks_sub_807A9FE(u32 callback0, u32 callback1, u32 hblank_callback) {
     set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
@@ -4664,9 +4513,7 @@ static void setup_map_background(void) {
     u32 map_number = game_state->MapNumber;
     const Rec_off_807AA34 *scroll_entry = &off_807AA34[map_number];
 
-    call_SetBGScrollCallbacks_sub_807A9FE(scroll_entry->unk_00,
-                              scroll_entry->unk_04,
-                              scroll_entry->unk_08);
+    call_SetBGScrollCallbacks_sub_807A9FE(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_sub_807A9FE();
     call_SetRenderInfoLCDControl_sub_807A9FE(lcd_control | scroll_entry->unk_0C);
@@ -4711,7 +4558,7 @@ static void run_sky_acdc_area_map_routine(void) {
     case RUN_NULLSUB_83:
         do_nothing_nullsub_83();
         break;
-    default:   /* out of domain: index 3 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
+    default: /* out of domain: index 3 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -4762,7 +4609,7 @@ u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 enum { SKY_ACDC_SPAWN_LIST_END = 0xFF };
 
 /* Spawn lists of the Sky/ACDC area, one per map number. */
-#define SKY_ACDC_SPAWN_LISTS  pt_807AAF0
+#define SKY_ACDC_SPAWN_LISTS pt_807AAF0
 
 /* Spawn the map objects of the current Sky/ACDC area map.
  * Picks this map's spawn list from the table and hands it to the generic spawner,
@@ -4793,7 +4640,8 @@ static inline void call_initMapTilesState_803037c_Undernet_EnterMapGroup(u32 map
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -4846,8 +4694,8 @@ static CameraSavedRegisters undernet_enter_map_group(GameState *gameState, u32 c
 
     mapGroup = gameState->MapGroup;
     mapNumber = gameState->MapNumber;
-    decompress_coord_event(mapGroup, mapNumber, warpTableOffset, (uintptr_t)gameState, callerValueA,
-                           A_eToolkit, callerValueB, callerValueC, callerValueD);
+    decompress_coord_event(mapGroup, mapNumber, warpTableOffset, (uintptr_t)gameState, callerValueA, A_eToolkit,
+                           callerValueB, callerValueC, callerValueD);
 
     /* centre the camera on the player */
     u32 playerX = gameState->PlayerX;
@@ -4855,10 +4703,9 @@ static CameraSavedRegisters undernet_enter_map_group(GameState *gameState, u32 c
     u32 playerZ = gameState->PlayerZ;
     mapGroup = gameState->MapGroup;
     mapNumber = gameState->MapNumber;
-    CameraSavedRegisters cameraResult =
-        camera_init(playerX, playerY, playerZ, mapGroup, mapNumber,
-                    (CameraSavedRegisters){ gameState, callerValueA, A_eToolkit, callerValueB, callerValueC,
-                                            callerValueD });
+    CameraSavedRegisters cameraResult = camera_init(
+        playerX, playerY, playerZ, mapGroup, mapNumber,
+        (CameraSavedRegisters){gameState, callerValueA, A_eToolkit, callerValueB, callerValueC, callerValueD});
 
     call_decompAndCopyMapTiles_8030472_Undernet_EnterMapGroup();
 
@@ -4915,7 +4762,8 @@ Next Undernet_LoadGFXAnims(void) {
 }
 
 /* ── Undernet_LoadBGAnim ── */
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -4932,11 +4780,8 @@ static BGAnimLoadResult install_undernet_bg_anim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_807CF5C *scroll_entry = &off_807CF5C[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
-                                                    scroll_entry->unk_04,
-                                                    scroll_entry->unk_08,
-                                                    extra_a,
-                                                    extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Undernet_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
@@ -4944,9 +4789,7 @@ static BGAnimLoadResult install_undernet_bg_anim(u32 extra_a, u32 extra_b) {
     /* One BG animation list pointer per map. */
     u32 map = game_state->MapNumber;
 
-    return load_bg_anim_data_LoadBGAnimData(off_807CFA0[map],
-                                            map * sizeof(off_807CFA0[0]),
-                                            scroll.previous_handler,
+    return load_bg_anim_data_LoadBGAnimData(off_807CFA0[map], map * sizeof(off_807CFA0[0]), scroll.previous_handler,
                                             scroll.extra_a);
 }
 
@@ -4999,7 +4842,7 @@ static void run_undernet_map_handler(void) {
     case RUN_NULLSUB_87:
         do_nothing_nullsub_87();
         break;
-    default:   /* out of domain: index 4 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
+    default: /* out of domain: index 4 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -5095,7 +4938,8 @@ static inline void call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMap
     init_map_tiles_state(map_group, map_number);
 }
 
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
+                            u32 in_r9, u32 in_r12);
 
 CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
@@ -5131,8 +4975,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Graveyard
  * warp data, background animation, tiles, coordinate events, camera, sprites,
  * text archives, map objects, and any cutscene that starts on entry.
  * The kept values are only handed on to the event and camera setup, which preserve them. */
-static void enter_graveyard_immortal_area(GameState *game_state, u32 kept_first, u32 kept_second,
-                                          u32 kept_third, u32 kept_fourth) {
+static void enter_graveyard_immortal_area(GameState *game_state, u32 kept_first, u32 kept_second, u32 kept_third,
+                                          u32 kept_fourth) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
     u32 map_table_offset = map_number << 2;
@@ -5142,20 +4986,13 @@ static void enter_graveyard_immortal_area(GameState *game_state, u32 kept_first,
 
     call_GraveyardImmortalArea_LoadBGAnim();
 
-    call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(game_state->MapGroup,
-                                   game_state->MapNumber);
-    decompress_coord_event(game_state->MapGroup, game_state->MapNumber,
-                           map_table_offset, (uintptr_t)game_state, kept_first, A_eToolkit,
-                           kept_second, kept_third, kept_fourth);
+    call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(game_state->MapGroup, game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, map_table_offset, (uintptr_t)game_state,
+                           kept_first, A_eToolkit, kept_second, kept_third, kept_fourth);
 
-    CameraSavedRegisters kept = { game_state, kept_first, A_eToolkit,
-                                  kept_second, kept_third, kept_fourth };
-    camera_init(game_state->PlayerX,
-                game_state->PlayerY,
-                game_state->PlayerZ,
-                game_state->MapGroup,
-                game_state->MapNumber,
-                kept);
+    CameraSavedRegisters kept = {game_state, kept_first, A_eToolkit, kept_second, kept_third, kept_fourth};
+    camera_init(game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ, game_state->MapGroup,
+                game_state->MapNumber, kept);
     call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_EnterMapGroup();
 
     /* load this map's sprites */
@@ -5214,7 +5051,8 @@ static inline u32 call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
@@ -5225,8 +5063,8 @@ static BGAnimLoadResult load_map_bg_anim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_807EE0C *scroll_entry = &off_807EE0C[game_state->MapNumber];
 
-    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04,
-                                                    scroll_entry->unk_08, extra_a, extra_b);
+    BGScrollResult scroll =
+        set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
@@ -5236,8 +5074,8 @@ static BGAnimLoadResult load_map_bg_anim(u32 extra_a, u32 extra_b) {
     /* The loader can hand the table offset and the callback installer's values back to the caller. */
     u32 table_offset = map_number << 2;
 
-    return load_bg_anim_data_LoadBGAnimData(off_807EE40[map_number],
-                                            table_offset, scroll.previous_handler, scroll.extra_a);
+    return load_bg_anim_data_LoadBGAnimData(off_807EE40[map_number], table_offset, scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
 /* Load the current map's animated background when no leftover values are needed. */
@@ -5263,11 +5101,7 @@ void do_nothing_89(void);
 void nullsub_90_body(void);
 
 /* The maps of the Graveyard / Immortal Area group, by map number. */
-enum {
-    AREA_MAP_FIRST,
-    AREA_MAP_SECOND,
-    AREA_MAP_THIRD
-};
+enum { AREA_MAP_FIRST, AREA_MAP_SECOND, AREA_MAP_THIRD };
 
 /* Run the per-map handler for the current map of the Graveyard / Immortal Area group.
  * All three handlers are empty stubs. */

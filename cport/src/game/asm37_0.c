@@ -55,13 +55,16 @@ Next battleObject_getByIndex_813B780(void) {
 
 /* ── ai_dispatchFromGlobalByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte;
+typedef struct {
+    u32 r0, r8, r9, r10, r11, r12;
+} call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte;
 /* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
-static inline call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte call_battleObject_runAIDispatchTable_813B7A0_ai_dispatchFromGlobalByte(u32 r0, u32 r1) {
+static inline call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte
+call_battleObject_runAIDispatchTable_813B7A0_ai_dispatchFromGlobalByte(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
-    return (call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte){ R0, R8, R9, R10, R11, R12 };
+    return (call_battleObject_runAIDispatchTable_813B7A0_result_ai_dispatchFromGlobalByte){R0, R8, R9, R10, R11, R12};
 }
 
 /* Run the battle object's AI using the global dispatch index. */
@@ -86,12 +89,7 @@ void rotate_grid_counterclockwise(u8 *dest, const u8 *src);
 #define CHIP_DATA_EVENT_FLAG_BASE 0x2660 /* one event flag per object index */
 
 /* how the object's 7x7 grid data is copied into the work buffer */
-enum {
-    GRID_COPY_STRAIGHT = 0,
-    GRID_COPY_COLUMNS_LAST_FIRST = 1,
-    GRID_COPY_REVERSED = 2,
-    GRID_COPY_ROTATED_CCW = 3
-};
+enum { GRID_COPY_STRAIGHT = 0, GRID_COPY_COLUMNS_LAST_FIRST = 1, GRID_COPY_REVERSED = 2, GRID_COPY_ROTATED_CCW = 3 };
 
 /* one 0x10-byte per-object slot, layout as this function uses it */
 typedef struct {
@@ -107,10 +105,11 @@ u8 *run_object_ai_action(u32 object_index, u32 action, u8 *buffer) {
     EventFlagByte flag = story_flag_test(CHIP_DATA_EVENT_FLAG_BASE + object_index);
     u8 *source;
 
-    if (flag.value & flag.mask)
+    if (flag.value & flag.mask) {
         source = slot->FlaggedData;
-    else
+    } else {
         source = slot->Data;
+    }
 
     switch (action) {
     case GRID_COPY_STRAIGHT:
@@ -167,9 +166,7 @@ Next battleObject_copyBeastSpChipData_813B7EC(void) {
 
 /* ── battle_copy7x7ColumnsLastFirst_813B7FC ── */
 /* The battle mask is a square grid of bytes, stored one line after another. */
-enum {
-    MASK_SIZE = 7
-};
+enum { MASK_SIZE = 7 };
 
 /* Loads the 7x7 mask from a byte stream. The stream holds the mask column by
  * column, starting with the last column and going top to bottom within each. */
@@ -230,38 +227,46 @@ Next grid_copy7x7RotatedCcw_813B830(void) {
 
 /* ── ai_getGridMargins ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_ai_getGridMargins;
+typedef struct {
+    u32 r0, r8, r9, r10, r11, r12;
+} call_ai_dispatchFromGlobalByte_result_ai_getGridMargins;
 /* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_ai_dispatchFromGlobalByte_result_ai_getGridMargins call_ai_dispatchFromGlobalByte_ai_getGridMargins(u32 r0) {
+static inline call_ai_dispatchFromGlobalByte_result_ai_getGridMargins call_ai_dispatchFromGlobalByte_ai_getGridMargins(
+    u32 r0) {
     R0 = r0;
     GUEST_CALL(ai_dispatchFromGlobalByte);
-    return (call_ai_dispatchFromGlobalByte_result_ai_getGridMargins){ R0, R8, R9, R10, R11, R12 };
+    return (call_ai_dispatchFromGlobalByte_result_ai_getGridMargins){R0, R8, R9, R10, R11, R12};
 }
-
 
 /* Count the empty rows and columns bordering the occupied cells.
  * An entirely empty 7x7 grid has a margin of 7 on every side. */
 AiGridMargins get_grid_margins(u32 selector) {
     enum { GRID_SIZE_ai_getGridMargins = 7 };
     u32 grid = call_ai_dispatchFromGlobalByte_ai_getGridMargins(selector).r0;
-    AiGridMargins margins = { GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins };
+    AiGridMargins margins = {GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins,
+                             GRID_SIZE_ai_getGridMargins};
 
     for (u32 y = 0; y < GRID_SIZE_ai_getGridMargins; ++y) {
         for (u32 x = 0; x < GRID_SIZE_ai_getGridMargins; ++x) {
-            if (LD8(grid + y * GRID_SIZE_ai_getGridMargins + x) == 0)
+            if (LD8(grid + y * GRID_SIZE_ai_getGridMargins + x) == 0) {
                 continue;
+            }
 
             u32 right = GRID_SIZE_ai_getGridMargins - 1 - x;
             u32 bottom = GRID_SIZE_ai_getGridMargins - 1 - y;
 
-            if (x < margins.left)
+            if (x < margins.left) {
                 margins.left = x;
-            if (right < margins.right)
+            }
+            if (right < margins.right) {
                 margins.right = right;
-            if (y < margins.top)
+            }
+            if (y < margins.top) {
                 margins.top = y;
-            if (bottom < margins.bottom)
+            }
+            if (bottom < margins.bottom) {
                 margins.bottom = bottom;
+            }
         }
     }
 
@@ -334,12 +339,15 @@ Next zeroFill_813B934(void) {
 
 /* ── ai_stampAreaPattern ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern;
+typedef struct {
+    u32 r0, r8, r9, r10, r11, r12;
+} call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern;
 /* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(u32 r0) {
+static inline call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern
+call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(u32 r0) {
     R0 = r0;
     GUEST_CALL(ai_dispatchFromGlobalByte);
-    return (call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern){ R0, R8, R9, R10, R11, R12 };
+    return (call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern){R0, R8, R9, R10, R11, R12};
 }
 
 /* Stamp the nonzero cells of a centered 7x7 pattern onto the AI area grid. */
@@ -352,13 +360,15 @@ void stamp_area_pattern(u32 area_id, u32 pattern_id, u32 center_x, u32 center_y)
 
     for (u32 row = 0; row < GRID_SIZE_ai_stampAreaPattern; ++row) {
         u32 y = center_y - RADIUS + row;
-        if (y >= GRID_SIZE_ai_stampAreaPattern)
+        if (y >= GRID_SIZE_ai_stampAreaPattern) {
             continue;
+        }
 
         for (u32 col = 0; col < GRID_SIZE_ai_stampAreaPattern; ++col) {
             u32 x = center_x - RADIUS + col;
-            if (x >= GRID_SIZE_ai_stampAreaPattern)
+            if (x >= GRID_SIZE_ai_stampAreaPattern) {
                 continue;
+            }
 
             if (LD8(pattern + row * GRID_SIZE_ai_stampAreaPattern + col) != 0) {
                 ST8(grid + y * GRID_SIZE_ai_stampAreaPattern + x, marker);
@@ -396,10 +406,7 @@ Next battle_checkItemFlagFor_813B9B4(void) {
 }
 
 /* ── navicust_clearPartIdFromGrid_813B9C4 ── */
-enum {
-    NAVICUST_GRID_SIDE = 7,
-    NAVICUST_GRID_CELLS = NAVICUST_GRID_SIDE * NAVICUST_GRID_SIDE
-};
+enum { NAVICUST_GRID_SIDE = 7, NAVICUST_GRID_CELLS = NAVICUST_GRID_SIDE * NAVICUST_GRID_SIDE };
 
 /* Remove a part from the NaviCust grid: every cell holding the part's id + 1
  * becomes 0 (free); all other cells keep their values. */
@@ -409,8 +416,9 @@ void release_matching_slots(u32 id) {
     u32 cell;
 
     for (cell = 0; cell < NAVICUST_GRID_CELLS; cell++) {
-        if (grid[cell] == cell_value)
+        if (grid[cell] == cell_value) {
             grid[cell] = 0;
+        }
     }
 }
 
@@ -461,9 +469,7 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
 
 /* ── req_queueAddEntry ── */
 /* Request queue: REQ_QUEUE_SLOTS entries; an entry is free when its tag is zero. */
-enum {
-    REQ_QUEUE_SLOTS = 0x31
-};
+enum { REQ_QUEUE_SLOTS = 0x31 };
 
 /* One queued request (8 bytes), layout as this function uses it. */
 typedef struct {
@@ -479,8 +485,7 @@ typedef struct {
 /* Writes one request into the first free slot of the toolkit's request queue.
  * Returns the slot index if queued. If the queue is full, returns the tag of the
  * last entry read. */
-u32 req_queueAddEntry_body(u32 tag, u32 param_03,
-                           u32 param_04, u32 param_05, u32 param_06) {
+u32 req_queueAddEntry_body(u32 tag, u32 param_03, u32 param_04, u32 param_05, u32 param_06) {
     RequestEntry *entry = ((RequestEntry *)eToolkit.Unk2004190_Ptr);
     u32 slot;
     u32 entry_tag = 0;
@@ -539,12 +544,8 @@ enum {
 /* Copy the two work areas the toolkit points to (Unk200414c and Unk2004190)
  * into the text script buffers at eTextScript201BA00 and byte_201BA40. */
 void reset_text_script_buffers(void) {
-    copy_words_CopyWords((uintptr_t)eToolkit.Unk200414c_Ptr,
-                         A_eTextScript201BA00,
-                         TEXT_BUFFER_200414C_SIZE);
-    copy_words_CopyWords((uintptr_t)eToolkit.Unk2004190_Ptr,
-                         A_byte_201BA40,
-                         TEXT_BUFFER_2004190_SIZE);
+    copy_words_CopyWords((uintptr_t)eToolkit.Unk200414c_Ptr, A_eTextScript201BA00, TEXT_BUFFER_200414C_SIZE);
+    copy_words_CopyWords((uintptr_t)eToolkit.Unk2004190_Ptr, A_byte_201BA40, TEXT_BUFFER_2004190_SIZE);
 }
 
 /* textScript_resetBuffers() */
@@ -582,10 +583,7 @@ Next navicust_copyBuffersToToolkit_813BA80(void) {
 
 /* ── toolkit_copy200414cAnd2004190ToBuffers_813BAA8 ── */
 /* Byte sizes of the two staging buffers. */
-enum {
-    BUFFER_200414C_SIZE = 0x40,
-    BUFFER_2004190_SIZE = 0x188
-};
+enum { BUFFER_200414C_SIZE = 0x40, BUFFER_2004190_SIZE = 0x188 };
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
@@ -608,10 +606,7 @@ Next toolkit_copy200414cAnd2004190ToBuffers_813BAA8(void) {
 
 /* ── t4_loadToolkitSceneBuffers ── */
 /* Byte counts of the two scene buffer copies. */
-enum {
-    SCENE_BUFFER_A_SIZE = 0x40,
-    SCENE_BUFFER_B_SIZE = 0x188
-};
+enum { SCENE_BUFFER_A_SIZE = 0x40, SCENE_BUFFER_B_SIZE = 0x188 };
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
@@ -631,18 +626,25 @@ Next t4_loadToolkitSceneBuffers(void) {
 
 /* ── navicust_validatePartPlacement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_checkPanelPlacement_813BB00_result;
+typedef struct {
+    u32 r5, r7, r8, r9, r10, r11, r12;
+    bool z, n;
+} call_battle_checkPanelPlacement_813BB00_result;
 /* register form: generated wrapper: battle_checkPanelPlacement_813BB00 has no typed C interface yet */
-static inline call_battle_checkPanelPlacement_813BB00_result call_battle_checkPanelPlacement_813BB00(u32 r0, u32 r1, u32 r2, u32 r3) {
+static inline call_battle_checkPanelPlacement_813BB00_result call_battle_checkPanelPlacement_813BB00(u32 r0, u32 r1,
+                                                                                                     u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(battle_checkPanelPlacement_813BB00);
-    return (call_battle_checkPanelPlacement_813BB00_result){ R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_battle_checkPanelPlacement_813BB00_result){
+        R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_navicust_checkPieceOverlap_result;
+typedef struct {
+    u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_navicust_checkPieceOverlap_result;
 /* register form: generated wrapper: navicust_checkPieceOverlap has no typed C interface yet */
 static inline call_navicust_checkPieceOverlap_result call_navicust_checkPieceOverlap(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -650,7 +652,7 @@ static inline call_navicust_checkPieceOverlap_result call_navicust_checkPieceOve
     R2 = r2;
     R3 = r3;
     GUEST_CALL(navicust_checkPieceOverlap);
-    return (call_navicust_checkPieceOverlap_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_navicust_checkPieceOverlap_result){R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* navicust_validatePartPlacement: 0813BAEC-0813BB00 THUMB, bn6f asm37_0.s:636
@@ -660,7 +662,6 @@ static inline call_navicust_checkPieceOverlap_result call_navicust_checkPieceOve
  * fails; otherwise returns the overlap check's r0 and r2. The other outputs (r5,
  * r7-r12) come from whichever callee ran last and are already in the guest registers.
  */
-
 
 PartPlacementResult_navicust_validatePartPlacement validate_part_placement(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     PartPlacementResult_navicust_validatePartPlacement result;
@@ -677,8 +678,7 @@ PartPlacementResult_navicust_validatePartPlacement validate_part_placement(u32 a
     }
 
     /* Placement is valid: the result is the piece overlap check's output. */
-    call_navicust_checkPieceOverlap_result overlap =
-        call_navicust_checkPieceOverlap(arg0, arg1, arg2, arg3);
+    call_navicust_checkPieceOverlap_result overlap = call_navicust_checkPieceOverlap(arg0, arg1, arg2, arg3);
     result.r0 = overlap.r0;
     result.r2 = overlap.r2;
     return result;
@@ -697,11 +697,11 @@ Next navicust_validatePartPlacement(void) {
 void dispatch_ai_from_global_byte(u32 battleObject);
 
 enum {
-    SHAPE_SIZE      = 7,    /* the part shape is SHAPE_SIZE x SHAPE_SIZE cells */
-    GRID_WIDTH      = 15,   /* the placement grid is GRID_WIDTH cells per row */
-    GRID_MARGIN     = 2,    /* offset of the shape's window from the target cell's coordinates */
+    SHAPE_SIZE = 7,  /* the part shape is SHAPE_SIZE x SHAPE_SIZE cells */
+    GRID_WIDTH = 15, /* the placement grid is GRID_WIDTH cells per row */
+    GRID_MARGIN = 2, /* offset of the shape's window from the target cell's coordinates */
     GRID_CELL_EMPTY = 0,
-    GRID_CELL_THREE = 3     /* the one non-empty cell value that keeps the result set */
+    GRID_CELL_THREE = 3 /* the one non-empty cell value that keeps the result set */
 };
 
 /* Lay the 7x7 part shape over the 15x15 grid at the target cell.
@@ -713,15 +713,18 @@ static u32 check_part_placement(const u8 *shape, const u8 *grid, u32 column, u32
 
     for (u32 y = 0; y < SHAPE_SIZE; y++) {
         for (u32 x = 0; x < SHAPE_SIZE; x++) {
-            if (shape[x] == 0)
+            if (shape[x] == 0) {
                 continue;
+            }
             u8 cell = window[x];
-            if (cell == GRID_CELL_EMPTY)
+            if (cell == GRID_CELL_EMPTY) {
                 return 1;
-            if (cell != GRID_CELL_THREE)
+            }
+            if (cell != GRID_CELL_THREE) {
                 all_on_three = 0;
+            }
         }
-        shape  += SHAPE_SIZE;
+        shape += SHAPE_SIZE;
         window += GRID_WIDTH;
     }
 
@@ -746,8 +749,8 @@ Next battle_checkPanelPlacement_813BB00(void) {
 void dispatch_ai_from_global_byte(u32 battleObject);
 
 enum {
-    BOARD_SIZE_navicust_checkPieceOverlap = 7,     /* the placement grid and a piece footprint are both 7x7 cells */
-    PIECE_CENTER_navicust_checkPieceOverlap = 3    /* footprint column/row that sits on the piece's board position */
+    BOARD_SIZE_navicust_checkPieceOverlap = 7,  /* the placement grid and a piece footprint are both 7x7 cells */
+    PIECE_CENTER_navicust_checkPieceOverlap = 3 /* footprint column/row that sits on the piece's board position */
 };
 
 /* Check whether the candidate piece's footprint, centred on (column, row), covers
@@ -765,14 +768,16 @@ overlap_result check_piece_overlap(const u8 *footprint_row, u32 column, u32 row)
 
         if (board_y >= 0 && board_y < BOARD_SIZE_navicust_checkPieceOverlap) {
             for (u32 footprint_x = 0; footprint_x < BOARD_SIZE_navicust_checkPieceOverlap; footprint_x++, board_x++) {
-                if (board_x < 0 || board_x >= BOARD_SIZE_navicust_checkPieceOverlap)
+                if (board_x < 0 || board_x >= BOARD_SIZE_navicust_checkPieceOverlap) {
                     continue;
-                if (footprint_row[footprint_x] == 0)
+                }
+                if (footprint_row[footprint_x] == 0) {
                     continue;
+                }
 
                 u8 occupant = board_row[footprint_x];
                 if (occupant != 0) {
-                    overlap_result hit = { 1, occupant, board_y };
+                    overlap_result hit = {1, occupant, board_y};
                     return hit;
                 }
             }
@@ -783,7 +788,7 @@ overlap_result check_piece_overlap(const u8 *footprint_row, u32 column, u32 row)
         board_y++;
     }
 
-    overlap_result none = { 0, board_x, board_y };
+    overlap_result none = {0, board_x, board_y};
     return none;
 }
 
@@ -802,8 +807,8 @@ Next navicust_checkPieceOverlap(void) {
 
 /* ── battle_initState_813BBD4 ── */
 enum {
-    BUG_COUNTERS_SIZE = 0x10,   /* one counter per NaviCust bug category */
-    NAVICUST_LIST_SIZE_battle_initState_813BBD4 = 0x31   /* one byte per entry of each run list */
+    BUG_COUNTERS_SIZE = 0x10,                          /* one counter per NaviCust bug category */
+    NAVICUST_LIST_SIZE_battle_initState_813BBD4 = 0x31 /* one byte per entry of each run list */
 };
 
 void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
@@ -852,12 +857,12 @@ void init_battle_state_battle_initState_813BBD4(void) {
     call_zero_fill(unk_2006CF8, NAVICUST_LIST_SIZE_battle_initState_813BBD4);
     call_zero_fill(unk_2006C88, NAVICUST_LIST_SIZE_battle_initState_813BBD4);
     call_zero_fill(unk_2006CC0, NAVICUST_LIST_SIZE_battle_initState_813BBD4);
-    call_sub_813BC1C(bug_counters);           /* command line */
-    call_sub_813BC98(bug_counters);           /* off-line programs */
-    update_target_panels_all_rows();          /* same-colour neighbours */
+    call_sub_813BC1C(bug_counters);  /* command line */
+    call_sub_813BC98(bug_counters);  /* off-line programs */
+    update_target_panels_all_rows(); /* same-colour neighbours */
     call_sub_813BE8C();
-    call_sub_813BEA8();                       /* colour count */
-    call_sub_813C584(bug_counters);           /* border cells */
+    call_sub_813BEA8();             /* colour count */
+    call_sub_813C584(bug_counters); /* border cells */
 }
 
 /* battle_initState_813BBD4(r10 -> toolkit_ptr) -> r0..r12 unchanged */
@@ -872,11 +877,11 @@ Next battle_initState_813BBD4(void) {
 
 /* ── battle_categorizeRandomIds_813BC1C ── */
 enum {
-    BOARD_COLUMNS         = 7,    /* width of the NaviCust board */
-    COMMAND_LINE_ROW_battle_categorizeRandomIds_813BC1C      = 3,    /* board row of the command line */
-    NO_PART_SEEN          = 0xFF, /* empty entry of the seen list */
-    PART_TYPE_PLUS        = 1,    /* plus part that counts a bug on the command line */
-    PART_TYPE_PLUS_NO_BUG = 2     /* listed with the plus parts, counts no bug */
+    BOARD_COLUMNS = 7,                                       /* width of the NaviCust board */
+    COMMAND_LINE_ROW_battle_categorizeRandomIds_813BC1C = 3, /* board row of the command line */
+    NO_PART_SEEN = 0xFF,                                     /* empty entry of the seen list */
+    PART_TYPE_PLUS = 1,                                      /* plus part that counts a bug on the command line */
+    PART_TYPE_PLUS_NO_BUG = 2                                /* listed with the plus parts, counts no bug */
 };
 
 /* Entry of the installed-part array, layout as this function uses it. */
@@ -909,8 +914,9 @@ u8 *battle_object_slot_address(u32 index);
  * parts also add a bug of their category to bug_counts. */
 void process_categorized_ids(u8 *bug_counts) {
     u32 seen_ids[BOARD_COLUMNS];
-    for (int i = 0; i < BOARD_COLUMNS; i++)
+    for (int i = 0; i < BOARD_COLUMNS; i++) {
         seen_ids[i] = NO_PART_SEEN;
+    }
 
     for (int column = BOARD_COLUMNS - 1, slot = 0; column >= 0; column--, slot++) {
         u32 id = call_get_random_id(column, COMMAND_LINE_ROW_battle_categorizeRandomIds_813BC1C);
@@ -923,17 +929,18 @@ void process_categorized_ids(u8 *bug_counts) {
                 break;
             }
         }
-        if (duplicate || id == 0)
+        if (duplicate || id == 0) {
             continue;
+        }
 
         seen_ids[slot] = id;
 
         /* Look up the installed part; skip if it has no part index */
-        const CustEntryRecord *entry =
-            (const CustEntryRecord *)toolkit_unk2004190_entry_ptr(id - 1).entry_ptr;
+        const CustEntryRecord *entry = (const CustEntryRecord *)toolkit_unk2004190_entry_ptr(id - 1).entry_ptr;
         u16 part_index = entry->PartIndex;
-        if (part_index == 0)
+        if (part_index == 0) {
             continue;
+        }
 
         /* Classify the part by its type */
         const CustPartRecord *part = (const CustPartRecord *)battle_object_slot_address(part_index);
@@ -1011,29 +1018,35 @@ enum {
 void scan_entries_and_count_ranks(u8 *bug_counts) {
     u32 command_line_slot[COMMAND_LINE_SQUARES];
 
-    for (u32 column = 0; column < COMMAND_LINE_SQUARES; column++)
+    for (u32 column = 0; column < COMMAND_LINE_SQUARES; column++) {
         command_line_slot[column] = call_sub_813B9B4(column, COMMAND_LINE_ROW) - 1;
+    }
 
     for (u32 slot = 0; slot < NAVICUST_SLOT_COUNT; slot++) {
         u32 column;
-        for (column = 0; column < COMMAND_LINE_SQUARES; column++)
-            if (command_line_slot[column] == slot)
+        for (column = 0; column < COMMAND_LINE_SQUARES; column++) {
+            if (command_line_slot[column] == slot) {
                 break;
-        if (column < COMMAND_LINE_SQUARES)
+            }
+        }
+        if (column < COMMAND_LINE_SQUARES) {
             continue;
+        }
 
         /* the slot and program lookups provide their addresses only as u32 numbers */
         NaviCustSlotEntry *entry = (NaviCustSlotEntry *)call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_813BC98(slot);
         u32 program_id = entry->ProgramId;
-        if (program_id == 0)
+        if (program_id == 0) {
             continue;
+        }
 
         NaviCustProgramInfo *program = (NaviCustProgramInfo *)call_sub_813B780_sub_813BC98(program_id);
 
-        if (program->Type == 0)
+        if (program->Type == 0) {
             bug_counts[program->BugCategory]++;
-        else
+        } else {
             OFF_LINE_PLUS_PARTS[slot] = slot + 1;
+        }
     }
 }
 
@@ -1094,7 +1107,8 @@ u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionAr
 
 void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry);
 /* generated wrapper: battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 calls its typed function increment_counters_for_matching_objects directly (C values, no guest registers) */
-static inline void call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 obj_index, u32 caller_entry) {
+static inline void call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 obj_index,
+                                                                                          u32 caller_entry) {
     increment_counters_for_matching_objects(obj_index, caller_entry);
 }
 
@@ -1109,39 +1123,28 @@ typedef struct {
 } PlacedProgramEntry;
 
 void update_target_panels_all_rows(void) {
-    enum {
-        PROGRAM_ENTRY_COUNT = 0x31,
-        NEIGHBOUR_LIST_SIZE = 0x31,
-        NEIGHBOUR_DIRECTION_COUNT = 4
-    };
+    enum { PROGRAM_ENTRY_COUNT = 0x31, NEIGHBOUR_LIST_SIZE = 0x31, NEIGHBOUR_DIRECTION_COUNT = 4 };
     /* column and row step: left, right, up, down */
-    static const s8 offsets[NEIGHBOUR_DIRECTION_COUNT][2] = {
-        { -1,  0 },
-        {  1,  0 },
-        {  0, -1 },
-        {  0,  1 }
-    };
+    static const s8 offsets[NEIGHBOUR_DIRECTION_COUNT][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     for (u32 index = 0; index < PROGRAM_ENTRY_COUNT; ++index) {
         u8 *targets = byte_2006C50;
         call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(targets, NEIGHBOUR_LIST_SIZE);
 
-        const PlacedProgramEntry *program =
-            (const PlacedProgramEntry *)toolkit_unk2004190_entry_ptr(index).entry_ptr;
-        if (program->ProgramId == 0)
+        const PlacedProgramEntry *program = (const PlacedProgramEntry *)toolkit_unk2004190_entry_ptr(index).entry_ptr;
+        if (program->ProgramId == 0) {
             continue;
+        }
 
         /* Collect the neighbours found with the program moved one cell left, right, up and down. */
         for (u32 i = 0; i < NEIGHBOUR_DIRECTION_COUNT; ++i) {
             u32 column = program->Column + offsets[i][0];
             u32 row = program->Row + offsets[i][1];
 
-            targets = collect_targets_in_region(
-                program->ProgramId, column, row, program->RegionArg, index, targets);
+            targets = collect_targets_in_region(program->ProgramId, column, row, program->RegionArg, index, targets);
         }
 
-        call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(
-            program->ProgramId, index);
+        call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(program->ProgramId, index);
     }
 }
 
@@ -1169,8 +1172,9 @@ static inline u32 call_beastAi_getAttackTypeAffinity_813C624(u32 column, u32 row
 /* True if the id is already in the list at byte_2006C50. */
 static bool is_in_seen_list(u32 id) {
     for (s32 i = 0; i < SEEN_LIST_LENGTH; i++) {
-        if (byte_2006C50[i] == id)
+        if (byte_2006C50[i] == id) {
             return true;
+        }
     }
     return false;
 }
@@ -1193,17 +1197,21 @@ u8 *collect_targets_in_region(u32 actorIndex, u32 centerX, u32 centerY, u32 regi
         if (y >= 0 && y < GRID_SIZE) {
             for (s32 column = 0; column < GRID_SIZE; column++) {
                 s32 x = left + column;
-                if (x < 0 || x >= GRID_SIZE)
+                if (x < 0 || x >= GRID_SIZE) {
                     continue;
-                if (patternRow[column] == 0)
+                }
+                if (patternRow[column] == 0) {
                     continue;
+                }
 
                 u32 id = gridRow[column];
-                if (id == 0 || id == excludedId || is_in_seen_list(id))
+                if (id == 0 || id == excludedId || is_in_seen_list(id)) {
                     continue;
+                }
 
-                if (call_beastAi_getAttackTypeAffinity_813C624(x, y) == 0)
+                if (call_beastAi_getAttackTypeAffinity_813C624(x, y) == 0) {
                     *out++ = id;
+                }
             }
         }
         gridRow += GRID_SIZE;
@@ -1229,20 +1237,20 @@ u8 *battle_object_slot_address(u32 index);
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 
 enum {
-    LOOKUP_SLOT_COUNT = 0x31    /* slots in the byte_2006C50 lookup table */
+    LOOKUP_SLOT_COUNT = 0x31 /* slots in the byte_2006C50 lookup table */
 };
 
 /* 0x10-byte object slot, layout as this function uses it */
 typedef struct {
     u8 pad_00[3];
-    u8 Kind;            /* objects of the same kind are tallied together */
-    u8 CounterIndex;    /* index into the toolkit's Unk200431c counters */
+    u8 Kind;         /* objects of the same kind are tallied together */
+    u8 CounterIndex; /* index into the toolkit's Unk200431c counters */
     u8 pad_05[0xB];
 } BattleObjectSlot;
 
 /* 8-byte Unk2004190 entry, layout as this function uses it */
 typedef struct {
-    u16 ObjectIndex;    /* 0 if the entry refers to no object */
+    u16 ObjectIndex; /* 0 if the entry refers to no object */
     u8 pad_02[6];
 } Unk2004190Record;
 
@@ -1256,22 +1264,24 @@ void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry) {
 
     for (u32 i = 0; i < LOOKUP_SLOT_COUNT; i++) {
         u32 slot = byte_2006C50[i];
-        if (slot == 0)
-            continue;                       /* empty slot */
+        if (slot == 0) {
+            continue; /* empty slot */
+        }
 
         u32 entry_index = slot - 1;
-        if (entry_index == caller_entry)
-            continue;                       /* skip our own entry */
+        if (entry_index == caller_entry) {
+            continue; /* skip our own entry */
+        }
 
-        const Unk2004190Record *record =
-            (const Unk2004190Record *)toolkit_unk2004190_entry_ptr(entry_index).entry_ptr;
-        if (record->ObjectIndex == 0)
-            continue;                       /* record has no object reference */
+        const Unk2004190Record *record = (const Unk2004190Record *)toolkit_unk2004190_entry_ptr(entry_index).entry_ptr;
+        if (record->ObjectIndex == 0) {
+            continue; /* record has no object reference */
+        }
 
-        const BattleObjectSlot *other_obj =
-            (const BattleObjectSlot *)battle_object_slot_address(record->ObjectIndex);
-        if (other_obj->Kind != self_kind)
-            continue;                       /* different kind: not a match */
+        const BattleObjectSlot *other_obj = (const BattleObjectSlot *)battle_object_slot_address(record->ObjectIndex);
+        if (other_obj->Kind != self_kind) {
+            continue; /* different kind: not a match */
+        }
 
         eToolkit.Unk200431c_Ptr[other_obj->CounterIndex]++;
     }
@@ -1340,16 +1350,16 @@ static inline u32 call_sub_813B780_sub_813BEA8(u32 index) {
 }
 
 enum {
-    NAVICUST_PROGRAM_SLOTS = 0x31,   /* placed-program entries, and room in the colour list */
-    NO_COLOUR = 0xFF,                /* unused place in the colour list */
+    NAVICUST_PROGRAM_SLOTS = 0x31, /* placed-program entries, and room in the colour list */
+    NO_COLOUR = 0xFF,              /* unused place in the colour list */
     MAX_COLOURS_WITHOUT_BUG = 4,
     FIVE_COLOURS = 5,
-    EXTRA_COLOURS_BUG_STEP = 2       /* added to the counter for more than five colours */
+    EXTRA_COLOURS_BUG_STEP = 2 /* added to the counter for more than five colours */
 };
 
 /* 8-byte placed-program entry, layout as this function uses it */
 typedef struct {
-    u16 program_index;   /* 0 = empty entry */
+    u16 program_index; /* 0 = empty entry */
     u8 pad_02[6];
 } NaviCustPlacedProgram;
 
@@ -1369,14 +1379,16 @@ void scan_unknown_entries(u8 *colour_list) {
     u32 colour_count = 0;
 
     for (u32 slot = 0; slot < NAVICUST_PROGRAM_SLOTS; slot++) {
-        NaviCustPlacedProgram *program =
-            (NaviCustPlacedProgram *)toolkit_unk2004190_entry_ptr(slot).entry_ptr;
+        NaviCustPlacedProgram *program = (NaviCustPlacedProgram *)toolkit_unk2004190_entry_ptr(slot).entry_ptr;
 
         u16 program_index = program->program_index;
-        if (program_index == 0)
+        if (program_index == 0) {
             continue;
+        }
 
-        NaviCustProgramInfo_battle_naviCustCountDistinctColours_813BEA8 *info = (NaviCustProgramInfo_battle_naviCustCountDistinctColours_813BEA8 *)battle_object_slot_address(program_index);
+        NaviCustProgramInfo_battle_naviCustCountDistinctColours_813BEA8 *info =
+            (NaviCustProgramInfo_battle_naviCustCountDistinctColours_813BEA8 *)battle_object_slot_address(
+                program_index);
         u8 colour = info->colour;
 
         bool seen = false;
@@ -1386,8 +1398,9 @@ void scan_unknown_entries(u8 *colour_list) {
                 break;
             }
         }
-        if (seen)
+        if (seen) {
             continue;
+        }
 
         colour_list[colour_count] = colour;
         colour_count++;
@@ -1395,10 +1408,11 @@ void scan_unknown_entries(u8 *colour_list) {
 
     if (colour_count > MAX_COLOURS_WITHOUT_BUG) {
         Rec_scan_unknown_entries_tally *bug_counters = (Rec_scan_unknown_entries_tally *)eToolkit.Unk200431c_Ptr;
-        if (colour_count == FIVE_COLOURS)
+        if (colour_count == FIVE_COLOURS) {
             bug_counters->unk_0B++;
-        else
+        } else {
             bug_counters->unk_0C += EXTRA_COLOURS_BUG_STEP;
+        }
     }
 }
 
@@ -1418,8 +1432,9 @@ enum {
 static u32 get_unk200431c_byte_capped3(u32 index) {
     u8 *table = eToolkit.Unk200431c_Ptr;
     u32 value = table[index];
-    if (value > STAT_LEVEL_MAX)
+    if (value > STAT_LEVEL_MAX) {
         value = STAT_LEVEL_MAX;
+    }
     return value;
 }
 
@@ -1449,8 +1464,9 @@ static inline bool call_event_flag_1720_is_set(void) {
  * re-runs that callee path and lets R3 fall out untouched from the helper. The function
  * itself returns the 0/1 value that becomes R0 (and thus sets NZ). */
 u32 check_gate_flag(void) {
-    if (call_event_flag_1720_is_set())
+    if (call_event_flag_1720_is_set()) {
         return 1;
+    }
     return 0;
 }
 
@@ -1464,8 +1480,8 @@ Next eventFlag1720IsSet_813BF1C(void) {
 void dispatch_ai_from_global_byte(u32 battleObject);
 
 enum {
-    GRID_SIZE_navicust_checkRowOccupied = 7,      /* the Navi Customizer board is 7×7 cells, one byte each */
-    GRID_CENTRE = 3     /* index of the middle row and column */
+    GRID_SIZE_navicust_checkRowOccupied = 7, /* the Navi Customizer board is 7×7 cells, one byte each */
+    GRID_CENTRE = 3                          /* index of the middle row and column */
 };
 
 /* Check the board for an occupied cell on the centre line, with cell indices
@@ -1481,8 +1497,9 @@ static u32 check_row_occupied(const u8 *grid, u32 column, u32 row) {
             for (u32 cell = 0; cell < GRID_SIZE_navicust_checkRowOccupied; cell++) {
                 s32 shiftedColumn = firstShiftedColumn + cell;
                 if (shiftedColumn >= 0 && shiftedColumn < GRID_SIZE_navicust_checkRowOccupied) {
-                    if (grid[cell] != 0 && shiftedRow == GRID_CENTRE)
+                    if (grid[cell] != 0 && shiftedRow == GRID_CENTRE) {
                         return 1;
+                    }
                 }
             }
         }
@@ -1496,7 +1513,7 @@ static u32 check_row_occupied(const u8 *grid, u32 column, u32 row) {
 
 Next navicust_checkRowOccupied(void) {
     u32 column = R1, row = R2, savedR5 = R5;
-    dispatch_ai_from_global_byte(R0);   /* leaves the board's address in R0 */
+    dispatch_ai_from_global_byte(R0); /* leaves the board's address in R0 */
     R5 = savedR5;
     R0 = check_row_occupied(G(u8, R0), column, row);
     SET_FLAGS_NZ(R0);
@@ -1510,11 +1527,11 @@ void dispatch_ai_from_global_byte(u32 battleObject);
  * occupied shape cell that lands on the board must sit inside the inner 4x4
  * area (1..4 on each axis). Cells that fall off the board are ignored.
  * Returns 1 if the piece does NOT fit, 0 if it fits. */
-#define BOARD_SIZE        7
-#define PIECE_SIZE        7
-#define PIECE_CENTER      3
-#define INNER_AREA_FIRST  1
-#define INNER_AREA_LAST   4
+#define BOARD_SIZE       7
+#define PIECE_SIZE       7
+#define PIECE_CENTER     3
+#define INNER_AREA_FIRST 1
+#define INNER_AREA_LAST  4
 
 static u32 piece_violates_board(const u8 *shape, s32 boardX, s32 boardY) {
     s32 topLeftX = boardX - PIECE_CENTER;
@@ -1522,21 +1539,25 @@ static u32 piece_violates_board(const u8 *shape, s32 boardX, s32 boardY) {
 
     for (s32 row = 0; row < PIECE_SIZE; row++) {
         s32 y = topLeftY + row;
-        if (y < 0 || y >= BOARD_SIZE)
+        if (y < 0 || y >= BOARD_SIZE) {
             continue;
+        }
 
         for (s32 col = 0; col < PIECE_SIZE; col++) {
             s32 x = topLeftX + col;
-            if (x < 0 || x >= BOARD_SIZE)
+            if (x < 0 || x >= BOARD_SIZE) {
                 continue;
+            }
 
-            if (shape[row * PIECE_SIZE + col] == 0)
-                continue;   /* empty cell of the shape */
+            if (shape[row * PIECE_SIZE + col] == 0) {
+                continue; /* empty cell of the shape */
+            }
 
-            bool inInnerArea = x >= INNER_AREA_FIRST && x <= INNER_AREA_LAST &&
-                               y >= INNER_AREA_FIRST && y <= INNER_AREA_LAST;
-            if (!inInnerArea)
+            bool inInnerArea =
+                x >= INNER_AREA_FIRST && x <= INNER_AREA_LAST && y >= INNER_AREA_FIRST && y <= INNER_AREA_LAST;
+            if (!inInnerArea) {
                 return 1;
+            }
         }
     }
     return 0;
@@ -1546,7 +1567,7 @@ static u32 piece_violates_board(const u8 *shape, s32 boardX, s32 boardY) {
 Next navicust_checkPieceFitsInBoard(void) {
     u32 heldR5 = R5;
     s32 boardX = (s32)R1, boardY = (s32)R2;
-    dispatch_ai_from_global_byte(R0);   /* leaves the address of the piece's shape in r0 */
+    dispatch_ai_from_global_byte(R0); /* leaves the address of the piece's shape in r0 */
     R0 = piece_violates_board(G(u8, R0), boardX, boardY);
     R5 = heldR5;
     SET_FLAGS_NZ(R0);
@@ -1562,7 +1583,6 @@ static inline void call_ZeroFillByByte_pet_zeroStatSlotBuffer(u8 *dst, u32 num_b
 }
 
 enum { STAT_SLOT_BUFFER_SIZE = 0x10 };
-
 
 static void zero_stat_slot_buffer(void) {
     u8 *buffer = eToolkit.Unk200431c_Ptr;
@@ -1580,18 +1600,18 @@ Next pet_zeroStatSlotBuffer(void) {
 u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 ctx8, u32 ctx9, u32 ctx11, u32 ctx12);
 
 enum {
-    FIRST_PROGRAM_KEY = 0x94,     /* lookup key of the first program record */
-    PROGRAM_KEY_STEP = 4,         /* one program's keys are this far apart */
-    PROGRAM_KEY_END = 0x14C,      /* first key past the last program */
+    FIRST_PROGRAM_KEY = 0x94, /* lookup key of the first program record */
+    PROGRAM_KEY_STEP = 4,     /* one program's keys are this far apart */
+    PROGRAM_KEY_END = 0x14C,  /* first key past the last program */
     VARIANTS_PER_PROGRAM = 4,
     GRANT_QUANTITY = 9,
-    UNUSED_GRANT_CONTEXT = 0      /* this function has no value of its own for that argument */
+    UNUSED_GRANT_CONTEXT = 0 /* this function has no value of its own for that argument */
 };
 
 /* One variant of a NaviCust program; layout as this function uses it. */
 typedef struct {
     u8 pad_00[3];
-    u8 GrantCode;                 /* 0 if the variant is not granted */
+    u8 GrantCode; /* 0 if the variant is not granted */
     u8 pad_04[0xC];
 } NaviCustProgramVariant;
 
@@ -1612,8 +1632,8 @@ u32 grant_programs_from_table(u32 chatbox, u32 carried_value, u32 carried_scratc
         for (u32 variant = 0; variant < VARIANTS_PER_PROGRAM; variant++) {
             grant_code = records[record].Variants[variant].GrantCode;
             if (grant_code != 0) {
-                give_navi_cust_programs(program_key, grant_code, GRANT_QUANTITY, UNUSED_GRANT_CONTEXT,
-                                        chatbox, carried_value, carried_scratch);
+                give_navi_cust_programs(program_key, grant_code, GRANT_QUANTITY, UNUSED_GRANT_CONTEXT, chatbox,
+                                        carried_value, carried_scratch);
             }
         }
         record++;
@@ -1656,18 +1676,26 @@ static inline u32 call_battleObject_getByIndex_813B780_battle_beastOutApplyCross
     return (u32)(uintptr_t)battle_object_slot_address(index);
 }
 
-typedef struct { u8 *r1; u32 r4, r5, r6, r7; } call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
+typedef struct {
+    u8 *r1;
+    u32 r4, r5, r6, r7;
+} call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
 /* register form: generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 has no typed C interface yet */
-static inline call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C(void) {
+static inline call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result
+call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C(void) {
     GUEST_CALL(battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8);
-    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){ G(u8, R1), R4, R5, R6, R7 };
+    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){G(u8, R1), R4, R5, R6, R7};
 }
 
-typedef struct { u8 *r1; u32 r4, r5, r6, r7; } call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
+typedef struct {
+    u8 *r1;
+    u32 r4, r5, r6, r7;
+} call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
 /* register form: generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 has no typed C interface yet */
-static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C(void) {
+static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result
+call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C(void) {
     GUEST_CALL(submenu_getBeastOutGateAnimScriptTablePtr_813C4C8);
-    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){ G(u8, R1), R4, R5, R6, R7 };
+    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){G(u8, R1), R4, R5, R6, R7};
 }
 
 void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
@@ -1678,29 +1706,34 @@ void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
 
     for (u32 slot = 0; slot < 0x31; ++slot) {
         u32 id = slotIds[slot];
-        if (id != targetId || id == 0)
+        if (id != targetId || id == 0) {
             continue;
+        }
 
         u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutApplyCrossChanges_813C06C(id - 1);
         u32 object = call_battleObject_getByIndex_813B780_battle_beastOutApplyCrossChanges_813C06C(LD16(entry));
         u32 colorOffset = LD8(object + 3) * 2;
 
-        u8 *handlers = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C().r1;
+        u8 *handlers =
+            call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C().r1;
         bool singleColor = handlers[slot] != 0;
         u16 color = LD16(primaryColors + colorOffset);
 
         /* Some slots use a single replacement color. */
         if (singleColor) {
-            if (color == 0x4142 || color == 0x51E4)
+            if (color == 0x4142 || color == 0x51E4) {
                 color = variant ? 0x6F15 : 0x5A91;
-            else
+            } else {
                 color = variant ? 0x522E : 0x35C3;
+            }
         }
 
-        u8 *gateTable = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C().r1;
+        u8 *gateTable =
+            call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C().r1;
         u32 colorIndex = gateTable[slot];
-        if (colorIndex == 0)
+        if (colorIndex == 0) {
             continue;
+        }
 
         u16 *dest = &unk_30019E0[colorIndex];
         *dest = color;
@@ -1741,14 +1774,14 @@ static inline u8 *call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
 
 /* Board tilemap constants. */
 enum {
-    TILES_PER_ROW    = 7,       /* entries per row in each tile table */
-    BOARD_CELL_COUNT = 0x31,    /* 49 cells */
-    TILE_SPECIAL_A   = 0x4142,
-    TILE_SPECIAL_B   = 0x51E4,
-    TILE_SPECIAL_ON  = 0x6F15,  /* special cell, tile row not 0 */
-    TILE_SPECIAL_OFF = 0x5A91,  /* special cell, tile row 0 */
-    TILE_NORMAL_ON   = 0x41AA,  /* other active cell, tile row not 0 */
-    TILE_NORMAL_OFF  = 0x3968   /* other active cell, tile row 0 */
+    TILES_PER_ROW = 7,       /* entries per row in each tile table */
+    BOARD_CELL_COUNT = 0x31, /* 49 cells */
+    TILE_SPECIAL_A = 0x4142,
+    TILE_SPECIAL_B = 0x51E4,
+    TILE_SPECIAL_ON = 0x6F15,  /* special cell, tile row not 0 */
+    TILE_SPECIAL_OFF = 0x5A91, /* special cell, tile row 0 */
+    TILE_NORMAL_ON = 0x41AA,   /* other active cell, tile row not 0 */
+    TILE_NORMAL_OFF = 0x3968   /* other active cell, tile row 0 */
 };
 
 /* Record behind a board cell, layout as this function uses it: the lookup entry starts
@@ -1775,7 +1808,7 @@ u32 draw_board_tilemap(u32 tile_row) {
     for (u32 index = 0; index < BOARD_CELL_COUNT; index++) {
         /* Resolve the part placed in this cell and its colour. */
         u32 owner_id = owner_table[index];
-        BoardCellRecord *cell = NULL;   /* no owner */
+        BoardCellRecord *cell = NULL; /* no owner */
         u32 color = 0;
         if (owner_id != 0) {
             cell = (BoardCellRecord *)toolkit_unk2004190_entry_ptr(owner_id - 1).entry_ptr;
@@ -1795,10 +1828,11 @@ u32 draw_board_tilemap(u32 tile_row) {
         if (active) {
             bool special = (tile == TILE_SPECIAL_A || tile == TILE_SPECIAL_B);
             bool row_set = (tile_row != 0);
-            if (special)
+            if (special) {
                 value = row_set ? TILE_SPECIAL_ON : TILE_SPECIAL_OFF;
-            else
+            } else {
                 value = row_set ? TILE_NORMAL_ON : TILE_NORMAL_OFF;
+            }
         }
 
         u8 *gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8();
@@ -1810,8 +1844,9 @@ u32 draw_board_tilemap(u32 tile_row) {
             if (!active) {
                 /* Inactive cells also fill the second half-word, possibly from the alt table. */
                 dest[1] = value;
-                if (cell != NULL && cell->Part.unk_01 != 0)
+                if (cell != NULL && cell->Part.unk_01 != 0) {
                     dest[1] = byte_813C308[row_start + color];
+                }
             }
         }
     }
@@ -1875,10 +1910,10 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
 }
 
 enum {
-    SECRET_CODE_LENGTH = 10,          /* button presses in one code */
-    SECRET_CODE_NO_STEP = 0xFF,       /* table entry with no button */
-    SECRET_CODE_FIRST_FLAG = 0x2660,  /* first event flag toggled by the codes */
-    SECRET_CODE_FLAG_COUNT = 4        /* event flags toggled per code */
+    SECRET_CODE_LENGTH = 10,         /* button presses in one code */
+    SECRET_CODE_NO_STEP = 0xFF,      /* table entry with no button */
+    SECRET_CODE_FIRST_FLAG = 0x2660, /* first event flag toggled by the codes */
+    SECRET_CODE_FLAG_COUNT = 4       /* event flags toggled per code */
 };
 
 /* Secret-code entry: the player must press the buttons listed for this code
@@ -1887,35 +1922,41 @@ enum {
  * flags and plays the OK sound. Returns the new progress (0..10). */
 u32 check_secret_code(u32 code_slot, u32 progress) {
     u16 pressed = eToolkit.JoypadPtr->Pressed;
-    if (pressed == 0)
+    if (pressed == 0) {
         return progress;
+    }
 
     /* Each code has a row of button steps. */
     u32 code_index = code_slot >> 2;
     const u8 *row = &beastSpSecretCodeTable_813B522[code_index * SECRET_CODE_LENGTH];
-    if (progress == SECRET_CODE_LENGTH)
+    if (progress == SECRET_CODE_LENGTH) {
         return progress;
+    }
 
     u8 expected = row[progress];
-    if (expected == SECRET_CODE_NO_STEP)
+    if (expected == SECRET_CODE_NO_STEP) {
         return 0;
+    }
 
     /* A step is stored as a byte offset into the button mask table. */
     u16 button_mask = byte_813C3A4[expected / sizeof(u16)];
-    if ((pressed & button_mask) == 0)
+    if ((pressed & button_mask) == 0) {
         return 0;
+    }
 
     progress++;
-    if (progress != SECRET_CODE_LENGTH)
+    if (progress != SECRET_CODE_LENGTH) {
         return progress;
+    }
 
     /* Full code entered: toggle this code's flag range, then play the OK sound. */
     u32 flag_base = SECRET_CODE_FIRST_FLAG + code_index * SECRET_CODE_FLAG_COUNT;
     u32 flags_remaining;
-    if (call_TestEventFlag_beastsp_checkSecretCode(flag_base))
+    if (call_TestEventFlag_beastsp_checkSecretCode(flag_base)) {
         flags_remaining = call_SetEventFlagRange(flag_base, SECRET_CODE_FLAG_COUNT);
-    else
+    } else {
         flags_remaining = call_ClearEventFlagRange(flag_base, SECRET_CODE_FLAG_COUNT);
+    }
 
     call_PlaySoundEffect(SOUND_OK_8B, flags_remaining);
     return progress;
@@ -2121,8 +2162,9 @@ enum { CHECKED_NAVI_STAT_OFFSET = 0x1F };
 /* Returns 1 if the current PET navi's stat byte at CHECKED_NAVI_STAT_OFFSET is 1, else 0. */
 static u32 cur_pet_navi_stat_1f_is_one(void) {
     u32 stat_value = find_curpet_navi_stats_byte(0, CHECKED_NAVI_STAT_OFFSET).value;
-    if (stat_value == 1)
+    if (stat_value == 1) {
         return 1;
+    }
     return 0;
 }
 
@@ -2148,7 +2190,7 @@ static inline u32 call_CheckKeyItem(u32 keyIndex) {
  * table of pointers to the three attack-data blocks. */
 u8 *beast_out_ap_power_table_entry(void) {
     u32 key_item_owned = call_CheckKeyItem(KEY_ITEM_BEAST_OUT_PICK);
-    u32 table_offset = key_item_owned << 2;     /* one 32-bit pointer per index */
+    u32 table_offset = key_item_owned << 2; /* one 32-bit pointer per index */
     /* ROM table of Beast Out attack-data pointers */
     return pt_813C4BC[table_offset / sizeof(*pt_813C4BC)];
 }
@@ -2221,13 +2263,13 @@ static inline u8 *call_resolve_item_object(u32 item_index) {
 }
 
 enum {
-    PROGRAM_LIST_SIZE   = 0x31, /* bytes in each scratch list of program numbers */
-    BOARD_SIZE_battleItems_countByType_813C584          = 7,    /* cells per side of the scanned board */
-    TABLE_ROW_STRIDE    = 15,   /* cells per row of the board table */
-    BOARD_ORIGIN_ROW    = 5,    /* board position inside the board table */
+    PROGRAM_LIST_SIZE = 0x31,                       /* bytes in each scratch list of program numbers */
+    BOARD_SIZE_battleItems_countByType_813C584 = 7, /* cells per side of the scanned board */
+    TABLE_ROW_STRIDE = 15,                          /* cells per row of the board table */
+    BOARD_ORIGIN_ROW = 5,                           /* board position inside the board table */
     BOARD_ORIGIN_COLUMN = 5,
-    BOARD_KEY_ITEM      = 0x71, /* key item that selects the board table */
-    CELL_TYPE_BORDER    = 3
+    BOARD_KEY_ITEM = 0x71, /* key item that selects the board table */
+    CELL_TYPE_BORDER = 3
 };
 
 /* Entry of the installed program array, layout as this function uses it. */
@@ -2325,13 +2367,15 @@ Next battle_naviStatsClearHalfword_813C678(void) {
 
 /* ── applyNavicustPrograms_813C684 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_ZeroFillByByte_result;
+typedef struct {
+    u32 r1, r2;
+} call_ZeroFillByByte_result;
 /* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
 static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ZeroFillByByte);
-    return (call_ZeroFillByByte_result){ R1, R2 };
+    return (call_ZeroFillByByte_result){R1, R2};
 }
 
 u8 *work_area_ptr_2006CF8(void);
@@ -2340,20 +2384,26 @@ static inline u8 *call_getWorkAreaPtr_2006CF8_813BD0C(void) {
     return work_area_ptr_2006CF8();
 }
 
-typedef struct { u16 *r0; u32 r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result;
+typedef struct {
+    u16 *r0;
+    u32 r2;
+} call_toolkit_getUnk2004190EntryPtr_813B9FC_result;
 /* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
 static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 r0) {
     R0 = r0;
     GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
-    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result){ G(u16, R0), R2 };
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result){G(u16, R0), R2};
 }
 
-typedef struct { u8 *r0; u32 r2; } call_battleObject_getByIndex_813B780_result;
+typedef struct {
+    u8 *r0;
+    u32 r2;
+} call_battleObject_getByIndex_813B780_result;
 /* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
 static inline call_battleObject_getByIndex_813B780_result call_battleObject_getByIndex_813B780(u32 r0) {
     R0 = r0;
     GUEST_CALL(battleObject_getByIndex_813B780);
-    return (call_battleObject_getByIndex_813B780_result){ G(u8, R0), R2 };
+    return (call_battleObject_getByIndex_813B780_result){G(u8, R0), R2};
 }
 
 u32 navicust_program_table_address(void);
@@ -2384,13 +2434,15 @@ static inline void call_battle_clearIncompatibleChipSlot_813CEA0(void) {
  * Clears the active-kind table, runs the work-area list, the battle program list
  * and the second work-area list, then runs the stat and chip-slot fixups. */
 
-#define ACTIVE_KIND_TABLE   A_byte_2006DD8   /* 8 slots: kind of each program now active */
-#define ACTIVE_KIND_SLOTS   8
-#define NAVICUST_LIST_SIZE  0x31             /* entries walked by the list passes */
+#define ACTIVE_KIND_TABLE  A_byte_2006DD8 /* 8 slots: kind of each program now active */
+#define ACTIVE_KIND_SLOTS  8
+#define NAVICUST_LIST_SIZE 0x31 /* entries walked by the list passes */
 
 /* Calls the handler at a Thumb code address (the original's mov lr, pc; bx r1).
  * r0 = jump-table offset, r1 = handler, r4 = program ID, r6 = slot, r7 = list base. */
-static void invoke_navicust_program(u32 handler, u32 program_id, u32 slot, u32 base) { /* register form: calls through a guest code address (noted by the tool) */
+static void invoke_navicust_program(
+    u32 handler, u32 program_id, u32 slot,
+    u32 base) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = program_id & ~3u;
     R1 = handler;
     R4 = program_id;
@@ -2414,8 +2466,9 @@ static void run_program(u32 program_id, u32 slot, u32 base) {
 /* True if `kind` already appears in the active table after `slot`. */
 static bool kind_listed_after(u32 kind, u32 slot) {
     for (u32 j = slot + 1; j < ACTIVE_KIND_SLOTS; j++) {
-        if (byte_2006DD8[j] == kind)
+        if (byte_2006DD8[j] == kind) {
             return true;
+        }
     }
     return false;
 }
@@ -2425,17 +2478,20 @@ static bool kind_listed_after(u32 kind, u32 slot) {
 static void apply_first_pass(u8 *base) {
     for (s32 slot = 6; slot >= 0; slot--) {
         u32 kind = base[slot];
-        if (kind == 0)
+        if (kind == 0) {
             continue;
+        }
         u32 program_id = program_id_for_kind(kind);
-        if (program_id == 0)
+        if (program_id == 0) {
             continue;
+        }
         u8 *object = call_battleObject_getByIndex_813B780(program_id).r0;
         u32 object_kind = *object;
         if (object_kind != 0) {
             byte_2006DD8[slot] = object_kind;
-            if (kind_listed_after(object_kind, slot))
+            if (kind_listed_after(object_kind, slot)) {
                 continue;
+            }
         }
         run_program(program_id, slot, (u32)(uintptr_t)base);
     }
@@ -2445,11 +2501,13 @@ static void apply_first_pass(u8 *base) {
 static void apply_list_pass(u8 *base) {
     for (u32 slot = 0; slot < NAVICUST_LIST_SIZE; slot++) {
         u32 kind = base[slot];
-        if (kind == 0)
+        if (kind == 0) {
             continue;
+        }
         u32 program_id = program_id_for_kind(kind);
-        if (program_id == 0)
+        if (program_id == 0) {
             continue;
+        }
         run_program(program_id, slot, (u32)(uintptr_t)base);
     }
 }
@@ -2467,7 +2525,10 @@ Next applyNavicustPrograms_813C684(void) {
     /* The original pops r4-r7 on return, so restore their entry values afterwards. */
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     apply_navicust_programs();
-    R4 = entry_r4; R5 = entry_r5; R6 = entry_r6; R7 = entry_r7;
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2505,7 +2566,7 @@ Next navicust_NCP_SuperArmor(void) {
 
 /* ── navicust_NCP_Custom1 ── */
 enum {
-    CUSTOM1_STAT = 0xA,       /* navi stat raised by the Custom+1 program */
+    CUSTOM1_STAT = 0xA, /* navi stat raised by the Custom+1 program */
     CUSTOM1_STAT_MAX = 8
 };
 
@@ -2516,8 +2577,9 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 static void raise_custom_level_navicust_NCP_Custom1(void) {
     s32 custom = find_curpet_navi_stats_byte(0, CUSTOM1_STAT).value + 1;
 
-    if (custom > CUSTOM1_STAT_MAX)
+    if (custom > CUSTOM1_STAT_MAX) {
         custom = CUSTOM1_STAT_MAX;
+    }
 
     store_cur_pet_navi_stats_byte(0, CUSTOM1_STAT, custom);
 }
@@ -2536,8 +2598,8 @@ Next navicust_NCP_Custom1(void) {
 /* ── navicust_NCP_Custom2 ── */
 enum {
     CUSTOM_LEVEL_STAT = offsetof(NaviStats, CustomLevel), /* which navi stat byte is raised */
-    CUSTOM_LEVEL_BONUS = 2, /* what this NaviCust program adds to the custom level */
-    CUSTOM_LEVEL_MAX = 8    /* the raised custom level is capped here */
+    CUSTOM_LEVEL_BONUS = 2,                               /* what this NaviCust program adds to the custom level */
+    CUSTOM_LEVEL_MAX = 8                                  /* the raised custom level is capped here */
 };
 
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
@@ -2546,8 +2608,9 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 /* Raises the selected PET navi's CustomLevel stat by 2, capped at 8. */
 static void raise_custom_level(void) {
     u32 level = find_curpet_navi_stats_byte(0, CUSTOM_LEVEL_STAT).value + CUSTOM_LEVEL_BONUS;
-    if (level > CUSTOM_LEVEL_MAX)
+    if (level > CUSTOM_LEVEL_MAX) {
         level = CUSTOM_LEVEL_MAX;
+    }
     store_cur_pet_navi_stats_byte(0, CUSTOM_LEVEL_STAT, level);
 }
 
@@ -2566,7 +2629,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 enum {
-    MEG_FOLDER_STAT = 0xB,    /* navi stat: number of MegaChips the folder may hold */
+    MEG_FOLDER_STAT = 0xB, /* navi stat: number of MegaChips the folder may hold */
     MEG_FOLDER_STAT_MAX = 10
 };
 
@@ -2574,8 +2637,9 @@ enum {
 static void raise_meg_folder_limit(void) {
     s32 limit = find_curpet_navi_stats_byte(0, MEG_FOLDER_STAT).value + 1;
 
-    if (limit > MEG_FOLDER_STAT_MAX)
+    if (limit > MEG_FOLDER_STAT_MAX) {
         limit = MEG_FOLDER_STAT_MAX;
+    }
 
     store_cur_pet_navi_stats_byte(0, MEG_FOLDER_STAT, limit);
 }
@@ -2605,8 +2669,9 @@ enum {
 static void raise_mega_folder_limit(void) {
     s32 limit = find_curpet_navi_stats_byte(0, NAVI_STAT_MEGA_FOLDER_LIMIT).value + MEGFLDR2_BONUS;
 
-    if (limit > MEGA_FOLDER_LIMIT_MAX)
+    if (limit > MEGA_FOLDER_LIMIT_MAX) {
         limit = MEGA_FOLDER_LIMIT_MAX;
+    }
 
     store_cur_pet_navi_stats_byte(0, NAVI_STAT_MEGA_FOLDER_LIMIT, limit);
 }
@@ -2625,10 +2690,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* NaviStats byte that the GigFldr1 program raises: the folder's Giga chip limit */
-enum {
-    GIGFLDR1_STAT_GIGA_LIMIT = 0xC,
-    GIGFLDR1_GIGA_LIMIT_MAX = 10
-};
+enum { GIGFLDR1_STAT_GIGA_LIMIT = 0xC, GIGFLDR1_GIGA_LIMIT_MAX = 10 };
 
 /* The new Giga chip limit and the navi stats record it was written to. */
 
@@ -2636,8 +2698,9 @@ enum {
 static void apply_gig_folder1(void) {
     s32 limit = find_curpet_navi_stats_byte(0, GIGFLDR1_STAT_GIGA_LIMIT).value + 1;
 
-    if (limit > GIGFLDR1_GIGA_LIMIT_MAX)
+    if (limit > GIGFLDR1_GIGA_LIMIT_MAX) {
         limit = GIGFLDR1_GIGA_LIMIT_MAX;
+    }
 
     store_cur_pet_navi_stats_byte(0, GIGFLDR1_STAT_GIGA_LIMIT, limit);
 }
@@ -2658,8 +2721,8 @@ static inline void call_SetCurPETNaviStatsByte_navicust_NCP_FstBarr(u32 navi_arg
 /* Arguments to SetCurPETNaviStatsByte for the First Barrier program */
 enum {
     FSTBARR_SET_STATS_ARG0 = 0, /* first argument of the stat setter */
-    FSTBARR_STAT_OFFSET    = 6, /* navi stat byte that this program turns on */
-    FSTBARR_STAT_ENABLED   = 1
+    FSTBARR_STAT_OFFSET = 6,    /* navi stat byte that this program turns on */
+    FSTBARR_STAT_ENABLED = 1
 };
 
 /* NaviCust "FstBarr" program: flag the current navi as having First Barrier. */
@@ -2676,8 +2739,8 @@ Next navicust_NCP_FstBarr(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 enum {
-    SHIELD_NAVI = 0,             /* navi argument of the stats store */
-    SHIELD_NAVI_STAT = 7,        /* navi stat field the Shield program overrides */
+    SHIELD_NAVI = 0,              /* navi argument of the stats store */
+    SHIELD_NAVI_STAT = 7,         /* navi stat field the Shield program overrides */
     SHIELD_NAVI_STAT_VALUE = 0x3B /* value that selects the Shield ability */
 };
 
@@ -2697,9 +2760,9 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* NaviCust "Reflect" program: arguments of the navi stats write. */
 enum {
-    REFLECT_NAVI_ARG   = 0,    /* navi argument of the stats write */
-    REFLECT_STAT_FIELD = 7,    /* navi stat byte the program changes */
-    REFLECT_STAT_VALUE = 0x8B  /* value that grants Reflect */
+    REFLECT_NAVI_ARG = 0,     /* navi argument of the stats write */
+    REFLECT_STAT_FIELD = 7,   /* navi stat byte the program changes */
+    REFLECT_STAT_VALUE = 0x8B /* value that grants Reflect */
 };
 
 /* What applying the program hands back to its caller. */
@@ -2718,17 +2781,13 @@ Next navicust_NCP_Reflect(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Arguments of the stats write made by the AntiDmg NaviCust program. */
-enum {
-    ANTI_DMG_STATS_NAVI_ARG = 0,
-    ANTI_DMG_STATS_FIELD    = 0x07,
-    ANTI_DMG_STATS_VALUE    = 0x3D
-};
+enum { ANTI_DMG_STATS_NAVI_ARG = 0, ANTI_DMG_STATS_FIELD = 0x07, ANTI_DMG_STATS_VALUE = 0x3D };
 
 /* Apply the AntiDmg NaviCust program: set navi stats byte 0x07 of the current PET navi to 0x3D.
  * Returns the address of that navi's stats record. */
 static u8 *apply_anti_dmg_program(void) {
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(ANTI_DMG_STATS_NAVI_ARG, ANTI_DMG_STATS_FIELD,
-                                                       ANTI_DMG_STATS_VALUE);
+    NaviStatsSlot slot =
+        store_cur_pet_navi_stats_byte(ANTI_DMG_STATS_NAVI_ARG, ANTI_DMG_STATS_FIELD, ANTI_DMG_STATS_VALUE);
     return slot.entry;
 }
 
@@ -2846,10 +2905,7 @@ Next navicust_NCP_NumbrOpn(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Navi stats byte switched on by the SneakRun NaviCust program. */
-enum {
-    NAVI_STAT_SNEAK_RUN = 0x1E,
-    SNEAK_RUN_ENABLED = 1
-};
+enum { NAVI_STAT_SNEAK_RUN = 0x1E, SNEAK_RUN_ENABLED = 1 };
 
 /* What applying the program wrote: the flag value and the stats record of the navi that received it. */
 
@@ -2895,8 +2951,8 @@ static inline void call_SetCurPETNaviStatsByte_navicust_NCP_Fish(u32 navi_arg, u
 }
 
 enum {
-    FISH_STAT_OFFSET = 0x27,  /* navi stats byte that the Fish program sets */
-    FISH_STAT_VALUE  = 4
+    FISH_STAT_OFFSET = 0x27, /* navi stats byte that the Fish program sets */
+    FISH_STAT_VALUE = 4
 };
 
 /* NaviCust "Fish" program: set its byte in the current PET navi's stats.
@@ -2915,8 +2971,8 @@ Next navicust_NCP_Fish(void) {
 
 /* Byte offset of the navi stat changed by this NaviCust program, and the value it is set to. */
 enum {
-    NCP_BATTERY_STAT_OFFSET = 0x27,   /* offset of the stat byte in the NaviStats record */
-    NCP_BATTERY_STAT_VALUE = 8,       /* new value of that stat byte */
+    NCP_BATTERY_STAT_OFFSET = 0x27, /* offset of the stat byte in the NaviStats record */
+    NCP_BATTERY_STAT_VALUE = 8,     /* new value of that stat byte */
 };
 
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
@@ -2986,10 +3042,9 @@ enum {
 
 /* navicust_NCP_Collect: set the NCP-collected bit in the PET navi-stats byte, keeping the other bits. */
 static void navicust_ncp_collect(void) {
-    u32 stats =
-        call_GetCurPETNaviStatsByte_navicust_NCP_Collect(0, NAVI_STATS_NCP_FLAGS_OFFSET);
+    u32 stats = call_GetCurPETNaviStatsByte_navicust_NCP_Collect(0, NAVI_STATS_NCP_FLAGS_OFFSET);
     call_SetCurPETNaviStatsByte_navicust_NCP_Collect(0, NAVI_STATS_NCP_FLAGS_OFFSET,
-        NAVI_STATS_NCP_COLLECTED_BIT | stats);
+                                                     NAVI_STATS_NCP_COLLECTED_BIT | stats);
 }
 
 /* navicust_NCP_Collect has no register outputs and leaves the flags to its callee. */
@@ -3025,10 +3080,7 @@ Next navicust_NCP_Millions(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Navi stats byte switched on by the Humor program. */
-enum {
-    NCP_HUMOR_STAT_OFFSET = 0x25,
-    NCP_HUMOR_ENABLED = 1
-};
+enum { NCP_HUMOR_STAT_OFFSET = 0x25, NCP_HUMOR_ENABLED = 1 };
 
 /* NaviCust program "Humor": turn on its flag in the current PET Navi's stats. */
 static NaviStatsSlot apply_ncp_humor(void) {
@@ -3071,7 +3123,7 @@ static inline void call_SetCurPETNaviStatsByte(u32 navi_arg, u32 offset, u32 val
  * stats (SetCurPETNaviStatsByte(0, 0x35, 1)). r10 is untouched and flows
  * through to SetCurPETNaviStatsByte, which reads it as its hidden argument. */
 enum {
-    NAVI_STAT_SLIP_RUNNER_FLAG = 0x35   /* byte in the navi stats that enables SlipRunner */
+    NAVI_STAT_SLIP_RUNNER_FLAG = 0x35 /* byte in the navi stats that enables SlipRunner */
 };
 
 static void ncp_slip_runr_apply(void) {
@@ -3088,9 +3140,7 @@ Next navicust_NCP_SlipRunr(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Navi stats byte that the AutoHeal NaviCust program turns on */
-enum {
-    NAVI_STAT_AUTO_HEAL = 0x36
-};
+enum { NAVI_STAT_AUTO_HEAL = 0x36 };
 
 /* NaviCust program "AutoHeal": enable the AutoHeal ability in the current
  * PET Navi's stats. */
@@ -3109,20 +3159,27 @@ Next navicust_NCP_AutoHeal(void) {
 
 /* ── navicust_NCP_BustPack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result;
+typedef struct {
+    u32 r0, r3;
+} call_GetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0) {
     R0 = r0;
     GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result){ R0, R3 };
+    return (call_GetCurPETNaviStatsByte_result){R0, R3};
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_BustPack;
+typedef struct {
+    u32 r0, r1, r2, r3;
+    bool z, n, c, v;
+} call_SetCurPETNaviStatsByte_result_navicust_NCP_BustPack;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_BustPack call_SetCurPETNaviStatsByte_navicust_NCP_BustPack(u32 r0) {
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_BustPack
+call_SetCurPETNaviStatsByte_navicust_NCP_BustPack(u32 r0) {
     R0 = r0;
     GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_BustPack){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_BustPack){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* BustPack: raise each NaviCust stat cap (ATK / DEF / SPD, slots 1-3) by 3,
@@ -3133,13 +3190,14 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_BustPack call_SetC
  * the guest register file before each call. */
 static void bust_pack(void) {
     for (u32 slot = 1; slot <= 3; slot++) {
-        R1 = slot;                                       /* register form: slot for Get */
+        R1 = slot; /* register form: slot for Get */
         u32 stat = call_GetCurPETNaviStatsByte(0).r0;
         s32 value = (s32)(stat + 3);
-        if (value > 4)
+        if (value > 4) {
             value = 4;
-        R1 = slot;                                       /* register form: slot for Set */
-        R2 = (u32)value;                                 /* register form: new cap for Set */
+        }
+        R1 = slot;       /* register form: slot for Set */
+        R2 = (u32)value; /* register form: new cap for Set */
         call_SetCurPETNaviStatsByte_navicust_NCP_BustPack(0);
     }
 }
@@ -3248,9 +3306,7 @@ Next navicust_NCP_FldrPak2(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* NaviCust program "BugStop": set byte 0x1F of the current PET navi's stats to 1. */
-enum {
-    NAVI_STAT_BUG_STOP = 0x1F
-};
+enum { NAVI_STAT_BUG_STOP = 0x1F };
 
 static u8 apply_bug_stop_program(void) {
     u8 result;
@@ -3270,18 +3326,13 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Navi stats byte 0x0D holds the support-program flags; bit 0 is set by the Rush NaviCust part. */
-enum {
-    NCP_STATS_NAVI = 0,
-    NCP_STAT_SUPPORT_FLAGS = 0x0D,
-    NCP_SUPPORT_RUSH = 0x01
-};
+enum { NCP_STATS_NAVI = 0, NCP_STAT_SUPPORT_FLAGS = 0x0D, NCP_SUPPORT_RUSH = 0x01 };
 
 /* layout as this function uses it: the flags byte it stored and the stats record it went into */
 
 /* NaviCust part "Rush": turn on Rush support in the current PET's navi stats. */
 static void enable_rush_support(void) {
-    u32 support_flags = find_curpet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS).value
-                        | NCP_SUPPORT_RUSH;
+    u32 support_flags = find_curpet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS).value | NCP_SUPPORT_RUSH;
     store_cur_pet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS, support_flags);
 }
 
@@ -3295,10 +3346,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Navi stats byte that the Beat NaviCust program marks, and Beat's bit in it. */
-enum {
-    NAVI_STAT_SUPPORT_PROGRAMS = 0x0D,
-    SUPPORT_PROGRAM_BEAT = 0x02
-};
+enum { NAVI_STAT_SUPPORT_PROGRAMS = 0x0D, SUPPORT_PROGRAM_BEAT = 0x02 };
 
 /* NaviCust "Beat" program: set Beat's bit in the current navi's stats,
  * keeping the other bits of that byte. */
@@ -3317,10 +3365,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Byte of the current navi's stats that holds NaviCust program flags, and Tango's bit in it. */
-enum {
-    TANGO_STATS_BYTE = 0x0D,
-    TANGO_STATS_FLAG = 0x04
-};
+enum { TANGO_STATS_BYTE = 0x0D, TANGO_STATS_FLAG = 0x04 };
 
 /* What applying the program leaves behind for the caller. */
 
@@ -3359,8 +3404,9 @@ static inline void call_SetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(u32 navi
 static void raise_attack_plus1_level(void) {
     u32 current_level = call_GetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1);
     u32 next_level = current_level + 1;
-    if ((s32)next_level > ATTACK_PLUS1_MAX_LEVEL)
+    if ((s32)next_level > ATTACK_PLUS1_MAX_LEVEL) {
         next_level = ATTACK_PLUS1_MAX_LEVEL;
+    }
     call_SetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1, next_level);
 }
 
@@ -3384,8 +3430,9 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
  * Navi 0 is the one currently selected on the PET. */
 static void apply_speed_plus_one(void) {
     s32 new_speed = find_curpet_navi_stats_byte(0, NAVI_SPEED_STAT_OFFSET).value + 1;
-    if (new_speed > NAVI_SPEED_STAT_CAP)
+    if (new_speed > NAVI_SPEED_STAT_CAP) {
         new_speed = NAVI_SPEED_STAT_CAP;
+    }
     store_cur_pet_navi_stats_byte(0, NAVI_SPEED_STAT_OFFSET, new_speed);
 }
 
@@ -3408,8 +3455,9 @@ enum {
 static void apply_charge_plus_one(void) {
     s32 charge = find_curpet_navi_stats_byte(0, CHARGE_STAT_OFFSET).value + 1;
 
-    if (charge > CHARGE_STAT_MAX)
+    if (charge > CHARGE_STAT_MAX) {
         charge = CHARGE_STAT_MAX;
+    }
 
     store_cur_pet_navi_stats_byte(0, CHARGE_STAT_OFFSET, charge);
 }
@@ -3423,9 +3471,9 @@ Next navicust_NCP_ChargePlus1(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 enum {
-    ATTCK_MAX_NAVI = 0,         /* navi stats entry 0 (MegaMan) */
-    ATTCK_MAX_STAT_ATTACK = 1,  /* byte offset of the buster Attack stat */
-    ATTCK_MAX_LEVEL = 4         /* highest stored Attack value */
+    ATTCK_MAX_NAVI = 0,        /* navi stats entry 0 (MegaMan) */
+    ATTCK_MAX_STAT_ATTACK = 1, /* byte offset of the buster Attack stat */
+    ATTCK_MAX_LEVEL = 4        /* highest stored Attack value */
 };
 
 /* NaviCust "AttckMAX" program: raise MegaMan's buster Attack to its maximum. */
@@ -3442,8 +3490,8 @@ Next navicust_NCP_AttckMAX(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 enum {
-    NAVI_STAT_SPEED = 2,    /* byte of the navi's stats that holds the Speed level */
-    NAVI_SPEED_MAX = 4      /* the Speed level SpeedMAX gives */
+    NAVI_STAT_SPEED = 2, /* byte of the navi's stats that holds the Speed level */
+    NAVI_SPEED_MAX = 4   /* the Speed level SpeedMAX gives */
 };
 
 /* NaviCust program "SpeedMAX": set the current PET navi's Speed to its maximum.
@@ -3462,17 +3510,15 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* NaviCust "ChargeMAX" program values */
 enum {
-    CHARGMAX_STAT_ARG0 = 0,      /* navi argument of the PET stats writer, always 0 here */
-    CHARGMAX_STAT_CHARGE = 3,    /* Navi stat byte: buster Charge level */
-    CHARGMAX_CHARGE_LEVEL = 4    /* highest Charge level (zero-based) */
+    CHARGMAX_STAT_ARG0 = 0,   /* navi argument of the PET stats writer, always 0 here */
+    CHARGMAX_STAT_CHARGE = 3, /* Navi stat byte: buster Charge level */
+    CHARGMAX_CHARGE_LEVEL = 4 /* highest Charge level (zero-based) */
 };
 
 /* ChargeMAX program: max out the buster's Charge stat of the current PET Navi.
  * Returns the location of the Navi's stats record. */
 static NaviStatsSlot apply_charge_max_program(void) {
-    return store_cur_pet_navi_stats_byte(CHARGMAX_STAT_ARG0,
-                                         CHARGMAX_STAT_CHARGE,
-                                         CHARGMAX_CHARGE_LEVEL);
+    return store_cur_pet_navi_stats_byte(CHARGMAX_STAT_ARG0, CHARGMAX_STAT_CHARGE, CHARGMAX_CHARGE_LEVEL);
 }
 
 Next navicust_NCP_ChargMAX(void) {
@@ -3552,11 +3598,10 @@ Next navicust_NCP_HPPlus300(void) {
 /* Navicust program "HP+400": add 400 to the current max-HP bonus.
  * The bonus is the halfword that the toolkit's Unk2004334_Ptr field points to. */
 enum {
-    MAX_HP_PROGRAM_BONUS = 400     /* max HP granted by this Navicust program */
+    MAX_HP_PROGRAM_BONUS = 400 /* max HP granted by this Navicust program */
 };
 
-static void ncp_add_hp_plus_400(void)
-{
+static void ncp_add_hp_plus_400(void) {
     /* The G() stays until the header types this field: it is the only source of the bonus address. */
     u16 *maxHpBonus = eToolkit.Unk2004334_Ptr;
 
@@ -3587,13 +3632,16 @@ Next navicust_NCP_HPPlus500(void) {
 
 /* ── pet_processPETNaviStatSlots_813CBCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
+typedef struct {
+    u32 r3;
+} call_ClearEventFlagFromImmediate_result;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(u32 r0, u32 r1) {
+static inline call_ClearEventFlagFromImmediate_result
+call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R3 };
+    return (call_ClearEventFlagFromImmediate_result){R3};
 }
 
 /* register form: generated wrapper: checkCurPETNaviStats1FIsOne_813C490 has no typed C interface yet */
@@ -3602,11 +3650,13 @@ static inline u32 call_checkCurPETNaviStats1FIsOne_813C490(void) {
     return R0;
 }
 
-typedef struct { u32 r2; } call_pet_zeroStatSlotBuffer_result;
+typedef struct {
+    u32 r2;
+} call_pet_zeroStatSlotBuffer_result;
 /* register form: generated wrapper: pet_zeroStatSlotBuffer has no typed C interface yet */
 static inline call_pet_zeroStatSlotBuffer_result call_pet_zeroStatSlotBuffer(void) {
     GUEST_CALL(pet_zeroStatSlotBuffer);
-    return (call_pet_zeroStatSlotBuffer_result){ R2 };
+    return (call_pet_zeroStatSlotBuffer_result){R2};
 }
 
 /* register form: generated wrapper: getUnk200431cTableByteCapped3_813BF0C has no typed C interface yet */
@@ -3616,13 +3666,15 @@ static inline u32 call_getUnk200431cTableByteCapped3_813BF0C(u32 r0) {
     return R0;
 }
 
-typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
+typedef struct {
+    u32 r1, r3;
+} call_SetEventFlagFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+    return (call_SetEventFlagFromImmediate_result){R1, R3};
 }
 
 /* EVENT_1720, split into the two arguments of the event flag functions */
@@ -3632,8 +3684,8 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
 #define NAVI_BUG_CATEGORY_END 0x10
 
 typedef struct {
-    u32 r2;    /* r2 as the handler left it */
-    s32 slot;  /* loop counter (r6) as the handler left it */
+    u32 r2;   /* r2 as the handler left it */
+    s32 slot; /* loop counter (r6) as the handler left it */
 } NaviBugHandlerResult;
 
 /* register form: calls a bug handler through its code address. The handler sees the
@@ -3662,7 +3714,8 @@ static NaviBugHandlerResult call_navi_bug_handler(u32 handler, u32 offset, s32 s
  * non-zero level (1-3), run that category and level's handler. EVENT_1720 is cleared
  * first and set again after any handler runs. Returns the value left in r2. */
 u32 process_navi_bug_slots(u32 r2) {
-    call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC, EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
+    call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(
+        EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC, EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
 
     if (call_checkCurPETNaviStats1FIsOne_813C490() == 1) {
         call_pet_zeroStatSlotBuffer(); /* keeps r2 as it was */
@@ -3671,20 +3724,23 @@ u32 process_navi_bug_slots(u32 r2) {
 
     for (s32 slot = 1; slot < NAVI_BUG_CATEGORY_END; slot++) {
         u32 level = call_getUnk200431cTableByteCapped3_813BF0C(slot);
-        if (level == 0)
+        if (level == 0) {
             continue;
+        }
 
         /* the table holds 4 handler pointers (levels 0-3) per category */
         u32 offset = (level << 2) + (slot << 4);
         u32 handler = LD32(A_byte_813CC18 + offset);
         r2 = 0;
-        if (handler == 0)
+        if (handler == 0) {
             continue;
+        }
 
         NaviBugHandlerResult result = call_navi_bug_handler(handler, offset, slot);
         r2 = result.r2;
         slot = result.slot;
-        call_SetEventFlagFromImmediate(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC, EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
+        call_SetEventFlagFromImmediate(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC,
+                                       EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
     }
     return r2;
 }
@@ -3704,19 +3760,27 @@ Next pet_processPETNaviStatSlots_813CBCC(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CCE8_typed) */
 static Next L_pet_nullStub_813CCE8(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CCE8:;
     /* 0813CCE8: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CCEA: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -3771,19 +3835,27 @@ Next pet_setCurNaviStatsFlag31(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CCFC_typed) */
 static Next L_pet_emptyStub_813CCFC(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CCFC:;
     /* 0813CCFC: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CCFE: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -3836,19 +3908,27 @@ Next pet_setCurNaviStatsFlag24_813CD00(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CD10_typed) */
 static Next L_pet_emptyStub_813CD10(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CD10:;
     /* 0813CD10: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CD12: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -3965,7 +4045,8 @@ static inline void call_SetCurPETNaviStatsByte_pet_initCurNaviStatsRoundControl(
 /* Start of a round: set the current navi's round-control byte to the start value.
  * Navi 0 is the first navi. */
 void init_navi_stats_for_round(void) {
-    call_SetCurPETNaviStatsByte_pet_initCurNaviStatsRoundControl(0, NAVI_STATS_ROUND_CONTROL_OFFSET, ROUND_CONTROL_START_VALUE);
+    call_SetCurPETNaviStatsByte_pet_initCurNaviStatsRoundControl(0, NAVI_STATS_ROUND_CONTROL_OFFSET,
+                                                                 ROUND_CONTROL_START_VALUE);
 }
 
 /* pet_initCurNaviStatsRoundControl() */
@@ -3977,9 +4058,7 @@ Next pet_initCurNaviStatsRoundControl(void) {
 /* ── pet_clearCurNaviStatsByte19 ── */
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
-enum {
-    NAVI_STATS_UNK_13_OFFSET = 0x13
-};
+enum { NAVI_STATS_UNK_13_OFFSET = 0x13 };
 
 /* Set byte 0x13 of the current PET Navi's stats to the value the caller supplies
  * (its low byte), and return where that Navi's stats record is. */
@@ -4003,19 +4082,27 @@ Next pet_clearCurNaviStatsByte19(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CD58_typed) */
 static Next L_pet_noOp_813CD58(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CD58:;
     /* 0813CD58: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CD5A: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4123,19 +4210,27 @@ Next pet_clearCurNaviStatsByte63(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CD88_typed) */
 static Next L_pet_noOp_813CD88(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CD88:;
     /* 0813CD88: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CD8A: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4193,19 +4288,27 @@ Next clearSelectedPETNaviStats(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CD9C_typed) */
 static Next L_pet_noOp_813CD9C(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CD9C:;
     /* 0813CD9C: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CD9E: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4233,8 +4336,8 @@ Next pet_noOp_813CD9C(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 enum {
-    NAVI_STATS_INDEX_sub_813CDA0 = 0,   /* navi argument passed to the stats store */
-    NAVI_STATS_FLAG_OFFSET = 0x26,      /* offset of the stats byte being turned on */
+    NAVI_STATS_INDEX_sub_813CDA0 = 0, /* navi argument passed to the stats store */
+    NAVI_STATS_FLAG_OFFSET = 0x26,    /* offset of the stats byte being turned on */
     NAVI_STATS_FLAG_ON = 1
 };
 
@@ -4260,19 +4363,27 @@ Next pet_setCurNaviStatFlagOn_813CDA0(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CDB0_typed) */
 static Next L_pet_noOp_813CDB0(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CDB0:;
     /* 0813CDB0: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CDB2: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4338,9 +4449,9 @@ enum {
  * the call and pops them afterwards, so the caller's values survive the callee. */
 
 typedef struct {
-    u32 callee_result;  /* the result the pet stat writer leaves behind */
-    u32 caller_a;       /* caller's first saved value, restored by the pop */
-    u32 caller_b;       /* caller's second saved value, restored by the pop */
+    u32 callee_result; /* the result the pet stat writer leaves behind */
+    u32 caller_a;      /* caller's first saved value, restored by the pop */
+    u32 caller_b;      /* caller's second saved value, restored by the pop */
 } Sub813CDC0Result;
 
 /* Run the stat writer with its fixed arguments and report what the caller
@@ -4422,19 +4533,27 @@ Next pet_writeNaviStatPair_813CDD8(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CDF0_typed) */
 static Next L_pet_emptyStub_813CDF0(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CDF0:;
     /* 0813CDF0: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CDF2: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4462,8 +4581,8 @@ Next pet_emptyStub_813CDF0(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 enum {
-    STATS_NAVI_INDEX = 0,       /* navi argument of the stats byte store */
-    STATS_BYTE_OFFSET = 0x0D,   /* which navi stats byte is written */
+    STATS_NAVI_INDEX = 0,     /* navi argument of the stats byte store */
+    STATS_BYTE_OFFSET = 0x0D, /* which navi stats byte is written */
     STATS_BYTE_VALUE = 0xFF
 };
 
@@ -4489,19 +4608,27 @@ Next pet_setCurNaviStatByte0DToFF_813CDF4(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE04_typed) */
 static Next L_pet_emptyStub_813CE04(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CE04:;
     /* 0813CE04: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE06: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4568,7 +4695,7 @@ static void increment_navi_stats_byte18_by_2(void) {
 
 /* pet_incrementNaviStatsByte18By2() -> r0-r3, nz c v from the callee; r4 preserved */
 Next pet_incrementNaviStatsByte18By2(void) {
-    u32 saved_r4 = R4;      /* the callee takes its amount in r4, which our caller keeps */
+    u32 saved_r4 = R4; /* the callee takes its amount in r4, which our caller keeps */
     increment_navi_stats_byte18_by_2();
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -4593,7 +4720,7 @@ static void add_three_to_navi_stats_byte18(void) {
 
 /* pet_addThreeToNaviStatByte18_813CE1C() -> r0-r3, flags from the callee; r4 is preserved */
 Next pet_addThreeToNaviStatByte18_813CE1C(void) {
-    u32 saved_r4 = R4;   /* the call below uses r4 for its argument */
+    u32 saved_r4 = R4; /* the call below uses r4 for its argument */
     add_three_to_navi_stats_byte18();
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -4607,14 +4734,19 @@ static inline u32 call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField
     return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
-typedef struct { u32 first, second, third, fourth; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16;
+typedef struct {
+    u32 first, second, third, fourth;
+    bool zero, negative, carry, overflow;
+} call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16 call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 r0, u32 r1, u32 r2) {
+static inline call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16
+call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16){
+        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 enum {
@@ -4626,10 +4758,13 @@ enum {
 
 /* Add `amount` to stats byte 0x18 of the current PET navi, then mark stats byte 0x16 with 3. */
 void add_to_navi_stats_byte18_and_mark_field16(u32 amount) {
-    u32 value = call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18);
+    u32 value =
+        call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18);
 
-    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18, value + amount);
-    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_16, NAVI_STATS_FIELD_16_MARK);
+    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18,
+                                                                     value + amount);
+    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_16,
+                                                                     NAVI_STATS_FIELD_16_MARK);
 }
 
 /* pet_addNaviStatsByte18AndMarkField16(r4 = amount); r0-r3 and flags are left as the last setter leaves them */
@@ -4649,19 +4784,27 @@ Next pet_addNaviStatsByte18AndMarkField16(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE48_typed) */
 static Next L_pet_noOp_813CE48(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CE48:;
     /* 0813CE48: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE4A: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4696,23 +4839,39 @@ Next pet_noOp_813CE48(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE4C_typed) */
 static Next L_pet_call813CE6AWithR2Is3_813CE4C(void) {
-#define SAVE do { R2 = r2; } while (0)
-#define LOAD do { r2 = R2; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R2 = r2;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r2 = R2, lr = LR;
 L_0813CE4C:;
     /* 0813CE4C: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE4E: mov r2, #3 */
     r2 = 3;
     /* 0813CE50: bl pet_setCurNaviStatByte62_813CE6A */
-    { R2 = r2;  LR = (u32)0x813CE54 | 1u; CALL_LEAF(pet_setCurNaviStatByte62_813CE6A, 0x813CE54);  lr = LR; RET_ASSERT(0x813CE54); }
+    {
+        R2 = r2;
+        LR = (u32)0x813CE54 | 1u;
+        CALL_LEAF(pet_setCurNaviStatByte62_813CE6A, 0x813CE54);
+        lr = LR;
+        RET_ASSERT(0x813CE54);
+    }
     /* 0813CE54: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4749,23 +4908,39 @@ Next pet_call813CE6AWithR2Is3_813CE4C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE56_typed) */
 static Next L_pet_call813CE6AWithR2Is2_813CE56(void) {
-#define SAVE do { R2 = r2; } while (0)
-#define LOAD do { r2 = R2; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R2 = r2;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r2 = R2, lr = LR;
 L_0813CE56:;
     /* 0813CE56: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE58: mov r2, #2 */
     r2 = 2;
     /* 0813CE5A: bl pet_setCurNaviStatByte62_813CE6A */
-    { R2 = r2;  LR = (u32)0x813CE5E | 1u; CALL_LEAF(pet_setCurNaviStatByte62_813CE6A, 0x813CE5E);  lr = LR; RET_ASSERT(0x813CE5E); }
+    {
+        R2 = r2;
+        LR = (u32)0x813CE5E | 1u;
+        CALL_LEAF(pet_setCurNaviStatByte62_813CE6A, 0x813CE5E);
+        lr = LR;
+        RET_ASSERT(0x813CE5E);
+    }
     /* 0813CE5E: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4802,23 +4977,39 @@ Next pet_call813CE6AWithR2Is2_813CE56(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE60_typed) */
 static Next L_pet_setCurNaviStatByte62To1_813CE60(void) {
-#define SAVE do { R2 = r2; } while (0)
-#define LOAD do { r2 = R2; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R2 = r2;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r2 = R2, lr = LR;
 L_0813CE60:;
     /* 0813CE60: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE62: mov r2, #1 */
     r2 = 1;
     /* 0813CE64: bl pet_setCurNaviStatByte62_813CE6A */
-    { R2 = r2;  LR = (u32)0x813CE68 | 1u; CALL_LEAF(pet_setCurNaviStatByte62_813CE6A, 0x813CE68);  lr = LR; RET_ASSERT(0x813CE68); }
+    {
+        R2 = r2;
+        LR = (u32)0x813CE68 | 1u;
+        CALL_LEAF(pet_setCurNaviStatByte62_813CE6A, 0x813CE68);
+        lr = LR;
+        RET_ASSERT(0x813CE68);
+    }
     /* 0813CE68: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4855,24 +5046,44 @@ Next pet_setCurNaviStatByte62To1_813CE60(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE6A_typed) */
 static Next L_pet_setCurNaviStatByte62_813CE6A(void) {
-#define SAVE do { R0 = r0; R1 = r1; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
     /* 0813CE6A: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE6C: mov r0, #0 */
     r0 = 0;
     /* 0813CE6E: mov r1, #0x62 */
     r1 = 0x62;
     /* 0813CE70: bl SetCurPETNaviStatsByte // (int a1, int a2, int a3) -> void */
-    { R0 = r0; R1 = r1;  LR = (u32)0x813CE74 | 1u; CALL_LEAF(SetCurPETNaviStatsByte, 0x813CE74);  r0 = R0; lr = LR; RET_ASSERT(0x813CE74); }
+    {
+        R0 = r0;
+        R1 = r1;
+        LR = (u32)0x813CE74 | 1u;
+        CALL_LEAF(SetCurPETNaviStatsByte, 0x813CE74);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813CE74);
+    }
     /* 0813CE74: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4910,19 +5121,27 @@ Next pet_setCurNaviStatByte62_813CE6A(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE78_typed) */
 static Next L_pet_bugHandlerNoOp_813CE78(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CE78:;
     /* 0813CE78: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE7A: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -4979,19 +5198,27 @@ Next pet_setCurNaviStatsByte1aTo9_813CE7C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE8C_typed) */
 static Next L_pet_noOp_813CE8C(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813CE8C:;
     /* 0813CE8C: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CE8E: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5019,17 +5246,13 @@ Next pet_noOp_813CE8C(void) {
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Arguments of the stat reset. The meanings are inferred from how the byte store uses them. */
-enum {
-    PET_NAVI_STAT_SELECTOR = 0,
-    PET_NAVI_STAT_OFFSET = 0x1A,
-    PET_NAVI_STAT_RESET_VALUE = 0xA
-};
+enum { PET_NAVI_STAT_SELECTOR = 0, PET_NAVI_STAT_OFFSET = 0x1A, PET_NAVI_STAT_RESET_VALUE = 0xA };
 
 /* Reset byte 0x1A of the current PET navi's stats to its cleared value (10, not zero).
  * Returns the address of the navi's stats record. */
 static u8 *reset_selected_pet_navi_stat(void) {
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(PET_NAVI_STAT_SELECTOR, PET_NAVI_STAT_OFFSET,
-                                                       PET_NAVI_STAT_RESET_VALUE);
+    NaviStatsSlot slot =
+        store_cur_pet_navi_stats_byte(PET_NAVI_STAT_SELECTOR, PET_NAVI_STAT_OFFSET, PET_NAVI_STAT_RESET_VALUE);
     return slot.entry;
 }
 
@@ -5048,9 +5271,9 @@ ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 
 enum {
     CURRENT_PET_NAVI = 0,
-    STAT_REG_MEMORY = 9,            /* largest chip size allowed as Regular chip */
+    STAT_REG_MEMORY = 9, /* largest chip size allowed as Regular chip */
     STAT_EQUIPPED_FOLDER = 0x2D,
-    STAT_FOLDER_REG_CHIP = 0x2E,    /* one byte per folder: position of its Regular chip */
+    STAT_FOLDER_REG_CHIP = 0x2E, /* one byte per folder: position of its Regular chip */
     NO_REG_CHIP = 0xFF,
     FOLDER_CHIP_COUNT = 30
 };
@@ -5079,8 +5302,9 @@ static u32 clear_oversized_reg_chip(u32 untouched) {
     u32 reg_chip_stat = folder + STAT_FOLDER_REG_CHIP;
     u32 reg_chip = find_curpet_navi_stats_byte(CURRENT_PET_NAVI, reg_chip_stat).value;
 
-    if (reg_chip == NO_REG_CHIP)
+    if (reg_chip == NO_REG_CHIP) {
         return untouched;
+    }
 
     const RegChipFolder *folders = (const RegChipFolder *)eToolkit.S_Chip_2002178_Ptr;
 
@@ -5089,8 +5313,9 @@ static u32 clear_oversized_reg_chip(u32 untouched) {
     ChipDataPtr chip = chip_data_ptr_getChip8021DA8(entry.low);
     const RegChipData *chip_data = (const RegChipData *)chip.addr;
 
-    if (chip_data->memory_size <= reg_memory)
+    if (chip_data->memory_size <= reg_memory) {
         return chip.stride;
+    }
 
     store_cur_pet_navi_stats_byte(CURRENT_PET_NAVI, reg_chip_stat, NO_REG_CHIP);
     return NO_REG_CHIP;
@@ -5118,13 +5343,28 @@ Next battle_clearIncompatibleChipSlot_813CEA0(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CEF8_typed) */
 static Next L_pet_setCurNaviStatsByte12To3ClearByte13_813CEF8(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, lr = LR;
     /* 0813CEF8: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0813CEFA: mov r4, r0 */
     r4 = r0;
@@ -5137,17 +5377,34 @@ static Next L_pet_setCurNaviStatsByte12To3ClearByte13_813CEF8(void) {
     /* 0813CF02: mov r2, #3 */
     r2 = 3;
     /* 0813CF04: bl SetCurPETNaviStatsByte // (int a1, int a2, int a3) -> void */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R4) LR = (u32)0x813CF08 | 1u; CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF08); SYNC_CHECK(0x813CF08, R4); lr = LR; RET_ASSERT(0x813CF08); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        SYNC_SNAP(R4) LR = (u32)0x813CF08 | 1u;
+        CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF08);
+        SYNC_CHECK(0x813CF08, R4);
+        lr = LR;
+        RET_ASSERT(0x813CF08);
+    }
     /* 0813CF08: mov r2, r4 */
     r2 = r4;
     /* 0813CF0A: bl pet_clearCurNaviStatsByte19 */
-    { R2 = r2; SYNC_SNAP(R4) LR = (u32)0x813CF0E | 1u; CALL_LEAF(pet_clearCurNaviStatsByte19, 0x813CF0E); SYNC_CHECK(0x813CF0E, R4); lr = LR; RET_ASSERT(0x813CF0E); }
+    {
+        R2 = r2;
+        SYNC_SNAP(R4) LR = (u32)0x813CF0E | 1u;
+        CALL_LEAF(pet_clearCurNaviStatsByte19, 0x813CF0E);
+        SYNC_CHECK(0x813CF0E, R4);
+        lr = LR;
+        RET_ASSERT(0x813CF0E);
+    }
     /* 0813CF0E: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5184,28 +5441,49 @@ Next pet_setCurNaviStatsByte12To3ClearByte13_813CEF8(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CF10_typed) */
 static Next L_pet_writeNaviStatPairFromArgs_813CF10(void) {
-#define SAVE do { R4 = r4; R6 = r6; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r4 = R4; r6 = R6; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R4 = r4;                                                                                                       \
+        R6 = r6;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r6 = R6, lr = LR;
     /* 0813CF10: push {r4,r6,lr} */
-    { u32 a = SP - 12; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r6);
-      ST32(a + 8, lr);
+    {
+        u32 a = SP - 12;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r6);
+        ST32(a + 8, lr);
     }
     /* 0813CF12: mov r4, r0 */
     r4 = r0;
     /* 0813CF14: mov r6, r1 */
     r6 = r1;
     /* 0813CF16: bl pet_writeNaviStatPair_813CDD8 */
-    { R4 = r4; R6 = r6;  LR = (u32)0x813CF1A | 1u; CALL_LEAF(pet_writeNaviStatPair_813CDD8, 0x813CF1A);  lr = LR; RET_ASSERT(0x813CF1A); }
+    {
+        R4 = r4;
+        R6 = r6;
+        LR = (u32)0x813CF1A | 1u;
+        CALL_LEAF(pet_writeNaviStatPair_813CDD8, 0x813CF1A);
+        lr = LR;
+        RET_ASSERT(0x813CF1A);
+    }
     /* 0813CF1A: pop {r4,r6,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r6 = LD32(a + 4);
-      u32 t = LD32(a + 8);
-      SP = a + 12;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r6 = LD32(a + 4);
+        u32 t = LD32(a + 8);
+        SP = a + 12;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5242,12 +5520,25 @@ Next pet_writeNaviStatPairFromArgs_813CF10(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is pet_setCurNaviStatsByte16_typed) */
 static Next L_pet_setCurNaviStatsByte16(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR;
     /* 0813CF1C: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CF1E: mov r2, r0 */
     r2 = r0;
@@ -5256,12 +5547,21 @@ static Next L_pet_setCurNaviStatsByte16(void) {
     /* 0813CF22: mov r1, #0x16 */
     r1 = 0x16;
     /* 0813CF24: bl SetCurPETNaviStatsByte // (int a1, int a2, int a3) -> void */
-    { R0 = r0; R1 = r1; R2 = r2;  LR = (u32)0x813CF28 | 1u; CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF28);  lr = LR; RET_ASSERT(0x813CF28); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        LR = (u32)0x813CF28 | 1u;
+        CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF28);
+        lr = LR;
+        RET_ASSERT(0x813CF28);
+    }
     /* 0813CF28: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5298,12 +5598,25 @@ Next pet_setCurNaviStatsByte16(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CF2C_typed) */
 static Next L_pet_setCurNaviStatHword54_813CF2C(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR;
     /* 0813CF2C: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CF2E: mov r2, r0 */
     r2 = r0;
@@ -5312,12 +5625,21 @@ static Next L_pet_setCurNaviStatHword54_813CF2C(void) {
     /* 0813CF32: mov r1, #0x54 */
     r1 = 0x54;
     /* 0813CF34: bl SetCurPETNaviStatsHword */
-    { R0 = r0; R1 = r1; R2 = r2;  LR = (u32)0x813CF38 | 1u; CALL_LEAF(SetCurPETNaviStatsHword, 0x813CF38);  lr = LR; RET_ASSERT(0x813CF38); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        LR = (u32)0x813CF38 | 1u;
+        CALL_LEAF(SetCurPETNaviStatsHword, 0x813CF38);
+        lr = LR;
+        RET_ASSERT(0x813CF38);
+    }
     /* 0813CF38: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5353,12 +5675,25 @@ Next pet_setCurNaviStatHword54_813CF2C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CF3C_typed) */
 static Next L_pet_setCurNaviStatByte24To1_813CF3C(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR;
     /* 0813CF3C: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CF3E: mov r0, #0 */
     r0 = 0;
@@ -5367,12 +5702,21 @@ static Next L_pet_setCurNaviStatByte24To1_813CF3C(void) {
     /* 0813CF42: mov r2, #1 */
     r2 = 1;
     /* 0813CF44: bl SetCurPETNaviStatsByte // (int a1, int a2, int a3) -> void */
-    { R0 = r0; R1 = r1; R2 = r2;  LR = (u32)0x813CF48 | 1u; CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF48);  lr = LR; RET_ASSERT(0x813CF48); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        LR = (u32)0x813CF48 | 1u;
+        CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF48);
+        lr = LR;
+        RET_ASSERT(0x813CF48);
+    }
     /* 0813CF48: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5407,13 +5751,30 @@ Next pet_setCurNaviStatByte24To1_813CF3C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is pet_addCurNaviStat18_typed) */
 static Next L_pet_addCurNaviStat18(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, lr = LR;
     /* 0813CF4C: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0813CF4E: mov r4, r0 */
     r4 = r0;
@@ -5422,7 +5783,16 @@ static Next L_pet_addCurNaviStat18(void) {
     /* 0813CF52: mov r1, #0x18 */
     r1 = 0x18;
     /* 0813CF54: bl GetCurPETNaviStatsByte // (int a1, int a2) -> u8 */
-    { R0 = r0; R1 = r1; SYNC_SNAP(R2, R4) LR = (u32)0x813CF58 | 1u; CALL_LEAF(GetCurPETNaviStatsByte, 0x813CF58); SYNC_CHECK(0x813CF58, R2, R4); r0 = R0; lr = LR; RET_ASSERT(0x813CF58); }
+    {
+        R0 = r0;
+        R1 = r1;
+        SYNC_SNAP(R2, R4) LR = (u32)0x813CF58 | 1u;
+        CALL_LEAF(GetCurPETNaviStatsByte, 0x813CF58);
+        SYNC_CHECK(0x813CF58, R2, R4);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813CF58);
+    }
     /* 0813CF58: mov r3, r0 */
     r3 = r0;
     /* 0813CF5A: mov r0, #0 */
@@ -5432,19 +5802,31 @@ static Next L_pet_addCurNaviStat18(void) {
     /* 0813CF5E: add r2, r3, r4 */
     r2 = r3 + r4;
     /* 0813CF60: cmp r2, #7 */
-    if ((s32)r2 <= (s32)7) goto L_0813CF66;
+    if ((s32)r2 <= (s32)7) {
+        goto L_0813CF66;
+    }
     /* 0813CF62: ble loc_813CF66 */
     /* 0813CF64: mov r2, #7 */
     r2 = 7;
 L_0813CF66:;
     /* 0813CF66: bl SetCurPETNaviStatsByte // (int a1, int a2, int a3) -> void */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R4) LR = (u32)0x813CF6A | 1u; CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF6A); SYNC_CHECK(0x813CF6A, R4); lr = LR; RET_ASSERT(0x813CF6A); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        SYNC_SNAP(R4) LR = (u32)0x813CF6A | 1u;
+        CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF6A);
+        SYNC_CHECK(0x813CF6A, R4);
+        lr = LR;
+        RET_ASSERT(0x813CF6A);
+    }
     /* 0813CF6A: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5481,13 +5863,30 @@ Next pet_addCurNaviStat18(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is pet_addCurNaviStatsByteCapped7_typed) */
 static Next L_pet_addCurNaviStatsByteCapped7(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, lr = LR;
     /* 0813CF6C: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0813CF6E: mov r4, r0 */
     r4 = r0;
@@ -5496,7 +5895,16 @@ static Next L_pet_addCurNaviStatsByteCapped7(void) {
     /* 0813CF72: mov r1, #0x19 */
     r1 = 0x19;
     /* 0813CF74: bl GetCurPETNaviStatsByte // (int a1, int a2) -> u8 */
-    { R0 = r0; R1 = r1; SYNC_SNAP(R2, R4) LR = (u32)0x813CF78 | 1u; CALL_LEAF(GetCurPETNaviStatsByte, 0x813CF78); SYNC_CHECK(0x813CF78, R2, R4); r0 = R0; lr = LR; RET_ASSERT(0x813CF78); }
+    {
+        R0 = r0;
+        R1 = r1;
+        SYNC_SNAP(R2, R4) LR = (u32)0x813CF78 | 1u;
+        CALL_LEAF(GetCurPETNaviStatsByte, 0x813CF78);
+        SYNC_CHECK(0x813CF78, R2, R4);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813CF78);
+    }
     /* 0813CF78: mov r3, r0 */
     r3 = r0;
     /* 0813CF7A: mov r0, #0 */
@@ -5506,19 +5914,31 @@ static Next L_pet_addCurNaviStatsByteCapped7(void) {
     /* 0813CF7E: add r2, r3, r4 */
     r2 = r3 + r4;
     /* 0813CF80: cmp r2, #7 */
-    if ((s32)r2 <= (s32)7) goto L_0813CF86;
+    if ((s32)r2 <= (s32)7) {
+        goto L_0813CF86;
+    }
     /* 0813CF82: ble loc_813CF86 */
     /* 0813CF84: mov r2, #7 */
     r2 = 7;
 L_0813CF86:;
     /* 0813CF86: bl SetCurPETNaviStatsByte // (int a1, int a2, int a3) -> void */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R4) LR = (u32)0x813CF8A | 1u; CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF8A); SYNC_CHECK(0x813CF8A, R4); lr = LR; RET_ASSERT(0x813CF8A); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        SYNC_SNAP(R4) LR = (u32)0x813CF8A | 1u;
+        CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF8A);
+        SYNC_CHECK(0x813CF8A, R4);
+        lr = LR;
+        RET_ASSERT(0x813CF8A);
+    }
     /* 0813CF8A: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5554,12 +5974,25 @@ Next pet_addCurNaviStatsByteCapped7(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is petSetCurNaviStatId_typed) */
 static Next L_petSetCurNaviStatId(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR;
     /* 0813CF8C: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813CF8E: mov r2, r0 */
     r2 = r0;
@@ -5568,12 +6001,21 @@ static Next L_petSetCurNaviStatId(void) {
     /* 0813CF92: mov r1, #0x1a */
     r1 = 0x1A;
     /* 0813CF94: bl SetCurPETNaviStatsByte // (int a1, int a2, int a3) -> void */
-    { R0 = r0; R1 = r1; R2 = r2;  LR = (u32)0x813CF98 | 1u; CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF98);  lr = LR; RET_ASSERT(0x813CF98); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        LR = (u32)0x813CF98 | 1u;
+        CALL_LEAF(SetCurPETNaviStatsByte, 0x813CF98);
+        lr = LR;
+        RET_ASSERT(0x813CF98);
+    }
     /* 0813CF98: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5624,11 +6066,11 @@ enum {
 /* Results of the secret-code lookup. */
 
 enum {
-    SECRET_FLAG_BASE = 0x2620,           /* event flags for secret codes start here */
-    SECRET_CODE_START_BYTE = 4,          /* the code bytes start 4 bytes into an entry */
-    SECRET_CODE_LEN = 8,                 /* bytes compared per entry */
-    SECRET_TABLE_END = 0xFF,             /* first byte of the terminating entry */
-    SECRET_NO_VALUE = 0xFF,              /* filler for unused results */
+    SECRET_FLAG_BASE = 0x2620,  /* event flags for secret codes start here */
+    SECRET_CODE_START_BYTE = 4, /* the code bytes start 4 bytes into an entry */
+    SECRET_CODE_LEN = 8,        /* bytes compared per entry */
+    SECRET_TABLE_END = 0xFF,    /* first byte of the terminating entry */
+    SECRET_NO_VALUE = 0xFF,     /* filler for unused results */
 };
 
 /* True if the 8 input bytes, mapped through the translation table, equal the entry's code. */
@@ -5636,8 +6078,9 @@ static bool secret_code_matches(u8 *entry, u8 *input) {
     for (u32 i = 0; i < SECRET_CODE_LEN; i++) {
         u8 expected = entry[SECRET_CODE_START_BYTE + i];
         u8 translated = byte_813D410[input[i]];
-        if (expected != translated)
+        if (expected != translated) {
             return false;
+        }
     }
     return true;
 }
@@ -5709,37 +6152,84 @@ Next ow_checkSecretCode(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D48C_typed) */
 static Next L_sub_813D48C(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; LR = lr; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
-    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+        LR = lr;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
+    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c,
+        v = cpu.v;
     /* 0813D48C: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 0813D48E: push {r0} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, r0);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, r0);
     }
     /* 0813D490: bl bugFrag_getStoredValue_802D15E */
-    {  SYNC_SNAP(R2, R3, R4, R5, R6, R7) LR = (u32)0x813D494 | 1u; CALL_LEAF(bugFrag_getStoredValue_802D15E, 0x813D494); SYNC_CHECK(0x813D494, R2, R3, R4, R5, R6, R7); r0 = R0; r1 = R1; lr = LR; RET_ASSERT(0x813D494); }
+    {
+        SYNC_SNAP(R2, R3, R4, R5, R6, R7) LR = (u32)0x813D494 | 1u;
+        CALL_LEAF(bugFrag_getStoredValue_802D15E, 0x813D494);
+        SYNC_CHECK(0x813D494, R2, R3, R4, R5, R6, R7);
+        r0 = R0;
+        r1 = R1;
+        lr = LR;
+        RET_ASSERT(0x813D494);
+    }
     /* 0813D494: mov r2, r0 */
     r2 = r0;
     /* 0813D496: pop {r0} */
-    { u32 a = SP;
-      r0 = LD32(a);
-      SP = a + 4;
+    {
+        u32 a = SP;
+        r0 = LD32(a);
+        SP = a + 4;
     }
     /* 0813D498: ldr r3, off_813D4F4 // =dword_813D4FC */
     r3 = A_dword_813D4FC;
     /* 0813D49A: ldrb r3, [r3,r0] */
     r3 = LD8(r3 + r0);
     /* 0813D49C: sub r2, r2, r3 */
-    { u32 a = r2, b = r3; r2 = a - b;
-      if ((s32)a >= (s32)b) goto L_0813D4A4; }
+    {
+        u32 a = r2, b = r3;
+        r2 = a - b;
+        if ((s32)a >= (s32)b) {
+            goto L_0813D4A4;
+        }
+    }
     /* 0813D49E: bge loc_813D4A4 */
     /* 0813D4A0: mov r7, #0 */
     r7 = 0;
@@ -5747,18 +6237,28 @@ static Next L_sub_813D48C(void) {
     goto L_0813D4CC;
 L_0813D4A4:;
     /* 0813D4A4: push {r0} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, r0);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, r0);
     }
     /* 0813D4A6: mov r0, r2 */
     r0 = ADDS(r2, 0);
     nz = r0;
     /* 0813D4A8: bl setWord2006740_802D158 */
-    { R0 = r0; SYNC_SNAP(R2, R3, R4, R5, R6, R7) LR = (u32)0x813D4AC | 1u; CALL_LEAF(setWord2006740_802D158, 0x813D4AC); SYNC_CHECK(0x813D4AC, R2, R3, R4, R5, R6, R7); lr = LR; RET_ASSERT(0x813D4AC); }
+    {
+        R0 = r0;
+        SYNC_SNAP(R2, R3, R4, R5, R6, R7) LR = (u32)0x813D4AC | 1u;
+        CALL_LEAF(setWord2006740_802D158, 0x813D4AC);
+        SYNC_CHECK(0x813D4AC, R2, R3, R4, R5, R6, R7);
+        lr = LR;
+        RET_ASSERT(0x813D4AC);
+    }
     /* 0813D4AC: pop {r0} */
-    { u32 a = SP;
-      r0 = LD32(a);
-      SP = a + 4;
+    {
+        u32 a = SP;
+        r0 = LD32(a);
+        SP = a + 4;
     }
     /* 0813D4AE: mov r7, #1 */
     r7 = 1;
@@ -5769,7 +6269,18 @@ L_0813D4A4:;
     /* 0813D4B4: ldr r4, [r4,r0] */
     r4 = LD32(r4 + r0);
     /* 0813D4B6: bl GetRNG // () -> u32? */
-    { R7 = r7; SYNC_SNAP(R4, R5, R6) LR = (u32)0x813D4BA | 1u; CALL_LEAF(GetRNG, 0x813D4BA); SYNC_CHECK(0x813D4BA, R4, R5, R6); r0 = R0; r2 = R2; r3 = R3; lr = LR; v = cpu.v; RET_ASSERT(0x813D4BA); }
+    {
+        R7 = r7;
+        SYNC_SNAP(R4, R5, R6) LR = (u32)0x813D4BA | 1u;
+        CALL_LEAF(GetRNG, 0x813D4BA);
+        SYNC_CHECK(0x813D4BA, R4, R5, R6);
+        r0 = R0;
+        r2 = R2;
+        r3 = R3;
+        lr = LR;
+        v = cpu.v;
+        RET_ASSERT(0x813D4BA);
+    }
     /* 0813D4BA: mov r1, #0xf */
     r1 = 0xF;
     /* 0813D4BC: and r0, r1 */
@@ -5779,7 +6290,11 @@ L_0813D4A4:;
     /* 0813D4C0: ldrb r0, [r1,r0] */
     r0 = LD8(r1 + r0);
     /* 0813D4C2: lsl r0, r0, #2 */
-    { u32 t = (r0 << 2); c = ((r0 >> 30) & 1); r0 = t; }
+    {
+        u32 t = (r0 << 2);
+        c = ((r0 >> 30) & 1);
+        r0 = t;
+    }
     nz = r0;
     /* 0813D4C4: ldr r1, off_813D4D0 // =off_813D4D4 */
     r1 = A_off_813D4D4;
@@ -5788,19 +6303,49 @@ L_0813D4A4:;
     /* 0813D4C8: mov lr, pc */
     lr = 0x813D4CC;
     /* 0813D4CA: bx r1 */
-    { u32 x_ = r1; R0 = r0; R1 = r1; R4 = r4; LR = lr; cpu.nz = nz; cpu.c = c;  GuestFn f_ = dispatch_fast(x_); if (f_) CALL_DIRECT(f_); else dispatch(x_);  r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; if (__builtin_expect(cpu.ret != (u32)0x813D4CC, 0)) {  RET_MISMATCH(0x813D4CC); } }
+    {
+        u32 x_ = r1;
+        R0 = r0;
+        R1 = r1;
+        R4 = r4;
+        LR = lr;
+        cpu.nz = nz;
+        cpu.c = c;
+        GuestFn f_ = dispatch_fast(x_);
+        if (f_) {
+            CALL_DIRECT(f_);
+        } else {
+            dispatch(x_);
+        }
+        r0 = R0;
+        r1 = R1;
+        r2 = R2;
+        r3 = R3;
+        r4 = R4;
+        r5 = R5;
+        r6 = R6;
+        r7 = R7;
+        lr = LR;
+        nz = cpu.nz;
+        c = cpu.c;
+        v = cpu.v;
+        if (__builtin_expect(cpu.ret != (u32)0x813D4CC, 0)) {
+            RET_MISMATCH(0x813D4CC);
+        }
+    }
 L_0813D4CC:;
     /* 0813D4CC: mov r0, r7 */
     r0 = r7;
     /* 0813D4CE: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5846,20 +6391,57 @@ Next sub_813D48C(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D510_typed) */
 static Next L_sub_813D510(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
-    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
+    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c,
+        v = cpu.v;
 L_0813D510:;
     /* 0813D510: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 0813D512: bl GetRNG // () -> u32? */
-    {  SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x813D516 | 1u; CALL_LEAF(GetRNG, 0x813D516); SYNC_CHECK(0x813D516, R4, R5, R6, R7); r0 = R0; lr = LR; RET_ASSERT(0x813D516); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x813D516 | 1u;
+        CALL_LEAF(GetRNG, 0x813D516);
+        SYNC_CHECK(0x813D516, R4, R5, R6, R7);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D516);
+    }
     /* 0813D516: mov r1, #0xf */
     r1 = 0xF;
     /* 0813D518: and r0, r1 */
@@ -5878,15 +6460,21 @@ L_0813D51E:;
     /* 0813D524: ldrb r0, [r5] */
     r0 = LD8(r5);
     /* 0813D526: cmp r0, #0xff */
-    if (r0 == 0xFF) goto L_0813D538;
+    if (r0 == 0xFF) {
+        goto L_0813D538;
+    }
     /* 0813D528: beq loc_813D538 */
     /* 0813D52A: tst r0, r0 */
-    if ((r0 & r0) != 0) goto L_0813D534;
+    if ((r0 & r0) != 0) {
+        goto L_0813D534;
+    }
     /* 0813D52C: bne loc_813D534 */
     /* 0813D52E: ldrb r0, [r5,#4] */
     r0 = LD8(r5 + 4);
     /* 0813D530: cmp r0, r6 */
-    if ((s32)r0 > (s32)r6) goto L_0813D538;
+    if ((s32)r0 > (s32)r6) {
+        goto L_0813D538;
+    }
     /* 0813D532: bgt loc_813D538 */
 L_0813D534:;
     /* 0813D534: add r3, #1 */
@@ -5899,11 +6487,13 @@ L_0813D538:;
     /* 0813D53A: ldrh r2, [r5,#2] */
     r2 = LD16(r5 + 2);
     /* 0813D53C: push {r0-r2,r4} */
-    { u32 a = SP - 16; SP = a;
-      ST32(a, r0);
-      ST32(a + 4, r1);
-      ST32(a + 8, r2);
-      ST32(a + 12, r4);
+    {
+        u32 a = SP - 16;
+        SP = a;
+        ST32(a, r0);
+        ST32(a + 4, r1);
+        ST32(a + 8, r2);
+        ST32(a + 12, r4);
     }
     /* 0813D53E: mov r4, #0 */
     r4 = 0;
@@ -5912,11 +6502,27 @@ L_0813D538:;
     /* 0813D542: mov r0, r2 */
     r0 = r2;
     /* 0813D544: bl getChip8021DA8 // (which_chip: i32) -> *const ChipData */
-    { R0 = r0; SYNC_SNAP(R3, R4, R5, R6, R7) LR = (u32)0x813D548 | 1u; CALL_LEAF(getChip8021DA8, 0x813D548); SYNC_CHECK(0x813D548, R3, R4, R5, R6, R7); r0 = R0; lr = LR; RET_ASSERT(0x813D548); }
+    {
+        R0 = r0;
+        SYNC_SNAP(R3, R4, R5, R6, R7) LR = (u32)0x813D548 | 1u;
+        CALL_LEAF(getChip8021DA8, 0x813D548);
+        SYNC_CHECK(0x813D548, R3, R4, R5, R6, R7);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D548);
+    }
     /* 0813D548: mov r7, r0 */
     r7 = r0;
     /* 0813D54A: bl GetRNG // () -> u32? */
-    { R7 = r7; SYNC_SNAP(R4, R5, R6) LR = (u32)0x813D54E | 1u; CALL_LEAF(GetRNG, 0x813D54E); SYNC_CHECK(0x813D54E, R4, R5, R6); r0 = R0; lr = LR; RET_ASSERT(0x813D54E); }
+    {
+        R7 = r7;
+        SYNC_SNAP(R4, R5, R6) LR = (u32)0x813D54E | 1u;
+        CALL_LEAF(GetRNG, 0x813D54E);
+        SYNC_CHECK(0x813D54E, R4, R5, R6);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D54E);
+    }
     /* 0813D54E: mov r1, #3 */
     r1 = 3;
     /* 0813D550: and r0, r1 */
@@ -5929,11 +6535,15 @@ L_0813D554:;
     /* 0813D556: cmp r3, #0xff */
     nz = SUBS(r3, 0xFF);
     /* 0813D558: bne loc_813D564 */
-    if (COND_NE) goto L_0813D564;
+    if (COND_NE) {
+        goto L_0813D564;
+    }
     /* 0813D55A: add r6, #1 */
     r6 = r6 + 1;
     /* 0813D55C: cmp r6, #0 */
-    if ((s32)r6 <= (s32)0) goto L_0813D554;
+    if ((s32)r6 <= (s32)0) {
+        goto L_0813D554;
+    }
     /* 0813D55E: ble loc_813D554 */
     /* 0813D560: mov r6, #0 */
     r6 = 0;
@@ -5941,22 +6551,24 @@ L_0813D554:;
     goto L_0813D554;
 L_0813D564:;
     /* 0813D564: pop {r0-r2,r4} */
-    { u32 a = SP;
-      r0 = LD32(a);
-      r1 = LD32(a + 4);
-      r2 = LD32(a + 8);
-      r4 = LD32(a + 12);
-      SP = a + 16;
+    {
+        u32 a = SP;
+        r0 = LD32(a);
+        r1 = LD32(a + 4);
+        r2 = LD32(a + 8);
+        r4 = LD32(a + 12);
+        SP = a + 16;
     }
     /* 0813D566: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -5994,20 +6606,57 @@ Next sub_813D510(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D568_typed) */
 static Next L_sub_813D568(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
-    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
+    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c,
+        v = cpu.v;
 L_0813D568:;
     /* 0813D568: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 0813D56A: bl GetRNG // () -> u32? */
-    {  SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x813D56E | 1u; CALL_LEAF(GetRNG, 0x813D56E); SYNC_CHECK(0x813D56E, R4, R5, R6, R7); r0 = R0; lr = LR; RET_ASSERT(0x813D56E); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x813D56E | 1u;
+        CALL_LEAF(GetRNG, 0x813D56E);
+        SYNC_CHECK(0x813D56E, R4, R5, R6, R7);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D56E);
+    }
     /* 0813D56E: mov r1, #0xf */
     r1 = 0xF;
     /* 0813D570: and r0, r1 */
@@ -6028,16 +6677,22 @@ L_0813D576:;
     /* 0813D57E: cmp r0, #0xff */
     nz = SUBS(r0, 0xFF);
     /* 0813D580: beq loc_813D590 */
-    if (COND_EQ) goto L_0813D590;
+    if (COND_EQ) {
+        goto L_0813D590;
+    }
     /* 0813D582: cmp r0, #1 */
-    if (r0 != 1) goto L_0813D58C;
+    if (r0 != 1) {
+        goto L_0813D58C;
+    }
     /* 0813D584: bne loc_813D58C */
     /* 0813D586: ldrb r0, [r5,#4] */
     r0 = LD8(r5 + 4);
     /* 0813D588: cmp r0, r6 */
     nz = SUBS(r0, r6);
     /* 0813D58A: bgt loc_813D590 */
-    if (COND_GT) goto L_0813D590;
+    if (COND_GT) {
+        goto L_0813D590;
+    }
 L_0813D58C:;
     /* 0813D58C: add r3, #1 */
     r3 = r3 + 1;
@@ -6049,14 +6704,15 @@ L_0813D590:;
     /* 0813D592: ldrh r2, [r5,#2] */
     r2 = LD16(r5 + 2);
     /* 0813D594: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6094,20 +6750,57 @@ Next sub_813D568(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D598_typed) */
 static Next L_sub_813D598(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
-    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
+    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c,
+        v = cpu.v;
 L_0813D598:;
     /* 0813D598: push {r4-r7,lr} */
-    { u32 a = SP - 20; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, r5);
-      ST32(a + 8, r6);
-      ST32(a + 12, r7);
-      ST32(a + 16, lr);
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
     }
     /* 0813D59A: bl GetRNG // () -> u32? */
-    {  SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x813D59E | 1u; CALL_LEAF(GetRNG, 0x813D59E); SYNC_CHECK(0x813D59E, R4, R5, R6, R7); r0 = R0; lr = LR; RET_ASSERT(0x813D59E); }
+    {
+        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x813D59E | 1u;
+        CALL_LEAF(GetRNG, 0x813D59E);
+        SYNC_CHECK(0x813D59E, R4, R5, R6, R7);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D59E);
+    }
     /* 0813D59E: mov r1, #0xf */
     r1 = 0xF;
     /* 0813D5A0: and r0, r1 */
@@ -6128,16 +6821,22 @@ L_0813D5A6:;
     /* 0813D5AE: cmp r0, #0xff */
     nz = SUBS(r0, 0xFF);
     /* 0813D5B0: beq loc_813D5C0 */
-    if (COND_EQ) goto L_0813D5C0;
+    if (COND_EQ) {
+        goto L_0813D5C0;
+    }
     /* 0813D5B2: cmp r0, #2 */
-    if (r0 != 2) goto L_0813D5BC;
+    if (r0 != 2) {
+        goto L_0813D5BC;
+    }
     /* 0813D5B4: bne loc_813D5BC */
     /* 0813D5B6: ldrb r0, [r5,#4] */
     r0 = LD8(r5 + 4);
     /* 0813D5B8: cmp r0, r6 */
     nz = SUBS(r0, r6);
     /* 0813D5BA: bgt loc_813D5C0 */
-    if (COND_GT) goto L_0813D5C0;
+    if (COND_GT) {
+        goto L_0813D5C0;
+    }
 L_0813D5BC:;
     /* 0813D5BC: add r3, #1 */
     r3 = r3 + 1;
@@ -6151,14 +6850,15 @@ L_0813D5C0:;
     /* 0813D5C4: ldrb r3, [r5,#1] */
     r3 = LD8(r5 + 1);
     /* 0813D5C6: pop {r4-r7,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      r5 = LD32(a + 4);
-      r6 = LD32(a + 8);
-      r7 = LD32(a + 12);
-      u32 t = LD32(a + 16);
-      SP = a + 20;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6300,22 +7000,40 @@ Next rfu_checkIdMatch(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is dead_813D658_typed) */
 static Next L_dead_813D658(void) {
-#define SAVE do { R4 = r4; } while (0)
-#define LOAD do { r4 = R4; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r4 = R4, lr = LR;
     /* 0813D658: push {r4, lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0813D65A: bl rfu_callSub8146F90WithFixedArgs_8146E78 */
-    {   LR = (u32)0x813D65E | 1u; CALL_LEAF(rfu_callSub8146F90WithFixedArgs_8146E78, 0x813D65E);  r4 = R4; lr = LR; if (__builtin_expect(cpu.ret != (u32)0x813D65E, 0)) {  RET_MISMATCH(0x813D65E); } }
+    {
+        LR = (u32)0x813D65E | 1u;
+        CALL_LEAF(rfu_callSub8146F90WithFixedArgs_8146E78, 0x813D65E);
+        r4 = R4;
+        lr = LR;
+        if (__builtin_expect(cpu.ret != (u32)0x813D65E, 0)) {
+            RET_MISMATCH(0x813D65E);
+        }
+    }
     /* 0813D65E: pop {r4, pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6358,19 +7076,46 @@ Next dead_813D658(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D6DC_typed) */
 static Next L_getEntry0PtrAndPackBytes0C0E_813D6DC(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; cpu.nz = nz; cpu.c = c; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; lr = LR; nz = cpu.nz; c = cpu.c; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, lr = LR, nz = cpu.nz, c = cpu.c;
 L_0813D6DC:;
     /* 0813D6DC: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0813D6DE: mov r0, #0 */
     r0 = 0;
     /* 0813D6E0: bl getTableEntryPtr32_802D064 // (a0: bool) -> * ? */
-    { R0 = r0; SYNC_SNAP(R2, R4) LR = (u32)0x813D6E4 | 1u; CALL_LEAF(getTableEntryPtr32_802D064, 0x813D6E4); SYNC_CHECK(0x813D6E4, R2, R4); r0 = R0; lr = LR; RET_ASSERT(0x813D6E4); }
+    {
+        R0 = r0;
+        SYNC_SNAP(R2, R4) LR = (u32)0x813D6E4 | 1u;
+        CALL_LEAF(getTableEntryPtr32_802D064, 0x813D6E4);
+        SYNC_CHECK(0x813D6E4, R2, R4);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D6E4);
+    }
     /* 0813D6E4: ldrb r4, [r0,#0xc] */
     r4 = LD8(r0 + 0xC);
     /* 0813D6E6: ldrb r2, [r0,#0xe] */
@@ -6380,16 +7125,21 @@ L_0813D6DC:;
     /* 0813D6EA: orr r4, r2 */
     r4 = r4 | r2;
     /* 0813D6EC: lsl r1, r0, #0x10 */
-    { u32 t = (r0 << 16); c = ((r0 >> 16) & 1); r1 = t; }
+    {
+        u32 t = (r0 << 16);
+        c = ((r0 >> 16) & 1);
+        r1 = t;
+    }
     /* 0813D6EE: orr r1, r4 */
     r1 = r1 | r4;
     nz = r1;
     /* 0813D6F0: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6426,18 +7176,47 @@ Next getEntry0PtrAndPackBytes0C0E_813D6DC(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is get_tableEntryNibbleWord_typed) */
 static Next L_get_tableEntryNibbleWord(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R3 = r3;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r3 = R3;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
 L_0813D6F4:;
     /* 0813D6F4: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813D6F6: mov r0, #0 */
     r0 = 0;
     /* 0813D6F8: bl getTableEntryPtr32_802D064 // (a0: bool) -> * ? */
-    { R0 = r0; SYNC_SNAP(R2, R3) LR = (u32)0x813D6FC | 1u; CALL_LEAF(getTableEntryPtr32_802D064, 0x813D6FC); SYNC_CHECK(0x813D6FC, R2, R3); r0 = R0; lr = LR; RET_ASSERT(0x813D6FC); }
+    {
+        R0 = r0;
+        SYNC_SNAP(R2, R3) LR = (u32)0x813D6FC | 1u;
+        CALL_LEAF(getTableEntryPtr32_802D064, 0x813D6FC);
+        SYNC_CHECK(0x813D6FC, R2, R3);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D6FC);
+    }
     /* 0813D6FC: mov r2, #3 */
     r2 = 3;
     /* 0813D6FE: mov r1, #0 */
@@ -6453,19 +7232,26 @@ L_0813D700:;
     r2 = SUBS(r2, 1);
     nz = r2;
     /* 0813D708: bge loc_813D700 */
-    if (COND_GE) goto L_0813D700;
+    if (COND_GE) {
+        goto L_0813D700;
+    }
     /* 0813D70A: mov r3, #0 */
     r3 = 0;
     /* 0813D70C: lsl r3, r3, #0x10 */
-    { u32 t = (r3 << 16); c = ((r3 >> 16) & 1); r3 = t; }
+    {
+        u32 t = (r3 << 16);
+        c = ((r3 >> 16) & 1);
+        r3 = t;
+    }
     /* 0813D70E: orr r1, r3 */
     r1 = r1 | r3;
     nz = r1;
     /* 0813D710: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6503,32 +7289,62 @@ Next get_tableEntryNibbleWord(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D714_typed) */
 static Next L_getEntry0PtrAndPackByte11Half14_813D714(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; cpu.nz = nz; cpu.c = c; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; nz = cpu.nz; c = cpu.c; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR, nz = cpu.nz, c = cpu.c;
 L_0813D714:;
     /* 0813D714: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813D716: mov r0, #0 */
     r0 = 0;
     /* 0813D718: bl getTableEntryPtr32_802D064 // (a0: bool) -> * ? */
-    { R0 = r0; SYNC_SNAP(R2) LR = (u32)0x813D71C | 1u; CALL_LEAF(getTableEntryPtr32_802D064, 0x813D71C); SYNC_CHECK(0x813D71C, R2); r0 = R0; lr = LR; RET_ASSERT(0x813D71C); }
+    {
+        R0 = r0;
+        SYNC_SNAP(R2) LR = (u32)0x813D71C | 1u;
+        CALL_LEAF(getTableEntryPtr32_802D064, 0x813D71C);
+        SYNC_CHECK(0x813D71C, R2);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D71C);
+    }
     /* 0813D71C: ldrh r1, [r0,#0x14] */
     r1 = LD16(r0 + 0x14);
     /* 0813D71E: ldrb r2, [r0,#0x11] */
     r2 = LD8(r0 + 0x11);
     /* 0813D720: lsl r2, r2, #0x10 */
-    { u32 t = (r2 << 16); c = ((r2 >> 16) & 1); r2 = t; }
+    {
+        u32 t = (r2 << 16);
+        c = ((r2 >> 16) & 1);
+        r2 = t;
+    }
     /* 0813D722: orr r1, r2 */
     r1 = r1 | r2;
     nz = r1;
     /* 0813D724: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6676,13 +7492,13 @@ static inline void call_ZeroFillByWord_zeroFill_813D960(u32 dest, u32 size) {
  * The original restores its saved registers from the stack, so both leave unchanged. */
 #define ZERO_FILL_BLOCK_BYTES 0x10
 /* byte 7 of the block is pad_01[6]: pad_01 starts at offset 1, after Index00 */
-#define KEPT_BYTE_PAD_INDEX   6
+#define KEPT_BYTE_PAD_INDEX 6
 
 void zero_fill_keep_byte(void) {
     u32 block = A_eS200BC50;
-    u8 kept = eS200BC50.pad_01[KEPT_BYTE_PAD_INDEX];   /* save the byte that must survive */
+    u8 kept = eS200BC50.pad_01[KEPT_BYTE_PAD_INDEX]; /* save the byte that must survive */
     call_ZeroFillByWord_zeroFill_813D960(block, ZERO_FILL_BLOCK_BYTES);
-    eS200BC50.pad_01[KEPT_BYTE_PAD_INDEX] = kept;      /* put it back after the clear */
+    eS200BC50.pad_01[KEPT_BYTE_PAD_INDEX] = kept; /* put it back after the clear */
 }
 
 /* zeroFill_813D960(): no computed results; the output is left by the ZeroFillByWord call. */
@@ -6693,18 +7509,22 @@ Next zeroFill_813D960(void) {
 
 /* ── rfu_setStateEnded ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result_rfu_setStateEnded;
+typedef struct {
+    u32 r0, r1, r2;
+    bool z, n, c, v;
+} call_rfu_setLinkCommand_result_rfu_setStateEnded;
 /* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
 static inline call_rfu_setLinkCommand_result_rfu_setStateEnded call_rfu_setLinkCommand_rfu_setStateEnded(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_setLinkCommand);
-    return (call_rfu_setLinkCommand_result_rfu_setStateEnded){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_setLinkCommand_result_rfu_setStateEnded){
+        R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_setStateEnded: sets the RFU link state to "ended" (9) and clears the
  * link command (0). The callee's result registers and flags are left as the
  * wrapper call produced them. */
-#define RFU_STATE_ENDED_OFFSET 0x8   /* state halfword within eS200BC50 */
+#define RFU_STATE_ENDED_OFFSET 0x8 /* state halfword within eS200BC50 */
 #define RFU_STATE_ENDED        9
 
 void set_rfu_state_ended(void) {
@@ -6724,7 +7544,7 @@ Next rfu_setStateEnded(void) {
 /* RFU link work struct at eS200BC50, layout as this function uses it. */
 typedef struct {
     u8 pad_00[8];
-    u16 Phase;      /* wireless-link phase/state ID */
+    u16 Phase; /* wireless-link phase/state ID */
 } RfuLinkState;
 
 /* Store the RFU link phase in the link work struct. */
@@ -6750,20 +7570,44 @@ Next rfu_setLinkPhase(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is e_stepState_typed) */
 static Next L_e_stepState(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; LR = lr; cpu.nz = nz; cpu.c = c; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; lr = LR; nz = cpu.nz; c = cpu.c; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        LR = lr;                                                                                                       \
+        cpu.nz = nz;                                                                                                   \
+        cpu.c = c;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, lr = LR, nz = cpu.nz, c = cpu.c;
     /* 0813D9AC: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0813D9AE: ldr r0, off_813D9CC // =eS200BC50 */
     r0 = A_eS200BC50;
     /* 0813D9B0: ldrb r2, [r0,#0x1] // (byte_200BC51 - 0x200bc50) */
     r2 = LD8(r0 + 1);
     /* 0813D9B2: lsl r2, r2, #2 */
-    { u32 t = (r2 << 2); c = ((r2 >> 30) & 1); r2 = t; }
+    {
+        u32 t = (r2 << 2);
+        c = ((r2 >> 30) & 1);
+        r2 = t;
+    }
     nz = r2;
     /* 0813D9B4: ldr r1, off_813D9D0 // =off_813D9D4 */
     r1 = A_off_813D9D4;
@@ -6772,23 +7616,64 @@ static Next L_e_stepState(void) {
     /* 0813D9B8: mov lr, pc */
     lr = 0x813D9BC;
     /* 0813D9BA: bx r1 */
-    { u32 x_ = r1; R0 = r0; R1 = r1; R2 = r2; LR = lr; cpu.nz = nz; cpu.c = c;  GuestFn f_ = dispatch_fast(x_); if (f_) CALL_DIRECT(f_); else dispatch(x_);  r0 = R0; r1 = R1; r2 = R2; r4 = R4; lr = LR; nz = cpu.nz; c = cpu.c; if (__builtin_expect(cpu.ret != (u32)0x813D9BC, 0)) {  RET_MISMATCH(0x813D9BC); } }
+    {
+        u32 x_ = r1;
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        LR = lr;
+        cpu.nz = nz;
+        cpu.c = c;
+        GuestFn f_ = dispatch_fast(x_);
+        if (f_) {
+            CALL_DIRECT(f_);
+        } else {
+            dispatch(x_);
+        }
+        r0 = R0;
+        r1 = R1;
+        r2 = R2;
+        r4 = R4;
+        lr = LR;
+        nz = cpu.nz;
+        c = cpu.c;
+        if (__builtin_expect(cpu.ret != (u32)0x813D9BC, 0)) {
+            RET_MISMATCH(0x813D9BC);
+        }
+    }
     /* 0813D9BC: bl link_getUniStateCode_813D9F4 */
-    {  SYNC_SNAP(R1, R2) LR = (u32)0x813D9C0 | 1u; CALL_LEAF(link_getUniStateCode_813D9F4, 0x813D9C0); SYNC_CHECK(0x813D9C0, R1, R2); r0 = R0; lr = LR; RET_ASSERT(0x813D9C0); }
+    {
+        SYNC_SNAP(R1, R2) LR = (u32)0x813D9C0 | 1u;
+        CALL_LEAF(link_getUniStateCode_813D9F4, 0x813D9C0);
+        SYNC_CHECK(0x813D9C0, R1, R2);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D9C0);
+    }
     /* 0813D9C0: mov r4, r0 */
     r4 = r0;
     /* 0813D9C2: cmp r4, #4 */
-    if (r4 == 4) goto L_0813D9CA;
+    if (r4 == 4) {
+        goto L_0813D9CA;
+    }
     /* 0813D9C4: beq locret_813D9CA */
     /* 0813D9C6: bl e_copyStateIfChanged_8146B70 */
-    { R4 = r4;  LR = (u32)0x813D9CA | 1u; CALL_LEAF(e_copyStateIfChanged_8146B70, 0x813D9CA);  r0 = R0; lr = LR; RET_ASSERT(0x813D9CA); }
+    {
+        R4 = r4;
+        LR = (u32)0x813D9CA | 1u;
+        CALL_LEAF(e_copyStateIfChanged_8146B70, 0x813D9CA);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813D9CA);
+    }
 L_0813D9CA:;
     /* 0813D9CA: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6837,23 +7722,43 @@ Next e_stepState(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D9DC_typed) */
 static Next L_link_tickStateMachineAndLatchKeys_813D9DC(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813D9DC:;
     /* 0813D9DC: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813D9DE: bl rfu_linkStateMachineTick_8148884 */
-    {   LR = (u32)0x813D9E2 | 1u; CALL_DIRECT(rfu_linkStateMachineTick_8148884);  lr = LR; if (__builtin_expect(cpu.ret != (u32)0x813D9E2, 0)) {  RET_MISMATCH(0x813D9E2); } }
+    {
+        LR = (u32)0x813D9E2 | 1u;
+        CALL_DIRECT(rfu_linkStateMachineTick_8148884);
+        lr = LR;
+        if (__builtin_expect(cpu.ret != (u32)0x813D9E2, 0)) {
+            RET_MISMATCH(0x813D9E2);
+        }
+    }
     /* 0813D9E2: bl input_copyJoypadHalfwordToStruct2036780_813DAF4 */
-    {   LR = (u32)0x813D9E6 | 1u; CALL_LEAF(input_copyJoypadHalfwordToStruct2036780_813DAF4, 0x813D9E6);  lr = LR; RET_ASSERT(0x813D9E6); }
+    {
+        LR = (u32)0x813D9E6 | 1u;
+        CALL_LEAF(input_copyJoypadHalfwordToStruct2036780_813DAF4, 0x813D9E6);
+        lr = LR;
+        RET_ASSERT(0x813D9E6);
+    }
     /* 0813D9E6: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6900,23 +7805,43 @@ Next link_tickStateMachineAndLatchKeys_813D9DC(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D9E8_typed) */
 static Next L_link_stepRfuAndCopyJoypad_813D9E8(void) {
-#define SAVE do {  } while (0)
-#define LOAD do { lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 lr = LR;
 L_0813D9E8:;
     /* 0813D9E8: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813D9EA: bl rfu_tickLinkStepStates_8148FC0 */
-    {   LR = (u32)0x813D9EE | 1u; CALL_DIRECT(rfu_tickLinkStepStates_8148FC0);  lr = LR; if (__builtin_expect(cpu.ret != (u32)0x813D9EE, 0)) {  RET_MISMATCH(0x813D9EE); } }
+    {
+        LR = (u32)0x813D9EE | 1u;
+        CALL_DIRECT(rfu_tickLinkStepStates_8148FC0);
+        lr = LR;
+        if (__builtin_expect(cpu.ret != (u32)0x813D9EE, 0)) {
+            RET_MISMATCH(0x813D9EE);
+        }
+    }
     /* 0813D9EE: bl input_copyJoypadHalfwordToStruct2036780_813DAF4 */
-    {   LR = (u32)0x813D9F2 | 1u; CALL_LEAF(input_copyJoypadHalfwordToStruct2036780_813DAF4, 0x813D9F2);  lr = LR; RET_ASSERT(0x813D9F2); }
+    {
+        LR = (u32)0x813D9F2 | 1u;
+        CALL_LEAF(input_copyJoypadHalfwordToStruct2036780_813DAF4, 0x813D9F2);
+        lr = LR;
+        RET_ASSERT(0x813D9F2);
+    }
     /* 0813D9F2: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -6962,12 +7887,23 @@ Next link_stepRfuAndCopyJoypad_813D9E8(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D9F4_typed) */
 static Next L_link_getUniStateCode_813D9F4(void) {
-#define SAVE do { R0 = r0; R4 = r4; } while (0)
-#define LOAD do { r0 = R0; r4 = R4; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r4 = R4, lr = LR;
     /* 0813D9F4: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813D9F6: mov r4, #2 */
     r4 = 2;
@@ -6976,7 +7912,9 @@ static Next L_link_getUniStateCode_813D9F4(void) {
     /* 0813D9FA: ldrb r0, [r0] */
     r0 = LD8(r0);
     /* 0813D9FC: cmp r0, #1 */
-    if ((s32)r0 <= (s32)1) goto L_0813DA02;
+    if ((s32)r0 <= (s32)1) {
+        goto L_0813DA02;
+    }
     /* 0813D9FE: ble loc_813DA02 */
     /* 0813DA00: mov r4, #4 */
     r4 = 4;
@@ -6984,10 +7922,11 @@ L_0813DA02:;
     /* 0813DA02: mov r0, r4 */
     r0 = r4;
     /* 0813DA04: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -7024,13 +7963,28 @@ Next link_getUniStateCode_813D9F4(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813DA0C_typed) */
 static Next L_e_stepStateOrCopyStruct2036780_813DA0C(void) {
-#define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+        R2 = r2;                                                                                                       \
+        R4 = r4;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r2 = R2;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, lr = LR;
     /* 0813DA0C: push {r4,lr} */
-    { u32 a = SP - 8; SP = a;
-      ST32(a, r4);
-      ST32(a + 4, lr);
+    {
+        u32 a = SP - 8;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, lr);
     }
     /* 0813DA0E: ldr r4, off_813DB0C // =eStruct203F7D8 */
     r4 = A_eStruct203F7D8;
@@ -7041,10 +7995,19 @@ static Next L_e_stepStateOrCopyStruct2036780_813DA0C(void) {
     /* 0813DA14: ldrb r0, [r4] */
     r0 = LD8(r4);
     /* 0813DA16: tst r0, r0 */
-    if ((r0 & r0) == 0) goto L_0813DA22;
+    if ((r0 & r0) == 0) {
+        goto L_0813DA22;
+    }
     /* 0813DA18: beq loc_813DA22 */
     /* 0813DA1A: bl e_stepState */
-    { R4 = r4;  LR = (u32)0x813DA1E | 1u; CALL_LEAF(e_stepState, 0x813DA1E);  r0 = R0; lr = LR; RET_ASSERT(0x813DA1E); }
+    {
+        R4 = r4;
+        LR = (u32)0x813DA1E | 1u;
+        CALL_LEAF(e_stepState, 0x813DA1E);
+        r0 = R0;
+        lr = LR;
+        RET_ASSERT(0x813DA1E);
+    }
     /* 0813DA1E: strb r0, [r4,#0x1] // (eStruct203F7D8+1 - 0x203f7d8) */
     ST8(r4 + (A_eStruct203F7D8 + 1 - 0x203F7D8), r0);
     /* 0813DA20: b locret_813DA36 */
@@ -7057,7 +8020,16 @@ L_0813DA22:;
     /* 0813DA26: mov r2, #0x10 */
     r2 = 0x10;
     /* 0813DA28: bl CopyWords // (src: *const u32, mut_dest: *mut u32, size: u32) -> () */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R4) LR = (u32)0x813DA2C | 1u; CALL_LEAF(CopyWords, 0x813DA2C); SYNC_CHECK(0x813DA2C, R4); lr = LR; RET_ASSERT(0x813DA2C); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        SYNC_SNAP(R4) LR = (u32)0x813DA2C | 1u;
+        CALL_LEAF(CopyWords, 0x813DA2C);
+        SYNC_CHECK(0x813DA2C, R4);
+        lr = LR;
+        RET_ASSERT(0x813DA2C);
+    }
     /* 0813DA2C: ldr r0, off_813DB18 // =eStruct2036780 */
     r0 = A_eStruct2036780;
     /* 0813DA2E: ldr r1, off_813DB1C // =unk_2039A00 */
@@ -7065,14 +8037,24 @@ L_0813DA22:;
     /* 0813DA30: mov r2, #0x10 */
     r2 = 0x10;
     /* 0813DA32: bl CopyWords // (src: *const u32, mut_dest: *mut u32, size: u32) -> () */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R4) LR = (u32)0x813DA36 | 1u; CALL_LEAF(CopyWords, 0x813DA36); SYNC_CHECK(0x813DA36, R4); lr = LR; RET_ASSERT(0x813DA36); }
+    {
+        R0 = r0;
+        R1 = r1;
+        R2 = r2;
+        SYNC_SNAP(R4) LR = (u32)0x813DA36 | 1u;
+        CALL_LEAF(CopyWords, 0x813DA36);
+        SYNC_CHECK(0x813DA36, R4);
+        lr = LR;
+        RET_ASSERT(0x813DA36);
+    }
 L_0813DA36:;
     /* 0813DA36: pop {r4,pc} */
-    { u32 a = SP;
-      r4 = LD32(a);
-      u32 t = LD32(a + 4);
-      SP = a + 8;
-      RETURN(t);
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        u32 t = LD32(a + 4);
+        SP = a + 8;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -7144,13 +8126,14 @@ static void call_state_handler(u32 handler_addr, u32 state) {
     GUEST_CALL_ADDR(handler_addr);
     R4 = saved_r4;
     R5 = saved_r5;
-    (void)state;   /* state reaches the handler in r1 */
+    (void)state; /* state reaches the handler in r1 */
 }
 
 u32 run_start_screen_state_startScreen_runJumpTable_813DA94(void) {
-    u32 state = LD8(A_eS200BC50 + 2);   /* byte_200BC52: current state */
-    if (state == 8)
-        return 1;                        /* no handler for this state */
+    u32 state = LD8(A_eS200BC50 + 2); /* byte_200BC52: current state */
+    if (state == 8) {
+        return 1; /* no handler for this state */
+    }
     call_state_handler(off_813DAB8[state / sizeof(*off_813DAB8)], state);
     return 0;
 }
@@ -7168,11 +8151,14 @@ static inline void call_crt0_start_800027C(void) {
     call_boot_routine();
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r12; bool c, v; } call_rfu_initLinkSession_result;
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6, r7, r8, r12;
+    bool c, v;
+} call_rfu_initLinkSession_result;
 /* register form: generated wrapper: rfu_initLinkSession has no typed C interface yet */
 static inline call_rfu_initLinkSession_result call_rfu_initLinkSession(void) {
     GUEST_CALL(rfu_initLinkSession);
-    return (call_rfu_initLinkSession_result){ R0, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_initLinkSession_result){R0, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 void store_byte_200BC55(u8 value);
@@ -7205,12 +8191,18 @@ Next rfu_tryInitLink(void) {
 
 /* ── rfu_setLinkStatusFromIdCheck_813DADC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; Rec_rfu_checkIdMatch_result_r5 *r5; u32 r6, r7, r8, r12; bool z, n; } call_rfu_checkIdMatch_result;
+typedef struct {
+    u32 r2, r3, r4;
+    Rec_rfu_checkIdMatch_result_r5 *r5;
+    u32 r6, r7, r8, r12;
+    bool z, n;
+} call_rfu_checkIdMatch_result;
 /* register form: generated wrapper: rfu_checkIdMatch has no typed C interface yet */
 static inline call_rfu_checkIdMatch_result call_rfu_checkIdMatch(u32 r6) {
     R6 = r6;
     GUEST_CALL(rfu_checkIdMatch);
-    return (call_rfu_checkIdMatch_result){ R2, R3, R4, G(Rec_rfu_checkIdMatch_result_r5, R5), R6, R7, R8, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_rfu_checkIdMatch_result){
+        R2, R3, R4, G(Rec_rfu_checkIdMatch_result_r5, R5), R6, R7, R8, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 void store_byte_200BC55(u8 value);
@@ -7224,12 +8216,12 @@ static inline void call_rfu_setLinkStatusByte_813D62C(u32 value) {
  * domain. This version is still UNVERIFIED: it needs a capture that the harness can compare.
  * The only code change is that the store address now comes from r5 as rfu_checkIdMatch leaves
  * it, as in the original. */
-#define RFU_CHECK_ID_VALUE 8       /* r6 value given to rfu_checkIdMatch */
+#define RFU_CHECK_ID_VALUE   8 /* r6 value given to rfu_checkIdMatch */
 #define RFU_RECORD_ID_OFFSET 2
 
 enum {
-    RFU_LINK_STATUS_NO_MATCH = 1,  /* rfu_checkIdMatch came back with Z set */
-    RFU_LINK_STATUS_MATCH = 2,     /* rfu_checkIdMatch came back with Z clear */
+    RFU_LINK_STATUS_NO_MATCH = 1, /* rfu_checkIdMatch came back with Z set */
+    RFU_LINK_STATUS_MATCH = 2,    /* rfu_checkIdMatch came back with Z clear */
 };
 
 /* Check the ID, store the resulting r6 value in the link record and set the
@@ -7262,12 +8254,24 @@ Next rfu_setLinkStatusFromIdCheck_813DADC(void) {
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813DAF4_typed) */
 static Next L_input_copyJoypadHalfwordToStruct2036780_813DAF4(void) {
-#define SAVE do { R0 = r0; R1 = r1; } while (0)
-#define LOAD do { r0 = R0; r1 = R1; r10 = R10; lr = LR; } while (0)
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R1 = r1;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r1 = R1;                                                                                                       \
+        r10 = R10;                                                                                                     \
+        lr = LR;                                                                                                       \
+    } while (0)
     u32 r0 = R0, r1 = R1, r10 = R10, lr = LR;
     /* 0813DAF4: push {lr} */
-    { u32 a = SP - 4; SP = a;
-      ST32(a, lr);
+    {
+        u32 a = SP - 4;
+        SP = a;
+        ST32(a, lr);
     }
     /* 0813DAF6: mov r0, r10 */
     r0 = r10;
@@ -7282,10 +8286,11 @@ static Next L_input_copyJoypadHalfwordToStruct2036780_813DAF4(void) {
     /* 0813DB00: strh r1, [r0,#0xa] // (dword_2036788+2 - 0x2036780) */
     ST16(r0 + (A_dword_2036788 + 2 - 0x2036780), r1);
     /* 0813DB02: pop {pc} */
-    { u32 a = SP;
-      u32 t = LD32(a);
-      SP = a + 4;
-      RETURN(t);
+    {
+        u32 a = SP;
+        u32 t = LD32(a);
+        SP = a + 4;
+        RETURN(t);
     }
 }
 #undef SAVE
@@ -7322,12 +8327,12 @@ Next input_copyJoypadHalfwordToStruct2036780_813DAF4(void) {
 
 u32 select_link_mode(void);
 
-#define BRE5_TAG_MAGIC      0x42523545u  /* tag word at the start of a BRE5 block */
-#define BRE5_FULL_KEY_MASK  0xFFFFFFFFu  /* compares the whole key */
-#define BRE5_HIGH_BYTE_MASK 0xFF00u      /* compares only the high byte of a key */
+#define BRE5_TAG_MAGIC      0x42523545u /* tag word at the start of a BRE5 block */
+#define BRE5_FULL_KEY_MASK  0xFFFFFFFFu /* compares the whole key */
+#define BRE5_HIGH_BYTE_MASK 0xFF00u     /* compares only the high byte of a key */
 
 enum {
-    BRE5_NO_BLOCK = 0xFF  /* returned when the current block does not match */
+    BRE5_NO_BLOCK = 0xFF /* returned when the current block does not match */
 };
 
 /* layout as this function uses it */
@@ -7358,8 +8363,9 @@ static u32 choose_bre5_tag_block(u32 index, u32 matchHighByteOnly, u32 *compareM
     slots = (const LinkTagBlockSlots *)&eLinkState;
     block = (eStruct200F360 != 0) ? slots->TagBlockA : slots->TagBlockB;
 
-    if (block->Magic != BRE5_TAG_MAGIC)
+    if (block->Magic != BRE5_TAG_MAGIC) {
         return BRE5_NO_BLOCK;
+    }
 
     keyMask = BRE5_FULL_KEY_MASK;
     *compareMask = 0;
@@ -7370,8 +8376,9 @@ static u32 choose_bre5_tag_block(u32 index, u32 matchHighByteOnly, u32 *compareM
         *compareMask = BRE5_HIGH_BYTE_MASK;
     }
 
-    if ((blockKey & keyMask) != (tableKey & keyMask))
+    if ((blockKey & keyMask) != (tableKey & keyMask)) {
         return BRE5_NO_BLOCK;
+    }
     return (uintptr_t)block;
 }
 
@@ -7383,10 +8390,7 @@ Next e_pickBre5TagBlock(void) {
 }
 
 /* ── battle_writeTagBlock200B1B0_813DBC0 ── */
-enum {
-    TAG_BLOCK_SIGNATURE = 0x42523545,
-    TAG_BLOCK_TIMER_FRAMES = 60
-};
+enum { TAG_BLOCK_SIGNATURE = 0x42523545, TAG_BLOCK_TIMER_FRAMES = 60 };
 
 /* Initialize the tag block at 0x200B1B0 with three values, its signature, and a 60-frame timer. */
 void init_record(u16 value8, u16 value6, u16 type_param) {

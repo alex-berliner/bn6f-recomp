@@ -50,6 +50,16 @@ def test_digest_ignores_static_and_spaces():
     assert mt.digest("u32 f(u32 a) { return a; }") != mt.digest("u32 f(u32 a) { return a + 1; }")
 
 
+def test_digest_ignores_the_layout(tmp_path):
+    old = "u32 f(u32 a) {\n  if (a)\n    return g(a,\n             1);\n  return a;\n}"
+    new = "u32 f(u32 a) {\n    if (a) {\n        return g(a, 1);\n    }\n    return a;\n}\n"
+    assert mt.digest(old) == mt.digest(new)
+    (tmp_path / "old_part.c").write_text(old)
+    # recorded before cport/src/game had one layout: brought up to date from the stored text
+    assert mt.digest_of(mt.spaced_digest(old), tmp_path / "old_part.c") == mt.digest(new)
+    assert mt.digest_of("another", tmp_path / "old_part.c") == "another"
+
+
 def test_a_bios_call_may_not_be_written_out() -> None:
     old = "static u32 divide(u32 a, u32 b) { R0 = a; R1 = b; swi_call(6); return R0; }\n"
     assert any("BIOS" in x for x in mt.tricks("static u32 divide(u32 a, u32 b) { return a / b; }\n", old))

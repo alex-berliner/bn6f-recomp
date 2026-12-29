@@ -28,6 +28,7 @@ for sub in ("tools/convert", "tools/verify", "tools/abi", "tools"):
     if str(ROOT / sub) not in sys.path:
         sys.path.insert(0, str(ROOT / sub))
 import adapters
+import cformat
 import unwrap
 
 MOST_EXTRA = 8                 # more registers than this as parameters is no interface
@@ -195,24 +196,24 @@ def tidy(write: bool = True) -> list[str]:
 def tree():
     """(the lint functions by name, entry -> callee, how often the tree names each function)."""
     import lint
-    fns = lint.lint([str(unwrap.GAME)])
+    fns = lint.lint([str(unwrap.GAME)], reading=True)
     count = collections.Counter(f.name for f in fns if f.kind != "file")
     by_name = {f.name: f for f in fns if f.kind != "file" and count[f.name] == 1}
     by_name.update({(f.file, f.name): f for f in fns if f.kind != "file"})
     words: collections.Counter = collections.Counter()
     for f in unwrap.GAME.glob("*.c"):
-        words.update(re.findall(r"\b[a-z_A-Z]\w*(?=\s*\()", re.sub(r"/\*.*?\*/", " ", f.read_text(errors="replace"), flags=re.S)))
+        words.update(re.findall(r"\b[a-z_A-Z]\w*(?=\s*\()", re.sub(r"/\*.*?\*/", " ", cformat.read(f), flags=re.S)))
     return by_name, unwrap.callees(unwrap.GAME), words
 
 
 def edit_part(entry: str, file: str, change) -> None:
     """Run CHANGE on the text of ENTRY's part."""
     path = unwrap.GAME / file
-    text = path.read_text(errors="replace")
+    text = cformat.read(path)
     m = re.search(rf"^/\* ── {re.escape(entry)} ── \*/\n.*?(?=^/\* ── \w+ ── \*/|\Z)", text, re.M | re.S)
     if not m:
         raise No("no part of its own")
-    path.write_text(text[:m.start()] + change(m[0]) + text[m.end():])
+    cformat.write(path, text[:m.start()] + change(m[0]) + text[m.end():])
 
 
 def wanted_inputs(by_name: dict, cs: dict) -> dict[str, set[str]]:
@@ -261,7 +262,7 @@ def run(names: set[str], write: bool, named: bool = False) -> list[str]:
             if write:
                 edit_part(n, c.file, change)
             else:
-                change((unwrap.GAME / c.file).read_text(errors="replace"))
+                change(cformat.read(unwrap.GAME / c.file))
             done.append(n)
         except No as e:
             why[re.sub(r"R\d+(, R\d+)*", "Rn", str(e))] += 1
@@ -286,7 +287,7 @@ def run_results(names: set[str], write: bool) -> list[str]:
             if write:
                 edit_part(n, cs[n].file, change)
             else:
-                change((unwrap.GAME / cs[n].file).read_text(errors="replace"))
+                change(cformat.read(unwrap.GAME / cs[n].file))
             done.append(n)
         except No as e:
             why[str(e)] += sum(regs.values())

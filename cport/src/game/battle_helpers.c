@@ -10,6 +10,7 @@
  */
 #include "game.h"
 #include "runtime.h"
+
 /* ── battle_isTimeStop ── */
 /* battle_isTimeStop (0x0800A098):
  * Reports whether a time-stop effect is currently freezing the battle
@@ -26,7 +27,7 @@ u32 battle_time_stop_flag(void) {
 
 Next battle_isTimeStop(void) {
     R0 = battle_time_stop_flag();
-    R1 = 4;                        /* BATTLE_FLAG_TIMESTOP */
+    R1 = 4; /* BATTLE_FLAG_TIMESTOP */
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -54,7 +55,7 @@ Next GetBattleMode(void) {
 enum { PANEL_COLUMNS = 6, PANEL_ROWS = 3 };
 
 PanelOnGrid panel_on_grid(u32 column, u32 row) {
-    PanelOnGrid at = { 0, row, column - 1, PANEL_COLUMNS };
+    PanelOnGrid at = {0, row, column - 1, PANEL_COLUMNS};
     if (at.compared < PANEL_COLUMNS) {
         at.row = row - 1;
         at.compared = at.row;
@@ -69,7 +70,7 @@ Next object_isValidPanel(void) {
     R0 = at.valid;
     R1 = at.row;
     SET_FLAGS_CMP(at.compared, at.limit);
-    SET_FLAGS_NZ(at.valid);        /* MOVS r0, #0 / #1: sets N/Z, keeps C/V */
+    SET_FLAGS_NZ(at.valid); /* MOVS r0, #0 / #1: sets N/Z, keeps C/V */
     RETURN_TO_CALLER();
 }
 

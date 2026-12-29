@@ -58,6 +58,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 import struct_pass as sp  # noqa: E402
 
 OUT = ROOT / "build-claude-convert" / "_structsig"
@@ -662,8 +663,8 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT, tree: T
 
     chosen = place([], chosen)
     for file, text in put(files, chosen).items():
-        if (game / file).read_text(encoding="utf-8") != text:
-            (game / file).write_text(text, encoding="utf-8")
+        if cformat.read(game / file) != text:
+            cformat.write(game / file, text)
     done = [o for g in chosen for o in g["parts"]]
     if store is not None:
         for o in done:
@@ -690,12 +691,12 @@ def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]
         for p in parts:
             old = store / p.owner / "old_part.c"
             if p.owner in want and old.exists():
-                texts.append(old.read_text().rstrip())
+                texts.append(cformat.reading(old.read_text()))
                 gone.append(p.owner)
             else:
                 texts.append(p.text)
         if any(a != b.text for a, b in zip(texts, parts)):
-            (game / file).write_text(head + "\n\n".join(texts) + "\n")
+            cformat.write(game / file, head + "\n\n".join(texts) + "\n")
     for n in gone:
         f = store / n / "result.json"
         r = json.loads(f.read_text())

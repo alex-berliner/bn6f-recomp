@@ -38,7 +38,8 @@ static inline u32 call_sub_8081308(void) {
     return weather_comp_status();
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 /* generated wrapper: SetBGScrollCallbacks calls its typed function set_bg_scroll_callbacks directly (C values, no guest registers) */
 static inline void call_SetBGScrollCallbacks(u32 callback0, u32 callback1, u32 hblank_callback) {
     set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
@@ -89,9 +90,7 @@ static inline void call_battle_loadDeathAnims_8035424(void) {
 /* Set up the BG scroll, LCD control and animation data for the current puzzle field.
  * The death animations are loaded only when the battle is not in mode 1. */
 static void init_puzzle_field_bg_and_anims(void) {
-    enum {
-        BATTLE_MODE_WITHOUT_DEATH_ANIMS = 1
-    };
+    enum { BATTLE_MODE_WITHOUT_DEATH_ANIMS = 1 };
 
     u32 field = call_sub_8081308();
 
@@ -114,8 +113,9 @@ static void init_puzzle_field_bg_and_anims(void) {
     u32 *gfx_anim_list = off_8081220[field];
     call_LoadGFXAnims(gfx_anim_list);
 
-    if (call_GetBattleMode() == BATTLE_MODE_WITHOUT_DEATH_ANIMS)
+    if (call_GetBattleMode() == BATTLE_MODE_WITHOUT_DEATH_ANIMS) {
         return;
+    }
     call_sub_803537C();
     call_battle_loadDeathAnims_8035424();
 }
@@ -134,9 +134,11 @@ static inline u32 call_battle_getBackgroundDataByte(u32 byte_index, u32 table_in
     return get_background_data_byte(byte_index, table_index);
 }
 
-BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
+                                       u32 extra_in_b);
 /* generated wrapper: SetBGScrollCallbacks calls its typed function set_bg_scroll_callbacks directly (C values, no guest registers) */
-static inline void call_SetBGScrollCallbacks_battle_setupBackgroundAssets(u32 callback0, u32 callback1, u32 hblank_callback) {
+static inline void call_SetBGScrollCallbacks_battle_setupBackgroundAssets(u32 callback0, u32 callback1,
+                                                                          u32 hblank_callback) {
     set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
 }
 
@@ -185,9 +187,7 @@ static void setup_background_assets(u32 byte_index, u32 table_index) {
     const Rec_off_8080E34 *setup = &off_8080E34[bg_id];
 
     /* Install this background's scroll callbacks. */
-    call_SetBGScrollCallbacks_battle_setupBackgroundAssets(setup->unk_00,
-                                                           setup->unk_04,
-                                                           setup->unk_08);
+    call_SetBGScrollCallbacks_battle_setupBackgroundAssets(setup->unk_00, setup->unk_04, setup->unk_08);
 
     /* Add this background's LCD bits to the current LCD control value. */
     u32 lcd_control = call_GetRenderInfoLCDControl_battle_setupBackgroundAssets();
@@ -218,10 +218,10 @@ static inline bool call_TestEventFlag(u32 flag) {
 }
 
 enum {
-    NO_SETTINGS_OVERRIDE = 0xFF,       /* battle-settings byte: fall through to the map check */
-    WEATHER_STATUS_NO_PUZZLE = 7,      /* the current map has no weather puzzle */
-    WEATHER_STATUS_DEFAULT = 0x10,     /* puzzle solved, or no rule for the map */
-    WEATHER_STATUS_FLAG_UNSET = 0x15   /* the map's puzzle event flag is still unset */
+    NO_SETTINGS_OVERRIDE = 0xFF,     /* battle-settings byte: fall through to the map check */
+    WEATHER_STATUS_NO_PUZZLE = 7,    /* the current map has no weather puzzle */
+    WEATHER_STATUS_DEFAULT = 0x10,   /* puzzle solved, or no rule for the map */
+    WEATHER_STATUS_FLAG_UNSET = 0x15 /* the map's puzzle event flag is still unset */
 };
 
 /* Determine the weather-computron puzzle status for the current map.
@@ -231,38 +231,42 @@ enum {
 u32 weather_comp_status(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
 
-    BattleSettingsRecord *battle_settings =
-        battle_state->BattleSettings;
+    BattleSettingsRecord *battle_settings = battle_state->BattleSettings;
     u32 settings_byte = battle_settings->unk_04;
-    if (settings_byte != NO_SETTINGS_OVERRIDE)
+    if (settings_byte != NO_SETTINGS_OVERRIDE) {
         return settings_byte;
+    }
 
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
-    if (map_group < MAP_GROUP_REAL_WORLD_START)
+    if (map_group < MAP_GROUP_REAL_WORLD_START) {
         return WEATHER_STATUS_NO_PUZZLE;
+    }
 
     /* Per-group table of status bytes, indexed by map number.
      * The table's entries are still untyped addresses. */
     u8 *group_statuses = pt_808139C[map_group - MAP_GROUP_REAL_WORLD_START];
-    if (group_statuses == NULL)
+    if (group_statuses == NULL) {
         return WEATHER_STATUS_NO_PUZZLE;
+    }
 
     u32 map_status = group_statuses[map_number];
-    if (map_status != WEATHER_STATUS_DEFAULT)
+    if (map_status != WEATHER_STATUS_DEFAULT) {
         return map_status;
+    }
 
     /* Scan the (map id, event flag) rules, terminated by a zero map id. */
-    u16 map_id = game_state->MapId;  /* map group and number as one halfword */
+    u16 map_id = game_state->MapId; /* map group and number as one halfword */
     const Rec_word_8081368 *rule = word_8081368;
 
     while (rule->unk_00 != 0) {
         if (rule->unk_00 == map_id) {
             u16 event_flag = rule->unk_02;
             bool flag_is_clear = call_TestEventFlag(event_flag);
-            if (!flag_is_clear)
+            if (!flag_is_clear) {
                 return WEATHER_STATUS_DEFAULT;
+            }
             return WEATHER_STATUS_FLAG_UNSET;
         }
         rule++;
@@ -283,17 +287,18 @@ Next getWeatherCompStatus_8081308(void) {
  * data blocks, one for each background id from 0x80 up.
  * Returns the byte at byte_index within the selected block, or 7 when table_index is
  * below 0x80 or the selected entry is null. */
-#define BG_DATA_TABLE_BASE  0x80
-#define BG_DATA_FALLBACK    7
+#define BG_DATA_TABLE_BASE 0x80
+#define BG_DATA_FALLBACK   7
 
 u32 get_background_data_byte(u32 byte_index, u32 table_index) {
-    if ((s32)table_index < BG_DATA_TABLE_BASE)
+    if ((s32)table_index < BG_DATA_TABLE_BASE) {
         return BG_DATA_FALLBACK;
+    }
 
     u8 *data_ptr = pt_808139C[table_index - BG_DATA_TABLE_BASE];
-    if (data_ptr == 0)
+    if (data_ptr == 0) {
         return BG_DATA_FALLBACK;
-
+    }
 
     return data_ptr[byte_index];
 }

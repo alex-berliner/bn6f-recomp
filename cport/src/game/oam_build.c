@@ -11,17 +11,17 @@
  */
 #include "game.h"
 
-#define OAM_SHADOW      0x03001D70u   /* iOamShadow: 128 x {attr0..2, affine} */
+#define OAM_SHADOW      0x03001D70u /* iOamShadow: 128 x {attr0..2, affine} */
 #define OAM_SHADOW_END  0x03002170u
-#define LAYER_HEADS     0x03002590u   /* iSpriteLayerLists: {u8 *heads, u32 count}[4] */
+#define LAYER_HEADS     0x03002590u /* iSpriteLayerLists: {u8 *heads, u32 count}[4] */
 #define LAYER_HEADS_END 0x030025B0u
-#define SPRITE_POOL     0x03001150u   /* iSpritePool: {attr0, attr1, attr2, ?, next} */
-#define FREE_OAM_COUNT  0x0200B1A8u   /* dword_200B1A8 */
-#define AFFINE_PARAMS   0x0200A6F0u   /* word_200A6F0: {pa, pb, pc, pd, ...} x 32, stride 12 */
-#define FRAME_RESETS    0x0802FD70u   /* off_802FD70: {u32 *buffer, u32 size}[4] */
-#define SPRITE_COUNT    0x03001950u   /* iSpritePoolUsed */
+#define SPRITE_POOL     0x03001150u /* iSpritePool: {attr0, attr1, attr2, ?, next} */
+#define FREE_OAM_COUNT  0x0200B1A8u /* dword_200B1A8 */
+#define AFFINE_PARAMS   0x0200A6F0u /* word_200A6F0: {pa, pb, pc, pd, ...} x 32, stride 12 */
+#define FRAME_RESETS    0x0802FD70u /* off_802FD70: {u32 *buffer, u32 size}[4] */
+#define SPRITE_COUNT    0x03001950u /* iSpritePoolUsed */
 
-#define NO_SPRITE 0xFF
+#define NO_SPRITE         0xFF
 #define OAM_HIDDEN_ATTR01 0x000000F0u /* y = 240: off screen */
 #define OAM_HIDDEN_ATTR2  0x0C00u     /* priority 3 */
 
@@ -35,11 +35,12 @@ IWRAM_CODE Next sprite_buildOamShadow(void) {
         s32 first = (s32)LD32(layer);
         for (s32 head = first + (s32)LD32(layer + 4) - 1; head >= first; head--) {
             for (u32 idx = LD8(head); idx != NO_SPRITE;) {
-                if (oam >= OAM_SHADOW_END)
+                if (oam >= OAM_SHADOW_END) {
                     goto full;
+                }
                 Rec_sprite_buildOamShadow_sprite *sprite = G(Rec_sprite_buildOamShadow_sprite, SPRITE_POOL + idx * 8);
-                ST32(oam, LD32((u32)(uintptr_t)sprite));             /* attr0, attr1 */
-                ST16(oam + 4, LD16((u32)(uintptr_t)sprite + 4));      /* attr2 */
+                ST32(oam, LD32((u32)(uintptr_t)sprite));         /* attr0, attr1 */
+                ST16(oam + 4, LD16((u32)(uintptr_t)sprite + 4)); /* attr2 */
                 oam += 8;
                 idx = LD8((u32)(uintptr_t)sprite + 7);
             }
@@ -71,7 +72,7 @@ full:
     }
     ST32(SPRITE_COUNT, 0);
 
-    R0 = saved_r12;            /* registers as the original leaves them */
+    R0 = saved_r12; /* registers as the original leaves them */
     R1 = 0;
     R2 = 0xFFFFFFFFu;
     R3 = 0;

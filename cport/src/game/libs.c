@@ -16,7 +16,7 @@ static inline call_SWI_CpuSet_result call_SWI_CpuSet(u32 r0, u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result){ R1, R2, R3 };
+    return (call_SWI_CpuSet_result){R1, R2, R3};
 }
 
 /* link_resetHardwareAndClearLinkBuffers_81440D8 - shut down the link-communication hardware (run before the
@@ -109,7 +109,7 @@ static void cpu_set_copy_16(u32 dest, u32 mode) {
  * interrupt, zeroes the data registers and software communication buffers. */
 void init_sio_and_clear_link_state(void) {
     u32 ime = A_InterruptMasterEnableRegister;
-    u32 ie  = A_InterruptEnableRegister;
+    u32 ie = A_InterruptEnableRegister;
 
     /* Save IME, mask out bits 6-7 from IE (disable SIO IRQ), restore IME */
     u16 ime_val = LD16(ime);
@@ -147,7 +147,7 @@ void init_sio_and_clear_link_state(void) {
     byte_2006E00.unk_00 = 0;
     byte_200F440 = 0;
     byte_200F448 = 0;
-    byte_2006E00.unk_01 = 0;   /* byte_2006E01 */
+    byte_2006E00.unk_01 = 0; /* byte_2006E01 */
     word_2006E02 = 0;
     word_2006E04 = 0;
 }
@@ -188,11 +188,14 @@ Next link_initAndReset_8144240(void) {
 
 /* ── link_stateMachineRunStep_8144250 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250;
+typedef struct {
+    u32 r4;
+} call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250;
 /* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250 call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250(void) {
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250
+call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250(void) {
     GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250){ R4 };
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250){R4};
 }
 
 void init_sio_and_clear_link_state(void);
@@ -213,12 +216,14 @@ static inline void call_sub_81443AC(void) {
     arm_timer3_irq();
 }
 
-typedef struct { u32 r4, r6, r8, r9, r10; } call_sub_81443FC_result;
+typedef struct {
+    u32 r4, r6, r8, r9, r10;
+} call_sub_81443FC_result;
 /* register form: generated wrapper: link_pushRingColumn_81443FC has no typed C interface yet */
 static inline call_sub_81443FC_result call_sub_81443FC(u32 r0) {
     R0 = r0;
     GUEST_CALL(link_pushRingColumn_81443FC);
-    return (call_sub_81443FC_result){ R4, R6, R8, R9, R10 };
+    return (call_sub_81443FC_result){R4, R6, R8, R9, R10};
 }
 
 void refresh_timer_rows(u16 *rows);
@@ -236,10 +241,7 @@ enum {
     LINK_STEP_FAIL = 5
 };
 
-enum {
-    LINK_REQUEST_START = 1,
-    LINK_REQUEST_CANCEL = 2
-};
+enum { LINK_REQUEST_START = 1, LINK_REQUEST_CANCEL = 2 };
 
 typedef struct {
     u32 status; /* packed link status word */
@@ -253,8 +255,9 @@ static LinkStepResult link_packStatus(void) {
     u32 status, bit8, bit9, bit16, bit17, bit18, bit20;
 
     status = LD8(A_byte_200F462) | (LD8(A_byte_200F463) << 2);
-    if (LD8(A_eTimerEnable200F460) == 8)
+    if (LD8(A_eTimerEnable200F460) == 8) {
         status |= 0x20;
+    }
 
     bit8 = LD8(A_byte_200F46C) << 8;
     bit9 = LD8(A_byte_200F471) << 9;
@@ -263,12 +266,14 @@ static LinkStepResult link_packStatus(void) {
     bit18 = LD8(A_byte_200F474) << 18;
     bit20 = LD8(A_byte_200F475) << 20;
 
-    if (LD8(A_byte_200F461) == LINK_STEP_TRANSFER)
+    if (LD8(A_byte_200F461) == LINK_STEP_TRANSFER) {
         status |= 0x40;
+    }
     status |= bit8 | bit9 | bit16 | bit17 | bit18 | bit20;
 
-    if (LD8(A_byte_200F462) > 3)
+    if (LD8(A_byte_200F462) > 3) {
         status |= 0x400000;
+    }
 
     result.status = status;
     result.r3 = bit8;
@@ -297,8 +302,9 @@ static LinkStepResult link_runStateMachineStep(u8 *requestAddr, u32 sendArg, u16
         u32 request = LD8(requestAddr);
 
         if (request == LINK_REQUEST_START) {
-            if (LD8(A_eTimerEnable200F460) != 0 && LD8(A_byte_200F463) > 1)
+            if (LD8(A_eTimerEnable200F460) != 0 && LD8(A_byte_200F463) > 1) {
                 ST8(A_byte_200F470, request);
+            }
         } else if (request == LINK_REQUEST_CANCEL) {
             ST8(A_byte_200F461, LINK_STEP_RESET);
             ST16(A_SIOData_Normal_8bitandUARTMode_, 0);
@@ -329,7 +335,7 @@ static LinkStepResult link_runStateMachineStep(u8 *requestAddr, u32 sendArg, u16
 
 /* link_stateMachineRunStep_8144250(r0 = request byte address, r1, r2) -> r0 = link status */
 Next link_stateMachineRunStep_8144250(void) {
-    const u32 saved[5] = { R4, R5, R6, R7, LR };
+    const u32 saved[5] = {R4, R5, R6, R7, LR};
     LinkStepResult step = link_runStateMachineStep(G(u8, R0), R1, G(u16, R2));
     R4 = saved[0], R5 = saved[1], R6 = saved[2], R7 = saved[3];
     R0 = R2 = step.status;
@@ -341,7 +347,7 @@ Next link_stateMachineRunStep_8144250(void) {
 
 /* ── ereader_updateTimerEnable_8144380 ── */
 /* SIO control mode check: bits 2-3 of the SIO control register must read 8. */
-#define SIO_MODE_MASK 0xC
+#define SIO_MODE_MASK     0xC
 #define SIO_MODE_EXPECTED 8
 
 /* Timer-enable value stored when the SIO mode and the companion flag allow it. */
@@ -353,10 +359,11 @@ void update_timer_enable(void) {
     u32 sio_mode = REG_SIOCNT & SIO_MODE_MASK;
     Rec_eTimerEnable200F460 *timer_enable = &eTimerEnable200F460;
 
-    if (sio_mode == SIO_MODE_EXPECTED && timer_enable->unk_02 == 0)
+    if (sio_mode == SIO_MODE_EXPECTED && timer_enable->unk_02 == 0) {
         timer_enable->unk_00 = TIMER_ENABLE_ON;
-    else
+    } else {
         timer_enable->unk_00 = 0;
+    }
 }
 
 /* ereader_updateTimerEnable_8144380(lr) -> none (returns via lr) */
@@ -374,8 +381,9 @@ enum {
 };
 
 void arm_timer3_irq(void) {
-    if (eTimerEnable200F460.unk_00 == 0)
+    if (eTimerEnable200F460.unk_00 == 0) {
         return;
+    }
 
     /* Configure Timer 3 for the link battle tick without starting it. */
     REG_TM3CNT_L = LINK_TIMER3_RELOAD;
@@ -402,9 +410,9 @@ Next link_setupTimer3Irq_81443AC(void) {
  * overflow flag is set and the source is left alone. */
 
 enum {
-    RING_ROWS = 8,             /* halfwords per entry */
-    RING_SLOTS = 30,           /* entries the ring holds */
-    RING_OVERFLOW_FLAG = 1     /* bit set when a push finds the ring full */
+    RING_ROWS = 8,         /* halfwords per entry */
+    RING_SLOTS = 30,       /* entries the ring holds */
+    RING_OVERFLOW_FLAG = 1 /* bit set when a push finds the ring full */
 };
 
 /* The ring table inside eTimerEnable200F460, layout as this function uses it. */
@@ -426,8 +434,9 @@ void drain_timer_buffer(u16 *src) {
         eTimerEnable200F460.unk_14 |= RING_OVERFLOW_FLAG;
     } else {
         u8 slot = count + eTimerEnable200F460.unk_210;
-        if (slot >= RING_SLOTS)
+        if (slot >= RING_SLOTS) {
             slot -= RING_SLOTS;
+        }
 
         for (u32 row = 0; row < RING_ROWS; row++) {
             u16 value = *src;
@@ -458,11 +467,11 @@ Next link_pushRingColumn_81443FC(void) {
 
 /* ── link_popRingColumnToRows_81444E4 ── */
 enum {
-    RING_PLANE_COUNT = 4,   /* source planes; one halfword of each goes into a row */
+    RING_PLANE_COUNT = 4, /* source planes; one halfword of each goes into a row */
     RING_ROW_COUNT = 8,
     RING_COLUMN_COUNT = 30,
     RING_LAST_COLUMN = RING_COLUMN_COUNT - 1,
-    ROW_STRIDE = 4          /* halfwords from one output row to the next */
+    ROW_STRIDE = 4 /* halfwords from one output row to the next */
 };
 
 /* The ring of source halfwords inside the timer block, layout as this function uses it. */
@@ -476,8 +485,9 @@ static void zero_timer_rows(u16 *rows) {
     for (u32 row = 0; row < RING_ROW_COUNT; row++) {
         u32 entries = eTimerEnable200F460.unk_03;
         u16 *dst = &rows[row * ROW_STRIDE];
-        for (u32 j = 0; j < entries; j++)
+        for (u32 j = 0; j < entries; j++) {
             dst[j] = 0;
+        }
     }
 }
 
@@ -490,8 +500,9 @@ static void copy_timer_rows(u16 *rows) {
         u32 entries = eTimerEnable200F460.unk_03;
         u32 column = eTimerEnable200F460.unk_994;
         u16 *dst = &rows[row * ROW_STRIDE];
-        for (u32 j = 0; j < entries; j++)
+        for (u32 j = 0; j < entries; j++) {
             dst[j] = ring->cells[j][row][column];
+        }
     }
 }
 
@@ -513,8 +524,9 @@ void refresh_timer_rows(u16 *rows) {
         --timer->unk_995;
 
         /* advance the ring column, wrapping after the last one */
-        if (++timer->unk_994 > RING_LAST_COLUMN)
+        if (++timer->unk_994 > RING_LAST_COLUMN) {
             timer->unk_994 = 0;
+        }
 
         timer->unk_0C = 0;
     }
@@ -537,20 +549,20 @@ static inline void call_libSIOControlStart(void) {
 }
 
 enum {
-    SIO_MODE_DIRECT_START  = 2,  /* link mode: an armed timer starts the transfer at once */
-    SIO_MODE_DELAYED_START = 4,  /* link mode: an armed timer may wait before starting */
-    SIO_LINK_STATE_READY   = 2,  /* link state that lets ticks count towards the latch */
-    SIO_TICK_LIMIT         = 6,  /* the tick count must be above this to act */
-    SIO_WAIT_COUNT_LIMIT   = 8,  /* up to this count, the start depends on the ready flag */
-    SIO_PHASE_WAITING      = 1,  /* armed, but the ready flag is not set yet */
-    SIO_PHASE_TICKS_PASSED = 2   /* enough ticks passed with the timer not armed */
+    SIO_MODE_DIRECT_START = 2,  /* link mode: an armed timer starts the transfer at once */
+    SIO_MODE_DELAYED_START = 4, /* link mode: an armed timer may wait before starting */
+    SIO_LINK_STATE_READY = 2,   /* link state that lets ticks count towards the latch */
+    SIO_TICK_LIMIT = 6,         /* the tick count must be above this to act */
+    SIO_WAIT_COUNT_LIMIT = 8,   /* up to this count, the start depends on the ready flag */
+    SIO_PHASE_WAITING = 1,      /* armed, but the ready flag is not set yet */
+    SIO_PHASE_TICKS_PASSED = 2  /* enough ticks passed with the timer not armed */
 };
 
 /* Bytes of the SIO timer block that the header record leaves unnamed; layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x11];
-    u8 unk_11;       /* cleared together with the other status bytes */
-    u8 Ready;        /* nonzero lets a delayed start go ahead */
+    u8 unk_11; /* cleared together with the other status bytes */
+    u8 Ready;  /* nonzero lets a delayed start go ahead */
     u8 pad_13[2];
     u8 Phase;
 } SioTimerStatus;
@@ -569,10 +581,12 @@ static void sio_start_and_latch(void) {
 
     call_libSIOControlStart();
     linkState = byte_200F454;
-    if (linkState != SIO_LINK_STATE_READY)
+    if (linkState != SIO_LINK_STATE_READY) {
         return;
-    if (!sio_tick_passed_limit())
+    }
+    if (!sio_tick_passed_limit()) {
         return;
+    }
 
     status->Phase = linkState;
     eTimerEnable200F460.unk_02 = 0;
@@ -592,8 +606,9 @@ static void poll_sio_control(void) {
             sio_start_and_latch();
             return;
         }
-        if (mode != SIO_MODE_DELAYED_START)
+        if (mode != SIO_MODE_DELAYED_START) {
             return;
+        }
 
         if (eTimerEnable200F460.unk_0D <= SIO_WAIT_COUNT_LIMIT) {
             if (status->Ready == 0) {
@@ -606,18 +621,21 @@ static void poll_sio_control(void) {
         }
 
         /* Count above the limit: unless the phase is still set, clear the count and start. */
-        if (status->Phase != 0)
+        if (status->Phase != 0) {
             return;
+        }
         eTimerEnable200F460.unk_0D = 0;
         sio_start_and_latch();
         return;
     }
 
     /* Timer not armed: only the two link modes count ticks. */
-    if (mode != SIO_MODE_DELAYED_START && mode != SIO_MODE_DIRECT_START)
+    if (mode != SIO_MODE_DELAYED_START && mode != SIO_MODE_DIRECT_START) {
         return;
-    if (!sio_tick_passed_limit())
+    }
+    if (!sio_tick_passed_limit()) {
         return;
+    }
 
     if (mode == SIO_MODE_DELAYED_START) {
         status->Phase = SIO_PHASE_TICKS_PASSED;
@@ -671,18 +689,22 @@ Next libSIO814469C(void) {
 
 /* ── sio_linkStateUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7, r8, r9; } call_sio_processMultiPayloads_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9;
+} call_sio_processMultiPayloads_result;
 /* register form: generated wrapper: sio_processMultiPayloads has no typed C interface yet */
 static inline call_sio_processMultiPayloads_result call_sio_processMultiPayloads(void) {
     GUEST_CALL(sio_processMultiPayloads);
-    return (call_sio_processMultiPayloads_result){ R5, R6, R7, R8, R9 };
+    return (call_sio_processMultiPayloads_result){R5, R6, R7, R8, R9};
 }
 
-typedef struct { u32 r12; } call_sub_8144AFC_result;
+typedef struct {
+    u32 r12;
+} call_sub_8144AFC_result;
 /* register form: generated wrapper: sio_sendNextWord_8144AFC has no typed C interface yet */
 static inline call_sub_8144AFC_result call_sub_8144AFC(void) {
     GUEST_CALL(sio_sendNextWord_8144AFC);
-    return (call_sub_8144AFC_result){ R12 };
+    return (call_sub_8144AFC_result){R12};
 }
 
 void timer3_enable_update(void);
@@ -691,11 +713,13 @@ static inline void call_sio_timer3EnableUpdate(void) {
     timer3_enable_update();
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_multiStartProbe_result;
+typedef struct {
+    u32 r0, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_multiStartProbe_result;
 /* register form: generated wrapper: rfu_multiStartProbe has no typed C interface yet */
 static inline call_rfu_multiStartProbe_result call_rfu_multiStartProbe(void) {
     GUEST_CALL(rfu_multiStartProbe);
-    return (call_rfu_multiStartProbe_result){ R0, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_multiStartProbe_result){R0, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
 /* sio_linkStateUpdate: 081446AC-0814474C
@@ -727,8 +751,9 @@ static u32 link_state_update(u32 entry_r4) {
             }
         } else {
             /* Fill four bytes at block+0x2A with 0xFF. */
-            for (u32 i = 0; i < 4; i++)
+            for (u32 i = 0; i < 4; i++) {
                 ST8((u32)(uintptr_t)block + 0x2A + i, 0xFF);
+            }
         }
     } else if (link_state == 4) {
         call_sio_processMultiPayloads();
@@ -782,25 +807,24 @@ Next libSIOControlStart(void) {
  * otherwise 0. Outputs: r0 = result, r12 = lowest nonzero slot value (or 0xFFFF). */
 
 /* Link block at A_eTimerEnable200F460, field by field. */
-#define LINK_OWN_SLOT_ADDR      byte_200F462           /* this unit's slot number */
-#define LINK_PLAYER_COUNT_ADDR  byte_200F463           /* players counted by this probe */
-#define LINK_SLOT_VALUES_ADDR   A_dword_200F464          /* copy of SIOMULTI0..3, 4 halfwords */
-#define LINK_SLOT_STATUS_ADDR   (A_eTimerEnable200F460 + 0x2A) /* 4 status bytes, one per slot */
-#define LINK_REQUEST_ADDR       byte_200F470           /* 1 = alternate SIO mode; cleared on use */
-#define LINK_ASSIGNED_ID_ADDR   byte_200F471           /* (lowest slot id & 3) + 1, or 0 */
-#define LINK_LAST_COUNT_ADDR    byte_2006E00           /* player count of the previous probe */
+#define LINK_OWN_SLOT_ADDR     byte_200F462                   /* this unit's slot number */
+#define LINK_PLAYER_COUNT_ADDR byte_200F463                   /* players counted by this probe */
+#define LINK_SLOT_VALUES_ADDR  A_dword_200F464                /* copy of SIOMULTI0..3, 4 halfwords */
+#define LINK_SLOT_STATUS_ADDR  (A_eTimerEnable200F460 + 0x2A) /* 4 status bytes, one per slot */
+#define LINK_REQUEST_ADDR      byte_200F470                   /* 1 = alternate SIO mode; cleared on use */
+#define LINK_ASSIGNED_ID_ADDR  byte_200F471                   /* (lowest slot id & 3) + 1, or 0 */
+#define LINK_LAST_COUNT_ADDR   byte_2006E00                   /* player count of the previous probe */
 
-#define SIO_CNT_REQUESTED  0x8FFF   /* SIOCNT when the request flag is set */
-#define SIO_CNT_DEFAULT    0xA6C0   /* SIOCNT otherwise */
-#define SLOT_EMPTY         0xFFFF   /* slot value of an unused slot */
-#define SLOT_TAGGED        0xFF00   /* slot value that marks the slot as "tagged" */
-#define SLOT_READY         0xA6C0   /* slot value; low two bits are ignored when matching */
-#define SLOT_ALTERNATE     0x8FFF   /* slot value accepted as a player */
-#define STATUS_NONE        0xFF
-#define STATUS_PLAYER      1
-#define STATUS_TAGGED      2
-#define PROBE_SLOTS        4
-
+#define SIO_CNT_REQUESTED 0x8FFF /* SIOCNT when the request flag is set */
+#define SIO_CNT_DEFAULT   0xA6C0 /* SIOCNT otherwise */
+#define SLOT_EMPTY        0xFFFF /* slot value of an unused slot */
+#define SLOT_TAGGED       0xFF00 /* slot value that marks the slot as "tagged" */
+#define SLOT_READY        0xA6C0 /* slot value; low two bits are ignored when matching */
+#define SLOT_ALTERNATE    0x8FFF /* slot value accepted as a player */
+#define STATUS_NONE       0xFF
+#define STATUS_PLAYER     1
+#define STATUS_TAGGED     2
+#define PROBE_SLOTS       4
 
 /* Choose the SIOCNT mode from the request flag, then clear the flag. */
 static void select_sio_mode(void) {
@@ -834,8 +858,9 @@ static ProbeResult scan_slots(void) {
     u32 slot;
 
     select_sio_mode();
-    for (slot = 0; slot < PROBE_SLOTS; slot++)
+    for (slot = 0; slot < PROBE_SLOTS; slot++) {
         ST8(LINK_SLOT_STATUS_ADDR + slot, STATUS_NONE);
+    }
     copy_slot_values();
 
     for (slot = 0; slot < PROBE_SLOTS; slot++) {
@@ -843,8 +868,9 @@ static ProbeResult scan_slots(void) {
         if (slot_is_player(value)) {
             ST8(LINK_SLOT_STATUS_ADDR + slot, value == SLOT_TAGGED ? STATUS_TAGGED : STATUS_PLAYER);
             count++;
-            if (value != 0 && value < lowest_id)
+            if (value != 0 && value < lowest_id) {
                 lowest_id = value;
+            }
         } else if (value != SLOT_EMPTY) {
             /* Unknown occupant: mark its slot and stop scanning. */
             ST8(LINK_SLOT_STATUS_ADDR + slot, STATUS_NONE);
@@ -863,8 +889,9 @@ static ProbeResult scan_slots(void) {
         return (ProbeResult){0, lowest_id};
     }
     /* Same player count as last time and slot 0 reads 0x8FFF: report 1, store nothing more. */
-    if (count == LINK_LAST_COUNT_ADDR.unk_00 && LD16(LINK_SLOT_VALUES_ADDR) == SLOT_ALTERNATE)
+    if (count == LINK_LAST_COUNT_ADDR.unk_00 && LD16(LINK_SLOT_VALUES_ADDR) == SLOT_ALTERNATE) {
         return (ProbeResult){1, lowest_id};
+    }
 
     lowest_id &= 3;
     LINK_ASSIGNED_ID_ADDR = lowest_id + 1;
@@ -874,8 +901,9 @@ static ProbeResult scan_slots(void) {
 
 ProbeResult probe_multiplayer_start(void) {
     u32 link_state = byte_200F454;
-    if (link_state == 0 || link_state == 2)
+    if (link_state == 0 || link_state == 2) {
         return scan_slots();
+    }
 
     /* Other link states only re-arm the SIO mode and copy the slot values. */
     select_sio_mode();
@@ -900,18 +928,18 @@ static inline void call_copy_storeHalfwordRecord(u32 value, u32 index, u32 strid
 
 enum {
     SIO_PLAYER_SLOTS = 4,
-    SIO_RECEIVED_WORDS = 2,          /* the four halfwords as two words */
-    SIO_SAVED_WORDS = 7,             /* words the caller leaves above the received ones */
+    SIO_RECEIVED_WORDS = 2, /* the four halfwords as two words */
+    SIO_SAVED_WORDS = 7,    /* words the caller leaves above the received ones */
     SIO_HALFWORDS_PER_WORD = 2,
     SIO_FRAME_WORDS = SIO_RECEIVED_WORDS + SIO_SAVED_WORDS,
     SIO_FRAME_HALFWORDS = SIO_FRAME_WORDS * SIO_HALFWORDS_PER_WORD,
 
-    SIO_RING_FRAMES = 30,            /* length of the receive ring */
-    SIO_PACKETS_PER_CYCLE = 8,       /* halfwords collected per ring entry */
+    SIO_RING_FRAMES = 30,      /* length of the receive ring */
+    SIO_PACKETS_PER_CYCLE = 8, /* halfwords collected per ring entry */
     SIO_IDLE_PAYLOAD = 0xFF00,
 
-    SIO_PLAYER_TYPE_STREAM = 1,      /* halfwords go into the receive ring */
-    SIO_PLAYER_TYPE_WORD = 2,        /* halfwords update one value per player */
+    SIO_PLAYER_TYPE_STREAM = 1, /* halfwords go into the receive ring */
+    SIO_PLAYER_TYPE_WORD = 2,   /* halfwords update one value per player */
 
     SIO_MODE_HANDSHAKE = 0,
     SIO_MODE_COUNT_AND_SUM = 3,
@@ -952,8 +980,9 @@ typedef struct {
 
 /* The halfword received for `player`. */
 static u16 sio_payload(const SioPayloads *payloads, u8 player) {
-    if (player < SIO_FRAME_HALFWORDS)
+    if (player < SIO_FRAME_HALFWORDS) {
         return payloads->stack_view.halfwords[player];
+    }
     return payloads->caller_stack[player - SIO_FRAME_HALFWORDS];
 }
 
@@ -966,11 +995,13 @@ static void sio_check_handshake(const SioPayloads *payloads) {
         u8 type = link->PlayerTypes[player];
 
         if (type == SIO_PLAYER_TYPE_STREAM) {
-            if (word_200F476 != sio_payload(payloads, player) && byte_2006E01 != 0)
-                byte_200F473 = type;    /* checksum mismatch */
+            if (word_200F476 != sio_payload(payloads, player) && byte_2006E01 != 0) {
+                byte_200F473 = type; /* checksum mismatch */
+            }
         } else if (type == SIO_PLAYER_TYPE_WORD) {
-            if (sio_payload(payloads, player) == SIO_IDLE_PAYLOAD)
+            if (sio_payload(payloads, player) == SIO_IDLE_PAYLOAD) {
                 link->WordSums[player] = 0;
+            }
         }
     }
 
@@ -995,12 +1026,13 @@ static void sio_store_payloads(const SioPayloads *payloads, u8 slot) {
         } else if (type == SIO_PLAYER_TYPE_WORD) {
             u8 mode = link->Mode;
 
-            if (mode == SIO_MODE_LATEST)
+            if (mode == SIO_MODE_LATEST) {
                 link->LatestWords[player] = sio_payload(payloads, player);
-            else if (mode == SIO_MODE_COUNT_AND_SUM)
+            } else if (mode == SIO_MODE_COUNT_AND_SUM) {
                 link->WordSums[player] += sio_payload(payloads, player) + 1;
-            else if (mode == SIO_MODE_SUM)
+            } else if (mode == SIO_MODE_SUM) {
                 link->WordSums[player] += sio_payload(payloads, player);
+            }
         }
     }
 }
@@ -1010,9 +1042,9 @@ static void sio_handle_payloads(const SioPayloads *payloads) {
     SioLinkState *link = (SioLinkState *)&eTimerEnable200F460;
     u8 player, pending, slot, packet;
 
-    for (player = 0; player < SIO_PLAYER_SLOTS; player++)
-        call_copy_storeHalfwordRecord(sio_payload(payloads, player), player,
-                                      eSioMultiPayloadFlags);
+    for (player = 0; player < SIO_PLAYER_SLOTS; player++) {
+        call_copy_storeHalfwordRecord(sio_payload(payloads, player), player, eSioMultiPayloadFlags);
+    }
 
     if (link->Mode == SIO_MODE_HANDSHAKE) {
         sio_check_handshake(payloads);
@@ -1021,13 +1053,15 @@ static void sio_handle_payloads(const SioPayloads *payloads) {
 
     pending = link->PendingCount;
     slot = pending + link->ReadPos;
-    if (slot >= SIO_RING_FRAMES)
+    if (slot >= SIO_RING_FRAMES) {
         slot -= SIO_RING_FRAMES;
+    }
 
-    if (pending < SIO_RING_FRAMES)
+    if (pending < SIO_RING_FRAMES) {
         sio_store_payloads(payloads, slot);
-    else
+    } else {
         byte_200F474 |= SIO_ERROR_RING_FULL;
+    }
 
     packet = ++link->PacketIndex;
 
@@ -1051,8 +1085,9 @@ void sio_process_multi_payloads(const SioSavedWords *saved, const u16 *caller_st
     payloads.stack_view.words[0] = lower_players;
     payloads.stack_view.words[1] = upper_players;
 
-    for (i = 0; i < SIO_SAVED_WORDS; i++)
+    for (i = 0; i < SIO_SAVED_WORDS; i++) {
         payloads.stack_view.words[SIO_RECEIVED_WORDS + i] = saved->words[i];
+    }
     payloads.caller_stack = caller_stack;
 
     sio_handle_payloads(&payloads);
@@ -1060,7 +1095,7 @@ void sio_process_multi_payloads(const SioSavedWords *saved, const u16 *caller_st
 
 /* sio_processMultiPayloads() */
 Next sio_processMultiPayloads(void) {
-    const SioSavedWords saved = { { R8, R9, R4, R5, R6, R7, LR } };
+    const SioSavedWords saved = {{R8, R9, R4, R5, R6, R7, LR}};
     sio_process_multi_payloads(&saved, G(u16, SP));
     RETURN_TO_CALLER();
 }
@@ -1068,9 +1103,9 @@ Next sio_processMultiPayloads(void) {
 /* ── sio_sendNextWord_8144AFC ── */
 /* Serial link send sequence kept in the eTimerEnable200F460 block. */
 enum {
-    WORDS_PER_PHASE = 30,                       /* halfwords in one phase's row of the send table */
-    LAST_WORD_INDEX = WORDS_PER_PHASE - 1,      /* the word index wraps to 0 after this one */
-    PHASE_INPUT = 8                             /* phase that sends the input word */
+    WORDS_PER_PHASE = 30,                  /* halfwords in one phase's row of the send table */
+    LAST_WORD_INDEX = WORDS_PER_PHASE - 1, /* the word index wraps to 0 after this one */
+    PHASE_INPUT = 8                        /* phase that sends the input word */
 };
 
 /* The eTimerEnable200F460 block, layout as this function uses it: one row of halfwords to send per phase. */
@@ -1094,15 +1129,17 @@ u32 update_timer_link_state(void) {
         } else {
             /* Count down, then advance the word index and wrap it. */
             eTimerEnable200F460.unk_211--;
-            if (++eTimerEnable200F460.unk_210 > LAST_WORD_INDEX)
+            if (++eTimerEnable200F460.unk_210 > LAST_WORD_INDEX) {
                 eTimerEnable200F460.unk_210 = 0;
+            }
         }
         return A_eTimerEnable200F460;
     }
 
     /* Phase 0 with an expired countdown raises the sync flag. */
-    if (phase == 0 && eTimerEnable200F460.unk_211 == 0)
+    if (phase == 0 && eTimerEnable200F460.unk_211 == 0) {
         byte_2006DFE = 1;
+    }
 
     if (byte_2006DFE != 0) {
         REG_SIOMLT_SEND = 0;
@@ -1129,8 +1166,9 @@ Next sio_sendNextWord_8144AFC(void) {
 /* If the game's Timer3 flag is set, stop Timer3 and put its reload value back.
  * The timer is left stopped. Returns whether the flag was set. */
 bool stop_and_reload_timer3(void) {
-    if (!eTimerEnable200F460.unk_00)
+    if (!eTimerEnable200F460.unk_00) {
         return false;
+    }
 
     u16 control = REG_TM3CNT_H;
     REG_TM3CNT_H = control & ~TIMER_ENABLE_BIT;
@@ -1149,10 +1187,7 @@ Next libStopAndReloadTimer3If_eTimerEnable200F460(void) {
 /* sio_timer3EnableUpdate: once the link-state byte reaches the stop state,
  * clear the enable flag and the state byte. Otherwise, if the enable flag is
  * set, turn on the enable bit of timer 3 (the multiplayer clock timer). */
-enum {
-    LINK_STATE_STOP_TIMER = 8,
-    TIMER3_CONTROL_ENABLE = 0x80
-};
+enum { LINK_STATE_STOP_TIMER = 8, TIMER3_CONTROL_ENABLE = 0x80 };
 
 void timer3_enable_update(void) {
     if (eTimerEnable200F460.unk_29 == LINK_STATE_STOP_TIMER) {
@@ -1161,8 +1196,9 @@ void timer3_enable_update(void) {
         return;
     }
 
-    if (eTimerEnable200F460.unk_00 != 0)
+    if (eTimerEnable200F460.unk_00 != 0) {
         REG_TM3CNT_H |= TIMER3_CONTROL_ENABLE;
+    }
 }
 
 /* sio_timer3EnableUpdate(lr) -> nothing */
@@ -1294,7 +1330,7 @@ Next link_getByte200F448_8144D24(void) {
 
 /* ── eEnableTimer5 ── */
 enum {
-    ENABLED_TIMER_CHANNEL = 5   /* the timer channel switched on here */
+    ENABLED_TIMER_CHANNEL = 5 /* the timer channel switched on here */
 };
 
 /* Enable timer channel 5 in the timer-enable block. Returns the block's address. */
@@ -1317,10 +1353,12 @@ enum {
 /* Returns 1 if either battle-state byte (byte_200F440 or byte_200F448) is above STATE_BYTE_MAX, else 0.
  * The original loads the second byte only when the first is in range. */
 static u32 is_either_state_byte_above_five(void) {
-    if (byte_200F440 > STATE_BYTE_MAX)
+    if (byte_200F440 > STATE_BYTE_MAX) {
         return 1;
-    if (byte_200F448 > STATE_BYTE_MAX)
+    }
+    if (byte_200F448 > STATE_BYTE_MAX) {
         return 1;
+    }
     return 0;
 }
 
@@ -1332,22 +1370,28 @@ Next isByte200F440Or200F448Above5_8144D3C(void) {
 
 /* ── rfu_softResetLinkState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r5, r6, r7, r8, r12; } call_rfu_REQBN_softReset_and_checkID_result_rfu_softResetLinkState;
+typedef struct {
+    u32 r0, r3, r5, r6, r7, r8, r12;
+} call_rfu_REQBN_softReset_and_checkID_result_rfu_softResetLinkState;
 /* register form: generated wrapper: rfu_REQBN_softReset_and_checkID has no typed C interface yet */
-static inline call_rfu_REQBN_softReset_and_checkID_result_rfu_softResetLinkState call_rfu_REQBN_softReset_and_checkID_rfu_softResetLinkState(u32 r6) {
+static inline call_rfu_REQBN_softReset_and_checkID_result_rfu_softResetLinkState
+call_rfu_REQBN_softReset_and_checkID_rfu_softResetLinkState(u32 r6) {
     R6 = r6;
     GUEST_CALL(rfu_REQBN_softReset_and_checkID);
-    return (call_rfu_REQBN_softReset_and_checkID_result_rfu_softResetLinkState){ R0, R3, R5, R6, R7, R8, R12 };
+    return (call_rfu_REQBN_softReset_and_checkID_result_rfu_softResetLinkState){R0, R3, R5, R6, R7, R8, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_reqEndConnection_result_rfu_softResetLinkState;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_reqEndConnection_result_rfu_softResetLinkState;
 /* register form: generated wrapper: rfu_reqEndConnection has no typed C interface yet */
-static inline call_rfu_reqEndConnection_result_rfu_softResetLinkState call_rfu_reqEndConnection_rfu_softResetLinkState(void) {
+static inline call_rfu_reqEndConnection_result_rfu_softResetLinkState call_rfu_reqEndConnection_rfu_softResetLinkState(
+    void) {
     GUEST_CALL(rfu_reqEndConnection);
-    return (call_rfu_reqEndConnection_result_rfu_softResetLinkState){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_reqEndConnection_result_rfu_softResetLinkState){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-#define RFU_SOFT_RESET_ID 0x8001  /* ID check result from a soft-reset wireless adapter */
+#define RFU_SOFT_RESET_ID 0x8001 /* ID check result from a soft-reset wireless adapter */
 
 /* Soft-reset the wireless adapter, clear the link state at eStruct200FE00 and end any
  * connection. Returns the adapter ID check result. */
@@ -1356,8 +1400,9 @@ static inline call_rfu_reqEndConnection_result_rfu_softResetLinkState call_rfu_r
  * r2 argument, so r2 has to be set before the call. */
 u32 soft_reset_link_state(u32 r6) {
     u32 adapter_id = call_rfu_REQBN_softReset_and_checkID_rfu_softResetLinkState(r6).r0;
-    if (adapter_id == RFU_SOFT_RESET_ID)
+    if (adapter_id == RFU_SOFT_RESET_ID) {
         ST8(A_byte_200FE08, 1);
+    }
 
     /* States 1 and 0x17 are kept across the reset; any other state is cleared. */
     u32 link_state = LD8(A_byte_200FE04);
@@ -1394,17 +1439,18 @@ SendDataResult send_data_in_frame(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9
  * byte_200FE03 is cleared and the byte passed in is sent. Returns what the send
  * request leaves behind. The carried values are only forwarded to the send
  * request. */
-SendDataResult send_link_state(u8 requested_value, u32 carried_a, u32 carried_b, u32 carried_c,
-                               u32 carried_d, u32 carried_e, u32 carried_f) {
+SendDataResult send_link_state(u8 requested_value, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
+                               u32 carried_e, u32 carried_f) {
     u8 link_busy = *(u8 *)dword_2010CC0;
     u8 value_to_send = requested_value;
 
     if (link_busy == 0) {
         /* Idle link: report the ready flag. */
-        if (byte_200FE02 == 1)
+        if (byte_200FE02 == 1) {
             value_to_send = 1;
-        else
+        } else {
             value_to_send = 0;
+        }
     } else {
         /* Link busy: clear the pending flag and send the requested value. */
         byte_200FE03 = 0;
@@ -1445,7 +1491,7 @@ void set_rfu_req_callback(u32 callback);
 enum {
     RFU_INIT_OK_rfu_initREQ = 0,
     RFU_INIT_NO_ARGUMENT = 4,
-    RFU_INIT_STATE_UNSET = 0xFF   /* initial value of the state byte after the clear */
+    RFU_INIT_STATE_UNSET = 0xFF /* initial value of the state byte after the clear */
 };
 
 /* Wireless REQ state block, layout as this function uses it. */
@@ -1462,7 +1508,7 @@ RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44) {
 
     if (value40 == 0) {
         result.status = RFU_INIT_NO_ARGUMENT;
-        result.flag_lhs = value40;   /* flags of the zero check: value40 - 0 */
+        result.flag_lhs = value40; /* flags of the zero check: value40 - 0 */
         result.flag_rhs = 0;
         return result;
     }
@@ -1492,19 +1538,22 @@ Next rfu_initREQ(void) {
 
 /* ── rfu_clearConnectionInfo ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_SWI_CpuSet_result_rfu_clearConnectionInfo;
+typedef struct {
+    u32 r1, r2, r3;
+} call_SWI_CpuSet_result_rfu_clearConnectionInfo;
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_clearConnectionInfo call_SWI_CpuSet_rfu_clearConnectionInfo(u32 r0, u32 r1, u32 r2) {
+static inline call_SWI_CpuSet_result_rfu_clearConnectionInfo call_SWI_CpuSet_rfu_clearConnectionInfo(u32 r0, u32 r1,
+                                                                                                     u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_clearConnectionInfo){ R1, R2, R3 };
+    return (call_SWI_CpuSet_result_rfu_clearConnectionInfo){R1, R2, R3};
 }
 
 enum {
-    CPUSET_FILL = 0x01000000,          /* CpuSet mode: repeat one source halfword */
-    CONNECTION_INFO_HALFWORDS = 0x20,  /* 0x40 bytes */
+    CPUSET_FILL = 0x01000000,         /* CpuSet mode: repeat one source halfword */
+    CONNECTION_INFO_HALFWORDS = 0x20, /* 0x40 bytes */
     CONNECTION_INFO_NONE = 0xFF
 };
 
@@ -1512,7 +1561,7 @@ enum {
  * then set its byte at offset 6 to 0xFF. */
 /* register form: CpuSet takes the guest address of the zero fill value, which lives on the guest stack */
 void clear_connection_info(void) {
-    SP -= 12;  /* same stack depth as the original, so the fill source has the same address */
+    SP -= 12; /* same stack depth as the original, so the fill source has the same address */
     ST16(SP, 0);
     call_SWI_CpuSet_rfu_clearConnectionInfo(SP, A_eStruct200FE00, CPUSET_FILL | CONNECTION_INFO_HALFWORDS);
     ST8(A_byte_200FE06, CONNECTION_INFO_NONE);
@@ -1532,7 +1581,6 @@ enum {
     INITIAL_CONN_PHASE = 2 /* value the connection state starts in for a new target */
 };
 
-
 /* rfu_initConnState: clear the RFU connection state, then fill the state block
  * from the connection record `conn`. Also returns the record's byte at +0x10, which
  * the original's final compare tests. */
@@ -1548,8 +1596,9 @@ InitConnStateResult init_conn_state(Rec_init_conn_state_conn *conn) {
     word_200FE18 = conn->unk_14;
 
     result.hasFlagByte = conn->unk_10;
-    if (result.hasFlagByte != 0)
+    if (result.hasFlagByte != 0) {
         byte_200FE0B = 1;
+    }
     return result;
 }
 
@@ -1568,17 +1617,14 @@ Next rfu_initConnState(void) {
  * Clears the state bytes, sets byte +6 to 0xFF, and zeroes two tables of
  * CONN_SLOT_COUNT halfwords each.
  * Returns where the second table's walk ended, its start and the slot count. */
-enum {
-    CONN_SLOT_COUNT = 4,
-    CONN_UNK_06_SENTINEL = 0xFF
-};
+enum { CONN_SLOT_COUNT = 4, CONN_UNK_06_SENTINEL = 0xFF };
 
 /* The two per-slot tables of eStruct200FE00, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x28];
-    u16 unk_28[CONN_SLOT_COUNT];   /* first slot table */
+    u16 unk_28[CONN_SLOT_COUNT]; /* first slot table */
     u8 pad_30[4];
-    u16 unk_34[CONN_SLOT_COUNT];   /* second slot table */
+    u16 unk_34[CONN_SLOT_COUNT]; /* second slot table */
 } ConnSlotTables;
 
 ConnStateRegs clear_conn_state(void) {
@@ -1602,11 +1648,7 @@ ConnStateRegs clear_conn_state(void) {
     }
 
     /* Loop exit state: last entry of the second table, that table, slot count. */
-    ConnStateRegs end = {
-        (uintptr_t)&tables->unk_34[CONN_SLOT_COUNT - 1],
-        (uintptr_t)tables->unk_34,
-        CONN_SLOT_COUNT
-    };
+    ConnStateRegs end = {(uintptr_t)&tables->unk_34[CONN_SLOT_COUNT - 1], (uintptr_t)tables->unk_34, CONN_SLOT_COUNT};
     return end;
 }
 
@@ -1614,18 +1656,18 @@ Next rfu_clearConnState(void) {
     ConnStateRegs regs = clear_conn_state();
     R2 = regs.table_address;
     R3 = regs.slot_count;
-    SET_FLAGS_CMP(R3, 3);       /* the loop's exit compare: CMP r3, #3 */
+    SET_FLAGS_CMP(R3, 3); /* the loop's exit compare: CMP r3, #3 */
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200FE00_setUnk04To15h ── */
 enum {
-    STRUCT_200FE00_UNK04_MARK = 0x15   /* value this function puts in the byte at eStruct200FE00 + 0x04 */
+    STRUCT_200FE00_UNK04_MARK = 0x15 /* value this function puts in the byte at eStruct200FE00 + 0x04 */
 };
 
 /* Mark the byte at offset 4 of the eStruct200FE00 block. */
 void set_eStruct200FE00_unk04_to_15h(void) {
-    byte_200FE04 = STRUCT_200FE00_UNK04_MARK;   /* same address as eStruct200FE00 + 0x4 */
+    byte_200FE04 = STRUCT_200FE00_UNK04_MARK; /* same address as eStruct200FE00 + 0x4 */
 }
 
 /* eStruct200FE00_setUnk04To15h: no inputs or outputs. */
@@ -1690,8 +1732,9 @@ typedef struct {
 static u32 find_list_terminator(const u16 *list) {
     u32 i;
     for (i = 0; i < LIST_MAX_ENTRIES; i++) {
-        if (list[i] == LIST_TERMINATOR)
+        if (list[i] == LIST_TERMINATOR) {
             return i;
+        }
     }
     return LIST_MAX_ENTRIES;
 }
@@ -1700,9 +1743,9 @@ static u32 find_list_terminator(const u16 *list) {
  * error as the step status. */
 static ConnStepResult_sub_8144EF8 report_status(u32 status) {
     word_200FE14.unk_00 = status;
-    u32 callback_leftover = call_rfu_fireConnCallbackAndClearState_sub_8144EF8(LINK_ERROR_CALLBACK_COMMAND,
-                                                                              LINK_ERROR_CALLBACK_RESULT);
-    return (ConnStepResult_sub_8144EF8){ status, callback_leftover };
+    u32 callback_leftover =
+        call_rfu_fireConnCallbackAndClearState_sub_8144EF8(LINK_ERROR_CALLBACK_COMMAND, LINK_ERROR_CALLBACK_RESULT);
+    return (ConnStepResult_sub_8144EF8){status, callback_leftover};
 }
 
 /* One step of the link-connection state machine.
@@ -1714,17 +1757,21 @@ ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, 
     u8 state = byte_200FE04;
 
     /* Busy unless idle, or restartable with mode 1. */
-    bool busy = (state != LINK_STATE_IDLE_rfu_setStateWithHalfwordList_8144EF8) && !(state == LINK_STATE_RESTARTABLE && mode == 1);
-    if (busy)
+    bool busy = (state != LINK_STATE_IDLE_rfu_setStateWithHalfwordList_8144EF8) &&
+                !(state == LINK_STATE_RESTARTABLE && mode == 1);
+    if (busy) {
         return report_status(LINK_ERROR_BUSY);
+    }
 
     /* Master/slave check: only the low byte of the return value matters. */
-    if ((u8)call_rfu_getMasterSlave_sub_8144EF8() == 0)
+    if ((u8)call_rfu_getMasterSlave_sub_8144EF8() == 0) {
         return report_status(LINK_ERROR_SLAVE);
+    }
 
     u32 terminator_index = find_list_terminator(list);
-    if (terminator_index == LIST_MAX_ENTRIES)
+    if (terminator_index == LIST_MAX_ENTRIES) {
         return report_status(LINK_ERROR_NO_TERMINATOR);
+    }
 
     /* Success: update the link state block. */
     if (mode > 1) {
@@ -1739,8 +1786,9 @@ ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, 
         byte_200FE04 = LINK_STATE_START_WITH_MODE;
     } else {
         byte_200FE04 = LINK_STATE_START_WITHOUT_MODE;
-        if (byte_200FE0B != 0)
+        if (byte_200FE0B != 0) {
             byte_200FE0B = LINK_PENDING_RESTART;
+        }
     }
 
     byte_200FE06 = mode;
@@ -1750,7 +1798,7 @@ ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, 
     link->unk_22 = arg_c;
     link->List = list;
 
-    return (ConnStepResult_sub_8144EF8){ LINK_OK, terminator_index };
+    return (ConnStepResult_sub_8144EF8){LINK_OK, terminator_index};
 }
 
 /* rfu_setStateWithHalfwordList_8144EF8(r0 = mode, r1 = arg_b, r2 = arg_c, r3 = list_ptr) -> r0 */
@@ -1776,22 +1824,22 @@ u32 get_master_slave_status(void);
 enum {
     CONN_REQUEST_OK = 0,
     CONN_REQUEST_BAD_STATE = 1,
-    CONN_REQUEST_NOT_CHILD_CAPABLE = 2,   /* the master/slave status was 0 */
+    CONN_REQUEST_NOT_CHILD_CAPABLE = 2, /* the master/slave status was 0 */
     CONN_REQUEST_UNKNOWN_PARENT = 3
 };
 
 enum {
-    CHILD_CONN_CALLBACK_COMMAND = 0xF3,   /* callback command for a refused child connection request */
+    CHILD_CONN_CALLBACK_COMMAND = 0xF3, /* callback command for a refused child connection request */
 
     /* connection states and steps (byte_200FE04, byte_200FE05) */
     CONN_STATE_IDLE = 0,
-    CONN_STATE_RESTARTABLE_FIRST = 9,     /* first of the states that accept a new request */
-    CONN_STATE_RESTARTABLE_SPAN = 2,      /* how far that range extends past its first state */
+    CONN_STATE_RESTARTABLE_FIRST = 9, /* first of the states that accept a new request */
+    CONN_STATE_RESTARTABLE_SPAN = 2,  /* how far that range extends past its first state */
     CONN_STEP_END_PREVIOUS = 11,
     CONN_STEP_START_CONNECT = 12,
     CONN_STEP_POLL_CONNECT = 13,
 
-    LINK_PHASE_CONNECT_REQUESTED = 7      /* byte_200FE07, only replaces a nonzero value */
+    LINK_PHASE_CONNECT_REQUESTED = 7 /* byte_200FE07, only replaces a nonzero value */
 };
 
 /* layout as this function uses it: one parent found by the scan */
@@ -1822,8 +1870,9 @@ static u32 find_parent_index(u32 parent_id) {
     u32 index;
 
     for (index = 0; index < parent_count; index++) {
-        if (scan->parents[index].id == parent_id)
+        if (scan->parents[index].id == parent_id) {
             break;
+        }
     }
     return index;
 }
@@ -1835,15 +1884,18 @@ static u32 request_child_connection(u16 parent_id, u16 param) {
 
     state = byte_200FE04;
     /* only allowed when idle or in the restartable states */
-    if (state != CONN_STATE_IDLE && (state - CONN_STATE_RESTARTABLE_FIRST) > CONN_STATE_RESTARTABLE_SPAN)
+    if (state != CONN_STATE_IDLE && (state - CONN_STATE_RESTARTABLE_FIRST) > CONN_STATE_RESTARTABLE_SPAN) {
         return reject_conn_request(CONN_REQUEST_BAD_STATE);
-    if ((u8)get_master_slave_status() == 0)
+    }
+    if ((u8)get_master_slave_status() == 0) {
         return reject_conn_request(CONN_REQUEST_NOT_CHILD_CAPABLE);
+    }
 
     index = find_parent_index(parent_id);
     parent_count = ((ChildConnScanList *)dword_2010CC0)->parent_count;
-    if (parent_count == 0 || index == parent_count)
+    if (parent_count == 0 || index == parent_count) {
         return reject_conn_request(CONN_REQUEST_UNKNOWN_PARENT);
+    }
 
     /* queue the connect step and the one after it */
     state = byte_200FE04;
@@ -1856,8 +1908,9 @@ static u32 request_child_connection(u16 parent_id, u16 param) {
     }
     word_200FE1E = parent_id;
     word_200FE1A = param;
-    if (byte_200FE07 != 0)
+    if (byte_200FE07 != 0) {
         byte_200FE07 = LINK_PHASE_CONNECT_REQUESTED;
+    }
     return CONN_REQUEST_OK;
 }
 
@@ -1878,7 +1931,8 @@ Next rfu_childConnRequest(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ForceDisconnectResult force_disconnect(u32 reason, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 /* generated wrapper: rfu_forceDisconnect calls its typed function force_disconnect directly (C values, no guest registers) */
-static inline void call_rfu_forceDisconnect_rfu_endSlotConnections(u32 reason, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline void call_rfu_forceDisconnect_rfu_endSlotConnections(u32 reason, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                   u32 r12) {
     force_disconnect(reason, r7, r8, r9, r11, r12);
 }
 
@@ -1917,8 +1971,9 @@ static void end_slot_connections(u32 slotMask, u32 r8, u32 r9, u32 r11, u32 r12)
     if ((slots & connected) != 0) {
         ST8(connectedAddr, connected & ~slots);
         for (u32 slot = 0; slot < 4; slot++) {
-            if ((slots >> slot) & 1)
+            if ((slots >> slot) & 1) {
                 ST16(slotHalfwords + slot * 2, 0);
+            }
         }
 
         u32 linked = LD8(LD32(A_dword_2010CC0) + 3) & slots;
@@ -1931,8 +1986,9 @@ static void end_slot_connections(u32 slotMask, u32 r8, u32 r9, u32 r11, u32 r12)
         R6 = A_eStruct200FE00;
         R7 = A_dword_2010CC0;
 
-        if (linked != 0)
+        if (linked != 0) {
             call_rfu_forceDisconnect_rfu_endSlotConnections(linked, A_dword_2010CC0, r8, r9, r11, r12);
+        }
 
         ST16(A_word_200FE14, linked);
         call_rfu_fireConnCallbackAndClearState_rfu_endSlotConnections(0x33, linked);
@@ -1953,16 +2009,22 @@ Next rfu_endSlotConnections(void) {
 
 /* ── rfu_updateConnState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_rfu_clearConnState_result_rfu_updateConnState;
+typedef struct {
+    u32 r1, r2, r3, r5;
+    bool c, v;
+} call_rfu_clearConnState_result_rfu_updateConnState;
 /* register form: generated wrapper: rfu_clearConnState has no typed C interface yet */
 static inline call_rfu_clearConnState_result_rfu_updateConnState call_rfu_clearConnState_rfu_updateConnState(void) {
     GUEST_CALL(rfu_clearConnState);
-    return (call_rfu_clearConnState_result_rfu_updateConnState){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearConnState_result_rfu_updateConnState){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_forceDisconnect_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_forceDisconnect_result;
 /* register form: generated wrapper: rfu_forceDisconnect has no typed C interface yet */
-static inline call_rfu_forceDisconnect_result call_rfu_forceDisconnect(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_forceDisconnect_result call_rfu_forceDisconnect(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                       u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -1970,16 +2032,21 @@ static inline call_rfu_forceDisconnect_result call_rfu_forceDisconnect(u32 r0, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_forceDisconnect);
-    return (call_rfu_forceDisconnect_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_forceDisconnect_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState;
 /* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState call_rfu_fireConnCallbackAndClearState_rfu_updateConnState(u32 r0, u32 r1) {
+static inline call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState
+call_rfu_fireConnCallbackAndClearState_rfu_updateConnState(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState){
+        R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Connection-state update for the RFU link (rfu_updateConnState).
@@ -1991,10 +2058,12 @@ static inline call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState 
 
 /* Turns a callee's Z/N flags into a value whose N/Z match them. */
 static u32 nz_value_from_flags_rfu_updateConnState(bool z, bool n) {
-    if (z)
+    if (z) {
         return 0;
-    if (n)
+    }
+    if (n) {
         return 0x80000000u;
+    }
     return 1;
 }
 
@@ -2027,9 +2096,7 @@ static conn_update_result clear_link(conn_update_result out) {
 
 /* State 16: restore the saved state pair, force-disconnect using the toolkit byte,
  * record that byte in the halfword at +0x14, then fire callback 0x33. */
-static conn_update_result force_disconnect_and_fire(conn_update_result out,
-                                                    u32 r7, u32 r8, u32 r9,
-                                                    u32 r11, u32 r12) {
+static conn_update_result force_disconnect_and_fire(conn_update_result out, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     byte_200FE04 = byte_200FE11;
     byte_200FE05 = byte_200FE12;
     call_rfu_forceDisconnect(LD8((u32)(uintptr_t)dword_2010CC0 + 3), r7, r8, r9, r11, r12);
@@ -2038,11 +2105,10 @@ static conn_update_result force_disconnect_and_fire(conn_update_result out,
     return fire_callback_result(out, 0x33, 1);
 }
 
-conn_update_result update_conn_state(u32 request, u32 saved_r4, u32 saved_r5,
-                                            u32 return_address, u32 r7, u32 r8, u32 r9,
-                                            u32 r11, u32 r12) {
+conn_update_result update_conn_state(u32 request, u32 saved_r4, u32 saved_r5, u32 return_address, u32 r7, u32 r8,
+                                     u32 r9, u32 r11, u32 r12) {
     conn_update_result out;
-    u32 r1 = A_eStruct200FE00;  /* struct base, unless the jump table path replaces it */
+    u32 r1 = A_eStruct200FE00; /* struct base, unless the jump table path replaces it */
     u32 r2 = 0;
     u32 state;
 
@@ -2050,10 +2116,11 @@ conn_update_result update_conn_state(u32 request, u32 saved_r4, u32 saved_r5,
     out.r4 = saved_r4;
     out.r5 = saved_r5;
 
-    byte_200FE07 = 0;     /* cleared on every path */
+    byte_200FE07 = 0; /* cleared on every path */
 
-    if ((u8)request != 0)
+    if ((u8)request != 0) {
         return clear_link(out);
+    }
 
     state = byte_200FE04;
     if (state < 5 || state > 18) {
@@ -2139,9 +2206,12 @@ Next rfu_updateConnState(void) {
 
 /* ── rfu_pollLinkWatchdog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r8, r9, r10, r11, r12; } call_rfu_REQBN_watchLink_result;
+typedef struct {
+    u32 r2, r4, r5, r8, r9, r10, r11, r12;
+} call_rfu_REQBN_watchLink_result;
 /* register form: generated wrapper: rfu_REQBN_watchLink has no typed C interface yet */
-static inline call_rfu_REQBN_watchLink_result call_rfu_REQBN_watchLink(u32 r0, u32 r1, u32 r2, u32 r3, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQBN_watchLink_result call_rfu_REQBN_watchLink(u32 r0, u32 r1, u32 r2, u32 r3, u32 r9, u32 r11,
+                                                                       u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -2150,12 +2220,15 @@ static inline call_rfu_REQBN_watchLink_result call_rfu_REQBN_watchLink(u32 r0, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQBN_watchLink);
-    return (call_rfu_REQBN_watchLink_result){ R2, R4, R5, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQBN_watchLink_result){R2, R4, R5, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r9, r10, r11, r12; } call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r9, r10, r11, r12;
+} call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog;
 /* register form: generated wrapper: rfu_forceDisconnect has no typed C interface yet */
-static inline call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog call_rfu_forceDisconnect_rfu_pollLinkWatchdog(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog call_rfu_forceDisconnect_rfu_pollLinkWatchdog(
+    u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -2163,33 +2236,39 @@ static inline call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog call_rfu_forc
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_forceDisconnect);
-    return (call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog){ R3, R4, R5, R6, R7, R9, R10, R11, R12 };
+    return (call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog){R3, R4, R5, R6, R7, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_rfu_pollLinkWatchdog;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_fireConnCallbackAndClearState_result_rfu_pollLinkWatchdog;
 /* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_pollLinkWatchdog call_rfu_fireConnCallbackAndClearState_rfu_pollLinkWatchdog(u32 r0, u32 r1) {
+static inline call_rfu_fireConnCallbackAndClearState_result_rfu_pollLinkWatchdog
+call_rfu_fireConnCallbackAndClearState_rfu_pollLinkWatchdog(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_pollLinkWatchdog){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_pollLinkWatchdog){R2, R3, R4,  R5,  R6, R7,
+                                                                                R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r7, r8, r9, r10, r11, r12; } call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog;
+typedef struct {
+    u32 r2, r7, r8, r9, r10, r11, r12;
+} call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog;
 /* register form: generated wrapper: rfu_reqEndConnection has no typed C interface yet */
-static inline call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog call_rfu_reqEndConnection_rfu_pollLinkWatchdog(void) {
+static inline call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog call_rfu_reqEndConnection_rfu_pollLinkWatchdog(
+    void) {
     GUEST_CALL(rfu_reqEndConnection);
-    return (call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog){ R2, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog){R2, R7, R8, R9, R10, R11, R12};
 }
 
 /* Link state block (eStruct200FE00) */
-#define LINK_ACTIVE_SLOTS    (A_eStruct200FE00 + 0x30) /* u8: slot mask being timed */
-#define LINK_SLOT_TIMERS     (A_eStruct200FE00 + 0x34) /* u16[4]: countdown per slot */
+#define LINK_ACTIVE_SLOTS (A_eStruct200FE00 + 0x30) /* u8: slot mask being timed */
+#define LINK_SLOT_TIMERS  (A_eStruct200FE00 + 0x34) /* u16[4]: countdown per slot */
 
-#define LINK_SLOT_COUNT      4
+#define LINK_SLOT_COUNT 4
 /* The original's frame: 7 saved registers plus the 4-byte watch buffer. */
-#define WATCHDOG_FRAME_SIZE  32
-
+#define WATCHDOG_FRAME_SIZE 32
 
 /* Add every newly lost slot to the active mask and start its countdown. */
 static void start_slot_timers(u32 lost_addr) {
@@ -2208,8 +2287,9 @@ static void stop_slot_timers(u32 recovered_addr) {
     u32 slot;
 
     for (slot = 0; slot < LINK_SLOT_COUNT; slot++) {
-        if (((LD8(LINK_ACTIVE_SLOTS) >> slot) & 1) && ((LD8(recovered_addr) >> slot) & 1))
+        if (((LD8(LINK_ACTIVE_SLOTS) >> slot) & 1) && ((LD8(recovered_addr) >> slot) & 1)) {
             ST16(LINK_SLOT_TIMERS + slot * 2, 0);
+        }
     }
 }
 
@@ -2221,13 +2301,15 @@ static u32 tick_slot_timers(void) {
     for (slot = 0; slot < LINK_SLOT_COUNT; slot++) {
         u32 timer_addr, timer;
 
-        if (!((LD8(LINK_ACTIVE_SLOTS) >> slot) & 1))
+        if (!((LD8(LINK_ACTIVE_SLOTS) >> slot) & 1)) {
             continue;
+        }
 
         timer_addr = LINK_SLOT_TIMERS + slot * 2;
         timer = LD16(timer_addr);
-        if (timer == 0)
+        if (timer == 0) {
             continue;
+        }
 
         timer--;
         ST16(timer_addr, timer);
@@ -2258,8 +2340,8 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
     recovered_addr = SP + 2; /* mask of slots that recovered */
 
     {
-        call_rfu_REQBN_watchLink_result watch = call_rfu_REQBN_watchLink(
-            watch_arg, lost_addr, reason_addr, recovered_addr, r9, r11, r12);
+        call_rfu_REQBN_watchLink_result watch =
+            call_rfu_REQBN_watchLink(watch_arg, lost_addr, reason_addr, recovered_addr, r9, r11, r12);
         r2 = watch.r2;
         r11 = watch.r11;
         r12 = watch.r12;
@@ -2271,8 +2353,9 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
 
         if (LD8(A_byte_200FE09) != 0) {
             ST8(A_byte_200FE0A, 1);
-            if (LD8(A_byte_200FE06) == 0 && LD8(reason_addr) == 0)
+            if (LD8(A_byte_200FE06) == 0 && LD8(reason_addr) == 0) {
                 ST8(A_byte_200FE0A, 4);
+            }
 
             if (LD8(A_byte_200FE0A) == 1) {
                 /* give the lost slots some time to come back */
@@ -2287,8 +2370,8 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
             } else {
                 ST8(A_byte_200FE0A, 0);
                 {
-                    call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog forced = call_rfu_forceDisconnect_rfu_pollLinkWatchdog(
-                        LD8(lost_addr), recovered_addr, 0, r9, r11, r12);
+                    call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog forced =
+                        call_rfu_forceDisconnect_rfu_pollLinkWatchdog(LD8(lost_addr), recovered_addr, 0, r9, r11, r12);
                     r11 = forced.r11;
                     r12 = forced.r12;
                 }
@@ -2302,8 +2385,8 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
             }
         } else {
             {
-                call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog forced = call_rfu_forceDisconnect_rfu_pollLinkWatchdog(
-                    LD8(lost_addr), recovered_addr, 0, r9, r11, r12);
+                call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog forced =
+                    call_rfu_forceDisconnect_rfu_pollLinkWatchdog(LD8(lost_addr), recovered_addr, 0, r9, r11, r12);
                 r11 = forced.r11;
                 r12 = forced.r12;
             }
@@ -2317,7 +2400,8 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
         }
 
         {
-            call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog ended = call_rfu_reqEndConnection_rfu_pollLinkWatchdog();
+            call_rfu_reqEndConnection_result_rfu_pollLinkWatchdog ended =
+                call_rfu_reqEndConnection_rfu_pollLinkWatchdog();
             r2 = ended.r2;
             r11 = ended.r11;
             r12 = ended.r12;
@@ -2344,8 +2428,9 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
             r2 = LINK_SLOT_COUNT;
             if (expired != 0) {
                 {
-                    call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog forced = call_rfu_forceDisconnect_rfu_pollLinkWatchdog(
-                        expired, recovered_addr, disconnected, r9, r11, r12);
+                    call_rfu_forceDisconnect_result_rfu_pollLinkWatchdog forced =
+                        call_rfu_forceDisconnect_rfu_pollLinkWatchdog(expired, recovered_addr, disconnected, r9, r11,
+                                                                      r12);
                     r11 = forced.r11;
                     r12 = forced.r12;
                 }
@@ -2359,8 +2444,9 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
             }
         }
 
-        if (LD8(LINK_ACTIVE_SLOTS) == 0)
+        if (LD8(LINK_ACTIVE_SLOTS) == 0) {
             ST8(A_byte_200FE0A, 0);
+        }
     }
 
     SP += WATCHDOG_FRAME_SIZE;
@@ -2383,7 +2469,7 @@ Next rfu_pollLinkWatchdog(void) {
     R0 = result.disconnected;
     R1 = return_address; /* the original pops its return address into r1 */
     R2 = result.r2;
-    R3 = R8;             /* and the saved r8 into r3 */
+    R3 = R8; /* and the saved r8 into r3 */
     RETURN_TO_CALLER();
 }
 
@@ -2406,11 +2492,16 @@ static inline void call_rfu_fireConnCallbackAndClearState(u32 command, u32 r1) {
     fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
-typedef struct { u32 leftover_1, leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9, leftover_10, leftover_11, leftover_12; bool zero, negative, carry, overflow; } call_rfu_reqEndConnection_result;
+typedef struct {
+    u32 leftover_1, leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9,
+        leftover_10, leftover_11, leftover_12;
+    bool zero, negative, carry, overflow;
+} call_rfu_reqEndConnection_result;
 /* register form: generated wrapper: rfu_reqEndConnection has no typed C interface yet */
 static inline call_rfu_reqEndConnection_result call_rfu_reqEndConnection(void) {
     GUEST_CALL(rfu_reqEndConnection);
-    return (call_rfu_reqEndConnection_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_reqEndConnection_result){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_handleVBlank_81453D4: 081453D4-081453F0 THUMB, bn6f libs.s:2766
@@ -2435,39 +2526,54 @@ Next rfu_handleVBlank_81453D4(void) {
 
 /* ── rfu_stepConnectionStateMachine_81453F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r12; } call_e_advanceScrollWrap_result;
+typedef struct {
+    u32 r2, r12;
+} call_e_advanceScrollWrap_result;
 /* register form: generated wrapper: e_advanceScrollWrap has no typed C interface yet */
 static inline call_e_advanceScrollWrap_result call_e_advanceScrollWrap(u32 r0) {
     R0 = r0;
     GUEST_CALL(e_advanceScrollWrap);
-    return (call_e_advanceScrollWrap_result){ R2, R12 };
+    return (call_e_advanceScrollWrap_result){R2, R12};
 }
 
-typedef struct { u32 r2, r3; } call_rfu_waitREQComplete_result_rfu_stepConnectionStateMachine_81453F0;
+typedef struct {
+    u32 r2, r3;
+} call_rfu_waitREQComplete_result_rfu_stepConnectionStateMachine_81453F0;
 /* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result_rfu_stepConnectionStateMachine_81453F0 call_rfu_waitREQComplete_rfu_stepConnectionStateMachine_81453F0(void) {
+static inline call_rfu_waitREQComplete_result_rfu_stepConnectionStateMachine_81453F0
+call_rfu_waitREQComplete_rfu_stepConnectionStateMachine_81453F0(void) {
     GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_rfu_stepConnectionStateMachine_81453F0){ R2, R3 };
+    return (call_rfu_waitREQComplete_result_rfu_stepConnectionStateMachine_81453F0){R2, R3};
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0;
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0;
 /* register form: generated wrapper: rfu_softResetLinkState has no typed C interface yet */
-static inline call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0 call_rfu_softResetLinkState_rfu_stepConnectionStateMachine_81453F0(u32 r6) {
+static inline call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0
+call_rfu_softResetLinkState_rfu_stepConnectionStateMachine_81453F0(u32 r6) {
     R6 = r6;
     GUEST_CALL(rfu_softResetLinkState);
-    return (call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0){R0, R3, R4,  R5,  R6, R7,
+                                                                                       R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_rfu_stepConnectionStateMachine_81453F0;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_fireConnCallbackAndClearState_result_rfu_stepConnectionStateMachine_81453F0;
 /* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_stepConnectionStateMachine_81453F0 call_rfu_fireConnCallbackAndClearState_rfu_stepConnectionStateMachine_81453F0(u32 r0, u32 r1) {
+static inline call_rfu_fireConnCallbackAndClearState_result_rfu_stepConnectionStateMachine_81453F0
+call_rfu_fireConnCallbackAndClearState_rfu_stepConnectionStateMachine_81453F0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_stepConnectionStateMachine_81453F0){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_stepConnectionStateMachine_81453F0){R4, R5,  R6,  R7, R8,
+                                                                                                  R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_reset_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_reset_result;
 /* register form: generated wrapper: rfu_REQ_reset has no typed C interface yet */
 static inline call_rfu_REQ_reset_result call_rfu_REQ_reset(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -2476,12 +2582,15 @@ static inline call_rfu_REQ_reset_result call_rfu_REQ_reset(u32 r7, u32 r8, u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_reset);
-    return (call_rfu_REQ_reset_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_reset_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_configSystem_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_configSystem_result;
 /* register form: generated wrapper: rfu_REQ_configSystem has no typed C interface yet */
-static inline call_rfu_REQ_configSystem_result call_rfu_REQ_configSystem(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_configSystem_result call_rfu_REQ_configSystem(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9,
+                                                                         u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -2491,12 +2600,15 @@ static inline call_rfu_REQ_configSystem_result call_rfu_REQ_configSystem(u32 r0,
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_configSystem);
-    return (call_rfu_REQ_configSystem_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_configSystem_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_configGameData_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_configGameData_result;
 /* register form: generated wrapper: rfu_REQ_configGameData has no typed C interface yet */
-static inline call_rfu_REQ_configGameData_result call_rfu_REQ_configGameData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8, u32 r9, u32 r11) {
+static inline call_rfu_REQ_configGameData_result call_rfu_REQ_configGameData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8,
+                                                                             u32 r9, u32 r11) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -2505,34 +2617,42 @@ static inline call_rfu_REQ_configGameData_result call_rfu_REQ_configGameData(u32
     R9 = r9;
     R11 = r11;
     GUEST_CALL(rfu_REQ_configGameData);
-    return (call_rfu_REQ_configGameData_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_configGameData_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_startSearchChild_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_startSearchChild_result;
 /* register form: generated wrapper: rfu_REQ_startSearchChild has no typed C interface yet */
-static inline call_rfu_REQ_startSearchChild_result call_rfu_REQ_startSearchChild(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_startSearchChild_result call_rfu_REQ_startSearchChild(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                                 u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_startSearchChild);
-    return (call_rfu_REQ_startSearchChild_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_startSearchChild_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_pollSearchChild_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_pollSearchChild_result;
 /* register form: generated wrapper: rfu_REQ_pollSearchChild has no typed C interface yet */
-static inline call_rfu_REQ_pollSearchChild_result call_rfu_REQ_pollSearchChild(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_pollSearchChild_result call_rfu_REQ_pollSearchChild(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                               u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_pollSearchChild);
-    return (call_rfu_REQ_pollSearchChild_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_pollSearchChild_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_endSearchChild_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_endSearchChild_result;
 /* register form: generated wrapper: rfu_REQ_endSearchChild has no typed C interface yet */
 static inline call_rfu_REQ_endSearchChild_result call_rfu_REQ_endSearchChild(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -2541,48 +2661,60 @@ static inline call_rfu_REQ_endSearchChild_result call_rfu_REQ_endSearchChild(u32
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_endSearchChild);
-    return (call_rfu_REQ_endSearchChild_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_endSearchChild_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_startSearchParent_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_startSearchParent_result;
 /* register form: generated wrapper: rfu_REQ_startSearchParent has no typed C interface yet */
-static inline call_rfu_REQ_startSearchParent_result call_rfu_REQ_startSearchParent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_startSearchParent_result call_rfu_REQ_startSearchParent(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                                   u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_startSearchParent);
-    return (call_rfu_REQ_startSearchParent_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_startSearchParent_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_pollSearchParent_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_pollSearchParent_result;
 /* register form: generated wrapper: rfu_REQ_pollSearchParent has no typed C interface yet */
-static inline call_rfu_REQ_pollSearchParent_result call_rfu_REQ_pollSearchParent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_pollSearchParent_result call_rfu_REQ_pollSearchParent(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                                 u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_pollSearchParent);
-    return (call_rfu_REQ_pollSearchParent_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_pollSearchParent_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_endSearchParent_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_endSearchParent_result;
 /* register form: generated wrapper: rfu_REQ_endSearchParent has no typed C interface yet */
-static inline call_rfu_REQ_endSearchParent_result call_rfu_REQ_endSearchParent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_endSearchParent_result call_rfu_REQ_endSearchParent(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                               u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_endSearchParent);
-    return (call_rfu_REQ_endSearchParent_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_endSearchParent_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_startConnectParent_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_startConnectParent_result;
 /* register form: generated wrapper: rfu_REQ_startConnectParent has no typed C interface yet */
-static inline call_rfu_REQ_startConnectParent_result call_rfu_REQ_startConnectParent(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_startConnectParent_result call_rfu_REQ_startConnectParent(u32 r0, u32 r7, u32 r8, u32 r9,
+                                                                                     u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -2590,36 +2722,46 @@ static inline call_rfu_REQ_startConnectParent_result call_rfu_REQ_startConnectPa
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_startConnectParent);
-    return (call_rfu_REQ_startConnectParent_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_startConnectParent_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_pollConnectParent_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_pollConnectParent_result;
 /* register form: generated wrapper: rfu_REQ_pollConnectParent has no typed C interface yet */
-static inline call_rfu_REQ_pollConnectParent_result call_rfu_REQ_pollConnectParent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_pollConnectParent_result call_rfu_REQ_pollConnectParent(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                                   u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_pollConnectParent);
-    return (call_rfu_REQ_pollConnectParent_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_pollConnectParent_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_endConnectParent_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_endConnectParent_result;
 /* register form: generated wrapper: rfu_REQ_endConnectParent has no typed C interface yet */
-static inline call_rfu_REQ_endConnectParent_result call_rfu_REQ_endConnectParent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_endConnectParent_result call_rfu_REQ_endConnectParent(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                                 u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_endConnectParent);
-    return (call_rfu_REQ_endConnectParent_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_endConnectParent_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_CHILD_startConnectRecovery_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_CHILD_startConnectRecovery_result;
 /* register form: generated wrapper: rfu_REQ_CHILD_startConnectRecovery has no typed C interface yet */
-static inline call_rfu_REQ_CHILD_startConnectRecovery_result call_rfu_REQ_CHILD_startConnectRecovery(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_CHILD_startConnectRecovery_result call_rfu_REQ_CHILD_startConnectRecovery(u32 r0, u32 r7,
+                                                                                                     u32 r8, u32 r9,
+                                                                                                     u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -2627,46 +2769,58 @@ static inline call_rfu_REQ_CHILD_startConnectRecovery_result call_rfu_REQ_CHILD_
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_CHILD_startConnectRecovery);
-    return (call_rfu_REQ_CHILD_startConnectRecovery_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_CHILD_startConnectRecovery_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_CHILD_pollConnectRecovery_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_CHILD_pollConnectRecovery_result;
 /* register form: generated wrapper: rfu_REQ_CHILD_pollConnectRecovery has no typed C interface yet */
-static inline call_rfu_REQ_CHILD_pollConnectRecovery_result call_rfu_REQ_CHILD_pollConnectRecovery(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_CHILD_pollConnectRecovery_result call_rfu_REQ_CHILD_pollConnectRecovery(u32 r7, u32 r8,
+                                                                                                   u32 r9, u32 r11,
+                                                                                                   u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_CHILD_pollConnectRecovery);
-    return (call_rfu_REQ_CHILD_pollConnectRecovery_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_CHILD_pollConnectRecovery_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_CHILD_endConnectRecovery_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_CHILD_endConnectRecovery_result;
 /* register form: generated wrapper: rfu_REQ_CHILD_endConnectRecovery has no typed C interface yet */
-static inline call_rfu_REQ_CHILD_endConnectRecovery_result call_rfu_REQ_CHILD_endConnectRecovery(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_CHILD_endConnectRecovery_result call_rfu_REQ_CHILD_endConnectRecovery(u32 r7, u32 r8, u32 r9,
+                                                                                                 u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_CHILD_endConnectRecovery);
-    return (call_rfu_REQ_CHILD_endConnectRecovery_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_CHILD_endConnectRecovery_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_changeMasterSlave_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_changeMasterSlave_result;
 /* register form: generated wrapper: rfu_REQ_changeMasterSlave has no typed C interface yet */
-static inline call_rfu_REQ_changeMasterSlave_result call_rfu_REQ_changeMasterSlave(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_changeMasterSlave_result call_rfu_REQ_changeMasterSlave(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                                   u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_changeMasterSlave);
-    return (call_rfu_REQ_changeMasterSlave_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_changeMasterSlave_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_stopMode_result;
 /* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
 static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R6 = r6;
@@ -2676,10 +2830,12 @@ static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7,
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_stopMode_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_pollLinkWatchdog_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_pollLinkWatchdog_result;
 /* register form: generated wrapper: rfu_pollLinkWatchdog has no typed C interface yet */
 static inline call_rfu_pollLinkWatchdog_result call_rfu_pollLinkWatchdog(u32 r0, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -2687,19 +2843,23 @@ static inline call_rfu_pollLinkWatchdog_result call_rfu_pollLinkWatchdog(u32 r0,
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_pollLinkWatchdog);
-    return (call_rfu_pollLinkWatchdog_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_pollLinkWatchdog_result){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_processConnectionState_result;
+typedef struct {
+    u32 r2, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_processConnectionState_result;
 /* register form: generated wrapper: rfu_processConnectionState has no typed C interface yet */
 static inline call_rfu_processConnectionState_result call_rfu_processConnectionState(u32 r11, u32 r12) {
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_processConnectionState);
-    return (call_rfu_processConnectionState_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_processConnectionState_result){R2, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_handleConnTimeout_result;
+typedef struct {
+    u32 r2, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_handleConnTimeout_result;
 /* register form: generated wrapper: rfu_handleConnTimeout has no typed C interface yet */
 static inline call_rfu_handleConnTimeout_result call_rfu_handleConnTimeout(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -2708,7 +2868,7 @@ static inline call_rfu_handleConnTimeout_result call_rfu_handleConnTimeout(u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_handleConnTimeout);
-    return (call_rfu_handleConnTimeout_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_handleConnTimeout_result){R2, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 void rfu_advance_conn_state(void);
@@ -2717,11 +2877,15 @@ static inline void call_rfu_advanceConnState(void) {
     rfu_advance_conn_state();
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r12; bool z, n, c, v; } call_rfu_updateSendRecvTargets_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r12;
+    bool z, n, c, v;
+} call_rfu_updateSendRecvTargets_result;
 /* register form: generated wrapper: rfu_updateSendRecvTargets has no typed C interface yet */
 static inline call_rfu_updateSendRecvTargets_result call_rfu_updateSendRecvTargets(void) {
     GUEST_CALL(rfu_updateSendRecvTargets);
-    return (call_rfu_updateSendRecvTargets_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_updateSendRecvTargets_result){
+        R1, R2, R3, R5, R6, R7, R8, R9, R10, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Connection state values handled by the step function (byte_200FE04). */
@@ -2754,21 +2918,28 @@ enum {
 
 /* Flags the step leaves behind for its caller. */
 
-#define KEEP_CARRIED(carried, res) do { \
-        (carried).r6 = (res).r6; (carried).r7 = (res).r7; (carried).r8 = (res).r8; \
-        (carried).r9 = (res).r9; (carried).r11 = (res).r11; (carried).r12 = (res).r12; \
+#define KEEP_CARRIED(carried, res)                                                                                     \
+    do {                                                                                                               \
+        (carried).r6 = (res).r6;                                                                                       \
+        (carried).r7 = (res).r7;                                                                                       \
+        (carried).r8 = (res).r8;                                                                                       \
+        (carried).r9 = (res).r9;                                                                                       \
+        (carried).r11 = (res).r11;                                                                                     \
+        (carried).r12 = (res).r12;                                                                                     \
     } while (0)
 
 /* Issue the RFU request that belongs to the current connection state.
  * r1Out and r2Out receive the leftover values that the original leaves behind. */
 static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *r2Out) {
     /* states in range go through the jump table, whose address is left over */
-    if (state - 1 <= RFU_STATE_SOFT_RESET_FINAL - 1)
+    if (state - 1 <= RFU_STATE_SOFT_RESET_FINAL - 1) {
         *r1Out = A_jpt_814543E;
+    }
 
     switch (state) {
     case RFU_STATE_SOFT_RESET_RETRY: {
-        call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0 reset = call_rfu_softResetLinkState_rfu_stepConnectionStateMachine_81453F0(regs->r6);
+        call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0 reset =
+            call_rfu_softResetLinkState_rfu_stepConnectionStateMachine_81453F0(regs->r6);
         KEEP_CARRIED(*regs, reset);
         *r1Out = RFU_SOFT_RESET_OK;
         if (reset.r0 == RFU_SOFT_RESET_OK) {
@@ -2787,7 +2958,8 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
         break;
     }
     case RFU_STATE_SOFT_RESET_FINAL: {
-        call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0 reset = call_rfu_softResetLinkState_rfu_stepConnectionStateMachine_81453F0(regs->r6);
+        call_rfu_softResetLinkState_result_rfu_stepConnectionStateMachine_81453F0 reset =
+            call_rfu_softResetLinkState_rfu_stepConnectionStateMachine_81453F0(regs->r6);
         KEEP_CARRIED(*regs, reset);
         u32 status = reset.r0 == RFU_SOFT_RESET_OK ? 0x44 : 0xFF;
         *r2Out = status;
@@ -2799,8 +2971,7 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
         break;
     }
     case RFU_STATE_RESET: {
-        call_rfu_REQ_reset_result res =
-            call_rfu_REQ_reset(regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
+        call_rfu_REQ_reset_result res = call_rfu_REQ_reset(regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
         KEEP_CARRIED(*regs, res);
         break;
     }
@@ -2809,8 +2980,8 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
         u32 availSlots = config->unk_02;
         u32 maxMFrame = config->unk_00;
         u32 mcTimer = config->unk_01;
-        call_rfu_REQ_configSystem_result res = call_rfu_REQ_configSystem(
-            availSlots, maxMFrame, mcTimer, regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
+        call_rfu_REQ_configSystem_result res = call_rfu_REQ_configSystem(availSlots, maxMFrame, mcTimer, regs->r7,
+                                                                         regs->r8, regs->r9, regs->r11, regs->r12);
         KEEP_CARRIED(*regs, res);
         break;
     }
@@ -2820,8 +2991,8 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
         u32 serialNo = config[1].unk_02;
         u32 gameName = LD32((u32)(uintptr_t)config + 8);
         u32 userName = LD32((u32)(uintptr_t)config + 0xC);
-        call_rfu_REQ_configGameData_result res = call_rfu_REQ_configGameData(
-            mbootFlag, serialNo, gameName, userName, regs->r8, regs->r9, regs->r11);
+        call_rfu_REQ_configGameData_result res =
+            call_rfu_REQ_configGameData(mbootFlag, serialNo, gameName, userName, regs->r8, regs->r9, regs->r11);
         KEEP_CARRIED(*regs, res);
         break;
     }
@@ -2862,8 +3033,8 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
         break;
     }
     case RFU_STATE_START_CONNECT_PARENT: {
-        call_rfu_REQ_startConnectParent_result res = call_rfu_REQ_startConnectParent(
-            word_200FE1E, regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
+        call_rfu_REQ_startConnectParent_result res =
+            call_rfu_REQ_startConnectParent(word_200FE1E, regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
         KEEP_CARRIED(*regs, res);
         break;
     }
@@ -2881,20 +3052,20 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
     }
     case RFU_STATE_START_RECOVERY: {
         u32 slot = LD8((u32)(uintptr_t)dword_2010CC0 + 3);
-        call_rfu_REQ_CHILD_startConnectRecovery_result res = call_rfu_REQ_CHILD_startConnectRecovery(
-            slot, regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
+        call_rfu_REQ_CHILD_startConnectRecovery_result res =
+            call_rfu_REQ_CHILD_startConnectRecovery(slot, regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
         KEEP_CARRIED(*regs, res);
         break;
     }
     case RFU_STATE_POLL_RECOVERY: {
-        call_rfu_REQ_CHILD_pollConnectRecovery_result res = call_rfu_REQ_CHILD_pollConnectRecovery(
-            regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
+        call_rfu_REQ_CHILD_pollConnectRecovery_result res =
+            call_rfu_REQ_CHILD_pollConnectRecovery(regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
         KEEP_CARRIED(*regs, res);
         break;
     }
     case RFU_STATE_END_RECOVERY: {
-        call_rfu_REQ_CHILD_endConnectRecovery_result res = call_rfu_REQ_CHILD_endConnectRecovery(
-            regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
+        call_rfu_REQ_CHILD_endConnectRecovery_result res =
+            call_rfu_REQ_CHILD_endConnectRecovery(regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
         KEEP_CARRIED(*regs, res);
         break;
     }
@@ -2905,8 +3076,8 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
         break;
     }
     case RFU_STATE_STOP_MODE: {
-        call_rfu_REQ_stopMode_result res = call_rfu_REQ_stopMode(
-            regs->r6, regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
+        call_rfu_REQ_stopMode_result res =
+            call_rfu_REQ_stopMode(regs->r6, regs->r7, regs->r8, regs->r9, regs->r11, regs->r12);
         KEEP_CARRIED(*regs, res);
         break;
     }
@@ -2917,8 +3088,7 @@ static void rfu_run_state_request(u32 state, RfuCarried *regs, u32 *r1Out, u32 *
 
 /* Advance the wireless adapter connection by one step.
  * r1Out..r3Out receive the leftover values; callees that change them overwrite these. */
-RfuStepFlags rfu_step_connection(u32 scrollArg, RfuCarried regs,
-                                        u32 *r1Out, u32 *r2Out, u32 *r3Out) {
+RfuStepFlags rfu_step_connection(u32 scrollArg, RfuCarried regs, u32 *r1Out, u32 *r2Out, u32 *r3Out) {
     u32 gate = dword_200FE40;
     *r1Out = A_eStruct200FE00;
     *r2Out = gate;
@@ -2929,7 +3099,7 @@ RfuStepFlags rfu_step_connection(u32 scrollArg, RfuCarried regs,
         u32 pending = byte_200FE04;
         if (pending != 0) {
             byte_200FE04 = gate;
-            return (RfuStepFlags){ pending, true, false };
+            return (RfuStepFlags){pending, true, false};
         }
     }
 
@@ -2941,26 +3111,26 @@ RfuStepFlags rfu_step_connection(u32 scrollArg, RfuCarried regs,
     /* run requests; states 0x12 and 0x13 are processed again straight away */
     while (byte_200FE04 != RFU_STATE_IDLE) {
         call_rfu_waitREQComplete_rfu_stepConnectionStateMachine_81453F0();
-        byte_200FE0E = 1;    /* request in progress */
+        byte_200FE0E = 1; /* request in progress */
         rfu_run_state_request(byte_200FE04, &regs, r1Out, r2Out);
         call_rfu_waitREQComplete_rfu_stepConnectionStateMachine_81453F0();
         *r1Out = A_eStruct200FE00;
         byte_200FE0E = 0;
-        if ((u8)((u32)byte_200FE04 - 0x12) > 1)
+        if ((u8)((u32)byte_200FE04 - 0x12) > 1) {
             break;
+        }
     }
 
     if (LD8((u32)(uintptr_t)dword_2010CC0) == 1) {
-        call_rfu_pollLinkWatchdog_result watchdog =
-            call_rfu_pollLinkWatchdog(0, regs.r9, regs.r11, regs.r12);
+        call_rfu_pollLinkWatchdog_result watchdog = call_rfu_pollLinkWatchdog(0, regs.r9, regs.r11, regs.r12);
         u32 handled = watchdog.r0 << 24;
-        if (handled != 0)
-            return (RfuStepFlags){ handled, true, false };
+        if (handled != 0) {
+            return (RfuStepFlags){handled, true, false};
+        }
         KEEP_CARRIED(regs, watchdog);
     }
 
-    call_rfu_processConnectionState_result processed =
-        call_rfu_processConnectionState(regs.r11, regs.r12);
+    call_rfu_processConnectionState_result processed = call_rfu_processConnectionState(regs.r11, regs.r12);
     KEEP_CARRIED(regs, processed);
     call_rfu_handleConnTimeout_result timeout =
         call_rfu_handleConnTimeout(regs.r7, regs.r8, regs.r9, regs.r11, regs.r12);
@@ -2969,12 +3139,12 @@ RfuStepFlags rfu_step_connection(u32 scrollArg, RfuCarried regs,
     call_rfu_updateSendRecvTargets_result targets = call_rfu_updateSendRecvTargets();
 
     u32 value = targets.z ? 0 : (targets.n ? 0x80000000u : 1);
-    return (RfuStepFlags){ value, targets.c, targets.v };
+    return (RfuStepFlags){value, targets.c, targets.v};
 }
 
 Next rfu_stepConnectionStateMachine_81453F0(void) {
     u32 returnAddress = LR, savedR4 = R4;
-    RfuStepFlags flags = rfu_step_connection(R0, (RfuCarried){ R6, R7, R8, R9, R11, R12 }, &R1, &R2, &R3);
+    RfuStepFlags flags = rfu_step_connection(R0, (RfuCarried){R6, R7, R8, R9, R11, R12}, &R1, &R2, &R3);
     R4 = savedR4;
     cpu.c = flags.carry;
     cpu.v = flags.overflow;
@@ -2986,19 +3156,19 @@ UnsignedModResult unsigned_mod32(u32 dividend, u32 divisor, u32 quotient_in, u32
 
 /* Values of the step byte at byte_200FE07 */
 enum {
-    SCROLL_STEP_START = 1,      /* set up the first leg from a new position */
-    SCROLL_STEP_SPLIT = 2,      /* the position is partway through a period */
-    SCROLL_STEP_ALIGNED = 3,    /* the position is exactly on a period boundary */
+    SCROLL_STEP_START = 1,   /* set up the first leg from a new position */
+    SCROLL_STEP_SPLIT = 2,   /* the position is partway through a period */
+    SCROLL_STEP_ALIGNED = 3, /* the position is exactly on a period boundary */
     SCROLL_STEP_HOLD = 4,
-    SCROLL_STEP_WRAP = 5,       /* first leg done: move on to the wrapped part */
+    SCROLL_STEP_WRAP = 5, /* first leg done: move on to the wrapped part */
     SCROLL_STEP_WRAPPED = 6
 };
 
 enum {
-    SCROLL_PERIOD = 0x8C,       /* length of one wrap of the scroll position */
-    SCROLL_HOLD_COUNT = 0x28,   /* counter value set when the hold begins */
-    SCROLL_REQUEST_LEG = 5,     /* byte_200FE04 value when a leg begins */
-    SCROLL_REQUEST_HOLD = 9     /* byte_200FE04 value when the hold begins */
+    SCROLL_PERIOD = 0x8C,     /* length of one wrap of the scroll position */
+    SCROLL_HOLD_COUNT = 0x28, /* counter value set when the hold begins */
+    SCROLL_REQUEST_LEG = 5,   /* byte_200FE04 value when a leg begins */
+    SCROLL_REQUEST_HOLD = 9   /* byte_200FE04 value when the hold begins */
 };
 
 /* What the last remainder calculation left behind, or the values passed in if none changed them */
@@ -3042,7 +3212,7 @@ ScrollWrapResult advance_scroll_wrap(u32 position, u32 quotient, u32 mark) {
         byte_200FE04 = SCROLL_REQUEST_HOLD;
     }
 
-    return (ScrollWrapResult){ quotient, mark };
+    return (ScrollWrapResult){quotient, mark};
 }
 
 /* e_advanceScrollWrap(r0 = position) -> r2, r12: the remainder calculation's by-products */
@@ -3055,60 +3225,83 @@ Next e_advanceScrollWrap(void) {
 
 /* ── rfu_handleConnectionEvent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r6, r7, r8, r9, r10, r12; } call_rfu_buildConnectedIdBitmap_result;
+typedef struct {
+    u32 r0, r2, r6, r7, r8, r9, r10, r12;
+} call_rfu_buildConnectedIdBitmap_result;
 /* register form: generated wrapper: rfu_buildConnectedIdBitmap has no typed C interface yet */
 static inline call_rfu_buildConnectedIdBitmap_result call_rfu_buildConnectedIdBitmap(void) {
     GUEST_CALL(rfu_buildConnectedIdBitmap);
-    return (call_rfu_buildConnectedIdBitmap_result){ R0, R2, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_buildConnectedIdBitmap_result){R0, R2, R6, R7, R8, R9, R10, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent;
 /* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent call_rfu_fireConnCallbackAndClearState_rfu_handleConnectionEvent(u32 r0, u32 r1) {
+static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent
+call_rfu_fireConnCallbackAndClearState_rfu_handleConnectionEvent(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent){R1, R2, R3, R4,  R5,  R6,
+                                                                                     R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_endSearchParent_result_rfu_handleConnectionEvent;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_endSearchParent_result_rfu_handleConnectionEvent;
 /* register form: generated wrapper: rfu_REQ_endSearchParent has no typed C interface yet */
-static inline call_rfu_REQ_endSearchParent_result_rfu_handleConnectionEvent call_rfu_REQ_endSearchParent_rfu_handleConnectionEvent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_endSearchParent_result_rfu_handleConnectionEvent
+call_rfu_REQ_endSearchParent_rfu_handleConnectionEvent(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_endSearchParent);
-    return (call_rfu_REQ_endSearchParent_result_rfu_handleConnectionEvent){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_endSearchParent_result_rfu_handleConnectionEvent){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_rfu_waitREQComplete_result_rfu_handleConnectionEvent;
+typedef struct {
+    u32 r1, r2, r3;
+    bool z, n, c, v;
+} call_rfu_waitREQComplete_result_rfu_handleConnectionEvent;
 /* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result_rfu_handleConnectionEvent call_rfu_waitREQComplete_rfu_handleConnectionEvent(void) {
+static inline call_rfu_waitREQComplete_result_rfu_handleConnectionEvent
+call_rfu_waitREQComplete_rfu_handleConnectionEvent(void) {
     GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_rfu_handleConnectionEvent){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_waitREQComplete_result_rfu_handleConnectionEvent){
+        R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 ConnectParentResult get_connect_parent_status(u8 *out_first, u8 *out_second);
-typedef struct { u32 status; u32 state_ptr; } call_rfu_getConnectParentStatus_result;
+typedef struct {
+    u32 status;
+    u32 state_ptr;
+} call_rfu_getConnectParentStatus_result;
 /* generated wrapper: rfu_getConnectParentStatus calls its typed function get_connect_parent_status directly (C values, no guest registers) */
 static inline call_rfu_getConnectParentStatus_result call_rfu_getConnectParentStatus(u8 *out_first, u8 *out_second) {
     ConnectParentResult result = get_connect_parent_status(out_first, out_second);
-    return (call_rfu_getConnectParentStatus_result){ result.status, result.state_ptr };
+    return (call_rfu_getConnectParentStatus_result){result.status, result.state_ptr};
 }
 
 u32 child_get_connect_recovery_status(u8 *status_out);
-typedef struct { u32 result; u32 status_out; } call_rfu_CHILD_getConnectRecoveryStatus_result;
+typedef struct {
+    u32 result;
+    u32 status_out;
+} call_rfu_CHILD_getConnectRecoveryStatus_result;
 /* generated wrapper: rfu_CHILD_getConnectRecoveryStatus calls its typed function child_get_connect_recovery_status directly (C values, no guest registers) */
 static inline call_rfu_CHILD_getConnectRecoveryStatus_result call_rfu_CHILD_getConnectRecoveryStatus(u8 *status_out) {
     u32 result = child_get_connect_recovery_status(status_out);
-    return (call_rfu_CHILD_getConnectRecoveryStatus_result){ result, (u32)(uintptr_t)status_out };
+    return (call_rfu_CHILD_getConnectRecoveryStatus_result){result, (u32)(uintptr_t)status_out};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_forceDisconnect_result_rfu_handleConnectionEvent;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_forceDisconnect_result_rfu_handleConnectionEvent;
 /* register form: generated wrapper: rfu_forceDisconnect has no typed C interface yet */
-static inline call_rfu_forceDisconnect_result_rfu_handleConnectionEvent call_rfu_forceDisconnect_rfu_handleConnectionEvent(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_forceDisconnect_result_rfu_handleConnectionEvent
+call_rfu_forceDisconnect_rfu_handleConnectionEvent(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -3116,21 +3309,28 @@ static inline call_rfu_forceDisconnect_result_rfu_handleConnectionEvent call_rfu
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_forceDisconnect);
-    return (call_rfu_forceDisconnect_result_rfu_handleConnectionEvent){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_forceDisconnect_result_rfu_handleConnectionEvent){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_rfu_handleConnectionEvent;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10;
+} call_rfu_clearSlot_result_rfu_handleConnectionEvent;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
-static inline call_rfu_clearSlot_result_rfu_handleConnectionEvent call_rfu_clearSlot_rfu_handleConnectionEvent(u32 r0, u32 r1) {
+static inline call_rfu_clearSlot_result_rfu_handleConnectionEvent call_rfu_clearSlot_rfu_handleConnectionEvent(u32 r0,
+                                                                                                               u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_handleConnectionEvent){ R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_clearSlot_result_rfu_handleConnectionEvent){R5, R6, R7, R8, R9, R10};
 }
 
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_NI_CHILD_setSendGameName_result;
+typedef struct {
+    u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_NI_CHILD_setSendGameName_result;
 /* register form: generated wrapper: rfu_NI_CHILD_setSendGameName has no typed C interface yet */
-static inline call_rfu_NI_CHILD_setSendGameName_result call_rfu_NI_CHILD_setSendGameName(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_NI_CHILD_setSendGameName_result call_rfu_NI_CHILD_setSendGameName(u32 r0, u32 r1, u32 r4, u32 r5,
+                                                                                         u32 r6, u32 r7, u32 r8,
+                                                                                         u32 r9) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
@@ -3140,17 +3340,24 @@ static inline call_rfu_NI_CHILD_setSendGameName_result call_rfu_NI_CHILD_setSend
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_NI_CHILD_setSendGameName);
-    return (call_rfu_NI_CHILD_setSendGameName_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_NI_CHILD_setSendGameName_result){R0, R2, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_reqEndConnection_result_rfu_handleConnectionEvent;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_reqEndConnection_result_rfu_handleConnectionEvent;
 /* register form: generated wrapper: rfu_reqEndConnection has no typed C interface yet */
-static inline call_rfu_reqEndConnection_result_rfu_handleConnectionEvent call_rfu_reqEndConnection_rfu_handleConnectionEvent(void) {
+static inline call_rfu_reqEndConnection_result_rfu_handleConnectionEvent
+call_rfu_reqEndConnection_rfu_handleConnectionEvent(void) {
     GUEST_CALL(rfu_reqEndConnection);
-    return (call_rfu_reqEndConnection_result_rfu_handleConnectionEvent){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_reqEndConnection_result_rfu_handleConnectionEvent){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r6, r8, r9, r10, r11, r12; } call_rfu_REQ_RFUStatus_result;
+typedef struct {
+    u32 r6, r8, r9, r10, r11, r12;
+} call_rfu_REQ_RFUStatus_result;
 /* register form: generated wrapper: rfu_REQ_RFUStatus has no typed C interface yet */
 static inline call_rfu_REQ_RFUStatus_result call_rfu_REQ_RFUStatus(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -3159,15 +3366,17 @@ static inline call_rfu_REQ_RFUStatus_result call_rfu_REQ_RFUStatus(u32 r7, u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_RFUStatus);
-    return (call_rfu_REQ_RFUStatus_result){ R6, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_RFUStatus_result){R6, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2; } call_rfu_getRFUStatus_result;
+typedef struct {
+    u32 r1, r2;
+} call_rfu_getRFUStatus_result;
 /* register form: generated wrapper: rfu_getRFUStatus has no typed C interface yet */
 static inline call_rfu_getRFUStatus_result call_rfu_getRFUStatus(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_getRFUStatus);
-    return (call_rfu_getRFUStatus_result){ R1, R2 };
+    return (call_rfu_getRFUStatus_result){R1, R2};
 }
 
 Rec_read_drac_ack_recv *rfu_get_stwi_recv_buffer(void);
@@ -3177,77 +3386,86 @@ static inline u32 call_rfu_getSTWIRecvBuffer_rfu_handleConnectionEvent(void) {
     return (u32)(uintptr_t)result;
 }
 
-typedef struct { u32 r1, r2, r3, r5, r7, r8, r9, r10, r11, r12; } call_rfu_pollLinkWatchdog_result_rfu_handleConnectionEvent;
+typedef struct {
+    u32 r1, r2, r3, r5, r7, r8, r9, r10, r11, r12;
+} call_rfu_pollLinkWatchdog_result_rfu_handleConnectionEvent;
 /* register form: generated wrapper: rfu_pollLinkWatchdog has no typed C interface yet */
-static inline call_rfu_pollLinkWatchdog_result_rfu_handleConnectionEvent call_rfu_pollLinkWatchdog_rfu_handleConnectionEvent(u32 r0, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_pollLinkWatchdog_result_rfu_handleConnectionEvent
+call_rfu_pollLinkWatchdog_rfu_handleConnectionEvent(u32 r0, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_pollLinkWatchdog);
-    return (call_rfu_pollLinkWatchdog_result_rfu_handleConnectionEvent){ R1, R2, R3, R5, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_pollLinkWatchdog_result_rfu_handleConnectionEvent){R1, R2, R3, R5, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r6, r8, r9, r10, r12; } call_rfu_disconnectSlots_result;
+typedef struct {
+    u32 r4, r6, r8, r9, r10, r12;
+} call_rfu_disconnectSlots_result;
 /* register form: generated wrapper: rfu_disconnectSlots has no typed C interface yet */
 static inline call_rfu_disconnectSlots_result call_rfu_disconnectSlots(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_disconnectSlots);
-    return (call_rfu_disconnectSlots_result){ R4, R6, R8, R9, R10, R12 };
+    return (call_rfu_disconnectSlots_result){R4, R6, R8, R9, R10, R12};
 }
 
-typedef struct { u32 r1, r2, r6, r8, r9, r10, r11, r12; } call_rfu_handleDisconnectPacket_result;
+typedef struct {
+    u32 r1, r2, r6, r8, r9, r10, r11, r12;
+} call_rfu_handleDisconnectPacket_result;
 /* register form: generated wrapper: rfu_handleDisconnectPacket has no typed C interface yet */
 static inline call_rfu_handleDisconnectPacket_result call_rfu_handleDisconnectPacket(void) {
     GUEST_CALL(rfu_handleDisconnectPacket);
-    return (call_rfu_handleDisconnectPacket_result){ R1, R2, R6, R8, R9, R10, R11, R12 };
+    return (call_rfu_handleDisconnectPacket_result){R1, R2, R6, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2; } call_rfu_clearConnectionInfo_result;
+typedef struct {
+    u32 r1, r2;
+} call_rfu_clearConnectionInfo_result;
 /* register form: generated wrapper: rfu_clearConnectionInfo has no typed C interface yet */
 static inline call_rfu_clearConnectionInfo_result call_rfu_clearConnectionInfo(void) {
     GUEST_CALL(rfu_clearConnectionInfo);
-    return (call_rfu_clearConnectionInfo_result){ R1, R2 };
+    return (call_rfu_clearConnectionInfo_result){R1, R2};
 }
 
 /* Fields of the wireless link state at eStruct200FE00 */
 enum {
-    CONN_SLOT_MASK       = 0x00,  /* connected slots */
-    CONN_SLOT_COUNT_rfu_handleConnectionEvent      = 0x01,
-    CONN_FLAG_02         = 0x02,
-    CONN_STATE           = 0x04,
-    CONN_NEXT_STATE      = 0x05,
-    CONN_FLAG_06         = 0x06,
-    CONN_RECOVERY_MODE   = 0x07,
-    CONN_FLAG_0A         = 0x0A,
-    CONN_SEARCH_STOPPED  = 0x0B,
-    CONN_FLAG_0D         = 0x0D,
-    CONN_AWAITING_EVENT  = 0x0E,
-    CONN_FLAG_0F         = 0x0F,
-    CONN_SLOT            = 0x10,
-    CONN_SAVED_STATE     = 0x11,
-    CONN_SAVED_NEXT      = 0x12,
-    CONN_EVENT_PARAM     = 0x14,
-    CONN_EVENT_STATUS    = 0x16,
-    CONN_TIMER           = 0x1A,
-    CONN_TIMER_RELOAD    = 0x1C,
-    CONN_CALLBACK_CODE   = 0x1E,
-    CONN_LOST_MASK       = 0x24,
-    CONN_LOST_TIME       = 0x26,
-    CONN_LOST_TIMERS     = 0x28,  /* u16 per slot */
+    CONN_SLOT_MASK = 0x00, /* connected slots */
+    CONN_SLOT_COUNT_rfu_handleConnectionEvent = 0x01,
+    CONN_FLAG_02 = 0x02,
+    CONN_STATE = 0x04,
+    CONN_NEXT_STATE = 0x05,
+    CONN_FLAG_06 = 0x06,
+    CONN_RECOVERY_MODE = 0x07,
+    CONN_FLAG_0A = 0x0A,
+    CONN_SEARCH_STOPPED = 0x0B,
+    CONN_FLAG_0D = 0x0D,
+    CONN_AWAITING_EVENT = 0x0E,
+    CONN_FLAG_0F = 0x0F,
+    CONN_SLOT = 0x10,
+    CONN_SAVED_STATE = 0x11,
+    CONN_SAVED_NEXT = 0x12,
+    CONN_EVENT_PARAM = 0x14,
+    CONN_EVENT_STATUS = 0x16,
+    CONN_TIMER = 0x1A,
+    CONN_TIMER_RELOAD = 0x1C,
+    CONN_CALLBACK_CODE = 0x1E,
+    CONN_LOST_MASK = 0x24,
+    CONN_LOST_TIME = 0x26,
+    CONN_LOST_TIMERS = 0x28, /* u16 per slot */
     CONN_RECOVERING_MASK = 0x30,
-    CONN_SLOT_TIMERS     = 0x34   /* u16 per slot */
+    CONN_SLOT_TIMERS = 0x34 /* u16 per slot */
 };
 
 /* Stack frame: a scratch byte for the status callees, then the caller's saved values */
 enum {
-    FRAME_SAVED_8    = 0x04,
-    FRAME_SAVED_4    = 0x08,
-    FRAME_SAVED_5    = 0x0C,
-    FRAME_SAVED_6    = 0x10,
-    FRAME_SAVED_7    = 0x14,
-    FRAME_RETURN     = 0x18,
-    FRAME_SIZE_rfu_handleConnectionEvent       = 0x1C
+    FRAME_SAVED_8 = 0x04,
+    FRAME_SAVED_4 = 0x08,
+    FRAME_SAVED_5 = 0x0C,
+    FRAME_SAVED_6 = 0x10,
+    FRAME_SAVED_7 = 0x14,
+    FRAME_RETURN = 0x18,
+    FRAME_SIZE_rfu_handleConnectionEvent = 0x1C
 };
 
 /* The caller's values that are kept on the stack for the duration of the call */
@@ -3265,7 +3483,8 @@ typedef struct {
 
 /* Run the game's connection callback for `code` */
 static void conn_fire_callback(ConnResult *out, u32 code, u32 arg) {
-    call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent r = call_rfu_fireConnCallbackAndClearState_rfu_handleConnectionEvent(code, arg);
+    call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnectionEvent r =
+        call_rfu_fireConnCallbackAndClearState_rfu_handleConnectionEvent(code, arg);
     out->r1 = r.r1;
     out->r2 = r.r2;
     out->r9 = r.r9;
@@ -3274,7 +3493,8 @@ static void conn_fire_callback(ConnResult *out, u32 code, u32 arg) {
 }
 
 static void conn_end_connection(ConnResult *out) {
-    call_rfu_reqEndConnection_result_rfu_handleConnectionEvent r = call_rfu_reqEndConnection_rfu_handleConnectionEvent();
+    call_rfu_reqEndConnection_result_rfu_handleConnectionEvent r =
+        call_rfu_reqEndConnection_rfu_handleConnectionEvent();
     out->r1 = r.r1;
     out->r2 = r.r2;
     out->r9 = r.r9;
@@ -3305,8 +3525,9 @@ static void conn_wait_request(ConnResult *out) {
 /* Count a u16 timer down; true on the tick where it reaches zero */
 static bool conn_tick_timer(u32 timer) {
     u32 left = LD16(timer);
-    if (left == 0)
+    if (left == 0) {
         return false;
+    }
     left--;
     ST16(timer, left);
     return (u16)left == 0;
@@ -3344,8 +3565,9 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
         break;
 
     case 0x19:
-        if (status == 0)
+        if (status == 0) {
             conn_set_both_states(6);
+        }
         break;
 
     case 0x1A:
@@ -3359,8 +3581,9 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
         if (status == 0) {
             ST8(conn + CONN_STATE, LD8(conn + CONN_NEXT_STATE));
             ST8(conn + CONN_NEXT_STATE, 0);
-            if (LD8(conn + CONN_RECOVERY_MODE) == 0)
+            if (LD8(conn + CONN_RECOVERY_MODE) == 0) {
                 conn_fire_callback(out, 0x13, 0);
+            }
         }
         break;
 
@@ -3368,14 +3591,15 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
         if (status == 0) {
             if (LD8(conn + CONN_SEARCH_STOPPED) == 1) {
                 u32 left = LD16(conn + CONN_TIMER);
-                if (left > 1)
+                if (left > 1) {
                     ST16(conn + CONN_TIMER, left - 1);
+                }
             }
             conn_set_both_states(0xA);
         }
         break;
 
-    case 0x1D:  /* waiting for children to connect */
+    case 0x1D: /* waiting for children to connect */
         if (status == 0) {
             call_rfu_buildConnectedIdBitmap_result built = call_rfu_buildConnectedIdBitmap();
             u32 connected = built.r0 & 0xFF;
@@ -3384,10 +3608,11 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
             out->r12 = built.r12;
             ST8((u32)(uintptr_t)buf, connected);
             ST16(conn + CONN_EVENT_PARAM, connected);
-            if (connected != 0)
+            if (connected != 0) {
                 conn_fire_callback(out, 0x20, 1);
-            if (LD8(conn + CONN_SEARCH_STOPPED) != 0 && LD16(conn + CONN_TIMER) != 1
-                    && LD8(LD32(A_dword_2010CC0) + 8) == 4) {
+            }
+            if (LD8(conn + CONN_SEARCH_STOPPED) != 0 && LD16(conn + CONN_TIMER) != 1 &&
+                LD8(LD32(A_dword_2010CC0) + 8) == 4) {
                 call_rfu_REQ_endSearchParent_result_rfu_handleConnectionEvent ended =
                     call_rfu_REQ_endSearchParent_rfu_handleConnectionEvent(conn, event, out->r9, out->r11, out->r12);
                 out->r9 = ended.r9;
@@ -3411,8 +3636,9 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
             u32 mode = LD8(conn + CONN_RECOVERY_MODE);
             out->r2 = conn;
             if (mode == 0) {
-                if (next == 0)
+                if (next == 0) {
                     conn_fire_callback(out, 0x21, 0);
+                }
             } else if (mode != 7) {
                 ST8(conn + CONN_STATE, 5);
                 ST8(conn + CONN_RECOVERY_MODE, 5);
@@ -3421,29 +3647,31 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
         break;
 
     case 0x1F:
-        if (status == 0)
+        if (status == 0) {
             conn_set_both_states(0xD);
+        }
         break;
 
     case 0x20:
         if (status == 0) {
-            call_rfu_getConnectParentStatus_result parent =
-                call_rfu_getConnectParentStatus(buf, G(u8, A_byte_200FE10));
+            call_rfu_getConnectParentStatus_result parent = call_rfu_getConnectParentStatus(buf, G(u8, A_byte_200FE10));
             out->r2 = parent.state_ptr;
-            if ((u16)parent.status == 0 && LD8((u32)(uintptr_t)buf) == 0)
+            if ((u16)parent.status == 0 && LD8((u32)(uintptr_t)buf) == 0) {
                 ST8(conn + CONN_STATE, 0xE);
+            }
         }
-        if (conn_tick_timer(conn + CONN_TIMER))
+        if (conn_tick_timer(conn + CONN_TIMER)) {
             ST8(conn + CONN_STATE, 0xE);
+        }
         break;
 
-    case 0x21:  /* result of connecting to a parent */
+    case 0x21: /* result of connecting to a parent */
         if (status == 0) {
-            call_rfu_getConnectParentStatus_result parent =
-                call_rfu_getConnectParentStatus(buf, G(u8, A_byte_200FE10));
+            call_rfu_getConnectParentStatus_result parent = call_rfu_getConnectParentStatus(buf, G(u8, A_byte_200FE10));
             out->r2 = parent.state_ptr;
-            if ((u16)parent.status != 0)
+            if ((u16)parent.status != 0) {
                 break;
+            }
             if (LD8((u32)(uintptr_t)buf) == 0) {
                 ST8(conn + CONN_STATE, 0x13);
                 ST8(conn + CONN_NEXT_STATE, 0xF);
@@ -3482,7 +3710,8 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
                 u32 lost_timer = conn + CONN_LOST_TIMERS + (LD8(conn + CONN_SLOT) << 1);
                 ST16(lost_timer, LD16(conn + CONN_LOST_TIME));
 
-                call_rfu_clearSlot_result_rfu_handleConnectionEvent cleared = call_rfu_clearSlot_rfu_handleConnectionEvent(4, LD8(conn + CONN_SLOT));
+                call_rfu_clearSlot_result_rfu_handleConnectionEvent cleared =
+                    call_rfu_clearSlot_rfu_handleConnectionEvent(4, LD8(conn + CONN_SLOT));
                 out->r9 = cleared.r9;
                 call_rfu_NI_CHILD_setSendGameName_result named = call_rfu_NI_CHILD_setSendGameName(
                     LD8(conn + CONN_SLOT), 0xE, (u32)(uintptr_t)buf, conn, status, 0, event, out->r9);
@@ -3504,7 +3733,7 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
         }
         break;
 
-    case 0x32:  /* pick the first slot that is not yet in the mask */
+    case 0x32: /* pick the first slot that is not yet in the mask */
         if (status == 0) {
             u32 link = LD32(A_dword_2010CC0);
             out->r2 = A_dword_2010CC0;
@@ -3515,37 +3744,40 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8
                 for (;;) {
                     u32 slot = LD8(conn + CONN_SLOT) + 1;
                     ST8(conn + CONN_SLOT, slot);
-                    if ((u8)slot > 3)
+                    if ((u8)slot > 3) {
                         break;
+                    }
                     u32 mask = LD8(LD32(A_dword_2010CC0) + 3);
-                    if ((mask >> LD8(conn + CONN_SLOT)) & 1)
+                    if ((mask >> LD8(conn + CONN_SLOT)) & 1) {
                         break;
+                    }
                 }
             }
         }
         break;
 
-    case 0x33: {  /* recovering a lost connection */
+    case 0x33: { /* recovering a lost connection */
         if (status == 0) {
-            call_rfu_CHILD_getConnectRecoveryStatus_result recovery =
-                call_rfu_CHILD_getConnectRecoveryStatus(buf);
-            if ((u16)recovery.result == 0 && LD8((u32)(uintptr_t)buf) <= 1)
+            call_rfu_CHILD_getConnectRecoveryStatus_result recovery = call_rfu_CHILD_getConnectRecoveryStatus(buf);
+            if ((u16)recovery.result == 0 && LD8((u32)(uintptr_t)buf) <= 1) {
                 ST8(conn + CONN_STATE, 0x12);
+            }
         }
         u32 slot = LD8(conn + CONN_SLOT);
         out->r2 = conn;
-        if (conn_tick_timer(conn + CONN_SLOT_TIMERS + (slot << 1)))
+        if (conn_tick_timer(conn + CONN_SLOT_TIMERS + (slot << 1))) {
             ST8(conn + CONN_STATE, 0x12);
+        }
         break;
     }
 
-    case 0x34:  /* recovery finished */
+    case 0x34: /* recovery finished */
         if (status == 0) {
-            call_rfu_CHILD_getConnectRecoveryStatus_result recovery =
-                call_rfu_CHILD_getConnectRecoveryStatus(buf);
+            call_rfu_CHILD_getConnectRecoveryStatus_result recovery = call_rfu_CHILD_getConnectRecoveryStatus(buf);
             out->r2 = recovery.status_out;
-            if ((u16)recovery.result != 0)
+            if ((u16)recovery.result != 0) {
                 break;
+            }
             if (LD8((u32)(uintptr_t)buf) == 0) {
                 ST8(conn + CONN_STATE, 0x13);
                 ST8(conn + CONN_NEXT_STATE, 0x16);
@@ -3586,11 +3818,13 @@ static void conn_handle_slots_dropped(ConnResult *out, u32 buf) {
     if (recovering != 0) {
         ST8(conn + CONN_RECOVERING_MASK, recovering & ~LD8(conn + CONN_EVENT_PARAM));
         for (u32 slot = 0; slot <= 3; slot++) {
-            if ((LD16(conn + CONN_EVENT_PARAM) >> slot) & 1)
+            if ((LD16(conn + CONN_EVENT_PARAM) >> slot) & 1) {
                 ST16(conn + CONN_SLOT_TIMERS + (slot << 1), 0);
+            }
         }
-        if (LD8(conn + CONN_FLAG_06) == 0)
+        if (LD8(conn + CONN_FLAG_06) == 0) {
             conn_set_both_states(0);
+        }
     }
 
     u32 slot_mask = LD8(conn + CONN_SLOT_MASK);
@@ -3598,8 +3832,9 @@ static void conn_handle_slots_dropped(ConnResult *out, u32 buf) {
     for (u32 slot = 0; slot <= 3; slot++) {
         if ((LD8(buf) >> slot) & 1) {
             u32 count = LD8(conn + CONN_SLOT_COUNT_rfu_handleConnectionEvent);
-            if (count != 0)
+            if (count != 0) {
                 ST8(conn + CONN_SLOT_COUNT_rfu_handleConnectionEvent, count - 1);
+            }
         }
     }
     u32 lost = LD8(conn + CONN_EVENT_PARAM);
@@ -3622,19 +3857,20 @@ static void conn_handle_slots_dropped(ConnResult *out, u32 buf) {
             ST8(conn + CONN_STATE, 5);
         }
     }
-    if (check_idle && LD8(LD32(A_dword_2010CC0)) == 0xFF && LD8(conn + CONN_STATE) == 0)
+    if (check_idle && LD8(LD32(A_dword_2010CC0)) == 0xFF && LD8(conn + CONN_STATE) == 0) {
         ST8(conn + CONN_FLAG_06, 0xFF);
+    }
 
-    if (LD8(conn + CONN_AWAITING_EVENT) == 0)
+    if (LD8(conn + CONN_AWAITING_EVENT) == 0) {
         conn_fire_callback(out, 0x40, 1);
+    }
 }
 
 /* register form: a stack byte's guest address is passed to the status callees, and the
  * caller's saved values live above it in the same frame */
-static ConnResult conn_handle_event(u32 event, u32 status, u32 r2, u32 r9, u32 r11, u32 r12,
-                                    SavedValues entry) {
+static ConnResult conn_handle_event(u32 event, u32 status, u32 r2, u32 r9, u32 r11, u32 r12, SavedValues entry) {
     const u32 conn = A_eStruct200FE00;
-    ConnResult out = { 0, r2, r9, r11, r12, 0, false, false, entry };
+    ConnResult out = {0, r2, r9, r11, r12, 0, false, false, entry};
 
     SP -= FRAME_SIZE_rfu_handleConnectionEvent;
     const u32 buf = SP;
@@ -3652,10 +3888,8 @@ static ConnResult conn_handle_event(u32 event, u32 status, u32 r2, u32 r9, u32 r
         conn_handle_awaited_event(&out, event, status, G(u8, buf));
         ST8(conn + CONN_AWAITING_EVENT, 1);
         out.r1 = conn;
-    } else if (status == 3 && LD8(conn + CONN_FLAG_0F) != 0
-               && (event == 0x24 || event == 0x26 || event == 0x27)) {
-        call_rfu_REQ_RFUStatus_result requested =
-            call_rfu_REQ_RFUStatus(conn, event, out.r9, out.r11, out.r12);
+    } else if (status == 3 && LD8(conn + CONN_FLAG_0F) != 0 && (event == 0x24 || event == 0x26 || event == 0x27)) {
+        call_rfu_REQ_RFUStatus_result requested = call_rfu_REQ_RFUStatus(conn, event, out.r9, out.r11, out.r12);
         out.r9 = requested.r9;
         out.r11 = requested.r11;
         out.r12 = requested.r12;
@@ -3686,8 +3920,9 @@ static ConnResult conn_handle_event(u32 event, u32 status, u32 r2, u32 r9, u32 r
         out.r9 = packet.r9;
         out.r11 = packet.r11;
         out.r12 = packet.r12;
-        if (LD8(LD32(A_dword_2010CC0)) != 0xFF)
+        if (LD8(LD32(A_dword_2010CC0)) != 0xFF) {
             conn_fire_callback(&out, 0x50, 0);
+        }
     } else if ((event == 0x10 || event == 0x3D) && status == 0) {
         ST8(conn + CONN_FLAG_0D, 0);
         ST8(conn + CONN_SLOT_COUNT_rfu_handleConnectionEvent, 0);
@@ -3716,8 +3951,9 @@ static ConnResult conn_handle_event(u32 event, u32 status, u32 r2, u32 r9, u32 r
             out.r1 = 0;
             ST16(conn + CONN_EVENT_PARAM, event);
             ST16(conn + CONN_EVENT_STATUS, status);
-            if (LD8(conn + CONN_AWAITING_EVENT) != 0)
+            if (LD8(conn + CONN_AWAITING_EVENT) != 0) {
                 conn_set_both_states(0);
+            }
             conn_fire_callback(&out, 0xF0, 2);
             conn_end_connection(&out);
         }
@@ -3748,11 +3984,10 @@ static ConnResult conn_handle_event(u32 event, u32 status, u32 r2, u32 r9, u32 r
 
 /* rfu_handleConnectionEvent(r0 = event, r1 = status) */
 Next rfu_handleConnectionEvent(void) {
-    const ConnResult r = conn_handle_event((u16)R0, (u16)R1, R2, R9, R11, R12,
-                                           (SavedValues){ R4, R5, R6, R7, R8, LR });
+    const ConnResult r = conn_handle_event((u16)R0, (u16)R1, R2, R9, R11, R12, (SavedValues){R4, R5, R6, R7, R8, LR});
     R0 = r.saved.return_address, R1 = r.r1, R2 = r.r2, R3 = r.saved.keep8;
-    R4 = r.saved.keep4, R5 = r.saved.keep5, R6 = r.saved.keep6, R7 = r.saved.keep7,
-        R8 = r.saved.keep8, LR = r.saved.return_address;
+    R4 = r.saved.keep4, R5 = r.saved.keep5, R6 = r.saved.keep6, R7 = r.saved.keep7, R8 = r.saved.keep8,
+    LR = r.saved.return_address;
     SET_FLAGS_NZ(r.flag_value);
     cpu.c = r.carry;
     cpu.v = r.overflow;
@@ -3761,22 +3996,29 @@ Next rfu_handleConnectionEvent(void) {
 
 /* ── rfu_runMscCallback_8145D54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_pollLinkWatchdog_result_sub_8145D54;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_pollLinkWatchdog_result_sub_8145D54;
 /* register form: generated wrapper: rfu_pollLinkWatchdog has no typed C interface yet */
-static inline call_rfu_pollLinkWatchdog_result_sub_8145D54 call_rfu_pollLinkWatchdog_sub_8145D54(u32 r0, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_pollLinkWatchdog_result_sub_8145D54 call_rfu_pollLinkWatchdog_sub_8145D54(u32 r0, u32 r9,
+                                                                                                 u32 r11, u32 r12) {
     R0 = r0;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_pollLinkWatchdog);
-    return (call_rfu_pollLinkWatchdog_result_sub_8145D54){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_pollLinkWatchdog_result_sub_8145D54){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_reqEndConnection_result_sub_8145D54;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_reqEndConnection_result_sub_8145D54;
 /* register form: generated wrapper: rfu_reqEndConnection has no typed C interface yet */
 static inline call_rfu_reqEndConnection_result_sub_8145D54 call_rfu_reqEndConnection_sub_8145D54(void) {
     GUEST_CALL(rfu_reqEndConnection);
-    return (call_rfu_reqEndConnection_result_sub_8145D54){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_reqEndConnection_result_sub_8145D54){
+        R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 read_drac_ack(u8 *out_ptr);
@@ -3785,21 +4027,26 @@ static inline u32 call_rfu_UNI_PARENT_getDRAC_ACK(u32 out_ptr) {
     return read_drac_ack((u8 *)(uintptr_t)out_ptr);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfufunc_tailCallStub_814DA64_result_sub_8145D54;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfufunc_tailCallStub_814DA64_result_sub_8145D54;
 /* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
-static inline call_rfufunc_tailCallStub_814DA64_result_sub_8145D54 call_rfufunc_tailCallStub_814DA64_sub_8145D54(u32 r0, u32 r1, u32 r4) {
+static inline call_rfufunc_tailCallStub_814DA64_result_sub_8145D54 call_rfufunc_tailCallStub_814DA64_sub_8145D54(
+    u32 r0, u32 r1, u32 r4) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
     GUEST_CALL(rfufunc_tailCallStub_814DA64);
-    return (call_rfufunc_tailCallStub_814DA64_result_sub_8145D54){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfufunc_tailCallStub_814DA64_result_sub_8145D54){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3; } call_rfu_waitREQComplete_result_sub_8145D54;
+typedef struct {
+    u32 r2, r3;
+} call_rfu_waitREQComplete_result_sub_8145D54;
 /* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
 static inline call_rfu_waitREQComplete_result_sub_8145D54 call_rfu_waitREQComplete_sub_8145D54(void) {
     GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_sub_8145D54){ R2, R3 };
+    return (call_rfu_waitREQComplete_result_sub_8145D54){R2, R3};
 }
 
 /* register form: the original keeps its saved state in r4-r7 across calls that may change r5/r7
@@ -3816,15 +4063,15 @@ Next rfu_runMscCallback_8145D54(void) {
     ST32(SP + 16, LR);
     SP -= 4;
 
-    R6 = (u16)R0;                        /* link mode */
-    R4 = A_eStruct200FE00;               /* wireless link state */
-    R7 = LD8(A_byte_200FE0E);            /* restored when the update is done */
+    R6 = (u16)R0;             /* link mode */
+    R4 = A_eStruct200FE00;    /* wireless link state */
+    R7 = LD8(A_byte_200FE0E); /* restored when the update is done */
     ST8(A_byte_200FE0E, 0);
-    ST8(A_byte_200FE0F, 1);              /* update in progress */
+    ST8(A_byte_200FE0F, 1); /* update in progress */
     R0 = 1;
 
     R0 = LD32(A_dword_2010CC0);
-    R5 = LD8(R0);                        /* nonzero on the parent side */
+    R5 = LD8(R0); /* nonzero on the parent side */
     SET_FLAGS_CMP(R5, 0);
 
     bool endLink = false;
@@ -3850,7 +4097,7 @@ Next rfu_runMscCallback_8145D54(void) {
         ST8(R4 + (A_byte_200FE0E - A_eStruct200FE00), R7);
     } else {
         R4 = A_eStruct200FE00;
-        R1 = LD32(A_dword_200FE44);      /* per-frame link callback */
+        R1 = LD32(A_dword_200FE44); /* per-frame link callback */
         SET_FLAGS_CMP(R1, 0);
         if (R1 != 0) {
             R0 = R6;
@@ -3860,8 +4107,9 @@ Next rfu_runMscCallback_8145D54(void) {
 
             R0 = LD8(R4 + (A_byte_200FE02 - A_eStruct200FE00));
             SET_FLAGS_CMP(R0, 2);
-            if (R0 == 2)
+            if (R0 == 2) {
                 call_rfu_reqEndConnection_sub_8145D54();
+            }
         }
 
         R1 = A_eStruct200FE00;
@@ -3884,13 +4132,17 @@ Next rfu_runMscCallback_8145D54(void) {
 
 /* ── rfu_processConnectionState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectionState;
+typedef struct {
+    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectionState;
 /* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectionState call_rfu_fireConnCallbackAndClearState_rfu_processConnectionState(u32 r0, u32 r1) {
+static inline call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectionState
+call_rfu_fireConnCallbackAndClearState_rfu_processConnectionState(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectionState){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectionState){R2, R4, R5,  R6,  R7,
+                                                                                      R8, R9, R10, R11, R12};
 }
 
 RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
@@ -3899,9 +4151,12 @@ static inline void call_rfu_clearSlot_rfu_processConnectionState(u32 clearMask, 
     clear_rfu_slot(clearMask, slot, 0);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_forceDisconnect_result_rfu_processConnectionState;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_forceDisconnect_result_rfu_processConnectionState;
 /* register form: generated wrapper: rfu_forceDisconnect has no typed C interface yet */
-static inline call_rfu_forceDisconnect_result_rfu_processConnectionState call_rfu_forceDisconnect_rfu_processConnectionState(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_forceDisconnect_result_rfu_processConnectionState
+call_rfu_forceDisconnect_rfu_processConnectionState(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -3909,29 +4164,29 @@ static inline call_rfu_forceDisconnect_result_rfu_processConnectionState call_rf
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_forceDisconnect);
-    return (call_rfu_forceDisconnect_result_rfu_processConnectionState){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_forceDisconnect_result_rfu_processConnectionState){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-#define RFU_STATE            A_eStruct200FE00
-#define RFU_PARENT_MASK      (RFU_STATE + 0x00)
-#define RFU_ACCEPTED_COUNT   (RFU_STATE + 0x01)
-#define RFU_READY_MASK       (RFU_STATE + 0x03)
-#define RFU_MODE             (RFU_STATE + (A_byte_200FE04 - 0x200FE00))
-#define RFU_SUBMODE          (RFU_STATE + (A_byte_200FE05 - 0x200FE00))
-#define RFU_PHASE            (RFU_STATE + (A_byte_200FE07 - 0x200FE00))
-#define RFU_PREV_CONNECTED   (RFU_STATE + (A_byte_200FE0C - 0x200FE00))
-#define RFU_DROP_MASK        (RFU_STATE + (A_byte_200FE0D - 0x200FE00))
-#define RFU_EVENT_MASK       (RFU_STATE + (A_word_200FE14 - 0x200FE00))
-#define RFU_RETRY_COUNT      (RFU_STATE + (A_word_200FE1A - 0x200FE00))
-#define RFU_ACCEPT_LIST_PTR  (RFU_STATE + 0x20)
-#define RFU_PENDING_MASK     (RFU_STATE + 0x24)
-#define RFU_TIMEOUT_RELOAD   (RFU_STATE + 0x26)
-#define RFU_SLOT_TIMERS      (RFU_STATE + 0x28)
+#define RFU_STATE           A_eStruct200FE00
+#define RFU_PARENT_MASK     (RFU_STATE + 0x00)
+#define RFU_ACCEPTED_COUNT  (RFU_STATE + 0x01)
+#define RFU_READY_MASK      (RFU_STATE + 0x03)
+#define RFU_MODE            (RFU_STATE + (A_byte_200FE04 - 0x200FE00))
+#define RFU_SUBMODE         (RFU_STATE + (A_byte_200FE05 - 0x200FE00))
+#define RFU_PHASE           (RFU_STATE + (A_byte_200FE07 - 0x200FE00))
+#define RFU_PREV_CONNECTED  (RFU_STATE + (A_byte_200FE0C - 0x200FE00))
+#define RFU_DROP_MASK       (RFU_STATE + (A_byte_200FE0D - 0x200FE00))
+#define RFU_EVENT_MASK      (RFU_STATE + (A_word_200FE14 - 0x200FE00))
+#define RFU_RETRY_COUNT     (RFU_STATE + (A_word_200FE1A - 0x200FE00))
+#define RFU_ACCEPT_LIST_PTR (RFU_STATE + 0x20)
+#define RFU_PENDING_MASK    (RFU_STATE + 0x24)
+#define RFU_TIMEOUT_RELOAD  (RFU_STATE + 0x26)
+#define RFU_SLOT_TIMERS     (RFU_STATE + 0x28)
 
 enum {
-    SLOT_NAME_CHECKED = 1 << 0,  /* the child's ID was found in the accept list */
-    SLOT_RELEASE      = 1 << 1,  /* stop tracking the slot and clear it */
-    SLOT_DROP         = 1 << 2,  /* disconnect the child */
+    SLOT_NAME_CHECKED = 1 << 0, /* the child's ID was found in the accept list */
+    SLOT_RELEASE = 1 << 1,      /* stop tracking the slot and clear it */
+    SLOT_DROP = 1 << 2,         /* disconnect the child */
 };
 
 #define ACCEPT_LIST_END 0xFFFF
@@ -3943,13 +4198,15 @@ static bool rfu_is_child_on_accept_list(u32 slot, u32 *leftover) {
     u32 childId;
 
     *leftover = listedId;
-    if (listedId == ACCEPT_LIST_END)
+    if (listedId == ACCEPT_LIST_END) {
         return false;
+    }
 
     childId = LD16(LD32(A_dword_2010CC0) + slot * 32 + 0x18);
     do {
-        if (childId == listedId)
+        if (childId == listedId) {
             return true;
+        }
         entry += 2;
         listedId = LD16(entry);
         *leftover = listedId;
@@ -3972,15 +4229,17 @@ static void rfu_update_pending_slot(u32 slot, u32 slotBit, u32 *acceptedMask, u3
                 *acceptedMask |= slotBit;
                 actions |= SLOT_NAME_CHECKED;
             }
-            if (!(actions & SLOT_NAME_CHECKED))
+            if (!(actions & SLOT_NAME_CHECKED)) {
                 actions |= SLOT_DROP;
+            }
         }
     } else {
         u32 remaining = LD16(timer) - 1;
 
         ST16(timer, remaining);
-        if ((remaining & 0xFFFF) == 0)
+        if ((remaining & 0xFFFF) == 0) {
             actions = SLOT_RELEASE | SLOT_DROP;
+        }
     }
 
     if (actions & SLOT_RELEASE) {
@@ -3989,8 +4248,9 @@ static void rfu_update_pending_slot(u32 slot, u32 slotBit, u32 *acceptedMask, u3
         *leftover = 0;
         call_rfu_clearSlot_rfu_processConnectionState(8, slot);
     }
-    if (actions & SLOT_DROP)
+    if (actions & SLOT_DROP) {
         ST8(RFU_DROP_MASK, LD8(RFU_DROP_MASK) | slotBit);
+    }
 }
 
 /* Once no child is pending in mode 8, move the link on to its next mode. */
@@ -3998,8 +4258,9 @@ static void rfu_finish_accepting(u32 *leftover) {
     u32 phase;
     u32 nextMode;
 
-    if (LD8(RFU_PENDING_MASK) != 0 || LD8(RFU_MODE) != 8)
+    if (LD8(RFU_PENDING_MASK) != 0 || LD8(RFU_MODE) != 8) {
         return;
+    }
 
     phase = LD8(RFU_PHASE);
     if (phase == 0) {
@@ -4031,8 +4292,9 @@ static void rfu_finish_accepting(u32 *leftover) {
 u32 rfu_process_connection_state(u32 leftover, u32 high11, u32 high12) {
     u32 link, connected, newMask, acceptedMask, slot;
 
-    if ((u8)(LD8(RFU_MODE) - 5) > 3)
+    if ((u8)(LD8(RFU_MODE) - 5) > 3) {
         return leftover;
+    }
 
     link = LD32(A_dword_2010CC0);
     leftover = link;
@@ -4062,8 +4324,9 @@ u32 rfu_process_connection_state(u32 leftover, u32 high11, u32 high12) {
             u32 pending = LD8(RFU_PENDING_MASK) & slotBit;
 
             leftover = slot + 1;
-            if (pending)
+            if (pending) {
                 rfu_update_pending_slot(slot, slotBit, &acceptedMask, &leftover);
+            }
         }
     }
 
@@ -4083,12 +4346,13 @@ u32 rfu_process_connection_state(u32 leftover, u32 high11, u32 high12) {
         if (LD8(LD32(A_dword_2010CC0) + 6) != 0) {
             u32 parentMask = LD8(RFU_PARENT_MASK);
 
-            if ((LD8(RFU_READY_MASK) & parentMask) != parentMask)
+            if ((LD8(RFU_READY_MASK) & parentMask) != parentMask) {
                 canDisconnect = false;
+            }
         }
         if (canDisconnect) {
-            call_rfu_forceDisconnect_rfu_processConnectionState(LD8(RFU_DROP_MASK), RFU_STATE, newMask, RFU_PENDING_MASK,
-                                     high11, high12);
+            call_rfu_forceDisconnect_rfu_processConnectionState(LD8(RFU_DROP_MASK), RFU_STATE, newMask,
+                                                                RFU_PENDING_MASK, high11, high12);
             ST16(RFU_EVENT_MASK, LD8(RFU_DROP_MASK));
             ST8(RFU_DROP_MASK, 0);
             leftover = call_rfu_fireConnCallbackAndClearState_rfu_processConnectionState(0x12, 1).r2;
@@ -4101,7 +4365,7 @@ u32 rfu_process_connection_state(u32 leftover, u32 high11, u32 high12) {
 
 Next rfu_processConnectionState(void) {
     u32 kept_r6 = R6;
-    u32 saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r10 = R10;   /* the original pushes and pops r7, r8, r9, r10 */
+    u32 saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r10 = R10; /* the original pushes and pops r7, r8, r9, r10 */
     R2 = rfu_process_connection_state(R2, R11, R12);
     R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R10 = saved_r10;
     R6 = kept_r6;
@@ -4110,25 +4374,33 @@ Next rfu_processConnectionState(void) {
 
 /* ── rfu_handleConnTimeout ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_pollLinkLossState_result_rfu_handleConnTimeout;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_pollLinkLossState_result_rfu_handleConnTimeout;
 /* register form: generated wrapper: rfu_pollLinkLossState has no typed C interface yet */
-static inline call_rfu_pollLinkLossState_result_rfu_handleConnTimeout call_rfu_pollLinkLossState_rfu_handleConnTimeout(void) {
+static inline call_rfu_pollLinkLossState_result_rfu_handleConnTimeout call_rfu_pollLinkLossState_rfu_handleConnTimeout(
+    void) {
     GUEST_CALL(rfu_pollLinkLossState);
-    return (call_rfu_pollLinkLossState_result_rfu_handleConnTimeout){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_pollLinkLossState_result_rfu_handleConnTimeout){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_rfu_handleConnTimeout;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10;
+} call_rfu_clearSlot_result_rfu_handleConnTimeout;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
 static inline call_rfu_clearSlot_result_rfu_handleConnTimeout call_rfu_clearSlot_rfu_handleConnTimeout(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_handleConnTimeout){ R3, R4, R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_clearSlot_result_rfu_handleConnTimeout){R3, R4, R5, R6, R7, R8, R9, R10};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_forceDisconnect_result_rfu_handleConnTimeout;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_forceDisconnect_result_rfu_handleConnTimeout;
 /* register form: generated wrapper: rfu_forceDisconnect has no typed C interface yet */
-static inline call_rfu_forceDisconnect_result_rfu_handleConnTimeout call_rfu_forceDisconnect_rfu_handleConnTimeout(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_forceDisconnect_result_rfu_handleConnTimeout call_rfu_forceDisconnect_rfu_handleConnTimeout(
+    u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -4136,7 +4408,7 @@ static inline call_rfu_forceDisconnect_result_rfu_handleConnTimeout call_rfu_for
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_forceDisconnect);
-    return (call_rfu_forceDisconnect_result_rfu_handleConnTimeout){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_forceDisconnect_result_rfu_handleConnTimeout){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
@@ -4151,14 +4423,14 @@ enum {
     RFU_CONN_LOST = 0x18,
 };
 
-#define RFU_CONN_STATE        A_byte_200FE04
-#define RFU_LINK_BUSY         A_byte_200FE02
-#define RFU_CONN_SUBSTATE     A_byte_200FE05
-#define RFU_TIMEOUT_SLOT      A_byte_200FE10
-#define RFU_DISCONNECT_TIMER  A_word_200FE14
-#define RFU_SLOT_MASK         (A_eStruct200FE00 + 0x24)
-#define RFU_SLOT_TIMERS_rfu_handleConnTimeout       (A_eStruct200FE00 + 0x28)  /* u16 per slot */
-#define RFU_FRAME_SIZE        16                         /* saved r4, r5, r6, lr */
+#define RFU_CONN_STATE                        A_byte_200FE04
+#define RFU_LINK_BUSY                         A_byte_200FE02
+#define RFU_CONN_SUBSTATE                     A_byte_200FE05
+#define RFU_TIMEOUT_SLOT                      A_byte_200FE10
+#define RFU_DISCONNECT_TIMER                  A_word_200FE14
+#define RFU_SLOT_MASK                         (A_eStruct200FE00 + 0x24)
+#define RFU_SLOT_TIMERS_rfu_handleConnTimeout (A_eStruct200FE00 + 0x28) /* u16 per slot */
+#define RFU_FRAME_SIZE                        16                        /* saved r4, r5, r6, lr */
 
 /* Count down the pending slot's connection timeout. On expiry (or if the slot reports
  * 0x27) drop the slot and mark the connection lost. Once lost and the link is idle,
@@ -4198,12 +4470,14 @@ u32 rfu_handle_conn_timeout(u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
         }
 
         if (expired) {
-            call_rfu_pollLinkLossState_result_rfu_handleConnTimeout poll = call_rfu_pollLinkLossState_rfu_handleConnTimeout();
+            call_rfu_pollLinkLossState_result_rfu_handleConnTimeout poll =
+                call_rfu_pollLinkLossState_rfu_handleConnTimeout();
             r11 = poll.r11;
             r12 = poll.r12;
 
             ST8(RFU_CONN_STATE, RFU_CONN_LOST);
-            call_rfu_clearSlot_result_rfu_handleConnTimeout cleared = call_rfu_clearSlot_rfu_handleConnTimeout(4, LD8(RFU_TIMEOUT_SLOT));
+            call_rfu_clearSlot_result_rfu_handleConnTimeout cleared =
+                call_rfu_clearSlot_rfu_handleConnTimeout(4, LD8(RFU_TIMEOUT_SLOT));
             r7 = cleared.r7;
             r8 = cleared.r8;
             r9 = cleared.r9;
@@ -4221,7 +4495,8 @@ u32 rfu_handle_conn_timeout(u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
 
     if (LD8(RFU_CONN_STATE) == RFU_CONN_LOST) {
         if (LD8(RFU_LINK_BUSY) == 1) {
-            call_rfu_pollLinkLossState_result_rfu_handleConnTimeout poll = call_rfu_pollLinkLossState_rfu_handleConnTimeout();
+            call_rfu_pollLinkLossState_result_rfu_handleConnTimeout poll =
+                call_rfu_pollLinkLossState_rfu_handleConnTimeout();
             r2 = poll.r2;
             r7 = poll.r7;
             r8 = poll.r8;
@@ -4262,9 +4537,9 @@ Next rfu_handleConnTimeout(void) {
 
 /* ── rfu_handleDisconnectPacket ── */
 enum {
-    LINK_STATE_CONNECTED = 0xF,       /* link state in which a disconnect packet is handled */
-    COMMAND_DISCONNECT = 0x26,        /* opcode that opens a disconnect packet */
-    CLEAR_SLOT_PARTS = 4,             /* parts of the link slot to clear */
+    LINK_STATE_CONNECTED = 0xF, /* link state in which a disconnect packet is handled */
+    COMMAND_DISCONNECT = 0x26,  /* opcode that opens a disconnect packet */
+    CLEAR_SLOT_PARTS = 4,       /* parts of the link slot to clear */
     DISCONNECT_CALLBACK_COMMAND = 0x24,
     RFU_SLOT_COUNT_rfu_handleDisconnectPacket = 4,
     MASK_BITS = 32
@@ -4284,11 +4559,15 @@ static inline void call_rfu_clearSlot_rfu_handleDisconnectPacket(u32 clearMask, 
 }
 
 ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
-typedef struct { u32 value; u32 value2; } call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket;
+typedef struct {
+    u32 value;
+    u32 value2;
+} call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket;
 /* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket call_rfu_fireConnCallbackAndClearState_rfu_handleDisconnectPacket(u32 command, u32 r1) {
+static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket
+call_rfu_fireConnCallbackAndClearState_rfu_handleDisconnectPacket(u32 command, u32 r1) {
     ConnCallbackResult result = fire_conn_callback_and_clear_state((u8)command, (u8)r1);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket){ result.r1, result.r2 };
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket){result.r1, result.r2};
 }
 
 /* Results of the disconnect handler, as the adapter hands them back to the caller. */
@@ -4306,15 +4585,14 @@ static u32 slot_bit_rfu_handleDisconnectPacket(u32 slot) {
  * callback's results are returned. */
 DisconnectRegs handle_disconnect_packet(u32 incomingFirst, u32 incomingSecond) {
     if (byte_200FE04 != LINK_STATE_CONNECTED) {
-        DisconnectRegs unchanged = { incomingFirst, incomingSecond };
+        DisconnectRegs unchanged = {incomingFirst, incomingSecond};
         return unchanged;
     }
 
     u32 slot = byte_200FE10;
 
-
     if (*((u16 *)rfuConnectionSlots[slot]) != COMMAND_DISCONNECT) {
-        DisconnectRegs ignored = { A_rfuConnectionSlots, slot };
+        DisconnectRegs ignored = {A_rfuConnectionSlots, slot};
         return ignored;
     }
 
@@ -4336,7 +4614,7 @@ DisconnectRegs handle_disconnect_packet(u32 incomingFirst, u32 incomingSecond) {
 
     call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket callback =
         call_rfu_fireConnCallbackAndClearState_rfu_handleDisconnectPacket(DISCONNECT_CALLBACK_COMMAND, 0);
-    DisconnectRegs disconnected = { callback.value, callback.value2 };
+    DisconnectRegs disconnected = {callback.value, callback.value2};
     return disconnected;
 }
 
@@ -4355,7 +4633,7 @@ Next rfu_handleDisconnectPacket(void) {
  * phase 0 and at the pending step, save the two link-status codes, set the next
  * codes, and move to the advanced step. Otherwise do nothing. */
 enum {
-    RFU_STEP_PENDING  = 1,    /* step from which the handshake advances */
+    RFU_STEP_PENDING = 1,     /* step from which the handshake advances */
     RFU_STEP_ADVANCED = 2,    /* step after the new codes are installed */
     RFU_NEXT_STATUS_A = 0x10, /* status code A installed on advancing */
     RFU_NEXT_STATUS_B = 0x11  /* status code B installed on advancing */
@@ -4365,10 +4643,12 @@ void rfu_advance_conn_state(void) {
     Rec_eStruct200FE00 *state = &eStruct200FE00;
 
     /* unk_06 is the handshake phase, unk_0A the step within it. */
-    if (state->unk_06 != 0)
+    if (state->unk_06 != 0) {
         return;
-    if (state->unk_0A != RFU_STEP_PENDING)
+    }
+    if (state->unk_0A != RFU_STEP_PENDING) {
         return;
+    }
 
     /* Back up the current status codes, then install the new ones. */
     state->unk_11 = state->unk_04;
@@ -4392,28 +4672,30 @@ Next rfu_advanceConnState(void) {
 
 ConnectedIdScan scan_connected_ids(u32 r2_in, u32 r12_in) {
     ConnectedIdScan out;
-    Rec_scan_connected_ids_slot_base *slot_base = (Rec_scan_connected_ids_slot_base *)dword_2010CC0;      /* slot record array, 32 bytes each */
+    Rec_scan_connected_ids_slot_base *slot_base =
+        (Rec_scan_connected_ids_slot_base *)dword_2010CC0; /* slot record array, 32 bytes each */
     u32 slot_count = slot_base->unk_08;
     u8 bitmap = 0;
-    u32 leftover_r2 = r2_in;                    /* unchanged if there are no slots */
+    u32 leftover_r2 = r2_in; /* unchanged if there are no slots */
     u32 leftover_r12 = r12_in;
 
     for (u32 slot = 0; slot < slot_count; slot++) {
-        u32 entry = eStruct200FE00.unk_20;   /* connected-ID list pointer */
+        u32 entry = eStruct200FE00.unk_20; /* connected-ID list pointer */
         u32 id = LD16(entry);
         u32 peer_id = slot_base[slot].unk_18;
-        u8 slot_bit_rfu_buildConnectedIdBitmap = (slot < 8) ? (u8)(1u << slot) : 0;  /* the mask is only 8 bits wide */
+        u8 slot_bit_rfu_buildConnectedIdBitmap = (slot < 8) ? (u8)(1u << slot) : 0; /* the mask is only 8 bits wide */
 
         leftover_r12 = slot + 1;
         if (id != 0xFFFF) {
             do {
-                if (peer_id == id)
+                if (peer_id == id) {
                     bitmap |= slot_bit_rfu_buildConnectedIdBitmap;
+                }
                 entry += 2;
                 id = LD16(entry);
             } while (id != 0xFFFF);
         }
-        leftover_r2 = id;                       /* last value read is the 0xFFFF sentinel */
+        leftover_r2 = id; /* last value read is the 0xFFFF sentinel */
     }
 
     out.bitmap = bitmap;
@@ -4433,15 +4715,19 @@ Next rfu_buildConnectedIdBitmap(void) {
 
 /* ── rfu_fireConnCallbackAndClearState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
-static inline call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState call_rfu_callFuncByPtr_814DA68_rfu_fireConnCallbackAndClearState(u32 r1, u32 r2) {
+static inline call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState
+call_rfu_callFuncByPtr_814DA68_rfu_fireConnCallbackAndClearState(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
-
 
 /* Report a finished wireless adapter connection request to the registered callback (if any),
  * then clear the two connection state halfwords. */
@@ -4450,7 +4736,7 @@ static inline call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClear
  * so r4 is saved in the original's stack frame around the call. */
 ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result) {
     /* Without a callback: the flags are those of comparing the null pointer with 0. */
-    ConnCallbackResult out = { result, 0, true, false };
+    ConnCallbackResult out = {result, 0, true, false};
     u32 state = A_eStruct200FE00;
     u32 callback = LD32(A_dword_200FE40);
 
@@ -4462,8 +4748,9 @@ ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result) {
         R0 = command;
         R4 = state;
         SET_FLAGS_CMP(callback, 0);
-        call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState r = call_rfu_callFuncByPtr_814DA68_rfu_fireConnCallbackAndClearState(result, callback);
-        out = (ConnCallbackResult){ r.r1, r.r2, r.c, r.v };
+        call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState r =
+            call_rfu_callFuncByPtr_814DA68_rfu_fireConnCallbackAndClearState(result, callback);
+        out = (ConnCallbackResult){r.r1, r.r2, r.c, r.v};
         state = r.r4;
     }
 
@@ -4503,9 +4790,9 @@ enum {
 /* The carried values are only handed on to the disconnect request. The result
  * struct is returned empty: what the callers find afterwards is left behind by
  * the two callees themselves. */
-ForceDisconnectResult force_disconnect(u32 reason, u32 carried_a, u32 carried_b,
-                                       u32 carried_c, u32 carried_d, u32 carried_e) {
-    ForceDisconnectResult result = { 0 };
+ForceDisconnectResult force_disconnect(u32 reason, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
+                                       u32 carried_e) {
+    ForceDisconnectResult result = {0};
 
     /* Remember the flag as it was, then hold it busy during the request. */
     u8 saved_busy_flag = byte_200FE0E;
@@ -4540,28 +4827,28 @@ SendTargetExit change_send_target(u32 kind, u32 index, u32 newTargets);
 
 enum {
     RFU_SLOT_COUNT_rfu_disconnectSlots = 4,
-    RFU_SLOT_ACTIVE_BIT = 0x8000,       /* in a slot's send or receive status */
-    RFU_CHILD_LINK_ID = 0x8024,         /* identifier of a child entry to update */
-    RFU_SEND_TARGET_DISCONNECT = 0x20   /* operation kind for changing the send targets */
+    RFU_SLOT_ACTIVE_BIT = 0x8000,     /* in a slot's send or receive status */
+    RFU_CHILD_LINK_ID = 0x8024,       /* identifier of a child entry to update */
+    RFU_SEND_TARGET_DISCONNECT = 0x20 /* operation kind for changing the send targets */
 };
 
 /* Link control block, layout as this function uses it. */
 typedef struct {
     u8 pad_00[4];
-    u8 SendEnabled;     /* nonzero: send targets are in use */
-    u8 RecvEnabled;     /* nonzero: receiving is in use */
-    u8 ActiveMask;      /* bitmask of active targets */
+    u8 SendEnabled; /* nonzero: send targets are in use */
+    u8 RecvEnabled; /* nonzero: receiving is in use */
+    u8 ActiveMask;  /* bitmask of active targets */
 } RfuControlBlock;
 
 /* Connection slot record, layout as this function uses it. */
 typedef struct {
     u16 SendStatus;
     u8 pad_02[0x18];
-    u8 SendTargets;     /* send-target bitmask */
+    u8 SendTargets; /* send-target bitmask */
     u8 pad_1B[0x19];
     u16 RecvStatus;
     u8 pad_36[0x18];
-    u8 RecvTargets;     /* receive-target bitmask */
+    u8 RecvTargets; /* receive-target bitmask */
     u8 pad_4F[1];
 } RfuSlot;
 
@@ -4569,40 +4856,47 @@ typedef struct {
 typedef struct {
     u16 LinkId;
     u8 pad_02[1];
-    u8 Flags;           /* target bitmask */
+    u8 Flags; /* target bitmask */
 } RfuChildEntry;
 
 /* Drop the send target of every active slot whose targets overlap mask.
  * Returns the last target change that leaves a scratch value behind, or an
  * empty one if none did. */
 static SendTargetExit rfu_clear_send_targets(u8 mask) {
-    SendTargetExit latest = { 0, 0, 0 };
-    if (((RfuControlBlock *)dword_2010CC0)->SendEnabled == 0)
+    SendTargetExit latest = {0, 0, 0};
+    if (((RfuControlBlock *)dword_2010CC0)->SendEnabled == 0) {
         return latest;
+    }
     for (u32 i = 0; i < RFU_SLOT_COUNT_rfu_disconnectSlots; i++) {
         RfuSlot *slot = ((RfuSlot *const *)rfuConnectionSlots)[i];
-        if ((slot->SendStatus & RFU_SLOT_ACTIVE_BIT) == 0)
+        if ((slot->SendStatus & RFU_SLOT_ACTIVE_BIT) == 0) {
             continue;
+        }
         u8 targets = slot->SendTargets;
-        if ((mask & targets) == 0)
+        if ((mask & targets) == 0) {
             continue;
+        }
         SendTargetExit change = change_send_target(RFU_SEND_TARGET_DISCONNECT, i, targets & ~mask);
-        if (change.r12Mask != 0)
+        if (change.r12Mask != 0) {
             latest = change;
+        }
     }
     return latest;
 }
 
 /* Stop receiving on every receiving slot whose targets overlap mask. */
 static void rfu_stop_receiving_on_mask(u8 mask) {
-    if (((RfuControlBlock *)dword_2010CC0)->RecvEnabled == 0)
+    if (((RfuControlBlock *)dword_2010CC0)->RecvEnabled == 0) {
         return;
+    }
     for (u32 i = 0; i < RFU_SLOT_COUNT_rfu_disconnectSlots; i++) {
         RfuSlot *slot = ((RfuSlot *const *)rfuConnectionSlots)[i];
-        if ((slot->RecvStatus & RFU_SLOT_ACTIVE_BIT) == 0)
+        if ((slot->RecvStatus & RFU_SLOT_ACTIVE_BIT) == 0) {
             continue;
-        if ((slot->RecvTargets & mask) == 0)
+        }
+        if ((slot->RecvTargets & mask) == 0) {
             continue;
+        }
         call_rfu_NI_stopReceivingData(i);
     }
 }
@@ -4611,17 +4905,20 @@ static void rfu_stop_receiving_on_mask(u8 mask) {
 static void rfu_clear_active_masks(u8 mask) {
     RfuControlBlock *ctrl = (RfuControlBlock *)dword_2010CC0;
     u8 active = ctrl->ActiveMask;
-    if (active == 0)
+    if (active == 0) {
         return;
+    }
     ctrl->ActiveMask = active & ~mask;
 
     for (u32 i = 0; i < RFU_SLOT_COUNT_rfu_disconnectSlots; i++) {
         RfuChildEntry *entry = ((RfuChildEntry *const *)off_2010CA0)[i];
-        if (entry->LinkId != RFU_CHILD_LINK_ID)
+        if (entry->LinkId != RFU_CHILD_LINK_ID) {
             continue;
+        }
         u8 flags = entry->Flags;
-        if ((mask & flags) == 0)
+        if ((mask & flags) == 0) {
             continue;
+        }
         entry->Flags = flags & ~mask;
     }
 }
@@ -4646,9 +4943,9 @@ Next rfu_disconnectSlots(void) {
 
 enum {
     LINK_SLOT_COUNT_rfu_updateSendRecvTargets = 4,
-    LINK_SLOT_ACTIVE = 0x8000,          /* bit 15 of a send or receive state */
-    LINK_SEND_TARGET_KIND = 0x20,       /* first argument to change_send_target */
-    LINK_SLOT_TABLE_ENTRY_BYTES = 4     /* size of one entry in the slot pointer table */
+    LINK_SLOT_ACTIVE = 0x8000,      /* bit 15 of a send or receive state */
+    LINK_SEND_TARGET_KIND = 0x20,   /* first argument to change_send_target */
+    LINK_SLOT_TABLE_ENTRY_BYTES = 4 /* size of one entry in the slot pointer table */
 };
 
 /* One wireless link slot, layout as this function uses it. */
@@ -4664,8 +4961,8 @@ typedef struct {
 
 /* Values the link update leaves for its caller. */
 typedef struct {
-    u32 last_value;     /* last slot table offset, send-target result or receive slot address */
-    u32 table_address;  /* link table address reported by the send-target changes */
+    u32 last_value;    /* last slot table offset, send-target result or receive slot address */
+    u32 table_address; /* link table address reported by the send-target changes */
 } LinkUpdateExit;
 
 SendTargetExit change_send_target(u32 kind, u32 index, u32 newTargets);
@@ -4690,16 +4987,17 @@ static void update_send_targets_for_slot(u32 slot_index, LinkUpdateExit *result)
     for (peer = 0; peer < LINK_SLOT_COUNT_rfu_updateSendRecvTargets; peer++) {
         u8 send_targets = link_slot_rfu_updateSendRecvTargets(slot_index)->send_targets;
 
-        if (((send_targets >> peer) & 1) && link_slot_rfu_updateSendRecvTargets(peer)->send_fail_counter > link_fail_limit())
+        if (((send_targets >> peer) & 1) &&
+            link_slot_rfu_updateSendRecvTargets(peer)->send_fail_counter > link_fail_limit()) {
             mask |= 1 << peer;
+        }
 
         if (mask != 0) {
             u8 current = link_slot_rfu_updateSendRecvTargets(slot_index)->send_targets;
             SendTargetExit change = change_send_target(LINK_SEND_TARGET_KIND, slot_index, mask ^ current);
 
             result->last_value = change.targets_or_status;
-            result->table_address = (change.table_address & change.r12Mask)
-                                  | (result->table_address & ~change.r12Mask);
+            result->table_address = (change.table_address & change.r12Mask) | (result->table_address & ~change.r12Mask);
         }
     }
 }
@@ -4711,8 +5009,9 @@ static void update_send_targets_for_all_slots(LinkUpdateExit *result) {
     for (slot = 0; slot < LINK_SLOT_COUNT_rfu_updateSendRecvTargets; slot++) {
         result->last_value = slot * LINK_SLOT_TABLE_ENTRY_BYTES;
 
-        if (link_slot_rfu_updateSendRecvTargets(slot)->send_state & LINK_SLOT_ACTIVE)
+        if (link_slot_rfu_updateSendRecvTargets(slot)->send_state & LINK_SLOT_ACTIVE) {
             update_send_targets_for_slot(slot, result);
+        }
     }
 }
 
@@ -4741,16 +5040,19 @@ LinkUpdateExit update_send_recv_targets(u32 last_value, u32 table_address) {
     result.table_address = table_address;
 
     /* Nothing to do until the limit is set. */
-    if (link_fail_limit() == 0)
+    if (link_fail_limit() == 0) {
         return result;
+    }
 
     control = (Rec_update_send_recv_targets_control *)dword_2010CC0;
-    if (control->unk_04 != 0)
+    if (control->unk_04 != 0) {
         update_send_targets_for_all_slots(&result);
+    }
 
     control = (Rec_update_send_recv_targets_control *)dword_2010CC0;
-    if (control->unk_05 != 0)
+    if (control->unk_05 != 0) {
         stop_receiving_pass(&result);
+    }
 
     return result;
 }
@@ -4788,7 +5090,7 @@ Next rfu_setMscCallbackArg(void) {
 /* ── rfu_setCallbackArg ── */
 /* rfu_setCallbackArg (081463E8): store the callback argument in the RFU struct at +0x40. */
 void store_rfu_callback_arg(u32 callbackArg) {
-    eStruct200FE00.unk_40 = callbackArg;   /* same address as dword_200FE40 */
+    eStruct200FE00.unk_40 = callbackArg; /* same address as dword_200FE40 */
 }
 
 /* rfu_setCallbackArg(r0 = callback argument) -> no outputs */
@@ -4799,7 +5101,7 @@ Next rfu_setCallbackArg(void) {
 
 /* ── struct200FE00_trySetByte9AndHalf32_81463F4 ── */
 enum {
-    SET_STATE_SKIPPED = 5  /* result when the state update is refused */
+    SET_STATE_SKIPPED = 5 /* result when the state update is refused */
 };
 
 /* Sets the byte at eStruct200FE00+9 and the halfword at +0x32 with the interrupt
@@ -4807,11 +5109,12 @@ enum {
  * writing when the byte at +9 is set, the state argument is 0, and the byte at
  * +0x30 is set. */
 static u32 set_battle_state_guarded(u8 state, u16 param) {
-    if (eStruct200FE00.unk_09 != 0 && state == 0 && eStruct200FE00.unk_30 != 0)
+    if (eStruct200FE00.unk_09 != 0 && state == 0 && eStruct200FE00.unk_30 != 0) {
         return SET_STATE_SKIPPED;
+    }
 
     u16 savedIme = REG_IME;
-    REG_IME = 0;      /* disable interrupts while updating state */
+    REG_IME = 0; /* disable interrupts while updating state */
     eStruct200FE00.unk_09 = state;
     eStruct200FE00.unk_32 = param;
     REG_IME = savedIme; /* restore interrupt master enable */
@@ -4833,8 +5136,8 @@ static inline void call_rfu_fireConnCallbackAndClearState_rfu_setConnState(u32 c
 }
 
 enum {
-    CONN_STATE_REFUSED = 6,      /* connection state forced when a request is dropped */
-    CONN_EVENT_REFUSED = 0xF3    /* callback code reporting the dropped request */
+    CONN_STATE_REFUSED = 6,   /* connection state forced when a request is dropped */
+    CONN_EVENT_REFUSED = 0xF3 /* callback code reporting the dropped request */
 };
 
 /* layout as this function uses it: the two link-status bytes of the wireless adapter */
@@ -4879,11 +5182,11 @@ static inline void call_rfu_fireConnCallbackAndClearState_sub_8146474(u32 comman
 }
 
 enum {
-    FIRE_STATE_FIRST = 9,          /* first connection state that fires the callback */
-    FIRE_STATE_COUNT = 3,          /* states 9 to 11 fire it */
-    CONN_STATUS_FIRED = 7,         /* stored in the state halfword and returned */
-    CONN_FIRED_COMMAND = 0xF3,     /* first argument of the connection callback */
-    CONN_FIRED_RESULT = 1          /* second argument of the connection callback */
+    FIRE_STATE_FIRST = 9,      /* first connection state that fires the callback */
+    FIRE_STATE_COUNT = 3,      /* states 9 to 11 fire it */
+    CONN_STATUS_FIRED = 7,     /* stored in the state halfword and returned */
+    CONN_FIRED_COMMAND = 0xF3, /* first argument of the connection callback */
+    CONN_FIRED_RESULT = 1      /* second argument of the connection callback */
 };
 
 /* layout as this function uses it: the request flag lies in a gap of the header record of eStruct200FE00 */
@@ -4920,13 +5223,11 @@ Next rfu_setByteBUnlessState9To11_8146474(void) {
 
 ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
 
-enum {
-    RFU_REQUEST_END_CONNECTION = 0x45
-};
+enum { RFU_REQUEST_END_CONNECTION = 0x45 };
 
 typedef struct {
-    ConnCallbackResult callback;   /* values and carry/overflow left behind by the request */
-    u32 return_address;            /* carried across the callback */
+    ConnCallbackResult callback; /* values and carry/overflow left behind by the request */
+    u32 return_address;          /* carried across the callback */
 } EndConnectionResult;
 
 static EndConnectionResult end_connection_request(u32 untouched_value, u32 return_address) {
@@ -4936,7 +5237,7 @@ static EndConnectionResult end_connection_request(u32 untouched_value, u32 retur
     /* Nothing to do: leave the connection struct's address behind, with the
      * carry set and no overflow from the test against zero. */
     if (byte_200FE02 == 0) {
-        res.callback = (ConnCallbackResult){ A_eStruct200FE00, untouched_value, true, false };
+        res.callback = (ConnCallbackResult){A_eStruct200FE00, untouched_value, true, false};
         return res;
     }
 
@@ -4968,7 +5269,6 @@ enum {
     LINK_LOSS_CALLBACK_COMMAND = 0x45
 };
 
-
 /* Check the wireless link-loss state byte.
  * Idle: fire the connection callback and clear its state.
  * Lost: advance to "handled", so the loss is only handled once.
@@ -4984,7 +5284,7 @@ LinkLossCheck check_link_loss_state(void) {
     }
 
     /* The state record's address, with carry set and overflow clear from comparing a nonzero state. */
-    check.callback = (ConnCallbackResult){ A_eStruct200FE00, 0, true, false };
+    check.callback = (ConnCallbackResult){A_eStruct200FE00, 0, true, false};
     check.flagValue = state - LINK_STATE_LOST;
 
     if (state == LINK_STATE_LOST) {
@@ -5036,7 +5336,7 @@ static void advance_state_machine(void) {
 
     mode = eStruct200FE00.unk_04;
     mode_index = mode - FIRST_TRANSITION_MODE;
-    if (mode_index > LAST_TRANSITION_MODE - FIRST_TRANSITION_MODE) {  /* no transition for this mode */
+    if (mode_index > LAST_TRANSITION_MODE - FIRST_TRANSITION_MODE) { /* no transition for this mode */
         return;
     }
 
@@ -5057,7 +5357,7 @@ static void advance_state_machine(void) {
     case MODE_LONG_WAIT_B:
         eStruct200FE00.unk_1A = LONG_TIMER_FRAMES;
         break;
-    default:  /* MODE_LONG_WAIT_THEN_B */
+    default: /* MODE_LONG_WAIT_THEN_B */
         eStruct200FE00.unk_1A = LONG_TIMER_FRAMES;
         eStruct200FE00.unk_04 = MODE_LONG_WAIT_B;
         break;
@@ -5079,10 +5379,11 @@ Next struct200FE00_updateByByte4_81464FC(void) {
 RfuConnectionCheck check_rfu_connection(void) {
     RfuConnectionCheck check;
     check.state = rfu_connectionState;
-    if (check.state == RFU_STATE_CONNECTED)
+    if (check.state == RFU_STATE_CONNECTED) {
         check.notConnected = 0;
-    else
+    } else {
         check.notConnected = 1;
+    }
     return check;
 }
 
@@ -5095,10 +5396,7 @@ Next rfu_isNotConnected(void) {
 }
 
 /* ── rfu_initLinkSessionStateVars ── */
-enum {
-    LINK_SESSION_START_BYTE_2010160 = 0x20,
-    LINK_SESSION_START_HALFWORD_200FE50 = 0xF0
-};
+enum { LINK_SESSION_START_BYTE_2010160 = 0x20, LINK_SESSION_START_HALFWORD_200FE50 = 0xF0 };
 
 /* Reset the RFU link-session state bytes and halfword to their startup values. */
 void init_link_session_state_vars(void) {
@@ -5118,7 +5416,9 @@ Next rfu_initLinkSessionStateVars(void) {
 
 /* ── rfu_initLinkSession ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_initializeAPI_result;
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6, r7, r8, r12;
+} call_rfu_initializeAPI_result;
 /* register form: generated wrapper: rfu_initializeAPI has no typed C interface yet */
 static inline call_rfu_initializeAPI_result call_rfu_initializeAPI(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -5126,7 +5426,7 @@ static inline call_rfu_initializeAPI_result call_rfu_initializeAPI(u32 r0, u32 r
     R2 = r2;
     R3 = r3;
     GUEST_CALL(rfu_initializeAPI);
-    return (call_rfu_initializeAPI_result){ R0, R2, R3, R4, R5, R6, R7, R8, R12 };
+    return (call_rfu_initializeAPI_result){R0, R2, R3, R4, R5, R6, R7, R8, R12};
 }
 
 void init_timer_interrupt(u32 *timer_arg, u32 timer_word);
@@ -5142,24 +5442,36 @@ static inline void call_link_RequestDisconnect_813D8C4(void) {
 }
 
 void reset_link_state_for_new_use(u32 state_ptr);
-typedef struct { bool c; bool v; } call_eLinkState_ResetForNewUse_803DE88_result;
+typedef struct {
+    bool c;
+    bool v;
+} call_eLinkState_ResetForNewUse_803DE88_result;
 /* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
 static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 state_ptr) {
     reset_link_state_for_new_use(state_ptr);
-    return (call_eLinkState_ResetForNewUse_803DE88_result){ false, false };
+    return (call_eLinkState_ResetForNewUse_803DE88_result){false, false};
 }
 
 /* rfu_initLinkSession: 081465BC-081465FC THUMB, bn6f libs.s:5268. Brings up the RFU link session.
  * Returns r0 = 1 on success, 0 if the API initialization reported an error. */
 
-
 static void set_cmp_operands_for_cv(link_init_result *res, bool c, bool v) {
     if (c) {
-        if (v) { res->cmp_a = 0x80000000u; res->cmp_b = 1; }
-        else   { res->cmp_a = 1;           res->cmp_b = 0; }
+        if (v) {
+            res->cmp_a = 0x80000000u;
+            res->cmp_b = 1;
+        } else {
+            res->cmp_a = 1;
+            res->cmp_b = 0;
+        }
     } else {
-        if (v) { res->cmp_a = 0;           res->cmp_b = 0x80000000u; }
-        else   { res->cmp_a = 0;           res->cmp_b = 1; }
+        if (v) {
+            res->cmp_a = 0;
+            res->cmp_b = 0x80000000u;
+        } else {
+            res->cmp_a = 0;
+            res->cmp_b = 1;
+        }
     }
 }
 
@@ -5167,8 +5479,7 @@ link_init_result init_link_session(u32 saved_lr) {
     link_init_result res;
     u32 session_block = A_off_3000E8C;
 
-    call_rfu_initializeAPI_result init =
-        call_rfu_initializeAPI(A_unk_3000000, 0xE64, session_block, 1);
+    call_rfu_initializeAPI_result init = call_rfu_initializeAPI(A_unk_3000000, 0xE64, session_block, 1);
 
     res.r1 = saved_lr;
 
@@ -5182,8 +5493,7 @@ link_init_result init_link_session(u32 saved_lr) {
     call_rfu_setTimerInterrupt(3, G(u32, session_block - 4));
     call_link_RequestDisconnect_813D8C4();
 
-    call_eLinkState_ResetForNewUse_803DE88_result link =
-        call_eLinkState_ResetForNewUse_803DE88(4);
+    call_eLinkState_ResetForNewUse_803DE88_result link = call_eLinkState_ResetForNewUse_803DE88(4);
 
     /* Success: the flags come from the last callee, eLinkState_ResetForNewUse. */
     res.started = 1;
@@ -5209,17 +5519,17 @@ static inline u32 call_sub_813D924(void) {
 /* Fill in the 0x16-byte record at `record` with the default values for a new entry.
  * The original leaves r4 unchanged, so `saved_r4` is passed in and returned as is. */
 static u32 fill_record(Rec_fill_record_record *record, u32 saved_r4) {
-    u32 timer = call_sub_813D924();            /* value stored at +0x06 */
+    u32 timer = call_sub_813D924(); /* value stored at +0x06 */
 
-    record->unk_00 = 4;                     /* state = 4 */
+    record->unk_00 = 4; /* state = 4 */
     record->unk_01 = byte_2010160;
     record->unk_04 = 0;
     record->unk_06 = timer;
-    record->unk_08 = A_unk_2010150;        /* pointer to the buffer */
-    record->unk_0C = A_unk_200FE63;        /* pointer to the name */
+    record->unk_08 = A_unk_2010150; /* pointer to the buffer */
+    record->unk_0C = A_unk_200FE63; /* pointer to the name */
     record->unk_11 = byte_2010164;
     record->unk_12 = word_200FE50;
-    record->unk_14 = 0x96 << 2;            /* 0x258 */
+    record->unk_14 = 0x96 << 2; /* 0x258 */
     record->unk_10 = 0;
     record->unk_02 = 4 - (u32)byte_200FFE4;
     return saved_r4;
@@ -5233,8 +5543,8 @@ Next rfu_initRecord81465FC(void) {
 
 /* ── rfu_collectActivePeerSlots_814665C ── */
 enum {
-    RFU_MASK_SLOT_COUNT = 8,       /* slots that have a bit in the one-byte active mask */
-    RFU_SLOT_STATE_LAST_CONNECTED = 3  /* slot states up to this one mean connected */
+    RFU_MASK_SLOT_COUNT = 8,          /* slots that have a bit in the one-byte active mask */
+    RFU_SLOT_STATE_LAST_CONNECTED = 3 /* slot states up to this one mean connected */
 };
 
 /* The RFU link slot table, layout as this function uses it: the number of slots
@@ -5256,10 +5566,12 @@ static u32 collect_active_peer_slots(void) {
     for (slot = 0; slot < ((RfuLinkSlotTable *)dword_2010CC0)->header.SlotCount; slot++) {
         /* Slots past the mask have no bit in it, so they are never active. */
         bool active = slot < RFU_MASK_SLOT_COUNT && ((byte_2010324 >> slot) & 1);
-        if (!active)
+        if (!active) {
             continue;
-        if (((RfuLinkSlotTable *)dword_2010CC0)->slots[slot].unk_16 > RFU_SLOT_STATE_LAST_CONNECTED)
+        }
+        if (((RfuLinkSlotTable *)dword_2010CC0)->slots[slot].unk_16 > RFU_SLOT_STATE_LAST_CONNECTED) {
             continue;
+        }
 
         /* Append this slot index to the peer list and bump the count. */
         unk_2010330[byte_2010288] = slot;
@@ -5282,9 +5594,9 @@ Next rfu_collectActivePeerSlots_814665C(void) {
 /* Layout of the list that (u32)(uintptr_t)dword_2010CC0 points to, as this function uses it:
  * a header, then 0x20-byte records. */
 enum {
-    LIST_HEADER_SIZE = 0x14,    /* bytes before the first record */
-    RECORD_SIZE_SHIFT = 5,      /* records are 0x20 bytes each */
-    RECORD_FIELD_OFFSET = 0x15  /* the 8-byte field within a record */
+    LIST_HEADER_SIZE = 0x14,   /* bytes before the first record */
+    RECORD_SIZE_SHIFT = 5,     /* records are 0x20 bytes each */
+    RECORD_FIELD_OFFSET = 0x15 /* the 8-byte field within a record */
 };
 
 /* Address of the 8-byte field of a list record.
@@ -5437,8 +5749,8 @@ enum {
  * staging tables, and counts copied entries in the staging counter. The two
  * out-parameters receive the value left by the last block copy; they are untouched
  * if there are no entries. */
-LookupCopyResult copy_lookup_entries_from_staging(u8 *name_dst, u8 *field_dst,
-                                                  u32 *lastCopyCount, u32 *lastCopyCountMirror) {
+LookupCopyResult copy_lookup_entries_from_staging(u8 *name_dst, u8 *field_dst, u32 *lastCopyCount,
+                                                  u32 *lastCopyCountMirror) {
     u32 index = 0;
     u32 count;
 
@@ -5461,15 +5773,15 @@ LookupCopyResult copy_lookup_entries_from_staging(u8 *name_dst, u8 *field_dst,
         count = byte_2010288;
     }
 
-    LookupCopyResult result = { index, count };
+    LookupCopyResult result = {index, count};
     return result;
 }
 
 Next populateLookupEntriesFromStaging(void) {
     u32 lastCopyCount = R2;
     u32 lastCopyCountMirror = R3;
-    LookupCopyResult result = copy_lookup_entries_from_staging(
-        G(u8, A_unk_20098B0), G(u8, A_unk_2009750), &lastCopyCount, &lastCopyCountMirror);
+    LookupCopyResult result = copy_lookup_entries_from_staging(G(u8, A_unk_20098B0), G(u8, A_unk_2009750),
+                                                               &lastCopyCount, &lastCopyCountMirror);
     R2 = lastCopyCount;
     R3 = lastCopyCountMirror;
     RETURN_TO_CALLER();
@@ -5477,11 +5789,14 @@ Next populateLookupEntriesFromStaging(void) {
 
 /* ── rfu_refreshPeerBuffers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r6, r7; } call_rfu_collectActivePeerSlots_814665C_result_rfu_refreshPeerBuffers;
+typedef struct {
+    u32 r2, r3, r6, r7;
+} call_rfu_collectActivePeerSlots_814665C_result_rfu_refreshPeerBuffers;
 /* register form: generated wrapper: rfu_collectActivePeerSlots_814665C has no typed C interface yet */
-static inline call_rfu_collectActivePeerSlots_814665C_result_rfu_refreshPeerBuffers call_rfu_collectActivePeerSlots_814665C_rfu_refreshPeerBuffers(void) {
+static inline call_rfu_collectActivePeerSlots_814665C_result_rfu_refreshPeerBuffers
+call_rfu_collectActivePeerSlots_814665C_rfu_refreshPeerBuffers(void) {
     GUEST_CALL(rfu_collectActivePeerSlots_814665C);
-    return (call_rfu_collectActivePeerSlots_814665C_result_rfu_refreshPeerBuffers){ R2, R3, R6, R7 };
+    return (call_rfu_collectActivePeerSlots_814665C_result_rfu_refreshPeerBuffers){R2, R3, R6, R7};
 }
 
 u8 *get_slot_field_address(u32 slot_arg);
@@ -5490,14 +5805,17 @@ static inline u32 call_sub_81466F4_rfu_refreshPeerBuffers(u32 slot_arg) {
     return (u32)(uintptr_t)get_slot_field_address(slot_arg);
 }
 
-typedef struct { u32 r2, r3, r4; } call_rfu_copyPeerBufferBytes_81469F0_result_rfu_refreshPeerBuffers;
+typedef struct {
+    u32 r2, r3, r4;
+} call_rfu_copyPeerBufferBytes_81469F0_result_rfu_refreshPeerBuffers;
 /* register form: generated wrapper: rfu_copyPeerBufferBytes_81469F0 has no typed C interface yet */
-static inline call_rfu_copyPeerBufferBytes_81469F0_result_rfu_refreshPeerBuffers call_rfu_copyPeerBufferBytes_81469F0_rfu_refreshPeerBuffers(u32 r0, u32 r1, u32 r2) {
+static inline call_rfu_copyPeerBufferBytes_81469F0_result_rfu_refreshPeerBuffers
+call_rfu_copyPeerBufferBytes_81469F0_rfu_refreshPeerBuffers(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_copyPeerBufferBytes_81469F0);
-    return (call_rfu_copyPeerBufferBytes_81469F0_result_rfu_refreshPeerBuffers){ R2, R3, R4 };
+    return (call_rfu_copyPeerBufferBytes_81469F0_result_rfu_refreshPeerBuffers){R2, R3, R4};
 }
 
 u8 *lookup_entry_field15_ptr(u32 index);
@@ -5507,9 +5825,9 @@ static inline u32 call_get_lookupEntryField15Ptr_rfu_refreshPeerBuffers(u32 inde
 }
 
 enum {
-    PEER_DATA_SIZE    = 0xD,   /* bytes copied from each peer's data block */
-    PEER_DATA_STRIDE  = 0x10,
-    PEER_FIELD15_SIZE = 8      /* bytes copied from each peer's lookup entry */
+    PEER_DATA_SIZE = 0xD, /* bytes copied from each peer's data block */
+    PEER_DATA_STRIDE = 0x10,
+    PEER_FIELD15_SIZE = 8 /* bytes copied from each peer's lookup entry */
 };
 
 /* Operands of the loop's final "slot < peer count" comparison. */
@@ -5537,7 +5855,7 @@ PeerRefreshEnd refresh_peer_buffers(void) {
         slot++;
     }
 
-    PeerRefreshEnd end = { slot, byte_2010288 };
+    PeerRefreshEnd end = {slot, byte_2010288};
     return end;
 }
 
@@ -5549,11 +5867,13 @@ Next rfu_refreshPeerBuffers(void) {
 
 /* ── rfu_findMatchingPeerSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5, r6, r7; } call_rfu_collectActivePeerSlots_814665C_result;
+typedef struct {
+    u32 r2, r3, r5, r6, r7;
+} call_rfu_collectActivePeerSlots_814665C_result;
 /* register form: generated wrapper: rfu_collectActivePeerSlots_814665C has no typed C interface yet */
 static inline call_rfu_collectActivePeerSlots_814665C_result call_rfu_collectActivePeerSlots_814665C(void) {
     GUEST_CALL(rfu_collectActivePeerSlots_814665C);
-    return (call_rfu_collectActivePeerSlots_814665C_result){ R2, R3, R5, R6, R7 };
+    return (call_rfu_collectActivePeerSlots_814665C_result){R2, R3, R5, R6, R7};
 }
 
 u8 *get_slot_field_address(u32 slot_arg);
@@ -5562,14 +5882,16 @@ static inline u32 call_sub_81466F4_rfu_findMatchingPeerSlot(u32 slot_arg) {
     return (u32)(uintptr_t)get_slot_field_address(slot_arg);
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5; } call_t3_compareBytes_result;
+typedef struct {
+    u32 r0, r2, r3, r4, r5;
+} call_t3_compareBytes_result;
 /* register form: generated wrapper: t3_compareBytes has no typed C interface yet */
 static inline call_t3_compareBytes_result call_t3_compareBytes(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(t3_compareBytes);
-    return (call_t3_compareBytes_result){ R0, R2, R3, R4, R5 };
+    return (call_t3_compareBytes_result){R0, R2, R3, R4, R5};
 }
 
 /* Find the first peer slot whose record matches the key. Returns the slot index,
@@ -5585,8 +5907,9 @@ u32 find_matching_peer_slot(u32 key_index) {
     while (slot < (u32)byte_2010288) {
         u32 slot_key = call_sub_81466F4_rfu_findMatchingPeerSlot(slot);
         /* compareBytes returns 0 in its low byte when the 13-byte records match. */
-        if ((u8)call_t3_compareBytes(record_base, slot_key, 13).r0 == 0)
+        if ((u8)call_t3_compareBytes(record_base, slot_key, 13).r0 == 0) {
             return slot;
+        }
         slot++;
     }
     return 4;
@@ -5628,9 +5951,9 @@ Next clearDualTables(void) {
 
 /* ── rfu_trySetByte20103E4_8146888 ── */
 enum {
-    RFU_FIRST_ACCEPTING_MODE = 9,     /* first of the three modes that take a request */
+    RFU_FIRST_ACCEPTING_MODE = 9, /* first of the three modes that take a request */
     RFU_LAST_ACCEPTING_MODE_INDEX = 2,
-    RFU_REQUEST_PENDING = 7           /* written next to the latched request byte */
+    RFU_REQUEST_PENDING = 7 /* written next to the latched request byte */
 };
 
 /* layout of eS200BC50 as this function uses it */
@@ -5773,7 +6096,7 @@ Next rfu_getSlotPlayerCount(void) {
 /* register form: generated wrapper: rfu_handleVBlank_81453D4 has no typed C interface yet */
 static inline call_rfu_handleVBlank_81453D4_result call_rfu_handleVBlank_81453D4(void) {
     GUEST_CALL(rfu_handleVBlank_81453D4);
-    return (call_rfu_handleVBlank_81453D4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_handleVBlank_81453D4_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* rfu_vblankTrampoline_814692C: tail-call trampoline into the RFU VBlank handler.
@@ -5793,7 +6116,7 @@ call_rfu_handleVBlank_81453D4_result run_rfu_vblank(u32 return_address) {
 
     call_rfu_handleVBlank_81453D4_result res = call_rfu_handleVBlank_81453D4();
 
-    SP += 4;    /* pop {r0}: stack back to the caller's level */
+    SP += 4; /* pop {r0}: stack back to the caller's level */
     return res;
 }
 
@@ -5812,7 +6135,6 @@ Next rfu_vblankTrampoline_814692C(void) {
  * Flags come from the final cmp of the two state bytes. r2 holds the state byte's address. */
 
 /* Record holding the saved copy of the link state (layout as this function uses it). */
-
 
 RfuStateBytes read_rfu_state_bytes(const RfuSavedRecord *saved) {
     RfuStateBytes state;
@@ -5837,7 +6159,7 @@ static inline void call_rfu_copyPeerBufferBytes_81469F0_sub_814695C(u8 *src, u8 
 }
 
 enum {
-    PEER_STRING_BYTES = 8   /* bytes of peer data copied into the string buffer */
+    PEER_STRING_BYTES = 8 /* bytes of peer data copied into the string buffer */
 };
 
 /* Fetch 8 bytes of peer data into the name/text buffer, measure the
@@ -5887,7 +6209,7 @@ static inline void call_sub_8146A48(u8 *src, u8 *dst, u32 count) {
 }
 
 enum {
-    UNK_2010150_COPY_SIZE = 11  /* bytes copied into the unk_2010150 buffer */
+    UNK_2010150_COPY_SIZE = 11 /* bytes copied into the unk_2010150 buffer */
 };
 
 /* Copy 11 bytes from the source buffer into the destination (the unk_2010150
@@ -6019,8 +6341,9 @@ Next t3_compareBytes(void) {
  * A count of 0 copies nothing. The original pops r4 back off the stack,
  * so the caller's r4 is preserved. */
 void copy_bytes_sub_8146A48(u8 *src, u8 *dst, u8 count) {
-    for (u8 i = 0; i < count; i++)
+    for (u8 i = 0; i < count; i++) {
         dst[i] = src[i];
+    }
 }
 
 /* mem_copyBytesU8Count_8146A48(r0 = src, r1 = dst, r2 = count); r4 preserved, flags clobbered */
@@ -6090,13 +6413,14 @@ static u32 copy_state_if_changed(void) {
     u8 new_flag = live_state->unk_3C;
     u8 cached_flag = byte_200FE80;
 
-    if (cached_flag == new_flag)
+    if (cached_flag == new_flag) {
         return RESULT_STATE_UNCHANGED;
+    }
 
     byte_200FE80 = new_flag;
     copy_words_CopyWords((uintptr_t)live_state, A_unk_20399F0, COPY_BLOCK_BYTES);
-    copy_words_CopyWords((uintptr_t)live_state + SECOND_BLOCK_SOURCE_OFFSET,
-                         A_unk_20399F0 + COPY_BLOCK_BYTES, COPY_BLOCK_BYTES);
+    copy_words_CopyWords((uintptr_t)live_state + SECOND_BLOCK_SOURCE_OFFSET, A_unk_20399F0 + COPY_BLOCK_BYTES,
+                         COPY_BLOCK_BYTES);
     return RESULT_STATE_COPIED;
 }
 
@@ -6111,10 +6435,10 @@ Next e_copyStateIfChanged_8146B70(void) {
 
 /* ── getIndexedByteRangeClass_8146BB8 ── */
 enum {
-    SLOT_ENTRIES_OFFSET = 10,   /* the per-slot entry bytes start here in the table */
-    CLASS3_MIN_ENTRY = 0x80,    /* lowest entry byte of class 3 */
-    CLASS2_MIN_ENTRY = 0x1A,    /* lowest entry byte of class 2 */
-    CLASS3_MAX_ENTRY = 0xE5,    /* highest entry byte of class 3 */
+    SLOT_ENTRIES_OFFSET = 10, /* the per-slot entry bytes start here in the table */
+    CLASS3_MIN_ENTRY = 0x80,  /* lowest entry byte of class 3 */
+    CLASS2_MIN_ENTRY = 0x1A,  /* lowest entry byte of class 2 */
+    CLASS3_MAX_ENTRY = 0xE5,  /* highest entry byte of class 3 */
     ENTRY_CLASS_1 = 1,
     ENTRY_CLASS_2 = 2,
     ENTRY_CLASS_3 = 3,
@@ -6129,12 +6453,15 @@ u32 classify_slot_entry(void) {
     u32 slot_index = byte_200AF80.unk_04;
     u8 entry = table_base[slot_index + SLOT_ENTRIES_OFFSET];
 
-    if (entry > CLASS3_MAX_ENTRY)
+    if (entry > CLASS3_MAX_ENTRY) {
         return ENTRY_CLASS_4;
-    if (entry >= CLASS3_MIN_ENTRY)
+    }
+    if (entry >= CLASS3_MIN_ENTRY) {
         return ENTRY_CLASS_3;
-    if (entry >= CLASS2_MIN_ENTRY)
+    }
+    if (entry >= CLASS2_MIN_ENTRY) {
         return ENTRY_CLASS_2;
+    }
     return ENTRY_CLASS_1;
 }
 
@@ -6169,7 +6496,10 @@ static inline void call_sub_8146CE4(Rec_copy_words_from_request_request *request
     copy_words_from_request(request);
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_sub_8146C60_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r12;
+    bool c, v;
+} call_sub_8146C60_result;
 /* register form: generated wrapper: rfu_startNiSend_8146C60 has no typed C interface yet */
 static inline call_sub_8146C60_result call_sub_8146C60(u32 r0, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
@@ -6177,15 +6507,18 @@ static inline call_sub_8146C60_result call_sub_8146C60(u32 r0, u32 r7, u32 r8, u
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_startNiSend_8146C60);
-    return (call_sub_8146C60_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_8146C60_result){R1, R2, R3, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10; bool c, v; } call_rfu_handleDisconnectMsg_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7, r8, r9, r10;
+    bool c, v;
+} call_rfu_handleDisconnectMsg_result;
 /* register form: generated wrapper: rfu_handleDisconnectMsg has no typed C interface yet */
 static inline call_rfu_handleDisconnectMsg_result call_rfu_handleDisconnectMsg(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_handleDisconnectMsg);
-    return (call_rfu_handleDisconnectMsg_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_handleDisconnectMsg_result){R1, R2, R3, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Link-state step for the RFU/link handler. Reads the state byte at the object pointer and runs the
@@ -6200,12 +6533,14 @@ static CmpOperands_sub_8146C20 make_cmp(u32 lhs, u32 rhs) {
 
 static CmpOperands_sub_8146C20 cmp_operands_for_cv(bool c, bool v) {
     if (c) {
-        if (v)
+        if (v) {
             return make_cmp(0x80000000u, 1u);
+        }
         return make_cmp(1u, 0u);
     }
-    if (v)
+    if (v) {
         return make_cmp(0x7FFFFFFFu, 0x80000000u);
+    }
     return make_cmp(0u, 1u);
 }
 
@@ -6221,24 +6556,29 @@ static CmpOperands_sub_8146C20 run_disconnect_handler(u32 state_addr) {
     return cmp_operands_for_cv(res.c, res.v);
 }
 
-CmpOperands_sub_8146C20 link_state_step_sub_8146C20(Rec_copy_words_from_request_request *state_addr, u32 r7, u32 r8, u32 r9) {
+CmpOperands_sub_8146C20 link_state_step_sub_8146C20(Rec_copy_words_from_request_request *state_addr, u32 r7, u32 r8,
+                                                    u32 r9) {
     u32 state = state_addr->unk_00;
 
-    if (state == 1)
+    if (state == 1) {
         return run_state_step((u32)(uintptr_t)state_addr, r7, r8, r9);
+    }
 
-    if (state == 2)
+    if (state == 2) {
         return run_disconnect_handler((u32)(uintptr_t)state_addr);
+    }
 
     if (state == 0 || state == 3) {
         /* State 3 is reset to 0 before the common path. */
-        if (state == 3)
+        if (state == 3) {
             state_addr->unk_00 = 0;
+        }
 
         /* Byte at +2 nonzero: run the extra cleanup (rfu_copyToBuffer200DD10_8146CE4) first. */
         u32 link_flag = state_addr->unk_02;
-        if (link_flag == 0)
-            return make_cmp(link_flag, 0u);   /* last flag setter: cmp flag, #0 */
+        if (link_flag == 0) {
+            return make_cmp(link_flag, 0u); /* last flag setter: cmp flag, #0 */
+        }
 
         call_sub_8146CE4(state_addr);
         return run_state_step((u32)(uintptr_t)state_addr, r7, r8, r9);
@@ -6256,9 +6596,13 @@ Next rfu_stepSendState_8146C20(void) {
 
 /* ── rfu_startNiSend_8146C60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_NI_setSendData_result_sub_8146C60;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_NI_setSendData_result_sub_8146C60;
 /* register form: generated wrapper: rfu_NI_setSendData has no typed C interface yet */
-static inline call_rfu_NI_setSendData_result_sub_8146C60 call_rfu_NI_setSendData_sub_8146C60(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_NI_setSendData_result_sub_8146C60 call_rfu_NI_setSendData_sub_8146C60(u32 r0, u32 r1, u32 r2,
+                                                                                             u32 r3, u32 r7, u32 r8,
+                                                                                             u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -6267,18 +6611,15 @@ static inline call_rfu_NI_setSendData_result_sub_8146C60 call_rfu_NI_setSendData
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_NI_setSendData);
-    return (call_rfu_NI_setSendData_result_sub_8146C60){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_NI_setSendData_result_sub_8146C60){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
-#define oRfuSend_State    0x00  /* u8: send progress */
-#define oRfuSend_DataSize 0x10  /* u32: bytes to send */
+#define oRfuSend_State    0x00 /* u8: send progress */
+#define oRfuSend_DataSize 0x10 /* u32: bytes to send */
 
 #define RFU_NI_SEND_RETURN_ADDRESS 0x08146C7F
 
-enum {
-    RFU_SEND_STATE_STARTED = 2,
-    RFU_SEND_STATE_FAILED = 4
-};
+enum { RFU_SEND_STATE_STARTED = 2, RFU_SEND_STATE_FAILED = 4 };
 
 /* Start an NI (guaranteed delivery) send of the buffer at byte_200DD10 to the
  * current RFU slot and record whether the library accepted it.
@@ -6292,13 +6633,13 @@ u32 start_rfu_ni_send(Rec_copy_words_from_request_request *transfer, u32 r7, u32
     u32 subFrameSize = (u8)(dataSize + 2);
     u32 error;
 
-    error = call_rfu_NI_setSendData_sub_8146C60(slotMask, subFrameSize, A_byte_200DD10, dataSize,
-                                    r7, r8, r9).r0 << 16;
+    error = call_rfu_NI_setSendData_sub_8146C60(slotMask, subFrameSize, A_byte_200DD10, dataSize, r7, r8, r9).r0 << 16;
 
-    if (error != 0)
+    if (error != 0) {
         transfer->unk_00 = RFU_SEND_STATE_FAILED;
-    else
+    } else {
         transfer->unk_00 = RFU_SEND_STATE_STARTED;
+    }
 
     return error;
 }
@@ -6318,14 +6659,13 @@ enum {
 };
 
 enum {
-    RFU_CLEAR_MASK_DISCONNECT = 4,  /* parts of the link slot cleared on a disconnect */
+    RFU_CLEAR_MASK_DISCONNECT = 4, /* parts of the link slot cleared on a disconnect */
     RFU_STATE_DISCONNECT_NOTICED = 3,
     RFU_STATE_DISCONNECT_COMMANDED = 4,
     RFU_SUBSTATE_FIRST = 0,
 };
 
 /* The caller's status block, layout as this function uses it */
-
 
 /* If the current slot's reply is a disconnect message, clear that slot and
  * record the outcome in the caller's status block. */
@@ -6345,7 +6685,7 @@ DisconnectOutcome resolve_disconnect_message(RfuStatusBlock *status, u32 leftove
         status->State = RFU_STATE_DISCONNECT_COMMANDED;
     } else {
         /* Flags of comparing the 16-bit reply with the disconnect command: it cannot overflow */
-        outcome.slotResult = (RfuClearSlotResult){ 0, slot, reply >= RFU_REPLY_DISCONNECT_COMMAND, false };
+        outcome.slotResult = (RfuClearSlotResult){0, slot, reply >= RFU_REPLY_DISCONNECT_COMMAND, false};
         outcome.leftover = leftoverOnEntry;
     }
     return outcome;
@@ -6385,20 +6725,22 @@ Next rfu_copyToBuffer200DD10_8146CE4(void) {
 
 /* ── mem_fillZeroSharedStateBlock_8146CFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC;
+typedef struct {
+    u32 r2, r3;
+} call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC;
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC(u32 r0, u32 r1, u32 r2) {
+static inline call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC
+call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC){ R2, R3 };
+    return (call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC){R2, R3};
 }
 
 /* CpuSet mode word: bits 0-20 = unit count (12), bit 24 = fixed source (fill),
  * bit 26 clear = 16-bit units. Fills 24 bytes at the shared state block with 0. */
 #define CPUSET_FILL_HALFWORDS_12 0x100000C
-
 
 /* sp_on_entry is the stack pointer at entry and lr_on_entry the return address.
  * The original pushes lr (at SP-4), then reserves 4 more bytes, so the zero
@@ -6415,9 +6757,10 @@ ZeroFillOut zero_fill_shared_state_block(u32 sp_on_entry, u32 lr_on_entry) {
     *zero_slot = 0;
 
     /* Fill 24 bytes at byte_200AF80 with the zero halfword. */
-    call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC fill = call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC((u32)(uintptr_t)zero_slot, A_byte_200AF80,
-                                                  CPUSET_FILL_HALFWORDS_12);
-    ZeroFillOut out = { fill.r2, fill.r3 };
+    call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC fill =
+        call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC((u32)(uintptr_t)zero_slot, A_byte_200AF80,
+                                                             CPUSET_FILL_HALFWORDS_12);
+    ZeroFillOut out = {fill.r2, fill.r3};
     return out;
 }
 
@@ -6435,8 +6778,9 @@ Next mem_fillZeroSharedStateBlock_8146CFC(void) {
  * If it was clear, the function sets it; if it was already set, it leaves it alone. */
 u8 claim_flag(void) {
     u8 old = byte_200AF82;
-    if (old == 0)
+    if (old == 0) {
         byte_200AF82 = 1;
+    }
     return old;
 }
 
@@ -6450,24 +6794,29 @@ Next rfu_testAndSetByte200AF82_8146D20(void) {
 
 /* ── rfu_setSlotRecvBuffers_8146D40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_8146D40;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10;
+} call_rfu_clearSlot_result_sub_8146D40;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
 static inline call_rfu_clearSlot_result_sub_8146D40 call_rfu_clearSlot_sub_8146D40(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_sub_8146D40){ R4, R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_clearSlot_result_sub_8146D40){R4, R5, R6, R7, R8, R9, R10};
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_rfu_setRecvBuffer_result_sub_8146D40;
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6;
+} call_rfu_setRecvBuffer_result_sub_8146D40;
 /* register form: generated wrapper: rfu_setRecvBuffer has no typed C interface yet */
-static inline call_rfu_setRecvBuffer_result_sub_8146D40 call_rfu_setRecvBuffer_sub_8146D40(u32 r0, u32 r1, u32 r2, u32 r3) {
+static inline call_rfu_setRecvBuffer_result_sub_8146D40 call_rfu_setRecvBuffer_sub_8146D40(u32 r0, u32 r1, u32 r2,
+                                                                                           u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(rfu_setRecvBuffer);
-    return (call_rfu_setRecvBuffer_result_sub_8146D40){ R0, R2, R3, R4, R5, R6 };
+    return (call_rfu_setRecvBuffer_result_sub_8146D40){R0, R2, R3, R4, R5, R6};
 }
 
 /* Offset of the receive-size field in the RFU context passed in r0. */
@@ -6492,8 +6841,9 @@ u32 arm_recv_buffers(Rec_arm_recv_buffers_ctx *ctx) {
             u32 size = ctx->unk_14;
             call_rfu_setRecvBuffer_result_sub_8146D40 recv =
                 call_rfu_setRecvBuffer_sub_8146D40(0x20, slot, buffer, size);
-            if ((u16)recv.r0 != 0)
+            if ((u16)recv.r0 != 0) {
                 return 1;
+            }
         }
 
         buffer += ctx->unk_14 & ~3u;
@@ -6512,13 +6862,13 @@ Next rfu_setSlotRecvBuffers_8146D40(void) {
 /* ── rfu_clearDisconnectedSlots ── */
 enum {
     LINK_SLOT_COUNT_rfu_clearDisconnectedSlots = 4,
-    FIRST_SLOT_BIT = 2,             /* slot n is bit n + 1 of the slot mask */
+    FIRST_SLOT_BIT = 2, /* slot n is bit n + 1 of the slot mask */
 
     SLOT_STATE_RECV_SUCCESS = 0x46,
     SLOT_STATE_RECV_FAILED = 0x47,
     SLOT_STATE_RECV_IGNORE = 0x48,
 
-    CLEAR_NI_RECV = 8,              /* rfu_clearSlot mask: the slot's receive state */
+    CLEAR_NI_RECV = 8, /* rfu_clearSlot mask: the slot's receive state */
 
     RECORD_STATUS_DONE = 1,
     RECORD_STATUS_FAILED = 2
@@ -6543,13 +6893,14 @@ u32 copy_recv_slot_data(Rec_clear_disconnected_slots_record *slot, u32 dest);
  * it is returned as passed in when no slot is cleared, and replaced by the copy's
  * result when the data is copied. */
 u32 clear_disconnected_slots(Rec_clear_disconnected_slots_record *record, u32 savedIme) {
-    u32 clearedSlots = 0;                   /* slots cleared in this call */
-    u32 linkBuffer = A_unk_2009480;         /* moves forward as data is copied */
+    u32 clearedSlots = 0;           /* slots cleared in this call */
+    u32 linkBuffer = A_unk_2009480; /* moves forward as data is copied */
 
     for (u32 slot = 0; slot < LINK_SLOT_COUNT_rfu_clearDisconnectedSlots; slot++) {
         u32 slotBit = FIRST_SLOT_BIT << slot;
-        if ((byte_2010290.unk_02 & slotBit) == 0)
-            continue;                       /* slot not in use */
+        if ((byte_2010290.unk_02 & slotBit) == 0) {
+            continue; /* slot not in use */
+        }
 
         u32 slotState = ((const RfuSlotStatusRecord *)rfuConnectionSlots[slot])->recvState;
         /* The slot number and mask are always valid, so the clear always happens
@@ -6567,8 +6918,9 @@ u32 clear_disconnected_slots(Rec_clear_disconnected_slots_record *record, u32 sa
     clearedSlots |= 1;
     u32 connectedSlots = byte_2010290.unk_02;
     clearedSlots &= connectedSlots;
-    if (clearedSlots != connectedSlots)
+    if (clearedSlots != connectedSlots) {
         return savedIme;
+    }
 
     record->unk_01 = RECORD_STATUS_DONE;
 
@@ -6584,7 +6936,7 @@ u32 clear_disconnected_slots(Rec_clear_disconnected_slots_record *record, u32 sa
 /* rfu_clearDisconnectedSlots(r0 = record) */
 Next rfu_clearDisconnectedSlots(void) {
     R2 = clear_disconnected_slots(G(Rec_clear_disconnected_slots_record, R0), R2);
-    R3 = R8;    /* the original pops its saved r8 back into r3 on exit */
+    R3 = R8; /* the original pops its saved r8 back into r3 on exit */
     RETURN_TO_CALLER();
 }
 
@@ -6637,8 +6989,7 @@ RfuResetRegs reset_recv_slots(u32 ctrlBuf, u32 recvBuf, u32 recvSize, u32 entryR
  * table and rfuPerSlotRecvBuffers to the slot reset with a size of 12. The reset's leftover values go
  * out through reset_values. */
 static void reinit_recv_slots(u32 carried_value, RfuResetRegs *reset_values) {
-    *reset_values = reset_recv_slots(A_byte_20101E0, A_rfuPerSlotRecvBuffers,
-                                     REINIT_RECV_BUFFER_SIZE, carried_value);
+    *reset_values = reset_recv_slots(A_byte_20101E0, A_rfuPerSlotRecvBuffers, REINIT_RECV_BUFFER_SIZE, carried_value);
 }
 
 Next rfu_reinitRecvSlots(void) {
@@ -6648,19 +6999,20 @@ Next rfu_reinitRecvSlots(void) {
 }
 
 /* ── rfu_callSub8146F90WithFixedArgs_8146E78 ── */
-LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u32 linkArg2, u32 r4, u32 r9, u32 r11, u32 r12);
+LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u32 linkArg2, u32 r4, u32 r9, u32 r11,
+                                                  u32 r12);
 
 enum {
-    LINK_RECV_LENGTH = 0xC  /* length handed to the link tick with the receive buffers */
+    LINK_RECV_LENGTH = 0xC /* length handed to the link tick with the receive buffers */
 };
 
 /* Run one tick of the wireless link connection with the fixed buffer (byte_20101E0), the per-slot
  * receive buffers and their length. The caller's other values pass straight through to the tick,
  * and its result goes back to the caller. */
-LinkUpdateResult_sub_8146F90 forward_to_rfu_recv_buffers(u32 callerWordA, u32 callerWordB,
-                                                                u32 callerWordC, u32 callerWordD) {
-    return update_wireless_link(A_byte_20101E0, A_rfuPerSlotRecvBuffers, LINK_RECV_LENGTH,
-                                callerWordA, callerWordB, callerWordC, callerWordD);
+LinkUpdateResult_sub_8146F90 forward_to_rfu_recv_buffers(u32 callerWordA, u32 callerWordB, u32 callerWordC,
+                                                         u32 callerWordD) {
+    return update_wireless_link(A_byte_20101E0, A_rfuPerSlotRecvBuffers, LINK_RECV_LENGTH, callerWordA, callerWordB,
+                                callerWordC, callerWordD);
 }
 
 /* rfu_callSub8146F90WithFixedArgs_8146E78 (r4..r12, lr as inputs; results come from rfu_tickLinkConnectionState_8146F90) */
@@ -6696,17 +7048,23 @@ static inline void call_rfu_clearSlot_rfu_resetRecvSlots(u32 clearMask, u32 slot
 }
 
 RfuRecvResult set_recv_buffer(u32 mode_word, u32 slot_word, u32 lo, u32 hi);
-typedef struct { u32 status; u32 r2_out; } call_rfu_setRecvBuffer_result_rfu_resetRecvSlots;
+typedef struct {
+    u32 status;
+    u32 r2_out;
+} call_rfu_setRecvBuffer_result_rfu_resetRecvSlots;
 /* generated wrapper: rfu_setRecvBuffer calls its typed function set_recv_buffer directly (C values, no guest registers) */
-static inline call_rfu_setRecvBuffer_result_rfu_resetRecvSlots call_rfu_setRecvBuffer_rfu_resetRecvSlots(u32 mode_word, u32 slot_word, u32 lo, u32 hi) {
+static inline call_rfu_setRecvBuffer_result_rfu_resetRecvSlots call_rfu_setRecvBuffer_rfu_resetRecvSlots(u32 mode_word,
+                                                                                                         u32 slot_word,
+                                                                                                         u32 lo,
+                                                                                                         u32 hi) {
     RfuRecvResult result = set_recv_buffer(mode_word, slot_word, lo, hi);
-    return (call_rfu_setRecvBuffer_result_rfu_resetRecvSlots){ result.status, result.r2_out };
+    return (call_rfu_setRecvBuffer_result_rfu_resetRecvSlots){result.status, result.r2_out};
 }
 
-#define CPUSET_FIXED_SRC_HALF  0x01000000u  /* SWI_CpuSet mode: 16-bit units, fixed source */
-#define CPUSET_COUNT_MASK      0x001FFFFFu  /* SWI_CpuSet unit-count field */
-#define RFU_SLOT_COUNT_rfu_resetRecvSlots         4u
-#define RFU_SCRATCH_FRAME      28u          /* bytes the original keeps on the stack here */
+#define CPUSET_FIXED_SRC_HALF             0x01000000u /* SWI_CpuSet mode: 16-bit units, fixed source */
+#define CPUSET_COUNT_MASK                 0x001FFFFFu /* SWI_CpuSet unit-count field */
+#define RFU_SLOT_COUNT_rfu_resetRecvSlots 4u
+#define RFU_SCRATCH_FRAME                 28u /* bytes the original keeps on the stack here */
 
 /* Result registers the original leaves behind. */
 
@@ -6730,11 +7088,11 @@ RfuResetRegs reset_recv_slots(u32 ctrlBuf, u32 recvBuf, u32 recvSize, u32 entryR
 
     ST16((u32)(uintptr_t)zeroHalf, 0);
     call_SWI_CpuSet_rfu_resetRecvSlots((u32)(uintptr_t)zeroHalf, ctrlBuf,
-                    ((recvSize >> 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
+                                       ((recvSize >> 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
 
     ST16((u32)(uintptr_t)zeroHalf + 2, 0);
     call_SWI_CpuSet_rfu_resetRecvSlots((u32)(uintptr_t)zeroHalf + 2, recvBuf,
-                    ((recvSize << 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
+                                       ((recvSize << 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
 
     SP += RFU_SCRATCH_FRAME;
 
@@ -6743,8 +7101,7 @@ RfuResetRegs reset_recv_slots(u32 ctrlBuf, u32 recvBuf, u32 recvSize, u32 entryR
 
     /* Mark the connection as active and publish the slot-enable bits. */
     ST8(A_uniConnectionState, 1);
-    ST8(A_byte_2010290 + 2,
-        (u8)((LD8(LD32(A_dword_2010CC0) + 2) << 1) | 1));
+    ST8(A_byte_2010290 + 2, (u8)((LD8(LD32(A_dword_2010CC0) + 2) << 1) | 1));
 
     /* Clear the per-slot tables. */
     for (u32 i = 0; i < RFU_SLOT_COUNT_rfu_resetRecvSlots; i++) {
@@ -6758,23 +7115,25 @@ RfuResetRegs reset_recv_slots(u32 ctrlBuf, u32 recvBuf, u32 recvSize, u32 entryR
      * post a receive buffer. Flag bit 0x80 on success. */
     for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_resetRecvSlots; slot++) {
         u8 pendingMask = LD8(A_byte_2010290 + 2);
-        if ((pendingMask & (2u << slot)) == 0)
+        if ((pendingMask & (2u << slot)) == 0) {
             continue;
+        }
 
         call_rfu_clearSlot_rfu_resetRecvSlots(0xC, slot);
         u32 slotRecvBuf = recvBuf + slot * 4;
         call_rfu_setRecvBuffer_result_rfu_resetRecvSlots posted =
             call_rfu_setRecvBuffer_rfu_resetRecvSlots(0x20, slot, slotRecvBuf, recvSize);
         lastR2 = posted.r2_out;
-        if ((u16)posted.status != 0)
+        if ((u16)posted.status != 0) {
             ST16(A_eS200BC50 + 8, LD16(A_eS200BC50 + 8) | 0x80);
+        }
     }
 
     ST16(A_eS200BC50 + 8, 0);
 
-    out.r1 = A_eS200BC50;   /* the original's last load before its exit */
+    out.r1 = A_eS200BC50; /* the original's last load before its exit */
     out.r2 = lastR2;
-    out.r3 = entryR8;       /* popped saved r8 lands in r3 */
+    out.r3 = entryR8; /* popped saved r8 lands in r3 */
     return out;
 }
 
@@ -6791,9 +7150,12 @@ Next rfu_resetRecvSlots(void) {
 
 /* ── rfu_tickLinkConnectionState_8146F90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_stepConnectionStateMachine_81453F0_result;
+typedef struct {
+    u32 r3, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_stepConnectionStateMachine_81453F0_result;
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_81453F0 has no typed C interface yet */
-static inline call_rfu_stepConnectionStateMachine_81453F0_result call_rfu_stepConnectionStateMachine_81453F0(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_stepConnectionStateMachine_81453F0_result call_rfu_stepConnectionStateMachine_81453F0(
+    u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
@@ -6804,12 +7166,15 @@ static inline call_rfu_stepConnectionStateMachine_81453F0_result call_rfu_stepCo
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_stepConnectionStateMachine_81453F0);
-    return (call_rfu_stepConnectionStateMachine_81453F0_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_stepConnectionStateMachine_81453F0_result){R3, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_disconnect_result_sub_8146F90;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_disconnect_result_sub_8146F90;
 /* register form: generated wrapper: rfu_REQ_disconnect has no typed C interface yet */
-static inline call_rfu_REQ_disconnect_result_sub_8146F90 call_rfu_REQ_disconnect_sub_8146F90(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_disconnect_result_sub_8146F90 call_rfu_REQ_disconnect_sub_8146F90(u32 r0, u32 r7, u32 r8,
+                                                                                             u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -6817,19 +7182,24 @@ static inline call_rfu_REQ_disconnect_result_sub_8146F90 call_rfu_REQ_disconnect
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_disconnect);
-    return (call_rfu_REQ_disconnect_result_sub_8146F90){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_disconnect_result_sub_8146F90){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3; } call_rfu_waitREQComplete_result_sub_8146F90;
+typedef struct {
+    u32 r3;
+} call_rfu_waitREQComplete_result_sub_8146F90;
 /* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
 static inline call_rfu_waitREQComplete_result_sub_8146F90 call_rfu_waitREQComplete_sub_8146F90(void) {
     GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_sub_8146F90){ R3 };
+    return (call_rfu_waitREQComplete_result_sub_8146F90){R3};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_sendLinkState_result_sub_8146F90;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_sendLinkState_result_sub_8146F90;
 /* register form: generated wrapper: rfu_sendLinkState has no typed C interface yet */
-static inline call_rfu_sendLinkState_result_sub_8146F90 call_rfu_sendLinkState_sub_8146F90(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_sendLinkState_result_sub_8146F90 call_rfu_sendLinkState_sub_8146F90(u32 r0, u32 r7, u32 r8,
+                                                                                           u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -6837,12 +7207,15 @@ static inline call_rfu_sendLinkState_result_sub_8146F90 call_rfu_sendLinkState_s
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_sendLinkState);
-    return (call_rfu_sendLinkState_result_sub_8146F90){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_sendLinkState_result_sub_8146F90){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81472F8_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sub_81472F8_result;
 /* register form: generated wrapper: rfu_dispatchSendDataState_81472F8 has no typed C interface yet */
-static inline call_sub_81472F8_result call_sub_81472F8(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_sub_81472F8_result call_sub_81472F8(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
+                                                       u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -6855,10 +7228,12 @@ static inline call_sub_81472F8_result call_sub_81472F8(u32 r0, u32 r1, u32 r2, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_dispatchSendDataState_81472F8);
-    return (call_sub_81472F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sub_81472F8_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814713C_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sub_814713C_result;
 /* register form: generated wrapper: rfu_checkSlotStatesAndAdvance_814713C has no typed C interface yet */
 static inline call_sub_814713C_result call_sub_814713C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r11, u32 r12) {
     R0 = r0;
@@ -6868,7 +7243,7 @@ static inline call_sub_814713C_result call_sub_814713C(u32 r0, u32 r1, u32 r2, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_checkSlotStatesAndAdvance_814713C);
-    return (call_sub_814713C_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sub_814713C_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 void set_eStruct200FE00_unk04_to_15h(void);
@@ -6877,24 +7252,35 @@ static inline void call_eStruct200FE00_setUnk04To15h(void) {
     set_eStruct200FE00_unk04_to_15h();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result_sub_8146F90;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8;
+    bool c, v;
+} call_rfu_clearAllSlot_result_sub_8146F90;
 /* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
 static inline call_rfu_clearAllSlot_result_sub_8146F90 call_rfu_clearAllSlot_sub_8146F90(void) {
     GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result_sub_8146F90){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearAllSlot_result_sub_8146F90){R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 clear_rfu_conn_flag(void);
-typedef struct { u32 result; bool z; bool n; } call_rfu_clearConnFlag_result;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_rfu_clearConnFlag_result;
 /* generated wrapper: rfu_clearConnFlag calls its typed function clear_rfu_conn_flag directly (C values, no guest registers) */
 static inline call_rfu_clearConnFlag_result call_rfu_clearConnFlag(void) {
     u32 result = clear_rfu_conn_flag();
-    return (call_rfu_clearConnFlag_result){ result, result == 0, (s32)result < 0 };
+    return (call_rfu_clearConnFlag_result){result, result == 0, (s32)result < 0};
 }
 
-typedef struct { u32 r2, r9, r10, r11, r12; bool c, v; } call_rfu_updateConnState_result;
+typedef struct {
+    u32 r2, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_updateConnState_result;
 /* register form: generated wrapper: rfu_updateConnState has no typed C interface yet */
-static inline call_rfu_updateConnState_result call_rfu_updateConnState(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_updateConnState_result call_rfu_updateConnState(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
+                                                                       u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R3 = r3;
     R4 = r4;
@@ -6906,15 +7292,15 @@ static inline call_rfu_updateConnState_result call_rfu_updateConnState(u32 r0, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_updateConnState);
-    return (call_rfu_updateConnState_result){ R2, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_updateConnState_result){R2, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Bit of the link status halfword that makes the whole update a no-op. */
-#define LINK_STATUS_HALT 0x80
+#define LINK_STATUS_HALT   0x80
 #define LINK_STATUS_OFFSET 8
 
 /* The status values that need extra work are offsets from this one in the jump table. */
-#define LINK_STATUS_FIRST_CASE 9
+#define LINK_STATUS_FIRST_CASE      9
 #define LINK_STATUS_LAST_CASE_INDEX 0x37
 
 /* Code addresses stored in the jump table for the statuses that do something. */
@@ -6925,23 +7311,24 @@ static inline call_rfu_updateConnState_result call_rfu_updateConnState(u32 r0, u
 
 /* (a, b) pairs whose addition produces the wanted carry and overflow flags. */
 static const u32 sCarryOverflowOperands[4][2] = {
-    { 0, 0 },                   /* C=0 V=0 */
-    { 0xFFFFFFFF, 1 },          /* C=1 V=0 */
-    { 0x7FFFFFFF, 1 },          /* C=0 V=1 */
-    { 0x80000000, 0x80000000 }, /* C=1 V=1 */
+    {0, 0},                   /* C=0 V=0 */
+    {0xFFFFFFFF, 1},          /* C=1 V=0 */
+    {0x7FFFFFFF, 1},          /* C=0 V=1 */
+    {0x80000000, 0x80000000}, /* C=1 V=1 */
 };
-
 
 /* Run one tick of the wireless link: step the connection state machine, service
  * pending disconnect / link-state requests, exchange data, then react to the
  * resulting link status. r4, r9, r11 and r12 are only handed on to the callees. */
-LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u32 linkArg2,
-                                             u32 r4, u32 r9, u32 r11, u32 r12) {
+LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u32 linkArg2, u32 r4, u32 r9, u32 r11,
+                                                  u32 r12) {
     LinkUpdateResult_sub_8146F90 result;
     u32 buffer = A_byte_200AF80;
     u8 *disconnectPending = &byte_2010340;
     u32 status = LD16(A_eS200BC50 + LINK_STATUS_OFFSET);
-    u32 disconnectRequest, caseIndex; Rec_update_wireless_link_tableOffset *tableOffset; u32 target;
+    u32 disconnectRequest, caseIndex;
+    Rec_update_wireless_link_tableOffset *tableOffset;
+    u32 target;
 
     if (status & LINK_STATUS_HALT) {
         result.r1 = status;
@@ -6955,8 +7342,7 @@ LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u3
     }
 
     call_rfu_stepConnectionStateMachine_81453F0_result step =
-        call_rfu_stepConnectionStateMachine_81453F0(0, r4, linkArg2, linkArg0, linkArg1,
-                                                    buffer, r9, r11, r12);
+        call_rfu_stepConnectionStateMachine_81453F0(0, r4, linkArg2, linkArg0, linkArg1, buffer, r9, r11, r12);
     r9 = step.r9;
     r11 = step.r11;
     r12 = step.r12;
@@ -6982,11 +7368,9 @@ LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u3
         r12 = sent.r12;
     }
 
-    call_sub_81472F8_result first =
-        call_sub_81472F8(buffer, linkArg0, linkArg2, (u32)(uintptr_t)disconnectPending, linkArg2, linkArg0,
-                         linkArg1, buffer, r9, r11, r12);
-    call_sub_814713C_result second =
-        call_sub_814713C(buffer, linkArg1, first.r2, first.r3, first.r11, first.r12);
+    call_sub_81472F8_result first = call_sub_81472F8(buffer, linkArg0, linkArg2, (u32)(uintptr_t)disconnectPending,
+                                                     linkArg2, linkArg0, linkArg1, buffer, r9, r11, r12);
+    call_sub_814713C_result second = call_sub_814713C(buffer, linkArg1, first.r2, first.r3, first.r11, first.r12);
 
     caseIndex = LD16(A_eS200BC50 + LINK_STATUS_OFFSET) - LINK_STATUS_FIRST_CASE;
     if (caseIndex > LINK_STATUS_LAST_CASE_INDEX) {
@@ -7001,10 +7385,9 @@ LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u3
 
     if (target == CASE_REPORT_CONNECTED || target == CASE_REPORT_CLEARED) {
         /* report the new connection state, then move to status 0xA */
-        call_rfu_updateConnState_result updated =
-            call_rfu_updateConnState(target == CASE_REPORT_CONNECTED ? 1 : 0, second.r3,
-                                     (u32)(uintptr_t)disconnectPending, linkArg2, linkArg0, linkArg1,
-                                     buffer, second.r9, second.r11, second.r12);
+        call_rfu_updateConnState_result updated = call_rfu_updateConnState(
+            target == CASE_REPORT_CONNECTED ? 1 : 0, second.r3, (u32)(uintptr_t)disconnectPending, linkArg2, linkArg0,
+            linkArg1, buffer, second.r9, second.r11, second.r12);
         ST16(A_eS200BC50 + LINK_STATUS_OFFSET, 0xA);
         result.r1 = A_eS200BC50;
         result.nzValue = 0xA;
@@ -7045,18 +7428,23 @@ Next rfu_tickLinkConnectionState_8146F90(void) {
 
 /* ── rfu_checkSlotStatesAndAdvance_814713C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_814713C;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10;
+} call_rfu_clearSlot_result_sub_814713C;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
 static inline call_rfu_clearSlot_result_sub_814713C call_rfu_clearSlot_sub_814713C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_sub_814713C){ R2, R3, R4, R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_clearSlot_result_sub_814713C){R2, R3, R4, R5, R6, R7, R8, R9, R10};
 }
 
-typedef struct { u32 r1, r2, r10, r11, r12; } call_t1StepSequence_result;
+typedef struct {
+    u32 r1, r2, r10, r11, r12;
+} call_t1StepSequence_result;
 /* register form: generated wrapper: t1StepSequence has no typed C interface yet */
-static inline call_t1StepSequence_result call_t1StepSequence(u32 r0, u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_t1StepSequence_result call_t1StepSequence(u32 r0, u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9,
+                                                             u32 r11, u32 r12) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
@@ -7067,28 +7455,26 @@ static inline call_t1StepSequence_result call_t1StepSequence(u32 r0, u32 r2, u32
     R11 = r11;
     R12 = r12;
     GUEST_CALL(t1StepSequence);
-    return (call_t1StepSequence_result){ R1, R2, R10, R11, R12 };
+    return (call_t1StepSequence_result){R1, R2, R10, R11, R12};
 }
 
-#define RFU_SLOT_COUNT_sub_814713C         4
-#define RFU_SLOT_STATE_OFFSET  0x34
-#define SLOT_STATE_MASK_RESET  0x46   /* clear the slot and count it in the reset mask */
-#define SLOT_STATE_FLAG_RESET  0x47   /* clear the slot and report 2 in the connection byte */
-#define SLOT_STATE_FLAG_RESET2 0x48   /* same handling as 0x47 */
-#define SLOT_CLEAR_REASON      8
-#define RFU_LINK_CONST         2      /* slot i tests bit (2 << i); also the value reported to conn+1 */
-#define STEP_CONN_DONE         1      /* value stored to conn+1 once every link is covered */
+#define RFU_SLOT_COUNT_sub_814713C 4
+#define RFU_SLOT_STATE_OFFSET      0x34
+#define SLOT_STATE_MASK_RESET      0x46 /* clear the slot and count it in the reset mask */
+#define SLOT_STATE_FLAG_RESET      0x47 /* clear the slot and report 2 in the connection byte */
+#define SLOT_STATE_FLAG_RESET2     0x48 /* same handling as 0x47 */
+#define SLOT_CLEAR_REASON          8
+#define RFU_LINK_CONST             2 /* slot i tests bit (2 << i); also the value reported to conn+1 */
+#define STEP_CONN_DONE             1 /* value stored to conn+1 once every link is covered */
 
 /* Registers the adapter writes back. */
 
-rfu_scan_regs scan_rfu_slots_and_step(Rec_scan_rfu_slots_and_step_conn *conn, u32 base,
-                                             u32 in_r2, u32 in_r3,
-                                             u32 caller_r4, u32 caller_r6,
-                                             u32 caller_r8, u32 caller_r9,
-                                             u32 in_r11, u32 in_r12) {
+rfu_scan_regs scan_rfu_slots_and_step(Rec_scan_rfu_slots_and_step_conn *conn, u32 base, u32 in_r2, u32 in_r3,
+                                      u32 caller_r4, u32 caller_r6, u32 caller_r8, u32 caller_r9, u32 in_r11,
+                                      u32 in_r12) {
     rfu_scan_regs out;
     u32 reset_mask = 0;
-    u32 r2 = in_r2;         /* scratch values, as the last callee left them */
+    u32 r2 = in_r2; /* scratch values, as the last callee left them */
     u32 r3 = in_r3;
     u32 slot;
     u32 link_flags;
@@ -7109,48 +7495,49 @@ rfu_scan_regs scan_rfu_slots_and_step(Rec_scan_rfu_slots_and_step_conn *conn, u3
         Rec_scan_rfu_slots_and_step_slot_ptr *slot_ptr;
         u32 state;
 
-        if ((byte_2010292 & slot_bit) == 0)
+        if ((byte_2010292 & slot_bit) == 0) {
             continue;
+        }
 
         slot_ptr = G(Rec_scan_rfu_slots_and_step_slot_ptr, rfuConnectionSlots[slot]);
         state = slot_ptr->unk_34;
-        if (state != SLOT_STATE_MASK_RESET &&
-            state != SLOT_STATE_FLAG_RESET &&
-            state != SLOT_STATE_FLAG_RESET2)
+        if (state != SLOT_STATE_MASK_RESET && state != SLOT_STATE_FLAG_RESET && state != SLOT_STATE_FLAG_RESET2) {
             continue;
+        }
 
         cleared = call_rfu_clearSlot_sub_814713C(SLOT_CLEAR_REASON, slot);
         r2 = cleared.r2;
         r3 = cleared.r3;
 
-        if (state == SLOT_STATE_MASK_RESET)
+        if (state == SLOT_STATE_MASK_RESET) {
             reset_mask |= slot_bit;
-        else
+        } else {
             conn->unk_01 = RFU_LINK_CONST;
+        }
     }
 
     /* Every link flag must be covered; flag 0 is always added. */
     link_flags = byte_2010292;
     reset_mask = (reset_mask | 1u) & link_flags;
-    if (reset_mask != link_flags)
+    if (reset_mask != link_flags) {
         return out;
+    }
 
     conn->unk_01 = STEP_CONN_DONE;
 
     /* The step-table entry is selected by the byte at byte_2010328 (4 bytes each). */
-    step = call_t1StepSequence(base + ((u32)byte_2010328 << 2),
-                               r2, r3,
-                               RFU_SLOT_COUNT_sub_814713C,   /* loop index left in r4 */
-                               reset_mask,
-                               RFU_LINK_CONST,   /* r8 */
-                               base,             /* r9 */
+    step = call_t1StepSequence(base + ((u32)byte_2010328 << 2), r2, r3,
+                               RFU_SLOT_COUNT_sub_814713C, /* loop index left in r4 */
+                               reset_mask, RFU_LINK_CONST, /* r8 */
+                               base,                       /* r9 */
                                in_r11, in_r12);
     out.r1 = step.r1;
     return out;
 }
 
 Next rfu_checkSlotStatesAndAdvance_814713C(void) {
-    rfu_scan_regs regs = scan_rfu_slots_and_step(G(Rec_scan_rfu_slots_and_step_conn, R0), R1, R2, R3, R4, R6, R8, R9, R11, R12);
+    rfu_scan_regs regs =
+        scan_rfu_slots_and_step(G(Rec_scan_rfu_slots_and_step_conn, R0), R1, R2, R3, R4, R6, R8, R9, R11, R12);
     R3 = regs.r3;
     R4 = regs.r4;
     R6 = regs.r6;
@@ -7161,9 +7548,12 @@ Next rfu_checkSlotStatesAndAdvance_814713C(void) {
 
 /* ── rfu_requestSendData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r12; } call_rfu_NI_setSendData_result_rfu_requestSendData;
+typedef struct {
+    u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r12;
+} call_rfu_NI_setSendData_result_rfu_requestSendData;
 /* register form: generated wrapper: rfu_NI_setSendData has no typed C interface yet */
-static inline call_rfu_NI_setSendData_result_rfu_requestSendData call_rfu_NI_setSendData_rfu_requestSendData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_NI_setSendData_result_rfu_requestSendData call_rfu_NI_setSendData_rfu_requestSendData(
+    u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -7172,19 +7562,19 @@ static inline call_rfu_NI_setSendData_result_rfu_requestSendData call_rfu_NI_set
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_NI_setSendData);
-    return (call_rfu_NI_setSendData_result_rfu_requestSendData){ R0, R2, R3, R4, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_NI_setSendData_result_rfu_requestSendData){R0, R2, R3, R4, R6, R7, R8, R9, R10, R12};
 }
 
-#define S200BC50_CONNECT_FLAGS_OFFSET 0x8   /* halfword with the connection bits */
-#define CONNECT_FLAG_BIT              0x80  /* set once a send has been queued */
-#define CONNECT_STATE_SENDING         0x83  /* uniConnectionState value after success */
-#define SEND_REPORT_OK                4     /* report byte: send was queued */
-#define SEND_REPORT_FAILED            2     /* report byte: send failed */
+#define S200BC50_CONNECT_FLAGS_OFFSET 0x8  /* halfword with the connection bits */
+#define CONNECT_FLAG_BIT              0x80 /* set once a send has been queued */
+#define CONNECT_STATE_SENDING         0x83 /* uniConnectionState value after success */
+#define SEND_REPORT_OK                4    /* report byte: send was queued */
+#define SEND_REPORT_FAILED            2    /* report byte: send failed */
 
 /* Queue a send of payload_len bytes from the slot named in byte_2010280 and record the
  * outcome in the report at report_addr. */
-SendRequestOutcome request_send_data(Rec_request_send_data_report_addr *report_addr, u32 payload_len,
-                                            u32 r7, u32 r8, u32 r9) {
+SendRequestOutcome request_send_data(Rec_request_send_data_report_addr *report_addr, u32 payload_len, u32 r7, u32 r8,
+                                     u32 r9) {
     u32 slot = (u32)byte_2010280;
     u32 length_byte = (u8)(payload_len + 3);
 
@@ -7197,8 +7587,7 @@ SendRequestOutcome request_send_data(Rec_request_send_data_report_addr *report_a
         /* Send queued: mark the report OK and set the connection bits. */
         report_addr->unk_00 = SEND_REPORT_OK;
         u16 connect_flags = LD16(A_eS200BC50 + S200BC50_CONNECT_FLAGS_OFFSET);
-        ST16(A_eS200BC50 + S200BC50_CONNECT_FLAGS_OFFSET,
-             connect_flags | CONNECT_FLAG_BIT);
+        ST16(A_eS200BC50 + S200BC50_CONNECT_FLAGS_OFFSET, connect_flags | CONNECT_FLAG_BIT);
         uniConnectionState = CONNECT_STATE_SENDING;
         outcome.r1_out = A_uniConnectionState;
         outcome.r2_out = A_eS200BC50;
@@ -7217,7 +7606,7 @@ SendRequestOutcome request_send_data(Rec_request_send_data_report_addr *report_a
 }
 
 Next rfu_requestSendData(void) {
-    u32 entry_r4 = R4;                 /* the original pops r4 back to its entry value */
+    u32 entry_r4 = R4; /* the original pops r4 back to its entry value */
     SendRequestOutcome outcome = request_send_data(G(Rec_request_send_data_report_addr, R0), R1, R7, R8, R9);
     R2 = outcome.r2_out;
     R4 = entry_r4;
@@ -7226,13 +7615,17 @@ Next rfu_requestSendData(void) {
 
 /* ── rfu_processLinkClose ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10; bool c, v; } call_rfu_clearSlot_result_rfu_processLinkClose;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10;
+    bool c, v;
+} call_rfu_clearSlot_result_rfu_processLinkClose;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
 static inline call_rfu_clearSlot_result_rfu_processLinkClose call_rfu_clearSlot_rfu_processLinkClose(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_processLinkClose){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearSlot_result_rfu_processLinkClose){R1, R2, R3, R4,  R5,           R6,
+                                                            R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 Table32Entry table32_entry_address(u32 index);
@@ -7241,30 +7634,29 @@ static inline u32 call_getTableEntryPtr32_802D064(u32 index) {
     return (u32)(uintptr_t)table32_entry_address(index).entry;
 }
 
-typedef struct { u32 r2; bool z, n, c; } call_rfu_setEntryFlagBit_result;
+typedef struct {
+    u32 r2;
+    bool z, n, c;
+} call_rfu_setEntryFlagBit_result;
 /* register form: generated wrapper: rfu_setEntryFlagBit has no typed C interface yet */
 static inline call_rfu_setEntryFlagBit_result call_rfu_setEntryFlagBit(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_setEntryFlagBit);
-    return (call_rfu_setEntryFlagBit_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+    return (call_rfu_setEntryFlagBit_result){R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG()};
 }
 
 /* Link states of a connection slot that this step handles. */
 enum {
-    LINK_STATE_CLOSE_CHECK = 0x26,  /* clear the slot, then see whether it dropped cleanly */
-    LINK_STATE_CLOSE       = 0x27   /* just clear the slot */
+    LINK_STATE_CLOSE_CHECK = 0x26, /* clear the slot, then see whether it dropped cleanly */
+    LINK_STATE_CLOSE = 0x27        /* just clear the slot */
 };
 
 /* Results written back to the caller's status byte. */
-enum {
-    LINK_CLOSE_FLAG_ENTRY = 3,
-    LINK_CLOSE_DONE       = 4
-};
+enum { LINK_CLOSE_FLAG_ENTRY = 3, LINK_CLOSE_DONE = 4 };
 
 #define AFTER_CLEAR_CHECK_CALL 0x08147253u
 #define AFTER_CLEAR_CLOSE_CALL 0x08147281u
-
 
 static void set_carry_overflow(LinkCloseResult *result, bool carry, bool overflow) {
     if (overflow) {
@@ -7278,7 +7670,8 @@ static void set_carry_overflow(LinkCloseResult *result, bool carry, bool overflo
 
 /* Finish closing the link on the current RFU connection slot.
  * statusOut receives the next step; request + 1 holds the entry to flag. */
-LinkCloseResult process_link_close(Rec_process_link_close_statusOut *statusOut, Rec_process_link_close_request *request) {
+LinkCloseResult process_link_close(Rec_process_link_close_statusOut *statusOut,
+                                   Rec_process_link_close_request *request) {
     LinkCloseResult result;
     u32 slot = byte_2010328;
     u32 connection = (u32)(uintptr_t)rfuConnectionSlots[slot];
@@ -7335,21 +7728,24 @@ LinkCloseResult process_link_close(Rec_process_link_close_statusOut *statusOut, 
 
 /* rfu_processLinkClose(r0 = status out, r1 = request) */
 Next rfu_processLinkClose(void) {
-    LinkCloseResult result = process_link_close(G(Rec_process_link_close_statusOut, R0), G(Rec_process_link_close_request, R1));
+    LinkCloseResult result =
+        process_link_close(G(Rec_process_link_close_statusOut, R0), G(Rec_process_link_close_request, R1));
     R2 = result.r2;
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_refreshRecord20101E0_814728C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_sub_814728C;
+typedef struct {
+    u32 r3;
+} call_SWI_CpuSet_result_sub_814728C;
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
 static inline call_SWI_CpuSet_result_sub_814728C call_SWI_CpuSet_sub_814728C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_sub_814728C){ R3 };
+    return (call_SWI_CpuSet_result_sub_814728C){R3};
 }
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
@@ -7371,15 +7767,18 @@ static void refresh_link_slots(Rec_refresh_link_slots_zero_halfword_addr *zero_h
 
     for (u32 slot = 0; slot <= 3; slot++) {
         bool slot_flagged = (byte_2010292 & (2u << slot)) != 0;
-        if (!slot_flagged)
+        if (!slot_flagged) {
             continue;
-        if (uniConnectionState != 1)
+        }
+        if (uniConnectionState != 1) {
             continue;
+        }
         call_CopyWords_sub_814728C(A_byte_200DD10, A_byte_20101E0, 12);
     }
 
-    if (uniConnectionState == 1)
+    if (uniConnectionState == 1) {
         byte_20101E0[0] = (u8)(old_counter + 1);
+    }
 }
 
 /* rfu_refreshRecord20101E0_814728C: the caller's frame (push r4,r5,lr plus 4 bytes) is reserved in SP
@@ -7395,14 +7794,19 @@ Next rfu_refreshRecord20101E0_814728C(void) {
 
 /* ── rfu_dispatchSendDataState_81472F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sub_814728C_result;
+typedef struct {
+    u32 r4, r5;
+} call_sub_814728C_result;
 /* register form: generated wrapper: rfu_refreshRecord20101E0_814728C has no typed C interface yet */
 static inline call_sub_814728C_result call_sub_814728C(void) {
     GUEST_CALL(rfu_refreshRecord20101E0_814728C);
-    return (call_sub_814728C_result){ R4, R5 };
+    return (call_sub_814728C_result){R4, R5};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r12; bool z, n, c, v; } call_rfu_requestSendData_result;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r12;
+    bool z, n, c, v;
+} call_rfu_requestSendData_result;
 /* register form: generated wrapper: rfu_requestSendData has no typed C interface yet */
 static inline call_rfu_requestSendData_result call_rfu_requestSendData(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
@@ -7411,29 +7815,33 @@ static inline call_rfu_requestSendData_result call_rfu_requestSendData(u32 r0, u
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_requestSendData);
-    return (call_rfu_requestSendData_result){ R1, R2, R3, R6, R7, R8, R9, R10, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_requestSendData_result){
+        R1, R2, R3, R6, R7, R8, R9, R10, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10; bool z, n, c, v; } call_rfu_processLinkClose_result;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10;
+    bool z, n, c, v;
+} call_rfu_processLinkClose_result;
 /* register form: generated wrapper: rfu_processLinkClose has no typed C interface yet */
 static inline call_rfu_processLinkClose_result call_rfu_processLinkClose(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_processLinkClose);
-    return (call_rfu_processLinkClose_result){ R1, R2, R3, R6, R7, R8, R9, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_processLinkClose_result){
+        R1, R2, R3, R6, R7, R8, R9, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* States of the link send/close sequence (byte 0 of the control block). */
 enum {
-    LINK_SEND_WAIT    = 0, /* wait until byte 2 is set, then start sending */
+    LINK_SEND_WAIT = 0,    /* wait until byte 2 is set, then start sending */
     LINK_SEND_REQUEST = 1, /* keep requesting the data send */
-    LINK_SEND_CLOSE   = 2, /* process the link close */
+    LINK_SEND_CLOSE = 2,   /* process the link close */
     LINK_SEND_RESTART = 3, /* reset to LINK_SEND_WAIT and run it at once */
-    LINK_SEND_IDLE    = 4
+    LINK_SEND_IDLE = 4
 };
 
 /* Two addends whose ADDS produces the flags this step ends with. */
-
 
 static FlagSum_sub_81472F8 flag_sum(u32 a, u32 b) {
     FlagSum_sub_81472F8 sum;
@@ -7445,17 +7853,20 @@ static FlagSum_sub_81472F8 flag_sum(u32 a, u32 b) {
 /* Express the flags left by a callee as an addition, so they can be handed back. */
 static FlagSum_sub_81472F8 flag_sum_from(bool n, bool z, bool c, bool v) {
     if (v) {
-        if (!c)
+        if (!c) {
             return flag_sum(0x7FFFFFFF, 1);
+        }
         return flag_sum(0x80000000, z ? 0x80000000 : 0x80000001);
     }
     if (c) {
-        if (z)
+        if (z) {
             return flag_sum(1, 0xFFFFFFFF);
+        }
         return flag_sum(n ? 0xFFFFFFFF : 2, 0xFFFFFFFF);
     }
-    if (z)
+    if (z) {
         return flag_sum(0, 0);
+    }
     return flag_sum(n ? 0x80000000 : 1, 0);
 }
 
@@ -7476,8 +7887,8 @@ static call_sub_814728C_result prepare_link_send(u32 control, u32 sendArg) {
 
 /* Advance the wireless link's send/close sequence by one step.
  * r1 and r3 are returned as the original leaves them. */
-LinkSendStep step_link_send(Rec_process_link_close_statusOut *control, u32 closeArg, u32 sendArg,
-                                   u32 r7, u32 r8, u32 r9) {
+LinkSendStep step_link_send(Rec_process_link_close_statusOut *control, u32 closeArg, u32 sendArg, u32 r7, u32 r8,
+                            u32 r9) {
     LinkSendStep step;
     u32 state = control->unk_00;
     u32 target = (u32)(uintptr_t)control;
@@ -7510,8 +7921,7 @@ LinkSendStep step_link_send(Rec_process_link_close_statusOut *control, u32 close
     }
         /* fall through */
     case LINK_SEND_REQUEST: {
-        call_rfu_requestSendData_result sent =
-            call_rfu_requestSendData(target, size, r7, r8, r9);
+        call_rfu_requestSendData_result sent = call_rfu_requestSendData(target, size, r7, r8, r9);
 
         step.r1 = sent.r1;
         step.r3 = sent.r3;
@@ -7519,8 +7929,7 @@ LinkSendStep step_link_send(Rec_process_link_close_statusOut *control, u32 close
         break;
     }
     case LINK_SEND_CLOSE: {
-        call_rfu_processLinkClose_result closed =
-            call_rfu_processLinkClose((u32)(uintptr_t)control, closeArg);
+        call_rfu_processLinkClose_result closed = call_rfu_processLinkClose((u32)(uintptr_t)control, closeArg);
 
         step.r1 = closed.r1;
         step.r3 = closed.r3;
@@ -7562,12 +7971,14 @@ static inline void call_SWI_CpuSet_rfu_initWirelessLinkState_8147350(u32 source,
     bios_cpu_set_copy(source, destination, control);
 }
 
-typedef struct { u32 r4; } call_sub_81465FC_result;
+typedef struct {
+    u32 r4;
+} call_sub_81465FC_result;
 /* register form: generated wrapper: rfu_initRecord81465FC has no typed C interface yet */
 static inline call_sub_81465FC_result call_sub_81465FC(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_initRecord81465FC);
-    return (call_sub_81465FC_result){ R4 };
+    return (call_sub_81465FC_result){R4};
 }
 
 RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44);
@@ -7631,36 +8042,43 @@ Next rfu_initWirelessLinkState_8147350(void) {
 
 /* ── rfu_dispatchLinkEvent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result_rfu_dispatchLinkEvent;
+typedef struct {
+    u32 r1, r2;
+    bool z, n, c, v;
+} call_rfu_setLinkCommand_result_rfu_dispatchLinkEvent;
 /* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
-static inline call_rfu_setLinkCommand_result_rfu_dispatchLinkEvent call_rfu_setLinkCommand_rfu_dispatchLinkEvent(u32 r0) {
+static inline call_rfu_setLinkCommand_result_rfu_dispatchLinkEvent call_rfu_setLinkCommand_rfu_dispatchLinkEvent(
+    u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_setLinkCommand);
-    return (call_rfu_setLinkCommand_result_rfu_dispatchLinkEvent){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_setLinkCommand_result_rfu_dispatchLinkEvent){
+        R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r2; } call_rfu_linkCommandDiffers_result;
+typedef struct {
+    u32 r0, r2;
+} call_rfu_linkCommandDiffers_result;
 /* register form: generated wrapper: rfu_linkCommandDiffers has no typed C interface yet */
 static inline call_rfu_linkCommandDiffers_result call_rfu_linkCommandDiffers(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_linkCommandDiffers);
-    return (call_rfu_linkCommandDiffers_result){ R0, R2 };
+    return (call_rfu_linkCommandDiffers_result){R0, R2};
 }
 
 /* rfu_dispatchLinkEvent: handles one link event code (the low byte of r0). */
 
-#define RFU_STATUS_BYTE  (A_byte_2010280)              /* status bits set and cleared by events */
-#define RFU_SLOT_BYTE    (A_byte_2010284)              /* one bit per slot */
-#define RFU_CONFIG_HALF  word_200FE14     /* halfword holding the slot/status mask */
-#define RFU_LINK_STATE   (A_eS200BC50 + 0x8)           /* link state halfword */
+#define RFU_STATUS_BYTE (A_byte_2010280)    /* status bits set and cleared by events */
+#define RFU_SLOT_BYTE   (A_byte_2010284)    /* one bit per slot */
+#define RFU_CONFIG_HALF word_200FE14        /* halfword holding the slot/status mask */
+#define RFU_LINK_STATE  (A_eS200BC50 + 0x8) /* link state halfword */
 
 /* Values the adapter writes back to r0..r3 and the flags. */
 typedef struct {
-    u32 return_address;   /* r0 on exit: the return address the original pops */
+    u32 return_address; /* r0 on exit: the return address the original pops */
     u32 r1;
     u32 r2;
     u32 r3;
-    u32 nz_value;         /* N and Z are taken from this value */
+    u32 nz_value; /* N and Z are taken from this value */
     bool carry;
     bool overflow;
 } LinkEventResult;
@@ -7675,10 +8093,12 @@ static void set_compare_flags(LinkEventResult *res, u32 a, u32 b) {
 
 /* N and Z as a callee left them. */
 static u32 nz_value_from_flags(bool z, bool n) {
-    if (z)
+    if (z) {
         return 0;
-    if (n)
+    }
+    if (n) {
         return 0x80000000u;
+    }
     return 1;
 }
 
@@ -7695,17 +8115,37 @@ static void take_link_command_result(LinkEventResult *res, call_rfu_setLinkComma
  * survive a handler that only moves an immediate (MOV sets N and Z, not C and V).
  * Handlers whose flags come from a later compare or call override this. */
 static u32 dispatch_compare_operand(u32 event) {
-    if (event < 0x10)  return 0x00;      /* 0x01..0x0F */
-    if (event <= 0x11) return 0x10;      /* 0x10, 0x11 */
-    if (event == 0x12) return 0x12;
-    if (event <= 0x14) return 0x14;      /* 0x13, 0x14 */
-    if (event < 0x32)  return 0x31;      /* 0x15..0x31 */
-    if (event == 0x32) return 0x32;
-    if (event < 0x42)  return 0x33;      /* 0x33..0x41 */
-    if (event < 0x44)  return 0x42;      /* 0x42, 0x43 */
-    if (event == 0x44) return 0x44;
-    if (event < 0xF2)  return 0x50;      /* 0x45..0xF1 */
-    return 0xFF;                         /* 0xF2..0xFF */
+    if (event < 0x10) {
+        return 0x00; /* 0x01..0x0F */
+    }
+    if (event <= 0x11) {
+        return 0x10; /* 0x10, 0x11 */
+    }
+    if (event == 0x12) {
+        return 0x12;
+    }
+    if (event <= 0x14) {
+        return 0x14; /* 0x13, 0x14 */
+    }
+    if (event < 0x32) {
+        return 0x31; /* 0x15..0x31 */
+    }
+    if (event == 0x32) {
+        return 0x32;
+    }
+    if (event < 0x42) {
+        return 0x33; /* 0x33..0x41 */
+    }
+    if (event < 0x44) {
+        return 0x42; /* 0x42, 0x43 */
+    }
+    if (event == 0x44) {
+        return 0x44;
+    }
+    if (event < 0xF2) {
+        return 0x50; /* 0x45..0xF1 */
+    }
+    return 0xFF; /* 0xF2..0xFF */
 }
 
 /* Sets the link state to 0x3F, sends a command, then clears the state-change flag. */
@@ -7718,19 +8158,19 @@ static void send_command_and_clear_flag(LinkEventResult *res, u32 command) {
 static LinkEventResult dispatch_link_event(u32 event, u32 r2, u32 r3, u32 return_address) {
     LinkEventResult res;
     res.return_address = return_address;
-    res.r1 = event;          /* r1 keeps the event code unless a handler sets it */
+    res.r1 = event; /* r1 keeps the event code unless a handler sets it */
     res.r2 = r2;
     res.r3 = r3;
     set_compare_flags(&res, event, dispatch_compare_operand(event));
 
     switch (event) {
-    case 0x00:  /* reset: link state = 3 */
+    case 0x00: /* reset: link state = 3 */
         ST16(RFU_LINK_STATE, 3);
         res.r1 = A_eS200BC50;
         res.nz_value = 3;
         break;
 
-    case 0x11: {  /* OR the config mask into the status byte */
+    case 0x11: { /* OR the config mask into the status byte */
         u32 mask = RFU_CONFIG_HALF.unk_00_u8;
         u32 status = byte_2010280 | mask;
         byte_2010280 = status;
@@ -7740,7 +8180,7 @@ static LinkEventResult dispatch_link_event(u32 event, u32 r2, u32 r3, u32 return
         break;
     }
 
-    case 0x12: {  /* set the slot bit for each of the first four bits of the config halfword */
+    case 0x12: { /* set the slot bit for each of the first four bits of the config halfword */
         u32 config = RFU_CONFIG_HALF.unk_00;
         u32 last_read = event;
         u32 slot;
@@ -7753,11 +8193,11 @@ static LinkEventResult dispatch_link_event(u32 event, u32 r2, u32 r3, u32 return
         res.r1 = last_read;
         res.r2 = 4;
         res.r3 = RFU_SLOT_BYTE;
-        set_compare_flags(&res, 4, 3);   /* loop exit: cmp r2, #3 with r2 = 4 */
+        set_compare_flags(&res, 4, 3); /* loop exit: cmp r2, #3 with r2 = 4 */
         break;
     }
 
-    case 0x14: {  /* state 3 if the peer flag is clear, otherwise 0x22 */
+    case 0x14: { /* state 3 if the peer flag is clear, otherwise 0x22 */
         u32 peer_flag = LD8((u32)(uintptr_t)dword_2010CC0 + 1);
         u32 state = (peer_flag == 0) ? 3 : 0x22;
         set_compare_flags(&res, peer_flag, 0);
@@ -7768,7 +8208,7 @@ static LinkEventResult dispatch_link_event(u32 event, u32 r2, u32 r3, u32 return
     }
 
     case 0x30:
-    case 0x33: {  /* clear the config bits from the status byte, then fix up the link state */
+    case 0x33: { /* clear the config bits from the status byte, then fix up the link state */
         u32 mask = RFU_CONFIG_HALF.unk_00_u8;
         u32 status = byte_2010280 & ~mask;
         u32 state;
@@ -7789,39 +8229,40 @@ static LinkEventResult dispatch_link_event(u32 event, u32 r2, u32 r3, u32 return
         break;
     }
 
-    case 0x31:  /* send command 0x0E */
+    case 0x31: /* send command 0x0E */
         take_link_command_result(&res, call_rfu_setLinkCommand_rfu_dispatchLinkEvent(0x0E));
         break;
 
-    case 0x42:  /* link state 0x34 */
+    case 0x42: /* link state 0x34 */
         ST16(RFU_LINK_STATE, 0x34);
         res.r1 = A_eS200BC50;
         res.nz_value = 0x34;
         break;
 
-    case 0x43:  /* link state 3, then send command 0x14 */
+    case 0x43: /* link state 3, then send command 0x14 */
         ST16(RFU_LINK_STATE, 3);
         take_link_command_result(&res, call_rfu_setLinkCommand_rfu_dispatchLinkEvent(0x14));
         break;
 
-    case 0x44:  /* link state 0x0B */
+    case 0x44: /* link state 0x0B */
         ST16(RFU_LINK_STATE, 0x0B);
         res.r1 = A_eS200BC50;
         res.nz_value = 0x0B;
         break;
 
-    case 0x50:  /* clear the link-state-change flag */
+    case 0x50: /* clear the link-state-change flag */
         rfuLinkStateChangeFlag = 0;
         res.r1 = A_rfuLinkStateChangeFlag;
         res.nz_value = 0;
         break;
 
-    case 0xF0: {  /* re-send command 0x15 if the link command differs, then latch the connection state */
+    case 0xF0: { /* re-send command 0x15 if the link command differs, then latch the connection state */
         call_rfu_linkCommandDiffers_result diff = call_rfu_linkCommandDiffers(0x15);
         res.r2 = diff.r2;
         set_compare_flags(&res, diff.r0, 0);
-        if (diff.r0 != 0)
+        if (diff.r0 != 0) {
             take_link_command_result(&res, call_rfu_setLinkCommand_rfu_dispatchLinkEvent(0x15));
+        }
 
         rfu_connectionState = RFU_CONFIG_HALF.unk_00;
         rfuLinkStateChangeFlag = 0;
@@ -7831,15 +8272,15 @@ static LinkEventResult dispatch_link_event(u32 event, u32 r2, u32 r3, u32 return
         break;
     }
 
-    case 0xF1:  /* send command 0x0D */
+    case 0xF1: /* send command 0x0D */
         send_command_and_clear_flag(&res, 0x0D);
         break;
 
-    case 0xFF:  /* send command 0x01 */
+    case 0xFF: /* send command 0x01 */
         send_command_and_clear_flag(&res, 0x01);
         break;
 
-    default:  /* no handler: registers and the dispatch compare's flags stay as set above */
+    default: /* no handler: registers and the dispatch compare's flags stay as set above */
         break;
     }
     return res;
@@ -7860,8 +8301,8 @@ AddOperands_rfu_REQ_recvData request_recv_data(u32 r7, u32 r8, u32 r9, u32 r11, 
 /* Arms a wireless data receive. The five values are whatever the caller was
  * holding; they are handed on unchanged to the receive request. The result is
  * the pair of operands whose addition gives the request's condition flags. */
-static AddOperands_rfu_REQ_recvData arm_data_receive(u32 carriedA, u32 carriedB, u32 carriedC,
-                                                     u32 carriedD, u32 carriedE) {
+static AddOperands_rfu_REQ_recvData arm_data_receive(u32 carriedA, u32 carriedB, u32 carriedC, u32 carriedD,
+                                                     u32 carriedE) {
     return request_recv_data(carriedA, carriedB, carriedC, carriedD, carriedE);
 }
 
@@ -7877,9 +8318,13 @@ Next rfu_armDataReceive_81475B8(void) {
 
 /* ── rfu_connectionStateUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r3, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_81453F0 has no typed C interface yet */
-static inline call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionStateUpdate call_rfu_stepConnectionStateMachine_81453F0_rfu_connectionStateUpdate(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionStateUpdate
+call_rfu_stepConnectionStateMachine_81453F0_rfu_connectionStateUpdate(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
+                                                                      u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
@@ -7890,12 +8335,16 @@ static inline call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionS
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_stepConnectionStateMachine_81453F0);
-    return (call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionStateUpdate){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionStateUpdate){R3, R5,  R6,  R7, R8,
+                                                                                          R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_disconnect_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_disconnect_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_REQ_disconnect has no typed C interface yet */
-static inline call_rfu_REQ_disconnect_result_rfu_connectionStateUpdate call_rfu_REQ_disconnect_rfu_connectionStateUpdate(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_disconnect_result_rfu_connectionStateUpdate
+call_rfu_REQ_disconnect_rfu_connectionStateUpdate(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -7903,19 +8352,25 @@ static inline call_rfu_REQ_disconnect_result_rfu_connectionStateUpdate call_rfu_
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_disconnect);
-    return (call_rfu_REQ_disconnect_result_rfu_connectionStateUpdate){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_disconnect_result_rfu_connectionStateUpdate){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3; } call_rfu_waitREQComplete_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r3;
+} call_rfu_waitREQComplete_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result_rfu_connectionStateUpdate call_rfu_waitREQComplete_rfu_connectionStateUpdate(void) {
+static inline call_rfu_waitREQComplete_result_rfu_connectionStateUpdate
+call_rfu_waitREQComplete_rfu_connectionStateUpdate(void) {
     GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_rfu_connectionStateUpdate){ R3 };
+    return (call_rfu_waitREQComplete_result_rfu_connectionStateUpdate){R3};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_sendLinkState_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_sendLinkState_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_sendLinkState has no typed C interface yet */
-static inline call_rfu_sendLinkState_result_rfu_connectionStateUpdate call_rfu_sendLinkState_rfu_connectionStateUpdate(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_sendLinkState_result_rfu_connectionStateUpdate call_rfu_sendLinkState_rfu_connectionStateUpdate(
+    u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -7923,33 +8378,42 @@ static inline call_rfu_sendLinkState_result_rfu_connectionStateUpdate call_rfu_s
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_sendLinkState);
-    return (call_rfu_sendLinkState_result_rfu_connectionStateUpdate){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_sendLinkState_result_rfu_connectionStateUpdate){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_syncWirelessState_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_syncWirelessState_result;
 /* register form: generated wrapper: rfu_syncWirelessState has no typed C interface yet */
 static inline call_rfu_syncWirelessState_result call_rfu_syncWirelessState(u32 r9) {
     R9 = r9;
     GUEST_CALL(rfu_syncWirelessState);
-    return (call_rfu_syncWirelessState_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_syncWirelessState_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_pollSlotDisconnect_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10;
+} call_rfu_pollSlotDisconnect_result;
 /* register form: generated wrapper: rfu_pollSlotDisconnect has no typed C interface yet */
 static inline call_rfu_pollSlotDisconnect_result call_rfu_pollSlotDisconnect(void) {
     GUEST_CALL(rfu_pollSlotDisconnect);
-    return (call_rfu_pollSlotDisconnect_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_pollSlotDisconnect_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10};
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_rfu_initConnState_result;
+typedef struct {
+    u32 r2, r3;
+    bool c, v;
+} call_rfu_initConnState_result;
 /* register form: generated wrapper: rfu_initConnState has no typed C interface yet */
 static inline call_rfu_initConnState_result call_rfu_initConnState(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_initConnState);
-    return (call_rfu_initConnState_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_initConnState_result){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_sub_8144EF8_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+} call_sub_8144EF8_result;
 /* register form: generated wrapper: rfu_setStateWithHalfwordList_8144EF8 has no typed C interface yet */
 static inline call_sub_8144EF8_result call_sub_8144EF8(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -7957,36 +8421,49 @@ static inline call_sub_8144EF8_result call_sub_8144EF8(u32 r0, u32 r1, u32 r2, u
     R2 = r2;
     R3 = r3;
     GUEST_CALL(rfu_setStateWithHalfwordList_8144EF8);
-    return (call_sub_8144EF8_result){ R0, R1, R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sub_8144EF8_result){R0, R1, R2, R3, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r1, r2;
+    bool z, n, c, v;
+} call_rfu_setLinkCommand_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
-static inline call_rfu_setLinkCommand_result_rfu_connectionStateUpdate call_rfu_setLinkCommand_rfu_connectionStateUpdate(u32 r0) {
+static inline call_rfu_setLinkCommand_result_rfu_connectionStateUpdate
+call_rfu_setLinkCommand_rfu_connectionStateUpdate(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_setLinkCommand);
-    return (call_rfu_setLinkCommand_result_rfu_connectionStateUpdate){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_setLinkCommand_result_rfu_connectionStateUpdate){
+        R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_endConnection_result;
+typedef struct {
+    u32 r1, r2;
+    bool z, n, c, v;
+} call_rfu_endConnection_result;
 /* register form: generated wrapper: rfu_endConnection has no typed C interface yet */
 static inline call_rfu_endConnection_result call_rfu_endConnection(void) {
     GUEST_CALL(rfu_endConnection);
-    return (call_rfu_endConnection_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_endConnection_result){R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_setStateEnded_result;
+typedef struct {
+    u32 r1, r2;
+    bool z, n, c, v;
+} call_rfu_setStateEnded_result;
 /* register form: generated wrapper: rfu_setStateEnded has no typed C interface yet */
 static inline call_rfu_setStateEnded_result call_rfu_setStateEnded(void) {
     GUEST_CALL(rfu_setStateEnded);
-    return (call_rfu_setStateEnded_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_setStateEnded_result){R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r3; } call_rfu_setFlag10h_result;
+typedef struct {
+    u32 r3;
+} call_rfu_setFlag10h_result;
 /* register form: generated wrapper: rfu_setFlag10h has no typed C interface yet */
 static inline call_rfu_setFlag10h_result call_rfu_setFlag10h(void) {
     GUEST_CALL(rfu_setFlag10h);
-    return (call_rfu_setFlag10h_result){ R3 };
+    return (call_rfu_setFlag10h_result){R3};
 }
 
 void set_eStruct200FE00_unk04_to_15h(void);
@@ -7995,23 +8472,37 @@ static inline void call_eStruct200FE00_setUnk04To15h_rfu_connectionStateUpdate(v
     set_eStruct200FE00_unk04_to_15h();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8;
+    bool c, v;
+} call_rfu_clearAllSlot_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
-static inline call_rfu_clearAllSlot_result_rfu_connectionStateUpdate call_rfu_clearAllSlot_rfu_connectionStateUpdate(void) {
+static inline call_rfu_clearAllSlot_result_rfu_connectionStateUpdate call_rfu_clearAllSlot_rfu_connectionStateUpdate(
+    void) {
     GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result_rfu_connectionStateUpdate){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearAllSlot_result_rfu_connectionStateUpdate){
+        R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1; bool z, n; } call_rfu_clearConnFlag_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r1;
+    bool z, n;
+} call_rfu_clearConnFlag_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_clearConnFlag has no typed C interface yet */
-static inline call_rfu_clearConnFlag_result_rfu_connectionStateUpdate call_rfu_clearConnFlag_rfu_connectionStateUpdate(void) {
+static inline call_rfu_clearConnFlag_result_rfu_connectionStateUpdate call_rfu_clearConnFlag_rfu_connectionStateUpdate(
+    void) {
     GUEST_CALL(rfu_clearConnFlag);
-    return (call_rfu_clearConnFlag_result_rfu_connectionStateUpdate){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_rfu_clearConnFlag_result_rfu_connectionStateUpdate){R1, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_updateConnState_result_rfu_connectionStateUpdate;
+typedef struct {
+    u32 r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_updateConnState_result_rfu_connectionStateUpdate;
 /* register form: generated wrapper: rfu_updateConnState has no typed C interface yet */
-static inline call_rfu_updateConnState_result_rfu_connectionStateUpdate call_rfu_updateConnState_rfu_connectionStateUpdate(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_updateConnState_result_rfu_connectionStateUpdate
+call_rfu_updateConnState_rfu_connectionStateUpdate(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
+                                                   u32 r11, u32 r12) {
     R0 = r0;
     R3 = r3;
     R4 = r4;
@@ -8023,34 +8514,36 @@ static inline call_rfu_updateConnState_result_rfu_connectionStateUpdate call_rfu
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_updateConnState);
-    return (call_rfu_updateConnState_result_rfu_connectionStateUpdate){ R2, R3, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_updateConnState_result_rfu_connectionStateUpdate){
+        R2, R3, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Wireless connection states handled by the main dispatcher (value of eS200BC50 + 8). */
 enum {
-    RFU_CONN_INIT            = 1,
-    RFU_CONN_WAIT_START      = 3,
-    RFU_CONN_PICK_COMMAND    = 4,
-    RFU_CONN_UPDATE_1        = 9,
-    RFU_CONN_SET_UNK04       = 11,
-    RFU_CONN_CHECK_END       = 34,
-    RFU_CONN_CLEAR_SLOTS     = 52,
-    RFU_CONN_UPDATE_0        = 64
+    RFU_CONN_INIT = 1,
+    RFU_CONN_WAIT_START = 3,
+    RFU_CONN_PICK_COMMAND = 4,
+    RFU_CONN_UPDATE_1 = 9,
+    RFU_CONN_SET_UNK04 = 11,
+    RFU_CONN_CHECK_END = 34,
+    RFU_CONN_CLEAR_SLOTS = 52,
+    RFU_CONN_UPDATE_0 = 64
 };
 
 /* rfu_setStateWithHalfwordList_8144EF8 returns through r1, so r1 is left holding this return address (Thumb). */
 #define START_WAIT_RETURN_ADDRESS 0x8147769
 
 typedef struct {
-    u32 r1, r2;        /* scratch values left behind on each path */
-    u32 flagValue;     /* value whose N/Z flags the caller sees */
+    u32 r1, r2;    /* scratch values left behind on each path */
+    u32 flagValue; /* value whose N/Z flags the caller sees */
     bool carry, overflow;
 } ConnectionUpdateResult;
 
 /* A value that yields the given N and Z flags. */
 static u32 value_with_flags(bool isZero, bool isNegative) {
-    if (isZero)
+    if (isZero) {
         return 0;
+    }
     return isNegative ? 0x80000000u : 1;
 }
 
@@ -8060,8 +8553,8 @@ static void set_connection_state(u32 state) {
 
 /* One frame of the wireless adapter connection: step the low-level state machine,
  * service disconnect and link-state requests, then act on the connection state. */
-static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32 r6, u32 r7,
-                                                    u32 r8, u32 r9, u32 r11, u32 r12) {
+static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                    u32 r12) {
     ConnectionUpdateResult result;
 
     /* wait until the pending link state change has been consumed */
@@ -8069,8 +8562,8 @@ static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32
     }
 
     call_rfu_stepConnectionStateMachine_81453F0_result_rfu_connectionStateUpdate step =
-        call_rfu_stepConnectionStateMachine_81453F0_rfu_connectionStateUpdate(REG_TM2CNT_L, r4, arg,
-                                                    r6, r7, r8, r9, r11, r12);
+        call_rfu_stepConnectionStateMachine_81453F0_rfu_connectionStateUpdate(REG_TM2CNT_L, r4, arg, r6, r7, r8, r9,
+                                                                              r11, r12);
     u32 savedArg = step.r5;
     r7 = step.r7;
     r8 = step.r8;
@@ -8094,7 +8587,8 @@ static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32
     u32 linkRequest = LD8((u32)(uintptr_t)dword_2010CC0);
     if (linkRequest == 1) {
         rfuLinkStateChangeFlag = linkRequest;
-        call_rfu_sendLinkState_result_rfu_connectionStateUpdate sent = call_rfu_sendLinkState_rfu_connectionStateUpdate(1, r7, r8, r9, r11, r12);
+        call_rfu_sendLinkState_result_rfu_connectionStateUpdate sent =
+            call_rfu_sendLinkState_rfu_connectionStateUpdate(1, r7, r8, r9, r11, r12);
         r9 = sent.r9;
         r11 = sent.r11;
     }
@@ -8152,9 +8646,11 @@ static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32
     case RFU_CONN_PICK_COMMAND: {
         u32 expected = byte_2010280;
         u32 command = 0xB;
-        if (expected != 0 && expected == LD8((u32)(uintptr_t)dword_2010CC0 + 2))
+        if (expected != 0 && expected == LD8((u32)(uintptr_t)dword_2010CC0 + 2)) {
             command = 0xC;
-        call_rfu_setLinkCommand_result_rfu_connectionStateUpdate set = call_rfu_setLinkCommand_rfu_connectionStateUpdate(command);
+        }
+        call_rfu_setLinkCommand_result_rfu_connectionStateUpdate set =
+            call_rfu_setLinkCommand_rfu_connectionStateUpdate(command);
         result.r1 = set.r1;
         result.r2 = set.r2;
         result.flagValue = value_with_flags(set.z, set.n);
@@ -8166,8 +8662,8 @@ static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32
     case RFU_CONN_UPDATE_0: {
         u32 mode = state == RFU_CONN_UPDATE_1 ? 1 : 0;
         call_rfu_updateConnState_result_rfu_connectionStateUpdate update =
-            call_rfu_updateConnState_rfu_connectionStateUpdate(mode, poll.r3, A_byte_2010340, savedArg, poll.r6, poll.r7,
-                                     poll.r8, poll.r9, r11, sync.r12);
+            call_rfu_updateConnState_rfu_connectionStateUpdate(mode, poll.r3, A_byte_2010340, savedArg, poll.r6,
+                                                               poll.r7, poll.r8, poll.r9, r11, sync.r12);
         set_connection_state(0xA);
         result.r1 = A_eS200BC50;
         result.r2 = update.r2;
@@ -8206,7 +8702,8 @@ static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32
             result.overflow = ended.v;
         } else {
             call_rfu_setFlag10h();
-            call_rfu_setLinkCommand_result_rfu_connectionStateUpdate set = call_rfu_setLinkCommand_rfu_connectionStateUpdate(0);
+            call_rfu_setLinkCommand_result_rfu_connectionStateUpdate set =
+                call_rfu_setLinkCommand_rfu_connectionStateUpdate(0);
             result.r1 = set.r1;
             result.r2 = set.r2;
             result.flagValue = value_with_flags(set.z, set.n);
@@ -8222,8 +8719,10 @@ static ConnectionUpdateResult update_rfu_connection(u32 arg, u32 r4, u32 r5, u32
         result.flagValue = 0xC;
         break;
     case RFU_CONN_CLEAR_SLOTS: {
-        call_rfu_clearAllSlot_result_rfu_connectionStateUpdate slots = call_rfu_clearAllSlot_rfu_connectionStateUpdate();
-        call_rfu_clearConnFlag_result_rfu_connectionStateUpdate flag = call_rfu_clearConnFlag_rfu_connectionStateUpdate();
+        call_rfu_clearAllSlot_result_rfu_connectionStateUpdate slots =
+            call_rfu_clearAllSlot_rfu_connectionStateUpdate();
+        call_rfu_clearConnFlag_result_rfu_connectionStateUpdate flag =
+            call_rfu_clearConnFlag_rfu_connectionStateUpdate();
         result.r1 = flag.r1;
         result.r2 = slots.r2;
         result.flagValue = value_with_flags(flag.z, flag.n);
@@ -8251,16 +8750,21 @@ Next rfu_connectionStateUpdate(void) {
 
 /* ── rfu_syncWirelessState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r8, r9, r10; } call_rfu_buildLinkStatusPacket_814794C_result;
+typedef struct {
+    u32 r2, r4, r5, r8, r9, r10;
+} call_rfu_buildLinkStatusPacket_814794C_result;
 /* register form: generated wrapper: rfu_buildLinkStatusPacket_814794C has no typed C interface yet */
 static inline call_rfu_buildLinkStatusPacket_814794C_result call_rfu_buildLinkStatusPacket_814794C(void) {
     GUEST_CALL(rfu_buildLinkStatusPacket_814794C);
-    return (call_rfu_buildLinkStatusPacket_814794C_result){ R2, R4, R5, R8, R9, R10 };
+    return (call_rfu_buildLinkStatusPacket_814794C_result){R2, R4, R5, R8, R9, R10};
 }
 
-typedef struct { u32 r0, r2, r5, r6, r7, r8, r9, r10, r12; } call_rfu_NI_setSendData_result_rfu_syncWirelessState;
+typedef struct {
+    u32 r0, r2, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_NI_setSendData_result_rfu_syncWirelessState;
 /* register form: generated wrapper: rfu_NI_setSendData has no typed C interface yet */
-static inline call_rfu_NI_setSendData_result_rfu_syncWirelessState call_rfu_NI_setSendData_rfu_syncWirelessState(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_NI_setSendData_result_rfu_syncWirelessState call_rfu_NI_setSendData_rfu_syncWirelessState(
+    u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -8269,36 +8773,32 @@ static inline call_rfu_NI_setSendData_result_rfu_syncWirelessState call_rfu_NI_s
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_NI_setSendData);
-    return (call_rfu_NI_setSendData_result_rfu_syncWirelessState){ R0, R2, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_NI_setSendData_result_rfu_syncWirelessState){R0, R2, R5, R6, R7, R8, R9, R10, R12};
 }
 
 /* rfu_syncWirelessState: 08147834-0814794C THUMB, bn6f libs.s:7949 */
 
-#define SYNC_FLAG_PENDING_SEND 0x01  /* a send is queued in byte_2010290 */
-#define SYNC_FLAG_BUSY         0x02  /* set once a send is started; blocks new syncs */
-#define SYNC_FLAG_STATUS_DIRTY 0x04  /* link status changed; rebuild the status packet */
-#define SYNC_FLAG_LINK_HOLD    0x40  /* suppresses the link-up update */
-#define SYNC_FLAG_LOCKED       0x80  /* sync disabled */
-#define SYNC_FLAGS_LINK_UP     0x45  /* hold | dirty | pending, set when the link reports 0x22 */
-
+#define SYNC_FLAG_PENDING_SEND 0x01 /* a send is queued in byte_2010290 */
+#define SYNC_FLAG_BUSY         0x02 /* set once a send is started; blocks new syncs */
+#define SYNC_FLAG_STATUS_DIRTY 0x04 /* link status changed; rebuild the status packet */
+#define SYNC_FLAG_LINK_HOLD    0x40 /* suppresses the link-up update */
+#define SYNC_FLAG_LOCKED       0x80 /* sync disabled */
+#define SYNC_FLAGS_LINK_UP     0x45 /* hold | dirty | pending, set when the link reports 0x22 */
 
 /* Syncs the wireless link state: rebuilds the status packet when it is dirty and
  * queues the next outgoing send. Callers' r4-r8 are restored on every path. */
-WirelessSyncResult sync_wireless_state(u32 saved_r4, u32 saved_r5, u32 saved_r6,
-                                              u32 saved_r7, u32 saved_r8, u32 r9)
-{
+WirelessSyncResult sync_wireless_state(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_r8, u32 r9) {
     WirelessSyncResult out;
     u32 flags = byte_201028C;
-    u32 r2 = flags;             /* early-exit paths leave r2 holding the flags byte */
+    u32 r2 = flags; /* early-exit paths leave r2 holding the flags byte */
     u32 sent = 0;
 
-    if (!(flags & SYNC_FLAG_BUSY)
-        && LD8((u32)(uintptr_t)dword_2010CC0 + 3) == 0
-        && !(flags & SYNC_FLAG_LOCKED)) {
+    if (!(flags & SYNC_FLAG_BUSY) && LD8((u32)(uintptr_t)dword_2010CC0 + 3) == 0 && !(flags & SYNC_FLAG_LOCKED)) {
 
         /* Link reports 0x22 and no hold is active: mark the link as up. */
-        if (LD16(A_eS200BC50 + 8) == 0x22 && !(flags & SYNC_FLAG_LINK_HOLD))
+        if (LD16(A_eS200BC50 + 8) == 0x22 && !(flags & SYNC_FLAG_LINK_HOLD)) {
             byte_201028C = SYNC_FLAGS_LINK_UP | flags;
+        }
 
         /* Compare the last synced state with the current one. */
         u32 cur = byte_201033C;
@@ -8306,8 +8806,9 @@ WirelessSyncResult sync_wireless_state(u32 saved_r4, u32 saved_r5, u32 saved_r6,
         r2 = cur;
         if (cur != next) {
             byte_201028C = byte_201028C | SYNC_FLAG_STATUS_DIRTY;
-            if (LD8((u32)(uintptr_t)dword_2010CC0 + 2) != 0)
+            if (LD8((u32)(uintptr_t)dword_2010CC0 + 2) != 0) {
                 byte_201028C = byte_201028C | SYNC_FLAG_PENDING_SEND;
+            }
         }
         byte_201033C = next;
 
@@ -8322,8 +8823,8 @@ WirelessSyncResult sync_wireless_state(u32 saved_r4, u32 saved_r5, u32 saved_r6,
 
         /* Pending send: hand the buffer to the link layer. */
         if (byte_201028C & SYNC_FLAG_PENDING_SEND) {
-            call_rfu_NI_setSendData_result_rfu_syncWirelessState send =
-                call_rfu_NI_setSendData_rfu_syncWirelessState(next, 0x43, A_byte_2010290, 0x40, sent, A_byte_200AF80, r9);
+            call_rfu_NI_setSendData_result_rfu_syncWirelessState send = call_rfu_NI_setSendData_rfu_syncWirelessState(
+                next, 0x43, A_byte_2010290, 0x40, sent, A_byte_200AF80, r9);
             r2 = send.r2;
 
             /* Success is a zero low halfword in the return code. */
@@ -8335,8 +8836,9 @@ WirelessSyncResult sync_wireless_state(u32 saved_r4, u32 saved_r5, u32 saved_r6,
                 if ((link->unk_02 & 1) == 0) {
                     do {
                         idx++;
-                        if (idx > 3)
+                        if (idx > 3) {
                             break;
+                        }
                     } while (((link->unk_02 >> idx) & 1) == 0);
                 }
 
@@ -8350,7 +8852,7 @@ WirelessSyncResult sync_wireless_state(u32 saved_r4, u32 saved_r5, u32 saved_r6,
 
     out.result = sent;
     out.r2 = r2;
-    out.r3 = saved_r8;          /* pop {r3} gets the caller's r8 */
+    out.r3 = saved_r8; /* pop {r3} gets the caller's r8 */
     out.r4 = saved_r4;
     out.r5 = saved_r5;
     out.r6 = saved_r6;
@@ -8361,8 +8863,7 @@ WirelessSyncResult sync_wireless_state(u32 saved_r4, u32 saved_r5, u32 saved_r6,
 
 Next rfu_syncWirelessState(void) {
     WirelessSyncResult out = sync_wireless_state(R4, R5, R6, R7, R8, R9);
-    R0 = out.result, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5,
-    R6 = out.r6, R7 = out.r7, R8 = out.r8;
+    R0 = out.result, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8;
     RETURN_TO_CALLER();
 }
 
@@ -8370,7 +8871,7 @@ Next rfu_syncWirelessState(void) {
 u32 copy_peer_buffer_bytes(u8 *src, u8 *dst, u32 byteCount);
 
 enum {
-    PACKET_CLEAR_HALFWORDS = 32,    /* the first 64 bytes of the packet are zeroed */
+    PACKET_CLEAR_HALFWORDS = 32, /* the first 64 bytes of the packet are zeroed */
     PEER_SLOT_COUNT = 4,
     PEER_NAME_BYTES = 8,
     PEER_SLOT_BYTES = 10,
@@ -8380,10 +8881,10 @@ enum {
 
 /* Outgoing link-status packet, layout as this function uses it. */
 typedef struct {
-    u8 LinkStateFlag;       /* 1 when (link state byte - 1) is 0 or 1 */
-    u8 StatusBitFlag;       /* mirrors the link status bit */
-    u8 SlotMask;            /* (peer mask << 1) | 1 */
-    u8 SlotCount;           /* 1 + number of connected peers */
+    u8 LinkStateFlag; /* 1 when (link state byte - 1) is 0 or 1 */
+    u8 StatusBitFlag; /* mirrors the link status bit */
+    u8 SlotMask;      /* (peer mask << 1) | 1 */
+    u8 SlotCount;     /* 1 + number of connected peers */
     u8 HeaderData[PEER_NAME_BYTES];
     u8 pad_0C[2];
     u8 PeerNames[PEER_SLOT_COUNT][PEER_SLOT_BYTES];
@@ -8430,11 +8931,13 @@ u32 build_link_status_packet(void) {
     u32 result;
 
     /* Clear the packet (the original does this with a CpuSet fill). */
-    for (u32 i = 0; i < PACKET_CLEAR_HALFWORDS; i++)
+    for (u32 i = 0; i < PACKET_CLEAR_HALFWORDS; i++) {
         halfwords[i] = 0;
+    }
 
-    if ((u8)(byte_200AF85 - 1) <= 1)
+    if ((u8)(byte_200AF85 - 1) <= 1) {
         packet->LinkStateFlag = 1;
+    }
 
     packet->StatusBitFlag = (byte_201028C & LINK_STATUS_BIT) ? 1 : 0;
 
@@ -8442,8 +8945,9 @@ u32 build_link_status_packet(void) {
     packet->SlotCount = 1;
     peer_mask = byte_2010280;
     for (slot = 0; slot < PEER_SLOT_COUNT; slot++) {
-        if ((peer_mask >> slot) & 1)
+        if ((peer_mask >> slot) & 1) {
             packet->SlotCount++;
+        }
     }
     packet->SlotMask = (peer_mask << 1) | 1;
 
@@ -8454,8 +8958,9 @@ u32 build_link_status_packet(void) {
 
     /* Data of each connected peer. */
     for (slot = 0; slot < PEER_SLOT_COUNT; slot++) {
-        if (!((peer_mask >> slot) & 1))
+        if (!((peer_mask >> slot) & 1)) {
             continue;
+        }
 
         copy_peer_buffer_bytes(link_block()->Peers[slot].Name, packet->PeerNames[slot], PEER_NAME_BYTES);
         copy_peer_buffer_bytes(link_block()->Peers[slot].Block, packet->PeerBlocks[slot], PEER_BLOCK_BYTES);
@@ -8483,21 +8988,21 @@ RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
 
 enum {
     RFU_FLAG_DISCONNECT_PENDING = 0x02,
-    RFU_FLAG_HOLD               = 0x40,
-    RFU_FLAG_HOLD_SET           = 0x80,
-    CONN_STATE_DROP_A           = 0x26,
-    CONN_STATE_DROP_B           = 0x27,
-    CONN_STATE_ARMED            = 0x22,
-    CONN_STATE_RESET            = 0x03,
-    RFU_CLEAR_NI_SEND           = 0x04,       /* part of the slot that is cleared */
-    DROP_A_CLEAR_RETURN_ADDRESS = 0x08147ABB  /* left behind by the slot clear in drop state A */
+    RFU_FLAG_HOLD = 0x40,
+    RFU_FLAG_HOLD_SET = 0x80,
+    CONN_STATE_DROP_A = 0x26,
+    CONN_STATE_DROP_B = 0x27,
+    CONN_STATE_ARMED = 0x22,
+    CONN_STATE_RESET = 0x03,
+    RFU_CLEAR_NI_SEND = 0x04,                /* part of the slot that is cleared */
+    DROP_A_CLEAR_RETURN_ADDRESS = 0x08147ABB /* left behind by the slot clear in drop state A */
 };
 
 /* Connection slot record, layout as this function uses it. */
 typedef struct {
     u16 State;
     u8 pad_02[0x18];
-    u8 unk_1A;          /* XOR-ed with unk_2C to give the drop key */
+    u8 unk_1A; /* XOR-ed with unk_2C to give the drop key */
     u8 pad_1B[0x11];
     u8 unk_2C;
 } RfuConnectionRecord;
@@ -8554,8 +9059,9 @@ DisconnectPollResult poll_rfu_slot_disconnect(u32 recordIn, u32 slotIn, u32 save
         out.recordOrFlags = cleared.saved_ime;
         out.slotOrSaved = savedValue;
         RfuLinkStateRecord *link = (RfuLinkStateRecord *)&eS200BC50;
-        if (link->ConnState == CONN_STATE_ARMED)
+        if (link->ConnState == CONN_STATE_ARMED) {
             link->ConnState = CONN_STATE_RESET;
+        }
     }
 
     /* Record the drop key in the sticky byte (also leaves its address behind). */
@@ -8598,9 +9104,13 @@ Next rfu_initCommStateCall(void) {
 
 /* ── rfu_tickLinkStateWithBuffers_8147B3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8147C20_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_sub_8147C20_result;
 /* register form: generated wrapper: rfu_runLinkStateMachineTick_8147C20 has no typed C interface yet */
-static inline call_sub_8147C20_result call_sub_8147C20(u8 *r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_sub_8147C20_result call_sub_8147C20(u8 *r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
+                                                       u32 r9, u32 r11, u32 r12) {
     R0 = (u32)(uintptr_t)r0;
     R1 = r1;
     R2 = r2;
@@ -8613,15 +9123,14 @@ static inline call_sub_8147C20_result call_sub_8147C20(u8 *r0, u32 r1, u32 r2, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_runLinkStateMachineTick_8147C20);
-    return (call_sub_8147C20_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_8147C20_result){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Calls rfu_runLinkStateMachineTick_8147C20 with the two buffers at byte_2010390 and unk_20103A0 and a length of 0xC.
  * The callee's results stay in the guest registers, so nothing is returned here. */
-void call_sub_8147C20_with_buffers(u32 r4, u32 r5, u32 r6, u32 r7,
-                                          u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_sub_8147C20(G(u8, A_byte_2010390), A_unk_20103A0, 0xC,
-                     r4, r5, r6, r7, r8, r9, r11, r12);
+void call_sub_8147C20_with_buffers(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_sub_8147C20(G(u8, A_byte_2010390), A_unk_20103A0, 0xC, r4, r5, r6, r7, r8, r9, r11, r12);
 }
 
 /* rfu_tickLinkStateWithBuffers_8147B3C: pushes lr, calls rfu_runLinkStateMachineTick_8147C20 with the buffers, then returns to the saved lr.
@@ -8639,12 +9148,14 @@ static inline void call_SWI_CpuSet_rfu_initCommState(u32 source, u32 destination
     bios_cpu_set_copy(source, destination, control);
 }
 
-typedef struct { u32 r4; } call_rfu_clearSlotBuffer_result;
+typedef struct {
+    u32 r4;
+} call_rfu_clearSlotBuffer_result;
 /* register form: generated wrapper: rfu_clearSlotBuffer has no typed C interface yet */
 static inline call_rfu_clearSlotBuffer_result call_rfu_clearSlotBuffer(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_clearSlotBuffer);
-    return (call_rfu_clearSlotBuffer_result){ R4 };
+    return (call_rfu_clearSlotBuffer_result){R4};
 }
 
 RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
@@ -8716,9 +9227,13 @@ static inline void call_rfu_setLinkCommand_sub_8147C20(u32 r0) {
     GUEST_CALL(rfu_setLinkCommand);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20;
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_81453F0 has no typed C interface yet */
-static inline call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20 call_rfu_stepConnectionStateMachine_81453F0_sub_8147C20(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20
+call_rfu_stepConnectionStateMachine_81453F0_sub_8147C20(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                        u32 r12) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
@@ -8729,10 +9244,12 @@ static inline call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20 cal
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_stepConnectionStateMachine_81453F0);
-    return (call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_sub_8147F50_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_sub_8147F50_result;
 /* register form: generated wrapper: rfu_stepSendState_8147F50 has no typed C interface yet */
 static inline call_sub_8147F50_result call_sub_8147F50(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
@@ -8742,10 +9259,12 @@ static inline call_sub_8147F50_result call_sub_8147F50(u32 r0, u32 r1, u32 r2, u
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_stepSendState_8147F50);
-    return (call_sub_8147F50_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_sub_8147F50_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8147DE0_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sub_8147DE0_result;
 /* register form: generated wrapper: rfu_handleSlotState46To48_8147DE0 has no typed C interface yet */
 static inline call_sub_8147DE0_result call_sub_8147DE0(u32 r0, u32 r1, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -8756,20 +9275,30 @@ static inline call_sub_8147DE0_result call_sub_8147DE0(u32 r0, u32 r1, u32 r6, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_handleSlotState46To48_8147DE0);
-    return (call_sub_8147DE0_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sub_8147DE0_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 LinkLossCheck check_link_loss_state(void);
-typedef struct { u32 value; bool z; bool n; bool c; bool v; } call_rfu_pollLinkLossState_result;
+typedef struct {
+    u32 value;
+    bool z;
+    bool n;
+    bool c;
+    bool v;
+} call_rfu_pollLinkLossState_result;
 /* generated wrapper: rfu_pollLinkLossState calls its typed function check_link_loss_state directly (C values, no guest registers) */
 static inline call_rfu_pollLinkLossState_result call_rfu_pollLinkLossState(void) {
     LinkLossCheck result = check_link_loss_state();
-    return (call_rfu_pollLinkLossState_result){ result.callback.r1, result.flagValue == 0, (s32)result.flagValue < 0, result.callback.carry != 0, result.callback.overflow != 0 };
+    return (call_rfu_pollLinkLossState_result){result.callback.r1, result.flagValue == 0, (s32)result.flagValue < 0,
+                                               result.callback.carry != 0, result.callback.overflow != 0};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_disconnect_result_sub_8147C20;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_disconnect_result_sub_8147C20;
 /* register form: generated wrapper: rfu_REQ_disconnect has no typed C interface yet */
-static inline call_rfu_REQ_disconnect_result_sub_8147C20 call_rfu_REQ_disconnect_sub_8147C20(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_disconnect_result_sub_8147C20 call_rfu_REQ_disconnect_sub_8147C20(u32 r0, u32 r7, u32 r8,
+                                                                                             u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -8777,19 +9306,29 @@ static inline call_rfu_REQ_disconnect_result_sub_8147C20 call_rfu_REQ_disconnect
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_disconnect);
-    return (call_rfu_REQ_disconnect_result_sub_8147C20){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_disconnect_result_sub_8147C20){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_rfu_waitREQComplete_result_sub_8147C20;
+typedef struct {
+    u32 r1, r2, r3;
+    bool z, n, c, v;
+} call_rfu_waitREQComplete_result_sub_8147C20;
 /* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
 static inline call_rfu_waitREQComplete_result_sub_8147C20 call_rfu_waitREQComplete_sub_8147C20(void) {
     GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_sub_8147C20){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_waitREQComplete_result_sub_8147C20){
+        R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_rfu_updateConnState_result_sub_8147C20;
+typedef struct {
+    u32 r2, r3, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_updateConnState_result_sub_8147C20;
 /* register form: generated wrapper: rfu_updateConnState has no typed C interface yet */
-static inline call_rfu_updateConnState_result_sub_8147C20 call_rfu_updateConnState_sub_8147C20(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_updateConnState_result_sub_8147C20 call_rfu_updateConnState_sub_8147C20(u32 r0, u32 r3, u32 r4,
+                                                                                               u32 r5, u32 r6, u32 r7,
+                                                                                               u32 r8, u32 r9, u32 r11,
+                                                                                               u32 r12) {
     R0 = r0;
     R3 = r3;
     R4 = r4;
@@ -8801,7 +9340,7 @@ static inline call_rfu_updateConnState_result_sub_8147C20 call_rfu_updateConnSta
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_updateConnState);
-    return (call_rfu_updateConnState_result_sub_8147C20){ R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_updateConnState_result_sub_8147C20){R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 void set_eStruct200FE00_unk04_to_15h(void);
@@ -8810,32 +9349,39 @@ static inline void call_eStruct200FE00_setUnk04To15h_sub_8147C20(void) {
     set_eStruct200FE00_unk04_to_15h();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result_sub_8147C20;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8;
+    bool c, v;
+} call_rfu_clearAllSlot_result_sub_8147C20;
 /* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
 static inline call_rfu_clearAllSlot_result_sub_8147C20 call_rfu_clearAllSlot_sub_8147C20(void) {
     GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result_sub_8147C20){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearAllSlot_result_sub_8147C20){R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 clear_rfu_conn_flag(void);
-typedef struct { u32 result; bool z; bool n; } call_rfu_clearConnFlag_result_sub_8147C20;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_rfu_clearConnFlag_result_sub_8147C20;
 /* generated wrapper: rfu_clearConnFlag calls its typed function clear_rfu_conn_flag directly (C values, no guest registers) */
 static inline call_rfu_clearConnFlag_result_sub_8147C20 call_rfu_clearConnFlag_sub_8147C20(void) {
     u32 result = clear_rfu_conn_flag();
-    return (call_rfu_clearConnFlag_result_sub_8147C20){ result, result == 0, (s32)result < 0 };
+    return (call_rfu_clearConnFlag_result_sub_8147C20){result, result == 0, (s32)result < 0};
 }
 
 /* Link states this update reacts to (the halfword at eS200BC50 + 8).
  * The original dispatches them through a 55-entry jump table starting at state 9. */
 enum {
     LINK_STATE_UPDATE_CONNECTION = 9,
-    LINK_STATE_SET_UNK04        = 11,
-    LINK_STATE_DISCONNECT       = 16,
-    LINK_STATE_CHECK_SLOTS      = 0x33,
-    LINK_STATE_CLEAR_SLOTS      = 0x34,
+    LINK_STATE_SET_UNK04 = 11,
+    LINK_STATE_DISCONNECT = 16,
+    LINK_STATE_CHECK_SLOTS = 0x33,
+    LINK_STATE_CLEAR_SLOTS = 0x34,
 
-    LINK_STATE_FIRST            = LINK_STATE_UPDATE_CONNECTION,
-    LINK_STATE_TABLE_LAST       = 0x36   /* last jump table index */
+    LINK_STATE_FIRST = LINK_STATE_UPDATE_CONNECTION,
+    LINK_STATE_TABLE_LAST = 0x36 /* last jump table index */
 };
 
 /* rfu_waitREQComplete pops its return address into r1, so the original leaves the
@@ -8852,8 +9398,9 @@ typedef struct {
 
 /* A value whose N and Z flags match the given ones. */
 static u32 link_nz_value(bool z, bool n) {
-    if (z)
+    if (z) {
         return 0;
+    }
     return n ? 0x80000000u : 1;
 }
 
@@ -8869,18 +9416,17 @@ static void link_set_state(u32 state) {
 
 /* Per-frame wireless link update: step the RFU library, exchange data through the
  * two buffers, then act on the current link state. */
-static LinkUpdateResult update_link(u32 arg0, u32 arg1, u32 arg2,
-                                    u32 r8, u32 r9, u32 r11, u32 r12) {
+static LinkUpdateResult update_link(u32 arg0, u32 arg1, u32 arg2, u32 r8, u32 r9, u32 r11, u32 r12) {
     LinkUpdateResult result;
 
-    if (byte_200AF81 == 2 || byte_200AF80.unk_00 == 4)
+    if (byte_200AF81 == 2 || byte_200AF80.unk_00 == 4) {
         call_rfu_setLinkCommand_sub_8147C20(0xF);
+    }
 
     call_rfu_stepConnectionStateMachine_81453F0_result_sub_8147C20 step =
-        call_rfu_stepConnectionStateMachine_81453F0_sub_8147C20(
-            REG_TM2CNT_L, A_byte_200AF80, arg2, arg0, arg1, r8, r9, r11, r12);
-    call_sub_8147F50_result first =
-        call_sub_8147F50(A_byte_200AF80, arg0, arg2, step.r7, step.r8, step.r9);
+        call_rfu_stepConnectionStateMachine_81453F0_sub_8147C20(REG_TM2CNT_L, A_byte_200AF80, arg2, arg0, arg1, r8, r9,
+                                                                r11, r12);
+    call_sub_8147F50_result first = call_sub_8147F50(A_byte_200AF80, arg0, arg2, step.r7, step.r8, step.r9);
     call_sub_8147DE0_result second =
         call_sub_8147DE0(A_byte_200AF80, arg1, first.r6, first.r8, first.r9, step.r11, first.r12);
 
@@ -8893,8 +9439,7 @@ static LinkUpdateResult update_link(u32 arg0, u32 arg1, u32 arg2,
         result.r1 = second.r1;
         result.nzValue = difference;
         result.carry = true;
-        result.overflow =
-            (((index ^ LINK_STATE_TABLE_LAST) & (index ^ difference)) >> 31) != 0;
+        result.overflow = (((index ^ LINK_STATE_TABLE_LAST) & (index ^ difference)) >> 31) != 0;
         return result;
     }
 
@@ -8907,8 +9452,7 @@ static LinkUpdateResult update_link(u32 arg0, u32 arg1, u32 arg2,
     switch (state) {
     case LINK_STATE_UPDATE_CONNECTION: {
         call_rfu_updateConnState_result_sub_8147C20 conn = call_rfu_updateConnState_sub_8147C20(
-            1, second.r3, second.r4, second.r5, second.r6, second.r7,
-            second.r8, second.r9, second.r11, second.r12);
+            1, second.r3, second.r4, second.r5, second.r6, second.r7, second.r8, second.r9, second.r11, second.r12);
         link_set_state(0xA);
         result.r1 = A_eS200BC50;
         result.nzValue = 0xA;
@@ -8931,8 +9475,7 @@ static LinkUpdateResult update_link(u32 arg0, u32 arg1, u32 arg2,
             result.carry = true;
             break;
         }
-        call_rfu_REQ_disconnect_sub_8147C20(link_slot_mask(), second.r7, second.r8, second.r9,
-                                second.r11, second.r12);
+        call_rfu_REQ_disconnect_sub_8147C20(link_slot_mask(), second.r7, second.r8, second.r9, second.r11, second.r12);
         call_rfu_waitREQComplete_result_sub_8147C20 wait = call_rfu_waitREQComplete_sub_8147C20();
         result.r1 = WAIT_REQ_RETURN_ADDRESS;
         result.nzValue = link_nz_value(wait.z, wait.n);
@@ -8987,18 +9530,24 @@ Next rfu_runLinkStateMachineTick_8147C20(void) {
 
 /* ── rfu_handleSlotState46To48_8147DE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_8147DE0;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10;
+} call_rfu_clearSlot_result_sub_8147DE0;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
 static inline call_rfu_clearSlot_result_sub_8147DE0 call_rfu_clearSlot_sub_8147DE0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_sub_8147DE0){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_clearSlot_result_sub_8147DE0){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_t1StepSequence_result_sub_8147DE0;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+} call_t1StepSequence_result_sub_8147DE0;
 /* register form: generated wrapper: t1StepSequence has no typed C interface yet */
-static inline call_t1StepSequence_result_sub_8147DE0 call_t1StepSequence_sub_8147DE0(u32 r0, u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_t1StepSequence_result_sub_8147DE0 call_t1StepSequence_sub_8147DE0(u32 r0, u32 r2, u32 r3, u32 r4,
+                                                                                     u32 r6, u32 r8, u32 r9, u32 r11,
+                                                                                     u32 r12) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
@@ -9009,10 +9558,10 @@ static inline call_t1StepSequence_result_sub_8147DE0 call_t1StepSequence_sub_814
     R11 = r11;
     R12 = r12;
     GUEST_CALL(t1StepSequence);
-    return (call_t1StepSequence_result_sub_8147DE0){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_t1StepSequence_result_sub_8147DE0){R1, R2, R3, R6, R7, R8, R9, R10, R11, R12};
 }
 
-#define RFU_SLOT_COMMAND_OFFSET 0x34   /* halfword in the connection slot's data */
+#define RFU_SLOT_COMMAND_OFFSET 0x34 /* halfword in the connection slot's data */
 #define RFU_CLEAR_SLOT_FLAGS    8
 #define CLEAR_SLOT_RETURN_R1    0x08147E2Du
 
@@ -9020,10 +9569,11 @@ static inline call_t1StepSequence_result_sub_8147DE0 call_t1StepSequence_sub_814
  * connection slot: 0x46 - clear the slot, move to step 1 and run the step sequence; 0x47 / 0x48 -
  * clear the slot, then move to step 2 if eS200BC50 reports 0x31. */
 LinkStepLeftovers update_link_step(Rec_update_link_step_state *state, u32 sequence, u32 r2, u32 r11, u32 r12) {
-    LinkStepLeftovers left = { sequence, r2 };
+    LinkStepLeftovers left = {sequence, r2};
 
-    if (state->unk_01 != 0)
+    if (state->unk_01 != 0) {
         return left;
+    }
 
     u32 slot_id = rfuSlotId;
     Rec_update_link_step_slot *slot = G(Rec_update_link_step_slot, rfuConnectionSlots[slot_id]);
@@ -9036,16 +9586,16 @@ LinkStepLeftovers update_link_step(Rec_update_link_step_state *state, u32 sequen
         call_rfu_clearSlot_result_sub_8147DE0 cleared = call_rfu_clearSlot_sub_8147DE0(RFU_CLEAR_SLOT_FLAGS, slot_id);
         state->unk_01 = 1;
         call_t1StepSequence_result_sub_8147DE0 stepped = call_t1StepSequence_sub_8147DE0(
-            sequence, cleared.r2, cleared.r3, (u32)(uintptr_t)state, cleared.r6,
-            cleared.r8, cleared.r9, r11, r12);
+            sequence, cleared.r2, cleared.r3, (u32)(uintptr_t)state, cleared.r6, cleared.r8, cleared.r9, r11, r12);
         left.sequence_or_slot_table = stepped.r1;
         left.slot_id = stepped.r2;
     } else if (command == 0x47 || command == 0x48) {
         call_rfu_clearSlot_result_sub_8147DE0 cleared = call_rfu_clearSlot_sub_8147DE0(RFU_CLEAR_SLOT_FLAGS, slot_id);
         left.sequence_or_slot_table = CLEAR_SLOT_RETURN_R1;
         left.slot_id = cleared.r2;
-        if (LD16(A_eS200BC50 + 8) == 0x31)
+        if (LD16(A_eS200BC50 + 8) == 0x31) {
             state->unk_01 = 2;
+        }
     }
 
     return left;
@@ -9062,9 +9612,12 @@ Next rfu_handleSlotState46To48_8147DE0(void) {
 
 /* ── rfu_niSendPacket ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r12; } call_rfu_NI_setSendData_result;
+typedef struct {
+    u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r12;
+} call_rfu_NI_setSendData_result;
 /* register form: generated wrapper: rfu_NI_setSendData has no typed C interface yet */
-static inline call_rfu_NI_setSendData_result call_rfu_NI_setSendData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_NI_setSendData_result call_rfu_NI_setSendData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8,
+                                                                     u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -9073,7 +9626,7 @@ static inline call_rfu_NI_setSendData_result call_rfu_NI_setSendData(u32 r0, u32
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_NI_setSendData);
-    return (call_rfu_NI_setSendData_result){ R0, R2, R3, R4, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_NI_setSendData_result){R0, R2, R3, R4, R6, R7, R8, R9, R10, R12};
 }
 
 /* Start an NI (reliable) wireless-adapter transfer of the packet buffer to the current slot,
@@ -9089,12 +9642,12 @@ void rfu_ni_send_packet(Rec_rfu_ni_send_packet_status *status, u32 size, u32 r7,
     u32 slot_mask = slot < 32 ? (0x01000000u << slot) >> 24 : 0;
     u32 subframe_size = (u8)(size + 2);
 
-    u32 error = call_rfu_NI_setSendData(slot_mask, subframe_size, A_byte_2010390, size,
-                                        r7, r8, r9).r0;
+    u32 error = call_rfu_NI_setSendData(slot_mask, subframe_size, A_byte_2010390, size, r7, r8, r9).r0;
 
     if ((u16)error != 0) {
-        if (LD16(A_eS200BC50 + 8) == 0x31)
+        if (LD16(A_eS200BC50 + 8) == 0x31) {
             status->unk_00 = 4;
+        }
         uniConnectionState = 0x83;
     } else {
         status->unk_00 = 2;
@@ -9109,13 +9662,15 @@ Next rfu_niSendPacket(void) {
 
 /* ── rfu_handleSlotState26And27_8147E98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_8147E98;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10;
+} call_rfu_clearSlot_result_sub_8147E98;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
 static inline call_rfu_clearSlot_result_sub_8147E98 call_rfu_clearSlot_sub_8147E98(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_sub_8147E98){ R2, R3, R4, R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_clearSlot_result_sub_8147E98){R2, R3, R4, R5, R6, R7, R8, R9, R10};
 }
 
 Table32Entry table32_entry_address(u32 index);
@@ -9124,19 +9679,21 @@ static inline u32 call_getTableEntryPtr32_802D064_sub_8147E98(u32 index) {
     return (u32)(uintptr_t)table32_entry_address(index).entry;
 }
 
-typedef struct { u32 r2; } call_rfu_setEntryFlagBit_result_sub_8147E98;
+typedef struct {
+    u32 r2;
+} call_rfu_setEntryFlagBit_result_sub_8147E98;
 /* register form: generated wrapper: rfu_setEntryFlagBit has no typed C interface yet */
 static inline call_rfu_setEntryFlagBit_result_sub_8147E98 call_rfu_setEntryFlagBit_sub_8147E98(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_setEntryFlagBit);
-    return (call_rfu_setEntryFlagBit_result_sub_8147E98){ R2 };
+    return (call_rfu_setEntryFlagBit_result_sub_8147E98){R2};
 }
 
 /* Connection-state codes the RFU slot's state word can hold (game-side meaning not yet known). */
-#define RFU_STATE_CODE_26        0x26
-#define RFU_STATE_CODE_27        0x27
-#define RFU_STATE_CODE_31        0x31
+#define RFU_STATE_CODE_26 0x26
+#define RFU_STATE_CODE_27 0x27
+#define RFU_STATE_CODE_31 0x31
 
 /* Handles the RFU slot's state word for the current slot.
  * Writes the status byte(s) at status_ptr and returns the value the original leaves in r2:
@@ -9176,14 +9733,16 @@ Next rfu_handleSlotState26And27_8147E98(void) {
 
 /* ── rfu_clearBufferAndCopyData_8147F00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_sub_8147F00;
+typedef struct {
+    u32 r3;
+} call_SWI_CpuSet_result_sub_8147F00;
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
 static inline call_SWI_CpuSet_result_sub_8147F00 call_SWI_CpuSet_sub_8147F00(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_sub_8147F00){ R3 };
+    return (call_SWI_CpuSet_result_sub_8147F00){R3};
 }
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
@@ -9205,12 +9764,12 @@ void clear_block_and_maybe_copy(u32 dest, u32 size) {
     u32 counter = LD8(A_byte_2010390);       /* value read before the clear */
     u32 halfword_count = (size << 10) >> 11; /* size / 2, keeping the low 21 bits */
 
-    ST16(SP, 0);                             /* zero halfword used as the fill source */
+    ST16(SP, 0); /* zero halfword used as the fill source */
     call_SWI_CpuSet_sub_8147F00(SP, A_byte_2010390, halfword_count | CPUSET_FILL_BIT);
     SP += 24;
 
     if (LD8(A_uniConnectionState) == 1) {
-        ST8(A_byte_2010390, counter + 1);    /* counter is advanced after the clear */
+        ST8(A_byte_2010390, counter + 1); /* counter is advanced after the clear */
         call_CopyWords_sub_8147F00(A_byte_200DD10, dest, size);
     }
 }
@@ -9223,13 +9782,15 @@ Next rfu_clearBufferAndCopyData_8147F00(void) {
 
 /* ── rfu_stepSendState_8147F50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sub_8147F00_result;
+typedef struct {
+    u32 r4, r5, r6, r7;
+} call_sub_8147F00_result;
 /* register form: generated wrapper: rfu_clearBufferAndCopyData_8147F00 has no typed C interface yet */
 static inline call_sub_8147F00_result call_sub_8147F00(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearBufferAndCopyData_8147F00);
-    return (call_sub_8147F00_result){ R4, R5, R6, R7 };
+    return (call_sub_8147F00_result){R4, R5, R6, R7};
 }
 
 void rfu_ni_send_packet(Rec_rfu_ni_send_packet_status *status, u32 size, u32 r7, u32 r8, u32 r9);
@@ -9238,24 +9799,26 @@ static inline void call_rfu_niSendPacket(Rec_rfu_ni_send_packet_status *status, 
     rfu_ni_send_packet(status, size, r7, r8, r9);
 }
 
-typedef struct { u32 r2, r3, r6, r7, r8, r9, r10; } call_sub_8147E98_result;
+typedef struct {
+    u32 r2, r3, r6, r7, r8, r9, r10;
+} call_sub_8147E98_result;
 /* register form: generated wrapper: rfu_handleSlotState26And27_8147E98 has no typed C interface yet */
 static inline call_sub_8147E98_result call_sub_8147E98(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_handleSlotState26And27_8147E98);
-    return (call_sub_8147E98_result){ R2, R3, R6, R7, R8, R9, R10 };
+    return (call_sub_8147E98_result){R2, R3, R6, R7, R8, R9, R10};
 }
 
 enum {
-    NI_SEND_WAIT    = 0,  /* start sending once the ready byte is set */
-    NI_SEND_ACTIVE  = 1,  /* send the next packet */
-    NI_SEND_FINISH  = 2,  /* handled by rfu_handleSlotState26And27_8147E98 */
-    NI_SEND_RESTART = 3   /* go back to WAIT and check the ready byte right away */
+    NI_SEND_WAIT = 0,   /* start sending once the ready byte is set */
+    NI_SEND_ACTIVE = 1, /* send the next packet */
+    NI_SEND_FINISH = 2, /* handled by rfu_handleSlotState26And27_8147E98 */
+    NI_SEND_RESTART = 3 /* go back to WAIT and check the ready byte right away */
 };
 
-#define NI_SEND_STATE 0  /* u8: one of the NI_SEND_* values */
-#define NI_SEND_READY 2  /* u8: nonzero when there is something to send */
+#define NI_SEND_STATE 0 /* u8: one of the NI_SEND_* values */
+#define NI_SEND_READY 2 /* u8: nonzero when there is something to send */
 
 /* Advance one step of the wireless adapter's NI send state machine.
  * arg1 and arg2 are passed on to the callees; r7-r9 are only forwarded to rfu_niSendPacket. */
@@ -9273,8 +9836,9 @@ void update_ni_send(Rec_rfu_ni_send_packet_status *transfer, u32 arg1, u32 arg2,
     }
 
     if (state == NI_SEND_WAIT) {
-        if (transfer->unk_02 == 0)
+        if (transfer->unk_02 == 0) {
             return;
+        }
         r7 = call_sub_8147F00(arg1, arg2).r7;
     } else if (state != NI_SEND_ACTIVE) {
         return;
@@ -9297,12 +9861,14 @@ static inline void call_eLinkState_ResetForNewUse_803DE88_sub_8147F98(u32 state_
     reset_link_state_for_new_use(state_ptr);
 }
 
-typedef struct { u32 r4; } call_sub_81465FC_result_sub_8147F98;
+typedef struct {
+    u32 r4;
+} call_sub_81465FC_result_sub_8147F98;
 /* register form: generated wrapper: rfu_initRecord81465FC has no typed C interface yet */
 static inline call_sub_81465FC_result_sub_8147F98 call_sub_81465FC_sub_8147F98(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_initRecord81465FC);
-    return (call_sub_81465FC_result_sub_8147F98){ R4 };
+    return (call_sub_81465FC_result_sub_8147F98){R4};
 }
 
 void zero_fill_keep_byte(void);
@@ -9323,11 +9889,13 @@ static inline void call_SWI_CpuSet_sub_8147F98(u32 source, u32 destination, u32 
     bios_cpu_set_copy(source, destination, control);
 }
 
-typedef struct { u32 r2, r3; } call_mem_fillZeroSharedStateBlock_8146CFC_result;
+typedef struct {
+    u32 r2, r3;
+} call_mem_fillZeroSharedStateBlock_8146CFC_result;
 /* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
 static inline call_mem_fillZeroSharedStateBlock_8146CFC_result call_mem_fillZeroSharedStateBlock_8146CFC(void) {
     GUEST_CALL(mem_fillZeroSharedStateBlock_8146CFC);
-    return (call_mem_fillZeroSharedStateBlock_8146CFC_result){ R2, R3 };
+    return (call_mem_fillZeroSharedStateBlock_8146CFC_result){R2, R3};
 }
 
 /* Initialise the RFU link: reset the link state, rfu_initRecord81465FC's buffer, the link
@@ -9386,9 +9954,13 @@ Next rfu_initLinkSession_8147F98(void) {
 
 /* ── rfu_handleLinkCommand ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_sendLinkState_result_rfu_handleLinkCommand;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_sendLinkState_result_rfu_handleLinkCommand;
 /* register form: generated wrapper: rfu_sendLinkState has no typed C interface yet */
-static inline call_rfu_sendLinkState_result_rfu_handleLinkCommand call_rfu_sendLinkState_rfu_handleLinkCommand(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_sendLinkState_result_rfu_handleLinkCommand call_rfu_sendLinkState_rfu_handleLinkCommand(
+    u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -9396,53 +9968,70 @@ static inline call_rfu_sendLinkState_result_rfu_handleLinkCommand call_rfu_sendL
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_sendLinkState);
-    return (call_rfu_sendLinkState_result_rfu_handleLinkCommand){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_sendLinkState_result_rfu_handleLinkCommand){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r3, r4, r5, r6; } call_rfu_setRecvBuffer_result_rfu_handleLinkCommand;
+typedef struct {
+    u32 r3, r4, r5, r6;
+} call_rfu_setRecvBuffer_result_rfu_handleLinkCommand;
 /* register form: generated wrapper: rfu_setRecvBuffer has no typed C interface yet */
-static inline call_rfu_setRecvBuffer_result_rfu_handleLinkCommand call_rfu_setRecvBuffer_rfu_handleLinkCommand(u32 r0, u32 r1, u32 r2, u32 r3) {
+static inline call_rfu_setRecvBuffer_result_rfu_handleLinkCommand call_rfu_setRecvBuffer_rfu_handleLinkCommand(u32 r0,
+                                                                                                               u32 r1,
+                                                                                                               u32 r2,
+                                                                                                               u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(rfu_setRecvBuffer);
-    return (call_rfu_setRecvBuffer_result_rfu_handleLinkCommand){ R3, R4, R5, R6 };
+    return (call_rfu_setRecvBuffer_result_rfu_handleLinkCommand){R3, R4, R5, R6};
 }
 
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result_rfu_handleLinkCommand;
+typedef struct {
+    u32 r1, r2;
+    bool z, n, c, v;
+} call_rfu_setLinkCommand_result_rfu_handleLinkCommand;
 /* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
-static inline call_rfu_setLinkCommand_result_rfu_handleLinkCommand call_rfu_setLinkCommand_rfu_handleLinkCommand(u32 r0) {
+static inline call_rfu_setLinkCommand_result_rfu_handleLinkCommand call_rfu_setLinkCommand_rfu_handleLinkCommand(
+    u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_setLinkCommand);
-    return (call_rfu_setLinkCommand_result_rfu_handleLinkCommand){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_setLinkCommand_result_rfu_handleLinkCommand){
+        R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result_rfu_handleLinkCommand;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8;
+    bool c, v;
+} call_rfu_clearAllSlot_result_rfu_handleLinkCommand;
 /* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
 static inline call_rfu_clearAllSlot_result_rfu_handleLinkCommand call_rfu_clearAllSlot_rfu_handleLinkCommand(void) {
     GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result_rfu_handleLinkCommand){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearAllSlot_result_rfu_handleLinkCommand){
+        R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_handleLinkCommand: final r1/r2 and flags for the adapter. */
 typedef struct {
     u32 result_r1;
     u32 result_r2;
-    u32 nz_value;   /* N and Z of the final flags, applied with SET_FLAGS_NZ */
+    u32 nz_value; /* N and Z of the final flags, applied with SET_FLAGS_NZ */
     bool carry;
     bool overflow;
 } LinkCommandResult;
 
-#define RFU_LINK_COMMAND_REG  (A_eS200BC50 + 0x8)       /* word_200BC58: link command sent to the RFU */
-#define RFU_LINK_STATE_rfu_handleLinkCommand        word_200FE14 /* word_200FE14: link state halfword */
+#define RFU_LINK_COMMAND_REG                 (A_eS200BC50 + 0x8) /* word_200BC58: link command sent to the RFU */
+#define RFU_LINK_STATE_rfu_handleLinkCommand word_200FE14        /* word_200FE14: link state halfword */
 
 /* A value whose N and Z bits match the given flags (for SET_FLAGS_NZ). */
 static u32 nz_value_from_flags_rfu_handleLinkCommand(bool zero, bool negative) {
-    if (zero)
+    if (zero) {
         return 0;
-    if (negative)
+    }
+    if (negative) {
         return 0x80000000u;
+    }
     return 1;
 }
 
@@ -9455,16 +10044,21 @@ static void set_compare_flags_rfu_handleLinkCommand(LinkCommandResult *out, u32 
 
 /* The compare operand of the last CMP on the fall-through path of an unhandled command. */
 static u32 unhandled_compare_operand(u32 command) {
-    if (command < 0x20)
+    if (command < 0x20) {
         return 0;
-    if (command < 0x30)
+    }
+    if (command < 0x30) {
         return 0x31;
-    if (command < 0x42)
+    }
+    if (command < 0x42) {
         return 0x33;
-    if (command < 0x50)
+    }
+    if (command < 0x50) {
         return 0x44;
-    if (command < 0xF0)
+    }
+    if (command < 0xF0) {
         return 0xF0;
+    }
     return 0xFF;
 }
 
@@ -9479,13 +10073,13 @@ static LinkCommandResult result_from_link_command(call_rfu_setLinkCommand_result
     return out;
 }
 
-static LinkCommandResult handle_link_command_rfu_handleLinkCommand(u32 raw_command, u32 r7_in, u32 r8_in,
-                                             u32 r9_in, u32 r11_in, u32 r12_in) {
-    u32 command = raw_command & 0xFF;   /* lsl/lsr #24: keep the low byte */
+static LinkCommandResult handle_link_command_rfu_handleLinkCommand(u32 raw_command, u32 r7_in, u32 r8_in, u32 r9_in,
+                                                                   u32 r11_in, u32 r12_in) {
+    u32 command = raw_command & 0xFF; /* lsl/lsr #24: keep the low byte */
     LinkCommandResult out;
 
-    out.result_r1 = command;            /* r1 = copy of the command */
-    out.result_r2 = A_byte_200AF80;     /* r2 = table pointer loaded on entry */
+    out.result_r1 = command;        /* r1 = copy of the command */
+    out.result_r2 = A_byte_200AF80; /* r2 = table pointer loaded on entry */
     /* Flags left by the compare chain for unhandled commands; handled cases set their own. */
     set_compare_flags_rfu_handleLinkCommand(&out, command, unhandled_compare_operand(command));
 
@@ -9494,7 +10088,7 @@ static LinkCommandResult handle_link_command_rfu_handleLinkCommand(u32 raw_comma
     case 0x21:
         ST16(RFU_LINK_COMMAND_REG, 5);
         out.result_r1 = A_eS200BC50;
-        out.nz_value = 5;               /* MOV sets N/Z; the compare left C=1, V=0 */
+        out.nz_value = 5; /* MOV sets N/Z; the compare left C=1, V=0 */
         out.carry = true;
         out.overflow = false;
         break;
@@ -9545,7 +10139,7 @@ static LinkCommandResult handle_link_command_rfu_handleLinkCommand(u32 raw_comma
         ST16(RFU_LINK_COMMAND_REG, 0xE);
         out.result_r1 = A_eS200BC50;
         out.result_r2 = A_word_2010338;
-        out.nz_value = 0xE;            /* MOV sets N/Z; C and V come from the callee */
+        out.nz_value = 0xE; /* MOV sets N/Z; C and V come from the callee */
         out.carry = link.c;
         out.overflow = link.v;
         break;
@@ -9562,7 +10156,7 @@ static LinkCommandResult handle_link_command_rfu_handleLinkCommand(u32 raw_comma
     case 0x42:
         ST16(RFU_LINK_COMMAND_REG, 0x34);
         out.result_r1 = A_eS200BC50;
-        out.nz_value = 0x34;           /* MOV sets N/Z; the equal compare left C=1, V=0 */
+        out.nz_value = 0x34; /* MOV sets N/Z; the equal compare left C=1, V=0 */
         out.carry = true;
         out.overflow = false;
         break;
@@ -9662,9 +10256,13 @@ Next rfu_callRecvData_8148208(void) {
 
 /* ── rfu_tickConnectionContext_8148214 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_rfu_stepConnectionStateMachine_8148234_result;
+typedef struct {
+    u32 r1, r2, r3, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_stepConnectionStateMachine_8148234_result;
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_8148234 has no typed C interface yet */
-static inline call_rfu_stepConnectionStateMachine_8148234_result call_rfu_stepConnectionStateMachine_8148234(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_stepConnectionStateMachine_8148234_result call_rfu_stepConnectionStateMachine_8148234(
+    u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
@@ -9675,16 +10273,15 @@ static inline call_rfu_stepConnectionStateMachine_8148234_result call_rfu_stepCo
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_stepConnectionStateMachine_8148234);
-    return (call_rfu_stepConnectionStateMachine_8148234_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_stepConnectionStateMachine_8148234_result){R1,  R2,  R3,  R8,           R9,
+                                                                R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_tickConnectionContext_8148214: tick the RFU connection state machine on the
  * global connection context. Tail-passes the callee's results (r2, r3, r8-r12, c, v)
  * through unchanged, so the adapter does not need to write them. */
-void rfu_tick_connection_context(u32 r4, u32 r5, u32 r6, u32 r7,
-                                        u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_rfu_stepConnectionStateMachine_8148234(A_rfuConnectionContext_814FE90,
-                                                r4, r5, r6, r7, r8, r9, r11, r12);
+void rfu_tick_connection_context(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_rfu_stepConnectionStateMachine_8148234(A_rfuConnectionContext_814FE90, r4, r5, r6, r7, r8, r9, r11, r12);
 }
 
 /* 08148214: push {lr}; ldr r0, =rfuConnectionContext_814FE90; bl rfu_stepConnectionStateMachine_8148234; pop {pc} */
@@ -9695,9 +10292,14 @@ Next rfu_tickConnectionContext_8148214(void) {
 
 /* ── rfu_tickConnectionState_8148224 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnectionState_8148224;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnectionState_8148224;
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_8148234 has no typed C interface yet */
-static inline call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnectionState_8148224 call_rfu_stepConnectionStateMachine_8148234_rfu_tickConnectionState_8148224(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnectionState_8148224
+call_rfu_stepConnectionStateMachine_8148234_rfu_tickConnectionState_8148224(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7,
+                                                                            u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
@@ -9708,7 +10310,8 @@ static inline call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnect
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_stepConnectionStateMachine_8148234);
-    return (call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnectionState_8148224){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnectionState_8148224){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_tickConnectionState_8148224: push lr, run the connection state machine on
@@ -9718,12 +10321,12 @@ static inline call_rfu_stepConnectionStateMachine_8148234_result_rfu_tickConnect
 /* Saves the return address in the stack slot the original pushes to, runs the state
  * machine on the connection context, and pops the saved return address back out.
  * stack_top is the stack pointer on entry; the caller has already lowered SP by 4. */
-static u32 tick_connection_state(u32 stack_top, u32 r4, u32 r5, u32 r6, u32 r7,
-                                 u32 r8, u32 r9, u32 r11, u32 r12, u32 return_address) {
-    ST32(stack_top - 4, return_address);   /* push {lr} */
-    call_rfu_stepConnectionStateMachine_8148234_rfu_tickConnectionState_8148224(A_rfuConnectionContext_814FE94,
-                                                r4, r5, r6, r7, r8, r9, r11, r12);
-    return LD32(stack_top - 4);            /* pop {r0} */
+static u32 tick_connection_state(u32 stack_top, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12,
+                                 u32 return_address) {
+    ST32(stack_top - 4, return_address); /* push {lr} */
+    call_rfu_stepConnectionStateMachine_8148234_rfu_tickConnectionState_8148224(A_rfuConnectionContext_814FE94, r4, r5,
+                                                                                r6, r7, r8, r9, r11, r12);
+    return LD32(stack_top - 4); /* pop {r0} */
 }
 
 /* Thin adapter. */
@@ -9734,8 +10337,8 @@ Next rfu_tickConnectionState_8148224(void) {
     SP = stack_top - 4;
     u32 return_address = tick_connection_state(stack_top, R4, R5, R6, R7, R8, R9, R11, R12, LR);
     SP = stack_top;
-    R0 = return_address;   /* the original returns through r0 after its pop */
-    LR = return_address;   /* lr is a clobber, so it may hold the return target */
+    R0 = return_address; /* the original returns through r0 after its pop */
+    LR = return_address; /* lr is a clobber, so it may hold the return target */
     RETURN_TO_CALLER();
 }
 
@@ -9783,18 +10386,23 @@ static inline void call_rfu_setRecvBuffer_rfu_startLinkTransfer(u32 mode_word, u
     set_recv_buffer(mode_word, slot_word, lo, hi);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_rfu_startLinkTransfer;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10;
+} call_rfu_clearSlot_result_rfu_startLinkTransfer;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
 static inline call_rfu_clearSlot_result_rfu_startLinkTransfer call_rfu_clearSlot_rfu_startLinkTransfer(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_startLinkTransfer){ R4, R5, R6, R7, R8, R9, R10 };
+    return (call_rfu_clearSlot_result_rfu_startLinkTransfer){R4, R5, R6, R7, R8, R9, R10};
 }
 
-typedef struct { u32 r0, r2, r5, r6, r8, r9, r10, r12; } call_rfu_UNI_setSendData_result_rfu_startLinkTransfer;
+typedef struct {
+    u32 r0, r2, r5, r6, r8, r9, r10, r12;
+} call_rfu_UNI_setSendData_result_rfu_startLinkTransfer;
 /* register form: generated wrapper: rfu_UNI_setSendData has no typed C interface yet */
-static inline call_rfu_UNI_setSendData_result_rfu_startLinkTransfer call_rfu_UNI_setSendData_rfu_startLinkTransfer(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_UNI_setSendData_result_rfu_startLinkTransfer call_rfu_UNI_setSendData_rfu_startLinkTransfer(
+    u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -9805,20 +10413,25 @@ static inline call_rfu_UNI_setSendData_result_rfu_startLinkTransfer call_rfu_UNI
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_UNI_setSendData);
-    return (call_rfu_UNI_setSendData_result_rfu_startLinkTransfer){ R0, R2, R5, R6, R8, R9, R10, R12 };
+    return (call_rfu_UNI_setSendData_result_rfu_startLinkTransfer){R0, R2, R5, R6, R8, R9, R10, R12};
 }
 
 CompareOperands_rfu_UNI_readySendData rfu_ready_send_data(u32 slot_index);
-typedef struct { bool c; bool v; } call_rfu_UNI_readySendData_result;
+typedef struct {
+    bool c;
+    bool v;
+} call_rfu_UNI_readySendData_result;
 /* generated wrapper: rfu_UNI_readySendData calls its typed function rfu_ready_send_data directly (C values, no guest registers) */
 static inline call_rfu_UNI_readySendData_result call_rfu_UNI_readySendData_rfu_startLinkTransfer(u32 slot_index) {
     CompareOperands_rfu_UNI_readySendData result = rfu_ready_send_data((u8)slot_index);
-    return (call_rfu_UNI_readySendData_result){ (u32)result.lhs >= (u32)result.rhs, ((((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs - (u32)result.rhs))) >> 31) != 0 };
+    return (call_rfu_UNI_readySendData_result){
+        (u32)result.lhs >= (u32)result.rhs,
+        ((((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs - (u32)result.rhs))) >> 31) != 0};
 }
 
-#define LINK_SLOT_COUNT 4
+#define LINK_SLOT_COUNT             4
 #define RECV_FILL_ZERO_32_HALFWORDS 0x1000020 /* CpuSet: 16-bit fill, 0x20 units */
-#define SEND_DATA_SIZE 0x40
+#define SEND_DATA_SIZE              0x40
 /* rfu_UNI_readySendData returns with its return address still in r0; this is the
  * address of the instruction after the original's call, with the THUMB bit. */
 #define READY_SEND_LEFTOVER_R0 0x81486A5u
@@ -9903,14 +10516,14 @@ static LinkStartResult start_link_transfer(u32 r9) {
     byte_20101E0[61] = byte_2010293;
 
     call_rfu_UNI_setSendData_result_rfu_startLinkTransfer send = call_rfu_UNI_setSendData_rfu_startLinkTransfer(
-        byte_2010292 >> 1, A_byte_20101E0, SEND_DATA_SIZE,
-        LINK_SLOT_COUNT, A_byte_2010290, 2, A_word_2010400, A_byte_200AF80, r9);
+        byte_2010292 >> 1, A_byte_20101E0, SEND_DATA_SIZE, LINK_SLOT_COUNT, A_byte_2010290, 2, A_word_2010400,
+        A_byte_200AF80, r9);
     sendStatus = (u16)send.r0;
 
     if (sendStatus != 0) {
         result.status = 1;
         result.r2 = send.r2;
-        result.carry = true;     /* from comparing the nonzero status with 0 */
+        result.carry = true; /* from comparing the nonzero status with 0 */
         result.overflow = false;
         return result;
     }
@@ -9920,8 +10533,7 @@ static LinkStartResult start_link_transfer(u32 r9) {
     if (!(byte_2010292 & 2)) {
         do {
             byte_2010328 = (u32)byte_2010328 + 1;
-        } while ((u32)byte_2010328 < LINK_SLOT_COUNT
-                 && !(byte_2010292 & (2 << (u32)byte_2010328)));
+        } while ((u32)byte_2010328 < LINK_SLOT_COUNT && !(byte_2010292 & (2 << (u32)byte_2010328)));
     }
     byte_200AF84 = byte_2010328;
 
@@ -9988,18 +10600,18 @@ enum {
     LINK_STATE_STOPPED = 0x34,
     LINK_STATE_ERROR = 0x3F,
 
-    REQUEST_CONNECTING = 0x26,        /* failed request that only needs its error cleared */
+    REQUEST_CONNECTING = 0x26, /* failed request that only needs its error cleared */
     CONNECTION_ESTABLISHED = 0x8F
 };
 
 /* What the dispatch leaves behind for its caller. */
 typedef struct {
     u32 return_address;
-    u32 work_value;       /* event code, or the address of the block last worked on */
-    u32 carried_value;    /* passed through, or the previous link command */
+    u32 work_value;    /* event code, or the address of the block last worked on */
+    u32 carried_value; /* passed through, or the previous link command */
     u32 peer_mask;
-    u32 cmp_a, cmp_b;     /* last compare: gives C and V */
-    u32 flag_result;      /* value whose N and Z the final flags show */
+    u32 cmp_a, cmp_b; /* last compare: gives C and V */
+    u32 flag_result;  /* value whose N and Z the final flags show */
 } LinkEventExit;
 
 /* The last flag-setting step was a compare of a with b. */
@@ -10080,12 +10692,13 @@ static void dispatch_link_event_rfu_handleLinkEventCode_8148738(LinkEventExit *r
     }
 
     if (code < EVENT_LINK_RECOVERED) {
-        if (code == EVENT_LINK_LOST_DISCONNECTED)
+        if (code == EVENT_LINK_LOST_DISCONNECTED) {
             become_parent_ready(result);
-        else if (code == EVENT_LINK_LOST_RECOVERING)
+        } else if (code == EVENT_LINK_LOST_RECOVERING) {
             send_link_command_rfu_handleLinkEventCode_8148738(result, COMMAND_RESUME_LINK);
-        else
+        } else {
             end_with_compare(result, code, EVENT_LINK_LOST_RECOVERING);
+        }
         return;
     }
 
@@ -10139,8 +10752,8 @@ static void dispatch_link_event_rfu_handleLinkEventCode_8148738(LinkEventExit *r
 }
 
 static LinkEventExit handle_link_event_code(u32 event, u32 carried_value, u32 peer_mask, u32 return_address) {
-    u32 code = event & 0xFF;   /* the event code is the low byte */
-    LinkEventExit result = { return_address, code, carried_value, peer_mask, 0, 0, 0 };
+    u32 code = event & 0xFF; /* the event code is the low byte */
+    LinkEventExit result = {return_address, code, carried_value, peer_mask, 0, 0, 0};
 
     dispatch_link_event_rfu_handleLinkEventCode_8148738(&result, code);
     return result;
@@ -10152,7 +10765,7 @@ static LinkEventExit handle_link_event_code(u32 event, u32 carried_value, u32 pe
  *   preserved: r4 r5 r6 r7 */
 Next rfu_handleLinkEventCode_8148738(void) {
     LinkEventExit res = handle_link_event_code(R0, R2, R3, LR);
-    R0 = res.return_address;   /* the original pops its saved lr into r0 and returns through it */
+    R0 = res.return_address; /* the original pops its saved lr into r0 and returns through it */
     R1 = res.work_value;
     R2 = res.carried_value;
     R3 = res.peer_mask;
@@ -10173,11 +10786,12 @@ typedef struct {
 
 /* Arms a wireless data receive by forwarding the caller's values to rfu_REQ_recvData.
  * The result carries the caller's return address. */
-static StartDataReceiveResult start_data_receive(u32 forwarded_0, u32 forwarded_1, u32 forwarded_2,
-                                                 u32 forwarded_3, u32 forwarded_4, u32 return_address) {
+static StartDataReceiveResult start_data_receive(u32 forwarded_0, u32 forwarded_1, u32 forwarded_2, u32 forwarded_3,
+                                                 u32 forwarded_4, u32 return_address) {
     StartDataReceiveResult result;
 
-    result.flag_operands_rfu_startDataReceive_8148878 = request_recv_data(forwarded_0, forwarded_1, forwarded_2, forwarded_3, forwarded_4);
+    result.flag_operands_rfu_startDataReceive_8148878 =
+        request_recv_data(forwarded_0, forwarded_1, forwarded_2, forwarded_3, forwarded_4);
     result.return_address = return_address;
     return result;
 }
@@ -10186,15 +10800,20 @@ static StartDataReceiveResult start_data_receive(u32 forwarded_0, u32 forwarded_
 Next rfu_startDataReceive_8148878(void) {
     StartDataReceiveResult result = start_data_receive(R7, R8, R9, R11, R12, LR);
     R0 = result.return_address;
-    SET_FLAGS_ADD(result.flag_operands_rfu_startDataReceive_8148878.a, result.flag_operands_rfu_startDataReceive_8148878.b);
+    SET_FLAGS_ADD(result.flag_operands_rfu_startDataReceive_8148878.a,
+                  result.flag_operands_rfu_startDataReceive_8148878.b);
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_linkStateMachineTick_8148884 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMachineTick_8148884;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMachineTick_8148884;
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_81453F0 has no typed C interface yet */
-static inline call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMachineTick_8148884 call_rfu_stepConnectionStateMachine_81453F0_rfu_linkStateMachineTick_8148884(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMachineTick_8148884
+call_rfu_stepConnectionStateMachine_81453F0_rfu_linkStateMachineTick_8148884(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7,
+                                                                             u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
@@ -10205,29 +10824,37 @@ static inline call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMa
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_stepConnectionStateMachine_81453F0);
-    return (call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMachineTick_8148884){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMachineTick_8148884){R4, R5,  R6,  R7, R8,
+                                                                                                 R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_8148A80_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+} call_sub_8148A80_result;
 /* register form: generated wrapper: rfu_buildAndQueueSlotBlock_8148A80 has no typed C interface yet */
 static inline call_sub_8148A80_result call_sub_8148A80(void) {
     GUEST_CALL(rfu_buildAndQueueSlotBlock_8148A80);
-    return (call_sub_8148A80_result){ R3, R4, R5, R6, R7 };
+    return (call_sub_8148A80_result){R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_rfu_UNI_changeAndReadySendData_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+} call_rfu_UNI_changeAndReadySendData_result;
 /* register form: generated wrapper: rfu_UNI_changeAndReadySendData has no typed C interface yet */
 static inline call_rfu_UNI_changeAndReadySendData_result call_rfu_UNI_changeAndReadySendData(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_UNI_changeAndReadySendData);
-    return (call_rfu_UNI_changeAndReadySendData_result){ R3, R4, R5, R6, R7 };
+    return (call_rfu_UNI_changeAndReadySendData_result){R3, R4, R5, R6, R7};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884;
 /* register form: generated wrapper: rfu_sendLinkState has no typed C interface yet */
-static inline call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884 call_rfu_sendLinkState_rfu_linkStateMachineTick_8148884(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884
+call_rfu_sendLinkState_rfu_linkStateMachineTick_8148884(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -10235,42 +10862,58 @@ static inline call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884 cal
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_sendLinkState);
-    return (call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_PARENT_resumeRetransmitAndChange_result;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_REQ_PARENT_resumeRetransmitAndChange_result;
 /* register form: generated wrapper: rfu_REQ_PARENT_resumeRetransmitAndChange has no typed C interface yet */
-static inline call_rfu_REQ_PARENT_resumeRetransmitAndChange_result call_rfu_REQ_PARENT_resumeRetransmitAndChange(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_PARENT_resumeRetransmitAndChange_result call_rfu_REQ_PARENT_resumeRetransmitAndChange(
+    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_PARENT_resumeRetransmitAndChange);
-    return (call_rfu_REQ_PARENT_resumeRetransmitAndChange_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_REQ_PARENT_resumeRetransmitAndChange_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8;
+    bool c, v;
+} call_rfu_clearAllSlot_result;
 /* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
 static inline call_rfu_clearAllSlot_result call_rfu_clearAllSlot_rfu_linkStateMachineTick_8148884(void) {
     GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearAllSlot_result){R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884;
 /* register form: generated wrapper: rfu_softResetLinkState has no typed C interface yet */
-static inline call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884 call_rfu_softResetLinkState_rfu_linkStateMachineTick_8148884(u32 r6) {
+static inline call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884
+call_rfu_softResetLinkState_rfu_linkStateMachineTick_8148884(u32 r6) {
     R6 = r6;
     GUEST_CALL(rfu_softResetLinkState);
-    return (call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 clear_rfu_conn_flag(void);
-typedef struct { u32 result; bool z; bool n; } call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884;
 /* generated wrapper: rfu_clearConnFlag calls its typed function clear_rfu_conn_flag directly (C values, no guest registers) */
-static inline call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884 call_rfu_clearConnFlag_rfu_linkStateMachineTick_8148884(void) {
+static inline call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884
+call_rfu_clearConnFlag_rfu_linkStateMachineTick_8148884(void) {
     u32 result = clear_rfu_conn_flag();
-    return (call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884){ result, result == 0, (s32)result < 0 };
+    return (call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884){result, result == 0, (s32)result < 0};
 }
 
 void set_eStruct200FE00_unk04_to_15h(void);
@@ -10279,9 +10922,14 @@ static inline void call_eStruct200FE00_setUnk04To15h_rfu_linkStateMachineTick_81
     set_eStruct200FE00_unk04_to_15h();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884;
 /* register form: generated wrapper: rfu_updateConnState has no typed C interface yet */
-static inline call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884 call_rfu_updateConnState_rfu_linkStateMachineTick_8148884(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884
+call_rfu_updateConnState_rfu_linkStateMachineTick_8148884(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
+                                                          u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R3 = r3;
     R4 = r4;
@@ -10293,7 +10941,8 @@ static inline call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884 c
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_updateConnState);
-    return (call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Values the link routines hand on from one call to the next. The tick does not use
@@ -10304,14 +10953,15 @@ typedef struct {
 
 typedef struct {
     u32 r0, r1, r2;
-    u32 nzValue;      /* value whose N/Z match the final flags */
+    u32 nzValue; /* value whose N/Z match the final flags */
     bool carry, overflow;
 } LinkTickResult;
 
 /* A value that yields the given Z and N flags. */
 static u32 link_nz_value_rfu_linkStateMachineTick_8148884(bool z, bool n) {
-    if (z)
+    if (z) {
         return 0;
+    }
     return n ? 0x80000000u : 1;
 }
 
@@ -10319,8 +10969,8 @@ static u32 link_nz_value_rfu_linkStateMachineTick_8148884(bool z, bool n) {
  * newly ready parent, start or resume data transfer, then act on the link state. */
 /* register form: rfu_buildAndQueueSlotBlock_8148A80 can leave r3 untouched, and r3 is an output of this function, so
  * r3 must hold the ready flag's address when it is called; its wrapper takes no r3 argument. */
-static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5, u32 r6, u32 r7,
-                                              u32 r8, u32 r9, u32 r11, u32 r12) {
+static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
+                                              u32 r11, u32 r12) {
     LinkTickResult result;
     LinkCarry carry;
     u32 state;
@@ -10330,7 +10980,8 @@ static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5,
     }
 
     call_rfu_stepConnectionStateMachine_81453F0_result_rfu_linkStateMachineTick_8148884 step =
-        call_rfu_stepConnectionStateMachine_81453F0_rfu_linkStateMachineTick_8148884(0, r4, r5, r6, r7, r8, r9, r11, r12);
+        call_rfu_stepConnectionStateMachine_81453F0_rfu_linkStateMachineTick_8148884(0, r4, r5, r6, r7, r8, r9, r11,
+                                                                                     r12);
     carry.r8 = step.r8;
     carry.r9 = step.r9;
     carry.r11 = step.r11;
@@ -10352,22 +11003,20 @@ static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5,
     carry.r6 = poll.r6;
     carry.r7 = poll.r7;
 
-    if (LD8(LD32(A_dword_2010CC0) + 3) == 0 && LD16(A_eS200BC50 + 8) == 0x30
-        && LD8(A_eRfuLinkFlags) != 0) {
+    if (LD8(LD32(A_dword_2010CC0) + 3) == 0 && LD16(A_eS200BC50 + 8) == 0x30 && LD8(A_eRfuLinkFlags) != 0) {
         ST8(A_rfuLinkStateChangeFlag, 1);
         if (LD8(A_byte_2010270) == 0) {
             call_rfu_UNI_changeAndReadySendData_result send =
                 call_rfu_UNI_changeAndReadySendData(LD8(A_byte_2010328), A_byte_20101E0, 0x40);
             call_rfu_sendLinkState_result_rfu_linkStateMachineTick_8148884 sent =
-                call_rfu_sendLinkState_rfu_linkStateMachineTick_8148884(1, send.r7, carry.r8, carry.r9, carry.r11, carry.r12);
-            carry = (LinkCarry){ sent.r3, sent.r4, sent.r5, sent.r6, sent.r7,
-                                 sent.r8, sent.r9, sent.r11, sent.r12 };
+                call_rfu_sendLinkState_rfu_linkStateMachineTick_8148884(1, send.r7, carry.r8, carry.r9, carry.r11,
+                                                                        carry.r12);
+            carry = (LinkCarry){sent.r3, sent.r4, sent.r5, sent.r6, sent.r7, sent.r8, sent.r9, sent.r11, sent.r12};
         } else {
             call_rfu_REQ_PARENT_resumeRetransmitAndChange_result resumed =
-                call_rfu_REQ_PARENT_resumeRetransmitAndChange(carry.r7, carry.r8, carry.r9,
-                                                              carry.r11, carry.r12);
-            carry = (LinkCarry){ resumed.r3, resumed.r4, resumed.r5, resumed.r6, resumed.r7,
-                                 resumed.r8, resumed.r9, resumed.r11, resumed.r12 };
+                call_rfu_REQ_PARENT_resumeRetransmitAndChange(carry.r7, carry.r8, carry.r9, carry.r11, carry.r12);
+            carry = (LinkCarry){resumed.r3, resumed.r4, resumed.r5,  resumed.r6, resumed.r7,
+                                resumed.r8, resumed.r9, resumed.r11, resumed.r12};
         }
     }
 
@@ -10393,8 +11042,10 @@ static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5,
     case 0x32: { /* drop the link and soft reset */
         ST16(A_eS200BC50 + 8, 0);
         call_rfu_clearAllSlot_result cleared = call_rfu_clearAllSlot_rfu_linkStateMachineTick_8148884();
-        call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884 reset = call_rfu_softResetLinkState_rfu_linkStateMachineTick_8148884(cleared.r6);
-        call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884 flag = call_rfu_clearConnFlag_rfu_linkStateMachineTick_8148884();
+        call_rfu_softResetLinkState_result_rfu_linkStateMachineTick_8148884 reset =
+            call_rfu_softResetLinkState_rfu_linkStateMachineTick_8148884(cleared.r6);
+        call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884 flag =
+            call_rfu_clearConnFlag_rfu_linkStateMachineTick_8148884();
         result.r1 = flag.result;
         result.r2 = reset.r2;
         result.nzValue = link_nz_value_rfu_linkStateMachineTick_8148884(flag.z, flag.n);
@@ -10404,7 +11055,8 @@ static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5,
     }
     case 0x34: { /* clear the slots and connection flag */
         call_rfu_clearAllSlot_result cleared = call_rfu_clearAllSlot_rfu_linkStateMachineTick_8148884();
-        call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884 flag = call_rfu_clearConnFlag_rfu_linkStateMachineTick_8148884();
+        call_rfu_clearConnFlag_result_rfu_linkStateMachineTick_8148884 flag =
+            call_rfu_clearConnFlag_rfu_linkStateMachineTick_8148884();
         result.r1 = flag.result;
         result.r2 = cleared.r2;
         result.nzValue = link_nz_value_rfu_linkStateMachineTick_8148884(flag.z, flag.n);
@@ -10420,8 +11072,8 @@ static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5,
         break;
     case 9: {
         call_rfu_updateConnState_result_rfu_linkStateMachineTick_8148884 updated =
-            call_rfu_updateConnState_rfu_linkStateMachineTick_8148884(1, carry.r3, carry.r4, carry.r5, carry.r6, carry.r7,
-                                     carry.r8, carry.r9, carry.r11, carry.r12);
+            call_rfu_updateConnState_rfu_linkStateMachineTick_8148884(
+                1, carry.r3, carry.r4, carry.r5, carry.r6, carry.r7, carry.r8, carry.r9, carry.r11, carry.r12);
         ST16(A_eS200BC50 + 8, 0xA);
         result.r1 = A_eS200BC50;
         result.r2 = updated.r2;
@@ -10479,24 +11131,24 @@ static inline void call_rfu_advanceTickCounter_sub_8148A80(void) {
  * Runs as a pure update step: it does nothing unless the link is up and all
  * required peers are ready. */
 
-#define RFU_CONN_INACTIVE       0x8F  /* uniConnectionState: link is torn down */
-#define RFU_CONN_CONNECTED      1     /* uniConnectionState: link is up */
-#define RFU_LINK_PEER_MASK      byte_2010292  /* peer slots that must be ready */
-#define RFU_LINK_PLAYER_COUNT   byte_2010293  /* number of linked players */
-#define RFU_BLOCK_SIZE          0x40  /* bytes in the outgoing block */
-#define RFU_BLOCK_PEND_COUNT    0x3C  /* outgoing block: pending entry count */
-#define RFU_BLOCK_PLAYER_COUNT  0x3D  /* outgoing block: copy of player count */
-#define RFU_CPUSET_FILL_32      0x01000020  /* CpuSet: fixed source (fill), 0x20 words */
-#define RFU_SLOT_COPY_SIZE      0xC   /* bytes copied from each slot, and its stride at unk_20101EC */
-#define RFU_SLOT_COUNT_sub_8148A80          4
-#define RFU_QUEUE_ENTRY_SIZE    0xC
+#define RFU_CONN_INACTIVE          0x8F         /* uniConnectionState: link is torn down */
+#define RFU_CONN_CONNECTED         1            /* uniConnectionState: link is up */
+#define RFU_LINK_PEER_MASK         byte_2010292 /* peer slots that must be ready */
+#define RFU_LINK_PLAYER_COUNT      byte_2010293 /* number of linked players */
+#define RFU_BLOCK_SIZE             0x40         /* bytes in the outgoing block */
+#define RFU_BLOCK_PEND_COUNT       0x3C         /* outgoing block: pending entry count */
+#define RFU_BLOCK_PLAYER_COUNT     0x3D         /* outgoing block: copy of player count */
+#define RFU_CPUSET_FILL_32         0x01000020   /* CpuSet: fixed source (fill), 0x20 words */
+#define RFU_SLOT_COPY_SIZE         0xC          /* bytes copied from each slot, and its stride at unk_20101EC */
+#define RFU_SLOT_COUNT_sub_8148A80 4
+#define RFU_QUEUE_ENTRY_SIZE       0xC
 
 /* scratch is a stack word used as the CpuSet fill source, with the four words the
  * original saves on the stack just above it.
  * queueAddress receives the queue's address (byte_200AC20) only when the block is
  * offered to the queue; otherwise it is not written. */
-static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *scratch, u32 savedFirst,
-                                   u32 savedSecond, u32 savedThird, u32 returnAddress, u32 *queueAddress) {
+static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *scratch, u32 savedFirst, u32 savedSecond,
+                                   u32 savedThird, u32 returnAddress, u32 *queueAddress) {
     u8 *block = byte_20101E0;
     u8 connState = uniConnectionState;
     u8 peerMask;
@@ -10508,20 +11160,23 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
     scratch->unk_0C = savedThird;
     scratch->unk_10 = returnAddress;
 
-    if (connState == RFU_CONN_INACTIVE)
+    if (connState == RFU_CONN_INACTIVE) {
         return;
+    }
 
     /* Every peer in the required mask must be marked ready. */
     peerMask = RFU_LINK_PEER_MASK;
-    if ((byte_20101D0 & peerMask) != peerMask)
+    if ((byte_20101D0 & peerMask) != peerMask) {
         return;
+    }
 
     /* Pending count of the outgoing block, read before any further calls. */
     pendingCount = block[RFU_BLOCK_PEND_COUNT];
 
     /* Re-prepare the link once when connected and the start-up flag is set. */
-    if (connState == RFU_CONN_CONNECTED && byte_20103F0 == 1)
+    if (connState == RFU_CONN_CONNECTED && byte_20103F0 == 1) {
         call_rfu_prepareLinkState_sub_8148A80(block, RFU_BLOCK_SIZE);
+    }
 
     eRfuLinkFlags = 0;
 
@@ -10534,11 +11189,9 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
     /* Copy the receive buffer of every slot whose peer bit is set. */
     for (u32 slot = 0; slot < RFU_SLOT_COUNT_sub_8148A80; slot++) {
         u32 slotBit = 1u << (slot + 1);
-        if ((RFU_LINK_PEER_MASK & slotBit) != 0 &&
-            uniConnectionState == RFU_CONN_CONNECTED) {
+        if ((RFU_LINK_PEER_MASK & slotBit) != 0 && uniConnectionState == RFU_CONN_CONNECTED) {
             call_CopyWords_sub_8148A80((uintptr_t)&rfuPerSlotRecvBuffers[slot],
-                                       A_unk_20101EC + slot * RFU_SLOT_COPY_SIZE,
-                                       RFU_SLOT_COPY_SIZE);
+                                       A_unk_20101EC + slot * RFU_SLOT_COPY_SIZE, RFU_SLOT_COPY_SIZE);
         }
     }
 
@@ -10559,8 +11212,9 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
     }
 
     /* Flag the link as multiplayer when more than one player is linked. */
-    if (RFU_LINK_PLAYER_COUNT > 1)
+    if (RFU_LINK_PLAYER_COUNT > 1) {
         eRfuLinkFlags = 1;
+    }
 }
 
 Next rfu_buildAndQueueSlotBlock_8148A80(void) {
@@ -10614,11 +11268,11 @@ static inline void call_rfu_UNI_clearRecvNewDataFlag(u32 channel) {
  * Names for the RAM bytes are descriptive guesses from how they are used. */
 
 enum {
-    UNI_STATE_SKIP_POLL = 0x8F,  /* connection state that disables polling */
-    UNI_STATE_RESYNC    = 0x83,  /* state set when the link has to resync  */
-    UNI_PEER_SLOTS      = 4,
-    FIRST_PEER_BIT      = 2,     /* peer mask bit of slot 0 */
-    STEP_BACK_COUNTERS  = 8      /* the step-back counters follow the repeat counters in the next row of 8 */
+    UNI_STATE_SKIP_POLL = 0x8F, /* connection state that disables polling */
+    UNI_STATE_RESYNC = 0x83,    /* state set when the link has to resync  */
+    UNI_PEER_SLOTS = 4,
+    FIRST_PEER_BIT = 2,    /* peer mask bit of slot 0 */
+    STEP_BACK_COUNTERS = 8 /* the step-back counters follow the repeat counters in the next row of 8 */
 };
 
 /* Handle one peer slot: if it has a pending change, flag it, clear its
@@ -10627,19 +11281,21 @@ static void poll_peer_slot(u32 slot) {
     u32 peer_bit = FIRST_PEER_BIT << slot;
 
     /* Skip slots that are not in the expected-peers mask or have no active connection. */
-    if ((byte_2010292 & peer_bit) == 0)
+    if ((byte_2010292 & peer_bit) == 0) {
         return;
+    }
 
     RfuSlotState *peer = off_2010CA0[slot];
-    if (peer->unk_12 == 0)
+    if (peer->unk_12 == 0) {
         return;
+    }
 
     /* Mark this peer as changed, then clear its receive flag. */
     rfuPeerChangeBitmask |= peer_bit;
     call_rfu_UNI_clearRecvNewDataFlag(slot);
 
     u32 seen_seq = byte_2010220[slot];
-    u32 new_seq  = rfuPerSlotRecvBuffers[slot].unk_0C;
+    u32 new_seq = rfuPerSlotRecvBuffers[slot].unk_0C;
 
     if (((seen_seq + 1) & 0xFF) == new_seq) {
         /* Sequence advanced by one: reset the per-slot word. */
@@ -10673,19 +11329,22 @@ static u32 check_link_after_poll(void) {
     if (active == expected) {
         u8 stable = expected & byte_20101D0;
         peer_mask = stable;
-        if (stable == active)
+        if (stable == active) {
             skip_link_check = true;
-        else
+        } else {
             rfuLinkMismatchCount++;
+        }
     }
 
     /* Not every expected peer is stable: nothing more to do. */
-    if (!skip_link_check && (byte_20101D0 & expected) != expected)
+    if (!skip_link_check && (byte_20101D0 & expected) != expected) {
         return peer_mask;
+    }
 
     /* Every expected peer has already reported a change: nothing more to do. */
-    if ((rfuPeerChangeBitmask & expected) == expected)
+    if ((rfuPeerChangeBitmask & expected) == expected) {
         return peer_mask;
+    }
 
     /* First time: raise the flag. Afterwards: count it and request a resync. */
     if (byte_20103F8 == 0) {
@@ -10699,11 +11358,13 @@ static u32 check_link_after_poll(void) {
 
 /* The incoming mask is returned unchanged when polling is skipped. */
 u32 poll_peer_value_changes(u32 peer_mask) {
-    if (uniConnectionState == UNI_STATE_SKIP_POLL)
+    if (uniConnectionState == UNI_STATE_SKIP_POLL) {
         return peer_mask;
+    }
 
-    for (u32 slot = 0; slot < UNI_PEER_SLOTS; slot++)
+    for (u32 slot = 0; slot < UNI_PEER_SLOTS; slot++) {
         poll_peer_slot(slot);
+    }
 
     return check_link_after_poll();
 }
@@ -10746,13 +11407,18 @@ static inline void call_rfu_setRecvBuffer_rfu_initWirelessSession(u32 mode_word,
     set_recv_buffer(mode_word, slot_word, lo, hi);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10; bool c, v; } call_rfu_clearSlot_result_rfu_initWirelessSession;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10;
+    bool c, v;
+} call_rfu_clearSlot_result_rfu_initWirelessSession;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
-static inline call_rfu_clearSlot_result_rfu_initWirelessSession call_rfu_clearSlot_rfu_initWirelessSession(u32 r0, u32 r1) {
+static inline call_rfu_clearSlot_result_rfu_initWirelessSession call_rfu_clearSlot_rfu_initWirelessSession(u32 r0,
+                                                                                                           u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_initWirelessSession){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearSlot_result_rfu_initWirelessSession){R1, R2, R3, R4,  R5,           R6,
+                                                               R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 call_copyIntoRingSlot_result queue_marked_block_to_ring(void);
@@ -10767,9 +11433,12 @@ static inline void call_rfu_queuePushEntry(u32 block, u32 size) {
     rfu_queue_push_entry(block, size);
 }
 
-typedef struct { u32 r0, r2, r3, r8, r9, r10, r12; } call_rfu_UNI_setSendData_result;
+typedef struct {
+    u32 r0, r2, r3, r8, r9, r10, r12;
+} call_rfu_UNI_setSendData_result;
 /* register form: generated wrapper: rfu_UNI_setSendData has no typed C interface yet */
-static inline call_rfu_UNI_setSendData_result call_rfu_UNI_setSendData(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_UNI_setSendData_result call_rfu_UNI_setSendData(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6,
+                                                                       u32 r7, u32 r8, u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -10780,13 +11449,13 @@ static inline call_rfu_UNI_setSendData_result call_rfu_UNI_setSendData(u32 r0, u
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_UNI_setSendData);
-    return (call_rfu_UNI_setSendData_result){ R0, R2, R3, R8, R9, R10, R12 };
+    return (call_rfu_UNI_setSendData_result){R0, R2, R3, R8, R9, R10, R12};
 }
 
-#define SESSION_FRAME_SIZE 24        /* saved registers plus the 4-byte fill source */
-#define CPUSET_FILL_8_HALFWORDS 0x1000008
-#define CPUSET_FILL_32_HALFWORDS 0x1000020
-#define PARENT_ID_RETRY_LIMIT 4
+#define SESSION_FRAME_SIZE                     24 /* saved registers plus the 4-byte fill source */
+#define CPUSET_FILL_8_HALFWORDS                0x1000008
+#define CPUSET_FILL_32_HALFWORDS               0x1000020
+#define PARENT_ID_RETRY_LIMIT                  4
 #define RFU_SLOT_COUNT_rfu_initWirelessSession 4
 
 /* Does the saved ID in entry `index` match the ID the wireless adapter currently reports? */
@@ -10799,15 +11468,18 @@ static bool saved_id_matches(u32 index) {
 /* Count how far down the saved ID list we must go to find the adapter's current ID. */
 static void find_saved_id(void) {
     byte_2010480 = 0;
-    if (saved_id_matches(0))
+    if (saved_id_matches(0)) {
         return;
+    }
     for (;;) {
         u8 index = (u8)((u32)byte_2010480 + 1);
         byte_2010480 = index;
-        if (index > PARENT_ID_RETRY_LIMIT)
+        if (index > PARENT_ID_RETRY_LIMIT) {
             break;
-        if (saved_id_matches(byte_2010480))
+        }
+        if (saved_id_matches(byte_2010480)) {
             break;
+        }
     }
 }
 
@@ -10860,7 +11532,8 @@ static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
     call_rfu_setMscCallbackArg(A_rfu_recvData + 1);
     call_rfu_setRecvBuffer_rfu_initWirelessSession(0x10, LD8(A_rfuSlotId), A_unk_20103A0, 0x40);
 
-    call_rfu_clearSlot_result_rfu_initWirelessSession cleared = call_rfu_clearSlot_rfu_initWirelessSession(3, LD8(A_rfuSlotId));
+    call_rfu_clearSlot_result_rfu_initWirelessSession cleared =
+        call_rfu_clearSlot_rfu_initWirelessSession(3, LD8(A_rfuSlotId));
     call_rfu_queueMarkedBlockToRing_803ECFC();
     call_rfu_queuePushEntry(A_byte_2010390, 0xC);
 
@@ -10868,10 +11541,9 @@ static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
     slot = LD8(A_rfuSlotId);
     slot_bit_rfu_initWirelessSession = slot < 32 ? (0x01000000u << slot) >> 24 : 0;
 
-    call_rfu_UNI_setSendData_result sent = call_rfu_UNI_setSendData(
-        slot_bit_rfu_initWirelessSession, A_byte_2010390, 0xE,
-        slot, A_byte_2010390, A_word_2010400, A_byte_2010220,
-        cleared.r8, cleared.r9);
+    call_rfu_UNI_setSendData_result sent =
+        call_rfu_UNI_setSendData(slot_bit_rfu_initWirelessSession, A_byte_2010390, 0xE, slot, A_byte_2010390,
+                                 A_word_2010400, A_byte_2010220, cleared.r8, cleared.r9);
 
     SP += SESSION_FRAME_SIZE;
     R4 = saved_r4;
@@ -10879,8 +11551,9 @@ static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
     R6 = saved_r6;
     R7 = saved_r7;
 
-    if ((u16)sent.r0 != 0)
+    if ((u16)sent.r0 != 0) {
         return 1;
+    }
 
     ST16(A_eS200BC50 + 8, 0x31);
     return 0;
@@ -10924,7 +11597,7 @@ enum {
     EVENT_SAVE_AND_SEND_COMMAND_E = 0x31,
     EVENT_RESTORE_SAVED = 0x32,
     EVENT_SEND_COMMAND_F_ALT = 0x33,
-    EVENT_RANGE_40 = 0x40,               /* 0x40 and 0x41 do nothing */
+    EVENT_RANGE_40 = 0x40, /* 0x40 and 0x41 do nothing */
     EVENT_RANGE_40_LAST = 0x41,
     EVENT_STAGE_34 = 0x42,
     EVENT_IGNORED_43 = 0x43,
@@ -10973,11 +11646,11 @@ typedef struct {
     u32 first_value;
     u32 second_value;
     CondFlags flags;
-    bool left_by_callee;    /* the values and flags are whatever the UNI send call left */
+    bool left_by_callee; /* the values and flags are whatever the UNI send call left */
 } LinkCmdOutcome;
 
 static CondFlags flags_from_compare(u32 lhs, u32 rhs) {
-    CondFlags f = { lhs, rhs, lhs - rhs };
+    CondFlags f = {lhs, rhs, lhs - rhs};
     return f;
 }
 
@@ -11005,17 +11678,28 @@ static LinkCmdOutcome send_link_command(u32 link_command) {
 
 /* The value the dispatch last compared against for commands that do nothing. */
 static u32 idle_compare_value(u32 command) {
-    if (command < EVENT_SEND_COMMAND_F) return EVENT_SEND_COMMAND_F;
-    if (command < EVENT_RANGE_40) return EVENT_SEND_COMMAND_F_ALT;
-    if (command <= EVENT_RANGE_40_LAST) return EVENT_RANGE_40;
-    if (command == EVENT_IGNORED_43) return EVENT_IGNORED_43;
-    if (command < EVENT_READY_UNI_SEND) return EVENT_STAGE_B;
-    if (command < EVENT_CHECK_HANDSHAKE) return EVENT_CHECK_HANDSHAKE;
+    if (command < EVENT_SEND_COMMAND_F) {
+        return EVENT_SEND_COMMAND_F;
+    }
+    if (command < EVENT_RANGE_40) {
+        return EVENT_SEND_COMMAND_F_ALT;
+    }
+    if (command <= EVENT_RANGE_40_LAST) {
+        return EVENT_RANGE_40;
+    }
+    if (command == EVENT_IGNORED_43) {
+        return EVENT_IGNORED_43;
+    }
+    if (command < EVENT_READY_UNI_SEND) {
+        return EVENT_STAGE_B;
+    }
+    if (command < EVENT_CHECK_HANDSHAKE) {
+        return EVENT_CHECK_HANDSHAKE;
+    }
     return EVENT_SEND_COMMAND_1;
 }
 
-static LinkCmdOutcome handle_link_command(u32 command, u32 untouched_value,
-                                          u32 send_context_a, u32 send_context_b,
+static LinkCmdOutcome handle_link_command(u32 command, u32 untouched_value, u32 send_context_a, u32 send_context_b,
                                           u32 send_context_c, u32 send_context_d) {
     LinkCommandSlotRecord *slot = (LinkCommandSlotRecord *)&eS200BC50;
     LinkCmdOutcome out;
@@ -11038,35 +11722,30 @@ static LinkCmdOutcome handle_link_command(u32 command, u32 untouched_value,
         out = send_link_command(LINK_COMMAND_FOR_EVENT_31);
         word_2010338 = slot->LinkCommand;
         slot->LinkCommand = SLOT_AFTER_EVENT_31;
-        return make_outcome(A_eS200BC50, A_word_2010338,
-                            flags_after_move(out.flags, SLOT_AFTER_EVENT_31));
+        return make_outcome(A_eS200BC50, A_word_2010338, flags_after_move(out.flags, SLOT_AFTER_EVENT_31));
     }
 
     if (command == EVENT_RESTORE_SAVED) {
         /* Restore the saved slot value. */
         u32 saved = word_2010338;
         slot->LinkCommand = saved;
-        return make_outcome(saved, untouched_value,
-                            flags_from_compare(command, EVENT_RESTORE_SAVED));
+        return make_outcome(saved, untouched_value, flags_from_compare(command, EVENT_RESTORE_SAVED));
     }
 
     if (command == EVENT_STAGE_34) {
         slot->LinkCommand = SLOT_AFTER_EVENT_42;
         return make_outcome(A_eS200BC50, untouched_value,
-                            flags_after_move(flags_from_compare(command, EVENT_IGNORED_43),
-                                             SLOT_AFTER_EVENT_42));
+                            flags_after_move(flags_from_compare(command, EVENT_IGNORED_43), SLOT_AFTER_EVENT_42));
     }
 
     if (command == EVENT_STAGE_B) {
         slot->LinkCommand = SLOT_AFTER_EVENT_44;
         return make_outcome(A_eS200BC50, untouched_value,
-                            flags_after_move(flags_from_compare(command, EVENT_STAGE_B),
-                                             SLOT_AFTER_EVENT_44));
+                            flags_after_move(flags_from_compare(command, EVENT_STAGE_B), SLOT_AFTER_EVENT_44));
     }
 
     if (command == EVENT_CHECK_HANDSHAKE) {
-        if (eStruct200FE00.unk_14 == HANDSHAKE_STATUS_READY &&
-            uniConnectionState == HANDSHAKE_CONNECTION_STATE &&
+        if (eStruct200FE00.unk_14 == HANDSHAKE_STATUS_READY && uniConnectionState == HANDSHAKE_CONNECTION_STATE &&
             eStruct200FE00.unk_16 == HANDSHAKE_COUNT_COMPLETE) {
             /* Handshake complete: clear the counter, stage the pending value, send. */
             eStruct200FE00.unk_16 = 0;
@@ -11100,8 +11779,7 @@ static LinkCmdOutcome handle_link_command(u32 command, u32 untouched_value,
 
     /* Nothing to do: the command is left over, the second value is untouched, and the
      * flags come from the last compare the dispatch made. */
-    return make_outcome(command, untouched_value,
-                        flags_from_compare(command, idle_compare_value(command)));
+    return make_outcome(command, untouched_value, flags_from_compare(command, idle_compare_value(command)));
 }
 
 /* register form: on the UNI send event the output values and flags are whatever the register code
@@ -11125,16 +11803,21 @@ Next rfu_handleLinkCallbackCode_8148E74(void) {
 
 /* ── rfu_recvData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_REQ_recvData_result_rfu_recvData;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_REQ_recvData_result_rfu_recvData;
 /* register form: generated wrapper: rfu_REQ_recvData has no typed C interface yet */
-static inline call_rfu_REQ_recvData_result_rfu_recvData call_rfu_REQ_recvData_rfu_recvData(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_REQ_recvData_result_rfu_recvData call_rfu_REQ_recvData_rfu_recvData(u32 r7, u32 r8, u32 r9,
+                                                                                           u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_REQ_recvData);
-    return (call_rfu_REQ_recvData_result_rfu_recvData){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_REQ_recvData_result_rfu_recvData){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_recvData: 08148FB4-08148FC0 THUMB, bn6f libs.s:11022
@@ -11145,25 +11828,29 @@ static inline call_rfu_REQ_recvData_result_rfu_recvData call_rfu_REQ_recvData_rf
  * after the call, so the push and pop go through SP. */
 static u32 rfu_recvData_tail(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12, u32 return_addr) {
     SP -= 4;
-    ST32(SP, return_addr);                        /* push {lr} */
+    ST32(SP, return_addr);                                    /* push {lr} */
     call_rfu_REQ_recvData_rfu_recvData(r7, r8, r9, r11, r12); /* bl rfu_REQ_recvData */
-    u32 saved_return = LD32(SP);                  /* pop {r0} */
+    u32 saved_return = LD32(SP);                              /* pop {r0} */
     SP += 4;
     return saved_return;
 }
 
 Next rfu_recvData(void) {
     u32 return_addr = rfu_recvData_tail(R7, R8, R9, R11, R12, LR);
-    R0 = return_addr;                             /* pop {r0} leaves the saved address in r0 */
-    LR = return_addr;                             /* bx r0: jump to the saved address */
+    R0 = return_addr; /* pop {r0} leaves the saved address in r0 */
+    LR = return_addr; /* bx r0: jump to the saved address */
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_tickLinkStepStates_8148FC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0;
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_81453F0 has no typed C interface yet */
-static inline call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0 call_rfu_stepConnectionStateMachine_81453F0_sub_8148FC0(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0
+call_rfu_stepConnectionStateMachine_81453F0_sub_8148FC0(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                        u32 r12) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
@@ -11174,7 +11861,8 @@ static inline call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0 cal
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_stepConnectionStateMachine_81453F0);
-    return (call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0){R1, R2, R3, R4,  R5,  R6,
+                                                                            R7, R8, R9, R10, R11, R12};
 }
 
 void set_eStruct200FE00_unk04_to_15h(void);
@@ -11183,32 +11871,48 @@ static inline void call_eStruct200FE00_setUnk04To15h_sub_8148FC0(void) {
     set_eStruct200FE00_unk04_to_15h();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result_sub_8148FC0;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8;
+    bool c, v;
+} call_rfu_clearAllSlot_result_sub_8148FC0;
 /* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
 static inline call_rfu_clearAllSlot_result_sub_8148FC0 call_rfu_clearAllSlot_sub_8148FC0(void) {
     GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result_sub_8148FC0){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_clearAllSlot_result_sub_8148FC0){R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 soft_reset_link_state(u32 r6);
-typedef struct { bool c; bool v; } call_rfu_softResetLinkState_result;
+typedef struct {
+    bool c;
+    bool v;
+} call_rfu_softResetLinkState_result;
 /* generated wrapper: rfu_softResetLinkState calls its typed function soft_reset_link_state directly (C values, no guest registers) */
 static inline call_rfu_softResetLinkState_result call_rfu_softResetLinkState(u32 r6) {
     soft_reset_link_state(r6);
-    return (call_rfu_softResetLinkState_result){ false, false };
+    return (call_rfu_softResetLinkState_result){false, false};
 }
 
 u32 clear_rfu_conn_flag(void);
-typedef struct { u32 result; bool z; bool n; } call_rfu_clearConnFlag_result_sub_8148FC0;
+typedef struct {
+    u32 result;
+    bool z;
+    bool n;
+} call_rfu_clearConnFlag_result_sub_8148FC0;
 /* generated wrapper: rfu_clearConnFlag calls its typed function clear_rfu_conn_flag directly (C values, no guest registers) */
 static inline call_rfu_clearConnFlag_result_sub_8148FC0 call_rfu_clearConnFlag_sub_8148FC0(void) {
     u32 result = clear_rfu_conn_flag();
-    return (call_rfu_clearConnFlag_result_sub_8148FC0){ result, result == 0, (s32)result < 0 };
+    return (call_rfu_clearConnFlag_result_sub_8148FC0){result, result == 0, (s32)result < 0};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_updateConnState_result_sub_8148FC0;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_updateConnState_result_sub_8148FC0;
 /* register form: generated wrapper: rfu_updateConnState has no typed C interface yet */
-static inline call_rfu_updateConnState_result_sub_8148FC0 call_rfu_updateConnState_sub_8148FC0(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_updateConnState_result_sub_8148FC0 call_rfu_updateConnState_sub_8148FC0(u32 r0, u32 r3, u32 r4,
+                                                                                               u32 r5, u32 r6, u32 r7,
+                                                                                               u32 r8, u32 r9, u32 r11,
+                                                                                               u32 r12) {
     R0 = r0;
     R3 = r3;
     R4 = r4;
@@ -11220,7 +11924,8 @@ static inline call_rfu_updateConnState_result_sub_8148FC0 call_rfu_updateConnSta
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_updateConnState);
-    return (call_rfu_updateConnState_result_sub_8148FC0){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_updateConnState_result_sub_8148FC0){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Result of one connection-state step, written back by the adapter. */
@@ -11241,8 +11946,7 @@ static Nzcv cmp_flags(u32 a, u32 b) {
 }
 
 static bool same_flags(Nzcv x, Nzcv y) {
-    return x.negative == y.negative && x.zero == y.zero &&
-           x.carry == y.carry && x.overflow == y.overflow;
+    return x.negative == y.negative && x.zero == y.zero && x.carry == y.carry && x.overflow == y.overflow;
 }
 
 /* Some combinations (e.g. */
@@ -11265,9 +11969,8 @@ static void cmp_operands_for(Nzcv want, u32 *a_out, u32 *b_out) {
  * Steps the state machine, then acts on the connection state stored at
  * eS200BC50 + 0x8: states 0x09, 0x0B, 0x30 and 0x32 have handlers and any
  * other state does nothing. */
-ConnStepResult connection_state_step_sub_8148FC0(u32 return_address,
-                                            u32 r4, u32 r5, u32 r6, u32 r7,
-                                            u32 r8, u32 r9, u32 r11, u32 r12) {
+ConnStepResult connection_state_step_sub_8148FC0(u32 return_address, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
+                                                 u32 r11, u32 r12) {
     ConnStepResult out;
     Nzcv flags = {false, false, false, false};
     call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0 step =
@@ -11288,9 +11991,8 @@ ConnStepResult connection_state_step_sub_8148FC0(u32 return_address,
     switch (state) {
     case 0x09: {
         /* Connection update: state becomes 0x0A; flags come from the update call. */
-        call_rfu_updateConnState_result_sub_8148FC0 update =
-            call_rfu_updateConnState_sub_8148FC0(1, step.r3, step.r4, step.r5, step.r6,
-                                     step.r7, step.r8, step.r9, step.r11, step.r12);
+        call_rfu_updateConnState_result_sub_8148FC0 update = call_rfu_updateConnState_sub_8148FC0(
+            1, step.r3, step.r4, step.r5, step.r6, step.r7, step.r8, step.r9, step.r11, step.r12);
         ST16(A_eS200BC50 + 0x8, 0x0A);
         flags.carry = update.c;
         flags.overflow = update.v;
@@ -11344,11 +12046,13 @@ Next rfu_tickLinkStepStates_8148FC0(void) {
 
 /* ── rfu_readyUniSendIfFlagged ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_rfu_uniProcessRecvChunk_result;
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r7;
+} call_rfu_uniProcessRecvChunk_result;
 /* register form: generated wrapper: rfu_uniProcessRecvChunk has no typed C interface yet */
 static inline call_rfu_uniProcessRecvChunk_result call_rfu_uniProcessRecvChunk(void) {
     GUEST_CALL(rfu_uniProcessRecvChunk);
-    return (call_rfu_uniProcessRecvChunk_result){ R0, R3, R4, R5, R6, R7 };
+    return (call_rfu_uniProcessRecvChunk_result){R0, R3, R4, R5, R6, R7};
 }
 
 CompareOperands_rfu_UNI_readySendData rfu_ready_send_data(u32 slot_index);
@@ -11357,7 +12061,10 @@ static inline void call_rfu_UNI_readySendData(u32 slot_index) {
     rfu_ready_send_data((u8)slot_index);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_sendLinkState_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_sendLinkState_result;
 /* register form: generated wrapper: rfu_sendLinkState has no typed C interface yet */
 static inline call_rfu_sendLinkState_result call_rfu_sendLinkState(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -11367,7 +12074,8 @@ static inline call_rfu_sendLinkState_result call_rfu_sendLinkState(u32 r0, u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_sendLinkState);
-    return (call_rfu_sendLinkState_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_sendLinkState_result){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_readyUniSendIfFlagged (0814912C): if the receive-chunk routine reports a
@@ -11402,10 +12110,10 @@ void advance_tick_counter(void);
  * Takes one received chunk through the UNI state machine. */
 
 enum {
-    UNI_STATE_IDLE          = 0x8F, /* connection idle: nothing to process */
-    UNI_STATE_PUSH_FAILED   = 0x83, /* queue push failed */
-    RECV_LINK_BUFFER_BYTES  = 0x40, /* size handed over when preparing the link state */
-    COMPLETION_PACKET_BYTES = 0x0C  /* packet queued for sending */
+    UNI_STATE_IDLE = 0x8F,         /* connection idle: nothing to process */
+    UNI_STATE_PUSH_FAILED = 0x83,  /* queue push failed */
+    RECV_LINK_BUFFER_BYTES = 0x40, /* size handed over when preparing the link state */
+    COMPLETION_PACKET_BYTES = 0x0C /* packet queued for sending */
 };
 
 /* Take one received chunk through the UNI state machine.
@@ -11416,14 +12124,16 @@ struct RecvChunkResult process_recv_chunk(void) {
     RfuSlotState *info;
 
     /* Nothing to do while the connection is idle. */
-    if (uniConnectionState == UNI_STATE_IDLE)
-        return (struct RecvChunkResult){ 0, 0 };
+    if (uniConnectionState == UNI_STATE_IDLE) {
+        return (struct RecvChunkResult){0, 0};
+    }
 
     /* Find this slot's receive buffer; stop if no chunk is pending. */
     slot = rfuSlotId;
     info = off_2010CA0[slot];
-    if (info->unk_12 == 0)
-        return (struct RecvChunkResult){ 0, 0 };
+    if (info->unk_12 == 0) {
+        return (struct RecvChunkResult){0, 0};
+    }
 
     /* A chunk is pending: clear its new-data flag. */
     clear_recv_new_data_flag(slot);
@@ -11447,7 +12157,7 @@ struct RecvChunkResult process_recv_chunk(void) {
         /* Sync the fresh-sequence byte with the link state and reset the counter. */
         byte_2010220[0] = unk_20103A0.unk_3C;
         word_2010420[0] = 0;
-        return (struct RecvChunkResult){ 1, 0 };
+        return (struct RecvChunkResult){1, 0};
     }
 
     /* Out of sequence: count the chunk in the statistics halfwords. */
@@ -11457,7 +12167,7 @@ struct RecvChunkResult process_recv_chunk(void) {
     } else {
         word_2010428[0]++;
     }
-    return (struct RecvChunkResult){ 1, -1 };
+    return (struct RecvChunkResult){1, -1};
 }
 
 /* r0 = 1 if a chunk was pending, else 0.
@@ -11493,7 +12203,7 @@ static inline void call_rfu_STC_clearAPIVariables(void) {
 enum {
     RFU_SLOT_COUNT_rfu_initializeAPI = 4,
 
-    RFU_SIZE_WITH_INTR = 0xE64,     /* work area size if the interrupt code is copied into it */
+    RFU_SIZE_WITH_INTR = 0xE64, /* work area size if the interrupt code is copied into it */
     RFU_SIZE_WITHOUT_INTR = 0x504,
 
     /* sizes of the pieces inside the work area */
@@ -11527,9 +12237,9 @@ typedef struct {
 /* Fixed state, layout as this function uses it. */
 typedef struct {
     u8 pad_00[RFU_FAST_COPY_POINTER_OFFSET];
-    u32 fastCopyFunction;                            /* Thumb pointer to the code below */
-    u16 fastCopyCode[RFU_FAST_COPY_CODE_HALFWORDS];  /* RAM copy of rfu_STC_fastCopy */
-    u32 stwiBuffer;                                  /* address of the STWI driver's buffer */
+    u32 fastCopyFunction;                           /* Thumb pointer to the code below */
+    u16 fastCopyCode[RFU_FAST_COPY_CODE_HALFWORDS]; /* RAM copy of rfu_STC_fastCopy */
+    u32 stwiBuffer;                                 /* address of the STWI driver's buffer */
 } RfuInitFixedArea;
 
 /* Returns the status plus the two leftover values the original also hands back.
@@ -11545,13 +12255,15 @@ RfuInitResult rfu_initialize(RfuWorkArea *workArea, u32 sizeArg, u32 *interruptT
     u16 halfwords;
 
     /* The work area must be word-aligned, and not in EWRAM if interrupt code goes in it. */
-    if (((workAddress & RFU_ADDRESS_REGION_MASK) == RFU_EWRAM_REGION && copyInterrupt != 0)
-        || (workAddress & RFU_WORD_ALIGN_MASK) != 0)
-        return (RfuInitResult){ RFU_INIT_ERR_ADDRESS, size, copyInterruptArg << 24 };
+    if (((workAddress & RFU_ADDRESS_REGION_MASK) == RFU_EWRAM_REGION && copyInterrupt != 0) ||
+        (workAddress & RFU_WORD_ALIGN_MASK) != 0) {
+        return (RfuInitResult){RFU_INIT_ERR_ADDRESS, size, copyInterruptArg << 24};
+    }
 
     requiredSize = copyInterrupt != 0 ? RFU_SIZE_WITH_INTR : RFU_SIZE_WITHOUT_INTR;
-    if (size < requiredSize)
-        return (RfuInitResult){ RFU_INIT_ERR_SIZE, size, requiredSize };
+    if (size < requiredSize) {
+        return (RfuInitResult){RFU_INIT_ERR_SIZE, size, requiredSize};
+    }
 
     /* Carve the work area into its parts and record their addresses. */
     dword_2010CC0 = (RfuLinkStatus *)workArea->linkStatus;
@@ -11584,23 +12296,24 @@ RfuInitResult rfu_initialize(RfuWorkArea *workArea, u32 sizeArg, u32 *interruptT
     /* Copy the Thumb routine rfu_STC_fastCopy into RAM (it ends where the next function begins). */
     dest = ((RfuInitFixedArea *)dword_2010CC8)->fastCopyCode;
     halfwords = ((A_rfu_REQ_changeMasterSlave + RFU_THUMB_BIT) - (A_rfu_STC_fastCopy + RFU_THUMB_BIT)) >> 1;
-    while (halfwords-- != 0)
+    while (halfwords-- != 0) {
         *dest++ = *fastCopyRoutine++;
+    }
 
     /* Store a Thumb function pointer to the RAM copy. */
     fixedArea = (RfuInitFixedArea *)dword_2010CC8;
     fixedArea->fastCopyFunction = (uintptr_t)fixedArea->fastCopyCode + RFU_THUMB_BIT;
 
     /* The exhausted copy counter has wrapped around and is one of the leftover values. */
-    return (RfuInitResult){ RFU_INIT_OK, A_dword_2010CC8, halfwords };
+    return (RfuInitResult){RFU_INIT_OK, A_dword_2010CC8, halfwords};
 }
 
 /* rfu_initializeAPI(r0 = work area, r1 = its size, r2 = interrupt table, r3 = copy interrupt flag)
  * -> r0 = status */
 Next rfu_initializeAPI(void) {
     R12 = R2;
-    RfuInitResult result = rfu_initialize(G(RfuWorkArea, R0), R1, G(u32, R12), R3,
-                                          G(u16, (A_rfu_STC_fastCopy + RFU_THUMB_BIT) & ~1u));
+    RfuInitResult result =
+        rfu_initialize(G(RfuWorkArea, R0), R1, G(u32, R12), R3, G(u16, (A_rfu_STC_fastCopy + RFU_THUMB_BIT) & ~1u));
     R0 = result.status;
     R2 = result.size_or_state_address;
     R3 = result.required_size;
@@ -11654,8 +12367,9 @@ void clear_rfu_api_variables(void) {
     ST8((u32)(uintptr_t)dword_2010CC4 + 9, 0);
     /* Four halfword flags at +0x12..+0x18 of the link-state block
      * (the pointer is re-read every iteration, as the original does). */
-    for (u32 i = 0; i < 4; i++)
+    for (u32 i = 0; i < 4; i++) {
         ST16((u32)(uintptr_t)dword_2010CC4 + 0x12 + 2 * i, 0);
+    }
 
     REG_IME = saved_ime;
 }
@@ -11723,21 +12437,23 @@ typedef struct {
 u32 read_drac_ack(u8 *out_ptr) {
     *out_ptr = 0;
 
-    if (((DracLinkState *)dword_2010CC0)->State != DRAC_STATE_READY)
+    if (((DracLinkState *)dword_2010CC0)->State != DRAC_STATE_READY) {
         return DRAC_STATUS_NOT_READY;
+    }
 
     Rec_read_drac_ack_recv *recv = call_rfu_getSTWIRecvBuffer();
     u8 command = recv->unk_00;
 
-    if (command != DRAC_CMD_DATA_READY_AND_CHANGE &&
-        command != DRAC_CMD_RESUME_RETRANSMIT_AND_CHANGE)
+    if (command != DRAC_CMD_DATA_READY_AND_CHANGE && command != DRAC_CMD_RESUME_RETRANSMIT_AND_CHANGE) {
         return DRAC_STATUS_BAD_CMD;
+    }
 
     /* Replies without payload data use the ACK from the link state. */
-    if (recv->unk_01 == 0)
+    if (recv->unk_01 == 0) {
         *out_ptr = ((DracLinkState *)dword_2010CC0)->Ack;
-    else
+    } else {
         *out_ptr = recv->unk_04;
+    }
 
     return 0;
 }
@@ -11749,13 +12465,15 @@ Next rfu_UNI_PARENT_getDRAC_ACK(void) {
 
 /* ── rfu_setTimerInterrupt ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5; } call_STWI_init_timer_result;
+typedef struct {
+    u32 r2, r3, r5;
+} call_STWI_init_timer_result;
 /* register form: generated wrapper: STWI_init_timer has no typed C interface yet */
 static inline call_STWI_init_timer_result call_STWI_init_timer(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(STWI_init_timer);
-    return (call_STWI_init_timer_result){ R2, R3, R5 };
+    return (call_STWI_init_timer_result){R2, R3, R5};
 }
 
 /* Passes the low byte of the second argument as the timer id.
@@ -11838,10 +12556,11 @@ void set_rfu_req_callback_bit(bool enable) {
     u8 *req_flags = (u8 *)dword_2010CC4;
     u8 flags = *req_flags;
 
-    if (enable)
+    if (enable) {
         flags |= RFU_REQ_CALLBACK_BIT;
-    else
+    } else {
         flags &= ~RFU_REQ_CALLBACK_BIT;
+    }
 
     *req_flags = flags;
 }
@@ -11861,15 +12580,19 @@ static inline void call_STWI_set_Callback_M_rfu_STC_REQ_callback(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
-static inline call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback call_rfu_callFuncByPtr_814DA68_rfu_STC_REQ_callback(u32 r1, u32 r2) {
+static inline call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback
+call_rfu_callFuncByPtr_814DA68_rfu_STC_REQ_callback(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback){
+        R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
-
 
 /* register form: the handler reached through rfu_callFuncByPtr_814DA68 receives the request id in r0
  * (and the flags of `mov r1, r4`), which the generated wrapper has no parameters for. */
@@ -11894,7 +12617,8 @@ RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult) {
         u32 handler = LD32(LD32(A_dword_2010CC8));
 
         set_req_handler_entry_state(reqId, reqResult);
-        call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback call = call_rfu_callFuncByPtr_814DA68_rfu_STC_REQ_callback(reqResult, handler);
+        call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback call =
+            call_rfu_callFuncByPtr_814DA68_rfu_STC_REQ_callback(reqResult, handler);
 
         result.r1 = call.r1;
         result.flagsNZ = call.n ? 0x80000000u : (call.z ? 0u : 1u);
@@ -11914,7 +12638,7 @@ RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult) {
 Next rfu_STC_REQ_callback(void) {
     u32 returnAddress = LR;
     RfuReqCallbackResult r = handle_rfu_request_done((u8)R0, (u16)R1);
-    R0 = returnAddress;   /* the original's `pop {r0}; bx r0` leaves the return address in r0 */
+    R0 = returnAddress; /* the original's `pop {r0}; bx r0` leaves the return address in r0 */
     R1 = r.r1;
     SET_FLAGS_NZ(r.flagsNZ);
     cpu.c = r.carry;
@@ -11924,30 +12648,36 @@ Next rfu_STC_REQ_callback(void) {
 
 /* ── rfu_CB_defaultCallback ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback;
+typedef struct {
+    u32 r2, r3, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
-static inline call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback call_rfu_callFuncByPtr_814DA68_rfu_CB_defaultCallback(u32 r1, u32 r2) {
+static inline call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback
+call_rfu_callFuncByPtr_814DA68_rfu_CB_defaultCallback(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback){R2, R3, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r12;
+} call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback;
 /* register form: generated wrapper: rfu_STC_removeLinkData has no typed C interface yet */
-static inline call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback call_rfu_STC_removeLinkData_rfu_CB_defaultCallback(u32 r0, u32 r1) {
+static inline call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback
+call_rfu_STC_removeLinkData_rfu_CB_defaultCallback(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_removeLinkData);
-    return (call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback){ R2, R3, R4, R5, R6, R7, R8, R12 };
+    return (call_rfu_STC_removeLinkData_result_rfu_CB_defaultCallback){R2, R3, R4, R5, R6, R7, R8, R12};
 }
 
 /* Result of rfu_default_callback: values the adapter must write back to the
  * registers, plus the operands of the final CMP that sets N/Z/C/V. */
 typedef struct {
-    u32 r1;      /* r1 on exit */
-    u32 r3;      /* r3 on exit (a callee's value if one was called last) */
-    u32 cmp_a;   /* flags on exit are those of CMP cmp_a, cmp_b */
+    u32 r1;    /* r1 on exit */
+    u32 r3;    /* r3 on exit (a callee's value if one was called last) */
+    u32 cmp_a; /* flags on exit are those of CMP cmp_a, cmp_b */
     u32 cmp_b;
 } RfuDefaultCallbackResult;
 
@@ -11957,13 +12687,13 @@ typedef struct {
  * event handled. Any other event is ignored. */
 static RfuDefaultCallbackResult rfu_default_callback(u8 event, u16 param) {
     RfuDefaultCallbackResult res;
-    u32 last_r3 = param;   /* r3 as left by the most recent callee */
+    u32 last_r3 = param; /* r3 as left by the most recent callee */
 
     if (event != 0xFF) {
         /* Not our event: hand the inputs back unchanged. */
         res.r1 = (u32)param << 16;
         res.r3 = param;
-        res.cmp_a = event;     /* CMP event, 0xFF */
+        res.cmp_a = event; /* CMP event, 0xFF */
         res.cmp_b = 0xFF;
         return res;
     }
@@ -11972,8 +12702,7 @@ static RfuDefaultCallbackResult rfu_default_callback(u8 event, u16 param) {
     u8 status = LD8((u32)(uintptr_t)dword_2010CC4);
     if (status & 8) {
         call_rfu_callFuncByPtr_814DA68_result_rfu_CB_defaultCallback notify =
-            call_rfu_callFuncByPtr_814DA68_rfu_CB_defaultCallback(param,
-                                           LD32((u32)(uintptr_t)dword_2010CC8));
+            call_rfu_callFuncByPtr_814DA68_rfu_CB_defaultCallback(param, LD32((u32)(uintptr_t)dword_2010CC8));
         last_r3 = notify.r3;
     }
 
@@ -11995,7 +12724,7 @@ static RfuDefaultCallbackResult rfu_default_callback(u8 event, u16 param) {
 
     res.r1 = handled;
     res.r3 = last_r3;
-    res.cmp_a = 4;   /* the loop ends with CMP 4, 3: N=0 Z=0 C=1 V=0 */
+    res.cmp_a = 4; /* the loop ends with CMP 4, 3: N=0 Z=0 C=1 V=0 */
     res.cmp_b = 3;
     return res;
 }
@@ -12005,18 +12734,22 @@ Next rfu_CB_defaultCallback(void) {
     RfuDefaultCallbackResult res = rfu_default_callback((u8)R0, (u16)R1);
     R1 = res.r1;
     R3 = res.r3;
-    R0 = LR;   /* the original pops the return address into r0 before bx r0 */
+    R0 = LR; /* the original pops the return address into r0 before bx r0 */
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_waitREQComplete ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool z, n, c, v; } call_STWI_poll_CommandEnd_result_rfu_waitREQComplete;
+typedef struct {
+    u32 r2, r3;
+    bool z, n, c, v;
+} call_STWI_poll_CommandEnd_result_rfu_waitREQComplete;
 /* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
 static inline call_STWI_poll_CommandEnd_result_rfu_waitREQComplete call_STWI_poll_CommandEnd_rfu_waitREQComplete(void) {
     GUEST_CALL(STWI_poll_CommandEnd);
-    return (call_STWI_poll_CommandEnd_result_rfu_waitREQComplete){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_poll_CommandEnd_result_rfu_waitREQComplete){
+        R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_waitREQComplete: 08149568-0814957C THUMB, bn6f libs.s:11809
@@ -12027,13 +12760,12 @@ static inline call_STWI_poll_CommandEnd_result_rfu_waitREQComplete call_STWI_pol
  * as the original pops it into r1 and branches through it.
  */
 
-#define RFU_REQ_STATUS_OFFSET 0x1C   /* halfword: request status in the RFU state block */
-
+#define RFU_REQ_STATUS_OFFSET 0x1C /* halfword: request status in the RFU state block */
 
 RfuWaitResult rfu_wait_req_complete(u32 return_addr) {
     RfuWaitResult result;
 
-    call_STWI_poll_CommandEnd_rfu_waitREQComplete();   /* wait for the RFU command to end */
+    call_STWI_poll_CommandEnd_rfu_waitREQComplete(); /* wait for the RFU command to end */
 
     result.status = LD16((u32)(uintptr_t)dword_2010CC4 + RFU_REQ_STATUS_OFFSET);
     result.return_addr = return_addr;
@@ -12084,10 +12816,7 @@ Next rfu_REQ_RFUStatus(void) {
  * Callers also see the command-state address left by the poll, which keeps its
  * entry value when no poll is made. */
 
-enum {
-    RFU_READY_STATE = 0x93,
-    RFU_STATUS_FAILED = 0xFF
-};
+enum { RFU_READY_STATE = 0x93, RFU_STATUS_FAILED = 0xFF };
 
 CommandEndPoll poll_command_end(void);
 
@@ -12098,16 +12827,18 @@ static Rec_rfu_state_block_result *rfu_state_block(void) {
 }
 
 u32 rfu_get_status(u8 *status_out, u32 command_state_addr) {
-    if (rfu_state_block()->unk_00 != RFU_READY_STATE)
+    if (rfu_state_block()->unk_00 != RFU_READY_STATE) {
         return command_state_addr;
+    }
 
     CommandEndPoll poll = poll_command_end();
 
     /* Only the low 16 bits of the poll result matter. */
-    if ((u16)poll.result == 0)
+    if ((u16)poll.result == 0) {
         *status_out = rfu_state_block()->unk_07;
-    else
+    } else {
         *status_out = RFU_STATUS_FAILED;
+    }
 
     return poll.state_addr;
 }
@@ -12133,17 +12864,18 @@ static inline void call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(u32 sou
  * set bit 7 of the link-status byte. Results are not returned in registers
  * (the original clobbers r0 and sets no flags for callers). */
 
-#define INHERIT_CHECK_IWRAM_BASE  0x03000000u  /* start of the checksummed IWRAM block */
-#define INHERIT_CHECK_HALFWORDS   0x5Au        /* 90 halfwords = 180 bytes summed */
-#define INHERIT_CHECK_MODE        0x5Au        /* SWI_CpuSet mode/count argument */
+#define INHERIT_CHECK_IWRAM_BASE 0x03000000u /* start of the checksummed IWRAM block */
+#define INHERIT_CHECK_HALFWORDS  0x5Au       /* 90 halfwords = 180 bytes summed */
+#define INHERIT_CHECK_MODE       0x5Au       /* SWI_CpuSet mode/count argument */
 
 /* Compare the NUL-terminated string in ROM at `rom` with the bytes at `ram`.
  * The string is compared up to, but not including, its terminating zero. */
 static bool inherit_string_matches(u32 rom, u32 ram) {
     u8 expected = LD8(rom);
     while (expected != 0) {
-        if (expected != LD8(ram))
+        if (expected != LD8(ram)) {
             return false;
+        }
         rom++;
         ram++;
         expected = LD8(rom);
@@ -12164,17 +12896,18 @@ static u16 inherit_iwram_checksum(void) {
 
 static void inherit_link_status_check(void) {
     /* The name string in ROM must match the RAM copy. */
-    if (!inherit_string_matches(A_byte_81C03D8, A_byte_30000F0))
+    if (!inherit_string_matches(A_byte_81C03D8, A_byte_30000F0)) {
         return;
+    }
 
     /* The checksum must match the value stored in IWRAM. */
-    if (inherit_iwram_checksum() != byte_30000FA)
+    if (inherit_iwram_checksum() != byte_30000FA) {
         return;
+    }
 
     /* Copy the block with CpuSet, then mark the link status as set. */
-    call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(INHERIT_CHECK_IWRAM_BASE,
-                    (u32)(uintptr_t)dword_2010CC0,
-                    INHERIT_CHECK_MODE);
+    call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(INHERIT_CHECK_IWRAM_BASE, (u32)(uintptr_t)dword_2010CC0,
+                                                          INHERIT_CHECK_MODE);
 
     u8 *status_ptr = (u8 *)dword_2010CC4;
     *status_ptr = *status_ptr | 0x80;
@@ -12199,20 +12932,25 @@ static inline void call_AgbRFU_SoftReset_rfu_REQ_stopMode(void) {
     rfu_soft_reset();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8; } call_rfu_STC_clearAPIVariables_result_rfu_REQ_stopMode;
+typedef struct {
+    u32 r4, r5, r6, r7, r8;
+} call_rfu_STC_clearAPIVariables_result_rfu_REQ_stopMode;
 /* register form: generated wrapper: rfu_STC_clearAPIVariables has no typed C interface yet */
-static inline call_rfu_STC_clearAPIVariables_result_rfu_REQ_stopMode call_rfu_STC_clearAPIVariables_rfu_REQ_stopMode(void) {
+static inline call_rfu_STC_clearAPIVariables_result_rfu_REQ_stopMode call_rfu_STC_clearAPIVariables_rfu_REQ_stopMode(
+    void) {
     GUEST_CALL(rfu_STC_clearAPIVariables);
-    return (call_rfu_STC_clearAPIVariables_result_rfu_REQ_stopMode){ R4, R5, R6, R7, R8 };
+    return (call_rfu_STC_clearAPIVariables_result_rfu_REQ_stopMode){R4, R5, R6, R7, R8};
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r12; } call_AgbRFU_checkID_result_rfu_REQ_stopMode;
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r7, r8, r12;
+} call_AgbRFU_checkID_result_rfu_REQ_stopMode;
 /* register form: generated wrapper: AgbRFU_checkID has no typed C interface yet */
 static inline call_AgbRFU_checkID_result_rfu_REQ_stopMode call_AgbRFU_checkID_rfu_REQ_stopMode(u32 r0, u32 r6) {
     R0 = r0;
     R6 = r6;
     GUEST_CALL(AgbRFU_checkID);
-    return (call_AgbRFU_checkID_result_rfu_REQ_stopMode){ R0, R3, R4, R5, R6, R7, R8, R12 };
+    return (call_AgbRFU_checkID_result_rfu_REQ_stopMode){R0, R3, R4, R5, R6, R7, R8, R12};
 }
 
 void stwi_set_callback(u32 callback);
@@ -12221,7 +12959,9 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_stopMode(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_StopModeREQ_result;
+typedef struct {
+    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_send_StopModeREQ_result;
 /* register form: generated wrapper: STWI_send_StopModeREQ has no typed C interface yet */
 static inline call_STWI_send_StopModeREQ_result call_STWI_send_StopModeREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -12230,21 +12970,21 @@ static inline call_STWI_send_StopModeREQ_result call_STWI_send_StopModeREQ(u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_StopModeREQ);
-    return (call_STWI_send_StopModeREQ_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_send_StopModeREQ_result){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 enum {
-    REQ_STOP_MODE = 0x3D,            /* request command id reported to the request callback */
-    STOP_MODE_ERR_IME_DISABLED = 6,  /* request result: interrupts are master-disabled */
-    ADAPTER_ID = 0x8001,             /* AgbRFU_checkID result when the wireless adapter answers */
+    REQ_STOP_MODE = 0x3D,           /* request command id reported to the request callback */
+    STOP_MODE_ERR_IME_DISABLED = 6, /* request result: interrupts are master-disabled */
+    ADAPTER_ID = 0x8001,            /* AgbRFU_checkID result when the wireless adapter answers */
     ADAPTER_ID_CHECK_TRIES = 8,
     SIO_MODE_MULTIPLAYER = 0x2000,
     oSTWIWork_TimerSelect = 0x0A,
     oSTWIWork_Error = 0x12,
 };
 
-#define TIMER_START_1024_CYCLES 0x830000      /* reload 0, control: enable, 1/1024 prescaler */
-#define TIMER_WAIT_LIMIT        0x105FFFFu    /* compared against the counter shifted up by 16 */
+#define TIMER_START_1024_CYCLES 0x830000   /* reload 0, control: enable, 1/1024 prescaler */
+#define TIMER_WAIT_LIMIT        0x105FFFFu /* compared against the counter shifted up by 16 */
 
 RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 /* generated wrapper: rfu_STC_REQ_callback calls its typed function handle_rfu_request_done directly (C values, no guest registers) */
@@ -12275,7 +13015,8 @@ void request_stop_mode(u32 r9, u32 r11) {
 
     call_AgbRFU_SoftReset_rfu_REQ_stopMode();
     call_rfu_STC_clearAPIVariables_result_rfu_REQ_stopMode cleared = call_rfu_STC_clearAPIVariables_rfu_REQ_stopMode();
-    call_AgbRFU_checkID_result_rfu_REQ_stopMode id = call_AgbRFU_checkID_rfu_REQ_stopMode(ADAPTER_ID_CHECK_TRIES, cleared.r6);
+    call_AgbRFU_checkID_result_rfu_REQ_stopMode id =
+        call_AgbRFU_checkID_rfu_REQ_stopMode(ADAPTER_ID_CHECK_TRIES, cleared.r6);
 
     if (id.r0 != ADAPTER_ID) {
         /* No adapter: put the serial port back in multiplayer mode and report success. */
@@ -12298,15 +13039,16 @@ Next rfu_REQ_stopMode(void) {
 RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
 enum {
-    STOP_MODE_SIOCNT = 0x2000  /* serial control value that stops the link */
+    STOP_MODE_SIOCNT = 0x2000 /* serial control value that stops the link */
 };
 
 /* rfu_CB_stopMode: when the request result is zero, write the stop value to
  * the serial control register. Then always pass the request on to the RFU
  * STC request callback. */
 static RfuReqCallbackResult rfu_CB_stop_mode(u32 mode, u32 value) {
-    if (value == 0)
+    if (value == 0) {
         REG_SIOCNT = STOP_MODE_SIOCNT;
+    }
     return handle_rfu_request_done(mode, value);
 }
 
@@ -12332,19 +13074,25 @@ static inline void call_AgbRFU_SoftReset(void) {
     rfu_soft_reset();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8; } call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID;
+typedef struct {
+    u32 r4, r5, r6, r7, r8;
+} call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID;
 /* register form: generated wrapper: rfu_STC_clearAPIVariables has no typed C interface yet */
-static inline call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID call_rfu_STC_clearAPIVariables_rfu_REQBN_softReset_and_checkID(void) {
+static inline call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID
+call_rfu_STC_clearAPIVariables_rfu_REQBN_softReset_and_checkID(void) {
     GUEST_CALL(rfu_STC_clearAPIVariables);
-    return (call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID){ R4, R5, R6, R7, R8 };
+    return (call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID){R4, R5, R6, R7, R8};
 }
 
 u32 check_wireless_adapter_id(u8 max_msec, u32 id);
-typedef struct { u32 result; u32 value; } call_AgbRFU_checkID_result;
+typedef struct {
+    u32 result;
+    u32 value;
+} call_AgbRFU_checkID_result;
 /* generated wrapper: AgbRFU_checkID calls its typed function check_wireless_adapter_id directly (C values, no guest registers) */
 static inline call_AgbRFU_checkID_result call_AgbRFU_checkID(u32 max_msec, u32 id) {
     u32 result = check_wireless_adapter_id((u8)max_msec, id);
-    return (call_AgbRFU_checkID_result){ result, 0 };
+    return (call_AgbRFU_checkID_result){result, 0};
 }
 
 /* Note on the failed check: the only captured call was "out of domain", so nothing
@@ -12352,9 +13100,8 @@ static inline call_AgbRFU_checkID_result call_AgbRFU_checkID(u32 max_msec, u32 i
  * against the assembly found none, so the logic is unchanged. This function is
  * still UNVERIFIED by test: it needs a comparable snapshot or a manual review. */
 
-#define RFU_ID_CHECK_TIMEOUT 0x1E     /* argument given to AgbRFU_checkID */
-#define SIO_MULTIPLAYER_MODE 0x2000   /* SIOCNT value written when the ID check returns 0 */
-
+#define RFU_ID_CHECK_TIMEOUT 0x1E   /* argument given to AgbRFU_checkID */
+#define SIO_MULTIPLAYER_MODE 0x2000 /* SIOCNT value written when the ID check returns 0 */
 
 /* Soft-reset the wireless adapter, clear the library's state and check the adapter's ID.
  * If the check returns 0, the serial port is put into multiplayer mode.
@@ -12371,7 +13118,8 @@ RfuResetResult soft_reset_and_check_id(u32 r2, u32 r3) {
     }
 
     call_AgbRFU_SoftReset();
-    call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID cleared = call_rfu_STC_clearAPIVariables_rfu_REQBN_softReset_and_checkID();
+    call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID cleared =
+        call_rfu_STC_clearAPIVariables_rfu_REQBN_softReset_and_checkID();
     call_AgbRFU_checkID_result check = call_AgbRFU_checkID(RFU_ID_CHECK_TIMEOUT, cleared.r6);
 
     result.status = check.result;
@@ -12380,7 +13128,7 @@ RfuResetResult soft_reset_and_check_id(u32 r2, u32 r3) {
 
     if (check.result == 0) {
         REG_SIOCNT = SIO_MULTIPLAYER_MODE;
-        result.r3 = SIO_MULTIPLAYER_MODE;   /* the original leaves the value in r3 */
+        result.r3 = SIO_MULTIPLAYER_MODE; /* the original leaves the value in r3 */
     }
     return result;
 }
@@ -12407,8 +13155,8 @@ void stwi_send_reset_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 /* Reset the RFU link: point the STWI callback at rfu_CB_reset (Thumb bit set),
  * then send the reset request. The caller's values are handed on to the
  * request unchanged. */
-void send_rfu_reset_request(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c,
-                                   u32 passthrough_d, u32 passthrough_e) {
+void send_rfu_reset_request(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d,
+                            u32 passthrough_e) {
     call_STWI_set_Callback_M_rfu_REQ_reset(A_rfu_CB_reset + 1);
     stwi_send_reset_request(passthrough_a, passthrough_b, passthrough_c, passthrough_d, passthrough_e);
 }
@@ -12433,8 +13181,8 @@ enum {
  * library's state, then pass the command and result on to the game's callback.
  * The clear's two leftover values are stored before the callback runs, so that a
  * dispatched handler can still replace them. Returns what the dispatcher leaves. */
-static RfuReqCallbackResult rfu_reset_complete(u8 req_command, u16 req_result,
-                                               u32 *leftover_size, u32 *leftover_value) {
+static RfuReqCallbackResult rfu_reset_complete(u8 req_command, u16 req_result, u32 *leftover_size,
+                                               u32 *leftover_value) {
     if (req_result == 0) {
         clear_rfu_api_variables();
         *leftover_size = CLEAR_LEFTOVER_SIZE;
@@ -12465,9 +13213,12 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_configSystem(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemConfigREQ_result;
+typedef struct {
+    u32 r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_send_SystemConfigREQ_result;
 /* register form: generated wrapper: STWI_send_SystemConfigREQ has no typed C interface yet */
-static inline call_STWI_send_SystemConfigREQ_result call_STWI_send_SystemConfigREQ(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_SystemConfigREQ_result call_STWI_send_SystemConfigREQ(u32 r0, u32 r1, u32 r2, u32 r7,
+                                                                                   u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -12477,7 +13228,7 @@ static inline call_STWI_send_SystemConfigREQ_result call_STWI_send_SystemConfigR
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_SystemConfigREQ);
-    return (call_STWI_send_SystemConfigREQ_result){ R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_send_SystemConfigREQ_result){R6, R7, R8, R9, R10, R11, R12};
 }
 
 u32 bios_div_SWI_Div(u32 number, u32 denom);
@@ -12494,14 +13245,12 @@ static inline u32 call_SWI_Div(u32 number, u32 denom) {
 /* Send the wireless adapter's system configuration request, then derive the
  * watch interval from the MC timer (1 if the timer is 0).
  * r7-r9, r11 and r12 are only handed through to the request sender. */
-void rfu_req_config_system(u32 availSlotFlag, u32 maxMFrame, u32 mcTimer,
-                                  u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+void rfu_req_config_system(u32 availSlotFlag, u32 maxMFrame, u32 mcTimer, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     u8 frames = (u8)maxMFrame;
     u8 timer = (u8)mcTimer;
 
     call_STWI_set_Callback_M_rfu_REQ_configSystem(A_rfu_STC_REQ_callback + 1);
-    call_STWI_send_SystemConfigREQ((availSlotFlag & 3) | 0x3C, frames, timer,
-                                   r7, r8, r9, r11, r12);
+    call_STWI_send_SystemConfigREQ((availSlotFlag & 3) | 0x3C, frames, timer, r7, r8, r9, r11, r12);
 
     if (timer == 0) {
         ST16((u32)(uintptr_t)dword_2010CC4 + RFU_FIXED_WATCH_INTERVAL, 1);
@@ -12529,9 +13278,12 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_configGameData(u32 callback)
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r8, r9, r10, r11, r12; } call_STWI_send_GameConfigREQ_result;
+typedef struct {
+    u32 r8, r9, r10, r11, r12;
+} call_STWI_send_GameConfigREQ_result;
 /* register form: generated wrapper: STWI_send_GameConfigREQ has no typed C interface yet */
-static inline call_STWI_send_GameConfigREQ_result call_STWI_send_GameConfigREQ(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_GameConfigREQ_result call_STWI_send_GameConfigREQ(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9,
+                                                                               u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R7 = r7;
@@ -12540,7 +13292,7 @@ static inline call_STWI_send_GameConfigREQ_result call_STWI_send_GameConfigREQ(u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_GameConfigREQ);
-    return (call_STWI_send_GameConfigREQ_result){ R8, R9, R10, R11, R12 };
+    return (call_STWI_send_GameConfigREQ_result){R8, R9, R10, R11, R12};
 }
 
 /* Game-config request: a 16-byte packet built in the guest stack buffer at buf,
@@ -12553,38 +13305,42 @@ static inline call_STWI_send_GameConfigREQ_result call_STWI_send_GameConfigREQ(u
  *                 of key[i] + payload[i] for i = 0..7
  * The callback address stays in r12 across STWI_set_Callback_M (assumed leaf),
  * so the send call gets the same value the original passed to set_Callback_M. */
-static void send_game_config_request(u32 buf, u8 flag_byte, u16 header, u8 *payload, u8 *key,
-                                     u32 caller_r8, u32 caller_r9, u32 caller_r11) {
-    u32 callback = A_rfu_CB_configGameData + 1;   /* Thumb entry of the callback */
+static void send_game_config_request(u32 buf, u8 flag_byte, u16 header, u8 *payload, u8 *key, u32 caller_r8,
+                                     u32 caller_r9, u32 caller_r11) {
+    u32 callback = A_rfu_CB_configGameData + 1; /* Thumb entry of the callback */
     bool flagged = flag_byte != 0;
     u8 high = (header >> 8) & 0xFF;
     u8 checksum = 0;
     u32 i;
 
     ST8(buf + 0, header & 0xFF);
-    if (flagged)
+    if (flagged) {
         high |= 0x80;
+    }
     ST8(buf + 1, high);
 
-    for (i = 0; i < 13; i++)
+    for (i = 0; i < 13; i++) {
         ST8(buf + 2 + i, payload[i]);
+    }
 
     for (i = 0; i < 8; i++) {
         checksum = (u8)(checksum + (u32)key[i]);
         checksum = (u8)(checksum + (u32)payload[i]);
     }
     ST8(buf + 15, (u8)~checksum);
-    if (flagged)
+    if (flagged) {
         ST8(buf + 14, 0);
+    }
 
     call_STWI_set_Callback_M_rfu_REQ_configGameData(callback);
-    call_STWI_send_GameConfigREQ(buf, (u32)(uintptr_t)key, (u32)(uintptr_t)key, caller_r8, caller_r9, caller_r11, callback);
+    call_STWI_send_GameConfigREQ(buf, (u32)(uintptr_t)key, (u32)(uintptr_t)key, caller_r8, caller_r9, caller_r11,
+                                 callback);
 }
 
 /* rfu_REQ_configGameData(r0 = flag, r1 = header, r2 = payload, r3 = key) */
 Next rfu_REQ_configGameData(void) {
-    u32 saved_r7 = R7;                 /* the original pops r7 back from its frame on return */
-    SP = SP - 0x10;                    /* request buffer lives at SP; the callee reads it from guest memory */
+    u32 saved_r7 = R7; /* the original pops r7 back from its frame on return */
+    SP = SP - 0x10;    /* request buffer lives at SP; the callee reads it from guest memory */
     send_game_config_request(SP, (u8)R0, (u16)R1, G(u8, R2), G(u8, R3), R8, R9, R11);
     SP = SP + 0x10;
     R7 = saved_r7;
@@ -12593,27 +13349,32 @@ Next rfu_REQ_configGameData(void) {
 
 /* ── rfu_CB_configGameData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_configGameData;
+typedef struct {
+    u32 r1, r2, r3, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_STC_REQ_callback_result_rfu_CB_configGameData;
 /* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_CB_configGameData call_rfu_STC_REQ_callback_rfu_CB_configGameData(u32 r0, u32 r1) {
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_configGameData call_rfu_STC_REQ_callback_rfu_CB_configGameData(
+    u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_configGameData){ R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_configGameData){
+        R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Offsets inside the RFU state block (pointed to by A_dword_2010CC0). */
-#define RFU_STATE_STATUS_WORD   0x98   /* 16-bit status word from the config packet */
-#define RFU_STATE_FLAG_BYTE     0x97   /* 1 if the status word's bit 15 was set, else 0 */
-#define RFU_STATE_BLOCK_A       0x9A   /* 13 bytes copied from the packet */
-#define RFU_STATE_BLOCK_B       0xA9   /* 8 bytes copied from the packet */
-#define RFU_STATUS_FLAG_BIT     0x8000
+#define RFU_STATE_STATUS_WORD 0x98 /* 16-bit status word from the config packet */
+#define RFU_STATE_FLAG_BYTE   0x97 /* 1 if the status word's bit 15 was set, else 0 */
+#define RFU_STATE_BLOCK_A     0x9A /* 13 bytes copied from the packet */
+#define RFU_STATE_BLOCK_B     0xA9 /* 8 bytes copied from the packet */
+#define RFU_STATUS_FLAG_BIT   0x8000
 
 /* Offsets inside the received config packet (pointed to by pSTWIWork + 0x24). */
-#define PACKET_STATUS_LO        4
-#define PACKET_STATUS_HI        5
-#define PACKET_BLOCK_A          6      /* 13 bytes */
-#define PACKET_BLOCK_B          20     /* 8 bytes, after one unused byte */
+#define PACKET_STATUS_LO 4
+#define PACKET_STATUS_HI 5
+#define PACKET_BLOCK_A   6  /* 13 bytes */
+#define PACKET_BLOCK_B   20 /* 8 bytes, after one unused byte */
 
 /* Copy the game-data fields of the received config packet into the RFU state.
  * The packet's bit-15 flag moves into its own byte, and the status word is
@@ -12622,7 +13383,8 @@ static inline call_rfu_STC_REQ_callback_result_rfu_CB_configGameData call_rfu_ST
  * and the RFU callback passes them through unchanged (its wrapper only takes
  * r0/r1), so they must hold these values when the callback is called. */
 static void store_game_data_from_packet(void) {
-    Rec_store_game_data_from_packet_packet *packet = G(Rec_store_game_data_from_packet_packet, LD32(LD32(A_pSTWIWork) + 0x24));
+    Rec_store_game_data_from_packet_packet *packet =
+        G(Rec_store_game_data_from_packet_packet, LD32(LD32(A_pSTWIWork) + 0x24));
     u8 *rfu_state = G(u8, LD32(A_dword_2010CC0));
     u16 *status_addr = G(u16, (u32)(uintptr_t)rfu_state + RFU_STATE_STATUS_WORD);
     u16 status;
@@ -12631,7 +13393,8 @@ static void store_game_data_from_packet(void) {
 
     /* The original first stores the low byte as a halfword, then the full word. */
     ST16((u32)(uintptr_t)status_addr, LD8((u32)(uintptr_t)packet + PACKET_STATUS_LO));
-    status = (u16)(LD8((u32)(uintptr_t)packet + PACKET_STATUS_LO) | (LD8((u32)(uintptr_t)packet + PACKET_STATUS_HI) << 8));
+    status =
+        (u16)(LD8((u32)(uintptr_t)packet + PACKET_STATUS_LO) | (LD8((u32)(uintptr_t)packet + PACKET_STATUS_HI) << 8));
     ST16((u32)(uintptr_t)status_addr, status);
 
     if (status & RFU_STATUS_FLAG_BIT) {
@@ -12669,14 +13432,15 @@ static void store_game_data_from_packet(void) {
  * and the callback sees it as a pass-through register (not a wrapper argument). */
 static void configure_game_data(u8 request, u16 mode) {
     R12 = request;
-    if (mode == 0)
+    if (mode == 0) {
         store_game_data_from_packet();
+    }
     call_rfu_STC_REQ_callback_rfu_CB_configGameData((u32)request, (u32)mode);
 }
 
 /* rfu_CB_configGameData(r0 = request, r1 = mode) */
 Next rfu_CB_configGameData(void) {
-    u32 return_address = LR;   /* saved on entry; the original pops it into r0 on exit */
+    u32 return_address = LR; /* saved on entry; the original pops it into r0 on exit */
     configure_game_data((u8)R0, (u16)R1);
     R0 = return_address;
     RETURN_TO_CALLER();
@@ -12741,7 +13505,7 @@ static void clear_link_status_block(void) {
 /* Clear all RFU slots and reset the link status counters and per-slot flags.
  * With full_clear set, also wipe the status data block and the byte at +8. */
 ClearLinkStatusResult clear_link_status(u8 full_clear) {
-    ClearLinkStatusResult result = { A_dword_2010CC0, 0 };
+    ClearLinkStatusResult result = {A_dword_2010CC0, 0};
     u8 slot;
 
     call_rfu_clearAllSlot();
@@ -12751,8 +13515,9 @@ ClearLinkStatusResult clear_link_status(u8 full_clear) {
         ST8((u32)(uintptr_t)dword_2010CC0 + 8, 0);
     }
 
-    for (slot = 0; slot <= 3; slot++)
+    for (slot = 0; slot <= 3; slot++) {
         ST8((u32)(uintptr_t)dword_2010CC0 + 0xA + slot, 0);
+    }
 
     ST8((u32)(uintptr_t)dword_2010CC0 + 1, 0);
     ST8((u32)(uintptr_t)dword_2010CC0 + 2, 0);
@@ -12835,7 +13600,7 @@ RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 enum {
     REQ_POLL_SEARCH_CHILD = 0x1A,
     REQ_END_SEARCH_CHILD = 0x1B,
-    LINK_MODE_NEUTRAL_rfu_CB_pollAndEndSearchChild = 0xFF,           /* neither parent nor child */
+    LINK_MODE_NEUTRAL_rfu_CB_pollAndEndSearchChild = 0xFF, /* neither parent nor child */
     OWN_ID_OFFSET = 0x94,
     SEARCH_START_FLAG_OFFSET = 9,
     RESPONSE_PACKET_OFFSET = 0xDC,
@@ -12868,10 +13633,9 @@ typedef struct {
 } SearchChildLeftovers;
 
 /* Rebuild the child list if the request succeeded; otherwise the incoming values stay. */
-static SearchChildLeftovers refresh_child_list(u16 result, u32 incoming_first, u32 incoming_second,
-                                               u32 carried_second, u32 carried_third,
-                                               u32 carried_fourth, u32 carried_fifth) {
-    SearchChildLeftovers leftovers = { incoming_first, incoming_second, carried_fifth };
+static SearchChildLeftovers refresh_child_list(u16 result, u32 incoming_first, u32 incoming_second, u32 carried_second,
+                                               u32 carried_third, u32 carried_fourth, u32 carried_fifth) {
+    SearchChildLeftovers leftovers = {incoming_first, incoming_second, carried_fifth};
 
     if (result == 0) {
         ChildListRegs list = read_child_list(carried_third, carried_fourth, carried_fifth);
@@ -12886,11 +13650,10 @@ static SearchChildLeftovers refresh_child_list(u16 result, u32 incoming_first, u
 
 /* Update the parent's own ID in the link status for the "poll" and "end" search requests.
  * The carried values are only passed along to the library call that takes them. */
-static SearchChildLeftovers update_search_child_id(u8 request,
-                                                   u32 carried_first, u32 carried_second, u32 carried_third,
-                                                   u32 carried_fourth, u32 carried_fifth,
-                                                   u32 incoming_first, u32 incoming_second) {
-    SearchChildLeftovers leftovers = { incoming_first, incoming_second, carried_fifth };
+static SearchChildLeftovers update_search_child_id(u8 request, u32 carried_first, u32 carried_second, u32 carried_third,
+                                                   u32 carried_fourth, u32 carried_fifth, u32 incoming_first,
+                                                   u32 incoming_second) {
+    SearchChildLeftovers leftovers = {incoming_first, incoming_second, carried_fifth};
 
     if (request == REQ_POLL_SEARCH_CHILD) {
         /* If we don't have our own ID yet, ask the adapter for its system status */
@@ -12915,8 +13678,9 @@ static SearchChildLeftovers update_search_child_id(u8 request,
         SearchChildLinkStatus *link_status = (SearchChildLinkStatus *)dword_2010CC0;
 
         /* Forget our ID if we are neither parent nor child */
-        if (link_status->parentChild == LINK_MODE_NEUTRAL_rfu_CB_pollAndEndSearchChild)
+        if (link_status->parentChild == LINK_MODE_NEUTRAL_rfu_CB_pollAndEndSearchChild) {
             link_status->ownId = 0;
+        }
 
         ((SearchChildStaticState *)dword_2010CC4)->searchStartFlag = 0;
     }
@@ -12933,8 +13697,8 @@ Next rfu_CB_pollAndEndSearchChild(void) {
 
     R2 = leftovers.first, R3 = leftovers.second, R12 = leftovers.third, R7 = held_r7, R8 = held_r8, R9 = held_r9;
     leftovers = update_search_child_id((u8)command, R7, R8, R9, R11, R12, R2, R3);
-    RfuReqCallbackResult r = (R2 = leftovers.first, R3 = leftovers.second,
-                              handle_rfu_request_done((u8)command, (u16)status));
+    RfuReqCallbackResult r =
+        (R2 = leftovers.first, R3 = leftovers.second, handle_rfu_request_done((u8)command, (u16)status));
     R0 = return_address, R1 = r.r1, R6 = held_value, cpu.c = r.carry, cpu.v = r.overflow;
     SET_FLAGS_NZ(r.flagsNZ);
     RETURN_TO_CALLER();
@@ -12948,29 +13712,35 @@ static inline void call_STWI_set_Callback_M_rfu_STC_readChildList(u32 callback) 
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r4, r5, r7, r8, r11, r12; } call_STWI_send_LinkStatusREQ_result;
+typedef struct {
+    u32 r4, r5, r7, r8, r11, r12;
+} call_STWI_send_LinkStatusREQ_result;
 /* register form: generated wrapper: STWI_send_LinkStatusREQ has no typed C interface yet */
-static inline call_STWI_send_LinkStatusREQ_result call_STWI_send_LinkStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_LinkStatusREQ_result call_STWI_send_LinkStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                               u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_LinkStatusREQ);
-    return (call_STWI_send_LinkStatusREQ_result){ R4, R5, R7, R8, R11, R12 };
+    return (call_STWI_send_LinkStatusREQ_result){R4, R5, R7, R8, R11, R12};
 }
 
 CommandEndPoll poll_command_end(void);
-typedef struct { u32 result; u32 state_addr; } call_STWI_poll_CommandEnd_result_rfu_STC_readChildList;
+typedef struct {
+    u32 result;
+    u32 state_addr;
+} call_STWI_poll_CommandEnd_result_rfu_STC_readChildList;
 /* generated wrapper: STWI_poll_CommandEnd calls its typed function poll_command_end directly (C values, no guest registers) */
-static inline call_STWI_poll_CommandEnd_result_rfu_STC_readChildList call_STWI_poll_CommandEnd_rfu_STC_readChildList(void) {
+static inline call_STWI_poll_CommandEnd_result_rfu_STC_readChildList call_STWI_poll_CommandEnd_rfu_STC_readChildList(
+    void) {
     CommandEndPoll result = poll_command_end();
-    return (call_STWI_poll_CommandEnd_result_rfu_STC_readChildList){ result.result, result.state_addr };
+    return (call_STWI_poll_CommandEnd_result_rfu_STC_readChildList){result.result, result.state_addr};
 }
 
 /* 36 bytes: the original's pushes (32) plus its 4-byte local buffer */
 #define CHILD_LIST_FRAME 36
-
 
 /* Read the RFU child list after a link status request: for each connected child that is
  * neither already listed nor pending, count how long its link status has been present and,
@@ -13007,8 +13777,9 @@ ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12) {
         if ((u16)poll.result == 0) {
             u8 *src = G(u8, LD32(LD32(A_dword_2010CC8) + 0xDC) + 4);
             u32 i;
-            for (i = 0; i < 4; i++)
+            for (i = 0; i < 4; i++) {
                 ST8((u32)(uintptr_t)link_strength + i, LD8((u32)(uintptr_t)src + i));
+            }
             regs.remaining_or_status_address = i;
         }
 
@@ -13038,20 +13809,24 @@ ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12) {
                 counter = G(u8, LD32(A_dword_2010CC4) + 0xE + slot);
                 if (LD8((u32)(uintptr_t)counter) > 3) {
                     /* the child has been seen long enough: register it */
-                    Rec_read_child_list_table *table; u8 *flags; u32 child_offset; u16 *rfu_static;
+                    Rec_read_child_list_table *table;
+                    u8 *flags;
+                    u32 child_offset;
+                    u16 *rfu_static;
 
                     ST8((u32)(uintptr_t)counter, 0);
                     ST8(LD32(A_dword_2010CC0) + 0xA + slot, 0xFF);
 
                     table = G(Rec_read_child_list_table, LD32(A_dword_2010CC0));
-                    ST8((u32)(uintptr_t)table + 2, (1 << slot) | LD8((u32)(uintptr_t)table + 2));     /* connected slot bits */
+                    ST8((u32)(uintptr_t)table + 2,
+                        (1 << slot) | LD8((u32)(uintptr_t)table + 2)); /* connected slot bits */
 
                     table = G(Rec_read_child_list_table, LD32(A_dword_2010CC0));
-                    ST8((u32)(uintptr_t)table + 1, LD8((u32)(uintptr_t)table + 1) + 1);               /* child count */
+                    ST8((u32)(uintptr_t)table + 1, LD8((u32)(uintptr_t)table + 1) + 1); /* child count */
 
                     child_offset = slot << 5;
                     table = G(Rec_read_child_list_table, LD32(A_dword_2010CC0) + child_offset);
-                    ST16((u32)(uintptr_t)table + 0x14, LD16(entry));                  /* child id */
+                    ST16((u32)(uintptr_t)table + 0x14, LD16(entry)); /* child id */
                     ST8((u32)(uintptr_t)table + 0x16, slot);
 
                     ST8(LD32(A_dword_2010CC0), 1);
@@ -13100,8 +13875,8 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_startSearchParent(u32 callba
 /* Ask the RFU link layer to start searching for a parent: install the
  * completion callback, then send the StartREQ command. The five carried
  * values are not used here; they are handed on unchanged to the sender. */
-void request_start_search_parent(u32 carried_first, u32 carried_second, u32 carried_third,
-                                        u32 carried_fourth, u32 carried_fifth) {
+void request_start_search_parent(u32 carried_first, u32 carried_second, u32 carried_third, u32 carried_fourth,
+                                 u32 carried_fifth) {
     call_STWI_set_Callback_M_rfu_REQ_startSearchParent(A_rfu_CB_startSearchParent + 1);
     send_SP_StartREQ(carried_first, carried_second, carried_third, carried_fourth, carried_fifth);
 }
@@ -13125,8 +13900,7 @@ RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
  * The status pointer address and zero left by the clear are stored before the REQ callback runs:
  * a handler it dispatches may replace them, otherwise they stay. Without a clear they are not
  * written. */
-static RfuReqCallbackResult start_search_parent(u8 request_type, u16 request_arg,
-                                                u32 *status_ptr_addr, u32 *zero) {
+static RfuReqCallbackResult start_search_parent(u8 request_type, u16 request_arg, u32 *status_ptr_addr, u32 *zero) {
     if (request_arg == 0) {
         ClearLinkStatusResult cleared = clear_link_status(0);
         *status_ptr_addr = cleared.status_ptr_addr;
@@ -13162,11 +13936,10 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_pollSearchParent(u32 callbac
 /* Point the RFU callback at the parent-search poll handler (Thumb bit set),
  * then send the polling request. The caller's carried values are handed on to
  * the request unchanged. */
-void send_search_parent_poll(u32 carried_first, u32 carried_second, u32 carried_third,
-                                    u32 carried_fourth, u32 carried_fifth) {
+void send_search_parent_poll(u32 carried_first, u32 carried_second, u32 carried_third, u32 carried_fourth,
+                             u32 carried_fifth) {
     call_STWI_set_Callback_M_rfu_REQ_pollSearchParent(A_rfu_CB_pollSearchParent + 1);
-    send_sp_polling_request(carried_first, carried_second, carried_third,
-                            carried_fourth, carried_fifth);
+    send_sp_polling_request(carried_first, carried_second, carried_third, carried_fourth, carried_fifth);
 }
 
 /* rfu_REQ_pollSearchParent: inputs r7 r8 r9 r10 r11 r12 lr; outputs r5-r12 are left by the callee. */
@@ -13181,20 +13954,27 @@ Next rfu_REQ_pollSearchParent(void) {
 
 /* ── rfu_CB_pollSearchParent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_readParentCandidateList_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r12;
+} call_rfu_STC_readParentCandidateList_result;
 /* register form: generated wrapper: rfu_STC_readParentCandidateList has no typed C interface yet */
 static inline call_rfu_STC_readParentCandidateList_result call_rfu_STC_readParentCandidateList(void) {
     GUEST_CALL(rfu_STC_readParentCandidateList);
-    return (call_rfu_STC_readParentCandidateList_result){ R2, R3, R4, R5, R6, R7, R8, R12 };
+    return (call_rfu_STC_readParentCandidateList_result){R2, R3, R4, R5, R6, R7, R8, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent;
 /* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent call_rfu_STC_REQ_callback_rfu_CB_pollSearchParent(u32 r0, u32 r1) {
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent
+call_rfu_STC_REQ_callback_rfu_CB_pollSearchParent(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent){
+        R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_CB_pollSearchParent: 08149C30-08149C54 THUMB, bn6f libs.s:12816
@@ -13204,8 +13984,9 @@ static inline call_rfu_STC_REQ_callback_result_rfu_CB_pollSearchParent call_rfu_
  * always forwards the request to rfu_STC_REQ_callback.
  */
 static void poll_search_parent(u8 callback_id, u16 search_param) {
-    if (search_param == 0)
+    if (search_param == 0) {
         call_rfu_STC_readParentCandidateList();
+    }
     call_rfu_STC_REQ_callback_rfu_CB_pollSearchParent(callback_id, search_param);
 }
 
@@ -13232,8 +14013,8 @@ void send_sp_end_request(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 /* rfu_REQ_endSearchParent (08149C54): switch the wireless callback to the REQ handler
  * and send the request that ends the parent search. The five caller values are only
  * handed on to the end request. */
-void end_search_parent(u32 caller_value_a, u32 caller_value_b, u32 caller_value_c,
-                              u32 caller_value_d, u32 caller_value_e) {
+void end_search_parent(u32 caller_value_a, u32 caller_value_b, u32 caller_value_c, u32 caller_value_d,
+                       u32 caller_value_e) {
     call_STWI_set_Callback_M_rfu_REQ_endSearchParent(A_rfu_STC_REQ_callback + 1);
     send_sp_end_request(caller_value_a, caller_value_b, caller_value_c, caller_value_d, caller_value_e);
 }
@@ -13260,21 +14041,21 @@ static inline void call_SWI_CpuSet_rfu_STC_readParentCandidateList(u32 source, u
 
 /* Constants of the RFU parent-candidate scan (bn6f). */
 enum {
-    CANDIDATE_TABLE_PAD_SIZE  = 8,       /* bytes before the stored-candidate count */
-    CANDIDATE_GAP_SIZE        = 11,      /* bytes between the count and the first entry */
-    CANDIDATE_MAX_RECORDS     = 4,       /* at most four records are examined per frame */
-    CANDIDATE_NAME_SIZE       = 13,
-    CANDIDATE_USER_SIZE       = 8,
-    CANDIDATE_NAME_GAP_SIZE   = 2,
-    CANDIDATE_TAIL_SIZE       = 3,
-    CHECKSUMMED_BYTES         = 8,       /* bytes of each block covered by the checksum */
-    RECORD_LENGTH_UNITS       = 7,       /* each record consumes 7 of the frame's length */
-    FRAME_HEADER_PAD_SIZE     = 2,
-    RX_FRAME_PTR_OFFSET       = 0xDC,    /* received frame pointer inside the RFU state */
-    CANDIDATE_FLAG_ACTIVE     = 0x8000,  /* flag bit in the record: stored as the active byte */
-    CANDIDATE_FLAG_VALUE_MASK = 0x7FFF,  /* remaining bits kept as the id */
+    CANDIDATE_TABLE_PAD_SIZE = 8, /* bytes before the stored-candidate count */
+    CANDIDATE_GAP_SIZE = 11,      /* bytes between the count and the first entry */
+    CANDIDATE_MAX_RECORDS = 4,    /* at most four records are examined per frame */
+    CANDIDATE_NAME_SIZE = 13,
+    CANDIDATE_USER_SIZE = 8,
+    CANDIDATE_NAME_GAP_SIZE = 2,
+    CANDIDATE_TAIL_SIZE = 3,
+    CHECKSUMMED_BYTES = 8,   /* bytes of each block covered by the checksum */
+    RECORD_LENGTH_UNITS = 7, /* each record consumes 7 of the frame's length */
+    FRAME_HEADER_PAD_SIZE = 2,
+    RX_FRAME_PTR_OFFSET = 0xDC,            /* received frame pointer inside the RFU state */
+    CANDIDATE_FLAG_ACTIVE = 0x8000,        /* flag bit in the record: stored as the active byte */
+    CANDIDATE_FLAG_VALUE_MASK = 0x7FFF,    /* remaining bits kept as the id */
     CPUSET_FIXED_HALFWORD_X64 = 0x1000040, /* CpuSet: fixed source, 16-bit, 64 units */
-    FILL_HALFWORD_DEPTH       = 28       /* stack space holding the zero halfword used as the fill source */
+    FILL_HALFWORD_DEPTH = 28               /* stack space holding the zero halfword used as the fill source */
 };
 
 /* One stored parent candidate, layout as this function uses it. */
@@ -13329,8 +14110,9 @@ typedef struct ParentSearchState {
 static u8 record_checksum(const ParentBeaconRecord *record) {
     u8 sum = 0;
     u32 i;
-    for (i = 0; i < CHECKSUMMED_BYTES; i++)
+    for (i = 0; i < CHECKSUMMED_BYTES; i++) {
         sum += record->UserData[i] + record->Name[i];
+    }
     return sum;
 }
 
@@ -13344,15 +14126,18 @@ static void store_candidate(ParentCandidateTable *table, const ParentBeaconRecor
     entry->unk_00 = record->unk_00;
     entry->unk_02 = record->unk_02;
     entry->Id = flags & CANDIDATE_FLAG_VALUE_MASK;
-    if (flags & CANDIDATE_FLAG_ACTIVE)
+    if (flags & CANDIDATE_FLAG_ACTIVE) {
         entry->Active = 1;
-    else
+    } else {
         entry->Active = 0;
+    }
 
-    for (i = 0; i < CANDIDATE_NAME_SIZE; i++)
+    for (i = 0; i < CANDIDATE_NAME_SIZE; i++) {
         entry->Name[i] = record->Name[i];
-    for (i = 0; i < CANDIDATE_USER_SIZE; i++)
+    }
+    for (i = 0; i < CANDIDATE_USER_SIZE; i++) {
         entry->UserData[i] = record->UserData[i];
+    }
 
     table->Count = count + 1;
 }
@@ -13380,13 +14165,14 @@ static ParentListScan scan_parent_candidate_list(u16 *zero_fill, u32 saved_value
         do {
             processed++;
             remaining -= RECORD_LENGTH_UNITS;
-            if (record_checksum(record) == (u8)~record->Checksum)
+            if (record_checksum(record) == (u8)~record->Checksum) {
                 store_candidate(table, record);
+            }
             record++;
         } while (processed < CANDIDATE_MAX_RECORDS && remaining != 0);
     }
 
-    return (ParentListScan){ (uintptr_t)record, saved_value, scratch };
+    return (ParentListScan){(uintptr_t)record, saved_value, scratch};
 }
 
 /* rfu_STC_readParentCandidateList: 08149C68-08149D78 THUMB */
@@ -13420,22 +14206,23 @@ static inline void call_rfu_STC_REQ_callback_rfu_REQ_startConnectParent(u32 reqI
 enum {
     RFU_SLOT_COUNT_rfu_REQ_startConnectParent = 4,
     RFU_SLOT_NOT_FOUND = 4,
-    RFU_CALLBACK_CMD = 0x1F,   /* request ID reported to the REQ callback */
-    RFU_CALLBACK_ARG = 0x100   /* request result: no slot holds the target ID */
+    RFU_CALLBACK_CMD = 0x1F, /* request ID reported to the REQ callback */
+    RFU_CALLBACK_ARG = 0x100 /* request result: no slot holds the target ID */
 };
 
 /* Connect-state block, layout as this function uses it. */
 typedef struct {
-    u8 pad_00[30];   /* 0x00 */
-    u16 TargetId;    /* 0x1E: ID of the parent being connected to */
+    u8 pad_00[30]; /* 0x00 */
+    u16 TargetId;  /* 0x1E: ID of the parent being connected to */
 } RfuConnectState;
 
 /* Return the index of the slot whose ID matches target_id, or RFU_SLOT_NOT_FOUND. */
 static u32 find_connect_slot(u16 target_id) {
     Rec_find_connect_slot_slot_table *slot_table = (Rec_find_connect_slot_slot_table *)dword_2010CC0;
     for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_REQ_startConnectParent; slot++) {
-        if (slot_table[slot].unk_14 == target_id)
+        if (slot_table[slot].unk_14 == target_id) {
             return slot;
+        }
     }
     return RFU_SLOT_NOT_FOUND;
 }
@@ -13443,13 +14230,12 @@ static u32 find_connect_slot(u16 target_id) {
 /* If the parent is already in a slot, begin the connect request to it.
  * Otherwise report the failure to the REQ callback.
  * The passthrough values are handed on unchanged to the start request. */
-void start_connect_parent(u16 target_id, u32 passthrough_a, u32 passthrough_b, u32 passthrough_c,
-                          u32 passthrough_d, u32 passthrough_e) {
+void start_connect_parent(u16 target_id, u32 passthrough_a, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d,
+                          u32 passthrough_e) {
     if (find_connect_slot(target_id) != RFU_SLOT_NOT_FOUND) {
         ((RfuConnectState *)dword_2010CC4)->TargetId = target_id;
         call_STWI_set_Callback_M_rfu_REQ_startConnectParent(A_rfu_STC_REQ_callback + 1);
-        send_cp_start_request(target_id, passthrough_a, passthrough_b, passthrough_c,
-                              passthrough_d, passthrough_e);
+        send_cp_start_request(target_id, passthrough_a, passthrough_b, passthrough_c, passthrough_d, passthrough_e);
     } else {
         call_rfu_STC_REQ_callback_rfu_REQ_startConnectParent(RFU_CALLBACK_CMD, RFU_CALLBACK_ARG);
     }
@@ -13478,8 +14264,8 @@ void send_cp_polling_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 /* Point the STWI callback at the parent-connection poll handler (Thumb bit set),
  * then send a CP polling request. The forwarded values are the caller's own,
  * handed on unchanged to the request. */
-void poll_connect_parent_rfu_REQ_pollConnectParent(u32 forwarded_a, u32 forwarded_b, u32 forwarded_c,
-                                                          u32 forwarded_d, u32 forwarded_e) {
+void poll_connect_parent_rfu_REQ_pollConnectParent(u32 forwarded_a, u32 forwarded_b, u32 forwarded_c, u32 forwarded_d,
+                                                   u32 forwarded_e) {
     call_STWI_set_Callback_M_rfu_REQ_pollConnectParent(A_rfu_CB_pollConnectParent + 1);
     send_cp_polling_req(forwarded_a, forwarded_b, forwarded_c, forwarded_d, forwarded_e);
 }
@@ -13497,24 +14283,27 @@ Next rfu_REQ_pollConnectParent(void) {
 
 /* ── rfu_CB_pollConnectParent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_SWI_CpuSet_result_rfu_CB_pollConnectParent;
+typedef struct {
+    u32 r2, r3;
+} call_SWI_CpuSet_result_rfu_CB_pollConnectParent;
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_CB_pollConnectParent call_SWI_CpuSet_rfu_CB_pollConnectParent(u32 r0, u32 r1, u32 r2) {
+static inline call_SWI_CpuSet_result_rfu_CB_pollConnectParent call_SWI_CpuSet_rfu_CB_pollConnectParent(u32 r0, u32 r1,
+                                                                                                       u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_CB_pollConnectParent){ R2, R3 };
+    return (call_SWI_CpuSet_result_rfu_CB_pollConnectParent){R2, R3};
 }
 
 enum {
-    POLL_FRAME_SIZE   = 0x4C,        /* the original's saved registers plus locals */
-    POLL_ZERO_OFFSET  = 0x20,        /* halfword used as the CpuSet fill source */
-    PARENT_SLOTS      = 4,
-    PARENT_SLOT_SIZE  = 0x20,
-    PARENT_SLOT_LIST  = 0x14,        /* offset of the parent list in the rfu state */
-    PARENT_COPY_MODE  = 0x10,        /* CpuSet: copy one 32-byte slot */
-    PARENT_CLEAR_MODE = 0x1000040    /* CpuSet: fill all four slots */
+    POLL_FRAME_SIZE = 0x4C,  /* the original's saved registers plus locals */
+    POLL_ZERO_OFFSET = 0x20, /* halfword used as the CpuSet fill source */
+    PARENT_SLOTS = 4,
+    PARENT_SLOT_SIZE = 0x20,
+    PARENT_SLOT_LIST = 0x14,      /* offset of the parent list in the rfu state */
+    PARENT_COPY_MODE = 0x10,      /* CpuSet: copy one 32-byte slot */
+    PARENT_CLEAR_MODE = 0x1000040 /* CpuSet: fill all four slots */
 };
 
 /* register form: the request callback may leave r2 as it found it, so the value the
@@ -13550,7 +14339,8 @@ static void poll_connect_parent(u32 request, u32 result, u32 r2_value) {
             r2_value = slot_bit;
 
             if ((slot_bit & connected) == 0) {
-                u8 *link; u32 parent_data = 0;
+                u8 *link;
+                u32 parent_data = 0;
                 u32 i;
 
                 /* mark the slot as connected and remember the parent's id */
@@ -13572,17 +14362,17 @@ static void poll_connect_parent(u32 request, u32 result, u32 r2_value) {
                     state = LD32(A_dword_2010CC0);
                     r2_value = state;
                     entry = G(u16, state + PARENT_SLOT_LIST + i * PARENT_SLOT_SIZE);
-                    if (LD16((u32)(uintptr_t)entry) != LD16(LD32(A_dword_2010CC4) + 0x1E))
+                    if (LD16((u32)(uintptr_t)entry) != LD16(LD32(A_dword_2010CC4) + 0x1E)) {
                         continue;
+                    }
 
                     if (LD8(state + 8) != 0) {
                         /* keep a copy of the entry, then clear the whole list */
                         parent_data = SP;
                         call_SWI_CpuSet_rfu_CB_pollConnectParent((u32)(uintptr_t)entry, parent_data, PARENT_COPY_MODE);
                         ST16(SP + POLL_ZERO_OFFSET, 0);
-                        call_SWI_CpuSet_rfu_CB_pollConnectParent(SP + POLL_ZERO_OFFSET,
-                                        LD32(A_dword_2010CC0) + PARENT_SLOT_LIST,
-                                        PARENT_CLEAR_MODE);
+                        call_SWI_CpuSet_rfu_CB_pollConnectParent(
+                            SP + POLL_ZERO_OFFSET, LD32(A_dword_2010CC0) + PARENT_SLOT_LIST, PARENT_CLEAR_MODE);
                         ST8(LD32(A_dword_2010CC0) + 8, 0);
                     } else {
                         parent_data = (u32)(uintptr_t)entry;
@@ -13594,9 +14384,9 @@ static void poll_connect_parent(u32 request, u32 result, u32 r2_value) {
                     /* move the parent's entry to the slot it was assigned */
                     u32 offset = (u32)slot * PARENT_SLOT_SIZE;
 
-                    r2_value = call_SWI_CpuSet_rfu_CB_pollConnectParent(parent_data,
-                                               LD32(A_dword_2010CC0) + (offset + PARENT_SLOT_LIST),
-                                               PARENT_COPY_MODE).r2;
+                    r2_value = call_SWI_CpuSet_rfu_CB_pollConnectParent(
+                                   parent_data, LD32(A_dword_2010CC0) + (offset + PARENT_SLOT_LIST), PARENT_COPY_MODE)
+                                   .r2;
                     ST8(LD32(A_dword_2010CC0) + offset + 0x16, slot);
                 }
             }
@@ -13613,8 +14403,8 @@ Next rfu_CB_pollConnectParent(void) {
     u32 return_address = LR;
 
     poll_connect_parent((u8)R0, (u16)R1, R2);
-    R0 = return_address;    /* the original pops its return address into r0 */
-    R3 = R8;                /* and leaves the saved r8 in r3 */
+    R0 = return_address; /* the original pops its return address into r0 */
+    R3 = R8;             /* and leaves the saved r8 in r3 */
     RETURN_TO_CALLER();
 }
 
@@ -13623,9 +14413,9 @@ Next rfu_CB_pollConnectParent(void) {
  * record (advanced to the parent bytes when the state is valid). */
 
 enum {
-    PARENT_BYTE_NONE = 0xFF,           /* default for the first output: no parent info */
+    PARENT_BYTE_NONE = 0xFF, /* default for the first output: no parent info */
     CONNECT_STATE_FIRST_ACCEPTED = 0xA0,
-    CONNECT_STATE_ACCEPTED_COUNT = 2,  /* accepted states: 0xA0 and 0xA1 */
+    CONNECT_STATE_ACCEPTED_COUNT = 2, /* accepted states: 0xA0 and 0xA1 */
     CONNECT_STATUS_OK = 0,
     CONNECT_STATUS_BAD_STATE = 0x10
 };
@@ -13690,13 +14480,13 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_endConnectParent(u32 callbac
 }
 
 enum {
-    CONNECT_SLOT_COUNT = 4   /* slots that have a flag byte */
+    CONNECT_SLOT_COUNT = 4 /* slots that have a flag byte */
 };
 
 /* Link library work area that dword_2010CC8 points to; layout as this function uses it. */
 typedef struct {
     u8 pad_00[0xDC];
-    Rec_clear_connect_slot_flag_record *ConnectRecord;   /* byte 6 of it is the connection's slot */
+    Rec_clear_connect_slot_flag_record *ConnectRecord; /* byte 6 of it is the connection's slot */
 } ConnectLibWork;
 
 /* Link table that dword_2010CC4 points to; layout as this function uses it. */
@@ -13717,8 +14507,8 @@ static void clear_connect_slot_flag(void) {
 
 /* Point the poll callback at rfu_CB_pollConnectParent, send the CP end request,
  * then clear the connection slot flag. The five values are only handed on to the request. */
-void end_connect_parent_request(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c,
-                                u32 passthrough_d, u32 passthrough_e) {
+void end_connect_parent_request(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d,
+                                u32 passthrough_e) {
     call_STWI_set_Callback_M_rfu_REQ_endConnectParent(A_rfu_CB_pollConnectParent + 1);
     send_CP_EndREQ(passthrough_a, passthrough_b, passthrough_c, passthrough_d, passthrough_e);
     clear_connect_slot_flag();
@@ -13732,11 +14522,13 @@ Next rfu_REQ_endConnectParent(void) {
 
 /* ── rfu_syncVBlank ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7, r12; } call_rfu_NI_checkCommFailCounter_result;
+typedef struct {
+    u32 r6, r7, r12;
+} call_rfu_NI_checkCommFailCounter_result;
 /* register form: generated wrapper: rfu_NI_checkCommFailCounter has no typed C interface yet */
 static inline call_rfu_NI_checkCommFailCounter_result call_rfu_NI_checkCommFailCounter(void) {
     GUEST_CALL(rfu_NI_checkCommFailCounter);
-    return (call_rfu_NI_checkCommFailCounter_result){ R6, R7, R12 };
+    return (call_rfu_NI_checkCommFailCounter_result){R6, R7, R12};
 }
 
 u32 get_master_slave_status(void);
@@ -13745,41 +14537,47 @@ static inline u32 call_rfu_getMasterSlave(void) {
     return get_master_slave_status();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_removeLinkData_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r12;
+} call_rfu_STC_removeLinkData_result;
 /* register form: generated wrapper: rfu_STC_removeLinkData has no typed C interface yet */
 static inline call_rfu_STC_removeLinkData_result call_rfu_STC_removeLinkData(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_removeLinkData);
-    return (call_rfu_STC_removeLinkData_result){ R2, R3, R4, R5, R6, R7, R8, R12 };
+    return (call_rfu_STC_removeLinkData_result){R2, R3, R4, R5, R6, R7, R8, R12};
 }
 
 /* Per-VBlank RFU link sync. Returns 1 when link data was removed, else 0. */
 
-#define RFU_CTRL_IDLE        0xFF    /* ctrl+0: idle marker */
-#define RFU_CTRL_MASK_LO     2       /* ctrl+2: slot bitmask, low byte */
-#define RFU_CTRL_MASK_HI     3       /* ctrl+3: slot bitmask, high byte */
-#define RFU_LINK_FLAGS_rfu_syncVBlank       0       /* link+0: flag byte */
-#define RFU_LINK_COUNTDOWN   6       /* link+6: countdown byte */
-#define RFU_LINK_TIMER       0x20    /* link+0x20: halfword timer */
-#define RFU_FLAG_A           0x02
-#define RFU_FLAG_B           0x04
-#define RFU_TIMER_RESET      0x168   /* (0xB4 << 1) */
-#define RFU_LINK_SLOTS       4
+#define RFU_CTRL_IDLE                 0xFF /* ctrl+0: idle marker */
+#define RFU_CTRL_MASK_LO              2    /* ctrl+2: slot bitmask, low byte */
+#define RFU_CTRL_MASK_HI              3    /* ctrl+3: slot bitmask, high byte */
+#define RFU_LINK_FLAGS_rfu_syncVBlank 0    /* link+0: flag byte */
+#define RFU_LINK_COUNTDOWN            6    /* link+6: countdown byte */
+#define RFU_LINK_TIMER                0x20 /* link+0x20: halfword timer */
+#define RFU_FLAG_A                    0x02
+#define RFU_FLAG_B                    0x04
+#define RFU_TIMER_RESET               0x168 /* (0xB4 << 1) */
+#define RFU_LINK_SLOTS                4
 
 u32 rfu_sync_vblank_body(void) {
-    Rec_rfu_sync_vblank_body_ctrl *ctrl; Rec_rfu_sync_vblank_body_link *link; u32 countdown, master, flags, timer, mask, slot;
+    Rec_rfu_sync_vblank_body_ctrl *ctrl;
+    Rec_rfu_sync_vblank_body_link *link;
+    u32 countdown, master, flags, timer, mask, slot;
 
     call_rfu_NI_checkCommFailCounter();
 
     ctrl = (Rec_rfu_sync_vblank_body_ctrl *)dword_2010CC0;
-    if (ctrl->unk_00 == RFU_CTRL_IDLE)
+    if (ctrl->unk_00 == RFU_CTRL_IDLE) {
         return 0;
+    }
 
     link = (Rec_rfu_sync_vblank_body_link *)dword_2010CC4;
     countdown = link->unk_06;
-    if (countdown != 0)
+    if (countdown != 0) {
         link->unk_06 = countdown - 1;
+    }
 
     master = call_rfu_getMasterSlave() & 0xFF;
 
@@ -13793,8 +14591,9 @@ u32 rfu_sync_vblank_body(void) {
      *   A clear, master != 0 : clear A
      *   A clear, master 0 : set A and B, reset timer */
     if (flags & RFU_FLAG_A) {
-        if (master != 0)
+        if (master != 0) {
             flags &= ~(RFU_FLAG_A | RFU_FLAG_B);
+        }
     } else if (master != 0) {
         flags &= ~RFU_FLAG_A;
     } else {
@@ -13803,8 +14602,9 @@ u32 rfu_sync_vblank_body(void) {
     }
     link->unk_00 = flags;
 
-    if (!(flags & RFU_FLAG_B))
+    if (!(flags & RFU_FLAG_B)) {
         return 0;
+    }
 
     timer = link->unk_20;
     if (timer != 0) {
@@ -13818,8 +14618,9 @@ u32 rfu_sync_vblank_body(void) {
     mask = ctrl->unk_03 | ctrl->unk_02;
 
     for (slot = 0; slot < RFU_LINK_SLOTS; slot++) {
-        if ((mask >> slot) & 1)
+        if ((mask >> slot) & 1) {
             call_rfu_STC_removeLinkData(slot, 1);
+        }
     }
 
     ST8((u32)(uintptr_t)dword_2010CC0, RFU_CTRL_IDLE);
@@ -13833,13 +14634,16 @@ Next rfu_syncVBlank(void) {
 
 /* ── rfu_REQBN_watchLink ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r12;
+} call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink;
 /* register form: generated wrapper: rfu_STC_removeLinkData has no typed C interface yet */
-static inline call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink call_rfu_STC_removeLinkData_rfu_REQBN_watchLink(u32 r0, u32 r1) {
+static inline call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink call_rfu_STC_removeLinkData_rfu_REQBN_watchLink(
+    u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_removeLinkData);
-    return (call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink){ R2, R3, R4, R5, R6, R7, R8, R12 };
+    return (call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink){R2, R3, R4, R5, R6, R7, R8, R12};
 }
 
 void stwi_set_callback(u32 callback);
@@ -13848,49 +14652,63 @@ static inline void call_STWI_set_Callback_M_rfu_REQBN_watchLink(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r4, r5, r7, r8, r11, r12; } call_STWI_send_LinkStatusREQ_result_rfu_REQBN_watchLink;
+typedef struct {
+    u32 r4, r5, r7, r8, r11, r12;
+} call_STWI_send_LinkStatusREQ_result_rfu_REQBN_watchLink;
 /* register form: generated wrapper: STWI_send_LinkStatusREQ has no typed C interface yet */
-static inline call_STWI_send_LinkStatusREQ_result_rfu_REQBN_watchLink call_STWI_send_LinkStatusREQ_rfu_REQBN_watchLink(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_LinkStatusREQ_result_rfu_REQBN_watchLink call_STWI_send_LinkStatusREQ_rfu_REQBN_watchLink(
+    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_LinkStatusREQ);
-    return (call_STWI_send_LinkStatusREQ_result_rfu_REQBN_watchLink){ R4, R5, R7, R8, R11, R12 };
+    return (call_STWI_send_LinkStatusREQ_result_rfu_REQBN_watchLink){R4, R5, R7, R8, R11, R12};
 }
 
-typedef struct { u32 r0, r2, r3; } call_STWI_poll_CommandEnd_result_rfu_REQBN_watchLink;
+typedef struct {
+    u32 r0, r2, r3;
+} call_STWI_poll_CommandEnd_result_rfu_REQBN_watchLink;
 /* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
 static inline call_STWI_poll_CommandEnd_result_rfu_REQBN_watchLink call_STWI_poll_CommandEnd_rfu_REQBN_watchLink(void) {
     GUEST_CALL(STWI_poll_CommandEnd);
-    return (call_STWI_poll_CommandEnd_result_rfu_REQBN_watchLink){ R0, R2, R3 };
+    return (call_STWI_poll_CommandEnd_result_rfu_REQBN_watchLink){R0, R2, R3};
 }
 
-typedef struct { u32 r2, r11, r12; } call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink;
+typedef struct {
+    u32 r2, r11, r12;
+} call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink;
 /* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink call_rfu_STC_REQ_callback_rfu_REQBN_watchLink(u32 r0, u32 r1) {
+static inline call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink call_rfu_STC_REQ_callback_rfu_REQBN_watchLink(
+    u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink){ R2, R11, R12 };
+    return (call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink){R2, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemStatusREQ_result_rfu_REQBN_watchLink;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_send_SystemStatusREQ_result_rfu_REQBN_watchLink;
 /* register form: generated wrapper: STWI_send_SystemStatusREQ has no typed C interface yet */
-static inline call_STWI_send_SystemStatusREQ_result_rfu_REQBN_watchLink call_STWI_send_SystemStatusREQ_rfu_REQBN_watchLink(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_SystemStatusREQ_result_rfu_REQBN_watchLink
+call_STWI_send_SystemStatusREQ_rfu_REQBN_watchLink(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_SystemStatusREQ);
-    return (call_STWI_send_SystemStatusREQ_result_rfu_REQBN_watchLink){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_send_SystemStatusREQ_result_rfu_REQBN_watchLink){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink;
 /* register form: generated wrapper: STWI_send_DisconnectREQ has no typed C interface yet */
-static inline call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink call_STWI_send_DisconnectREQ_rfu_REQBN_watchLink(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink call_STWI_send_DisconnectREQ_rfu_REQBN_watchLink(
+    u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -13898,19 +14716,22 @@ static inline call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink call_STWI_
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_DisconnectREQ);
-    return (call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SlotStatusREQ_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_send_SlotStatusREQ_result;
 /* register form: generated wrapper: STWI_send_SlotStatusREQ has no typed C interface yet */
-static inline call_STWI_send_SlotStatusREQ_result call_STWI_send_SlotStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_SlotStatusREQ_result call_STWI_send_SlotStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                               u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_SlotStatusREQ);
-    return (call_STWI_send_SlotStatusREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_send_SlotStatusREQ_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* rfu_REQBN_watchLink: check the wireless adapter for lost and recovered links.
@@ -13924,12 +14745,12 @@ enum {
     MODE_PARENT = 1,
     MODE_NEUTRAL = 0xFF,
 
-    ID_DISCONNECTED_AND_CHANGE = 0x29,  /* request id (low byte): adapter reported a link change */
-    ID_CLOCK_SLAVE_DONE = 0x136,        /* request id: clock-slave period finished */
+    ID_DISCONNECTED_AND_CHANGE = 0x29, /* request id (low byte): adapter reported a link change */
+    ID_CLOCK_SLAVE_DONE = 0x136,       /* request id: clock-slave period finished */
 
     WATCH_NONE = 0,
-    WATCH_PERIODIC = 1,                 /* the watch interval came round */
-    WATCH_REPORTED = 2,                 /* the adapter reported the loss itself */
+    WATCH_PERIODIC = 1, /* the watch interval came round */
+    WATCH_REPORTED = 2, /* the adapter reported the loss itself */
 
     SLOT_COUNT = 4,
 
@@ -13939,13 +14760,13 @@ enum {
     LINK_CONN_SLOTS_rfu_REQBN_watchLink = 0x2,
     LINK_LOSS_SLOTS_rfu_REQBN_watchLink = 0x3,
     LINK_WATCH_INTERVAL = 0x9,
-    LINK_STRENGTH = 0xA,                /* one byte per slot */
+    LINK_STRENGTH = 0xA, /* one byte per slot */
 
     /* library state (dword_2010CC4) */
     STATE_FLAGS = 0x0,
     STATE_WATCH_TIMER = 0x6,
-    STATE_EMERGENCY_COUNT = 0xA,        /* one byte per slot */
-    STATE_PARTNER_ID = 0x12,            /* one halfword per slot */
+    STATE_EMERGENCY_COUNT = 0xA, /* one byte per slot */
+    STATE_PARTNER_ID = 0x12,     /* one halfword per slot */
     STATE_EMERGENCY_LIMIT = 0x1A,
     STATE_RENEWAL_TIMER = 0x20,
 
@@ -13955,10 +14776,10 @@ enum {
 
 /* values the original leaves behind in r2 and r12 */
 
-WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recoverSlots,
-                                u32 entryR9, u32 r11, u32 r12) {
+WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recoverSlots, u32 entryR9, u32 r11,
+                         u32 r12) {
     WatchLinkRegs regs;
-    u32 r7 = A_eToolkit;    /* passed along to the STWI requests */
+    u32 r7 = A_eToolkit; /* passed along to the STWI requests */
     u32 watch = WATCH_NONE;
     u32 state;
     u32 rxPacket;
@@ -13977,15 +14798,18 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
     regs.r12 = r12;
 
     /* nothing to watch unless connected and we are the clock master */
-    if (LD8(LD32(A_dword_2010CC0) + LINK_MODE) == MODE_NEUTRAL)
+    if (LD8(LD32(A_dword_2010CC0) + LINK_MODE) == MODE_NEUTRAL) {
         return regs;
-    if (LD8(LD32(A_pSTWIWork) + 0x14) == 0)
+    }
+    if (LD8(LD32(A_pSTWIWork) + 0x14) == 0) {
         return regs;
+    }
 
     state = LD32(A_dword_2010CC4);
     regs.r2 = state;
-    if (LD8(state + STATE_FLAGS) & 4)
+    if (LD8(state + STATE_FLAGS) & 4) {
         ST16(state + STATE_RENEWAL_TIMER, 360);
+    }
 
     state = LD32(A_dword_2010CC4);
     if (LD8(state + STATE_WATCH_TIMER) == 0) {
@@ -14000,8 +14824,9 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
         ST8(lossSlots, LD8(rxPacket + 4));
         reason = LD8(rxPacket + 5);
         ST8(lossReason, reason);
-        if (reason == 1)
+        if (reason == 1) {
             ST8(lossSlots, LD8(LD32(A_dword_2010CC0) + LINK_CONN_SLOTS_rfu_REQBN_watchLink));
+        }
         watch = WATCH_REPORTED;
     } else {
         if (requestId == ID_CLOCK_SLAVE_DONE) {
@@ -14026,8 +14851,9 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
                 }
             }
         }
-        if (watch == WATCH_NONE)
+        if (watch == WATCH_NONE) {
             return regs;
+        }
     }
 
     /* the requests below reuse the receive packet: keep its first two words */
@@ -14046,14 +14872,16 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
     }
     commandStatus = (u8)call_STWI_poll_CommandEnd_rfu_REQBN_watchLink().r0;
     if (commandStatus != 0) {
-        call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink callback = call_rfu_STC_REQ_callback_rfu_REQBN_watchLink(0x11, commandStatus);
+        call_rfu_STC_REQ_callback_result_rfu_REQBN_watchLink callback =
+            call_rfu_STC_REQ_callback_rfu_REQBN_watchLink(0x11, commandStatus);
         regs.r2 = callback.r2;
         regs.r12 = callback.r12;
         return regs;
     }
     rxPacket = LD32(LD32(A_dword_2010CC8) + FIXED_RX_PACKET);
-    for (slot = 0; slot < SLOT_COUNT; slot++)
+    for (slot = 0; slot < SLOT_COUNT; slot++) {
         ST8(LD32(A_dword_2010CC0) + LINK_STRENGTH + slot, LD8(rxPacket + 4 + slot));
+    }
 
     disconnectSlots = 0;
     for (slot = 0; slot < SLOT_COUNT; slot++) {
@@ -14078,7 +14906,8 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
                 } else {
                     /* as child: ask the adapter whether the parent is still there */
                     call_STWI_send_SystemStatusREQ_result_rfu_REQBN_watchLink sent =
-                        call_STWI_send_SystemStatusREQ_rfu_REQBN_watchLink(r7, lossSlots, disconnectSlots, r11, regs.r12);
+                        call_STWI_send_SystemStatusREQ_rfu_REQBN_watchLink(r7, lossSlots, disconnectSlots, r11,
+                                                                           regs.r12);
                     r7 = sent.r7;
                     r11 = sent.r11;
                     regs.r12 = sent.r12;
@@ -14097,8 +14926,8 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
 
                                 ST8(state + STATE_EMERGENCY_COUNT + slot, 0);
                                 dropped = call_STWI_send_DisconnectREQ_rfu_REQBN_watchLink(
-                                    LD8(LD32(A_dword_2010CC0) + LINK_CONN_SLOTS_rfu_REQBN_watchLink),
-                                    r7, lossSlots, disconnectSlots, r11, regs.r12);
+                                    LD8(LD32(A_dword_2010CC0) + LINK_CONN_SLOTS_rfu_REQBN_watchLink), r7, lossSlots,
+                                    disconnectSlots, r11, regs.r12);
                                 r7 = dropped.r7;
                                 r11 = dropped.r11;
                                 regs.r12 = dropped.r12;
@@ -14129,11 +14958,14 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
                     /* strong again: move the slot from lost back to connected */
                     ST8(recoverSlots, LD8(recoverSlots) | slotBit);
                     link = LD32(A_dword_2010CC0);
-                    ST8(link + LINK_CONN_SLOTS_rfu_REQBN_watchLink, LD8(link + LINK_CONN_SLOTS_rfu_REQBN_watchLink) | slotBit);
+                    ST8(link + LINK_CONN_SLOTS_rfu_REQBN_watchLink,
+                        LD8(link + LINK_CONN_SLOTS_rfu_REQBN_watchLink) | slotBit);
                     link = LD32(A_dword_2010CC0);
-                    ST8(link + LINK_LOSS_SLOTS_rfu_REQBN_watchLink, LD8(link + LINK_LOSS_SLOTS_rfu_REQBN_watchLink) & ~slotBit);
+                    ST8(link + LINK_LOSS_SLOTS_rfu_REQBN_watchLink,
+                        LD8(link + LINK_LOSS_SLOTS_rfu_REQBN_watchLink) & ~slotBit);
                     link = LD32(A_dword_2010CC0);
-                    ST8(link + LINK_CONN_COUNT_rfu_REQBN_watchLink, LD8(link + LINK_CONN_COUNT_rfu_REQBN_watchLink) + 1);
+                    ST8(link + LINK_CONN_COUNT_rfu_REQBN_watchLink,
+                        LD8(link + LINK_CONN_COUNT_rfu_REQBN_watchLink) + 1);
                     ST8(LD32(A_dword_2010CC4) + STATE_EMERGENCY_COUNT + slot, 0);
                 } else {
                     ST8(link + LINK_STRENGTH + slot, 0);
@@ -14156,8 +14988,8 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
                     for (entry = rxPacket + 8; remaining != 0; entry += 4, remaining = (u8)(remaining - 1)) {
                         u32 partnerId = LD16(entry);
 
-                        if (LD8(entry + 2) == slot
-                            && partnerId == LD16(LD32(A_dword_2010CC4) + STATE_PARTNER_ID + slot * 2)) {
+                        if (LD8(entry + 2) == slot &&
+                            partnerId == LD16(LD32(A_dword_2010CC4) + STATE_PARTNER_ID + slot * 2)) {
                             disconnectSlots = (u8)(disconnectSlots | slotBit);
                             break;
                         }
@@ -14169,15 +15001,17 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
         /* forget the data of slots that were just lost */
         connSlots = LD8(LD32(A_dword_2010CC0) + LINK_CONN_SLOTS_rfu_REQBN_watchLink);
         if (slotBit & LD8(lossSlots) & connSlots) {
-            call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink removed = call_rfu_STC_removeLinkData_rfu_REQBN_watchLink(slot, 0);
+            call_rfu_STC_removeLinkData_result_rfu_REQBN_watchLink removed =
+                call_rfu_STC_removeLinkData_rfu_REQBN_watchLink(slot, 0);
             r7 = removed.r7;
             regs.r12 = removed.r12;
         }
     }
 
     if (disconnectSlots != 0) {
-        call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink dropped = call_STWI_send_DisconnectREQ_rfu_REQBN_watchLink(
-            disconnectSlots, r7, lossSlots, disconnectSlots, r11, regs.r12);
+        call_STWI_send_DisconnectREQ_result_rfu_REQBN_watchLink dropped =
+            call_STWI_send_DisconnectREQ_rfu_REQBN_watchLink(disconnectSlots, r7, lossSlots, disconnectSlots, r11,
+                                                             regs.r12);
         regs.r12 = dropped.r12;
         call_STWI_poll_CommandEnd_rfu_REQBN_watchLink();
     }
@@ -14191,7 +15025,7 @@ WatchLinkRegs watch_link(u32 requestId, u32 lossSlots, u32 lossReason, u32 recov
 
 /* rfu_REQBN_watchLink(r0 = request id, r1 = loss slots, r2 = loss reason, r3 = recovered slots) */
 Next rfu_REQBN_watchLink(void) {
-    u32 saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r10 = R10;   /* the original pushes and pops r7, r8, r9, r10 */
+    u32 saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r10 = R10; /* the original pushes and pops r7, r8, r9, r10 */
     WatchLinkRegs regs = watch_link(R0, R1, R2, R3, R9, R11, R12);
     R2 = regs.r2;
     R12 = regs.r12;
@@ -14204,15 +15038,15 @@ Next rfu_REQBN_watchLink(void) {
 void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
 
 enum {
-    LINK_SLOT_COUNT_rfu_STC_removeLinkData = 8,            /* one bit per link slot in the table's byte masks */
+    LINK_SLOT_COUNT_rfu_STC_removeLinkData = 8, /* one bit per link slot in the table's byte masks */
     LINK_ID_BYTE_COUNT = 10,
     RFU_SLOT_DATA_BYTES = 32,
     RFU_STATUS_NO_LINKS = 0xFF,
-    RFU_FILL_BUFFER_DEPTH = 28      /* stack frame holding the zero-fill source halfword at its bottom */
+    RFU_FILL_BUFFER_DEPTH = 28 /* stack frame holding the zero-fill source halfword at its bottom */
 };
 
-#define RFU_STATUS_AND_CONNECTED_BYTES 0x00FF00FFu  /* status byte and connected mask within the first word */
-#define RFU_CPUSET_FILL_ZERO           0x1000010u   /* CpuSet: fixed source, 16 halfword units */
+#define RFU_STATUS_AND_CONNECTED_BYTES 0x00FF00FFu /* status byte and connected mask within the first word */
+#define RFU_CPUSET_FILL_ZERO           0x1000010u  /* CpuSet: fixed source, 16 halfword units */
 
 /* RFU link table (its address is kept in dword_2010CC0); layout as this function uses it. */
 typedef struct {
@@ -14220,16 +15054,16 @@ typedef struct {
         u32 StatusWord;
         struct {
             u8 Status;
-            u8 LinkCount;       /* number of connected links */
-            u8 ConnectedMask;   /* one bit per link slot: connected */
-            u8 PendingMask;     /* one bit per link slot: removal in progress */
+            u8 LinkCount;     /* number of connected links */
+            u8 ConnectedMask; /* one bit per link slot: connected */
+            u8 PendingMask;   /* one bit per link slot: removal in progress */
         };
     };
     u8 pad_04[3];
-    u8 LinkFlags;               /* one bit per link slot */
+    u8 LinkFlags; /* one bit per link slot */
     u8 pad_08[2];
-    u8 LinkIdBytes[LINK_ID_BYTE_COUNT];  /* one byte per link slot, indexed by link id */
-    u8 SlotData[][RFU_SLOT_DATA_BYTES];  /* data block per link slot */
+    u8 LinkIdBytes[LINK_ID_BYTE_COUNT]; /* one byte per link slot, indexed by link id */
+    u8 SlotData[][RFU_SLOT_DATA_BYTES]; /* data block per link slot */
 } RfuLinkTable;
 
 /* What the removal leaves behind for its caller. */
@@ -14265,16 +15099,16 @@ static void clear_link_slot(u8 link_id, u32 link_bit, u16 *fill_buffer, u32 fill
 
 /* Remove one link (id 0..7) from the RFU link table. When clear_data is non-zero,
  * also wipe its data slot. saved_value is handed back unchanged. */
-RfuRemoveLinkResult remove_link_data(u8 link_id, u8 clear_data, u32 saved_value,
-                                     u16 *fill_buffer, u32 fill_address) {
+RfuRemoveLinkResult remove_link_data(u8 link_id, u8 clear_data, u32 saved_value, u16 *fill_buffer, u32 fill_address) {
     u32 link_bit = link_bit_for(link_id);
     RfuLinkTable *table = ((RfuLinkTable *)dword_2010CC0);
     RfuLinkTable *table_address;
     RfuRemoveLinkResult result;
 
     /* Decrement the link count if this link was connected and the count is non-zero. */
-    if ((table->ConnectedMask & link_bit) != 0 && table->LinkCount != 0)
+    if ((table->ConnectedMask & link_bit) != 0 && table->LinkCount != 0) {
         table->LinkCount--;
+    }
 
     /* Clear the connected bit and set the pending bit. */
     table = ((RfuLinkTable *)dword_2010CC0);
@@ -14286,11 +15120,13 @@ RfuRemoveLinkResult remove_link_data(u8 link_id, u8 clear_data, u32 saved_value,
 
     /* Reset the status byte once it and the connected mask are both empty. */
     table = ((RfuLinkTable *)dword_2010CC0);
-    if ((table->StatusWord & RFU_STATUS_AND_CONNECTED_BYTES) == 0)
+    if ((table->StatusWord & RFU_STATUS_AND_CONNECTED_BYTES) == 0) {
         table->Status = RFU_STATUS_NO_LINKS;
+    }
 
-    if (clear_data != 0)
+    if (clear_data != 0) {
         clear_link_slot(link_id, link_bit, fill_buffer, fill_address);
+    }
 
     /* The last address used is the table, except after a slot clear, where it is
      * the address of the table pointer itself. */
@@ -14335,8 +15171,8 @@ void send_SC_EndREQ(u32 r7_in, u32 r8_in, u32 r9_in, u32 r11_in, u32 r12_in);
 void send_disconnect_request(u32 packed_reason, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
 enum {
-    LINK_MODE_NEUTRAL = 0xFF,           /* link control: neither parent nor child */
-    RFU_FLAG_LINK_EMERGENCY = 0x80,     /* RFU state flag that allows a local teardown */
+    LINK_MODE_NEUTRAL = 0xFF,       /* link control: neither parent nor child */
+    RFU_FLAG_LINK_EMERGENCY = 0x80, /* RFU state flag that allows a local teardown */
     END_SEARCH_CHILD_REQ_ID = 0x1B,
     DISCONNECT_REQ_ID = 0x30
 };
@@ -14346,19 +15182,21 @@ enum {
  * and only for slots in the second slot mask. Otherwise the pending command is
  * ended first, and its result decides whether the disconnect request is sent. */
 void request_disconnect_mask(u8 mask, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
-    Rec_request_disconnect_mask_ctrl *ctrl = (Rec_request_disconnect_mask_ctrl *)dword_2010CC0;   /* link-control block */
+    Rec_request_disconnect_mask_ctrl *ctrl = (Rec_request_disconnect_mask_ctrl *)dword_2010CC0; /* link-control block */
     Rec_request_disconnect_mask_rfu *rfu = (Rec_request_disconnect_mask_rfu *)dword_2010CC4;    /* RFU state block */
 
     /* Nothing to do unless one of the requested slots is in use */
-    if (((ctrl->unk_02 | ctrl->unk_03) & mask) == 0)
+    if (((ctrl->unk_02 | ctrl->unk_03) & mask) == 0) {
         return;
+    }
 
     rfu->unk_05 = mask;
 
     if (ctrl->unk_00 == LINK_MODE_NEUTRAL && (rfu->unk_00 & RFU_FLAG_LINK_EMERGENCY) != 0) {
         /* Run the completion handler directly, with a success result */
-        if ((ctrl->unk_03 & mask) != 0)
+        if ((ctrl->unk_03 & mask) != 0) {
             handle_disconnect_done(DISCONNECT_REQ_ID, 0, carried_a, carried_b, carried_c, carried_d, carried_e);
+        }
         return;
     }
 
@@ -14382,7 +15220,7 @@ void request_disconnect_mask(u8 mask, u32 carried_a, u32 carried_b, u32 carried_
 /* rfu_REQ_disconnect(r0 = slot mask, r7..r12 = callback context) */
 Next rfu_REQ_disconnect(void) {
     u32 kept_r5 = R5;
-    u32 entry_r4 = R4;   /* the original pops r4 back on return */
+    u32 entry_r4 = R4; /* the original pops r4 back on return */
     request_disconnect_mask((u8)R0, R7, R8, R9, R11, R12);
     R4 = entry_r4;
     R5 = kept_r5;
@@ -14397,44 +15235,59 @@ static inline void call_STWI_set_Callback_M_rfu_CB_disconnect(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemStatusREQ_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_send_SystemStatusREQ_result;
 /* register form: generated wrapper: STWI_send_SystemStatusREQ has no typed C interface yet */
-static inline call_STWI_send_SystemStatusREQ_result call_STWI_send_SystemStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_SystemStatusREQ_result call_STWI_send_SystemStatusREQ(u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                                   u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_SystemStatusREQ);
-    return (call_STWI_send_SystemStatusREQ_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_send_SystemStatusREQ_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_STWI_poll_CommandEnd_result;
+typedef struct {
+    u32 r0, r1, r2, r3;
+} call_STWI_poll_CommandEnd_result;
 /* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
 static inline call_STWI_poll_CommandEnd_result call_STWI_poll_CommandEnd(void) {
     GUEST_CALL(STWI_poll_CommandEnd);
-    return (call_STWI_poll_CommandEnd_result){ R0, R1, R2, R3 };
+    return (call_STWI_poll_CommandEnd_result){R0, R1, R2, R3};
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_removeLinkData_result_rfu_CB_disconnect;
+typedef struct {
+    u32 r3, r4, r5, r6, r7, r8, r12;
+} call_rfu_STC_removeLinkData_result_rfu_CB_disconnect;
 /* register form: generated wrapper: rfu_STC_removeLinkData has no typed C interface yet */
-static inline call_rfu_STC_removeLinkData_result_rfu_CB_disconnect call_rfu_STC_removeLinkData_rfu_CB_disconnect(u32 r0, u32 r1) {
+static inline call_rfu_STC_removeLinkData_result_rfu_CB_disconnect call_rfu_STC_removeLinkData_rfu_CB_disconnect(
+    u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_removeLinkData);
-    return (call_rfu_STC_removeLinkData_result_rfu_CB_disconnect){ R3, R4, R5, R6, R7, R8, R12 };
+    return (call_rfu_STC_removeLinkData_result_rfu_CB_disconnect){R3, R4, R5, R6, R7, R8, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_disconnect;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_STC_REQ_callback_result_rfu_CB_disconnect;
 /* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_CB_disconnect call_rfu_STC_REQ_callback_rfu_CB_disconnect(u32 r0, u32 r1) {
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_disconnect call_rfu_STC_REQ_callback_rfu_CB_disconnect(u32 r0,
+                                                                                                             u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_disconnect){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_disconnect){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SC_StartREQ_result;
+typedef struct {
+    u32 r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_send_SC_StartREQ_result;
 /* register form: generated wrapper: STWI_send_SC_StartREQ has no typed C interface yet */
 static inline call_STWI_send_SC_StartREQ_result call_STWI_send_SC_StartREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -14443,14 +15296,14 @@ static inline call_STWI_send_SC_StartREQ_result call_STWI_send_SC_StartREQ(u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_SC_StartREQ);
-    return (call_STWI_send_SC_StartREQ_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_send_SC_StartREQ_result){R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-#define RFU_REQ_DISCONNECT_FAILED  3      /* request result that may still count as success */
-#define RFU_ID_SC_START_REQ        0x19   /* request id reported if restarting the search fails */
-#define RFU_MODE_CHILD_rfu_CB_disconnect             0
-#define RFU_MODE_NEUTRAL           0xFF
-#define RFU_SLOT_COUNT_rfu_CB_disconnect             4
+#define RFU_REQ_DISCONNECT_FAILED        3    /* request result that may still count as success */
+#define RFU_ID_SC_START_REQ              0x19 /* request id reported if restarting the search fails */
+#define RFU_MODE_CHILD_rfu_CB_disconnect 0
+#define RFU_MODE_NEUTRAL                 0xFF
+#define RFU_SLOT_COUNT_rfu_CB_disconnect 4
 
 /* register form: the request callback may leave r3 untouched, and it is an output, so it
  * must hold the static-data pointer's address as in the original. */
@@ -14471,8 +15324,7 @@ static void set_flags_found_zero(void) {
 
 /* Wireless adapter: completion of a disconnect request. Updates the link bookkeeping,
  * reports the result to the game and restarts the child search if one was pending. */
-void handle_disconnect_done(u32 reqCommand, u32 reqResult,
-                                   u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+void handle_disconnect_done(u32 reqCommand, u32 reqResult, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     u8 command = (u8)reqCommand;
     u16 result = (u16)reqResult;
 
@@ -14480,9 +15332,9 @@ void handle_disconnect_done(u32 reqCommand, u32 reqResult,
     if (result == RFU_REQ_DISCONNECT_FAILED && LD8((u32)(uintptr_t)dword_2010CC0) == RFU_MODE_CHILD_rfu_CB_disconnect) {
         call_STWI_set_Callback_M_rfu_CB_disconnect(A_rfu_CB_defaultCallback + 1);
         call_STWI_send_SystemStatusREQ(r7, r8, r9, r11, r12);
-        if ((u16)call_STWI_poll_CommandEnd().r0 == 0
-                && LD8(LD32((u32)(uintptr_t)dword_2010CC8 + 0xDC) + 7) == 0)
+        if ((u16)call_STWI_poll_CommandEnd().r0 == 0 && LD8(LD32((u32)(uintptr_t)dword_2010CC8 + 0xDC) + 7) == 0) {
             result = 0;
+        }
     }
 
     /* Keep only the slots that are still connected or lost, and mirror that mask. */
@@ -14490,7 +15342,8 @@ void handle_disconnect_done(u32 reqCommand, u32 reqResult,
     Rec_handle_disconnect_done_linkStatus *linkStatus = (Rec_handle_disconnect_done_linkStatus *)dword_2010CC0;
     u32 liveSlots = linkStatus->unk_02 | linkStatus->unk_03;
     staticData->unk_05 = liveSlots & staticData->unk_05;
-    Rec_handle_disconnect_done_stwiStatus *stwiStatus = G(Rec_handle_disconnect_done_stwiStatus, LD32((u32)(uintptr_t)dword_2010CC8 + 0xDC));
+    Rec_handle_disconnect_done_stwiStatus *stwiStatus =
+        G(Rec_handle_disconnect_done_stwiStatus, LD32((u32)(uintptr_t)dword_2010CC8 + 0xDC));
     stwiStatus->unk_08 = LD8((u32)(uintptr_t)dword_2010CC4 + 5);
 
     leave_static_address_in_r3();
@@ -14498,18 +15351,21 @@ void handle_disconnect_done(u32 reqCommand, u32 reqResult,
     /* On success, drop the link data of every slot left in the mask. */
     if (result == 0) {
         for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_CB_disconnect; slot++) {
-            if ((1 << slot) & LD8((u32)(uintptr_t)dword_2010CC4 + 5))
+            if ((1 << slot) & LD8((u32)(uintptr_t)dword_2010CC4 + 5)) {
                 call_rfu_STC_removeLinkData_rfu_CB_disconnect(slot, 1);
+            }
         }
     }
 
     /* With no links left, we are neither parent nor child. */
     linkStatus = (Rec_handle_disconnect_done_linkStatus *)dword_2010CC0;
-    if ((linkStatus->unk_02 | linkStatus->unk_03) == 0)
+    if ((linkStatus->unk_02 | linkStatus->unk_03) == 0) {
         linkStatus->unk_00 = RFU_MODE_NEUTRAL;
+    }
 
     leave_link_status_in_r2((u32)(uintptr_t)linkStatus);
-    call_rfu_STC_REQ_callback_result_rfu_CB_disconnect callback = call_rfu_STC_REQ_callback_rfu_CB_disconnect(command, result);
+    call_rfu_STC_REQ_callback_result_rfu_CB_disconnect callback =
+        call_rfu_STC_REQ_callback_rfu_CB_disconnect(command, result);
 
     if (LD8((u32)(uintptr_t)dword_2010CC4 + 9) == 0) {
         set_flags_found_zero();
@@ -14520,17 +15376,18 @@ void handle_disconnect_done(u32 reqCommand, u32 reqResult,
     call_STWI_set_Callback_M_rfu_CB_disconnect(A_rfu_CB_defaultCallback + 1);
     call_STWI_send_SC_StartREQ(callback.r7, callback.r8, callback.r9, callback.r11, callback.r12);
     u32 startResult = call_STWI_poll_CommandEnd().r0;
-    if (startResult != 0)
+    if (startResult != 0) {
         call_rfu_STC_REQ_callback_rfu_CB_disconnect(RFU_ID_SC_START_REQ, startResult);
-    else
+    } else {
         set_flags_found_zero();
+    }
 }
 
 /* rfu_CB_disconnect(r0 = request command, r1 = request result) */
 Next rfu_CB_disconnect(void) {
     u32 returnAddress = LR;
     handle_disconnect_done(R0, R1, R7, R8, R9, R11, R12);
-    R0 = returnAddress;   /* the original pops its return address into r0 */
+    R0 = returnAddress; /* the original pops its return address into r0 */
     RETURN_TO_CALLER();
 }
 
@@ -14546,7 +15403,7 @@ void send_cpr_start_req(u32 arg0, u32 arg1, u32 arg2, u32 r7, u32 r8, u32 r9, u3
 
 enum {
     CHILD_SLOT_COUNT = 4,
-    OWN_PEER_INDEX = CHILD_SLOT_COUNT   /* the record after the child slots */
+    OWN_PEER_INDEX = CHILD_SLOT_COUNT /* the record after the child slots */
 };
 
 /* One peer of the wireless link; layout as this function uses it. */
@@ -14564,11 +15421,13 @@ typedef struct {
 /* Index of the first child slot flagged in slot_mask (bit 0 is slot 0),
  * or CHILD_SLOT_COUNT if none is flagged. */
 static u32 find_recovery_slot(u32 slot_mask) {
-    if (slot_mask & 1)
+    if (slot_mask & 1) {
         return 0;
+    }
     for (u32 slot = 1; slot < CHILD_SLOT_COUNT; slot++) {
-        if ((slot_mask >> slot) & 1)
+        if ((slot_mask >> slot) & 1) {
             return slot;
+        }
     }
     return CHILD_SLOT_COUNT;
 }
@@ -14576,8 +15435,8 @@ static u32 find_recovery_slot(u32 slot_mask) {
 /* Store the slot mask in the RFU state, register the STC request callback,
  * then send the CPR start request for the chosen slot.
  * The inherited values are handed on unchanged to the start request. */
-void start_connect_recovery(u8 slot_mask, u32 inherited_a, u32 inherited_b,
-                            u32 inherited_c, u32 inherited_d, u32 inherited_e) {
+void start_connect_recovery(u8 slot_mask, u32 inherited_a, u32 inherited_b, u32 inherited_c, u32 inherited_d,
+                            u32 inherited_e) {
     Rec_start_connect_recovery_rfu_state *rfu_state = (Rec_start_connect_recovery_rfu_state *)dword_2010CC4;
     rfu_state->unk_05 = slot_mask;
 
@@ -14587,8 +15446,8 @@ void start_connect_recovery(u8 slot_mask, u32 inherited_a, u32 inherited_b,
 
     /* With no slot flagged, the chosen record is this unit's own. */
     RfuLinkPeers *link = (RfuLinkPeers *)dword_2010CC0;
-    send_cpr_start_req(link->peers[slot].id, link->peers[OWN_PEER_INDEX].id, slot_mask,
-                       inherited_a, inherited_b, inherited_c, inherited_d, inherited_e);
+    send_cpr_start_req(link->peers[slot].id, link->peers[OWN_PEER_INDEX].id, slot_mask, inherited_a, inherited_b,
+                       inherited_c, inherited_d, inherited_e);
 }
 
 /* Thin adapter: r0 = slot mask; r7-r12 pass through to the start request. */
@@ -14604,11 +15463,10 @@ void stwi_send_cpr_polling_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 /* rfu_REQ_CHILD_pollConnectRecovery: point the RFU callback at the connect-recovery
  * handler, then send the CPR polling request. The carried values are the caller's
  * own, which this function only hands on to the request sender. */
-void poll_connect_recovery(u32 carried_first, u32 carried_second, u32 carried_third,
-                                  u32 carried_fourth, u32 carried_fifth) {
+void poll_connect_recovery(u32 carried_first, u32 carried_second, u32 carried_third, u32 carried_fourth,
+                           u32 carried_fifth) {
     stwi_set_callback(A_rfu_CB_CHILD_pollConnectRecovery + 1);
-    stwi_send_cpr_polling_req(carried_first, carried_second, carried_third,
-                              carried_fourth, carried_fifth);
+    stwi_send_cpr_polling_req(carried_first, carried_second, carried_third, carried_fourth, carried_fifth);
 }
 
 /* Thin adapter: the request sender leaves the output registers as they must end up;
@@ -14627,20 +15485,13 @@ Next rfu_REQ_CHILD_pollConnectRecovery(void) {
 /* ── rfu_CB_CHILD_pollConnectRecovery ── */
 RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
-enum {
-    RFU_SLOT_COUNT_rfu_CB_CHILD_pollConnectRecovery = 4,
-    RFU_MODE_CHILD = 0
-};
-
-
-
+enum { RFU_SLOT_COUNT_rfu_CB_CHILD_pollConnectRecovery = 4, RFU_MODE_CHILD = 0 };
 
 /* Move every slot that was being recovered and is marked as lost back to connected.
  * The original also leaves behind the link status address it last read and a zero;
  * both are still there when the game's callback is run. */
 static void restore_recovered_slots(u32 *leftLinkStatus, u32 *leftZero) {
     u32 slot;
-
 
     dword_2010CC0->parentChild = RFU_MODE_CHILD;
     *leftZero = 0;
@@ -14667,22 +15518,20 @@ static void restore_recovered_slots(u32 *leftLinkStatus, u32 *leftZero) {
         }
     }
 
-
     dword_2010CC4->recoverySlots = 0;
 }
 
 /* Completion callback for the child's "poll connection recovery" wireless adapter request:
  * on success, reconnect the recovered slots, then forward the result to the game's callback. */
-static RfuReqCallbackResult child_poll_connect_recovery_done(u8 command, u16 result,
-                                                             u32 *leftLinkStatus, u32 *leftZero) {
+static RfuReqCallbackResult child_poll_connect_recovery_done(u8 command, u16 result, u32 *leftLinkStatus,
+                                                             u32 *leftZero) {
     if (result == 0) {
 
         Rec_child_poll_connect_recovery_done_req_buffer *reqBuffer = dword_2010CC8->reqBuffer;
 
-
-        if (reqBuffer->unk_04 == 0
-            && dword_2010CC4->recoverySlots != 0)
+        if (reqBuffer->unk_04 == 0 && dword_2010CC4->recoverySlots != 0) {
             restore_recovered_slots(leftLinkStatus, leftZero);
+        }
     }
 
     return handle_rfu_request_done(command, result);
@@ -14692,9 +15541,9 @@ static RfuReqCallbackResult child_poll_connect_recovery_done(u8 command, u16 res
 Next rfu_CB_CHILD_pollConnectRecovery(void) {
     u32 return_address = LR, caller_r8 = R8;
     RfuReqCallbackResult r = child_poll_connect_recovery_done((u8)R0, (u16)R1, &R2, &R12);
-    R0 = return_address;   /* the epilogue pops the return address into r0 */
+    R0 = return_address; /* the epilogue pops the return address into r0 */
     R1 = r.r1;
-    R3 = R8 = caller_r8;   /* and restores r8 by way of r3 */
+    R3 = R8 = caller_r8; /* and restores r8 by way of r3 */
     SET_FLAGS_NZ(r.flagsNZ);
     cpu.c = r.carry, cpu.v = r.overflow;
     RETURN_TO_CALLER();
@@ -14713,15 +15562,15 @@ enum {
 u32 child_get_connect_recovery_status(u8 *status_out) {
     *status_out = RECOVERY_STATUS_NONE;
 
-
     RfuFixedState *session = dword_2010CC8;
 
     Rec_child_get_connect_recovery_status_link *link = session->unk_DC;
 
     /* The sum wraps to 8 bits before the range check. */
     u8 state_code = link->unk_00 + LINK_STATE_CODE_BIAS;
-    if (state_code > 1)
+    if (state_code > 1) {
         return RECOVERY_RESULT_BAD_STATE;
+    }
 
     *status_out = link->unk_04;
     return 0;
@@ -14760,7 +15609,8 @@ Next rfu_REQ_CHILD_endConnectRecovery(void) {
 /* ── rfu_REQ_changeMasterSlave ── */
 u32 stwi_read_status_field(u32 raw_index);
 void stwi_set_callback(u32 callback);
-ChangeRequestResult send_ms_change_request(u32 context_a, u32 context_b, u32 context_c, u32 context_d, u32 context_e, u32 context_f);
+ChangeRequestResult send_ms_change_request(u32 context_a, u32 context_b, u32 context_c, u32 context_d, u32 context_e,
+                                           u32 context_f);
 RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
 enum {
@@ -14774,16 +15624,16 @@ enum {
  * N/Z are the final flags, carry and overflow.
  * The two words left by the sent request are stored only when it is sent. */
 static RfuReqCallbackResult request_master_slave_change(u32 context_a, u32 context_b, u32 context_c, u32 context_d,
-                                                        u32 context_e, u32 context_f,
-                                                        u32 *left_control, u32 *left_sending) {
+                                                        u32 context_e, u32 context_f, u32 *left_control,
+                                                        u32 *left_sending) {
     u16 status = stwi_read_status_field(1);
     if (status == 1) {
         stwi_set_callback(A_rfu_STC_REQ_callback + 1);
-        ChangeRequestResult sent = send_ms_change_request(context_a, context_b, context_c, context_d,
-                                                          context_e, context_f);
+        ChangeRequestResult sent =
+            send_ms_change_request(context_a, context_b, context_c, context_d, context_e, context_f);
         *left_control = sent.left.callback_or_sio_control;
         *left_sending = sent.left.sending_or_callback;
-        return (RfuReqCallbackResult){ sent.handoff, sent.status, sent.carry, false };
+        return (RfuReqCallbackResult){sent.handoff, sent.status, sent.carry, false};
     }
     return handle_rfu_request_done(REQUEST_MASTER_SLAVE_CHANGE, 0);
 }
@@ -14809,10 +15659,10 @@ static inline u32 call_STWI_read_status_rfu_getMasterSlave(u32 raw_index) {
 }
 
 enum {
-    STATUS_SELECT_CLOCK_MODE = 1,          /* STWI_read_status selector for the master/slave byte */
+    STATUS_SELECT_CLOCK_MODE = 1, /* STWI_read_status selector for the master/slave byte */
     CLOCK_SLAVE = 0,
     CLOCK_MASTER = 1,
-    CMD_CHANGE_CLOCK = 0x27,               /* link commands that hand over the clock */
+    CMD_CHANGE_CLOCK = 0x27, /* link commands that hand over the clock */
     CMD_SEND_DATA_AND_CHANGE_CLOCK = 0x25,
     CMD_RESUME_RETRANSMIT_AND_CHANGE_CLOCK = 0x37
 };
@@ -14822,18 +15672,20 @@ enum {
 u32 get_master_slave_status(void) {
     u32 status = call_STWI_read_status_rfu_getMasterSlave(STATUS_SELECT_CLOCK_MODE) & 0xFF;
 
-    if (status != CLOCK_MASTER)
+    if (status != CLOCK_MASTER) {
         return status;
-
+    }
 
     STWIWork *stwi = pSTWIWork;
-    if (stwi->unk_2C == 0)
+    if (stwi->unk_2C == 0) {
         return status;
+    }
 
     u8 command = stwi->unk_06;
     if (command == CMD_CHANGE_CLOCK || command == CMD_SEND_DATA_AND_CHANGE_CLOCK ||
-        command == CMD_RESUME_RETRANSMIT_AND_CHANGE_CLOCK)
+        command == CMD_RESUME_RETRANSMIT_AND_CHANGE_CLOCK) {
         return CLOCK_SLAVE;
+    }
 
     return status;
 }
@@ -14866,7 +15718,7 @@ u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
      * as its source (a zero halfword acts as the fill pattern); the BIOS
      * dereferences the SP-relative pointer we hand it. */
     SP -= 4;
-    u16 *fill_word  = G(u16, SP);     /* [SP+0] = 0 → src for data-buffer fill   */
+    u16 *fill_word = G(u16, SP);      /* [SP+0] = 0 → src for data-buffer fill   */
     u16 *fill_word2 = G(u16, SP + 2); /* [SP+2] = 0 → src for link-buffer fill   */
 
     for (u32 slot = 0; slot < 4; slot++) {
@@ -14889,7 +15741,7 @@ u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
     ST8(rfu_base + 0x04, 0);
     ST8(rfu_base + 0x05, 0);
     ST8(rfu_base + 0x06, 0);
-    ST8(rfu_base + 0x0F, 0x57);  /* link type/status */
+    ST8(rfu_base + 0x0F, 0x57); /* link type/status */
     ST8(LD32(A_dword_2010CC4) + 0x02, 0);
 
     /* Restore the saved interrupt master enable */
@@ -14902,8 +15754,8 @@ u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
 
 Next rfu_clearAllSlot(void) {
     R2 = rfu_clear_all_slots_rfu_clearAllSlot();
-    R3 = R8;                      /* original code pops saved r8 into r3 */
-    SET_FLAGS_CMP(4, 3);          /* loop-exit cmp: always r5=4 → C=1,V=0 */
+    R3 = R8;             /* original code pops saved r8 into r3 */
+    SET_FLAGS_CMP(4, 3); /* loop-exit cmp: always r5=4 → C=1,V=0 */
     RETURN_TO_CALLER();
 }
 
@@ -14911,10 +15763,10 @@ Next rfu_clearAllSlot(void) {
 /* rfu_STC_releaseFrame: 0814A8C8-0814A934 THUMB, bn6f libs.s:14600 */
 
 enum {
-    RFU_CTRL_EXTENDED_MODE = 0x80,  /* bit 7 of the control block's first byte */
-    RFU_SLOT_COUNT_rfu_STC_releaseFrame         = 4,     /* per-slot release counters in extended mode */
-    RFU_EXTENDED_STEP      = 2,     /* fixed bump per release in extended mode */
-    RFU_LEGACY_STEP        = 3      /* fixed bump per release in legacy mode */
+    RFU_CTRL_EXTENDED_MODE = 0x80,           /* bit 7 of the control block's first byte */
+    RFU_SLOT_COUNT_rfu_STC_releaseFrame = 4, /* per-slot release counters in extended mode */
+    RFU_EXTENDED_STEP = 2,                   /* fixed bump per release in extended mode */
+    RFU_LEGACY_STEP = 3                      /* fixed bump per release in legacy mode */
 };
 
 /* Control block behind dword_2010CC4, layout as this function uses it. */
@@ -14932,13 +15784,14 @@ typedef struct {
 /* Frame record, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x2E];
-    u16 FrameAdvance;       /* amount to advance; only the low byte affects the counter */
+    u16 FrameAdvance; /* amount to advance; only the low byte affects the counter */
 } RfuFrameRecord;
 
 /* Adds the frame's advance (unless suppressed) and then the fixed step to one counter byte. */
 static void bump_release_counter(u8 *counter, const RfuFrameRecord *record, u8 suppress_advance, u8 fixed_step) {
-    if (suppress_advance == 0)
+    if (suppress_advance == 0) {
         *counter += record->FrameAdvance;
+    }
     *counter += fixed_step;
 }
 
@@ -14951,12 +15804,11 @@ u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *fram
     RfuReleaseState *state = (RfuReleaseState *)dword_2010CC0;
     const RfuFrameRecord *record = (RfuFrameRecord *)frame;
 
-    if (((const RfuControlBlock_rfu_STC_releaseFrame *)dword_2010CC4)->Flags & RFU_CTRL_EXTENDED_MODE)
-        bump_release_counter(&state->SlotReleaseCounters[slot], record,
-                             suppress_advance, RFU_EXTENDED_STEP);
-    else
-        bump_release_counter(&state->LegacyReleaseCounter, record,
-                             suppress_advance, RFU_LEGACY_STEP);
+    if (((const RfuControlBlock_rfu_STC_releaseFrame *)dword_2010CC4)->Flags & RFU_CTRL_EXTENDED_MODE) {
+        bump_release_counter(&state->SlotReleaseCounters[slot], record, suppress_advance, RFU_EXTENDED_STEP);
+    } else {
+        bump_release_counter(&state->LegacyReleaseCounter, record, suppress_advance, RFU_LEGACY_STEP);
+    }
 
     return slot;
 }
@@ -14971,7 +15823,8 @@ Next rfu_STC_releaseFrame(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 /* generated wrapper: rfu_STC_releaseFrame calls its typed function release_frame directly (C values, no guest registers) */
-static inline void call_rfu_STC_releaseFrame_rfu_clearSlot(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame) {
+static inline void call_rfu_STC_releaseFrame_rfu_clearSlot(u32 slot_arg, u32 suppress_arg,
+                                                           Rec_set_recv_buffer_conn *frame) {
     release_frame(slot_arg, suppress_arg, frame);
 }
 
@@ -14995,12 +15848,13 @@ enum {
     RFU_ERR_CLEAR_MASK = 0x600,
 };
 
-
 /* Clear the communication state (NI and/or UNI, send and/or receive) of one wireless adapter slot,
  * with interrupts disabled. */
 RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
-    RfuClearSlotResult result = { RFU_OK, entryR2, false, false };
-    u32 savedIme; u16 *zeroAddr; u32 i, bit;
+    RfuClearSlotResult result = {RFU_OK, entryR2, false, false};
+    u32 savedIme;
+    u16 *zeroAddr;
+    u32 i, bit;
 
     clearMask &= 0xFF;
     slot &= 0xFF;
@@ -15047,15 +15901,17 @@ RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
                 ST8((u32)(uintptr_t)status + 5, LD8((u32)(uintptr_t)status + 5) & ~(1 << slot));
             }
 
-            if (ni == 0)
+            if (ni == 0) {
                 continue;
+            }
 
             /* an active transfer releases its frame space first */
             if (LD16(ni) & 0x8000) {
                 call_rfu_STC_releaseFrame_rfu_clearSlot(slot, i, G(Rec_set_recv_buffer_conn, ni));
                 for (bit = 0; bit < 4; bit++) {
-                    if ((LD8(ni + 0x2C) >> bit) & 1)
+                    if ((LD8(ni + 0x2C) >> bit) & 1) {
                         ST16(ni + 2, 0);
+                    }
                 }
             }
             ST16((u32)(uintptr_t)zeroAddr, 0);
@@ -15122,12 +15978,11 @@ Next rfu_clearSlot(void) {
  * index, or 0x600 when neither mode bit is set. */
 
 #define RFU_RECV_OK                0x000
-#define RFU_RECV_ERR_BAD_SLOT      0x400  /* 0x80 << 3 */
-#define RFU_RECV_ERR_BAD_MODE      0x600  /* 0xC0 << 3 */
-#define RFU_RECV_MODE_CONN_SLOT    0x20   /* write into rfuConnectionSlots[slot] */
-#define RFU_RECV_MODE_SECOND_TABLE 0x10   /* write into off_2010CA0[slot] */
+#define RFU_RECV_ERR_BAD_SLOT      0x400 /* 0x80 << 3 */
+#define RFU_RECV_ERR_BAD_MODE      0x600 /* 0xC0 << 3 */
+#define RFU_RECV_MODE_CONN_SLOT    0x20  /* write into rfuConnectionSlots[slot] */
+#define RFU_RECV_MODE_SECOND_TABLE 0x10  /* write into off_2010CA0[slot] */
 #define RFU_RECV_MAX_SLOT          3
-
 
 RfuRecvResult set_recv_buffer(u32 mode_word, u32 slot_word, u32 lo, u32 hi) {
     u32 mode = (u8)mode_word;
@@ -15190,13 +16045,12 @@ enum {
 /* Start an NI transfer of `size` bytes from `src` to the client slots in `client_slots`.
  * The shared send setup takes the size as a stack argument: it is stored in `size_arg`,
  * found at guest address `stack_args`. The result's error is its 16-bit error code. */
-static RfuSendResult ni_set_send_data(u8 client_slots, u8 subframe_size, u32 src, u32 size,
-                                      u32 *size_arg, u32 *stack_args, u8 *budget, u32 uni_slot) {
+static RfuSendResult ni_set_send_data(u8 client_slots, u8 subframe_size, u32 src, u32 size, u32 *size_arg,
+                                      u32 *stack_args, u8 *budget, u32 uni_slot) {
     RfuSendResult result;
 
     *size_arg = size;
-    result = rfu_set_send_data(RFU_SEND_STATE_NI, client_slots, subframe_size, src,
-                               stack_args, budget, uni_slot);
+    result = rfu_set_send_data(RFU_SEND_STATE_NI, client_slots, subframe_size, src, stack_args, budget, uni_slot);
     result.error = (u16)result.error;
     return result;
 }
@@ -15208,16 +16062,19 @@ Next rfu_NI_setSendData(void) {
     SP += NI_SEND_FRAME_BYTES;
     R0 = result.error;
     R2 = result.link_status_or_slot;
-    R3 = R8;   /* as the shared send routine leaves it */
+    R3 = R8; /* as the shared send routine leaves it */
     R12 = result.uni_slot_address;
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_UNI_setSendData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData;
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData;
 /* register form: generated wrapper: rfu_STC_setSendData_org has no typed C interface yet */
-static inline call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData call_rfu_STC_setSendData_org_rfu_UNI_setSendData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData call_rfu_STC_setSendData_org_rfu_UNI_setSendData(
+    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -15229,14 +16086,13 @@ static inline call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData call_rfu_S
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_STC_setSendData_org);
-    return (call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData){R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
 /* rfu_UNI_setSendData: sends one byte through rfu_STC_setSendData_org.
  * The destination slot is the data byte plus 3 when the mode byte is 1, else plus 2.
  * Returns the callee's r0 truncated to 16 bits. */
-u32 uni_set_send_data(u32 cmd, u32 data_word, u32 data_byte,
-                             u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+u32 uni_set_send_data(u32 cmd, u32 data_word, u32 data_byte, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
     u8 mode = LD8(LD32(A_dword_2010CC0));
     u8 slot = (u8)((u8)data_byte + (mode == 1 ? 3 : 2));
     call_rfu_STC_setSendData_org_result_rfu_UNI_setSendData res;
@@ -15245,8 +16101,7 @@ u32 uni_set_send_data(u32 cmd, u32 data_word, u32 data_byte,
      * so the outgoing argument slot is reserved and written before the call. */
     SP -= 8;
     ST32(SP, 0);
-    res = call_rfu_STC_setSendData_org_rfu_UNI_setSendData(0x10, (u8)cmd, slot, data_word,
-                                       r4, r5, r6, r7, r8, r9);
+    res = call_rfu_STC_setSendData_org_rfu_UNI_setSendData(0x10, (u8)cmd, slot, data_word, r4, r5, r6, r7, r8, r9);
     SP += 8;
     return res.r0 & 0xFFFF;
 }
@@ -15259,9 +16114,12 @@ Next rfu_UNI_setSendData(void) {
 
 /* ── rfu_NI_CHILD_setSendGameName ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_STC_setSendData_org_result;
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_STC_setSendData_org_result;
 /* register form: generated wrapper: rfu_STC_setSendData_org has no typed C interface yet */
-static inline call_rfu_STC_setSendData_org_result call_rfu_STC_setSendData_org(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
+static inline call_rfu_STC_setSendData_org_result call_rfu_STC_setSendData_org(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
+                                                                               u32 r5, u32 r6, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -15273,16 +16131,15 @@ static inline call_rfu_STC_setSendData_org_result call_rfu_STC_setSendData_org(u
     R8 = r8;
     R9 = r9;
     GUEST_CALL(rfu_STC_setSendData_org);
-    return (call_rfu_STC_setSendData_org_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_STC_setSendData_org_result){R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
 /* rfu_NI_CHILD_setSendGameName: 0814ABB8-0814ABEC THUMB, bn6f libs.s:15029.
  * Sends one byte of game name through rfu_STC_setSendData_org. The first argument
  * selects a bit in the send mask (slots 0..7; anything higher selects nothing).
  * Returns the callee's result, zero-extended to 16 bits. */
-u32 send_game_name_chunk(u32 slot_arg, u32 chunk_arg,
-                                u32 caller_r4, u32 caller_r5, u32 caller_r6,
-                                u32 caller_r7, u32 caller_r8, u32 caller_r9) {
+u32 send_game_name_chunk(u32 slot_arg, u32 chunk_arg, u32 caller_r4, u32 caller_r5, u32 caller_r6, u32 caller_r7,
+                         u32 caller_r8, u32 caller_r9) {
     u32 slot = slot_arg & 0xFF;
     u32 chunk = chunk_arg & 0xFF;
     u32 slot_mask = (slot < 8) ? (1u << slot) : 0;
@@ -15294,9 +16151,9 @@ u32 send_game_name_chunk(u32 slot_arg, u32 chunk_arg,
      * (saved LR and argument slot) before the call. */
     SP -= 8;
     ST32(SP, 0x1A);
-    result = call_rfu_STC_setSendData_org(0x40, slot_mask, chunk, send_state,
-                                          caller_r4, caller_r5, caller_r6,
-                                          caller_r7, caller_r8, caller_r9).r0;
+    result = call_rfu_STC_setSendData_org(0x40, slot_mask, chunk, send_state, caller_r4, caller_r5, caller_r6,
+                                          caller_r7, caller_r8, caller_r9)
+                 .r0;
     SP += 8;
 
     return result & 0xFFFF;
@@ -15310,24 +16167,22 @@ Next rfu_NI_CHILD_setSendGameName(void) {
 
 /* ── rfu_STC_setSendData_org ── */
 /* Error codes returned in r0 */
-#define RFU_ERR_NOT_LINKED      0x301  /* neither parent nor child */
-#define RFU_ERR_NO_SLOT         0x400  /* no target slot given */
-#define RFU_ERR_SLOT_NOT_CONN   0x401  /* a target slot is not connected */
-#define RFU_ERR_SLOT_BUSY       0x402  /* a target slot is already sending */
-#define RFU_ERR_DATA_SIZE       0x500  /* over the frame budget, or no room past the header */
+#define RFU_ERR_NOT_LINKED    0x301 /* neither parent nor child */
+#define RFU_ERR_NO_SLOT       0x400 /* no target slot given */
+#define RFU_ERR_SLOT_NOT_CONN 0x401 /* a target slot is not connected */
+#define RFU_ERR_SLOT_BUSY     0x402 /* a target slot is already sending */
+#define RFU_ERR_DATA_SIZE     0x500 /* over the frame budget, or no room past the header */
 
 /* Bits of the send state argument */
-#define SEND_STATE_NI           0x10
-#define SEND_STATE_UNI          0x20
-#define SEND_STATE_UNI_ONLY     0x40
-
+#define SEND_STATE_NI       0x10
+#define SEND_STATE_UNI      0x20
+#define SEND_STATE_UNI_ONLY 0x40
 
 /* Queue data for sending to the slots in slotMask.
  * stackArgs: address of the fifth argument, stored in a UNI slot.
  * budget: byte holding the bytes left in the frame; only replaced for parent/child values 0 and 1.
  * r12: returned unchanged unless a UNI slot is set up. */
-RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
-                                       u32 *stackArgs, u8 *budget, u32 r12) {
+RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src, u32 *stackArgs, u8 *budget, u32 r12) {
     RfuSendResult result;
     u32 linkStatus = LD32(A_dword_2010CC0);
     u32 busyMask;
@@ -15368,10 +16223,11 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
 
     /* pick the frame budget byte: parent has one, a child has one per slot */
     linkStatus = LD32(A_dword_2010CC0);
-    if (LD8(linkStatus) == 1)
+    if (LD8(linkStatus) == 1) {
         budget = G(u8, linkStatus + 0xF);
-    else if (LD8(linkStatus) == 0)
+    } else if (LD8(linkStatus) == 0) {
         budget = G(u8, linkStatus + 0x10 + slot);
+    }
 
     headerSize = LD8(A_rfuLLSFParamTable_81C03AC + (LD8(LD32(A_dword_2010CC0)) << 4));
     if (size > LD8((u32)(uintptr_t)budget) || size <= headerSize) {
@@ -15402,8 +16258,9 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
         }
         /* reset the counter of every targeted slot */
         for (i = 0; i < 4; i++) {
-            if ((slotMask >> i) & 1)
+            if ((slotMask >> i) & 1) {
                 ST16(LD32(A_rfuConnectionSlots + i * 4) + 2, 0);
+            }
         }
         linkStatus = LD32(A_dword_2010CC0);
         ST8(linkStatus + 4, slotMask | LD8(linkStatus + 4));
@@ -15436,7 +16293,7 @@ Next rfu_STC_setSendData_org(void) {
     RfuSendResult result = rfu_set_send_data(R0, R1, R2, R3, G(u32, SP), G(u8, R9), R12);
     R0 = result.error;
     R2 = result.link_status_or_slot;
-    R3 = R8;  /* the original's epilogue leaves the caller's r8 in r3 */
+    R3 = R8; /* the original's epilogue leaves the caller's r8 in r3 */
     R12 = result.uni_slot_address;
     RETURN_TO_CALLER();
 }
@@ -15445,7 +16302,8 @@ Next rfu_STC_setSendData_org(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 /* generated wrapper: rfu_STC_releaseFrame calls its typed function release_frame directly (C values, no guest registers) */
-static inline u32 call_rfu_STC_releaseFrame_rfu_changeSendTarget(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame) {
+static inline u32 call_rfu_STC_releaseFrame_rfu_changeSendTarget(u32 slot_arg, u32 suppress_arg,
+                                                                 Rec_set_recv_buffer_conn *frame) {
     return release_frame(slot_arg, suppress_arg, frame);
 }
 
@@ -15457,31 +16315,31 @@ static inline u32 call_rfu_STC_releaseFrame_rfu_changeSendTarget(u32 slot_arg, u
 #define RFU_KIND_LINK           0x10
 #define RFU_STATUS_SLOT_MASK    0x8020
 #define RFU_STATUS_LINK         0x8024
-#define RFU_CONN_STATE_RELEASED 0x27    /* state written after releasing the frame */
+#define RFU_CONN_STATE_RELEASED 0x27 /* state written after releasing the frame */
 #define RFU_ERR_BAD_INDEX       0x400
 #define RFU_ERR_BAD_KIND        0x600
 #define RFU_ERR_NOT_READY       0x403
 #define RFU_ERR_TARGET_CONFLICT 0x404
 
 /* connection struct field offsets */
-#define OFF_CONN_STATUS         0x00
-#define OFF_CONN_CLEAR_HALF     0x02    /* halfword zeroed when a target is dropped */
-#define OFF_CONN_LINK_MASK      0x03    /* byte: target bits owned by this link */
-#define OFF_CONN_SEND_TARGET    0x1A    /* byte: current send-target bitmask */
+#define OFF_CONN_STATUS      0x00
+#define OFF_CONN_CLEAR_HALF  0x02 /* halfword zeroed when a target is dropped */
+#define OFF_CONN_LINK_MASK   0x03 /* byte: target bits owned by this link */
+#define OFF_CONN_SEND_TARGET 0x1A /* byte: current send-target bitmask */
 
 /* shared RFU state (pointed to by dword_2010CC0) field offsets */
-#define OFF_SHARED_TARGETS_04   0x04
-#define OFF_SHARED_TARGETS_06   0x06
+#define OFF_SHARED_TARGETS_04 0x04
+#define OFF_SHARED_TARGETS_06 0x06
 
 /* r12 is left as it is (entry value, or whatever a callee left). */
 static SendTargetExit exit_keep_r12(u32 result, u32 r2) {
-    SendTargetExit e = { r2, 0, 0 };
+    SendTargetExit e = {r2, 0, 0};
     return e;
 }
 
 /* r12 has been set to rfuConnectionSlots. */
 static SendTargetExit exit_slot_base(u32 result, u32 r2) {
-    SendTargetExit e = { r2, A_rfuConnectionSlots, 0xFFFFFFFFu };
+    SendTargetExit e = {r2, A_rfuConnectionSlots, 0xFFFFFFFFu};
     return e;
 }
 
@@ -15494,8 +16352,9 @@ static u32 slot_at(u32 *table, u32 index) {
 static u32 other_links_mask(u32 *table, u32 index) {
     u32 mask = 0;
     for (u32 i = 0; i < RFU_CONN_COUNT; i++) {
-        if (i != index)
+        if (i != index) {
             mask |= LD8(slot_at(table, i) + OFF_CONN_LINK_MASK);
+        }
     }
     return mask;
 }
@@ -15506,27 +16365,31 @@ static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
     u32 slot = slot_at(table, index);
     u32 status = LD16(slot + OFF_CONN_STATUS);
     u32 oldTargets = LD8(slot + OFF_CONN_SEND_TARGET);
-    u32 changed = newTargets ^ oldTargets;   /* bits that differ */
-    u32 added = changed & newTargets;        /* bits that would be newly set */
+    u32 changed = newTargets ^ oldTargets; /* bits that differ */
+    u32 added = changed & newTargets;      /* bits that would be newly set */
     u32 savedIme;
     Rec_change_slot_targets_shared *shared;
     u32 sharedRemaining;
     SendTargetExit result;
 
-    if ((status & RFU_STATUS_SLOT_MASK) != RFU_STATUS_SLOT_MASK)
+    if ((status & RFU_STATUS_SLOT_MASK) != RFU_STATUS_SLOT_MASK) {
         return exit_slot_base(RFU_ERR_NOT_READY, status);
-    if (added != 0)
+    }
+    if (added != 0) {
         return exit_slot_base(RFU_ERR_TARGET_CONFLICT, added);
-    if (changed == 0)
+    }
+    if (changed == 0) {
         return exit_slot_base(0, added);
+    }
 
     /* Only dropped bits remain in `changed`. Clear them with interrupts off. */
     savedIme = REG_IME;
     REG_IME = 0;
 
     for (u32 i = 0; i < RFU_CONN_COUNT; i++) {
-        if ((changed >> i) & 1)
+        if ((changed >> i) & 1) {
             ST16(slot_at(table, i) + OFF_CONN_CLEAR_HALF, 0);
+        }
     }
 
     shared = (Rec_change_slot_targets_shared *)dword_2010CC0;
@@ -15557,12 +16420,14 @@ static SendTargetExit change_link_targets(u32 index, u32 newTargets) {
     u32 savedIme;
     Rec_change_link_targets_shared *shared;
 
-    if (status != RFU_STATUS_LINK)
+    if (status != RFU_STATUS_LINK) {
         return exit_keep_r12(RFU_ERR_NOT_READY, status);
+    }
 
     others = other_links_mask(table, index);
-    if ((newTargets & others) != 0)
+    if ((newTargets & others) != 0) {
         return exit_keep_r12(RFU_ERR_TARGET_CONFLICT, newTargets & others);
+    }
 
     savedIme = REG_IME;
     REG_IME = 0;
@@ -15582,17 +16447,20 @@ static SendTargetExit change_link_targets(u32 index, u32 newTargets) {
 
 SendTargetExit change_send_target(u32 kind, u32 index, u32 newTargets) {
     /* On these error exits r2 still holds the new targets shifted to the top byte. */
-    if (index >= RFU_CONN_COUNT)
+    if (index >= RFU_CONN_COUNT) {
         return exit_keep_r12(RFU_ERR_BAD_INDEX, newTargets << 24);
-    if (kind == RFU_KIND_SLOT)
+    }
+    if (kind == RFU_KIND_SLOT) {
         return change_slot_targets(index, newTargets);
-    if (kind == RFU_KIND_LINK)
+    }
+    if (kind == RFU_KIND_LINK) {
         return change_link_targets(index, newTargets);
+    }
     return exit_keep_r12(RFU_ERR_BAD_KIND, newTargets << 24);
 }
 
 Next rfu_changeSendTarget(void) {
-    u32 entryLr = LR;   /* the caller's lr. */
+    u32 entryLr = LR; /* the caller's lr. */
     SendTargetExit x = change_send_target((u8)R0, (u8)R1, (u8)R2);
     R2 = x.targets_or_status;
     R12 = (x.table_address & x.r12Mask) | (R12 & ~x.r12Mask);
@@ -15622,8 +16490,9 @@ enum {
 StopReceivingResult stop_receiving_data(u32 slot_arg, u32 incoming_address, u32 passed_through) {
     u32 slot = slot_arg & 0xFF;
 
-    if (slot >= RFU_SLOT_COUNT_rfu_NI_stopReceivingData)
-        return (StopReceivingResult){ incoming_address};
+    if (slot >= RFU_SLOT_COUNT_rfu_NI_stopReceivingData) {
+        return (StopReceivingResult){incoming_address};
+    }
 
     RfuStopSlotStatus *slot_status = (RfuStopSlotStatus *)rfuConnectionSlots[slot];
     u16 *recv_state = &slot_status->RecvState;
@@ -15637,8 +16506,7 @@ StopReceivingResult stop_receiving_data(u32 slot_arg, u32 incoming_address, u32 
 
     if (state & RFU_RECV_ACTIVE_BIT) {
         /* Mark the slot as stopped, then clear its receive bit and release the frame. */
-        u32 new_state = (state == RFU_RECV_STATE_LAST) ? RFU_RECV_STATE_SENDSIDE_UNKNOWN
-                                                       : RFU_RECV_STATE_FAILED;
+        u32 new_state = (state == RFU_RECV_STATE_LAST) ? RFU_RECV_STATE_SENDSIDE_UNKNOWN : RFU_RECV_STATE_FAILED;
         *recv_state = new_state;
 
         Rec_stop_receiving_data_flags_obj *link_table = (Rec_stop_receiving_data_flags_obj *)dword_2010CC0;
@@ -15649,7 +16517,7 @@ StopReceivingResult stop_receiving_data(u32 slot_arg, u32 incoming_address, u32 
     }
 
     REG_IME = ime_saved;
-    return (StopReceivingResult){ last_address};
+    return (StopReceivingResult){last_address};
 }
 
 Next rfu_NI_stopReceivingData(void) {
@@ -15670,7 +16538,7 @@ Next rfu_NI_stopReceivingData(void) {
 enum {
     RFU_SEND_SLOT_COUNT = 4,
     RFU_SLOT_MAGIC = 0x8024,
-    RFU_MODE_SHARED_COUNTER = 1,     /* control mode: one counter is used for any slot */
+    RFU_MODE_SHARED_COUNTER = 1, /* control mode: one counter is used for any slot */
     RFU_SHARED_COUNTER_OFFSET = 0xF,
     RFU_SLOT_COUNTERS_OFFSET = 0x10
 };
@@ -15691,10 +16559,11 @@ static u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
     /* Find the byte counter that this slot draws from. */
     u8 *control = (u8 *)dword_2010CC0;
     u8 *counter;
-    if (*control == RFU_MODE_SHARED_COUNTER)
+    if (*control == RFU_MODE_SHARED_COUNTER) {
         counter = &control[RFU_SHARED_COUNTER_OFFSET];
-    else
+    } else {
         counter = &control[slot + RFU_SLOT_COUNTERS_OFFSET];
+    }
 
     u8 available = slotPtr->unk_04_u8 + *counter;
     result = available;
@@ -15729,11 +16598,7 @@ Next rfu_UNI_changeAndReadySendData(void) {
  * Returns the operands of the last comparison, which set the flags: slot index vs. the
  * last slot when out of range, else the header halfword vs. the expected value. */
 
-enum {
-    UNI_SEND_SLOT_COUNT = 4,
-    UNI_SEND_HEADER_MAGIC = 0x8024
-};
-
+enum { UNI_SEND_SLOT_COUNT = 4, UNI_SEND_HEADER_MAGIC = 0x8024 };
 
 CompareOperands_rfu_UNI_readySendData rfu_ready_send_data(u32 slot_index) {
     CompareOperands_rfu_UNI_readySendData last_cmp;
@@ -15754,8 +16619,9 @@ CompareOperands_rfu_UNI_readySendData rfu_ready_send_data(u32 slot_index) {
     last_cmp.rhs = UNI_SEND_HEADER_MAGIC;
 
     /* Mark the buffer ready only if its header carries the expected value. */
-    if (header == UNI_SEND_HEADER_MAGIC)
+    if (header == UNI_SEND_HEADER_MAGIC) {
         buffer->unk_02 = 1;
+    }
 
     return last_cmp;
 }
@@ -15773,8 +16639,9 @@ enum {
 /* Clear the "new data received" flag of receive slot `channel`.
  * Only slots 0..3 have a control block; other indices do nothing. */
 void clear_recv_new_data_flag(u8 channel) {
-    if (channel >= UNI_RECV_SLOT_COUNT)
+    if (channel >= UNI_RECV_SLOT_COUNT) {
         return;
+    }
 
     RfuSlotState *slot_block = off_2010CA0[channel];
     slot_block->unk_12 = 0;
@@ -15794,9 +16661,13 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_sendData(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_send_DataTxREQ_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_STWI_send_DataTxREQ_result;
 /* register form: generated wrapper: STWI_send_DataTxREQ has no typed C interface yet */
-static inline call_STWI_send_DataTxREQ_result call_STWI_send_DataTxREQ(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_DataTxREQ_result call_STWI_send_DataTxREQ(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                       u32 r12) {
     R0 = r0;
     R1 = r1;
     R7 = r7;
@@ -15805,12 +16676,17 @@ static inline call_STWI_send_DataTxREQ_result call_STWI_send_DataTxREQ(u32 r0, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_DataTxREQ);
-    return (call_STWI_send_DataTxREQ_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_send_DataTxREQ_result){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_send_DataTxAndChangeREQ_result;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_STWI_send_DataTxAndChangeREQ_result;
 /* register form: generated wrapper: STWI_send_DataTxAndChangeREQ has no typed C interface yet */
-static inline call_STWI_send_DataTxAndChangeREQ_result call_STWI_send_DataTxAndChangeREQ(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_DataTxAndChangeREQ_result call_STWI_send_DataTxAndChangeREQ(u32 r0, u32 r1, u32 r7, u32 r8,
+                                                                                         u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R7 = r7;
@@ -15819,37 +16695,50 @@ static inline call_STWI_send_DataTxAndChangeREQ_result call_STWI_send_DataTxAndC
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_DataTxAndChangeREQ);
-    return (call_STWI_send_DataTxAndChangeREQ_result){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_send_DataTxAndChangeREQ_result){
+        R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_constructSendLLFrame_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_constructSendLLFrame_result;
 /* register form: generated wrapper: rfu_constructSendLLFrame has no typed C interface yet */
 static inline call_rfu_constructSendLLFrame_result call_rfu_constructSendLLFrame(u32 r11) {
     R11 = r11;
     GUEST_CALL(rfu_constructSendLLFrame);
-    return (call_rfu_constructSendLLFrame_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_constructSendLLFrame_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfufunc_tailCallStub_814DA64_result_rfu_REQ_sendData;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfufunc_tailCallStub_814DA64_result_rfu_REQ_sendData;
 /* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
-static inline call_rfufunc_tailCallStub_814DA64_result_rfu_REQ_sendData call_rfufunc_tailCallStub_814DA64_rfu_REQ_sendData(u32 r0, u32 r1, u32 r4) {
+static inline call_rfufunc_tailCallStub_814DA64_result_rfu_REQ_sendData
+call_rfufunc_tailCallStub_814DA64_rfu_REQ_sendData(u32 r0, u32 r1, u32 r4) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
     GUEST_CALL(rfufunc_tailCallStub_814DA64);
-    return (call_rfufunc_tailCallStub_814DA64_result_rfu_REQ_sendData){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfufunc_tailCallStub_814DA64_result_rfu_REQ_sendData){
+        R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_send_MS_ChangeREQ_result_rfu_REQ_sendData;
+typedef struct {
+    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_STWI_send_MS_ChangeREQ_result_rfu_REQ_sendData;
 /* register form: generated wrapper: STWI_send_MS_ChangeREQ has no typed C interface yet */
-static inline call_STWI_send_MS_ChangeREQ_result_rfu_REQ_sendData call_STWI_send_MS_ChangeREQ_rfu_REQ_sendData(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_send_MS_ChangeREQ_result_rfu_REQ_sendData call_STWI_send_MS_ChangeREQ_rfu_REQ_sendData(
+    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_MS_ChangeREQ);
-    return (call_STWI_send_MS_ChangeREQ_result_rfu_REQ_sendData){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_send_MS_ChangeREQ_result_rfu_REQ_sendData){
+        R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 enum {
@@ -15876,12 +16765,13 @@ static void keep_flags(SendDataResult *result, bool z, bool n, bool c, bool v) {
         result->flagB = 0;
     }
 
-    if (n)
+    if (n) {
         result->nzValue = 0x80000000;
-    else if (z)
+    } else if (z) {
         result->nzValue = 0;
-    else
+    } else {
         result->nzValue = 1;
+    }
 }
 
 /* register form: callees may leave r1-r5 as they found them and hand them on as their own
@@ -15910,8 +16800,9 @@ static SendDataResult send_data(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, 
     /* every exit that doesn't end in a callee leaves the flags of an "equal" compare */
     keep_flags(&result, true, false, true, false);
 
-    if (linkMode == LINK_MODE_NONE)
+    if (linkMode == LINK_MODE_NONE) {
         return result;
+    }
 
     if (linkMode == LINK_MODE_PARENT) {
         u32 slotsLow = linkStatus->unk_04;
@@ -15936,10 +16827,11 @@ static SendDataResult send_data(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, 
         }
 
         current = (u32)(uintptr_t)dword_2010CC4;
-        if (LD8(current + 8) != 0)
+        if (LD8(current + 8) != 0) {
             ST8(current + 8, LD8(current + 8) - 1);
-        else
+        } else {
             ST8(current + 7, LD8(current + 7) + 1);
+        }
 
         current = (u32)(uintptr_t)dword_2010CC4;
         if (LD8(current + 8) != 0) {
@@ -16008,8 +16900,7 @@ static SendDataResult send_data(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, 
                 keep_flags(&result, sent.z, sent.n, sent.c, sent.v);
                 return result;
             } else {
-                call_STWI_send_DataTxREQ_result sent =
-                    call_STWI_send_DataTxREQ(buffer, words, r7, r8, r9, r11, r12);
+                call_STWI_send_DataTxREQ_result sent = call_STWI_send_DataTxREQ(buffer, words, r7, r8, r9, r11, r12);
                 result.r1 = sent.r1;
                 result.r2 = sent.r2;
                 result.r3 = sent.r3;
@@ -16096,9 +16987,9 @@ RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
 enum {
     RFU_SLOT_COUNT_rfu_CB_sendData = 4,
-    SLOT_STATE_SEND_NULL           = 0x8020, /* slot state: empty (terminating) frame being sent */
-    SLOT_STATE_SEND_OK             = 0x26,   /* slot state: send finished successfully */
-    REQ_ID_SEND_DATA               = 0x24
+    SLOT_STATE_SEND_NULL = 0x8020, /* slot state: empty (terminating) frame being sent */
+    SLOT_STATE_SEND_OK = 0x26,     /* slot state: send finished successfully */
+    REQ_ID_SEND_DATA = 0x24
 };
 
 /* RFU library work area, layout as this function uses it. */
@@ -16106,9 +16997,9 @@ typedef struct {
     u8 pad_00[4];
     u8 SendingSlots; /* bitmask of the slots still sending */
     u8 pad_05[2];
-    u8 DoneSlots;    /* bitmask of the slots whose completion is to be reported */
+    u8 DoneSlots; /* bitmask of the slots whose completion is to be reported */
     u8 pad_08[6];
-    u8 SendBusy;     /* cleared when the send request has finished */
+    u8 SendBusy; /* cleared when the send request has finished */
 } RfuSendWork;
 
 /* Close every connection slot that was sending its terminating null frame.
@@ -16120,14 +17011,16 @@ static u32 close_null_frame_slots(void) {
     for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_CB_sendData; slot++) {
         scratch = slot << 2; /* byte offset of the slot in the pointer tables */
 
-
-        Rec_close_null_frame_slots_slotStatus *slotStatus = ((Rec_close_null_frame_slots_slotStatus *)off_2010CA0[slot]);
-        if (slotStatus->unk_02 != 0)
+        Rec_close_null_frame_slots_slotStatus *slotStatus =
+            ((Rec_close_null_frame_slots_slotStatus *)off_2010CA0[slot]);
+        if (slotStatus->unk_02 != 0) {
             slotStatus->unk_02 = 0;
+        }
 
         Rec_close_null_frame_slots_comm *comm = (Rec_close_null_frame_slots_comm *)rfuConnectionSlots[slot];
-        if (comm->unk_00 != SLOT_STATE_SEND_NULL)
+        if (comm->unk_00 != SLOT_STATE_SEND_NULL) {
             continue;
+        }
 
         release_frame(slot, 0, (Rec_set_recv_buffer_conn *)comm);
 
@@ -16135,8 +17028,9 @@ static u32 close_null_frame_slots(void) {
         scratch = (uintptr_t)work;
         work->SendingSlots &= ~comm->unk_1A;
 
-        if (comm->unk_2D == 1) /* this slot's completion is to be reported */
+        if (comm->unk_2D == 1) { /* this slot's completion is to be reported */
             ((RfuSendWork *)dword_2010CC0)->DoneSlots |= 1 << slot;
+        }
         comm->unk_00 = SLOT_STATE_SEND_OK;
     }
     return scratch;
@@ -16146,8 +17040,9 @@ static u32 close_null_frame_slots(void) {
  * ending their transfer, then mark the send as no longer busy.
  * Returns the scratch value, unchanged from the one passed in if the request failed. */
 static u32 finish_send_data(u16 reqResult, u32 scratch) {
-    if (reqResult == 0)
+    if (reqResult == 0) {
         scratch = close_null_frame_slots();
+    }
 
     ((RfuSendWork *)dword_2010CC0)->SendBusy = 0;
     return scratch;
@@ -16164,8 +17059,8 @@ Next rfu_CB_sendData(void) {
     SET_FLAGS_NZ(r.flagsNZ);
     cpu.c = r.carry;
     cpu.v = r.overflow;
-    R0 = returnAddress;   /* the original returns with `pop {r0}; bx r0` */
-    R3 = R8;              /* and restores r8 by way of r3 */
+    R0 = returnAddress; /* the original returns with `pop {r0}; bx r0` */
+    R3 = R8;            /* and restores r8 by way of r3 */
     RETURN_TO_CALLER();
 }
 
@@ -16206,20 +17101,19 @@ RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
  * On the reporting paths the status and flags are the ones the request callback
  * leaves. */
 
-enum {
-    RFU_REQ_SEND_DATA_rfu_CB_sendData3 = 0x24,
-    RFU_REQ_END_MARK = 0xFF
-};
+enum { RFU_REQ_SEND_DATA_rfu_CB_sendData3 = 0x24, RFU_REQ_END_MARK = 0xFF };
 
 static RfuReqCallbackResult send_data3(u8 code, u16 length) {
-    if (length != 0)
+    if (length != 0) {
         return handle_rfu_request_done(RFU_REQ_SEND_DATA_rfu_CB_sendData3, length);
+    }
 
-    if (code == RFU_REQ_END_MARK)
+    if (code == RFU_REQ_END_MARK) {
         return handle_rfu_request_done(RFU_REQ_END_MARK, 0);
+    }
 
     /* Nothing sent. The difference of two byte values cannot overflow. */
-    return (RfuReqCallbackResult){ length, code - RFU_REQ_END_MARK, code >= RFU_REQ_END_MARK, false };
+    return (RfuReqCallbackResult){length, code - RFU_REQ_END_MARK, code >= RFU_REQ_END_MARK, false};
 }
 
 /* rfu_CB_sendData3(r0 = code, r1 = length, lr = return address) -> r0, r1, flags */
@@ -16236,9 +17130,13 @@ Next rfu_CB_sendData3(void) {
 
 /* ── rfu_STC_UNI_constructLLSF ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_constructLLSF;
+typedef struct {
+    u32 r4, r5, r8, r9, r10, r11, r12;
+} call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_constructLLSF;
 /* register form: generated wrapper: rfu_dispatchCallFromCallback_814DA6C has no typed C interface yet */
-static inline call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_constructLLSF call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_UNI_constructLLSF(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_constructLLSF
+call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_UNI_constructLLSF(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                                                                    u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -16252,36 +17150,36 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_const
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_dispatchCallFromCallback_814DA6C);
-    return (call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_constructLLSF){ R4, R5, R8, R9, R10, R11, R12 };
+    return (call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_constructLLSF){R4, R5, R8, R9, R10, R11, R12};
 }
 
 /* UNI send slot (librfu), one per connection slot, pointed to by off_2010CA0 */
-#define UNI_SLOT_STATE        0   /* u16 */
-#define UNI_SLOT_DATA_READY   2   /* u8 */
-#define UNI_SLOT_BM_SLOT      3   /* u8: bitmask of destination slots */
-#define UNI_SLOT_PAYLOAD_SIZE 4   /* u16 */
-#define UNI_SLOT_SRC          8   /* u32: payload source pointer */
+#define UNI_SLOT_STATE        0 /* u16 */
+#define UNI_SLOT_DATA_READY   2 /* u8 */
+#define UNI_SLOT_BM_SLOT      3 /* u8: bitmask of destination slots */
+#define UNI_SLOT_PAYLOAD_SIZE 4 /* u16 */
+#define UNI_SLOT_SRC          8 /* u32: payload source pointer */
 
 /* rfuLLSFParamTable entry (16 bytes), indexed by parent/child mode */
-#define LLSF_PARAM_FRAME_SIZE  0  /* u8: size of the frame header in bytes */
-#define LLSF_PARAM_STATE_SHIFT 3  /* u8 */
+#define LLSF_PARAM_FRAME_SIZE  0 /* u8: size of the frame header in bytes */
+#define LLSF_PARAM_STATE_SHIFT 3 /* u8 */
 
 /* RFU link status (*dword_2010CC0) */
-#define LINK_PARENT_CHILD_rfu_STC_UNI_constructLLSF 0x0     /* u8: 1 = parent */
-#define LINK_LLSF_READY   0xE     /* u8 */
+#define LINK_PARENT_CHILD_rfu_STC_UNI_constructLLSF 0x0 /* u8: 1 = parent */
+#define LINK_LLSF_READY                             0xE /* u8 */
 
 #define LLSF_MODE_PARENT_rfu_STC_UNI_constructLLSF 1
 
 typedef struct {
-    u32 size;        /* bytes of the frame (header + payload), 0 if nothing to send */
-    u32 linkStatus;  /* what the original leaves in r2 */
+    u32 size;       /* bytes of the frame (header + payload), 0 if nothing to send */
+    u32 linkStatus; /* what the original leaves in r2 */
 } UniLlsfResult;
 
 /* Append the UNI frame of one connection slot (header, then payload) at *destCursor. */
 /* register form: the header and source cursor live in a stack buffer whose guest address is
  * passed to the copy routine, and the registers the call overwrites are kept on that stack */
 static UniLlsfResult construct_uni_llsf(u8 slotIndex, u32 destCursor, u32 r2) {
-    UniLlsfResult result = { 0, r2 };
+    UniLlsfResult result = {0, r2};
 
     /* stack frame: header word, source cursor, then the saved r8, r4-r7 and lr */
     SP -= 32;
@@ -16305,7 +17203,8 @@ static UniLlsfResult construct_uni_llsf(u8 slotIndex, u32 destCursor, u32 r2) {
         u32 shift = LD8(param + LLSF_PARAM_STATE_SHIFT);
         u32 frame = (shift < 32 ? stateBits << shift : 0) | LD16(slot + UNI_SLOT_PAYLOAD_SIZE);
         ST32(header, frame);
-        if (LD8(linkStatus + LINK_PARENT_CHILD_rfu_STC_UNI_constructLLSF) == LLSF_MODE_PARENT_rfu_STC_UNI_constructLLSF) {
+        if (LD8(linkStatus + LINK_PARENT_CHILD_rfu_STC_UNI_constructLLSF) ==
+            LLSF_MODE_PARENT_rfu_STC_UNI_constructLLSF) {
             frame |= (u32)LD8(slot + UNI_SLOT_BM_SLOT) << 18;
             ST32(header, frame);
         }
@@ -16324,16 +17223,17 @@ static UniLlsfResult construct_uni_llsf(u8 slotIndex, u32 destCursor, u32 r2) {
         u32 payloadSize = LD16(slot + UNI_SLOT_PAYLOAD_SIZE);
         u32 fastCopy = LD32(rfuFixed + 4);
         call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_UNI_constructLLSF after =
-            call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_UNI_constructLLSF(srcCursor, destCursor, payloadSize, fastCopy,
-                                                      slot, param, destCursor, srcCursor, slotIndex,
-                                                      R9, R11, A_dword_2010CC8);
+            call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_UNI_constructLLSF(
+                srcCursor, destCursor, payloadSize, fastCopy, slot, param, destCursor, srcCursor, slotIndex, R9, R11,
+                A_dword_2010CC8);
         slot = after.r4;
         param = after.r5;
 
         /* mark this slot's frame as ready */
         linkStatus = LD32(A_dword_2010CC0);
         u32 readyBits;
-        if (LD8(linkStatus + LINK_PARENT_CHILD_rfu_STC_UNI_constructLLSF) == LLSF_MODE_PARENT_rfu_STC_UNI_constructLLSF) {
+        if (LD8(linkStatus + LINK_PARENT_CHILD_rfu_STC_UNI_constructLLSF) ==
+            LLSF_MODE_PARENT_rfu_STC_UNI_constructLLSF) {
             readyBits = 0x10;
         } else {
             u32 bitShift = after.r8 & 0xFF;
@@ -16351,7 +17251,7 @@ static UniLlsfResult construct_uni_llsf(u8 slotIndex, u32 destCursor, u32 r2) {
     R5 = LD32(saved + 8);
     R6 = LD32(saved + 12);
     R7 = LD32(saved + 16);
-    LR = LD32(saved + 20);   /* the call overwrote lr: return to our caller */
+    LR = LD32(saved + 20); /* the call overwrote lr: return to our caller */
     SP += 32;
     return result;
 }
@@ -16372,7 +17272,10 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_recvData(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_send_DataRxREQ_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_STWI_send_DataRxREQ_result;
 /* register form: generated wrapper: STWI_send_DataRxREQ has no typed C interface yet */
 static inline call_STWI_send_DataRxREQ_result call_STWI_send_DataRxREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -16381,7 +17284,8 @@ static inline call_STWI_send_DataRxREQ_result call_STWI_send_DataRxREQ(u32 r7, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_send_DataRxREQ);
-    return (call_STWI_send_DataRxREQ_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_send_DataRxREQ_result){
+        R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* rfu_REQ_recvData: 0814B694-0814B6D4 THUMB, bn6f libs.s:16589.
@@ -16398,18 +17302,39 @@ static inline call_STWI_send_DataRxREQ_result call_STWI_send_DataRxREQ(u32 r7, u
 
 static AddOperands_rfu_REQ_recvData operands_for_flags_rfu_REQ_recvData(bool n, bool z, bool c, bool v) {
     AddOperands_rfu_REQ_recvData ops;
-    if (z) {                                       /* sum is zero */
-        if (c && v) { ops.a = 0x80000000u; ops.b = 0x80000000u; }
-        else if (c) { ops.a = 1u;          ops.b = 0xFFFFFFFFu; }
-        else        { ops.a = 0u;          ops.b = 0u; }
-    } else if (n) {                                /* negative sum */
-        if (c)      { ops.a = 0xC0000000u; ops.b = 0xC0000000u; }
-        else if (v) { ops.a = 0x40000000u; ops.b = 0x40000000u; }
-        else        { ops.a = 1u;          ops.b = 0x80000000u; }
-    } else {                                       /* positive, non-zero sum */
-        if (c && v) { ops.a = 0x80000000u; ops.b = 0x80000001u; }
-        else if (c) { ops.a = 0xFFFFFFFFu; ops.b = 2u; }
-        else        { ops.a = 1u;          ops.b = 1u; }
+    if (z) { /* sum is zero */
+        if (c && v) {
+            ops.a = 0x80000000u;
+            ops.b = 0x80000000u;
+        } else if (c) {
+            ops.a = 1u;
+            ops.b = 0xFFFFFFFFu;
+        } else {
+            ops.a = 0u;
+            ops.b = 0u;
+        }
+    } else if (n) { /* negative sum */
+        if (c) {
+            ops.a = 0xC0000000u;
+            ops.b = 0xC0000000u;
+        } else if (v) {
+            ops.a = 0x40000000u;
+            ops.b = 0x40000000u;
+        } else {
+            ops.a = 1u;
+            ops.b = 0x80000000u;
+        }
+    } else { /* positive, non-zero sum */
+        if (c && v) {
+            ops.a = 0x80000000u;
+            ops.b = 0x80000001u;
+        } else if (c) {
+            ops.a = 0xFFFFFFFFu;
+            ops.b = 2u;
+        } else {
+            ops.a = 1u;
+            ops.b = 1u;
+        }
     }
     return ops;
 }
@@ -16441,39 +17366,51 @@ Next rfu_REQ_recvData(void) {
 
 /* ── rfu_CB_recvData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r7, r9, r10, r11, r12; } call_rfu_STC_PARENT_analyzeRecvPacket_result;
+typedef struct {
+    u32 r2, r7, r9, r10, r11, r12;
+} call_rfu_STC_PARENT_analyzeRecvPacket_result;
 /* register form: generated wrapper: rfu_STC_PARENT_analyzeRecvPacket has no typed C interface yet */
 static inline call_rfu_STC_PARENT_analyzeRecvPacket_result call_rfu_STC_PARENT_analyzeRecvPacket(u32 r11) {
     R11 = r11;
     GUEST_CALL(rfu_STC_PARENT_analyzeRecvPacket);
-    return (call_rfu_STC_PARENT_analyzeRecvPacket_result){ R2, R7, R9, R10, R11, R12 };
+    return (call_rfu_STC_PARENT_analyzeRecvPacket_result){R2, R7, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r7, r9, r10, r11, r12; } call_rfu_STC_CHILD_analyzeRecvPacket_result;
+typedef struct {
+    u32 r2, r7, r9, r10, r11, r12;
+} call_rfu_STC_CHILD_analyzeRecvPacket_result;
 /* register form: generated wrapper: rfu_STC_CHILD_analyzeRecvPacket has no typed C interface yet */
 static inline call_rfu_STC_CHILD_analyzeRecvPacket_result call_rfu_STC_CHILD_analyzeRecvPacket(u32 r11) {
     R11 = r11;
     GUEST_CALL(rfu_STC_CHILD_analyzeRecvPacket);
-    return (call_rfu_STC_CHILD_analyzeRecvPacket_result){ R2, R7, R9, R10, R11, R12 };
+    return (call_rfu_STC_CHILD_analyzeRecvPacket_result){R2, R7, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r4, r5, r6; } call_rfu_STC_releaseFrame_result;
+typedef struct {
+    u32 r4, r5, r6;
+} call_rfu_STC_releaseFrame_result;
 /* register form: generated wrapper: rfu_STC_releaseFrame has no typed C interface yet */
-static inline call_rfu_STC_releaseFrame_result call_rfu_STC_releaseFrame(u32 r0, u32 r1, Rec_complete_receiving_slots_recv *r2) {
+static inline call_rfu_STC_releaseFrame_result call_rfu_STC_releaseFrame(u32 r0, u32 r1,
+                                                                         Rec_complete_receiving_slots_recv *r2) {
     R0 = r0;
     R1 = r1;
     R2 = (u32)(uintptr_t)r2;
     GUEST_CALL(rfu_STC_releaseFrame);
-    return (call_rfu_STC_releaseFrame_result){ R4, R5, R6 };
+    return (call_rfu_STC_releaseFrame_result){R4, R5, R6};
 }
 
-typedef struct { u32 r1, r2, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_recvData;
+typedef struct {
+    u32 r1, r2, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_STC_REQ_callback_result_rfu_CB_recvData;
 /* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_CB_recvData call_rfu_STC_REQ_callback_rfu_CB_recvData(u32 r0, u32 r1) {
+static inline call_rfu_STC_REQ_callback_result_rfu_CB_recvData call_rfu_STC_REQ_callback_rfu_CB_recvData(u32 r0,
+                                                                                                         u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_recvData){ R1, R2, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_STC_REQ_callback_result_rfu_CB_recvData){
+        R1, R2, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Offsets and values of the wireless adapter (RFU) structures used here. */
@@ -16482,7 +17419,7 @@ enum {
     RFU_MODE_PARENT = 1,
 
     /* gRfuStatic (dword_2010CC4) */
-    RFU_STATIC_NI_END_RECV_FLAGS = 0x01,   /* one bit per slot */
+    RFU_STATIC_NI_END_RECV_FLAGS = 0x01, /* one bit per slot */
     RFU_STATIC_RECV_ERROR_FLAGS = 0x04,
 
     /* gRfuLinkStatus (dword_2010CC0) */
@@ -16508,8 +17445,8 @@ enum {
 
 /* Values the original's epilogue leaves in r0 and r3. */
 typedef struct {
-    u32 return_address;   /* popped into r0 for the final bx */
-    u32 saved_r8;         /* popped into r3 to restore r8 */
+    u32 return_address; /* popped into r0 for the final bx */
+    u32 saved_r8;       /* popped into r3 to restore r8 */
 } RecvDataExit;
 
 /* Finish every slot that is still receiving but got no end-of-transfer packet this time. */
@@ -16518,10 +17455,12 @@ static void complete_receiving_slots(void) {
         u32 slot_status = (u32)(uintptr_t)rfuConnectionSlots[slot];
         Rec_complete_receiving_slots_recv *recv = G(Rec_complete_receiving_slots_recv, slot_status + RFU_SLOT_RECV);
 
-        if (recv->unk_00 != NI_STATE_RECEIVING)
+        if (recv->unk_00 != NI_STATE_RECEIVING) {
             continue;
-        if ((LD8((u32)(uintptr_t)dword_2010CC4 + RFU_STATIC_NI_END_RECV_FLAGS) >> slot) & 1)
+        }
+        if ((LD8((u32)(uintptr_t)dword_2010CC4 + RFU_STATIC_NI_END_RECV_FLAGS) >> slot) & 1) {
             continue;
+        }
 
         u32 data_type = recv->unk_2D;
         if (data_type == NI_DATA_TYPE_NAME) {
@@ -16543,8 +17482,7 @@ static void complete_receiving_slots(void) {
  * close finished transfers, then report the result to the game's request callback. */
 /* register form: callees can leave stack addresses in output registers (r2), so they
  * must run at the same stack depth as under the original's frame. */
-static RecvDataExit rfu_cb_recv_data(u32 command, u32 result, u32 analyzer_r11,
-                                     u32 return_address, u32 saved_r8) {
+static RecvDataExit rfu_cb_recv_data(u32 command, u32 result, u32 analyzer_r11, u32 return_address, u32 saved_r8) {
     u32 request = (u8)command;
     u32 status = (u16)result;
 
@@ -16553,16 +17491,18 @@ static RecvDataExit rfu_cb_recv_data(u32 command, u32 result, u32 analyzer_r11,
     if (status == 0 && LD8(LD32(LD32(A_dword_2010CC8) + 0xDC) + 1) != 0) {
         ST8(LD32(A_dword_2010CC4) + RFU_STATIC_NI_END_RECV_FLAGS, status);
 
-        if (LD8(LD32(A_dword_2010CC0) + RFU_LINK_PARENT_CHILD) == RFU_MODE_PARENT)
+        if (LD8(LD32(A_dword_2010CC0) + RFU_LINK_PARENT_CHILD) == RFU_MODE_PARENT) {
             call_rfu_STC_PARENT_analyzeRecvPacket(analyzer_r11);
-        else
+        } else {
             call_rfu_STC_CHILD_analyzeRecvPacket(analyzer_r11);
+        }
 
         complete_receiving_slots();
 
         u32 error_flags = LD8(LD32(A_dword_2010CC4) + RFU_STATIC_RECV_ERROR_FLAGS);
-        if (error_flags != 0)
+        if (error_flags != 0) {
             status = error_flags | RFU_ERR_DATA_RECV;
+        }
     }
 
     /* r1, r2, r10-r12 and the flags are left as this call returns them */
@@ -16570,7 +17510,7 @@ static RecvDataExit rfu_cb_recv_data(u32 command, u32 result, u32 analyzer_r11,
 
     SP += RECV_DATA_STACK_FRAME;
 
-    RecvDataExit out = { return_address, saved_r8 };
+    RecvDataExit out = {return_address, saved_r8};
     return out;
 }
 
@@ -16584,15 +17524,19 @@ Next rfu_CB_recvData(void) {
 
 /* ── rfu_STC_PARENT_analyzeRecvPacket ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r9, r10, r11, r12; } call_rfu_STC_analyzeLLSF_result_rfu_STC_PARENT_analyzeRecvPacket;
+typedef struct {
+    u32 r0, r2, r4, r5, r6, r7, r9, r10, r11, r12;
+} call_rfu_STC_analyzeLLSF_result_rfu_STC_PARENT_analyzeRecvPacket;
 /* register form: generated wrapper: rfu_STC_analyzeLLSF has no typed C interface yet */
-static inline call_rfu_STC_analyzeLLSF_result_rfu_STC_PARENT_analyzeRecvPacket call_rfu_STC_analyzeLLSF_rfu_STC_PARENT_analyzeRecvPacket(u32 r0, u32 r1, u32 r2, u32 r11) {
+static inline call_rfu_STC_analyzeLLSF_result_rfu_STC_PARENT_analyzeRecvPacket
+call_rfu_STC_analyzeLLSF_rfu_STC_PARENT_analyzeRecvPacket(u32 r0, u32 r1, u32 r2, u32 r11) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R11 = r11;
     GUEST_CALL(rfu_STC_analyzeLLSF);
-    return (call_rfu_STC_analyzeLLSF_result_rfu_STC_PARENT_analyzeRecvPacket){ R0, R2, R4, R5, R6, R7, R9, R10, R11, R12 };
+    return (call_rfu_STC_analyzeLLSF_result_rfu_STC_PARENT_analyzeRecvPacket){R0, R2, R4,  R5,  R6,
+                                                                              R7, R9, R10, R11, R12};
 }
 
 #define RFU_SLOT_COUNT_rfu_STC_PARENT_analyzeRecvPacket 4
@@ -16616,7 +17560,8 @@ u32 analyze_parent_recv_packet(u32 r11) {
         bytes_left[slot] = header & 0x1F;
         header >>= 5;
         if (bytes_left[slot] == 0) {
-            Rec_analyze_parent_recv_packet_status *status = G(Rec_analyze_parent_recv_packet_status, LD32(A_dword_2010CC4));
+            Rec_analyze_parent_recv_packet_status *status =
+                G(Rec_analyze_parent_recv_packet_status, LD32(A_dword_2010CC4));
             r2 = LD8((u32)(uintptr_t)status + 1);
             ST8((u32)(uintptr_t)status + 1, (1u << slot) | r2);
         }
@@ -16637,8 +17582,9 @@ u32 analyze_parent_recv_packet(u32 r11) {
             bytes_left[slot] -= frame_size;
 
             /* bit 7 set: the frame was longer than what was left */
-            if (bytes_left[slot] & 0x80)
+            if (bytes_left[slot] & 0x80) {
                 break;
+            }
         }
     }
     SP += RECV_PACKET_FRAME_SIZE_rfu_STC_PARENT_analyzeRecvPacket;
@@ -16654,7 +17600,9 @@ Next rfu_STC_PARENT_analyzeRecvPacket(void) {
 
 /* ── rfu_STC_CHILD_analyzeRecvPacket ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r9, r10, r11, r12; } call_rfu_STC_analyzeLLSF_result;
+typedef struct {
+    u32 r0, r2, r4, r5, r6, r7, r9, r10, r11, r12;
+} call_rfu_STC_analyzeLLSF_result;
 /* register form: generated wrapper: rfu_STC_analyzeLLSF has no typed C interface yet */
 static inline call_rfu_STC_analyzeLLSF_result call_rfu_STC_analyzeLLSF(u32 r0, u32 r1, u32 r2, u32 r11) {
     R0 = r0;
@@ -16662,12 +17610,12 @@ static inline call_rfu_STC_analyzeLLSF_result call_rfu_STC_analyzeLLSF(u32 r0, u
     R2 = r2;
     R11 = r11;
     GUEST_CALL(rfu_STC_analyzeLLSF);
-    return (call_rfu_STC_analyzeLLSF_result){ R0, R2, R4, R5, R6, R7, R9, R10, R11, R12 };
+    return (call_rfu_STC_analyzeLLSF_result){R0, R2, R4, R5, R6, R7, R9, R10, R11, R12};
 }
 
-#define oRfuFixed_STWIRxPacket   0xDC   /* pointer to the received packet */
-#define oRfuRxPacket_Header      4      /* child receive header; low 7 bits = payload size */
-#define oRfuRxPacket_Data        8      /* first LLSF sub-frame */
+#define oRfuFixed_STWIRxPacket   0xDC /* pointer to the received packet */
+#define oRfuRxPacket_Header      4    /* child receive header; low 7 bits = payload size */
+#define oRfuRxPacket_Data        8    /* first LLSF sub-frame */
 #define RFU_CHILD_RECV_SIZE_MASK 0x7F
 #define RFU_SIZE_UNDERFLOW       0x8000 /* the 16-bit remaining size went negative */
 #define RECV_PACKET_FRAME_SIZE   16     /* the original's push {r4-r6,lr} */
@@ -16677,18 +17625,19 @@ static inline call_rfu_STC_analyzeLLSF_result call_rfu_STC_analyzeLLSF(u32 r0, u
 /* register form: rfu_STC_analyzeLLSF can leave a stack address in r2, which is an output of
  * this function, so it must be called at the original's stack depth. */
 void analyze_child_recv_packet(u32 r11) {
-    Rec_analyze_child_recv_packet_packet *packet = G(Rec_analyze_child_recv_packet_packet, LD32(LD32(A_dword_2010CC8) + oRfuFixed_STWIRxPacket));
+    Rec_analyze_child_recv_packet_packet *packet =
+        G(Rec_analyze_child_recv_packet_packet, LD32(LD32(A_dword_2010CC8) + oRfuFixed_STWIRxPacket));
     u32 remaining = LD16((u32)(uintptr_t)packet + oRfuRxPacket_Header) & RFU_CHILD_RECV_SIZE_MASK;
     u32 frame = (u32)(uintptr_t)packet + oRfuRxPacket_Data;
 
     /* Nothing received: write 0xF to byte 1 of the block at dword_2010CC4. */
-    if (remaining == 0)
+    if (remaining == 0) {
         ST8(LD32(A_dword_2010CC4) + 1, 0xF);
+    }
 
     SP -= RECV_PACKET_FRAME_SIZE;
     while (remaining != 0 && !(remaining & RFU_SIZE_UNDERFLOW)) {
-        call_rfu_STC_analyzeLLSF_result result =
-            call_rfu_STC_analyzeLLSF(0, frame, remaining, r11);
+        call_rfu_STC_analyzeLLSF_result result = call_rfu_STC_analyzeLLSF(0, frame, remaining, r11);
         u32 consumed = (u16)result.r0;
 
         r11 = result.r11;
@@ -16706,9 +17655,12 @@ Next rfu_STC_CHILD_analyzeRecvPacket(void) {
 
 /* ── rfu_STC_analyzeLLSF ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_STC_UNI_receive_result;
+typedef struct {
+    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_STC_UNI_receive_result;
 /* register form: generated wrapper: rfu_STC_UNI_receive has no typed C interface yet */
-static inline call_rfu_STC_UNI_receive_result call_rfu_STC_UNI_receive(u32 r0, u32 r1, u32 r2, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_STC_UNI_receive_result call_rfu_STC_UNI_receive(u32 r0, u32 r1, u32 r2, u32 r8, u32 r9, u32 r11,
+                                                                       u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -16717,42 +17669,47 @@ static inline call_rfu_STC_UNI_receive_result call_rfu_STC_UNI_receive(u32 r0, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_STC_UNI_receive);
-    return (call_rfu_STC_UNI_receive_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_STC_UNI_receive_result){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_STC_NI_receive_Receiver_result;
+typedef struct {
+    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfu_STC_NI_receive_Receiver_result;
 /* register form: generated wrapper: rfu_STC_NI_receive_Receiver has no typed C interface yet */
-static inline call_rfu_STC_NI_receive_Receiver_result call_rfu_STC_NI_receive_Receiver(u32 r0, u32 r1, u32 r2, u32 r11, u32 r12) {
+static inline call_rfu_STC_NI_receive_Receiver_result call_rfu_STC_NI_receive_Receiver(u32 r0, u32 r1, u32 r2, u32 r11,
+                                                                                       u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_STC_NI_receive_Receiver);
-    return (call_rfu_STC_NI_receive_Receiver_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_STC_NI_receive_Receiver_result){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_STC_NI_receive_Sender_result;
+typedef struct {
+    u32 r2, r4, r5, r6, r7, r8, r9, r10, r12;
+} call_rfu_STC_NI_receive_Sender_result;
 /* register form: generated wrapper: rfu_STC_NI_receive_Sender has no typed C interface yet */
 static inline call_rfu_STC_NI_receive_Sender_result call_rfu_STC_NI_receive_Sender(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_STC_NI_receive_Sender);
-    return (call_rfu_STC_NI_receive_Sender_result){ R2, R4, R5, R6, R7, R8, R9, R10, R12 };
+    return (call_rfu_STC_NI_receive_Sender_result){R2, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
-#define LLSF_STATE_UNI    4   /* slot state of a UNI (single-frame) transfer */
-#define LLSF_MODE_PARENT  1
-#define LLSF_SLOT_COUNT   4
+#define LLSF_STATE_UNI   4 /* slot state of a UNI (single-frame) transfer */
+#define LLSF_MODE_PARENT 1
+#define LLSF_SLOT_COUNT  4
 
 /* Stack frame of the original: 8 saved registers below the entry SP, then the 8-byte header. */
-#define LLSF_FRAME_BYTES  40
+#define LLSF_FRAME_BYTES 40
 
 typedef struct {
-    u32 consumed;   /* r0: bytes of the received data taken by this subframe */
-    u32 r2;         /* r2 as the original leaves it */
-    u32 r12;        /* r12: the slot, or whatever the last receive handler left */
+    u32 consumed; /* r0: bytes of the received data taken by this subframe */
+    u32 r2;       /* r2 as the original leaves it */
+    u32 r12;      /* r12: the slot, or whatever the last receive handler left */
 } LlsfResult;
 
 /* Test bit `bit` of a slot bitmap; out-of-range bits read as clear. */
@@ -16771,7 +17728,7 @@ static LlsfResult analyze_llsf(u32 slot, u32 src, u32 length, u32 r11, u32 r12) 
     /* register form: the decoded header lives in a guest stack buffer whose address is passed to the callees */
     LlsfResult result;
     u32 param, frameSize, frames, header, word0, oldWord1, status, mode, targets;
-    u32 r8, r9;     /* working values the receive handlers hand on to each other */
+    u32 r8, r9; /* working values the receive handlers hand on to each other */
     u8 i;
 
     result.r12 = r12;
@@ -16798,10 +17755,8 @@ static LlsfResult analyze_llsf(u32 slot, u32 src, u32 length, u32 r11, u32 r12) 
 
     /* Unpack it: +0 recvFirst, +1 target slots, +2 slot state, +3 ack,
      * +4 phase, +5 n, +6 payload length. */
-    word0 = llsf_field(frames, param, 1)
-          | (llsf_field(frames, param, 2) << 8)
-          | (llsf_field(frames, param, 3) << 16)
-          | (llsf_field(frames, param, 4) << 24);
+    word0 = llsf_field(frames, param, 1) | (llsf_field(frames, param, 2) << 8) | (llsf_field(frames, param, 3) << 16) |
+            (llsf_field(frames, param, 4) << 24);
     ST32(header, word0);
 
     oldWord1 = LD32(header + 4);
@@ -16835,8 +17790,8 @@ static LlsfResult analyze_llsf(u32 slot, u32 src, u32 length, u32 r11, u32 r12) 
                     /* An ack: give it to the first NI send that involves this child. */
                     for (i = 0; i < LLSF_SLOT_COUNT; i++) {
                         u32 slotStatus = LD32(A_rfuConnectionSlots + i * 4);
-                        if (llsf_slot_bit(LD8(slotStatus + 0x1A), slot)
-                            && llsf_slot_bit(LD8(LD32(A_dword_2010CC0) + 4), slot)) {
+                        if (llsf_slot_bit(LD8(slotStatus + 0x1A), slot) &&
+                            llsf_slot_bit(LD8(LD32(A_dword_2010CC0) + 4), slot)) {
                             call_rfu_STC_NI_receive_Sender_result send =
                                 call_rfu_STC_NI_receive_Sender(i, slot, header);
                             result.r2 = send.r2;
@@ -16852,8 +17807,9 @@ static LlsfResult analyze_llsf(u32 slot, u32 src, u32 length, u32 r11, u32 r12) 
             result.r2 = header;
             if (targets != 0) {
                 for (i = 0; i < LLSF_SLOT_COUNT; i++) {
-                    if (!llsf_slot_bit(targets, i))
+                    if (!llsf_slot_bit(targets, i)) {
                         continue;
+                    }
                     if (LD8(header + 2) == LLSF_STATE_UNI) {
                         call_rfu_STC_UNI_receive_result uni =
                             call_rfu_STC_UNI_receive(i, header, src, r8, r9, r11, result.r12);
@@ -16871,8 +17827,7 @@ static LlsfResult analyze_llsf(u32 slot, u32 src, u32 length, u32 r11, u32 r12) 
                         r9 = recv.r9;
                         r11 = recv.r11;
                     } else if (llsf_slot_bit(LD8(LD32(A_dword_2010CC0) + 4), i)) {
-                        call_rfu_STC_NI_receive_Sender_result send =
-                            call_rfu_STC_NI_receive_Sender(i, i, header);
+                        call_rfu_STC_NI_receive_Sender_result send = call_rfu_STC_NI_receive_Sender(i, i, header);
                         result.r2 = send.r2;
                         result.r12 = send.r12;
                         r8 = send.r8;
@@ -16901,20 +17856,16 @@ Next rfu_STC_analyzeLLSF(void) {
 /* ── rfu_STC_NI_receive_Sender ── */
 enum {
     NI_SLOT_SEND_SUCCESS = 0x8020,
-    NI_SLOT_SEND_START   = 0x8021,
-    NI_SLOT_SENDING      = 0x8022,
-    NI_SLOT_SEND_LAST    = 0x8023
+    NI_SLOT_SEND_START = 0x8021,
+    NI_SLOT_SENDING = 0x8022,
+    NI_SLOT_SEND_LAST = 0x8023
 };
 
-enum {
-    NI_ACK_START   = 1,
-    NI_ACK_SENDING = 2,
-    NI_ACK_END     = 3
-};
+enum { NI_ACK_START = 1, NI_ACK_SENDING = 2, NI_ACK_END = 3 };
 
 enum {
-    NI_PHASE_COUNT = 4,              /* the data is sent in four interleaved phases */
-    NI_SEQUENCE_MASK = 3,            /* sequence numbers are 2 bits wide */
+    NI_PHASE_COUNT = 4,   /* the data is sent in four interleaved phases */
+    NI_SEQUENCE_MASK = 3, /* sequence numbers are 2 bits wide */
     NI_WORD_BITS = 32,
     NI_RECV_RENEWAL_SENDER_BIT = 0x10 /* renewal flag of child 0 on the sender side */
 };
@@ -16923,16 +17874,16 @@ enum {
 typedef struct {
     u16 state;
     u16 failCounter;
-    u32 nowPtr[NI_PHASE_COUNT];      /* next data to send, per phase */
+    u32 nowPtr[NI_PHASE_COUNT]; /* next data to send, per phase */
     s32 remainSize;
     u8 pad_18[2];
-    u8 bmSlot;                       /* children this transfer goes to */
-    u8 ackFlags[NI_PHASE_COUNT];     /* children that acknowledged, per phase */
+    u8 bmSlot;                   /* children this transfer goes to */
+    u8 ackFlags[NI_PHASE_COUNT]; /* children that acknowledged, per phase */
     u8 pad_1F[1];
     u8 phase;
-    u8 n[NI_PHASE_COUNT];            /* sequence number, per phase */
+    u8 n[NI_PHASE_COUNT]; /* sequence number, per phase */
     u8 pad_25[3];
-    u32 src;                         /* start of the data */
+    u32 src; /* start of the data */
     u8 pad_2C[2];
     u16 payloadSize;
     u32 dataSize;
@@ -16957,14 +17908,16 @@ static void ni_sender_advance(NiSendSlot *slot, u32 phase) {
     u32 i;
 
     if (state == NI_SLOT_SEND_START || state == NI_SLOT_SENDING) {
-        if (state == NI_SLOT_SEND_START)
+        if (state == NI_SLOT_SEND_START) {
             slot->nowPtr[phase] += slot->payloadSize;
-        else
+        } else {
             slot->nowPtr[phase] += slot->payloadSize << 2;
+        }
 
         slot->remainSize -= slot->payloadSize;
-        if (slot->remainSize > 0)
+        if (slot->remainSize > 0) {
             return;
+        }
 
         slot->phase = 0;
         if (slot->state == NI_SLOT_SEND_START) {
@@ -16998,12 +17951,13 @@ NiSenderResult ni_receive_sender(u8 slotIndex, u8 bmSlot, const LlsfHeader *head
     result.slot = (uintptr_t)slot;
 
     /* Record this child's ACK if it matches the current state and sequence number. */
-    if ((ackState == NI_ACK_SENDING && oldState == NI_SLOT_SENDING)
-        || (ackState == NI_ACK_START && oldState == NI_SLOT_SEND_START)
-        || (ackState == NI_ACK_END && oldState == NI_SLOT_SEND_LAST)) {
+    if ((ackState == NI_ACK_SENDING && oldState == NI_SLOT_SENDING) ||
+        (ackState == NI_ACK_START && oldState == NI_SLOT_SEND_START) ||
+        (ackState == NI_ACK_END && oldState == NI_SLOT_SEND_LAST)) {
         phase = header->phase;
-        if (slot->n[phase] == header->n)
+        if (slot->n[phase] == header->n) {
             slot->ackFlags[phase] |= ni_shift_left(1, bmSlot);
+        }
     }
 
     phase = header->phase;
@@ -17017,8 +17971,7 @@ NiSenderResult ni_receive_sender(u8 slotIndex, u8 bmSlot, const LlsfHeader *head
     /* If nothing moved and this child has not acknowledged, leave the counters alone. */
     if (slot->state == oldState) {
         phase = header->phase;
-        if (slot->n[phase] == oldSequence
-            && !(bmSlot < NI_WORD_BITS && ((slot->ackFlags[phase] >> bmSlot) & 1))) {
+        if (slot->n[phase] == oldSequence && !(bmSlot < NI_WORD_BITS && ((slot->ackFlags[phase] >> bmSlot) & 1))) {
             result.r2Left = bmSlot;
             return result;
         }
@@ -17055,18 +18008,26 @@ static inline u32 call_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot_raw, RecvDa
     return rfu_init_recv_slot_entity(slot_raw, entity);
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r12; } call_rfu_STC_NI_initSlot_asRecvControllData_result;
+typedef struct {
+    u32 r2, r4, r5, r6, r7, r12;
+} call_rfu_STC_NI_initSlot_asRecvControllData_result;
 /* register form: generated wrapper: rfu_STC_NI_initSlot_asRecvControllData has no typed C interface yet */
-static inline call_rfu_STC_NI_initSlot_asRecvControllData_result call_rfu_STC_NI_initSlot_asRecvControllData(u32 r0, u32 r1) {
+static inline call_rfu_STC_NI_initSlot_asRecvControllData_result call_rfu_STC_NI_initSlot_asRecvControllData(u32 r0,
+                                                                                                             u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(rfu_STC_NI_initSlot_asRecvControllData);
-    return (call_rfu_STC_NI_initSlot_asRecvControllData_result){ R2, R4, R5, R6, R7, R12 };
+    return (call_rfu_STC_NI_initSlot_asRecvControllData_result){R2, R4, R5, R6, R7, R12};
 }
 
-typedef struct { u32 r2, r4, r5, r6, r8, r9, r10, r11, r12; } call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_NI_receive_Receiver;
+typedef struct {
+    u32 r2, r4, r5, r6, r8, r9, r10, r11, r12;
+} call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_NI_receive_Receiver;
 /* register form: generated wrapper: rfu_dispatchCallFromCallback_814DA6C has no typed C interface yet */
-static inline call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_NI_receive_Receiver call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_NI_receive_Receiver(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_NI_receive_Receiver
+call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_NI_receive_Receiver(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
+                                                                      u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                                      u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -17080,7 +18041,8 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_NI_receiv
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_dispatchCallFromCallback_814DA6C);
-    return (call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_NI_receive_Receiver){ R2, R4, R5, R6, R8, R9, R10, R11, R12 };
+    return (call_rfu_dispatchCallFromCallback_814DA6C_result_rfu_STC_NI_receive_Receiver){R2, R4,  R5,  R6, R8,
+                                                                                          R9, R10, R11, R12};
 }
 
 enum {
@@ -17113,8 +18075,7 @@ enum {
 /* Copy the packet's payload through the link library's copy callback; returns r2 as it leaves it.
  * register form: the callback takes the guest address of a stack word holding the source pointer,
  * and receives this function's working registers (r10 holds the old sequence number). */
-static u32 copy_ni_payload(u32 src, u32 destPtr, u32 size, u32 callback,
-                           u32 seqs, u32 recv, u32 packet, u32 startFlag,
+static u32 copy_ni_payload(u32 src, u32 destPtr, u32 size, u32 callback, u32 seqs, u32 recv, u32 packet, u32 startFlag,
                            u32 slot, u32 oldState, u32 oldSeq) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     u32 saved8 = R8, saved9 = R9, saved10 = R10;
@@ -17123,9 +18084,9 @@ static u32 copy_ni_payload(u32 src, u32 destPtr, u32 size, u32 callback,
     SP -= 36;
     ST32(SP, src);
     R10 = oldSeq;
-    r2After = call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_NI_receive_Receiver(SP, destPtr, size, callback,
-                                                        seqs, recv, packet, startFlag,
-                                                        slot, oldState, R11, R12).r2;
+    r2After = call_rfu_dispatchCallFromCallback_814DA6C_rfu_STC_NI_receive_Receiver(
+                  SP, destPtr, size, callback, seqs, recv, packet, startFlag, slot, oldState, R11, R12)
+                  .r2;
     SP += 36;
 
     R4 = saved4;
@@ -17165,8 +18126,9 @@ u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u
             ST16(recv + RECV_STATE, NI_RECV_ENDING);
         }
     } else if (packetState == NI_STATE_SENDING) {
-        if (oldState == NI_RECV_READY && LD32(recv + RECV_REMAIN_SIZE) == 0)
+        if (oldState == NI_RECV_READY && LD32(recv + RECV_REMAIN_SIZE) == 0) {
             r2 = call_rfu_STC_NI_initSlot_asRecvDataEntity(slot, G(RecvDataEntity, recv));
+        }
         takeData = LD16(recv + RECV_STATE) == NI_RECV_ACTIVE;
     } else if (packetState == NI_STATE_START) {
         if (oldState == NI_RECV_READY) {
@@ -17174,8 +18136,9 @@ u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u
             takeData = true;
         } else {
             r2 = call_rfu_STC_NI_initSlot_asRecvControllData(slot, recv).r2;
-            if (LD16(recv + RECV_STATE) != NI_RECV_READY)
+            if (LD16(recv + RECV_STATE) != NI_RECV_READY) {
                 return r2;
+            }
             startFlag = 1;
             takeData = true;
         }
@@ -17189,8 +18152,7 @@ u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u
         /* only accept the next packet in this phase's sequence */
         if (seq == (((u32)seqs[phase] + 1) & 3)) {
             Rec_ni_receive_packet_library *library = (Rec_ni_receive_packet_library *)dword_2010CC8;
-            r2 = copy_ni_payload(src, recv + phase * 4 + RECV_DEST_PTRS,
-                                 packet->unk_06, library->unk_04,
+            r2 = copy_ni_payload(src, recv + phase * 4 + RECV_DEST_PTRS, packet->unk_06, library->unk_04,
                                  (u32)(uintptr_t)seqs, recv, (u32)(uintptr_t)packet, startFlag, slot, oldState, oldSeq);
 
             if (LD16(recv + RECV_STATE) == NI_RECV_ACTIVE) {
@@ -17216,14 +18178,16 @@ u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u
             u32 newSeq = seqs[phase];
             r2 = phase;
             /* nothing changed and this is not a repeat of the current packet: stay quiet */
-            if (newSeq == oldSeq && newSeq != packet->unk_05)
+            if (newSeq == oldSeq && newSeq != packet->unk_05) {
                 acknowledge = false;
+            }
         }
 
         if (acknowledge) {
             /* flag the slot for an acknowledgement, with interrupts off */
             u32 ime = REG_IME;
-            Rec_ni_receive_packet_status *status; u32 flags;
+            Rec_ni_receive_packet_status *status;
+            u32 flags;
             r2 = ime;
             REG_IME = 0;
             status = (Rec_ni_receive_packet_status *)dword_2010CC4;
@@ -17249,16 +18213,16 @@ Next rfu_STC_NI_receive_Receiver(void) {
 typedef struct {
     u8 Mode;
     u8 pad_01[4];
-    u8 ActiveSlots;       /* one bit per slot that is receiving */
+    u8 ActiveSlots; /* one bit per slot that is receiving */
     u8 pad_06[9];
-    u8 SharedFreeUnits;   /* used in shared mode */
-    u8 SlotFreeUnits[];   /* one counter per slot, used otherwise */
+    u8 SharedFreeUnits; /* used in shared mode */
+    u8 SlotFreeUnits[]; /* one counter per slot, used otherwise */
 } RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData;
 
 /* RFU flags block, addressed by dword_2010CC4. */
 typedef struct {
     u8 pad_00[4];
-    u8 PendingSlots;      /* one bit per slot waiting for free units */
+    u8 PendingSlots; /* one bit per slot waiting for free units */
 } RfuFlagsBlock;
 
 /* The receive data area inside a slot entry, over a gap of the entry record. */
@@ -17283,7 +18247,8 @@ enum {
  * as waiting and sets the slot's bit in the flags block.
  * Returns the address of the flags block on the waiting path, else that of the entry. */
 static u32 init_recv_control_slot(u8 slot, Rec_init_recv_control_slot_entry *entry) {
-    RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData *control = (RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData *)dword_2010CC0;
+    RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData *control =
+        (RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData *)dword_2010CC0;
     u32 cost;
     u8 *free_units;
     u8 slot_bit;
@@ -17300,8 +18265,9 @@ static u32 init_recv_control_slot(u8 slot, Rec_init_recv_control_slot_entry *ent
     slot_bit = (slot < SLOT_MASK_BITS_rfu_STC_NI_initSlot_asRecvControllData) ? 1u << slot : 0;
 
     /* Entry already in use: nothing to do. */
-    if (entry->unk_00 != 0)
+    if (entry->unk_00 != 0) {
         return (uintptr_t)entry;
+    }
 
     if (*free_units < cost) {
         RfuFlagsBlock *flags;
@@ -17318,7 +18284,7 @@ static u32 init_recv_control_slot(u8 slot, Rec_init_recv_control_slot_entry *ent
     *free_units -= cost;
     entry->unk_04 = (uintptr_t)&((RfuRecvDataView *)entry)->RecvData;
     entry->unk_14 = RECV_DATA_SIZE;
-    entry->unk_1F = 1;   /* in use */
+    entry->unk_1F = 1; /* in use */
     entry->unk_2E = 0;
     entry->unk_1A = slot_bit;
     entry->unk_00 = SLOT_STATE_RECEIVING;
@@ -17343,21 +18309,21 @@ Next rfu_STC_NI_initSlot_asRecvControllData(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 /* generated wrapper: rfu_STC_releaseFrame calls its typed function release_frame directly (C values, no guest registers) */
-static inline u32 call_rfu_STC_releaseFrame_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame) {
+static inline u32 call_rfu_STC_releaseFrame_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot_arg, u32 suppress_arg,
+                                                                                 Rec_set_recv_buffer_conn *frame) {
     return release_frame(slot_arg, suppress_arg, frame);
 }
 
 enum {
-    RECV_MODE_TABLE = 1,            /* the buffer comes from the per-slot table */
-    RECV_ENTRY_COUNT = 4,           /* sub-buffers the receive buffer is split into */
+    RECV_MODE_TABLE = 1,  /* the buffer comes from the per-slot table */
+    RECV_ENTRY_COUNT = 4, /* sub-buffers the receive buffer is split into */
     RECV_CONFIG_RELEASED = 0x0701,
     RECV_CMD_RELEASED = 0x0047,
     RECV_CMD_READY = 0x8042,
-    SLOT_MASK_BITS = 8,             /* width of the slot masks */
-    RECV_TABLE_OFFSET = 0x18,       /* start of the per-slot buffers in their block */
-    RECV_TABLE_BUFFER_SIZE = 0x20   /* bytes of buffer for each slot */
+    SLOT_MASK_BITS = 8,           /* width of the slot masks */
+    RECV_TABLE_OFFSET = 0x18,     /* start of the per-slot buffers in their block */
+    RECV_TABLE_BUFFER_SIZE = 0x20 /* bytes of buffer for each slot */
 };
-
 
 /* Block holding the table-driven receive buffers, layout as this function uses it. */
 typedef struct {
@@ -17418,8 +18384,9 @@ u32 rfu_init_recv_slot_entity(u32 slot_raw, RecvDataEntity *entity) {
         bufferBase = (uintptr_t)table->SlotBuffer[slot];
     } else {
         Rec_rfu_init_recv_slot_entity_conn *conn = (Rec_rfu_init_recv_slot_entity_conn *)rfuConnectionSlots[slot];
-        if (recv->RequestSize > conn->unk_6C)
+        if (recv->RequestSize > conn->unk_6C) {
             return release_overfull_slot(slot, recv);
+        }
         bufferBase = conn->unk_68;
     }
 
@@ -17441,9 +18408,7 @@ Next rfu_STC_NI_initSlot_asRecvDataEntity(void) {
  * Returns the saved IME value. If both status masks are empty, returns the
  * value passed in unchanged. */
 
-enum {
-    RFU_SLOT_COUNT = 4
-};
+enum { RFU_SLOT_COUNT = 4 };
 
 /* One connection slot's status; layout as this function uses it. */
 typedef struct RfuSlotFailCounters {
@@ -17458,8 +18423,9 @@ u32 check_comm_fail_counters(u32 unchanged_result) {
     u32 status_mask_a = status->unk_04;
     u32 status_mask_b = status->unk_05;
 
-    if ((status_mask_a | status_mask_b) == 0)
+    if ((status_mask_a | status_mask_b) == 0) {
         return unchanged_result;
+    }
 
     /* Mask interrupts while the counters are updated. */
     u32 saved_ime = REG_IME;
@@ -17512,11 +18478,10 @@ static inline void call_STWI_send_TestModeREQ(u32 mode, u32 argument, u32 r7, u3
 /* Start the RFU noise test: register the STC REQ callback, then send
  * TestModeREQ with mode 1 (noise). Registers r7-r12 are passed through to
  * the request unchanged, as the original leaves them. */
-static void start_rfu_noise_test(u32 passthru_r7, u32 passthru_r8, u32 passthru_r9,
-                                 u32 passthru_r11, u32 passthru_r12) {
-    call_STWI_set_Callback_M_rfu_REQ_noise(A_rfu_STC_REQ_callback + 1);   /* Thumb bit set */
-    call_STWI_send_TestModeREQ(1, 0, passthru_r7, passthru_r8, passthru_r9,
-                               passthru_r11, passthru_r12);
+static void start_rfu_noise_test(u32 passthru_r7, u32 passthru_r8, u32 passthru_r9, u32 passthru_r11,
+                                 u32 passthru_r12) {
+    call_STWI_set_Callback_M_rfu_REQ_noise(A_rfu_STC_REQ_callback + 1); /* Thumb bit set */
+    call_STWI_send_TestModeREQ(1, 0, passthru_r7, passthru_r8, passthru_r9, passthru_r11, passthru_r12);
 }
 
 /* rfu_REQ_noise: no register outputs; returns to the caller via lr. */
@@ -17610,14 +18575,15 @@ Next STWI_init_all(void) {
  */
 
 enum {
-    STWI_TIMER_IRQ_BASE = 8,      /* IE bit for timer 0; timer n is bit 3 + n */
-    IRQ_BIT_SHIFT_LIMIT = 32      /* shifting by the word width or more gives 0 */
+    STWI_TIMER_IRQ_BASE = 8, /* IE bit for timer 0; timer n is bit 3 + n */
+    IRQ_BIT_SHIFT_LIMIT = 32 /* shifting by the word width or more gives 0 */
 };
 
 /* IE enable bit for a timer. */
 static u32 timer_irq_bit(u8 timer_index) {
-    if (timer_index >= IRQ_BIT_SHIFT_LIMIT)
+    if (timer_index >= IRQ_BIT_SHIFT_LIMIT) {
         return 0;
+    }
     return STWI_TIMER_IRQ_BASE << timer_index;
 }
 
@@ -17656,14 +18622,14 @@ Next STWI_init_timer(void) {
 
 /* ── AgbRFU_SoftReset ── */
 /* Wireless adapter (RFU) link registers' values */
-#define RCNT_GPIO             0x8000
-#define RCNT_RESET_IDLE       0x80A0
-#define RCNT_RESET_PULSE      0x80A2
-#define SIOCNT_RFU_32BIT      0x5003  /* 32-bit serial, IRQ on */
+#define RCNT_GPIO        0x8000
+#define RCNT_RESET_IDLE  0x80A0
+#define RCNT_RESET_PULSE 0x80A2
+#define SIOCNT_RFU_32BIT 0x5003 /* 32-bit serial, IRQ on */
 
-#define TIMER_STOPPED_1024    0x0003
-#define TIMER_RUNNING_1024    0x0083
-#define RESET_PULSE_TICKS     0x11
+#define TIMER_STOPPED_1024 0x0003
+#define TIMER_RUNNING_1024 0x0083
+#define RESET_PULSE_TICKS  0x11
 
 /* STWI driver work area, layout as this function uses it. */
 typedef struct {
@@ -17674,7 +18640,7 @@ typedef struct {
     u8 unk_07;
     u8 unk_08;
     u8 unk_09;
-    u8 timerSelect;    /* hardware timer assigned to the driver */
+    u8 timerSelect; /* hardware timer assigned to the driver */
     u8 pad_0B[1];
     u32 unk_0C;
     u8 unk_10;
@@ -17698,14 +18664,14 @@ void rfu_soft_reset(void) {
     REG_RCNT = RCNT_RESET_IDLE;
 
     /* Time the reset pulse with the timer the driver was assigned. */
-    volatile RfuTimerRegs *timer =
-        (volatile RfuTimerRegs *)&REG_TM0CNT_L + ((RfuStwiWork *)pSTWIWork)->timerSelect;
+    volatile RfuTimerRegs *timer = (volatile RfuTimerRegs *)&REG_TM0CNT_L + ((RfuStwiWork *)pSTWIWork)->timerSelect;
 
     timer->control = 0;
     timer->count = 0;
     timer->control = TIMER_RUNNING_1024;
-    while (timer->count <= RESET_PULSE_TICKS)
+    while (timer->count <= RESET_PULSE_TICKS) {
         REG_RCNT = RCNT_RESET_PULSE;
+    }
     timer->control = TIMER_STOPPED_1024;
 
     REG_RCNT = RCNT_RESET_IDLE;
@@ -17755,10 +18721,10 @@ Next STWI_set_MS_mode(void) {
 /* ── STWI_read_status ── */
 /* Status query indices accepted by STWI_read_status. */
 enum {
-    STWI_STATUS_HALF_AT_12 = 0,   /* 16-bit field at work+0x12 */
-    STWI_STATUS_BYTE_AT_14 = 1,   /* 8-bit field at work+0x14 */
-    STWI_STATUS_WORD_LOW   = 2,   /* low 16 bits of the word at work+0 */
-    STWI_STATUS_BYTE_AT_06 = 3,   /* 8-bit field at work+0x06 */
+    STWI_STATUS_HALF_AT_12 = 0, /* 16-bit field at work+0x12 */
+    STWI_STATUS_BYTE_AT_14 = 1, /* 8-bit field at work+0x14 */
+    STWI_STATUS_WORD_LOW = 2,   /* low 16 bits of the word at work+0 */
+    STWI_STATUS_BYTE_AT_06 = 3, /* 8-bit field at work+0x06 */
 };
 
 /* Returned for a status index that is not one of the above. */
@@ -17771,14 +18737,18 @@ u32 stwi_read_status_field(u32 raw_index) {
 
     STWIWork *work = pSTWIWork;
 
-    if (index == STWI_STATUS_HALF_AT_12)
+    if (index == STWI_STATUS_HALF_AT_12) {
         return work->Result;
-    if (index == STWI_STATUS_BYTE_AT_14)
+    }
+    if (index == STWI_STATUS_BYTE_AT_14) {
         return work->unk_14;
-    if (index == STWI_STATUS_WORD_LOW)
+    }
+    if (index == STWI_STATUS_WORD_LOW) {
         return work->state & 0xFFFF;
-    if (index == STWI_STATUS_BYTE_AT_06)
+    }
+    if (index == STWI_STATUS_BYTE_AT_06) {
         return work->unk_06;
+    }
     return STWI_STATUS_UNKNOWN;
 }
 
@@ -17837,7 +18807,7 @@ Next STWI_init_Callback_S(void) {
 void stwi_set_callback(u32 callback) {
 
     STWIWork *work = pSTWIWork;
-    work->unk_18 = callback;    /* the callback slot */
+    work->unk_18 = callback; /* the callback slot */
 }
 
 /* STWI_set_Callback_M(callback) -> no outputs */
@@ -17848,18 +18818,18 @@ Next STWI_set_Callback_M(void) {
 
 /* ── STWI_set_Callback_S ── */
 enum {
-    WORD_ALIGN_MASK = 3   /* low address bits that a word store ignores */
+    WORD_ALIGN_MASK = 3 /* low address bits that a word store ignores */
 };
 
 /* Register the callback the wireless (STWI) driver invokes when a send completes. */
 void set_stwi_callback(u32 callback) {
-    u8 *base = (u8 *)pSTWIWork;   /* pSTWIWork holds a pointer to the driver's work struct */
+    u8 *base = (u8 *)pSTWIWork; /* pSTWIWork holds a pointer to the driver's work struct */
     Rec_set_stwi_callback_work *work;
 
     /* the callback is stored as a whole word, so the work address is rounded down to a word boundary */
     base -= (uintptr_t)base & WORD_ALIGN_MASK;
     work = (Rec_set_stwi_callback_work *)base;
-    work->unk_1C = callback;   /* S-side callback slot */
+    work->unk_1C = callback; /* S-side callback slot */
 }
 
 /* STWI_set_Callback_S(r0 = callback) */
@@ -17886,8 +18856,8 @@ Next STWI_set_Callback_ID(void) {
 
 /* ── STWI_poll_CommandEnd ── */
 /* STWI work struct: command-state byte at +0x2C, command result halfword at +0x12. */
-#define STWI_WORK_CMD_STATE_OFS  0x2C
-#define STWI_WORK_RESULT_OFS     0x12
+#define STWI_WORK_CMD_STATE_OFS 0x2C
+#define STWI_WORK_RESULT_OFS    0x12
 
 /* Results of polling the STWI command state. */
 
@@ -17941,11 +18911,13 @@ typedef struct {
 /* STWI_send_ResetREQ (0814C3AC): prepares the link for a reset request. If it is
  * not refused, queues the command with no data and starts sending it.
  * The pass-through values go on to the initialisation unchanged. */
-void stwi_send_reset_request(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d, u32 passthrough_e) {
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_RESET, 0, passthrough_a, passthrough_b,
-                                              passthrough_c, passthrough_d, passthrough_e);
-    if (init.failed != 0)
+void stwi_send_reset_request(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d,
+                             u32 passthrough_e) {
+    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_RESET, 0, passthrough_a, passthrough_b, passthrough_c,
+                                              passthrough_d, passthrough_e);
+    if (init.failed != 0) {
         return;
+    }
     ((StwiResetWork *)pSTWIWork)->requestLength = 0;
     stwi_start_command();
 }
@@ -17974,14 +18946,15 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
  * The low 16 bits of STWI_init's result are zero on success; then the
  * byte at +4 of the STWI work area is cleared and the command is started.
  * The caller_value arguments are handed on to STWI_init unchanged. */
-void send_link_status_req(u32 caller_value_a, u32 caller_value_b, u32 caller_value_c,
-                          u32 caller_value_d, u32 caller_value_e, u32 caller_value_f) {
-    u16 init_status = stwi_init_STWI_init(STWI_INIT_LINK_STATUS_REQ, caller_value_a, caller_value_b,
-                                          caller_value_c, caller_value_d, caller_value_e,
-                                          caller_value_f).failed;
+void send_link_status_req(u32 caller_value_a, u32 caller_value_b, u32 caller_value_c, u32 caller_value_d,
+                          u32 caller_value_e, u32 caller_value_f) {
+    u16 init_status = stwi_init_STWI_init(STWI_INIT_LINK_STATUS_REQ, caller_value_a, caller_value_b, caller_value_c,
+                                          caller_value_d, caller_value_e, caller_value_f)
+                          .failed;
 
-    if (init_status != 0)
+    if (init_status != 0) {
         return;
+    }
 
     Rec_send_link_status_req_stwi_work *stwi_work = (Rec_send_link_status_req_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
@@ -18007,19 +18980,19 @@ static inline void call_STWI_start_Command_STWI_send_VersionStatusREQ(void) {
     stwi_start_command();
 }
 
-
 /* Command code for the version/status request passed to STWI_init. */
 enum { STWI_CMD_VERSION_STATUS_REQ = 0x12 };
 
 /* Send a version/status request: if STWI_init accepts it, start the command
  * with no parameters. The other arguments are only handed on to STWI_init. */
-static void send_version_status_req(u32 init_arg3, u32 init_arg7, u32 init_arg8, u32 init_arg9,
-                                    u32 init_arg11, u32 init_arg12) {
-    StwiInitResult init = stwi_init_STWI_init(STWI_CMD_VERSION_STATUS_REQ, init_arg3, init_arg7, init_arg8,
-                                              init_arg9, init_arg11, init_arg12);
+static void send_version_status_req(u32 init_arg3, u32 init_arg7, u32 init_arg8, u32 init_arg9, u32 init_arg11,
+                                    u32 init_arg12) {
+    StwiInitResult init = stwi_init_STWI_init(STWI_CMD_VERSION_STATUS_REQ, init_arg3, init_arg7, init_arg8, init_arg9,
+                                              init_arg11, init_arg12);
 
-    if (init.failed != 0)
+    if (init.failed != 0) {
         return;
+    }
 
     pSTWIWork->reqLength = 0;
     call_STWI_start_Command_STWI_send_VersionStatusREQ();
@@ -18054,9 +19027,11 @@ typedef struct {
 void send_system_status_req(u32 forwarded_a, u32 forwarded_b, u32 forwarded_c, u32 forwarded_d, u32 forwarded_e) {
     /* STWI_init's second argument is not set by this function */
     u16 init_status = stwi_init_STWI_init(STWI_REQUEST_SYSTEM_STATUS, 0, forwarded_a, forwarded_b, forwarded_c,
-                                          forwarded_d, forwarded_e).failed;
-    if (init_status != 0)
+                                          forwarded_d, forwarded_e)
+                          .failed;
+    if (init_status != 0) {
         return;
+    }
     ((StwiRequestRecord_STWI_send_SystemStatusREQ *)pSTWIWork)->RequestLength = 0;
     stwi_start_command();
 }
@@ -18078,17 +19053,18 @@ static inline void call_STWI_start_Command_STWI_send_SlotStatusREQ(void) {
 }
 
 enum {
-    STWI_REQUEST_SLOT_STATUS = 0x14    /* wireless link request type: slot status */
+    STWI_REQUEST_SLOT_STATUS = 0x14 /* wireless link request type: slot status */
 };
 
 /* Send a slot status request over the wireless link: if STWI_init accepts the
  * request, clear the byte at offset 4 of the STWI work block and start the command.
  * The carried values are only handed on to STWI_init. */
 void send_slot_status_req(u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e, u32 carried_f) {
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_SLOT_STATUS, carried_a, carried_b, carried_c,
-                                              carried_d, carried_e, carried_f);
-    if (init.failed != 0)
+    StwiInitResult init =
+        stwi_init_STWI_init(STWI_REQUEST_SLOT_STATUS, carried_a, carried_b, carried_c, carried_d, carried_e, carried_f);
+    if (init.failed != 0) {
         return;
+    }
 
     Rec_send_slot_status_req_stwi_work *stwi_work = (Rec_send_slot_status_req_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
@@ -18115,7 +19091,7 @@ static inline void call_STWI_start_Command_STWI_send_ConfigStatusREQ(void) {
 }
 
 enum {
-    STWI_REQUEST_CONFIG_STATUS = 0x15   /* link request code for the config status */
+    STWI_REQUEST_CONFIG_STATUS = 0x15 /* link request code for the config status */
 };
 
 /* STWI_send_ConfigStatusREQ: 0814C460-0814C484 THUMB, bn6f libs.s:18601.
@@ -18124,18 +19100,17 @@ enum {
  * the STWI work struct and starts sending the command.
  * The callback values are only handed on to STWI_init, which may run a
  * registered callback. */
-static void stwi_send_config_status_req(u32 callback_value_1, u32 callback_value_2,
-                                        u32 callback_value_3, u32 callback_value_4,
-                                        u32 callback_value_5, u32 callback_value_6) {
-    u16 init_failed = stwi_init_STWI_init(STWI_REQUEST_CONFIG_STATUS,
-                                          callback_value_1, callback_value_2,
-                                          callback_value_3, callback_value_4,
-                                          callback_value_5, callback_value_6).failed;
-    if (init_failed != 0)
+static void stwi_send_config_status_req(u32 callback_value_1, u32 callback_value_2, u32 callback_value_3,
+                                        u32 callback_value_4, u32 callback_value_5, u32 callback_value_6) {
+    u16 init_failed = stwi_init_STWI_init(STWI_REQUEST_CONFIG_STATUS, callback_value_1, callback_value_2,
+                                          callback_value_3, callback_value_4, callback_value_5, callback_value_6)
+                          .failed;
+    if (init_failed != 0) {
         return;
+    }
 
     Rec_stwi_send_config_status_req_stwi_work *stwi_work = (Rec_stwi_send_config_status_req_stwi_work *)pSTWIWork;
-    stwi_work->unk_04 = 0;          /* status byte cleared before sending */
+    stwi_work->unk_04 = 0; /* status byte cleared before sending */
     call_STWI_start_Command_STWI_send_ConfigStatusREQ();
 }
 
@@ -18151,8 +19126,8 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
 StwiStartResult stwi_start_command(void);
 
 enum {
-    STWI_REQUEST_GAME_CONFIG = 0x16,  /* link command: set the advertised game data */
-    GAME_CONFIG_REQUEST_WORDS = 6,    /* payload length of that command in 32-bit words */
+    STWI_REQUEST_GAME_CONFIG = 0x16, /* link command: set the advertised game data */
+    GAME_CONFIG_REQUEST_WORDS = 6,   /* payload length of that command in 32-bit words */
     GAME_NAME_LENGTH = 14,
     USER_NAME_LENGTH = 8
 };
@@ -18181,20 +19156,21 @@ typedef struct {
 
 /* Copy `count` bytes from `src` to `dst`, one byte at a time. */
 static void copy_bytes(u8 *dst, u8 *src, u32 count) {
-    for (u32 i = 0; i < count; i++)
+    for (u32 i = 0; i < count; i++) {
         dst[i] = src[i];
+    }
 }
 
 /* Send a GameConfigREQ packet: the serial number and 14-byte game name,
  * then the 8-byte user name. Does nothing if STWI_init refuses the request.
  * The callback values are the caller's context, passed on to STWI_init. */
-void send_game_config_req(GameNameBlock *game, u8 *userName,
-                          u32 callbackContextA, u32 callbackContextB, u32 callbackContextC,
-                          u32 callbackContextD, u32 callbackContextE, u32 callback) {
+void send_game_config_req(GameNameBlock *game, u8 *userName, u32 callbackContextA, u32 callbackContextB,
+                          u32 callbackContextC, u32 callbackContextD, u32 callbackContextE, u32 callback) {
     StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_GAME_CONFIG, callbackContextA, callbackContextB,
                                               callbackContextC, callbackContextD, callbackContextE, callback);
-    if (init.failed != 0)
+    if (init.failed != 0) {
         return;
+    }
 
     ((StwiRequestWork *)pSTWIWork)->RequestWords = GAME_CONFIG_REQUEST_WORDS;
 
@@ -18225,29 +19201,24 @@ static inline void call_STWI_start_Command_STWI_send_SystemConfigREQ(void) {
     stwi_start_command();
 }
 
-enum {
-    STWI_REQUEST_SYSTEM_CONFIG = 0x17
-};
-
-
+enum { STWI_REQUEST_SYSTEM_CONFIG = 0x17 };
 
 /* STWI_send_SystemConfigREQ (0814C4DC): initialise the STWI layer for a SystemConfig request,
  * and if that succeeds, write the 4 bytes of parameters into the command packet and send it.
  * The pass-through values are only handed on to STWI_init. */
-void send_system_config_req(u16 config_word, u8 config_byte1, u8 config_byte2,
-                            u32 pass_a, u32 pass_b, u32 pass_c, u32 pass_d,
-                            u32 pass_e, u32 pass_f) {
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_SYSTEM_CONFIG, pass_a, pass_b, pass_c, pass_d,
-                                              pass_e, pass_f);
-    if ((u16)init.failed != 0)
+void send_system_config_req(u16 config_word, u8 config_byte1, u8 config_byte2, u32 pass_a, u32 pass_b, u32 pass_c,
+                            u32 pass_d, u32 pass_e, u32 pass_f) {
+    StwiInitResult init =
+        stwi_init_STWI_init(STWI_REQUEST_SYSTEM_CONFIG, pass_a, pass_b, pass_c, pass_d, pass_e, pass_f);
+    if ((u16)init.failed != 0) {
         return;
+    }
 
     /* Mark the STWI work area as having a request pending. */
     pSTWIWork->reqLength = 1;
 
     /* Fill the packet's parameters: byte, byte, then halfword. */
-    Rec_send_system_config_req_command_buf *command_buf =
-        &pSTWIWork->CommandPacket->params;
+    Rec_send_system_config_req_command_buf *command_buf = &pSTWIWork->CommandPacket->params;
     command_buf->unk_00 = config_byte2;
     command_buf->unk_01 = config_byte1;
     command_buf->unk_02 = config_word;
@@ -18271,18 +19242,18 @@ enum {
     ID_SC_START_REQ = 0x19 /* wireless command: start the search child mode */
 };
 
-
 /* STWI_send_SC_StartREQ: if STWI_init accepts the start request (low halfword of its
  * result is 0), set the request length to 0 and send the command.
  * The callback arguments are only handed on to STWI_init. */
 void send_start_request(u32 callback_arg_a, u32 callback_arg_b, u32 callback_arg_c, u32 callback_arg_d,
                         u32 callback_arg_e, u32 callback_arg_f) {
     u16 init_status = stwi_init_STWI_init(ID_SC_START_REQ, callback_arg_a, callback_arg_b, callback_arg_c,
-                                          callback_arg_d, callback_arg_e, callback_arg_f).failed;
+                                          callback_arg_d, callback_arg_e, callback_arg_f)
+                          .failed;
 
-    if (init_status != 0)
+    if (init_status != 0) {
         return;
-
+    }
 
     pSTWIWork->reqLength = 0;
     stwi_start_command();
@@ -18309,11 +19280,12 @@ enum {
  * unless the request is refused, clear the byte at +4 of the STWI work block and
  * start sending the command. */
 void send_sc_polling_req(u32 reg7, u32 reg8, u32 reg9, u32 reg11, u32 reg12) {
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_POLL_SEARCH_CHILD, STWI_INIT_UNUSED_ARGUMENT,
-                                              reg7, reg8, reg9, reg11, reg12);
+    StwiInitResult init =
+        stwi_init_STWI_init(STWI_REQUEST_POLL_SEARCH_CHILD, STWI_INIT_UNUSED_ARGUMENT, reg7, reg8, reg9, reg11, reg12);
     u16 init_status = init.failed;
-    if (init_status != 0)
+    if (init_status != 0) {
         return;
+    }
     Rec_send_sc_polling_req_stwi_work *stwi_work = (Rec_send_sc_polling_req_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
     stwi_start_command();
@@ -18334,7 +19306,7 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
 StwiStartResult stwi_start_command(void);
 
 enum {
-    STWI_REQUEST_END_SEARCH_CHILD = 0x1B  /* link command code: stop searching for children */
+    STWI_REQUEST_END_SEARCH_CHILD = 0x1B /* link command code: stop searching for children */
 };
 
 /* STWI_send_SC_EndREQ (0814C564): set up the link layer for the end-search-child
@@ -18342,11 +19314,12 @@ enum {
  * send the command. The carried values are only handed on to STWI_init. */
 void send_SC_EndREQ(u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
     /* The second argument of STWI_init is not an input of this request. */
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_END_SEARCH_CHILD, 0,
-                                              carried_a, carried_b, carried_c, carried_d, carried_e);
+    StwiInitResult init =
+        stwi_init_STWI_init(STWI_REQUEST_END_SEARCH_CHILD, 0, carried_a, carried_b, carried_c, carried_d, carried_e);
 
-    if (init.failed != 0)
+    if (init.failed != 0) {
         return;
+    }
 
     /* Clear the end-request byte in the STWI work block. */
     Rec_send_SC_EndREQ_stwi_work *stwi_work = (Rec_send_SC_EndREQ_stwi_work *)pSTWIWork;
@@ -18370,7 +19343,7 @@ StwiStartResult stwi_start_command(void);
 /* STWI_send_SP_StartREQ: 0814C588-0814C5AC THUMB, bn6f libs.s:18782 */
 
 enum {
-    REQUEST_START_SEARCH_PARENT = 0x1C   /* link layer request code */
+    REQUEST_START_SEARCH_PARENT = 0x1C /* link layer request code */
 };
 
 /* Prepares the link layer for the start-search-parent request. If it is accepted,
@@ -18380,9 +19353,10 @@ void send_SP_StartREQ(u32 carried_first, u32 carried_second, u32 carried_third, 
     /* The second argument of STWI_init is not an input of this request. */
     StwiInitResult init = stwi_init_STWI_init(REQUEST_START_SEARCH_PARENT, 0, carried_first, carried_second,
                                               carried_third, carried_fourth, carried_fifth);
-    u16 status = init.failed;   /* only the low halfword is tested */
-    if (status != 0)
+    u16 status = init.failed; /* only the low halfword is tested */
+    if (status != 0) {
         return;
+    }
     Rec_send_SP_StartREQ_stwi_work *stwi_work = (Rec_send_SP_StartREQ_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
     stwi_start_command();
@@ -18407,18 +19381,19 @@ static inline void call_STWI_start_Command_STWI_send_SP_PollingREQ(void) {
     stwi_start_command();
 }
 
-#define STWI_CMD_SP_POLLING_REQ 0x1D   /* command issued to STWI_init */
+#define STWI_CMD_SP_POLLING_REQ 0x1D /* command issued to STWI_init */
 
 /* Sends the polling request for the parent search. Issues command 0x1D; if the
  * command was accepted, clears the request flag in the STWI work block and
  * starts the command. The carried values are handed through to STWI_init. */
-void send_sp_polling_request(u32 carried_first, u32 carried_second, u32 carried_third,
-                             u32 carried_fourth, u32 carried_fifth) {
+void send_sp_polling_request(u32 carried_first, u32 carried_second, u32 carried_third, u32 carried_fourth,
+                             u32 carried_fifth) {
     /* This function receives no value for STWI_init's second argument, so it passes 0. */
-    StwiInitResult init = stwi_init_STWI_init(STWI_CMD_SP_POLLING_REQ, 0, carried_first, carried_second,
-                                              carried_third, carried_fourth, carried_fifth);
-    if (init.failed != 0)
+    StwiInitResult init = stwi_init_STWI_init(STWI_CMD_SP_POLLING_REQ, 0, carried_first, carried_second, carried_third,
+                                              carried_fourth, carried_fifth);
+    if (init.failed != 0) {
         return;
+    }
 
     Rec_send_sp_polling_request_stwi_work *stwi_work = (Rec_send_sp_polling_request_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
@@ -18447,13 +19422,15 @@ static inline void call_STWI_start_Command_STWI_send_SP_EndREQ(void) {
  * command. The caller's values are handed to STWI_init unchanged. */
 #define STWI_SP_END_REQ_INIT_MODE 0x1E
 
-void send_sp_end_request(u32 caller_value_a, u32 caller_value_b, u32 caller_value_c, u32 caller_value_d, u32 caller_value_e) {
+void send_sp_end_request(u32 caller_value_a, u32 caller_value_b, u32 caller_value_c, u32 caller_value_d,
+                         u32 caller_value_e) {
     /* this function receives no value for STWI_init's second argument, so it passes 0 */
     StwiInitResult init = stwi_init_STWI_init(STWI_SP_END_REQ_INIT_MODE, 0, caller_value_a, caller_value_b,
                                               caller_value_c, caller_value_d, caller_value_e);
     u16 status = init.failed;
-    if (status != 0)
+    if (status != 0) {
         return;
+    }
     Rec_send_sp_end_request_stwi_work *stwi_work = (Rec_send_sp_end_request_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
     call_STWI_start_Command_STWI_send_SP_EndREQ();
@@ -18477,7 +19454,7 @@ static inline void call_STWI_start_Command_STWI_send_CP_StartREQ(void) {
 }
 
 enum {
-    STWI_REQUEST_START_CONNECT = 0x1F   /* wireless command: start a connection to a parent */
+    STWI_REQUEST_START_CONNECT = 0x1F /* wireless command: start a connection to a parent */
 };
 
 /* STWI work block, layout as this function uses it. */
@@ -18491,18 +19468,20 @@ typedef struct {
 /* STWI_send_CP_StartREQ: if STWI_init accepts the request, mark the STWI work block
  * active, store the 16-bit start request in its command block, then start the
  * command. The passthrough values are the caller's, handed on to STWI_init. */
-void send_cp_start_request(u16 request, u32 passthrough_a, u32 passthrough_b, u32 passthrough_c,
-                           u32 passthrough_d, u32 passthrough_e) {
+void send_cp_start_request(u16 request, u32 passthrough_a, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d,
+                           u32 passthrough_e) {
     /* this function has no value of its own for STWI_init's second argument */
-    u16 init_status = stwi_init_STWI_init(STWI_REQUEST_START_CONNECT, 0, passthrough_a, passthrough_b,
-                                          passthrough_c, passthrough_d, passthrough_e).failed;
-    if (init_status != 0)
+    u16 init_status = stwi_init_STWI_init(STWI_REQUEST_START_CONNECT, 0, passthrough_a, passthrough_b, passthrough_c,
+                                          passthrough_d, passthrough_e)
+                          .failed;
+    if (init_status != 0) {
         return;
+    }
 
-    ((StwiStartConnectWork *)pSTWIWork)->Active = 1;   /* mark the work block active */
+    ((StwiStartConnectWork *)pSTWIWork)->Active = 1; /* mark the work block active */
 
     Rec_send_cp_start_request_command_block *command_block = ((StwiStartConnectWork *)pSTWIWork)->CommandBlock;
-    command_block->unk_04 = request;                   /* request value for the command */
+    command_block->unk_04 = request; /* request value for the command */
     call_STWI_start_Command_STWI_send_CP_StartREQ();
 }
 
@@ -18532,8 +19511,8 @@ enum {
  * start the command. The forwarded values are only handed on to STWI_init. */
 void send_cp_polling_req(u32 forwarded_a, u32 forwarded_b, u32 forwarded_c, u32 forwarded_d, u32 forwarded_e) {
     /* the second argument of STWI_init is not an input of this request */
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_CP_POLLING, 0,
-                                              forwarded_a, forwarded_b, forwarded_c, forwarded_d, forwarded_e);
+    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_CP_POLLING, 0, forwarded_a, forwarded_b, forwarded_c,
+                                              forwarded_d, forwarded_e);
 
     if ((u16)init.failed == 0) {
         Rec_send_cp_polling_req_stwi_work *stwi_work = (Rec_send_cp_polling_req_stwi_work *)pSTWIWork;
@@ -18556,7 +19535,7 @@ StwiStartResult stwi_start_command(void);
 
 enum {
     STWI_COMMAND_END_CONNECT_PARENT = 0x21,
-    STWI_INIT_UNUSED_ARGUMENT_STWI_send_CP_EndREQ = 0    /* not an input of the end-connect-parent request */
+    STWI_INIT_UNUSED_ARGUMENT_STWI_send_CP_EndREQ = 0 /* not an input of the end-connect-parent request */
 };
 
 /* Send the CP end request: initialise STWI with the end-connect-parent command,
@@ -18564,8 +19543,10 @@ enum {
  * parameter byte in the STWI work struct and start the command. The other
  * arguments are carried through to STWI_init unchanged. */
 void send_CP_EndREQ(u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
-    u16 init_status = stwi_init_STWI_init(STWI_COMMAND_END_CONNECT_PARENT, STWI_INIT_UNUSED_ARGUMENT_STWI_send_CP_EndREQ,
-                                          carried_a, carried_b, carried_c, carried_d, carried_e).failed;
+    u16 init_status =
+        stwi_init_STWI_init(STWI_COMMAND_END_CONNECT_PARENT, STWI_INIT_UNUSED_ARGUMENT_STWI_send_CP_EndREQ, carried_a,
+                            carried_b, carried_c, carried_d, carried_e)
+            .failed;
 
     if (init_status == 0) {
         Rec_send_CP_EndREQ_stwi_work *stwi_work = (Rec_send_CP_EndREQ_stwi_work *)pSTWIWork;
@@ -18585,9 +19566,12 @@ Next STWI_send_CP_EndREQ(void) {
 
 /* ── STWI_send_DataTxREQ ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DataTxREQ;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_init_result_STWI_send_DataTxREQ;
 /* register form: generated wrapper: STWI_init has no typed C interface yet */
-static inline call_STWI_init_result_STWI_send_DataTxREQ call_STWI_init_STWI_send_DataTxREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_init_result_STWI_send_DataTxREQ call_STWI_init_STWI_send_DataTxREQ(u32 r0, u32 r7, u32 r8,
+                                                                                           u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -18595,7 +19579,7 @@ static inline call_STWI_init_result_STWI_send_DataTxREQ call_STWI_init_STWI_send
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_init);
-    return (call_STWI_init_result_STWI_send_DataTxREQ){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_init_result_STWI_send_DataTxREQ){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
@@ -18606,17 +19590,21 @@ static inline void call_SWI_CpuSet_STWI_send_DataTxREQ(u32 r0, u32 r1, u32 r2) {
     GUEST_CALL(SWI_CpuSet);
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_DataTxREQ;
+typedef struct {
+    u32 r1, r2, r3;
+    bool z, n, c, v;
+} call_STWI_start_Command_result_STWI_send_DataTxREQ;
 /* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
 static inline call_STWI_start_Command_result_STWI_send_DataTxREQ call_STWI_start_Command_STWI_send_DataTxREQ(void) {
     GUEST_CALL(STWI_start_Command);
-    return (call_STWI_start_Command_result_STWI_send_DataTxREQ){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_start_Command_result_STWI_send_DataTxREQ){
+        R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define ID_DATA_TX_REQ   0x24        /* RFU command: send data */
-#define STWI_WORK_LENGTH 0x04        /* u8: payload length in words */
-#define STWI_WORK_TX     0x24        /* pointer to the TX packet */
-#define TX_PACKET_DATA   4           /* payload follows the 32-bit command header */
+#define ID_DATA_TX_REQ   0x24 /* RFU command: send data */
+#define STWI_WORK_LENGTH 0x04 /* u8: payload length in words */
+#define STWI_WORK_TX     0x24 /* pointer to the TX packet */
+#define TX_PACKET_DATA   4    /* payload follows the 32-bit command header */
 #define CPUSET_32BIT     0x04000000
 
 /* The callees return through r1, so it is left holding the (Thumb) address after each call. */
@@ -18624,7 +19612,6 @@ static inline call_STWI_start_Command_result_STWI_send_DataTxREQ call_STWI_start
 #define AFTER_STWI_START_COMMAND 0x0814C6AB
 
 /* Two values whose ADDS yields the wanted N/Z/C/V, so the adapter can set flags without branching. */
-
 
 static FlagOperands_STWI_send_DataTxREQ flag_operands(bool n, bool z, bool c, bool v) {
     FlagOperands_STWI_send_DataTxREQ ops;
@@ -18664,8 +19651,7 @@ static FlagOperands_STWI_send_DataTxREQ flag_operands(bool n, bool z, bool c, bo
 
 /* Send `size` bytes (low 8 bits) from `src` over the wireless adapter.
  * The r7..r12 values are only forwarded to STWI_init. */
-SendResult_STWI_send_DataTxREQ send_data_tx_request(u32 src, u32 size, u32 r7, u32 r8, u32 r9,
-                                       u32 r11, u32 r12) {
+SendResult_STWI_send_DataTxREQ send_data_tx_request(u32 src, u32 size, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     SendResult_STWI_send_DataTxREQ result;
     u8 bytes = (u8)size;
     u32 status = (u32)call_STWI_init_STWI_send_DataTxREQ(ID_DATA_TX_REQ, r7, r8, r9, r11, r12).r0 << 16;
@@ -18679,8 +19665,9 @@ SendResult_STWI_send_DataTxREQ send_data_tx_request(u32 src, u32 size, u32 r7, u
 
     /* Payload length in words, rounded up. */
     u32 words = bytes >> 2;
-    if (bytes & 3)
+    if (bytes & 3) {
         words++;
+    }
     ST8((u32)(uintptr_t)pSTWIWork + STWI_WORK_LENGTH, words);
 
     Rec_send_data_tx_request_work *work = (Rec_send_data_tx_request_work *)pSTWIWork;
@@ -18704,9 +19691,12 @@ Next STWI_send_DataTxREQ(void) {
 
 /* ── STWI_send_DataTxAndChangeREQ ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_DataTxAndChangeREQ;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_init_result_STWI_send_DataTxAndChangeREQ;
 /* register form: generated wrapper: STWI_init has no typed C interface yet */
-static inline call_STWI_init_result_STWI_send_DataTxAndChangeREQ call_STWI_init_STWI_send_DataTxAndChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_init_result_STWI_send_DataTxAndChangeREQ call_STWI_init_STWI_send_DataTxAndChangeREQ(
+    u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -18714,7 +19704,7 @@ static inline call_STWI_init_result_STWI_send_DataTxAndChangeREQ call_STWI_init_
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_init);
-    return (call_STWI_init_result_STWI_send_DataTxAndChangeREQ){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_init_result_STWI_send_DataTxAndChangeREQ){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
@@ -18725,20 +19715,25 @@ static inline void call_SWI_CpuSet_STWI_send_DataTxAndChangeREQ(u32 r0, u32 r1, 
     GUEST_CALL(SWI_CpuSet);
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ;
+typedef struct {
+    u32 r1, r2, r3;
+    bool z, n, c, v;
+} call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ;
 /* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
-static inline call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ call_STWI_start_Command_STWI_send_DataTxAndChangeREQ(void) {
+static inline call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ
+call_STWI_start_Command_STWI_send_DataTxAndChangeREQ(void) {
     GUEST_CALL(STWI_start_Command);
-    return (call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ){
+        R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 #define STWI_CMD_DATA_TX_AND_CHANGE 0x25
-#define CPU_SET_32BIT 0x04000000
+#define CPU_SET_32BIT               0x04000000
 
 /* Offsets in the STWI work struct (*pSTWIWork) */
-#define STWI_WORK_REQ_LENGTH_STWI_send_DataTxAndChangeREQ 0x04   /* u8: request payload length in words */
-#define STWI_WORK_TX_PACKET  0x24   /* pointer to the transmit packet */
-#define STWI_PACKET_DATA     4      /* payload follows the one-word header */
+#define STWI_WORK_REQ_LENGTH_STWI_send_DataTxAndChangeREQ 0x04 /* u8: request payload length in words */
+#define STWI_WORK_TX_PACKET                               0x24 /* pointer to the transmit packet */
+#define STWI_PACKET_DATA                                  4    /* payload follows the one-word header */
 
 /* Thumb return addresses of the two calls. The original's callees leave the
  * one for the last call made in r1, and r1 is an output of this function. */
@@ -18747,7 +19742,6 @@ static inline call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ call_S
 
 /* Two addends whose ADDS leaves a given set of condition flags, so that the
  * adapter can set the flags the same way on every path. */
-
 
 static FlagOperands_STWI_send_DataTxAndChangeREQ operands_for_flags(bool n, bool z, bool c, bool v) {
     FlagOperands_STWI_send_DataTxAndChangeREQ ops;
@@ -18791,11 +19785,11 @@ static FlagOperands_STWI_send_DataTxAndChangeREQ operands_for_flags(bool n, bool
 
 /* Wireless adapter request 0x25 (send data, then change clock master/slave):
  * copy the payload into the transmit packet and start the command. */
-SendResult send_data_tx_and_change(u32 data, u32 size, u32 r7, u32 r8,
-                                          u32 r9, u32 r11, u32 r12) {
+SendResult send_data_tx_and_change(u32 data, u32 size, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     SendResult result;
     u8 byte_count = (u8)size;
-    u32 init_status = call_STWI_init_STWI_send_DataTxAndChangeREQ(STWI_CMD_DATA_TX_AND_CHANGE, r7, r8, r9, r11, r12).r0 << 16;
+    u32 init_status = call_STWI_init_STWI_send_DataTxAndChangeREQ(STWI_CMD_DATA_TX_AND_CHANGE, r7, r8, r9, r11, r12).r0
+                      << 16;
 
     if (init_status != 0) {
         /* The adapter is busy or unavailable: flags of "cmp status, #0". */
@@ -18806,8 +19800,9 @@ SendResult send_data_tx_and_change(u32 data, u32 size, u32 r7, u32 r8,
 
     /* Payload length in words, rounded up */
     u32 word_count = byte_count >> 2;
-    if (byte_count & 3)
+    if (byte_count & 3) {
         word_count++;
+    }
 
     ST8((u32)(uintptr_t)pSTWIWork + STWI_WORK_REQ_LENGTH_STWI_send_DataTxAndChangeREQ, word_count);
 
@@ -18816,7 +19811,8 @@ SendResult send_data_tx_and_change(u32 data, u32 size, u32 r7, u32 r8,
     u32 mode = work->unk_04 | CPU_SET_32BIT;
     call_SWI_CpuSet_STWI_send_DataTxAndChangeREQ(data, dest, mode);
 
-    call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ started = call_STWI_start_Command_STWI_send_DataTxAndChangeREQ();
+    call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ started =
+        call_STWI_start_Command_STWI_send_DataTxAndChangeREQ();
     result.return_address = RETURN_AFTER_STWI_START_COMMAND;
     result.flags = operands_for_flags(started.n, started.z, started.c, started.v);
     return result;
@@ -18850,20 +19846,20 @@ typedef struct {
 } StwiRequestRecord;
 
 typedef struct {
-    u32 errorOrReturnAddress;  /* the refusal code, or the return address of the started command */
-    u32 sioControlOrCallback;  /* the ready callback or work address when refused, else the SIO control value */
-    u32 callbackOrOldIme;      /* what STWI_init left when refused, else the previous interrupt master enable */
-    u32 flagValue;             /* value the N and Z flags describe */
+    u32 errorOrReturnAddress; /* the refusal code, or the return address of the started command */
+    u32 sioControlOrCallback; /* the ready callback or work address when refused, else the SIO control value */
+    u32 callbackOrOldIme;     /* what STWI_init left when refused, else the previous interrupt master enable */
+    u32 flagValue;            /* value the N and Z flags describe */
     bool carry;
 } StwiDataRxResult;
 
 /* Ask the wireless adapter to hand over the data it has received.
  * The command is only started if STWI_init accepts the request.
  * The arguments after the request code are only handed on to STWI_init. */
-StwiDataRxResult stwi_send_data_rx_req(u32 hookArgA, u32 hookArgB, u32 hookArgC, u32 hookArgD,
-                                       u32 hookArgE, u32 hookArgF) {
-    StwiInitResult init = stwi_init_STWI_init(STWI_CMD_DATA_RX_REQ, hookArgA, hookArgB, hookArgC,
-                                              hookArgD, hookArgE, hookArgF);
+StwiDataRxResult stwi_send_data_rx_req(u32 hookArgA, u32 hookArgB, u32 hookArgC, u32 hookArgD, u32 hookArgE,
+                                       u32 hookArgF) {
+    StwiInitResult init =
+        stwi_init_STWI_init(STWI_CMD_DATA_RX_REQ, hookArgA, hookArgB, hookArgC, hookArgD, hookArgE, hookArgF);
     u16 error = init.failed;
     StwiDataRxResult result;
 
@@ -18911,18 +19907,16 @@ StwiStartResult stwi_start_command(void);
  * parameter words and the command is started. */
 
 enum {
-    REQUEST_MS_CHANGE = 0x27,                 /* wireless adapter command: swap master and slave */
+    REQUEST_MS_CHANGE = 0x27,                  /* wireless adapter command: swap master and slave */
     START_COMMAND_RETURN_ADDRESS = 0x0814C73B, /* left behind by STWI_start_Command */
-    START_COMMAND_SIO_CONTROL = 0x5083        /* serial control value STWI_start_Command wrote last */
+    START_COMMAND_SIO_CONTROL = 0x5083         /* serial control value STWI_start_Command wrote last */
 };
 
-
-
 /* The context words are handed on to STWI_init unchanged. */
-ChangeRequestResult send_ms_change_request(u32 context_a, u32 context_b, u32 context_c,
-                                                  u32 context_d, u32 context_e, u32 context_f) {
-    StwiInitResult init = stwi_init_STWI_init(REQUEST_MS_CHANGE, context_a, context_b, context_c,
-                                              context_d, context_e, context_f);
+ChangeRequestResult send_ms_change_request(u32 context_a, u32 context_b, u32 context_c, u32 context_d, u32 context_e,
+                                           u32 context_f) {
+    StwiInitResult init =
+        stwi_init_STWI_init(REQUEST_MS_CHANGE, context_a, context_b, context_c, context_d, context_e, context_f);
     u32 status = init.failed & 0xFFFF;
 
     ChangeRequestResult result;
@@ -18935,12 +19929,11 @@ ChangeRequestResult send_ms_change_request(u32 context_a, u32 context_b, u32 con
         return result;
     }
 
-
     pSTWIWork->reqLength = 0;
     StwiStartResult start = stwi_start_command();
 
     result.handoff = START_COMMAND_RETURN_ADDRESS;
-    result.left = (StwiInitResult){ status, START_COMMAND_SIO_CONTROL, start.old_ime };
+    result.left = (StwiInitResult){status, START_COMMAND_SIO_CONTROL, start.old_ime};
     result.status = status;
     result.carry = start.carry;
     return result;
@@ -18988,13 +19981,14 @@ typedef struct {
  * flag != 0: sets the pending-request byte and writes the flag into the packet buffer,
  *            followed by three zero bytes. Then starts the command.
  * The other parameters are only handed on to STWI_init. */
-static void send_data_ready_and_change_req(u8 flag, u32 init_arg_a, u32 init_arg_b,
-                                           u32 init_arg_c, u32 init_arg_d, u32 init_arg_e) {
+static void send_data_ready_and_change_req(u8 flag, u32 init_arg_a, u32 init_arg_b, u32 init_arg_c, u32 init_arg_d,
+                                           u32 init_arg_e) {
     /* The second argument of STWI_init is not an input of this function. */
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_DATA_READY_AND_CHANGE, 0, init_arg_a,
-                                              init_arg_b, init_arg_c, init_arg_d, init_arg_e);
-    if (init.failed != 0)
+    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_DATA_READY_AND_CHANGE, 0, init_arg_a, init_arg_b, init_arg_c,
+                                              init_arg_d, init_arg_e);
+    if (init.failed != 0) {
         return;
+    }
 
     StwiLinkWork *work = (StwiLinkWork *)pSTWIWork;
     if (flag == 0) {
@@ -19027,9 +20021,7 @@ static inline void call_STWI_start_Command_STWI_send_DisconnectedAndChangeREQ(vo
     stwi_start_command();
 }
 
-enum {
-    STWI_REQUEST_DISCONNECTED_AND_CHANGE = 0x29
-};
+enum { STWI_REQUEST_DISCONNECTED_AND_CHANGE = 0x29 };
 
 /* Outgoing command packet, layout as this function uses it: the payload follows a 4-byte header. */
 typedef struct {
@@ -19052,15 +20044,16 @@ typedef struct {
  * If that succeeds, write the 4-byte payload (first, second, 0, 0) into the
  * command packet of the link work area, then start the command.
  * The carried values are only handed on to the link initialisation. */
-static void send_disconnected_and_change_req(u8 first, u8 second,
-                                             u32 carried_a, u32 carried_b, u32 carried_c,
+static void send_disconnected_and_change_req(u8 first, u8 second, u32 carried_a, u32 carried_b, u32 carried_c,
                                              u32 carried_d, u32 carried_e) {
     /* The second argument of the initialisation is not an input of this request.
      * Only the low halfword of the initialisation result is tested. */
-    u16 failed = stwi_init_STWI_init(STWI_REQUEST_DISCONNECTED_AND_CHANGE, 0, carried_a,
-                                     carried_b, carried_c, carried_d, carried_e).failed;
-    if (failed != 0)
+    u16 failed = stwi_init_STWI_init(STWI_REQUEST_DISCONNECTED_AND_CHANGE, 0, carried_a, carried_b, carried_c,
+                                     carried_d, carried_e)
+                     .failed;
+    if (failed != 0) {
         return;
+    }
 
     /* Flag the work area as having a pending request. */
     ((StwiWork *)pSTWIWork)->requestPending = 1;
@@ -19087,9 +20080,12 @@ Next STWI_send_DisconnectedAndChangeREQ(void) {
 
 /* ── STWI_send_ResumeRetransmitAndChangeREQ ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ;
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ;
 /* register form: generated wrapper: STWI_init has no typed C interface yet */
-static inline call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ call_STWI_init_STWI_send_ResumeRetransmitAndChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ
+call_STWI_init_STWI_send_ResumeRetransmitAndChangeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
@@ -19097,14 +20093,18 @@ static inline call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ call_
     R11 = r11;
     R12 = r12;
     GUEST_CALL(STWI_init);
-    return (call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ){R0, R3, R4,  R5,  R6, R7,
+                                                                          R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r3, r4, r5; } call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ;
+typedef struct {
+    u32 r3, r4, r5;
+} call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ;
 /* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
-static inline call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ call_STWI_start_Command_STWI_send_ResumeRetransmitAndChangeREQ(void) {
+static inline call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ
+call_STWI_start_Command_STWI_send_ResumeRetransmitAndChangeREQ(void) {
     GUEST_CALL(STWI_start_Command);
-    return (call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ){ R3, R4, R5 };
+    return (call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ){R3, R4, R5};
 }
 
 /* STWI_send_ResumeRetransmitAndChangeREQ, 0x0814C7D4 (bn6f). Sends command 0x37
@@ -19112,10 +20112,12 @@ static inline call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChange
  * at offset +4 of the STWI work struct and starts the command. */
 void send_resume_retransmit_and_change_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     u16 status = (u16)call_STWI_init_STWI_send_ResumeRetransmitAndChangeREQ(0x37, r7, r8, r9, r11, r12).r0;
-    if (status != 0)
+    if (status != 0) {
         return;
+    }
 
-    Rec_send_resume_retransmit_and_change_req_stwi_work *stwi_work = (Rec_send_resume_retransmit_and_change_req_stwi_work *)pSTWIWork;
+    Rec_send_resume_retransmit_and_change_req_stwi_work *stwi_work =
+        (Rec_send_resume_retransmit_and_change_req_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
     call_STWI_start_Command_STWI_send_ResumeRetransmitAndChangeREQ();
 }
@@ -19131,19 +20133,17 @@ Next STWI_send_ResumeRetransmitAndChangeREQ(void) {
 /* Wireless link work area and its outgoing packet; layout as this function uses it. */
 typedef struct {
     u8 pad_00[4];
-    u32 SlotMask;               /* the disconnect request's one parameter word */
+    u32 SlotMask; /* the disconnect request's one parameter word */
 } DisconnectRequestPacket;
 
 typedef struct {
     u8 pad_00[4];
-    u8 RequestLength;           /* number of parameter words in the request */
+    u8 RequestLength; /* number of parameter words in the request */
     u8 pad_05[0x1F];
     DisconnectRequestPacket *TxPacket;
 } DisconnectRequestWork;
 
-enum {
-    STWI_COMMAND_DISCONNECT = 0x30
-};
+enum { STWI_COMMAND_DISCONNECT = 0x30 };
 
 StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 StwiStartResult stwi_start_command(void);
@@ -19151,14 +20151,17 @@ StwiStartResult stwi_start_command(void);
 /* Ask the wireless adapter to disconnect the slots named in the low byte of
  * packed_slot_mask. Nothing is sent if STWI_init refuses the request.
  * The carried values are handed through to STWI_init. */
-void send_disconnect_request(u32 packed_slot_mask, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
+void send_disconnect_request(u32 packed_slot_mask, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
+                             u32 carried_e) {
     u8 slot_mask = packed_slot_mask;
 
     /* This function has no incoming value for STWI_init's second argument.
      * Only the low 16 bits of the refusal result are tested. */
-    StwiInitResult init = stwi_init_STWI_init(STWI_COMMAND_DISCONNECT, 0, carried_a, carried_b, carried_c, carried_d, carried_e);
-    if ((u16)init.failed != 0)
+    StwiInitResult init =
+        stwi_init_STWI_init(STWI_COMMAND_DISCONNECT, 0, carried_a, carried_b, carried_c, carried_d, carried_e);
+    if ((u16)init.failed != 0) {
         return;
+    }
 
     ((DisconnectRequestWork *)pSTWIWork)->RequestLength = 1;
     ((DisconnectRequestWork *)pSTWIWork)->TxPacket->SlotMask = slot_mask;
@@ -19186,8 +20189,8 @@ static inline void call_STWI_start_Command_STWI_send_TestModeREQ(void) {
 StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
 enum {
-    STWI_INIT_TEST_MODE = 0x31,     /* STWI command id of the test-mode request */
-    TEST_MODE_ARGUMENT_SHIFT = 8    /* the argument byte sits above the mode byte */
+    STWI_INIT_TEST_MODE = 0x31,  /* STWI command id of the test-mode request */
+    TEST_MODE_ARGUMENT_SHIFT = 8 /* the argument byte sits above the mode byte */
 };
 
 /* STWI work block, layout as this function uses it. */
@@ -19202,20 +20205,19 @@ typedef struct {
  * The request is written into the command buffer as (argument << 8) | mode,
  * and the command is then started.
  * The init_value parameters are only handed on to STWI init. */
-void send_test_mode_request(u8 mode, u8 argument,
-                                   u32 init_value_a, u32 init_value_b, u32 init_value_c,
-                                   u32 init_value_d, u32 init_value_e) {
+void send_test_mode_request(u8 mode, u8 argument, u32 init_value_a, u32 init_value_b, u32 init_value_c,
+                            u32 init_value_d, u32 init_value_e) {
     /* The second argument of STWI init is not an input of this request. */
-    StwiInitResult init = stwi_init_STWI_init(STWI_INIT_TEST_MODE, 0, init_value_a, init_value_b,
-                                              init_value_c, init_value_d, init_value_e);
+    StwiInitResult init = stwi_init_STWI_init(STWI_INIT_TEST_MODE, 0, init_value_a, init_value_b, init_value_c,
+                                              init_value_d, init_value_e);
 
-    if (init.failed != 0)
+    if (init.failed != 0) {
         return;
+    }
 
     ((StwiTestModeWork *)pSTWIWork)->requestPending = 1;
 
-    Rec_send_test_mode_request_command_buffer *command_buffer =
-        ((StwiTestModeWork *)pSTWIWork)->commandBuffer;
+    Rec_send_test_mode_request_command_buffer *command_buffer = ((StwiTestModeWork *)pSTWIWork)->commandBuffer;
     command_buffer->unk_04 = (argument << TEST_MODE_ARGUMENT_SHIFT) | mode;
 
     call_STWI_start_Command_STWI_send_TestModeREQ();
@@ -19234,21 +20236,21 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
 StwiStartResult stwi_start_command(void);
 
 enum {
-    CPR_START_REQUEST = 0x32,   /* wireless adapter command: start connect recovery */
-    CPR_START_PARAM_WORDS = 2   /* parameter words sent with that command */
+    CPR_START_REQUEST = 0x32, /* wireless adapter command: start connect recovery */
+    CPR_START_PARAM_WORDS = 2 /* parameter words sent with that command */
 };
 
 /* Outgoing command packet, layout as this function uses it. */
 typedef struct {
     u8 pad_00[4];
-    u32 PeerIds;    /* peer ID in the high halfword, own ID in the low one */
+    u32 PeerIds; /* peer ID in the high halfword, own ID in the low one */
     u32 SlotMask;
 } StwiCprStartPacket;
 
 /* Wireless link work block, layout as this function uses it. */
 typedef struct {
     u8 pad_00[4];
-    u8 RequestLength;   /* parameter words in the packet */
+    u8 RequestLength; /* parameter words in the packet */
     u8 pad_05[0x1F];
     StwiCprStartPacket *TxPacket;
 } StwiCprWork;
@@ -19258,15 +20260,15 @@ typedef struct {
  * IDs and the slot mask, then starts the command.
  *
  * The passThrough values are only handed on to STWI_init. */
-void send_cpr_start_req(u32 peerId, u32 ownId, u32 slotMask,
-                        u32 passThrough7, u32 passThrough8, u32 passThrough9,
+void send_cpr_start_req(u32 peerId, u32 ownId, u32 slotMask, u32 passThrough7, u32 passThrough8, u32 passThrough9,
                         u32 passThrough11, u32 passThrough12) {
     /* This function has no value for STWI_init's second argument, so it passes 0. */
-    StwiInitResult init = stwi_init_STWI_init(CPR_START_REQUEST, 0, passThrough7, passThrough8,
-                                              passThrough9, passThrough11, passThrough12);
+    StwiInitResult init = stwi_init_STWI_init(CPR_START_REQUEST, 0, passThrough7, passThrough8, passThrough9,
+                                              passThrough11, passThrough12);
 
-    if (init.failed != 0)
+    if (init.failed != 0) {
         return;
+    }
 
     ((StwiCprWork *)pSTWIWork)->RequestLength = CPR_START_PARAM_WORDS;
 
@@ -19290,7 +20292,7 @@ Next STWI_send_CPR_StartREQ(void) {
 
 /* ── STWI_send_CPR_PollingREQ ── */
 enum {
-    STWI_REQUEST_CPR_POLLING = 0x33   /* command: connect-recovery polling */
+    STWI_REQUEST_CPR_POLLING = 0x33 /* command: connect-recovery polling */
 };
 
 StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
@@ -19300,15 +20302,16 @@ StwiStartResult stwi_start_command(void);
  * Initializes the link state for the request; if that is accepted (low 16 bits of the
  * status are zero), clears byte 4 of the STWI work struct and starts the command.
  * The carried values are handed through to the initialization. */
-void stwi_send_cpr_polling_req(u32 carried_first, u32 carried_second, u32 carried_third,
-                               u32 carried_fourth, u32 carried_fifth) {
+void stwi_send_cpr_polling_req(u32 carried_first, u32 carried_second, u32 carried_third, u32 carried_fourth,
+                               u32 carried_fifth) {
     /* The second argument of the initialization only feeds a result that is not read here. */
-    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_CPR_POLLING, 0, carried_first, carried_second,
-                                              carried_third, carried_fourth, carried_fifth);
+    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_CPR_POLLING, 0, carried_first, carried_second, carried_third,
+                                              carried_fourth, carried_fifth);
     u16 init_status = init.failed;
 
-    if (init_status != 0)
+    if (init_status != 0) {
         return;
+    }
 
     Rec_stwi_send_cpr_polling_req_stwi_work *stwi_work = (Rec_stwi_send_cpr_polling_req_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
@@ -19328,7 +20331,7 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
 StwiStartResult stwi_start_command(void);
 
 enum {
-    STWI_REQUEST_CPR_END = 0x34   /* wireless command that ends a connection recovery */
+    STWI_REQUEST_CPR_END = 0x34 /* wireless command that ends a connection recovery */
 };
 
 /* STWI_send_CPR_EndREQ: queue the CPR end-request.
@@ -19336,10 +20339,12 @@ enum {
  * clears the byte at offset 4 of the STWI work struct and starts the command. */
 void send_CPR_EndREQ(u32 arg7, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
     StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_CPR_END, 0, arg7, arg8, arg9, arg11, arg12);
-    if (init.failed != 0)
+    if (init.failed != 0) {
         return;
+    }
 
-    Rec_send_CPR_EndREQ_stwi_work *stwi_work = (Rec_send_CPR_EndREQ_stwi_work *)pSTWIWork;   /* pointer stored in pSTWIWork */
+    Rec_send_CPR_EndREQ_stwi_work *stwi_work =
+        (Rec_send_CPR_EndREQ_stwi_work *)pSTWIWork; /* pointer stored in pSTWIWork */
     stwi_work->unk_04 = 0;
     stwi_start_command();
 }
@@ -19369,8 +20374,9 @@ enum {
 u32 send_stop_mode_request(u32 init_arg, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
     StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_STOP_MODE, init_arg, in_r7, in_r8, in_r9, in_r11, in_r12);
     u16 init_status = init.failed;
-    if (init_status != 0)
+    if (init_status != 0) {
         return init.callback_or_sio_control;
+    }
 
     Rec_send_stop_mode_request_stwi_work *stwi_work = (Rec_send_stop_mode_request_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
@@ -19387,12 +20393,16 @@ Next STWI_send_StopModeREQ(void) {
 
 /* ── STWI_intr_timer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_STWI_set_timer_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7;
+    bool z, n, c, v;
+} call_STWI_set_timer_result;
 /* register form: generated wrapper: STWI_set_timer has no typed C interface yet */
 static inline call_STWI_set_timer_result call_STWI_set_timer(u32 r0) {
     R0 = r0;
     GUEST_CALL(STWI_set_timer);
-    return (call_STWI_set_timer_result){ R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_set_timer_result){
+        R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 void stop_stwi_timer(void);
@@ -19401,27 +20411,38 @@ static inline void call_STWI_stop_timer(void) {
     stop_stwi_timer();
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_restart_Command_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_STWI_restart_Command_result;
 /* register form: generated wrapper: STWI_restart_Command has no typed C interface yet */
 static inline call_STWI_restart_Command_result call_STWI_restart_Command(void) {
     GUEST_CALL(STWI_restart_Command);
-    return (call_STWI_restart_Command_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_STWI_restart_Command_result){
+        R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct { u32 r1, r3; } call_STWI_reset_ClockCounter_result;
+typedef struct {
+    u32 r1, r3;
+} call_STWI_reset_ClockCounter_result;
 /* register form: generated wrapper: STWI_reset_ClockCounter has no typed C interface yet */
 static inline call_STWI_reset_ClockCounter_result call_STWI_reset_ClockCounter(void) {
     GUEST_CALL(STWI_reset_ClockCounter);
-    return (call_STWI_reset_ClockCounter_result){ R1, R3 };
+    return (call_STWI_reset_ClockCounter_result){R1, R3};
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
-static inline call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer call_rfu_callFuncByPtr_814DA68_STWI_intr_timer(u32 r1, u32 r2) {
+static inline call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer call_rfu_callFuncByPtr_814DA68_STWI_intr_timer(
+    u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer){
+        R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Offsets in the wireless-adapter driver's work area (*pSTWIWork) */
@@ -19434,23 +20455,24 @@ static inline call_rfu_callFuncByPtr_814DA68_result_STWI_intr_timer call_rfu_cal
 #define STWI_RESTART_RETURN_ADDRESS 0x0814C945
 
 enum {
-    STWI_TIMER_RESTART = 1,   /* stop the timer and resend the command */
-    STWI_TIMER_WAIT    = 2,   /* first wait elapsed: arm a 0x32 timer */
-    STWI_TIMER_TIMEOUT = 3,   /* no clock from the adapter: give up */
-    STWI_TIMER_RETRY   = 4    /* same handling as RESTART */
+    STWI_TIMER_RESTART = 1, /* stop the timer and resend the command */
+    STWI_TIMER_WAIT = 2,    /* first wait elapsed: arm a 0x32 timer */
+    STWI_TIMER_TIMEOUT = 3, /* no clock from the adapter: give up */
+    STWI_TIMER_RETRY = 4    /* same handling as RESTART */
 };
 
 /* What the interrupt handler leaves behind in r0-r2 and the flags */
 typedef struct {
     u32 r0, r1, r2;
-    u32 flag_value;           /* value whose N/Z the flags reflect */
+    u32 flag_value; /* value whose N/Z the flags reflect */
     bool carry, overflow;
 } StwiTimerResult_STWI_intr_timer;
 
 /* A value that produces the given N and Z flags */
 static u32 value_with_flags_STWI_intr_timer(bool z, bool n) {
-    if (z)
+    if (z) {
         return 0;
+    }
     return n ? 0x80000000u : 1;
 }
 
@@ -19566,28 +20588,28 @@ Next STWI_intr_timer(void) {
 /* The STWI timeouts this routine knows, in milliseconds: each has its own timer reload value
  * and state code. */
 enum {
-    STWI_TIMEOUT_50_MS  = 50,
-    STWI_TIMEOUT_80_MS  = 80,
+    STWI_TIMEOUT_50_MS = 50,
+    STWI_TIMEOUT_80_MS = 80,
     STWI_TIMEOUT_100_MS = 100,
     STWI_TIMEOUT_130_MS = 130,
 
-    STWI_RELOAD_50_MS  = 0xFCCB,
-    STWI_RELOAD_80_MS  = 0xFAE0,
+    STWI_RELOAD_50_MS = 0xFCCB,
+    STWI_RELOAD_80_MS = 0xFAE0,
     STWI_RELOAD_100_MS = 0xF996,
     STWI_RELOAD_130_MS = 0xF7AD,
 
-    STWI_TIMER_STATE_NONE   = 0,
-    STWI_TIMER_STATE_50_MS  = 1,
-    STWI_TIMER_STATE_80_MS  = 2,
+    STWI_TIMER_STATE_NONE = 0,
+    STWI_TIMER_STATE_50_MS = 1,
+    STWI_TIMER_STATE_80_MS = 2,
     STWI_TIMER_STATE_100_MS = 3,
     STWI_TIMER_STATE_130_MS = 4,
 
-    TIMER_REGS_PER_TIMER = 2,     /* halfword registers of one timer: reload, then control */
-    TIMER_CONTROL_INDEX  = 1,
-    TIMER_CONTROL_START  = 0xC3,  /* enable, IRQ on overflow, slowest prescaler */
+    TIMER_REGS_PER_TIMER = 2, /* halfword registers of one timer: reload, then control */
+    TIMER_CONTROL_INDEX = 1,
+    TIMER_CONTROL_START = 0xC3, /* enable, IRQ on overflow, slowest prescaler */
 
-    TIMER0_IRQ_FLAG = 8,          /* interrupt flag of timer 0; each later timer is one bit higher */
-    WORD_BITS_STWI_set_timer       = 32
+    TIMER0_IRQ_FLAG = 8, /* interrupt flag of timer 0; each later timer is one bit higher */
+    WORD_BITS_STWI_set_timer = 32
 };
 
 /* Start the STWI timer for a timeout. The timer slot comes from the STWI work struct. The known
@@ -19596,14 +20618,14 @@ enum {
 bool reprogram_stwi_timer(u32 timeout_ms) {
 
     STWIWork *work = pSTWIWork;
-    u32 slot = work->unk_0A;            /* timer index */
+    u32 slot = work->unk_0A; /* timer index */
     volatile u16 *timer = &REG_TM0CNT_L + slot * TIMER_REGS_PER_TIMER;
     u16 reload_value = 0;
     u32 state = STWI_TIMER_STATE_NONE;
     u32 irq_bits;
     bool carry;
 
-    REG_IME = 0;   /* stop interrupts while reprogramming */
+    REG_IME = 0; /* stop interrupts while reprogramming */
 
     /* Choose the reload value for this timeout; the compare chain also decides the carry. */
     if (timeout_ms == STWI_TIMEOUT_80_MS) {
@@ -19651,7 +20673,7 @@ bool reprogram_stwi_timer(u32 timeout_ms) {
     }
 
     REG_IF = irq_bits;
-    REG_IME = 1;   /* re-enable interrupts */
+    REG_IME = 1; /* re-enable interrupts */
 
     return carry;
 }
@@ -19695,18 +20717,24 @@ Next STWI_stop_timer(void) {
 
 /* ── STWI_init ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r7, r8, r9, r10, r11, r12; } call_rfu_callFuncByPtr_814DA68_result_STWI_init;
+typedef struct {
+    u32 r2, r3, r7, r8, r9, r10, r11, r12;
+} call_rfu_callFuncByPtr_814DA68_result_STWI_init;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
 static inline call_rfu_callFuncByPtr_814DA68_result_STWI_init call_rfu_callFuncByPtr_814DA68_STWI_init(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result_STWI_init){ R2, R3, R7, R8, R9, R10, R11, R12 };
+    return (call_rfu_callFuncByPtr_814DA68_result_STWI_init){R2, R3, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r2, r3, r7, r8, r9, r10, r11, r12; } call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init;
+typedef struct {
+    u32 r2, r3, r7, r8, r9, r10, r11, r12;
+} call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init;
 /* register form: generated wrapper: rfu_dispatchCallFromCallback_814DA6C has no typed C interface yet */
-static inline call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init call_rfu_dispatchCallFromCallback_814DA6C_STWI_init(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init
+call_rfu_dispatchCallFromCallback_814DA6C_STWI_init(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
+                                                    u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6;
     R0 = r0;
     R1 = r1;
@@ -19721,7 +20749,7 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init call_rf
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_dispatchCallFromCallback_814DA6C);
-    call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init left = { R2, R3, R7, R8, R9, R10, R11, R12 };
+    call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init left = {R2, R3, R7, R8, R9, R10, R11, R12};
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;
@@ -19729,31 +20757,30 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init call_rf
 }
 
 /* Fields of the STWI work area (the wireless adapter's command state) */
-#define STWI_WORK_STATE         0x00
-#define STWI_WORK_REQ_LENGTH    0x04
-#define STWI_WORK_REQ_NEXT      0x05
-#define STWI_WORK_REQ_COMMAND   0x06
-#define STWI_WORK_ACK_LENGTH    0x07
-#define STWI_WORK_ACK_NEXT      0x08
-#define STWI_WORK_ACK_COMMAND   0x09
-#define STWI_WORK_DATA_COUNT    0x0C
-#define STWI_WORK_TIMER_STATE   0x10
-#define STWI_WORK_ERROR         0x12
-#define STWI_WORK_MS_MODE       0x14
-#define STWI_WORK_RECOVERY      0x15
-#define STWI_WORK_CALLBACK      0x18
-#define STWI_WORK_SENDING       0x2C
+#define STWI_WORK_STATE       0x00
+#define STWI_WORK_REQ_LENGTH  0x04
+#define STWI_WORK_REQ_NEXT    0x05
+#define STWI_WORK_REQ_COMMAND 0x06
+#define STWI_WORK_ACK_LENGTH  0x07
+#define STWI_WORK_ACK_NEXT    0x08
+#define STWI_WORK_ACK_COMMAND 0x09
+#define STWI_WORK_DATA_COUNT  0x0C
+#define STWI_WORK_TIMER_STATE 0x10
+#define STWI_WORK_ERROR       0x12
+#define STWI_WORK_MS_MODE     0x14
+#define STWI_WORK_RECOVERY    0x15
+#define STWI_WORK_CALLBACK    0x18
+#define STWI_WORK_SENDING     0x2C
 
 enum {
-    STWI_ERROR_REQUEST_PENDING = 2,   /* a request is already being sent */
-    STWI_ERROR_CLOCK_SLAVE     = 4,   /* the adapter is driving the clock */
-    STWI_ERROR_INTERRUPTS_OFF  = 6
+    STWI_ERROR_REQUEST_PENDING = 2, /* a request is already being sent */
+    STWI_ERROR_CLOCK_SLAVE = 4,     /* the adapter is driving the clock */
+    STWI_ERROR_INTERRUPTS_OFF = 6
 };
 
-#define SIO_MODE_GENERAL_TO_NORMAL  0x100
-#define SIO_CONTROL_FROM_MODE       0xC      /* SIO control register sits this far below the mode register */
-#define SIO_CONTROL_WIRELESS        0x5003
-
+#define SIO_MODE_GENERAL_TO_NORMAL 0x100
+#define SIO_CONTROL_FROM_MODE      0xC /* SIO control register sits this far below the mode register */
+#define SIO_CONTROL_WIRELESS       0x5003
 
 /* Prepare the wireless adapter link to send command `request`.
  * On refusal, records the error and reports it to the registered callback. */
@@ -19805,9 +20832,9 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
         result.sending_or_callback = callback;
         if (callback != 0) {
             call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init called =
-                call_rfu_dispatchCallFromCallback_814DA6C_STWI_init(
-                    command, LD16(work + STWI_WORK_ERROR), work, callback,
-                    A_pSTWIWork, command, command, r7, r8, r9, r11, r12);
+                call_rfu_dispatchCallFromCallback_814DA6C_STWI_init(command, LD16(work + STWI_WORK_ERROR), work,
+                                                                    callback, A_pSTWIWork, command, command, r7, r8, r9,
+                                                                    r11, r12);
             result.callback_or_sio_control = called.r2;
             result.sending_or_callback = called.r3;
         }
@@ -19859,26 +20886,23 @@ Next STWI_init(void) {
  * Builds the command word from the STWI work block, starts the transfer,
  * and reconfigures the serial interrupt. */
 
-#define STWI_CMD_MAGIC         0x99660000u  /* upper half of every command word */
-#define STWI_IE_TIMER0         8u           /* IE bit of timer 0; shifted to pick the timer */
+#define STWI_CMD_MAGIC 0x99660000u /* upper half of every command word */
+#define STWI_IE_TIMER0 8u          /* IE bit of timer 0; shifted to pick the timer */
 
 enum {
-    STWI_SIO_CONTROL_VALUE = 0x5083,  /* multi-player serial mode, started, IRQ on */
-    STWI_IE_SERIAL         = 0x0080,  /* IE bit of the serial interrupt */
-    IE_SHIFT_LIMIT         = 32,      /* shifts this large leave no bit */
-    IE_CARRY_SHIFT         = 29       /* shift that pushes the timer 0 bit out into carry */
+    STWI_SIO_CONTROL_VALUE = 0x5083, /* multi-player serial mode, started, IRQ on */
+    STWI_IE_SERIAL = 0x0080,         /* IE bit of the serial interrupt */
+    IE_SHIFT_LIMIT = 32,             /* shifts this large leave no bit */
+    IE_CARRY_SHIFT = 29              /* shift that pushes the timer 0 bit out into carry */
 };
 
 StwiStartResult stwi_start_command(void) {
     StwiStartResult result;
-    Rec_stwi_start_command_work *work =
-        (Rec_stwi_start_command_work *)pSTWIWork;
+    Rec_stwi_start_command_work *work = (Rec_stwi_start_command_work *)pSTWIWork;
     u32 *command_buffer = pSTWIWork->CommandWords;
 
     /* Build the command word and store it in the command buffer. */
-    *command_buffer = STWI_CMD_MAGIC
-                    | (work->unk_04 << 8)
-                    | work->unk_06;
+    *command_buffer = STWI_CMD_MAGIC | (work->unk_04 << 8) | work->unk_06;
 
     /* Both SIO data halves get the buffer's first word, read back after the store. */
     *(volatile u32 *)&REG_SIOMULTI0 = *pSTWIWork->CommandWords;
@@ -19914,7 +20938,7 @@ StwiStartResult stwi_start_command(void) {
  * SET_FLAGS_ADD, which clears it, so V matches only when it was 0 on entry. */
 Next STWI_start_Command(void) {
     StwiStartResult result = stwi_start_command();
-    R1 = LR;   /* the original pops its saved return address into r1 */
+    R1 = LR; /* the original pops its saved return address into r1 */
     R2 = STWI_SIO_CONTROL_VALUE;
     R3 = result.old_ime;
     /* 0 + 0 gives Z=1, C=0; 0xFFFFFFFF + 1 gives Z=1, C=1. */
@@ -19925,38 +20949,52 @@ Next STWI_start_Command(void) {
 /* ── STWI_restart_Command ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StwiStartResult stwi_start_command(void);
-typedef struct { u32 value; u32 old_ime; bool c; bool v; } call_STWI_start_Command_result;
+typedef struct {
+    u32 value;
+    u32 old_ime;
+    bool c;
+    bool v;
+} call_STWI_start_Command_result;
 /* generated wrapper: STWI_start_Command calls its typed function stwi_start_command directly (C values, no guest registers) */
 static inline call_STWI_start_Command_result call_STWI_start_Command(void) {
     StwiStartResult result = stwi_start_command();
-    return (call_STWI_start_Command_result){ 0x5083, result.old_ime, (u32)(0u - result.carry) + (u32)result.carry < (u32)(0u - result.carry), ((~((u32)(0u - result.carry) ^ (u32)result.carry) & ((u32)(0u - result.carry) ^ ((u32)(0u - result.carry) + (u32)result.carry))) >> 31) != 0 };
+    return (call_STWI_start_Command_result){
+        0x5083, result.old_ime, (u32)(0u - result.carry) + (u32)result.carry < (u32)(0u - result.carry),
+        ((~((u32)(0u - result.carry) ^ (u32)result.carry) &
+          ((u32)(0u - result.carry) ^ ((u32)(0u - result.carry) + (u32)result.carry))) >>
+         31) != 0};
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool c, v;
+} call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
-static inline call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command call_rfu_callFuncByPtr_814DA68_STWI_restart_Command(u32 r1, u32 r2) {
+static inline call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command
+call_rfu_callFuncByPtr_814DA68_STWI_restart_Command(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 enum {
-    STWI_reqActiveCommand = 0x06,  /* u8: command being processed */
-    STWI_error            = 0x12,  /* u16 */
-    STWI_recoveryCount    = 0x15,  /* u8: retries so far */
-    STWI_callbackM        = 0x18,  /* request-end callback, may be null */
-    STWI_sending          = 0x2C,  /* u8: a transfer is in progress */
+    STWI_reqActiveCommand = 0x06, /* u8: command being processed */
+    STWI_error = 0x12,            /* u16 */
+    STWI_recoveryCount = 0x15,    /* u8: retries so far */
+    STWI_callbackM = 0x18,        /* request-end callback, may be null */
+    STWI_sending = 0x2C,          /* u8: a transfer is in progress */
 
-    STWI_MAX_RETRIES      = 2,
-    STWI_ERR_REQ_FAILED   = 1,
-    STWI_STATE_FINISHED   = 4
+    STWI_MAX_RETRIES = 2,
+    STWI_ERR_REQ_FAILED = 1,
+    STWI_STATE_FINISHED = 4
 };
-
 
 /* register form: the callback reached through rfu_callFuncByPtr takes the command id in r0
  * (and may leave r3, the work pointer's address, untouched); the wrapper only sets r1 and r2. */
-static call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command notify_request_end(u32 command, u32 error, u32 callback) {
+static call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command notify_request_end(u32 command, u32 error,
+                                                                                     u32 callback) {
     R0 = command;
     R3 = A_pSTWIWork;
     return call_rfu_callFuncByPtr_814DA68_STWI_restart_Command(error, callback);
@@ -19991,7 +21029,8 @@ static RestartResult fail_request(void) {
     if (callback != 0) {
         u32 command = work->unk_06;
         u32 error = work->unk_12;
-        call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command called = notify_request_end(command, error, callback);
+        call_rfu_callFuncByPtr_814DA68_result_STWI_restart_Command called =
+            notify_request_end(command, error, callback);
         return restart_result(called.r2, called.r3, called.c, called.v);
     }
     /* flags of the null-callback compare: C set, V clear */
@@ -20012,8 +21051,9 @@ RestartResult restart_command(void) {
     }
 
     command = work->unk_06;
-    if (command == 0x27 || command == 0x25 || command == 0x35 || command == 0x37)
+    if (command == 0x27 || command == 0x25 || command == 0x35 || command == 0x37) {
         return fail_request();
+    }
 
     /* every other command also marks the library state as finished */
     result = fail_request();
@@ -20036,9 +21076,9 @@ Next STWI_restart_Command(void) {
 /* ── STWI_reset_ClockCounter ── */
 
 enum {
-    CLOCK_RESET_STATE = 5,          /* waiting state set by the reset */
-    SIOCNT_32BIT_IRQ = 0x5003,      /* 32-bit mode, interrupt on, internal fast clock */
-    SIOCNT_32BIT_IRQ_START = 0x5082, /* second mode value, with the transfer enable bit set */
+    CLOCK_RESET_STATE = 5,                /* waiting state set by the reset */
+    SIOCNT_32BIT_IRQ = 0x5003,            /* 32-bit mode, interrupt on, internal fast clock */
+    SIOCNT_32BIT_IRQ_START = 0x5082,      /* second mode value, with the transfer enable bit set */
     SIODATA32_HALFWORDS_BELOW_SIOCNT = 4, /* from the SIO data register to SIO control */
     SIOCNT_FROM_SIODATA32 = SIODATA32_HALFWORDS_BELOW_SIOCNT * sizeof(u16) /* the same in bytes */
 };
@@ -20084,11 +21124,13 @@ static inline void call_Sio32IDInit(void) {
     sio32_id_init();
 }
 
-typedef struct { u32 r0, r4, r5, r7, r12; } call_Sio32IDMain_result;
+typedef struct {
+    u32 r0, r4, r5, r7, r12;
+} call_Sio32IDMain_result;
 /* register form: generated wrapper: Sio32IDMain has no typed C interface yet */
 static inline call_Sio32IDMain_result call_Sio32IDMain(void) {
     GUEST_CALL(Sio32IDMain);
-    return (call_Sio32IDMain_result){ R0, R4, R5, R7, R12 };
+    return (call_Sio32IDMain_result){R0, R4, R5, R7, R12};
 }
 
 /* Verification note: the previous attempt's 3 captured calls were all out of the test's domain,
@@ -20096,10 +21138,10 @@ static inline call_Sio32IDMain_result call_Sio32IDMain(void) {
  * by reading it against the assembly; it still needs a test run that compares it. */
 
 enum {
-    CHECK_ID_WAIT_TICKS = 0x1F,    /* timer count to exceed between two ID-exchange attempts */
-    CHECK_ID_TIMER_START = 0x83,   /* timer control: enable, 1/1024 prescale */
-    CHECK_ID_STWI_STATE = 0xA,     /* STWI work state during the ID check */
-    CHECK_ID_STWI_TIMER = 0xA      /* offset of the timer number in the STWI work area */
+    CHECK_ID_WAIT_TICKS = 0x1F,  /* timer count to exceed between two ID-exchange attempts */
+    CHECK_ID_TIMER_START = 0x83, /* timer control: enable, 1/1024 prescale */
+    CHECK_ID_STWI_STATE = 0xA,   /* STWI work state during the ID check */
+    CHECK_ID_STWI_TIMER = 0xA    /* offset of the timer number in the STWI work area */
 };
 
 /* Run the STWI timer until it passes CHECK_ID_WAIT_TICKS, then stop and clear it. */
@@ -20125,8 +21167,9 @@ u32 check_wireless_adapter_id(u8 max_msec, u32 id) {
     u32 timer;
     u8 attempts;
 
-    if (REG_IME == 0)
+    if (REG_IME == 0) {
         return -1;
+    }
 
     saved_interrupts = REG_IE;
 
@@ -20140,8 +21183,9 @@ u32 check_wireless_adapter_id(u8 max_msec, u32 id) {
 
     for (attempts = max_msec << 3; attempts != 0; attempts--) {
         id = call_Sio32IDMain().r0;
-        if (id != 0)
+        if (id != 0) {
             break;
+        }
         wait_between_id_attempts(timer);
     }
 
@@ -20238,24 +21282,23 @@ Next Sio32IDInit(void) {
  * The flags are clobbered and callers do not read them. */
 
 enum {
-    SIO32_ID_STAGE_START   = 0,
-    SIO32_ID_STAGE_WAIT    = 1,
-    SIO32_ID_STAGE_GOT_ID  = 2,
+    SIO32_ID_STAGE_START = 0,
+    SIO32_ID_STAGE_WAIT = 1,
+    SIO32_ID_STAGE_GOT_ID = 2,
 
-    SIO32_ID_MODE_FULL     = 0x8001, /* "already in the full session" sentinel */
-    SIO32_ID_START         = 0x0001, /* SIOCNT start bit                  */
-    SIO32_ID_ENABLE        = 0x0080, /* IE SIO-IRQ enable / SIOCNT bit 7  */
-    SIO32_ID_CLR           = 0xFF7F, /* mask to clear IE bit 7            */
-    SIO32_ID_PARENT32      = 0x1000, /* 32-bit multiplayer mode           */
-    SIO32_ID_MULT32        = 0x4080  /* multiplayer control bits          */
+    SIO32_ID_MODE_FULL = 0x8001, /* "already in the full session" sentinel */
+    SIO32_ID_START = 0x0001,     /* SIOCNT start bit                  */
+    SIO32_ID_ENABLE = 0x0080,    /* IE SIO-IRQ enable / SIOCNT bit 7  */
+    SIO32_ID_CLR = 0xFF7F,       /* mask to clear IE bit 7            */
+    SIO32_ID_PARENT32 = 0x1000,  /* 32-bit multiplayer mode           */
+    SIO32_ID_MULT32 = 0x4080     /* multiplayer control bits          */
 };
-
 
 /* The handshake on the byte_2010CD0 control block. `base` is that block's
  * address; its fields are reached by their global names. */
 Sio32Result sio32_id_run(u32 base) {
-    u8 *active = (u8 *)byte_2010CD0;      /* first byte of the control block */
-    u32 state = byte_2010CD1;             /* captured before any write */
+    u8 *active = (u8 *)byte_2010CD0; /* first byte of the control block */
+    u32 state = byte_2010CD1;        /* captured before any write */
     u32 result;
 
     (void)base;
@@ -20264,11 +21307,11 @@ Sio32Result sio32_id_run(u32 base) {
         /* First entry: bring the SIO link up and advance the stage byte. */
         *active = 1;
         REG_SIOCNT = REG_SIOCNT | SIO32_ID_START;
-        REG_IME = state;       /* mask IME (0) */
+        REG_IME = state; /* mask IME (0) */
         REG_IE = REG_IE | SIO32_ID_ENABLE;
-        REG_IME = 1;           /* unmask IME (1) */
+        REG_IME = 1; /* unmask IME (1) */
         byte_2010CD1 = SIO32_ID_STAGE_WAIT;
-        *(volatile u8 *)&REG_SIOCNT |= SIO32_ID_ENABLE;   /* low byte only */
+        *(volatile u8 *)&REG_SIOCNT |= SIO32_ID_ENABLE; /* low byte only */
         result = 0;
     } else if (state == SIO32_ID_STAGE_WAIT) {
         u32 partner = word_2010CDA;
@@ -20308,7 +21351,7 @@ Sio32Result sio32_id_run(u32 base) {
 
     Sio32Result out;
     out.result = result;
-    out.stage  = state;
+    out.stage = state;
     return out;
 }
 
@@ -20316,7 +21359,7 @@ Sio32Result sio32_id_run(u32 base) {
  * stage byte seen on entry goes to the second. */
 Next Sio32IDMain(void) {
     Sio32Result out = sio32_id_run(A_byte_2010CD0);
-    R0  = out.result;
+    R0 = out.result;
     R12 = out.stage;
     RETURN_TO_CALLER();
 }
@@ -20325,11 +21368,11 @@ Next Sio32IDMain(void) {
 /* Sio32IDIntr: SIO ID handshake interrupt (0814CE64-0814CF54, THUMB).
  * Returns the operands of the final CMP: the flags come from CMP(lhs, rhs). */
 
-#define SIO32_SLOT     A_byte_2010CD0   /* u8: this unit's slot, 0 or 1 */
-#define SIO32_PHASE    word_2010CD2   /* u16: handshake phase counter */
-#define SIO32_STATUS   word_2010CD4   /* u16: status text index or code for the game */
-#define SIO32_ECHO     word_2010CD6   /* u16: inverted peer id, echoed back */
-#define SIO32_LOCKED   word_2010CDA   /* u16: peer id once the handshake locks, else 0 */
+#define SIO32_SLOT   A_byte_2010CD0 /* u8: this unit's slot, 0 or 1 */
+#define SIO32_PHASE  word_2010CD2   /* u16: handshake phase counter */
+#define SIO32_STATUS word_2010CD4   /* u16: status text index or code for the game */
+#define SIO32_ECHO   word_2010CD6   /* u16: inverted peer id, echoed back */
+#define SIO32_LOCKED word_2010CDA   /* u16: peer id once the handshake locks, else 0 */
 
 typedef struct {
     u32 lhs;
@@ -20339,10 +21382,12 @@ typedef struct {
 /* ARM register-specified LSL: only the low byte of amount counts; 32 or more gives 0. */
 static u32 lsl_by_reg(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount == 0)
+    if (amount == 0) {
         return value;
-    if (amount >= 32)
+    }
+    if (amount >= 32) {
         return 0;
+    }
     return value << amount;
 }
 
@@ -20353,8 +21398,9 @@ static SioIdFlags sio32_id_handshake(void) {
     u32 my_id, peer_id, phase, echo, status;
 
     /* Units outside slot 1 turn on bit 7 of the SIO control register. */
-    if (slot != 1)
+    if (slot != 1) {
         REG_SIOCNT = REG_SIOCNT | 0x80;
+    }
 
     /* Split the packed SIO word: our id and the peer's id. */
     my_id = lsl_by_reg(packed, slot * 16) >> 16;
@@ -20364,25 +21410,27 @@ static SioIdFlags sio32_id_handshake(void) {
     if (SIO32_LOCKED == 0) {
         echo = SIO32_ECHO;
         if (my_id != echo) {
-            SIO32_PHASE = 0;               /* out of step: restart */
+            SIO32_PHASE = 0; /* out of step: restart */
         } else {
             phase = SIO32_PHASE;
             if (phase > 3) {
-                SIO32_LOCKED = peer_id;    /* handshake done: lock on peer id */
+                SIO32_LOCKED = peer_id; /* handshake done: lock on peer id */
             } else {
                 status = SIO32_STATUS;
-                if (my_id == (~status & 0xFFFF) && peer_id == (~echo & 0xFFFF))
+                if (my_id == (~status & 0xFFFF) && peer_id == (~echo & 0xFFFF)) {
                     SIO32_PHASE = phase + 1;
+                }
             }
         }
     }
 
     /* Publish the status for the game and the inverted peer id for the next exchange. */
     phase = SIO32_PHASE;
-    if (phase > 3)
+    if (phase > 3) {
         status = 0x8001;
-    else
+    } else {
         status = LibInfoText_aNintendosio32i[phase];
+    }
     SIO32_STATUS = status;
     SIO32_ECHO = ~peer_id & 0xFFFF;
 
@@ -20392,14 +21440,14 @@ static SioIdFlags sio32_id_handshake(void) {
 
     /* Exit flags depend on the path taken; each case returns the operands of its last CMP. */
     if (slot != 1) {
-        flags.lhs = slot;                       /* CMP slot, 1 */
+        flags.lhs = slot; /* CMP slot, 1 */
         flags.rhs = 1;
         return flags;
     }
 
     phase = SIO32_PHASE;
     if (phase == 0 && peer_id != 0x494E) {
-        flags.lhs = peer_id;                    /* CMP peer_id, 0x494E */
+        flags.lhs = peer_id; /* CMP peer_id, 0x494E */
         flags.rhs = 0x494E;
         return flags;
     }
@@ -20409,11 +21457,12 @@ static SioIdFlags sio32_id_handshake(void) {
     }
 
     /* Lock the control bit for slot 1 if the handshake has not locked yet. */
-    if (SIO32_LOCKED == 0)
+    if (SIO32_LOCKED == 0) {
         REG_SIOCNT = REG_SIOCNT | 0x80;
+    }
 
     /* The last compare was against zero with a nonzero result: N=0 Z=0 C=1 V=0. */
-    flags.lhs = 1;                              /* CMP 1, 0 */
+    flags.lhs = 1; /* CMP 1, 0 */
     flags.rhs = 0;
     return flags;
 }
@@ -20542,13 +21591,15 @@ typedef struct {
 
 static CopyBytesResult copy_bytes_copyBytes(u8 *src, u8 *dst, u32 count) {
     CopyBytesResult res;
-    for (u32 i = 0; i < count; i++)
+    for (u32 i = 0; i < count; i++) {
         dst[i] = src[i];
+    }
     res.dst_end = (uintptr_t)dst + count;
-    if (count != 0)
+    if (count != 0) {
         res.loop_sentinel = -1;
-    else
+    } else {
         res.loop_sentinel = 0;
+    }
     return res;
 }
 
@@ -20559,16 +21610,20 @@ Next copyBytesForward_814D8CC(void) {
     R1 = res.dst_end;
     R2 = res.loop_sentinel;
     R3 = 0xFFFFFFFFu;
-    R0 = LR;              /* original pops the saved lr into r0 before bx r0 */
-    SET_FLAGS_CMP(0, 0);  /* last compare is always equal: Z=1, C=1, N=0, V=0 */
+    R0 = LR;             /* original pops the saved lr into r0 before bx r0 */
+    SET_FLAGS_CMP(0, 0); /* last compare is always equal: Z=1, C=1, N=0, V=0 */
     RETURN_TO_CALLER();
 }
 
 /* ── save_readSramViaStackCopy_814D8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_dispatchCallFromCallback_814DA6C_result;
+typedef struct {
+    u32 r1, r2, r3, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_dispatchCallFromCallback_814DA6C_result;
 /* register form: generated wrapper: rfu_dispatchCallFromCallback_814DA6C has no typed C interface yet */
-static inline call_rfu_dispatchCallFromCallback_814DA6C_result call_rfu_dispatchCallFromCallback_814DA6C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_dispatchCallFromCallback_814DA6C_result call_rfu_dispatchCallFromCallback_814DA6C(
+    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -20582,7 +21637,8 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result call_rfu_dispatch
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_dispatchCallFromCallback_814DA6C);
-    return (call_rfu_dispatchCallFromCallback_814DA6C_result){ R1, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_dispatchCallFromCallback_814DA6C_result){
+        R1, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Result of dispatch_with_copied_code: r0 is the saved return address, and
@@ -20590,13 +21646,12 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result call_rfu_dispatch
 
 /* Copies the code block between copyBytesForward_814D8CC and save_readSramViaStackCopy_814D8F0 into a stack buffer,
  * then calls rfu_dispatchCallFromCallback with the buffer address in r3. */
-DispatchResult_sub_814D8F0 dispatch_with_copied_code(u32 r0, u32 r1, u32 r2,
-                                                u32 saved_r4, u32 saved_r5, u32 saved_r6,
-                                                u32 r7, u32 r8, u32 r9, u32 r11, u32 r12,
-                                                u32 saved_lr)
-{
+DispatchResult_sub_814D8F0 dispatch_with_copied_code(u32 r0, u32 r1, u32 r2, u32 saved_r4, u32 saved_r5, u32 saved_r6,
+                                                     u32 r7, u32 r8, u32 r9, u32 r11, u32 r12, u32 saved_lr) {
     DispatchResult_sub_814D8F0 out;
-    u32 span, halfword_count; u16 *src; u16 *buffer;
+    u32 span, halfword_count;
+    u16 *src;
+    u16 *buffer;
 
     /* Set the low two bits of GamePakWaitstateControl to 3. */
     ST16(A_GamePakWaitstateControl, (LD16(A_GamePakWaitstateControl) & 0xFFFC) | 3);
@@ -20612,12 +21667,12 @@ DispatchResult_sub_814D8F0 dispatch_with_copied_code(u32 r0, u32 r1, u32 r2,
     span = (A_save_readSramViaStackCopy_814D8F0 + 1) - (A_copyBytesForward_814D8CC + 1);
     halfword_count = (span << 15) >> 16;
     src = G(u16, (A_copyBytesForward_814D8CC + 1) & ~1u);
-    for (u32 i = 0; i < halfword_count; i++)
+    for (u32 i = 0; i < halfword_count; i++) {
         ST16((u32)(uintptr_t)buffer + 2 * i, LD16((u32)(uintptr_t)src + 2 * i));
+    }
 
     /* The callee takes r4-r6 from the original's moves: r4 = r0, r5 = r1, r6 = r2. */
-    call_rfu_dispatchCallFromCallback_814DA6C(r0, r1, r2, (u32)(uintptr_t)buffer + 1,
-                                              r0, r1, r2, r7, r8, r9, r11, r12);
+    call_rfu_dispatchCallFromCallback_814DA6C(r0, r1, r2, (u32)(uintptr_t)buffer + 1, r0, r1, r2, r7, r8, r9, r11, r12);
 
     /* Undo the frame adjustment, then restore what the original pops. */
     SP += 0x90;
@@ -20669,10 +21724,10 @@ Next libSave_CopyToGamePak(void) {
 /* Result of copy_compareToFirstMismatch. The flags the original leaves behind are
  * those of a SUBS of flag_lhs - flag_rhs. */
 typedef struct {
-    u32 mismatch_addr;    /* address of the first mismatching byte in B, or 0 if none */
-    u32 count_left;       /* count when nothing is compared, else the -1 loop sentinel */
-    u32 end_addr;         /* address in B just past the last byte examined */
-    u32 flag_lhs;         /* flags: SUBS flag_lhs, flag_rhs */
+    u32 mismatch_addr; /* address of the first mismatching byte in B, or 0 if none */
+    u32 count_left;    /* count when nothing is compared, else the -1 loop sentinel */
+    u32 end_addr;      /* address in B just past the last byte examined */
+    u32 flag_lhs;      /* flags: SUBS flag_lhs, flag_rhs */
     u32 flag_rhs;
 } CompareResult;
 
@@ -20689,10 +21744,11 @@ static CompareResult compare_to_first_mismatch(const u8 *bytesA, const u8 *bytes
     out.end_addr = addrB;
     out.flag_lhs = 0;
     out.flag_rhs = 0;
-    if (count == 0)
+    if (count == 0) {
         return out;
+    }
 
-    out.count_left = -1;    /* the original sets up its loop sentinel before looping */
+    out.count_left = -1; /* the original sets up its loop sentinel before looping */
     for (i = 0; i < count; i++) {
         u8 byteB = bytesB[i];
         u8 byteA = bytesA[i];
@@ -20716,16 +21772,21 @@ Next copy_compareToFirstMismatch(void) {
     R0 = r.mismatch_addr;
     R2 = r.count_left;
     R3 = r.end_addr;
-    R1 = LR;    /* pop {r1} loads the return address into r1 */
+    R1 = LR; /* pop {r1} loads the return address into r1 */
     SET_FLAGS_CMP(r.flag_lhs, r.flag_rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── save_runCompareRoutineFromStack_814D9C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4;
+typedef struct {
+    u32 r0, r2, r3, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4;
 /* register form: generated wrapper: rfu_dispatchCallFromCallback_814DA6C has no typed C interface yet */
-static inline call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4 call_rfu_dispatchCallFromCallback_814DA6C_sub_814D9C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4
+call_rfu_dispatchCallFromCallback_814DA6C_sub_814D9C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
+                                                      u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -20739,7 +21800,8 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4 call_
     R11 = r11;
     R12 = r12;
     GUEST_CALL(rfu_dispatchCallFromCallback_814DA6C);
-    return (call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4){ R0, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4){
+        R0, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Entry-point results: r1 gets the return address popped from the stack, r4-r6 are restored. */
@@ -20760,29 +21822,25 @@ static void copy_code_to_stack(u16 *buffer) {
     u32 distance = (A_save_runCompareRoutineFromStack_814D9C4 + 1) - (A_copy_compareToFirstMismatch + 1);
     u32 halfword_count = (distance << 15) >> 16;
 
-    for (u32 i = 0; i < halfword_count; i++)
+    for (u32 i = 0; i < halfword_count; i++) {
         buffer[i] = src[i];
+    }
 }
 
 /* Set up the copied code, then call the RFU callback dispatcher through the stack buffer.
  * The dispatcher receives the entry r0-r2 both as its arguments and as r4-r6.
  * The caller's r4-r6 and return address are passed back so the adapter can restore them. */
-static callback_epilogue_regs run_callback_from_stack_copy(
-    u16 *buffer,
-    u32 arg0, u32 arg1, u32 arg2,
-    u32 saved_r4, u32 saved_r5, u32 saved_r6,
-    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12,
-    u32 return_addr)
-{
+static callback_epilogue_regs run_callback_from_stack_copy(u16 *buffer, u32 arg0, u32 arg1, u32 arg2, u32 saved_r4,
+                                                           u32 saved_r5, u32 saved_r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                                           u32 r12, u32 return_addr) {
     callback_epilogue_regs regs;
 
     set_gamepak_waitstate_low_bits();
     copy_code_to_stack(buffer);
 
     /* r3 is the Thumb address of the copied code (buffer + 1). */
-    call_rfu_dispatchCallFromCallback_814DA6C_sub_814D9C4(arg0, arg1, arg2, (uintptr_t)buffer + 1,
-                                              arg0, arg1, arg2,
-                                              r7, r8, r9, r11, r12);
+    call_rfu_dispatchCallFromCallback_814DA6C_sub_814D9C4(arg0, arg1, arg2, (uintptr_t)buffer + 1, arg0, arg1, arg2, r7,
+                                                          r8, r9, r11, r12);
 
     regs.r1 = return_addr;
     regs.r4 = saved_r4;
@@ -20793,11 +21851,9 @@ static callback_epilogue_regs run_callback_from_stack_copy(
 
 /* save_runCompareRoutineFromStack_814D9C4(r0, r1, r2, r7-r12, lr) -> r0-r12, lr, flags */
 Next save_runCompareRoutineFromStack_814D9C4(void) {
-    SP -= 0xD0;   /* 0x10 saved-register area (not written) + 0xC0 stack buffer */
-    callback_epilogue_regs regs = run_callback_from_stack_copy(G(u16, SP), R0, R1, R2,
-                                                               R4, R5, R6,
-                                                               R7, R8, R9, R11, R12,
-                                                               LR);
+    SP -= 0xD0; /* 0x10 saved-register area (not written) + 0xC0 stack buffer */
+    callback_epilogue_regs regs =
+        run_callback_from_stack_copy(G(u16, SP), R0, R1, R2, R4, R5, R6, R7, R8, R9, R11, R12, LR);
     R1 = regs.r1;
     R4 = regs.r4;
     R5 = regs.r5;
@@ -20814,9 +21870,12 @@ static inline void call_libSave_CopyToGamePak(u8 *src, u8 *dst, u32 count) {
     copy_to_gamepak(src, dst, count);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_save_runCompareRoutineFromStack_814D9C4_result;
+typedef struct {
+    u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_save_runCompareRoutineFromStack_814D9C4_result;
 /* register form: generated wrapper: save_runCompareRoutineFromStack_814D9C4 has no typed C interface yet */
-static inline call_save_runCompareRoutineFromStack_814D9C4_result call_save_runCompareRoutineFromStack_814D9C4(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_save_runCompareRoutineFromStack_814D9C4_result call_save_runCompareRoutineFromStack_814D9C4(
+    u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -20826,7 +21885,7 @@ static inline call_save_runCompareRoutineFromStack_814D9C4_result call_save_runC
     R11 = r11;
     R12 = r12;
     GUEST_CALL(save_runCompareRoutineFromStack_814D9C4);
-    return (call_save_runCompareRoutineFromStack_814D9C4_result){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_save_runCompareRoutineFromStack_814D9C4_result){R0, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 #define SAVE_WRITE_ATTEMPTS 3
@@ -20834,20 +21893,19 @@ static inline call_save_runCompareRoutineFromStack_814D9C4_result call_save_runC
 /* Write a block to the save chip and read it back to verify it, retrying up to
  * three times. Returns the last compare result (0 = the save matches).
  * r8, r9, r11 and r12 are only threaded through to the compare routine. */
-static u32 write_save_and_verify(u8 *src, u8 *dest, u32 size,
-                                 u32 r8, u32 r9, u32 r11, u32 r12) {
+static u32 write_save_and_verify(u8 *src, u8 *dest, u32 size, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 mismatch = 0;
     u32 attempt = 0;
 
     while (attempt < SAVE_WRITE_ATTEMPTS) {
         call_libSave_CopyToGamePak(src, dest, size);
 
-        call_save_runCompareRoutineFromStack_814D9C4_result verify =
-            call_save_runCompareRoutineFromStack_814D9C4((u32)(uintptr_t)src, (u32)(uintptr_t)dest, size, attempt,
-                                                         r8, r9, r11, r12);
+        call_save_runCompareRoutineFromStack_814D9C4_result verify = call_save_runCompareRoutineFromStack_814D9C4(
+            (u32)(uintptr_t)src, (u32)(uintptr_t)dest, size, attempt, r8, r9, r11, r12);
         mismatch = verify.r0;
-        if (mismatch == 0)
+        if (mismatch == 0) {
             break;
+        }
 
         /* carry on with the registers as the compare routine left them */
         r8 = verify.r8;
@@ -20910,12 +21968,12 @@ static inline void call_nullsub_1_divsi3_814DA9C(void) {
 /* Signed division, rounding toward zero. Dividing by zero returns 0 and leaves
  * the magnitude, bit and signs outputs as they were (passed in as
  * old_magnitude, old_bit, old_signs). */
-DivideResult_divsi3_814DA9C signed_divide(u32 numerator, u32 denominator,
-                                  u32 old_magnitude, u32 old_bit, u32 old_signs) {
+DivideResult_divsi3_814DA9C signed_divide(u32 numerator, u32 denominator, u32 old_magnitude, u32 old_bit,
+                                          u32 old_signs) {
     DivideResult_divsi3_814DA9C result;
 
     if (denominator == 0) {
-        call_nullsub_1_divsi3_814DA9C();           /* divide-by-zero hook, does nothing */
+        call_nullsub_1_divsi3_814DA9C(); /* divide-by-zero hook, does nothing */
         result.quotient = 0;
         result.divisor = denominator;
         result.magnitude = old_magnitude;
@@ -20955,11 +22013,13 @@ DivideResult_divsi3_814DA9C signed_divide(u32 numerator, u32 denominator,
                     quotient |= bit >> shift;
                 }
             }
-            if (remainder == 0)
+            if (remainder == 0) {
                 break;
+            }
             bit >>= 4;
-            if (bit == 0)
+            if (bit == 0) {
                 break;
+            }
             divisor >>= 4;
         }
     }
@@ -21032,18 +22092,18 @@ static u32 rotate_right(u32 value, u32 bits) {
 
 /* Subtract step from *remainder if that does not go negative. Returns true when it was subtracted. */
 static bool subtract_if_fits(u32 *remainder, u32 step) {
-    if (*remainder < step)
+    if (*remainder < step) {
         return false;
+    }
     *remainder -= step;
     return true;
 }
-
 
 /* Unsigned dividend % divisor, using the game's shift-and-subtract method.
  * A zero divisor calls nullsub_1 and gives remainder 0. quotient_in and mark_in
  * are returned unchanged on the paths that do no division. */
 UnsignedModResult unsigned_mod32(u32 dividend, u32 divisor, u32 quotient_in, u32 mark_in) {
-    UnsignedModResult result = { dividend, quotient_in, mark_in };
+    UnsignedModResult result = {dividend, quotient_in, mark_in};
     u32 remainder, step, bit, quotient, mark, top;
 
     if (divisor == 0) {
@@ -21051,8 +22111,9 @@ UnsignedModResult unsigned_mod32(u32 dividend, u32 divisor, u32 quotient_in, u32
         result.remainder = 0;
         return result;
     }
-    if (dividend < divisor)
+    if (dividend < divisor) {
         return result;
+    }
 
     remainder = dividend;
     step = divisor;
@@ -21075,16 +22136,20 @@ UnsignedModResult unsigned_mod32(u32 dividend, u32 divisor, u32 quotient_in, u32
     for (;;) {
         quotient = 0;
         subtract_if_fits(&remainder, step);
-        if (subtract_if_fits(&remainder, step >> HALF_SHIFT))
+        if (subtract_if_fits(&remainder, step >> HALF_SHIFT)) {
             quotient |= rotate_right(bit, HALF_SHIFT);
-        if (subtract_if_fits(&remainder, step >> QUARTER_SHIFT))
+        }
+        if (subtract_if_fits(&remainder, step >> QUARTER_SHIFT)) {
             quotient |= rotate_right(bit, QUARTER_SHIFT);
-        if (subtract_if_fits(&remainder, step >> EIGHTH_SHIFT))
+        }
+        if (subtract_if_fits(&remainder, step >> EIGHTH_SHIFT)) {
             quotient |= rotate_right(bit, EIGHTH_SHIFT);
+        }
 
         mark = bit;
-        if (remainder == 0 || (bit >> 4) == 0)
+        if (remainder == 0 || (bit >> 4) == 0) {
             break;
+        }
         bit >>= 4;
         step >>= 4;
     }
@@ -21092,12 +22157,15 @@ UnsignedModResult unsigned_mod32(u32 dividend, u32 divisor, u32 quotient_in, u32
     /* Keep only the top quotient bits and add back the divisor fractions they flag. */
     quotient &= FRACTION_FLAG_BITS;
     if (quotient != 0) {
-        if (quotient & rotate_right(mark, EIGHTH_SHIFT))
+        if (quotient & rotate_right(mark, EIGHTH_SHIFT)) {
             remainder += step >> EIGHTH_SHIFT;
-        if (quotient & rotate_right(mark, QUARTER_SHIFT))
+        }
+        if (quotient & rotate_right(mark, QUARTER_SHIFT)) {
             remainder += step >> QUARTER_SHIFT;
-        if (quotient & rotate_right(mark, HALF_SHIFT))
+        }
+        if (quotient & rotate_right(mark, HALF_SHIFT)) {
             remainder += step >> HALF_SHIFT;
+        }
     }
 
     result.remainder = remainder;
@@ -21144,7 +22212,7 @@ Next umul3232H32(void) {
 
 /* ── SoundMain ── */
 /* Sound driver work area (SoundInfo), pointed to by byte_3007FF0 */
-#define SOUND_ID_NUMBER            0x68736D53u  /* "Smsh": driver is initialised and idle */
+#define SOUND_ID_NUMBER            0x68736D53u /* "Smsh": driver is initialised and idle */
 #define oSoundInfo_Ident           0x00
 #define oSoundInfo_PcmDmaCounter   0x04
 #define oSoundInfo_PcmDmaPeriod    0x0B
@@ -21161,19 +22229,19 @@ Next umul3232H32(void) {
 #define FRAME_SIZE              0x18
 #define FRAME_PCM_POSITION      0x08
 #define FRAME_SCANLINE_DEADLINE 0x14
-#define FRAME_SOUND_INFO        0x18  /* first of the saved registers above the frame */
+#define FRAME_SOUND_INFO        0x18 /* first of the saved registers above the frame */
 
 /* register form: builds the stack frame that SoundMainRAM reads and unwinds (it restores the
  * saved registers and returns to our caller), and hands it its working values in r0-r8. */
 Next SoundMain(void) {
-    R0 = LD32(A_byte_3007FF0);               /* r0 = SoundInfo */
+    R0 = LD32(A_byte_3007FF0); /* r0 = SoundInfo */
     R2 = SOUND_ID_NUMBER;
     R3 = LD32(R0 + oSoundInfo_Ident);
-    if (R2 != R3) {                          /* driver busy or not set up: do nothing */
+    if (R2 != R3) { /* driver busy or not set up: do nothing */
         SET_FLAGS_CMP(R2, R3);
         RETURN_TO_CALLER();
     }
-    ST32(R0 + oSoundInfo_Ident, R3 + 1);     /* lock the driver while it runs */
+    ST32(R0 + oSoundInfo_Ident, R3 + 1); /* lock the driver while it runs */
 
     /* save r4-r7 and lr, then SoundInfo and r8-r11 */
     SP -= 20;
@@ -21198,15 +22266,16 @@ Next SoundMain(void) {
     R1 = LD8(R0 + oSoundInfo_MaxLines);
     if (R1 != 0) {
         R2 = LD8(A_VerticalCounter_LY_);
-        if (R2 < 160)
-            R2 += 228;                       /* count lines on from the last VBlank */
+        if (R2 < 160) {
+            R2 += 228; /* count lines on from the last VBlank */
+        }
         R1 += R2;
     }
     ST32(SP + FRAME_SCANLINE_DEADLINE, R1);
 
     /* advance the music players, if any are registered */
     R3 = LD32(R0 + oSoundInfo_MPlayMainHead);
-    SET_FLAGS_CMP(R3, 0);                    /* flags the callbacks are entered with */
+    SET_FLAGS_CMP(R3, 0); /* flags the callbacks are entered with */
     if (R3 != 0) {
         R0 = LD32(R0 + oSoundInfo_MusicPlayerHead);
         GUEST_CALL_ADDR(R3);
@@ -21240,20 +22309,19 @@ Next SoundMain(void) {
 
 /* ── SoundMainBTM ── */
 /* Size of the sound engine's work/state block, in 32-bit words (64 bytes). */
-enum {
-    SOUND_BLOCK_WORDS = 16
-};
+enum { SOUND_BLOCK_WORDS = 16 };
 
 /* Zero the sound work/state block, one word at a time in ascending order. */
 static void clear_sound_block(u32 *block) {
     u32 word;
-    for (word = 0; word < SOUND_BLOCK_WORDS; word++)
+    for (word = 0; word < SOUND_BLOCK_WORDS; word++) {
         block[word] = 0;
+    }
 }
 
 /* SoundMainBTM(r0 = dest, r4 = preserved) -> r3 = 0, r4 = r12 = original r4 */
 Next SoundMainBTM(void) {
-    u32 original_r4 = R4;   /* the original saves r4 in r12 and restores it */
+    u32 original_r4 = R4; /* the original saves r4 in r12 and restores it */
     clear_sound_block(G(u32, R0));
     R3 = 0;
     R12 = original_r4;
@@ -21269,29 +22337,32 @@ Next SoundMainBTM(void) {
  *   preserved: r0 */
 
 /* Chain node field offsets (node = the entry being removed). */
-#define NODE_OWNER_OFF 0x2C  /* container this node belongs to; 0 = not in a chain */
-#define NODE_PREV_OFF  0x30  /* previous node in the chain */
-#define NODE_NEXT_OFF  0x34  /* next node in the chain */
-#define OWNER_HEAD_OFF 0x20  /* container field holding the chain head */
+#define NODE_OWNER_OFF 0x2C /* container this node belongs to; 0 = not in a chain */
+#define NODE_PREV_OFF  0x30 /* previous node in the chain */
+#define NODE_NEXT_OFF  0x34 /* next node in the chain */
+#define OWNER_HEAD_OFF 0x20 /* container field holding the chain head */
 
 /* Unlink a node from its chain and mark it as not in any chain. */
 void clear_chain_link(Rec_clear_chain_link_node *node) {
     Rec_clear_chain_link_owner *owner = node->unk_2C;
-    if (owner == 0)
-        return;  /* not in a chain, nothing to do */
+    if (owner == 0) {
+        return; /* not in a chain, nothing to do */
+    }
 
     Rec_clear_chain_link_next *next = node->unk_34;
     Rec_clear_chain_link_prev *prev = node->unk_30;
 
     /* Splice the node out: the previous node, or the owner's head if this was first. */
-    if (prev != 0)
+    if (prev != 0) {
         prev->unk_34 = (uintptr_t)next;
-    else
+    } else {
         owner->unk_20 = (uintptr_t)next;
+    }
 
     /* Point the next node back at the previous one. */
-    if (next != 0)
+    if (next != 0) {
         next->unk_30 = (uintptr_t)prev;
+    }
 
     node->unk_2C = 0;
 }
@@ -21317,8 +22388,8 @@ typedef struct SoundTrackLayout {
 } SoundTrackLayout;
 
 enum {
-    VOICE_ACTIVE_MASK = 0xC7,  /* any of these status bits: the voice is sounding */
-    VOICE_STOP_FLAG = 0x40     /* asks the voice to stop */
+    VOICE_ACTIVE_MASK = 0xC7, /* any of these status bits: the voice is sounding */
+    VOICE_STOP_FLAG = 0x40    /* asks the voice to stop */
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
@@ -21409,15 +22480,14 @@ Next sub_814E0B4(void) {
 /* The script pointer's address shifted by this is zero below 0x02000000 (below RAM). */
 #define SCRIPT_POINTER_REGION_SHIFT 25
 
-
 /* Clear `script` if the script pointer `address` points below RAM.
  * The original also compares such addresses against battleObjectScriptOpcodeTable_81C0418, but none
  * of them can reach it, so all of them are rejected. */
 ScriptPointerCheck validate_script_pointer(u32 address, u32 script, bool overflow) {
     /* operands {a, b} such that CMP a, b gives the wanted [carry][overflow] */
     static const u32 flagOperands[2][2][2] = {
-        { { 0, 1 }, { 0x7FFFFFFF, 0xFFFFFFFF } },
-        { { 0, 0 }, { 0x80000000, 1 } },
+        {{0, 1}, {0x7FFFFFFF, 0xFFFFFFFF}},
+        {{0, 0}, {0x80000000, 1}},
     };
     ScriptPointerCheck result;
     u32 region = address >> SCRIPT_POINTER_REGION_SHIFT;
@@ -21450,12 +22520,17 @@ Next battleObject_validateScriptPointer_814E0B6(void) {
 
 /* ── battleObject_runUpdateRoutineAndAdvancePC_814E0D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool z, n, c, v; } call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0;
+typedef struct {
+    u32 r0, r3;
+    bool z, n, c, v;
+} call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0;
 /* register form: generated wrapper: battleObject_validateScriptPointer_814E0B6 has no typed C interface yet */
-static inline call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0 call_battleObject_validateScriptPointer_814E0B6_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(u32 r2) {
+static inline call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0
+call_battleObject_validateScriptPointer_814E0B6_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(u32 r2) {
     R2 = r2;
     GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
-    return (call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0){ R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0){
+        R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Offset of the script cursor (the script "PC") in the object passed in r1. */
@@ -21493,19 +22568,22 @@ Next loc_814E0D2(void) {
 
 /* ── ply_goto ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool c, v; } call_sub_814E0B4_result;
+typedef struct {
+    u32 r0, r3;
+    bool c, v;
+} call_sub_814E0B4_result;
 /* register form: generated wrapper: sub_814E0B4 has no typed C interface yet */
 static inline call_sub_814E0B4_result call_sub_814E0B4(u32 r2) {
     R2 = r2;
     GUEST_CALL(sub_814E0B4);
-    return (call_sub_814E0B4_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_814E0B4_result){R0, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define TRACK_CMD_PTR 0x40  /* music track: pointer to the next sequence command */
+#define TRACK_CMD_PTR 0x40 /* music track: pointer to the next sequence command */
 
 typedef struct {
-    u32 target;          /* new command pointer */
-    u32 return_address;  /* value the original pops into r0 */
+    u32 target;         /* new command pointer */
+    u32 return_address; /* value the original pops into r0 */
 } PushedGoto;
 
 /* Sequence "goto" command: the 4 bytes at the command pointer are the
@@ -21564,17 +22642,17 @@ static inline void call_ply_fine(FinishTrackRecord *patt) {
 }
 
 enum {
-    PATTERN_STACK_DEPTH = 3,   /* nested pattern calls a track can hold */
-    PATTERN_ADDRESS_BYTES = 4  /* size of the target address in the command stream */
+    PATTERN_STACK_DEPTH = 3,  /* nested pattern calls a track can hold */
+    PATTERN_ADDRESS_BYTES = 4 /* size of the target address in the command stream */
 };
 
 /* Music track, layout as this function uses it. */
 typedef struct {
     u8 pad_00[2];
-    u8 patternLevel;                          /* number of pattern calls in progress */
+    u8 patternLevel; /* number of pattern calls in progress */
     u8 pad_03[0x3D];
-    u32 cmdPtr;                               /* read pointer into the command stream */
-    u32 patternStack[PATTERN_STACK_DEPTH];    /* where to resume after each pattern */
+    u32 cmdPtr;                            /* read pointer into the command stream */
+    u32 patternStack[PATTERN_STACK_DEPTH]; /* where to resume after each pattern */
 } MusicTrack;
 
 /* Call a pattern: save the address following the target address as the resume
@@ -21602,17 +22680,18 @@ Next ply_patt(void) {
  * position on the pattern stack and PEND pops it back into the command pointer. */
 typedef struct {
     u8 unk_00[2];
-    u8 PatternLevel;      /* 0x02: number of saved return positions */
+    u8 PatternLevel; /* 0x02: number of saved return positions */
     u8 pad_03[0x3D];
-    u32 CmdPtr;           /* 0x40: address of the next track command */
-    u32 PatternStack[];   /* 0x44: saved return positions */
+    u32 CmdPtr;         /* 0x40: address of the next track command */
+    u32 PatternStack[]; /* 0x44: saved return positions */
 } PatternTrack;
 
 /* Return from the current pattern, if the track is inside one. */
 static void ply_pend_pop(PatternTrack *track) {
     u8 level = track->PatternLevel;
-    if (level == 0)
+    if (level == 0) {
         return;
+    }
 
     level--;
     track->PatternLevel = level;
@@ -21627,19 +22706,18 @@ Next ply_pend(void) {
 
 /* ── sound_repeatCommand_814E12C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C;
+typedef struct {
+    u32 r2, r3;
+} call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C;
 /* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sub_814E12C(u32 r1) {
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C
+call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sub_814E12C(u32 r1) {
     R1 = r1;
     GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C){ R2, R3 };
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C){R2, R3};
 }
 
-enum {
-    OBJECT_STEP_TIMER = 0x03,
-    OBJECT_SCRIPT_PTR = 0x40,
-    SCRIPT_STEP_SIZE = 5
-};
+enum { OBJECT_STEP_TIMER = 0x03, OBJECT_SCRIPT_PTR = 0x40, SCRIPT_STEP_SIZE = 5 };
 
 /* register form: the early paths continue into loc_814E0DE, which pops the return address
  * this function pushed on the guest stack and leaves its own registers and flags behind. */
@@ -21772,7 +22850,7 @@ Next battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(void) {
 ScriptPointerCheck validate_script_pointer(u32 address, u32 script, bool overflow);
 
 enum {
-    PARAMS_PER_SET = 3  /* words in one queued parameter set */
+    PARAMS_PER_SET = 3 /* words in one queued parameter set */
 };
 
 /* Take the next set number off the object's queue and copy that set's three words
@@ -21940,7 +23018,8 @@ static void mark_ai_data_unk18_and_dirty(BattleObject *battle_object) {
     /* Only write and mark dirty when the stored value actually changes. */
     if (battle_object->PreventAnim != new_ai_data) {
         battle_object->PreventAnim = new_ai_data;
-        battle_object->Flags |= (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
+        battle_object->Flags |=
+            (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
     }
 }
 
@@ -21956,7 +23035,7 @@ Next battleObject_markAIDataUnk18AndMarkDirty_814E21C(void) {
 void read_next_script_byte(BattleObject *object);
 
 enum {
-    GLYPH_CODE_BASE = 0x40,         /* subtracted from the text stream byte before it is stored */
+    GLYPH_CODE_BASE = 0x40, /* subtracted from the text stream byte before it is stored */
 };
 
 /* Fetch the next glyph code from the text stream (advancing the stream),
@@ -21974,7 +23053,7 @@ static void chatbox_writeNextGlyph(BattleObject *printBuffer) {
 /* chatbox_PrintBuffer_WriteNextGlyph_814E234: r1 = print buffer record.
  * The original keeps the return address in r12 and returns with bx r12. */
 Next chatbox_PrintBuffer_WriteNextGlyph_814E234(void) {
-    R12 = LR;                       /* mov r12, lr */
+    R12 = LR; /* mov r12, lr */
     chatbox_writeNextGlyph(G(BattleObject, R1));
     RETURN_TO_CALLER();
 }
@@ -21982,17 +23061,16 @@ Next chatbox_PrintBuffer_WriteNextGlyph_814E234(void) {
 /* ── battleObject_writeSoundRegisterFromScript ── */
 /* Result of the "write sound register" script command. */
 typedef struct {
-    u32 soundRegister;  /* address of the sound register written */
-    u32 scriptPtr;      /* script position after the register offset byte */
-    u32 value;          /* byte written to the register */
+    u32 soundRegister; /* address of the sound register written */
+    u32 scriptPtr;     /* script position after the register offset byte */
+    u32 value;         /* byte written to the register */
 } SoundRegisterWrite;
 
 /* register form: loc_814E0D2 has no wrapper. It takes the track in r1 and the script
  * position in r2, and returns the next script byte in r3. r12 holds this command's
  * return address across the call, and the flags are those of the address addition
  * unless the callee changes them. */
-static u32 read_sound_script_byte(u32 soundRegister, u32 track, u32 scriptPtr,
-                                  u32 registerOffset, u32 returnAddress) {
+static u32 read_sound_script_byte(u32 soundRegister, u32 track, u32 scriptPtr, u32 registerOffset, u32 returnAddress) {
     R0 = soundRegister;
     R1 = track;
     R2 = scriptPtr;
@@ -22011,8 +23089,7 @@ static SoundRegisterWrite write_sound_register_from_script(u32 track, u32 return
 
     write.scriptPtr = (u32)(uintptr_t)scriptPtr + 1;
     write.soundRegister = A_Channel1Sweepregister_NR10_ + registerOffset;
-    write.value = read_sound_script_byte(write.soundRegister, track, write.scriptPtr,
-                                         registerOffset, returnAddress);
+    write.value = read_sound_script_byte(write.soundRegister, track, write.scriptPtr, registerOffset, returnAddress);
     ST8(write.soundRegister, write.value);
     return write;
 }
@@ -22035,9 +23112,12 @@ Next m4a_mplay_trackEndJumpStub_814E4CC(void) {
 
 /* ── sound_stopAllChannelsInBank_814E4DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_m4a_mplay_trackEndJumpStub_814E4CC_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_m4a_mplay_trackEndJumpStub_814E4CC_result;
 /* register form: generated wrapper: m4a_mplay_trackEndJumpStub_814E4CC has no typed C interface yet */
-static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result call_m4a_mplay_trackEndJumpStub_814E4CC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result call_m4a_mplay_trackEndJumpStub_814E4CC(
+    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -22051,13 +23131,13 @@ static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result call_m4a_mplay_trac
     R11 = r11;
     R12 = r12;
     GUEST_CALL(m4a_mplay_trackEndJumpStub_814E4CC);
-    return (call_m4a_mplay_trackEndJumpStub_814E4CC_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_m4a_mplay_trackEndJumpStub_814E4CC_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* m4a TrackStop: silence and unlink every sound channel still owned by a music track. */
 
-#define TRACK_FLAG_EXISTS    0x80
-#define CHANNEL_TYPE_CGB     0x07   /* nonzero: a Game Boy (PSG) channel */
+#define TRACK_FLAG_EXISTS 0x80
+#define CHANNEL_TYPE_CGB  0x07 /* nonzero: a Game Boy (PSG) channel */
 
 #define oTrack_Flags         0x00
 #define oTrack_ChannelList   0x20
@@ -22067,9 +23147,8 @@ static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result call_m4a_mplay_trac
 #define oChannel_Next        0x34
 #define oSoundInfo_CgbOscOff 0x2C
 
-
-StopTrackResult stop_track_channels(Rec_stop_track_channels_track *track, u32 r2, u32 r3, u32 r7, u32 r8,
-                                           u32 r9, u32 r11, u32 r12, u32 returnAddress) {
+StopTrackResult stop_track_channels(Rec_stop_track_channels_track *track, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9,
+                                    u32 r11, u32 r12, u32 returnAddress) {
     /* register values carried from one CgbOscOff call to the next */
     call_m4a_mplay_trackEndJumpStub_814E4CC_result regs;
     regs.r1 = track->unk_00;
@@ -22081,8 +23160,9 @@ StopTrackResult stop_track_channels(Rec_stop_track_channels_track *track, u32 r2
     regs.r11 = r11;
     regs.r12 = r12;
 
-    if (!(regs.r1 & TRACK_FLAG_EXISTS))
-        return (StopTrackResult){ returnAddress, regs.r1, regs.r3, 0 };
+    if (!(regs.r1 & TRACK_FLAG_EXISTS)) {
+        return (StopTrackResult){returnAddress, regs.r1, regs.r3, 0};
+    }
 
     Rec_stop_track_channels_channel *channel = track->unk_20;
     while (channel != 0) {
@@ -22092,16 +23172,16 @@ StopTrackResult stop_track_channels(Rec_stop_track_channels_track *track, u32 r2
             if (cgbType != 0) {
                 /* turn off the PSG oscillator through SoundInfo's CgbOscOff hook */
                 u32 cgbOscOff = LD32(LD32(A_byte_3007FF0) + oSoundInfo_CgbOscOff);
-                regs = call_m4a_mplay_trackEndJumpStub_814E4CC(
-                    cgbType, regs.r1, regs.r2, cgbOscOff, (uintptr_t)channel, (uintptr_t)track, 0,
-                    regs.r7, regs.r8, regs.r9, regs.r11, regs.r12);
+                regs = call_m4a_mplay_trackEndJumpStub_814E4CC(cgbType, regs.r1, regs.r2, cgbOscOff, (uintptr_t)channel,
+                                                               (uintptr_t)track, 0, regs.r7, regs.r8, regs.r9, regs.r11,
+                                                               regs.r12);
             }
             channel->unk_00 = 0;
         }
         channel->unk_2C = 0;
 
         Rec_stop_track_channels_channel *next = G(Rec_stop_track_channels_channel, channel->unk_34);
-        if (next == channel) {   /* break a self-referencing link */
+        if (next == channel) { /* break a self-referencing link */
             next = 0;
             channel->unk_34 = 0;
         }
@@ -22109,13 +23189,14 @@ StopTrackResult stop_track_channels(Rec_stop_track_channels_track *track, u32 r2
     }
     track->unk_20 = 0;
 
-    return (StopTrackResult){ returnAddress, regs.r1, regs.r3, 1 };
+    return (StopTrackResult){returnAddress, regs.r1, regs.r3, 1};
 }
 
 /* sound_stopAllChannelsInBank_814E4DC(r1 = music player track) */
 Next sound_stopAllChannelsInBank_814E4DC(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-    StopTrackResult result = stop_track_channels(G(Rec_stop_track_channels_track, R1), R2, R3, R7, R8, R9, R11, R12, LR);
+    StopTrackResult result =
+        stop_track_channels(G(Rec_stop_track_channels_track, R1), R2, R3, R7, R8, R9, R11, R12, LR);
     R0 = result.r0;
     R1 = result.r1;
     R3 = result.r3;
@@ -22127,24 +23208,26 @@ Next sound_stopAllChannelsInBank_814E4DC(void) {
 
 /* ── sprite_crossfadeColorChannels_814E528 ── */
 /* Fade colour constants: bias values are centred on these, and channels saturate at the maximum. */
-#define COLOR_CHANNEL_MAX          0xFF
-#define FADE_RISE_BIAS_CENTER      0x80
-#define FADE_FALL_BIAS_CENTER      0x7F
+#define COLOR_CHANNEL_MAX     0xFF
+#define FADE_RISE_BIAS_CENTER 0x80
+#define FADE_FALL_BIAS_CENTER 0x7F
 
 /* Scale one colour channel by a weight, using Q14 fixed point, clamped to COLOR_CHANNEL_MAX.
  * The product is taken modulo 2^32 and shifted right arithmetically by 14.
  * Weights and channels are non-negative here, so this matches the original exactly. */
 static u8 scale_color_channel(u32 channel, u32 weight) {
     u32 scaled = (s32)(channel * weight) >> 14;
-    if (scaled > COLOR_CHANNEL_MAX)
+    if (scaled > COLOR_CHANNEL_MAX) {
         scaled = COLOR_CHANNEL_MAX;
+    }
     return scaled;
 }
 
 /* Cross-fade two colour channels of a sprite toward a source colour.
  * sprite+0x12: fade intensity (unsigned), sprite+0x14: signed bias (-128..127).
  * palette+0x10 / +0x11: source channels. Results go to sprite+2 and sprite+3. */
-void crossfade_color_channels(Rec_crossfade_color_channels_sprite *sprite, Rec_crossfade_color_channels_palette *palette) {
+void crossfade_color_channels(Rec_crossfade_color_channels_sprite *sprite,
+                              Rec_crossfade_color_channels_palette *palette) {
     u32 intensity = sprite->unk_12;
     s32 bias = sprite->unk_14;
 
@@ -22165,38 +23248,48 @@ Next sprite_crossfadeColorChannels_814E528(void) {
 
 /* ── ply_note ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_m4a_ply_trampoline_814ECA0_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_m4a_ply_trampoline_814ECA0_result;
 /* register form: generated wrapper: m4a_ply_trampoline_814ECA0 has no typed C interface yet */
 static inline call_m4a_ply_trampoline_814ECA0_result call_m4a_ply_trampoline_814ECA0(u32 r0, u32 r4) {
     R0 = r0;
     R4 = r4;
     GUEST_CALL(m4a_ply_trampoline_814ECA0);
-    return (call_m4a_ply_trampoline_814ECA0_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_m4a_ply_trampoline_814ECA0_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 AiFlagsResult reset_version_and_charge_flags(Rec_reset_version_and_charge_flags_aiData *aiData);
 /* generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 calls its typed function reset_version_and_charge_flags directly (C values, no guest registers) */
-static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(Rec_reset_version_and_charge_flags_aiData *aiData) {
+static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(
+    Rec_reset_version_and_charge_flags_aiData *aiData) {
     reset_version_and_charge_flags(aiData);
 }
 
-typedef struct { u32 r4; } call_m4a_plyNote_applyPitchAndVolume_814F2F0_result;
+typedef struct {
+    u32 r4;
+} call_m4a_plyNote_applyPitchAndVolume_814F2F0_result;
 /* register form: generated wrapper: m4a_plyNote_applyPitchAndVolume_814F2F0 has no typed C interface yet */
 static inline call_m4a_plyNote_applyPitchAndVolume_814F2F0_result call_m4a_plyNote_applyPitchAndVolume_814F2F0(u32 r1) {
     R1 = r1;
     GUEST_CALL(m4a_plyNote_applyPitchAndVolume_814F2F0);
-    return (call_m4a_plyNote_applyPitchAndVolume_814F2F0_result){ R4 };
+    return (call_m4a_plyNote_applyPitchAndVolume_814F2F0_result){R4};
 }
 
-void crossfade_color_channels(Rec_crossfade_color_channels_sprite *sprite, Rec_crossfade_color_channels_palette *palette);
+void crossfade_color_channels(Rec_crossfade_color_channels_sprite *sprite,
+                              Rec_crossfade_color_channels_palette *palette);
 /* generated wrapper: sprite_crossfadeColorChannels_814E528 calls its typed function crossfade_color_channels directly (C values, no guest registers) */
-static inline void call_sprite_crossfadeColorChannels_814E528(Rec_crossfade_color_channels_sprite *sprite, Rec_crossfade_color_channels_palette *palette) {
+static inline void call_sprite_crossfadeColorChannels_814E528(Rec_crossfade_color_channels_sprite *sprite,
+                                                              Rec_crossfade_color_channels_palette *palette) {
     crossfade_color_channels(sprite, palette);
 }
 
-typedef struct { u32 r0, r4, r5, r12; } call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note;
+typedef struct {
+    u32 r0, r4, r5, r12;
+} call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note;
 /* register form: generated wrapper: m4a_mplay_trackEndJumpStub_814E4CC has no typed C interface yet */
-static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note call_m4a_mplay_trackEndJumpStub_814E4CC_ply_note(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note call_m4a_mplay_trackEndJumpStub_814E4CC_ply_note(
+    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -22210,30 +23303,32 @@ static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note call_m4a_m
     R11 = r11;
     R12 = r12;
     GUEST_CALL(m4a_mplay_trackEndJumpStub_814E4CC);
-    return (call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note){ R0, R4, R5, R12 };
+    return (call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note){R0, R4, R5, R12};
 }
 
-typedef struct { u32 r0, r4, r5, r12; } call_sub_814E7F4_result;
+typedef struct {
+    u32 r0, r4, r5, r12;
+} call_sub_814E7F4_result;
 /* register form: generated wrapper: audio_interpSample_814E7F4 has no typed C interface yet */
 static inline call_sub_814E7F4_result call_sub_814E7F4(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(audio_interpSample_814E7F4);
-    return (call_sub_814E7F4_result){ R0, R4, R5, R12 };
+    return (call_sub_814E7F4_result){R0, R4, R5, R12};
 }
 
 enum {
-    CHANNEL_SIZE       = 0x40,
-    TONE_SIZE          = 12,
+    CHANNEL_SIZE = 0x40,
+    TONE_SIZE = 12,
 
     TONE_TYPE_CGB_MASK = 0x07,
-    TONE_TYPE_SPLIT    = 0x40,  /* key split: a table maps the key to a sub-instrument */
-    TONE_TYPE_RHYTHM   = 0x80,  /* drum kit: one sub-instrument per key */
+    TONE_TYPE_SPLIT = 0x40,  /* key split: a table maps the key to a sub-instrument */
+    TONE_TYPE_RHYTHM = 0x80, /* drum kit: one sub-instrument per key */
 
-    CHANNEL_ON         = 0xC7,  /* any of these status bits: the channel is sounding */
-    CHANNEL_STOPPING   = 0x40,
-    CHANNEL_START      = 0x80
+    CHANNEL_ON = 0xC7, /* any of these status bits: the channel is sounding */
+    CHANNEL_STOPPING = 0x40,
+    CHANNEL_START = 0x80
 };
 
 /* Read the note's optional key, velocity and extra gate time from the track's command stream.
@@ -22242,14 +23337,15 @@ static void read_note_args(Rec_read_note_args_track *track) {
     u32 cmd = track->unk_40;
     u32 value = LD8(cmd);
 
-    if (value >= 0x80)
+    if (value >= 0x80) {
         return;
-    track->unk_05 = value;                         /* key */
+    }
+    track->unk_05 = value; /* key */
     cmd++;
 
     value = LD8(cmd);
     if (value < 0x80) {
-        track->unk_06 = value;                     /* velocity */
+        track->unk_06 = value; /* velocity */
         cmd++;
 
         value = LD8(cmd);
@@ -22266,19 +23362,23 @@ static u32 find_cgb_channel(Rec_find_cgb_channel_soundInfo *soundInfo, u32 cgbTy
     u32 channels = soundInfo->unk_1C;
     u32 channel, status, channelPriority;
 
-    if (channels == 0)
+    if (channels == 0) {
         return 0;
+    }
     channel = channels + (cgbType - 1) * CHANNEL_SIZE;
 
     status = LD8(channel);
-    if (!(status & CHANNEL_ON) || (status & CHANNEL_STOPPING))
+    if (!(status & CHANNEL_ON) || (status & CHANNEL_STOPPING)) {
         return channel;
+    }
 
     channelPriority = LD8(channel + 0x13);
-    if (channelPriority < priority)
+    if (channelPriority < priority) {
         return channel;
-    if (channelPriority == priority && LD32(channel + 0x2C) >= track)
+    }
+    if (channelPriority == priority && LD32(channel + 0x2C) >= track) {
         return channel;
+    }
     return 0;
 }
 
@@ -22296,8 +23396,9 @@ static u32 find_direct_sound_channel(Rec_find_direct_sound_channel_soundInfo *so
         u32 status = LD8(channel);
         bool candidate;
 
-        if (!(status & CHANNEL_ON))
+        if (!(status & CHANNEL_ON)) {
             return channel;
+        }
 
         if ((status & CHANNEL_STOPPING) && !foundStopping) {
             /* the first stopping channel beats every sounding one */
@@ -22338,12 +23439,14 @@ static u32 find_direct_sound_channel(Rec_find_direct_sound_channel_soundInfo *so
 static void play_note(u32 clockIndex, Rec_play_note_mplay *mplay, u32 track, u32 r8) {
     u32 soundInfo = LD32(A_byte_3007FF0);
     u32 rhythmPan = 0;
-    Rec_play_note_tone *tone; u32 toneType, key, priority, cgbType, channel;
-    Rec_play_note_head *head; u32 modType, wave, frequency;
+    Rec_play_note_tone *tone;
+    u32 toneType, key, priority, cgbType, channel;
+    Rec_play_note_head *head;
+    u32 modType, wave, frequency;
     s32 midiKey;
     call_m4a_ply_trampoline_814ECA0_result cleared;
 
-    ST8(track + 4, mplayGateTimeTable[clockIndex]);    /* gate time */
+    ST8(track + 4, mplayGateTimeTable[clockIndex]); /* gate time */
     read_note_args(G(Rec_read_note_args_track, track));
 
     /* pick the instrument */
@@ -22354,15 +23457,17 @@ static void play_note(u32 clockIndex, Rec_play_note_mplay *mplay, u32 track, u32
         key = LD8(track + 5);
         index = (toneType & TONE_TYPE_SPLIT) ? LD8(LD32(track + 0x2C) + key) : key;
         tone = G(Rec_play_note_tone, LD32(track + 0x28) + index * TONE_SIZE);
-        if (tone->unk_00 & (TONE_TYPE_RHYTHM | TONE_TYPE_SPLIT))
-            return;                                      /* no nested instrument tables */
+        if (tone->unk_00 & (TONE_TYPE_RHYTHM | TONE_TYPE_SPLIT)) {
+            return; /* no nested instrument tables */
+        }
 
         if (toneType & TONE_TYPE_RHYTHM) {
             u32 panSweep = tone->unk_03;
 
-            if (panSweep & 0x80)
+            if (panSweep & 0x80) {
                 rhythmPan = (panSweep - 0xC0) << 1;
-            key = tone->unk_01;                         /* drums play at their own key */
+            }
+            key = tone->unk_01; /* drums play at their own key */
         }
     } else {
         tone = G(Rec_play_note_tone, track + 0x24);
@@ -22370,16 +23475,19 @@ static void play_note(u32 clockIndex, Rec_play_note_mplay *mplay, u32 track, u32
     }
 
     priority = LD8(track + 0x1D) + (u32)mplay->unk_09;
-    if (priority > 0xFF)
+    if (priority > 0xFF) {
         priority = 0xFF;
+    }
 
     cgbType = tone->unk_00 & TONE_TYPE_CGB_MASK;
-    if (cgbType != 0)
+    if (cgbType != 0) {
         channel = find_cgb_channel(G(Rec_find_cgb_channel_soundInfo, soundInfo), cgbType, priority, track);
-    else
+    } else {
         channel = find_direct_sound_channel(G(Rec_find_direct_sound_channel_soundInfo, soundInfo), priority, track);
-    if (channel == 0)
+    }
+    if (channel == 0) {
         return;
+    }
 
     /* detach the channel from its old track and put it at the head of this one's list */
     cleared = call_m4a_ply_trampoline_814ECA0(channel, channel);
@@ -22387,60 +23495,65 @@ static void play_note(u32 clockIndex, Rec_play_note_mplay *mplay, u32 track, u32
     ST32(channel + 0x30, 0);
     head = G(Rec_play_note_head, LD32(track + 0x20));
     ST32(channel + 0x34, (u32)(uintptr_t)head);
-    if (head != 0)
+    if (head != 0) {
         head->unk_30 = channel;
+    }
     ST32(track + 0x20, channel);
     ST32(channel + 0x2C, track);
 
     modType = LD8(track + 0x1B);
-    ST8(track + 0x1C, modType);                          /* restart the LFO delay */
-    if (modType != 0)
-        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(G(Rec_reset_version_and_charge_flags_aiData, track));
+    ST8(track + 0x1C, modType); /* restart the LFO delay */
+    if (modType != 0) {
+        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(
+            G(Rec_reset_version_and_charge_flags_aiData, track));
+    }
     channel = call_m4a_plyNote_applyPitchAndVolume_814F2F0(track).r4;
 
     /* set up the channel from the track and instrument */
-    ST32(channel + 0x10, LD32(track + 4));               /* gate time, key, velocity */
+    ST32(channel + 0x10, LD32(track + 4)); /* gate time, key, velocity */
     ST8(channel + 0x13, priority);
     ST8(channel + 8, key);
     ST8(channel + 0x14, rhythmPan);
     ST8(channel + 1, tone->unk_00);
     wave = tone->unk_04;
     ST32(channel + 0x24, wave);
-    ST32(channel + 4, tone->unk_08);                   /* envelope */
-    ST16(channel + 0xC, LD16(track + 0x1E));             /* echo volume and length */
-    call_sprite_crossfadeColorChannels_814E528(G(Rec_crossfade_color_channels_sprite, channel), G(Rec_crossfade_color_channels_palette, track)); /* set channel volume */
+    ST32(channel + 4, tone->unk_08);         /* envelope */
+    ST16(channel + 0xC, LD16(track + 0x1E)); /* echo volume and length */
+    call_sprite_crossfadeColorChannels_814E528(G(Rec_crossfade_color_channels_sprite, channel),
+                                               G(Rec_crossfade_color_channels_palette, track)); /* set channel volume */
 
     midiKey = LD8(channel + 8) + LDS8(track + 8); /* apply the track's key shift */
-    if (midiKey < 0)
+    if (midiKey < 0) {
         midiKey = 0;
+    }
 
     if (cgbType != 0) {
         u32 sweep;
         call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note result;
 
-        ST8(channel + 0x1E, tone->unk_02);              /* length */
+        ST8(channel + 0x1E, tone->unk_02); /* length */
         sweep = tone->unk_03;
-        if ((sweep & 0x80) || !(sweep & 0x70))
+        if ((sweep & 0x80) || !(sweep & 0x70)) {
             sweep = 8;
+        }
         ST8(channel + 0x1F, sweep);
 
         /* CGB pitch routine, through the sound info's function pointer */
         result = call_m4a_mplay_trackEndJumpStub_814E4CC_ply_note(
-            cgbType, midiKey, LD8(track + 9), LD32(soundInfo + 0x30),
-            channel, track, (u32)(uintptr_t)tone, wave, r8, (u32)(uintptr_t)tone, cleared.r11, cleared.r12);
+            cgbType, midiKey, LD8(track + 9), LD32(soundInfo + 0x30), channel, track, (u32)(uintptr_t)tone, wave, r8,
+            (u32)(uintptr_t)tone, cleared.r11, cleared.r12);
         frequency = result.r0;
         channel = result.r4;
         track = result.r5;
     } else {
-        call_sub_814E7F4_result result =
-            call_sub_814E7F4(wave, midiKey, LD8(track + 9)); /* sample pitch */
+        call_sub_814E7F4_result result = call_sub_814E7F4(wave, midiKey, LD8(track + 9)); /* sample pitch */
 
-        frequency = result.r0;  /* r4 and r5 (channel, track) come back unchanged: the routine preserves them */
+        frequency = result.r0; /* r4 and r5 (channel, track) come back unchanged: the routine preserves them */
     }
 
     ST32(channel + 0x20, frequency);
     ST8(channel, CHANNEL_START);
-    ST8(track, LD8(track) & 0xF0);                       /* clear pending volume/pitch flags */
+    ST8(track, LD8(track) & 0xF0); /* clear pending volume/pitch flags */
 }
 
 /* ply_note(r0 = clock index, r1 = music player, r2 = track); r4-r11 are preserved */
@@ -22454,29 +23567,29 @@ Next ply_note(void) {
 
 /* ── snd_dispatchChannelNote_814E758 ── */
 /* Bit masks for the note flag byte (offset 0 in a note entry). */
-#define NOTE_QUAL_MASK  0x83  /* at least one of these bits must be set */
-#define NOTE_PLAYED     0x40  /* bit 6 – note has been dispatched */
+#define NOTE_QUAL_MASK 0x83 /* at least one of these bits must be set */
+#define NOTE_PLAYED    0x40 /* bit 6 – note has been dispatched */
 
 /* Stream-control constant: a script byte >= 0x80 means "use stored pitch". */
-#define STREAM_HALT     0x80
+#define STREAM_HALT 0x80
 
 /* Channel-structure offsets (r1 on entry). */
-#define oChan_StreamPtr   0x40  /* script read pointer */
-#define oChan_StoredKey   5     /* last non-halt pitch byte */
-#define oChan_NoteList    0x20  /* head of the active note linked list */
+#define oChan_StreamPtr 0x40 /* script read pointer */
+#define oChan_StoredKey 5    /* last non-halt pitch byte */
+#define oChan_NoteList  0x20 /* head of the active note linked list */
 
 /* Note-entry offsets. */
-#define oNote_Flags       0x00  /* dispatch status bits */
-#define oNote_Key         0x11  /* pitch byte of this note */
-#define oNote_Next        0x34  /* next node in the list (self-referencing = end) */
+#define oNote_Flags 0x00 /* dispatch status bits */
+#define oNote_Key   0x11 /* pitch byte of this note */
+#define oNote_Next  0x34 /* next node in the list (self-referencing = end) */
 
 /* Read the next pitch from the channel's script stream.
  * If the byte is < 0x80, consume it (advance the pointer) and save it at
  * chan+5; otherwise the stream is halted and we return the previously
  * stored pitch from chan+5. */
 static u8 read_target_key(Rec_dispatch_channel_note_chan *chan) {
-    u8 *ptr  = chan->unk_40;
-    u8  byte = *ptr;
+    u8 *ptr = chan->unk_40;
+    u8 byte = *ptr;
 
     if (byte < STREAM_HALT) {
         chan->unk_05 = byte;
@@ -22496,9 +23609,7 @@ static bool match_and_flag_note(Rec_match_and_flag_note_node *head, u8 key) {
     while (node) {
         u8 flags = node->unk_00;
 
-        if ((flags & NOTE_QUAL_MASK) != 0
-            && !(flags & NOTE_PLAYED)
-            && node->unk_11 == key) {
+        if ((flags & NOTE_QUAL_MASK) != 0 && !(flags & NOTE_PLAYED) && node->unk_11 == key) {
             node->unk_00 = flags | NOTE_PLAYED;
             return true;
         }
@@ -22514,19 +23625,22 @@ static bool match_and_flag_note(Rec_match_and_flag_note_node *head, u8 key) {
 }
 
 /* The original saves and restores r4/r5, leaving them unchanged. */
-struct preserved_pair { u32 r4, r5; };
+struct preserved_pair {
+    u32 r4, r5;
+};
 
 /* Channel note-dispatch (snd_dispatchChannelNote_814E758).  Advances the script stream,
  * reads the target pitch, then scans the note list to flag a matching
  * unplayed entry.  r4 and r5 pass through untouched. */
 static struct preserved_pair dispatch_channel_note(Rec_dispatch_channel_note_chan *chan, u32 in_r4, u32 in_r5) {
-    u8  key  = read_target_key(chan);
+    u8 key = read_target_key(chan);
     Rec_match_and_flag_note_node *head = chan->unk_20;
 
-    if (head)
+    if (head) {
         match_and_flag_note(head, key);
+    }
 
-    struct preserved_pair ret = { in_r4, in_r5 };
+    struct preserved_pair ret = {in_r4, in_r5};
     return ret;
 }
 
@@ -22540,10 +23654,7 @@ Next snd_dispatchChannelNote_814E758(void) {
 
 /* ── battle_aiData_resetVersionAndChargeFlags_814E7A4 ── */
 /* Flag bits set in the AI data's first byte, chosen by the charge state. */
-enum {
-    CHARGED_STATE_FLAGS = 0x3,
-    UNCHARGED_STATE_FLAGS = 0xC
-};
+enum { CHARGED_STATE_FLAGS = 0x3, UNCHARGED_STATE_FLAGS = 0xC };
 
 /* Clear the two AI flag bytes at +0x16 and +0x1A, then set the low flag
  * bits in the byte at +0x00 from the charge state at +0x18: 0x3 if the
@@ -22560,7 +23671,7 @@ AiFlagsResult reset_version_and_charge_flags(Rec_reset_version_and_charge_flags_
     u32 newFlags = aiData->unk_00 | stateFlags;
     aiData->unk_00 = newFlags;
 
-    AiFlagsResult result = { stateFlags, newFlags, chargeState };
+    AiFlagsResult result = {stateFlags, newFlags, chargeState};
     return result;
 }
 
@@ -22607,7 +23718,8 @@ static inline u32 call_streamReadNextByte_814E7C0(Rec_reset_version_and_charge_f
 
 AiFlagsResult reset_version_and_charge_flags(Rec_reset_version_and_charge_flags_aiData *aiData);
 /* generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 calls its typed function reset_version_and_charge_flags directly (C values, no guest registers) */
-static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4(Rec_reset_version_and_charge_flags_aiData *aiData) {
+static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4(
+    Rec_reset_version_and_charge_flags_aiData *aiData) {
     reset_version_and_charge_flags(aiData);
 }
 
@@ -22615,8 +23727,9 @@ static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4(Rec_res
 static void battle_aiData_processStreamByte(AIData *aiData, Rec_reset_version_and_charge_flags_aiData *aiDataAddress) {
     u32 lockoutTimer = call_streamReadNextByte_814E7C0(aiDataAddress);
     aiData->ChipLockoutTimer = lockoutTimer;
-    if (lockoutTimer == 0)
+    if (lockoutTimer == 0) {
         call_battle_aiData_resetVersionAndChargeFlags_814E7A4(aiDataAddress);
+    }
 }
 
 Next battle_aiData_processStreamByte_814E7CC(void) {
@@ -22630,23 +23743,28 @@ Next battle_aiData_processStreamByte_814E7CC(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StreamByte stream_read_next_byte(Rec_reset_version_and_charge_flags_aiData *stream);
 /* generated wrapper: streamReadNextByte_814E7C0 calls its typed function stream_read_next_byte directly (C values, no guest registers) */
-static inline u32 call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(Rec_reset_version_and_charge_flags_aiData *stream) {
+static inline u32 call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(
+    Rec_reset_version_and_charge_flags_aiData *stream) {
     return stream_read_next_byte(stream).byte;
 }
 
 AiFlagsResult reset_version_and_charge_flags(Rec_reset_version_and_charge_flags_aiData *aiData);
 /* generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 calls its typed function reset_version_and_charge_flags directly (C values, no guest registers) */
-static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(Rec_reset_version_and_charge_flags_aiData *aiData) {
+static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(
+    Rec_reset_version_and_charge_flags_aiData *aiData) {
     reset_version_and_charge_flags(aiData);
 }
 
 /* Read the AI version from the stream. A zero version also resets charge flags. */
-static u32 read_next_byte_into_version(AIData *ai_data, Rec_reset_version_and_charge_flags_aiData *ai_data_addr, u32 return_addr) {
+static u32 read_next_byte_into_version(AIData *ai_data, Rec_reset_version_and_charge_flags_aiData *ai_data_addr,
+                                       u32 return_addr) {
     u32 version = call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr);
 
     ai_data->AppliedVersion = version;
-    if (version == 0)
-        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr);
+    if (version == 0) {
+        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(
+            ai_data_addr);
+    }
 
     return return_addr;
 }
@@ -22673,7 +23791,7 @@ u32 umul3232_high(u32 a, u32 b);
  * (high nibble). */
 static u32 decode_sample(u8 packed) {
     const u32 *base_values = byte_81C055C;
-    u32 slot  = packed & SAMPLE_SLOT_MASK;
+    u32 slot = packed & SAMPLE_SLOT_MASK;
     u32 shift = packed >> 4;
     return base_values[slot] >> shift;
 }
@@ -22681,7 +23799,7 @@ static u32 decode_sample(u8 packed) {
 u32 interp_blend(const InterpSampleSound *sound, u32 raw_index, u32 raw_blend) {
     const u8 *packed_samples = audioInterpSampleTable_81C04A8;
     u32 sample_index = raw_index & 0xFFu;
-    u32 blend_word   = raw_blend << 24;   /* fraction in the top byte */
+    u32 blend_word = raw_blend << 24; /* fraction in the top byte */
 
     /* Clamp past the end of the sample table */
     if (sample_index > LAST_SAMPLE_INDEX) {
@@ -22690,18 +23808,18 @@ u32 interp_blend(const InterpSampleSound *sound, u32 raw_index, u32 raw_blend) {
     }
 
     /* Decode the two adjacent samples */
-    u8  packed_sample = packed_samples[sample_index];
-    u32 base_value    = decode_sample(packed_sample);
+    u8 packed_sample = packed_samples[sample_index];
+    u32 base_value = decode_sample(packed_sample);
 
-    u32 next_index    = sample_index + 1;
-    u8  packed_next   = packed_samples[next_index];
-    u32 next_value    = decode_sample(packed_next);
+    u32 next_index = sample_index + 1;
+    u8 packed_next = packed_samples[next_index];
+    u32 next_value = decode_sample(packed_next);
 
     /* Scale factor of this sound */
     u32 amplitude = sound->Amplitude;
 
     /* Linear interpolation: base + high word of (next - base) * blend */
-    u32 delta         = next_value - base_value;
+    u32 delta = next_value - base_value;
     u32 blended_value = base_value + umul3232_high(delta, blend_word);
 
     return umul3232_high(amplitude, blended_value);
@@ -22711,7 +23829,7 @@ u32 interp_blend(const InterpSampleSound *sound, u32 raw_index, u32 raw_blend) {
  * -> r0 = scaled interpolated value; r12 = struct ptr */
 Next audio_interpSample_814E7F4(void) {
     u32 sound_addr = R0;
-    R0  = interp_blend(G(InterpSampleSound, sound_addr), R1, R2);
+    R0 = interp_blend(G(InterpSampleSound, sound_addr), R1, R2);
     R12 = sound_addr;
     RETURN_TO_CALLER();
 }
@@ -22723,12 +23841,13 @@ Next audio_interpSample_814E7F4(void) {
  * left to RETURN_TO_CALLER. */
 #define MPLAY_STATUS_OFFSET 0x04
 #define MPLAY_MAGIC_OFFSET  0x34
-#define MPLAY_MAGIC         0x68736D53  /* "Smsh" */
+#define MPLAY_MAGIC         0x68736D53 /* "Smsh" */
 #define MPLAY_TOP_BIT_MASK  0x7FFFFFFF
 
 void mplay_continue(Rec_mplay_continue_player *player) {
-    if (player->unk_34 != MPLAY_MAGIC)
+    if (player->unk_34 != MPLAY_MAGIC) {
         return;
+    }
     player->unk_04 = player->unk_04 & MPLAY_TOP_BIT_MASK;
 }
 
@@ -22776,7 +23895,9 @@ Next battle_smashFx_SetParams_814E87C(void) {
 
 /* ── m4aSoundInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r7, r8, r9, r10, r11, r12; } call_soundInit_result;
+typedef struct {
+    u32 r4, r5, r7, r8, r9, r10, r11, r12;
+} call_soundInit_result;
 /* register form: generated wrapper: soundInit has no typed C interface yet */
 static inline call_soundInit_result call_soundInit(u32 r0, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
     R0 = r0;
@@ -22786,7 +23907,7 @@ static inline call_soundInit_result call_soundInit(u32 r0, u32 r6, u32 r7, u32 r
     R9 = r9;
     R11 = r11;
     GUEST_CALL(soundInit);
-    return (call_soundInit_result){ R4, R5, R7, R8, R9, R10, R11, R12 };
+    return (call_soundInit_result){R4, R5, R7, R8, R9, R10, R11, R12};
 }
 
 void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf);
@@ -22801,28 +23922,30 @@ static inline void call_sound_setM4AControl_814EE2C_m4aSoundInit(u32 control) {
     sound_setM4AControl_core(control, 0);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_mplay_initPlayer_result;
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_mplay_initPlayer_result;
 /* register form: generated wrapper: mplay_initPlayer has no typed C interface yet */
 static inline call_mplay_initPlayer_result call_mplay_initPlayer(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(mplay_initPlayer);
-    return (call_mplay_initPlayer_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_mplay_initPlayer_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 enum {
-    SOUND_MODE_INIT   = 0x93F400,   /* initial m4aSoundMode setting */
-    MPLAY_COUNT       = 0x20,       /* number of music players */
+    SOUND_MODE_INIT = 0x93F400, /* initial m4aSoundMode setting */
+    MPLAY_COUNT = 0x20,         /* number of music players */
 
-    MPLAY_ENTRY_SIZE_m4aSoundInit     = 0xC,     /* one gMPlayTable entry */
-    MPLAY_ENTRY_PLAYER   = 0x0,
-    MPLAY_ENTRY_TRACKS   = 0x4,
-    MPLAY_ENTRY_NTRACKS  = 0x8,
+    MPLAY_ENTRY_SIZE_m4aSoundInit = 0xC, /* one gMPlayTable entry */
+    MPLAY_ENTRY_PLAYER = 0x0,
+    MPLAY_ENTRY_TRACKS = 0x4,
+    MPLAY_ENTRY_NTRACKS = 0x8,
     MPLAY_ENTRY_PRIORITY = 0xA,
 
-    MPLAY_PLAYER_PRIORITY = 0x0B,   /* music player fields */
-    MPLAY_PLAYER_MEMACC   = 0x18
+    MPLAY_PLAYER_PRIORITY = 0x0B, /* music player fields */
+    MPLAY_PLAYER_MEMACC = 0x18
 };
 
 /* Set up the m4a sound engine: initialise the sound and
@@ -22839,9 +23962,7 @@ void m4a_sound_init(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
         u32 entry = A_gMPlayTable + i * MPLAY_ENTRY_SIZE_m4aSoundInit;
         u32 player = LD32(entry + MPLAY_ENTRY_PLAYER);
 
-        call_mplay_initPlayer(player,
-                              LD32(entry + MPLAY_ENTRY_TRACKS),
-                              LD8(entry + MPLAY_ENTRY_NTRACKS));
+        call_mplay_initPlayer(player, LD32(entry + MPLAY_ENTRY_TRACKS), LD8(entry + MPLAY_ENTRY_NTRACKS));
         ST8(player + MPLAY_PLAYER_PRIORITY, LD16(entry + MPLAY_ENTRY_PRIORITY));
         ST32(player + MPLAY_PLAYER_MEMACC, A_byte_2010B90);
     }
@@ -22854,7 +23975,10 @@ Next m4aSoundInit(void) {
 
 /* ── m4aSoundMain ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SoundMain_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_SoundMain_result;
 /* register form: generated wrapper: SoundMain has no typed C interface yet */
 static inline call_SoundMain_result call_SoundMain(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -22866,20 +23990,19 @@ static inline call_SoundMain_result call_SoundMain(u32 r4, u32 r5, u32 r6, u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(SoundMain);
-    return (call_SoundMain_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SoundMain_result){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define M4A_SOUND_INFO_PTR   0x03007FF0u  /* holds the address of the m4a SoundInfo */
-#define M4A_IDENT_READY      0x68736D53u  /* "Smsh": engine initialised and idle */
-#define M4A_SOUNDMAIN_RETURN 0x0814E91Fu  /* Thumb return address of the call to SoundMain */
-
+#define M4A_SOUND_INFO_PTR   0x03007FF0u /* holds the address of the m4a SoundInfo */
+#define M4A_IDENT_READY      0x68736D53u /* "Smsh": engine initialised and idle */
+#define M4A_SOUNDMAIN_RETURN 0x0814E91Fu /* Thumb return address of the call to SoundMain */
 
 /* Run the m4a sound engine's per-frame update.
  * r0 ends up holding this function's return address. After a full update, r3 holds
  * SoundMain's return address; if the engine was not ready, SoundMain exits early
  * and r3 is the ident word it read. */
-SoundFrameResult run_sound_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
-                                        u32 r11, u32 r12, u32 return_address) {
+SoundFrameResult run_sound_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12, u32 return_address) {
     /* SoundInfo.ident is the first word; read it before SoundMain runs */
     bool engine_ready = LD32(LD32(M4A_SOUND_INFO_PTR)) == M4A_IDENT_READY;
     call_SoundMain_result sound = call_SoundMain(r4, r5, r6, r7, r8, r9, r11, r12);
@@ -22900,7 +24023,10 @@ Next m4aSoundMain(void) {
 
 /* ── m4a_SongNumStart ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r11, r12; bool z, n, c, v; } call_sound_814F104_result;
+typedef struct {
+    u32 r1, r2, r3, r5, r6, r7, r8, r9, r11, r12;
+    bool z, n, c, v;
+} call_sound_814F104_result;
 /* register form: generated wrapper: sound_814F104 has no typed C interface yet */
 static inline call_sound_814F104_result call_sound_814F104(u32 r0, u32 r1, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -22909,11 +24035,12 @@ static inline call_sound_814F104_result call_sound_814F104(u32 r0, u32 r1, u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(sound_814F104);
-    return (call_sound_814F104_result){ R1, R2, R3, R5, R6, R7, R8, R9, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sound_814F104_result){
+        R1, R2, R3, R5, R6, R7, R8, R9, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define SONG_ENTRY_SIZE   8   /* sound_MusicTable: song header pointer, player index */
-#define PLAYER_ENTRY_SIZE 12  /* gMPlayTable: first word is the player's info struct */
+#define SONG_ENTRY_SIZE   8  /* sound_MusicTable: song header pointer, player index */
+#define PLAYER_ENTRY_SIZE 12 /* gMPlayTable: first word is the player's info struct */
 
 /* register form: sound_814F104 can return early without writing r2/r3, and both are outputs
  * of m4a_SongNumStart, so they must hold the player and gMPlayTable at the call; the
@@ -22946,11 +24073,12 @@ Next m4a_SongNumStart(void) {
 }
 
 /* ── sound_startOrContinueSong ── */
-SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader *rom, u32 entry_r2, u32 entry_r7, u32 entry_r8, u32 r9, u32 r11, u32 r12);
+SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader *rom, u32 entry_r2, u32 entry_r7,
+                                    u32 entry_r8, u32 r9, u32 r11, u32 r12);
 
 /* One 12-byte entry of gMPlayTable; layout as this function uses it. */
 typedef struct MPlayTableEntry_sound_startOrContinueSong {
-    Rec_channel_is_busy_ch *player;   /* 0x00: the song's music player */
+    Rec_channel_is_busy_ch *player; /* 0x00: the song's music player */
     u8 pad_04[8];
 } MPlayTableEntry_sound_startOrContinueSong;
 
@@ -22964,18 +24092,18 @@ typedef struct MPlayTableEntry_sound_startOrContinueSong {
  * negative (the track has stopped or is not running).
  *
  * The carried values are only handed on to the song start routine. */
-static void start_or_continue_song(u32 entry_index, u32 carried_a, u32 carried_b,
-                                   u32 carried_c, u32 carried_d, u32 carried_e) {
+static void start_or_continue_song(u32 entry_index, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
+                                   u32 carried_e) {
     const Rec_sound_MusicTable *entry = &sound_MusicTable[entry_index & 0xFFFF];
-    const MPlayTableEntry_sound_startOrContinueSong *players = (const MPlayTableEntry_sound_startOrContinueSong *)gMPlayTable;
+    const MPlayTableEntry_sound_startOrContinueSong *players =
+        (const MPlayTableEntry_sound_startOrContinueSong *)gMPlayTable;
     Rec_channel_is_busy_ch *player = players[entry->MusicTable_Tup_Unk_04].player;
     u32 playing_song = player->unk_00;
     SongStartHeader *song_header = entry->MusicTable_Tup_Ptr_00;
     u32 requested_song = (uintptr_t)song_header;
 
     if (playing_song != requested_song) {
-        sound_814F104_body(player, song_header, requested_song, carried_a, carried_b,
-                           carried_c, carried_d, carried_e);
+        sound_814F104_body(player, song_header, requested_song, carried_a, carried_b, carried_c, carried_d, carried_e);
         return;
     }
 
@@ -22984,9 +24112,9 @@ static void start_or_continue_song(u32 entry_index, u32 carried_a, u32 carried_b
         u16 status = player->unk_04_u16;
         u32 status_word = player->unk_04;
 
-        if (status == 0 || (s32)status_word < 0)
-            sound_814F104_body(player, song_header, status_word, carried_a, carried_b,
-                               carried_c, carried_d, carried_e);
+        if (status == 0 || (s32)status_word < 0) {
+            sound_814F104_body(player, song_header, status_word, carried_a, carried_b, carried_c, carried_d, carried_e);
+        }
     }
 }
 
@@ -23001,7 +24129,8 @@ Next sound_startOrContinueSong(void) {
 }
 
 /* ── sound_playMusicId ── */
-SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader *rom, u32 entry_r2, u32 entry_r7, u32 entry_r8, u32 r9, u32 r11, u32 r12);
+SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader *rom, u32 entry_r2, u32 entry_r7,
+                                    u32 entry_r8, u32 r9, u32 r11, u32 r12);
 void mplay_continue(Rec_mplay_continue_player *player);
 
 /* Music player info, layout as this function uses it: the loaded song header and the status word
@@ -23037,16 +24166,16 @@ static void play_music_id(u32 music_id, u32 carried_a, u32 carried_b, u32 carrie
 
     /* A different song is loaded: start the wanted one. */
     if (loaded_song != wanted_song) {
-        sound_814F104_body((Rec_channel_is_busy_ch *)player, wanted_song, (uintptr_t)wanted_song,
-                           carried_a, carried_b, carried_c, carried_d, carried_e);
+        sound_814F104_body((Rec_channel_is_busy_ch *)player, wanted_song, (uintptr_t)wanted_song, carried_a, carried_b,
+                           carried_c, carried_d, carried_e);
         return;
     }
 
     /* Same song: restart it if the player is idle, else resume it if it is stopped. */
     s32 status = player->status;
     if (player->playing_tracks == 0) {
-        sound_814F104_body((Rec_channel_is_busy_ch *)player, loaded_song, status,
-                           carried_a, carried_b, carried_c, carried_d, carried_e);
+        sound_814F104_body((Rec_channel_is_busy_ch *)player, loaded_song, status, carried_a, carried_b, carried_c,
+                           carried_d, carried_e);
     } else if (status < 0) {
         mplay_continue((Rec_mplay_continue_player *)player);
     }
@@ -23083,13 +24212,13 @@ typedef struct {
 } MusicPlayerStart;
 
 typedef struct {
-    u32 last_value;     /* the player's song header, or what stopping the player returned */
+    u32 last_value; /* the player's song header, or what stopping the player returned */
     u32 player_address;
     u32 table_address;
 } MusicStopResult;
 
-static MusicStopResult stop_track_if_matched(u32 song, u32 carried_a, u32 carried_b,
-                                             u32 carried_c, u32 carried_d, u32 carried_e) {
+static MusicStopResult stop_track_if_matched(u32 song, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
+                                             u32 carried_e) {
     /* the song number is a halfword */
     const Rec_sound_MusicTable *entry = &sound_MusicTable[song & 0xFFFF];
     const MusicPlayerTableEntry_sub_814E9F0 *players = (const MusicPlayerTableEntry_sub_814E9F0 *)gMPlayTable;
@@ -23101,8 +24230,8 @@ static MusicStopResult stop_track_if_matched(u32 song, u32 carried_a, u32 carrie
     result.table_address = A_gMPlayTable;
 
     if (result.last_value == entry->MusicTable_Tup_Ptr_00) {
-        result.last_value = stop_music_player(player, result.player_address,
-                                              carried_a, carried_b, carried_c, carried_d, carried_e);
+        result.last_value =
+            stop_music_player(player, result.player_address, carried_a, carried_b, carried_c, carried_d, carried_e);
     }
     return result;
 }
@@ -23137,8 +24266,9 @@ static void resume_music_track(u16 trackId) {
     Rec_mplay_continue_player *player = players[track->MusicTable_Tup_Unk_04].player;
     u32 currentSongHeader = *(const u32 *)player;
 
-    if (currentSongHeader == track->MusicTable_Tup_Ptr_00)
+    if (currentSongHeader == track->MusicTable_Tup_Ptr_00) {
         call_sound_m4aMPlayContinue_sub_814EA24(player);
+    }
 }
 
 /* sound_continueSongIfCurrent_814EA24(r0 = track id) -> - */
@@ -23166,13 +24296,13 @@ typedef struct {
 
 /* Visit every music player. The other arguments are values from the caller that the stop routine takes
  * along. */
-static void sound_tickAllMusicPlayers_body(u32 teardown_value, u32 saved_a, u32 saved_b,
-                                          u32 saved_c, u32 saved_d, u32 saved_e) {
-    const MusicPlayerTableEntry_sound_tickAllMusicPlayers_814EA58 *entry = (const MusicPlayerTableEntry_sound_tickAllMusicPlayers_814EA58 *)gMPlayTable;
+static void sound_tickAllMusicPlayers_body(u32 teardown_value, u32 saved_a, u32 saved_b, u32 saved_c, u32 saved_d,
+                                           u32 saved_e) {
+    const MusicPlayerTableEntry_sound_tickAllMusicPlayers_814EA58 *entry =
+        (const MusicPlayerTableEntry_sound_tickAllMusicPlayers_814EA58 *)gMPlayTable;
 
     for (u32 remaining = MUSIC_PLAYER_COUNT; remaining != 0; remaining--) {
-        stop_music_player(entry->Player, teardown_value, saved_a, saved_b,
-                                        saved_c, saved_d, saved_e);
+        stop_music_player(entry->Player, teardown_value, saved_a, saved_b, saved_c, saved_d, saved_e);
         entry++;
     }
 }
@@ -23269,8 +24399,9 @@ enum { TEMPORARY_FADE_OUT_VOLUME = (64 << 2) | 1 };
  * (+0x24, +0x26) get the speed, the fade volume (+0x28) starts at full.
  * Players without the tag are left untouched. */
 static void set_tagged_object_position(Rec_set_tagged_object_position_object *player, u16 speed) {
-    if (player->unk_34 != OBJECT_TAG_SHMS)
+    if (player->unk_34 != OBJECT_TAG_SHMS) {
         return;
+    }
     player->unk_26 = speed;
     player->unk_24 = speed;
     player->unk_28 = TEMPORARY_FADE_OUT_VOLUME;
@@ -23301,16 +24432,16 @@ Next sub_814EACC(void) {
  * The tag is the whole word of the X coordinate. */
 static u32 reset_tagged_sequence_step(BattleObject *object, u32 value) {
     u32 result;
-    u32 tag = object->XCoord;   /* object type tag */
+    u32 tag = object->XCoord; /* object type tag */
     u16 value16 = value;
 
     result = tag;
 
     if (tag == SHADOW_OBJECT_TAG) {
-        object->MaxHP = value16;                                  /* new max value */
-        object->HP = value16;                                     /* new current value */
-        object->NameID = TAGGED_SEQUENCE_ACTIVE_NAME_ID;          /* active state */
-        object->Params = object->Params & CLEAR_SIGN_BIT_MASK;    /* clear bit 31 */
+        object->MaxHP = value16;                               /* new max value */
+        object->HP = value16;                                  /* new current value */
+        object->NameID = TAGGED_SEQUENCE_ACTIVE_NAME_ID;       /* active state */
+        object->Params = object->Params & CLEAR_SIGN_BIT_MASK; /* clear bit 31 */
     }
     return result;
 }
@@ -23330,28 +24461,28 @@ static inline void call_mplay_trackHandler_814ECB4_sound_mplayStop(u32 arg0, u32
 }
 
 enum {
-    MPLAY_IDENT              = 0x68736D53, /* "Smsh": the music player is valid and unlocked */
+    MPLAY_IDENT = 0x68736D53, /* "Smsh": the music player is valid and unlocked */
 
-    TRACK_FLAG_EXIST         = 0x80,
+    TRACK_FLAG_EXIST = 0x80,
     TRACK_FLAG_START_PENDING = 0x40,
 
-    DEFAULT_BEND_RANGE       = 2,
-    DEFAULT_VOLUME_SCALE     = 0x40,
-    DEFAULT_LFO_SPEED        = 0x16,
-    DEFAULT_TONE_TYPE        = 1
+    DEFAULT_BEND_RANGE = 2,
+    DEFAULT_VOLUME_SCALE = 0x40,
+    DEFAULT_LFO_SPEED = 0x16,
+    DEFAULT_TONE_TYPE = 1
 };
 
 /* One music player track: layout as this function uses it */
 typedef struct {
-    u8 flags;          /* 0x00 */
+    u8 flags; /* 0x00 */
     u8 pad_01[14];
-    u8 bendRange;      /* 0x0F */
+    u8 bendRange; /* 0x0F */
     u8 pad_10[3];
-    u8 volumeScale;    /* 0x13 */
+    u8 volumeScale; /* 0x13 */
     u8 pad_14[5];
-    u8 lfoSpeed;       /* 0x19 */
+    u8 lfoSpeed; /* 0x19 */
     u8 pad_1A[10];
-    u8 toneType;       /* 0x24 */
+    u8 toneType; /* 0x24 */
     u8 pad_25[43];
 } MPlayTrackSettings;
 
@@ -23363,8 +24494,9 @@ typedef struct {
 static void mplay_stop(Rec_mplay_stop_player *player) {
     u32 ident = player->unk_34;
 
-    if (ident != MPLAY_IDENT)
+    if (ident != MPLAY_IDENT) {
         return;
+    }
 
     /* lock the player while its tracks are being changed */
     player->unk_34 = ident + 1;
@@ -23375,8 +24507,9 @@ static void mplay_stop(Rec_mplay_stop_player *player) {
     for (; remaining != 0; remaining--, track++) {
         u8 flags = track->flags;
 
-        if (!(flags & TRACK_FLAG_EXIST) || !(flags & TRACK_FLAG_START_PENDING))
+        if (!(flags & TRACK_FLAG_EXIST) || !(flags & TRACK_FLAG_START_PENDING)) {
             continue;
+        }
 
         u32 trackAddress = (uintptr_t)track;
         call_mplay_trackHandler_814ECB4_sound_mplayStop(trackAddress, trackAddress);
@@ -23424,23 +24557,23 @@ void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf) {
     ST16(nr50, 0);
 
     /* NR12/NR22/NR42 length = 8 */
-    u32 addr = (A_Channel1Duty_Length_Envelope_NR11_NR12_ | 1);   /* NR12 + 1 */
+    u32 addr = (A_Channel1Duty_Length_Envelope_NR11_NR12_ | 1); /* NR12 + 1 */
     ST8(addr, 8);
-    addr += 6;       /* NR22 + 1 */
+    addr += 6; /* NR22 + 1 */
     ST8(addr, 8);
-    addr += 0x10;    /* NR42 + 1 */
+    addr += 0x10; /* NR42 + 1 */
     ST8(addr, 8);
 
     /* NR14/NR24/NR44 trigger = 0x80 */
-    addr -= 0x14;    /* NR14 + 1 */
+    addr -= 0x14; /* NR14 + 1 */
     ST8(addr, 0x80);
-    addr += 8;       /* NR24 + 1 */
+    addr += 8; /* NR24 + 1 */
     ST8(addr, 0x80);
-    addr += 0x10;    /* NR44 + 1 */
+    addr += 0x10; /* NR44 + 1 */
     ST8(addr, 0x80);
 
     /* NR34 (channel 3) off */
-    addr -= 0xd;     /* NR34 + 1 */
+    addr -= 0xd; /* NR34 + 1 */
     ST8(addr, 0);
 
     /* NR50 master volume */
@@ -23449,8 +24582,9 @@ void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf) {
     /* Verify the "Shms" tag in the CGB sound state */
     Rec_init_cgb_sound_state_ptr *state_ptr = G(Rec_init_cgb_sound_state_ptr, LD32(A_byte_3007FF0));
     u32 tag = state_ptr->unk_00;
-    if (tag != 0x68736D53)
+    if (tag != 0x68736D53) {
         return;
+    }
 
     /* Temporarily bump tag to guard against re-entry while patching */
     state_ptr->unk_00 = tag + 1;
@@ -23503,14 +24637,16 @@ Next cgbSoundInit_814EB84(void) {
 
 /* ── m4a_ply_trampoline_814ECA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfufunc_tailCallStub_814DA64_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfufunc_tailCallStub_814DA64_result;
 /* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
 static inline call_rfufunc_tailCallStub_814DA64_result call_rfufunc_tailCallStub_814DA64(u32 r0, u32 r1, u32 r4) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
     GUEST_CALL(rfufunc_tailCallStub_814DA64);
-    return (call_rfufunc_tailCallStub_814DA64_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfufunc_tailCallStub_814DA64_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 /* m4a command trampoline: run the stub on the music player's currently active track.
@@ -23529,14 +24665,18 @@ Next m4a_ply_trampoline_814ECA0(void) {
 
 /* ── mplay_trackHandler_814ECB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4;
 /* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
-static inline call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4 call_rfufunc_tailCallStub_814DA64_mplay_trackHandler_814ECB4(u32 r0, u32 r1, u32 r4) {
+static inline call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4
+call_rfufunc_tailCallStub_814DA64_mplay_trackHandler_814ECB4(u32 r0, u32 r1, u32 r4) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
     GUEST_CALL(rfufunc_tailCallStub_814DA64);
-    return (call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB4){R2, R3, R4,  R5,  R6, R7,
+                                                                                 R8, R9, R10, R11, R12};
 }
 
 /* Run the sound engine's track handler whose address is held in off_30055FC.
@@ -23563,9 +24703,14 @@ static inline void call_SWI_CpuSet_soundInit(u32 source, u32 destination, u32 co
     bios_cpu_set_copy(source, destination, control);
 }
 
-typedef struct { u32 r4; Rec_sub_814E09C_result_r5 *r5; u32 r7, r8, r9, r10, r11, r12; } call_sub_814E09C_result;
+typedef struct {
+    u32 r4;
+    Rec_sub_814E09C_result_r5 *r5;
+    u32 r7, r8, r9, r10, r11, r12;
+} call_sub_814E09C_result;
 /* register form: generated wrapper: sound_copyJumpTable_814E09C has no typed C interface yet */
-static inline call_sub_814E09C_result call_sub_814E09C(Rec_iSoundDriverFunctionTable *r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
+static inline call_sub_814E09C_result call_sub_814E09C(Rec_iSoundDriverFunctionTable *r0, u32 r4, u32 r5, u32 r6,
+                                                       u32 r7, u32 r8, u32 r9, u32 r11) {
     R0 = (u32)(uintptr_t)r0;
     R4 = r4;
     R5 = r5;
@@ -23575,15 +24720,18 @@ static inline call_sub_814E09C_result call_sub_814E09C(Rec_iSoundDriverFunctionT
     R9 = r9;
     R11 = r11;
     GUEST_CALL(sound_copyJumpTable_814E09C);
-    return (call_sub_814E09C_result){ R4, G(Rec_sub_814E09C_result_r5, R5), R7, R8, R9, R10, R11, R12 };
+    return (call_sub_814E09C_result){R4, G(Rec_sub_814E09C_result_r5, R5), R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 *r5; u32 r12; } call_SampleFreqSet_814EDC0_result_soundInit;
+typedef struct {
+    u32 *r5;
+    u32 r12;
+} call_SampleFreqSet_814EDC0_result_soundInit;
 /* register form: generated wrapper: SampleFreqSet_814EDC0 has no typed C interface yet */
 static inline call_SampleFreqSet_814EDC0_result_soundInit call_SampleFreqSet_814EDC0_soundInit(u32 r0) {
     R0 = r0;
     GUEST_CALL(SampleFreqSet_814EDC0);
-    return (call_SampleFreqSet_814EDC0_result_soundInit){ G(u32, R5), R12 };
+    return (call_SampleFreqSet_814EDC0_result_soundInit){G(u32, R5), R12};
 }
 
 /* Note on the last check: it reported no difference and no compile error. The only captured call
@@ -23592,32 +24740,33 @@ static inline call_SampleFreqSet_814EDC0_result_soundInit call_SampleFreqSet_814
  * SampleFreqSet. Checking it needs a capture or harness that can run soundInit.
  * The code is unchanged apart from this note: I found no mismatch against the assembly. */
 
-#define DMA_REPEAT_BIT      0x02000000u  /* repeat flag in the 32-bit DMA count/control word */
-#define DMA_STOP_FIFO       0x84400004u  /* enabled 32-bit, 4-word transfer with repeat off */
-#define DMA_CONTROL_32BIT   0x400        /* 32-bit transfer, channel disabled */
-#define SOUND_MASTER_ON     0x8F
-#define SOUND_MIX_CONTROL   0xA90E       /* Direct Sound A/B routing, volume and FIFO reset */
+#define DMA_REPEAT_BIT    0x02000000u /* repeat flag in the 32-bit DMA count/control word */
+#define DMA_STOP_FIFO     0x84400004u /* enabled 32-bit, 4-word transfer with repeat off */
+#define DMA_CONTROL_32BIT 0x400       /* 32-bit transfer, channel disabled */
+#define SOUND_MASTER_ON   0x8F
+#define SOUND_MIX_CONTROL 0xA90E /* Direct Sound A/B routing, volume and FIFO reset */
 
-#define SOUND_AREA_CLEAR    0x050003ECu  /* CpuSet mode: 32-bit fill, 0x3EC words */
-#define SOUND_AREA_READY    0x68736D53u  /* ID that marks the sound area as initialised */
+#define SOUND_AREA_CLEAR 0x050003ECu /* CpuSet mode: 32-bit fill, 0x3EC words */
+#define SOUND_AREA_READY 0x68736D53u /* ID that marks the sound area as initialised */
 
 /* Fields of the sound driver's work area */
-#define oSoundArea_Ident          0x00
-#define oSoundArea_MaxChans       0x06
-#define oSoundArea_MasterVolume   0x07
-#define oSoundArea_CgbSoundFunc   0x28
-#define oSoundArea_CgbOscOffFunc  0x2C
-#define oSoundArea_MidiKeyFunc    0x30
-#define oSoundArea_JumpTable      0x34
-#define oSoundArea_PlyNoteFunc    0x38
-#define oSoundArea_ExtVolPitFunc  0x3C
-#define oSoundArea_PcmBufferA     0x350
-#define oSoundArea_PcmBufferB     0x980
+#define oSoundArea_Ident         0x00
+#define oSoundArea_MaxChans      0x06
+#define oSoundArea_MasterVolume  0x07
+#define oSoundArea_CgbSoundFunc  0x28
+#define oSoundArea_CgbOscOffFunc 0x2C
+#define oSoundArea_MidiKeyFunc   0x30
+#define oSoundArea_JumpTable     0x34
+#define oSoundArea_PlyNoteFunc   0x38
+#define oSoundArea_ExtVolPitFunc 0x3C
+#define oSoundArea_PcmBufferA    0x350
+#define oSoundArea_PcmBufferB    0x980
 
 /* Stop a sound DMA channel that is still set to repeat. */
 static void stop_repeating_dma(u32 *count_reg) {
-    if (*count_reg & DMA_REPEAT_BIT)
+    if (*count_reg & DMA_REPEAT_BIT) {
         *count_reg = DMA_STOP_FIFO;
+    }
 }
 
 /* Set up the sound hardware and the driver's work area at `area`.
@@ -23628,7 +24777,7 @@ void init_sound_driver(Rec_init_sound_driver_area *area, u32 r6, u32 r7, u32 r8,
     stop_repeating_dma(G(u32, A_DMA1WordCount));
     stop_repeating_dma(G(u32, A_DMA2WordCount));
     ST16(A_DMA1Control, DMA_CONTROL_32BIT);
-    ST16(A_DMA1Control + 0xC, DMA_CONTROL_32BIT);   /* DMA2 control */
+    ST16(A_DMA1Control + 0xC, DMA_CONTROL_32BIT); /* DMA2 control */
 
     ST16(A_ControlSoundon_off_NR52_, SOUND_MASTER_ON);
     ST16(A_ControlSoundon_off_NR52_ - 2, SOUND_MIX_CONTROL);
@@ -23657,9 +24806,9 @@ void init_sound_driver(Rec_init_sound_driver_area *area, u32 r6, u32 r7, u32 r8,
     ST32((u32)(uintptr_t)area + oSoundArea_MidiKeyFunc, A_nullsub_23 + 1);
     ST32((u32)(uintptr_t)area + oSoundArea_ExtVolPitFunc, A_nullsub_23 + 1);
 
-    call_sub_814E09C_result table = call_sub_814E09C(
-        G(Rec_iSoundDriverFunctionTable, A_iSoundDriverFunctionTable), A_iSoundDriverFunctionTable, (u32)(uintptr_t)area,
-        r6, r7, r8, r9, r11);
+    call_sub_814E09C_result table =
+        call_sub_814E09C(G(Rec_iSoundDriverFunctionTable, A_iSoundDriverFunctionTable), A_iSoundDriverFunctionTable,
+                         (u32)(uintptr_t)area, r6, r7, r8, r9, r11);
     ST32((u32)(uintptr_t)table.r5 + oSoundArea_JumpTable, table.r4);
 
     call_SampleFreqSet_814EDC0_result_soundInit freq = call_SampleFreqSet_814EDC0_soundInit(0x80 << 11);
@@ -23683,33 +24832,39 @@ static inline void call_m4aSoundVSyncOff_814EF14(void) {
     GUEST_CALL(m4aSoundVSyncOff_814EF14);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r12; } call_divsi3_814DA9C_result;
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r12;
+} call_divsi3_814DA9C_result;
 /* register form: generated wrapper: divsi3_814DA9C has no typed C interface yet */
 static inline call_divsi3_814DA9C_result call_divsi3_814DA9C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(divsi3_814DA9C);
-    return (call_divsi3_814DA9C_result){ R0, R1, R2, R3, R4, R12 };
+    return (call_divsi3_814DA9C_result){R0, R1, R2, R3, R4, R12};
 }
 
-typedef struct { u32 r1, r2, r3, r12; bool z, n, c, v; } call_m4aSoundVSyncOn_814EF94_result;
+typedef struct {
+    u32 r1, r2, r3, r12;
+    bool z, n, c, v;
+} call_m4aSoundVSyncOn_814EF94_result;
 /* register form: generated wrapper: m4aSoundVSyncOn_814EF94 has no typed C interface yet */
 static inline call_m4aSoundVSyncOn_814EF94_result call_m4aSoundVSyncOn_814EF94(void) {
     GUEST_CALL(m4aSoundVSyncOn_814EF94);
-    return (call_m4aSoundVSyncOn_814EF94_result){ R1, R2, R3, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_m4aSoundVSyncOn_814EF94_result){
+        R1, R2, R3, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Fields of the sound driver's SoundInfo block */
-#define SOUND_INFO_FREQ                 0x08
-#define SOUND_INFO_PCM_DMA_PERIOD       0x0B
-#define SOUND_INFO_SAMPLES_PER_VBLANK   0x10
-#define SOUND_INFO_PCM_FREQ             0x14
-#define SOUND_INFO_DIV_FREQ             0x18
+#define SOUND_INFO_FREQ               0x08
+#define SOUND_INFO_PCM_DMA_PERIOD     0x0B
+#define SOUND_INFO_SAMPLES_PER_VBLANK 0x10
+#define SOUND_INFO_PCM_FREQ           0x14
+#define SOUND_INFO_DIV_FREQ           0x18
 
-#define SOUND_MODE_FREQ_MASK            0xF0000
-#define SOUND_MODE_FREQ_SHIFT           16
-#define PCM_DMA_BUFFER_SIZE             0x630
-#define VBLANKS_PER_SECOND_X10000       0x91D1B   /* 59.7275 Hz */
+#define SOUND_MODE_FREQ_MASK      0xF0000
+#define SOUND_MODE_FREQ_SHIFT     16
+#define PCM_DMA_BUFFER_SIZE       0x630
+#define VBLANKS_PER_SECOND_X10000 0x91D1B /* 59.7275 Hz */
 
 /* Change the sound mixer's sample rate to the one selected in the sound mode word,
  * updating the values derived from it. DMA sound is paused while they change. */
@@ -23730,8 +24885,7 @@ void set_sample_frequency(u32 sound_mode) {
     ST8(sound_info + SOUND_INFO_PCM_DMA_PERIOD, dma_period);
 
     /* samples per second, rounded to the nearest integer */
-    u32 pcm_freq = call_divsi3_814DA9C(samples_per_vblank * VBLANKS_PER_SECOND_X10000 + 5000,
-                                       10000).r0;
+    u32 pcm_freq = call_divsi3_814DA9C(samples_per_vblank * VBLANKS_PER_SECOND_X10000 + 5000, 10000).r0;
     ST32(sound_info + SOUND_INFO_PCM_FREQ, pcm_freq);
 
     /* 2^23 / pcm_freq, rounded to the nearest integer */
@@ -23744,7 +24898,7 @@ void set_sample_frequency(u32 sound_mode) {
 
 /* SampleFreqSet_814EDC0(r0 = sound mode) -> r0 = return address */
 Next SampleFreqSet_814EDC0(void) {
-    u32 return_address = LR;      /* the original pops it into r0 to return */
+    u32 return_address = LR; /* the original pops it into r0 to return */
     set_sample_frequency(R0);
     R0 = return_address;
     RETURN_TO_CALLER();
@@ -23758,18 +24912,18 @@ Next SampleFreqSet_814EDC0(void) {
  * set_sample_frequency reports no leftover values or flags: after it, this function returns its own
  * values and the flags of an equal compare. */
 
-#define SOUND_STATE_MAGIC 0x68736D53u   /* "Smsh": the sound state block is initialised */
+#define SOUND_STATE_MAGIC 0x68736D53u /* "Smsh": the sound state block is initialised */
 
 enum {
-    MODE_REVERB_FIELD = 0xFF,           /* reverb setting; zero leaves it alone */
+    MODE_REVERB_FIELD = 0xFF, /* reverb setting; zero leaves it alone */
     MODE_REVERB_VALUE = 0x7F,
     MODE_MAX_CHANNELS_FIELD = 0xF00,
     MODE_MAX_CHANNELS_SHIFT = 8,
     MODE_VOLUME_FIELD = 0xF000,
     MODE_VOLUME_SHIFT = 12,
-    MODE_BIAS_SELECT = 0xB00000,        /* any of these bits: rewrite the PWM resolution */
+    MODE_BIAS_SELECT = 0xB00000, /* any of these bits: rewrite the PWM resolution */
     MODE_BIAS_VALUE = 0x300000,
-    MODE_BIAS_SHIFT = 14,               /* brings the value to bits 6-7 of the bias high byte */
+    MODE_BIAS_SHIFT = 14, /* brings the value to bits 6-7 of the bias high byte */
     MODE_FREQUENCY_FIELD = 0xF0000,
     BIAS_KEPT_BITS = 0x3F,
     SOUND_CHANNEL_COUNT = 12,
@@ -23800,7 +24954,7 @@ M4AControlResult sound_setM4AControl_core(u32 control, u32 passthrough) {
 
     if (magic != SOUND_STATE_MAGIC) {
         /* Not initialised: nothing is written. Flags are those of comparing with the magic word. */
-        return (M4AControlResult){ magic, passthrough, magic, SOUND_STATE_MAGIC, magic - SOUND_STATE_MAGIC };
+        return (M4AControlResult){magic, passthrough, magic, SOUND_STATE_MAGIC, magic - SOUND_STATE_MAGIC};
     }
 
     /* Mark the block busy (magic + 1) while it is being updated. */
@@ -23809,19 +24963,22 @@ M4AControlResult sound_setM4AControl_core(u32 control, u32 passthrough) {
     u32 scratch = magic;
     u32 address_left = passthrough;
 
-    if (control & MODE_REVERB_FIELD)
+    if (control & MODE_REVERB_FIELD) {
         state->Reverb = control & MODE_REVERB_VALUE;
+    }
 
     /* A new channel count also silences every channel. */
     if (control & MODE_MAX_CHANNELS_FIELD) {
         state->MaxChannels = (control & MODE_MAX_CHANNELS_FIELD) >> MODE_MAX_CHANNELS_SHIFT;
-        for (u32 i = 0; i < SOUND_CHANNEL_COUNT; i++)
+        for (u32 i = 0; i < SOUND_CHANNEL_COUNT; i++) {
             state->Channels[i].Status = 0;
+        }
         scratch = 0;
     }
 
-    if (control & MODE_VOLUME_FIELD)
+    if (control & MODE_VOLUME_FIELD) {
         state->MasterVolume = (control & MODE_VOLUME_FIELD) >> MODE_VOLUME_SHIFT;
+    }
 
     if (control & MODE_BIAS_SELECT) {
         volatile u8 *bias_high = (volatile u8 *)&REG_SOUNDBIAS + 1;
@@ -23830,13 +24987,14 @@ M4AControlResult sound_setM4AControl_core(u32 control, u32 passthrough) {
         address_left = (uintptr_t)bias_high;
     }
 
-    if (control & MODE_FREQUENCY_FIELD)
+    if (control & MODE_FREQUENCY_FIELD) {
         set_sample_frequency(control & MODE_FREQUENCY_FIELD);
+    }
 
     state->Magic = SOUND_STATE_MAGIC;
 
     /* Flags of an equal compare. */
-    return (M4AControlResult){ scratch, address_left, 0, 0, 0 };
+    return (M4AControlResult){scratch, address_left, 0, 0, 0};
 }
 
 /* sound_setM4AControl_814EE2C: r0 = control word, r2 = passed through when unchanged. */
@@ -23851,27 +25009,28 @@ Next sound_setM4AControl_814EE2C(void) {
 
 /* ── rfu_disconnectAllSlots ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfufunc_tailCallStub_814DA64_result_rfu_disconnectAllSlots;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_rfufunc_tailCallStub_814DA64_result_rfu_disconnectAllSlots;
 /* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
-static inline call_rfufunc_tailCallStub_814DA64_result_rfu_disconnectAllSlots call_rfufunc_tailCallStub_814DA64_rfu_disconnectAllSlots(u32 r0, u32 r1, u32 r4) {
+static inline call_rfufunc_tailCallStub_814DA64_result_rfu_disconnectAllSlots
+call_rfufunc_tailCallStub_814DA64_rfu_disconnectAllSlots(u32 r0, u32 r1, u32 r4) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
     GUEST_CALL(rfufunc_tailCallStub_814DA64);
-    return (call_rfufunc_tailCallStub_814DA64_result_rfu_disconnectAllSlots){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_rfufunc_tailCallStub_814DA64_result_rfu_disconnectAllSlots){R2, R3, R4,  R5,  R6, R7,
+                                                                             R8, R9, R10, R11, R12};
 }
 
 /* This is the m4a engine's SoundClear, despite the rfu_ label. */
-#define SOUND_INFO_ID        0x68736D53  /* "Smsh": sound info is valid and unlocked */
-#define SOUND_CGB_CHANS      0x1C        /* pointer to the CGB channel array */
-#define SOUND_CGB_OSC_OFF    0x2C        /* callback: silence one CGB oscillator */
-#define SOUND_DIRECT_CHANS   0x50        /* direct-sound channel array */
-#define SOUND_CHANNEL_SIZE   0x40
+#define SOUND_INFO_ID      0x68736D53 /* "Smsh": sound info is valid and unlocked */
+#define SOUND_CGB_CHANS    0x1C       /* pointer to the CGB channel array */
+#define SOUND_CGB_OSC_OFF  0x2C       /* callback: silence one CGB oscillator */
+#define SOUND_DIRECT_CHANS 0x50       /* direct-sound channel array */
+#define SOUND_CHANNEL_SIZE 0x40
 
-enum {
-    DIRECT_CHANNEL_COUNT = 12,
-    CGB_CHANNEL_COUNT = 4
-};
+enum { DIRECT_CHANNEL_COUNT = 12, CGB_CHANNEL_COUNT = 4 };
 
 /* Silence every sound channel, unless the sound engine is locked or not set up. */
 static void sound_clear_all_channels(void) {
@@ -23881,9 +25040,10 @@ static void sound_clear_all_channels(void) {
     u32 cgbChannel;
     s32 i;
 
-    if (ident != SOUND_INFO_ID)
+    if (ident != SOUND_INFO_ID) {
         return;
-    soundInfo->unk_00 = ident + 1;   /* lock */
+    }
+    soundInfo->unk_00 = ident + 1; /* lock */
 
     /* A status byte of 0 stops a channel. */
     channel = (u32)(uintptr_t)soundInfo + SOUND_DIRECT_CHANS;
@@ -23894,7 +25054,7 @@ static void sound_clear_all_channels(void) {
 
     cgbChannel = soundInfo->unk_1C;
     if (cgbChannel != 0) {
-        u32 number;   /* CGB channels are numbered 1 to 4 */
+        u32 number; /* CGB channels are numbered 1 to 4 */
 
         for (number = 1; number <= CGB_CHANNEL_COUNT; number++) {
             u32 oscOff = soundInfo->unk_2C;
@@ -23905,12 +25065,12 @@ static void sound_clear_all_channels(void) {
         }
     }
 
-    soundInfo->unk_00 = SOUND_INFO_ID;   /* unlock */
+    soundInfo->unk_00 = SOUND_INFO_ID; /* unlock */
 }
 
 /* rfu_disconnectAllSlots() */
 Next rfu_disconnectAllSlots(void) {
-    u32 savedR4 = R4;   /* the callee wrapper uses r4; the caller expects it back */
+    u32 savedR4 = R4; /* the callee wrapper uses r4; the caller expects it back */
     sound_clear_all_channels();
     R4 = savedR4;
     RETURN_TO_CALLER();
@@ -23918,23 +25078,25 @@ Next rfu_disconnectAllSlots(void) {
 
 /* ── m4aSoundVSyncOn_814EF94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r12; } call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94;
+typedef struct {
+    u32 r0, r2, r3, r4, r12;
+} call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94;
 /* register form: generated wrapper: divsi3_814DA9C has no typed C interface yet */
-static inline call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94 call_divsi3_814DA9C_m4aSoundVSyncOn_814EF94(u32 r0, u32 r1) {
+static inline call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94 call_divsi3_814DA9C_m4aSoundVSyncOn_814EF94(u32 r0,
+                                                                                                             u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(divsi3_814DA9C);
-    return (call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94){ R0, R2, R3, R4, R12 };
+    return (call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94){R0, R2, R3, R4, R12};
 }
 
-#define SOUND_INFO_ID_m4aSoundVSyncOn_814EF94        0x68736D53u   /* "Smsh" */
-#define SOUND_INFO_DMA_COUNT 4             /* u8 field of the sound info */
-#define SOUND_INFO_SAMPLES   0x10          /* PCM samples per V-blank */
-#define SOUND_DMA_RESTART    0xB600        /* enable, FIFO timing, 32-bit, repeat */
-#define CYCLES_PER_FRAME     0x44940
-#define VSYNC_LINE           0x9F          /* last visible scanline */
-#define TIMER_ENABLE         0x80
-
+#define SOUND_INFO_ID_m4aSoundVSyncOn_814EF94 0x68736D53u /* "Smsh" */
+#define SOUND_INFO_DMA_COUNT                  4           /* u8 field of the sound info */
+#define SOUND_INFO_SAMPLES                    0x10        /* PCM samples per V-blank */
+#define SOUND_DMA_RESTART                     0xB600      /* enable, FIFO timing, 32-bit, repeat */
+#define CYCLES_PER_FRAME                      0x44940
+#define VSYNC_LINE                            0x9F /* last visible scanline */
+#define TIMER_ENABLE                          0x80
 
 /* Restart PCM sound output, timed to the V-blank, unless the driver ID is already "Smsh".
  * r1 is returned unchanged on that early path. */
@@ -23944,7 +25106,7 @@ SoundVSyncOnResult sound_vsync_on_m4aSoundVSyncOn_814EF94(u32 r1) {
 
     if (id == SOUND_INFO_ID_m4aSoundVSyncOn_814EF94) {
         /* flags of the equal compare: Z and C set, V clear */
-        return (SoundVSyncOnResult){ r1, sound_info, id, 0, true, false };
+        return (SoundVSyncOnResult){r1, sound_info, id, 0, true, false};
     }
 
     /* restart the two sound DMA channels (DMA2 control is 0xC past DMA1) */
@@ -23965,20 +25127,19 @@ SoundVSyncOnResult sound_vsync_on_m4aSoundVSyncOn_814EF94(u32 r1) {
     }
 
     /* Timer 0 overflows once per PCM sample */
-    call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94 period = call_divsi3_814DA9C_m4aSoundVSyncOn_814EF94(CYCLES_PER_FRAME, samples_per_vblank);
+    call_divsi3_814DA9C_result_m4aSoundVSyncOn_814EF94 period =
+        call_divsi3_814DA9C_m4aSoundVSyncOn_814EF94(CYCLES_PER_FRAME, samples_per_vblank);
     ST16(A_Timer0Counter_Reload, 0u - period.r0);
     ST16(A_Timer0Control, TIMER_ENABLE);
 
     /* N/Z come from loading TIMER_ENABLE; C/V from negating the period */
-    return (SoundVSyncOnResult){
-        A_Timer0Control, period.r2, period.r3,
-        TIMER_ENABLE, period.r0 == 0, period.r0 == 0x80000000u
-    };
+    return (SoundVSyncOnResult){A_Timer0Control, period.r2,      period.r3,
+                                TIMER_ENABLE,    period.r0 == 0, period.r0 == 0x80000000u};
 }
 
 /* m4aSoundVSyncOn() -> nz c v r1 r2 r3 (r12 and lr are as the divide call leaves them) */
 Next m4aSoundVSyncOn_814EF94(void) {
-    u32 return_address = LR;      /* the original pops it into r0 to return */
+    u32 return_address = LR; /* the original pops it into r0 to return */
     SoundVSyncOnResult r = sound_vsync_on_m4aSoundVSyncOn_814EF94(R1);
     R0 = return_address;
     R1 = r.r1, R2 = r.r2, R3 = r.r3;
@@ -23990,9 +25151,9 @@ Next m4aSoundVSyncOn_814EF94(void) {
 
 /* ── m4aSoundVSync ── */
 /* Offsets within the M4A driver state block (byte_3007FF0 holds a pointer to it). */
-#define SOUNDINFO_MAGIC       0    /* u32: driver stamp, checked against the seed */
-#define SOUNDINFO_FRAMES_LEFT 4    /* u8: VSyncs left before the DMA rekick */
-#define SOUNDINFO_PERIOD      0xB  /* u8: value the frame counter reloads to */
+#define SOUNDINFO_MAGIC       0   /* u32: driver stamp, checked against the seed */
+#define SOUNDINFO_FRAMES_LEFT 4   /* u8: VSyncs left before the DMA rekick */
+#define SOUNDINFO_PERIOD      0xB /* u8: value the frame counter reloads to */
 
 /* The guard passes while (stamp + seed) wraps to 0 or 1, i.e. while the
  * driver has stamped the state block with its magic value. */
@@ -24012,9 +25173,9 @@ Next m4aSoundVSyncOn_814EF94(void) {
  * flag_lhs/flag_rhs hold the ADDS operand pair for whichever exit was taken, so
  * the branch-free adapter reproduces N/Z/C/V with a single SET_FLAGS_ADD. */
 typedef struct {
-    u32 aux_value;     /* secondary result slot */
-    u32 aux_ptr;       /* pointer result slot */
-    u32 passthrough;   /* the incoming spare argument, or a rekick value */
+    u32 aux_value;   /* secondary result slot */
+    u32 aux_ptr;     /* pointer result slot */
+    u32 passthrough; /* the incoming spare argument, or a rekick value */
     u32 flag_lhs;
     u32 flag_rhs;
 } SoundVSyncExit;
@@ -24030,10 +25191,10 @@ static SoundVSyncExit m4a_sound_vsync_body(u32 passthrough_arg) {
     /* Without the driver's stamp in the state block there is nothing to do. */
     u32 magic = LD32(state + SOUNDINFO_MAGIC) + VSYNC_MAGIC_SEED;
     if (magic > 1) {
-        out.aux_value = VSYNC_MAGIC_SEED;   /* the seed constant is the last value in this slot */
+        out.aux_value = VSYNC_MAGIC_SEED; /* the seed constant is the last value in this slot */
         out.aux_ptr = state;
-        out.passthrough = passthrough_arg;  /* untouched on this path */
-        out.flag_lhs = magic;               /* CMP magic, #1 */
+        out.passthrough = passthrough_arg; /* untouched on this path */
+        out.flag_lhs = magic;              /* CMP magic, #1 */
         out.flag_rhs = 0xFFFFFFFFu;
         return out;
     }
@@ -24044,10 +25205,10 @@ static SoundVSyncExit m4a_sound_vsync_body(u32 passthrough_arg) {
     ST8(state + SOUNDINFO_FRAMES_LEFT, old_count - 1);
     u32 count_test = LD8(state + SOUNDINFO_FRAMES_LEFT) << 24; /* tested as signed */
     if ((s32)count_test > 0) {
-        out.aux_value = old_count;          /* pre-decrement value */
+        out.aux_value = old_count; /* pre-decrement value */
         out.aux_ptr = state;
-        out.passthrough = passthrough_arg;  /* untouched on this path */
-        out.flag_lhs = 0xFFFFFFFFu;         /* CMP count, #0 */
+        out.passthrough = passthrough_arg; /* untouched on this path */
+        out.flag_lhs = 0xFFFFFFFFu;        /* CMP count, #0 */
         out.flag_rhs = count_test + 1;
         return out;
     }
@@ -24056,11 +25217,13 @@ static SoundVSyncExit m4a_sound_vsync_body(u32 passthrough_arg) {
     ST8(state + SOUNDINFO_FRAMES_LEFT, LD8(state + SOUNDINFO_PERIOD));
 
     u32 dma1_wcount = A_DMA1WordCount;
-    if ((LD32(dma1_wcount) & DMA_WCOUNT_ENABLE) != 0)
+    if ((LD32(dma1_wcount) & DMA_WCOUNT_ENABLE) != 0) {
         ST32(dma1_wcount, DMA_WCOUNT_RELOAD);
+    }
     u32 dma2_wcount = A_DMA2WordCount;
-    if ((LD32(dma2_wcount) & DMA_WCOUNT_ENABLE) != 0)
+    if ((LD32(dma2_wcount) & DMA_WCOUNT_ENABLE) != 0) {
         ST32(dma2_wcount, DMA_WCOUNT_RELOAD);
+    }
 
     u32 dma1_ctrl = A_DMA1Control;
     u32 dma2_ctrl = A_DMA2Control;
@@ -24069,10 +25232,10 @@ static SoundVSyncExit m4a_sound_vsync_body(u32 passthrough_arg) {
     ST16(dma1_ctrl, DMA_CTRL_RESTART);
     ST16(dma2_ctrl, DMA_CTRL_RESTART);
 
-    out.aux_value = dma2_ctrl;              /* the rekick sequence leaves the channel 2 control word here */
-    out.aux_ptr = dma1_ctrl;                /* and the channel 1 control word here */
+    out.aux_value = dma2_ctrl; /* the rekick sequence leaves the channel 2 control word here */
+    out.aux_ptr = dma1_ctrl;   /* and the channel 1 control word here */
     out.passthrough = DMA_CTRL_RESTART;
-    out.flag_lhs = DMA_CTRL_RESTART;        /* MOVS of the restart word */
+    out.flag_lhs = DMA_CTRL_RESTART; /* MOVS of the restart word */
     out.flag_rhs = 0;
     return out;
 }
@@ -24108,13 +25271,10 @@ static inline void call_mplay_trackHandler_814ECB4(u32 arg0, u32 arg4) {
  * end. If the tag does not match, or the count is 0, the driver is left
  * completely untouched.
  */
-#define MPLAY_TAG          0x68736D53u      /* "Shsm" structure tag */
-#define MPLAY_STATUS_PAUSE 0x80000000u      /* player status: not playing yet */
+#define MPLAY_TAG          0x68736D53u /* "Shsm" structure tag */
+#define MPLAY_STATUS_PAUSE 0x80000000u /* player status: not playing yet */
 
-enum {
-    MPLAY_MAX_TRACKS = 0x10,
-    MPLAY_TRACK_SIZE = 0x50
-};
+enum { MPLAY_MAX_TRACKS = 0x10, MPLAY_TRACK_SIZE = 0x50 };
 
 /* One track slot, layout as this function uses it: only the first byte is cleared. */
 typedef u8 MPlayTrack[MPLAY_TRACK_SIZE];
@@ -24131,14 +25291,17 @@ static u32 mplay_link_player(Rec_mplay_link_player_player *player, MPlayTrack *t
     MPlayTrack *track;
     u32 queued_player;
 
-    if (count == 0)
-        return caller_value;                /* nothing to link */
-    if (count > MPLAY_MAX_TRACKS)
+    if (count == 0) {
+        return caller_value; /* nothing to link */
+    }
+    if (count > MPLAY_MAX_TRACKS) {
         count = MPLAY_MAX_TRACKS;
+    }
 
     driver = driver_slot->driver;
-    if (driver->unk_00 != MPLAY_TAG)
-        return caller_value;                /* driver not initialised */
+    if (driver->unk_00 != MPLAY_TAG) {
+        return caller_value; /* driver not initialised */
+    }
 
     /* Claim the driver while linking (tag word + 1). */
     driver->unk_00++;
@@ -24146,13 +25309,14 @@ static u32 mplay_link_player(Rec_mplay_link_player_player *player, MPlayTrack *t
     /* Initialise the player's track structures. */
     call_mplay_trackHandler_814ECB4((uintptr_t)player, count);
 
-    player->unk_2C = (uintptr_t)tracks;    /* track list base */
-    player->unk_08 = count;                     /* active track count */
-    player->unk_04 = MPLAY_STATUS_PAUSE;        /* player status word */
+    player->unk_2C = (uintptr_t)tracks;  /* track list base */
+    player->unk_08 = count;              /* active track count */
+    player->unk_04 = MPLAY_STATUS_PAUSE; /* player status word */
 
     /* Clear the first byte of every track slot. */
-    for (track = tracks; count != 0; track++, count--)
+    for (track = tracks; count != 0; track++, count--) {
         (*track)[0] = 0;
+    }
 
     /* If the driver still holds a queued player, hand its saved state to
      * the new player before dropping it. */
@@ -24183,9 +25347,14 @@ Next mplay_initPlayer(void) {
 
 /* ── sound_814F104 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_stopAllChannelsInBank_814E4DC_result;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sound_stopAllChannelsInBank_814E4DC_result;
 /* register form: generated wrapper: sound_stopAllChannelsInBank_814E4DC has no typed C interface yet */
-static inline call_sound_stopAllChannelsInBank_814E4DC_result call_sound_stopAllChannelsInBank_814E4DC(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_sound_stopAllChannelsInBank_814E4DC_result call_sound_stopAllChannelsInBank_814E4DC(u32 r1, u32 r2,
+                                                                                                       u32 r7, u32 r8,
+                                                                                                       u32 r9, u32 r11,
+                                                                                                       u32 r12) {
     R1 = r1;
     R2 = r2;
     R7 = r7;
@@ -24194,36 +25363,39 @@ static inline call_sound_stopAllChannelsInBank_814E4DC_result call_sound_stopAll
     R11 = r11;
     R12 = r12;
     GUEST_CALL(sound_stopAllChannelsInBank_814E4DC);
-    return (call_sound_stopAllChannelsInBank_814E4DC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sound_stopAllChannelsInBank_814E4DC_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct { u32 r1, r2, r5, r12; bool z, n, c, v; } call_sound_setM4AControl_814EE2C_result;
+typedef struct {
+    u32 r1, r2, r5, r12;
+    bool z, n, c, v;
+} call_sound_setM4AControl_814EE2C_result;
 /* register form: generated wrapper: sound_setM4AControl_814EE2C has no typed C interface yet */
 static inline call_sound_setM4AControl_814EE2C_result call_sound_setM4AControl_814EE2C(u32 r0) {
     R0 = r0;
     GUEST_CALL(sound_setM4AControl_814EE2C);
-    return (call_sound_setM4AControl_814EE2C_result){ R1, R2, R5, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sound_setM4AControl_814EE2C_result){
+        R1, R2, R5, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* sound_814F104: 0814F104-0814F1E8 THUMB, bn6f libs.s:24790 Sets up a sound channel from its rom
  * descriptor and stops its slots. Callers that branch on flags after this call must be checked for
  * that path. Assumes the callees preserve r4-r6 and r8, as the original's own loop relies on. */
 
-#define SND_STATE_MAGIC        0x68736D53u  /* channel is initialised; bumped while working */
-#define SND_CH_ROM_PTR         0x00         /* word */
-#define SND_CH_HOLD            0x04         /* word; halfword at +4 is also tested */
-#define SND_CH_CHANNEL_COUNT   0x08         /* byte: number of slots to process */
-#define SND_CH_PRIORITY        0x09         /* byte */
-#define SND_CH_ACTIVE          0x0B         /* byte */
-#define SND_CH_SLOTS           0x2C         /* word: pointer to the slot array */
-#define SND_CH_TABLE           0x30         /* word */
-#define SND_CH_STATE           0x34         /* word: SND_STATE_MAGIC when initialised */
-#define SND_SLOT_STATUS        0x00         /* byte */
-#define SND_SLOT_ARG           0x20         /* word */
-#define SND_SLOT_DATA          0x40         /* word */
+#define SND_STATE_MAGIC        0x68736D53u /* channel is initialised; bumped while working */
+#define SND_CH_ROM_PTR         0x00        /* word */
+#define SND_CH_HOLD            0x04        /* word; halfword at +4 is also tested */
+#define SND_CH_CHANNEL_COUNT   0x08        /* byte: number of slots to process */
+#define SND_CH_PRIORITY        0x09        /* byte */
+#define SND_CH_ACTIVE          0x0B        /* byte */
+#define SND_CH_SLOTS           0x2C        /* word: pointer to the slot array */
+#define SND_CH_TABLE           0x30        /* word */
+#define SND_CH_STATE           0x34        /* word: SND_STATE_MAGIC when initialised */
+#define SND_SLOT_STATUS        0x00        /* byte */
+#define SND_SLOT_ARG           0x20        /* word */
+#define SND_SLOT_DATA          0x40        /* word */
 #define SND_SLOT_SIZE          0x50
 #define SND_SLOT_STATUS_ACTIVE 0xC0
-
 
 typedef struct {
     u32 r2, r9, r11, r12; /* registers the stop wrapper leaves for the next call */
@@ -24232,8 +25404,7 @@ typedef struct {
 /* Stops one slot. The wrapper's returned registers feed the next call. */
 static void stop_slot(u32 slot, u32 rom, StopRegs *regs) {
     call_sound_stopAllChannelsInBank_814E4DC_result ret =
-        call_sound_stopAllChannelsInBank_814E4DC(slot, regs->r2, rom, 0,
-                                                 regs->r9, regs->r11, regs->r12);
+        call_sound_stopAllChannelsInBank_814E4DC(slot, regs->r2, rom, 0, regs->r9, regs->r11, regs->r12);
     regs->r2 = ret.r2;
     regs->r9 = ret.r9;
     regs->r11 = ret.r11;
@@ -24242,14 +25413,14 @@ static void stop_slot(u32 slot, u32 rom, StopRegs *regs) {
 
 /* True when the channel's slot flags or hold timer say it is still playing. */
 static bool channel_is_busy(Rec_channel_is_busy_ch *ch) {
-    if (ch->unk_00 != 0 &&
-        (ch->unk_2C->unk_00 & 0x40) != 0)
+    if (ch->unk_00 != 0 && (ch->unk_2C->unk_00 & 0x40) != 0) {
         return true;
+    }
     return ch->unk_04_u16 != 0 && (s32)ch->unk_04 >= 0;
 }
 
 SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader *rom, u32 entry_r2, u32 entry_r7,
-                                           u32 entry_r8, u32 r9, u32 r11, u32 r12) {
+                                    u32 entry_r8, u32 r9, u32 r11, u32 r12) {
     SoundSetupResult out;
     StopRegs regs;
     u32 romLimit, pri, count, channels, slot, index, gate;
@@ -24308,7 +25479,7 @@ SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader 
     while (index < count && index < channels) {
         stop_slot(slot, (u32)(uintptr_t)rom, &regs);
         ST8(slot + SND_SLOT_STATUS, SND_SLOT_STATUS_ACTIVE);
-        ST32(slot + SND_SLOT_ARG, 0);            /* r8 is 0 for this pass */
+        ST32(slot + SND_SLOT_ARG, 0); /* r8 is 0 for this pass */
         ST32(slot + SND_SLOT_DATA, LD32((u32)(uintptr_t)rom + oRomStructLike81B820C_UnkPtrArr_08 + index * 4));
         index++;
         slot += SND_SLOT_SIZE;
@@ -24328,7 +25499,7 @@ SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader 
         call_sound_setM4AControl_814EE2C_result m4 = call_sound_setM4AControl_814EE2C(gate);
         out.r1 = m4.r1;
         regs.r2 = m4.r2;
-        out.flag_a = 0;   /* placeholder: the callee's flags are not reproduced (see note) */
+        out.flag_a = 0; /* placeholder: the callee's flags are not reproduced (see note) */
         out.flag_b = 0;
     } else {
         out.r1 = gate;
@@ -24342,8 +25513,9 @@ SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader 
 }
 
 Next sound_814F104(void) {
-    SoundSetupResult res = sound_814F104_body(G(Rec_channel_is_busy_ch, R0), G(SongStartHeader, R1), R2, R7, R8, R9, R11, R12);
-    R3 = res.r8;   /* the original pops its saved r8 into r3 */
+    SoundSetupResult res =
+        sound_814F104_body(G(Rec_channel_is_busy_ch, R0), G(SongStartHeader, R1), R2, R7, R8, R9, R11, R12);
+    R3 = res.r8; /* the original pops its saved r8 into r3 */
     R7 = res.r7;
     R8 = res.r8;
     RETURN_TO_CALLER();
@@ -24351,9 +25523,13 @@ Next sound_814F104(void) {
 
 /* ── sound_musicPlayerSetStopFlag_814F1E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8;
 /* register form: generated wrapper: sound_stopAllChannelsInBank_814E4DC has no typed C interface yet */
-static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8 call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8
+call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9,
+                                                                              u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
     R7 = r7;
@@ -24362,24 +25538,26 @@ static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerS
     R11 = r11;
     R12 = r12;
     GUEST_CALL(sound_stopAllChannelsInBank_814E4DC);
-    return (call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-#define MUSIC_PLAYER_ID      0x68736D53u  /* "Smsh": the player is valid and not locked */
-#define MUSIC_PLAYER_STATUS  0x04
-#define MUSIC_PLAYER_TRACKS  0x08         /* number of tracks */
+#define MUSIC_PLAYER_ID        0x68736D53u /* "Smsh": the player is valid and not locked */
+#define MUSIC_PLAYER_STATUS    0x04
+#define MUSIC_PLAYER_TRACKS    0x08 /* number of tracks */
 #define MUSIC_PLAYER_TRACK_PTR 0x2C
-#define MUSIC_PLAYER_IDENT   0x34
-#define MUSIC_PLAYER_STOPPED 0x80000000u
-#define MUSIC_TRACK_SIZE     0x50
+#define MUSIC_PLAYER_IDENT     0x34
+#define MUSIC_PLAYER_STOPPED   0x80000000u
+#define MUSIC_TRACK_SIZE       0x50
 
 /* Stop a music player: flag it as stopped and silence the channels of every track. The player is
  * locked (ident + 1) while this runs; nothing happens if it is already locked or not initialised.
  * r2..r12 are only handed on to the channel-stopping routine, from one track to the next. */
 u32 stop_music_player(Rec_stop_music_player_player *player, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 ident = player->unk_34;
-    if (ident != MUSIC_PLAYER_ID)
+    if (ident != MUSIC_PLAYER_ID) {
         return ident;
+    }
 
     player->unk_34 = ident + 1;
     player->unk_04 = player->unk_04 | MUSIC_PLAYER_STOPPED;
@@ -24390,7 +25568,8 @@ u32 stop_music_player(Rec_stop_music_player_player *player, u32 r2, u32 r7, u32 
 
     for (; tracksLeft != 0; tracksLeft--, track += MUSIC_TRACK_SIZE) {
         call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8 regs =
-            call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(track, r2, r7, r8, r9, r11, r12);
+            call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(track, r2, r7, r8, r9, r11,
+                                                                                          r12);
         r1 = regs.r1;
         r2 = regs.r2;
         r7 = regs.r7;
@@ -24412,9 +25591,13 @@ Next sound_musicPlayerSetStopFlag_814F1E8(void) {
 
 /* ── sound_main_tickFadesAndStopBank_814F228 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228;
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228;
 /* register form: generated wrapper: sound_stopAllChannelsInBank_814E4DC has no typed C interface yet */
-static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228 call_sound_stopAllChannelsInBank_814E4DC_sound_main_tickFadesAndStopBank_814F228(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228
+call_sound_stopAllChannelsInBank_814E4DC_sound_main_tickFadesAndStopBank_814F228(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9,
+                                                                                 u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
     R7 = r7;
@@ -24423,7 +25606,8 @@ static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFad
     R11 = r11;
     R12 = r12;
     GUEST_CALL(sound_stopAllChannelsInBank_814E4DC);
-    return (call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sound_stopAllChannelsInBank_814E4DC_result_sound_main_tickFadesAndStopBank_814F228){
+        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 typedef struct {
@@ -24435,10 +25619,8 @@ typedef struct {
     bool stopped;
 } SoundFadeResult;
 
-static SoundFadeResult tick_sound_fade(Rec_tick_sound_fade_player *player, u32 initialMask,
-                                       u32 initialCounter, u32 arg7,
-                                       u32 arg8, u32 arg9, u32 arg11,
-                                       u32 arg12, u32 returnAddress) {
+static SoundFadeResult tick_sound_fade(Rec_tick_sound_fade_player *player, u32 initialMask, u32 initialCounter,
+                                       u32 arg7, u32 arg8, u32 arg9, u32 arg11, u32 arg12, u32 returnAddress) {
     enum {
         FADE_KEEP_BANKS = 1,
         FADE_IN = 2,
@@ -24450,20 +25632,20 @@ static SoundFadeResult tick_sound_fade(Rec_tick_sound_fade_player *player, u32 i
     };
 
     u16 interval = LD16((u32)(uintptr_t)player + 0x24);
-    SoundFadeResult result = {
-        returnAddress, interval, initialMask, initialCounter, 0, false
-    };
+    SoundFadeResult result = {returnAddress, interval, initialMask, initialCounter, 0, false};
 
-    if (interval == 0)
+    if (interval == 0) {
         return result;
+    }
 
     u16 ticksLeft = LD16((u32)(uintptr_t)player + 0x26) - 1;
     ST16((u32)(uintptr_t)player + 0x26, ticksLeft);
     result.mask = 0xFFFF;
     result.counter = ticksLeft;
     result.ticksLeft = ticksLeft;
-    if (ticksLeft != 0)
+    if (ticksLeft != 0) {
         return result;
+    }
 
     ST16((u32)(uintptr_t)player + 0x26, interval);
     u16 fade = LD16((u32)(uintptr_t)player + 0x28);
@@ -24504,8 +25686,9 @@ static SoundFadeResult tick_sound_fade(Rec_tick_sound_fade_player *player, u32 i
                 arg11 = stopped.r11;
                 arg12 = stopped.r12;
 
-                if (!(LD16((u32)(uintptr_t)player + 0x28) & FADE_KEEP_BANKS))
+                if (!(LD16((u32)(uintptr_t)player + 0x28) & FADE_KEEP_BANKS)) {
                     ST8(bank, 0);
+                }
             }
 
             R4 = saved4;
@@ -24569,39 +25752,41 @@ Next sound_main_tickFadesAndStopBank_814F228(void) {
  * Note: the list of bn6f oStruct_* names for these offsets was not supplied, so the
  * unk_* fields of Rec_apply_pitch_and_volume_track are used. */
 
-#define TRACK_FLAG_VOLUME       0x01  /* volume dirty */
-#define TRACK_FLAG_PITCH        0x04  /* pitch dirty */
-#define TRACK_DIRTY_BITS        (TRACK_FLAG_VOLUME | TRACK_FLAG_PITCH)
+#define TRACK_FLAG_VOLUME 0x01 /* volume dirty */
+#define TRACK_FLAG_PITCH  0x04 /* pitch dirty */
+#define TRACK_DIRTY_BITS  (TRACK_FLAG_VOLUME | TRACK_FLAG_PITCH)
 
-#define TRACK_MODE_PAN_EXTRA    2     /* mode 2: unk_16 is added to the pan */
+#define TRACK_MODE_PAN_EXTRA 2 /* mode 2: unk_16 is added to the pan */
 
-#define PAN_HALF_RANGE          0x80  /* pan runs -0x80..0x7F, centred on 0 */
-#define PAN_MIN                 (-PAN_HALF_RANGE)
-#define PAN_MAX                 0x7F
-#define PAN_BASE_WEIGHT         2     /* unk_14 counts twice in the pan */
-#define PITCH_BASE_SCALE        4
-#define PITCH_OCTAVE_UNIT       0x100 /* one octave in pitch units (pitch >> 8 is the high byte) */
-#define PITCH_EXTRA_SCALE       0x10  /* mode 0: unk_16 scaled into the pitch */
-#define RAGE_VOLUME_BASE        0x80  /* Beast-Out rage offset base for the volume */
+#define PAN_HALF_RANGE    0x80 /* pan runs -0x80..0x7F, centred on 0 */
+#define PAN_MIN           (-PAN_HALF_RANGE)
+#define PAN_MAX           0x7F
+#define PAN_BASE_WEIGHT   2 /* unk_14 counts twice in the pan */
+#define PITCH_BASE_SCALE  4
+#define PITCH_OCTAVE_UNIT 0x100 /* one octave in pitch units (pitch >> 8 is the high byte) */
+#define PITCH_EXTRA_SCALE 0x10  /* mode 0: unk_16 scaled into the pitch */
+#define RAGE_VOLUME_BASE  0x80  /* Beast-Out rage offset base for the volume */
 
 /* Values the caller reads back: the pitch (or the flag byte when pitch is not dirty),
  * the flag byte, and the carry flag. */
 typedef struct {
     u32 pitch_or_flags;
     u32 flags;
-    u32 carry;   /* 0 or 1; the adapter sets C from it with CMP(carry, 1) */
+    u32 carry; /* 0 or 1; the adapter sets C from it with CMP(carry, 1) */
 } NoteUpdate;
 
 /* Pan from the pan fields, clamped to PAN_MIN..PAN_MAX. */
 static s32 note_pan(Rec_apply_pitch_and_volume_track *track, u8 mode) {
-    s32 pan = track->unk_14 * PAN_BASE_WEIGHT
-            + track->unk_15;
-    if (mode == TRACK_MODE_PAN_EXTRA)
+    s32 pan = track->unk_14 * PAN_BASE_WEIGHT + track->unk_15;
+    if (mode == TRACK_MODE_PAN_EXTRA) {
         pan += track->unk_16;
-    if (pan < PAN_MIN)
+    }
+    if (pan < PAN_MIN) {
         return PAN_MIN;
-    if (pan > PAN_MAX)
+    }
+    if (pan > PAN_MAX) {
         return PAN_MAX;
+    }
     return pan;
 }
 
@@ -24613,14 +25798,14 @@ static void store_stereo_volume(Rec_apply_pitch_and_volume_track *track, s32 pan
 
 /* Pitch from the base, the modulation term, the octave terms and the fine term. */
 static s32 note_pitch(Rec_apply_pitch_and_volume_track *track, u8 mode) {
-    s32 modulation = track->unk_0F
-                   * track->unk_0E;
+    s32 modulation = track->unk_0F * track->unk_0E;
     s32 pitch = (track->unk_0C + modulation) * PITCH_BASE_SCALE;
     pitch += track->unk_0A * PITCH_OCTAVE_UNIT;
     pitch += track->unk_0B * PITCH_OCTAVE_UNIT;
     pitch += track->unk_0D;
-    if (mode == 0)
+    if (mode == 0) {
         pitch += (u32)track->unk_16 * PITCH_EXTRA_SCALE;
+    }
     return pitch;
 }
 
@@ -24631,8 +25816,9 @@ static NoteUpdate apply_pitch_and_volume(Rec_apply_pitch_and_volume_track *track
 
     if (flags & TRACK_FLAG_VOLUME) {
         u32 volume = (track->unk_12 * (u32)track->unk_13) >> 5;
-        if (mode == 1)
+        if (mode == 1) {
             volume = ((track->unk_16 + RAGE_VOLUME_BASE) * volume) >> 7;
+        }
         store_stereo_volume(track, note_pan(track, mode), volume);
     }
 
@@ -24641,13 +25827,13 @@ static NoteUpdate apply_pitch_and_volume(Rec_apply_pitch_and_volume_track *track
         track->unk_08 = pitch >> 8;
         track->unk_09 = pitch;
         out.pitch_or_flags = pitch;
-        out.carry = (pitch >> 7) & 1;  /* asr #8 leaves bit 7 in C */
+        out.carry = (pitch >> 7) & 1; /* asr #8 leaves bit 7 in C */
     } else {
         out.pitch_or_flags = flags;
-        out.carry = 1;                      /* last compare was 0 vs 0 */
+        out.carry = 1; /* last compare was 0 vs 0 */
     }
 
-    track->unk_00 = flags & ~TRACK_DIRTY_BITS;  /* clear the dirty bits */
+    track->unk_00 = flags & ~TRACK_DIRTY_BITS; /* clear the dirty bits */
     out.flags = flags;
     return out;
 }
@@ -24657,9 +25843,9 @@ Next m4a_plyNote_applyPitchAndVolume_814F2F0(void) {
     R2 = R1;
     R1 = res.pitch_or_flags;
     R3 = res.flags;
-    R0 = LR;                                        /* the original pops its return address into r0 */
-    SET_FLAGS_CMP(res.carry, 1);                    /* sets C (and V = 0) */
-    SET_FLAGS_NZ(res.flags & ~TRACK_DIRTY_BITS);    /* the last flag-setting op is the AND */
+    R0 = LR;                                     /* the original pops its return address into r0 */
+    SET_FLAGS_CMP(res.carry, 1);                 /* sets C (and V = 0) */
+    SET_FLAGS_NZ(res.flags & ~TRACK_DIRTY_BITS); /* the last flag-setting op is the AND */
     RETURN_TO_CALLER();
 }
 
@@ -24673,24 +25859,23 @@ Next m4a_plyNote_applyPitchAndVolume_814F2F0(void) {
  */
 
 enum {
-    CGB_NOISE_CHANNEL    = 4,
-    NOISE_LOWEST_KEY     = 21,     /* keys below this use the first noise entry */
-    NOISE_LAST_INDEX     = 59,
-    TONE_LOWEST_KEY      = 36,     /* keys below this use the first scale entry */
-    TONE_LAST_INDEX      = 130,
-    FINE_ADJUST_MAX      = 255,
-    SCALE_PITCH_MASK     = 0xF,
-    SCALE_OCTAVE_SHIFT   = 4,
+    CGB_NOISE_CHANNEL = 4,
+    NOISE_LOWEST_KEY = 21, /* keys below this use the first noise entry */
+    NOISE_LAST_INDEX = 59,
+    TONE_LOWEST_KEY = 36, /* keys below this use the first scale entry */
+    TONE_LAST_INDEX = 130,
+    FINE_ADJUST_MAX = 255,
+    SCALE_PITCH_MASK = 0xF,
+    SCALE_OCTAVE_SHIFT = 4,
     CGB_FREQUENCY_CENTER = 2048
 };
 
 typedef struct {
-    u32 value;         /* frequency value, or the noise table byte */
-    u32 fine_adjust;   /* fine adjustment as used after clamping the key */
+    u32 value;       /* frequency value, or the noise table byte */
+    u32 fine_adjust; /* fine adjustment as used after clamping the key */
 } CgbFreqResult;
 
-static CgbFreqResult midi_key_to_cgb_freq(u8 channel, u8 key, u8 fine_adjust)
-{
+static CgbFreqResult midi_key_to_cgb_freq(u8 channel, u8 key, u8 fine_adjust) {
     CgbFreqResult result;
 
     if (channel == CGB_NOISE_CHANNEL) {
@@ -24698,36 +25883,38 @@ static CgbFreqResult midi_key_to_cgb_freq(u8 channel, u8 key, u8 fine_adjust)
             key = 0;
         } else {
             key -= NOISE_LOWEST_KEY;
-            if (key > NOISE_LAST_INDEX)
+            if (key > NOISE_LAST_INDEX) {
                 key = NOISE_LAST_INDEX;
+            }
         }
 
-        result.value       = mplayNoteSimpleVolumeTable_81C0640[key];
+        result.value = mplayNoteSimpleVolumeTable_81C0640[key];
         result.fine_adjust = fine_adjust;
         return result;
     }
 
     if (key < TONE_LOWEST_KEY) {
-        key         = 0;
+        key = 0;
         fine_adjust = 0;
     } else {
         key -= TONE_LOWEST_KEY;
         if (key > TONE_LAST_INDEX) {
-            key         = TONE_LAST_INDEX;
+            key = TONE_LAST_INDEX;
             fine_adjust = FINE_ADJUST_MAX;
         }
     }
 
     u32 packed = byte_81C05A4[key];
-    s32 freq   = mplayNotePitchBendPool_81C0628[packed & SCALE_PITCH_MASK] >> (packed >> SCALE_OCTAVE_SHIFT);
+    s32 freq = mplayNotePitchBendPool_81C0628[packed & SCALE_PITCH_MASK] >> (packed >> SCALE_OCTAVE_SHIFT);
 
     u32 next_packed = byte_81C05A4[key + 1];
-    s32 next_freq   = mplayNotePitchBendPool_81C0628[next_packed & SCALE_PITCH_MASK] >> (next_packed >> SCALE_OCTAVE_SHIFT);
+    s32 next_freq =
+        mplayNotePitchBendPool_81C0628[next_packed & SCALE_PITCH_MASK] >> (next_packed >> SCALE_OCTAVE_SHIFT);
 
     /* linear interpolation with an 8-bit fraction */
     s32 step = fine_adjust * (next_freq - freq);
 
-    result.value       = freq + (step >> 8) + CGB_FREQUENCY_CENTER;
+    result.value = freq + (step >> 8) + CGB_FREQUENCY_CENTER;
     result.fine_adjust = fine_adjust;
     return result;
 }
@@ -24748,8 +25935,8 @@ enum {
     CHANNEL_PULSE = 2,
     CHANNEL_WAVE = 3,
 
-    CHANNEL_START_ENVELOPE = 8,  /* value written to the length/envelope byte */
-    CHANNEL_RESTART = 0x80,      /* trigger bit of the frequency/control byte */
+    CHANNEL_START_ENVELOPE = 8, /* value written to the length/envelope byte */
+    CHANNEL_RESTART = 0x80,     /* trigger bit of the frequency/control byte */
 
     /* distance in bytes from each envelope register to its trigger register */
     NR12_TO_NR14 = 2,
@@ -24786,7 +25973,7 @@ struct SoundChanResult configure_channel(u32 channel) {
         result.add_a = NR24_ADDRESS - NR22_TO_NR24;
         result.add_b = NR22_TO_NR24;
     } else if (channel == CHANNEL_WAVE) {
-        *(volatile u8 *)&REG_SOUND3CNT_L = 0;                          /* NR30: wave channel off */
+        *(volatile u8 *)&REG_SOUND3CNT_L = 0; /* NR30: wave channel off */
         result.trigger_addr = NR30_ADDRESS;
         /* Exit flags come from the equal comparison with the wave channel number
          * (Z and C set, N and V clear), which adding 1 to -1 reproduces. */
@@ -24806,7 +25993,7 @@ struct SoundChanResult configure_channel(u32 channel) {
 /* soundStartChannel_814F44C(R0 = channel number, LR = return address) → R0 = LR, R1 = trigger addr, flags */
 Next soundStartChannel_814F44C(void) {
     struct SoundChanResult result = configure_channel(R0);
-    R0 = LR;                   /* pop {r0} restores the caller's return address */
+    R0 = LR; /* pop {r0} restores the caller's return address */
     R1 = result.trigger_addr;
     SET_FLAGS_ADD(result.add_a, result.add_b);
     RETURN_TO_CALLER();
@@ -24819,8 +26006,8 @@ enum {
     PAN_MUTE_KEEP_HIGH_NIBBLE = 0xF0,
     PAN_MUTE_KEEP_LOW_NIBBLE = 0x0F,
     PAN_MUTE_KEEP_ALL = 0xFF,
-    PAN_AVG_LEVEL_MAX = 0xF,           /* the pan average is a 4-bit level */
-    VOLUME_SCALE_ROUND_BIAS = 0xF,     /* added before >> 4 so the product rounds up */
+    PAN_AVG_LEVEL_MAX = 0xF,       /* the pan average is a 4-bit level */
+    VOLUME_SCALE_ROUND_BIAS = 0xF, /* added before >> 4 so the product rounds up */
 };
 
 /* soundChannel_tickPanVolume_814F4A0: per-tick update of one sound channel's pan / volume / mute bytes.
@@ -24914,30 +26101,30 @@ static inline void call_soundStartChannel_814F44C(u32 channel) {
  * wave-RAM, and writes the emulated hardware registers. */
 
 /* Channel state offsets (r4-relative; channels are 0x40 apart) */
-#define CH_CTRL        0x00  /* control/status byte */
-#define CH_STEP_FLAGS  0x01  /* step 1/2 flags (bit3 = env enable for ch1-3) */
-#define CH_LENGTH      0x04  /* length counter */
-#define CH_LEN_RELOAD  0x05  /* length reload value */
-#define CH_ENV_DIR     0x06  /* envelope direction (0=down, 1=up) */
-#define CH_ENV_RELOAD  0x07  /* envelope reload */
-#define CH_ENV_VOL     0x09  /* current envelope volume */
-#define CH_ENV_PERIOD  0x0A  /* envelope period */
-#define CH_TIMER       0x0B  /* timer / envelope counter */
-#define CH_ENV_DIV     0x0C  /* envelope divisor */
-#define CH_FRAME_STEP  0x0D  /* frame sequencer step counter */
-#define CH_ENV_STEP    0x19  /* envelope step value (mode 1/2 target) */
-#define CH_VOLUME      0x1A  /* volume / DAC enable shadow */
-#define CH_LEFT_VOL    0x1B  /* left channel volume (NR51) */
-#define CH_RIGHT_VOL   0x1C  /* right channel volume (NR51) */
-#define CH_FLAGS       0x1D  /* internal flags: bit0=stereo, bit1=freq, bit2=? */
-#define CH_WAVE_ACTIVE 0x1E  /* wave active / trigger byte */
-#define CH_SWEEP_PER   0x1F  /* sweep period (ch1) */
-#define CH_FREQ_SHADOW 0x20  /* frequency shadow */
-#define CH_WAVE_PTR    0x24  /* wave/RAM source pointer */
-#define CH_LAST_WAVE   0x28  /* last copied wave bank pointer */
-#define CH_BLOCK       0x40  /* channel array stride */
+#define CH_CTRL        0x00 /* control/status byte */
+#define CH_STEP_FLAGS  0x01 /* step 1/2 flags (bit3 = env enable for ch1-3) */
+#define CH_LENGTH      0x04 /* length counter */
+#define CH_LEN_RELOAD  0x05 /* length reload value */
+#define CH_ENV_DIR     0x06 /* envelope direction (0=down, 1=up) */
+#define CH_ENV_RELOAD  0x07 /* envelope reload */
+#define CH_ENV_VOL     0x09 /* current envelope volume */
+#define CH_ENV_PERIOD  0x0A /* envelope period */
+#define CH_TIMER       0x0B /* timer / envelope counter */
+#define CH_ENV_DIV     0x0C /* envelope divisor */
+#define CH_FRAME_STEP  0x0D /* frame sequencer step counter */
+#define CH_ENV_STEP    0x19 /* envelope step value (mode 1/2 target) */
+#define CH_VOLUME      0x1A /* volume / DAC enable shadow */
+#define CH_LEFT_VOL    0x1B /* left channel volume (NR51) */
+#define CH_RIGHT_VOL   0x1C /* right channel volume (NR51) */
+#define CH_FLAGS       0x1D /* internal flags: bit0=stereo, bit1=freq, bit2=? */
+#define CH_WAVE_ACTIVE 0x1E /* wave active / trigger byte */
+#define CH_SWEEP_PER   0x1F /* sweep period (ch1) */
+#define CH_FREQ_SHADOW 0x20 /* frequency shadow */
+#define CH_WAVE_PTR    0x24 /* wave/RAM source pointer */
+#define CH_LAST_WAVE   0x28 /* last copied wave bank pointer */
+#define CH_BLOCK       0x40 /* channel array stride */
 
-#define FRAME_RESET    0x0E  /* sequencer wraps to 14 */
+#define FRAME_RESET 0x0E /* sequencer wraps to 14 */
 
 /* The original is a deeply interleaved state machine (BGB CGB core) whose
  * forward and backward jumps into shared tails cannot be expressed as pure
@@ -24957,8 +26144,9 @@ static void cgb_sound_tick(void) {
         u32 ptr = ch_base + (ch - 1) * CH_BLOCK;
 
         u32 ctrl = LD8(ptr);
-        if ((ctrl & 0xC7) == 0)
+        if ((ctrl & 0xC7) == 0) {
             continue;
+        }
 
         /* Hardware register addresses for this channel */
         u32 nr_a, nr_b, nr_c, nr_d, nr_extra;
@@ -24998,7 +26186,7 @@ static void cgb_sound_tick(void) {
         /* ===================== BIT 7 SET: halt/trigger path ===================== */
         if (ctrl & 0x80) {
             u32 r7 = 0x40;
-            u32 r5 = ctrl & 0x40;  /* trigger bit within halt */
+            u32 r5 = ctrl & 0x40; /* trigger bit within halt */
 
             if (r5 != 0) {
                 call_soundStartChannel_814F44C(ch);
@@ -25021,16 +26209,18 @@ static void cgb_sound_tick(void) {
                 if (wptr != LD32(ptr + CH_LAST_WAVE)) {
                     ST8(nr_a, r7);
                     u32 ram = A_Channel3WavePatternRAM_2banks___;
-                    for (u32 i = 0; i < 16; i += 4)
+                    for (u32 i = 0; i < 16; i += 4) {
                         ST32(ram + i, LD32(wptr + i));
+                    }
                     ST32(ptr + CH_LAST_WAVE, wptr);
                 }
-                ST8(nr_a, 0);  /* stop: r5==0 */
+                ST8(nr_a, 0); /* stop: r5==0 */
                 ST8(nr_extra, LD8(ptr + CH_WAVE_ACTIVE));
-                if (LD8(ptr + CH_WAVE_ACTIVE) != 0)
+                if (LD8(ptr + CH_WAVE_ACTIVE) != 0) {
                     ST8(ptr + CH_VOLUME, 0xC0);
-                else
+                } else {
                     ST8(ptr + CH_VOLUME, 0x80);
+                }
                 goto timer_check;
             } else {
                 /* ch4 */
@@ -25042,7 +26232,7 @@ static void cgb_sound_tick(void) {
             r8 = LD8(ptr + CH_LENGTH) + 8;
             ST8(ptr + CH_VOLUME, LD8(ptr + CH_WAVE_ACTIVE) ? 0x40 : 0);
 
-timer_check:
+        timer_check:
             ST8(ptr + CH_TIMER, LD8(ptr + CH_LENGTH));
             if (LD8(ptr + CH_LENGTH) != 0) {
                 ST8(ptr + CH_ENV_VOL, 0);
@@ -25056,8 +26246,9 @@ timer_check:
         /* NR52 global-enable check (only when length-enable bit2 is clear) */
         if ((ctrl & 0x04) == 0) {
             u32 nr52 = (s32)LD8(A_ControlSoundon_off_NR52_);
-            if ((nr52 >> ch_idx) & 1)
+            if ((nr52 >> ch_idx) & 1) {
                 goto frame_step_do;
+            }
         }
 
         /* Decrement frame-step counter; on expiry, disable channel */
@@ -25072,27 +26263,31 @@ timer_check:
             goto freq_write;
         }
 
-frame_step_do:
+    frame_step_do:
         /* Trigger bit processing (NR52 enabled but bit2 clear) */
         ctrl = LD8(ptr);
         if ((ctrl & 0x40) && (ctrl & 3) != 0) {
             /* Trigger set: reload envelope */
             ST8(ptr, ctrl & 0xFC);
             ST8(ptr + CH_TIMER, LD8(ptr + CH_ENV_RELOAD));
-            if (LD8(ptr + CH_TIMER) == 0)
+            if (LD8(ptr + CH_TIMER) == 0) {
                 goto envelope_calc;
+            }
             ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
-            if (ch != 3)
+            if (ch != 3) {
                 r8 = LD8(ptr + CH_ENV_RELOAD);
+            }
             goto post;
         }
 
-timer_tick:
+    timer_tick:
         /* Skip if timer still running */
-        if (LD8(ptr + CH_TIMER) != 0)
+        if (LD8(ptr + CH_TIMER) != 0) {
             goto post;
-        if (ch == 3)
+        }
+        if (ch == 3) {
             ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
+        }
 
         /* ----- Envelope / length tick ----- */
         call_soundChannel_tickPanVolume_814F4A0(G(Rec_sub_814F4A0_impl_channel, ptr));
@@ -25109,7 +26304,7 @@ timer_tick:
             goto envelope_calc;
         }
         if (mode == 1) {
-hold_level:
+        hold_level:
             ST8(ptr + CH_ENV_VOL, LD8(ptr + CH_ENV_STEP));
             ST8(ptr + CH_TIMER, 7);
             goto post;
@@ -25121,70 +26316,75 @@ hold_level:
                 ST8(ptr + CH_TIMER, LD8(ptr + CH_LEN_RELOAD));
                 goto post;
             }
-sustain_start:
+        sustain_start:
             if (LD8(ptr + CH_ENV_DIR) == 0) {
                 ST8(ptr, LD8(ptr) & 0xFC);
                 goto envelope_calc;
             }
             ST8(ptr, LD8(ptr) - 1);
             ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
-            if (ch != 3)
+            if (ch != 3) {
                 r8 = 8;
+            }
             goto hold_level;
         }
         /* mode 3: increment */
         {
             u32 vol = LD8(ptr + CH_ENV_VOL) + 1;
             ST8(ptr + CH_ENV_VOL, vol);
-            if ((vol & 0xFF) >= LD8(ptr + CH_ENV_PERIOD))
+            if ((vol & 0xFF) >= LD8(ptr + CH_ENV_PERIOD)) {
                 goto length_expired;
+            }
             ST8(ptr + CH_TIMER, LD8(ptr + CH_LENGTH));
             goto post;
         }
 
         /* ----- Envelope calculation (shared tail) ----- */
-envelope_calc:
-        {
-            u32 level = (LD8(ptr + CH_ENV_DIV) * LD8(ptr + CH_ENV_PERIOD) + 0xFF) >> 8;
-            ST8(ptr + CH_ENV_VOL, level);
-            if ((level & 0xFF) == 0) {
-                call_soundStartChannel_814F44C(ch);
-                ST8(ptr, 0);
-                goto flags_clear;
-            }
+    envelope_calc: {
+        u32 level = (LD8(ptr + CH_ENV_DIV) * LD8(ptr + CH_ENV_PERIOD) + 0xFF) >> 8;
+        ST8(ptr + CH_ENV_VOL, level);
+        if ((level & 0xFF) == 0) {
+            call_soundStartChannel_814F44C(ch);
+            ST8(ptr, 0);
+            goto flags_clear;
         }
+    }
         ST8(ptr, LD8(ptr) | 4);
         ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
-        if (ch != 3)
+        if (ch != 3) {
             r8 = 8;
+        }
         goto freq_write;
 
         /* ----- Length expired (shared tail) ----- */
-length_expired:
+    length_expired:
         ST8(ptr, LD8(ptr) - 1);
         {
             u32 reload = LD8(ptr + CH_LEN_RELOAD);
             ST8(ptr + CH_TIMER, reload);
-            if (reload == 0)
+            if (reload == 0) {
                 goto sustain_start;
+            }
         }
         ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
         ST8(ptr + CH_ENV_VOL, LD8(ptr + CH_ENV_PERIOD));
-        if (ch != 3)
+        if (ch != 3) {
             r8 = LD8(ptr + CH_LEN_RELOAD);
+        }
         goto post;
 
         /* ----- Post: decrement timer, frame-sequencer interlock ----- */
-post:
+    post:
         ST8(ptr + CH_TIMER, LD8(ptr + CH_TIMER) - 1);
-        if (ftick != 0)
+        if (ftick != 0) {
             goto freq_write;
+        }
         /* sequencer wrapped: run one extra tick */
         ftick = (u32)-1;
         goto timer_tick;
 
         /* ----- Hardware register writes (frequency/PWM) ----- */
-freq_write:
+    freq_write:
         if (LD8(ptr + CH_FLAGS) & 2) {
             u32 freq = LD32(ptr + CH_FREQ_SHADOW);
             if (ch != 4 && (LD8(ptr + CH_STEP_FLAGS) & 0x08)) {
@@ -25205,8 +26405,7 @@ freq_write:
             }
             ST8(nr_c, freq);
 
-            u32 vol = (LD8(ptr + CH_VOLUME) & 0xC0)
-                    + ((LD32(ptr + CH_FREQ_SHADOW) & 0x3F00) >> 8);
+            u32 vol = (LD8(ptr + CH_VOLUME) & 0xC0) + ((LD32(ptr + CH_FREQ_SHADOW) & 0x3F00) >> 8);
             ST8(ptr + CH_VOLUME, vol);
             ST8(nr_d, vol & 0xFF);
         }
@@ -25240,7 +26439,7 @@ freq_write:
             }
         }
 
-flags_clear:
+    flags_clear:
         ST8(ptr + CH_FLAGS, 0);
     }
 }
@@ -25269,10 +26468,10 @@ Next CgbSound(void) {
  */
 
 /* Battle object field offsets used here. */
-#define OBJ_KIND          0x34  /* kind word, compared against the magic */
-#define OBJ_SMASH_VALUE   0x1E  /* receives the raw input value */
-#define OBJ_SMASH_RATE    0x1C  /* multiplier read back from the object */
-#define OBJ_SMASH_RESULT  0x20  /* receives value * rate >> 8 */
+#define OBJ_KIND         0x34 /* kind word, compared against the magic */
+#define OBJ_SMASH_VALUE  0x1E /* receives the raw input value */
+#define OBJ_SMASH_RATE   0x1C /* multiplier read back from the object */
+#define OBJ_SMASH_RESULT 0x20 /* receives value * rate >> 8 */
 
 /* Kind word 'Smsh' marking smash-sensitive objects. */
 #define SMASH_MAGIC 0x68736D53u
@@ -25294,7 +26493,7 @@ static u32 object_setSmashFactor_typed(Rec_object_setSmashFactor_typed_object *o
     u16 rate = object->unk_1C;
 
     u32 product = amount * rate;
-    s32 scaled = (s32)product >> 8;   /* arithmetic shift, as in the original */
+    s32 scaled = (s32)product >> 8; /* arithmetic shift, as in the original */
     object->unk_20 = scaled;
 
     return out;
@@ -25309,9 +26508,9 @@ Next object_setSmashFactor(void) {
 /* ── battle_smashApplyState ── */
 
 enum {
-    PLAYER_IDENT = 0x68736d53,      /* value of the player's ident word while it is not locked */
+    PLAYER_IDENT = 0x68736d53, /* value of the player's ident word while it is not locked */
     TRACK_EXISTS_battle_smashApplyState = 0x80,
-    TRACK_VOLUME_CHANGED = 0x03     /* track flag bits that request a volume update */
+    TRACK_VOLUME_CHANGED = 0x03 /* track flag bits that request a volume update */
 };
 
 /* The working values the routine leaves behind for its caller. */
@@ -25321,8 +26520,7 @@ enum {
  * track_mask, and flag it for a volume update. The player's ident word is bumped
  * during the pass to lock out re-entry; nothing happens if it is already locked.
  */
-static u32 smash_apply(Rec_smash_apply_state_ptr *player, u32 track_mask, u32 volume,
-                                    u32 change_bits_in) {
+static u32 smash_apply(Rec_smash_apply_state_ptr *player, u32 track_mask, u32 volume, u32 change_bits_in) {
     u32 result;
     u32 ident = player->unk_34;
 
@@ -25367,7 +26565,7 @@ static u32 smash_apply(Rec_smash_apply_state_ptr *player, u32 track_mask, u32 vo
  * epilogue loads the saved r8 into r3 before moving it back to r8. */
 Next battle_smashApplyState(void) {
     u32 res = smash_apply(G(Rec_smash_apply_state_ptr, R0), R1, R2, R12);
-    R3  = R8;
+    R3 = R8;
     R12 = res;
     RETURN_TO_CALLER();
 }
@@ -25385,31 +26583,31 @@ Next battle_smashApplyState(void) {
  * restored to the magic number afterwards.
  */
 
-#define MUSIC_PLAYER_IDENT_sub_814FA14   0x68736D53u   /* 'Smsh' */
+#define MUSIC_PLAYER_IDENT_sub_814FA14 0x68736D53u /* 'Smsh' */
 
 enum {
-    TRACK_ACTIVE = 0x80,          /* track flag: the track exists */
-    TRACK_PITCH_CHANGED = 0x0C    /* track flags: pitch must be recalculated */
+    TRACK_ACTIVE = 0x80,       /* track flag: the track exists */
+    TRACK_PITCH_CHANGED = 0x0C /* track flags: pitch must be recalculated */
 };
 
 /* layout as this function uses it: one sound track */
 typedef struct {
     u8 flags;
     u8 pad_01[10];
-    u8 keyShift;     /* 0x0B */
+    u8 keyShift; /* 0x0B */
     u8 pad_0C[1];
-    u8 finePitch;    /* 0x0D */
+    u8 finePitch; /* 0x0D */
     u8 pad_0E[66];
 } PitchTrack;
 
 /* layout as this function uses it: a music player */
 typedef struct {
     u8 pad_00[8];
-    u8 trackCount;        /* 0x08 */
+    u8 trackCount; /* 0x08 */
     u8 pad_09[35];
-    PitchTrack *tracks;   /* 0x2C */
+    PitchTrack *tracks; /* 0x2C */
     u8 pad_30[4];
-    u32 ident;            /* 0x34 */
+    u32 ident; /* 0x34 */
 } PitchMusicPlayer;
 
 static u32 apply_value_to_masked_entries(PitchMusicPlayer *player, u32 mask_in, u32 value_in) {
@@ -25423,15 +26621,16 @@ static u32 apply_value_to_masked_entries(PitchMusicPlayer *player, u32 mask_in, 
     /* Values when the guard is not set (the early-out path). */
     res = mask;
 
-    if (ident != MUSIC_PLAYER_IDENT_sub_814FA14)
+    if (ident != MUSIC_PLAYER_IDENT_sub_814FA14) {
         return res;
+    }
 
     /* Mark the walk as in progress. */
     player->ident = MUSIC_PLAYER_IDENT_sub_814FA14 + 1;
 
     count = player->trackCount;
     track = player->tracks;
-    last_read = mask;          /* stays the mask unless a flags byte is read */
+    last_read = mask; /* stays the mask unless a flags byte is read */
     bit = 1;
 
     for (i = 0; i < count; i++) {
@@ -25443,7 +26642,7 @@ static u32 apply_value_to_masked_entries(PitchMusicPlayer *player, u32 mask_in, 
                 track->flags = last_read | TRACK_PITCH_CHANGED;
             }
         }
-        bit <<= 1;             /* 32-bit shift: becomes 0 after 32 steps */
+        bit <<= 1; /* 32-bit shift: becomes 0 after 32 steps */
         track++;
     }
 
@@ -25456,26 +26655,26 @@ static u32 apply_value_to_masked_entries(PitchMusicPlayer *player, u32 mask_in, 
 Next sound_setTrackBytesByMask_814FA14(void) {
     u32 res = apply_value_to_masked_entries(G(PitchMusicPlayer, R0), R1, R2);
     R12 = res;
-    R3 = R8;      /* pop {r3-r5} restores the caller's r8 into r3, then mov r8, r3 */
+    R3 = R8; /* pop {r3-r5} restores the caller's r8 into r3, then mov r8, r3 */
     RETURN_TO_CALLER();
 }
 
 /* ── sub_814FA88 ── */
 /* Sound player and track layouts as this function uses them. */
 typedef struct {
-    u8 Flags;            /* 0x00 */
+    u8 Flags; /* 0x00 */
     u8 pad_01[0x14];
-    u8 unk_15;           /* 0x15 */
+    u8 unk_15; /* 0x15 */
     u8 pad_16[0x3A];
 } SoundTrack_sub_814FA88;
 
 typedef struct {
     u8 pad_00[8];
-    u8 TrackCount;       /* 0x08 */
+    u8 TrackCount; /* 0x08 */
     u8 pad_09[0x23];
-    SoundTrack_sub_814FA88 *Tracks;  /* 0x2C */
+    SoundTrack_sub_814FA88 *Tracks; /* 0x2C */
     u8 pad_30[4];
-    u32 Guard;           /* 0x34 */
+    u32 Guard; /* 0x34 */
 } SoundPlayer;
 
 /* The routine only runs while the player's guard field holds this word,
@@ -25483,15 +26682,16 @@ typedef struct {
 #define PLAYER_GUARD_WORD 0x68736D53u
 
 enum {
-    TRACK_IN_USE = 0x80,     /* flag: track is in use */
-    TRACK_DIRTY_BITS_sub_814FA88 = 0x03  /* flags set on every track that gets updated */
+    TRACK_IN_USE = 0x80,                /* flag: track is in use */
+    TRACK_DIRTY_BITS_sub_814FA88 = 0x03 /* flags set on every track that gets updated */
 };
 
 /* For each in-use track picked by track_mask, store value and mark the track dirty. */
 static void set_masked_tracks_value(SoundPlayer *player, u16 track_mask, u8 value) {
     const u32 guard = PLAYER_GUARD_WORD;
-    if (player->Guard != guard)
+    if (player->Guard != guard) {
         return;
+    }
 
     player->Guard = guard + 1;
 
@@ -25521,10 +26721,10 @@ Next sub_814FA88(void) {
 
 /* ── setEntryStateFromFlag ── */
 /* Object offsets used by setEntryStateFromFlag. */
-#define ENTRY_STATE_BITS   0x00  /* state byte: mode mask is OR-ed into it */
-#define ENTRY_FIELD_16     0x16  /* cleared on entry */
-#define ENTRY_MODE_FLAG    0x18  /* zero selects the first mode mask */
-#define ENTRY_FIELD_1A     0x1A  /* cleared on entry */
+#define ENTRY_STATE_BITS 0x00 /* state byte: mode mask is OR-ed into it */
+#define ENTRY_FIELD_16   0x16 /* cleared on entry */
+#define ENTRY_MODE_FLAG  0x18 /* zero selects the first mode mask */
+#define ENTRY_FIELD_1A   0x1A /* cleared on entry */
 
 #define MODE_MASK_FLAG_CLEAR 0x0C
 #define MODE_MASK_FLAG_SET   0x03
@@ -25536,10 +26736,11 @@ void set_entry_state_from_flag(Rec_set_entry_state_from_flag_entry *entry) {
     entry->unk_1A = 0;
     entry->unk_16 = 0;
 
-    if (entry->unk_18 == 0)
+    if (entry->unk_18 == 0) {
         mode_mask = MODE_MASK_FLAG_CLEAR;
-    else
+    } else {
         mode_mask = MODE_MASK_FLAG_SET;
+    }
 
     entry->unk_00 = entry->unk_00 | mode_mask;
 }
@@ -25559,8 +26760,8 @@ static inline void call_setEntryStateFromFlag(Rec_set_entry_state_from_flag_entr
 }
 
 enum {
-    PLAYER_LOCK_IDLE = 0x68736D53,  /* sound driver ID word; one higher while the tracks are being walked */
-    TRACK_FLAG_ACTIVE = 0x80        /* bit of a track's flag byte: the track is in use */
+    PLAYER_LOCK_IDLE = 0x68736D53, /* sound driver ID word; one higher while the tracks are being walked */
+    TRACK_FLAG_ACTIVE = 0x80       /* bit of a track's flag byte: the track is in use */
 };
 
 /* One 0x50-byte track entry, layout as this function uses it. */
@@ -25575,20 +26776,23 @@ typedef struct {
  * A value of 0 also refreshes the track's state. The player's lock word is held during the walk;
  * nothing happens if it is not idle on entry. */
 static void update_flagged_entries(Rec_update_flagged_entries_table *player, u16 slot_mask, u8 value) {
-    if (player->unk_34 != PLAYER_LOCK_IDLE)
+    if (player->unk_34 != PLAYER_LOCK_IDLE) {
         return;
+    }
 
     player->unk_34 = PLAYER_LOCK_IDLE + 1;
 
     u32 track_count = player->unk_08;
-    SoundTrack_sound_setTrackByte17ByMask_814FB14 *track = (SoundTrack_sound_setTrackByte17ByMask_814FB14 *)player->unk_2C;
+    SoundTrack_sound_setTrackByte17ByMask_814FB14 *track =
+        (SoundTrack_sound_setTrackByte17ByMask_814FB14 *)player->unk_2C;
     u32 slot_bit = 1;
 
     for (u32 i = 0; i < track_count; i++) {
         if ((slot_mask & slot_bit) != 0 && (track->Flags & TRACK_FLAG_ACTIVE) != 0) {
             track->unk_17 = value;
-            if (value == 0)
+            if (value == 0) {
                 call_setEntryStateFromFlag((Rec_set_entry_state_from_flag_entry *)track);
+            }
         }
 
         track++;
@@ -25613,17 +26817,17 @@ static inline void call_setEntryStateFromFlag_sub_814FB88(Rec_set_entry_state_fr
 }
 
 enum {
-    MUSIC_PLAYER_IDENT_sub_814FB88 = 0x68736D53,   /* ident of a music player that is idle */
-    TRACK_EXISTS = 0x80                /* set in a track's flags while it is active */
+    MUSIC_PLAYER_IDENT_sub_814FB88 = 0x68736D53, /* ident of a music player that is idle */
+    TRACK_EXISTS = 0x80                          /* set in a track's flags while it is active */
 };
 
 /* One 0x50-byte sound track, layout as this function and setEntryStateFromFlag use it. */
 typedef union {
-    Rec_set_entry_state_from_flag_entry modulation;   /* the view setEntryStateFromFlag takes */
+    Rec_set_entry_state_from_flag_entry modulation; /* the view setEntryStateFromFlag takes */
     struct {
         u8 Flags;
         u8 pad_01[24];
-        u8 LfoSpeed;   /* 0x19 */
+        u8 LfoSpeed; /* 0x19 */
         u8 pad_1A[54];
     };
 } Sub814FB88Track;
@@ -25631,21 +26835,22 @@ typedef union {
 /* Music player, layout as this function uses it. */
 typedef struct {
     u8 pad_00[8];
-    u8 TrackCount;              /* 0x08 */
+    u8 TrackCount; /* 0x08 */
     u8 pad_09[35];
-    Sub814FB88Track *Tracks;    /* 0x2C */
+    Sub814FB88Track *Tracks; /* 0x2C */
     u8 pad_30[4];
-    u32 Ident;                  /* 0x34 */
+    u32 Ident; /* 0x34 */
 } Sub814FB88Player;
 
 /* Set the LFO speed of each active track selected by track_mask (bit i = track i).
  * A speed of 0 also has setEntryStateFromFlag reset the track's modulation.
  * Does nothing unless the player is idle (ident present); the ident is changed during the walk. */
 static void update_flagged_entries_sub_814FB88(Sub814FB88Player *player, u16 track_mask, u8 lfo_speed) {
-    if (player->Ident != MUSIC_PLAYER_IDENT_sub_814FB88)
+    if (player->Ident != MUSIC_PLAYER_IDENT_sub_814FB88) {
         return;
+    }
 
-    player->Ident = MUSIC_PLAYER_IDENT_sub_814FB88 + 1;   /* lock the player while walking its tracks */
+    player->Ident = MUSIC_PLAYER_IDENT_sub_814FB88 + 1; /* lock the player while walking its tracks */
 
     s32 track_count = player->TrackCount;
     Sub814FB88Track *track = player->Tracks;
@@ -25654,14 +26859,15 @@ static void update_flagged_entries_sub_814FB88(Sub814FB88Player *player, u16 tra
     for (s32 i = 0; i < track_count; i++) {
         if ((track_mask & track_bit) && (track->Flags & TRACK_EXISTS)) {
             track->LfoSpeed = lfo_speed;
-            if (lfo_speed == 0)
+            if (lfo_speed == 0) {
                 call_setEntryStateFromFlag_sub_814FB88(&track->modulation);
+            }
         }
         track++;
         track_bit <<= 1;
     }
 
-    player->Ident = MUSIC_PLAYER_IDENT_sub_814FB88;       /* release the player */
+    player->Ident = MUSIC_PLAYER_IDENT_sub_814FB88; /* release the player */
 }
 
 /* sound_setTrackByte19ByMask_814FB88(r0 = music player, r1 = track mask (16-bit), r2 = LFO speed (8-bit)) */
@@ -25672,13 +26878,17 @@ Next sound_setTrackByte19ByMask_814FB88(void) {
 
 /* ── m4a_plyXcmdDispatch_814FD54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_callFuncByPtr_814DA68_result;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_callFuncByPtr_814DA68_result;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
 static inline call_rfu_callFuncByPtr_814DA68_result call_rfu_callFuncByPtr_814DA68(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_callFuncByPtr_814DA68_result){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* m4a_plyXcmdDispatch_814FD54: 0814FD54-0814FD74 THUMB, bn6f libs.s:26213
@@ -25716,13 +26926,18 @@ Next m4a_plyXcmdDispatch_814FD54(void) {
 
 /* ── sound_callDriverTableEntry0_814FD74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_callFuncByPtr_814DA68_result_sub_814FD74;
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    bool z, n, c, v;
+} call_rfu_callFuncByPtr_814DA68_result_sub_814FD74;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
-static inline call_rfu_callFuncByPtr_814DA68_result_sub_814FD74 call_rfu_callFuncByPtr_814DA68_sub_814FD74(u32 r1, u32 r2) {
+static inline call_rfu_callFuncByPtr_814DA68_result_sub_814FD74 call_rfu_callFuncByPtr_814DA68_sub_814FD74(u32 r1,
+                                                                                                           u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
-    return (call_rfu_callFuncByPtr_814DA68_result_sub_814FD74){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_rfu_callFuncByPtr_814DA68_result_sub_814FD74){
+        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Run the first routine in the sound driver's function table, forwarding arg.
@@ -25748,10 +26963,7 @@ Next sound_callDriverTableEntry0_814FD74(void) {
  * Returns the stream pointer as it was before advancing. */
 static Rec_read_stream_word_stream *read_stream_word(Rec_read_stream_word_object *object) {
     Rec_read_stream_word_stream *stream = object->unk_40;
-    u32 word = stream->unk_00
-             | (stream->unk_01 << 8)
-             | (stream->unk_02 << 16)
-             | (stream->unk_03 << 24);
+    u32 word = stream->unk_00 | (stream->unk_01 << 8) | (stream->unk_02 << 16) | (stream->unk_03 << 24);
     object->unk_28 = word;
     object->unk_40 = stream + 1;
     return stream;
@@ -25772,8 +26984,8 @@ Next sound_trackCmdReadWordTo28_814FD88(void) {
 /* Reads the byte at the object's stream cursor (+0x40), saves it to +0x24,
  * and advances the cursor by one byte. */
 typedef struct {
-    u32 cursor_before;  /* cursor value before advancing */
-    u32 value;          /* byte that was read and saved */
+    u32 cursor_before; /* cursor value before advancing */
+    u32 value;         /* byte that was read and saved */
 } CursorStep;
 
 static CursorStep read_and_advance_cursor(Rec_read_and_advance_cursor_obj *obj) {
@@ -25836,9 +27048,9 @@ Next sound_trackCmdReadByteTo2C_814FDE4(void) {
 /* Music track of the sound driver: layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x2D];
-    u8 ToneDecay;     /* 0x2D: decay of the track's instrument envelope */
+    u8 ToneDecay; /* 0x2D: decay of the track's instrument envelope */
     u8 pad_2E[0x12];
-    u8 *CmdPtr;       /* 0x40: next byte of the track's script */
+    u8 *CmdPtr; /* 0x40: next byte of the track's script */
 } MusicTrack_sub_814FDF8;
 
 /* Result of the command: the script position of the argument byte, and the
@@ -25874,10 +27086,10 @@ Next sound_trackCmdSetByte2D_814FDF8(void) {
 
 /* Layout of the music track as this function uses it. */
 typedef struct {
-    u8 pad_00[46];     /* 0x00 */
-    u8 unk_2E;         /* 0x2E: set from the script byte */
-    u8 pad_2F[17];     /* 0x2F */
-    u8 *ScriptCursor;  /* 0x40: next byte of the track's script */
+    u8 pad_00[46];    /* 0x00 */
+    u8 unk_2E;        /* 0x2E: set from the script byte */
+    u8 pad_2F[17];    /* 0x2F */
+    u8 *ScriptCursor; /* 0x40: next byte of the track's script */
 } Sub814FE0CTrack;
 
 /* Returns the cursor from before the advance. */
@@ -25906,9 +27118,9 @@ enum { TRACK_BYTE_2F_OFFSET = 0x2F };
 /* Music track, layout as this function uses it. */
 typedef struct {
     u8 pad_00[TRACK_BYTE_2F_OFFSET];
-    u8 unk_2F;      /* receives the command's argument byte */
+    u8 unk_2F; /* receives the command's argument byte */
     u8 pad_30[16];
-    u8 *ScriptPtr;  /* next byte of the track script */
+    u8 *ScriptPtr; /* next byte of the track script */
 } SoundTrack;
 
 /* Track command: copy the next script byte into the track, then advance the script pointer.
@@ -25962,15 +27174,15 @@ Next readNextStreamByte_814FE40(void) {
 /* Music track, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x26];
-    u8 LatchedByte;   /* 0x26: receives the byte read from the command stream */
+    u8 LatchedByte; /* 0x26: receives the byte read from the command stream */
     u8 pad_27[0x19];
-    u8 *CmdPtr;       /* 0x40: next byte of the track's command stream */
+    u8 *CmdPtr; /* 0x40: next byte of the track's command stream */
 } Sub814FE4CTrack;
 
 typedef struct {
-    u8 *latch_addr;  /* address of the latched-byte field */
-    u8 *old_ptr;     /* stream pointer before advancing (used for the flags) */
-    u8 *new_ptr;     /* stream pointer after advancing */
+    u8 *latch_addr; /* address of the latched-byte field */
+    u8 *old_ptr;    /* stream pointer before advancing (used for the flags) */
+    u8 *new_ptr;    /* stream pointer after advancing */
 } StreamLatch;
 
 /* Music track command: copy the byte at the track's stream pointer into the

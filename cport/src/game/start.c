@@ -121,7 +121,8 @@ Next SetInterruptCallback(void) {
  * guest call overwrites. */
 
 /* Calls the IRQ-enable-bits routine through its code address (mov lr, pc; bx r1). */
-static u32 call_irq_enable_bits_keeping_return(u32 return_addr) { /* register form: calls through a guest code address (noted by the tool) */
+static u32 call_irq_enable_bits_keeping_return(
+    u32 return_addr) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(A_irq_enableBits + 1);
     return return_addr;
 }
@@ -135,7 +136,8 @@ Next start_dead_800025C(void) {
 /* ── start_dead_8000268 ── */
 /* Calls start_clearIrqEnableBits through its Thumb entry address, as the original does
  * with `mov lr, pc; bx r1`. The link register is clobbered by the call. */
-static void call_start_clearIrqEnableBits_thumb(void) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_start_clearIrqEnableBits_thumb(
+    void) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(A_start_clearIrqEnableBits + 1);
 }
 

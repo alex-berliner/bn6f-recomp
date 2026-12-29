@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools/convert", "tools/verify", "tools/abi", "tools"):
     if str(ROOT / sub) not in sys.path:
         sys.path.insert(0, str(ROOT / sub))
+import cformat  # noqa: E402
 GAME = ROOT / "cport" / "src" / "game"
 TYPES = ROOT / "cport" / "include" / "typed_calls.h"
 
@@ -382,6 +383,17 @@ def path_of(file: str) -> Path:
     return TYPES if file == "typed_calls.h" else GAME / file
 
 
+def read(file: str) -> str:
+    return TYPES.read_text() if path_of(file) == TYPES else cformat.read(GAME / file)
+
+
+def save(file: str, text: str) -> None:
+    if path_of(file) == TYPES:
+        TYPES.write_text(text)
+    else:
+        cformat.write(GAME / file, text)
+
+
 def expand(text: str, cs: dict, used: set[str]) -> str:
     """TEXT with its @<...>@ filled in from the callees' prototypes; the callees go into USED."""
     def names(c) -> tuple[str, str]:
@@ -425,7 +437,7 @@ def apply(write: bool = True, groups: list | None = None) -> list[str]:
         todo, why = {}, ""
         for name in group:
             file, edits = EDITS[name]
-            t = todo.get(file) or path_of(file).read_text()
+            t = todo.get(file) or read(file)
             for old, new in edits:
                 if old is WHOLE:
                     old = part_text(name, t)
@@ -445,18 +457,18 @@ def apply(write: bool = True, groups: list | None = None) -> list[str]:
             continue
         # plain edits first: a prototype that this group changes is read from the edited files
         for file, t in todo.items():
-            path_of(file).write_text(t)
+            save(file, t)
         if any("@<" in t for t in todo.values()):
             kept = {f: t for f, t in todo.items() if "@<" in t}
             stub = {f: re.sub(r"@<.*?>@", "0", t) for f, t in kept.items()}
             for f, t in stub.items():
-                path_of(f).write_text(t)
+                save(f, t)
             cs = unwrap.callees(GAME)
             for f, t in kept.items():
-                path_of(f).write_text(t)
+                save(f, t)
             used: set[str] = set()
             for f, t in kept.items():
-                path_of(f).write_text(expand(t, cs, used))
+                save(f, expand(t, cs, used))
             import layout
             files = layout.read_game(game_dir=str(GAME))
             unwrap.export(used, cs, unwrap.parts_by_file(GAME), files, {}, [], GAME)
