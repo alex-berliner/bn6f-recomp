@@ -50,10 +50,21 @@ def parts(files: Files) -> dict[str, tuple[str, str]]:
     return {p.owner: (f, p.text) for f, t in files.items() if layout.PART.search(t) for p in layout.parts_of(f, t)[1]}
 
 
+DEFINED = re.compile(r"(?m)^(static )?(?!typedef|extern|return|else)([A-Za-z_][\w \*]*?\b(\w+)\([^;{}]*\) *\{)")
+
+
+def shared_as_in(good: str, bad: str) -> str:
+    """GOOD with `static` taken off the functions that BAD shares with other parts: a changed dispatcher calls them by name."""
+    shared = {m[3] for m in DEFINED.finditer(bad) if not m[1]}
+    good = DEFINED.sub(lambda m: m[2] if m[1] and m[3] in shared else m[0], good)
+    return re.sub(r"(?m)^static ([^;{}()=]*\b(\w+)\([^;{}]*\);)", lambda m: m[1] if m[2] in shared else m[0], good)
+
+
 class Trees:
     def __init__(self, good: Files, bad: Files) -> None:
         self.bad, self.fixed = bad, set[str]()
         self.g, self.b = parts(good), parts(bad)
+        self.g = {n: (f, shared_as_in(t, self.b[n][1]) if n in self.b else t) for n, (f, t) in self.g.items()}
         changed = {n for n, (_, t) in self.b.items() if n not in self.g or self.g[n][1].strip() != t.strip()}
         whole = [f for f in bad if not layout.PART.search(bad[f]) and good.get(f) != bad[f]]
         if whole:
@@ -122,6 +133,8 @@ def prepare(k: int, ref: Path) -> Path:
     # the tree this worker had before (batch of 2026-12-26: a tree passed, and failed when it was built again)
     subprocess.run(["rsync", "-a", "--no-times", "--checksum", "--delete", "--exclude", "build", f"{ROOT}/cport/", f"{d}/cport/"], check=True)
     for n in ("bn6f", "tools", "symbols", "toolchain", "build"):
+        if (d / n).is_symlink() and (d / n).readlink() != ref / n:      # a run with another --ref left it
+            (d / n).unlink()
         if not (d / n).exists():
             (d / n).symlink_to(ref / n)
     return d

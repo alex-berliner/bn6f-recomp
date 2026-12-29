@@ -1,5 +1,15 @@
 # BN6 Falzar Recomp
 
+<!-- progress: written by tools/progress_map.py --readme -->
+![79.9% of 13,600 functions are idiomatic C](docs/progress.svg)
+
+**Idiomatic C** reads like hand-written code. **Typed C** still passes some values the way the assembly did.
+**Register form** works on CPU registers, and **lifted only** is the automatic translation. Wireless-adapter code and
+the data labels are not in the picture. The 1,150 functions that nothing calls count as idiomatic once their interface
+is typed. The overall number averages C code and documented symbols
+(`python3 tools/north_star.py`).
+<!-- /progress -->
+
 **Mega Man Battle Network 6: Cybeast Falzar** (GBA, USA) rebuilt as C, then as readable C.
 
 1. **Lift.** Every function of the original ARM/Thumb code, taken from the byte-matching
@@ -15,12 +25,9 @@ The goals: a version of the game that is readable C rather than assembly, that s
 faithful to the original frame by frame, could eventually run faster than it, and whose
 method could be reused for other GBA games with a disassembly.
 
-**Status (December 2026):** the C ROM plays identically to the original on all 123 recorded
-and scripted routes, which execute 71.5% of its 13,691 functions. 3,347 functions (24.4%) are
-readable C: 1,470 thin adapters over typed C and 1,883 register-level bodies still to be typed.
-The current goal is typed C for all the code the routes execute, written by Claude and checked
-automatically ([assessment](docs/reviews/2026-12-07-project-assessment.md)). Numbers:
-`tools/project_stats.py`.
+**Status:** the C ROM passes all 123 recorded and scripted routes, which compare its memory with the
+original's. The recordings run about 74% of the 13,691 functions. Almost all functions now have readable C; the
+work left is to turn typed C into idiomatic C, as the picture above shows. Numbers: `python3 tools/project_stats.py`.
 
 ## Build the ROM
 

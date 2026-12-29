@@ -2,6 +2,8 @@
 """The data of the progress map (tools/progress_map.html): every function and data label with its level.
 
   tools/progress_map.py OUT_DIR        write OUT_DIR/map.json and copy the page to OUT_DIR/index.html
+  tools/progress_map.py --readme       draw the functions into docs/progress.svg and put the picture and its numbers at the top of
+                                       README.md (tools/push.py does this before every push)
 
 The levels are north_star.py's own (conversion(), symbols()); the wireless-adapter code is left out there and here. A function's
 size is its code in the disassembly, from its label to its func_end (tables that follow it do not count). The history is the last row of each day in build/north-star-levels.tsv.
@@ -78,7 +80,99 @@ def labels() -> list[list]:
     return list(out.values())
 
 
+LEVELS = (("Idiomatic C", "#3fb950", 3), ("Typed C", "#2c74c9", 2), ("Register form", "#e3b341", 1), ("Lifted only", "#ef6a6a", 0))
+START, END = "<!-- progress: written by tools/progress_map.py --readme -->", "<!-- /progress -->"
+
+
+def treemap(items: list[tuple], x: float, y: float, w: float, h: float) -> list[tuple]:
+    """Squarified treemap of (what, size), biggest first, in a box: (what, x, y, w, h). The same layout as progress_map.html."""
+    out: list[tuple] = []
+    total = sum(v for _, v in items)
+    if not total or w <= 0 or h <= 0:
+        return out
+    k, i = w * h / total, 0
+    while i < len(items):
+        side, row, j, best = min(w, h), 0.0, i, float("inf")
+        while j < len(items):
+            n = row + items[j][1] * k
+            thick = n / side
+            worst = max(thick / (items[j][1] * k / thick), items[i][1] * k / thick / thick)
+            if worst > best:
+                break
+            best, row, j = worst, n, j + 1
+        thick, at = row / side, 0.0
+        for what, v in items[i:j]:
+            long = v * k / thick
+            out.append((what, x, y + at, thick, long) if w >= h else (what, x + at, y, long, thick))
+            at += long
+        if w >= h:
+            x, w = x + thick, w - thick
+        else:
+            y, h = y + thick, h - thick
+        i = j
+    return out
+
+
+def picture(f: list[list], north: float, when: str) -> str:
+    """The functions as an SVG: a tile per function, sized by its original code, one outlined block per source file."""
+    wide, top, high = 1200, 122, 720
+    files: dict[str, list] = {}
+    for r in f:
+        files.setdefault(r[5], []).append(r)
+    blocks = treemap(sorted(((rs, sum(r[2] for r in rs)) for rs in files.values()), key=lambda b: -b[1]), 12, top, wide - 24, high)
+    tiles: dict[int, list[str]] = {level: [] for *_, level in LEVELS}
+    for rs, x, y, w, h in blocks:
+        for r, a, b, c, d in treemap(sorted(((r, r[2]) for r in rs), key=lambda t: (-t[1], t[0][3])), x + 1, y + 1, w - 2, h - 2):
+            gap = .5 if c > 3 and d > 3 else 0
+            c, d = max(c - gap, .4), max(d - gap, .4)
+            tiles[r[3]].append(f"M{a:.1f} {b:.1f}h{c:.1f}v{d:.1f}h-{c:.1f}z")
+    n = Counter(r[3] for r in f)
+    font = 'font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"'
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} {top + high + 42}" role="img" {font}>',
+         f"<title>{len(f):,} functions by conversion level: " + ", ".join(f"{name} {n[level]:,}" for name, _, level in LEVELS) + "</title>",
+         f'<rect width="{wide}" height="{top + high + 42}" rx="10" fill="#0a1216"/>',
+         f'<text x="14" y="46" font-size="34" font-weight="700" fill="#eef4f7">{100 * n[3] / len(f):.1f}% of {len(f):,} functions are idiomatic C</text>',
+         f'<text x="{wide - 14}" y="46" font-size="20" text-anchor="end" fill="#9fb0bc">Overall progress {north:.1f}%</text>']
+    x = 14
+    for name, color, level in LEVELS:
+        text = f"{name} {n[level]:,}"
+        o.append(f'<rect x="{x}" y="75" width="18" height="18" rx="3" fill="{color}"/><text x="{x + 26}" y="91" font-size="20" fill="#eef4f7">{text}</text>')
+        x += 26 + 11 * len(text) + 30
+    o += [f'<path fill="{color}" d="{"".join(tiles[level])}"/>' for _, color, level in LEVELS if tiles[level]]
+    o.append('<path fill="none" stroke="#dfe8ec" d="' + "".join(f"M{x + .5:.1f} {y + .5:.1f}h{max(w - 1, 1):.1f}v{max(h - 1, 1):.1f}h-{max(w - 1, 1):.1f}z" for _, x, y, w, h in blocks) + '"/>')
+    o.append(f'<text x="14" y="{top + high + 27}" font-size="17" fill="#9fb0bc">A tile is one function, sized by its original code. An outlined block is one source file. {when}</text></svg>')
+    return "\n".join(o) + "\n"
+
+
+def readme(root: Path = ROOT) -> None:
+    """docs/progress.svg and the block at the top of README.md."""
+    f = functions()
+    c = Counter(r[3] for r in f)
+    assert c == +ns.conversion(), "not north_star.py's counts"
+    sym, _ = ns.symbols()
+    north = (ns.pct(c) + ns.pct(sum(sym.values(), Counter()))) / 2
+    (root / "docs/progress.svg").write_text(picture(f, north, f"{dt.datetime.now():%Y-%m-%d}"))
+    block = (f"{START}\n![{100 * c[3] / len(f):.1f}% of {len(f):,} functions are idiomatic C](docs/progress.svg)\n\n"
+             f"**Idiomatic C** reads like hand-written code. **Typed C** still passes some values the way the assembly did.\n"
+             f"**Register form** works on CPU registers, and **lifted only** is the automatic translation. Wireless-adapter code and\n"
+             f"the data labels are not in the picture. The {sum(r[6] and r[3] == 3 for r in f):,} functions that nothing calls count as idiomatic once their interface\n"
+             f"is typed. The overall number averages C code and documented symbols\n"
+             f"(`python3 tools/north_star.py`).\n{END}\n")
+    p = root / "README.md"
+    s = p.read_text()
+    if START in s:
+        s = s[:s.index(START)] + block + s[s.index(END) + len(END) + 1:]
+    else:
+        title, rest = s.split("\n", 1)
+        s = f"{title}\n\n{block}{rest}"
+    p.write_text(s)
+    print(f"docs/progress.svg and README.md: {c[3]:,} of {len(f):,} idiomatic, overall {north:.1f}%")
+
+
 def main() -> None:
+    if sys.argv[1] == "--readme":
+        readme()
+        return
     dest = Path(sys.argv[1])
     dest.mkdir(parents=True, exist_ok=True)
     f, d = functions(), labels()
