@@ -7812,7 +7812,7 @@ typedef struct { u32 score, leftover_value; } call_battle_bustingLevelCategoryFo
 /* generated wrapper: battle_bustingLevelCategoryForEffect_800AF84 calls its typed function battle_bustingLevelCategoryForEffect directly (C values, no guest registers) */
 static inline call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20 call_battle_bustingLevelCategoryForEffect_800AF84_battle_runBattleStep_8009B20(u32 kept_value, u32 score_context) {
     BattleScoreResult result = battle_bustingLevelCategoryForEffect(kept_value, score_context);
-    return (call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20){ result.score, result.r2 };
+    return (call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20){ result.score, result.last_score_factor_value };
 }
 
 u32 set_player_object_end_byte(u8 value);
@@ -8801,7 +8801,7 @@ Next battle_resolveBattleOutcome(void) {
     u32 savedR4 = R4, savedR5 = R5, returnAddress = LR;
     BattleScoreResult busting;
     BattleOutcomeResult result = resolve_battle_outcome(
-        G(BattleState, R5), R3, R4, R6, R7, R8, R9, &busting, &busting.r2);
+        G(BattleState, R5), R3, R4, R6, R7, R8, R9, &busting, &busting.last_score_factor_value);
     R2 = (R2 & result.leftoverMask) | result.phaseIndex;
     R4 = savedR4;
     R5 = savedR5;
@@ -11002,8 +11002,8 @@ ChipUseAdvanceResult advance_chip_use_frame_counter(void) {
         counter = CHIP_USE_FRAME_LIMIT;
     state->ChipUseFrameCounter = counter;
 
-    result.writes_r2 = true;
-    result.r2 = CHIP_USE_FRAME_LIMIT;
+    result.reached_frame_limit = true;
+    result.frame_limit = CHIP_USE_FRAME_LIMIT;
     return result;
 }
 
@@ -11011,8 +11011,8 @@ Next battle_advanceUnk40IfFlagSet_800A6A6(void) {
     ChipUseAdvanceResult res = advance_chip_use_frame_counter();
     /* All ones when the counter was advanced (r2 = limit), zero otherwise
      * (r2 keeps the value the callees left in it). */
-    u32 keep = (u32)-(s32)res.writes_r2;
-    R2 = (res.r2 & keep) | (R2 & ~keep);
+    u32 keep = (u32)-(s32)res.reached_frame_limit;
+    R2 = (res.frame_limit & keep) | (R2 & ~keep);
     RETURN_TO_CALLER();
 }
 
@@ -12943,7 +12943,7 @@ BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32
             score += 1;
     }
 
-    res.r2 = last_r2;
+    res.last_score_factor_value = last_r2;
     res.r6 = entry_r6;
 
     if (score <= 0) {
@@ -12968,7 +12968,7 @@ BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32
 Next battle_computeBustingLevelScore_800AC20(void) {
     BattleScoreResult res = compute_battle_score(R0, R1, R6, R4);
     R0 = res.score;
-    R2 = res.r2;
+    R2 = res.last_score_factor_value;
     R6 = res.r6;
     SET_FLAGS_CMP(res.flags_lhs, res.flags_rhs);
     RETURN_TO_CALLER();
@@ -13347,7 +13347,7 @@ BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score
 Next battle_bustingLevelCategoryForEffect_800AF84(void) {
     BattleScoreResult res = battle_bustingLevelCategoryForEffect(R6, R4);
     R0 = res.score;
-    R2 = res.r2;
+    R2 = res.last_score_factor_value;
     RETURN_TO_CALLER();
 }
 
@@ -14998,58 +14998,67 @@ static inline u32 call_battle_getStateByte0d_800A7E2(void) {
     return battle_player_side();
 }
 
-typedef struct { u32 r1, r3; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R1, R3 };
-}
+EventFlagByte story_flag_set(u32 flag);
 
-/* Battle event-table scan. The table starts at BattleState + 0x4C, with 8-byte rows of 16-bit entries.
- * The row index comes from battle_getStateByte0d ^ 1, and the row's count byte sits at BattleState +
- * row + 4. Every entry >= 0x100 raises event flag (entry + 0x200). Returns the left operand for the
- * adapter's compare (the adapter compares it with 1): - Loop path: the counter just before its last
- * decrement (0 or 1). - Early exit: 2, which gives N=0 and Z=0, matching the original TST (its mask
- * has bit 31 clear, and the branch is taken only when the masked result is nonzero). The wrapper
- * returns only r0, so this port sets C=1 and V=0 on this path, which may differ from the original. */
+enum {
+    BATTLE_EFFECT_SKIP_LOW = 0x8,       /* either effect bit suppresses the scan */
+    BATTLE_EFFECT_SKIP_HIGH = 0x80000,
+    SCAN_SKIPPED = 2,                   /* result when the scan is suppressed */
+    ENTRY_MIN_VALUE = 0x100,            /* smaller entries raise no flag */
+    ENTRY_FLAG_OFFSET = 0x200,          /* event flag = entry + this */
+    EVENT_TABLE_START = 0x4C,
+    EVENT_TABLE_ROWS = 2,
+    EVENT_TABLE_ROW_ENTRIES = 4
+};
 
-#define BATTLE_EFFECT_SKIP_LOW   0x8u
-#define BATTLE_EFFECT_SKIP_HIGH  0x80000u
-#define TABLE_BASE_OFFSET        0x4Cu
-#define ENTRY_MIN_VALUE          0x100u
-#define ENTRY_FLAG_OFFSET        0x200u
+/* Pending-event table inside the battle state; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[EVENT_TABLE_START];
+    u16 PendingEvents[EVENT_TABLE_ROWS][EVENT_TABLE_ROW_ENTRIES];
+} BattleEventTable;
 
-u32 scan_battle_event_table(void) {
+/* Raise the event flags listed in the opposite side's row of the pending-event table, unless a
+ * battle effect suppresses it. flag_address receives the byte address of each flag set and is
+ * left alone if none is set. Returns SCAN_SKIPPED when suppressed, else the entry counter as it
+ * was before its last decrement. */
+static u32 scan_pending_event_flags(u32 *flag_address) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 effects = call_GetBattleEffects_sub_800B6F2();
 
-    /* Certain battle effect bits suppress the scan entirely. */
     if (effects & BATTLE_EFFECT_SKIP_LOW)
-        return 2;
+        return SCAN_SKIPPED;
     if (effects & BATTLE_EFFECT_SKIP_HIGH)
-        return 2;
+        return SCAN_SKIPPED;
 
     u32 row = call_battle_getStateByte0d_800A7E2() ^ 1;
-    s32 remaining = LD8((u32)(uintptr_t)battle_state + row + 4);
-    u32 cursor = (u32)(uintptr_t)battle_state + TABLE_BASE_OFFSET + (row << 3);
+    /* one count byte per row */
+    s32 remaining = ((const u8 *)&battle_state->AliveActorCounts)[row];
+    const u16 *next_entry = ((const BattleEventTable *)battle_state)->PendingEvents[row];
 
-    /* The original is a do-while loop, so it runs at least once even when the count is 0. */
-    s32 counter_before_last_step = 0;
+    /* At least one entry is examined, even when the count is 0. */
+    s32 counter_before_last_step;
     do {
-        u32 entry = LD16(cursor);
+        u32 entry = *next_entry;
         if (entry >= ENTRY_MIN_VALUE)
-            call_SetEventFlag(entry + ENTRY_FLAG_OFFSET);
-        cursor += 2;
+            *flag_address = story_flag_set(entry + ENTRY_FLAG_OFFSET).address;
+        next_entry++;
         counter_before_last_step = remaining;
-        remaining -= 1;
+        remaining--;
     } while (remaining > 0);
 
     return counter_before_last_step;
 }
 
+/* The same scan, for callers that do not need the flag address. */
+u32 scan_battle_event_table(void) {
+    u32 flag_address = 0;
+    return scan_pending_event_flags(&flag_address);
+}
+
 Next battle_scanPendingEventFlags_800B6F2(void) {
-    u32 cmp_lhs = scan_battle_event_table();
+    u32 flag_address = R3;
+    scan_pending_event_flags(&flag_address);
+    R3 = flag_address;
     RETURN_TO_CALLER();
 }
 

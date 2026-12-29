@@ -2115,22 +2115,25 @@ enum {
 };
 
 typedef struct {
-    u32 status; /* 1, the command handler's return value */
+    u32 status; /* the command handler's return value */
     u32 value;  /* the byte that was written */
     u32 cursor; /* script position after this command */
 } WriteByteResult;
 
-/* Cutscene command: write an immediate byte from the script to an address given in the script. */
+/* Cutscene command: write an immediate byte from the script to an absolute address given in the script.
+ * The destination exists only as a number in the script data, with no typed object behind it,
+ * so the store is made by address. */
 static WriteByteResult map_script_write_byte(u32 cursor) {
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_byte dest = call_ReadMapScriptWord_MapScriptCutsceneCmd_write_byte(WRITE_BYTE_DEST_OFFSET, cursor);
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_byte byte = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_byte(WRITE_BYTE_VALUE_OFFSET, dest.script);
+    u8 *dest = map_script_word_at(WRITE_BYTE_DEST_OFFSET, cursor).byte_address;
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_byte immediate =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_write_byte(WRITE_BYTE_VALUE_OFFSET, cursor);
     WriteByteResult result;
 
-    ST8(dest.word, byte.result);
+    *dest = immediate.result;
 
     result.status = 1;
-    result.value = byte.result;
-    result.cursor = byte.base + WRITE_BYTE_CMD_SIZE;
+    result.value = immediate.result;
+    result.cursor = immediate.base + WRITE_BYTE_CMD_SIZE;
     return result;
 }
 
@@ -7817,71 +7820,14 @@ Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
 }
 
 /* ── CutsceneCmd_spawn_or_free_ow_map_or_npc_objects ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result call_ReadMapScriptByte(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result){ R4, R7 };
-}
-
-typedef struct { u32 *r4; u32 r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects){ G(u32, R4), R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_SpawnObjectsFromList_result;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
-/* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
-static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(npc_freeAllObjectsThenSpawnObjectsFromList);
-    return (call_npc_freeAllObjectsThenSpawnObjectsFromList_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_spawnOverworldNPCObjectsForMap_result;
-/* register form: generated wrapper: npc_spawnOverworldNPCObjectsForMap has no typed C interface yet */
-static inline call_npc_spawnOverworldNPCObjectsForMap_result call_npc_spawnOverworldNPCObjectsForMap(void) {
-    GUEST_CALL(npc_spawnOverworldNPCObjectsForMap);
-    return (call_npc_spawnOverworldNPCObjectsForMap_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_mapObject_spawnMapObjectsForMap_result;
-/* register form: generated wrapper: mapObject_spawnMapObjectsForMap has no typed C interface yet */
-static inline call_mapObject_spawnMapObjectsForMap_result call_mapObject_spawnMapObjectsForMap(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(mapObject_spawnMapObjectsForMap);
-    return (call_mapObject_spawnMapObjectsForMap_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_freeAllObjectsIfDifferentMap_80351b4_result;
-/* register form: generated wrapper: npc_freeAllObjectsIfDifferentMap_80351b4 has no typed C interface yet */
-static inline call_npc_freeAllObjectsIfDifferentMap_80351b4_result call_npc_freeAllObjectsIfDifferentMap_80351b4(void) {
-    GUEST_CALL(npc_freeAllObjectsIfDifferentMap_80351b4);
-    return (call_npc_freeAllObjectsIfDifferentMap_80351b4_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u8 read_map_script_byte(u8 *base, u32 offset);
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+u32 free_object_types(u32 type_mask);
+NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b, u32 free_context_c);
+void npc_spawn_overworld_npc_objects(void);
+void spawn_map_objects_for_map(u32 unused, u32 entry_r5);
+NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_script, u32 free_context_a, u32 free_context_b, u32 free_context_c);
 
 /* Script mode values read by CutsceneCmd_spawn_or_free_ow_map_or_npc_objects.
  * Any other value means "spawn the object list at the word pointer". */
@@ -7891,64 +7837,91 @@ enum {
     SPAWN_MODE_SPAWN_NPCS_FOR_MAP       = 3,
     SPAWN_MODE_SPAWN_MAP_OBJECTS        = 4,
     SPAWN_MODE_FREE_NPCS_IF_OTHER_MAP   = 5,
+
+    /* Operand positions, in bytes from the command byte. */
+    MODE_OPERAND_OFFSET_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects                 = 1,
+    TYPE_MASK_OPERAND_OFFSET            = 2,
+    LIST_POINTER_OPERAND_OFFSET         = 2,
+
+    /* Total command lengths in bytes. */
+    MODE_ONLY_COMMAND_LENGTH            = 2,
+    TYPE_MASK_COMMAND_LENGTH            = 3,
+    LIST_POINTER_COMMAND_LENGTH         = 6,
+
+    SPAWN_LIST_END_TYPE                 = 0xFF,
 };
 
-/* Reads one spawn/free command from the map script at script_cursor, runs it, and
- * returns the script cursor advanced past the command's operands.
- * list_arg is the caller's r5, used by the map-object and object-list spawns. */
-static u32 run_spawn_or_free_command(u32 script_cursor, u32 list_arg) {
+typedef struct {
+    u32 length;     /* bytes the script advances by */
+    u32 operand;    /* the last value read from the script */
+} SpawnCommandResult;
+
+/* Reads one spawn/free command from the map script and runs it.
+ * object is passed on to the map-object and object-list spawns.
+ * The three scratch values are what the spawn/free routines leave behind for the caller;
+ * each is written only on the paths that compute it. */
+static SpawnCommandResult run_spawn_or_free_command(u8 *script, u32 object, const u32 *empty_npc_list,
+                                                    u32 *handler_or_index, u32 *memory_or_script,
+                                                    u32 *bitfield_entry) {
     /* The first operand is a one-byte mode that selects the operation. */
-    call_ReadMapScriptByte_result mode_read = call_ReadMapScriptByte(1, script_cursor);
-    u32 mode = mode_read.r4;
-    script_cursor = mode_read.r7;
+    u8 mode = read_map_script_byte(script, MODE_OPERAND_OFFSET_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects);
 
     if (mode == SPAWN_MODE_FREE_ALL_OF_TYPES) {
-        /* One byte of object type, then free every object of those types. */
-        call_ReadMapScriptByte_result type_read = call_ReadMapScriptByte(2, script_cursor);
-        call_FreeAllObjectsOfSpecifiedTypes_result freed =
-            call_FreeAllObjectsOfSpecifiedTypes(type_read.r4);
-        return freed.r7 + 3;
+        /* One byte of object type mask, then free every object of those types. */
+        u8 type_mask = read_map_script_byte(script, TYPE_MASK_OPERAND_OFFSET);
+        u32 slot = free_object_types(type_mask);
+        *handler_or_index = A_FreeObjectJumptable + slot;
+        *memory_or_script = A_ObjectMemoryPointers + slot;
+        *bitfield_entry = A_ActiveObjectBitfieldPointers + slot;
+        return (SpawnCommandResult){ TYPE_MASK_COMMAND_LENGTH, type_mask };
     }
 
     if (mode == SPAWN_MODE_FREE_THEN_SPAWN_NPCS) {
-        /* A word pointer to an NPC script, then free and respawn NPCs from it. */
-        call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects ptr_read = call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(2, script_cursor);
-        call_npc_freeAllObjectsThenSpawnObjectsFromList_result spawned =
-            call_npc_freeAllObjectsThenSpawnObjectsFromList((uintptr_t)ptr_read.r4);
-        return spawned.r7 + 6;
+        /* A word pointer to an NPC script list, then free and respawn NPCs from it. */
+        MapScriptWord list = map_script_word_at(LIST_POINTER_OPERAND_OFFSET, (uintptr_t)script);
+        /* the script operand is the only source of the list's address */
+        NpcListResult spawned = load_npc_list(list.addresses, *memory_or_script, object,
+                                              list.first_byte, (uintptr_t)script);
+        *handler_or_index = spawned.index;
+        *memory_or_script = spawned.script;
+        return (SpawnCommandResult){ LIST_POINTER_COMMAND_LENGTH, list.word };
     }
 
     if (mode == SPAWN_MODE_SPAWN_NPCS_FOR_MAP) {
-        call_npc_spawnOverworldNPCObjectsForMap_result spawned =
-            call_npc_spawnOverworldNPCObjectsForMap();
-        return spawned.r7 + 2;
+        npc_spawn_overworld_npc_objects();
+        return (SpawnCommandResult){ MODE_ONLY_COMMAND_LENGTH, mode };
     }
 
     if (mode == SPAWN_MODE_SPAWN_MAP_OBJECTS) {
-        call_mapObject_spawnMapObjectsForMap_result spawned =
-            call_mapObject_spawnMapObjectsForMap(list_arg);
-        return spawned.r7 + 2;
+        spawn_map_objects_for_map(A_eToolkit, object);
+        return (SpawnCommandResult){ MODE_ONLY_COMMAND_LENGTH, mode };
     }
 
     if (mode == SPAWN_MODE_FREE_NPCS_IF_OTHER_MAP) {
-        call_npc_freeAllObjectsIfDifferentMap_80351b4_result freed =
-            call_npc_freeAllObjectsIfDifferentMap_80351b4();
-        return freed.r7 + 2;
+        NpcListResult freed = reset_npc_objects_from_list(empty_npc_list, *memory_or_script, object,
+                                                          MODE_OPERAND_OFFSET_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects, (uintptr_t)script);
+        *handler_or_index = freed.index;
+        *memory_or_script = freed.script;
+        return (SpawnCommandResult){ MODE_ONLY_COMMAND_LENGTH, mode };
     }
 
     /* Default: a word pointer to an object spawn list. */
-    call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects list_read = call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(2, script_cursor);
-    call_SpawnObjectsFromList_result spawned =
-        call_SpawnObjectsFromList((uintptr_t)list_read.r4, list_arg);
-    return spawned.r7 + 6;
+    MapScriptWord list = map_script_word_at(LIST_POINTER_OPERAND_OFFSET, (uintptr_t)script);
+    spawn_objects_from_list(list.spawner_list, object);
+    *handler_or_index = SPAWN_LIST_END_TYPE;
+    return (SpawnCommandResult){ LIST_POINTER_COMMAND_LENGTH, list.word };
 }
 
 /* CutsceneCmd_spawn_or_free_ow_map_or_npc_objects: 08037FB8-08038028 THUMB
- * inputs: r5 r7; the command always returns r0 = 1 (flags reflect that MOV).
- * Returns the advanced script cursor in r7. */
+ * Cutscene command: always returns 1 (flags reflect that MOV) and advances the script cursor. */
 Next CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(void) {
-    R7 = run_spawn_or_free_command(R7, R5);
-    SET_FLAGS_NZ(1);
+    u32 script = R7, object = R5;
+    SpawnCommandResult done = run_spawn_or_free_command(G(u8, script), object, G(u32, A_dword_80351C4), &R1, &R2, &R3);
+    R4 = done.operand;
+    R5 = object;
+    R7 = script + done.length;
+    R0 = 1;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9406,67 +9379,44 @@ Next CutsceneCmd_give_or_take_zenny(void) {
 }
 
 /* ── CutsceneCmd_give_or_take_bugfrags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_bugfrags;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
-static inline call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_bugfrags call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_bugfrags(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_bugfrags){ R4, R7 };
+u32 take_bugfrags(u32 amount);
+
+u32 give_bugfrags(u32 amount);
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+u8 read_map_script_byte(u8 *base, u32 offset);
+
+enum {
+    MODE_OPERAND_OFFSET_CutsceneCmd_give_or_take_bugfrags = 1,      /* byte: give or take */
+    AMOUNT_OPERAND_OFFSET = 2,    /* halfword: number of BugFrags */
+    MODE_TAKE_BUGFRAGS = 1,
+    GIVE_OR_TAKE_BUGFRAGS_CMD_SIZE = 4
+};
+
+/* CutsceneCmd_give_or_take_bugfrags (08038386): read a BugFrag amount and a mode
+ * from the map script. Mode 1 takes BugFrags away, any other mode gives them.
+ * Returns the mode byte. */
+static u8 cutscene_give_or_take_bugfrags(u8 *script) {
+    MapScriptHalfword amount = read_map_script_halfword(script + AMOUNT_OPERAND_OFFSET);
+    u8 mode = read_map_script_byte(script, MODE_OPERAND_OFFSET_CutsceneCmd_give_or_take_bugfrags);
+
+    if (mode == MODE_TAKE_BUGFRAGS)
+        take_bugfrags(amount.halfword);
+    else
+        give_bugfrags(amount.halfword);
+
+    return mode;
 }
 
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_bugfrags;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_bugfrags call_ReadMapScriptByte_CutsceneCmd_give_or_take_bugfrags(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_bugfrags){ R4, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveBugfrags_result;
-/* register form: generated wrapper: GiveBugfrags has no typed C interface yet */
-static inline call_GiveBugfrags_result call_GiveBugfrags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GiveBugfrags);
-    return (call_GiveBugfrags_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_TakeBugfrags_result;
-/* register form: generated wrapper: TakeBugfrags has no typed C interface yet */
-static inline call_TakeBugfrags_result call_TakeBugfrags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TakeBugfrags);
-    return (call_TakeBugfrags_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
-/* CutsceneCmd_give_or_take_bugfrags (08038386): read a bugfrag amount and a mode
- * from the map script. Mode 1 takes bugfrags away, any other mode gives them.
- * Returns the script pointer r7 after the callee, before the +4 advance. */
-static u32 cutscene_give_or_take_bugfrags(u32 script_ptr) {
-    call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_bugfrags amount_read =
-        call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_bugfrags(2, script_ptr);
-    u32 amount = amount_read.r4;
-
-    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_bugfrags mode_read =
-        call_ReadMapScriptByte_CutsceneCmd_give_or_take_bugfrags(1, amount_read.r7);
-    u32 mode = mode_read.r4;
-
-    if (mode == 1) {
-        call_TakeBugfrags_result take = call_TakeBugfrags(amount);
-        return take.r7;
-    }
-    call_GiveBugfrags_result give = call_GiveBugfrags(amount);
-    return give.r7;
-}
-
-/* The add r7, #4 sets C and V. */
+/* CutsceneCmd_give_or_take_bugfrags: r7 = script pointer -> r7 + 4, r4 = mode, r0 = 1.
+ * The final mov r0, #1 sets N and Z. */
 Next CutsceneCmd_give_or_take_bugfrags(void) {
-    u32 script_ptr = cutscene_give_or_take_bugfrags(R7);
-    SET_FLAGS_ADD(script_ptr, 4);   /* C and V from the advance */
-    SET_FLAGS_NZ(1);
-    R7 = script_ptr + 4;
+    u32 script_address = R7;
+    u32 caller_r5 = R5;
+    R4 = cutscene_give_or_take_bugfrags(G(u8, script_address));
+    R5 = caller_r5;
+    R7 = script_address + GIVE_OR_TAKE_BUGFRAGS_CMD_SIZE;
+    R0 = 1;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

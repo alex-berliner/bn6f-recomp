@@ -2036,90 +2036,76 @@ Next battleObject_waitThenSetAnim_811D20C(void) {
 }
 
 /* ── object_countdownFinishVariantAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_object_countdownFinishVariantAnim(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r2, r4; ObjectHeader *r5; } call_sprite_loadAnimationData_result_object_countdownFinishVariantAnim;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_countdownFinishVariantAnim call_sprite_loadAnimationData_object_countdownFinishVariantAnim(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_countdownFinishVariantAnim){ R2, R4, G(ObjectHeader, R5) };
-}
-
-typedef struct { u32 r1, r2, r3; } call_sprite_noShadow_result_object_countdownFinishVariantAnim;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_countdownFinishVariantAnim call_sprite_noShadow_object_countdownFinishVariantAnim(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_countdownFinishVariantAnim){ R1, R2, R3 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_object_countdownFinishVariantAnim;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_countdownFinishVariantAnim call_PlaySoundEffect_object_countdownFinishVariantAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_countdownFinishVariantAnim){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    COUNTDOWN_RUNNING_STEP = 1,     /* frames taken off the timer per call */
+    /* Value of CurAction once finished. The shared "wait timer" name belongs to battle objects,
+     * and nothing here shows that this object waits. */
+    FINISHED_CUR_ACTION = 0x0C,
+    KIND_WITH_SOUNDS = 9,           /* the only object kind that plays sounds */
+    SILENT_VARIANT = 5,             /* variant of that kind that stays silent */
+    NO_SOUND_object_countdownFinishVariantAnim = 0xFFFF,              /* table entry: no second sound */
+    SECOND_SOUND_PARAM_object_countdownFinishVariantAnim = 0xFF00,    /* sound parameter in place once the second table entry is checked */
+};
 
 /* object_countdownFinishVariantAnim: 0811D248-0811D2C0 THUMB, bn6f asm32.s:33158. Counts down the
  * object's timer. When it reaches zero the object switches to its finished state, picks an animation
  * from a per-variant table, and plays up to two sound effects from per-variant tables (the second one
- * unless it is the 0xFFFF "no sound" entry). The adapter returns a placeholder compare for that path,
- * so flags there will differ. */
-
-CountdownExit countdown_finish_variant_anim(S2008450 *obj) {
+ * unless it is the "no sound" entry).
+ * sound_param and sprite_addr are left as passed in while the countdown is still running. */
+static CountdownExit finish_variant_countdown(S2008450 *obj, u32 *sound_param, u32 *sprite_addr) {
     u32 old_timer = obj->ItemCount;
-    u32 timer = old_timer - 1;
+    u32 timer = old_timer - COUNTDOWN_RUNNING_STEP;
     obj->ItemCount = timer;
     if (timer != 0)
-        return (CountdownExit){ timer, old_timer, 1 };
+        return (CountdownExit){ timer, old_timer, COUNTDOWN_RUNNING_STEP };
 
-    /* Countdown finished: enter the finished state (0x23) and set the animation. */
-    obj->Flags = 0x23;
+    /* Countdown finished: enter the finished state and set the animation. */
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
     u32 variant = obj->Param2;
-    call_sprite_setAnimation_object_countdownFinishVariantAnim(byte_811D2B8[variant], ((ObjectHeader *)obj));
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, byte_811D2B8[variant]);
 
-    call_sprite_loadAnimationData_result_object_countdownFinishVariantAnim anim = call_sprite_loadAnimationData_object_countdownFinishVariantAnim((u32)(uintptr_t)obj);
-    obj = (S2008450 *)anim.r5;
-    call_sprite_noShadow_result_object_countdownFinishVariantAnim hidden = call_sprite_noShadow_object_countdownFinishVariantAnim((u32)(uintptr_t)obj);
-    obj->CurAction = 0x0C;
+    AnimLoadResult anim = load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    SpriteNoShadowResult shadowless = set_sprite_no_shadow((ObjectHeader *)obj);
+    *sound_param = anim.sum;
+    *sprite_addr = (uintptr_t)shadowless.sprite;
+    obj->CurAction = FINISHED_CUR_ACTION;
 
-    /* Only object kind 9 plays sounds, and only for variants other than 5. */
     u32 kind = obj->Param1;
-    if (kind != 9)
-        return (CountdownExit){ kind, kind, 9 };
+    if (kind != KIND_WITH_SOUNDS)
+        return (CountdownExit){ kind, kind, KIND_WITH_SOUNDS };
     variant = obj->Param2;
-    if (variant == 5)
-        return (CountdownExit){ variant, variant, 5 };
+    if (variant == SILENT_VARIANT)
+        return (CountdownExit){ variant, variant, SILENT_VARIANT };
 
-    /* Table entries are 16-bit, indexed by variant * 2. */
-    u32 offset = variant << 1;
-    u32 first_sound = byte_811D2A4[offset / sizeof(*byte_811D2A4)];
-    call_PlaySoundEffect_object_countdownFinishVariantAnim(first_sound, (u32)(uintptr_t)byte_811D2A4, hidden.r2);
+    u32 first_sound = byte_811D2A4[variant];
+    play_sound_effect(first_sound, *sound_param);
 
-    /* Second sound plays unless its table entry is 0xFFFF. */
-    u32 second_sound = byte_811D2AE[offset / sizeof(*byte_811D2AE)];
-    if (second_sound == 0xFFFF)
-        return (CountdownExit){ second_sound, second_sound, 0xFFFF };
-    call_PlaySoundEffect_object_countdownFinishVariantAnim(second_sound, 0xFFFF, 0xFF00);   /* r1 and r2: how the original builds the no-sound value */
+    /* Second sound plays unless its table entry says there is none. */
+    u32 second_sound = byte_811D2AE[variant];
+    *sound_param = SECOND_SOUND_PARAM_object_countdownFinishVariantAnim;
+    if (second_sound != NO_SOUND_object_countdownFinishVariantAnim)
+        play_sound_effect(second_sound, *sound_param);
 
-    return (CountdownExit){ second_sound, second_sound, 0xFFFF };
+    return (CountdownExit){ second_sound, second_sound, NO_SOUND_object_countdownFinishVariantAnim };
 }
 
-/* register form: Other registers are set by the wrapper calls; without a second sound r2 keeps what the original
- * built the no-sound value from, and only the exit taken says so. */
+CountdownExit countdown_finish_variant_anim(S2008450 *obj) {
+    u32 sound_param = 0;
+    u32 sprite_addr = 0;
+    return finish_variant_countdown(obj, &sound_param, &sprite_addr);
+}
+
 Next object_countdownFinishVariantAnim(void) {
-    CountdownExit result = countdown_finish_variant_anim(G(S2008450, R5));
-    if (result.cmp_lhs == 0xFFFF && result.cmp_rhs == 0xFFFF)
-        R2 = 0xFF00;   /* no second sound: left from building the 0xFFFF it is compared with */
+    u32 sound_param = R2;
+    u32 sprite_addr = R3;
+    finish_variant_countdown(G(S2008450, R5), &sound_param, &sprite_addr);
+    R2 = sound_param;
+    R3 = sprite_addr;
     RETURN_TO_CALLER();
 }
 
@@ -7145,7 +7131,7 @@ Next sprite_initObjectSprite(void) {
 }
 
 /* ── sprite_stepSetPos22462 ── */
-void apply_sprite_fade_bias(void);
+void apply_sprite_fade_bias(ObjectHeader *object);
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
@@ -7159,7 +7145,7 @@ enum {
  * to its fixed screen position, then advance its animation.
  * Returns what the animation update produced. */
 SpriteUpdateResult step_sprite_at_fixed_position(ObjectHeader *object) {
-    apply_sprite_fade_bias();
+    apply_sprite_fade_bias(object);
     set_sprite_coordinates(FIXED_SPRITE_X, FIXED_SPRITE_Y, (BattleObject *)object);
     return sprite_update_frame(object);
 }
@@ -7198,19 +7184,8 @@ Next sprite_clearScaleModeStep_811E8D8(void) {
 }
 
 /* ── sound_applyBiasWithSpriteFade ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 countdownShare; ObjectHeader *object; } call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade;
-/* register form: generated wrapper: groundmanMinigame_getCountdownScaled40_8143F90 has no typed C interface yet */
-static inline call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade call_groundmanMinigame_getCountdownScaled40_8143F90_sound_applyBiasWithSpriteFade(void) {
-    GUEST_CALL(groundmanMinigame_getCountdownScaled40_8143F90);
-    return (call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade){ R0, G(ObjectHeader, R5) };
-}
-
+u32 groundman_countdown_scaled_40(void);
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
-/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
-static inline void call_sprite_setUnk0x2c_sound_applyBiasWithSpriteFade(u32 script_param, ObjectHeader *header) {
-    store_script_param(header, script_param);
-}
 
 enum {
     COUNTDOWN_UNITS_PER_FADE_STEP = 8   /* whole units of countdown (out of 40) sharing one table entry */
@@ -7219,19 +7194,18 @@ enum {
 /* Pick the fade value for the time left in the Groundman minigame and apply it to
  * the current object's sprite. The countdown share is 16.16 fixed point, so only
  * its whole part selects the table entry, which is read as a 32-bit word. */
-void apply_sprite_fade_bias(void) {
-    call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade countdown =
-        call_groundmanMinigame_getCountdownScaled40_8143F90_sound_applyBiasWithSpriteFade();
+void apply_sprite_fade_bias(ObjectHeader *object) {
+    u32 countdownShare = groundman_countdown_scaled_40();
 
-    u32 fadeStep = (countdown.countdownShare >> 16) / COUNTDOWN_UNITS_PER_FADE_STEP;
-    u32 fadeValue = byte_811E8FC[fadeStep];   /* Fade value table has no typed declaration */
+    u32 fadeStep = (countdownShare >> 16) / COUNTDOWN_UNITS_PER_FADE_STEP;
+    u32 fadeValue = byte_811E8FC[fadeStep];
 
-    call_sprite_setUnk0x2c_sound_applyBiasWithSpriteFade(fadeValue, countdown.object);
+    store_script_param(object, fadeValue);
 }
 
-/* sound_applyBiasWithSpriteFade: no arguments, no results. r5 is left by the sprite call. */
+/* sound_applyBiasWithSpriteFade: no arguments, no results. */
 Next sound_applyBiasWithSpriteFade(void) {
-    apply_sprite_fade_bias();
+    apply_sprite_fade_bias(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9038,29 +9012,27 @@ Next replaySpriteFrames_811F24C(void) {
 }
 
 /* ── getCurrentMapBgm_811F290 ── */
-#define off_811F2B0 0x0811F2B0u
+enum {
+    /* table index of the first map group numbered from MAP_GROUP_REAL_WORLD_START */
+    REAL_WORLD_TABLE_INDEX = 7
+};
 
 /* Return the BGM id for the current map (0xFF = no BGM assigned). */
-static u32 current_map_bgm(GameState *game_state_ptr) {
-    u32 map_group  = game_state_ptr->MapGroup;
-    u32 map_number = game_state_ptr->MapNumber;
+static u32 current_map_bgm(void) {
+    GameState *state = eToolkit.GameStatePtr;
+    u32 map_group = state->MapGroup;
 
     if (map_group >= MAP_GROUP_REAL_WORLD_START) {
-        map_group = map_group - 0x80 + 7;
+        map_group = map_group - MAP_GROUP_REAL_WORLD_START + REAL_WORLD_TABLE_INDEX;
     }
 
-    u8 *table_addr = G(u8, LD32(off_811F2B0 + (map_group << 2)));
-    return table_addr[map_number];
-}
+    u32 map_number = state->MapNumber;
 
-/* register form: reads game state pointer from r10 via the toolkit */
-static u32 game_state_from_toolkit(void) {
-    Toolkit *toolkit = G(Toolkit, R10);
-    return LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr);
+    return off_811F2B0[map_group][map_number];
 }
 
 Next getCurrentMapBgm_811F290(void) {
-    R0 = current_map_bgm(G(GameState, game_state_from_toolkit()));
+    R0 = current_map_bgm();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

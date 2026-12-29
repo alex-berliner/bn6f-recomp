@@ -155,7 +155,7 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
 
     if (type != 2) {
         /* Not a chip-carrying object: report its held chip instead. */
-        info.r0 = object->Chip;
+        info.chip_id = object->Chip;
         info.r1 = 0;
         info.r2 = 0;
         info.r3 = object->ChipsHeld;
@@ -179,7 +179,7 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
 
     info.r3 = bonus.kind;
     info.r2 = LD16(entry + 0x18) + bonus.damage + LD16(entry + 0x24);
-    info.r0 = LD16(entry);
+    info.chip_id = LD16(entry);
     info.r1 = LD16(entry + 0xC);
 
     /* Two bytes from the hand table, packed as high << 8 | low. */
@@ -193,7 +193,7 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
 /* Thin adapter for the original entry point. */
 Next getBattleObjectStateInfo_800EDD0(void) {
     BattleObjectStateInfo info = battle_object_state_info(G(BattleObject, R0), R1, R4, G(BattleObject, R5), R6, R7);
-    R0 = info.r0, R1 = info.r1, R2 = info.r2, R3 = info.r3;
+    R0 = info.chip_id, R1 = info.r1, R2 = info.r2, R3 = info.r3;
     R4 = info.r4, R5 = (u32)(uintptr_t)info.r5, R6 = info.r6, R7 = info.r7;
     RETURN_TO_CALLER();
 }
@@ -4217,8 +4217,9 @@ enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
 
 /* object_setDefaultCounterTime: sets an object's counter to the default time.
  * The callee's results and flags are left as the wrapper call leaves them. */
-void set_object_default_counter_time(BattleObject *object) {
-    call_object_setCounterTime(DEFAULT_COUNTER_TIME_FRAMES, (u32)(uintptr_t)object);
+DefaultCounterResult set_object_default_counter_time(BattleObject *object) {
+    call_object_setCounterTime_result set = call_object_setCounterTime(DEFAULT_COUNTER_TIME_FRAMES, (u32)(uintptr_t)object);
+    return (DefaultCounterResult){ set.first, set.second, set.third, set.fourth };
 }
 
 /* object_setDefaultCounterTime(r5 = object) -> r0..r3, c, v as left by object_setCounterTime */
@@ -19218,8 +19219,8 @@ ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(
 Next battle_chipMatchesHpFullRestoreAiBranch_8012B4E(void) {
     ChipFullRestoreAiResult out =
         chip_matches_hp_full_restore_ai_branch(R0, R1, G(BattleObject, R5), R2, R6);
-    R0 = out.r0;
-    R2 = out.r2;
+    R0 = out.matches;
+    R2 = out.last_flag_mask;
     R6 = out.r6;
     RETURN_TO_CALLER();
 }

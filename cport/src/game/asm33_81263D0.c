@@ -527,7 +527,7 @@ AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offse
     bool carry = ((counter_after >> 28) & 1) != 0;   /* bit shifted out by LSL #4 */
 
     AnimOamResult res;
-    res.r0 = result;
+    res.queue_result = result;
     cmp_operands_for_c_v(carry, overflow, &res.cmp_a, &res.cmp_b);
     return res;
 }
@@ -539,9 +539,9 @@ Next battle_queueAnimatedOamEntry(void) {
      * the original pops the caller's r4 back, so the entry value is restored below. */
     u32 entry_r4 = R4;
     AnimOamResult res = queue_animated_oam_entry(R0, R1, R2, R3, G(u16, entry_r4), R5, R6);
-    R0 = res.r0, R4 = entry_r4;
+    R0 = res.queue_result, R4 = entry_r4;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);   /* sets C and V */
-    SET_FLAGS_NZ(res.r0);                  /* N and Z from the final r0; C and V are kept */
+    SET_FLAGS_NZ(res.queue_result);                  /* N and Z from the final r0; C and V are kept */
     RETURN_TO_CALLER();
 }
 

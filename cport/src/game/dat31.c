@@ -3214,7 +3214,7 @@ Next battle_spawnCollisionRegionWithArgShl8_810D476(void) {
 }
 
 /* ── battle_getAttackTargetCountByNameRange ── */
-u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex);
+u32 collect_enemies_in_name_range(BattleObject **outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex);
 
 enum {
     /* Name ID ranges of the two categories of enemy objects that are counted. */
@@ -3229,10 +3229,10 @@ enum {
 /* Counts the enemy objects matching two name ranges for the attacker's alliance.
  * The pointers of the first category are written to the output list first; the
  * second category continues after them (4 bytes per entry). */
-u32 count_attack_targets(u32 outList, BattleObject *attacker) {
+u32 count_attack_targets(BattleObject **outList, BattleObject *attacker) {
     u32 firstCount = collect_enemies_in_name_range(outList, FIRST_NAME_RANGE_LOW, FIRST_NAME_RANGE_HIGH,
                                                    attacker->Alliance);
-    u32 secondCount = collect_enemies_in_name_range(outList + (firstCount << 2), SECOND_NAME_RANGE_LOW,
+    u32 secondCount = collect_enemies_in_name_range(outList + firstCount, SECOND_NAME_RANGE_LOW,
                                                     SECOND_NAME_RANGE_HIGH, attacker->Alliance);
 
     return secondCount + firstCount;
@@ -3241,7 +3241,7 @@ u32 count_attack_targets(u32 outList, BattleObject *attacker) {
 /* battle_getAttackTargetCountByNameRange(output list, attacker) -> count;
  * also leaves the second search's name range and the scanned slot count behind */
 Next battle_getAttackTargetCountByNameRange(void) {
-    R0 = count_attack_targets(R0, G(BattleObject, R5));
+    R0 = count_attack_targets(G(BattleObject *, R0), G(BattleObject, R5));
     R1 = SECOND_NAME_RANGE_LOW;
     R2 = SECOND_NAME_RANGE_HIGH;
     R3 = SCANNED_ENEMY_SLOTS;
@@ -3323,10 +3323,10 @@ Next battle_setTargetsInvulnerableTimeMax_810D4BA(void) {
 
 /* ── object_clearAiAttackInvulnerables ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 count_attack_targets(u32 outList, BattleObject *attacker);
+u32 count_attack_targets(BattleObject **outList, BattleObject *attacker);
 typedef struct { u32 result; u32 value; u32 value2; } call_battle_getAttackTargetCountByNameRange_result;
 /* generated wrapper: battle_getAttackTargetCountByNameRange calls its typed function count_attack_targets directly (C values, no guest registers) */
-static inline call_battle_getAttackTargetCountByNameRange_result call_battle_getAttackTargetCountByNameRange(u32 outList, BattleObject *attacker) {
+static inline call_battle_getAttackTargetCountByNameRange_result call_battle_getAttackTargetCountByNameRange(BattleObject **outList, BattleObject *attacker) {
     u32 result = count_attack_targets(outList, attacker);
     return (call_battle_getAttackTargetCountByNameRange_result){ result, 0x184, 4 };
 }
@@ -3350,7 +3350,7 @@ typedef struct {
  * The two leftover values are returned unchanged if the attack was already handled.
  * With no targets found, both are what the target count left behind. */
 static ClearAiAttackResult clear_ai_attack_invulnerables(Rec_clear_ai_attack_invulnerables_attackVars *attackVars, BattleObject *attacker,
-                                                         u32 targetListAddr, BattleObject *const *targets,
+                                                         u32 targetListAddr, BattleObject **targets,
                                                          u32 countLeftover, u32 listCursor) {
     ClearAiAttackResult result;
     call_battle_getAttackTargetCountByNameRange_result battle;
@@ -3366,7 +3366,7 @@ static ClearAiAttackResult clear_ai_attack_invulnerables(Rec_clear_ai_attack_inv
     attackVars->AiAttackParam = 0;
 
     /* The battle call fills the buffer with targets and returns how many. */
-    battle = call_battle_getAttackTargetCountByNameRange(targetListAddr, attacker);
+    battle = call_battle_getAttackTargetCountByNameRange(targets, attacker);
     count = battle.result;
     result.countLeftover = battle.value;
     result.listCursor = battle.value2;

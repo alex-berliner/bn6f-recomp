@@ -4294,7 +4294,7 @@ ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b
  *   -> r0, r1, r4, r6, r7, r8, r9 */
 Next camera_computeScrollDelta_8030E8C(void) {
     ScrollDelta d = camera_scroll_delta(G(CameraBounds, R0), R2, R3, R4, R5, R6, R9);
-    R0 = d.r0, R1 = d.r1, R4 = d.r4, R6 = d.r6;
+    R0 = d.delta_x, R1 = d.delta_y, R4 = d.r4, R6 = d.r6;
     R7 = d.r7, R8 = d.r8, R9 = d.r9;
     RETURN_TO_CALLER();
 }
@@ -4657,8 +4657,8 @@ CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u3
 /* camera_moveByDelta_80310B0: r0 = dx, r1 = dy */
 Next camera_moveByDelta_80310B0(void) {
     CameraDeltaResult res = camera_move_by_delta(R0, R1, R4, R6);
-    R3 = res.r3;
-    R6 = res.r6;
+    R3 = res.moved;
+    R6 = res.camera_y;
     RETURN_TO_CALLER();
 }
 
@@ -4869,7 +4869,7 @@ Next sub_80311F4(void) {
     CameraNudgeResult_sub_80311F4 nudge = nudge_camera_on_panel_hit(G(Rec_scroll_accumulate_step_srcBlock, R0),
                                                         G(SpriteViewOwner, R5), R9, R12);
     R0 = position, R1 = savedSecond, R2 = savedThird, R5 = viewOwner;
-    R3 = nudge.camera.r3;
+    R3 = nudge.camera.moved;
     R12 = nudge.flags;
     SET_FLAGS_NZ(nudge.flags);
     RETURN_TO_CALLER();
@@ -4896,13 +4896,13 @@ typedef struct { u32 scrollX; u32 scrollY; } call_camera_computeScrollDelta_8030
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
 static inline call_camera_computeScrollDelta_8030E8C_result call_camera_computeScrollDelta_8030E8C(u32 bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode) {
     ScrollDelta result = camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0);
-    return (call_camera_computeScrollDelta_8030E8C_result){ result.r0, result.r1 };
+    return (call_camera_computeScrollDelta_8030E8C_result){ result.delta_x, result.delta_y };
 }
 
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
 static inline u32 call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
+    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
 /* Result values of the camera init. The entry values setupArg, entryArg1,
@@ -4972,7 +4972,7 @@ static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result call_ba
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
 static inline u32 call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
+    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
 /* Window extent passed to the textbox update in both the horizontal and vertical slots. */
@@ -5067,7 +5067,7 @@ static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result call_battle_sc
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
 static inline u32 call_camera_moveByDelta_80310B0_sub_803128E(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
+    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
 /* camera_panOnScrollLineTest_803128E: 0803128E-080312D0 THUMB, bn6f asm03_0.s:25060
@@ -5147,7 +5147,7 @@ static inline call_sub_8030E14_result_sub_80312D0 call_sub_8030E14_sub_80312D0(u
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
 static inline u32 call_camera_moveByDelta_80310B0_sub_80312D0(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
+    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
 /* Halve a signed camera offset the way the original does: negate, shift right
@@ -5301,7 +5301,7 @@ Next camera_moveByHalvedDelta_8031330(void) {
     CameraDeltaResult camera;
     R12 = run_textbox_and_camera_step(G(Rec_scroll_accumulate_step_srcBlock, r0), G(SpriteViewOwner, r5),
                                       R12, R9, &camera);
-    R3 = camera.r3;
+    R3 = camera.moved;
     R0 = r0, R1 = r1, R2 = r2, R5 = r5;
     RETURN_TO_CALLER();
 }
@@ -5357,7 +5357,7 @@ Next camera_recenterAndSetCtrlBits_803135E(void) {
     u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r5 = R5;
     RecenterResult result = recenter_camera_and_set_ctrl_bits(G(Rec_scroll_accumulate_step_srcBlock, saved_r0),
                                                               G(SpriteViewOwner, saved_r5), R12, R9);
-    R3 = result.move.r3, R12 = result.ctrl;
+    R3 = result.move.moved, R12 = result.ctrl;
     R0 = saved_r0, R1 = saved_r1;
     R2 = saved_r2, R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -5619,7 +5619,7 @@ Next battle_scrollTickStepOrStop_80313FC(void) {
     battle_scrollTickResult res = battle_scrollTickStepOrStop(G(Rec_scroll_accumulate_step_srcBlock, R0),
                                                               G(SpriteViewOwner, R5), R12, R9);
     R0 = scrollInput, R1 = callerArg1, R2 = callerArg2, R5 = scrollObject;
-    R3 = res.camera.r3;
+    R3 = res.camera.moved;
     R12 = res.statusFlags;
     RETURN_TO_CALLER();
 }
@@ -5641,7 +5641,7 @@ static inline u32 call_sub_8030E14(u32 points, u32 x1, u32 x2, u32 y1, u32 y2, u
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
 static inline u32 call_camera_moveByDelta_80310B0(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
+    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
 TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
@@ -5733,13 +5733,13 @@ SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *src
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
 static inline u32 call_sub_8030E8C(u32 bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode) {
-    return camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0).r0;
+    return camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0).delta_x;
 }
 
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
 static inline u32 call_camera_moveByDelta_80310B0_sub_8031478(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
+    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
 
@@ -5981,13 +5981,13 @@ SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *src
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
 static inline u32 call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(u32 bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode) {
-    return camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0).r0;
+    return camera_scroll_delta(G(CameraBounds, bounds), pos_a, pos_b, ref_a, ref_b, mode, 0).delta_x;
 }
 
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 /* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
 static inline u32 call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
+    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
 LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
@@ -6296,7 +6296,7 @@ static void call_z_modifier_handler(u32 object, u32 cell, u32 entry,
 
 /* register form: Preserve the saved registers across the indirect handler
  * and leave its variable register and flag results intact. */
-void check_z_coord_modifiers(u32 object) {
+s32 check_z_coord_modifiers(u32 object) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     u32 saved8 = R8, saved9 = R9, saved12 = R12;
     Rec_dword_2011A20 *grid = &dword_2011A20;
@@ -6353,6 +6353,7 @@ void check_z_coord_modifiers(u32 object) {
     R8 = saved8;
     R9 = saved9;
     R12 = saved12;
+    return (s32)R0;   /* the height the handler gives */
 }
 
 Next checkZCoordModifiers_8031612(void) {

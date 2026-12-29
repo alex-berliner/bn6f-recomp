@@ -116,7 +116,7 @@ void encryption_apply_pack_byte(u32 index);
 EventFlagByte story_flag_set(u32 flag);
 ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
-ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index);
+ChipPackUpdate store_chip_slot_and_decrement(u8 *base, u32 index);
 
 /* GiveChips: 08021AEE-08021B2A THUMB, bn6f asm02.s:78.
  * Applies the chip pack, then, if count is nonzero, sets the chip's event flag,
@@ -153,7 +153,7 @@ GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count
     u32 added = add_chips_to_chip_pack(quantity, count).status;
 
     /* Update the slot's field using the slot code from the lookup. */
-    ChipPackUpdate update = store_chip_slot_and_decrement((uintptr_t)quantity, slot.code_index);
+    ChipPackUpdate update = store_chip_slot_and_decrement(quantity, slot.code_index);
 
     out.chipsAdded = added;
     out.entryField = update.doubled_index;

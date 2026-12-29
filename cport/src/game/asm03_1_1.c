@@ -7240,7 +7240,7 @@ Next battle_splitScrollDrawAndQueueOam_803A410(void) {
 }
 
 /* ── drawSplitStripScroll ── */
-BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count);
+BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u16 *src, s32 count);
 
 enum {
     SPLIT_STRIP_ROWS = 4,        /* each strip is four BG tile rows */
@@ -7259,7 +7259,7 @@ typedef struct {
 /* Redraws four BG rows of one strip from a tile-ID buffer. Each row starts at the
  * scroll counter's column (or its mirror image, row width - counter, when `mirrored`).
  * Returns what the last row write reported. */
-static BgRowWrite draw_strip_rows(SubMenu *obj, u32 firstBgRow, u32 buffer, bool mirrored) {
+static BgRowWrite draw_strip_rows(SubMenu *obj, u32 firstBgRow, const u8 *buffer, bool mirrored) {
     SplitScrollRecord *scroll = (SplitScrollRecord *)obj;
     BgRowWrite lastWrite = {0};
 
@@ -7267,7 +7267,7 @@ static BgRowWrite draw_strip_rows(SubMenu *obj, u32 firstBgRow, u32 buffer, bool
         u32 counter = scroll->ScrollCounter;
         u32 startColumn = mirrored ? SPLIT_ROW_WIDTH - counter : counter;
         lastWrite = bg_write_tile_row(startColumn, firstBgRow + row, 1,
-                                      buffer + row * SPLIT_ROW_STRIDE, SPLIT_ROW_WIDTH);
+                                      (u16 *)(buffer + row * SPLIT_ROW_STRIDE), SPLIT_ROW_WIDTH);
     }
     return lastWrite;
 }
@@ -7279,8 +7279,8 @@ BgRowWrite draw_split_strip_scroll(SubMenu *obj) {
     SplitScrollRecord *scroll = (SplitScrollRecord *)obj;
 
     scroll->ScrollCounter--;
-    draw_strip_rows(obj, UPPER_STRIP_BG_ROW, A_unk_202A204, false);
-    return draw_strip_rows(obj, LOWER_STRIP_BG_ROW, A_word_202A604, true);
+    draw_strip_rows(obj, UPPER_STRIP_BG_ROW, (const u8 *)split_scroll_upper_tiles, false);
+    return draw_strip_rows(obj, LOWER_STRIP_BG_ROW, (const u8 *)split_scroll_lower_tiles, true);
 }
 
 Next drawSplitStripScroll(void) {
@@ -9012,7 +9012,7 @@ Next battleObj_dispatchSubstate_803AA40(void) {
 }
 
 /* ── jackInPetMenuSelectState_803AAA0 ── */
-u32 scan_list_terminator(u32 base, u32 offset);
+u32 scan_list_terminator(u8 *base, u32 offset);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context, u32 menu_address);
 void copy_and_blank_trailing(Rec_sub_803BB2C_result_r5 *base, u32 src_offset, u32 dest_offset, u32 byte_count);
@@ -9037,7 +9037,7 @@ enum {
 void jack_in_pet_menu_select(u32 sound_param, Rec_sub_803BB2C_result_r5 *menu) {
     Rec_sub_803BB2C_result_r5 *menu_record = menu;
 
-    if (scan_list_terminator((uintptr_t)menu, JACK_IN_TEXT_OFFSET_jackInPetMenuSelectState_803AAA0) == 0) {
+    if (scan_list_terminator((u8 *)menu, JACK_IN_TEXT_OFFSET_jackInPetMenuSelectState_803AAA0) == 0) {
         /* Jack-in allowed */
         play_sound_effect(SOUND_MENU_SELECT, sound_param);
         run_chatbox_script_for_state(JACK_IN_ALLOWED_SCRIPT, 0, (uintptr_t)menu);
@@ -9221,10 +9221,10 @@ Next battle_tryJackIn(void) {
 
 /* ── battle_advanceMoveStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 scan_entry_list(u32 base, u32 countOffset, u32 listOffset);
+u32 scan_entry_list(u8 *base, u32 countOffset, u32 listOffset);
 /* generated wrapper: list_moveE5MarkToSecondByte_803C040 calls its typed function scan_entry_list directly (C values, no guest registers) */
 static inline void call_sub_803C040(u32 countOffset, u32 listOffset, BattleObject *base) {
-    scan_entry_list((u32)(uintptr_t)base, countOffset, listOffset);
+    scan_entry_list((u8 *)base, countOffset, listOffset);
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -9896,9 +9896,9 @@ Next chipSelect_dispatchState_803AD20(void) {
 
 /* ── handleMenuAction90_803AD80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 scan_list_terminator(u32 base, u32 offset);
+u32 scan_list_terminator(u8 *base, u32 offset);
 /* generated wrapper: sub_803C248 calls its typed function scan_list_terminator directly (C values, no guest registers) */
-static inline bool call_sub_803C248_handleMenuAction90_803AD80(u32 offset, u32 base) {
+static inline bool call_sub_803C248_handleMenuAction90_803AD80(u32 offset, u8 *base) {
     u32 result = scan_list_terminator(base, offset);
     return result == 0;
 }
@@ -9927,7 +9927,7 @@ enum {
  * accept script, copy the text, and set the menu to the accepted state. Otherwise
  * play the refusal sound, run the refusal script, and set the refused state. */
 void handle_menu_action_90(u32 sound_param, u32 chatbox_value, u32 menu_address, Rec_sub_803BB2C_result_r5 *menu) {
-    bool check = call_sub_803C248_handleMenuAction90_803AD80(JACK_IN_TEXT_OFFSET, menu_address);
+    bool check = call_sub_803C248_handleMenuAction90_803AD80(JACK_IN_TEXT_OFFSET, (u8 *)menu);
 
     if (!check) {
         /* Jack-in refused: play the error sound and mark the menu entry */
@@ -10117,10 +10117,10 @@ Next chipSelect_tryApplyListEntryOp_803AE2A(void) {
 
 /* ── menuSelectNextElement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 scan_entry_list(u32 base, u32 countOffset, u32 listOffset);
+u32 scan_entry_list(u8 *base, u32 countOffset, u32 listOffset);
 /* generated wrapper: list_moveE5MarkToSecondByte_803C040 calls its typed function scan_entry_list directly (C values, no guest registers) */
 static inline Rec_clear_element_selection_menu *call_sub_803C040_menuSelectNextElement(u32 countOffset, u32 listOffset, Rec_clear_element_selection_menu *base) {
-    scan_entry_list((u32)(uintptr_t)base, countOffset, listOffset);
+    scan_entry_list((u8 *)base, countOffset, listOffset);
     return base;
 }
 
@@ -10704,7 +10704,7 @@ Next submenu_chipSelectCursorMove(void) {
 void battle_phaseLoadAndFadeIn(void);
 void battle_waitForFadeTick(Rec_battle_waitForFadeTick_state *state);
 void unselect_chatbox_feedback(u32 r2);
-void update_chatbox_during_fade(void);
+void update_chatbox_during_fade(Rec_update_chatbox_during_fade_chatbox *menu);
 
 /* Battle phase values: byte offsets into the phase handler table. */
 enum {
@@ -10728,7 +10728,7 @@ static void run_battle_phase_handler(Rec_run_battle_phase_handler_battle_obj *ba
         unselect_chatbox_feedback(chatbox_arg);
         break;
     case PHASE_HIDE_CHATBOX_AFTER_FADE:
-        update_chatbox_during_fade();
+        update_chatbox_during_fade((Rec_update_chatbox_during_fade_chatbox *)battle_obj);
         break;
     default:
         break; /* past the handler table: never used by the game */
@@ -10908,45 +10908,32 @@ Next battle_startFadeOnChatboxFlag_803B1D6(void) {
 }
 
 /* ── chatbox_hideAfterFade_803B1F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_IsScreenFadeActive_sub_803B1F8(void) {
-    u32 result = screen_fade_active_flag();
-    return (u32)result == (u32)1;
-}
-
-typedef struct { Rec_update_chatbox_during_fade_chatbox *r5; } call_chatbox_8040818_result_sub_803B1F8;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_sub_803B1F8 call_chatbox_8040818_sub_803B1F8(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_sub_803B1F8){ G(Rec_update_chatbox_during_fade_chatbox, R5) };
-}
-
+u32 hide_chatbox_visible(void);
 void load_toolkit_bg_tile_entry_10(void);
-/* generated wrapper: t3_loadToolkitBgTile10 calls its typed function load_toolkit_bg_tile_entry_10 directly (C values, no guest registers) */
-static inline void call_t3_loadToolkitBgTile10_sub_803B1F8(void) {
+
+enum {
+    SCREEN_FADE_RUNNING_chatbox_hideAfterFade_803B1F8 = 1,     /* screen_fade_active_flag while the fade is in progress */
+    MENU_STATE_AFTER_FADE = 8,   /* written to the caller's record at offset 0 */
+    MENU_MODE_AFTER_FADE = 2     /* written to the caller's record at offset 4 */
+};
+
+/* Once the screen fade is no longer running, hide the chatbox and move the caller's record on
+ * to its next state. The toolkit's BG tile 10 is reloaded on every call. */
+void update_chatbox_during_fade(Rec_update_chatbox_during_fade_chatbox *menu) {
+    if (screen_fade_active_flag() != SCREEN_FADE_RUNNING_chatbox_hideAfterFade_803B1F8) {
+        hide_chatbox_visible();
+
+        menu->unk_04 = MENU_MODE_AFTER_FADE;
+        menu->unk_00 = MENU_STATE_AFTER_FADE;
+        menu->unk_01 = 0;
+    }
     load_toolkit_bg_tile_entry_10();
 }
 
-/* chatbox_hideAfterFade_803B1F8: while a screen fade is running, call chatbox_8040818 to get the
- * chatbox window pointer and set its three bytes (+4 = 2, +0 = 8, +1 = 0).
- * Then always reload the toolkit's BG tile 10. The original's push/pop restores
- * r5, so the caller's r5 is unchanged and the adapter does not write it back. */
-void update_chatbox_during_fade(void) {
-    /* Z clear means the fade is active; the original's beq skips the block when Z is set. */
-    if (!call_IsScreenFadeActive_sub_803B1F8()) {
-        Rec_update_chatbox_during_fade_chatbox *chatbox = call_chatbox_8040818_sub_803B1F8().r5;
-        chatbox->unk_04 = 2;
-        chatbox->unk_00 = 8;
-        chatbox->unk_01 = 0;
-    }
-    call_t3_loadToolkitBgTile10_sub_803B1F8();
-}
-
-/* chatbox_hideAfterFade_803B1F8: no arguments read beyond r10 (the toolkit), outputs unchanged. */
+/* chatbox_hideAfterFade_803B1F8: no outputs to write back. */
 Next chatbox_hideAfterFade_803B1F8(void) {
-    update_chatbox_during_fade();
+    update_chatbox_during_fade(G(Rec_update_chatbox_during_fade_chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12506,9 +12493,9 @@ Next copy_tableEntryHalfword(void) {
  * Stop at a 0xE6 terminator or when the count runs out. Each 0xE5 entry is
  * rewritten to 00 E5. Returns the address where the walk stopped.
  * (Original: list_moveE5MarkToSecondByte_803C040 with r0 = countOffset, r1 = listOffset, r5 = base.) */
-u32 scan_entry_list(u32 base, u32 countOffset, u32 listOffset) {
-    s32 limit = LD8(base + countOffset) << 1;   /* two bytes per entry */
-    u32 entry = base + listOffset;
+u32 scan_entry_list(u8 *base, u32 countOffset, u32 listOffset) {
+    s32 limit = LD8((u32)(uintptr_t)base + countOffset) << 1;   /* two bytes per entry */
+    u32 entry = (u32)(uintptr_t)base + listOffset;
 
     for (s32 done = 0; done < limit; done += 2, entry += 2) {
         u8 kind = LD8(entry);
@@ -12523,7 +12510,7 @@ u32 scan_entry_list(u32 base, u32 countOffset, u32 listOffset) {
 }
 
 Next list_moveE5MarkToSecondByte_803C040(void) {
-    scan_entry_list(R5, R0, R1);
+    scan_entry_list(G(u8, R5), R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -12939,16 +12926,24 @@ Next text_charCodesToTableIndices_803C1BC(void) {
 }
 
 /* ── sub_803C248 ── */
-/* Scans 2-byte-stride entries starting at base + offset. Bytes 0xE5 and 0x00
- * are skipped. The scan ends on 0xE6 (returns 1) or on any other byte (returns 0). */
-u32 scan_list_terminator(u32 base, u32 offset) {
-    u32 entry_addr = base + offset;
+enum {
+    SLOT_STRIDE = 2,      /* bytes from one table slot to the next */
+    SLOT_PLACEHOLDER = 0xE5,
+    SLOT_RANGE_END = 0xE6
+};
+
+/* Returns 1 if every slot from base + offset up to the range end is empty (0 or the
+ * placeholder), and 0 at the first slot holding anything else.
+ * The exported interface takes the table base as a plain u32 address, with no struct or
+ * pointer type for it, so the slot read remains an LD8 until the callers pass a typed pointer. */
+u32 scan_list_terminator(u8 *base, u32 offset) {
+    const u8 *next_slot = base + offset;
     for (;;) {
-        u8 entry = LD8(entry_addr);
-        entry_addr += 2;
-        if (entry == 0xE6)
+        u8 slot = *next_slot;
+        next_slot += SLOT_STRIDE;
+        if (slot == SLOT_RANGE_END)
             return 1;
-        if (entry != 0xE5 && entry != 0)
+        if (slot != SLOT_PLACEHOLDER && slot != 0)
             return 0;
     }
 }
@@ -12957,7 +12952,7 @@ u32 scan_list_terminator(u32 base, u32 offset) {
  * The original's pop restores r4 and r5 to their entry values, so the adapter
  * leaves them untouched. */
 Next sub_803C248(void) {
-    R0 = scan_list_terminator(R5, R0);
+    R0 = scan_list_terminator(G(u8, R5), R0);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -17268,7 +17263,7 @@ enum {
     BUGFRAGS_FAILED = 2,
 };
 
-static u32 take_bugfrags(u32 amount) {
+u32 take_bugfrags(u32 amount) {
     bool check =
         call_encryption_bugfrags_8006fd0_TakeBugfrags();
 
@@ -19545,12 +19540,12 @@ Next link_returnZeroHandler_803E590(void) {
 
 /* ── link_receiveChecksummedBlock_803E598 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void copy_and_checksum_bytes(u32 dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, u32 dst_offset);
+void copy_and_checksum_bytes(u8 *dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, u32 dst_offset);
 typedef struct { u32 dst_base; Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr; u32 src_base; LinkState *link; u32 dst_offset; } call_e_updateChecksumCopy2_result;
 /* generated wrapper: e_updateChecksumCopy2 calls its typed function copy_and_checksum_bytes directly (C values, no guest registers) */
-static inline call_e_updateChecksumCopy2_result call_e_updateChecksumCopy2(u32 dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, LinkState *r6, u32 dst_offset) {
+static inline call_e_updateChecksumCopy2_result call_e_updateChecksumCopy2(u8 *dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, LinkState *r6, u32 dst_offset) {
     copy_and_checksum_bytes(dst_base, checksum_ptr, src_base, dst_offset);
-    return (call_e_updateChecksumCopy2_result){ dst_base, checksum_ptr, (u32)(uintptr_t)src_base, r6, dst_offset };
+    return (call_e_updateChecksumCopy2_result){ (u32)(uintptr_t)dst_base, checksum_ptr, (u32)(uintptr_t)src_base, r6, dst_offset };
 }
 
 enum {
@@ -19580,7 +19575,7 @@ typedef struct {
     u8 pad_24[4];
     u32 ReceivedBytes;              /* 0x28 */
     u8 pad_2C[0xC];
-    u32 DestBuffer;                 /* 0x38 */
+    u8 *DestBuffer;                 /* 0x38 */
 } LinkBlockFields;
 
 typedef struct {
@@ -19619,12 +19614,13 @@ static ReceiveResult receive_transfer_chunk(u32 marker, u32 stride, LinkBlockPac
         block->ReceivedBytes = 0;
     }
 
-    result.markerOrBuffer = block->DestBuffer;
+    u8 *buffer = block->DestBuffer;
+    result.markerOrBuffer = (uintptr_t)buffer;
     offset = block->ReceivedBytes;
     source = packet->Data;
     remaining = CHUNK_BYTES;
     do {
-        call_e_updateChecksumCopy2(result.markerOrBuffer, checksum, source, link, offset);
+        call_e_updateChecksumCopy2(buffer, checksum, source, link, offset);
         source += SOURCE_STRIDE;
         offset += BYTES_PER_COPY;
         remaining -= BYTES_PER_COPY;
@@ -19663,10 +19659,10 @@ Next link_receiveChecksummedBlock_803E598(void) {
  * before use, and the struct pointer in r6 is not needed. */
 #define CHECKSUM_COPY_BYTES 2
 
-void copy_and_checksum_bytes(u32 dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, u32 dst_offset) {
+void copy_and_checksum_bytes(u8 *dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, u32 dst_offset) {
     for (u32 i = 0; i < CHECKSUM_COPY_BYTES; i++) {
         u8 byte = src_base[i];
-        ST8(dst_base + dst_offset + i, byte);
+        ST8((u32)(uintptr_t)dst_base + dst_offset + i, byte);
         checksum_ptr->unk_08 = checksum_ptr->unk_08 + byte;
     }
 }
@@ -19674,14 +19670,14 @@ void copy_and_checksum_bytes(u32 dst_base, Rec_copy_and_checksum_bytes_checksum_
 /* Register-level entry point: the original restores r0-r7 with its pop, so only
  * memory changes are visible to callers. */
 Next e_updateChecksumCopy2(void) {
-    copy_and_checksum_bytes(R2, G(Rec_copy_and_checksum_bytes_checksum_ptr, R4), G(u8, R5), R7);
+    copy_and_checksum_bytes(G(u8, R2), G(Rec_copy_and_checksum_bytes_checksum_ptr, R4), G(u8, R5), R7);
     RETURN_TO_CALLER();
 }
 
 /* ── link_receiveChecksummedBlock_803E628 ── */
 u32 scan_enabled_slots(u32 base);
 u32 select_link_mode(void);
-void copy_and_checksum_bytes(u32 dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, u32 dst_offset);
+void copy_and_checksum_bytes(u8 *dst_base, Rec_copy_and_checksum_bytes_checksum_ptr *checksum_ptr, u8 *src_base, u32 dst_offset);
 
 enum {
     TRANSFER_START_COMMAND = 0x61,
@@ -19703,8 +19699,8 @@ typedef struct {
     u8 pad_24[0x4];
     u32 Received;               /* 0x28: bytes received so far */
     u8 pad_2C[0xC];
-    u32 DestMode0;              /* 0x38: destination address when the link mode selector is 0 */
-    u32 DestOtherMode;          /* 0x3C: destination address otherwise */
+    u8 *DestMode0;              /* 0x38: destination address when the link mode selector is 0 */
+    u8 *DestOtherMode;          /* 0x3C: destination address otherwise */
 } LinkBlockTransfer;
 
 typedef struct {
@@ -19726,8 +19722,8 @@ static ReceiveStepResult receive_transfer_packet(u16 *buffer, LinkState *link,
     Rec_copy_and_checksum_bytes_checksum_ptr *checksum =
         (Rec_copy_and_checksum_bytes_checksum_ptr *)&eStruct200F360;
     LinkBlockTransfer *block = (LinkBlockTransfer *)link;
-    u32 dest, offset, status, countOrChecksum;
-    u8 *source;
+    u32 offset, status, countOrChecksum;
+    u8 *dest, *source;
     s32 bytesLeft;
 
     if (byte_200F362 == 0) {

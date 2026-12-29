@@ -11081,7 +11081,7 @@ typedef struct { u32 value; SubMenu *value2; bool z; } call_sub_8133BB4_result;
 /* generated wrapper: battleObject_submenuHandleBPress_8133BB4 calls its typed function navi_submenu_handle_b directly (C values, no guest registers) */
 static inline call_sub_8133BB4_result call_sub_8133BB4(u32 r2, u32 r4, SubMenu *r5) {
     struct b_submenu_out result = navi_submenu_handle_b(r2, r4, r5, &eToolkit);
-    return (call_sub_8133BB4_result){ result.r2, result.r5, result.nz_val == 0 };
+    return (call_sub_8133BB4_result){ result.sound_param, result.submenu, result.nz_val == 0 };
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r10; bool z, n; } call_sub_8133C0C_result;
@@ -12200,7 +12200,7 @@ static inline call_submenu_ConfirmExitAndFade_811FB64_result_sub_8133BB4 call_su
  * by the last callee (or the original inputs if no callee ran). */
 
 struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, SubMenu *r5, Toolkit *r10) {
-    struct b_submenu_out out = { .nz_val = 0, .r2 = r2, .r5 = r5, .r10 = (uintptr_t)r10 };
+    struct b_submenu_out out = { .nz_val = 0, .sound_param = r2, .submenu = r5, .toolkit_address = (uintptr_t)r10 };
 
     bool btn = call_IsButtonPressed_sub_8133BB4(JOYPAD_B);
     if (btn)
@@ -12212,7 +12212,7 @@ struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, SubMenu *r5, Toolkit 
         call_PlaySoundEffect_result_sub_8133BB4 sfx =
             call_PlaySoundEffect_sub_8133BB4(SOUND_EXIT_SUBMENU, r2);
         out.nz_val = (sfx.z ? 0u : (sfx.n ? 0x80000000u : 1u));
-        out.r2 = sfx.r2; out.r5 = G(SubMenu, sfx.r5); out.r10 = sfx.r10;
+        out.sound_param = sfx.r2; out.submenu = G(SubMenu, sfx.r5); out.toolkit_address = sfx.r10;
         return out;
     }
 
@@ -12222,7 +12222,7 @@ struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, SubMenu *r5, Toolkit 
             call_submenu_ConfirmExitAndFade_811FB64_sub_8133BB4(8, r2, (uintptr_t)r5);
         ST8(sub.r5 + 2, 0); /* clear chatbox-state byte */
         out.nz_val = 1;     /* mov #1; tst → Z=0, N=0 */
-        out.r2 = sub.r2; out.r5 = G(SubMenu, sub.r5); out.r10 = sub.r10;
+        out.sound_param = sub.r2; out.submenu = G(SubMenu, sub.r5); out.toolkit_address = sub.r10;
         return out;
     }
 
@@ -12242,16 +12242,16 @@ struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, SubMenu *r5, Toolkit 
         call_PlaySoundEffect_sub_8133BB4(SOUND_CANT_JACK_IN, scr.r2);
 
     out.nz_val = 1; /* mov #1; tst → Z=0, N=0 */
-    out.r2 = sfx.r2; out.r5 = G(SubMenu, sfx.r5); out.r10 = sfx.r10;
+    out.sound_param = sfx.r2; out.submenu = G(SubMenu, sfx.r5); out.toolkit_address = sfx.r10;
     return out;
 }
 
 /* battleObject_submenuHandleBPress_8133BB4(r2, r4, r5, r10) -> nz, r2, r5, r10 */
 Next battleObject_submenuHandleBPress_8133BB4(void) {
     struct b_submenu_out res = navi_submenu_handle_b(R2, R4, G(SubMenu, R5), G(Toolkit, R10));
-    R2 = res.r2;
-    R5 = (u32)(uintptr_t)res.r5;
-    R10 = res.r10;
+    R2 = res.sound_param;
+    R5 = (u32)(uintptr_t)res.submenu;
+    R10 = res.toolkit_address;
     SET_FLAGS_NZ(res.nz_val);
     RETURN_TO_CALLER();
 }
@@ -23274,11 +23274,11 @@ Next RunTextScriptNaviCustDialog(void) {
  * decremented. Returns the doubled index (the original leaves it in r1) and the
  * counter's address (left in r2). */
 
-ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index) {
+ChipPackUpdate store_chip_slot_and_decrement(u8 *base, u32 index) {
     u16 *counter_addr = &byte_20065B4;
     u32 count = *counter_addr;
 
-    ST16(base + index + 4, count);
+    ST16((u32)(uintptr_t)base + index + 4, count);
     *counter_addr = count - 1;
 
     ChipPackUpdate result;
@@ -23289,7 +23289,7 @@ ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index) {
 
 /* setUnkFieldOfChipCodeInChipPack_81376b8(r0 = base, r1 = index) -> r1, r2 */
 Next setUnkFieldOfChipCodeInChipPack_81376b8(void) {
-    ChipPackUpdate update = store_chip_slot_and_decrement(R0, R1);
+    ChipPackUpdate update = store_chip_slot_and_decrement(G(u8, R0), R1);
     R1 = update.doubled_index;
     R2 = update.counter_addr;
     RETURN_TO_CALLER();
@@ -24535,9 +24535,9 @@ static inline void call_ZeroFillByHalfword_chatbox_renderTextEntry(u32 dest, u32
     zero_fill_halfwords(dest, size);
 }
 
-void draw_best_time_rows(u32 firstEntry, u32 entryFlags, u32 rowDest, u32 palette);
+void draw_best_time_rows(u32 firstEntry, u8 *entryFlags, u32 rowDest, u32 palette);
 /* generated wrapper: battle_drawBestTimeRows_8137DE4 calls its typed function draw_best_time_rows directly (C values, no guest registers) */
-static inline void call_sub_8137DE4(u32 firstEntry, u32 entryFlags, u32 rowDest, u32 palette) {
+static inline void call_sub_8137DE4(u32 firstEntry, u8 *entryFlags, u32 rowDest, u32 palette) {
     draw_best_time_rows(firstEntry, entryFlags, rowDest, palette);
 }
 
@@ -24562,7 +24562,7 @@ void chatbox_render_text_entry(SubMenu *entryAddr) {
 
 
     u16 firstEntry = entryAddr->CursorB;
-    call_sub_8137DE4(firstEntry, A_unk_201CF00, A_unk_2017AE0, TIME_ROW_PALETTE);
+    call_sub_8137DE4(firstEntry, unk_201CF00, A_unk_2017AE0, TIME_ROW_PALETTE);
 
     call_chatbox_copyTextWindowTiles(TEXT_WINDOW_TILE_X, TEXT_WINDOW_TILE_Y, A_unk_2017AE0);
 }
@@ -24590,30 +24590,31 @@ static inline void call_sub_8137F08_sub_8137DE4(u32 base, u16 *out_a, u16 *out_b
 #define BEST_TIME_TILE_BASE   0x200  /* first tile number used for the digits */
 #define BEST_TIME_ROW_STRIDE  0x1C   /* destination advance from one row to the next */
 #define BEST_TIME_SECOND_PART 0x0E   /* offset of a row's second destination from its first */
+#define BEST_TIME_ENTRY_SIZE  2      /* bytes per entry, in the flag list and as the time lookup offset */
 
 /* Draw the best battle times for seven consecutive entries, one per row.
  * An entry whose flag byte is zero leaves its row empty. */
-void draw_best_time_rows(u32 firstEntry, u32 entryFlags, u32 rowDest, u32 palette) {
+void draw_best_time_rows(u32 firstEntry, u8 *entryFlags, u32 rowDest, u32 palette) {
     u32 tileAttr = (palette << 12) | BEST_TIME_TILE_BASE;
-    u32 entryOffset = firstEntry << 1;           /* entries are 2 bytes apart */
-    u32 flagAddr = entryOffset + entryFlags;
+    u32 entryOffset = firstEntry << 1;
+    const u8 *flag = entryFlags + entryOffset;
     u32 secondDest = rowDest + BEST_TIME_SECOND_PART;
 
     for (s32 row = 0; row < BEST_TIME_ROWS; row++) {
-        if (LD8(flagAddr) != 0) {
+        if (*flag != 0) {
             u32 timeBcd = call_get_indexedTimeBcd_sub_8137DE4(entryOffset, A_battleBestTimes);
-            call_sub_8137F08_sub_8137DE4(tileAttr, G(u16, rowDest), G(u16, secondDest), timeBcd);
+            call_sub_8137F08_sub_8137DE4(tileAttr, (u16 *)rowDest, (u16 *)secondDest, timeBcd);
         }
-        flagAddr += 2;
-        entryOffset += 2;
+        flag += BEST_TIME_ENTRY_SIZE;
+        entryOffset += BEST_TIME_ENTRY_SIZE;
         rowDest += BEST_TIME_ROW_STRIDE;
         secondDest += BEST_TIME_ROW_STRIDE;
     }
 }
 
-/* battle_drawBestTimeRows_8137DE4(r0 = first entry, r1 = entry flags, r2 = first row destination, r3 = palette) */
+/* Entry point: first entry, entry flag list, first row destination, palette. */
 Next battle_drawBestTimeRows_8137DE4(void) {
-    draw_best_time_rows(R0, R1, R2, R3);
+    draw_best_time_rows(R0, G(u8, R1), R2, R3);
     RETURN_TO_CALLER();
 }
 

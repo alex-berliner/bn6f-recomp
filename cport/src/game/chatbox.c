@@ -9793,148 +9793,107 @@ Next chatbox_8042B38(void) {
 }
 
 /* ── chatbox_8042C18 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r6, r7; } call_GiveBugfrags_result;
-/* register form: generated wrapper: GiveBugfrags has no typed C interface yet */
-static inline call_GiveBugfrags_result call_GiveBugfrags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GiveBugfrags);
-    return (call_GiveBugfrags_result){ R0, R1, R2, R3, R6, R7 };
-}
+u32 take_bugfrags(u32 amount);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_8042C18;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_8042C18 call_PlaySoundEffect_chatbox_8042C18(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_8042C18){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r0, r2, r3, r6, r7; } call_TakeBugfrags_result;
-/* register form: generated wrapper: TakeBugfrags has no typed C interface yet */
-static inline call_TakeBugfrags_result call_TakeBugfrags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TakeBugfrags);
-    return (call_TakeBugfrags_result){ R0, R2, R3, R6, R7 };
-}
-
-typedef struct { u32 r0, r2, r3, r6, r7; } call_bugfrags_syncProtectedCounters_result;
-/* register form: generated wrapper: bugfrags_syncProtectedCounters has no typed C interface yet */
-static inline call_bugfrags_syncProtectedCounters_result call_bugfrags_syncProtectedCounters(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(bugfrags_syncProtectedCounters);
-    return (call_bugfrags_syncProtectedCounters_result){ R0, R2, R3, R6, R7 };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7; } call_gameState_getProtectedBugfrags_803D0F4_result;
-/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
-static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_getProtectedBugfrags_803D0F4(void) {
-    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
-    return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_8042C18;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_8042C18 call_chatbox_config_80408D0_chatbox_8042C18(u32 r1, u32 r4, u32 r5) {
-    R1 = r1;
-    R4 = r4;        /* the script pointer; a callee before this can have changed the register */
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_8042C18){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 give_bugfrags(u32 amount);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void sync_protected_bugfrags(u32 bugfrags);
+BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
 /* chatbox_8042C18: 08042C18-08042CF8 THUMB, bn6f chatbox.s:6956.
- * Runs one entry of a chatbox script. script (r4) points at the entry: byte 1 selects the
- * kind, bytes 2-5 hold a little-endian operand, and a follow-up byte picks the next step.
- * chatbox (r5) is the chatbox state. Always returns 1 in r0. */
+ * Runs one BugFrags entry of a chatbox script: byte 1 selects the kind, bytes 2-5 hold a
+ * little-endian operand, and the bytes after it name the script to run next. */
 
+enum {
+    FIRST_BUGFRAGS_COMMAND = 0x12,      /* command byte of the "give" kind */
+    KIND_GIVE = 0,
+    KIND_TAKE = 1,
+    KIND_SYNC = 2,                      /* any other kind compares */
+    COMPARE_EQUAL = 0,
+    COMPARE_GREATER = 1,
+    COMPARE_LESS = 2,
+    FOLLOW_UP_COUNT = 3,                /* follow-up scripts in a full entry */
+    NO_FOLLOW_UP_SCRIPT = 0xFF
+};
+
+#define OPERAND_USE_TEXT_PARAM 0xFFFFFFFF
+
+/* layout as this function uses it: one BugFrags entry of a chatbox script */
 typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 r4;   /* script pointer after this entry */
-} ChatboxStepResult_chatbox_8042C18;
+    u8 unk_00;
+    u8 Command;
+    u8 Operand0;            /* lowest byte of the operand */
+    u8 Operand1;
+    u8 Operand2;
+    u8 Operand3;            /* highest byte of the operand */
+    u8 FollowUpScripts[];   /* script index for each outcome */
+} BugfragsScriptEntry;
 
-/* Reads the 32-bit operand stored little-endian at script + 2..5.
- * register form: the original leaves the shifted bytes in r2 and r3, which some callees hand back as they were. */
-static u32 read_entry_operand(u32 script) {
-    R2 = LD8(script + 4) << 16;
-    R3 = LD8(script + 5) << 24;
-    return LD8(script + 2)
-         | (LD8(script + 3) << 8)
-         | (LD8(script + 4) << 16)
-         | (LD8(script + 5) << 24);
+/* Runs the follow-up script chosen by the entry. NO_FOLLOW_UP_SCRIPT skips the whole entry instead.
+ * Returns the new script position. */
+static u32 finish_entry_chatbox_8042C18(BugfragsScriptEntry *entry, Chatbox *chatbox, u32 script_idx) {
+    u32 unused;
+    if (script_idx == NO_FOLLOW_UP_SCRIPT)
+        return (uintptr_t)&entry->FollowUpScripts[FOLLOW_UP_COUNT];
+    return (uintptr_t)chatbox_config(chatbox, script_idx, &unused);
 }
 
-/* Shared tail. A follow-up byte of 0xFF skips the 9-byte entry; any other value is
- * passed to chatbox_config. last_r2/last_r3 are the registers the last callee left. */
-static ChatboxStepResult_chatbox_8042C18 finish_entry_chatbox_8042C18(u32 script, u32 chatbox, u32 last_r2, u32 last_r3, u32 action) {
-    ChatboxStepResult_chatbox_8042C18 out;
-    if (action == 0xFF) {
-        out.r2 = last_r2;
-        out.r3 = last_r3;
-        out.r4 = script + 9;
-        return out;
-    }
-    call_chatbox_config_80408D0_result_chatbox_8042C18 cfg = call_chatbox_config_80408D0_chatbox_8042C18(action, script, chatbox);
-    out.r2 = cfg.r2;
-    out.r3 = cfg.r3;
-    out.r4 = cfg.r4;
-    return out;
-}
+/* Returns the script position after this entry. sound_param and top_byte receive the values
+ * the step leaves behind for its caller; the calls made here may replace them. */
+static u32 chatbox_step_chatbox_8042C18(BugfragsScriptEntry *entry, Chatbox *chatbox, u32 *sound_param, u32 *top_byte) {
+    u32 kind = entry->Command - FIRST_BUGFRAGS_COMMAND;
+    u32 operand = entry->Operand0
+                | (entry->Operand1 << 8)
+                | (entry->Operand2 << 16)
+                | (entry->Operand3 << 24);
+    *sound_param = entry->Operand2 << 16;
+    *top_byte = entry->Operand3 << 24;
 
-static ChatboxStepResult_chatbox_8042C18 chatbox_step_chatbox_8042C18(u32 script, Chatbox *chatbox) {
-    u32 kind = LD8(script + 1) - 0x12;
-    u32 operand = read_entry_operand(script);
-
-    if (kind == 0) {
-        /* Give bugfrags. The operand 0xFFFFFFFF means "use the stored counter". */
-        if (operand == 0xFFFFFFFF)
+    if (kind == KIND_GIVE) {
+        /* Give BugFrags, either the operand or the number held by the chatbox. */
+        if (operand == OPERAND_USE_TEXT_PARAM)
             operand = chatbox->TextParam3;
         chatbox->TextParam3 = operand;
-        call_GiveBugfrags_result given = call_GiveBugfrags(operand);
-        call_PlaySoundEffect_result_chatbox_8042C18 snd = call_PlaySoundEffect_chatbox_8042C18(SOUND_UNK_73, given.r2);
-        return finish_entry_chatbox_8042C18(script, (uintptr_t)chatbox, snd.r2, snd.r3, LD8(script + given.r0 + 6));
+        u32 outcome = give_bugfrags(operand);
+        play_sound_effect(SOUND_UNK_73, *sound_param);
+        return finish_entry_chatbox_8042C18(entry, chatbox, entry->FollowUpScripts[outcome]);
     }
 
-    if (kind == 1) {
-        /* Take bugfrags. The follow-up byte is at the returned offset. */
-        call_TakeBugfrags_result taken = call_TakeBugfrags(operand);
-        return finish_entry_chatbox_8042C18(script, (u32)(uintptr_t)chatbox, taken.r2, taken.r3, LD8(script + taken.r0 + 6));
+    if (kind == KIND_TAKE) {
+        /* Take BugFrags. The result selects the follow-up script. */
+        u32 outcome = take_bugfrags(operand);
+        return finish_entry_chatbox_8042C18(entry, chatbox, entry->FollowUpScripts[outcome]);
     }
 
-    if (kind == 2) {
-        /* Sync protected counters, play the sound, skip only the 6 header bytes. */
-        call_bugfrags_syncProtectedCounters_result synced = call_bugfrags_syncProtectedCounters(operand);
-        call_PlaySoundEffect_result_chatbox_8042C18 snd = call_PlaySoundEffect_chatbox_8042C18(SOUND_UNK_73, synced.r2);
-        ChatboxStepResult_chatbox_8042C18 out;
-        out.r2 = snd.r2;
-        out.r3 = snd.r3;
-        out.r4 = script + 6;
-        return out;
+    if (kind == KIND_SYNC) {
+        /* Sync the protected counters and play the sound. This entry has no follow-up bytes. */
+        sync_protected_bugfrags(operand);
+        play_sound_effect(SOUND_UNK_73, *sound_param);
+        return (uintptr_t)entry->FollowUpScripts;
     }
 
-    /* Compare protected bugfrags with the operand. Equal -> index 0, greater -> 1, less -> 2. */
-    {
-        u32 entry_b3 = LD8(script + 5) << 24;
-        call_gameState_getProtectedBugfrags_803D0F4_result prot = call_gameState_getProtectedBugfrags_803D0F4();
-        u32 index;
-        if (prot.r0 == operand)
-            index = 0;
-        else if ((s32)prot.r0 > (s32)operand)
-            index = 1;
-        else
-            index = 2;
-        return finish_entry_chatbox_8042C18(prot.r4, prot.r5, index + 6, entry_b3, LD8(prot.r4 + index + 6));
-    }
+    /* Compare the protected BugFrags with the operand and pick the matching follow-up script. */
+    BugfragsCheck check = get_protected_bugfrags(operand, entry->Operand1 << 8);
+    u32 outcome;
+    if (check.bugfrags == operand)
+        outcome = COMPARE_EQUAL;
+    else if ((s32)check.bugfrags > (s32)operand)
+        outcome = COMPARE_GREATER;
+    else
+        outcome = COMPARE_LESS;
+    *sound_param = offsetof(BugfragsScriptEntry, FollowUpScripts) + outcome;
+    *top_byte = entry->Operand3 << 24;
+    return finish_entry_chatbox_8042C18(entry, chatbox, entry->FollowUpScripts[outcome]);
 }
 
 Next chatbox_8042C18(void) {
-    ChatboxStepResult_chatbox_8042C18 step = chatbox_step_chatbox_8042C18(R4, G(Chatbox, R5));
-    R2 = step.r2;
-    R3 = step.r3;
-    R4 = step.r4;
+    u32 chatbox = R5, saved_r6 = R6, saved_r7 = R7;
+    R4 = chatbox_step_chatbox_8042C18(G(BugfragsScriptEntry, R4), G(Chatbox, R5), &R2, &R3);
     R0 = 1;
+    R5 = chatbox;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

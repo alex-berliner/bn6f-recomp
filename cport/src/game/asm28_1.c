@@ -642,8 +642,8 @@ static inline GoldEntryPair call_gold_get_entry(u32 navi_id, u32 index, Rec_extr
 /* Extract the four output fields from a resolved 8-byte gold-data entry. */
 static MysteryDataResult_mysteryData_lookupForNavi_809FC96 extract_gold_output(Rec_extract_gold_output_entry_addr *entry_addr, u32 mystery_type) {
     MysteryDataResult_mysteryData_lookupForNavi_809FC96 res;
-    res.r0 = entry_addr->unk_04;
-    res.r1 = entry_addr->unk_03;
+    res.first_text_param = entry_addr->unk_04;
+    res.second_text_param = entry_addr->unk_03;
     u32 gold_type = entry_addr->unk_00;
     res.cmp_val = (gold_type - 1) * 10 + mystery_type;
     res.type_offset = res.cmp_val - 1;
@@ -734,8 +734,8 @@ MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryD
 /* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3, c, v */
 Next mysteryData_lookupForNavi_809FC96(void) {
     MysteryDataResult_mysteryData_lookupForNavi_809FC96 res = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(R0);
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.first_text_param;
+    R1 = res.second_text_param;
     R2 = res.type_offset;
     R3 = res.reward_type;
     RETURN_TO_CALLER();

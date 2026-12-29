@@ -4224,89 +4224,88 @@ Next battleObject_enterState4_8027618(void) {
 }
 
 /* ── t4_waitThenFadeScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; } call_SetScreenFade_result_t4_waitThenFadeScreen;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_t4_waitThenFadeScreen call_SetScreenFade_t4_waitThenFadeScreen(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_t4_waitThenFadeScreen){ R3, R5 };
-}
-
-typedef struct { u32 r2; } call_cameraSetShake_result;
-/* register form: generated wrapper: cameraSetShake has no typed C interface yet */
-static inline call_cameraSetShake_result call_cameraSetShake(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(cameraSetShake);
-    return (call_cameraSetShake_result){ R2 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_t4_waitThenFadeScreen;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_t4_waitThenFadeScreen call_PlaySoundEffect_t4_waitThenFadeScreen(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_t4_waitThenFadeScreen){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 camera_set_shake(u32 shake_index, u32 shake_frames);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
     FADE_WAIT_FRAMES   = 0x10,
     FADE_MODE          = 0x64,
     FADE_SPEED_t4_waitThenFadeScreen         = 8,
+    FIRST_FADE_SLOT_OFFSET_t4_waitThenFadeScreen = 0,
     SHAKE_INTENSITY    = 1,
     SHAKE_FRAMES       = 0x28,
     SOUND_FADE_FIRST   = 0x94 + 0xFF,
     SOUND_FADE_SECOND  = 0xBC,
-    NEXT_STATE         = 8,
-
-    OFS_STATE          = 0x02,
-    OFS_WAIT_TIMER     = 0x40
+    NEXT_STATE         = 8
 };
 
+#define LARGEST_NEGATIVE_WORD 0x80000000u
+#define LARGEST_POSITIVE_WORD 0x7FFFFFFFu
+#define ALL_BITS_SET          0xFFFFFFFFu
+
+/* What the step leaves behind for its caller. */
+typedef struct {
+    WaitFadeResult compare;
+    u32 shake_value;
+    u32 slot_offset;
+} WaitFadeStep;
 
 /* Operands of a compare (a - b) that produces the given carry and overflow. */
 static void compare_operands_for_cv(bool carry, bool overflow, u32 *a, u32 *b) {
     if (overflow) {
-        *a = carry ? 0x80000000u : 0x7FFFFFFFu;
-        *b = carry ? 1u : 0xFFFFFFFFu;
+        *a = carry ? LARGEST_NEGATIVE_WORD : LARGEST_POSITIVE_WORD;
+        *b = carry ? 1 : ALL_BITS_SET;
     } else {
-        *a = carry ? 1u : 0u;
-        *b = carry ? 0u : 1u;
+        *a = carry ? 1 : 0;
+        *b = carry ? 0 : 1;
     }
 }
 
 /* Wait 16 frames, then start the screen fade with a camera shake and two
  * sound effects, and move the object on to its next state. */
-WaitFadeResult wait_then_fade_screen(Rec_wait_then_fade_screen_obj *obj) {
-    WaitFadeResult result;
+static WaitFadeStep step_wait_then_fade(Rec_wait_then_fade_screen_obj *obj, u32 shake_value,
+                                        u32 slot_offset, u32 object_address) {
+    WaitFadeStep step;
     u32 timer = obj->unk_40 + 1;
 
     obj->unk_40 = timer;
     if ((s32)timer < FADE_WAIT_FRAMES) {
-        result.cmp_a = timer;
-        result.cmp_b = FADE_WAIT_FRAMES;
-        return result;
+        step.compare.cmp_a = timer;
+        step.compare.cmp_b = FADE_WAIT_FRAMES;
+        step.shake_value = shake_value;
+        step.slot_offset = slot_offset;
+        return step;
     }
 
     obj->unk_40 = 0;
-    call_SetScreenFade_t4_waitThenFadeScreen(FADE_MODE, FADE_SPEED_t4_waitThenFadeScreen);
+    ScreenFadeResult fade = set_screen_fade(FADE_MODE, FADE_SPEED_t4_waitThenFadeScreen,
+                                            shake_value, object_address, FIRST_FADE_SLOT_OFFSET_t4_waitThenFadeScreen);
+    step.slot_offset = fade.slot_offset;
 
-    /* r2 is handed on from each call to the next sound effect */
-    u32 r2 = call_cameraSetShake(SHAKE_INTENSITY, SHAKE_FRAMES).r2;
-    r2 = call_PlaySoundEffect_t4_waitThenFadeScreen(SOUND_FADE_FIRST, r2).r2;
-    call_PlaySoundEffect_result_t4_waitThenFadeScreen sound = call_PlaySoundEffect_t4_waitThenFadeScreen(SOUND_FADE_SECOND, r2);
+    /* the value left by the shake setup is also the parameter of both sound effects */
+    step.shake_value = camera_set_shake(SHAKE_INTENSITY, SHAKE_FRAMES);
+    play_sound_effect(SOUND_FADE_FIRST, step.shake_value);
+    SoundQueueFlags sound = play_sound_effect(SOUND_FADE_SECOND, step.shake_value);
 
     obj->unk_02 = NEXT_STATE;
 
-    compare_operands_for_cv(sound.c, sound.v, &result.cmp_a, &result.cmp_b);
-    return result;
+    /* carry and overflow of the addition reported by the last sound effect */
+    u32 sum = sound.lhs + sound.rhs;
+    bool carry = sum < sound.lhs;
+    bool overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ sum)) >> 31) != 0;
+    compare_operands_for_cv(carry, overflow, &step.compare.cmp_a, &step.compare.cmp_b);
+    return step;
+}
+
+WaitFadeResult wait_then_fade_screen(Rec_wait_then_fade_screen_obj *obj) {
+    return step_wait_then_fade(obj, 0, 0, 0).compare;
 }
 
 Next t4_waitThenFadeScreen(void) {
-    WaitFadeResult result = wait_then_fade_screen(G(Rec_wait_then_fade_screen_obj, R5));
+    WaitFadeStep step = step_wait_then_fade(G(Rec_wait_then_fade_screen_obj, R5), R2, R3, R5);
+    R2 = step.shake_value;
+    R3 = step.slot_offset;
     RETURN_TO_CALLER();
 }
 
@@ -10514,7 +10513,7 @@ ChipWalkResult walk_selected_chips(S20364C0 *chips_base,
 
 Next custom_resetSelectedChipState_80293F8(void) {
     ChipWalkResult res = walk_selected_chips(G(S20364C0, R5), R1, R2, R3);
-    R3 = res.r3;
+    R3 = res.tag_value;
     /* r4, r6, r7 preserved by the original's push/pop – left unchanged */
     RETURN_TO_CALLER();
 }

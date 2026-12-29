@@ -1699,32 +1699,22 @@ static inline Rec_unk_2037780 *call_submenu_getWork_submenu_submitCursorOam(void
     Rec_unk_2037780 *result = submenu_work_address();
     return G(Rec_unk_2037780, ((u32)(uintptr_t)result));
 }
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_submitOamFromStruct_result;
-/* register form: generated wrapper: object_submitOamFromStruct has no typed C interface yet */
-static inline call_object_submitOamFromStruct_result call_object_submitOamFromStruct(u32 r0, u32 r1, u32 r2, u32 r3, Rec_unk_2037780 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_submitOamFromStruct);
-    return (call_object_submitOamFromStruct_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void submit_oam_from_record(u32 attr_high, u32 attr_low, u32 layer_offset, u32 scale_offset, const Rec_unk_2037780 *record);
 
 /* submenu_submitCursorOam: 0812D9F0-0812DA08 THUMB
- * Submits the submenu cursor's OAM entry. The struct submission takes the
- * value returned by submenu_getWork as its r5 argument. The original pushes
- * and pops r5, so the adapter restores the caller's r5 before returning. */
-#define CURSOR_OAM_ARG0 0x92
-#define CURSOR_OAM_ARG1 0x1C
-#define CURSOR_OAM_ARG2 0x28
-#define CURSOR_OAM_ARG3 0x2E
+ * Submits the submenu cursor's OAM entry, using the shared submenu work
+ * struct as the record that the entry's layer and scale are read from. */
+enum {
+    CURSOR_OAM_ATTR_HIGH = 0x92,    /* upper half of the entry's first word */
+    CURSOR_OAM_ATTR_LOW = 0x1C,     /* lower half of the entry's first word */
+    CURSOR_OAM_LAYER_OFFSET = 0x28, /* where the layer halfword is in the work struct */
+    CURSOR_OAM_SCALE_OFFSET = 0x2E  /* where the scale halfword is in the work struct */
+};
 
 void submit_cursor_oam(void) {
     Rec_unk_2037780 *work = call_submenu_getWork_submenu_submitCursorOam();
-    call_object_submitOamFromStruct(CURSOR_OAM_ARG0, CURSOR_OAM_ARG1,
-                                    CURSOR_OAM_ARG2, CURSOR_OAM_ARG3, work);
+    submit_oam_from_record(CURSOR_OAM_ATTR_HIGH, CURSOR_OAM_ATTR_LOW,
+                                    CURSOR_OAM_LAYER_OFFSET, CURSOR_OAM_SCALE_OFFSET, work);
 }
 
 Next submenu_submitCursorOam(void) {
@@ -1749,7 +1739,7 @@ enum {
     OAM_PIECE_NUMERATOR = 0x64
 };
 
-static void submit_oam_from_record(u32 attr_high, u32 attr_low, u32 layer_offset,
+void submit_oam_from_record(u32 attr_high, u32 attr_low, u32 layer_offset,
                                               u32 scale_offset, const Rec_unk_2037780 *record) {
     /* the offsets are in bytes and select halfwords of the record */
     const u16 *halfwords = (const u16 *)record;

@@ -3184,9 +3184,9 @@ NameTextTableSelection select_name_text_table(u32 chip_id);
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
-BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count);
+BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u16 *src, s32 count);
 /* generated wrapper: bg_writeTileIdRow_80018E0 calls its typed function bg_write_tile_row directly (C values, no guest registers) */
-static inline void call_bg_writeTileIdRow_80018E0(u32 startColumn, u32 row, u32 layer, u32 src, u32 r4) {
+static inline void call_bg_writeTileIdRow_80018E0(u32 startColumn, u32 row, u32 layer, u16 *src, u32 r4) {
     bg_write_tile_row(startColumn, row, layer, src, (s32)r4);
 }
 
@@ -3306,8 +3306,8 @@ static void draw_selected_chip_text(u32 callerContext, u32 callerAddress) {
         name.text_table, name.index, A_byte_203EBA0, NAME_VRAM,
         NAME_RENDER_WIDTH, NAME_RENDER_LINES, A_dword_86B7AE0, 0).glyph_count;
 
-    call_bg_writeTileIdRow_80018E0(0, CHIP_TEXT_ROW, CHIP_TEXT_BG, A_byte_801D944, nameWidth);
-    call_bg_writeTileIdRow_80018E0(0, CHIP_TEXT_ROW + 1, CHIP_TEXT_BG, A_byte_801D954, nameWidth);
+    call_bg_writeTileIdRow_80018E0(0, CHIP_TEXT_ROW, CHIP_TEXT_BG, chip_text_top_row_tiles, nameWidth);
+    call_bg_writeTileIdRow_80018E0(0, CHIP_TEXT_ROW + 1, CHIP_TEXT_BG, chip_text_bottom_row_tiles, nameWidth);
 
     Rec_draw_selected_chip_text_chipData *chipData = call_getChip8021DA8(chipId);
     if (chipData->unk_09 & CHIP_FLAG_SHOW_DAMAGE)
@@ -8935,89 +8935,57 @@ Next eStruct2035280_DrawMessageMode_801E228(void) {
 }
 
 /* ── window_updatePanelTimerAndText_801E270 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* layout as this function uses it: the window panel bytes and request word of eStruct2035280 */
+typedef struct {
+    u8 pad_00[0x0B];
+    u8 PanelTimer;
+    u8 PanelVisible;
+    u8 pad_0D[0x33];
+    u32 RequestBits;
+} WindowPanelRecord;
+
+enum {
+    PANEL_REQUEST = 1 << 8,            /* request/handler bit of the window panel */
+    PANEL_TIMER_FRAMES = 0x3C,
+    PANEL_TEXT_ENTRY = 0xE,            /* entry of TextScript86F0374 shown in the panel */
+    PANEL_TEXT_VRAM = 0x6009560,       /* tile destination of the panel text */
+    PANEL_TEXT_WIDTH = 0x11,
+    PANEL_TEXT_LINES = 1,
+    PANEL_TEXT_PALETTE_OFFSET = 0
+};
+
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
-static inline void call_dispatch_801DACC_sub_801E270(u32 requested) {
-    run_update_handlers_dispatch_801DACC(requested, false);
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+void run_selected_routines(u32 mask);
 
-typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C_sub_801E270(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E270;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E270 call_eStruct2035280_SetRequestBits_801BECC_sub_801E270(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E270){ R1, R2 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_sub_801E270;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_sub_801E270 call_dispatch_801DA48_sub_801E270(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_sub_801E270){ R0, R1, R2, R3, R8, R9, R10, R11, R12 };
-}
-
-/* Window panel handler for the eStruct2035280 game state.
- *
- * If request bit 8 is pending in the state dword at offset 0x40 and the
- * "visible" flag byte (offset 0xC) is still nonzero (panel not yet
- * dismissed), dispatch the open request first.  On every path except the
- * early bail-out, set the panel timer byte to 0x3C, mark visible, render
- * the script text into the window VRAM region, register the request bit,
- * and dispatch the display update.
- *
- * Returns 0 on the early bail-out, else the final r0 from dispatch_801DA48. */
+/* Window panel update: handle a pending panel request, restart the panel timer,
+ * draw the panel text into VRAM and run the panel's setup routine.
+ * Returns 0 if a request is pending but the panel was already dismissed,
+ * else the panel request mask. */
 u32 handle_window_panel(void) {
+    WindowPanelRecord *panel = (WindowPanelRecord *)&eStruct2035280;
 
-    /* Check if engine request bit 8 (0x100) is pending */
-    if (LD32(A_eStruct2035280 + 0x40) & (1u << 8)) {
-        /* If the visible flag is already cleared, the panel was dismissed – bail */
-        if (LD8(A_eStruct2035280 + 0xC) == 0)
+    if (panel->RequestBits & PANEL_REQUEST) {
+        if (panel->PanelVisible == 0)
             return 0;
-        /* Notify the engine that the window-open request was processed */
-        call_dispatch_801DACC_sub_801E270(1u << 8);
+        run_update_handlers_dispatch_801DACC(PANEL_REQUEST, false);
     }
 
-    /* Set the panel countdown timer (byte_203528B) and re-mark as visible */
-    ST8(A_eStruct2035280 + 0xB, 0x3C);
-    ST8(A_eStruct2035280 + 0xC, 1);
+    panel->PanelTimer = PANEL_TIMER_FRAMES;
+    panel->PanelVisible = 1;
 
-    /* Render text script 86F0374 into the window VRAM area at 0x6009560 */
-    call_renderTextGfx_8045F8C_sub_801E270(A_TextScript86F0374,  /* source text       */
-                               0xE,                  /* render kind       */
-                               A_byte_203C4E0,       /* glyph output buf  */
-                               0x6009560,            /* VRAM tile dest    */
-                               0x11,                 /* palette index     */
-                               1,                    /* tile row count    */
-                               A_dword_86B7AE0,      /* tile pattern src  */
-                               0);                   /* layer (BG0)       */
+    render_text_entry(TextScript86F0374, PANEL_TEXT_ENTRY, A_byte_203C4E0, PANEL_TEXT_VRAM,
+                      PANEL_TEXT_WIDTH, PANEL_TEXT_LINES, A_dword_86B7AE0, PANEL_TEXT_PALETTE_OFFSET);
 
-    /* Register the window request bit in the engine request structure */
-    call_eStruct2035280_SetRequestBits_801BECC_sub_801E270(1u << 8);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(PANEL_REQUEST);
+    run_selected_routines(PANEL_REQUEST);
 
-    /* Dispatch the display update – its r0 is the function's final result */
-    return call_dispatch_801DA48_sub_801E270(1u << 8).r0;
+    return PANEL_REQUEST;
 }
 
 /* window_updatePanelTimerAndText_801E270() – window panel update, called from the main loop.
- * Preserves r4-r7 (the original push/pop); outputs r0, r2, r5, r7,
- * r8-r12 from the final dispatch call. */
+ * Preserves r4-r7 (the original push/pop). */
 Next window_updatePanelTimerAndText_801E270(void) {
     u32 sv4 = R4, sv5 = R5, sv6 = R6, sv7 = R7;
     u32 result = handle_window_panel();

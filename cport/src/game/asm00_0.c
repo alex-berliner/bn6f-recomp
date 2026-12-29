@@ -4447,40 +4447,48 @@ Next call_sub_3005EBA(void) {
 /* Result of the tile-row copy: the values the original leaves in its working
  * registers. The saved registers need no handling here. */
 
-/* Copy a horizontal run of tile ids into one of the game's 32x32 BG tile-id
- * maps (the toolkit's iBGTileIdBlocks array). `layer` picks the 0x800-byte
- * block (32x32 u16 entries), `row` the row (64 bytes per row), `startColumn`
- * the starting column. Columns wrap at 32 (mask 0x1F), so a run longer than a
- * row continues on the same row from its left edge. Always writes at least one
- * tile, matching the original's do-while (a non-positive count decrements once
- * and stops). */
-BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count)
-{
-    u32 blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
-    u16 *dst = G(u16, blocks + (layer << 11) + (row << 6));
+enum {
+    BG_MAP_TILES = 32,                     /* a BG tile-id map is 32x32 entries */
+    BG_MAP_COLUMN_MASK = BG_MAP_TILES - 1  /* wraps a column within its row */
+};
 
-    u32 column = startColumn & 0x1F;
+/* One 0x800-byte tile-id map block, layout as this function uses it. */
+typedef struct {
+    u16 tileIds[BG_MAP_TILES][BG_MAP_TILES];
+} BgTileIdBlock;
+
+/* Copy a horizontal run of tile ids into one of the game's 32x32 BG tile-id
+ * maps (the toolkit's iBGTileIdBlocks array). `layer` picks the map block,
+ * `row` the row, `startColumn` the starting column. Columns wrap at 32, so a
+ * run longer than a row continues on the same row from its left edge. Always
+ * writes at least one tile, matching the original's do-while (a non-positive
+ * count decrements once and stops). */
+BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u16 *src, s32 count)
+{
+    BgTileIdBlock *blocks = (BgTileIdBlock *)eToolkit.iBGTileIdBlocks_Ptr;
+    u16 *dst = blocks[layer].tileIds[row];
+
+    u32 column = startColumn & BG_MAP_COLUMN_MASK;
     do {
-        dst[column] = LD16(src);
-        column = (column + 1) & 0x1F;
-        src += 2;
+        dst[column] = *src++;
+        column = (column + 1) & BG_MAP_COLUMN_MASK;
         count--;
     } while (count > 0);
 
     BgRowWrite out;
     out.endColumn = column;
-    out.columnMask = 0x1F;
+    out.columnMask = BG_MAP_COLUMN_MASK;
     out.layerOffset = layer << 11;
-    out.srcEnd = src;
+    out.srcEnd = (uintptr_t)src;
     out.remaining = count;
     return out;
 }
 
 /* Thin adapter: reads the guest inputs (start column, row, tile-id block,
- * source tile ids, count), makes one typed call, and writes back the results.
- * The flags are those of the final compare of the count against zero. */
+ * source tile ids, count), makes one typed call, and writes back the block's
+ * byte offset and the end of the source run. */
 Next bg_writeTileIdRow_80018E0(void) {
-    BgRowWrite out = bg_write_tile_row(R0, R1, R2, R3, (s32)R4);
+    BgRowWrite out = bg_write_tile_row(R0, R1, R2, G(u16, R3), (s32)R4);
     R2 = out.layerOffset;
     R3 = out.srcEnd;
     RETURN_TO_CALLER();

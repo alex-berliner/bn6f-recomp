@@ -2705,22 +2705,8 @@ Next object_updatePanelParameters(void) {
 }
 
 /* ── object_crackPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_crackPanel;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_crackPanel call_object_getPanelDataOffset_object_crackPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_crackPanel){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline u32 call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-    return sound_param;
-}
 
 enum {
     PANEL_TYPE_BROKEN = 1,
@@ -2741,19 +2727,23 @@ static CrackPanelResult set_damaged_panel(PanelData *panel, u32 flags, u32 type)
     panel->Type = type;
     panel->CachedType = type;
 
-    u32 sound = call_PlaySoundEffect(SOUND_PANEL_CRACK, type);
+    play_sound_effect(SOUND_PANEL_CRACK, type);
 
-    /* the original still has the new flags in r1 after the sound call */
-    return (CrackPanelResult){ 1, flags, sound };
+    /* the new flags and the panel type are handed back along with the success value */
+    return (CrackPanelResult){ 1, flags, type };
 }
 
 /* Damage the panel at (x, y): a solid panel becomes cracked, and a cracked panel
- * with nothing on it breaks. */
-CrackPanelResult crack_panel_object_crackPanel(u32 x, u32 y) {
-    call_object_getPanelDataOffset_result_object_crackPanel lookup = call_object_getPanelDataOffset_object_crackPanel(x, y);
-    PanelData *panel = lookup.r0;
-    if (panel == 0)
-        return (CrackPanelResult){ 0, lookup.r1, lookup.r2 };
+ * with nothing on it breaks. Also reports the last index the panel lookup range-checked. */
+static CrackPanelResult crack_panel(u32 x, u32 y, u32 *checked_index) {
+    PanelDataLookup lookup = panel_data_lookup(x, y);
+    *checked_index = lookup.checkedIndex;
+
+    PanelData *panel = lookup.panelData;
+    if (panel == NULL) {
+        /* off the grid: the lookup's leftovers are passed on, including its Thumb entry address */
+        return (CrackPanelResult){ 0, lookup.auxValue, A__object_getPanelDataOffset + 1 };
+    }
 
     u32 flags = panel->Flags;
     if (!(flags & PANEL_FLAG_SOLID))
@@ -2771,10 +2761,18 @@ CrackPanelResult crack_panel_object_crackPanel(u32 x, u32 y) {
     return set_damaged_panel(panel, broken, PANEL_TYPE_BROKEN);
 }
 
+/* Crack or break the panel at (x, y). */
+CrackPanelResult crack_panel_object_crackPanel(u32 x, u32 y) {
+    u32 checked_index;
+    return crack_panel(x, y, &checked_index);
+}
+
 Next object_crackPanel(void) {
-    CrackPanelResult result = crack_panel_object_crackPanel(R0, R1);
+    u32 checked_index;
+    CrackPanelResult result = crack_panel(R0, R1, &checked_index);
     R1 = result.panel_flags;
     R2 = result.r2;
+    R3 = checked_index;
     RETURN_TO_CALLER();
 }
 
@@ -3059,91 +3057,91 @@ Next object_breakPanel_dup2(void) {
 }
 
 /* ── object_breakPanel_dup3 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_breakPanel_dup3;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_breakPanel_dup3 call_object_getPanelDataOffset_object_breakPanel_dup3(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_breakPanel_dup3){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-typedef struct { u32 sound_param; bool c; bool v; } call_PlaySoundEffect_result_object_breakPanel_dup3;
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline call_PlaySoundEffect_result_object_breakPanel_dup3 call_PlaySoundEffect_object_breakPanel_dup3(u32 sound_id, u32 sound_param) {
-    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
-    return (call_PlaySoundEffect_result_object_breakPanel_dup3){ sound_param, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+
+enum {
+    PANEL_FLAG_SOLID_object_breakPanel_dup3 = 0x10,                /* panel can be broken or cracked */
+    PANEL_FLAGS_OCCUPIED_object_breakPanel_dup3 = 0x0F880080,      /* something is on the panel */
+    PANEL_FLAG_SET_ON_CRACK = 0x40,
+    PANEL_FLAGS_CLEARED_ON_CRACK = 0x3F0F,
+    PANEL_FLAGS_CLEARED_ON_BREAK = 0x3F5F,
+    PANEL_TYPE_BROKEN_HOLE = 1,
+    PANEL_TYPE_CRACKED_FLOOR = 3,
+    SFX_PANEL_BREAK = 0x97
+};
+
+#define ADD_SIGN_BIT 0x80000000u
+#define ADD_ALL_ONES 0xFFFFFFFFu
+
+/* Carry of the addition lhs + rhs. */
+static bool add_carries(u32 lhs, u32 rhs) {
+    return lhs + rhs < lhs;
 }
 
-#define PANEL_FLAG_SOLID_object_breakPanel_dup3      0x10        /* panel can be broken or cracked */
-#define PANEL_FLAGS_OCCUPIED_object_breakPanel_dup3  0x0F880080  /* something is on the panel */
-#define PANEL_TYPE_BROKEN_object_breakPanel_dup3     1
-#define PANEL_TYPE_CRACKED_object_breakPanel_dup3    3
-#define SFX_PANEL_BREAK       0x97
+/* Signed overflow of the addition lhs + rhs. */
+static bool add_overflows(u32 lhs, u32 rhs) {
+    return ((~(lhs ^ rhs) & (lhs ^ (lhs + rhs))) >> 31) != 0;
+}
 
-
-/* Pick addends that give the result `changed` and the wanted carry and overflow.
+/* Build the result. Its members are, in order: changed, the two words left over for the caller,
+ * and two addends that give the result `changed` with the wanted carry and overflow.
  * (Overflow without carry cannot occur with a result of 0 or 1.) */
-static void set_exit_flag_operands(BreakPanelResult *result, bool carry, bool overflow) {
-    if (carry && overflow) {
-        result->flag_a = 0x80000000u;
-        result->flag_b = 0x80000000u + result->changed;
-    } else if (carry) {
-        result->flag_a = 0xFFFFFFFFu;
-        result->flag_b = result->changed + 1;
-    } else {
-        result->flag_a = result->changed;
-        result->flag_b = 0;
-    }
+static BreakPanelResult make_break_result(u32 changed, u32 panel_word, u32 extra_word, bool carry, bool overflow) {
+    if (carry && overflow)
+        return (BreakPanelResult){ changed, panel_word, extra_word, ADD_SIGN_BIT, ADD_SIGN_BIT + changed };
+    if (carry)
+        return (BreakPanelResult){ changed, panel_word, extra_word, ADD_ALL_ONES, changed + 1 };
+    return (BreakPanelResult){ changed, panel_word, extra_word, changed, 0 };
 }
 
-/* Break the panel at (x, y). A panel with something on it is only cracked. */
-BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
-    BreakPanelResult result;
-    call_object_getPanelDataOffset_result_object_breakPanel_dup3 lookup = call_object_getPanelDataOffset_object_breakPanel_dup3(x, y);
-    PanelData *panel = lookup.r0;
+/* Break the panel at (x, y). A panel with something on it is only cracked.
+ * checked_index receives the last index the panel lookup range-checked. */
+static BreakPanelResult break_panel(u32 x, u32 y, u32 *checked_index) {
+    PanelDataLookup lookup = panel_data_lookup(x, y);
+    PanelData *panel = lookup.panelData;
+    bool lookup_carry = add_carries(lookup.flagLhs, lookup.flagRhs);
+    bool lookup_overflow = add_overflows(lookup.flagLhs, lookup.flagRhs);
     u32 flags, type;
 
-    result.changed = 0;
-    result.r1 = lookup.r1;
-    result.r2 = lookup.r2;
-    set_exit_flag_operands(&result, lookup.c, lookup.v);
-    if (panel == 0)
-        return result;
+    *checked_index = lookup.checkedIndex;
+    if (panel == NULL)
+        return make_break_result(0, lookup.auxValue, A__object_getPanelDataOffset + 1, lookup_carry, lookup_overflow);
 
     flags = panel->Flags;
-    if (!(flags & PANEL_FLAG_SOLID_object_breakPanel_dup3)) {
-        result.r1 = flags;
-        result.r2 = PANEL_FLAG_SOLID_object_breakPanel_dup3;
-        return result;
-    }
+    if (!(flags & PANEL_FLAG_SOLID_object_breakPanel_dup3))
+        return make_break_result(0, flags, PANEL_FLAG_SOLID_object_breakPanel_dup3, lookup_carry, lookup_overflow);
 
     if (flags & PANEL_FLAGS_OCCUPIED_object_breakPanel_dup3) {
-        flags = ((flags | 0x40) & ~0x3F0F) + PANEL_TYPE_CRACKED_object_breakPanel_dup3;
-        type = PANEL_TYPE_CRACKED_object_breakPanel_dup3;
+        flags = ((flags | PANEL_FLAG_SET_ON_CRACK) & ~PANEL_FLAGS_CLEARED_ON_CRACK) + PANEL_TYPE_CRACKED_FLOOR;
+        type = PANEL_TYPE_CRACKED_FLOOR;
     } else {
-        flags = (flags & ~0x3F5F) + PANEL_TYPE_BROKEN_object_breakPanel_dup3;
-        type = PANEL_TYPE_BROKEN_object_breakPanel_dup3;
+        flags = (flags & ~PANEL_FLAGS_CLEARED_ON_BREAK) + PANEL_TYPE_BROKEN_HOLE;
+        type = PANEL_TYPE_BROKEN_HOLE;
     }
     panel->Flags = flags;
     panel->Type = type;
     panel->CachedType = type;
 
-    call_PlaySoundEffect_result_object_breakPanel_dup3 sound = call_PlaySoundEffect_object_breakPanel_dup3(SFX_PANEL_BREAK, type);
-    result.changed = 1;
-    result.r1 = flags;      /* PlaySoundEffect preserves r1: the new panel flags remain */
-    result.r2 = sound.sound_param;
-    set_exit_flag_operands(&result, sound.c, sound.v);
-    return result;
+    SoundQueueFlags sound = play_sound_effect(SFX_PANEL_BREAK, type);
+    return make_break_result(1, flags, type,
+                             add_carries(sound.lhs, sound.rhs),
+                             add_overflows(sound.lhs, sound.rhs));
+}
+
+/* Break or crack the panel at (x, y). */
+BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
+    u32 checked_index;
+    return break_panel(x, y, &checked_index);
 }
 
 /* object_breakPanel_dup3(r0 = panel x, r1 = panel y) -> r0 = 1 if broken or cracked */
 Next object_breakPanel_dup3(void) {
-    BreakPanelResult result = break_or_crack_panel(R0, R1);
+    u32 checked_index;
+    BreakPanelResult result = break_panel(R0, R1, &checked_index);
     R0 = result.changed;
     R1 = result.r1;
+    R3 = checked_index;
     RETURN_TO_CALLER();
 }
 
@@ -5220,67 +5218,79 @@ static inline call_object_isValidPanel_result_battle_findAllianceEdgeColumn call
     return (call_object_isValidPanel_result_battle_findAllianceEdgeColumn){ result.row, result.valid == 0, (u32)result.compared >= (u32)result.limit, ((((u32)result.compared ^ (u32)result.limit) & ((u32)result.compared ^ ((u32)result.compared - (u32)result.limit))) >> 31) != 0 };
 }
 
-typedef struct { PanelData *r0; u32 r2, r3; } call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn call_object_getPanelDataOffset_battle_findAllianceEdgeColumn(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn){ G(PanelData, R0), R2, R3 };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
+enum {
+    FIRST_PANEL_COLUMN_battle_findAllianceEdgeColumn = 1,
+    LAST_PANEL_COLUMN_battle_findAllianceEdgeColumn = 6,
+};
+
+#define SIGNED_MIN_BITS 0x80000000u
+#define SIGNED_MAX_BITS 0x7FFFFFFFu
+
+/* field order of AllianceEdge that the positional initializers below rely on */
+_Static_assert(__builtin_offsetof(AllianceEdge, column) == 0, "AllianceEdge: column is first");
+_Static_assert(__builtin_offsetof(AllianceEdge, r1) == sizeof(u32), "AllianceEdge: second field");
+_Static_assert(__builtin_offsetof(AllianceEdge, r2) == sizeof(u32) + sizeof(u32), "AllianceEdge: third field");
+_Static_assert(__builtin_offsetof(AllianceEdge, cmpLeft) == sizeof(u32) + sizeof(u32) + sizeof(u32), "AllianceEdge: fourth field");
+
+/* Pick two operands whose comparison produces the given carry and overflow. */
 static void operands_for_carry_overflow(bool carry, bool overflow, u32 *left, u32 *right) {
     if (overflow) {
-        *left = carry ? 0x80000000u : 0x7FFFFFFFu;
-        *right = carry ? 1u : 0xFFFFFFFFu;
+        *left = carry ? SIGNED_MIN_BITS : SIGNED_MAX_BITS;
+        *right = carry ? 1 : -1;
     } else {
         *left = 0;
-        *right = carry ? 0u : 1u;
+        *right = carry ? 0 : 1;
     }
 }
 
 /* Starting at an alliance's back column in the given row, step toward the other
  * side while the panels still belong to that alliance. The result column is the
- * first panel owned by someone else, or 0 if the scan runs off the field. */
-AllianceEdge find_alliance_edge_column(u32 row, u32 alliance, u32 flip) {
-    AllianceEdge edge;
-
-    /* back column: 6 or 1, depending on alliance and field flip */
-    u32 column = 6 - (flip ^ alliance) * 5;
-    edge.r2 = column;
+ * first panel owned by someone else, or 0 if the scan runs off the field.
+ * checkedIndex receives the index last range-checked by a panel lookup, and is
+ * left unchanged if no panel was looked up. */
+static AllianceEdge scan_alliance_row(u32 row, u32 alliance, u32 flip, u32 *checkedIndex) {
+    /* back column: last or first, depending on alliance and field flip */
+    u32 column = LAST_PANEL_COLUMN_battle_findAllianceEdgeColumn - (flip ^ alliance) * (LAST_PANEL_COLUMN_battle_findAllianceEdgeColumn - FIRST_PANEL_COLUMN_battle_findAllianceEdgeColumn);
+    /* the back column until a panel is looked up, then the lookup routine's address */
+    u32 scratch = column;
 
     u32 step = 0 - call_object_getFlipDirection_battle_findAllianceEdgeColumn(alliance, flip);
 
     for (;;) {
         call_object_isValidPanel_result_battle_findAllianceEdgeColumn valid = call_object_isValidPanel_battle_findAllianceEdgeColumn(column, row);
         if (valid.z) {
-            edge.column = 0;
-            edge.r1 = valid.row;
-            operands_for_carry_overflow(valid.c, valid.v, &edge.cmpLeft, &edge.cmpRight);
-            return edge;
+            u32 cmpLeft;
+            u32 cmpRight;
+            operands_for_carry_overflow(valid.c, valid.v, &cmpLeft, &cmpRight);
+            return (AllianceEdge){ 0, valid.row, scratch, cmpLeft, cmpRight };
         }
 
-        call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn panel = call_object_getPanelDataOffset_battle_findAllianceEdgeColumn(column, row);
-        u32 owner = panel.r0->Alliance;
-        edge.r2 = panel.r2;
+        PanelDataLookup lookup = panel_data_lookup(column, row);
+        u32 owner = lookup.panelData->Alliance;
+        scratch = A__object_getPanelDataOffset + 1;
+        *checkedIndex = lookup.checkedIndex;
 
-        if (owner != alliance) {
-            edge.column = column;
-            edge.r1 = alliance;
-            edge.cmpLeft = owner;
-            edge.cmpRight = alliance;
-            return edge;
-        }
+        if (owner != alliance)
+            return (AllianceEdge){ column, alliance, scratch, owner, alliance };
 
         column += step;
     }
 }
 
+AllianceEdge find_alliance_edge_column(u32 row, u32 alliance, u32 flip) {
+    u32 checkedIndex = 0;
+    return scan_alliance_row(row, alliance, flip, &checkedIndex);
+}
+
 /* battle_findAllianceEdgeColumn(r0 = row, r1 = alliance, r2 = flip) -> r0 = column */
 Next battle_findAllianceEdgeColumn(void) {
-    AllianceEdge edge = find_alliance_edge_column(R0, R1, R2);
+    u32 checkedIndex = R3;
+    AllianceEdge edge = scan_alliance_row(R0, R1, R2, &checkedIndex);
     R0 = edge.column;
     R1 = edge.r1;
+    R3 = checkedIndex;
     RETURN_TO_CALLER();
 }
 
@@ -5478,7 +5488,7 @@ Next object_checkPanelTypeMatchesValue_800D618(void) {
 PanelGroupCheck check_panel_group_alliance(u32 group, u32 alliance);
 /* generated wrapper: battle_checkPanelGroupAlliance calls its typed function check_panel_group_alliance directly (C values, no guest registers) */
 static inline u32 call_battle_checkPanelGroupAlliance(u32 group, u32 alliance) {
-    return check_panel_group_alliance(group, alliance).r0;
+    return check_panel_group_alliance(group, alliance).matched;
 }
 
 /* One entry of the panel group table, layout as this function uses it:
@@ -5707,9 +5717,9 @@ PanelGroupCheck check_panel_group_alliance(u32 group, u32 alliance) {
 
 Next battle_checkPanelGroupAlliance(void) {
     PanelGroupCheck out = check_panel_group_alliance(R0, R1);
-    R0 = out.r0;
+    R0 = out.matched;
     R2 = out.r2;
-    R3 = out.r3;
+    R3 = out.lookup_position;
     RETURN_TO_CALLER();
 }
 
@@ -8003,25 +8013,26 @@ Next object_spawnHiteffect(void) {
  * actor set and append every living object whose NameID lies in [minNameId, maxNameId]
  * to outList. Returns how many were appended.
  * The original's push/pop restores r4-r7, so the adapter leaves them alone. */
-#define ENEMY_SLOT_COUNT 4
+enum {
+    ENEMY_SLOT_COUNT = 4
+};
 
-u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex) {
-    u32 *slotBase = G(u32, (uintptr_t)eToolkit.BattleStatePtr
-                 + actorSetIndex * (oBattleState_AliveOpponentActors - oBattleState_AlivePlayerActors)
-                 + oBattleState_AliveBattleActors);
+u32 collect_enemies_in_name_range(BattleObject **outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex) {
+    /* The player and opponent actor sets lie back to back, ENEMY_SLOT_COUNT object pointers each. */
+    BattleObject **actorSet = (BattleObject **)eToolkit.BattleStatePtr->AlivePlayerActors
+                              + actorSetIndex * ENEMY_SLOT_COUNT;
     u32 found = 0;
 
     for (u32 slot = 0; slot < ENEMY_SLOT_COUNT; slot++) {
-        BattleObject *actor = G(BattleObject, slotBase[slot]);
-        if (actor == 0)
+        BattleObject *actor = actorSet[slot];
+        if (actor == NULL)
             continue;
 
         s32 nameId = actor->NameID;
         if (nameId < minNameId || nameId > maxNameId)
             continue;
 
-        ST32(outList, actor);
-        outList += 4;
+        *outList++ = actor;
         found++;
     }
     return found;
@@ -8030,7 +8041,7 @@ u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32
 /* object_getEnemyByNameRange(r0 = out list, r1 = min NameID, r2 = max NameID, r3 = actor set) -> r0 = count
  * The loop always leaves r3 at ENEMY_SLOT_COUNT. */
 Next object_getEnemyByNameRange(void) {
-    R0 = collect_enemies_in_name_range(R0, (s32)R1, (s32)R2, R3);
+    R0 = collect_enemies_in_name_range(G(BattleObject *, R0), (s32)R1, (s32)R2, R3);
     R3 = ENEMY_SLOT_COUNT;
     RETURN_TO_CALLER();
 }

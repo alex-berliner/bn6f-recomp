@@ -830,7 +830,7 @@ Next npc_initLeapMovement_809e944(void) {
 
 /* ── npc_updateLeapMovement_809e95e ── */
 u32 enable_npc_script_0x19(OverworldNPCObject *npc);
-void check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(u32 object);
 
 /* One frame of an overworld NPC's leap: move along the leap direction, apply the
  * accelerating hop delta to Z, and land once Z drops below the floor.
@@ -919,7 +919,7 @@ Next npc_initDiagonalLeapMovement_809e9c0(void) {
  * script.
  */
 
-void check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(u32 object);
 u32 enable_npc_script_0x19(OverworldNPCObject *npc);
 
 /* Operands of an addition that reproduces the flags left when the hop ends:
@@ -1334,136 +1334,97 @@ Next npc_inChatbox_curAction_809EB04(void) {
 }
 
 /* ── npc_inChatbox_curAction_init_809EB20 ── */
-/* register form: calls calcAngle_800117C outside this file, which has no typed C interface yet */
-static s32 call_calc_angle(s32 dy, s32 dx) {
-    R0 = (u32)dy; R1 = (u32)dx;
-    GUEST_CALL(calcAngle_800117C);
-    return (s32)R0;
-}
+AngleResult calc_angle(u32 first, u32 second);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id);
+CurPETNaviInfo read_cur_pet_navi(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+void play_chatbox_script(u32 script_id);
+void npc_wait_close(OverworldNPCObject *npc);
 
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void call_sprite_set_animation(u8 dir) {
-    R0 = dir;
-    GUEST_CALL(sprite_setAnimation);
-}
+enum {
+    ANGLE_HALF_QUADRANT = 0x20,        /* rounds an angle to the nearest quadrant */
+    ANGLE_QUADRANT_MASK = 0xC0,
+    ANGLE_QUADRANT_SHIFT = 6,
+    FACING_ANIMS_PER_QUADRANT = 2,
+    FIRST_FACING_ANIM = 1,
+    HP_MEMORY_REWARD_TYPE = 8,
+    HP_MEMORY_REWARD_VALUE = 0x70,
+    NAVI_CANNOT_USE_ITEM_SCRIPT = 0x78,
+    NPC_CHATBOX_STEP_WAIT_CLOSE = 4
+};
 
-/* register form: calls sprite_loadAnimationData outside this file; clobbers r0 and r3 */
-static void call_load_animation_data(u32 *out_r0, u32 *out_r3) {
-    GUEST_CALL(sprite_loadAnimationData);
-    *out_r0 = R0; *out_r3 = R3;
-}
+/* Select the NPC's facing animation, run the matching text script and enter the wait-close step. */
+static void chatbox_cur_action_init(OverworldNPCObject *npc, u32 reward_type) {
+    u32 flags = npc->UnkFlags_60;
+    u32 reward_value = flags; /* what the HP memory check sees if nothing below replaces it */
 
-/* register form: calls mysteryData_lookupForNavi_809FC96 outside this file; passes r0 and r7, returns r0/r1/r2/r3 */
-static void call_mystery_setup(u32 chatbox_data, u32 chatbox_ptr,
-                               u32 *out_r0, u32 *out_r1, u32 *out_r2, u32 *out_r3) {
-    R0 = chatbox_data; R7 = chatbox_ptr;
-    GUEST_CALL(mysteryData_lookupForNavi_809FC96);
-    *out_r0 = R0; *out_r1 = R1; *out_r2 = R2; *out_r3 = R3;
-}
-
-/* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
-static u8 call_get_cur_pet_navi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (u8)R0;
-}
-
-/* register form: calls chatbox_runScript outside this file, which has no typed C interface yet */
-static void call_chatbox_run_script(u32 archive, u8 idx, OverworldNPCObject *npc_ptr) {
-    R0 = archive; R1 = idx; R5 = (u32)(uintptr_t)npc_ptr;
-    GUEST_CALL(chatbox_runScript);
-}
-
-/* register form: calls chatbox_runScript_202da04 outside this file, which has no typed C interface yet */
-static void call_run_map_script(u8 script_id, u32 npc_ptr) {
-    R0 = script_id; R5 = npc_ptr;
-    GUEST_CALL(chatbox_runScript_202da04);
-}
-
-/* register form: calls npc_inChatbox_curAction_waitClose_809EBBC outside this file;
- * its GUEST_CALL sets the final r0/r1/r2/r3/r7 and flags for this function */
-static void call_wait_close(void) {
-    GUEST_CALL(npc_inChatbox_curAction_waitClose_809EBBC);
-}
-
-/* Select the NPC's facing animation, choose which text script to run, set movement to "wait",
- * and transition into the wait-close state.  The last call (waitClose) produces the function's
- * register and flag outputs. */
-static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, u32 r3) {
-    /* ---- face the player if the NPC hasn't already turned ---- */
-    u32 flags = npc_ptr->UnkFlags_60;
-    u32 cur_r0 = flags; /* r0 carries the flag value when we skip the face-player block */
-
+    /* face the player */
     if (!(flags & OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED)) {
-        GameState *gs = eToolkit.GameStatePtr;
-        OWPlayerObject *pl = gs->OverworldPlayerObjectPtr;
+        GameState *state = eToolkit.GameStatePtr;
+        OWPlayerObject *player = state->OverworldPlayerObjectPtr;
 
-        s32 dy = pl->Y - LD32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Y);
-        s32 dx = pl->X - LD32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_X);
+        /* the NPC's coordinates are read as whole 32-bit words */
+        u32 dy = player->Y - *(u32 *)&npc->Y;
+        u32 dx = player->X - *(u32 *)&npc->X;
 
-        u32 angle = call_calc_angle(dy, dx);
+        u32 angle = calc_angle(dy, dx).angle;
 
-        /* map angle to 8-direction sprite animation index (1,3,5,7) */
-        u8 dir = (((angle + 0x20) & 0xC0) >> 6) * 2 + 1;
-        call_sprite_set_animation(dir);
+        /* one of the four diagonal facing animations */
+        u8 facing = (((angle + ANGLE_HALF_QUADRANT) & ANGLE_QUADRANT_MASK) >> ANGLE_QUADRANT_SHIFT)
+                    * FACING_ANIMS_PER_QUADRANT + FIRST_FACING_ANIM;
+        set_sprite_animation_sprite_setAnimation((ObjectHeader *)npc, facing);
 
-        /* this callee clobbers r0 and r3; r3 feeds the later HP-memory check */
-        u32 anim_r0, anim_r3;
-        call_load_animation_data(&anim_r0, &anim_r3);
-        cur_r0 = anim_r0;
-        r3 = anim_r3;
+        /* the loader's results also reach the HP memory check */
+        AnimLoadResult anim = load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)npc);
+        reward_value = anim.palette_offset;
+        reward_type = anim.subframe;
     }
 
-    /* ---- choose and run the appropriate text script ---- */
-    flags = npc_ptr->UnkFlags_60;
-
-    bool run_npc_script = false;
+    /* choose and run the text script */
+    flags = npc->UnkFlags_60;
 
     if (flags & OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400) {
-        /* NPC has an in-memory chatbox script */
-
+        /* script owned by the NPC */
         if (flags & OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x800) {
-            /* mystery-data path: set up the chatbox and extract script info */
-            Chatbox *chatbox_ptr = eToolkit.ChatboxPtr;
-            u32 cb_data = npc_ptr->Chatbox_90;
-            chatbox_ptr->TextParam1 = cb_data;
+            /* mystery data: look up the contents and the script to show */
+            Chatbox *chatbox = eToolkit.ChatboxPtr;
+            u32 mystery_id = npc->Chatbox_90;
+            chatbox->TextParam1 = mystery_id;
 
-            u32 mys_r0, mys_r1, mys_r2, mys_r3;
-            call_mystery_setup(cb_data, (u32)(uintptr_t)chatbox_ptr, &mys_r0, &mys_r1, &mys_r2, &mys_r3);
-            chatbox_ptr->TextParam3 = mys_r0;
-            chatbox_ptr->TextParam4 = mys_r1;
-            npc_ptr->TextScriptIndex = mys_r2;
-            cur_r0 = mys_r0;
-            r3 = mys_r3;
+            MysteryDataResult_mysteryData_lookupForNavi_809FC96 mystery;
+            mystery = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(mystery_id);
+            chatbox->TextParam3 = mystery.first_text_param;
+            chatbox->TextParam4 = mystery.second_text_param;
+            npc->TextScriptIndex = mystery.type_offset;
+            reward_value = mystery.first_text_param;
+            reward_type = mystery.reward_type;
         }
 
-        /* HP-memory special case: script type 8 and sub-type 0x70 with a live PET navi */
-        if (r3 == 8 && cur_r0 == 0x70) {
-            u8 navi = call_get_cur_pet_navi();
-            if (navi != 0) {
-                u32 archive = (u32)(uintptr_t)npc_ptr->TextScriptPtr;
-                call_chatbox_run_script(archive, 0x78, npc_ptr);
-                goto done;
-            }
+        /* a navi other than MegaMan has no use for an HP memory */
+        if (reward_type == HP_MEMORY_REWARD_TYPE && reward_value == HP_MEMORY_REWARD_VALUE
+            && read_cur_pet_navi().navi != 0) {
+            chatbox_runScript_impl(npc->TextScriptPtr, NAVI_CANNOT_USE_ITEM_SCRIPT);
+        } else {
+            chatbox_runScript_impl(npc->TextScriptPtr, npc->TextScriptIndex);
         }
-
-        /* normal NPC chatbox script */
-        u32 archive = (u32)(uintptr_t)npc_ptr->TextScriptPtr;
-        u8 idx = npc_ptr->TextScriptIndex;
-        call_chatbox_run_script(archive, idx, npc_ptr);
     } else {
         /* map-loaded text script */
-        u8 sid = npc_ptr->TextScriptIndex;
-        call_run_map_script(sid, (u32)(uintptr_t)npc_ptr);
+        play_chatbox_script(npc->TextScriptIndex);
     }
 
-done:
-    npc_ptr->ActionStep = 4;
-    call_wait_close();
+    npc->ActionStep = NPC_CHATBOX_STEP_WAIT_CLOSE;
+    npc_wait_close(npc);
 }
 
-/* npc_inChatbox_curAction_init_809EB20(r5 = NPC ptr, r10 = toolkit ptr, r3 = script type) */
+/* npc_inChatbox_curAction_init_809EB20(r5 = NPC ptr, r10 = toolkit ptr, r3 = reward type) */
 Next npc_inChatbox_curAction_init_809EB20(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     chatbox_cur_action_init(G(OverworldNPCObject, R5), R3);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -4225,97 +4186,82 @@ Next npc_enableScript0x19_809f516(void) {
 
 /* ── npc_createInteractionAreas_809F526 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_npc_createInteractionAreas_809F526;
-/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result_npc_createInteractionAreas_809F526 call_checkZCoordModifiers_8031612_npc_createInteractionAreas_809F526(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result_npc_createInteractionAreas_809F526){ R0, R7, R8, R9, R10, R11, R12 };
-}
+s32 check_z_coord_modifiers(u32 object);
 
 InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags);
-typedef struct { u32 zRadiusReach; u32 radiusReach; } call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526;
-/* generated wrapper: createOWObjectInteractionArea_80037ac calls its typed function create_ow_object_interaction_area directly (C values, no guest registers) */
-static inline call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526 call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags) {
-    InteractionAreaPacked result = create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, interactionFlags);
-    return (call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526){ result.zRadiusReach, result.radiusReach };
-}
 
+/* layout as this function uses it: the NPC's collision flags word */
 typedef struct {
-    u32 r2;
-    u32 r3;
-} InteractionAreaLeftovers;
+    u8 pad_00[0x60];
+    u32 UnkFlags_60;
+} NpcCollisionFlagsRecord;
 
 /* Offset from the NPC's position to the center of its interaction areas, in 16.16 fixed point. */
-static u32 npc_center_offset(u32 npc, u32 field) {
-    return LDS8(npc + field) << 16;
+static u32 npc_center_offset(u8 offset) {
+    return (s8)offset << 16;
 }
 
 /* Register this frame's interaction areas for an active overworld NPC, then clear its
- * two area fields. r2/r3 are leftovers of the area requests; an inactive NPC leaves
- * the values passed in. */
-static InteractionAreaLeftovers npc_create_interaction_areas(u32 npc, u32 r2, u32 r3) {
-    InteractionAreaLeftovers out = { r2, r3 };
-    u32 npcFlags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+ * two area fields. Returns the radius/reach word left by the area requests; an inactive
+ * NPC returns the value passed in. */
+static u32 npc_create_interaction_areas(OverworldNPCObject *npc, u32 coordsAddress, u32 radiusReach) {
+    u32 npcFlags = (npc)->UnkFlags_60;
 
-    if (LD8(npc + oOverworldNPCObject_ObjectHeader) & OBJECT_FLAG_ACTIVE) {
+    if (npc->ObjectHeader & OBJECT_FLAG_ACTIVE) {
         u32 bodyFlags = OW_OBJECT_INTERACTION_AREA_FLAG_0x20000;
         if (npcFlags & OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION)
             bodyFlags = 0;
 
-        u32 x = LD32(npc + oOverworldNPCObject_X)
-              + npc_center_offset(npc, oOverworldNPCObject_CenterOffsetX);
-        u32 y = LD32(npc + oOverworldNPCObject_Y)
-              + npc_center_offset(npc, oOverworldNPCObject_CenterOffsetY);
+        /* Positions are whole 16.16 words. */
+        u32 x = *(const u32 *)&npc->X + npc_center_offset(npc->CenterOffsetX);
+        u32 y = *(const u32 *)&npc->Y + npc_center_offset(npc->CenterOffsetY);
 
         /* While interaction is locked, the height comes from the map's Z modifiers. */
         u32 z;
-        if (LD8(npc + oOverworldNPCObject_InteractionLocked) != 0)
-            z = call_checkZCoordModifiers_8031612_npc_createInteractionAreas_809F526(npc + oOverworldNPCObject_Coords).r0 << 16;
+        if (npc->InteractionLocked != 0)
+            z = check_z_coord_modifiers(coordsAddress) << 16;
         else
-            z = LD32(npc + oOverworldNPCObject_Z);
-        z += npc_center_offset(npc, oOverworldNPCObject_CenterOffsetZ);
+            z = *(const u32 *)&npc->Z;
+        z += npc_center_offset(npc->CenterOffsetZ);
 
-        u32 radiusAndZReach = LD16(npc + oOverworldNPCObject_CollisionRadius_ZReach);
+        /* Collision radius and Z reach, read together. */
+        u32 radiusAndZReach = *(const u16 *)&npc->CollisionRadius;
 
         /* First area: the NPC's body. */
-        call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(
+        create_ow_object_interaction_area(
             x, y, z, radiusAndZReach, bodyFlags,
             OW_OBJECT_INTERACTION_AREA_FLAG_0x1
                 | OW_OBJECT_INTERACTION_AREA_FLAG_0x10000
                 | OW_OBJECT_INTERACTION_AREA_FLAG_0x40000,
-            G(u32, npc + oOverworldNPCObject_InteractionFlags));
+            &npc->InteractionFlags);
 
         if (npcFlags & (OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION
                         | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10)) {
-            out.r2 = z;
-            out.r3 = radiusAndZReach;
+            radiusReach = radiusAndZReach;
         } else {
             /* Second area: where the NPC can be interacted with. */
-            call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526 area =
-                call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(
-                    x, y, z, radiusAndZReach,
-                    OW_OBJECT_INTERACTION_AREA_FLAG_0x400000,
-                    OW_OBJECT_INTERACTION_AREA_FLAG_0x200000
-                        | OW_OBJECT_INTERACTION_AREA_FLAG_0x800000,
-                    G(u32, npc + oOverworldNPCObject_InteractionAreaHandle));
-            out.r2 = area.zRadiusReach;
-            out.r3 = area.radiusReach;
+            InteractionAreaPacked area = create_ow_object_interaction_area(
+                x, y, z, radiusAndZReach,
+                OW_OBJECT_INTERACTION_AREA_FLAG_0x400000,
+                OW_OBJECT_INTERACTION_AREA_FLAG_0x200000
+                    | OW_OBJECT_INTERACTION_AREA_FLAG_0x800000,
+                &npc->InteractionAreaHandle);
+            radiusReach = area.radiusReach;
         }
     }
 
-    ST32(npc + oOverworldNPCObject_InteractionFlags, 0);
-    ST32(npc + oOverworldNPCObject_InteractionAreaHandle, 0);
-    return out;
+    npc->InteractionFlags = 0;
+    npc->InteractionAreaHandle = 0;
+    return radiusReach;
 }
 
-/* npc_createInteractionAreas_809F526(r5 = overworld NPC object) -> r2, r3; r5 kept */
+/* npc_createInteractionAreas_809F526(r5 = overworld NPC object) -> r3; r5 kept */
 Next npc_createInteractionAreas_809F526(void) {
+    u32 caller_lr = LR;
     u32 npc = R5;
-    InteractionAreaLeftovers out = npc_create_interaction_areas(npc, R2, R3);
-    R2 = out.r2;
-    R3 = out.r3;
+    R3 = npc_create_interaction_areas(G(OverworldNPCObject, npc), npc + oOverworldNPCObject_Coords, R3);
     R5 = npc;
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 

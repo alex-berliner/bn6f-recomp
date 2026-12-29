@@ -228,39 +228,19 @@ Next sub_810D9C4(void) {
 }
 
 /* ── sub_810DA00 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_810DA00;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_sub_810DA00 call_object_getFrontDirection_sub_810DA00(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_sub_810DA00){ R0 };
-}
+FrontDirection front_direction_of(BattleObject *obj);
+RandomPanelPick pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(u32 panel_x, u32 panel_y, u32 list_index,
+                                                                               const u32 *param_table, BattleObject *object);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_8109708_result_sub_810DA00;
-/* register form: generated wrapper: pickRandomPanelByAlliance_8109708 has no typed C interface yet */
-static inline call_sub_8109708_result_sub_810DA00 call_sub_8109708_sub_810DA00(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(pickRandomPanelByAlliance_8109708);
-    return (call_sub_8109708_result_sub_810DA00){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
-
-/* Front-panel check for sub_810DA00: read the panel ahead of the object, ask
- * pickRandomPanelByAlliance_8109708 whether it is blocked, then set the AI state's next script.
- * Blocked (non-zero): script 0x0C. Free: clear SubState and use script 0x08.
- * The callee's r1, r3 and r5 are left in place by the wrapper call. */
+/* Probe the panel one column ahead of the object on its own row with a random panel pick by alliance,
+ * then set the AI state's next script. A successful (non-zero) pick selects the move script;
+ * a failed one clears SubState and selects the attack script. */
 static void choose_script_for_front_panel(BattleObject *object, AIState *aiState) {
-    u32 frontDirection = call_object_getFrontDirection_sub_810DA00((uintptr_t)object).r0;
-    u32 panelX = object->PanelX;
-    u32 targetX = frontDirection + panelX;
-    u32 panelY = object->PanelY;
-    u32 extraVar = object->ExtraWord64;
-    u32 blocked = call_sub_8109708_sub_810DA00(targetX, panelY, extraVar, (uintptr_t)object).r0;
+    u32 panelX = front_direction_of(object).facing_multiplier + object->PanelX;
+    u32 pickResult = pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(
+        panelX, object->PanelY, object->ExtraWord64, ahead_panel_filters, object).panel_x;
 
-    if (blocked != 0) {
+    if (pickResult != 0) {
         aiState->ScriptId = AI_SCRIPT_MOVE;
     } else {
         aiState->SubState = 0;
@@ -268,9 +248,13 @@ static void choose_script_for_front_panel(BattleObject *object, AIState *aiState
     }
 }
 
-/* sub_810DA00(r5 = object, r6 = AI state); r1, r3, r5 come from the callee. */
+/* sub_810DA00(r5 = object, r6 = AI state) */
 Next sub_810DA00(void) {
+    u32 caller_r4 = R4;
+    u32 caller_r6 = R6;
     choose_script_for_front_panel(G(BattleObject, R5), G(AIState, R6));
+    R4 = caller_r4;
+    R6 = caller_r6;
     RETURN_TO_CALLER();
 }
 
@@ -675,7 +659,7 @@ Next aiStepPanelTowardTarget_810DB20(void) {
 
 /* ── battle_pickRandomRelPanelByAlliance ── */
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
-void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_flags, u32 forbidden_flags, u32 list_index, u32 direction);
+RandomPanelPick pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_flags, u32 forbidden_flags, u32 list_index, u32 direction);
 
 enum {
     PANEL_OFFSET_LIST_INDEX = 10, /* which list of relative panel offsets to pick from */
@@ -684,7 +668,7 @@ enum {
 /* battle_pickRandomRelPanelByAlliance: 0810DB72-0810DB88 THUMB, bn6f asm32.s:336
  *
  * Picks a random panel relative to the object's panel, filtered by its alliance. */
-void pick_random_rel_panel_by_alliance(BattleObject *object, const u32 *param_table) {
+RandomPanelPick pick_random_rel_panel_by_alliance(BattleObject *object, const u32 *param_table) {
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
     u32 alliance = object->Alliance;
@@ -693,7 +677,7 @@ void pick_random_rel_panel_by_alliance(BattleObject *object, const u32 *param_ta
     PanelParamPair filter = get_alliance_dependent_panel_param_args(param_table, object);
 
     /* Pick a random panel from the offset list that passes the alliance's filter. */
-    pick_random_panel_from_offset_list(panel_x, panel_y, filter.param, filter.args, PANEL_OFFSET_LIST_INDEX, alliance);
+    return pick_random_panel_from_offset_list(panel_x, panel_y, filter.param, filter.args, PANEL_OFFSET_LIST_INDEX, alliance);
 }
 
 /* sub_810DB72(r5 = object) -> r0 r1 r3 r5 r7 from the callee; r4 and r6 are restored */
@@ -10788,7 +10772,7 @@ Next ai_sweepTargetSelect(void) {
 
 /* ── battle_pickRandomPanelFacingAdjacent ── */
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
-void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_flags, u32 forbidden_flags, u32 list_index, u32 direction);
+RandomPanelPick pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_flags, u32 forbidden_flags, u32 list_index, u32 direction);
 
 enum {
     ADJACENT_PANEL_OFFSET_LIST = 1, /* which panel offset list the random pick uses */
@@ -10799,7 +10783,7 @@ enum {
  * (from a table of signed (dx, dy) pairs), then picks a random panel relative to
  * that spot for the object's alliance. The picked panel is what the pick leaves
  * behind. */
-void pick_random_panel_facing_adjacent(BattleObject *object, const u32 *panel_param_table) {
+RandomPanelPick pick_random_panel_facing_adjacent(BattleObject *object, const u32 *panel_param_table) {
     /* The facing index selects a (dx, dy) pair; each entry is 2 bytes. */
     u32 facing = object->ExtraByte64;
     u32 step = facing << 1;
@@ -10814,7 +10798,7 @@ void pick_random_panel_facing_adjacent(BattleObject *object, const u32 *panel_pa
     PanelParamPair params = get_alliance_dependent_panel_param_args(panel_param_table, object);
 
     /* Random panel near that spot for this object's alliance. */
-    pick_random_panel_from_offset_list(panel_x, panel_y, params.param, params.args,
+    return pick_random_panel_from_offset_list(panel_x, panel_y, params.param, params.args,
                                        ADJACENT_PANEL_OFFSET_LIST, object->Alliance);
 }
 
@@ -10833,48 +10817,23 @@ Next battle_pickRandomPanelFacingAdjacent(void) {
 
 /* ── ai_pickForwardRowPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4, r5, r6, r7; bool z, n; } call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwardRowPanel;
-/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
-static inline call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwardRowPanel call_battle_pickRandomRowObjectFields_810971A_ai_pickForwardRowPanel(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
-    return (call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwardRowPanel){ R0, R1, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
 
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
-typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel;
-/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel call_GetAllianceDependentPanelParamArgs_ai_pickForwardRowPanel(u32 *table, BattleObject *object) {
-    PanelParamPair result = get_alliance_dependent_panel_param_args(table, object);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel){ result.param, result.args };
-}
-
-typedef struct { u32 r0, r1, r5, r7; bool z, n; } call_GetRandomRelativePanelFiltered_result;
-/* register form: generated wrapper: GetRandomRelativePanelFiltered has no typed C interface yet */
-static inline call_GetRandomRelativePanelFiltered_result call_GetRandomRelativePanelFiltered(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(GetRandomRelativePanelFiltered);
-    return (call_GetRandomRelativePanelFiltered_result){ R0, R1, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 PanelDraw draw_flagged_panel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
-typedef struct { u32 value; u32 value2; } call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel;
-/* generated wrapper: panelFlagCheck_8015D80 calls its typed function draw_flagged_panel directly (C values, no guest registers) */
-static inline call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel call_panelFlagCheck_8015D80_ai_pickForwardRowPanel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, s8 *table, BattleObject *enemy_object) {
-    PanelDraw result = draw_flagged_panel(panel_x, panel_y, arg2, arg3, table, enemy_object);
-    return (call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel){ result.panel.resultBits, (result.second_value & result.second_mask) | (panel_y & ~result.second_mask) };
-}
 
-/* Result of ai_pickForwardRowPanel: the r0 and r1 it leaves behind. */
+RandomPanelPick pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_flags, u32 forbidden_flags, u32 list_index, u32 direction);
 
-static PanelPick_ai_pickForwardRowPanel panel_pick(u32 r0, u32 r1) {
-    PanelPick_ai_pickForwardRowPanel pick = { r0, r1 };
+/* Panel rows the picker handles. */
+enum {
+    ROW_FIRST = 1,
+    ROW_MIDDLE = 2,
+    ROW_LAST = 3
+};
+
+/* The column and row that ai_pickForwardRowPanel hands back. */
+static PanelPick_ai_pickForwardRowPanel panel_pick(u32 column, u32 row) {
+    PanelPick_ai_pickForwardRowPanel pick = { column, row };
     return pick;
 }
 
@@ -10890,86 +10849,84 @@ static u32 offset_y(BattleObject *obj, s32 dy) { return panel_y_ai_pickForwardRo
 
 /* Flag-check parameter tables from the pointer list at off_8111624:
  * table 0 is byte_8111630; table 1 is the word at +4, byte_8111640. */
-static u32 flag_table_0(void) { return off_8111624.unk_00; }
-static u32 flag_table_1(void) { return off_8111624.unk_04; }
+static const s8 *flag_table_0(void) { return forward_row_flag_tables[0]; }
+static const s8 *flag_table_1(void) { return forward_row_flag_tables[1]; }
 
 /* Check the panel flags at (x, y) with the given table. */
-static PanelPick_ai_pickForwardRowPanel check_flags_at(BattleObject *obj, u32 x, u32 y, s8 *flagTable) {
-    call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel params =
-        call_GetAllianceDependentPanelParamArgs_ai_pickForwardRowPanel(G(u32, A_byte_8111740), obj);
-    call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel check =
-        call_panelFlagCheck_8015D80_ai_pickForwardRowPanel(x, y, params.param, params.args, flagTable, obj);
-    return panel_pick(check.value, check.value2);
+static PanelPick_ai_pickForwardRowPanel check_flags_at(BattleObject *obj, u32 x, u32 y, const s8 *flagTable) {
+    PanelParamPair params = get_alliance_dependent_panel_param_args(adjacent_panel_filters, obj);
+    PanelDraw check = draw_flagged_panel(x, y, params.param, params.args, flagTable, obj);
+    /* the row stays when the check gives no second value */
+    return panel_pick(check.panel.resultBits, (check.second_value & check.second_mask) | (y & ~check.second_mask));
 }
 
 /* Random panel at (x, y): step 1 and the object's alliance. */
-static call_GetRandomRelativePanelFiltered_result random_panel_at(BattleObject *obj, u32 x, u32 y) {
-    call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel params =
-        call_GetAllianceDependentPanelParamArgs_ai_pickForwardRowPanel(G(u32, A_byte_8111740), obj);
-    return call_GetRandomRelativePanelFiltered(x, y, params.param, params.args, 1, alliance_of(obj));
+static RandomPanelPick random_panel_at(BattleObject *obj, u32 x, u32 y) {
+    PanelParamPair params = get_alliance_dependent_panel_param_args(adjacent_panel_filters, obj);
+    return pick_random_panel_from_offset_list(x, y, params.param, params.args, 1, alliance_of(obj));
 }
 
-/* Rows 1 and 3 have one forward row (dy = +1 or -1). Pick a random panel
- * there if the row is usable; otherwise check this panel's flags. */
-static PanelPick_ai_pickForwardRowPanel pick_single_forward_row(BattleObject *obj, s32 dy) {
-    call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwardRowPanel row =
-        call_battle_pickRandomRowObjectFields_810971A_ai_pickForwardRowPanel(offset_y(obj, dy), (u32)(uintptr_t)obj);
-    if (row.r0 == 0) {
-        call_GetRandomRelativePanelFiltered_result found =
+/* The first and last rows have one forward row (dy = +1 or -1). Pick a random
+ * panel there if no object is picked in that row; otherwise check this panel's flags. */
+static PanelPick_ai_pickForwardRowPanel pick_single_forward_row(BattleObject *obj, s32 dy, AIAttackVars *ai_vars) {
+    RowPickRegs occupant =
+        pick_random_row_object_field(offset_y(obj, dy), obj, ai_vars);
+    if (occupant.column_or_count == 0) {
+        RandomPanelPick found =
             random_panel_at(obj, panel_x_ai_pickForwardRowPanel(obj), offset_y(obj, dy));
-        if (found.r0 != 0)
-            return panel_pick(found.r0, found.r1);
+        if (found.panel_x != 0)
+            return panel_pick(found.panel_x, found.panel_y);
     }
-    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), G(s8, flag_table_1()));
+    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), flag_table_1());
 }
 
-/* Random panel at row y + dy. If none is found (Z set), check this panel's
+/* Random panel at row y + dy. If none is found, check this panel's
  * flags with table 1. */
 static PanelPick_ai_pickForwardRowPanel random_at_row_or_flags(BattleObject *obj, s32 dy) {
-    call_GetRandomRelativePanelFiltered_result found =
+    RandomPanelPick found =
         random_panel_at(obj, panel_x_ai_pickForwardRowPanel(obj), offset_y(obj, dy));
-    if (found.z)
-        return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), G(s8, flag_table_1()));
-    return panel_pick(found.r0, found.r1);
+    if (found.panel_x == 0)
+        return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), flag_table_1());
+    return panel_pick(found.panel_x, found.panel_y);
 }
 
-/* Row 2 tries row y - 1 first, then row y + 1, then this panel's flags (table 0). */
-static PanelPick_ai_pickForwardRowPanel pick_row_two(BattleObject *obj) {
-    call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwardRowPanel minusRow =
-        call_battle_pickRandomRowObjectFields_810971A_ai_pickForwardRowPanel(offset_y(obj, -1), (u32)(uintptr_t)obj);
-    if (!minusRow.z)
+/* The middle row tries row y - 1 first, then row y + 1, then this panel's flags (table 0). */
+static PanelPick_ai_pickForwardRowPanel pick_row_two(BattleObject *obj, AIAttackVars *ai_vars) {
+    RowPickRegs minus_row =
+        pick_random_row_object_field(offset_y(obj, -1), obj, ai_vars);
+    if (minus_row.column_or_count != 0)
         return random_at_row_or_flags(obj, +1);
 
-    call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwardRowPanel plusRow =
-        call_battle_pickRandomRowObjectFields_810971A_ai_pickForwardRowPanel(offset_y(obj, +1), (u32)(uintptr_t)obj);
-    if (!plusRow.z)
+    RowPickRegs plus_row =
+        pick_random_row_object_field(offset_y(obj, +1), obj, ai_vars);
+    if (plus_row.column_or_count != 0)
         return random_at_row_or_flags(obj, -1);
 
-    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), G(s8, flag_table_0()));
+    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), flag_table_0());
 }
 
-/* Returns the r0/r1 pair that ai_pickForwardRowPanel leaves behind.
- * On the no-target path r0 = 0 and r1 stays as it was on entry. */
-PanelPick_ai_pickForwardRowPanel pick_forward_row_panel(BattleObject *obj, u32 r1Entry) {
+/* Returns the column/row pair that ai_pickForwardRowPanel leaves behind.
+ * Off the three rows the column is 0 and the row is the one passed in. */
+PanelPick_ai_pickForwardRowPanel pick_forward_row_panel(BattleObject *obj, u32 unchanged_row, AIAttackVars *ai_vars) {
     u32 y = panel_y_ai_pickForwardRowPanel(obj);
 
-    if (y == 1)
-        return pick_single_forward_row(obj, +1);
-    if (y == 2)
-        return pick_row_two(obj);
-    if (y == 3)
-        return pick_single_forward_row(obj, -1);
+    if (y == ROW_FIRST)
+        return pick_single_forward_row(obj, +1, ai_vars);
+    if (y == ROW_MIDDLE)
+        return pick_row_two(obj, ai_vars);
+    if (y == ROW_LAST)
+        return pick_single_forward_row(obj, -1, ai_vars);
 
-    return panel_pick(0, r1Entry);
+    return panel_pick(0, unchanged_row);
 }
 
 /* ai_pickForwardRowPanel (0811152C): r5 = battle object; returns r0, r1.
  * The original pushes and pops r4-r7, so restore them after the calls. */
 Next ai_pickForwardRowPanel(void) {
     u32 keepR4 = R4, keepR5 = R5, keepR6 = R6, keepR7 = R7;
-    PanelPick_ai_pickForwardRowPanel result = pick_forward_row_panel(G(BattleObject, R5), R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    PanelPick_ai_pickForwardRowPanel result = pick_forward_row_panel(G(BattleObject, R5), R1, G(AIAttackVars, R7));
+    R0 = result.panel_x;
+    R1 = result.panel_y;
     R4 = keepR4, R5 = keepR5, R6 = keepR6, R7 = keepR7;
     RETURN_TO_CALLER();
 }
@@ -11540,7 +11497,7 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
     u8 future_x, future_y;
 
     res.r1 = r1;
-    res.r5 = (u32)(uintptr_t)obj;
+    res.object = (u32)(uintptr_t)obj;
 
     /* Dead or zero-HP objects do nothing. */
     if (obj->HP == 0)
@@ -11604,7 +11561,7 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
     obj->ExtraByte69 = 1;
 
     res.r1 = FLINCH_LOCK_OFFSET;
-    res.r5 = (u32)(uintptr_t)obj;
+    res.object = (u32)(uintptr_t)obj;
     return res;
 }
 
@@ -11612,7 +11569,7 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
 Next object_startFlinchState(void) {
     FlinchResult res = start_flinch_state(R1, R3, R4, G(BattleObject, R5), R6, R7);
     R1 = res.r1;
-    R5 = res.r5;
+    R5 = res.object;
     RETURN_TO_CALLER();
 }
 
@@ -14090,10 +14047,10 @@ Next object_filterRebasedPanelRefs_8112426(void) {
 /* ── battle_getHighestHpPanelCoordsOnParamPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5, r7; } call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel;
-u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex);
+u32 collect_enemies_in_name_range(BattleObject **outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex);
 /* generated wrapper: object_getEnemyByNameRange calls its typed function collect_enemies_in_name_range directly (C values, no guest registers) */
 static inline call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel call_object_getEnemyByNameRange_battle_getHighestHpPanelCoordsOnParamPanel(u8 *r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    u32 result = collect_enemies_in_name_range((u32)(uintptr_t)r0, (s32)r1, (s32)r2, r3);
+    u32 result = collect_enemies_in_name_range((BattleObject **)r0, (s32)r1, (s32)r2, r3);
     return (call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel){ result, 4, r4, r5, r7 };
 }
 
@@ -16048,7 +16005,7 @@ typedef struct { u32 value; u32 value2; u32 value3; } call_sub_80E3CF2_result;
 /* generated wrapper: battleObject_spawnPanelObjectAt_80E3CF2 calls its typed function spawn_panel_object_sub_80E3CF2 directly (C values, no guest registers) */
 static inline call_sub_80E3CF2_result call_sub_80E3CF2(u32 panel_x, u32 panel_y, u32 extra_vars, u32 spawn_z, u32 spawn_params, BattleObject *source, u32 extra_word, BattleObject *related) {
     SpawnPanelObjectResult result = spawn_panel_object_sub_80E3CF2(panel_x, panel_y, extra_vars, spawn_z, spawn_params, source, extra_word, related);
-    return (call_sub_80E3CF2_result){ result.r0, result.r1, result.r5 };
+    return (call_sub_80E3CF2_result){ result.object_address, result.r1, result.source };
 }
 
 /* Result registers the original leaves in R1 (chosen panel X) and R5 (result panel data). */
@@ -30205,7 +30162,7 @@ Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
 /* ── gfx_buildFourEntryColoursAndTiles_8117AB4 ── */
 void init_entry_pair(Rec_init_entry_pair_entries *entries);
 u8 *battle_object_slot_address(u32 index);
-u32 append_table_entry(u32 id, u32 cursor);
+u16 *append_table_entry(u32 id, u16 *cursor);
 void zero_fill_by_eight_words(u32 dest, u32 size);
 u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 destBuffer);
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
@@ -30230,7 +30187,7 @@ static void update_battle_object_graphics(Rec_update_battle_object_graphics_stat
 
     /* Start the palette, then append each entry's colour to it. */
     init_entry_pair(palette);
-    u32 paletteCursor = A_byte_30016A8;
+    u16 *paletteCursor = entry_colour_list;
     BattleObjectSlot_gfx_buildFourEntryColoursAndTiles_8117AB4 *slot = (BattleObjectSlot_gfx_buildFourEntryColoursAndTiles_8117AB4 *)battle_object_slot_address(state->unk_02);
     for (u32 i = 0; i < ENTRY_COUNT; ++i, ++slot) {
         paletteCursor = append_table_entry(slot->colourIndex, paletteCursor);
@@ -30287,19 +30244,18 @@ Next gfx_drawKeyItemCountIfNonzero_8117B38(void) {
 }
 
 /* ── palette_appendColourByIndex_8117B4A ── */
-/* Append the byte_8117B78 halfword entry for `id` to the output list at `cursor`.
+/* Append the colour from the byte_8117B78 table for `id` to the output list at `cursor`.
  * Id 0 appends nothing. Returns the cursor for the next entry. */
-u32 append_table_entry(u32 id, u32 cursor) {
+u16 *append_table_entry(u32 id, u16 *cursor) {
     if (id != 0) {
-        ST16(cursor, byte_8117B78[id]);
-        cursor += 2;
+        *cursor++ = byte_8117B78[id];
     }
     return cursor;
 }
 
 /* palette_appendColourByIndex_8117B4A(r0 = id, r6 = output cursor) -> r6 = advanced cursor */
 Next palette_appendColourByIndex_8117B4A(void) {
-    R6 = append_table_entry(R0, R6);
+    R6 = (uintptr_t)append_table_entry(R0, G(u16, R6));
     RETURN_TO_CALLER();
 }
 
@@ -34078,9 +34034,9 @@ call_battleObject_updateByType_8118C2C_result init_panel_cursor(S2008450 *object
 /* battleObject_initPanelCursor_8118BC8(r5 = object, r6 = owner) -> r2 r3 r5 r10 r11 */
 Next battleObject_initPanelCursor_8118BC8(void) {
     call_battleObject_updateByType_8118C2C_result res = init_panel_cursor(G(S2008450, R5), G(SubMenu, R6));
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
+    R2 = res.palette_record;
+    R3 = res.last_sub_frame;
+    R5 = res.object;
     R10 = res.r10;
     R11 = res.r11;
     RETURN_TO_CALLER();

@@ -6131,27 +6131,35 @@ Next battle_collisionSetPackedParam(void) {
 }
 
 /* ── battle_getCollidingObjects ── */
+enum {
+    OBJECT_POINTER_SIZE = 4 /* bytes one collected object pointer takes in dest */
+};
+
+/* The accumulated collision flag that stands for the eCollisionData entry being looked at */
+#define CURRENT_ENTRY_FLAG 0x80000000u
+
 /* Collect the parent objects of everything this battle object has collided with.
  * Each accumulated collision flag, from bit 31 downwards, stands for one eCollisionData
  * entry in ascending order. Writes object pointers to dest while at least one more
- * 4-byte pointer fits in destSize, and returns how many were written. */
-u32 get_colliding_objects(u32 dest, s32 destSize, BattleObject *object) {
-    CollisionData *collisionData = object->CollisionDataPtr;
-    u32 flags = collisionData->HitByMask;
-    u32 entry = A_eCollisionData;
+ * pointer fits in destSize, and returns how many were written.
+ * dest is a u32 guest address because the callers in other files pass it as one.
+ * The headers declare no typed global for eCollisionData, so the table is reached by
+ * its label address. */
+u32 get_colliding_objects(BattleObject **dest, s32 destSize, BattleObject *object) {
+    u32 hitFlags = object->CollisionDataPtr->HitByMask;
+    CollisionData *entry = collision_entries;
     u32 count = 0;
 
-    while (destSize >= 4 && flags != 0) {
-        bool collided = (flags & 0x80000000) != 0;
-        flags <<= 1;
+    while (destSize >= OBJECT_POINTER_SIZE && hitFlags != 0) {
+        bool collided = (hitFlags & CURRENT_ENTRY_FLAG) != 0;
+        hitFlags <<= 1;
 
         if (collided) {
-            ST32(dest, (uintptr_t)G(CollisionData, entry)->ParentObjectPtr);
-            dest += 4;
-            destSize -= 4;
+            *dest++ = entry->ParentObjectPtr;
+            destSize -= OBJECT_POINTER_SIZE;
             count++;
         }
-        entry += sizeof(CollisionData);
+        entry++;
     }
 
     return count;
@@ -6160,7 +6168,7 @@ u32 get_colliding_objects(u32 dest, s32 destSize, BattleObject *object) {
 /* battle_getCollidingObjects(r0 = dest buffer, r1 = buffer size in bytes,
  *                            r5 = battle object) -> r0 = object count */
 Next battle_getCollidingObjects(void) {
-    R0 = get_colliding_objects(R0, (s32)R1, G(BattleObject, R5));
+    R0 = get_colliding_objects(G(BattleObject *, R0), (s32)R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -600,7 +600,7 @@ typedef struct { u32 contents_first; u32 contents_second; u32 type_offset; } cal
 /* generated wrapper: mysteryData_lookupForNavi_809FC96 calls its typed function lookup_mystery_data_mysteryData_lookupForNavi_809FC96 directly (C values, no guest registers) */
 static inline call_mysteryData_lookupForNavi_809FC96_result call_mysteryData_lookupForNavi_809FC96(u32 navi_id) {
     MysteryDataResult_mysteryData_lookupForNavi_809FC96 result = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(navi_id);
-    return (call_mysteryData_lookupForNavi_809FC96_result){ result.r0, result.r1, result.type_offset };
+    return (call_mysteryData_lookupForNavi_809FC96_result){ result.first_text_param, result.second_text_param, result.type_offset };
 }
 
 /* A Navi picks up a mystery data: record which one it is, look up what it holds for this

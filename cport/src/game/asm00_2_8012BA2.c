@@ -14110,15 +14110,16 @@ static inline call__GetRandomRelativePanelFiltered_result call__GetRandomRelativ
  * caller's list index survives the call, while the picker's results and
  * condition flags pass straight through to the caller. */
 
-/* Look up the offset list and run the filtered picker on it.  The picker's
- * results are already where the caller expects them, so nothing is returned. */
-void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y,
+/* Look up the offset list and run the filtered picker on it. */
+RandomPanelPick pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y,
                                                u32 required_flags, u32 forbidden_flags,
                                                u32 list_index, u32 direction)
 {
     u32 offset_list = (uintptr_t)PanelOffsetListsPointerTable[list_index];
-    call__GetRandomRelativePanelFiltered(panel_x, panel_y, required_flags, forbidden_flags,
-                                         offset_list, direction);
+    call__GetRandomRelativePanelFiltered_result picked =
+        call__GetRandomRelativePanelFiltered(panel_x, panel_y, required_flags, forbidden_flags,
+                                             offset_list, direction);
+    return (RandomPanelPick){ picked.panel_x, picked.panel_y };
 }
 
 Next GetRandomRelativePanelFiltered(void) {

@@ -270,45 +270,52 @@ Next cutscene_spinPlayerAroundCenterStep_8089F70(void) {
 }
 
 /* ── dispatch_808A028 ── */
-/* Calls one state handler of the 0x808A048 table. Register form: the handler
- * takes its context in r1 (table base), r5 (object), r6 and r7 rather than as
- * normal arguments. Like the original's push/pop, this saves r4-r7 around the
- * call so they come back unchanged. r1-r3 and r8-r12 keep whatever the
- * handler leaves in them. Returns the handler's r0. */
-static u32 run_state_handler(u32 handler, u32 table, u32 object,
-                             u32 game_state_data, u32 object_data) {
-    /* register form: the handler reads r1/r5/r6/r7 directly; r4-r7 are restored as by pop */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R1 = table;
-    R5 = object;
-    R6 = game_state_data;
-    R7 = object_data;
-    GUEST_CALL_ADDR(handler);
-    u32 result = R0;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return result;
-}
+u32 aim_at_ow_player(CutsceneState *cutscene, const OverworldMapObject *object);
+update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *object, OverworldMapObject *params);
+RestoreOverworldPlayerResult restore_overworld_player(const Rec_restore_overworld_player_record *record);
 
-/* Run the handler for the object's current state (the byte at offset 0 of
- * the object). The handler gets the object's data pointer (offset 4) in r7
- * and the pointer at [[toolkit + 0x3C] + 0x18] in r6.
+/* Start of the cutscene object, layout as this function uses it. */
+typedef struct {
+    u8 State;                       /* selects the handler */
+    u8 pad_01[3];
+    OverworldMapObject *ObjectData; /* data the handler works on */
+} CutsceneDispatchRecord;
+
+enum {
+    STATE_AIM_AT_PLAYER = 0,
+    STATE_TICK_STEP_AND_COUNTDOWN = 1,
+    STATE_RESTORE_PLAYER = 2
+};
+
+/* Run the handler for the cutscene object's current state on its data.
  * Returns the handler's result; the caller tests it for zero. */
-static u32 dispatch_object_state(Rec_dispatch_object_state_object_3 *object) {
-    u32 object_data     = object->unk_04;
-    u32 game_state_data = (uintptr_t)eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
-    u8  state           = object->unk_00;
-    u32 handler         = cutsceneObjectStateHandlerTable_808A048[state];
+static u32 dispatch_object_state(CutsceneState *cutscene) {
+    const CutsceneDispatchRecord *record = (const CutsceneDispatchRecord *)cutscene;
+    OverworldMapObject *object_data = record->ObjectData;
+    u32 result = 0;
 
-    return run_state_handler(handler, A_cutsceneObjectStateHandlerTable_808A048, (u32)(uintptr_t)object,
-                             game_state_data, object_data);
+    switch (record->State) {
+    case STATE_AIM_AT_PLAYER:
+        result = aim_at_ow_player(cutscene, object_data);
+        break;
+    case STATE_TICK_STEP_AND_COUNTDOWN:
+        result = update_countdown_state((Rec_orbit_player_around_anchor_orbitObj *)cutscene, object_data).status;
+        break;
+    case STATE_RESTORE_PLAYER:
+        /* this handler always reports zero */
+        restore_overworld_player((const Rec_restore_overworld_player_record *)object_data);
+        break;
+    default: /* past the handler table: not a valid state */
+        break;
+    }
+    return result;
 }
 
 /* dispatch_808A028(r5 = object, r10 = toolkit) -> NZ from the handler's r0 */
 Next dispatch_808A028(void) {
-    u32 result = dispatch_object_state(G(Rec_dispatch_object_state_object_3, R5));
+    u32 object = R5;
+    u32 result = dispatch_object_state(G(CutsceneState, object));
+    R5 = object;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }

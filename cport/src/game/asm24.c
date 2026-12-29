@@ -1320,7 +1320,7 @@ Next battle_checkLockedEventTable_808CDC4(void) {
     struct CheckLockedEventsResult res = check_locked_event_table();
     R1 = res.index;
     R2 = R8;
-    R3 = res.r3;
+    R3 = res.last_flag_address;
     SET_FLAGS_NZ(res.found);
     RETURN_TO_CALLER();
 }

@@ -2007,11 +2007,26 @@ Next sound_playCrossTransformationJingle_802A3CC(void) {
 }
 
 /* ── battle_updateBeastOutCounter_802A40C ── */
-/* battle_updateBeastOutCounter_802A40C: compute the beast-out counter and store it to dest+6.
- * Reads battle mode, Navi stats, and global overflow to decide how many
- * turns the current Navi has left before a beast transformation expires. */
+/* battle_updateBeastOutCounter_802A40C: compute how many beast-out turns the current
+ * Navi has left (from the battle mode, Navi stats and a global bonus byte) and store
+ * the count in the custom screen data. */
 
-#define ADDR_BEAST_OVERFLOW_BYTE 0x20349B1u
+enum {
+    /* battle modes that always use the fixed counter: FIRST..LAST and EXTRA */
+    FIXED_COUNTER_MODE_FIRST = 2,
+    FIXED_COUNTER_MODE_LAST = 5,
+    FIXED_COUNTER_MODE_EXTRA = 8,
+    FIXED_MODE_COUNTER = 5,
+    /* transformations that are exempt from the Beast Over override */
+    BEAST_OVER_EXEMPT_FORM_FIRST = 0xA,
+    BEAST_OVER_EXEMPT_FORM_SECOND = 0x16,
+    /* Navi stat offsets */
+    NAVI_STAT_BASE_COUNTER = 0xA,
+    NAVI_STAT_AGITATION = 0x63,
+    MAX_BASE_COUNTER = 8,
+    BEAST_OVER_COUNTER = 0xA,
+    MIN_DRAINED_COUNTER = 2
+};
 
 u32 get_battle_mode(void);
 /* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
@@ -2040,57 +2055,56 @@ static inline bool call_guest_is_beast_over_enabled(void) {
     return result != 0;
 }
 
-/* Compute the beast-out counter byte and write it to [dest + 6].
- * dest:    pointer whose byte at offset 6 receives the computed counter. */
+/* Compute the beast-out counter and write it to the custom screen data. */
 void beast_update_out_counter(S20364C0 *dest) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
 
-    /* Link/cross-fade modes (2,3,4,5,8): counter is always 5. */
+    /* Some battle modes always give the same counter. */
     u32 mode = call_guest_get_battle_mode();
-    if (mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 8) {
-        dest->Unk_06 = 5;
+    if ((mode >= FIXED_COUNTER_MODE_FIRST && mode <= FIXED_COUNTER_MODE_LAST)
+        || mode == FIXED_COUNTER_MODE_EXTRA) {
+        dest->Unk_06 = FIXED_MODE_COUNTER;
         return;
     }
 
     u8 alliance = battle_state->PlayerSide;
 
-    /* Beast/transform forms 0xA and 0x16 bypass the "beast over" override. */
-    u8 transformation = call_guest_get_transformation(alliance, (u32)(uintptr_t)battle_state);
-    bool is_beast_form = (transformation == 0xA || transformation == 0x16);
+    /* Two transformations bypass the Beast Over override. */
+    u8 transformation = call_guest_get_transformation(alliance, (uintptr_t)battle_state);
+    bool is_exempt_form = (transformation == BEAST_OVER_EXEMPT_FORM_FIRST
+                           || transformation == BEAST_OVER_EXEMPT_FORM_SECOND);
 
-    /* Base counter: Navi stat slot 0xA plus global overflow byte, clamped at 8. */
-    u8 stats_a = call_guest_get_battle_navi_stats_byte(alliance, 0xA);
-    u8 overflow_byte = LD8(ADDR_BEAST_OVERFLOW_BYTE);
-    u32 total = stats_a + overflow_byte;
+    /* Base counter: Navi stat plus the global bonus byte, clamped; the excess is kept. */
+    u8 base_counter = call_guest_get_battle_navi_stats_byte(alliance, NAVI_STAT_BASE_COUNTER);
+    u8 bonus = byte_20349B1;
+    u32 total = base_counter + bonus;
 
     u8 counter;
-    s32 overflow;
-    if (total > 8) {
-        overflow = total - 8;
-        counter  = 8;
+    s32 excess;
+    if (total > MAX_BASE_COUNTER) {
+        excess = total - MAX_BASE_COUNTER;
+        counter = MAX_BASE_COUNTER;
     } else {
-        overflow = 0;
-        counter  = total;
+        excess = 0;
+        counter = total;
     }
 
-    /* Non-beast form and beast-over mode active: force counter to 0xA,
-     * reset overflow to the raw global byte. */
-    if (!is_beast_form && call_guest_is_beast_over_enabled()) {
-        counter  = 0xA;
-        overflow = LD8(ADDR_BEAST_OVERFLOW_BYTE);
+    /* Beast Over: force its counter and take the whole bonus byte as the excess. */
+    if (!is_exempt_form && call_guest_is_beast_over_enabled()) {
+        counter = BEAST_OVER_COUNTER;
+        excess = byte_20349B1;
     }
 
-    /* Mood-based drain: if Navi's agitation (stat 0x63) is nonzero and
-     * damage taken >= agitation, shave remaining overflow from the counter. */
-    u8 mood = call_guest_get_battle_navi_stats_byte(alliance, 0x63);
-    if (mood != 0) {
-        u8 damage = battle_state->BattlePhase;
-        if (damage >= mood) {
-            s32 reduction = damage - mood + 1;
-            overflow -= reduction;
-            if (overflow < 0) {
-                s32 adjusted = counter + overflow;
-                counter = (adjusted < 2) ? 2 : (u8)adjusted;
+    /* Agitation drain: once the battle phase reaches a nonzero agitation value,
+     * use up the excess first, then shorten the counter. */
+    u8 agitation = call_guest_get_battle_navi_stats_byte(alliance, NAVI_STAT_AGITATION);
+    if (agitation != 0) {
+        u8 phase = battle_state->BattlePhase;
+        if (phase >= agitation) {
+            excess -= phase - agitation + 1;
+            if (excess < 0) {
+                s32 drained = counter + excess;
+                counter = (drained < MIN_DRAINED_COUNTER) ? MIN_DRAINED_COUNTER : drained;
             }
         }
     }
@@ -2098,7 +2112,7 @@ void beast_update_out_counter(S20364C0 *dest) {
     dest->Unk_06 = counter;
 }
 
-/* battle_updateBeastOutCounter_802A40C(r5 = dest, r10 = toolkit) -> writes dest[6]; r4/r5/r6/r7 preserved */
+/* battle_updateBeastOutCounter_802A40C: updates the counter in the given custom screen data */
 Next battle_updateBeastOutCounter_802A40C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     beast_update_out_counter(G(S20364C0, saved_r5));
@@ -7092,10 +7106,10 @@ static inline void call_clear_tilemap_area(u16 *row_buffer) {
     chipFolder_clear_tilemap_area(row_buffer);
 }
 
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 /* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blit_tile_block(u32 x, u32 y, u32 row_buffer, u32 width, u32 height) {
-    copy_tile_block_rows(x, y, row_buffer, width, height);
+static inline void call_blit_tile_block(u32 x, u32 y, u16 *row_buffer, u32 width, u32 height) {
+    (u32)(uintptr_t)copy_tile_block_rows(x, y, row_buffer, width, height);
 }
 
 /* register form: the tilemap work buffer must live on the guest stack -- its
@@ -7107,7 +7121,7 @@ u32 chip_folder_screen_open(S20364C0 *screen) {
     u16 *row_buffer = G(u16, frame + 4);
 
     call_clear_tilemap_area(row_buffer);
-    call_blit_tile_block(14, 10, (u32)(uintptr_t)row_buffer, 7, 6);  /* 7x6-tile folder window at tile (14,10) */
+    call_blit_tile_block(14, 10, row_buffer, 7, 6);  /* 7x6-tile folder window at tile (14,10) */
 
     ST16((u32)(uintptr_t)screen + oFolderScreen_state, 4);      /* switch to the next state */
     ST8((u32)(uintptr_t)screen + oFolderScreen_timer, 30);      /* with a 30-frame timer */
@@ -7580,32 +7594,28 @@ Next loc_802C4B2(void) {
 }
 
 /* ── blitTileBlockToRowBuffer_802C4B6 ── */
-/* Copies 16-bit tile entries from the source into the row buffer, one row at a time.
- * The buffer holds 24 entries (0x30 bytes) per row. The start address comes from the
- * column and row. The original pops r5-r7 on return, so they are never written here.
- * Only the source cursor (r2) is an output. */
+/* Copies a width x height block of 16-bit tile entries from the source into the
+ * row buffer, one row at a time. The buffer holds 24 entries per row, and the
+ * block starts at the given column and row. The source is read continuously. */
 
 #define ROW_BUFFER_WIDTH   0x18                      /* entries per buffer row */
-#define ROW_BUFFER_STRIDE  (ROW_BUFFER_WIDTH * 2)    /* bytes per buffer row (0x30) */
 
-/* Returns the source cursor after the copy (r2). Each loop runs at least once,
- * as in the original do-while loops. */
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height) {
-    u32 rowStart = A_unk_2034B30 + (column + row * ROW_BUFFER_WIDTH) * 2;
+/* Returns the source address just past the copied entries. Each loop runs at
+ * least once, so width and height are expected to be non-zero.
+ * The source is a plain address because the callers in other files pass it as a u32. */
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height) {
+    u16 *rowStart = unk_2034B30 + (column + row * ROW_BUFFER_WIDTH);
     u32 rowIndex = 0;
 
     do {
-        u32 dst = rowStart;
+        u16 *dst = rowStart;
         u32 i = 0;
         do {
-            u32 entry = LD16(src);
-            ST16(dst, entry);
-            dst += 2;
-            src += 2;
+            *dst++ = *src++;
             i++;
         } while (i != width);
 
-        rowStart += ROW_BUFFER_STRIDE;
+        rowStart += ROW_BUFFER_WIDTH;
         rowIndex++;
     } while (rowIndex != height);
 
@@ -7614,7 +7624,7 @@ u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height) {
 
 /* blitTileBlockToRowBuffer_802C4B6(r0 = column, r1 = row, r2 = src, r3 = width, r4 = height) -> r2 */
 Next blitTileBlockToRowBuffer_802C4B6(void) {
-    R2 = copy_tile_block_rows(R0, R1, R2, R3, R4);
+    R2 = (uintptr_t)copy_tile_block_rows(R0, R1, G(u16, R2), R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -7769,10 +7779,10 @@ Next chipFolder_ClearTilemapArea_802C59C(void) {
 }
 
 /* ── textWindow_openDialog_802C5B0 ── */
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 /* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline u32 call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(u32 column, u32 row, u32 src, u32 width, u32 height) {
-    return copy_tile_block_rows(column, row, src, width, height);
+static inline u32 call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(u32 column, u32 row, u16 *src, u32 width, u32 height) {
+    return (u32)(uintptr_t)copy_tile_block_rows(column, row, src, width, height);
 }
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
@@ -7800,7 +7810,7 @@ static u32 textWindow_openDialog(u32 windowId, u16 *textScript) {
     render_text_entry(textScript, DIALOG_TEXT_GLYPH_CHUNK, A_unk_2035320, DIALOG_TEXT_VRAM,
                       DIALOG_TEXT_WIDTH, 1, A_dword_86B7AE0, DIALOG_TEXT_PALETTE_OFFSET);
     return call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(
-        DIALOG_BLIT_X, DIALOG_BLIT_Y, A_byte_802C6C4, DIALOG_BLIT_WIDTH, DIALOG_BLIT_HEIGHT);
+        DIALOG_BLIT_X, DIALOG_BLIT_Y, dialog_panel_tiles, DIALOG_BLIT_WIDTH, DIALOG_BLIT_HEIGHT);
 }
 
 /* sub_802C5B0: opens the dialog window for the window id it is given */
@@ -7826,7 +7836,7 @@ static inline u32 call_countHexDigits_8000C5C_sub_802C5E6(u32 value) {
 
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 
 enum {
     ZERO_VALUE_DIGIT_COUNT = 4,     /* digit count used to place the number when the value is zero */
@@ -7873,7 +7883,7 @@ CounterPanelResult draw_counter_panel(u32 value, u16 *text_archive) {
 
     /* Blit the tile block to the row buffer. */
     CounterPanelResult result;
-    result.blit_result = copy_tile_block_rows(PANEL_COLUMN_submenu_drawCounterPanel_802C5E6, PANEL_ROW_submenu_drawCounterPanel_802C5E6, A_byte_802C6C4,
+    result.blit_result = (uintptr_t)copy_tile_block_rows(PANEL_COLUMN_submenu_drawCounterPanel_802C5E6, PANEL_ROW_submenu_drawCounterPanel_802C5E6, dialog_panel_tiles,
                                               PANEL_WIDTH_submenu_drawCounterPanel_802C5E6, PANEL_HEIGHT_submenu_drawCounterPanel_802C5E6);
     result.renderer_left_first = number.left_r6;
     result.renderer_left_second = number.left_r7;
@@ -7896,7 +7906,7 @@ Next submenu_drawCounterPanel_802C5E6(void) {
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 
 enum {
     ZERO_VALUE_DIGITS = 4,          /* layout width used when the value is zero */
@@ -7943,7 +7953,7 @@ NumberPanel draw_number_panel(u16 *text_script, u32 value) {
                                          LABEL_TEXT_VRAM, LABEL_TEXT_MAX_WIDTH - digits, TEXT_LINES,
                                          A_dword_86B7AE0, TEXT_PALETTE_OFFSET);
 
-    panel.blit_result = copy_tile_block_rows(PANEL_COLUMN, PANEL_ROW, A_byte_802C6C4,
+    panel.blit_result = (uintptr_t)copy_tile_block_rows(PANEL_COLUMN, PANEL_ROW, dialog_panel_tiles,
                                              PANEL_WIDTH, PANEL_HEIGHT);
 
     return panel;
@@ -7974,10 +7984,10 @@ static inline u32 call_countHexDigits_8000C5C(u32 value) {
     return count_hex_digits_countHexDigits_8000C5C(value);
 }
 
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 /* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blitTileBlockToRowBuffer_802C4B6(u32 column, u32 row, u32 src, u32 width, u32 height) {
-    copy_tile_block_rows(column, row, src, width, height);
+static inline void call_blitTileBlockToRowBuffer_802C4B6(u32 column, u32 row, u16 *src, u32 width, u32 height) {
+    (u32)(uintptr_t)copy_tile_block_rows(column, row, src, width, height);
 }
 
 #define NUMBER_TILE_BANK 0x90A0u   /* first tile index of the digit glyphs */
@@ -8040,7 +8050,7 @@ void draw_value_as_tiles(u32 value, u32 entry_r4) {
     } while (digit_count > 0);
 
     /* Blit the finished row: 16x6 area, five tile pairs, 2 rows apart. */
-    call_blitTileBlockToRowBuffer_802C4B6(0x10, 6, SP, 5, 2);
+    call_blitTileBlockToRowBuffer_802C4B6(0x10, 6, G(u16, SP), 5, 2);
 
     SP += 0x1C;
     /* register form: the blit wrapper passes r4 = 2 as an argument and the
@@ -8140,10 +8150,10 @@ Next drawChipNameTileRow(void) {
 
 /* ── battle_drawChipSelectRowTilemapBlock_802C810 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 /* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(u32 column, u32 row, u32 src, u32 width, u32 height) {
-    copy_tile_block_rows(column, row, src, width, height);
+static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(u32 column, u32 row, u16 *src, u32 width, u32 height) {
+    (u32)(uintptr_t)copy_tile_block_rows(column, row, src, width, height);
 }
 
 /* Each row index selects one of two 10-byte tile strips (A_off_802C82C table). */
@@ -8155,7 +8165,7 @@ static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRo
 /* Draw the tile block for one chip-select row into the row buffer. */
 void battle_drawChipSelectRowTilemapBlock(u32 row) {
     /* Table of tile strip pointers indexed by row */
-    u32 tile_strip = off_802C82C[row];
+    u16 *tile_strip = chip_select_row_tiles[row];
     call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(CHIP_SELECT_BLIT_ORIGIN_X,
                                           CHIP_SELECT_BLIT_ORIGIN_Y,
                                           tile_strip,
@@ -8172,10 +8182,10 @@ Next battle_drawChipSelectRowTilemapBlock_802C810(void) {
 
 /* ── battle_chipSelectDrawMeterBlocks_802C85C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 /* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 column, u32 row, u32 src, u32 width, u32 height) {
-    copy_tile_block_rows(column, row, src, width, height);
+static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 column, u32 row, u16 *src, u32 width, u32 height) {
+    (u32)(uintptr_t)copy_tile_block_rows(column, row, src, width, height);
 }
 
 /* battle_chipSelectDrawMeterBlocks_802C85C: 0802C85C-0802C8B0 THUMB, bn6f asm03_0.s:14067 */
@@ -8200,7 +8210,7 @@ static u32 draw_meter_blocks(S20364C0 *chip_select, u32 previous_value) {
     u16 *frame = eToolkit.CurFramePtr;
     u16 frame_flags = *frame;
     u32 table_offset = (frame_flags & METER_BLINK_FRAME_FLAG) ? SECOND_TILE_SET_OFFSET : 0;
-    u32 tile_blocks = off_802C888[table_offset / sizeof(*off_802C888)];
+    u16 *tile_blocks = meter_tile_sets[table_offset / sizeof(*meter_tile_sets)];
 
     call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(METER_COLUMN, METER_ROW, tile_blocks, METER_WIDTH, METER_HEIGHT);
     return (uintptr_t)frame;
