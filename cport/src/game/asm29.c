@@ -15960,8 +15960,10 @@ static u32 dispatch_anim_state_handler(OverworldMapObject *object, u32 update_va
 
 /* sprite_dispatchAnimStateHandler(r5 = object, r6 = value kept unless the sprite is updated) -> r6 */
 Next sprite_dispatchAnimStateHandler(void) {
+    u32 return_address = LR;   /* the original pushes it; a handler may change it */
     HandlerLeftovers left = { 0 };
     R6 = dispatch_anim_state_handler(G(OverworldMapObject, R5), R6, &left);
+    LR = return_address;
     R2 = (R2 & ~left.done_mask) | left.third;
     R3 = (R3 & ~left.done_mask) | left.fourth;
     RETURN_TO_CALLER();
@@ -16453,7 +16455,7 @@ Next npc_isPlayerNearPos(void) {
 
 /* ── ow_dispatchSpriteObjectState_80A9D10 ── */
 /* the handlers of off_80A9D24 (typed functions, called directly) */
-void ow_init_sprite(u32 r5);
+void ow_init_sprite(OverworldMapObject *object);
 call_sprite_update_result_ow_spriteObjectUpdate sprite_object_update(OverworldNPCObject *object, u32 object_addr, u32 handler_arg);
 call_FreeOverworldMapObject_result_ow_stateFreeMapObject_80A9DB8 free_overworld_map_object_ow_stateFreeMapObject_80A9DB8(OverworldMapObject *object_id);
 /* Overworld sprite-object dispatcher. The object's state byte selects one of
@@ -16475,7 +16477,7 @@ static void run_object_routine(u32 extraArg, BattleObject *object, u32 objectAdd
     u32 kind = object->CurState;
     switch (kind) {
     case RUN_OW_INIT_SPRITE_OBJECT:
-        ow_init_sprite(objectAddr);
+        ow_init_sprite((OverworldMapObject *)object);
         break;
     case RUN_OW_SPRITE_OBJECT_UPDATE:
         sprite_object_update((OverworldNPCObject *)object, objectAddr, extraArg);
@@ -16498,116 +16500,73 @@ Next ow_dispatchSpriteObjectState_80A9D10(void) {
 }
 
 /* ── ow_initSpriteObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; OverworldMapObject *r5; } call_ow_applyCutsceneDirOffset_result_ow_initSpriteObject;
-/* register form: generated wrapper: ow_applyCutsceneDirOffset has no typed C interface yet */
-static inline call_ow_applyCutsceneDirOffset_result_ow_initSpriteObject call_ow_applyCutsceneDirOffset_ow_initSpriteObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_applyCutsceneDirOffset);
-    return (call_ow_applyCutsceneDirOffset_result_ow_initSpriteObject){ R1, R2, R3, G(OverworldMapObject, R5) };
-}
-
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline u32 call_sprite_load_ow_initSpriteObject(u32 flags2, u32 category, u32 index, ObjectHeader *r5) {
-    load_object_sprite_sprite_load(flags2, category, index, (ObjectHeader *)(r5));
-    return (u32)(uintptr_t)((ObjectHeader *)(r5));
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_ow_initSpriteObject(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_ow_initSpriteObject(ObjectHeader *object) {
-    load_sprite_animation_data_sprite_loadAnimationData(object);
-    return (u32)(uintptr_t)object;
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_ow_initSpriteObject(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_ow_initSpriteObject;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_ow_initSpriteObject call_applyLayerEffectToOWObject_8035694_ow_initSpriteObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_ow_initSpriteObject){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline u32 call_sprite_setPriority_8002E14_ow_initSpriteObject(u32 priority, ObjectHeader *object) {
-    return set_sprite_priority_sprite_setPriority_8002E14(priority, object).priorityMask;
-}
-
 call_sprite_update_result_ow_spriteObjectUpdate sprite_object_update(OverworldNPCObject *object, u32 object_addr, u32 handler_arg);
-/* generated wrapper: ow_spriteObjectUpdate calls its typed function sprite_object_update directly (C values, no guest registers) */
-static inline void call_ow_spriteObjectUpdate(u32 handler_arg, OverworldNPCObject *r5) {
-    sprite_object_update(r5, (u32)(uintptr_t)r5, handler_arg);
-}
+CutsceneDirOffsetResult cutscene_dir_offset(OverworldMapObject *actor);
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+
+enum {
+    ACTOR_SPRITE_LOAD_FLAGS = 0x80,
+    ACTOR_SPRITE_CATEGORY = 0x1C,
+    ACTOR_SPRITE_INDEX = 0x9E,
+    ACTOR_INITIAL_STATE = 4,            /* movement mode the actor starts in */
+    ACTOR_INITIAL_ANIM_PARAM_28 = 0x2AAAA,
+    ACTOR_INITIAL_ANIM_PARAM_2C = 0x16C1
+};
 
 /* Initialize an overworld sprite object: mark active, set position, load
  * graphics/animation, apply layer effects, set behavior parameters,
  * then run the first update tick. */
-void ow_init_sprite(u32 r5) {
-    ST8(r5, 1);  /* mark sprite as active */
+void ow_init_sprite(OverworldMapObject *spawned) {
+    OverworldMapObject *object = spawned;
 
-    /* Retrieve cutscene-adjusted position and facing */
-    call_ow_applyCutsceneDirOffset_result_ow_initSpriteObject pos = call_ow_applyCutsceneDirOffset_ow_initSpriteObject(r5);
-    r5 = (uintptr_t)pos.r5;
+    object->Flags = OBJECT_FLAG_ACTIVE;
 
-    /* Store position: current at +0xC, previous at +0x30 */
-    ST32(r5 + 0xC, pos.r1);
-    ST32(r5 + 0x10, pos.r2);
-    ST32(r5 + 0x14, pos.r3);
-    ST32(r5 + 0x30, pos.r1);
-    ST32(r5 + 0x34, pos.r2);
-    ST32(r5 + 0x38, pos.r3);
+    /* cutscene-adjusted position next to the player */
+    CutsceneDirOffsetResult pos = cutscene_dir_offset(object);
+    object = pos.actor;
 
-    /* Load sprite tileset: tile 0x80, dimensions 0x1C x 0x9E */
-    u32 loaded = call_sprite_load_ow_initSpriteObject(0x80, 0x1C, 0x9E, G(ObjectHeader, r5));
-    r5 = loaded;
+    /* current position, then previous position */
+    object->X = pos.x;
+    object->Y = pos.y;
+    object->Z = pos.z;
+    object->ExtraWord30 = pos.x;
+    object->ExtraWord34 = pos.y;
+    object->ExtraWord38 = pos.z;
 
-    /* Set initial animation and load its frame data */
-    call_sprite_setAnimation_ow_initSpriteObject(0, G(ObjectHeader, r5));
-    u32 anim = call_sprite_loadAnimationData_ow_initSpriteObject(G(ObjectHeader, r5));
-    r5 = anim;
+    load_object_sprite_sprite_load(ACTOR_SPRITE_LOAD_FLAGS, ACTOR_SPRITE_CATEGORY, ACTOR_SPRITE_INDEX,
+                                   (ObjectHeader *)object);
 
-    /* Disable shadow rendering for this object */
-    call_sprite_noShadow_ow_initSpriteObject(G(ObjectHeader, r5));
+    /* first animation and its frame data */
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)object, 0);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
 
-    /* Apply the overworld map layer effect to the position fields */
-    call_applyLayerEffectToOWObject_8035694_result_ow_initSpriteObject layer =
-        call_applyLayerEffectToOWObject_8035694_ow_initSpriteObject(r5 + 0xC);
-    r5 = layer.r5;
+    set_sprite_no_shadow((ObjectHeader *)object);
 
-    /* Set the object's draw priority based on map layer */
-    u32 prio =
-        call_sprite_setPriority_8002E14_ow_initSpriteObject(layer.r0, G(ObjectHeader, r5));
+    /* draw layer from the map, then the matching sprite priority */
+    u32 layer = apply_layer_effect_to_ow_object((LayerPoint *)&object->X);
+    u32 priorityMask =
+        set_sprite_priority_sprite_setPriority_8002E14(layer, (ObjectHeader *)object).priorityMask;
 
-    /* Initialize frame animation counters */
-    ST16(r5 + 0x24, 0);
-    ST16(r5 + 0x26, 0);
-    ST32(r5 + 0x28, 0x2AAAA);
-    ST32(r5 + 0x2C, 0x16C1);
+    /* animation counters: both halves of the timer word */
+    object->Timer16 = 0;
+    ((u16 *)&object->Timer)[1] = 0;
+    object->ExtraWord28 = ACTOR_INITIAL_ANIM_PARAM_28;
+    object->ExtraWord2c = ACTOR_INITIAL_ANIM_PARAM_2C;
 
-    /* Set movement mode (4) and clear sub-flag */
-    ST8(r5 + 8, 4);
-    ST8(r5 + 9, 0);
+    object->CurState = ACTOR_INITIAL_STATE;
+    object->CurAction = 0;
 
-    /* Perform the first per-frame update */
-    call_ow_spriteObjectUpdate(prio, G(OverworldNPCObject, r5));
+    /* first per-frame update */
+    sprite_object_update((OverworldNPCObject *)object, (uintptr_t)spawned, priorityMask);
 }
 
 Next ow_initSpriteObject(void) {
-    ow_init_sprite(R5);
+    ow_init_sprite(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 

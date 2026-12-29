@@ -9301,10 +9301,10 @@ enum { FLOW_GATE_CLOSED = 0xFF };
  * the halfword at 0x203682C, and FLOW_GATE_CLOSED if neither is set.
  * On the early-exit paths the flag bit keeps the caller's value. */
 
-FlowAdvanceResult check_flow_advance_flags(u32 caller_value) {
+FlowAdvanceResult check_flow_advance_flags(u32 closed_gate_value) {
     call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046 over = call_battle_isBattleOver_battle_checkFlowAdvanceFlags_800A046();
     /* Early exits keep the values the callees left behind. */
-    FlowAdvanceResult res = { FLOW_GATE_CLOSED, caller_value, over.AuxValue };
+    FlowAdvanceResult res = { FLOW_GATE_CLOSED, closed_gate_value, over.AuxValue };
 
     if (over.BattleOver != 0)    /* battle is over */
         return res;

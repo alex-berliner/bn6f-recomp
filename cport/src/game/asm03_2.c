@@ -11456,7 +11456,7 @@ Next chatbox_startFadeOnIdle(void) {
 
 /* ── submenu_updateCursorLoop ── */
 u32 toggle_submenu_state(SubMenu *menu, u32 sound_param);
-u32 confirm_selection_on_a_press(u32 r2, u32 object, u32 r8);
+u32 confirm_selection_on_a_press(u32 sound_param, SubMenu *menu, u32 dispatch_context);
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
 OwBlockKeptRegs copy_overworld_tiles_8x17_to_bg(u32 r4_in, u32 r5_in);
 void queue_anim_frame(Rec_queue_anim_frame_battle_object *battle_object);
@@ -11500,7 +11500,7 @@ void submenu_updateCursorStep(u32 sound_param, SubMenu *menu, u32 confirm_contex
         submenu_drawTail(menu);
         return;
     }
-    if (confirm_selection_on_a_press(sound_param, menu_address, confirm_context) == 0)   /* not blocked: apply the D-pad */
+    if (confirm_selection_on_a_press(sound_param, menu, confirm_context) == 0)   /* not blocked: apply the D-pad */
         submenu_moveCursorFromInput(menu);
     submenu_refreshAnimAndTail(menu, menu_address, caller_value_a);
 }
@@ -12911,86 +12911,53 @@ Next submenu_copyListWithTerminator_804ADE0(void) {
 /* ── submenu_toggleEntryOnAPress_804AE04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_pressed_buttons(void);
-typedef struct { bool z; bool n; } call_IsButtonPressed_result;
-/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
-static inline call_IsButtonPressed_result call_IsButtonPressed_sub_804AE04(u32 r0) {
-    u32 result = read_pressed_buttons();
-    return (call_IsButtonPressed_result){ (r0 & result) == 0, (s32)(r0 & result) < 0 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
 
-typedef struct { u32 r5, r10; } call_PlaySoundEffect_result_sub_804AE04;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_804AE04 call_PlaySoundEffect_sub_804AE04(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_804AE04){ R5, R10 };
-}
 
-typedef struct { u32 r8, r9, r10, r11, r12; bool z, n; } call_battle_fieldLockDispatch_8120018_result_sub_804AE04;
-/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
-static inline call_battle_fieldLockDispatch_8120018_result_sub_804AE04 call_battle_fieldLockDispatch_8120018_sub_804AE04(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R8 = r8;
-    GUEST_CALL(battle_fieldLockDispatch_8120018);
-    return (call_battle_fieldLockDispatch_8120018_result_sub_804AE04){ R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* IWRAM byte table (byte_30069A0), indexed by the value at object + 0x34 */
-#define SELECTION_VALUE_TABLE IWRAM_ROM(A_byte_30069A0)
-
-/* Offsets in the S2001c04 state block */
 enum {
-    STATE_SELECTION = 2,
-    STATE_VALUE     = 3
+    SELECTION_TOGGLE_BIT = 1 << 2 /* flipped in the state's value byte on each A press */
 };
 
-/* A value with the same N/Z flags as the ones a callee returned. */
-static u32 flags_value_sub_804AE04(bool z, bool n) {
-    if (z)
+/* The start of the S2001c04 state block, layout as this function uses it */
+typedef struct {
+    u8 pad_00[2];
+    u8 Selection; /* menu entry last confirmed with A */
+    u8 Value;     /* toggle value of that entry */
+} MenuSelectionState;
+
+/* On an A press: play the select sound, record the menu's cursor row and
+ * toggle a bit of the state's value byte (starting from the table's value if
+ * the row changed), then run the field lock dispatch.
+ * Returns 0 if A was not pressed, else the value the dispatch sets its N/Z flags from. */
+u32 confirm_selection_on_a_press(u32 sound_param, SubMenu *menu, u32 dispatch_context) {
+    if ((read_pressed_buttons() & JOYPAD_A) == 0)
         return 0;
-    if (n)
-        return 0x80000000u;
-    return 1;
-}
 
-/* On an A press: play the select sound, record the object's current selection,
- * toggle bit 2 of the state's value byte (reloading it from the table first if
- * the selection changed), then run the field lock dispatch.
- * Returns a value carrying the N/Z flags left by the last callee. */
-u32 confirm_selection_on_a_press(u32 r2, u32 object, u32 r8) {
-    call_IsButtonPressed_result button = call_IsButtonPressed_sub_804AE04(JOYPAD_A);
-    if (button.z)
-        return flags_value_sub_804AE04(button.z, button.n);
+    play_sound_effect(SOUND_MENU_SELECT, sound_param);
 
-    u32 obj = call_PlaySoundEffect_sub_804AE04(SOUND_MENU_SELECT, r2).r5;
-
-    u32 state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 selection = LD16(obj + 0x34);
-    u32 previous = LD8(state + STATE_SELECTION);
-    ST8(state + STATE_SELECTION, selection);
+    MenuSelectionState *state = (MenuSelectionState *)eToolkit.S2001c04_Ptr;
+    u32 selection = menu->CursorRow;
+    u32 previous = state->Selection;
+    state->Selection = selection;
 
     u32 value;
     if (selection != previous)
-        value = LD8(SELECTION_VALUE_TABLE + selection);
+        value = selection_flag_table[selection];
     else
-        value = LD8(state + STATE_VALUE);
-    value ^= 4;
-    ST8(state + STATE_VALUE, value);
+        value = state->Value;
+    value ^= SELECTION_TOGGLE_BIT;
+    state->Value = value;
 
-    call_battle_fieldLockDispatch_8120018_result_sub_804AE04 dispatch =
-        call_battle_fieldLockDispatch_8120018_sub_804AE04(A_unk_202A3E0, LD16(obj + 0x28),
-                                              selection, value, r8);
-    return flags_value_sub_804AE04(dispatch.z, dispatch.n);
+    FieldLockResult dispatch =
+        field_lock_dispatch(A_unk_202A3E0, menu->PieceXOrCount, selection, value, dispatch_context);
+    return dispatch.row;
 }
 
 /* submenu_toggleEntryOnAPress_804AE04(r2, r5 = object, r8) -> nz; r4-r7 are preserved */
 Next submenu_toggleEntryOnAPress_804AE04(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 flags = confirm_selection_on_a_press(R2, R5, R8);
+    u32 flags = confirm_selection_on_a_press(R2, G(SubMenu, R5), R8);
     SET_FLAGS_NZ(flags);
     R4 = saved_r4;
     R5 = saved_r5;

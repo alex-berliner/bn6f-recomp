@@ -1562,10 +1562,16 @@ typedef struct {
     u32 r2_value;
 } PoisonPanelResult;
 
+/* battle_queueScoreAndTiles_801E838: a word of the tile source list, whose last entry is a score graphic value */
+typedef union {
+    u32 tile_src;               /* address of the tile graphics, or the null-tile marker */
+    u16 score_data;             /* score graphic value that follows the tiles */
+} TileListEntry;
+
 /* object_updateSprite */
 struct updateSprite_out {
     u32 r0;
-    u32 r1;
+    u32 next_collision_accumulator;
     u32 zn_operand;
 };
 
@@ -2517,6 +2523,9 @@ typedef struct {
 #define forward_row_flag_tables ((const s8 *const *)(uintptr_t)A_off_8111624)   /* offset tables for the panel flag check of the forward rows */
 #define enemy_panel_filters ((const u32 *)(uintptr_t)A_byte_81100A0)   /* panel filters by alliance, for the pick around the closest enemy */
 #define battle_alliance_entries ((u8 *)(uintptr_t)A_unk_2036120)   /* the battle's work area, one entry per alliance */
+#define scene_emotion_records ((EmotionRecord *)(uintptr_t)A_byte_8129150)   /* the map effect records of the library and folder scenes */
+#define band_patch_tiles ((u16 *)(uintptr_t)A_byte_2016A00)   /* tile ids of the 14x6 patch on the background band */
+#define variant_wait_anims ((const u8 *)(uintptr_t)A_byte_811D240)   /* animation of each object variant after its wait, 0xFF for none */
 #define sound_info_block (*(Rec_sound_clear_all_channels_soundInfo **)(uintptr_t)A_byte_3007FF0)   /* the sound state that this word points to */
 #define reveal_bitmap_words (*(u32 **)(uintptr_t)A_dword_200A240)   /* the row words of the bitmap being revealed (bitmapRevealStep_8046356) */
 #define tile_source_bytes (*(const u8 **)(uintptr_t)A_dword_200A240)   /* the glyph bytes to unpack (sprite_buildTileBufferAndQueueGfx_8046290) */
@@ -5701,7 +5710,7 @@ typedef struct {
 
 /* battle_regenEnemyUpdate */
 typedef struct {
-    u32 r1;
+    u32 next_collision_accumulator;
 } regen_enemy_result;
 
 /* battle_releaseRelatedObject2_801140E */
@@ -7130,7 +7139,7 @@ typedef struct {
 
 /* getBattleObjectStateInfo_800EDD0 */
 typedef struct {
-    u32 chip_id, r1, r2, r3, r4; BattleObject *r5; u32 r6, r7;
+    u32 chip_id, r1, r2, r3, chip_word; BattleObject *r5; u32 r6, r7;
 } BattleObjectStateInfo;
 
 /* getIndexed20ByteTableEntry_80355DE */
@@ -7269,7 +7278,7 @@ typedef struct {
 } ChipListResult;
 
 /* link_getSlotState_803F740 */
-typedef struct { u32 r0; u32 is_empty; u32 r2; u8 entry; } ModeLookupResult;
+typedef struct { u32 r0; u32 is_empty; u32 partner_slot_value; u8 entry; } ModeLookupResult;
 
 /* link_resetOrStartWaitTimer_8130864 */
 typedef struct {
@@ -7906,7 +7915,7 @@ typedef struct {
 
 /* object_startFlinchState */
 typedef struct {
-    u32 r1;
+    u32 next_collision_accumulator;
     u32 object;
 } FlinchResult;
 
@@ -9104,7 +9113,7 @@ typedef struct {
 typedef struct {
     u32 relatedObject; /* r1: the object the spawn is linked to */
     u32 param;         /* r2: the spawn's Param1 */
-    u32 r3;            /* parent's PanelXY, or the spawner's r3 if no slot was free */
+    u32 next_spawn_z;            /* parent's PanelXY, or the spawner's r3 if no slot was free */
     u32 parent;        /* r5: the spawning object */
 } SpawnChildResult_sub_80D1BF4;
 
@@ -11343,8 +11352,8 @@ typedef struct {
 
 /* ai_spawnAttackPanelPair */
 typedef struct {
-    u32 r1;
-    u32 r2;
+    u32 next_spawn_x;
+    u32 next_spawn_y;
     u32 r4;
     u32 object;
     u32 r6;
@@ -11455,7 +11464,7 @@ typedef struct { u32 r2; } call_battleObject_updateSpriteAndMaybeReloadAnim_80A8
 
 /* battleObject_snakeArmUpdate_80C552A */
 typedef struct {
-    u32 r1;
+    u32 next_collision_accumulator;
     u32 object;
 } snake_arm_result;
 
@@ -12392,7 +12401,7 @@ typedef struct {
 /* object_updatePanelHighlightWait */
 typedef struct {
     u32 frames_left;
-    u32 r1;
+    u32 next_collision_accumulator;
 } PanelHighlightWaitResult;
 
 /* object_wait30FramesThenRestartPhase */
@@ -12674,7 +12683,7 @@ typedef struct {
 
 /* sub_80D0E9E */
 typedef struct {
-    u32 r0, panel_word_or_collision_address;
+    u32 r0, next_collision_accumulator;
 } sub_80D0E9E_result;
 
 /* sub_80DB590 */
@@ -13595,7 +13604,7 @@ typedef struct {
 typedef struct {
     u32 r4;
     u32 r6;
-    u32 r7;
+    u32 row;
 } FieldLockResult;
 
 /* battle_getLinkStateCode_803F560 */

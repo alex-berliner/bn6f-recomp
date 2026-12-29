@@ -2851,7 +2851,7 @@ regen_enemy_result regen_enemy_update(BattleObject *enemy) {
 Next battle_regenEnemyUpdate(void) {
     u32 saved_r4 = R4;
     regen_enemy_result result = regen_enemy_update(G(BattleObject, R5));
-    R1 = result.r1;
+    R1 = result.next_collision_accumulator;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -11496,7 +11496,7 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
     CollisionData *collision; u32 object_flags, hit_flags, hit_modifier, variant;
     u8 future_x, future_y;
 
-    res.r1 = r1;
+    res.next_collision_accumulator = r1;
     res.object = (u32)(uintptr_t)obj;
 
     /* Dead or zero-HP objects do nothing. */
@@ -11507,14 +11507,14 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
     collision = obj->CollisionDataPtr;
     object_flags = collision->ObjectFlags1;
     if (object_flags & FLINCH_OBJECT_FLAG_GATE) {
-        res.r1 = FLINCH_OBJECT_FLAG_GATE;
+        res.next_collision_accumulator = FLINCH_OBJECT_FLAG_GATE;
         return res;
     }
 
     /* Only hits with a flinch-capable hit flag start a flinch. */
     collision = obj->CollisionDataPtr;
     hit_flags = collision->FlagsFromCollision;
-    res.r1 = hit_flags;
+    res.next_collision_accumulator = hit_flags;
     if (hit_flags == 0)
         return res;
     if ((hit_flags & FLINCH_HIT_FLAGS_MASK) == 0)
@@ -11522,7 +11522,7 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
 
     /* Already in a flinch lock. */
     if (obj->ExtraByte69 != 0) {
-        res.r1 = obj->ExtraByte69;
+        res.next_collision_accumulator = obj->ExtraByte69;
         return res;
     }
 
@@ -11560,7 +11560,7 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
     obj->CurAnim = FLINCH_ANIM_FLINCH;
     obj->ExtraByte69 = 1;
 
-    res.r1 = FLINCH_LOCK_OFFSET;
+    res.next_collision_accumulator = FLINCH_LOCK_OFFSET;
     res.object = (u32)(uintptr_t)obj;
     return res;
 }
@@ -11568,7 +11568,7 @@ FlinchResult start_flinch_state(u32 r1, u32 r3, u32 r4, BattleObject *obj, u32 r
 /* object_startFlinchState: r1 (unused on entry) r3 r4 r5 r6 r7 -> r1 r5 */
 Next object_startFlinchState(void) {
     FlinchResult res = start_flinch_state(R1, R3, R4, G(BattleObject, R5), R6, R7);
-    R1 = res.r1;
+    R1 = res.next_collision_accumulator;
     R5 = res.object;
     RETURN_TO_CALLER();
 }
@@ -29280,7 +29280,7 @@ Next battle_clampEnemyCountByBattleStartProgress_8117768(void) {
 }
 
 /* ── object_dispatchHandler ── */
-void init_spawned_object_initSpawnedObject(S2008450 *object);
+void init_spawned_object_initSpawnedObject(S2008450 *object, Rec_play_animation_frame_sfx_sprite *work_area);
 void update_sprite_anim_state(S2008450 *sprite, Rec_play_animation_frame_sfx_sprite *object);
 u32 sub_8117818_typed(u32 a5);
 
@@ -29297,7 +29297,8 @@ enum {
 static void dispatch_object_state(BattleObject *object, u32 object_address, u32 *handler_result) {
     switch (object->CurState) {
     case STATE_INIT:
-        init_spawned_object_initSpawnedObject((S2008450 *)object);
+        init_spawned_object_initSpawnedObject((S2008450 *)object,
+                                              (Rec_play_animation_frame_sfx_sprite *)&byte_2011C10);
         break;
     case STATE_UPDATE_SPRITE_ANIM:
         update_sprite_anim_state((S2008450 *)object,
@@ -29319,94 +29320,52 @@ Next object_dispatchHandler(void) {
 }
 
 /* ── initSpawnedObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_initSpawnedObject;
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline call_initGuiSprite_8002770_result_initSpawnedObject call_initGuiSprite_8002770_initSpawnedObject(u32 r0, u32 r1, S2008450 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(initGuiSprite_8002770);
-    return (call_initGuiSprite_8002770_result_initSpawnedObject){ R4, R5, R6 };
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_initSpawnedObject(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_initSpawnedObject;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_initSpawnedObject call_sprite_loadAnimationData_initSpawnedObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_initSpawnedObject){ R2, R4, R5 };
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_initSpawnedObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_initSpawnedObject(u32 bank, ObjectHeader *r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, r5, (u32)(uintptr_t)r5);
-}
-
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_initSpawnedObject(u32 r0, S2008450 *r5) {
-    slot_store_halfword_and_clear_field(r0, r5);
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_initSpawnedObject(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_initSpawnedObject;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_initSpawnedObject call_sprite_setPriority_8002E14_initSpawnedObject(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_initSpawnedObject){ R2 };
-}
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 
 void update_sprite_anim_state(S2008450 *sprite, Rec_play_animation_frame_sfx_sprite *object);
-/* generated wrapper: object_updateSpriteAnimState calls its typed function update_sprite_anim_state directly (C values, no guest registers) */
-static inline void call_object_updateSpriteAnimState(S2008450 *sprite, Rec_play_animation_frame_sfx_sprite *object) {
-    update_sprite_anim_state(sprite, object);
-}
 
-void init_spawned_object_initSpawnedObject(S2008450 *object) {
-    object->Flags = 0x23;
-    call_initGuiSprite_8002770_result_initSpawnedObject sprite =
-        call_initGuiSprite_8002770_initSpawnedObject(0xF, A_byte_202FA04, object);
+enum {
+    GUI_SPRITE_ID_initSpawnedObject = 0xF,
+    GUI_SPRITE_FLAGS = 0x80,       /* second flag byte of a GUI sprite */
+    FIRST_ANIMATION = 0,
+    SPRITE_PALETTE_BANK_initSpawnedObject = 8,
+    SPRITE_SLOT_VALUE_initSpawnedObject = 0x40,      /* halfword stored in the sprite's slot */
+    SPRITE_SUB_RECORD_VALUE = 1,   /* field A of the sprite's sub-record */
+    SPRITE_OAM_PRIORITY = 0
+};
+
+/* Set up a newly spawned object and its GUI sprite, then run its first sprite update. */
+void init_spawned_object_initSpawnedObject(S2008450 *object, Rec_play_animation_frame_sfx_sprite *work_area) {
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_ID_initSpawnedObject, A_byte_202FA04, (uintptr_t)object, GUI_SPRITE_FLAGS);
 
     /* Start the sprite on its first animation. */
     object->AnimationWord = 0;
-    call_sprite_setAnimation_initSpawnedObject(0, (ObjectHeader *)object);
-    call_sprite_loadAnimationData_initSpawnedObject((uintptr_t)object);
-    call_sprite_noShadow_initSpawnedObject((uintptr_t)object);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)object, FIRST_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+    set_sprite_no_shadow((ObjectHeader *)object);
 
-    call_sprite_setSubEntryPaletteBank_800304A_initSpawnedObject(8, (ObjectHeader *)object);
-    call_slotList_storeHalfwordAndClearField_800306C_initSpawnedObject(0x40, object);
-    call_sprite_setSubRecordFieldA_8003060_initSpawnedObject(1, (uintptr_t)object);
-    call_sprite_setPriority_8002E14_initSpawnedObject(0, object);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(
+        SPRITE_PALETTE_BANK_initSpawnedObject, (ObjectHeader *)object, (uintptr_t)object);
+    slot_store_halfword_and_clear_field(SPRITE_SLOT_VALUE_initSpawnedObject, object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)object, SPRITE_SUB_RECORD_VALUE);
+    set_sprite_priority_sprite_setPriority_8002E14(SPRITE_OAM_PRIORITY, (ObjectHeader *)object);
 
     /* Advance to the next object state and update the sprite. */
-    object->CurState = 4;
-    call_object_updateSpriteAnimState(object, G(Rec_play_animation_frame_sfx_sprite, sprite.r6));
+    object->CurState = CUR_STATE_UPDATE;
+    update_sprite_anim_state(object, work_area);
 }
 
 Next initSpawnedObject(void) {
-    init_spawned_object_initSpawnedObject(G(S2008450, R5));
+    init_spawned_object_initSpawnedObject(G(S2008450, R5), G(Rec_play_animation_frame_sfx_sprite, R6));
     RETURN_TO_CALLER();
 }
 

@@ -898,66 +898,45 @@ Next battle_checkPlayerActorStoryFlag_808CC10(void) {
 }
 
 /* ── battle_pickBattleStateInitPtr_808CC34 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6);
-/* generated wrapper: battle_checkPlayerActorStoryFlag_808CC10 calls its typed function check_player_actor_story_flag directly (C values, no guest registers) */
-static inline bool call_battle_checkPlayerActorStoryFlag_808CC10(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5) {
-    story_flag_check result = check_player_actor_story_flag(0, r5, 0);
-    return ((u32)result.flag_set) == 0;
-}
-
 u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource);
-/* generated wrapper: battle_chatbox_setCursorTextFromEventFlag_808CF8C calls its typed function battle_chatbox_setCursorTextFromEventFlag directly (C values, no guest registers) */
-static inline bool call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource) {
-    u32 result = battle_chatbox_setCursorTextFromEventFlag(textSource);
-    return result == 0;
-}
-
 u32 get_ai_mode_for_map_group(void);
-/* generated wrapper: ai_getAIModeForMapGroup_808D084 calls its typed function get_ai_mode_for_map_group directly (C values, no guest registers) */
-static inline u32 call_ai_getAIModeForMapGroup_808D084_battle_pickBattleStateInitPtr_808CC34(void) {
-    return get_ai_mode_for_map_group();
-}
-
-typedef struct { u32 r1, r2, r3, r4, r6, r8; bool z, n; } call_battle_checkLockedEventTable_808CDC4_result;
-/* register form: generated wrapper: battle_checkLockedEventTable_808CDC4 has no typed C interface yet */
-static inline call_battle_checkLockedEventTable_808CDC4_result call_battle_checkLockedEventTable_808CDC4(void) {
-    GUEST_CALL(battle_checkLockedEventTable_808CDC4);
-    return (call_battle_checkLockedEventTable_808CDC4_result){ R1, R2, R3, R4, R6, R8, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+struct CheckLockedEventsResult check_locked_event_table(void);
 
 /* Choose the battle state init table for the current story progress.
- * Checks, in order: event flag 0x9D4, player actor story flag, chatbox cursor
- * text flag (also fetches the AI mode of the map group), then the locked
- * event table (returns its r1 as the mode). If none apply, returns 0, 0. */
-BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5) {
+ * Checks, in order: event flag 0x9D4, the player actor story flag, the chatbox
+ * cursor text flag (also fetches the AI mode of the map group), then the locked
+ * event table (its match index is used as the mode). If none apply, returns 0, 0.
+ * last_flag_address gets the address of the last flag that was tested here or by the locked event scan;
+ * events_scanned tells whether that scan ran. */
+static BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *text_source,
+                                                      u32 *last_flag_address,
+                                                      bool *events_scanned) {
     BattleStateInitPick pick;
     pick.init_ptr = 0;
     pick.ai_mode = 0;
+    *events_scanned = false;
 
-    if (!call_TestEventFlagFromImmediate(9, 0xD4).z) {
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_9D4 >> 8, EVENT_9D4 & 0xFF);
+    /* must be stored before the other checks run, so that theirs take precedence */
+    *last_flag_address = flag.address;
+
+    if ((flag.value & flag.mask) != 0) {
         pick.init_ptr = A_byte_808C930;
-    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10(r5)) {
+    } else if (check_player_actor_story_flag(0, text_source, 0).flag_set) {
         pick.init_ptr = A_byte_808CA48;
-    } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5)) {
+    } else if (battle_chatbox_setCursorTextFromEventFlag(text_source) != 0) {
         pick.init_ptr = A_byte_808C428;
-        pick.ai_mode = call_ai_getAIModeForMapGroup_808D084_battle_pickBattleStateInitPtr_808CC34();
+        pick.ai_mode = get_ai_mode_for_map_group();
     } else {
-        call_battle_checkLockedEventTable_808CDC4_result locked =
-            call_battle_checkLockedEventTable_808CDC4();
-        if (!locked.z) {
+        struct CheckLockedEventsResult scan;
+        scan = check_locked_event_table();
+        *events_scanned = true;
+        *last_flag_address = scan.last_flag_address;
+        if (scan.found != 0) {
             pick.init_ptr = A_byte_808C74C;
-            pick.ai_mode = locked.r1;
+            pick.ai_mode = scan.index;
         }
     }
     return pick;
@@ -965,7 +944,9 @@ BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextF
 
 /* battle_pickBattleStateInitPtr_808CC34(r5 = story state arg) -> r0 = init ptr, r1 = AI mode */
 Next battle_pickBattleStateInitPtr_808CC34(void) {
-    BattleStateInitPick pick = pick_battle_state_init_ptr(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5));
+    bool events_scanned;
+    BattleStateInitPick pick = pick_battle_state_init_ptr(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), &R3, &events_scanned);
+    R2 ^= (R2 ^ R8) & (0u - events_scanned);   /* the scan puts r8 back through r2 */
     R0 = pick.init_ptr;
     R1 = pick.ai_mode;
     RETURN_TO_CALLER();

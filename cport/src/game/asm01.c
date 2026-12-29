@@ -384,7 +384,7 @@ typedef struct { u32 value; u32 value2; bool c; bool v; } call_link_getSlotState
 /* generated wrapper: link_getSlotState_803F740 calls its typed function mode_table_lookup directly (C values, no guest registers) */
 static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlotState_803F740_sub_801FFD6(u32 index) {
     ModeLookupResult result = mode_table_lookup(index);
-    return (call_link_getSlotState_803F740_result_sub_801FFD6){ result.r0, result.r2, (u32)result.entry >= (u32)0xFF, ((((u32)result.entry ^ (u32)0xFF) & ((u32)result.entry ^ ((u32)result.entry - (u32)0xFF))) >> 31) != 0 };
+    return (call_link_getSlotState_803F740_result_sub_801FFD6){ result.r0, result.partner_slot_value, (u32)result.entry >= (u32)0xFF, ((((u32)result.entry ^ (u32)0xFF) & ((u32)result.entry ^ ((u32)result.entry - (u32)0xFF))) >> 31) != 0 };
 }
 
 InputStateChange record_state_change(u32 entry_index, u32 new_state);

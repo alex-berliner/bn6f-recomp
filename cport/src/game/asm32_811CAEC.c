@@ -1972,66 +1972,58 @@ Next object_setHalfwordCByByte5AndSetState4_811D1DC(void) {
 }
 
 /* ── battleObject_waitThenSetAnim_811D20C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sub_811D20C(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811D20C;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_811D20C call_sprite_loadAnimationData_sub_811D20C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_811D20C){ R2, R4, R5 };
-}
+enum {
+    TIMER_RELOAD_FRAMES = 10,
+    NO_ANIMATION = 0xFF,
+    FLAGS_WITH_SPRITE = 0x23,
+    ACTION_AFTER_WAIT = 8
+};
 
-typedef struct { u32 r3; bool c, v; } call_sprite_noShadow_result_sub_811D20C;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_sub_811D20C call_sprite_noShadow_sub_811D20C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_sub_811D20C){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the object in r5 */
-#define OBJ_FLAGS        0x00
-#define OBJ_VARIANT_sub_811D20C      0x05
-#define OBJ_STATE_sub_811D20C        0x09
-#define OBJ_TIMER        0x0C
-
-#define TIMER_RELOAD_sub_811D20C     10
-#define NO_ANIMATION     0xFF
-#define FLAGS_WITH_SPRITE 0x23
-#define NEXT_STATE       8
+typedef struct {
+    u32 value;           /* what tick_then_start_variant_animation returns */
+    u32 paletteTableEnd; /* left by the animation load, else as passed in */
+    u32 spriteBlock;     /* left by the shadow removal, else as passed in */
+} VariantTimerResult;
 
 /* Count down the object's timer. When it expires, reload it, start the animation chosen by the
- * object's variant (if it has one) and move to state 8. */
-u32 tick_then_start_variant_animation(ObjectHeader *object, u32 r1) {
-    u16 timer = (u16)(LD16((u32)(uintptr_t)object + OBJ_TIMER) - 1);
-    ST16((u32)(uintptr_t)object + OBJ_TIMER, timer);
-    if (timer != 0)
-        return r1;
+ * object's variant (if it has one) and move to action 8. */
+static VariantTimerResult tick_variant_timer(ObjectHeader *object, u32 value, u32 paletteTableEnd,
+                                             u32 spriteBlock) {
+    S2008450 *waiting = (S2008450 *)object;
+    VariantTimerResult result = { value, paletteTableEnd, spriteBlock };
 
-    ST16((u32)(uintptr_t)object + OBJ_TIMER, TIMER_RELOAD_sub_811D20C);
+    /* the halfword at this member is the frame timer here */
+    if (--waiting->ItemCount != 0)
+        return result;
 
-    u32 result = A_byte_811D240;
-    u8 animation = LD8(A_byte_811D240 + LD8((u32)(uintptr_t)object + OBJ_VARIANT_sub_811D20C));
+    waiting->ItemCount = TIMER_RELOAD_FRAMES;
+
+    result.value = A_byte_811D240;
+    u8 animation = variant_wait_anims[waiting->Param2];
     if (animation != NO_ANIMATION) {
-        call_sprite_setAnimation_sub_811D20C(animation, object);
-        call_sprite_loadAnimationData_sub_811D20C((u32)(uintptr_t)object);
-        call_sprite_noShadow_sub_811D20C((u32)(uintptr_t)object);
-        ST8((u32)(uintptr_t)object + OBJ_FLAGS, FLAGS_WITH_SPRITE);
-        result = FLAGS_WITH_SPRITE;
+        set_sprite_animation_sprite_setAnimation(object, animation);
+        result.paletteTableEnd = load_sprite_animation_data_sprite_loadAnimationData(object).sum;
+        result.spriteBlock = (uintptr_t)set_sprite_no_shadow(object).sprite;
+        waiting->Flags = FLAGS_WITH_SPRITE;
+        result.value = FLAGS_WITH_SPRITE;
     }
 
-    ST8((u32)(uintptr_t)object + OBJ_STATE_sub_811D20C, NEXT_STATE);
+    waiting->CurAction = ACTION_AFTER_WAIT;
     return result;
 }
 
+u32 tick_then_start_variant_animation(ObjectHeader *object, u32 value) {
+    return tick_variant_timer(object, value, 0, 0).value;
+}
+
 Next battleObject_waitThenSetAnim_811D20C(void) {
-    tick_then_start_variant_animation(G(ObjectHeader, R5), R1);
+    VariantTimerResult res = tick_variant_timer(G(ObjectHeader, R5), R1, R2, R3);
+    R2 = res.paletteTableEnd;
+    R3 = res.spriteBlock;
     RETURN_TO_CALLER();
 }
 
@@ -10964,7 +10956,7 @@ FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u3
         result.r4 = after.r4;
     }
     result.r6 = after.r6;
-    result.r7 = after.row;
+    result.row = after.row;
     return result;
 }
 
@@ -10972,8 +10964,8 @@ Next battle_fieldLockDispatch_8120018(void) {
     FieldLockResult res = field_lock_dispatch(R0, R1, R2, R3, R8);
     R4 = res.r4;
     R6 = res.r6;
-    R7 = res.r7;
-    SET_FLAGS_NZ(res.r7);
+    R7 = res.row;
+    SET_FLAGS_NZ(res.row);
     RETURN_TO_CALLER();
 }
 

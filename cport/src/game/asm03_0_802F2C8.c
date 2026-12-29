@@ -5432,72 +5432,48 @@ Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
 }
 
 /* ── battle_setupMessageWindow_80313B0 ── */
-/* Window size in pixels used for the message window's scroll (the 0x20 window). */
-enum { MESSAGE_WINDOW_SIZE = 0x20 };
+/* The message window setup scrolls the camera against a 0x20 by 0x20 window. */
+enum {
+    MESSAGE_WINDOW_SIZE = 0x20,
+    SCROLL_MODE_IGNORE_PREVIOUS_POINT = 1  /* no check of the previous position */
+};
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
-/* generated wrapper: battle_scrollAccumulateStep_8031176 calls its typed function scroll_accumulate_step directly (C values, no guest registers) */
-static inline u32 call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(Rec_scroll_accumulate_step_srcBlock *srcBlock, u32 owner) {
-    return (u32)(uintptr_t)scroll_accumulate_step(srcBlock, G(SpriteViewOwner, owner));
-}
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
-typedef struct { u32 delta_x, delta_y, scratch_a, scratch_b, scratch_c, scratch_d; } call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0;
-/* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
-static inline call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0 call_camera_computeScrollDelta_8030E8C_battle_setupMessageWindow_80313B0(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(camera_computeScrollDelta_8030E8C);
-    return (call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0){ R0, R4, R6, R7, R8, R9 };
-}
-
-typedef struct { u32 result_a, result_b, result_c; bool carry, overflow; } call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0;
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0 call_camera_moveByDelta_80310B0_battle_setupMessageWindow_80313B0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Values the message window setup leaves for the caller. */
+/* Values the message window setup computes for the caller. */
 typedef struct {
-    u32 object, preserved_a, preserved_b, scroll_accum, request_flags;
+    u32 camera_move_value, request_flags;
 } MessageWindowOutputs;
 
-/* Start the message window's camera scroll: accumulate a scroll step for the object,
- * compute the scroll delta for a message-sized window at speed 1, move the camera by
- * that delta, and set bit 0 of the request flags. The arguments the original restores
- * (object, preserved_a, preserved_b, scroll_accum) are returned unchanged. */
-static MessageWindowOutputs battle_setupMessageWindow(Rec_scroll_accumulate_step_srcBlock *object, u32 preserved_a, u32 preserved_b,
-                                                      u32 scroll_accum, u32 request_flags) {
+/* Start the message window's camera scroll: accumulate a scroll step for the position,
+ * compute the scroll delta for a message-sized window, move the camera by that delta,
+ * and set bit 0 of the request flags. */
+static MessageWindowOutputs battle_setupMessageWindow(Rec_scroll_accumulate_step_srcBlock *position,
+                                                      SpriteViewOwner *owner, u32 previous_delta_x,
+                                                      u32 request_flags) {
     MessageWindowOutputs out;
 
-    u32 scroll_step = call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(object, scroll_accum);
-    call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0 delta =
-        call_camera_computeScrollDelta_8030E8C_battle_setupMessageWindow_80313B0(scroll_step, MESSAGE_WINDOW_SIZE, MESSAGE_WINDOW_SIZE, 0, MESSAGE_WINDOW_SIZE, 1);
-    call_camera_moveByDelta_80310B0_battle_setupMessageWindow_80313B0(delta.delta_x, 0);
+    /* The step returns the address of the bounds to correct against, as a u32. */
+    const CameraBounds *bounds = (const CameraBounds *)scroll_accumulate_step(position, owner);
+    ScrollDelta delta = camera_scroll_delta(bounds,
+                                            MESSAGE_WINDOW_SIZE, MESSAGE_WINDOW_SIZE,
+                                            0, MESSAGE_WINDOW_SIZE,
+                                            SCROLL_MODE_IGNORE_PREVIOUS_POINT, previous_delta_x);
+    /* The last two arguments are only handed back, and nobody reads them here. */
+    CameraDeltaResult moved = camera_move_by_delta(delta.delta_x, 0, 0, 0);
 
-    /* The original restores these from the stack, so they return unchanged. */
-    out.object = (u32)(uintptr_t)object;
-    out.preserved_a = preserved_a;
-    out.preserved_b = preserved_b;
-    out.scroll_accum = scroll_accum;
+    out.camera_move_value = moved.moved;
     out.request_flags = request_flags | 1;
     return out;
 }
 
 Next battle_setupMessageWindow_80313B0(void) {
-    MessageWindowOutputs out = battle_setupMessageWindow(G(Rec_scroll_accumulate_step_srcBlock, R0), R1, R2, R5, R12);
-    R0 = out.object;
-    R1 = out.preserved_a;
-    R2 = out.preserved_b;
-    R5 = out.scroll_accum;
-    R12 = out.request_flags;  /* R3 is left as camera_moveByDelta leaves it; flags are clobbered */
+    MessageWindowOutputs out = battle_setupMessageWindow(G(Rec_scroll_accumulate_step_srcBlock, R0),
+                                                         G(SpriteViewOwner, R5), R9, R12);
+    R3 = out.camera_move_value;
+    R12 = out.request_flags;
     RETURN_TO_CALLER();
 }
 

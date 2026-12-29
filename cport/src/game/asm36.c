@@ -11279,90 +11279,79 @@ Next battleObject_runSubmenuInputHandler_81337E8(void) {
 }
 
 /* ── folderEdit_step_813388C ── */
-/* register form: calls battleObject_submenuHandleBPress_8133BB4 outside this file, which has no typed C interface yet */
-static bool guard_8133BB4_passed(void) {
-    GUEST_CALL(battleObject_submenuHandleBPress_8133BB4);
-    return ZERO_FLAG();          /* Z set: returned 0, continue past guard */
-}
+struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, SubMenu *r5, Toolkit *r10);
+s32 handle_submenu_toggle(SubMenu *menu, u32 sound_param);
+u32 folder_AConfirmPress(SubMenu *menu, u32 *scratch_out);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
+s32 check_folder_edit(u32 mode_offset, u8 *mode_base);
+void save_state_and_set_state8(SubMenu *obj);
+void draw_folder_edit_screen(SubMenu *object);
+void apply_beast_status_effect(u8 *object);
+void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
-/* register form: calls battleObject_submenuHandleExitStartOrB_8133C0C outside this file, which has no typed C interface yet */
-static bool guard_8133C0C_passed(void) {
-    GUEST_CALL(battleObject_submenuHandleExitStartOrB_8133C0C);
-    return ZERO_FLAG();
-}
+enum {
+    CHIP_LIST_VISIBLE_ROWS = 7,     /* rows shown by the scrolling chip list */
+    CHIP_LIST_CURSOR_MODE = 0,
+    CHIP_LIST_MENU_OFFSET = 0xA,    /* where the chip list's cursor data sits in the submenu */
+    FOLDER_VIEW_MODE_OFFSET = 3     /* submenu byte used by the left/right view switch */
+};
 
-/* register form: calls folderEdit_AConfirmPress_8134A3C outside this file, which has no typed C interface yet */
-static bool guard_8134A3C_passed(void) {
-    GUEST_CALL(folderEdit_AConfirmPress_8134A3C);
-    return ZERO_FLAG();
-}
-
-/* register form: calls menu_adjustCursorOrValue_811F7F8 outside this file, which has no typed C interface yet */
-static bool folder_edit_gesture_matched(u32 joypad_low) {
-    R0 = joypad_low;
-    R1 = 7;
-    R2 = 0;
-    R3 = 0xA;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return R0 != 0;              /* original: tst r0,r0; bne post -> matched when R0!=0 */
-}
-
-/* register form: calls checkLeftRightInputForFolderEdit_8133E3C outside this file, which has no typed C interface yet */
-static bool left_right_for_folder_edit_handled(int arg) {
-    R0 = (u32)arg;
-    GUEST_CALL(checkLeftRightInputForFolderEdit_8133E3C);
-    return !ZERO_FLAG();         /* original: bne post -> handled (skip save) when returned nonzero */
-}
-
-/* register form: calls object_saveStateAndSetState8_8133E7C outside this file, which has no typed C interface yet */
-static void save_state_and_set_state_8(void) {
-    GUEST_CALL(object_saveStateAndSetState8_8133E7C);
-}
-
-/* register form: calls battleObject_drawFolderEditScreenGfx_8134310 outside this file, which has no typed C interface yet */
-static void post_step_8134310(void) { GUEST_CALL(battleObject_drawFolderEditScreenGfx_8134310); }
-
-/* register form: calls battleObject_runBeastStatusEffect_81345B0 outside this file, which has no typed C interface yet */
-static void post_step_81345B0(void) { GUEST_CALL(battleObject_runBeastStatusEffect_81345B0); }
-
-/* register form: calls object_resolveTableEntryWrapper_8134548 outside this file, which has no typed C interface yet */
-static void post_step_8134548(void) { GUEST_CALL(object_resolveTableEntryWrapper_8134548); }
+typedef struct {
+    SubMenu *menu;          /* the submenu object, as the B-press handler leaves it */
+    u32 list_last_row;      /* bottom visible row from the list cursor handler */
+    u32 list_wrap;          /* wrap mode from the list cursor handler */
+} FolderEditStepResult;
 
 /* One frame of the folder-edit object step.
  *
- * folder_obj's +0x28 word is the input-locked flag; toolkit's joypad pointer
- * gives the held buttons. All three outer guards must return 0 to proceed;
- * if any returns nonzero we skip straight to the post-step helpers. With the
- * guards passed: when the object is input-locked, the low-sensitivity held
- * buttons are checked for the folder-edit gesture (menu_adjustCursorOrValue_811F7F8 with id 7,
- * arg2=0, arg3=0xA); a match skips the rest of the body. Otherwise the L/R
- * folder-edit handler runs with argument 3; if it returns nonzero we skip
- * saving, else we save state and switch into state 8. The post-step helpers
- * run unconditionally on every path. */
-static void folder_edit_step(SubMenu *folder_obj) {
-    if (guard_8133BB4_passed()
-        && guard_8133C0C_passed()
-        && guard_8134A3C_passed()) {
-        u16 locked = folder_obj->PieceXOrCount;
-        if (locked) {
-            Joypad *joypad_ptr = eToolkit.JoypadPtr;
-            u16 joypad_low = joypad_ptr->LowSensitivityHeld;
-            if (folder_edit_gesture_matched(joypad_low))
-                goto post;
+ * The B press, START/B exit prompt and A press handlers must all return 0 for
+ * the rest of the input handling to run. When the object's halfword at +0x28
+ * is set, the low-sensitivity held buttons first scroll the chip list; if the
+ * list moved, nothing else happens. Otherwise left/right may switch views, and
+ * if it does not, the state is saved and state 8 is entered. The drawing and
+ * effect helpers run on every path. */
+static FolderEditStepResult folder_edit_step(u32 sound_param, u32 b_press_arg, SubMenu *folder_obj,
+                                             u32 list_last_row, u32 list_wrap) {
+    struct b_submenu_out b_press;
+    b_press = navi_submenu_handle_b(sound_param, b_press_arg, folder_obj, &eToolkit);
+    SubMenu *menu = b_press.submenu;
+    u32 prompt_sound_param = b_press.sound_param;
+
+    if (b_press.nz_val == 0
+        && handle_submenu_toggle(menu, prompt_sound_param) == 0
+        && folder_AConfirmPress(menu, &prompt_sound_param) == 0) {
+        bool list_moved = false;
+
+        if (menu->PieceXOrCount) {
+            MenuCursorResult cursor = adjust_menu_cursor(eToolkit.JoypadPtr->LowSensitivityHeld,
+                                                         CHIP_LIST_VISIBLE_ROWS,
+                                                         CHIP_LIST_CURSOR_MODE,
+                                                         CHIP_LIST_MENU_OFFSET,
+                                                         (u8 *)menu);
+            list_last_row = cursor.lastRow;
+            list_wrap = cursor.wrap;
+            list_moved = cursor.moved != 0;
         }
-        if (left_right_for_folder_edit_handled(3))
-            goto post;
-        save_state_and_set_state_8();
+
+        if (!list_moved && check_folder_edit(FOLDER_VIEW_MODE_OFFSET, (u8 *)menu) == 0)
+            save_state_and_set_state8(menu);
     }
-post:
-    post_step_8134310();
-    post_step_81345B0();
-    post_step_8134548();
+
+    draw_folder_edit_screen(menu);
+    apply_beast_status_effect((u8 *)menu);
+    resolve_table_entry_fixed_args(menu);
+
+    return (FolderEditStepResult){ menu, list_last_row, list_wrap };
 }
 
-/* folderEdit_step_813388C(r2 r3 r4 r5 r6 r7 r8 r10 lr) -> nz c v r0..r10 r12 lr */
+/* folderEdit_step_813388C(r2 r4 r5 r10 lr) -> r5 r8 r9 r10 r12 */
 Next folderEdit_step_813388C(void) {
-    folder_edit_step(G(SubMenu, R5));
+    u32 saved_r7 = R7;
+    FolderEditStepResult result = folder_edit_step(R2, R4, G(SubMenu, R5), R9, R12);
+    R5 = (u32)(uintptr_t)result.menu;
+    R7 = saved_r7;
+    R9 = result.list_last_row;
+    R12 = result.list_wrap;
     RETURN_TO_CALLER();
 }
 

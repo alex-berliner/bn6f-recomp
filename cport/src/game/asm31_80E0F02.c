@@ -22924,7 +22924,7 @@ typedef struct { u32 value; u32 value2; bool z; bool n; } call_object_updateSpri
 /* generated wrapper: object_updateSprite calls its typed function update_object_sprite_object_updateSprite directly (C values, no guest registers) */
 static inline call_object_updateSprite_result_sub_80E5CA0 call_object_updateSprite_sub_80E5CA0(BattleObject *obj) {
     struct updateSprite_out result = update_object_sprite_object_updateSprite(obj);
-    return (call_object_updateSprite_result_sub_80E5CA0){ result.r0, result.r1, result.zn_operand == 0, (s32)result.zn_operand < 0 };
+    return (call_object_updateSprite_result_sub_80E5CA0){ result.r0, result.next_collision_accumulator, result.zn_operand == 0, (s32)result.zn_operand < 0 };
 }
 
 /* battle_followRelatedObjectUpdate_80E5CA0: per-frame update of a tracking battle object. Tracking holds while Param3 == 1 or

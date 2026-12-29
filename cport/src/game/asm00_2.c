@@ -159,7 +159,7 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
         info.r1 = 0;
         info.r2 = 0;
         info.r3 = object->ChipsHeld;
-        info.r4 = r4_in;   /* left unchanged on this path */
+        info.chip_word = r4_in;   /* left unchanged on this path */
         return info;
     }
 
@@ -185,7 +185,7 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
     /* Two bytes from the hand table, packed as high << 8 | low. */
     u32 low = LD8(hand + 0x44 + slot);
     u32 high = LD8(hand + slot + 0x3E);
-    info.r4 = (high << 8) + low;
+    info.chip_word = (high << 8) + low;
 
     return info;
 }
@@ -194,7 +194,7 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
 Next getBattleObjectStateInfo_800EDD0(void) {
     BattleObjectStateInfo info = battle_object_state_info(G(BattleObject, R0), R1, R4, G(BattleObject, R5), R6, R7);
     R0 = info.chip_id, R1 = info.r1, R2 = info.r2, R3 = info.r3;
-    R4 = info.r4, R5 = (u32)(uintptr_t)info.r5, R6 = info.r6, R7 = info.r7;
+    R4 = info.chip_word, R5 = (u32)(uintptr_t)info.r5, R6 = info.r6, R7 = info.r7;
     RETURN_TO_CALLER();
 }
 

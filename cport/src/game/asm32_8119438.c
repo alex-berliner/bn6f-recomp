@@ -7657,7 +7657,7 @@ Next eEaseToward(void) {
 }
 
 /* ── object_runGuiSpriteStateHandler_811B9B4 ── */
-u32 init_gui_sprite_object_initGuiSprite(u32 entry_r4, S2008450 *obj, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 caller_r11, u32 caller_r12);
+SpriteUpdateResult init_gui_sprite_object_initGuiSprite(S2008450 *obj, Rec_counter_with_target_bonus_entity *entity);
 SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *obj, Rec_counter_with_target_bonus_entity *entity);
 void tail_clear_scale_counter_and_make_unscalable(ObjectHeader *sprite_addr);
 
@@ -7669,180 +7669,101 @@ enum {
 };
 
 /* Run the GUI sprite handler selected by the object's state byte.
- * Each output is written only by the handler that produces it; otherwise it keeps
- * whatever the handler's own calls left there. */
-static void run_state_handler_sub_811B9B4(S2008450 *object,
-                                          u32 *resource_offset,
-                                          u32 *palette_record,
-                                          u32 *last_value,
-                                          u32 *carried_value,
-                                          u32 init_context_a,
-                                          u32 init_context_b,
-                                          u32 init_context_c,
-                                          u32 init_context_d,
-                                          u32 init_context_e) {
+ * The sprite outputs are written by the two states that update the sprite; otherwise they stay as they are. */
+static void run_state_handler_sub_811B9B4(S2008450 *object, u32 *resource_offset, u32 *palette_record, u32 *last_value) {
+    Rec_counter_with_target_bonus_entity *entity = (Rec_counter_with_target_bonus_entity *)&unk_2037780;
+    SpriteUpdateResult update;
+
     switch (object->CurState) {
     case STATE_INIT:
-        *carried_value = init_gui_sprite_object_initGuiSprite(*carried_value, object, init_context_a, init_context_b,
-                                                              init_context_c, init_context_d, init_context_e);
+        update = init_gui_sprite_object_initGuiSprite(object, entity);
         break;
-    case STATE_UPDATE_object_runGuiSpriteStateHandler_811B9B4: {
-        SpriteUpdateResult update;
-        update = update_object_sprite_object_updateStateAndSprite(
-            object, (Rec_counter_with_target_bonus_entity *)&unk_2037780);
-        *resource_offset = update.sub_frame_offset;
-        *palette_record = update.palette_record;
-        *last_value = update.last_sub_frame;
+    case STATE_UPDATE_object_runGuiSpriteStateHandler_811B9B4:
+        update = update_object_sprite_object_updateStateAndSprite(object, entity);
         break;
-    }
     case STATE_MAKE_UNSCALABLE:
         tail_clear_scale_counter_and_make_unscalable((ObjectHeader *)object);
-        break;
+        return;
     default:
-        break; /* past the handler table: out of domain */
+        return; /* past the handler table: out of domain */
     }
+    *resource_offset = update.sub_frame_offset;
+    *palette_record = update.palette_record;
+    *last_value = update.last_sub_frame;
 }
 
 /* object_runGuiSpriteStateHandler_811B9B4(r5 = object) -> returns to the original caller's lr */
 Next object_runGuiSpriteStateHandler_811B9B4(void) {
     u32 return_address = LR;
     R6 = A_unk_2037780;
-    run_state_handler_sub_811B9B4(G(S2008450, R5), &R0, &R2, &R3, &R4, R7, R8, R9, R11, R12);
+    run_state_handler_sub_811B9B4(G(S2008450, R5), &R0, &R2, &R3);
     LR = return_address;
     RETURN_TO_CALLER();
 }
 
 /* ── object_initGuiSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_object_initGuiSprite;
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline call_initGuiSprite_8002770_result_object_initGuiSprite call_initGuiSprite_8002770_object_initGuiSprite(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(initGuiSprite_8002770);
-    return (call_initGuiSprite_8002770_result_object_initGuiSprite){ R4, R5, R6 };
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *obj, Rec_counter_with_target_bonus_entity *entity);
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_object_initGuiSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_initGuiSprite;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_initGuiSprite call_sprite_loadAnimationData_object_initGuiSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_initGuiSprite){ R2, R4, R5 };
-}
+enum {
+    GUI_SPRITE_ID = 0x12,         /* entry of the GUI sprite table */
+    GUI_SPRITE_FLAGS = 0x80,      /* second flag byte of a GUI sprite */
+    GUI_SPRITE_ANIMATION = 6,
+    GUI_SPRITE_PRIORITY = 3,
+    GUI_SPRITE_SUB_RECORD_A = 1,  /* value for field +0xA of the sprite's sub-record */
+    GUI_PALETTE_BANK_BASE = 0xB,  /* the list index is added to this in the slot-list case */
+    GUI_ACTION_SINGLE = 0,
+    GUI_ACTION_SLOT_LIST = 4
+};
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_object_initGuiSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_object_initGuiSprite;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_object_initGuiSprite call_sprite_setPriority_8002E14_object_initGuiSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_object_initGuiSprite){ R1, R2 };
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_object_initGuiSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-typedef struct { u32 r2, r3; bool c, v; } call_sprite_setSubEntryPaletteBank_800304A_result_object_initGuiSprite;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_object_initGuiSprite call_sprite_setSubEntryPaletteBank_800304A_object_initGuiSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_object_initGuiSprite){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_object_updateStateAndSprite_result;
-/* register form: generated wrapper: object_updateStateAndSprite has no typed C interface yet */
-static inline call_object_updateStateAndSprite_result call_object_updateStateAndSprite(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(object_updateStateAndSprite);
-    return (call_object_updateStateAndSprite_result){ R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* object_initGuiSprite (0811B9D8): sets up the object's GUI sprite.
- * entry_r4 is the caller's r4, which the original restores with its pop, so it is returned unchanged. */
-u32 init_gui_sprite_object_initGuiSprite(u32 entry_r4, S2008450 *obj,
-                           u32 caller_r7, u32 caller_r8, u32 caller_r9,
-                           u32 caller_r11, u32 caller_r12) {
-    call_initGuiSprite_8002770_result_object_initGuiSprite gui;
-    call_sprite_loadAnimationData_result_object_initGuiSprite anim;
-    call_sprite_setSubEntryPaletteBank_800304A_result_object_initGuiSprite palette;
+/* object_initGuiSprite (0811B9D8): sets up the object's GUI sprite and runs its first update. */
+SpriteUpdateResult init_gui_sprite_object_initGuiSprite(S2008450 *obj, Rec_counter_with_target_bonus_entity *entity) {
     u32 slot_index;
     u32 palette_bank;
-    u32 flag_value;
+    u32 action;
 
-    obj->Flags = 0x23;                                     /* object type marker */
-    gui = call_initGuiSprite_8002770_object_initGuiSprite(0x12, A_unk_2025AE8, (uintptr_t)obj);
-    obj = G(S2008450, gui.r5);
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_ID, A_unk_2025AE8, (uintptr_t)obj, GUI_SPRITE_FLAGS);
 
-    call_sprite_setAnimation_object_initGuiSprite(6, (uintptr_t)obj);
-    anim = call_sprite_loadAnimationData_object_initGuiSprite((uintptr_t)obj);
-    obj = G(S2008450, anim.r5);
-    call_sprite_noShadow_object_initGuiSprite((uintptr_t)obj);
-    call_sprite_setPriority_8002E14_object_initGuiSprite(3, (uintptr_t)obj);
-    call_sprite_setSubRecordFieldA_8003060_object_initGuiSprite(1, (uintptr_t)obj);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, GUI_SPRITE_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_no_shadow((ObjectHeader *)obj);
+    set_sprite_priority_sprite_setPriority_8002E14(GUI_SPRITE_PRIORITY, (ObjectHeader *)obj);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)obj, GUI_SPRITE_SUB_RECORD_A);
 
-    /* Byte +4 selects the slot-list path; in that path the slot index comes from byte +3. */
+    /* Param1 selects the slot-list case, where ListIndex picks the slot value and palette bank. */
     if (obj->Param1 != 0) {
         slot_index = obj->ListIndex;
-        call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(
-            off_811BA4C[slot_index], (uintptr_t)obj);
-        palette_bank = slot_index + 0xB;
+        slot_store_halfword_and_clear_field(off_811BA4C[slot_index], obj);
+        palette_bank = slot_index + GUI_PALETTE_BANK_BASE;
     } else {
-        call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(off_811BA4C[0], (uintptr_t)obj);
-        palette_bank = 0xB;
+        slot_store_halfword_and_clear_field(off_811BA4C[0], obj);
+        palette_bank = GUI_PALETTE_BANK_BASE;
     }
-    palette = call_sprite_setSubEntryPaletteBank_800304A_object_initGuiSprite(palette_bank, (uintptr_t)obj);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(palette_bank, (ObjectHeader *)obj,
+                                                                     (uintptr_t)obj);
 
-    obj->CurState = 4;
-    flag_value = (obj->Param1 != 0) ? 4 : 0;
-    obj->CurAction = flag_value;
-    obj->Animation = 6;
+    obj->CurState = CUR_STATE_UPDATE;
+    action = (obj->Param1 != 0) ? GUI_ACTION_SLOT_LIST : GUI_ACTION_SINGLE;
+    obj->CurAction = action;
+    obj->Animation = GUI_SPRITE_ANIMATION;
 
-    call_object_updateStateAndSprite(palette.r2, palette.r3, flag_value, (uintptr_t)obj,
-                                     gui.r6, caller_r7, caller_r8, caller_r9,
-                                     caller_r11, caller_r12);
-    return entry_r4;
+    return update_object_sprite_object_updateStateAndSprite(obj, entity);
 }
 
 /* object_initGuiSprite: r5 = object pointer; r4 is preserved. */
 Next object_initGuiSprite(void) {
-    R4 = init_gui_sprite_object_initGuiSprite(R4, G(S2008450, R5), R7, R8, R9, R11, R12);
+    SpriteUpdateResult update = init_gui_sprite_object_initGuiSprite(G(S2008450, R5), G(Rec_counter_with_target_bonus_entity, R6));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 

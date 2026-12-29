@@ -829,7 +829,7 @@ Next object_updateSprite(void) {
         ((u32)CARRY_FLAG() << 31) |
         ((u32)(CARRY_FLAG() != OVERFLOW_FLAG()) << 30));
     R0 = update.result.r0;
-    R1 = update.result.r1;
+    R1 = update.result.next_collision_accumulator;
     R2 = update.palette_record;
     R3 = update.frame_data;
     SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow);
@@ -10364,7 +10364,7 @@ Next battle_dispatchKindEffect_801E792(void) {
 
 /* ── setByteFieldCapped99_801E828 ── */
 /* typed function of the game this part calls directly (battle_queueScoreAndTiles_801E838) */
-void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
+void queue_tile_and_score(const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
 
 /* Largest value stored in the object's score-related byte field. */
 enum { BYTE_FIELD_CAP = 99 };
@@ -10372,7 +10372,8 @@ enum { BYTE_FIELD_CAP = 99 };
 /* Store value into object->unk_09, capped at BYTE_FIELD_CAP (signed compare), then
  * queue the score and tile transfers for the object. The original leaves r4 unchanged
  * through the callee, so the tile list is returned for the adapter to write back. */
-u32 set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object, u32 tile_list) {
+const TileListEntry *set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object,
+                                             const TileListEntry *tile_list) {
     s32 capped = value;
     if (capped > BYTE_FIELD_CAP)
         capped = BYTE_FIELD_CAP;
@@ -10383,7 +10384,7 @@ u32 set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *
 
 /* setByteFieldCapped99_801E828(r1 = value, r4 = tile list, r5 = object) -> r4; r3 r5 left by the callee */
 Next setByteFieldCapped99_801E828(void) {
-    R4 = set_byte_field_capped99(R1, G(Rec_prepare_and_queue_score_tiles_entry, R5), R4);
+    R4 = (uintptr_t)set_byte_field_capped99(R1, G(Rec_prepare_and_queue_score_tiles_entry, R5), G(TileListEntry, R4));
     RETURN_TO_CALLER();
 }
 
@@ -10429,7 +10430,8 @@ static u32 bcd_to_binary(u8 bcd) {
  *
  * Registers r0-r3 and NZCV flags on return are whatever the final
  * QueueEightWordAlignedGFXTransfer call leaves behind. */
-void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
+void queue_tile_and_score(const TileListEntry *tile_list_in, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
+    u32 tile_list = (uintptr_t)tile_list_in;
     /* --- 5 groups × 4 tiles = 20 tile-pair transfers ---------------- */
     u32 list_cursor = tile_list + 4;          /* r7: next entry in source list */
     s32 groups_remaining = 5;                  /* r4 */
@@ -10508,7 +10510,7 @@ void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry
 /* battle_queueScoreAndTiles_801E838(r4 = tile_list, r5 = battle_state)
  * Preserves r4–r7; outputs r0–r3 and flags from the last GFX transfer call. */
 Next battle_queueScoreAndTiles_801E838(void) {
-    queue_tile_and_score(R4, G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    queue_tile_and_score(G(TileListEntry, R4), G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10555,14 +10557,14 @@ Next chip_renderEntryAndDecrementCounter_801E8CC(void) {
 /* ── battle_storeNumberPairAndQueueTiles_801E8EA ── */
 void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
 
-void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
+void queue_tile_and_score(const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
 /* generated wrapper: battle_queueScoreAndTiles_801E838 calls its typed function queue_tile_and_score directly (C values, no guest registers) */
-static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
+static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
     queue_tile_and_score(tile_list, battle_state);
 }
 
 /* Reset the entry, store the number pair in it as capped BCD, then queue its score and tiles. */
-void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, u32 tile_list,
+void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, const TileListEntry *tile_list,
                                           Rec_prepare_and_queue_score_tiles_entry *entry) {
     entry->unk_0E = 0;
 
@@ -10571,7 +10573,7 @@ void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, u32 tile
 }
 
 Next battle_storeNumberPairAndQueueTiles_801E8EA(void) {
-    prepare_and_queue_score_tiles(R1, R2, R4, G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    prepare_and_queue_score_tiles(R1, R2, G(TileListEntry, R4), G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
 

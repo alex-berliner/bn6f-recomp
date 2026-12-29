@@ -53281,7 +53281,7 @@ typedef struct { u32 value; u32 value2; bool z; bool n; } call_object_updateSpri
 /* generated wrapper: object_updateSprite calls its typed function update_object_sprite_object_updateSprite directly (C values, no guest registers) */
 static inline call_object_updateSprite_result_object_advanceXAndCull call_object_updateSprite_object_advanceXAndCull(BattleObject *obj) {
     struct updateSprite_out result = update_object_sprite_object_updateSprite(obj);
-    return (call_object_updateSprite_result_object_advanceXAndCull){ result.r0, result.r1, result.zn_operand == 0, (s32)result.zn_operand < 0 };
+    return (call_object_updateSprite_result_object_advanceXAndCull){ result.r0, result.next_collision_accumulator, result.zn_operand == 0, (s32)result.zn_operand < 0 };
 }
 
 void remove_collision_data_object_removeCollisionData(BattleObject *object);
@@ -53979,78 +53979,29 @@ Next battleObject_initSnakeArm_80C53FA(void) {
 }
 
 /* ── battleObject_snakeArmUpdate_80C54E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battleObject_snakeArmUpdate_80C54E0;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_battleObject_snakeArmUpdate_80C54E0 call_object_removeCollisionData_battleObject_snakeArmUpdate_80C54E0(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result_battleObject_snakeArmUpdate_80C54E0){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
+void spawn_collision_effect(BattleObject *object);
+BattleOverResult check_battle_over(void);
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+PanelHighlight highlight_panel_with_lookup(u32 column, u32 row, u32 lookupRoutine, u32 checkedIndex);
+snake_arm_result snake_arm_update_battleObject_snakeArmUpdate_80C552A(u32 incomingValue, BattleObject *obj);
 
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_battleObject_snakeArmUpdate_80C54E0;
-/* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
-static inline call_object_spawnCollisionEffect_result_battleObject_snakeArmUpdate_80C54E0 call_object_spawnCollisionEffect_battleObject_snakeArmUpdate_80C54E0(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_spawnCollisionEffect);
-    return (call_object_spawnCollisionEffect_result_battleObject_snakeArmUpdate_80C54E0){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Byte offsets into the action handler table, as selected by CurAction. */
+enum {
+    SNAKE_ARM_ACTION_UPDATE = 0
+};
 
-typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battleObject_snakeArmUpdate_80C54E0;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_battleObject_snakeArmUpdate_80C54E0 call_battle_isBattleOver_battleObject_snakeArmUpdate_80C54E0(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_battleObject_snakeArmUpdate_80C54E0){ R0, R3 };
-}
+/* Snake arm per-frame update. Refreshes the arm's collision; if the battle is over,
+ * destroys the arm, otherwise runs the handler for its current action, then presents its collision
+ * and highlights its panel. */
+static void snake_arm_update(BattleObject *battle_object) {
+    remove_collision_data_object_removeCollisionData(battle_object);
+    spawn_collision_effect(battle_object);
 
-typedef struct { u32 r1; bool z, n; } call_object_clearCollisionRegion_result_battleObject_snakeArmUpdate_80C54E0;
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline call_object_clearCollisionRegion_result_battleObject_snakeArmUpdate_80C54E0 call_object_clearCollisionRegion_battleObject_snakeArmUpdate_80C54E0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-    return (call_object_clearCollisionRegion_result_battleObject_snakeArmUpdate_80C54E0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_battleObject_snakeArmUpdate_80C54E0;
-/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
-static inline call_object_presentCollisionData_result_battleObject_snakeArmUpdate_80C54E0 call_object_presentCollisionData_battleObject_snakeArmUpdate_80C54E0(u32 r1, u32 r5, u32 r8) {
-    R1 = r1;
-    R5 = r5;
-    R8 = r8;
-    GUEST_CALL(object_presentCollisionData);
-    return (call_object_presentCollisionData_result_battleObject_snakeArmUpdate_80C54E0){ R2, R3, R4, R5, R6, R7, R8 };
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_highlightPanel_result_battleObject_snakeArmUpdate_80C54E0;
-/* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
-static inline call_object_highlightPanel_result_battleObject_snakeArmUpdate_80C54E0 call_object_highlightPanel_battleObject_snakeArmUpdate_80C54E0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_highlightPanel);
-    return (call_object_highlightPanel_result_battleObject_snakeArmUpdate_80C54E0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Calls the action handler at `handler` through its code address, with r0 = action.
- * Returns r1, the handler's second result, which object_presentCollisionData takes as its first argument.
- * register form: a call through a code address has no typed way to return r1, so the value is read from the register file */
-static u32 call_action_handler(u32 handler, u32 action) {
-    R0 = action;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    return R1;
-}
-
-/* Snake arm per-frame update. Ends the arm when the battle is over; otherwise refreshes its
- * collision, runs the handler for its current action, then presents and highlights its panel. */
-static void snake_arm_update(u32 in_r4, BattleObject *battle_object, u32 in_r7, u32 in_r8) {
-    call_object_removeCollisionData_battleObject_snakeArmUpdate_80C54E0(in_r4, (uintptr_t)battle_object, in_r7);
-    call_object_spawnCollisionEffect_battleObject_snakeArmUpdate_80C54E0(battle_object);
-
-    if (call_battle_isBattleOver_battleObject_snakeArmUpdate_80C54E0().r0 != 0) {
-        /* Battle over: drop the arm's collision and switch the object to its destroy state. */
-        call_object_clearCollisionRegion_battleObject_snakeArmUpdate_80C54E0((uintptr_t)battle_object);
+    if (check_battle_over().result != 0) {
+        /* Drop the arm's collision and switch the object to its destroy state. */
+        clear_collision_region_object_clearCollisionRegion(battle_object);
         battle_object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         return;
     }
@@ -54058,21 +54009,30 @@ static void snake_arm_update(u32 in_r4, BattleObject *battle_object, u32 in_r7, 
     /* Clear the old collision region only if the collision data reports one. */
     CollisionData *collision_data = battle_object->CollisionDataPtr;
     if (collision_data->FlagsFromCollision != 0)
-        call_object_clearCollisionRegion_battleObject_snakeArmUpdate_80C54E0((uintptr_t)battle_object);
+        clear_collision_region_object_clearCollisionRegion(battle_object);
 
-    /* Run the handler for the current action; its r1 result feeds the presentation call. */
-    u32 cur_action = battle_object->CurAction;
-    u32 handler = off_80C551C[cur_action / sizeof(*off_80C551C)];
-    u32 handler_r1 = call_action_handler(handler, cur_action);
-    call_object_presentCollisionData_battleObject_snakeArmUpdate_80C54E0(handler_r1, (uintptr_t)battle_object, in_r8);
+    /* Run the handler for the current action. */
+    snake_arm_result action = { 0, 0 };
+    switch (battle_object->CurAction) {
+    case SNAKE_ARM_ACTION_UPDATE:
+        /* The handler also takes its own table entry as its first argument. */
+        action = snake_arm_update_battleObject_snakeArmUpdate_80C552A(off_80C551C[0], battle_object);
+        break;
+    default:
+        break; /* the table has no other entries */
+    }
+    present_collision_data(action.next_collision_accumulator, battle_object);
 
-    call_object_highlightPanel_battleObject_snakeArmUpdate_80C54E0(battle_object->PanelX,
-                               battle_object->PanelY);
+    highlight_panel_with_lookup(battle_object->PanelX, battle_object->PanelY, 0, 0);
 }
 
-/* Thin adapter: r4, r5, r7, r8 in; the callees leave r5/r8 and the rest as the original does. */
+/* Thin adapter: the arm object comes in; it and the preserved register are held across the call. */
 Next battleObject_snakeArmUpdate_80C54E0(void) {
-    snake_arm_update(R4, G(BattleObject, R5), R7, R8);
+    u32 object = R5;
+    u32 saved_r7 = R7;
+    snake_arm_update(G(BattleObject, R5));
+    R5 = object;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -54159,7 +54119,7 @@ snake_arm_result snake_arm_update_battleObject_snakeArmUpdate_80C552A(u32 incomi
 Next battleObject_snakeArmUpdate_80C552A(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
     snake_arm_result res = snake_arm_update_battleObject_snakeArmUpdate_80C552A(R1, G(BattleObject, R5));
-    R1 = res.r1;
+    R1 = res.next_collision_accumulator;
     R5 = res.object;
     R4 = savedR4;
     R6 = savedR6;

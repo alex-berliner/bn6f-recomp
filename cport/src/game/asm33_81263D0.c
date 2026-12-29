@@ -5880,7 +5880,7 @@ Next battle_fieldLockApply(void) {
     FieldLockResult res = field_lock_apply(G(SubMenu, R5), R8);
     R4 = res.r4;
     R6 = res.r6;
-    R7 = res.r7;
+    R7 = res.row;
     RETURN_TO_CALLER();
 }
 
@@ -17516,78 +17516,44 @@ Next screens3_dispatchInitSceneState_812C07C(void) {
 }
 
 /* ── screens3_initSceneState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_IsScreenFadeActive_screens3_initSceneState(void) {
-    u32 result = screen_fade_active_flag();
-    return (u32)result == (u32)1;
-}
-
 void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state, u32 *out_zero, u32 *out_variant_byte);
-/* generated wrapper: battle_initScene_8129248 calls its typed function init_battle_scene_sub_8129248 directly (C values, no guest registers) */
-static inline u32 call_battle_initScene_8129248_screens3_initSceneState(u32 state) {
-    u32 zero;
-    u32 variant_byte;
-    init_battle_scene_sub_8129248(G(Rec_init_battle_scene_sub_8129248_state_r5, state), &zero, &variant_byte);
-    return state;
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; } call_loadEntityJumpOffset00Gfx_812B530_result_screens3_initSceneState;
-/* register form: generated wrapper: loadEntityJumpOffset00Gfx_812B530 has no typed C interface yet */
-static inline call_loadEntityJumpOffset00Gfx_812B530_result_screens3_initSceneState call_loadEntityJumpOffset00Gfx_812B530_screens3_initSceneState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(loadEntityJumpOffset00Gfx_812B530);
-    return (call_loadEntityJumpOffset00Gfx_812B530_result_screens3_initSceneState){ R2, R4, R5, R6, R7 };
-}
-
+u32 load_entity_jump_offset00_gfx(SubMenu *entity);
 SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
-/* generated wrapper: sub_8132614 calls its typed function update_menu_sub_state directly (C values, no guest registers) */
-static inline u32 call_sub_8132614_screens3_initSceneState(u32 r5) {
-    SubStateResult result = update_menu_sub_state(r5, G(BattleObject, r5));
-    return (u32)(uintptr_t)result.objectAddr;
-}
-
 void zero_fill_by_word(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
-static inline void call_ZeroFillByWord_screens3_initSceneState(u32 dest, u32 size) {
-    zero_fill_by_word(dest, size);
-}
-
 void screens3_load_background_tiles(void);
-/* generated wrapper: screens3_loadBackgroundTiles calls its typed function screens3_load_background_tiles directly (C values, no guest registers) */
-static inline void call_screens3_loadBackgroundTiles_screens3_initSceneState(void) {
-    screens3_load_background_tiles();
-}
-
 u32 spawn_emotion_records(EmotionRecord *record);
-/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructRecordsFromTable_80465A0_screens3_initSceneState(EmotionRecord *record) {
-    spawn_emotion_records(record);
-}
+
+enum {
+    SCENE_STATE_AFTER_INIT = 0x10,  /* stored in JumpOffset03 once the scene is set up */
+    SCENE_WORK_BYTES = 0x10         /* size of the scene's working data */
+};
 
 void init_screens3_scene(SubMenu *scene) {
+    u32 zero;
+    u32 variant_byte;
+
     /* Wait for the screen fade before initializing the scene. */
-    if (call_IsScreenFadeActive_screens3_initSceneState())
+    if (screen_fade_active_flag() == 1)
         return;
 
-    scene = G(SubMenu, call_battle_initScene_8129248_screens3_initSceneState((u32)(uintptr_t)scene));
-    scene = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530_screens3_initSceneState((u32)(uintptr_t)scene).r5);
-    scene = G(SubMenu, call_sub_8132614_screens3_initSceneState((u32)(uintptr_t)scene));
+    init_battle_scene_sub_8129248((Rec_init_battle_scene_sub_8129248_state_r5 *)scene, &zero, &variant_byte);
+    load_entity_jump_offset00_gfx(scene);
+    update_menu_sub_state((uintptr_t)scene, (BattleObject *)scene);
 
     /* Advance the scene state and clear its working data. */
-    scene->JumpOffset03 = 0x10;
+    scene->JumpOffset03 = SCENE_STATE_AFTER_INIT;
     scene->NextIndex = 0;
-    call_ZeroFillByWord_screens3_initSceneState(A_unk_20251A0, 0x10);
+    zero_fill_by_word(A_unk_20251A0, SCENE_WORK_BYTES);
 
-    call_screens3_loadBackgroundTiles_screens3_initSceneState();
-    call_battle_spawnEStructRecordsFromTable_80465A0_screens3_initSceneState(G(EmotionRecord, A_byte_8129150));
+    screens3_load_background_tiles();
+    spawn_emotion_records(scene_emotion_records);
 }
 
 Next screens3_initSceneState(void) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;   /* the typed functions called below use them for their guest calls */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;   /* the typed functions called below use them for their guest calls */
     init_screens3_scene(G(SubMenu, R5));
-    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

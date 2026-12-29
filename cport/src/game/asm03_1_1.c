@@ -24141,7 +24141,7 @@ Next link_getSlotState_803F740(void) {
     ModeLookupResult res = lookup_slot_state(R2);
     R0 = res.r0;
     R1 = res.is_empty;
-    R2 = res.r2;
+    R2 = res.partner_slot_value;
     RETURN_TO_CALLER();
 }
 
