@@ -151,82 +151,88 @@ static inline call_ZeroFillByWord_result_SpawnBattleObjectCommon call_ZeroFillBy
     return (call_ZeroFillByWord_result_SpawnBattleObjectCommon){ false, false };
 }
 
-/* Descriptor field offsets within the 16-byte type entry at dword_80032D0 */
-#define DESC_ACTIVE_BITFIELD   0x00
-#define DESC_LINKED_LIST       0x04
-#define DESC_LINKED_LIST_END   0x08
-#define DESC_OBJECT_SIZE       0x0c
-#define DESC_USER_SIZE         0x0d
-#define DESC_UNK_0E            0x0e
+enum {
+    OBJECT_TYPE_MASK_SpawnBattleObjectCommon = 0xF,    /* bits of the object type that select the pool */
+    LIST_NODE_SIZE = 0x10      /* linked-list header in front of every pooled object */
+};
 
-/* Encode an (c, v) pair into operands for SET_FLAGS_CMP so that the resulting
+#define SIGN_BIT     (1u << 31)
+#define TOP_TWO_BITS (3u << 30)
+#define ALL_BITS     (~0u)
+
+/* Encode a (c, v) pair into operands for SET_FLAGS_CMP so that the resulting
  * CMP produces the same carry and overflow flags. */
 static void encode_cv_for_cmp(bool c, bool v, u32 *a, u32 *b) {
-    if (c && !v)        { *a = 1;          *b = 0; }
-    else if (!c && !v)  { *a = 0;          *b = 1; }
-    else if (c && v)    { *a = 0x80000000u; *b = 1; }
-    else                { *a = 1;          *b = 0x80000000u; }
+    if (c && !v)        { *a = 1;        *b = 0; }
+    else if (!c && !v)  { *a = 0;        *b = 1; }
+    else if (c && v)    { *a = SIGN_BIT; *b = 1; }
+    else                { *a = 1;        *b = SIGN_BIT; }
 }
 
-BattleObjectSpawn spawn_battle_object_from_words(u32 obj_type, u32 init0, u32 init1, u32 init2, u32 init3, u32 init4) {
-    BattleObjectSpawn res;
-
-    u32 type = obj_type & 0xF;
+/* Take a free slot from the pool of OBJ_TYPE and set up the object's header from the five initial words.
+ * Returns the object, or NULL if the pool is full; RES receives the values the spawn leaves behind. */
+static BattleObject *allocate_battle_object(u32 obj_type, u32 init0, u32 init1, u32 init2, u32 init3, u32 init4,
+                                            BattleObjectSpawn *res) {
+    u32 type = obj_type & OBJECT_TYPE_MASK_SpawnBattleObjectCommon;
     const Rec_dword_80032D0 *desc = &dword_80032D0[type];
 
-    u32 active_addr = desc->unk_00;
-    BattleObject *linked_list = desc->unk_04;
+        u32 *active_bits = desc->ActiveBits;
+    u8 *node        = (u8 *)desc->unk_04;
     u32 pool_end    = desc->unk_08;
     u32 stride      = desc->unk_0C;
     u32 user_size   = desc->unk_0D;
-    u32 unk_0e      = desc->unk_0E;
+    u32 flags       = desc->unk_0E;
 
-    u32 mask   = 1u << 31;
-    u32 bits   = LD32(active_addr);
-    u32 cursor = (uintptr_t)linked_list;
+    u32 mask = SIGN_BIT;
+    u32 bits = *active_bits;
 
     /* Scan the active-object bitfield from MSB to LSB for a free slot. */
     while (bits & mask) {
         mask >>= 1;
-        cursor += stride;
-        if (cursor < pool_end)
+        node += stride;
+        if (node < pool_end)
             continue;
-        /* Pool exhausted – return NULL object. */
-        res.index_or_descriptor_offset = type << 4;
-        res.x_or_bitfield_address = active_addr;
-        res.y_or_slot_mask = mask;
-        res.z_or_pool_end = pool_end;
-        res.object_address = 0;
-        /* CMP cursor, pool_end at exit: cursor >= pool_end unsigned (GBA
-         * addresses < 0x08000000), so C=1, V=0. */
-        encode_cv_for_cmp(true, false, &res.cmp_a, &res.cmp_b);
-        return res;
+        /* Pool exhausted: no object. */
+        res->index_or_descriptor_offset = type << 4;
+        res->x_or_bitfield_address = (uintptr_t)active_bits;
+        res->y_or_slot_mask = mask;
+        res->z_or_pool_end = pool_end;
+        res->object_address = 0;
+        /* The last compare found the node at or past the pool end: C=1, V=0. */
+        encode_cv_for_cmp(true, false, &res->cmp_a, &res->cmp_b);
+        return NULL;
     }
 
-    /* Mark the slot active and advance past the 16-byte linked-list header. */
-    bits |= mask;
-    ST32(active_addr, bits);
-    cursor += 0x10;   /* object pointer (r5 in the original) */
+    /* Mark the slot active and advance past the linked-list header. */
+    *active_bits = bits | mask;
+    BattleObject *object = (BattleObject *)(node + LIST_NODE_SIZE);
 
-    /* Zero the user data fields (skip the first word: linked-list pointer). */
-    call_ZeroFillByWord_result_SpawnBattleObjectCommon zfw = call_ZeroFillByWord_SpawnBattleObjectCommon(cursor + 4, user_size);
-    encode_cv_for_cmp(zfw.c, zfw.v, &res.cmp_a, &res.cmp_b);
+    /* Zero the user data, which starts after the object header. */
+    call_ZeroFillByWord_result_SpawnBattleObjectCommon zfw =
+        call_ZeroFillByWord_SpawnBattleObjectCommon((uintptr_t)&object->Params, user_size);
+    encode_cv_for_cmp(zfw.c, zfw.v, &res->cmp_a, &res->cmp_b);
 
-    /* Write the default sub-type byte at the start of the object. */
-    ST8(cursor, unk_0e);
+    /* Default flags of this object type. */
+    object->Flags = flags;
 
     /* The five words of the caller's init record. */
-    G(BattleObject, cursor)->Index = init0;
-    G(BattleObject, cursor)->XCoord = init1;
-    G(BattleObject, cursor)->YCoord = init2;
-    G(BattleObject, cursor)->ZCoord = init3;
-    G(BattleObject, cursor)->Params = init4;
+    object->Index = init0;
+    object->XCoord = init1;
+    object->YCoord = init2;
+    object->ZCoord = init3;
+    object->Params = init4;
 
-    res.index_or_descriptor_offset = init0;
-    res.x_or_bitfield_address = init1;
-    res.y_or_slot_mask = init2;
-    res.z_or_pool_end = init3;
-    res.object_address = cursor;
+    res->index_or_descriptor_offset = init0;
+    res->x_or_bitfield_address = init1;
+    res->y_or_slot_mask = init2;
+    res->z_or_pool_end = init3;
+    res->object_address = (uintptr_t)object;
+    return object;
+}
+
+BattleObjectSpawn spawn_battle_object_from_words(u32 obj_type, u32 init0, u32 init1, u32 init2, u32 init3, u32 init4) {
+    BattleObjectSpawn res;
+    allocate_battle_object(obj_type, init0, init1, init2, init3, init4, &res);
     return res;
 }
 
@@ -252,20 +258,21 @@ AttachOutcome attach_or_update(BattleObjectsLinkedListSentinel *object_base);
 /* Operands of an addition whose result has the N and Z of NZ_VALUE and whose carry is that of the compare CMP_A, CMP_B.
  * V is clear: both compares are of two addresses in the same memory region. */
 static void set_spawn_flags(SpawnedBattleObject *out, u32 nz_value, u32 cmp_a, u32 cmp_b) {
-    u32 result = nz_value == 0 ? 0u : ((s32)nz_value < 0 ? 0x80000000u : 1u);
-    out->flag_a = cmp_a < cmp_b ? 0u : (result == 0x80000000u ? 0xC0000000u : 0xFFFFFFFFu);
+    u32 result = nz_value == 0 ? 0u : ((s32)nz_value < 0 ? SIGN_BIT : 1u);
+    out->flag_a = cmp_a < cmp_b ? 0u : (result == SIGN_BIT ? TOP_TWO_BITS : ALL_BITS);
     out->flag_b = result - out->flag_a;
 }
 
 /* Spawn a battle object of OBJ_TYPE from the five words of its record and attach it to the linked list, if a slot was free. */
 SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 x, u32 y, u32 z, u32 params) {
-    BattleObjectSpawn spawned = spawn_battle_object_from_words(obj_type, index, x, y, z, params);
-    SpawnedBattleObject out = { .index_or_descriptor_offset = spawned.index_or_descriptor_offset, .list_head_or_slot_map = spawned.x_or_bitfield_address, .neighbor_or_slot_mask = spawned.y_or_slot_mask, .z_or_pool_end = spawned.z_or_pool_end, .object = G(BattleObject, spawned.object_address) };
+    BattleObjectSpawn spawned;
+    BattleObject *object = allocate_battle_object(obj_type, index, x, y, z, params, &spawned);
+    SpawnedBattleObject out = { .index_or_descriptor_offset = spawned.index_or_descriptor_offset, .list_head_or_slot_map = spawned.x_or_bitfield_address, .neighbor_or_slot_mask = spawned.y_or_slot_mask, .z_or_pool_end = spawned.z_or_pool_end, .object = object };
 
-    if (spawned.object_address == 0) {
+    if (object == NULL) {
         set_spawn_flags(&out, 0, spawned.cmp_a, spawned.cmp_b);
     } else {
-        AttachOutcome attached = attach_or_update(G(BattleObjectsLinkedListSentinel, spawned.object_address));
+        AttachOutcome attached = attach_or_update((BattleObjectsLinkedListSentinel *)object);
         out.index_or_descriptor_offset = attached.object_or_node;
         out.list_head_or_slot_map = attached.value_or_list_head;
         out.neighbor_or_slot_mask = attached.mask_or_next_node;
@@ -3135,7 +3142,7 @@ enum {
  * object's state and fill in its placement: index, x, y, z and the movement
  * word (speed/timer bytes). Returns the claimed object's address, or 0 when
  * every slot is already in use. */
-u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
+OverworldNPCObject *spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
     u32 active = eActiveOverworldNPCObjectsBitfield;
     u32 slotBit = FIRST_SLOT_BIT_SpawnOverworldNPCObject;
     OverworldNPCObject *npc = &eOverworldNPCObject0;
@@ -3144,7 +3151,7 @@ u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
         slotBit >>= 1;
         npc++;
         if (npc >= byte_2006530)   /* walked past the table: it is full */
-            return 0;
+            return NULL;
     }
 
     eActiveOverworldNPCObjectsBitfield = active | slotBit;
@@ -3160,14 +3167,14 @@ u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
     *(u32 *)&npc->Y = y;
     *(u32 *)&npc->Z = z;
     npc->MovementSpeed_MovementTimer_Undetected_06_Unk_07 = movement;
-    return (uintptr_t)npc;
+    return npc;
 }
 
 /* SpawnOverworldNPCObject(r0 = index, r1 = x, r2 = y, r3 = z, r4 = movement)
  * -> r5 = new object (0 if the table is full); r0-r4 come back unchanged. */
 Next SpawnOverworldNPCObject(void) {
     u32 index = R0, x = R1, y = R2, z = R3, movement = R4;
-    R5 = spawn_overworld_npc(index, x, y, z, movement);
+    R5 = (u32)(uintptr_t)spawn_overworld_npc(index, x, y, z, movement);
     R0 = index, R1 = x, R2 = y, R3 = z;   /* r0-r3 die in ZeroFillByWord, r4 survives it */
     RETURN_TO_CALLER();
 }

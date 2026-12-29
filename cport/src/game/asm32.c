@@ -1227,69 +1227,47 @@ Next ai_attackResetState(void) {
 }
 
 /* ── ai_highlightAttackAreaPanels ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline void call_object_getFrontDirection_ai_highlightAttackAreaPanels(BattleObject *obj) {
-    front_direction_of(obj);
-}
+PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
 
-typedef struct { u32 r1; BattleObject *r5; u32 r6, r7; } call_highlightPanelIfSomeCondition_8109660_result_ai_highlightAttackAreaPanels;
-/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
-static inline call_highlightPanelIfSomeCondition_8109660_result_ai_highlightAttackAreaPanels call_highlightPanelIfSomeCondition_8109660_ai_highlightAttackAreaPanels(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
-    return (call_highlightPanelIfSomeCondition_8109660_result_ai_highlightAttackAreaPanels){ R1, G(BattleObject, R5), R6, R7 };
-}
+enum {
+    ATTACK_PANEL_COUNT = 4,        /* panel offsets in one attack-area shape */
+    ATTACK_BOOST_ROW_MASK = 7,     /* AttackBoost2: low bits hold the base row, high nibble the base column */
+    HIGHLIGHT_PANEL_LIST = 1       /* panel offset list highlighted around each shape entry */
+};
 
-/* Attack-area shape lookup: the object's two shape indices select a table of
- * panel offsets. The field offsets 0x78/0x79 are not named in the disassembly. */
-#define OBJ_SHAPE_INDEX_A_OFF 0x78  /* u8: first index into the shape pointer table */
-#define OBJ_SHAPE_INDEX_B_OFF 0x79  /* u8: second index into the shape row table */
-#define ATTACK_PANEL_COUNT    4     /* one highlight call per shape entry */
-
-
-/* Highlights the attack area for every shape entry. The object and attack
- * vars are threaded through each panel call, because the callee returns
- * updated r5/r7. */
+/* Highlights the attack area: for each panel offset of the shape picked by the
+ * object's two shape indices (ExtraByte78, ExtraByte79), highlights the panel
+ * list around the attack's base panel plus that offset. */
 HighlightAttackPanelsResult highlight_attack_area_panels(BattleObject *object, AIAttackVars *attack_vars) {
-    u32 index_a = object->ExtraByte78;
-    u32 index_b = object->ExtraByte79;
-    Rec_highlight_attack_area_panels_shape_row_table *shape_row_table = G(Rec_highlight_attack_area_panels_shape_row_table, off_810DF98[index_a][index_b]);
+    u32 shape_group = object->ExtraByte78;
+    u32 shape_index = object->ExtraByte79;
+    Rec_highlight_attack_area_panels_shape_row_table *shape = (Rec_highlight_attack_area_panels_shape_row_table *)(off_810DF98[shape_group][shape_index]);
 
-    BattleObject *obj = object;
-    AIAttackVars *vars = attack_vars;
-    u32 last_r1 = 0;  /* always set by the first panel call, since the loop runs */
+    u32 last_panel_row = 0;  /* always set by the first panel call, since the loop runs */
 
     for (u32 i = 0; i < ATTACK_PANEL_COUNT; i++) {
-        u32 attack_boost = vars->AttackBoost2;
-        u32 boost_hi = attack_boost >> 4;
-        u32 boost_lo = attack_boost & 7;
+        u32 attack_boost = attack_vars->AttackBoost2;
+        u32 base_column = attack_boost >> 4;
+        u32 base_row = attack_boost & ATTACK_BOOST_ROW_MASK;
 
-        /* Panel offset for this entry: two signed-by-convention bytes (x, y). */
-        u32 dx = shape_row_table[i].unk_00;
-        u32 dy = shape_row_table[i].unk_01;
-        u32 panel_x = (boost_hi + dx) & 0xFF;
-        u32 panel_y = (boost_lo + dy) & 0xFF;
+        /* Panel offset for this entry: (column, row) byte pair. */
+        u32 column_offset = shape[i].unk_00;
+        u32 row_offset = shape[i].unk_01;
+        u32 panel_column = (base_column + column_offset) & 0xFF;
+        u32 panel_row = (base_row + row_offset) & 0xFF;
 
-        /* The original also leaves the direction in r4 for the panel call, but
-         * the generated wrapper takes only r0-r3, so it is not passed here. */
-        call_object_getFrontDirection_ai_highlightAttackAreaPanels(obj);
+        /* The panel call does not take the facing direction computed here. */
+        front_direction_of(object);
 
-        u32 flip = obj->Alliance ^ obj->DirectionFlip;
+        u32 mirror_side = object->Alliance ^ object->DirectionFlip;
 
-        call_highlightPanelIfSomeCondition_8109660_result_ai_highlightAttackAreaPanels res =
-            call_highlightPanelIfSomeCondition_8109660_ai_highlightAttackAreaPanels(panel_x, panel_y, 1, flip);
-        last_r1 = res.r1;
-        obj = res.r5;
-        vars = G(AIAttackVars, res.r7);
+        PanelListRegs highlighted = highlight_panels_in_list(panel_column, panel_row, HIGHLIGHT_PANEL_LIST, mirror_side);
+        last_panel_row = highlighted.panel_row;
     }
 
     /* The loop counter ends at ATTACK_PANEL_COUNT. */
-    HighlightAttackPanelsResult out = { last_r1, ATTACK_PANEL_COUNT, obj, vars };
+    HighlightAttackPanelsResult out = { last_panel_row, ATTACK_PANEL_COUNT, object, attack_vars };
     return out;
 }
 
@@ -2477,78 +2455,55 @@ Next sub_810E63C(void) {
 }
 
 /* ── ai_chargedPanelStrikeUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
-/* generated wrapper: object_spawnCollisionRegion calls its typed function spawn_collision_region_impl directly (C values, no guest registers) */
-static inline void call_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6, u32 r7) {
-    spawn_collision_region_impl(r0, r1, r2, r3, r4, r5, r6, r7);
-}
-
-PanelEffectsResult panel_effects_values(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object, u32 listSpawnArg);
-/* generated wrapper: battleObject_spawnPanelEffects_801BD3C calls its typed function panel_effects_values directly (C values, no guest registers) */
-static inline u32 call_battleObject_spawnPanelEffects_801BD3C(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object, u32 listSpawnArg) {
-    return panel_effects_values(panelX, panelY, effect, spec, object, listSpawnArg).effectOrRequired;
-}
-
-typedef struct { u32 r1; } call_battle_ResetObjectTimerTo8_80C4072_result_ai_chargedPanelStrikeUpdate;
-/* register form: generated wrapper: battle_ResetObjectTimerTo8_80C4072 has no typed C interface yet */
-static inline call_battle_ResetObjectTimerTo8_80C4072_result_ai_chargedPanelStrikeUpdate call_battle_ResetObjectTimerTo8_80C4072_ai_chargedPanelStrikeUpdate(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
-    return (call_battle_ResetObjectTimerTo8_80C4072_result_ai_chargedPanelStrikeUpdate){ R1 };
-}
-
+void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object, u32 listSpawnArg, PanelEffectsResult *result);
+u32 set_object_destroy_state_battle_ResetObjectTimerTo8_80C4072(BattleObject *object, u32 previous_value);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_ai_chargedPanelStrikeUpdate(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 void blink_object_panel(BattleObject *obj);
-/* generated wrapper: sub_810EB5C calls its typed function blink_object_panel directly (C values, no guest registers) */
-static inline void call_sub_810EB5C(BattleObject *obj) {
-    blink_object_panel(obj);
-}
 
 enum {
-    STRIKE_STEP            = 8,          /* step timer value on which the strike lands */
-    STRIKE_REGION_PARAMS   = 0x0405FF10, /* word at byte_810E7A8 */
-    CHARGE_SOUND_CYCLE     = 4,          /* update on which the sound plays */
-    SOUND_CHARGED_STRIKE   = 0x185,
-    HIT_ELEMENT_AFTER_DONE = 0x10
+    STRIKE_STEP              = 8,          /* step timer value on which the strike lands */
+    STRIKE_REGION_ELEMENT    = 2,          /* element of the damaging collision region */
+    STRIKE_REGION_PARAMS     = 0x0405FF10, /* word at byte_810E7A8 */
+    STRIKE_REGION_COLORS     = 3,          /* region color setting of the collision region */
+    STRIKE_PANEL_EFFECT      = 0x32,       /* effect shown on the struck panel */
+    STRIKE_PANEL_EFFECT_SPEC = 0x10,       /* panel selection spec of that effect */
+    CHARGE_SOUND_CYCLE       = 4,          /* update on which the sound plays */
+    SOUND_CHARGED_STRIKE     = 0x185,
+    HIT_ELEMENT_AFTER_DONE   = 0x10
 };
 
 /* Hit the object's own panel, show the panel effect and release the charge effect.
- * Returns r2 as left by the panel effects, which PlaySoundEffect later receives. */
+ * Returns the value the panel effects leave behind, which the sound effect later receives. */
 static u32 charged_panel_strike_hit(BattleObject *obj, AIAttackVars *attackVars) {
-    u32 damage = attackVars->DamageAndExtraDamage;
+    spawn_collision_region_impl(obj->PanelX,
+                                obj->PanelY,
+                                STRIKE_REGION_ELEMENT,
+                                0,
+                                STRIKE_REGION_PARAMS,
+                                obj,
+                                attackVars->DamageAndExtraDamage,
+                                STRIKE_REGION_COLORS);
 
-    call_object_spawnCollisionRegion(obj->PanelX,
-                                     obj->PanelY,
-                                     2, 0, STRIKE_REGION_PARAMS, obj, damage, 3);
-
-    u32 panelX = obj->PanelX;
-    u32 panelY = obj->PanelY;
-    u32 facing = obj->Alliance ^ obj->DirectionFlip;
-    u32 soundArg = call_battleObject_spawnPanelEffects_801BD3C(panelX, panelY, 0x32, 0x10,
-                                                               facing, 0);
-
-    call_battle_ResetObjectTimerTo8_80C4072_ai_chargedPanelStrikeUpdate(obj->ExtraWord64);
+    u32 side = obj->Alliance ^ obj->DirectionFlip;
+    PanelEffectsResult effects;
+    spawn_panel_effects(obj->PanelX, obj->PanelY, STRIKE_PANEL_EFFECT, STRIKE_PANEL_EFFECT_SPEC,
+                        side, 0, &effects);
+    set_object_destroy_state_battle_ResetObjectTimerTo8_80C4072(obj->ExtraObject64,
+                                                                effects.panelY);
     obj->ExtraWord64 = 0;
 
-    return soundArg;
+    return effects.effectOrRequired;
 }
 
 /* Per-frame update of the charged panel strike attack.
- * r2 is only forwarded to PlaySoundEffect. */
-void charged_panel_strike_update(BattleObject *obj, AIAttackVars *attackVars, u32 r2) {
+ * soundParam is only forwarded to the sound effect, unless the strike replaces it. */
+void charged_panel_strike_update(BattleObject *obj, AIAttackVars *attackVars, u32 soundParam) {
     if (attackVars->StepTimer == STRIKE_STEP)
-        r2 = charged_panel_strike_hit(obj, attackVars);
+        soundParam = charged_panel_strike_hit(obj, attackVars);
 
-    u32 cycles = attackVars->ChargeCycles + 1;
-    attackVars->ChargeCycles = cycles;
-    if (cycles == CHARGE_SOUND_CYCLE)
-        call_PlaySoundEffect_ai_chargedPanelStrikeUpdate(SOUND_CHARGED_STRIKE, r2);
+    if (++attackVars->ChargeCycles == CHARGE_SOUND_CYCLE)
+        play_sound_effect(SOUND_CHARGED_STRIKE, soundParam);
 
     /* Count down; once the timer runs out, reset the charge count and elements. */
     s32 timer = attackVars->StepTimer - 1;
@@ -2559,11 +2514,11 @@ void charged_panel_strike_update(BattleObject *obj, AIAttackVars *attackVars, u3
         attackVars->AttackElement = 0;
     }
 
-    call_sub_810EB5C(obj);
+    blink_object_panel(obj);
 }
 
 /* ai_chargedPanelStrikeUpdate(r5 = battle object, r7 = AI attack vars, r2 = sound argument)
- * r4, r6 and r7 are loaded by the callee wrappers, so they are saved and restored here. */
+ * The callees can leave r4, r6 and r7 different, so they are saved and restored here. */
 Next ai_chargedPanelStrikeUpdate(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
     charged_panel_strike_update(G(BattleObject, R5), G(AIAttackVars, savedR7), R2);
@@ -17562,19 +17517,20 @@ static inline u32 call_object_getFrontDirection_ai_stepTargetPanelRepeatAttack(B
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct { u32 r1; } call_battle_ResetObjectTimerTo8_80C4072_result_ai_stepTargetPanelRepeatAttack;
-/* register form: generated wrapper: battle_ResetObjectTimerTo8_80C4072 has no typed C interface yet */
-static inline call_battle_ResetObjectTimerTo8_80C4072_result_ai_stepTargetPanelRepeatAttack call_battle_ResetObjectTimerTo8_80C4072_ai_stepTargetPanelRepeatAttack(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
-    return (call_battle_ResetObjectTimerTo8_80C4072_result_ai_stepTargetPanelRepeatAttack){ R1 };
-}
+u32 set_object_destroy_state_battle_ResetObjectTimerTo8_80C4072(BattleObject *object, u32 previous_value);
 
+enum {
+    REPEAT_PATTERN_CYCLES = 8,  /* charge cycles covered by the panel pattern */
+    REPEAT_FIRST_COLUMN = 1,
+    REPEAT_LAST_COLUMN = 6,
+};
 
 TargetPanelRepeatResult step_target_panel_repeat_attack(
-    BattleObject *attacker, AIAttackVars *attack, u32 previous_r1, u32 previous_r3)
+    BattleObject *attacker, AIAttackVars *attack, u32 incoming_value, u32 incoming_extra)
 {
-    TargetPanelRepeatResult result = { previous_r1, previous_r3 };
+    /* Both values pass through unchanged unless a step below replaces them. */
+    u32 leftover_value = incoming_value;
+    u32 leftover_extra = incoming_extra;
 
     /* Spawn one attack per target panel and start its delay. */
     if (attack->AttackElement == 0) {
@@ -17588,8 +17544,8 @@ TargetPanelRepeatResult step_target_panel_repeat_attack(
         call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack spawn =
             call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_ai_stepTargetPanelRepeatAttack(
                 x, y, 0, 0, boost << 8, attacker, damage);
-        result.r1 = spawn.panelX;
-        result.r3 = spawn.value;
+        leftover_value = spawn.panelX;
+        leftover_extra = spawn.value;
 
         attack->StepTimer = attack->AttackBoost2;
     }
@@ -17597,7 +17553,7 @@ TargetPanelRepeatResult step_target_panel_repeat_attack(
     s32 timer = attack->StepTimer - 1;
     attack->StepTimer = timer;
     if (timer > 0)
-        return result;
+        return (TargetPanelRepeatResult){ leftover_value, leftover_extra };
 
     u32 remaining = attack->ChargeCycles - 1u;
     attack->ChargeCycles = remaining;
@@ -17606,12 +17562,12 @@ TargetPanelRepeatResult step_target_panel_repeat_attack(
         /* Follow the panel pattern, mirrored for the attacker's facing. */
         u32 direction = call_object_getFrontDirection_ai_stepTargetPanelRepeatAttack(attacker);
         remaining = attack->ChargeCycles;
-        const Rec_byte_8113594 *offset = &byte_8113594[(8u - remaining)];
-        u32 dx = direction * (u32)offset->unk_00;
+        const Rec_byte_8113594 *offset = &byte_8113594[(REPEAT_PATTERN_CYCLES - remaining)];
+        u32 dx = direction * offset->unk_00;
         s32 dy = offset->unk_01;
 
-        result.r1 = dy;
-        result.r3 = 1;
+        leftover_value = dy;
+        leftover_extra = 1;
 
         s32 y = attack->TargetPanelY + dy;
         attack->TargetPanelY = y;
@@ -17620,20 +17576,20 @@ TargetPanelRepeatResult step_target_panel_repeat_attack(
         attack->TargetPanelX = x;
 
         /* Check the full coordinate before byte truncation. */
-        if (x >= 1 && x <= 6) {
+        if (x >= REPEAT_FIRST_COLUMN && x <= REPEAT_LAST_COLUMN) {
             attack->AttackElement = 0;
-            return result;
+            return (TargetPanelRepeatResult){ leftover_value, leftover_extra };
         }
     }
 
     /* Finish when the pattern ends or leaves the battlefield. */
     attacker->CurAnim = CUR_ANIM_ANIM_WAIT;
-    u32 linkedObject = attacker->ExtraWord68;
-    result.r1 = call_battle_ResetObjectTimerTo8_80C4072_ai_stepTargetPanelRepeatAttack(linkedObject).r1;
+    BattleObject *linked_object = attacker->ExtraObject68;
+    leftover_value = set_object_destroy_state_battle_ResetObjectTimerTo8_80C4072(linked_object, leftover_value);
     attacker->ExtraWord68 = 0;
     attack->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
 
-    return result;
+    return (TargetPanelRepeatResult){ leftover_value, leftover_extra };
 }
 
 Next ai_stepTargetPanelRepeatAttack(void) {
@@ -24011,52 +23967,38 @@ Next aiAttack_chargeTargetPanelTick_811581C(void) {
 }
 
 /* ── ai_sweepAttackTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *dashingObject; } call_battle_initBackstepDash_result;
-/* register form: generated wrapper: battle_initBackstepDash has no typed C interface yet */
-static inline call_battle_initBackstepDash_result call_battle_initBackstepDash(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_initBackstepDash);
-    return (call_battle_initBackstepDash_result){ G(BattleObject, R5) };
-}
-
-/* The highlight's four output registers; this part does not use them. */
+void init_backstep_dash(BattleObject *object_address, BattleObject *obj, u32 damage, u32 panel_x, u32 panel_y);
 PanelListRegs sweep_highlight_target_panel(BattleObject *attacker, AIAttackVars *attackVars, u32 previousDirection);
-/* generated wrapper: ai_sweepHighlightTargetPanel calls its typed function sweep_highlight_target_panel directly (C values, no guest registers) */
-static inline void call_ai_sweepHighlightTargetPanel_ai_sweepAttackTick(BattleObject *attacker, AIAttackVars *attackVars) {
-    sweep_highlight_target_panel(attacker, attackVars, 0);
-}
 
 /* Step-timer reload after the backstep dash. */
 enum { SWEEP_RECOVERY_TIMER = 0x3F };
 
-/* Per-frame tick of the sweep attack.
- * attackVarsAddr is the guest address of attackVars; the highlight wrapper takes the address, not the pointer.
- * Note: the Damage read is 32 bits wide in the original, but the header splits it into two u16 fields
- * (Damage at 0x08, ExtraDamage at 0x0A); it is rebuilt here from both halfwords. The hit-element write
- * is a 16-bit store over two u8 fields (HitElement, AttackElement); it is split into its two bytes. */
+/* Per-frame tick of the sweep attack: counts down to the backstep dash and highlights the target panel.
+ * The dash takes a 32-bit damage word, which the header splits into Damage and ExtraDamage.
+ * The next-step value covers the two byte fields HitElement and AttackElement. */
 void sweep_attack_tick(BattleObject *attacker, AIAttackVars *attackVarsAddr, AIAttackVars *attackVars) {
+    (void)attackVarsAddr;
+
     /* Count the step timer down; the dash starts when it reaches zero. */
     if (--attackVars->StepTimer == 0) {
-        u32 choosePanel = attackVars->PanelChooseCallback;
+        BattleObject *dashingObject = attackVars->PanelChooseObject;
         u32 damage = attackVars->Damage | (attackVars->ExtraDamage << 16);
         u8 targetX = attackVars->TargetPanelX;
         u8 targetY = attackVars->TargetPanelY;
 
-        attacker = call_battle_initBackstepDash(choosePanel, damage, targetX, targetY).dashingObject;
+        init_backstep_dash(dashingObject, dashingObject, damage, targetX, targetY);
         attackVars->StepTimer = SWEEP_RECOVERY_TIMER;
         attackVars->HitElement = AI_ATTACK_STEP_NEXT_STEP & 0xFF;
         attackVars->AttackElement = AI_ATTACK_STEP_NEXT_STEP >> 8;
     }
 
-    call_ai_sweepHighlightTargetPanel_ai_sweepAttackTick(attacker, attackVarsAddr);
+    sweep_highlight_target_panel(attacker, attackVars, 0);
 }
 
 Next ai_sweepAttackTick(void) {
+    u32 attackerAddr = R5;
     sweep_attack_tick(G(BattleObject, R5), G(AIAttackVars, R7), G(AIAttackVars, R7));
+    R5 = attackerAddr;
     RETURN_TO_CALLER();
 }
 
@@ -30073,48 +30015,34 @@ Next sub_81179E0_noOpStateHandler_81179E0(void) {
 }
 
 /* ── keyItemMenu_renderDescription_81179E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4;
-/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
-static inline call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4 call_CheckKeyItem_keyItemMenu_renderDescription_81179E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(CheckKeyItem);
-    return (call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4){ R0, R7 };
-}
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81179E4;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81179E4 call_renderTextGfx_8045F8C_keyItemMenu_renderDescription_81179E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81179E4){ R0, R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    DESCRIPTION_TEXT_ENTRY = 0x12,          /* entry of the text data that is rendered as the description */
+    DESCRIPTION_VRAM_DEST = 0x6013520,      /* the menu screen's VRAM slot for the description */
+    DESCRIPTION_WIDTH = 2,
+    DESCRIPTION_LINES = 1
+};
 
-/* keyItemMenu_renderDescription_81179E4 (0x081179E4): look up the key item in the menu
- * entry at `entry`, store the lookup result in the toolkit's info block (+8), then render
- * the description text using the cursor state that CheckKeyItem returned in r7. */
-static void render_key_item_description(Rec_render_key_item_description_entry *entry) {
-    call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4 check = call_CheckKeyItem_keyItemMenu_renderDescription_81179E4(entry->unk_02);
+/* Look up the key item of the selected menu entry, store the lookup result in the
+ * toolkit's info block, then render the description text into the menu's VRAM slot. */
+static void render_key_item_description(const Rec_render_key_item_description_entry *entry,
+                                        const CutsceneCameraInfo *menu) {
+    CheckKeyItemResult check = check_key_item_CheckKeyItem(entry->unk_02);
     S200A220 *info = eToolkit.Unk200a220_Ptr;
-    info->Unk_08 = check.r0;
-    call_renderTextGfx_8045F8C_keyItemMenu_renderDescription_81179E4(LD32(check.r7 + 0x24), 0x12, A_unk_2016200,
-                               0x6013520, 2, 1, A_textFontGlyphTiles_86A5D60, 0);
+    info->Unk_08 = check.item_count;
+    render_text_entry(menu->DescriptionArchive, DESCRIPTION_TEXT_ENTRY, A_unk_2016200,
+                      DESCRIPTION_VRAM_DEST, DESCRIPTION_WIDTH, DESCRIPTION_LINES,
+                      A_textFontGlyphTiles_86A5D60, 0);
 }
 
-/* Entry point: r4 = menu entry pointer, r10 = toolkit base pointer.
- * r4-r7 are preserved by the original (it pops them back), so restore their entry values. */
+/* Entry point: r4 = menu entry, r7 = key item menu screen data.
+ * The original preserves r4-r7, so their entry values are put back after the call. */
 Next keyItemMenu_renderDescription_81179E4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    render_key_item_description(G(Rec_render_key_item_description_entry, R4));
-    /* register form: the renderTextGfx wrapper overwrites r4-r7 with its own arguments,
-     * so the entry values must be written back to the registers. */
+    render_key_item_description(G(Rec_render_key_item_description_entry, R4),
+                                G(CutsceneCameraInfo, R7));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -30376,13 +30304,16 @@ Next palette_appendColourByIndex_8117B4A(void) {
 }
 
 /* ── gfx_writeHalfwordPairTwice_8117B5C ── */
+
 /* Initialize two consecutive entries with the same pair of 16-bit values. */
 void init_entry_pair(Rec_init_entry_pair_entries *entries) {
-    u16 first = LD16(off_8117B8C);
+    const GraphicsEntryPair *source = off_8117B8C;
+
+    u16 first = source->first;
     entries->unk_00 = first;
     entries->unk_04 = first;
 
-    u16 second = LD16(off_8117B90);
+    u16 second = source->second;
     entries->unk_02 = second;
     entries->unk_06 = second;
 }

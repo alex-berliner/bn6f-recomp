@@ -267,59 +267,46 @@ Next battle_beastJumpLockOn_8026554(void) {
 }
 
 /* ── battle_checkFacingOffsets ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_8026450_result_battle_checkFacingOffsets;
-/* register form: generated wrapper: battle_findTargetablePanelInOffsets_8026450 has no typed C interface yet */
-static inline call_sub_8026450_result_battle_checkFacingOffsets call_sub_8026450_battle_checkFacingOffsets(u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_findTargetablePanelInOffsets_8026450);
-    return (call_sub_8026450_result_battle_checkFacingOffsets){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+enum {
+    FACING_OFFSET_LIST_END = 0x7F, /* terminator of the column offset table */
+};
 
+TargetablePanel find_targetable_panel(u32 origin_column, u32 origin_row, const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offset, BattleObject *unit, u32 unit_address, u32 limit_column);
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_battle_checkFacingOffsets(BattleObject *obj) {
-    return front_direction_of(obj).facing_multiplier;
-}
 
-/* Scan the facing-offset table (byte_8026735, terminated by 0x7F): for each signed offset, compute
- * front_direction × offset + base and test it against the target position via
- * battle_findTargetablePanelInOffsets_8026450. Returns the first non-zero hit, or 0 when the table is
- * exhausted. */
-
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir) {
-    facing_offsets_result out;
-    u32 candidate = base;
-    const s8 *table = byte_8026735;
+/* Look for a targetable panel from a series of origin columns: first the given column, then that column
+ * shifted by each entry of byte_8026735, mirrored to the unit's facing direction. Every origin is
+ * searched with the same panel offset list. Returns the first panel found (column, row); when the
+ * column table ends, returns column 0 with the terminator in place of the row. */
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offset_list, BattleObject *unit, u32 base_column, u32 row) {
+    facing_offsets_result result;
+    u32 origin_column = base_column;
+    const s8 *column_offset = byte_8026735;
 
     for (;;) {
-        call_sub_8026450_result_battle_checkFacingOffsets res = call_sub_8026450_battle_checkFacingOffsets(candidate, dir, target, (u32)(uintptr_t)objPtr, base, dir);
-        if (res.r0 != 0) {
-            out.found = res.r0;
-            out.offset = res.r1;
-            return out;
+        TargetablePanel panel = find_targetable_panel(origin_column, row,
+            offset_list,
+            unit, (uintptr_t)unit, base_column);
+        if (panel.column != 0) {
+            result.found = panel.column;
+            result.offset = panel.row;
+            return result;
         }
 
-        u32 front = call_object_getFrontDirection_battle_checkFacingOffsets(objPtr);
-        s32 off = *table;
-        if (off == 0x7f) {
-            /* table terminator reached */
-            out.found = 0;
-            out.offset = off;   /* r1 = 0x7f from the ldrsb */
-            return out;
+        u32 facing = front_direction_of(unit).facing_multiplier;
+        s32 shift = *column_offset;
+        if (shift == FACING_OFFSET_LIST_END) {
+            result.found = 0;
+            result.offset = shift;
+            return result;
         }
-        table += 1;
-        candidate = front * off + base;
+        column_offset++;
+        origin_column = facing * shift + base_column;
     }
 }
 
 Next battle_checkFacingOffsets(void) {
-    facing_offsets_result r = scan_facing_offsets(R0, G(BattleObject, R5), R6, R7);
+    facing_offsets_result r = scan_facing_offsets(G(PanelOffset_battle_findTargetablePanelInOffsets_8026450, R0), G(BattleObject, R5), R6, R7);
     R0 = r.found;
     R1 = r.offset;
     RETURN_TO_CALLER();
@@ -435,12 +422,12 @@ Next battle_probePanelChainRows_8026622(void) {
 }
 
 /* ── battle_beastJumpCheckFacingTableA_8026650 ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Run the facing-relative panel check for a Beast Out jump lock-on using the
  * offset table at byte_8026753, and pass the scan's results back to the caller. */
 static facing_offsets_result check_facing_offsets_8026753(BattleObject *object, u32 base, u32 dir) {
-    return scan_facing_offsets(A_byte_8026753, object, base, dir);
+    return scan_facing_offsets(byte_8026753, object, base, dir);
 }
 
 /* battle_beastJumpCheckFacingTableA_8026650(object, base, dir) -> the two results of the facing scan */
@@ -452,14 +439,14 @@ Next battle_beastJumpCheckFacingTableA_8026650(void) {
 }
 
 /* ── battle_runFacingOffsetCheck_802665A ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
 
 /* battle_runFacingOffsetCheck_802665A: scan the facing-offset table at byte_802675A for the current
  * battle object, then run the enemy/ally panel check on the scan's result. */
 static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE run_facing_offset_check(
     BattleObject *obj, BattleObject *objectAddress, u32 basePosition, u32 frontDirection) {
-    facing_offsets_result record = scan_facing_offsets(A_byte_802675A, obj, basePosition, frontDirection);
+    facing_offsets_result record = scan_facing_offsets(byte_802675A, obj, basePosition, frontDirection);
 
     return check_enemy_or_ally_panel(record.found, record.offset, objectAddress);
 }
@@ -474,12 +461,12 @@ Next battle_runFacingOffsetCheck_802665A(void) {
 }
 
 /* ── battle_runFacingOffsetCheck_8026668 ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Run the facing-direction offset check for the battle object, using this routine's
  * own offset list (byte_8026761). */
 static facing_offsets_result check_facing_offsets_8026761(BattleObject *obj, u32 base, u32 dir) {
-    return scan_facing_offsets(A_byte_8026761, obj, base, dir);
+    return scan_facing_offsets(byte_8026761, obj, base, dir);
 }
 
 /* battle_runFacingOffsetCheck_8026668(r5 = battle object, r6 = base, r7 = direction) -> r0, r1; r5 unchanged */
@@ -491,13 +478,13 @@ Next battle_runFacingOffsetCheck_8026668(void) {
 }
 
 /* ── battle_checkFacingOffsets_table_8026672 ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* battle_checkFacingOffsets_table_8026672: run battle_checkFacingOffsets for the battle object
  * against the facing-offset table baked into the code at byte_802676E, passing the base and
  * direction straight through. The scan's two results are this function's results. */
 static facing_offsets_result check_facing_offsets_table(BattleObject *obj, u32 base, u32 direction) {
-    return scan_facing_offsets(A_byte_802676E, obj, base, direction);
+    return scan_facing_offsets(byte_802676E, obj, base, direction);
 }
 
 Next battle_checkFacingOffsets_table_8026672(void) {
@@ -509,7 +496,7 @@ Next battle_checkFacingOffsets_table_8026672(void) {
 
 /* ── battle_checkFacingPanelAlliance_802667C ── */
 PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Scan the facing-relative offsets listed at byte_8026781 for a panel, then check the
  * panel found against the battle object's alliance. Returns what the alliance check
@@ -519,7 +506,7 @@ static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_
     /* the scan hands back the same two words that the alliance check takes */
     facing_offsets_result found;
 
-    found = scan_facing_offsets(A_byte_8026781, object, base, dir);
+    found = scan_facing_offsets(byte_8026781, object, base, dir);
 
     return check_enemy_or_ally_panel(found.found, found.offset, objectAddress);
 }
@@ -535,12 +522,12 @@ Next battle_checkFacingPanelAlliance_802667C(void) {
 }
 
 /* ── battle_beastJumpCheckFacingTableB_802668A ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Run the facing-relative panel check for a Beast Out jump lock-on, using the
  * offset table at byte_802678E (table B), and pass back the scan's results. */
 static facing_offsets_result check_facing_offsets_table_b(BattleObject *obj, u32 base, u32 direction) {
-    return scan_facing_offsets(A_byte_802678E, obj, base, direction);
+    return scan_facing_offsets(byte_802678E, obj, base, direction);
 }
 
 /* battle_beastJumpCheckFacingTableB_802668A(r5 = object, r6 = base, r7 = direction) -> r0, r1 (r5 unchanged) */
@@ -552,14 +539,14 @@ Next battle_beastJumpCheckFacingTableB_802668A(void) {
 }
 
 /* ── battle_runFixedFacingOffsetCheck_8026694 ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* battle_runFixedFacingOffsetCheck_8026694: scan the fixed facing-offset table
  * byte_8026791 for the given battle object, returning the scan's result.
  */
 static facing_offsets_result run_fixed_facing_offset_check(BattleObject *obj, u32 base, u32 dir)
 {
-    return scan_facing_offsets(A_byte_8026791, obj, base, dir);
+    return scan_facing_offsets(byte_8026791, obj, base, dir);
 }
 
 Next battle_runFixedFacingOffsetCheck_8026694(void) {
@@ -570,7 +557,7 @@ Next battle_runFixedFacingOffsetCheck_8026694(void) {
 }
 
 /* ── battle_checkFacingOffsets8026794AndAlliance_802669E ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
 
 /* Scan the table of offsets at byte_8026794, relative to the way the object faces,
@@ -578,7 +565,7 @@ PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_
  * The result is that of the panel check. */
 static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_alliance(
     BattleObject *object, u32 base_position, u32 facing_scale) {
-    facing_offsets_result found = scan_facing_offsets(A_byte_8026794, object, base_position, facing_scale);
+    facing_offsets_result found = scan_facing_offsets(byte_8026794, object, base_position, facing_scale);
     return check_enemy_or_ally_panel(found.found, found.offset, object);
 }
 
@@ -629,7 +616,7 @@ Next battle_scanObjectPanelPattern(void) {
 }
 
 /* ── battle_checkFacingTileMatch ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 enum {
     FIRST_PANEL_COLUMN = 1,      /* leftmost column of the battlefield */
@@ -648,7 +635,7 @@ static facing_offsets_result checkFacingTileMatch(BattleObject *object, u32 pane
     if (far_column == panel_x)
         table_offset = EDGE_COLUMN_TABLE_OFFSET;
 
-    return scan_facing_offsets(A_byte_80267A6 + table_offset, object, panel_x, panel_y);
+    return scan_facing_offsets(byte_80267A6 + table_offset / sizeof(*byte_80267A6), object, panel_x, panel_y);
 }
 
 /* battle_checkFacingTileMatch(r5 = object, r6 = panel x, r7 = panel y) -> r0, r1 */
@@ -660,12 +647,12 @@ Next battle_checkFacingTileMatch(void) {
 }
 
 /* ── battle_checkFacingOffsetsDefaultTable_80266DE ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Run the facing-offset scan for the object against the fixed default offset table
  * (byte_80267AB), passing the base position and front direction straight through. */
 static facing_offsets_result check_facing_default_table(BattleObject *obj, u32 base, u32 dir) {
-    return scan_facing_offsets(A_byte_80267AB, obj, base, dir);
+    return scan_facing_offsets(byte_80267AB, obj, base, dir);
 }
 
 /* battle_checkFacingOffsetsDefaultTable_80266DE(r5 = object, r6 = base, r7 = direction) -> r0, r1 */
@@ -677,12 +664,12 @@ Next battle_checkFacingOffsetsDefaultTable_80266DE(void) {
 }
 
 /* ── battle_beastJumpCheckFacingOffsets_80266E8 ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Run the facing-offset check for the Beast Out jump: scan the fixed offset
  * table at byte_80267AE from the given base, mirrored by the facing direction. */
 static facing_offsets_result check_beast_jump_facing_offsets(BattleObject *obj, u32 base, u32 direction) {
-    return scan_facing_offsets(A_byte_80267AE, obj, base, direction);
+    return scan_facing_offsets(byte_80267AE, obj, base, direction);
 }
 
 /* battle_beastJumpCheckFacingOffsets_80266E8(r5 = battle object, r6 = base, r7 = direction) -> r0, r1 */
@@ -720,12 +707,12 @@ Next battle_findJumpLockOnTarget_80266F2(void) {
 }
 
 /* ── battle_beastJumpLockOnFacingCheck_8026704 ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Runs the facing-offset target check for a Beast Out jump lock-on, using the
  * lock-on offset table, and hands back the scan's result. */
 static facing_offsets_result beast_jump_lockon_facing_check(BattleObject *obj, u32 base, u32 front_direction) {
-    return scan_facing_offsets(A_byte_80267B9, obj, base, front_direction);
+    return scan_facing_offsets(byte_80267B9, obj, base, front_direction);
 }
 
 Next battle_beastJumpLockOnFacingCheck_8026704(void) {
@@ -736,7 +723,7 @@ Next battle_beastJumpLockOnFacingCheck_8026704(void) {
 }
 
 /* ── battle_beastJumpCheckFacingAndValidate_802670E ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
 
 /* Run the facing-relative offset check over the offset table at byte_8026791 for the battle object,
@@ -745,7 +732,7 @@ static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_
     BattleObject *object, BattleObject *object_address, u32 base_position, u32 front_direction) {
     facing_offsets_result result;
 
-    result = scan_facing_offsets(A_byte_8026791, object, base_position, front_direction);
+    result = scan_facing_offsets(byte_8026791, object, base_position, front_direction);
 
     return check_enemy_or_ally_panel(result.found, result.offset, object_address);
 }
@@ -759,13 +746,13 @@ Next battle_beastJumpCheckFacingAndValidate_802670E(void) {
 }
 
 /* ── battle_runFacingTileCheck ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* battle_runFacingTileCheck: 0802671C-08026726 THUMB, bn6f asm03_0.s:494.
  * Runs the facing-offset scan for the battle object with the hardcoded offset
  * table at byte_80267CC, from the given base position and facing direction. */
 static facing_offsets_result run_facing_tile_check(BattleObject *obj, u32 base, u32 dir) {
-    return scan_facing_offsets(A_byte_80267CC, obj, base, dir);
+    return scan_facing_offsets(byte_80267CC, obj, base, dir);
 }
 
 /* battle_runFacingTileCheck(r5 = object, r6 = base, r7 = direction) -> r0, r1 */
@@ -777,7 +764,7 @@ Next battle_runFacingTileCheck(void) {
 }
 
 /* ── battle_checkAnyAdjacentTile ── */
-facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanelInOffsets_8026450 *target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Run the facing-relative offset check over the eight tiles that surround the
  * origin tile. byte_80267D5 is a 0x7F-terminated list of signed offset pairs:
@@ -785,7 +772,7 @@ facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 
  * The object, origin and direction are handed through unchanged, and the
  * result is the one the scan gives back. */
 static facing_offsets_result check_any_adjacent_tile(BattleObject *obj, u32 origin, u32 direction) {
-    return scan_facing_offsets(A_byte_80267D5, obj, origin, direction);
+    return scan_facing_offsets(byte_80267D5, obj, origin, direction);
 }
 
 /* Adapter: passes the check parameters through and returns the scan's results. */
@@ -6189,7 +6176,7 @@ Next battle_initBeastOutChipEntry(void) {
 
 /* ── battle_initActiveChipEntries ── */
 ActiveChipLoc locate_active_chip(u32 slot);
-void clear_active_chip_if_mega_giga(u32 object);
+void clear_active_chip_if_mega_giga(ActiveChipSelection *object);
 void update_active_chip_slot(u32 slot, Rec_update_active_chip_slot_chip_ptr *chip_ptr);
 void update_regular_chip_slot(u32 slot, Rec_update_regular_chip_slot_selection *selection);
 
@@ -6214,7 +6201,7 @@ void init_active_chip_entries(void) {
         InitActiveChipRecord *entry = (InitActiveChipRecord *)locate_active_chip(slot).entry;
         u8 chip_type = entry->Type;
         if (chip_type != ACTIVE_CHIP_TYPE_MEGA && chip_type != ACTIVE_CHIP_TYPE_GIGA) {
-            clear_active_chip_if_mega_giga((uintptr_t)entry);
+            clear_active_chip_if_mega_giga((ActiveChipSelection *)entry);
             update_active_chip_slot(slot, (Rec_update_active_chip_slot_chip_ptr *)entry);
             update_regular_chip_slot(slot, (Rec_update_regular_chip_slot_selection *)entry);
         }
@@ -6233,34 +6220,28 @@ Next battle_initActiveChipEntries(void) {
 }
 
 /* ── battle_clearActiveChipIfMegaGiga_8027F6A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u8 *r0; } call_getLocOfActiveChips_8027E1C_result_battle_clearActiveChipIfMegaGiga_8027F6A;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_clearActiveChipIfMegaGiga_8027F6A call_getLocOfActiveChips_8027E1C_battle_clearActiveChipIfMegaGiga_8027F6A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_clearActiveChipIfMegaGiga_8027F6A){ G(u8, R0) };
-}
+ActiveChipLoc locate_active_chip(u32 slot);
 
-/* Active-chip slot byte of the object at r7, and the chip kinds that get cleared. */
-#define OFFSET_ACTIVE_CHIP_SLOT   1
-#define ACTIVE_CHIP_NONE          0xFF
-#define ACTIVE_CHIP_KIND_MEGA     0x0A
-#define ACTIVE_CHIP_KIND_GIGA     0x0B
+enum {
+    ACTIVE_CHIP_NONE      = 0xFF,
+    ACTIVE_CHIP_KIND_MEGA = 0x0A,
+    ACTIVE_CHIP_KIND_GIGA = 0x0B,
+};
 
-/* If the active chip in this object's slot is a Mega or Giga chip, clear the slot. */
-void clear_active_chip_if_mega_giga(u32 object) {
-    u8 *slot_addr = G(u8, object + OFFSET_ACTIVE_CHIP_SLOT);
-    u8 *chip_info = call_getLocOfActiveChips_8027E1C_battle_clearActiveChipIfMegaGiga_8027F6A(*slot_addr).r0;
-    u8 chip_kind = *chip_info;
+
+/* If the selected active chip is a Mega or Giga chip, reset the selection to none. */
+void clear_active_chip_if_mega_giga(ActiveChipSelection *object) {
+    ActiveChipSelection *selection = object;
+    ActiveChipLoc chip = locate_active_chip(selection->ActiveChipSlot);
+    u8 chip_kind = *(u8 *)chip.entry; /* first byte of the entry: the chip kind */
 
     if (chip_kind == ACTIVE_CHIP_KIND_MEGA || chip_kind == ACTIVE_CHIP_KIND_GIGA)
-        *slot_addr = ACTIVE_CHIP_NONE;
+        selection->ActiveChipSlot = ACTIVE_CHIP_NONE;
 }
 
-/* battle_clearActiveChipIfMegaGiga_8027F6A(r7 = object) */
+/* battle_clearActiveChipIfMegaGiga_8027F6A(r7 = active-chip selection record) */
 Next battle_clearActiveChipIfMegaGiga_8027F6A(void) {
-    clear_active_chip_if_mega_giga(R7);
+    clear_active_chip_if_mega_giga(G(ActiveChipSelection, R7));
     RETURN_TO_CALLER();
 }
 

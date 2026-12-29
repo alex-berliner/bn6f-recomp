@@ -2850,7 +2850,7 @@ static inline u32 call_object_moveByVelocity(u32 obj) {
     return object_move_by_velocity(G(MovingObject, obj));
 }
 
-void sync_sprite_position(u32 object);
+void sync_sprite_position(S2008450 *object);
 
 /* Move one object of the struct array by its velocity and resync its sprite.
  * Nothing is changed if the entry is not in use; its flag byte, address and array
@@ -2868,7 +2868,7 @@ void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_m
 
     u32 object = (uintptr_t)found.address;
     u32 move_result = call_object_moveByVelocity(object);
-    sync_sprite_position(object);
+    sync_sprite_position((S2008450 *)found.address);
     *offset_or_move = move_result;
 }
 
@@ -3015,15 +3015,15 @@ static inline call_sprite_setCoordinates_result_object_syncSpritePosition call_s
 
 /* Copy an object's two 16-bit position fields (offsets 0x1A and 0x1E) into the sprite
  * coordinate setter, passing the object itself as the third argument. */
-void sync_sprite_position(u32 object) {
-    u32 position_x = LD16(object + 0x1A);
-    u32 position_y = LD16(object + 0x1E);
-    call_sprite_setCoordinates_object_syncSpritePosition(position_x, position_y, object);
+void sync_sprite_position(S2008450 *object) {
+    u32 position_x = LD16((u32)(uintptr_t)object + 0x1A);
+    u32 position_y = LD16((u32)(uintptr_t)object + 0x1E);
+    call_sprite_setCoordinates_object_syncSpritePosition(position_x, position_y, (u32)(uintptr_t)object);
 }
 
 /* object_syncSpritePosition: r5 = object. Returns to the caller; r0, r1 and r3 are left as the callee leaves them. */
 Next object_syncSpritePosition(void) {
-    sync_sprite_position(R5);
+    sync_sprite_position(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8597,10 +8597,10 @@ static inline u32 call_GetCurPETNaviStatsHword(u32 which_navi, u32 which_stat) {
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
-void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+void transfer_tiles(SpriteTileRow *src, u32 *dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
-static inline void call_sprite_repackAndQueueTiles_811F5DC(u32 *src, u32 dst, u32 width, u32 height) {
-    transfer_tiles((u32)(uintptr_t)src, dst, width, height);
+static inline void call_sprite_repackAndQueueTiles_811F5DC(u32 *src, u32 *dst, u32 width, u32 height) {
+    transfer_tiles((SpriteTileRow *)src, dst, width, height);
 }
 
 /* Map-name HUD refresh (overworld).
@@ -8652,7 +8652,7 @@ struct mapname_hud_regs render_map_name_hud_gfx(u32 caller_a, u32 caller_b,
                       0);
 
     /* Repack the rendered tiles and queue them to VRAM. */
-    call_sprite_repackAndQueueTiles_811F5DC(unk_200BEA0, A_ow_RenderedMapNameGfx,
+    call_sprite_repackAndQueueTiles_811F5DC(unk_200BEA0, (u32 *)ow_RenderedMapNameGfx,
                                             MAP_NAME_VRAM_DEST_ow_renderMapNameHudGfx,
                                             MAP_NAME_GLYPH_COUNT);
 
@@ -8672,7 +8672,7 @@ Next ow_renderMapNameHudGfx(void) {
 /* ── updateMapNameDisplay_811F014 ── */
 u32 protected_zenny_or_zero(u32 zenny, u32 arg1);
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
-void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+void transfer_tiles(SpriteTileRow *src, u32 *dst, u32 width, u32 height);
 
 /* updateMapNameDisplay_811F014 (0811F014-0811F050, THUMB)
  * Refreshes the map-name HUD: stores the current Zenny value in the toolkit's
@@ -8702,7 +8702,7 @@ MapNameDisplayRegs update_map_name_display(u32 preserved_a, u32 preserved_b,
                       A_textFontGlyphTiles_86A5D60, 0);
 
     /* Queue the rendered tiles for VRAM. */
-    transfer_tiles(A_eMapNameDisplayTileBuffer, A_byte_200CF20,
+    transfer_tiles(eMapNameDisplayTileBuffer, byte_200CF20,
                    MAP_NAME_VRAM_ADDR, MAP_NAME_TILE_COLUMNS);
     return kept;
 }
@@ -8720,7 +8720,7 @@ Next updateMapNameDisplay_811F014(void) {
 /* ── drawMapNamesScreen_811F050 ── */
 BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
-void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+void transfer_tiles(SpriteTileRow *src, u32 *dst, u32 width, u32 height);
 
 /* VRAM destination and size of the map names tile upload */
 #define MAP_NAMES_TILES_VRAM_ADDR 0x6015400
@@ -8745,7 +8745,7 @@ void draw_map_names_screen(void) {
                       MAP_NAMES_TEXT_LINES, A_textFontGlyphTiles_86A5D60, 0);
 
     /* Queue the work buffer as tiles for the map names screen tilemap. */
-    transfer_tiles(A_mapNamesTextWorkBuffer, A_eMapNamesScreenTilemap,
+    transfer_tiles(mapNamesTextWorkBuffer, eMapNamesScreenTilemap,
                    MAP_NAMES_TILES_VRAM_ADDR, MAP_NAMES_TILE_ROWS);
 }
 
@@ -8764,9 +8764,9 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
-void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+void transfer_tiles(SpriteTileRow *src, u32 *dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
-static inline void call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(u32 src, u32 dst, u32 width, u32 height) {
+static inline void call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(SpriteTileRow *src, u32 *dst, u32 width, u32 height) {
     transfer_tiles(src, dst, width, height);
 }
 
@@ -8792,7 +8792,7 @@ MapNameSavedRegs draw_current_map_name(u32 savedFirst, u32 savedSecond, u32 save
     render_map_name_text(mapBgm);
 
     /* Repack the rendered text and queue it as tiles at the map-name VRAM slot. */
-    call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(A_byte_200C620, A_eMapNameTextGfxBuffer,
+    call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(G(SpriteTileRow, A_byte_200C620), G(u32, A_eMapNameTextGfxBuffer),
                                             MAP_NAME_VRAM_DEST, MAP_NAME_TILE_COUNT);
 
     MapNameSavedRegs saved = { savedFirst, savedSecond, savedThird, savedFourth };
@@ -9191,70 +9191,60 @@ static inline void call_queue_gfx_transfer(u32 r0_val, u32 r1_val, u32 r2_val) {
     queue_eight_word_transfer(r0_val, r1_val, r2_val);
 }
 
-/* Decompose tile height into 4-row / 2-row / 1-row blocks, copying 8-word
- * rows from a strided source (0x20-byte gap between rows) into a packed
- * destination.  When all rows are done, queue the DMA for the original
- * dimensions. */
-void transfer_tiles(u32 src, u32 dst, u32 width, u32 height) {
-    u32 height_left = height;
-    u32 src_off     = 0;
-    u32 dst_off     = 0;
-    u32 src_base    = 0;
+enum {
+    TILE_WORDS = 8,
+    TILES_PER_ROW = 2,
+    ROW_WORDS = TILES_PER_ROW * TILE_WORDS,
+    ROW_BYTES = ROW_WORDS * sizeof(u32),
+    LARGE_BLOCK_ROWS = 4,
+    SMALL_BLOCK_ROWS = 2
+};
+
+
+/* Pack each block one tile column at a time, taking four rows,
+ * then two rows, then a single remaining row. */
+static void repack_tile_rows(const SpriteTileRow *source, u32 *packed, u32 height) {
+    u32 first_row = 0;
+    s32 rows_left = height;
 
     while (1) {
-        if ((s32)height_left >= 4) {
-            /* 4-row block: 2 groups × 4 rows, source stride = 0x100 */
-            height_left -= 4;
-            for (int group = 0; group < 2; group++) {
-                for (int row = 0; row < 4; row++) {
-                    for (int i = 0; i < 8; i++) {
-                        ST32(dst + dst_off, LD32(src + src_off));
-                        dst_off += 4;
-                        src_off += 4;
-                    }
-                    src_off += 0x20; /* inter-row gap in source */
-                }
-                src_off = src_base + 0x20; /* start next group at second row-set */
-            }
-            src_base += 0x100;
-            src_off = src_base;
-        } else if ((s32)height_left >= 2) {
-            /* 2-row block: 2 groups × 2 rows, source stride = 0x80 */
-            height_left -= 2;
-            for (int group = 0; group < 2; group++) {
-                for (int row = 0; row < 2; row++) {
-                    for (int i = 0; i < 8; i++) {
-                        ST32(dst + dst_off, LD32(src + src_off));
-                        dst_off += 4;
-                        src_off += 4;
-                    }
-                    src_off += 0x20;
-                }
-                src_off = src_base + 0x20;
-            }
-            src_base += 0x80;
-            src_off = src_base;
-        } else if ((s32)height_left >= 1) {
-            /* Single row: 16 contiguous words, no source gap */
-            height_left -= 1;
-            for (int i = 0; i < 16; i++) {
-                ST32(dst + dst_off, LD32(src + src_off));
-                dst_off += 4;
-                src_off += 4;
-            }
-            src_base += 0x40;
-            src_off = src_base;
+        u32 block_rows;
+
+        if (rows_left >= LARGE_BLOCK_ROWS) {
+            block_rows = LARGE_BLOCK_ROWS;
+        } else if (rows_left >= SMALL_BLOCK_ROWS) {
+            block_rows = SMALL_BLOCK_ROWS;
+        } else if (rows_left >= 1) {
+            block_rows = 1;
         } else {
-            /* All rows processed – queue DMA with original parameters */
-            call_queue_gfx_transfer(dst, width, height * 0x40);
             return;
         }
+
+        rows_left -= block_rows;
+
+        for (u32 column = 0; column < TILES_PER_ROW; ++column) {
+            for (u32 row = 0; row < block_rows; ++row) {
+                const u32 *tile = source[first_row + row].tiles[column];
+
+                for (u32 word = 0; word < TILE_WORDS; ++word)
+                    *packed++ = tile[word];
+            }
+        }
+
+        first_row += block_rows;
     }
 }
 
-/* sprite_repackAndQueueTiles_811F5DC(r0=src, r1=dst, r2=width, r3=height) -> c v r0 r1 r2 r3 */
+/* Repack the source tile rows into the packed buffer, then queue its transfer. */
+void transfer_tiles(SpriteTileRow *src, u32 *dst, u32 width, u32 height) {
+    repack_tile_rows(src, dst, height);
+
+    /* Queue the packed tiles at the requested VRAM destination. */
+    call_queue_gfx_transfer((uintptr_t)dst, width, height * ROW_BYTES);
+}
+
 Next sprite_repackAndQueueTiles_811F5DC(void) {
-    transfer_tiles(R0, R1, R2, R3);
+    transfer_tiles(G(SpriteTileRow, R0), G(u32, R1), R2, R3);
     RETURN_TO_CALLER();
 }
 

@@ -884,41 +884,50 @@ static inline bool call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(u
     return (result.value & result.mask) == 0;
 }
 
+enum {
+    /* event flag 0x1716, passed as its two bytes: selects the animation table */
+    ANIM_TABLE_EVENT_FLAG_HIGH = 0x17,
+    ANIM_TABLE_EVENT_FLAG_LOW = 0x16,
+    /* player action sub-state entered once the animation data is loaded */
+    PLAYER_SUBSTATE_ANIM_LOADED = 4
+};
+
 /* Set the player's overworld animation for its facing direction.
- * The animation table depends on whether the Internet map flag applies (map group
- * at or above INTERNET_MAP_GROUP_START) and on event 1716. A non-zero script
- * timer replaces the table with the OW routine pointer. Each facing has a
- * 12-byte entry: animation data pointer, a second word, and an animation byte. */
+ * The table depends on the navi's Internet flag (only read for map groups at or
+ * above INTERNET_MAP_GROUP_START) and on event 1716. A running script timer
+ * replaces it with the override table. Each facing direction has one entry:
+ * an animation byte and two words of animation data. */
 void set_player_anim_by_direction(OWPlayerObject *playerObj) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 naviOffset = 0;
-    u32 animTable;
-    Rec_set_player_anim_by_direction_entry *base;
+    const Rec_set_player_anim_by_direction_entry *animEntries;
     u32 facing;
-    Rec_set_player_anim_by_direction_entry *entry;
+    const Rec_set_player_anim_by_direction_entry *const *animTables;
+    const Rec_set_player_anim_by_direction_entry *entry;
 
     if (mapGroup >= INTERNET_MAP_GROUP_START)
         naviOffset = eStruct2000aa0.OWPlayerNaviInternetFlag;
 
     facing = playerObj->FacingDirection;
 
-    /* EVENT_1716 is passed as r0 = 0x17, r1 = 0x16. Z clear means the flag is set. */
-    animTable = A_off_809D5B0;
-    if (!call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(0x17, 0x16))
-        animTable = A_off_809D5BC;
+    /* the test returns true while the flag is clear */
+    animTables = off_809D5B0;
+    if (!call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(ANIM_TABLE_EVENT_FLAG_HIGH,
+                                                                     ANIM_TABLE_EVENT_FLAG_LOW))
+        animTables = off_809D5BC;
 
-    base = G(Rec_set_player_anim_by_direction_entry, LD32(animTable + naviOffset));
+    /* the navi offset is in bytes */
+    animEntries = animTables[naviOffset / sizeof(animTables[0])];
 
     /* A running script timer overrides the table with the OW routine pointer. */
     if (eStruct200ace0.ScriptTimer != 0)
-        base = G(Rec_set_player_anim_by_direction_entry, eStruct200ace0.AnimTableOverride);
-
-    entry = G(Rec_set_player_anim_by_direction_entry, (u32)(uintptr_t)base + facing * 12);
+        animEntries = eStruct200ace0.AnimOverride;
+    entry = animEntries + facing;
     playerObj->Unk_38 = entry->unk_04;
     playerObj->VelocityY = entry->unk_08;
     playerObj->AnimationSelect = entry->unk_00;
-    playerObj->ActionSubState = 4;
+    playerObj->ActionSubState = PLAYER_SUBSTATE_ANIM_LOADED;
 }
 
 /* ow_setPlayerAnimByDirection: r5 = player object, r10 = toolkit. r5 is preserved.
@@ -1186,6 +1195,10 @@ Next owPlayer_runSlipRunOrEngine_0809D61A(void) {
  * pointers, selected by the byte at eStruct2000aa0+3 (0 outside internet
  * map groups); each array holds one 12-byte entry per facing direction. */
 
+enum {
+    ANIM_APPLIED_SUB_STATE = 4,   /* player sub-state set once the animation is loaded */
+};
+
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
 static inline bool call_test_event_flag(u16 flag) {
@@ -1193,47 +1206,41 @@ static inline bool call_test_event_flag(u16 flag) {
     return !((result.value & result.mask) == 0);
 }
 
-/* Apply the overworld player animation for the current facing direction
- * (r5 = OW player object, r10 = toolkit).  While EVENT_1716 is set the
- * SlipRun variant of the table is used instead of the default one, unless
- * EVENT_173F is also set. */
-static u32 load_facing_anim(u32 r3, OWPlayerObject *player) {
-    u32 out;
-
-    out = r3;
-
+/* Apply the overworld player animation for the current facing direction.
+ * While EVENT_1716 is set the SlipRun variant of the table is used instead
+ * of the default one, unless EVENT_173F is set and the SlipRun state is not. */
+static void load_facing_anim(OWPlayerObject *player) {
     GameState *game_state = eToolkit.GameStatePtr;
 
     /* The extra group byte only applies to internet map groups. */
-    u32 group_byte = 0;
+    u32 group_offset = 0;
     if (game_state->MapGroup >= INTERNET_MAP_GROUP_START)
-        group_byte = eStruct2000aa0.OWPlayerNaviInternetFlag;
+        group_offset = eStruct2000aa0.OWPlayerNaviInternetFlag;
 
     u32 facing = player->FacingDirection;
 
     /* Pick the table: default unless EVENT_1716 says we are in the
      * SlipRun sequence and EVENT_173F does not override it. */
-    u32 table_addr = A_off_809D71C;
+    const Rec_load_facing_anim_entry *const *table = off_809D71C;
     if (call_test_event_flag(EVENT_1716)) {
         if (call_test_event_flag(EVENT_IN_SLIPRUN_STATE) || !call_test_event_flag(EVENT_173F))
-            table_addr = A_off_809D728;
+            table = off_809D728;
     }
 
-    Rec_load_facing_anim_entry *anim_array = G(Rec_load_facing_anim_entry, LD32(table_addr + group_byte));
-    Rec_load_facing_anim_entry *entry = G(Rec_load_facing_anim_entry, (u32)(uintptr_t)anim_array + facing * 12);
+    /* The group byte is a byte offset into the two-pointer table. */
+    const Rec_load_facing_anim_entry *anim_array =
+        table[group_offset / sizeof(u32)];
+    const Rec_load_facing_anim_entry *entry = &anim_array[facing];
 
     player->Unk_38 = entry->unk_04;
     player->VelocityY = entry->unk_08;
     player->AnimationSelect = entry->unk_00;
-    player->ActionSubState = 4;
-
-    return out;
+    player->ActionSubState = ANIM_APPLIED_SUB_STATE;
 }
 
-/* r4 and r5 pass through untouched (the flag-test callee preserves them). */
+/* r5 = overworld player object */
 Next calledWhenUsingSlipRun_809D6BC(void) {
-    u32 out = load_facing_anim(R3, G(OWPlayerObject, R5));
-    R3 = out;
+    load_facing_anim(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 

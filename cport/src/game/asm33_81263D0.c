@@ -902,26 +902,10 @@ Next sprite_queueBattleOamEntry(void) {
 }
 
 /* ── battle_queueFixedOverlayOam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 status, aux_a, aux_b, aux_c; bool z, n, c, v; } call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam;
-/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
-static inline call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam call_battle_queueAnimatedOamEntry_battle_queueFixedOverlayOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_queueAnimatedOamEntry);
-    return (call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* battle_queueFixedOverlayOam: 081267F0-08126818 THUMB
- * If the 16-bit field at the object's 0x3A offset is nonzero, queues the fixed overlay OAM entry.
- * The wrapper call overwrites the argument registers, so the typed function returns
- * the caller's values for them. The other arguments pass through unchanged unless the call sets them. */
+ * If the 16-bit field at the object's 0x3A offset is nonzero, queues the fixed overlay OAM entry. */
+
+AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u16 *extra_a, u32 table, u32 extra_b);
 
 /* Arguments of the fixed overlay OAM entry (the names say the role in the call). */
 static const u32 FIXED_OVERLAY_ANIM_ID = 0x43;      /* OAM animation ID: fixed overlay */
@@ -929,71 +913,28 @@ static const u32 FIXED_OVERLAY_SUBTYPE = 0xE;       /* subtype argument of the f
 static const u32 FIXED_OVERLAY_SORT_KEY = 0x11;     /* sort key argument of the fixed overlay entry */
 static const u32 FIXED_OVERLAY_FLAGS = 0x40000000u; /* flag argument of the fixed overlay entry */
 
-/* Results of queue_fixed_overlay_oam, ready for the adapter. */
-
-/* Sign bit of a 32-bit result (the N flag). */
-static const u32 SIGN_BIT = 0x80000000u;
-
-/* Value whose N and Z match a result: Z when z, N when n, else neither. */
-static u32 nz_value_from(bool z, bool n) {
-    if (z)
-        return 0;
-    if (n)
-        return SIGN_BIT;
-    return 1;
-}
-
-QueueFixedOverlayResult queue_fixed_overlay_oam(u32 arg_a, u32 arg_b, u32 arg_c,
-                                                       u32 arg_d, u32 object_addr,
-                                                       BattleObject *obj,
-                                                       u32 arg_e, u32 arg_f) {
-    QueueFixedOverlayResult out;
-    u16 pending_overlay = obj->Y16;   /* nonzero: the fixed overlay is still to be queued */
-
-    /* The wrapper call overwrites these, so return them as they came in. */
-    out.arg_d = arg_d;
-    out.object_addr = object_addr;
-    out.arg_e = arg_e;
-    out.arg_f = arg_f;
-
-    if (pending_overlay == 0) {
-        /* Nothing to queue: result 0, Z set and N clear. The other arguments pass through. */
-        out.status = 0;
-        out.aux_a = arg_a;
-        out.aux_b = arg_b;
-        out.aux_c = arg_c;
-        out.nz_source = 0;
-        return out;
-    }
-
-    /* Queue the fixed overlay entry, then pass on its results and flags. */
-    call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam res =
-        call_battle_queueAnimatedOamEntry_battle_queueFixedOverlayOam(
+void queue_fixed_overlay_oam(BattleObject *obj, u32 object_addr, u16 *anim_state) {
+    /* nonzero: the fixed overlay is still to be queued */
+    if (obj->Y16 != 0) {
+        queue_animated_oam_entry(
             FIXED_OVERLAY_ANIM_ID,
             FIXED_OVERLAY_SUBTYPE,
             0,
             FIXED_OVERLAY_SORT_KEY,
-            A_byte_8124A98,
+            anim_state,
             object_addr,
-            FIXED_OVERLAY_FLAGS,
-            A_byte_8124A9E);
-    out.status = res.status;
-    out.aux_a = res.aux_a;
-    out.aux_b = res.aux_b;
-    out.aux_c = res.aux_c;
-    out.nz_source = nz_value_from(res.z, res.n);
-    return out;
+            FIXED_OVERLAY_FLAGS);
+    }
 }
 
 /* Thin adapter for battle_queueFixedOverlayOam.
- * In: the argument registers (the object pointer is also passed as a typed pointer).
- * Out: the result registers, the restored registers, and N/Z. */
+ * The queueing code may read the entry setup from the registers, including the second
+ * overlay table, so those are loaded here and the caller's values are restored afterwards. */
 Next battle_queueFixedOverlayOam(void) {
-    QueueFixedOverlayResult res =
-        queue_fixed_overlay_oam(R1, R2, R3, R4, R5, G(BattleObject, R5), R6, R7);
-    R0 = res.status, R1 = res.aux_a, R2 = res.aux_b, R3 = res.aux_c;
-    R4 = res.arg_d, R5 = res.object_addr, R6 = res.arg_e, R7 = res.arg_f;
-    SET_FLAGS_NZ(res.nz_source);
+    u32 entry_r4 = R4, object_addr = R5, entry_r6 = R6, entry_r7 = R7;
+    R4 = A_byte_8124A98, R6 = FIXED_OVERLAY_FLAGS, R7 = A_byte_8124A9E;
+    queue_fixed_overlay_oam(G(BattleObject, R5), object_addr, G(u16, A_byte_8124A98));
+    R4 = entry_r4, R5 = object_addr, R6 = entry_r6, R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4165,7 +4106,7 @@ SubMenu *npc_run_flag_text(SubMenu *npc);
 npc_entry_regs npc_render_entry_rows_body(u32 entryR4, SubMenu *entryR5, u32 entryR6, u32 entryR7, Toolkit *toolkit);
 u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset);
 Rec_show_icon_sprites_state *show_icon_sprites(Rec_show_icon_sprites_state *state);
-u32 tick_unflagged_sub_flag_slots(u32 object);
+u32 tick_unflagged_sub_flag_slots(SubMenu *object);
 
 /* ---- typed function ---- */
 
@@ -4241,7 +4182,7 @@ static void init_battle_scene(SubMenu *state, u32 arena_param, u32 row_work_a, u
     npc_render_entry_rows_body(row_work_a, npc, row_work_b, A_eToolkit, &eToolkit);
     redraw_submenu_region(npc, 0);   /* the returned cell offset is not used */
     show_icon_sprites((Rec_show_icon_sprites_state *)npc);
-    tick_unflagged_sub_flag_slots((uintptr_t)npc);
+    tick_unflagged_sub_flag_slots(npc);
 }
 
 /* ---- thin adapter ---- */
@@ -4670,7 +4611,7 @@ Next emailMenu_sortMenuInputTick_8127BE4(void) {
 Rec_show_icon_sprites_state *show_icon_sprites(Rec_show_icon_sprites_state *state);
 void tick_field_tile_anim(SubMenu *entity);
 void queue_object_oam_entry_sub_8127FE4(SubMenu *object);
-u32 tick_unflagged_sub_flag_slots(u32 object);
+u32 tick_unflagged_sub_flag_slots(SubMenu *object);
 void run_all_update_handlers(void);
 EStructLastValues update_estruct_sprites(void);
 u32 screen_fade_active_flag(void);
@@ -4697,7 +4638,7 @@ static void run_closing_scene(SubMenu *work, SubMenu *work_address) {
     show_icon_sprites((Rec_show_icon_sprites_state *)work);
     tick_field_tile_anim(work_address);
     queue_object_oam_entry_sub_8127FE4(work_address);
-    tick_unflagged_sub_flag_slots((uintptr_t)work_address);
+    tick_unflagged_sub_flag_slots(work_address);
     run_all_update_handlers();
     update_estruct_sprites();
 
@@ -5428,32 +5369,38 @@ static inline void call_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 slot) {
 }
 
 enum {
-    SUB_FLAG_SLOT_SIZE = 0x20,     /* stride of the slot table at dword_2027590 */
-    SUB_FLAG_SLOT_ID_WORD = 0x18,  /* the slot's sub-flag id is this word's high half */
     SUB_FLAG_EVENT_BASE = 0x1DA0,  /* first event flag used for slot sub-flags */
     SUB_FLAG_MAX_SLOTS = 4
 };
 
+/* One entry of the slot table at dword_2027590; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x18];
+    u32 SubFlagWord;  /* the slot's sub-flag id is the high half */
+    u8 pad_1C[4];
+} SubFlagSlot;
+
 /* Tick each of the object's sub-flag animation slots (at most 4) whose event
- * flag is not set. Returns the object pointer, which is left unchanged. */
-u32 tick_unflagged_sub_flag_slots(u32 object) {
-    u32 first_slot = LD16(object + 0x24);
-    u32 slot_count = LD16(object + 0x1E);
+ * flag is not set. Returns the object address, which is left unchanged. */
+u32 tick_unflagged_sub_flag_slots(SubMenu *object) {
+    const SubMenu *menu = object;
+    const SubFlagSlot *slots = (const SubFlagSlot *)dword_2027590;
+    u32 first_slot = menu->CursorB;
+    u32 slot_count = menu->EntryCount;
 
     for (u32 i = 0; i < SUB_FLAG_MAX_SLOTS && i < slot_count; i++) {
-        u32 slot = A_dword_2027590 + (first_slot + i) * SUB_FLAG_SLOT_SIZE;
-        u32 sub_flag = LD32(slot + SUB_FLAG_SLOT_ID_WORD) >> 16;
+        u32 sub_flag = slots[first_slot + i].SubFlagWord >> 16;
 
-        /* Z set means the event flag is clear */
+        /* true means the event flag is clear */
         if (call_TestEventFlag_battle_checkSubFlags_8128280(sub_flag + SUB_FLAG_EVENT_BASE))
             call_battleObject_tickOamSubFlagAnimSlot_81282C0(i);
     }
-    return object;
+    return (uintptr_t)object;
 }
 
 /* battle_checkSubFlags_8128280(r5 = battle object) -> r5 */
 Next battle_checkSubFlags_8128280(void) {
-    R5 = tick_unflagged_sub_flag_slots(R5);
+    R5 = tick_unflagged_sub_flag_slots(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7126,9 +7073,9 @@ static inline void call_sprite_initSequentialIndices(SequentialTilemap *tilemap,
     init_sequential_indices(tilemap, first_tile, tile_gfx);
 }
 
-void fill_object_grid(u32 object, u16 value);
+void fill_object_grid(EventSceneGridObject *object, u16 value);
 /* generated wrapper: eventScene_fill3x3TileGrid_8129104 calls its typed function fill_object_grid directly (C values, no guest registers) */
-static inline void call_eventScene_fill3x3TileGrid_8129104(u32 object, u32 value) {
+static inline void call_eventScene_fill3x3TileGrid_8129104(EventSceneGridObject *object, u32 value) {
     fill_object_grid(object, (u16)value);
 }
 
@@ -7255,7 +7202,7 @@ void init_event_scene_state(SubMenu *scene) {
     /* Load the scene graphics and build its tilemaps. */
     call_init_loadEventGfxData();
     call_sprite_initSequentialIndices(G(SequentialTilemap, A_byte_201BB60), 0x9070, 0x6008E00);
-    call_eventScene_fill3x3TileGrid_8129104(A_byte_201BB60, 0x9060);
+    call_eventScene_fill3x3TileGrid_8129104((EventSceneGridObject *)byte_201BB60, 0x9060);
 
     /* Recreate the scene's sprite records. */
     call_battle_resetEStructRecords_8046664_init_eventSceneState();
@@ -7946,31 +7893,28 @@ Next subMenu_drawSelectedEntryText_81290A4(void) {
 }
 
 /* ── eventScene_fill3x3TileGrid_8129104 ── */
-/* Grid layout inside the object: 3 rows of 3 halfword cells.
- * Row stride is 0x1E bytes; the first cell is at object + 0x16 + 0x1C2.
- * The original pops r5 back from the stack on return, so R5 is left unchanged
- * (the loop counter is never visible to the caller). */
-#define GRID_ROWS        3
-#define GRID_COLS        3
-#define GRID_ROW_STRIDE  0x1E
-#define GRID_OFFSET      (0x16 + 0x1C2)
+/* The object holds a 3x3 grid of halfword cells; consecutive rows are 0x1E bytes apart. */
+enum {
+    GRID_ROWS = 3,
+    GRID_COLS = 3
+};
 
-/* Store the low 16 bits of `value` into every cell of the 3x3 grid. */
-void fill_object_grid(u32 object, u16 value) {
-    u32 row_start = object + GRID_OFFSET;
+
+
+/* Store `value` into every cell of the object's 3x3 grid, row by row. */
+void fill_object_grid(EventSceneGridObject *object, u16 value) {
+    EventSceneGridObject *scene = object;
+
     for (u32 row = 0; row < GRID_ROWS; row++) {
-        u32 cell = row_start;
         for (u32 col = 0; col < GRID_COLS; col++) {
-            ST16(cell, value);
-            cell += 2;
+            scene->Grid[row].Cells[col] = value;
         }
-        row_start += GRID_ROW_STRIDE;
     }
 }
 
 /* eventScene_fill3x3TileGrid_8129104(r0 = object, r1 = value). Leaves r0 and r4-r7 unchanged. */
 Next eventScene_fill3x3TileGrid_8129104(void) {
-    fill_object_grid(R0, (u16)R1);
+    fill_object_grid(G(EventSceneGridObject, R0), (u16)R1);
     RETURN_TO_CALLER();
 }
 

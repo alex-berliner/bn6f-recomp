@@ -3576,13 +3576,13 @@ static inline void call_object_setCoordinatesFromPanels_sub_80180EC(BattleObject
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_object_spawnDimmingCollisionRegion_result_sub_80180EC;
 /* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
-static inline call_object_spawnDimmingCollisionRegion_result_sub_80180EC call_object_spawnDimmingCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call_object_spawnDimmingCollisionRegion_result_sub_80180EC call_object_spawnDimmingCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(object_spawnDimmingCollisionRegion);
@@ -3640,7 +3640,7 @@ static MovementResult update_panel_movement(BattleObject *object) {
     u32 saved7 = R7;
     call_object_spawnDimmingCollisionRegion_result_sub_80180EC hit =
         call_object_spawnDimmingCollisionRegion(
-            panelX, panelY, element, 0, 0x06050001, (u32)(uintptr_t)object, damage, 3);
+            panelX, panelY, element, 0, 0x06050001, object, damage, 3);
     R4 = saved4;
     R6 = saved6;
     R7 = saved7;
@@ -4330,40 +4330,96 @@ Next object_freeCollisionData(void) {
 }
 
 /* ── object_applySelfCollision_8019F44 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, param_high, scratch; bool z, n, c, v; } call_battle_collisionSetPackedParam_result;
-/* register form: generated wrapper: battle_collisionSetPackedParam has no typed C interface yet */
-static inline call_battle_collisionSetPackedParam_result call_battle_collisionSetPackedParam(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_collisionSetPackedParam);
-    return (call_battle_collisionSetPackedParam_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PackedParamResult set_collision_packed_param(BattleObject *object, u32 low, u32 high);
 
 /* object_applySelfCollision_8019F44: 08019F44-08019F86 THUMB, bn6f asm00_2.s:22996
  *
  * Applies the packed bits of the object's SelfDamage halfword:
  *   bits 0-10: damage, kept in the field
  *   bit 15:    double the damage
- *   bit 14:    set StatusEffectBase = DAMAGE_PARALYZE_STATUS_EFFECT and HitModifierBase = 1
- *   bit 13:    call battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT13_TAG) and return its result
- *   bit 12:    call battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT12_TAG)
+ *   bit 14:    set StatusEffectBase to paralysis and HitModifierBase to 1
+ *   bit 13:    set the bug to inflict (SELF_DAMAGE_BIT13_BUG) and stop
+ *   bit 12:    set the bug to inflict (SELF_DAMAGE_BIT12_BUG)
  *
- * Flags: N, Z and C are reproduced exactly. V is not modeled: the original
- * leaves it as it was on entry on some paths, and SET_FLAGS_ADD cannot keep it,
- * so it is cleared here. */
-#define SELF_DAMAGE_MASK 0x7FF
-#define SELF_DAMAGE_DOUBLE_BIT 0x8000
-#define SELF_DAMAGE_STATUS_BIT 0x4000
-#define SELF_DAMAGE_PARAM_BIT13_TAG 0xF8
-#define SELF_DAMAGE_PARAM_BIT12_TAG 0xF7
-#define SELF_DAMAGE_PARAM_F8_BIT 0x2000
-#define SELF_DAMAGE_PARAM_F7_BIT 0x1000
-#define DAMAGE_PARALYZE_STATUS_EFFECT 0x10
+ * The overflow flag ends clear unless the bug setter's addition overflows. */
+enum {
+    SELF_DAMAGE_MASK = 0x7FF,
+    SELF_DAMAGE_DOUBLE_BIT = 0x8000,
+    SELF_DAMAGE_PARALYZE_BIT = 0x4000,
+    SELF_DAMAGE_BIT13_BUG_BIT = 0x2000,
+    SELF_DAMAGE_BIT12_BUG_BIT = 0x1000,
+    SELF_DAMAGE_BIT13_BUG = 0xF8,
+    SELF_DAMAGE_BIT12_BUG = 0xF7,
+    DAMAGE_PARALYZE_STATUS_EFFECT = 0x10,
+    BUG_PARAM_SET_RESULT = 0x12 /* what set_collision_packed_param's caller gets back */
+};
 #define ADDS_ALL_ONES 0xFFFFFFFFu
-#define ADDS_SIGN_BIT 0x80000000u
 
+/* Everything the self-damage resolution leaves for its caller. */
+typedef struct {
+    u32 value;          /* damage, 1 after paralysis, or the bug setter's result */
+    u32 bug_packed;     /* packed bug parameter, else the incoming high parameter */
+    u32 collision_addr; /* collision data the bug was written to, else the incoming value */
+    u32 flag_value;     /* value that gives the final N and Z */
+    bool carry;
+    bool overflow;
+} SelfDamageOutcome;
+
+/* Set the bug a hit inflicts and record what the setter leaves behind. */
+static void set_self_damage_bug(SelfDamageOutcome *outcome, u32 bug, u32 param_high, BattleObject *battle_object) {
+    PackedParamResult packed = set_collision_packed_param(battle_object, bug, param_high);
+
+    outcome->value = BUG_PARAM_SET_RESULT;
+    outcome->bug_packed = packed.packed;
+    outcome->collision_addr = (uintptr_t)packed.collisionData;
+    /* Carry and overflow of the setter's addition of the two parameters. */
+    outcome->carry = packed.packed < packed.highBits;
+    outcome->overflow = ((~(packed.highBits ^ bug) & (packed.highBits ^ packed.packed)) >> 31) != 0;
+}
+
+static SelfDamageOutcome resolve_self_damage(CollisionData *collision, u32 param_high, BattleObject *battle_object,
+                                             u32 collision_addr) {
+    u32 word = collision->SelfDamage;
+    u32 damage = word & SELF_DAMAGE_MASK;
+    SelfDamageOutcome outcome;
+
+    outcome.value = damage;
+    outcome.bug_packed = param_high;
+    outcome.collision_addr = collision_addr;
+    outcome.overflow = false;
+
+    /* Keep only the damage bits. */
+    collision->SelfDamage = damage;
+
+    /* Double the damage. */
+    if (word & SELF_DAMAGE_DOUBLE_BIT) {
+        outcome.value = collision->SelfDamage;
+        outcome.value += outcome.value;
+        collision->SelfDamage = outcome.value;
+    }
+
+    /* Status effect and hit modifier. */
+    if (word & SELF_DAMAGE_PARALYZE_BIT) {
+        collision->StatusEffectBase = DAMAGE_PARALYZE_STATUS_EFFECT;
+        collision->HitModifierBase = 1;
+        outcome.value = 1;
+    }
+
+    /* This bug ends the function with the setter's flags (nonzero, positive). */
+    if (word & SELF_DAMAGE_BIT13_BUG_BIT) {
+        set_self_damage_bug(&outcome, SELF_DAMAGE_BIT13_BUG, param_high, battle_object);
+        outcome.flag_value = 1;
+        return outcome;
+    }
+
+    if (word & SELF_DAMAGE_BIT12_BUG_BIT)
+        set_self_damage_bug(&outcome, SELF_DAMAGE_BIT12_BUG, param_high, battle_object);
+
+    /* The last bit test leaves the word shifted left by 21, with bit 11 as carry. */
+    outcome.flag_value = word << 21;
+    outcome.carry = (word >> 11) & 1;
+    return outcome;
+}
 
 /* Operands for ADDS a, b that give `sum` with carry-out `carry`.
  * N and Z come from sum, C from carry. */
@@ -4381,52 +4437,20 @@ static SelfCollisionResult self_collision_result(u32 result, u32 sum, bool carry
     return out;
 }
 
-SelfCollisionResult apply_self_collision(CollisionData *object, u32 param_high, u32 battle_object_addr) {
-    u32 word = object->SelfDamage;
-    u32 damage = word & SELF_DAMAGE_MASK;
-    u32 result = damage;
-
-    /* Keep only the damage bits. */
-    object->SelfDamage = damage;
-
-    /* Double the damage. */
-    if (word & SELF_DAMAGE_DOUBLE_BIT) {
-        result = damage + damage;
-        object->SelfDamage = result;
-    }
-
-    /* Status effect and hit modifier. */
-    if (word & SELF_DAMAGE_STATUS_BIT) {
-        object->StatusEffectBase = DAMAGE_PARALYZE_STATUS_EFFECT;
-        object->HitModifierBase = 1;
-        result = 1;
-    }
-
-    /* The callee's result and flags are returned as they are. */
-    if (word & SELF_DAMAGE_PARAM_F8_BIT) {
-        call_battle_collisionSetPackedParam_result call =
-            call_battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT13_TAG, param_high, battle_object_addr);
-        u32 sum = call.z ? 0 : (call.n ? ADDS_SIGN_BIT : 1u);
-        return self_collision_result(call.result, sum, call.c);
-    }
-
-    /* The callee's result is kept, then the shift sets the flags below. */
-    if (word & SELF_DAMAGE_PARAM_F7_BIT) {
-        call_battle_collisionSetPackedParam_result call =
-            call_battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT12_TAG, param_high, battle_object_addr);
-        result = call.result;
-    }
-
-    /* The final LSL #1 leaves the original word shifted left by 21 as the
-     * flag value, with C = bit 11 of the word. */
-    return self_collision_result(result, word << 21, (word >> 11) & 1);
+SelfCollisionResult apply_self_collision(CollisionData *object, u32 param_high, BattleObject *battle_object_addr) {
+    SelfDamageOutcome outcome =
+        resolve_self_damage(object, param_high, battle_object_addr, 0);
+    return self_collision_result(outcome.value, outcome.flag_value, outcome.carry);
 }
 
-/* Thin adapter: the object is the first argument, the other two are passed through. */
+/* Thin adapter: collision data, bug high parameter and battle object. */
 Next object_applySelfCollision_8019F44(void) {
-    SelfCollisionResult out = apply_self_collision(G(CollisionData, R0), R1, R5);
-    R0 = out.result;
-    SET_FLAGS_ADD(out.flag_operand_a, out.flag_operand_b);
+    SelfDamageOutcome outcome = resolve_self_damage(G(CollisionData, R0), R1, G(BattleObject, R5), R3);
+    R0 = outcome.value;
+    R1 = outcome.bug_packed;
+    R3 = outcome.collision_addr;
+    cpu.c = outcome.carry;
+    cpu.v = outcome.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -4513,7 +4537,7 @@ Next clearScratchBuffer_2034F60_8019FA4(void) {
 /* Self collision-type flag set while time is stopped */
 #define SELF_COLLISION_TIME_STOP_FLAG (1u << 16)
 
-SelfCollisionResult apply_self_collision(CollisionData *object, u32 param_high, u32 battle_object_addr);
+SelfCollisionResult apply_self_collision(CollisionData *object, u32 param_high, BattleObject *battle_object_addr);
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 TableEntryLookup lookup_table_entry_object_getTableEntry_801A0BA(u32 index, u32 sub_index);
@@ -4583,7 +4607,7 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(
     /* Finalize: apply the collision flags to the object, passing on the table
      * offset from the target lookup and the parent object */
     SelfCollisionResult applied =
-        apply_self_collision(out_ptr, target_lookup.offset, (uintptr_t)parent_addr);
+        apply_self_collision(out_ptr, target_lookup.offset, parent_addr);
 
     CollisionSetupResult result;
     result.status = applied.result;
@@ -7308,7 +7332,7 @@ static inline void call_battle_clearInvisFlashTimer_801A648_battleObject_process
     clear_invis_flash_timer(battle_object);
 }
 
-HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 
 #define BATTLE_FLAG_ACTIVE        0x1
 #define OBJECT_FLAG_SKIP_HITS     0x100
@@ -7359,7 +7383,7 @@ static void process_collision_results_battleObject_processCollisionResults_801A9
     tick_counter_timer(object);
     battle_object_clear_pending_hit_if_collision_processed(object);
     call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResults_801A9B8(object);
-    spawn_hit_effect((uintptr_t)object, incoming_value, false, false);
+    spawn_hit_effect(object, incoming_value, false, false);
 }
 
 /* battleObject_processCollisionResults_801A9B8: the battle object is in the
@@ -7398,7 +7422,7 @@ u32 total_panel_damage(BattleObject *object_ptr);
 void tick_counter_timer(BattleObject *battle_object);
 u32 battle_object_clear_pending_hit_if_collision_processed(BattleObject *battle_object);
 u32 clear_invis_flash_timer_keeping_r3(BattleObject *battle_object, u32 previous_r3);
-HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 
 #define BATTLE_FLAG_UPDATE_OBJECTS 0x1
 #define OBJECT_FLAG_SKIP_UPDATE    0x100
@@ -7458,7 +7482,7 @@ PerFrameUpdateResult run_per_frame_update(u32 unused_context, BattleObject *obje
     clear_invis_flash_timer_keeping_r3(object, 0);  /* the kept word is not needed */
 
     /* carry and overflow are only passed through, and no caller reads them */
-    spawn_hit_effect((uintptr_t)object, barrier_word, false, false);
+    spawn_hit_effect(object, barrier_word, false, false);
 
     return per_frame_result(object);
 }
@@ -7500,7 +7524,7 @@ u32 total_panel_damage(BattleObject *object_ptr);
 void tick_counter_timer(BattleObject *battle_object);
 u32 battle_object_clear_pending_hit_if_collision_processed(BattleObject *battle_object);
 u32 clear_invis_flash_timer(BattleObject *battle_object);
-HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 
 enum {
     BATTLE_FLAG_PROCESS_COLLISIONS = 1,
@@ -7557,7 +7581,7 @@ CollisionResultsRegs process_collision_results(u32 preserved_value, BattleObject
     tick_counter_timer(object);
     battle_object_clear_pending_hit_if_collision_processed(object);
     clear_invis_flash_timer(object);
-    spawn_hit_effect((uintptr_t)object, hit_effect_arg, false, false);
+    spawn_hit_effect(object, hit_effect_arg, false, false);
 
     return (CollisionResultsRegs){ preserved_value, (uintptr_t)object };
 }
@@ -7599,7 +7623,7 @@ u32 total_panel_damage(BattleObject *object_ptr);
 void tick_counter_timer(BattleObject *battle_object);
 u32 battle_object_clear_pending_hit_if_collision_processed(BattleObject *battle_object);
 u32 clear_invis_flash_timer(BattleObject *battle_object);
-HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 
 #define BATTLE_FLAG_COLLISION_ACTIVE 0x1     /* battle_getFlags: collision/status processing runs */
 #define OBJECT_FLAG_SKIP_TICK        0x100   /* object_getFlag: object skips this tick */
@@ -7651,7 +7675,7 @@ static void handle_collision_and_status_tick(BattleObject *object, u32 effect_ar
     battle_object_clear_pending_hit_if_collision_processed(object);
     clear_invis_flash_timer(object);
     /* carry and overflow are clear after the damage total */
-    spawn_hit_effect((uintptr_t)object, effect_arg, false, false);
+    spawn_hit_effect(object, effect_arg, false, false);
 }
 
 /* Entry point: processes the battle object in the object register; the removal
@@ -7950,7 +7974,7 @@ void run_object_ai(BattleObject *object);
 u32 check_anger_trigger(BattleObject *battle_object, u32 r2_in);
 u32 battle_object_clear_pending_hit_if_collision_processed(BattleObject *battle_object);
 u32 clear_invis_flash_timer(BattleObject *battle_object);
-HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 
 /* Navi stats that exempt the navi from the pending status effect. */
 enum {
@@ -8042,7 +8066,7 @@ static void handle_collision(BattleObject *obj, u32 hit_sound_arg, u32 alliance_
     clear_invis_flash_timer(obj);
 
     /* Spawn the hit-effect sprite. */
-    spawn_hit_effect((uintptr_t)obj, hit_sound_arg, false, false);
+    spawn_hit_effect(obj, hit_sound_arg, false, false);
 }
 
 Next battleObject_processCollisionResultsForPlayer_801AC6C(void) {
@@ -8177,7 +8201,7 @@ void remove_collision_data_object_removeCollisionData(BattleObject *object);
 BattleOverResult check_battle_over(void);
 u32 object_read_flags(BattleObject *object_addr);
 FinalDamageResult calc_final_damage(BattleObject *battleObject);
-HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 
 enum {
     BATTLE_FLAG_RESOLVE_HITS = 0x1,
@@ -8213,7 +8237,7 @@ void resolve_collision_hit_object_resolveCollisionHit(BattleObject *object,
                       (damage.statsBase ^ total_address)) >> 31) != 0;
 
     *last_hit_value = damage.lastValue;
-    spawn_hit_effect((uintptr_t)object, damage.lastValue, carry, overflow);
+    spawn_hit_effect(object, damage.lastValue, carry, overflow);
 }
 
 Next object_resolveCollisionHit(void) {

@@ -1116,27 +1116,12 @@ Next clearWord_e200AC1C(void) {
 }
 
 /* ── ProcessGFXTransferQueue ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_memory_80009CC_result;
-/* register form: generated wrapper: memory_80009CC has no typed C interface yet */
-static inline call_memory_80009CC_result call_memory_80009CC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(memory_80009CC);
-    return (call_memory_80009CC_result){ R4 };
-}
-
-typedef struct { u32 r4; } call_memory_80009FC_result;
-/* register form: generated wrapper: memory_80009FC has no typed C interface yet */
-static inline call_memory_80009FC_result call_memory_80009FC(u32 r0, u32 r4) {
-    R0 = r0;
-    R4 = r4;
-    GUEST_CALL(memory_80009FC);
-    return (call_memory_80009FC_result){ R4 };
-}
+void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 control);
+void wait_for_selected_dma_channels(u32 channel_mask);
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
 void clear_gfx_transfer_queue_count(void);
 /* generated wrapper: clearWord_e200AC1C calls its typed function clear_gfx_transfer_queue_count directly (C values, no guest registers) */
@@ -1144,22 +1129,14 @@ static inline void call_clearWord_e200AC1C(void) {
     clear_gfx_transfer_queue_count();
 }
 
-/* One queued graphics transfer: 5 words, 0x14 bytes each */
-#define GFX_XFER_SRC        0x00
-#define GFX_XFER_DEST       0x04
-#define GFX_XFER_SIZE       0x08    /* in bytes */
-#define GFX_XFER_DMA_ARG    0x0C    /* extra argument for the DMA copy */
-#define GFX_XFER_MODE       0x10    /* < 1: DMA; 1..4: CopyBytes/Halfwords/Words/ByEightWords */
-#define GFX_XFER_ENTRY_SIZE 0x14
-
-/* register form: calls a copy routine through CopyJumpTable8000AA8 (an address, not a name) */
-static void call_copy_routine(u32 routine, u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    R3 = routine;
-    GUEST_CALL_ADDR(routine);
-}
+/* How a queued transfer is carried out: below 1 is DMA, the others pick a CPU copy routine */
+enum {
+    GFX_XFER_COPY_BYTES = 1,
+    GFX_XFER_COPY_HALFWORDS = 2,
+    GFX_XFER_COPY_WORDS = 3,
+    GFX_XFER_COPY_EIGHT_WORDS = 4,
+    GFX_XFER_DMA_CHANNEL = 3
+};
 
 /* Run every queued graphics transfer, then clear the queue. */
 static void process_gfx_transfer_queue(void) {
@@ -1169,18 +1146,35 @@ static void process_gfx_transfer_queue(void) {
     while (--remaining >= 0) {
         u32 src  = entry->unk_00;
         u32 dest = entry->unk_04;
-        u32 size = entry->unk_08;
+        u32 size = entry->unk_08;   /* in bytes */
         s32 mode = entry->unk_10;
 
-        if (mode < 1) {
-            /* DMA transfer by words */
-            u32 dma_arg = entry->unk_0C;
-            call_memory_80009CC_result dma = call_memory_80009CC(src, dest, size >> 2, 3, dma_arg);
-            call_memory_80009FC(8, dma.r4);
+        if (mode < GFX_XFER_COPY_BYTES) {
+            /* DMA transfer by words: the entry's control bits are combined with the word count */
+            u32 control_bits = entry->unk_0C;
+            dma_program_channel(GFX_XFER_DMA_CHANNEL, src, dest, control_bits, size >> 2);
+            wait_for_selected_dma_channels(1 << GFX_XFER_DMA_CHANNEL);
         } else {
             /* CPU copy using the routine chosen by mode */
-            u32 routine = CopyJumpTable8000AA8[(mode - 1)];
-            call_copy_routine(routine, src, dest, size);
+            switch (mode) {
+            case GFX_XFER_COPY_BYTES:
+                copy_bytes_backward(entry->SourceBytes, entry->DestBytes, size);
+                break;
+            case GFX_XFER_COPY_HALFWORDS:
+                copy_halfwords_CopyHalfwords(src, dest, size);
+                break;
+            case GFX_XFER_COPY_WORDS:
+                copy_words_CopyWords(src, dest, size);
+                break;
+            case GFX_XFER_COPY_EIGHT_WORDS:
+                /* the last argument is the routine's own address, as taken from the table */
+                copy_by_eight_words_CopyByEightWords(src, dest, size,
+                                                     CopyJumpTable8000AA8[mode - 1]);
+                break;
+            default:
+                /* past the end of the copy routine table: never queued */
+                break;
+            }
         }
         entry += 1;
     }
@@ -1188,11 +1182,9 @@ static void process_gfx_transfer_queue(void) {
     call_clearWord_e200AC1C();
 }
 
-/* ProcessGFXTransferQueue(void) -> (no results; r4/r8/r9 end as on entry) */
+/* ProcessGFXTransferQueue(void) -> (no results) */
 Next ProcessGFXTransferQueue(void) {
-    u32 saved_r4 = R4;   /* the original pushes/pops r4; the DMA wrapper changes it */
     process_gfx_transfer_queue();
-    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -5159,107 +5151,82 @@ Next sprite_QueueAnimFrameGfxUpload_8001C44(void) {
 }
 
 /* ── gfx_renderAnimTileSheet_8001C94 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void copy_words_8(const u32 *src, u32 *dst);
+void reorder_eight_words(const u32 *src, u32 *dst);
+void copy_words_reversed(u32 *src, u32 *dst);
+RotateTileResult rotate_tile_180(u32 *src, u32 *dest);
 
-/* Result of rendering one animation frame: the C/V flags left by the DMA
- * queue call, plus the entry values of r4/r7 (the original saves them on
- * the stack at entry and pops them back right before returning). */
-struct gfx_anim_result {
-    u32 saved_r4;
-    u32 saved_r7;
-    bool c;
-    bool v;
+/* One frame of a tile sheet animation, layout as this function uses it. */
+typedef struct {
+    const u16 *tiles;   /* tile descriptors of the frame */
+} AnimTileSheetFrame;
+
+enum {
+    TILE_INDEX_MASK = 0x3FF,    /* low 10 bits of a descriptor: tile number */
+    TILE_TYPE_SHIFT = 10,       /* top 6 bits of a descriptor: decoder type */
+    TILE_BYTES_SHIFT = 5,       /* 32 bytes per 8x8 4bpp tile */
+    TILE_WORDS = 8,
+
+    /* decoder types, as byte offsets into the original's jump table */
+    TILE_COPY = 0,
+    TILE_FLIP_HORIZONTAL = 4,
+    TILE_FLIP_VERTICAL = 8,
+    TILE_ROTATE_180 = 0xC
 };
 
-/* register form: each tile's decoder is reached through a jump table with
- * mov lr, pc / bx r0, which no wrapper covers. The callee sees the handler's
- * own address in r0, the u16 entry's byte offset in r1, the type index *4 in
- * r2, the tile byte offset in r3, the source tile pointer in r4, the scratch
- * destination in r5, the entry list in r6 and the anim state in r7. */
-static void call_tile_handler(u32 handler, u32 entry_byte_off, u32 type_x4,
-                              u32 tile_off, u32 tile_src, u32 scratch_dest,
-                              u32 entry_list, u32 state) {
-    R0 = handler;
-    R1 = entry_byte_off;
-    R2 = type_x4;
-    R3 = tile_off;
-    R4 = tile_src;
-    R5 = scratch_dest;
-    R6 = entry_list;
-    R7 = state;
-    GUEST_CALL_ADDR(handler);
-}
+/* Render one frame of a GFX animation tile sheet: walk the frame's tile
+ * descriptor list, decode each tile by its type into the slot's EWRAM scratch
+ * buffer, then queue a word-aligned copy of the whole scratch sheet to the
+ * state's destination. */
+static void render_anim_tile_sheet(const AnimTileSheetFrame *frame, GFXAnimState *state) {
+    const u16 *tiles = frame->tiles;
 
-/* Render one frame of a GFX animation tile sheet: walk the frame's u16 tile
- * descriptor list, let the per-type handler decode each 32-byte tile into the
- * slot's EWRAM scratch buffer, then queue a word-aligned copy of the whole
- * scratch sheet to the state's destination region.
- * anim_data = *GFXAnimDataNext, state = *GFXAnimState. */
-static struct gfx_anim_result render_anim_tile_sheet(u32 *anim_data, GFXAnimState *state,
-                                                     u32 entry_r4, u32 entry_r7) {
-    /* u16 tile descriptors of the frame to draw */
-    u32 entry_list = *anim_data;
-
-    /* EWRAM scratch buffer selected by the state's Param3 slot index */
-    u32 slot = state->Param3;
-    u32 scratch = (u32)(uintptr_t)off_8001AB8[slot];
+    /* EWRAM scratch buffer selected by the state's slot index */
+    u32 *scratch = off_8001AB8[state->Param3];
 
     /* base address of this animation's tile graphics */
-    u32 tile_base = state->ScriptParam0;
+    u8 *tile_base = state->ScriptParam0Bytes;
 
-    u32 entry_count = state->CopyCount;
-    u32 list_bytes = entry_count << 1;
-
-    /* The original only tests the offset after the first pass, so the body
-     * always runs once even when the entry list is empty. */
-    u32 byte_off = 0;
+    /* The body always runs once, even when the descriptor list is empty. */
+    s32 i = 0;
     do {
-        u32 entry = LD16(entry_list + byte_off);
-        u32 tile_off = (entry & 0x3FF) << 5;    /* low 10 bits: tile, 32 bytes each */
-        u32 type_x4 = (entry >> 10) << 2;       /* top 6 bits: decoder type */
+        u16 descriptor = tiles[i];
+        u32 tile_offset = (descriptor & TILE_INDEX_MASK) << TILE_BYTES_SHIFT;
+        u32 type_offset = (descriptor >> TILE_TYPE_SHIFT) << 2;
+        u32 *tile = (u32 *)(tile_base + tile_offset);
 
-        call_tile_handler(off_8001CEC[type_x4 / sizeof(*off_8001CEC)], byte_off, type_x4,
-                          tile_off, tile_base + tile_off, scratch,
-                          entry_list, (u32)(uintptr_t)state);
+        switch (type_offset) {
+        case TILE_COPY:
+            copy_words_8(tile, scratch);
+            break;
+        case TILE_FLIP_HORIZONTAL:
+            reorder_eight_words(tile, scratch);
+            break;
+        case TILE_FLIP_VERTICAL:
+            copy_words_reversed(tile, scratch);
+            break;
+        case TILE_ROTATE_180:
+            rotate_tile_180(tile, scratch);
+            break;
+        default: /* no decoder: outside the table */
+            break;
+        }
 
-        scratch += 0x20;    /* one tile (32 bytes) of scratch per entry */
-        byte_off += 2;
-    } while ((s32)byte_off < (s32)list_bytes);
+        scratch += TILE_WORDS;
+        i++;
+    } while (i < state->CopyCount);
 
-    /* Queue the copy of the finished scratch sheet. The original re-reads the
-     * slot index here, so a handler may have updated the state in the meantime. */
-    u32 copy_src = (u32)(uintptr_t)off_8001AB8[state->Param3];
-    u32 copy_dest = state->Param1;
-    u32 copy_size = state->CopyCount << 5;
-
-    call_QueueEightWordAlignedGFXTransfer_result dma =
-        call_QueueEightWordAlignedGFXTransfer(copy_src, copy_dest, copy_size);
-
-    struct gfx_anim_result out;
-    out.saved_r4 = entry_r4;
-    out.saved_r7 = entry_r7;
-    out.c = dma.c;
-    out.v = dma.v;
-    return out;
+    /* Queue the copy of the finished sheet. The slot index is read again, as
+     * in the original. */
+    queue_eight_word_transfer((uintptr_t)off_8001AB8[state->Param3],
+                              state->Param1,
+                              state->CopyCount << TILE_BYTES_SHIFT);
 }
 
-/* gfx_renderAnimTileSheet_8001C94(r0 = *GFXAnimDataNext, r7 = *GFXAnimState)
- * -> c, v from the queued DMA transfer; r4/r7 preserved. */
+/* gfx_renderAnimTileSheet_8001C94(r0 = *GFXAnimDataNext, r7 = *GFXAnimState) */
 Next gfx_renderAnimTileSheet_8001C94(void) {
-    struct gfx_anim_result res = render_anim_tile_sheet(G(u32, R0), G(GFXAnimState, R7), R4, R7);
-    R4 = res.saved_r4;
-    R7 = res.saved_r7;
-    cpu.c = res.c;
-    cpu.v = res.v;
+    render_anim_tile_sheet(G(AnimTileSheetFrame, R0), G(GFXAnimState, R7));
     RETURN_TO_CALLER();
 }
 

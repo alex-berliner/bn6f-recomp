@@ -1322,14 +1322,14 @@ static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_sub_800F3
  * three per-actor-type handler tables in off_800F3C0, then the entry for the object's
  * AI index. Whatever the handler leaves in r3-r12 goes back to the caller unchanged.
  * r4, r5, r7 and r8 are handed through to the handler as they came in. */
-void dispatch_actor_ai_handler(u32 r4Arg, u32 battleObject, u32 r7Arg, u32 r8Arg) {
-    call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(A_off_800F3C0, r4Arg, battleObject,
+void dispatch_actor_ai_handler(u32 r4Arg, BattleObject *battleObject, u32 r7Arg, u32 r8Arg) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(A_off_800F3C0, r4Arg, (u32)(uintptr_t)battleObject,
                                                       r7Arg, r8Arg);
 }
 
 /* battleObject_dispatchAiHandler_800F3B0(r4, r5 = battle object, r7, r8) -> r3-r12 as left by the handler */
 Next battleObject_dispatchAiHandler_800F3B0(void) {
-    dispatch_actor_ai_handler(R4, R5, R7, R8);
+    dispatch_actor_ai_handler(R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -4472,15 +4472,7 @@ Next countActiveNaviBonuses_800FE52(void) {
 }
 
 /* ── battleObject_initAIData_800FEEC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_initAIData_800FEEC;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_initAIData_800FEEC call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_initAIData_800FEEC){ R0, R1, R6 };
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
 u32 get_battle_mode(void);
 /* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
@@ -4494,70 +4486,55 @@ static inline void call_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, AIData *ai) {
     set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(new_pwr, ai);
 }
 
-/* Table-row layout: 6 bytes per row of battleAiDataTable_8020354. */
-#define AI_TABLE_ROW_SIZE          6
-#define ROW_NAVI_BONUS_INDEX       0
-#define ROW_APWR_ATK               1
-#define ROW_BBUTTON                2
-#define ROW_BEAST_ARG              3
-#define ROW_BLEFT_ABILITY          4
-#define ROW_BEAST_OUT_APWR_ATK     5
+enum {
+    /* NaviStats byte offsets */
+    NAVI_STAT_TABLE_SELECT   = 0x2C,  /* non-zero: AI data comes from that table row */
+    NAVI_STAT_BONUS_MODE     = 0x44,  /* navi bonus index, read only in the bonus battle mode */
+    NAVI_STAT_B_BUTTON       = 0x04,
+    NAVI_STAT_BEAST_ARG      = 0x05,  /* held power-attack id */
+    NAVI_STAT_A_POWER_ATTACK = 0x39,
+    NAVI_STAT_B_LEFT_ABILITY = 0x07,
 
-/* Navi-stat ids passed to GetBattleNaviStatsByte_AllianceFromBattleObject. */
-#define NAVI_STAT_TABLE_SELECT     0x2C  /* non-zero: AI data comes from a table row */
-#define NAVI_STAT_BONUS_MODE       0x44  /* read only in battle mode 9 */
-#define NAVI_STAT_B_BUTTON         0x04
-#define NAVI_STAT_BEAST_ARG        0x05
-#define NAVI_STAT_A_POWER_ATTACK   0x39
-#define NAVI_STAT_B_LEFT_ABILITY   0x07
+    BATTLE_MODE_BONUS        = 9,
+    AI_UNSET                 = 0xFF
+};
 
-#define BATTLE_MODE_BONUS          9
-#define AI_UNSET                   0xFF
-
-/* Fill AI data from individual navi stats (table select stat was zero). */
-static void ai_init_from_navi_stats(BattleObject *battleObject, AIData *aiData_addr) {
-    AIData *aiData = aiData_addr;
-    u32 naviBonusIndex = AI_UNSET;
+/* Fill the AI data from the live navi stats of the object's side. */
+static void ai_init_from_navi_stats(BattleObject *battleObject, AIData *aiData) {
+    u8 naviBonusIndex = AI_UNSET;
     if (call_GetBattleMode_battleObject_initAIData_800FEEC() == BATTLE_MODE_BONUS)
-        naviBonusIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_BONUS_MODE, battleObject).r0;
+        naviBonusIndex = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_BONUS_MODE);
     aiData->NaviBonusIndex = naviBonusIndex;
 
-    aiData->BButton = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_B_BUTTON, battleObject).r0;
+    aiData->BButton = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_B_BUTTON);
 
     call_ai_setBeastOutPwrAtk_800FFAA(
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_BEAST_ARG, battleObject).r0,
-        aiData_addr);
+        get_alliance_navi_stats_byte(battleObject, NAVI_STAT_BEAST_ARG),
+        aiData);
 
-    aiData->APwrAtk = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_A_POWER_ATTACK, battleObject).r0;
-    aiData->BLeftAbility = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_B_LEFT_ABILITY, battleObject).r0;
+    aiData->APwrAtk = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_A_POWER_ATTACK);
+    aiData->BLeftAbility = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_B_LEFT_ABILITY);
     aiData->BeastOutAPwrAtk = AI_UNSET;
 }
 
-/* Fill AI data from one 6-byte row of the table at battleAiDataTable_8020354. */
-static void ai_init_from_table_row(Rec_ai_init_from_table_row_row *row, AIData *aiData_addr) {
-    AIData *aiData = aiData_addr;
+/* Fill the AI data from one row of the ROM template table. */
+static void ai_init_from_table_row(Rec_ai_init_from_table_row_row *row, AIData *aiData) {
     aiData->NaviBonusIndex = row->unk_00;
     aiData->APwrAtk = row->unk_01;
     aiData->BButton = row->unk_02;
-    call_ai_setBeastOutPwrAtk_800FFAA(row->unk_03, aiData_addr);
+    call_ai_setBeastOutPwrAtk_800FFAA(row->unk_03, aiData);
     aiData->BLeftAbility = row->unk_04;
     aiData->BeastOutAPwrAtk = row->unk_05;
 }
 
 /* Initialise the AI data block of one battle object.
- * entryR4 is the caller's r4; the original restores it from the stack, so it is returned unchanged. */
+ * entryR4 is the caller's value, which the original saves and restores, so it is returned unchanged. */
 u32 battleObject_initAIData(BattleObject *battleObject, u32 entryR4) {
     AIData *aiData = battleObject->AIDataPtr;
-    u32 tableIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-        NAVI_STAT_TABLE_SELECT, battleObject).r0;
+    u32 tableIndex = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_TABLE_SELECT);
 
     if (tableIndex != 0)
-        ai_init_from_table_row(G(Rec_ai_init_from_table_row_row, A_battleAiDataTable_8020354 + tableIndex * AI_TABLE_ROW_SIZE), aiData);
+        ai_init_from_table_row(&battleAiDataTable_8020354[tableIndex], aiData);
     else
         ai_init_from_navi_stats(battleObject, aiData);
 
@@ -9799,7 +9776,7 @@ Next BasicBattleObjectInitialize(void) {
 }
 
 /* ── basicHandleBattleObjectDamage_801156A ── */
-HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(BattleObject *battleObject);
 SpritePaletteInfo clear_final_palette(ObjectHeader *header);
 FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
@@ -9892,7 +9869,7 @@ static DamageOutcome apply_collision_damage(u32 kind, u32 spawnArg2, BattleObjec
     FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE total;
     u32 damage;
 
-    spawn_hit_effect((uintptr_t)object, spawnArg2, carry, overflow);
+    spawn_hit_effect(object, spawnArg2, carry, overflow);
     total = calc_final_damage_from_panel_damage(object);
     damage = total.finalDamage;
     *lastDataAddress = total.collisionData;

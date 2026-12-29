@@ -2478,11 +2478,7 @@ Next nullsub_60(void) {
 /* Tables used to look up a map's data, split by world:
  *  - descriptor tables: [map_group][map_number] -> MapBGDescriptor
  *  - callback tables:   [map_group][map_number] -> 3 function pointers   */
-#define REAL_WORLD_CALLBACK_TABLE realWorldMapCallbackTable /* [*const [[*const Fn; 3]]; REAL_WORLD_NUM_GROUPS] */
-#define INTERNET_CALLBACK_TABLE   internetMapCallbackTable /* Nullable<[*const [[*const Fn; 3]]>; INTERNET_NUM_GROUPS] */
 
-/* Per-map callbacks stored in the map tiles state (three function pointers). */
-#define MAP_CALLBACK_ENTRY_SIZE 12
 
 /* Set up eMapTilesState200be70 for the given map: resolve the map's BG
  * descriptor (from the real-world or internet table, depending on the map
@@ -2491,40 +2487,35 @@ Next nullsub_60(void) {
  * tilemap will be decompressed into. */
 void init_map_tiles_state(u32 map_group, u32 map_number) {
     Rec_init_map_tiles_state_descriptor *const *descriptor_table;
-    u32 *callback_table;
+    const MapCallbacks *const *callback_table;
 
     if (map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world maps: both tables are always present. */
         descriptor_table = realWorldMapBgDescriptors_80329A8;
-        callback_table = G(u32, A_realWorldMapCallbackTable);
+        callback_table = realWorldMapCallbackTable;
     } else {
         /* Internet maps use their own table set, indexed from 0. */
         descriptor_table = internetMapBgDescriptors_80329C4;
-        callback_table = G(u32, A_internetMapCallbackTable);
+        callback_table = internetMapCallbackTable;
         map_group -= INTERNET_MAP_GROUP_START;
     }
 
-    Rec_init_map_tiles_state_descriptor *descriptor = (Rec_init_map_tiles_state_descriptor *)((u8 *)descriptor_table[map_group]
-                   + map_number * oMapBGDescriptor_Size);
-    eMapTilesState200be70.MapBGDescriptorPtr = (u32)(uintptr_t)descriptor;
+    Rec_init_map_tiles_state_descriptor *descriptor = &descriptor_table[map_group][map_number];
+    eMapTilesState200be70.MapBGDescriptorPtr = (uintptr_t)descriptor;
 
-    /* The entry holds three consecutive 32-bit callback pointers; copy each
-     * one into its matching state field, in order. */
-    u32 *callbacks = G(u32, callback_table[map_group]
-                  + map_number * MAP_CALLBACK_ENTRY_SIZE);
-    for (u32 i = 0; i < 3; i++) {
-        ST32(A_eMapTilesState200be70 + oMapTilesState200be70_PutTileCallback + i * 4,
-             callbacks[i]);
-    }
+    /* Copy the map's three callbacks into the state, in order. */
+    const MapCallbacks *callbacks = &callback_table[map_group][map_number];
+    eMapTilesState200be70.PutTileCallback = callbacks->PutTile;
+    eMapTilesState200be70.MapLoadCallback = callbacks->MapLoad;
+    eMapTilesState200be70.RedrawWindowCallback = callbacks->RedrawWindow;
 
     Rec_init_map_tiles_state_tilemap *tilemap = descriptor->unk_08;
-    u32 decomp_buffer = A_eDecompBuffer2013A00;
 
     eMapTilesState200be70.MapWidth = tilemap->unk_00;
     eMapTilesState200be70.MapHeight = tilemap->unk_01;
     eMapTilesState200be70.PalettePtr = descriptor->unk_04;
     eMapTilesState200be70.TilesetPtr = descriptor->unk_00;
-    eMapTilesState200be70.TilemapPtr = G(TilemapHeader, decomp_buffer);
+    eMapTilesState200be70.TilemapPtr = (TilemapHeader *)eDecompBuffer2013A00;
 }
 
 /* initMapTilesState_803037c(r0 = map_group, r1 = map_number) -> ()
@@ -3520,18 +3511,7 @@ Next npc_freeAllObjectsThenSpawnObjectsFromList(void) {
 }
 
 /* ── npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 position, movement; OverworldNPCObject *object; } call_SpawnOverworldNPCObject_result;
-/* register form: generated wrapper: SpawnOverworldNPCObject has no typed C interface yet */
-static inline call_SpawnOverworldNPCObject_result call_SpawnOverworldNPCObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldNPCObject);
-    return (call_SpawnOverworldNPCObject_result){ R3, R4, G(OverworldNPCObject, R5) };
-}
+OverworldNPCObject *spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement);
 
 /* The caller's values that are handed back unchanged after the spawn. */
 
@@ -3542,9 +3522,9 @@ static inline call_SpawnOverworldNPCObject_result call_SpawnOverworldNPCObject(u
 npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_script, u32 anim_script,
                                                           u32 position, u32 movement) {
     npc_spawn_caller_values caller_values = { first_value, which_script, anim_script };
-    call_SpawnOverworldNPCObject_result spawn =
-        call_SpawnOverworldNPCObject(0, which_script, anim_script, position, movement);
-    OverworldNPCObject *npc = spawn.object;
+    /* The script selector and script pointer fill the x and y arguments; the NPC script
+     * overwrites the coordinates later. */
+    OverworldNPCObject *npc = spawn_overworld_npc(0, which_script, anim_script, position, movement);
 
     if (npc != NULL) {
         npc->WhichNPCScript = which_script;
@@ -4719,19 +4699,19 @@ void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Re
 /* Clear two words of the screen position block at dword_200F3E0, then project
  * the world position into it for the given view owner.
  * Returns the address of the block. */
-u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner) {
+SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner) {
     SpriteScreenBox *screenBox = (SpriteScreenBox *)dword_200F3E0;
 
     screenBox->worldOffsetX = 0;
     screenBox->worldOffsetY = 0;
 
     sprite_worldToScreenPos(screenBox, viewOwner, worldPos);
-    return A_dword_200F3E0;
+    return (SpriteScreenBox *)dword_200F3E0;
 }
 
 /* sub_8031122(r0 = world position, r5 = view owner) -> r0 = screen position block */
 Next sub_8031122(void) {
-    R0 = reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
+    R0 = (u32)(uintptr_t)reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4774,7 +4754,7 @@ void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Re
 /* Scroll accumulator update: store the offset between the source block and its
  * scroll reference, then convert the source position to screen coordinates.
  * Returns the address of the scroll work area. */
-u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner) {
+SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner) {
     s32 dx, dy;
 
     /* Offset between the source block and the scroll reference, per axis. */
@@ -4793,14 +4773,14 @@ u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, Sprite
     }
 
     sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner, srcBlock);
-    return A_dword_200F3E0;
+    return (SpriteScreenBox *)dword_200F3E0;
 }
 
 /* battle_scrollAccumulateStep_8031176(r0 = source block, r5 = view owner) -> r0 = scroll work area */
 Next battle_scrollAccumulateStep_8031176(void) {
     /* Hold the return address across the call. */
     u32 returnAddr = LR;
-    R0 = scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
+    R0 = (u32)(uintptr_t)scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
     LR = returnAddr;
     RETURN_TO_CALLER();
 }
@@ -4813,7 +4793,7 @@ void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Re
  * delta (a diagonal move, with both axes nonzero, is dropped), then convert the
  * object's world position to screen coordinates in the shared sprite state.
  * Returns the address of that sprite state. */
-u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner) {
+SpriteScreenBox *update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner) {
     dword_200F3F8 = obj->unk_00 - obj->unk_0C;
     dword_200F3FC = obj->unk_04 - obj->unk_10;
 
@@ -4829,120 +4809,69 @@ u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwne
     }
 
     sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner, obj);
-    return A_dword_200F3E0;
+    return (SpriteScreenBox *)dword_200F3E0;
 }
 
 /* scroll_updateObjectDelta_80311B6(r0 = object position record, r5 = view owner) -> r0 = sprite state address */
 Next scroll_updateObjectDelta_80311B6(void) {
-    R0 = update_scroll_delta(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
+    R0 = (u32)(uintptr_t)update_scroll_delta(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80311F4 ── */
-/* register form: calls sub_8031122 with current R0,R1,R2; no typed C interface yet */
-static void call_8031122(void) {
-    GUEST_CALL(sub_8031122);
-}
+SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
+SpriteScreenBox *update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
+SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
-/* register form: calls battleObject_isHitByPanelRectangle_8031570(r2=0,r3=0x20,r4=0x20,r5=0); no typed C interface yet */
-static u32 call_8031570(void) {
-    R2 = 0; R4 = 0x20; R3 = 0x20; R5 = 0;
-    GUEST_CALL(battleObject_isHitByPanelRectangle_8031570);
-    return R0;
-}
-
-/* register form: calls scroll_updateObjectDelta_80311B6 with current R0,R5; no typed C interface yet */
-static void call_80311B6(void) {
-    GUEST_CALL(scroll_updateObjectDelta_80311B6);
-}
-
-/* register form: calls battleObject_segmentHitTestOffset_8030E14(r2=0,r3=0x20,r4=0x20,r5=0,r6=1); no typed C interface yet */
-static void call_8030E14(void) {
-    R2 = 0; R4 = 0x20; R3 = 0x20; R5 = 0; R6 = 1;
-    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
-}
-
-/* register form: calls camera_moveByDelta_80310B0; no typed C interface yet */
-static void call_camera_moveByDelta(s32 dx, s32 dy) {
-    R0 = (u32)dx; R1 = (u32)dy;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-}
-
-/* "neg ; lsr #1 ; neg" on a signed value, matching the original's bit pattern. */
-static s32 neg_lsr1_neg(s32 v) {
-    u32 a = 0u - v;
-    a >>= 1;
-    return 0u - a;
-}
+enum {
+    HIT_AREA_SIZE = 0x20,         /* extent of the diagonal line used by both hit tests */
+    SEGMENT_HIT_MODE = 1,         /* mode of the segment/line crossing test */
+    CAMERA_NUDGE_DONE_FLAGS = 3   /* bits 0 and 1, set whether or not there was a hit */
+};
 
 typedef struct {
-    u32 r0, r1, r2, r5, r12;
-} S119F4Out;
+    CameraDeltaResult camera;     /* left by the camera move, all zero when nothing was hit */
+    u32 flags;
+} CameraNudgeResult_sub_80311F4;
 
-/* register form: the callees (notably scroll_updateObjectDelta_80311B6, and sub_8031122) write through
- * their R0 pointer into the saved {r0-r2,r5} stack frame, so we must use the real
- * guest stack to reproduce the exact memory writes and the final popped values
- * of R0/R1/R2/R5. R12 is intentionally not pushed, matching the original. */
-static S119F4Out sub_80311F4_body(void) {
-    /* push {lr}; push {r0-r2,r5} */
-    SP -= 4;
-    ST32(SP, LR);
-    SP -= 16;
-    ST32(SP,     R0);
-    ST32(SP + 4, R1);
-    ST32(SP + 8, R2);
-    ST32(SP + 12, R5);
+/* "neg ; lsr #1 ; neg" on the crossing offset, matching the original's bit pattern. */
+static u32 neg_lsr1_neg(u32 value) {
+    return 0u - ((0u - value) >> 1);
+}
 
-    call_8031122();
+/* Project the position to the screen and, if it is past the hit line, nudge the
+ * camera by half of the crossing offset of its latest movement. */
+static CameraNudgeResult_sub_80311F4 nudge_camera_on_panel_hit(Rec_scroll_accumulate_step_srcBlock *position,
+                                                   SpriteViewOwner *viewOwner,
+                                                   u32 carriedValue, u32 flags) {
+    CameraNudgeResult_sub_80311F4 result;
+    SpriteScreenBox *screenPos = reset_and_project_sprite(position, viewOwner);
 
-    call_8031570();
-    R3 = 0;
-    SET_FLAGS_CMP(R0, 0u);
-    if (!ZERO_FLAG()) {
-        /* pop {r0-r2,r5}, then push {r0-r2,r5} again (net SP unchanged;
-         * the frame sits in the same memory so callee writes through R0
-         * land in it, matching the original). */
-        R0 = LD32(SP);
-        R1 = LD32(SP + 4);
-        R2 = LD32(SP + 8);
-        R5 = LD32(SP + 12);
-        SP += 16;
-        SP -= 16;
-        ST32(SP,     R0);
-        ST32(SP + 4, R1);
-        ST32(SP + 8, R2);
-        ST32(SP + 12, R5);
-
-        call_80311B6();
-        call_8030E14();
-        s32 dx = neg_lsr1_neg((s32)R0);
-        s32 dy = neg_lsr1_neg((s32)R1);
-        call_camera_moveByDelta(dx, dy);
+    result.camera = (CameraDeltaResult){0};
+    if (battleObject_panelHitHead((Rec_battleObject_panelHitHead_obj *)screenPos,
+                                  0, HIT_AREA_SIZE, HIT_AREA_SIZE, 0).hit != 0) {
+        SpriteScreenBox *deltaPos = update_scroll_delta(position, viewOwner);
+        SegmentHit hit = segment_line_hit((SegmentRefPoints *)deltaPos,
+                                          0, HIT_AREA_SIZE, HIT_AREA_SIZE, 0,
+                                          SEGMENT_HIT_MODE, carriedValue);
+        result.camera = camera_move_by_delta(neg_lsr1_neg(hit.x), neg_lsr1_neg(hit.y),
+                                             hit.reg4, hit.reg6);
     }
 
-    /* loc_8031234: mov r0,r12 ; mov r1,#3 ; orr r0,r1 ; mov r12,r0
-     * (ORR sets NZ from r12|3; POP right after doesn't touch flags). */
-    R12 |= 3;
-
-    /* pop {r0-r2,r5,pc} */
-    R0 = LD32(SP);
-    R1 = LD32(SP + 4);
-    R2 = LD32(SP + 8);
-    R5 = LD32(SP + 12);
-    LR = LD32(SP + 16);
-    SP += 20;
-
-    return (S119F4Out){ R0, R1, R2, R5, R12 };
+    result.flags = flags | CAMERA_NUDGE_DONE_FLAGS;
+    return result;
 }
 
 Next sub_80311F4(void) {
-    S119F4Out o = sub_80311F4_body();
-    R0 = o.r0;
-    R1 = o.r1;
-    R2 = o.r2;
-    R5 = o.r5;
-    R12 = o.r12;
-    SET_FLAGS_NZ(o.r12);
+    u32 position = R0, savedSecond = R1, savedThird = R2, viewOwner = R5;
+    CameraNudgeResult_sub_80311F4 nudge = nudge_camera_on_panel_hit(G(Rec_scroll_accumulate_step_srcBlock, R0),
+                                                        G(SpriteViewOwner, R5), R9, R12);
+    R0 = position, R1 = savedSecond, R2 = savedThird, R5 = viewOwner;
+    R3 = nudge.camera.r3;
+    R12 = nudge.flags;
+    SET_FLAGS_NZ(nudge.flags);
     RETURN_TO_CALLER();
 }
 
@@ -4956,10 +4885,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
 /* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
 static inline u32 call_sub_8031122(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 viewOwner) {
-    return reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
+    return (u32)(uintptr_t)reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
 }
 
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
@@ -5026,10 +4955,10 @@ Next camera_initAndActivate_803123E(void) {
 
 /* ── battle_advanceCinematicCameraByTextboxCharCount_8031264 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
 /* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
 static inline u32 call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 viewOwner) {
-    return reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
+    return (u32)(uintptr_t)reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
 }
 
 TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
@@ -5109,11 +5038,10 @@ Next battle_advanceCinematicCameraByTextboxCharCount_8031264(void) {
 
 /* ── camera_panOnScrollLineTest_803128E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
 /* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
 static inline u32 *call_sub_8031122_sub_803128E(Rec_scroll_accumulate_step_srcBlock *r0, u32 r5) {
-    u32 result = reset_and_project_sprite(r0, G(SpriteViewOwner, r5));
-    return G(u32, result);
+    return (u32 *)reset_and_project_sprite(r0, G(SpriteViewOwner, r5));
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
@@ -5122,10 +5050,10 @@ static inline u32 call_math_pointLeftOfLineTest_80315DC(u32 *point, u32 y2, u32 
     return math_point_left_of_line(point, y2, y1, x1, x2).leftOfLine;
 }
 
-u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
+SpriteScreenBox *update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
 /* generated wrapper: scroll_updateObjectDelta_80311B6 calls its typed function update_scroll_delta directly (C values, no guest registers) */
 static inline u32 call_sub_80311B6(Rec_scroll_accumulate_step_srcBlock *obj, u32 owner) {
-    return update_scroll_delta(obj, G(SpriteViewOwner, owner));
+    return (u32)(uintptr_t)update_scroll_delta(obj, G(SpriteViewOwner, owner));
 }
 
 LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
@@ -5202,10 +5130,10 @@ Next camera_panOnScrollLineTest_803128E(void) {
 
 /* ── sub_80312D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
+SpriteScreenBox *update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
 /* generated wrapper: scroll_updateObjectDelta_80311B6 calls its typed function update_scroll_delta directly (C values, no guest registers) */
 static inline u32 call_sub_80311B6_sub_80312D0(Rec_scroll_accumulate_step_srcBlock *obj, u32 owner) {
-    return update_scroll_delta(obj, G(SpriteViewOwner, owner));
+    return (u32)(uintptr_t)update_scroll_delta(obj, G(SpriteViewOwner, owner));
 }
 
 SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
@@ -5275,10 +5203,10 @@ Next sub_80312D0(void) {
 
 /* ── camera_moveByHalfScrollDelta_8031302 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
 /* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
 static inline u32 call_sub_8031122_sub_8031302(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 viewOwner) {
-    return reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
+    return (u32)(uintptr_t)reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
 }
 
 typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_camera_computeScrollDelta_8030E8C_result_sub_8031302;
@@ -5336,126 +5264,102 @@ Next camera_moveByHalfScrollDelta_8031302(void) {
 }
 
 /* ── camera_moveByHalvedDelta_8031330 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
-/* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
-static inline u32 call_sub_8031122_sub_8031330(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 viewOwner) {
-    return reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
-}
+SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
-typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_sub_8031330;
-/* register form: generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 has no typed C interface yet */
-static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_sub_8031330 call_battle_runTextboxUpdateAndSetStateBit1_8030F04_sub_8031330(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runTextboxUpdateAndSetStateBit1_8030F04);
-    return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_sub_8031330){ R0, R1, R4, R6, R7, R8, R9 };
-}
+enum {
+    TEXTBOX_START_X = 0x20,
+    TEXTBOX_START_Y = 0x20,
+    TEXTBOX_END_X = 0x40,
+    TEXTBOX_END_Y = 0,
+    TEXTBOX_RAY_MODE = 1,
+    CAMERA_STEP_DONE_BITS = 3
+};
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_sub_8031330;
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_sub_8031330 call_camera_moveByDelta_80310B0_sub_8031330(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_sub_8031330){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Project the sprite to the screen, run the text box update against the resulting box,
+ * then nudge the camera by half the returned offsets (the x offset is halved as a negated value).
+ * Returns the accumulator with its two low bits set; *camera receives the camera move's result. */
+static u32 run_textbox_and_camera_step(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner,
+                                       u32 accumulator, u32 previousOffsetX, CameraDeltaResult *camera) {
+    SpriteScreenBox *box = reset_and_project_sprite(worldPos, viewOwner);
 
-/* Scroll step, then the text box update (x = 0, y = 0x20, width = 0x20, height = 0x40, mode = 1),
- * then a camera nudge by half the text box values with the x delta negated.
- * Returns r12 with bits 0-1 set. The caller's r0, r1, r2 and r5 are restored by the adapter. */
-static u32 run_textbox_and_camera_step(Rec_scroll_accumulate_step_srcBlock *entryR0, u32 entryR5, u32 entryR12) {
-    u32 scroll = call_sub_8031122_sub_8031330(entryR0, entryR5);
+    TextboxRayResult textbox = textbox_projectRaysAcrossSegment(
+        (const volatile u32 *)box, TEXTBOX_START_X, TEXTBOX_START_Y, TEXTBOX_END_X, TEXTBOX_END_Y,
+        TEXTBOX_RAY_MODE, previousOffsetX);
 
-    call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_sub_8031330 textbox =
-        call_battle_runTextboxUpdateAndSetStateBit1_8030F04_sub_8031330(scroll, 0, 0x20, 0x20, 0x40, 1);
+    u32 deltaX = 0u - ((0u - textbox.offset_x) >> 1);
+    u32 deltaY = textbox.offset_y >> 1;
+    *camera = camera_move_by_delta(deltaX, deltaY, textbox.offset_x_or_edge_product, textbox.direction_x);
 
-    u32 deltaX = 0u - ((0u - textbox.r0) >> 1);
-    u32 deltaY = textbox.r1 >> 1;
-    call_camera_moveByDelta_80310B0_sub_8031330(deltaX, deltaY);
-
-    return entryR12 | 3;
+    return accumulator | CAMERA_STEP_DONE_BITS;
 }
 
 /* camera_moveByHalvedDelta_8031330: thin adapter. */
 Next camera_moveByHalvedDelta_8031330(void) {
     u32 r0 = R0, r1 = R1, r2 = R2, r5 = R5;
-    R12 = run_textbox_and_camera_step(G(Rec_scroll_accumulate_step_srcBlock, r0), r5, R12);
-    R0 = r0; R1 = r1; R2 = r2; R5 = r5;
+    CameraDeltaResult camera;
+    R12 = run_textbox_and_camera_step(G(Rec_scroll_accumulate_step_srcBlock, r0), G(SpriteViewOwner, r5),
+                                      R12, R9, &camera);
+    R3 = camera.r3;
+    R0 = r0, R1 = r1, R2 = r2, R5 = r5;
     RETURN_TO_CALLER();
 }
 
 /* ── camera_recenterAndSetCtrlBits_803135E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
-/* generated wrapper: scroll_updateObjectDelta_80311B6 calls its typed function update_scroll_delta directly (C values, no guest registers) */
-static inline u32 call_scroll_updateObjectDelta_80311B6(Rec_scroll_accumulate_step_srcBlock *obj, u32 owner) {
-    return update_scroll_delta(obj, G(SpriteViewOwner, owner));
-}
+SpriteScreenBox *update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
-typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E;
-/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
-static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E call_battle_scrollHitTestLineVsWedge_8030F7C_camera_recenterAndSetCtrlBits_803135E(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
-    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E){ R0, R1, R4, R6, R7, R8, R9 };
-}
-
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_camera_recenterAndSetCtrlBits_803135E;
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_camera_recenterAndSetCtrlBits_803135E call_camera_moveByDelta_80310B0_camera_recenterAndSetCtrlBits_803135E(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_camera_recenterAndSetCtrlBits_803135E){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Box handed to the scroll wedge hit test, and the bits set in the control word afterwards. */
+/* The line handed to the scroll wedge hit test, and the bits set in the control word afterwards. */
 enum {
-    RECENTER_BOX_X      = 0,
-    RECENTER_BOX_WIDTH  = 0x40,
-    RECENTER_BOX_Y      = 0x20,
-    RECENTER_BOX_HEIGHT = 0x20,
-    RECENTER_LAYER      = 1,
-    RECENTER_CTRL_BITS  = 3
+    RECENTER_LINE_XA   = 0,
+    RECENTER_LINE_YA   = 0x20,
+    RECENTER_LINE_XB   = 0x40,
+    RECENTER_LINE_YB   = 0x20,
+    RECENTER_TEST_MODE = 1, /* the hit test's single-point mode */
+    RECENTER_CTRL_BITS = 3
 };
+
+typedef struct {
+    CameraDeltaResult move;  /* what the camera move leaves for the caller */
+    u32 ctrl;                /* control word with the recenter bits set */
+} RecenterResult;
 
 /* Recenter the camera: update the object's scroll delta, run it through the wedge
  * hit test, move the camera by half of the result, and return the control word
  * with its two low bits set. */
-static u32 recenter_camera_and_set_ctrl_bits(Rec_scroll_accumulate_step_srcBlock *delta_arg, u32 object, u32 ctrl) {
-    u32 delta = call_scroll_updateObjectDelta_80311B6(delta_arg, object);
+static RecenterResult recenter_camera_and_set_ctrl_bits(Rec_scroll_accumulate_step_srcBlock *position,
+                                                        SpriteViewOwner *owner,
+                                                        u32 ctrl,
+                                                        u32 previousOffsetX) {
+    SpriteScreenBox *wedge = update_scroll_delta(position, owner);
 
-    call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E hit =
-        call_battle_scrollHitTestLineVsWedge_8030F7C_camera_recenterAndSetCtrlBits_803135E(delta,
-                                                     RECENTER_BOX_X,
-                                                     RECENTER_BOX_Y,
-                                                     RECENTER_BOX_WIDTH,
-                                                     RECENTER_BOX_HEIGHT,
-                                                     RECENTER_LAYER);
+    LineWedgeHit hit = hit_test_line_vs_wedge((ScrollWedge *)wedge,
+                                              RECENTER_LINE_XA,
+                                              RECENTER_LINE_YA,
+                                              RECENTER_LINE_XB,
+                                              RECENTER_LINE_YB,
+                                              RECENTER_TEST_MODE,
+                                              previousOffsetX);
 
-    call_camera_moveByDelta_80310B0_camera_recenterAndSetCtrlBits_803135E(hit.r0 >> 1, hit.r1 >> 1);
+    CameraDeltaResult move = camera_move_by_delta(hit.offsetX >> 1,
+                                                  hit.offsetY >> 1,
+                                                  hit.lastProductOrOffsetX,
+                                                  hit.lineDyOrRemainder);
 
-    return ctrl | RECENTER_CTRL_BITS;
+    return (RecenterResult){ move, ctrl | RECENTER_CTRL_BITS };
 }
 
-/* camera_recenterAndSetCtrlBits_803135E(r0, r5, r12) -> r12; r0, r1, r2, r5 are kept */
+/* camera_recenterAndSetCtrlBits_803135E(r0, r5, r12) -> r3, r12; r0, r1, r2, r5 are kept */
 Next camera_recenterAndSetCtrlBits_803135E(void) {
     u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r5 = R5;
-    R12 = recenter_camera_and_set_ctrl_bits(G(Rec_scroll_accumulate_step_srcBlock, saved_r0), saved_r5, R12);
-    R0 = saved_r0;
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R5 = saved_r5;
+    RecenterResult result = recenter_camera_and_set_ctrl_bits(G(Rec_scroll_accumulate_step_srcBlock, saved_r0),
+                                                              G(SpriteViewOwner, saved_r5), R12, R9);
+    R3 = result.move.r3, R12 = result.ctrl;
+    R0 = saved_r0, R1 = saved_r1;
+    R2 = saved_r2, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5532,10 +5436,10 @@ Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
 enum { MESSAGE_WINDOW_SIZE = 0x20 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
 /* generated wrapper: battle_scrollAccumulateStep_8031176 calls its typed function scroll_accumulate_step directly (C values, no guest registers) */
 static inline u32 call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(Rec_scroll_accumulate_step_srcBlock *srcBlock, u32 owner) {
-    return scroll_accumulate_step(srcBlock, G(SpriteViewOwner, owner));
+    return (u32)(uintptr_t)scroll_accumulate_step(srcBlock, G(SpriteViewOwner, owner));
 }
 
 typedef struct { u32 delta_x, delta_y, scratch_a, scratch_b, scratch_c, scratch_d; } call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0;
@@ -5671,83 +5575,51 @@ Next battle_runTextboxUpdateAndSetStateBit1_80313D4(void) {
 }
 
 /* ── battle_scrollTickStepOrStop_80313FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
-/* generated wrapper: battle_scrollAccumulateStep_8031176 calls its typed function scroll_accumulate_step directly (C values, no guest registers) */
-static inline u32 call_battle_scrollAccumulateStep_8031176(Rec_scroll_accumulate_step_srcBlock *srcBlock, u32 owner) {
-    return scroll_accumulate_step(srcBlock, G(SpriteViewOwner, owner));
-}
-
-typedef struct {
-    u32 wedgeOffset, lineA, lineB, wedgeA, wedgeB, wedgeC;
-} call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC;
-/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
-static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollTickStepOrStop_80313FC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
-    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC){ R1, R4, R6, R7, R8, R9 };
-}
-
-typedef struct {
-    u32 cameraX, cameraY, cameraZ;
-    bool carry, overflow;
-} call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC;
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC call_camera_moveByDelta_80310B0_battle_scrollTickStepOrStop_80313FC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
 enum {
-    /* extent passed to the wedge hit test (three equal extent arguments) */
+    /* extent of the wedge hit test (used for three of its line coordinates) */
     WEDGE_HIT_EXTENT = 0x20,
+    /* hit-test mode that checks only the first point */
+    WEDGE_TEST_SINGLE_POINT = 1,
     /* bit 1 of the status flags: the scroll has arrived at its target */
     SCROLL_ARRIVED_FLAG = 2,
 };
 
 /* battle_scrollTickStepOrStop_80313FC (080313FC): advance the scroll step, hit-test
- * the scroll wedge, nudge the camera, and set the arrived flag in the status flags.
- * The original restores its input arguments from the stack, so those come back unchanged. */
+ * the scroll wedge, move the camera, and set the arrived flag in the status flags. */
 typedef struct {
-    u32 scrollInput, callerArg1, callerArg2, cameraX, scrollObject, statusFlags;
+    CameraDeltaResult camera;
+    u32 statusFlags;
 } battle_scrollTickResult;
 
-static battle_scrollTickResult battle_scrollTickStepOrStop(Rec_scroll_accumulate_step_srcBlock *scrollInput, u32 callerArg1, u32 callerArg2,
-                                                           u32 scrollObject, u32 statusFlags) {
+static battle_scrollTickResult battle_scrollTickStepOrStop(Rec_scroll_accumulate_step_srcBlock *scrollInput,
+                                                           SpriteViewOwner *scrollObject, u32 statusFlags,
+                                                           u32 previousOffsetX) {
     battle_scrollTickResult out;
 
     /* Advance the scroll and test the new position against the wedge */
-    u32 scrollDelta = call_battle_scrollAccumulateStep_8031176(scrollInput, scrollObject);
-    call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC wedgeHit =
-        call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollTickStepOrStop_80313FC(scrollDelta, 0, WEDGE_HIT_EXTENT, WEDGE_HIT_EXTENT, WEDGE_HIT_EXTENT, 1);
+    SpriteScreenBox *wedge = scroll_accumulate_step(scrollInput, scrollObject);
+    LineWedgeHit wedgeHit = hit_test_line_vs_wedge((ScrollWedge *)wedge, 0, WEDGE_HIT_EXTENT,
+                                                   WEDGE_HIT_EXTENT, WEDGE_HIT_EXTENT,
+                                                   WEDGE_TEST_SINGLE_POINT, previousOffsetX);
 
-    /* Move the camera by zero along the hit-test result */
-    call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC cameraMove =
-        call_camera_moveByDelta_80310B0_battle_scrollTickStepOrStop_80313FC(0, wedgeHit.wedgeOffset);
+    /* Move the camera by the hit test's vertical offset only */
+    out.camera = camera_move_by_delta(0, wedgeHit.offsetY, wedgeHit.lastProductOrOffsetX,
+                                      wedgeHit.lineDyOrRemainder);
 
-    out.scrollInput = (u32)(uintptr_t)scrollInput;                 /* restored unchanged */
-    out.callerArg1 = callerArg1;                   /* restored unchanged */
-    out.callerArg2 = callerArg2;                   /* restored unchanged */
-    out.cameraX = cameraMove.cameraX;              /* left behind by the camera call */
-    out.scrollObject = scrollObject;               /* restored unchanged */
     out.statusFlags = statusFlags | SCROLL_ARRIVED_FLAG;
     return out;
 }
 
 Next battle_scrollTickStepOrStop_80313FC(void) {
-    battle_scrollTickResult res = battle_scrollTickStepOrStop(G(Rec_scroll_accumulate_step_srcBlock, R0), R1, R2, R5, R12);
-    R0 = res.scrollInput;
-    R1 = res.callerArg1;
-    R2 = res.callerArg2;
-    R3 = res.cameraX;
-    R5 = res.scrollObject;
+    u32 scrollInput = R0, callerArg1 = R1, callerArg2 = R2, scrollObject = R5;
+    battle_scrollTickResult res = battle_scrollTickStepOrStop(G(Rec_scroll_accumulate_step_srcBlock, R0),
+                                                              G(SpriteViewOwner, R5), R12, R9);
+    R0 = scrollInput, R1 = callerArg1, R2 = callerArg2, R5 = scrollObject;
+    R3 = res.camera.r3;
     R12 = res.statusFlags;
     RETURN_TO_CALLER();
 }
@@ -5856,7 +5728,7 @@ Next camera_edgeScrollTwoPass_8031420(void) {
 }
 
 /* ── battle_camScrollTwoPass_8031478 ── */
-u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
 
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
@@ -5896,7 +5768,7 @@ typedef struct { u32 last_move; u32 scroll_bits; } cam_scroll_result_t;
 static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlock *coords,
                                                SpriteViewOwner *owner, u32 scroll_bits) {
     /* Pass 1: accumulate the scroll step, then nudge the camera horizontally (dy = 0). */
-    u32 bounds = scroll_accumulate_step(coords, owner);
+    u32 bounds = (uintptr_t)scroll_accumulate_step(coords, owner);
     u32 delta_x = call_sub_8030E8C(bounds, BOUNDARY_LINE_X, BOUNDARY_LINE_X,
                                    0, BOUNDARY_LINE_END_Y, 0);
     u32 horizontal_move = call_camera_moveByDelta_80310B0_sub_8031478(delta_x, 0);
@@ -6104,7 +5976,7 @@ Next loc_803150E(void) {
 
 /* ── battle_scrollAdvanceByPanelStep_8031520 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
 
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
@@ -6142,7 +6014,7 @@ static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_
     u32 moveFlag;
 
     /* First move: scroll by the collision-adjusted delta of the accumulated step. */
-    scrollStep = scroll_accumulate_step(srcBlock, owner);
+    scrollStep = (uintptr_t)scroll_accumulate_step(srcBlock, owner);
     deltaX = call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(scrollStep, PANEL_STEP_PX,
                                                    PANEL_STEP_PX, 0, PANEL_STEP_PX, 0);
     moveFlag = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(deltaX, 0);
@@ -6150,7 +6022,7 @@ static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_
 
     /* Unless the first move's flag is 1, also move by the wedge hit-test offset. */
     if (moveFlag != 1) {
-        scrollStep = scroll_accumulate_step(srcBlock, owner);
+        scrollStep = (uintptr_t)scroll_accumulate_step(srcBlock, owner);
         offsetY = call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(scrollStep, 0,
                                                            PANEL_STEP_PX, PANEL_STEP_PX, PANEL_STEP_PX, 0);
         moveFlag = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(0, offsetY);

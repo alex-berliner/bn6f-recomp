@@ -9926,7 +9926,7 @@ static inline SubMenu *call_object_resolveTableEntryByIndex_8134538_submenu_hand
     return resolve_table_entry_by_index(object).value_b;
 }
 
-void apply_beast_status_effect(u32 object);
+void apply_beast_status_effect(u8 *object);
 
 void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
@@ -9967,7 +9967,7 @@ enum {
 static void submenu_handleSelectAFromList(SubMenu *menu) {
     ensure_submenu_cleared((uintptr_t)menu);
     call_object_resolveTableEntryByIndex_8134538_submenu_handleSelectAFromList_8133434(menu);
-    apply_beast_status_effect((uintptr_t)menu);
+    apply_beast_status_effect((u8 *)menu);
     resolve_table_entry_fixed_args(menu);
 
     /* Flag 0x80 clear: just close the list. */
@@ -10137,7 +10137,7 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
 u32 reset_battle_object_slots(SubMenu *obj);
 /* generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 calls its typed function reset_battle_object_slots directly (C values, no guest registers) */
 static inline void call_sub_8134FE0(Chatbox *obj) {
-    reset_battle_object_slots(G(SubMenu, (u32)(uintptr_t)obj));
+    reset_battle_object_slots((SubMenu *)obj);
 }
 
 /* Highlighted submenu entries */
@@ -10965,7 +10965,7 @@ static inline bool call_submenu_isOpen_81355D8_battle_beastOutMenuStateUpdate(vo
 void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra_arg_second);
 void ensure_submenu_cleared(u32 entry_r5);
 object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
-void apply_beast_status_effect(u32 object);
+void apply_beast_status_effect(u8 *object);
 void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
 /* battle_beastOutMenuStateUpdate: 08133788-081337C4 THUMB, bn6f asm36.s:7312.
@@ -10998,7 +10998,7 @@ static SubMenu *beast_out_menu_update(u32 script_arg, SubMenu *submenu) {
     /* Clear the background if needed, look up the table entry, apply the beast effect. */
     ensure_submenu_cleared((uintptr_t)submenu);
     SubMenu *resolved = resolve_table_entry_by_index(submenu).value_b;
-    apply_beast_status_effect((uintptr_t)resolved);
+    apply_beast_status_effect((u8 *)resolved);
     resolve_table_entry_fixed_args(resolved);
     return resolved;
 }
@@ -11390,7 +11390,7 @@ Next folderEdit_step_813388C(void) {
 void set_lookup_entry_state(u32 flag, u32 key);
 RestoredRegs_bg_redrawScrollingLayers_8133E88 reload_background_tiles(SubMenu *layout, u32 caller_value_a, u32 caller_value_b, u32 caller_value_c);
 void ensure_submenu_cleared(u32 entry_r5);
-void apply_beast_status_effect(u32 object);
+void apply_beast_status_effect(u8 *object);
 object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
 void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 void render_folder_and_chips(SubMenu *submenu);
@@ -11446,7 +11446,7 @@ static u32 submenuFolderEditTick(SubMenu *obj, u32 caller_value_a, u32 caller_va
     /* submenu update pipeline */
     reload_background_tiles(obj, caller_value_a, caller_value_b, (uintptr_t)address);
     ensure_submenu_cleared((uintptr_t)address);
-    apply_beast_status_effect((uintptr_t)address);
+    apply_beast_status_effect((u8 *)address);
     resolve_table_entry_by_index(obj);
     resolve_table_entry_fixed_args(address);
     render_folder_and_chips(obj);
@@ -11521,11 +11521,11 @@ static inline call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuLo
     return (call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuLoopStep_8133944){ R4, R5, R6, R7 };
 }
 
-void apply_beast_status_effect(u32 object);
+void apply_beast_status_effect(u8 *object);
 /* generated wrapper: battleObject_runBeastStatusEffect_81345B0 calls its typed function apply_beast_status_effect directly (C values, no guest registers) */
-static inline u32 call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944(u32 object) {
+static inline u32 call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944(u8 *object) {
     apply_beast_status_effect(object);
-    return object;
+    return (u32)(uintptr_t)object;
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuLoopStep_8133944;
@@ -11612,7 +11612,7 @@ static void battleObject_submenuLoopStep(u32 ctxA, SubMenu *obj, u32 aiArg) {
     }
 
     obj = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battleObject_submenuLoopStep_8133944((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944((uintptr_t)obj));
+    obj = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944((u8 *)obj));
     obj = G(SubMenu, call_object_resolveTableEntryByIndex_8134538_battleObject_submenuLoopStep_8133944(obj).r5);
     obj = G(SubMenu, call_object_resolveTableEntryWrapper_8134548_battleObject_submenuLoopStep_8133944(obj).r5);
     obj = call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuLoopStep_8133944(obj).r5;
@@ -11837,7 +11837,7 @@ Next petNavi_perFrameUpdate_81339BC(void) {
 
 void draw_submenu_box(Rec_draw_submenu_box_battle_object *battle_object);
 void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
-void tick_beast_sp_text_state(u32 scriptContext, u32 submenu);
+void tick_beast_sp_text_state(u32 scriptContext, u8 *submenu);
 void run_battle_object_frame(SubMenu *battle_object, u32 script_context);
 
 /* Byte offsets into the draw-state handler table. */
@@ -11857,7 +11857,7 @@ static void dispatch_state_draw(SubMenu *submenu, u32 script_context, u32 sequen
                                     sequence_arg12);
         break;
     case DRAW_STATE_TEXT_TICK:
-        tick_beast_sp_text_state(script_context, (uintptr_t)submenu);
+        tick_beast_sp_text_state(script_context, (u8 *)submenu);
         break;
     case DRAW_STATE_RUN_SCRIPT:
         run_battle_object_frame(submenu, script_context);
@@ -11919,11 +11919,11 @@ void apply_stat_mods_to_cur_navi(u32 entry_r5, u32 entry_r7, u32 entry_r8, u32 e
 BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj);
 void run_all_update_handlers(void);
 EStructLastValues update_estruct_sprites(void);
-void run_shield_or_status_effect_action(u32 object);
-spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u32 effect_context, u32 kept_c);
+void run_shield_or_status_effect_action(u8 *object);
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u8 *effect_context, u32 kept_c);
 void ensure_submenu_cleared(u32 entry_r5);
 object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
-void apply_beast_status_effect(u32 object);
+void apply_beast_status_effect(u8 *object);
 void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
 /* Beast SP text sequence tick (bn6f 08133A68).
@@ -11983,11 +11983,11 @@ static void run_beast_sp_text_sequence(SubMenu *obj, u32 script_context, u32 kep
     setBattleFieldsFromObject(obj);
     run_all_update_handlers();
     update_estruct_sprites();
-    run_shield_or_status_effect_action((uintptr_t)obj);
-    battle_spawnFixedArgEffect_wrapper(script_context, (uintptr_t)obj, 0);
+    run_shield_or_status_effect_action((u8 *)obj);
+    battle_spawnFixedArgEffect_wrapper(script_context, (u8 *)obj, 0);
     ensure_submenu_cleared((uintptr_t)obj);
     obj = resolve_table_entry_by_index(obj).value_b;
-    apply_beast_status_effect((uintptr_t)obj);
+    apply_beast_status_effect((u8 *)obj);
     resolve_table_entry_fixed_args(obj);
 }
 
@@ -12035,11 +12035,11 @@ static inline void call_entity_runAllUpdateHandlers_80465BC_submenu_beastSpTextS
 void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra_arg_second);
 BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj);
 EStructLastValues update_estruct_sprites(void);
-void run_shield_or_status_effect_action(u32 object);
-spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u32 effect_context, u32 kept_c);
+void run_shield_or_status_effect_action(u8 *object);
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u8 *effect_context, u32 kept_c);
 void ensure_submenu_cleared(u32 entry_r5);
 object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
-void apply_beast_status_effect(u32 object);
+void apply_beast_status_effect(u8 *object);
 void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
 enum {
@@ -12053,7 +12053,7 @@ enum {
 /* Per-frame tick of the beast-SP text state: handle the step change or a B cancel,
  * then keep the battle scene behind the text updating.
  * submenu is the address of the submenu state, sSubmenu. */
-void tick_beast_sp_text_state(u32 scriptContext, u32 submenu) {
+void tick_beast_sp_text_state(u32 scriptContext, u8 *submenu) {
     SubMenu *menu = &sSubmenu;
 
     if (call_submenu_getUnk02_submenu_beastSpTextStateTick_8133B18() == STEP_SAVE_AND_SWITCH) {
@@ -12062,7 +12062,7 @@ void tick_beast_sp_text_state(u32 scriptContext, u32 submenu) {
         menu->JumpOffset02 = STEP_AFTER_SAVE;
     } else if (!call_IsButtonPressed_submenu_beastSpTextStateTick_8133B18(JOYPAD_B)) {
         /* B pressed: run the cancel script and reset the submenu state. */
-        run_eTextScript2028A20_script(CANCEL_TEXT_SCRIPT, scriptContext, submenu);
+        run_eTextScript2028A20_script(CANCEL_TEXT_SCRIPT, scriptContext, (uintptr_t)submenu);
         menu->JumpOffset01 = CANCEL_STATE;
         menu->JumpOffset02 = CANCEL_STEP;
         menu->JumpOffset03 = 0;
@@ -12076,15 +12076,15 @@ void tick_beast_sp_text_state(u32 scriptContext, u32 submenu) {
     run_shield_or_status_effect_action(submenu);
     /* The last argument is only handed back in the result, which is not used here. */
     battle_spawnFixedArgEffect_wrapper(scriptContext, submenu, 0);
-    ensure_submenu_cleared(submenu);
+    ensure_submenu_cleared((uintptr_t)submenu);
     menu = resolve_table_entry_by_index(menu).value_b;
-    apply_beast_status_effect((uintptr_t)menu);
+    apply_beast_status_effect((u8 *)menu);
     resolve_table_entry_fixed_args(menu);
 }
 
 Next submenu_beastSpTextStateTick_8133B18(void) {
     u32 savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
-    tick_beast_sp_text_state(R4, R5);
+    tick_beast_sp_text_state(R4, G(u8, R5));
     R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
@@ -12095,11 +12095,11 @@ void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra
 BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj);
 void run_all_update_handlers(void);
 EStructLastValues update_estruct_sprites(void);
-void run_shield_or_status_effect_action(u32 object);
-spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u32 effect_context, u32 kept_c);
+void run_shield_or_status_effect_action(u8 *object);
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u8 *effect_context, u32 kept_c);
 void ensure_submenu_cleared(u32 entry_r5);
 object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
-void apply_beast_status_effect(u32 object);
+void apply_beast_status_effect(u8 *object);
 void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
 /* Per-frame update of the submenu. If it is in the text-prompt state, copy the
@@ -12134,11 +12134,11 @@ static SubMenu *update_submenu_frame(SubMenu *submenu, u32 script_context, u32 c
     setBattleFieldsFromObject(submenu);
     run_all_update_handlers();
     update_estruct_sprites();
-    run_shield_or_status_effect_action((uintptr_t)submenu);
-    battle_spawnFixedArgEffect_wrapper(script_context, (uintptr_t)submenu, carried_value);
+    run_shield_or_status_effect_action((u8 *)submenu);
+    battle_spawnFixedArgEffect_wrapper(script_context, (u8 *)submenu, carried_value);
     ensure_submenu_cleared((uintptr_t)submenu);
     submenu = resolve_table_entry_by_index(submenu).value_b;
-    apply_beast_status_effect((uintptr_t)submenu);
+    apply_beast_status_effect((u8 *)submenu);
     resolve_table_entry_fixed_args(submenu);
     return submenu;
 }
@@ -12390,113 +12390,99 @@ static inline call_getStructFrom2008450_result_battle_confirmSpawnPanel call_get
     return (call_getStructFrom2008450_result_battle_confirmSpawnPanel){ G(Rec_getStructFrom2008450_result_battle_confirmSpawnPanel_address, result.address), result.offset, result.flagByte == 0 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_confirmSpawnPanel;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_confirmSpawnPanel call_PlaySoundEffect_battle_confirmSpawnPanel(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_confirmSpawnPanel){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r4, r5; } call_battle_checkSpawnCellCost_result;
-/* register form: generated wrapper: battle_checkSpawnCellCost has no typed C interface yet */
-static inline call_battle_checkSpawnCellCost_result call_battle_checkSpawnCellCost(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_checkSpawnCellCost);
-    return (call_battle_checkSpawnCellCost_result){ R0, R1, R4, R5 };
-}
-
 u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0_battle_confirmSpawnPanel(EmotionRecord *record) {
     spawn_emotion_records(record);
 }
 
-typedef struct { u32 r2, r4, r5; } call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel;
-/* register form: generated wrapper: battleObject_alignRowOffsetCheckSN3_81353DC has no typed C interface yet */
-static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel call_battleObject_alignRowOffsetCheckSN3_81353DC_battle_confirmSpawnPanel(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_alignRowOffsetCheckSN3_81353DC);
-    return (call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel){ R2, R4, R5 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra_arg_second);
+SpawnCostCheck check_spawn_cell_cost(SubMenu *battle_obj, SpawnCellRecord *spawn_cells);
+align_row_offset_result battleObject_alignRowOffsetCheckSN3(u32 preserved_value, SubMenu *check_context_in);
 
-/* Spawn-panel cursor states written to the object's +0x68 field */
-#define SPAWN_STATE_CLOSED   0x0
-#define SPAWN_STATE_MESSAGE  0x8
-#define SPAWN_STATE_DONE     0xC
+enum {
+    /* spawn-panel handler states */
+    SPAWN_STATE_CLOSED = 0x0,
+    SPAWN_STATE_MESSAGE = 0x8,
+    SPAWN_STATE_DONE = 0xC,
 
-#define SPAWN_FLAG_PLACED    1      /* bit 0 of +0x4C: a spawn panel is currently placed */
+    SPAWN_FLAG_PLACED = 1,               /* state flag: a spawn panel is currently placed */
+    NO_PANEL = 0xFFFF,                   /* no placed panel, or an unused blocked slot */
 
-/* The player confirmed the panel under the cursor (obj + 0x20 + obj + 0x24).
+    PLACEMENT_RECORD_INDEX = 4,          /* effect record of the placed panel */
+    PLACEMENT_RECORD_STATE_REMOVE = 8,   /* written to that record when the placement is undone */
+
+    COST_CHECK_REFUSED = 1,              /* cost check bit that forbids the placement */
+    PANEL_SELECT_STEP = 4,               /* jump offset set when refused with a zero cost */
+    ROW_ALIGN_CHECK_Y = 0x28,            /* value the row-alignment check leaves as the sound parameter */
+
+    /* text scripts */
+    SCRIPT_COST_REFUSED = 1,
+    SCRIPT_PANEL_BLOCKED = 0xE,
+    SCRIPT_PANEL_PLACED = 0x19,
+    SCRIPT_PLACEMENT_UNDONE = 0x21
+};
+
+/* The player confirmed the panel under the cursor (CursorA + CursorB).
  * - Confirming the panel that is already placed takes the placement back.
- * - Panels listed in +0x5C/+0x60 are refused with a message.
+ * - The two blocked panels are refused with a message.
  * - Otherwise the cell cost is checked, then the panel is placed.
- * caller_r4 is the r4 the caller passed in, still live for the message script. */
-void confirm_spawn_panel(u32 caller_r4, SubMenu *obj) {
-    call_getStructFrom2008450_result_battle_confirmSpawnPanel menu = call_getStructFrom2008450_battle_confirmSpawnPanel(4);
-    u32 cell = (u32)obj->CursorA + (u32)obj->CursorB;
+ * caller_value is the caller's value that stays live for the message script. */
+void confirm_spawn_panel(u32 caller_value, SubMenu *obj) {
+    call_getStructFrom2008450_result_battle_confirmSpawnPanel record =
+        call_getStructFrom2008450_battle_confirmSpawnPanel(PLACEMENT_RECORD_INDEX);
+    u32 cell = obj->CursorA + obj->CursorB;
+    u32 script_context = caller_value;
 
-    /* Same panel confirmed again while the menu struct exists: undo the placement */
-    if (!menu.z && cell == obj->SavedIndex) {
-        menu.address->unk_08 = 8;
-        obj->StateFlags = obj->StateFlags & ~SPAWN_FLAG_PLACED;
-        obj->SavedIndex = 0xFFFF;
-        call_PlaySoundEffect_result_battle_confirmSpawnPanel snd = call_PlaySoundEffect_battle_confirmSpawnPanel(SOUND_EXIT_SUBMENU, menu.offset);
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(0x21, snd.r4, (u32)(uintptr_t)obj);
-        ST32(msg.r5 + 0x68, SPAWN_STATE_DONE);
-        return;
-    }
+    if (!record.z) {
+        /* While the record is in use, the message scripts get its address */
+        script_context = (uintptr_t)record.address;
 
-    /* Panels blocked for spawning (0xFFFF marks an unused slot) */
-    for (u32 slot = 0x5C; slot <= 0x60; slot += 4) {
-        u32 blocked = LD32((u32)(uintptr_t)obj + slot);
-        if (blocked != 0xFFFF && blocked == cell) {
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
-                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(0xE, caller_r4, (u32)(uintptr_t)obj);
-            ST32(msg.r5 + 0x68, SPAWN_STATE_MESSAGE);
+        /* Same panel confirmed again: undo the placement */
+        if (cell == obj->SavedIndex) {
+            record.address->unk_08 = PLACEMENT_RECORD_STATE_REMOVE;
+            obj->StateFlags &= ~SPAWN_FLAG_PLACED;
+            obj->SavedIndex = NO_PANEL;
+            play_sound_effect(SOUND_EXIT_SUBMENU, record.offset);
+            run_eTextScript2028A20_script(SCRIPT_PLACEMENT_UNDONE, script_context, (uintptr_t)obj);
+            obj->SpawnState = SPAWN_STATE_DONE;
             return;
         }
     }
 
-    call_battle_checkSpawnCellCost_result cost = call_battle_checkSpawnCellCost((u32)(uintptr_t)obj);
-    if (cost.r0 & 1) {
+    /* Panels blocked for spawning (held in the two words below) */
+    if ((obj->PendingOperation != NO_PANEL && obj->PendingOperation == cell) ||
+        (obj->HistoryCursor != NO_PANEL && obj->HistoryCursor == cell)) {
+        run_eTextScript2028A20_script(SCRIPT_PANEL_BLOCKED, script_context, (uintptr_t)obj);
+        obj->SpawnState = SPAWN_STATE_MESSAGE;
+        return;
+    }
+
+    SpawnCostCheck cost = check_spawn_cell_cost(obj, (SpawnCellRecord *)word_202A020);
+    if (cost.unsatisfied & COST_CHECK_REFUSED) {
         /* Can't place here */
-        call_PlaySoundEffect_result_battle_confirmSpawnPanel snd = call_PlaySoundEffect_battle_confirmSpawnPanel(SOUND_CANT_JACK_IN, cost.r1);
-        if (cost.r1 == 0) {
-            obj->JumpOffset03 = 4;
+        play_sound_effect(SOUND_CANT_JACK_IN, cost.threshold);
+        if (cost.threshold == 0) {
+            obj->JumpOffset03 = PANEL_SELECT_STEP;
             obj->SpawnState = SPAWN_STATE_CLOSED;
         } else {
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
-                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(1, snd.r4, (u32)(uintptr_t)obj);
-            ST32(msg.r5 + 0x68, SPAWN_STATE_MESSAGE);
+            run_eTextScript2028A20_script(SCRIPT_COST_REFUSED, script_context, (uintptr_t)obj);
+            obj->SpawnState = SPAWN_STATE_MESSAGE;
         }
         return;
     }
 
     /* First placement: spawn the panel's effect objects */
     if (!(obj->StateFlags & SPAWN_FLAG_PLACED))
-        call_battle_spawnEStructRecordsFromTable_80465A0_battle_confirmSpawnPanel(G(EmotionRecord, A_byte_8133154));
+        call_battle_spawnEStructRecordsFromTable_80465A0_battle_confirmSpawnPanel(byte_8133154);
 
-    obj->SavedIndex = (u32)obj->CursorA + (u32)obj->CursorB;
-    call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel align =
-        call_battleObject_alignRowOffsetCheckSN3_81353DC_battle_confirmSpawnPanel(obj);
-    obj->StateFlags = obj->StateFlags | SPAWN_FLAG_PLACED;
-    call_PlaySoundEffect_result_battle_confirmSpawnPanel snd = call_PlaySoundEffect_battle_confirmSpawnPanel(SOUND_SELECT_82, align.r2);
-    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(0x19, snd.r4, (u32)(uintptr_t)obj);
-    ST32(msg.r5 + 0x68, SPAWN_STATE_DONE);
+    obj->SavedIndex = obj->CursorA + obj->CursorB;
+    align_row_offset_result align = battleObject_alignRowOffsetCheckSN3(script_context, obj);
+    obj->StateFlags |= SPAWN_FLAG_PLACED;
+    play_sound_effect(SOUND_SELECT_82, ROW_ALIGN_CHECK_Y);
+    run_eTextScript2028A20_script(SCRIPT_PANEL_PLACED, align.preserved_value, (uintptr_t)obj);
+    obj->SpawnState = SPAWN_STATE_DONE;
 }
 
 /* battle_confirmSpawnPanel(r4 = caller value, r5 = spawn-panel object) */
@@ -13622,7 +13608,7 @@ Next submenu_clearBgIfClosed_8134594(void) {
 }
 
 /* ── battleObject_runBeastStatusEffect_81345B0 ── */
-ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr);
+ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u16 *sprite_table, u8 *object, u32 sprite_attr);
 
 /* Fixed arguments of the beast status effect overlay. */
 enum {
@@ -13634,12 +13620,12 @@ enum {
 
 /* Run one update of the beast status effect overlay on the active battle object,
  * drawn with the sprite table at byte_81331EC. */
-void apply_beast_status_effect(u32 object) {
+void apply_beast_status_effect(u8 *object) {
     update_shield_effect(BEAST_STATUS_HEIGHT,
                          BEAST_STATUS_BASE_POSITION,
                          0,
                          BEAST_STATUS_STATE_OFFSET,
-                         A_byte_81331EC,
+                         byte_81331EC,
                          object,
                          BEAST_STATUS_SPRITE_ATTR);
 }
@@ -13647,7 +13633,7 @@ void apply_beast_status_effect(u32 object) {
 /* battleObject_runBeastStatusEffect_81345B0(r5 = active object) */
 Next battleObject_runBeastStatusEffect_81345B0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    apply_beast_status_effect(R5);
+    apply_beast_status_effect(G(u8, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -13657,9 +13643,9 @@ Next battleObject_runBeastStatusEffect_81345B0(void) {
 
 /* ── battleObject_runActionShieldOrStatusEffect_81345D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr);
+ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u16 *sprite_table, u8 *object, u32 sprite_attr);
 /* generated wrapper: battleObject_updateShieldOrStatusEffect_813468C calls its typed function update_shield_effect directly (C values, no guest registers) */
-static inline void call_battleObject_updateShieldOrStatusEffect_813468C(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr) {
+static inline void call_battleObject_updateShieldOrStatusEffect_813468C(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u16 *sprite_table, u8 *object, u32 sprite_attr) {
     update_shield_effect(height, base_position, y_offset_field, state_offset, sprite_table, object, sprite_attr);
 }
 
@@ -13672,13 +13658,13 @@ static inline void call_battleObject_updateShieldOrStatusEffect_813468C(u32 heig
 
 /* Run the shield/status-effect action of a battle object, using this variant's
  * parameters and data table. */
-void run_shield_or_status_effect_action(u32 object) {
+void run_shield_or_status_effect_action(u8 *object) {
     call_battleObject_updateShieldOrStatusEffect_813468C(
         SHIELD_EFFECT_ARG0,
         SHIELD_EFFECT_ARG1,
         SHIELD_EFFECT_ARG2,
         SHIELD_EFFECT_ARG3,
-        A_byte_81331F4,
+        byte_81331F4,
         object,
         SHIELD_EFFECT_FLAGS);
 }
@@ -13687,7 +13673,7 @@ void run_shield_or_status_effect_action(u32 object) {
  * r4-r7 are preserved for the caller. */
 Next battleObject_runActionShieldOrStatusEffect_81345D4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_shield_or_status_effect_action(saved_r5);
+    run_shield_or_status_effect_action(G(u8, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -13697,10 +13683,10 @@ Next battleObject_runActionShieldOrStatusEffect_81345D4(void) {
 
 /* ── battle_spawnFixedArgEffect_wrapper_81345E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr);
+ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u16 *sprite_table, u8 *object, u32 sprite_attr);
 typedef struct { u32 first; u32 second; u32 third; } call_battleObject_updateShieldOrStatusEffect_813468C_result;
 /* generated wrapper: battleObject_updateShieldOrStatusEffect_813468C calls its typed function update_shield_effect directly (C values, no guest registers) */
-static inline call_battleObject_updateShieldOrStatusEffect_813468C_result call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr) {
+static inline call_battleObject_updateShieldOrStatusEffect_813468C_result call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u16 *sprite_table, u8 *object, u32 sprite_attr) {
     ShieldEffectUpdate result = update_shield_effect(height, base_position, y_offset_field, state_offset, sprite_table, object, sprite_attr);
     return (call_battleObject_updateShieldOrStatusEffect_813468C_result){ result.shifted_timer, result.state_offset, 0xF };
 }
@@ -13724,25 +13710,25 @@ enum {
  * returned unchanged; only the callee's three results are new. The disassembly comment
  * on the flag literal reads 0, but the translation uses bit 30. Kept as before; verify
  * against the ROM. */
-spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u32 effect_context, u32 kept_c) {
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u8 *effect_context, u32 kept_c) {
     call_battleObject_updateShieldOrStatusEffect_813468C_result fx =
         call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(
             EFFECT_SPAWN_X, EFFECT_SPAWN_Y,
             EFFECT_PARAM_FIRST, EFFECT_PARAM_SECOND,
-            A_byte_81331F4, effect_context, EFFECT_FLAG_BIT30);
+            byte_81331F4, effect_context, EFFECT_FLAG_BIT30);
 
     spawn_fixed_arg_result out;
     out.second = fx.second;
     out.third = fx.third;
     out.kept_a = kept_a;
-    out.kept_b = effect_context;
+    out.kept_b = (uintptr_t)effect_context;
     out.kept_c = kept_c;
     return out;
 }
 
 /* Entry point: the typed inputs come from the original's registers and the results go back to them. */
 Next battle_spawnFixedArgEffect_wrapper_81345E8(void) {
-    spawn_fixed_arg_result res = battle_spawnFixedArgEffect_wrapper(R4, R5, R6);
+    spawn_fixed_arg_result res = battle_spawnFixedArgEffect_wrapper(R4, G(u8, R5), R6);
     R2 = res.second;
     R4 = res.kept_a;
     R5 = res.kept_b;
@@ -13751,7 +13737,7 @@ Next battle_spawnFixedArgEffect_wrapper_81345E8(void) {
 }
 
 /* ── battleObject_applyShieldStatusEffect_81345FC ── */
-ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr);
+ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u16 *sprite_table, u8 *object, u32 sprite_attr);
 
 /* The fixed settings this front end gives the shield/status effect update. */
 enum {
@@ -13766,20 +13752,20 @@ enum {
 
 /* Update the shield/status effect of a battle object with the fixed settings
  * and the sprite table byte_81331F4. */
-static ShieldEffectUpdate apply_shield_status_effect(u32 object) {
+static ShieldEffectUpdate apply_shield_status_effect(u8 *object) {
     return update_shield_effect(
         SHIELD_HEIGHT,
         SHIELD_BASE_POSITION,
         SHIELD_Y_OFFSET_FIELD,
         SHIELD_STATE_OFFSET,
-        A_byte_81331F4,
+        byte_81331F4,
         object,
         SHIELD_SPRITE_ATTR);
 }
 
 Next battleObject_applyShieldStatusEffect_81345FC(void) {
     u32 saved_r4 = R4;
-    ShieldEffectUpdate update = apply_shield_status_effect(R5);
+    ShieldEffectUpdate update = apply_shield_status_effect(G(u8, R5));
     R2 = update.state_offset;
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -13907,32 +13893,53 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ result.index, result.byte, ((((u32)result.tested ^ (u32)0xFF) & ((u32)result.tested ^ ((u32)result.tested - (u32)0xFF))) >> 31) != 0 };
 }
 
-#define SHIELD_OBJECT_HEIGHT_FIELD 0x18      /* s16 in the object, in units of 8 */
 #define SHIELD_OAM_PARAMS          0x20003
 #define SHIELD_FRAME_MASK          0xF       /* low nibble of the animation state byte */
+enum { SHIELD_Y_OFFSET_STEP = 0x10 }; /* position units per step of the optional offset */
 
+/* Operands whose addition leaves the wanted carry and overflow flags */
+#define CARRY_AND_OVERFLOW_ADDEND  0x80000000u   /* added to itself */
+#define CARRY_ONLY_ADDEND          0xFFFFFFFFu   /* added to 1 */
+#define OVERFLOW_ONLY_ADDEND       0x7FFFFFFFu   /* added to 1 */
+
+/* Video memory has a 16-bit bus: a byte store there fills both bytes of its halfword */
+#define PALETTE_REGION_battleObject_updateShieldOrStatusEffect_813468C             0x05          /* top address byte */
+#define VRAM_REGION                0x06          /* top address byte */
+#define BOTH_BYTES                 0x101         /* copies a byte into both halves of a halfword */
+
+/* Store one byte at the given address the way the hardware bus does. */
+static void store_bus_byte(u8 *slot, u32 address, u8 value) {
+    u32 region = address >> 24;
+    if (region == PALETTE_REGION_battleObject_updateShieldOrStatusEffect_813468C || region == VRAM_REGION) {
+        u16 *pair = (u16 *)(slot - (address & 1));
+        *pair = value * BOTH_BYTES;
+    } else {
+        *slot = value;
+    }
+}
 
 /* Draw a battle object's shield / status effect sprite and tick its animation.
  * The state byte at object + state_offset holds the frame in its low nibble and
  * a countdown in its high nibble.  y_offset_field is the offset of an optional
  * u16 in the object that moves the sprite in steps of 16 (0 = none). */
 ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field,
-                                               u32 state_offset, u32 sprite_table, u32 object,
+                                               u32 state_offset, u16 *sprite_table, u8 *object,
                                                u32 sprite_attr) {
     ShieldEffectUpdate result;
+    u8 *object_bytes = object;
 
     /* Pack the sprite position: adjusted height on top, base position plus offset below */
-    s32 object_height = LDS16(object + SHIELD_OBJECT_HEIGHT_FIELD);
+    s32 object_height = ((SubMenu *)object_bytes)->ScrollX;   /* in units of 8 */
     u32 upper = (height - (object_height << 3)) << 16;
 
     u32 extra = 0;
     if (y_offset_field != 0)
-        extra = LD16(object + y_offset_field);
-    u32 position = upper | (base_position + extra * 16);
+        extra = *(u16 *)&object_bytes[y_offset_field];
+    u32 position = upper | (base_position + extra * SHIELD_Y_OFFSET_STEP);
 
-    u32 state = LD8(object + state_offset);
+    u32 state = object_bytes[state_offset];
     u32 drawn = call_battleObject_queueOamFromTableRow_811FAF4(
-        position, SHIELD_OAM_PARAMS, state & SHIELD_FRAME_MASK, G(u16, sprite_table), sprite_attr);
+        position, SHIELD_OAM_PARAMS, state & SHIELD_FRAME_MASK, sprite_table, sprite_attr);
 
     /* Count down; when the timer runs out, step to the next animation entry */
     u32 timer = (state >> 4) - 1;
@@ -13940,29 +13947,29 @@ ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_off
     if (timer == 0) {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result next =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8(drawn, dword_81331FC);
-        ST8(object + state_offset, next.index);
+        store_bus_byte(&object_bytes[state_offset], (uintptr_t)object + state_offset, next.index);
         timer = next.byte;
         overflow = next.v;
     }
 
     /* Keep the frame nibble and store the new timer above it */
-    u32 frame = LD8(object + state_offset) & SHIELD_FRAME_MASK;
+    u32 frame = object_bytes[state_offset] & SHIELD_FRAME_MASK;
     result.shifted_timer = timer << 4;
     result.state = frame | result.shifted_timer;
     result.state_offset = state_offset;
-    result.sprite_table = sprite_table;
-    ST8(object + state_offset, result.state);
+    result.sprite_table = (uintptr_t)sprite_table;
+    store_bus_byte(&object_bytes[state_offset], (uintptr_t)object + state_offset, result.state);
 
     /* Callers see C from the timer shift and V from the countdown or the table advance */
     bool carry = (timer >> 28) & 1;
     if (carry && overflow) {
-        result.flag_a = 0x80000000;
-        result.flag_b = 0x80000000;
+        result.flag_a = CARRY_AND_OVERFLOW_ADDEND;
+        result.flag_b = CARRY_AND_OVERFLOW_ADDEND;
     } else if (carry) {
-        result.flag_a = 0xFFFFFFFF;
+        result.flag_a = CARRY_ONLY_ADDEND;
         result.flag_b = 1;
     } else if (overflow) {
-        result.flag_a = 0x7FFFFFFF;
+        result.flag_a = OVERFLOW_ONLY_ADDEND;
         result.flag_b = 1;
     } else {
         result.flag_a = 0;
@@ -13975,7 +13982,7 @@ ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_off
  * r2 = y offset field, r3 = state byte offset, r4 = sprite table, r5 = object,
  * r6 = sprite attribute) */
 Next battleObject_updateShieldOrStatusEffect_813468C(void) {
-    ShieldEffectUpdate update = update_shield_effect(R0, R1, R2, R3, R4, R5, R6);
+    ShieldEffectUpdate update = update_shield_effect(R0, R1, R2, R3, G(u16, R4), G(u8, R5), R6);
     R2 = update.state_offset;
     R3 = SHIELD_FRAME_MASK, R4 = update.sprite_table;   /* r4 is preserved */
     SET_FLAGS_ADD(update.flag_a, update.flag_b);
@@ -14700,7 +14707,7 @@ static inline void call_battle_copyStateSlotsAndZeroNext_813527C_sub_8134ADC(u32
 void chatbox_clamp_scroll_to_text_end(SubMenu *chatbox);
 /* generated wrapper: chatbox_clampScrollToTextEnd_813525C calls its typed function chatbox_clamp_scroll_to_text_end directly (C values, no guest registers) */
 static inline void call_chatbox_clampScrollToTextEnd_813525C_sub_8134ADC(BattleObject *chatbox) {
-    chatbox_clamp_scroll_to_text_end(G(SubMenu, (u32)(uintptr_t)chatbox));
+    chatbox_clamp_scroll_to_text_end((SubMenu *)chatbox);
 }
 
 u32 bump_matching_slots(u32 key, SubMenu *owner);
@@ -22689,7 +22696,7 @@ Next chatbox_store74IfFlag80Clear_81374C4(void) {
 u32 update_joypad_state_battle_copyMaskedJoypadState_8137670(u32 buttonMask, JoypadInputBlock *inputBlock);
 /* generated wrapper: battle_copyMaskedJoypadState_8137670 calls its typed function update_joypad_state_battle_copyMaskedJoypadState_8137670 directly (C values, no guest registers) */
 static inline u32 call_sub_8137670_navicust_dialogStateHandler(u32 buttonMask, OverworldNPCObject *inputBlock) {
-    return update_joypad_state_battle_copyMaskedJoypadState_8137670(buttonMask, G(JoypadInputBlock, (u32)(uintptr_t)inputBlock));
+    return update_joypad_state_battle_copyMaskedJoypadState_8137670(buttonMask, (JoypadInputBlock *)inputBlock);
 }
 
 u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, OverworldNPCObject *maskBase);
@@ -24650,9 +24657,9 @@ static inline void call_ZeroFillByHalfword_battle_refreshTimeDisplayBg_8137E4C(u
     zero_fill_halfwords(dest, size);
 }
 
-void render_time_bcd_digits(u32 first_entry, u32 enabled_list, u32 position, u32 palette_a, u32 palette_b);
+void render_time_bcd_digits(u32 first_entry, u8 *enabled_list, u16 *position, u32 palette_a, u32 palette_b);
 /* generated wrapper: battle_renderTimeBcdDigits calls its typed function render_time_bcd_digits directly (C values, no guest registers) */
-static inline void call_battle_renderTimeBcdDigits(u32 first_entry, u32 enabled_list, u32 position, u32 palette_a, u32 palette_b) {
+static inline void call_battle_renderTimeBcdDigits(u32 first_entry, u8 *enabled_list, u16 *position, u32 palette_a, u32 palette_b) {
     render_time_bcd_digits(first_entry, enabled_list, position, palette_a, palette_b);
 }
 
@@ -24680,7 +24687,7 @@ void battle_refreshTimeDisplayBg(SubMenu *object) {
 
     /* this screen keeps the time to show in CursorB */
     u32 time = object->CursorB;
-    call_battle_renderTimeBcdDigits(time, A_unk_201CF00, time_tile_buffer,
+    call_battle_renderTimeBcdDigits(time, unk_201CF00, time_display_tiles,
                                     TIME_DIGIT_PALETTE_A, TIME_DIGIT_PALETTE_B);
 
     call_copy_bgTilesToBlock2(TIME_TILES_COLUMN, TIME_TILES_ROW, time_tile_buffer);
@@ -24697,72 +24704,47 @@ Next battle_refreshTimeDisplayBg_8137E4C(void) {
 }
 
 /* ── battle_renderTimeBcdDigits ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r7; } call_get_indexedTimeBcd_result;
-/* register form: generated wrapper: get_indexedTimeBcd has no typed C interface yet */
-static inline call_get_indexedTimeBcd_result call_get_indexedTimeBcd(u32 r0, u16 *r1) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    GUEST_CALL(get_indexedTimeBcd);
-    return (call_get_indexedTimeBcd_result){ R0, R4, R5, R7 };
-}
-
+u32 get_indexed_time_bcd(u32 slot, u16 *time_table);
+u32 select_digit_by_story_flag(u32 plain_value, u32 flagged_value, u32 slot);
 void fill_pair_table(u32 base, u16 *out_a, u16 *out_b, u32 value);
-/* generated wrapper: battle_writeBcdTimeTiles_8137F08 calls its typed function fill_pair_table directly (C values, no guest registers) */
-static inline void call_sub_8137F08(u32 base, u16 *out_a, u16 *out_b, u32 value) {
-    fill_pair_table(base, out_a, out_b, value);
-}
 
 enum {
-    TIME_DIGIT_COUNT   = 7,
-    TIME_DIGIT_SPACING = 0x1C,
-    TIME_DIGIT_X2_OFS  = 0xE,     /* second position is 14 past the first */
-    TIME_DIGIT_TILE    = 0x200
+    TIME_DIGIT_COUNT         = 7,
+    TIME_ENTRY_SIZE          = 2,       /* bytes per time entry */
+    TIME_DIGIT_SPACING_CELLS = 0xE,     /* tile cells between digit positions */
+    TIME_DIGIT_ROW_CELLS     = 7,       /* second position is this many cells past the first */
+    TIME_DIGIT_TILE          = 0x200
 };
-
-typedef struct {
-    u32 r0;
-    u32 r3;
-} DigitGlyph;
-
-u32 select_digit_by_story_flag(u32 plain_value, u32 flagged_value, u32 slot);
-/* generated wrapper: battle_getDigitStoryFlag calls its typed function select_digit_by_story_flag directly (C values, no guest registers) */
-static inline DigitGlyph call_get_digit_glyph(u32 attr_a, u32 attr_b, u32 slot, u32 time_value) {
-    DigitGlyph glyph;
-    u32 result = select_digit_by_story_flag(attr_a, attr_b, slot);
-    glyph.r0 = result;
-    glyph.r3 = time_value;
-    return glyph;
-}
 
 /* Draw the digits of a battle time display. Each entry is 2 bytes apart, starting at
  * first_entry; a digit is drawn only if its byte in the enabled list is non-zero. */
-void render_time_bcd_digits(u32 first_entry, u32 enabled_list, u32 position,
+void render_time_bcd_digits(u32 first_entry, u8 *enabled_list, u16 *position,
                                    u32 palette_a, u32 palette_b) {
     u32 attr_a = (palette_a << 12) | TIME_DIGIT_TILE;
     u32 attr_b = (palette_b << 12) | TIME_DIGIT_TILE;
     u32 slot = first_entry << 1;
-    u32 enabled = enabled_list + slot;
-    u32 position2 = position + TIME_DIGIT_X2_OFS;
+    const u8 *enabled = enabled_list + slot;
+    u16 *tiles = position;
+    u16 *second_tiles = tiles + TIME_DIGIT_ROW_CELLS;
     s32 digit;
 
     for (digit = 0; digit < TIME_DIGIT_COUNT; digit++) {
-        if (LD8(enabled) != 0) {
-            u32 time_value = call_get_indexedTimeBcd(slot, unk_20018C0).r0;
-            DigitGlyph glyph = call_get_digit_glyph(attr_a, attr_b, slot, time_value);
-            call_sub_8137F08(glyph.r0, G(u16, position), G(u16, position2), glyph.r3);
+        if (*enabled != 0) {
+            u32 time_bcd = get_indexed_time_bcd(slot, unk_20018C0);
+            u32 tile_attr = select_digit_by_story_flag(attr_a, attr_b, slot);
+            fill_pair_table(tile_attr, tiles, second_tiles, time_bcd);
         }
-        enabled += 2;
-        slot += 2;
-        position += TIME_DIGIT_SPACING;
-        position2 += TIME_DIGIT_SPACING;
+        enabled += TIME_ENTRY_SIZE;
+        slot += TIME_ENTRY_SIZE;
+        tiles += TIME_DIGIT_SPACING_CELLS;
+        second_tiles += TIME_DIGIT_SPACING_CELLS;
     }
 }
 
 /* battle_renderTimeBcdDigits(r0 = first entry, r1 = enabled list, r2 = position,
  *                            r3 = palette A, r4 = palette B) */
 Next battle_renderTimeBcdDigits(void) {
-    render_time_bcd_digits(R0, R1, R2, R3, R4);
+    render_time_bcd_digits(R0, G(u8, R1), G(u16, R2), R3, R4);
     RETURN_TO_CALLER();
 }
 

@@ -199,28 +199,10 @@ Next cross_applyEntrySettingBytes_8098E6C(void) {
 
 /* ── start_battle_809913C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_settings_list0_entry(u32 index);
+Rec_get_battle_effects_from_settings_settings *battle_settings_list0_entry(u32 index);
 /* generated wrapper: getBattleSettingsFromList0 calls its typed function battle_settings_list0_entry directly (C values, no guest registers) */
-static inline u32 call_getBattleSettingsFromList0(u32 index) {
+static inline Rec_get_battle_effects_from_settings_settings *call_getBattleSettingsFromList0(u32 index) {
     return battle_settings_list0_entry(index);
-}
-
-typedef struct { u32 r2, r3, r4; Rec_StartBattle_result_r5 *r5; u32 r6, r7, r10; } call_StartBattle_result;
-/* register form: generated wrapper: StartBattle has no typed C interface yet */
-static inline call_StartBattle_result call_StartBattle(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(StartBattle);
-    return (call_StartBattle_result){ R2, R3, R4, G(Rec_StartBattle_result_r5, R5), R6, R7, R10 };
-}
-
-typedef struct { u32 r1, r3, r4; Rec_handleDriveOutEvents_803522E_result_r5 *r5; u32 r6, r7; } call_handleDriveOutEvents_803522E_result;
-/* register form: generated wrapper: handleDriveOutEvents_803522E has no typed C interface yet */
-static inline call_handleDriveOutEvents_803522E_result call_handleDriveOutEvents_803522E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(handleDriveOutEvents_803522E);
-    return (call_handleDriveOutEvents_803522E_result){ R1, R3, R4, G(Rec_handleDriveOutEvents_803522E_result_r5, R5), R6, R7 };
 }
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
@@ -229,26 +211,42 @@ static inline void call_SetScreenFade_start_battle_809913C(u32 fadeIndex, u32 ti
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-/* Start a battle from the battle info block at info_ptr (r5 on entry), then
- * fade out with effect 0x2C / 0x10 when the byte at +7 is set. Battle info
- * fields: +4 = halfword settings id, +7 = fade-out flag. */
-static void run_battle_start(Rec_run_battle_start_info_ptr *info_ptr, u32 start_arg) {
-    u32 settings = call_getBattleSettingsFromList0(info_ptr->unk_04);
-    call_StartBattle_result started = call_StartBattle(settings, 1, start_arg);
+void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state, u32 sound_param);
+DriveOutScan scan_drive_out_events(u32 event, u32 flag_address);
 
-    /* StartBattle returns r5, and the original reads the battle info from that
-     * register, so continue from the returned pointer. */
-    call_handleDriveOutEvents_803522E_result drive =
-        call_handleDriveOutEvents_803522E(started.r5->unk_04);
+/* layout as this function uses it: the battle request in the cutscene state */
+typedef struct {
+    u8 pad_00[4];
+    u16 settings_id;    /* battle settings entry, also the drive-out event ID */
+    u8 pad_06[1];
+    u8 fade_out;        /* nonzero: fade the screen after starting the battle */
+} BattleStartInfo;
 
-    if (drive.r5->unk_07 != 0)
-        call_SetScreenFade_start_battle_809913C(0x2C, 0x10);
+enum {
+    UPDATE_PLAYER_STATE = 1,
+    BATTLE_START_FADE_TYPE = 0x2C,
+    BATTLE_START_FADE_STEP = 0x10
+};
+
+/* Start the battle described by info, run the drive-out story event check,
+ * then fade the screen if the request asks for it. */
+static void run_battle_start(BattleStartInfo *info, u32 sound_param) {
+    Rec_get_battle_effects_from_settings_settings *settings = call_getBattleSettingsFromList0(info->settings_id);
+
+    start_battle_StartBattle(settings,
+                             UPDATE_PLAYER_STATE, sound_param);
+
+    /* the scan's flag address only passes through to its result, which is unused here */
+    scan_drive_out_events(info->settings_id, 0);
+
+    if (info->fade_out != 0)
+        call_SetScreenFade_start_battle_809913C(BATTLE_START_FADE_TYPE, BATTLE_START_FADE_STEP);
 }
 
-/* start_battle_809913C(r2 = start arg, r5 = battle info ptr) -> nothing; the
+/* start_battle_809913C(r2 = sound param, r5 = battle info ptr) -> nothing; the
  * original ends with mov r0, #0, so the flags are set from zero. */
 Next start_battle_809913C(void) {
-    run_battle_start(G(Rec_run_battle_start_info_ptr, R5), R2);
+    run_battle_start(G(BattleStartInfo, R5), R2);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1426,57 +1424,47 @@ Next ow_loadBugFragTraderGfx_809A334(void) {
 }
 
 /* ── ow_bugfragTraderDrawScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R6, R7 };
-}
+/* Bugfrag Trader screen layout (tiles) and its text rendering settings */
+enum {
+    TRADER_PANEL_WIDTH_ow_bugfragTraderDrawScreen = 9,
+    TRADER_PANEL_HEIGHT_ow_bugfragTraderDrawScreen = 5,
+    TRADER_LABEL_ROW = 2,
+    TRADER_LABEL_WIDTH = 7,
+    TRADER_LABEL_HEIGHT = 2,
+    TRADER_TEXT_ENTRY_ow_bugfragTraderDrawScreen = 0x40,
+    TRADER_TEXT_VRAM_ow_bugfragTraderDrawScreen = 0x600D400,
+    TRADER_TEXT_WIDTH_ow_bugfragTraderDrawScreen = 7,
+    TRADER_TEXT_LINES_ow_bugfragTraderDrawScreen = 1,
+    TRADER_TEXT_PALETTE_OFFSET_ow_bugfragTraderDrawScreen = 4
+};
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 /* Draw the Bugfrag Trader screen: copy its two background tile blocks and render its text.
- * `column` is the left tile column of the layout; `object` is the caller's work struct (r5). */
+ * `column` is the left tile column of the layout; `object` is the caller's work struct. */
 void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object) {
     S200A220 *unk200a220 = eToolkit.Unk200a220_Ptr;
     unk200a220->Unk_08 = object->unk_70;
 
-    /* 9x5 tile panel at the top of the screen */
-    call_CopyBackgroundTiles(column, 0, 0, A_bugFragTraderTilemap_86C54D4, 9, 5);
+    /* panel at the top of the screen */
+    copy_background_tile_block(column, 0, 0, bugFragTraderTilemap_86C54D4,
+                               TRADER_PANEL_WIDTH_ow_bugfragTraderDrawScreen, TRADER_PANEL_HEIGHT_ow_bugfragTraderDrawScreen);
 
-    /* 7x2 tile label, one column in and two rows down */
-    call_CopyBackgroundTiles(column + 1, 2, 0, A_byte_8099E5C, 7, 2);
+    /* tile label, one column in and two rows down */
+    copy_background_tile_block(column + 1, TRADER_LABEL_ROW, 0, byte_8099E5C,
+                               TRADER_LABEL_WIDTH, TRADER_LABEL_HEIGHT);
 
-    /* The trader's text, drawn with the 86A5D60 font */
-    call_renderTextGfx_8045F8C(A_TextScriptChipTrader86C580C, 0x40, A_unk_200EF40, 0x600D400,
-                               7, 1, A_textFontGlyphTiles_86A5D60, 4);
+    /* the trader's text, drawn with the 86A5D60 font */
+    render_text_entry(TextScriptChipTrader86C580C, TRADER_TEXT_ENTRY_ow_bugfragTraderDrawScreen, A_unk_200EF40, TRADER_TEXT_VRAM_ow_bugfragTraderDrawScreen,
+                      TRADER_TEXT_WIDTH_ow_bugfragTraderDrawScreen, TRADER_TEXT_LINES_ow_bugfragTraderDrawScreen, A_textFontGlyphTiles_86A5D60, TRADER_TEXT_PALETTE_OFFSET_ow_bugfragTraderDrawScreen);
 }
 
 /* ow_bugfragTraderDrawScreen(r0 = tile column, r5 = work struct, r10 = toolkit) */
 Next ow_bugfragTraderDrawScreen(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     draw_bugfrag_trader_screen(R0, G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
-    R4 = saved_r4;   /* the calls load their arguments into r4-r7; the original restores them */
+    R4 = saved_r4;   /* the callees may leave these changed; the original restores them */
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;

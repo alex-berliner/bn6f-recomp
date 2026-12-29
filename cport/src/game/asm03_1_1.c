@@ -2849,7 +2849,7 @@ Next init_objBg2DisplayMode(void) {
 }
 
 /* ── object_selectFadeToState8 ── */
-bool step_event_script(u32 state, u32 soundArg);
+bool step_event_script(EventScriptObject *state, u32 soundArg);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
@@ -2873,7 +2873,7 @@ SelectFadeResult select_fade_to_state8(u32 eventSoundArg, SelectFadeObject *obje
 
     /* Select skips the event script step and goes straight to the fade. */
     if ((eToolkit.JoypadPtr->Pressed & SELECT_BUTTON_MASK) == 0) {
-        bool running = step_event_script(objectAddress, eventSoundArg);
+        bool running = step_event_script((EventScriptObject *)object, eventSoundArg);
         if (running) {
             outcome.flags.lhs = running;
             outcome.flags.rhs = 0;
@@ -2969,44 +2969,12 @@ Next screen_setupDisplayAndStartFade_80398B0(void) {
 }
 
 /* ── battle_stepEventScript ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 DecResult decrement_use_counter(u32 *counter_addr);
-/* generated wrapper: object_consumeUseCounter_803BB80 calls its typed function decrement_use_counter directly (C values, no guest registers) */
-static inline bool call_object_consumeUseCounter_803BB80(u32 r5) {
-    DecResult result = decrement_use_counter(G(u32, r5 + 0x28));
-    return result.result == 0;
-}
-
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
-/* generated wrapper: battle_initEmotionTableEntry_8046670 calls its typed function init_emotion_table_entry directly (C values, no guest registers) */
-static inline void call_battle_initEmotionTableEntry_8046670_battle_stepEventScript(u32 kind, u32 index, u32 value) {
-    init_emotion_table_entry((u8)kind, index, value);
-}
-
 void store_object_field_28(BattleObject *object, u32 value);
-/* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
-static inline void call_battleObject_setUseCounter_803BB7C(u32 value, BattleObject *object) {
-    store_object_field_28(object, value);
-}
-
-typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_battle_stepEventScript;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_stepEventScript call_SetScreenFade_battle_stepEventScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_stepEventScript){ R1, R2, R3, R5 };
-}
-
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline u32 call_PlaySoundEffect_battle_stepEventScript(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-    return sound_param;
-}
 
-/* Offset of the event script cursor in the block that r5 points to. */
-#define EVENT_STATE_CURSOR 0x2C
 
 /* Commands of a battle event script. Any other value ends the script. */
 enum {
@@ -3017,35 +2985,50 @@ enum {
     EVENT_CMD_PLAY_SOUND     = 4    /* 1 argument */
 };
 
+/* Word positions in a command, and the length of each command in words. */
+enum {
+    EVENT_WORD_COMMAND = 0,
+    EVENT_WORD_ARG_1 = 1,
+    EVENT_WORD_ARG_2 = 2,
+    EVENT_WORD_ARG_3 = 3,
+
+    INIT_EMOTION_WORDS = 4,
+    SET_USE_COUNT_WORDS = 2,
+    SCREEN_FADE_WORDS = 3,
+    PLAY_SOUND_WORDS = 2
+};
+
 /* Run event script commands once the object's use counter allows it.
  * Returns false when the script has reached its end, true otherwise.
- * soundArg is the value r2 holds, which PlaySoundEffect also takes; it follows
- * whatever the earlier commands left in that register. */
-bool step_event_script(u32 state, u32 soundArg) {
-    u32 cursor = LD32(state + EVENT_STATE_CURSOR);
+ * soundArg is the second value PlaySoundEffect takes; earlier commands replace it. */
+bool step_event_script(EventScriptObject *state, u32 soundArg) {
+    EventScriptObject *object = state;
+    const u32 *cursor = object->cursor;
     bool running = true;
 
-    if (!call_object_consumeUseCounter_803BB80(state)) {
+    if (decrement_use_counter(&object->useCounter).result != 0) {
         for (;;) {
-            u32 command = LD32(cursor);
+            u32 command = cursor[EVENT_WORD_COMMAND];
 
             if (command == EVENT_CMD_INIT_EMOTION) {
-                u32 first = LD32(cursor + 4);
-                u32 second = LD32(cursor + 8);
+                u32 kind = cursor[EVENT_WORD_ARG_1];
+                u32 index = cursor[EVENT_WORD_ARG_2];
 
-                soundArg = LD32(cursor + 0xC);
-                call_battle_initEmotionTableEntry_8046670_battle_stepEventScript(first, second, soundArg);
-                cursor += 0x10;
+                soundArg = cursor[EVENT_WORD_ARG_3];
+                init_emotion_table_entry(kind, index, soundArg);
+                cursor += INIT_EMOTION_WORDS;
             } else if (command == EVENT_CMD_SET_USE_COUNT) {
-                call_battleObject_setUseCounter_803BB7C(LD32(cursor + 4), G(BattleObject, state));
-                cursor += 8;
+                store_object_field_28((BattleObject *)object, cursor[EVENT_WORD_ARG_1]);
+                cursor += SET_USE_COUNT_WORDS;
                 break;
             } else if (command == EVENT_CMD_SCREEN_FADE) {
-                soundArg = call_SetScreenFade_battle_stepEventScript(LD32(cursor + 4), LD32(cursor + 8)).r2;
-                cursor += 0xC;
+                /* the fade starts in the first slot (offset 0) */
+                soundArg = set_screen_fade(cursor[EVENT_WORD_ARG_1], cursor[EVENT_WORD_ARG_2],
+                                           soundArg, (uintptr_t)state, 0).fade_params;
+                cursor += SCREEN_FADE_WORDS;
             } else if (command == EVENT_CMD_PLAY_SOUND) {
-                soundArg = call_PlaySoundEffect_battle_stepEventScript(LD32(cursor + 4), soundArg);
-                cursor += 8;
+                play_sound_effect(cursor[EVENT_WORD_ARG_1], soundArg);
+                cursor += PLAY_SOUND_WORDS;
             } else {
                 /* end command: leave the cursor on it */
                 running = false;
@@ -3054,13 +3037,13 @@ bool step_event_script(u32 state, u32 soundArg) {
         }
     }
 
-    ST32(state + EVENT_STATE_CURSOR, cursor);
+    object->cursor = cursor;
     return running;
 }
 
 /* battle_stepEventScript(r5 = event state, r2) -> flags: Z set when the script has ended */
 Next battle_stepEventScript(void) {
-    bool running = step_event_script(R5, R2);
+    bool running = step_event_script(G(EventScriptObject, R5), R2);
     SET_FLAGS_ADD((u32)running, 0);   /* N/Z of the result, C and V clear */
     RETURN_TO_CALLER();
 }
@@ -4289,7 +4272,7 @@ typedef struct { u32 first; u32 second; } call_rfu_lookupSlotDataPointers_803C44
 /* generated wrapper: rfu_lookupSlotDataPointers_803C440 calls its typed function lookup_slot_data_pointers directly (C values, no guest registers) */
 static inline call_rfu_lookupSlotDataPointers_803C440_result_sub_8039CB4 call_rfu_lookupSlotDataPointers_803C440_sub_8039CB4(u32 slot) {
     SlotDataPointers result = lookup_slot_data_pointers(slot);
-    return (call_rfu_lookupSlotDataPointers_803C440_result_sub_8039CB4){ result.first, result.second };
+    return (call_rfu_lookupSlotDataPointers_803C440_result_sub_8039CB4){ (u32)(uintptr_t)result.first, (u32)(uintptr_t)result.second };
 }
 
 typedef struct { u32 r4, r5; } call_ow_convertPairOfNameStrings_803C150_result;
@@ -5161,10 +5144,10 @@ static inline call_RandomizeExtraToolkitPointers_result_battle_runBattleBootStat
     return (call_RandomizeExtraToolkitPointers_result_battle_runBattleBootState){ R2, R3, R4, R5, R6, R7 };
 }
 
-u32 battle_settings_list0_entry(u32 index);
+Rec_get_battle_effects_from_settings_settings *battle_settings_list0_entry(u32 index);
 /* generated wrapper: getBattleSettingsFromList0 calls its typed function battle_settings_list0_entry directly (C values, no guest registers) */
 static inline u32 call_getBattleSettingsFromList0(u32 index) {
-    return battle_settings_list0_entry(index);
+    return (u32)(uintptr_t)battle_settings_list0_entry(index);
 }
 
 typedef struct { u32 r1, r2, r3; Rec_battle_run_boot_state_battle *r5; u32 r8, r9, r10, r11, r12; bool c, v; } call_initBattleStructsAndVram_80071D4_result;
@@ -6320,7 +6303,7 @@ typedef struct { u32 first; Rec_read_u16_le_at_offset_0B_base *second; } call_rf
 /* generated wrapper: rfu_lookupSlotDataPointers_803C440 calls its typed function lookup_slot_data_pointers directly (C values, no guest registers) */
 static inline call_rfu_lookupSlotDataPointers_803C440_result call_rfu_lookupSlotDataPointers_803C440(u32 slot) {
     SlotDataPointers result = lookup_slot_data_pointers(slot);
-    return (call_rfu_lookupSlotDataPointers_803C440_result){ result.first, G(Rec_read_u16_le_at_offset_0B_base, result.second) };
+    return (call_rfu_lookupSlotDataPointers_803C440_result){ (u32)(uintptr_t)result.first, (Rec_read_u16_le_at_offset_0B_base *)result.second };
 }
 
 typedef struct { u32 r5, r6, r7; } call_sprite_drawGlyphString_result;
@@ -8931,10 +8914,10 @@ Next handleExitSubmenu_803AA24(void) {
  * The substate byte of the object selects one of seven handlers; any other value
  * uses the eighth handler (the table's last entry). */
 
-void jack_in_pet_menu_select(u32 entry_r2, u32 menu);
+void jack_in_pet_menu_select(u32 entry_r2, Rec_sub_803BB2C_result_r5 *menu);
 void show_network_result_text(u32 sound_param, Rec_show_network_result_text_menu_state *menu_state);
 void toggle_submenu_mode(u32 soundArg, SubmenuState *submenuObj);
-void battleObject_attemptJackIn(u32 battleObject);
+void battleObject_attemptJackIn(BattleObject *battleObject);
 void try_jack_in_battle_tryJackIn(BattleObject *object);
 void advance_move_step(u32 sfxArg, BattleObject *battleObj);
 void remove_last_entry(EntryListRecord *record, u32 sound_param);
@@ -8989,7 +8972,7 @@ static void dispatch_substate(u32 sound_arg, Rec_dispatch_substate_battle_obj *b
 
     switch (substate_table_offset(battle_obj->unk_08)) {
     case HANDLER_PET_MENU_JACK_IN:
-        jack_in_pet_menu_select(sound_arg, (uintptr_t)object);
+        jack_in_pet_menu_select(sound_arg, (Rec_sub_803BB2C_result_r5 *)object);
         break;
     case HANDLER_NETWORK_RESULT_TEXT:
         show_network_result_text(sound_arg, (Rec_show_network_result_text_menu_state *)battle_obj);
@@ -8998,7 +8981,7 @@ static void dispatch_substate(u32 sound_arg, Rec_dispatch_substate_battle_obj *b
         toggle_submenu_mode(sound_arg, object);
         break;
     case HANDLER_ATTEMPT_JACK_IN:
-        battleObject_attemptJackIn((uintptr_t)object);
+        battleObject_attemptJackIn((BattleObject *)object);
         break;
     case HANDLER_TRY_JACK_IN:
         try_jack_in_battle_tryJackIn((BattleObject *)battle_obj);
@@ -9029,64 +9012,49 @@ Next battleObj_dispatchSubstate_803AA40(void) {
 }
 
 /* ── jackInPetMenuSelectState_803AAA0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 scan_list_terminator(u32 base, u32 offset);
-/* generated wrapper: sub_803C248 calls its typed function scan_list_terminator directly (C values, no guest registers) */
-static inline bool call_sub_803C248(u32 offset, u32 base) {
-    u32 result = scan_list_terminator(base, offset);
-    return result == 0;
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; Rec_sub_803BB2C_result_r5 *r5; u32 r6, r7; bool c, v; } call_sub_803BB2C_result;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_sub_803BB2C_result call_sub_803BB2C(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_sub_803BB2C_result){ R1, R2, R3, R4, G(Rec_sub_803BB2C_result_r5, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context, u32 menu_address);
 void copy_and_blank_trailing(Rec_sub_803BB2C_result_r5 *base, u32 src_offset, u32 dest_offset, u32 byte_count);
-/* generated wrapper: sub_803C0F6 calls its typed function copy_and_blank_trailing directly (C values, no guest registers) */
-static inline Rec_sub_803BB2C_result_r5 *call_sub_803C0F6(u32 src_offset, u32 dest_offset, u32 byte_count, Rec_sub_803BB2C_result_r5 *base) {
-    copy_and_blank_trailing(base, src_offset, dest_offset, byte_count);
-    return base;
-}
 
-/* jackInPetMenuSelectState_803AAA0: pet menu "jack in" selection.
- * If sub_803C248(0x30) reports the jack-in is allowed, play the select sound,
- * run chatbox_dispatchNetworkScript_803BB2C(0x16), then sub_803C0F6(0x30, 0x70, 0x20), and set the menu
- * sub-state byte (at +1 of the menu struct) to 0x18. Otherwise play the
- * can't-jack-in sound, run chatbox_dispatchNetworkScript_803BB2C(0x14), and set the sub-state to 0x1C.
- * The entry r2 is passed to PlaySoundEffect unchanged. r10 is never modified. */
-void jack_in_pet_menu_select(u32 entry_r2, u32 menu) {
-    if (call_sub_803C248(0x30, menu)) {
+enum {
+    JACK_IN_TEXT_OFFSET_jackInPetMenuSelectState_803AAA0 = 0x30,          /* text slots that must be empty to jack in, and the copy source */
+    JACK_IN_TEXT_COPY_OFFSET = 0x70,     /* where that text region is copied to */
+    JACK_IN_TEXT_COPY_BYTES = 0x20,
+    JACK_IN_ALLOWED_SCRIPT = 0x16,       /* network text script for a successful jack-in */
+    JACK_IN_BLOCKED_SCRIPT = 0x14,       /* network text script for a refused jack-in */
+    MENU_STATE_JACK_IN_ALLOWED = 0x18,
+    MENU_STATE_JACK_IN_BLOCKED = 0x1C
+};
+
+/* Pet menu "jack in" selection.
+ * If the checked text slots are empty, jacking in is allowed: play the select sound, run the
+ * matching network script, copy the text region and advance the menu sub-state.
+ * Otherwise play the can't-jack-in sound, run the refusal script and set the blocked sub-state.
+ * sound_param is handed to the sound effect call unchanged.
+ * The script runner's context value is not used here, so 0 is passed.
+ * The menu record's address arrives as a u32, the type the callers of this function pass. */
+void jack_in_pet_menu_select(u32 sound_param, Rec_sub_803BB2C_result_r5 *menu) {
+    Rec_sub_803BB2C_result_r5 *menu_record = menu;
+
+    if (scan_list_terminator((uintptr_t)menu, JACK_IN_TEXT_OFFSET_jackInPetMenuSelectState_803AAA0) == 0) {
         /* Jack-in allowed */
-        call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_MENU_SELECT, entry_r2);
-        call_sub_803BB2C_result step = call_sub_803BB2C(0x16, snd.r4, snd.r5);
-        Rec_sub_803BB2C_result_r5 *follow = call_sub_803C0F6(0x30, 0x70, 0x20, step.r5);
-        follow->unk_01 = 0x18;
+        play_sound_effect(SOUND_MENU_SELECT, sound_param);
+        run_chatbox_script_for_state(JACK_IN_ALLOWED_SCRIPT, 0, (uintptr_t)menu);
+        copy_and_blank_trailing(menu_record, JACK_IN_TEXT_OFFSET_jackInPetMenuSelectState_803AAA0, JACK_IN_TEXT_COPY_OFFSET,
+                                JACK_IN_TEXT_COPY_BYTES);
+        menu_record->unk_01 = MENU_STATE_JACK_IN_ALLOWED;
     } else {
         /* Jack-in blocked */
-        call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_CANT_JACK_IN, entry_r2);
-        call_sub_803BB2C_result step = call_sub_803BB2C(0x14, snd.r4, snd.r5);
-        step.r5->unk_01 = 0x1C;
+        play_sound_effect(SOUND_CANT_JACK_IN, sound_param);
+        run_chatbox_script_for_state(JACK_IN_BLOCKED_SCRIPT, 0, (uintptr_t)menu);
+        menu_record->unk_01 = MENU_STATE_JACK_IN_BLOCKED;
     }
 }
 
 /* jackInPetMenuSelectState_803AAA0: r2 and r5 in, r10 unchanged, no flag outputs. */
 Next jackInPetMenuSelectState_803AAA0(void) {
-    jack_in_pet_menu_select(R2, R5);
+    jack_in_pet_menu_select(R2, G(Rec_sub_803BB2C_result_r5, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9175,50 +9143,39 @@ Next submenu_toggleMode(void) {
 }
 
 /* ── battleObject_attemptJackIn_803AB20 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; BattleObject *r5; bool z, n; } call_sub_803BFA0_result;
-/* register form: generated wrapper: list_applyTableOpToIndexedEntry_803BFA0 has no typed C interface yet */
-static inline call_sub_803BFA0_result call_sub_803BFA0(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(list_applyTableOpToIndexedEntry_803BFA0);
-    return (call_sub_803BFA0_result){ R1, R2, R3, G(BattleObject, R5), ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_battleObject_attemptJackIn_803AB20(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 u32 reset_battle_object(BattleObject *battle_object);
-/* generated wrapper: sub_803A85C calls its typed function reset_battle_object directly (C values, no guest registers) */
-static inline void call_sub_803A85C_battleObject_attemptJackIn_803AB20(BattleObject *battle_object) {
-    reset_battle_object(battle_object);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+EntryChange edit_current_entry(u32 opSet, u32 listOffset, u32 indexOffset, u8 *object, u32 *opResult);
 
-/* battleObject_attemptJackIn_803AB20: start a jack-in if the check passes.
- * list_applyTableOpToIndexedEntry_803BFA0(0, 0x30, 0x10) must succeed. Then the object's state byte at +0x13
- * is set to 0x20, the cur-move sound plays, and sub_803A85C runs.
- * If the check fails, only the can't-jack-in sound plays. */
-void battleObject_attemptJackIn(u32 battleObject) {
-    call_sub_803BFA0_result check = call_sub_803BFA0(0, 0x30, 0x10, battleObject);
+enum {
+    JACK_IN_ENTRY_OP_SET = 0,
+    JACK_IN_LIST_START = 0x30,   /* where the object's list of 2-byte entries begins */
+    JACK_IN_LIST_CURSOR = 0x10,  /* where the object keeps the index into that list */
+    JACK_IN_STARTED_STATE = 0x20 /* stored in the object once the jack-in starts */
+};
 
-    if (check.z) {
-        call_PlaySoundEffect_battleObject_attemptJackIn_803AB20(SOUND_CANT_JACK_IN, check.r2);
+/* Start a jack-in if the object's current list entry can be changed: mark the object,
+ * play the cursor-move sound and reset the object. Otherwise only play the can't-jack-in sound. */
+void battleObject_attemptJackIn(BattleObject *battleObject) {
+    BattleObject *object = battleObject;
+    /* the entry edit may replace this; it is handed on to the sound call */
+    u32 soundParam = JACK_IN_LIST_CURSOR;
+    EntryChange change = edit_current_entry(JACK_IN_ENTRY_OP_SET, JACK_IN_LIST_START, JACK_IN_LIST_CURSOR,
+                                            (u8 *)object, &soundParam);
+
+    if (change.after == change.before) {
+        play_sound_effect(SOUND_CANT_JACK_IN, soundParam);
         return;
     }
 
-    check.r5->PanelY = 0x20;
-    call_PlaySoundEffect_battleObject_attemptJackIn_803AB20(SOUND_CUR_MOVE_80, check.r2);
-    call_sub_803A85C_battleObject_attemptJackIn_803AB20(check.r5);
+    object->PanelY = JACK_IN_STARTED_STATE;
+    play_sound_effect(SOUND_CUR_MOVE_80, soundParam);
+    reset_battle_object(object);
 }
 
 /* battleObject_attemptJackIn_803AB20(r5 = battle object) */
 Next battleObject_attemptJackIn_803AB20(void) {
-    battleObject_attemptJackIn(R5);
+    battleObject_attemptJackIn(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9368,10 +9325,10 @@ static inline void call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(u32 sound_id
     play_sound_effect(sound_id, sound_param);
 }
 
-void store_table_value_sub_803BF70(u32 base, u32 slot, u32 dest_offset);
+void store_table_value_sub_803BF70(MenuScriptState *base, u32 slot, u32 dest_offset);
 /* generated wrapper: sub_803BF70 calls its typed function store_table_value_sub_803BF70 directly (C values, no guest registers) */
 static inline BattleObject *call_sub_803BF70_shopBuyMenu_confirm_803ABB4(u32 slot, u32 dest_offset, BattleObject *base) {
-    store_table_value_sub_803BF70((u32)(uintptr_t)base, slot, dest_offset);
+    store_table_value_sub_803BF70((MenuScriptState *)base, slot, dest_offset);
     return base;
 }
 
@@ -9876,11 +9833,11 @@ Next submenu_tryExit(void) {
 void handle_menu_action_90(u32 sound_param, u32 chatbox_value, u32 menu_address, Rec_sub_803BB2C_result_r5 *menu);
 void show_script_and_set_phase_2C(u32 sound_param, Rec_show_script_and_set_phase_2C_menu *menu, u32 menu_address);
 void toggle_background_page(Rec_toggle_background_page_obj *obj, u32 sound_param, u32 saved_word, u32 object_address);
-void try_confirm_action(u32 battle);
-u32 try_jack_in_sub_803AE2A(u32 battle_object);
+void try_confirm_action(ChipSelectMenu *battle);
+u32 try_jack_in_sub_803AE2A(ChipSelectMenu *battle_object);
 void menu_select_next_element(u32 sound_param, Rec_clear_element_selection_menu *menu);
 void submenu_move_cursor_back(Joypad *menu, u32 sound_param);
-u32 select_menu_element(u32 sound_param, Rec_clear_element_selection_menu *menu, u32 menu_addr);
+u32 select_menu_element(u32 sound_param, Rec_clear_element_selection_menu *menu, MenuScriptState *menu_addr);
 
 /* Chip-select screen states (byte at +8), named for what their handler does.
  * Every other state selects the current list element. */
@@ -9896,20 +9853,20 @@ enum {
 
 /* Runs the chip-select handler for the current state. The handlers view the
  * same object through their own layouts. */
-static void dispatch_chip_state(Rec_dispatch_chip_state_battle_object *battle_object, u32 object_address,
+static void dispatch_chip_state(Rec_dispatch_chip_state_battle_object *battle_object, ChipSelectMenu *object_address,
                                 u32 sound_param, u32 chatbox_value) {
     switch (battle_object->unk_08) {
     case STATE_MENU_ACTION_90:
-        handle_menu_action_90(sound_param, chatbox_value, object_address,
+        handle_menu_action_90(sound_param, chatbox_value, (uintptr_t)object_address,
                               (Rec_sub_803BB2C_result_r5 *)battle_object);
         break;
     case STATE_SHOW_SCRIPT:
         show_script_and_set_phase_2C(sound_param, (Rec_show_script_and_set_phase_2C_menu *)battle_object,
-                                     object_address);
+                                     (uintptr_t)object_address);
         break;
     case STATE_TOGGLE_BACKGROUND_PAGE:
         toggle_background_page((Rec_toggle_background_page_obj *)battle_object, sound_param, chatbox_value,
-                               object_address);
+                               (uintptr_t)object_address);
         break;
     case STATE_CONFIRM_ACTION:
         try_confirm_action(object_address);
@@ -9924,7 +9881,7 @@ static void dispatch_chip_state(Rec_dispatch_chip_state_battle_object *battle_ob
         submenu_move_cursor_back((Joypad *)battle_object, sound_param);
         break;
     default:
-        select_menu_element(sound_param, (Rec_clear_element_selection_menu *)battle_object, object_address);
+        select_menu_element(sound_param, (Rec_clear_element_selection_menu *)battle_object, (MenuScriptState *)object_address);
         break;
     }
 }
@@ -9932,7 +9889,7 @@ static void dispatch_chip_state(Rec_dispatch_chip_state_battle_object *battle_ob
 /* chipSelect_dispatchState_803AD20(r5 = battle object) */
 Next chipSelect_dispatchState_803AD20(void) {
     u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7;
-    dispatch_chip_state(G(Rec_dispatch_chip_state_battle_object, R5), R5, R2, R4);
+    dispatch_chip_state(G(Rec_dispatch_chip_state_battle_object, R5), G(ChipSelectMenu, R5), R2, R4);
     R4 = r4_in, R5 = r5_in, R6 = r6_in, R7 = r7_in;
     RETURN_TO_CALLER();
 }
@@ -10081,104 +10038,80 @@ Next chipSelect_toggleTileBlockSet_803ADDA(void) {
 }
 
 /* ── battle_tryConfirmAction ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool z, n; } call_sub_803BFA0_result_battle_tryConfirmAction;
-/* register form: generated wrapper: list_applyTableOpToIndexedEntry_803BFA0 has no typed C interface yet */
-static inline call_sub_803BFA0_result_battle_tryConfirmAction call_sub_803BFA0_battle_tryConfirmAction(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(list_applyTableOpToIndexedEntry_803BFA0);
-    return (call_sub_803BFA0_result_battle_tryConfirmAction){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3; BattleObject *r5; u32 r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_tryConfirmAction;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_tryConfirmAction call_PlaySoundEffect_battle_tryConfirmAction(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_tryConfirmAction){ R1, R2, R3, G(BattleObject, R5), R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 mark_turn_completed(BattleObject *object);
-/* generated wrapper: battle_markTurnCompleted_803A878 calls its typed function mark_turn_completed directly (C values, no guest registers) */
-static inline void call_battle_markTurnCompleted_803A878(BattleObject *object) {
-    mark_turn_completed(object);
-}
+EntryChange edit_current_entry(u32 opSet, u32 listOffset, u32 indexOffset, u8 *object, u32 *opResult);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Battle action confirmation. Checks list_applyTableOpToIndexedEntry_803BFA0 (args 0, 0x90, 0x11) for the
- * battle object. On success, sets the object's action byte at +0x13 to 0x20,
- * plays the current-move sound, and completes the turn. On failure, plays the
+
+enum {
+    CONFIRM_CHECK_OP_SET = 0,           /* table operation set used by the check */
+    CONFIRM_LIST_OFFSET = 0x90,         /* where the object's list of 2-byte entries starts */
+    CONFIRM_INDEX_OFFSET = 0x11,        /* where the object's current list index is */
+    COMMAND_CONFIRMED = 0x20
+};
+
+/* Battle action confirmation. Runs a table operation on the object's current list
+ * entry. If the entry changes, stamps the confirmed command on the object, plays
+ * the current-move sound and completes the turn. Otherwise plays the
  * "can't jack in" sound. */
-void try_confirm_action(u32 battle) {
-    call_sub_803BFA0_result_battle_tryConfirmAction check = call_sub_803BFA0_battle_tryConfirmAction(0, 0x90, 0x11, battle);
+void try_confirm_action(ChipSelectMenu *battle) {
+    ChipSelectMenu *record = battle;
+    u32 opResult = CONFIRM_INDEX_OFFSET;    /* also handed on to the sound call */
+    EntryChange change = edit_current_entry(CONFIRM_CHECK_OP_SET, CONFIRM_LIST_OFFSET, CONFIRM_INDEX_OFFSET,
+                                            (u8 *)record, &opResult);
 
-    if (check.z) {                      /* Z set: the action is not allowed */
-        call_PlaySoundEffect_battle_tryConfirmAction(SOUND_CANT_JACK_IN, check.r2);
+    if (change.after == change.before) {    /* nothing changed: the action is not allowed */
+        play_sound_effect(SOUND_CANT_JACK_IN, opResult);
         return;
     }
 
-    ST8(check.r5 + 0x13, 0x20);         /* mark the object's action as confirmed */
-    call_PlaySoundEffect_result_battle_tryConfirmAction sfx = call_PlaySoundEffect_battle_tryConfirmAction(SOUND_CUR_MOVE_80, check.r2);
-    call_battle_markTurnCompleted_803A878(sfx.r5);
+    record->State = COMMAND_CONFIRMED;
+    play_sound_effect(SOUND_CUR_MOVE_80, opResult);
+    mark_turn_completed((BattleObject *)record);
 }
 
 /* battle_tryConfirmAction: r5 = battle object. */
 Next battle_tryConfirmAction(void) {
-    try_confirm_action(R5);
+    try_confirm_action(G(ChipSelectMenu, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── chipSelect_tryApplyListEntryOp_803AE2A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool z, n; } call_sub_803BFA0_result_sub_803AE2A;
-/* register form: generated wrapper: list_applyTableOpToIndexedEntry_803BFA0 has no typed C interface yet */
-static inline call_sub_803BFA0_result_sub_803AE2A call_sub_803BFA0_sub_803AE2A(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(list_applyTableOpToIndexedEntry_803BFA0);
-    return (call_sub_803BFA0_result_sub_803AE2A){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
 
-typedef struct { u32 r1, r2, r3; BattleObject *r5; u32 r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_803AE2A;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_803AE2A call_PlaySoundEffect_sub_803AE2A(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_803AE2A){ R1, R2, R3, G(BattleObject, R5), R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    ENTRY_OP_SET = 1,                /* table op set run on the current list entry */
+    ENTRY_LIST_OFFSET_chipSelect_tryApplyListEntryOp_803AE2A = 0x90,        /* where the list of 2-byte entries starts */
+    ENTRY_INDEX_OFFSET = 0x11,       /* where the index of the current entry is */
+    STATE_ENTRY_APPLIED = 0x20
+};
 
+EntryChange edit_current_entry(u32 opSet, u32 listOffset, u32 indexOffset, u8 *object, u32 *opResult);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 mark_turn_completed(BattleObject *object);
-/* generated wrapper: battle_markTurnCompleted_803A878 calls its typed function mark_turn_completed directly (C values, no guest registers) */
-static inline void call_battle_markTurnCompleted_803A878_sub_803AE2A(BattleObject *object) {
-    mark_turn_completed(object);
-}
 
-/* Try to jack into the target area. Returns the battle object's r5 as the original leaves it.
- * If the jack-in check fails, plays the "can't jack in" sound. If it succeeds, sets the
- * object's turn-state byte to 0x20, plays the move sound, and marks the turn completed. */
-u32 try_jack_in_sub_803AE2A(u32 battle_object) {
-    call_sub_803BFA0_result_sub_803AE2A check = call_sub_803BFA0_sub_803AE2A(1, 0x90, 0x11, battle_object);
+/* Try to apply the table op to the current list entry and return the menu's address unchanged.
+ * If the entry does not change, plays the "can't jack in" sound. Otherwise moves the menu to its
+ * next state, plays the cursor move sound and marks the turn completed. */
+u32 try_jack_in_sub_803AE2A(ChipSelectMenu *battle_object) {
+    ChipSelectMenu *menu = battle_object;
+    u32 op_result = ENTRY_INDEX_OFFSET;   /* the sound call receives whatever the op leaves here */
+    EntryChange change = edit_current_entry(ENTRY_OP_SET, ENTRY_LIST_OFFSET_chipSelect_tryApplyListEntryOp_803AE2A, ENTRY_INDEX_OFFSET,
+                                            (u8 *)menu, &op_result);
 
-    if (check.z) {
-        call_PlaySoundEffect_result_sub_803AE2A denied = call_PlaySoundEffect_sub_803AE2A(SOUND_CANT_JACK_IN, check.r2);
-        return (u32)(uintptr_t)denied.r5;
+    if (change.after == change.before) {
+        play_sound_effect(SOUND_CANT_JACK_IN, op_result);
+        return (uintptr_t)battle_object;
     }
 
-    ST8(check.r5 + 0x13, 0x20);   /* object's jack-in state byte */
-    call_PlaySoundEffect_result_sub_803AE2A accepted = call_PlaySoundEffect_sub_803AE2A(SOUND_CUR_MOVE_80, check.r2);
-    call_battle_markTurnCompleted_803A878_sub_803AE2A(accepted.r5);
-    return (u32)(uintptr_t)accepted.r5;
+    menu->State = STATE_ENTRY_APPLIED;
+    play_sound_effect(SOUND_CUR_MOVE_80, op_result);
+    mark_turn_completed((BattleObject *)menu);
+    return (uintptr_t)battle_object;
 }
 
-/* chipSelect_tryApplyListEntryOp_803AE2A(r5 = battle object) -> r5 */
+/* chipSelect_tryApplyListEntryOp_803AE2A(r5 = chip select menu) -> r5 */
 Next chipSelect_tryApplyListEntryOp_803AE2A(void) {
-    R5 = try_jack_in_sub_803AE2A(R5);
+    R5 = try_jack_in_sub_803AE2A(G(ChipSelectMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10291,9 +10224,9 @@ static inline void call_PlaySoundEffect_menuSelectElement_803AE98(u32 sound_id, 
     play_sound_effect(sound_id, sound_param);
 }
 
-void store_table_value_sub_803BF70(u32 base, u32 slot, u32 dest_offset);
+void store_table_value_sub_803BF70(MenuScriptState *base, u32 slot, u32 dest_offset);
 /* generated wrapper: sub_803BF70 calls its typed function store_table_value_sub_803BF70 directly (C values, no guest registers) */
-static inline u32 call_sub_803BF70(u32 slot, u32 dest_offset, u32 base) {
+static inline MenuScriptState *call_sub_803BF70(u32 slot, u32 dest_offset, MenuScriptState *base) {
     store_table_value_sub_803BF70(base, slot, dest_offset);
     return base;
 }
@@ -10321,25 +10254,25 @@ enum {
  * Otherwise clear the element's selection instead.
  * menu_addr is the guest address of menu; returns the element address
  * the caller is left with. */
-u32 select_menu_element(u32 sound_param, Rec_clear_element_selection_menu *menu, u32 menu_addr) {
+u32 select_menu_element(u32 sound_param, Rec_clear_element_selection_menu *menu, MenuScriptState *list_menu) {
     u8 index = menu->unk_11;
     u16 count = menu->unk_26;
 
     if (index >= count) {
         call_menuClearElementSelection(sound_param, menu);
-        return menu_addr;
+        return (uintptr_t)list_menu;
     }
 
     call_PlaySoundEffect_menuSelectElement_803AE98(SOUND_MENU_SELECT, sound_param);
     menu->unk_13 = 0;
-    menu_addr = call_sub_803BF70(MENU_SELECT_SUBWINDOW, MENU_SELECT_SUBWINDOW_ENTRY_ID, menu_addr);
+    list_menu = call_sub_803BF70(MENU_SELECT_SUBWINDOW, MENU_SELECT_SUBWINDOW_ENTRY_ID, list_menu);
     call_sub_803A878((BattleObject *)menu);
-    return menu_addr;
+    return (uintptr_t)list_menu;
 }
 
 /* menuSelectElement_803AE98(r2 = sound parameter, r5 = element) -> r5 */
 Next menuSelectElement_803AE98(void) {
-    R5 = select_menu_element(R2, G(Rec_clear_element_selection_menu, R5), R5);
+    R5 = select_menu_element(R2, G(Rec_clear_element_selection_menu, R5), G(MenuScriptState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10689,16 +10622,6 @@ Next battle_waitFadeThenInit(void) {
 }
 
 /* ── submenu_chipSelectCursorMove ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r10; } call_PlaySoundEffect_result_submenu_chipSelectCursorMove;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_chipSelectCursorMove call_PlaySoundEffect_submenu_chipSelectCursorMove(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_chipSelectCursorMove){ R2, R3, R4, R10 };
-}
-
 /* GBA key bits as they appear in the joypad words */
 #define KEY_A       0x001
 #define KEY_B       0x002
@@ -10711,14 +10634,6 @@ static inline call_PlaySoundEffect_result_submenu_chipSelectCursorMove call_Play
 #define KEY_L       0x200
 #define KEY_DPAD    (KEY_RIGHT | KEY_LEFT | KEY_UP | KEY_DOWN)
 
-/* Joypad struct words read here (offsets as in the original) */
-#define JOYPAD_WORD_START_CHECK 2   /* word tested for START */
-#define JOYPAD_WORD_PRESSED     4   /* word tested for every other key */
-
-/* Chip select submenu cursor fields */
-#define CHIPSEL_CURSOR      8
-#define CHIPSEL_PREV_CURSOR 9
-
 /* Action reported to the caller */
 enum {
     CHIPSEL_ACTION_NONE  = 0,
@@ -10729,35 +10644,21 @@ enum {
     CHIPSEL_ACTION_L     = 5,
 };
 
-/* Navigation table column per direction: up, down, left, right */
-enum { DIR_UP = 0, DIR_DOWN = 1, DIR_LEFT = 2, DIR_RIGHT = 3 };
+/* Navigation table column per direction; each cursor slot has one entry per direction */
+enum { DIR_UP = 0, DIR_DOWN = 1, DIR_LEFT = 2, DIR_RIGHT = 3, DIR_COUNT = 4 };
 
-typedef struct {
-    u32 action;  /* r0 / r4 on return */
-    u32 r3;      /* r3 on return */
-} ChipSelectCursorResult;
-
-/* Play the cursor-move sound; returns r3 as the sound routine leaves it. */
-static u32 play_cursor_move_sound(u32 r2, u32 r3) {
-    /* register form: PlaySoundEffect leaves r3 as it found it when it returns
-     * early, and callers of this function read r3, so r3 must hold the same
-     * value at the call as in the original */
-    R3 = r3;
-    return call_PlaySoundEffect_submenu_chipSelectCursorMove(SOUND_MENU_CUR_MOVE, r2).r3;
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Process one frame of chip select input.
  * Remembers the current cursor, then checks B, A, START, R, L in that order
  * and reports the first one found. With none of those, a d-pad press moves the
  * cursor through the navigation table chosen by layout. A move plays the
  * cursor sound. */
-static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, Rec_chip_select_cursor_move_menu *menu) {
-    ChipSelectCursorResult res;
+static u32 chip_select_cursor_move(u32 layout, u32 sound_param, Rec_chip_select_cursor_move_menu *menu) {
     Joypad *joypad = eToolkit.JoypadPtr;
-    u32 startWord = joypad->Pressed;
+    u32 start_word = joypad->Pressed;
     u32 pressed = joypad->LowSensitivityHeld;
     u32 action = CHIPSEL_ACTION_NONE;
-    u32 r3 = startWord;
 
     menu->unk_09 = menu->unk_08;
 
@@ -10765,7 +10666,7 @@ static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, Rec_ch
         action = CHIPSEL_ACTION_B;
     } else if (pressed & KEY_A) {
         action = CHIPSEL_ACTION_A;
-    } else if (startWord & KEY_START) {
+    } else if (start_word & KEY_START) {
         action = CHIPSEL_ACTION_START;
     } else if (pressed & KEY_R) {
         action = CHIPSEL_ACTION_R;
@@ -10781,29 +10682,21 @@ static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, Rec_ch
             dir = DIR_LEFT;
         else
             dir = DIR_RIGHT;
-
-        /* each cursor slot has 4 neighbours: up, down, left, right */
-        u32 table = off_803B054[layout];
-        u32 cursor = menu->unk_08;
-        menu->unk_08 = LD8(table + cursor * 4 + dir);
-        r3 = dir;
+        const u8 *neighbours = off_803B054[layout];
+        menu->unk_08 = neighbours[menu->unk_08 * DIR_COUNT + dir];
     }
 
     if (menu->unk_08 != menu->unk_09)
-        r3 = play_cursor_move_sound(r2, r3);
+        play_sound_effect(SOUND_MENU_CUR_MOVE, sound_param);
 
-    res.action = action;
-    res.r3 = r3;
-    return res;
+    return action;
 }
 
-/* submenu_chipSelectCursorMove(r0 = layout, r2, r5 = menu, r10 = toolkit)
- *   -> r0 = action, r3, flags from "adds r0, r4, #0; tst r0, r0" */
+/* submenu_chipSelectCursorMove(r0 = layout, r2 = sound parameter, r5 = menu)
+ *   -> r0 = action, N/Z from testing it */
 Next submenu_chipSelectCursorMove(void) {
-    ChipSelectCursorResult res = chip_select_cursor_move(R0, R2, G(Rec_chip_select_cursor_move_menu, R5));
-    R0 = res.action;
-    R3 = res.r3;
-    SET_FLAGS_ADD(R0, 0);
+    R0 = chip_select_cursor_move(R0, R2, G(Rec_chip_select_cursor_move_menu, R5));
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -11406,70 +11299,48 @@ Next sub_803B522(void) {
 }
 
 /* ── battle_loadBackgroundTileBlockByIndex_803B674 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_fillOamTileStripes_8001930_result;
-/* register form: generated wrapper: fillOamTileStripes_8001930 has no typed C interface yet */
-static inline call_fillOamTileStripes_8001930_result call_fillOamTileStripes_8001930(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(fillOamTileStripes_8001930);
-    return (call_fillOamTileStripes_8001930_result){ R4, R7 };
-}
+void fill_oam_tile_stripes(u16 *dest, u32 tile, u32 palette, u32 pairs, u32 rows);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
-typedef struct { u32 r0, r1, r2, r3; } call_CopyBackgroundTiles_result_battle_loadBackgroundTileBlockByIndex_803B674;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_battle_loadBackgroundTileBlockByIndex_803B674 call_CopyBackgroundTiles_battle_loadBackgroundTileBlockByIndex_803B674(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_battle_loadBackgroundTileBlockByIndex_803B674){ R0, R1, R2, R3 };
-}
-
-/* Size of one entry of the background descriptor table byte_803B6AC:
- *   +0 u16  first argument of fillOamTileStripes_8001930
- *   +2 u8   second argument of fillOamTileStripes_8001930
- *   +3 u8   width of the block (doubled for CopyBackgroundTiles)
- *   +4 u8   height of the block (doubled for CopyBackgroundTiles)
- *   +5 u8   j position inside the 32x32 tile block
- *   +6 u8   i position inside the 32x32 tile block
- *   +7 u8   which 32x32 tile block to draw into */
-#define BACKGROUND_DESC_SIZE 8
+enum {
+    /* each pair and each row index of the stripe fill covers two tiles of the background */
+    TILES_PER_STRIPE_STEP = 2
+};
 
 /* Build the tile-id list of one background in unk_2030A00, then copy it into
- * the background's 32x32 tile block. */
-void load_background_tile_block(u32 index) {
-    u32 desc = A_byte_803B6AC + index * BACKGROUND_DESC_SIZE;
-    u32 first_param = LD16(desc);
-    u32 second_param = LD8(desc + 2);
-    u32 width = LD8(desc + 3);
-    u32 height = LD8(desc + 4);
+ * the background's 32x32 tile block. Returns what the copy reports. */
+static CopyTilesResult build_and_copy_background_tile_block(u32 index) {
+    /* descriptor: first tile id, palette, size in stripe steps, position and target tile block */
+    const Rec_byte_803B6AC *desc = &byte_803B6AC[index];
+    /* tile id buffer in RAM */
+    u16 *tile_ids = unk_2030A00;
 
-    u32 tile_ids = call_fillOamTileStripes_8001930(first_param, second_param, width, height,
-                                                   A_unk_2030A00).r4;
+    fill_oam_tile_stripes(tile_ids, desc->unk_00, desc->unk_02, desc->unk_03, desc->unk_04);
 
-    u32 j = LD8(desc + 5);
-    u32 i = LD8(desc + 6);
-    u32 tile_block = LD8(desc + 7);
+    u32 start_col = desc->unk_05;
+    u32 start_row = desc->unk_06;
+    u32 tile_block = desc->unk_07;
 
     /* the size is read from the table again, after the tile ids were built */
-    u32 j_size = LD8(desc + 3) * 2;
-    u32 i_size = LD8(desc + 4) * 2;
+    u32 width = desc->unk_03 * TILES_PER_STRIPE_STEP;
+    u32 height = desc->unk_04 * TILES_PER_STRIPE_STEP;
 
-    call_CopyBackgroundTiles_battle_loadBackgroundTileBlockByIndex_803B674(j, i, tile_block, tile_ids, j_size, i_size);
+    return copy_background_tile_block(start_col, start_row, tile_block, tile_ids, width, height);
+}
+
+/* Load the 32x32 background tile block of one background descriptor. */
+void load_background_tile_block(u32 index) {
+    build_and_copy_background_tile_block(index);
 }
 
 /* battle_loadBackgroundTileBlockByIndex_803B674(r0 = background descriptor index)
- * r1-r3 and lr are left as the calls leave them; r4 and r5 keep the caller's values. */
+ * r1-r3 are left as the tile copy leaves them; r4 and r5 keep the caller's values. */
 Next battle_loadBackgroundTileBlockByIndex_803B674(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    load_background_tile_block(R0);
+    CopyTilesResult copy = build_and_copy_background_tile_block(R0);
+    R1 = copy.row;
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -12414,24 +12285,47 @@ Next chatbox_buildTextRecordTable_803BEC0(void) {
 }
 
 /* ── sub_803BF70 ── */
-/* Look up a 16-bit value from the table row selected by two header bytes of the
- * object at `base`, store it at (base + dest_offset) indexed by the byte at
- * (base + slot), then advance that index byte by one. */
-void store_table_value_sub_803BF70(u32 base, u32 slot, u32 dest_offset) {
-    u32 table = A_off_803C208;
-    Rec_store_table_value_sub_803BF70_row *row = G(Rec_store_table_value_sub_803BF70_row, LD32(table + LD8(base + 0x12) * 0x10));
-    u32 value = row[LD8(base + 8)].unk_02;
-    u32 index = LD8(base + slot);
 
-    ST16(index * 2 + base + dest_offset, value);
-    /* Re-read the index: the halfword store may have overwritten it. */
-    ST8(base + slot, LD8(base + slot) + 1);
+enum {
+    TABLE_ROW_WORDS = 4,        /* words per row of off_803C208 */
+    BUS_REGION_SHIFT = 24,      /* the top byte of an address selects the memory region */
+    BUS_REGION_VIDEO_RAM = 6
+};
+
+/* Halfword store as the GBA bus does it: the lowest address bit is ignored. */
+static void store_bus_halfword(u8 *target, u16 value) {
+    *(u16 *)(target - ((uintptr_t)target & 1)) = value;
 }
 
-/* sub_803BF70(r0 = slot, r1 = dest_offset, r5 = base) -> r5 unchanged.
+/* Byte store as the GBA bus does it: video memory takes the byte in both halves of the halfword. */
+static void store_bus_byte(u8 *target, u8 value) {
+    if (((uintptr_t)target >> BUS_REGION_SHIFT) == BUS_REGION_VIDEO_RAM)
+        store_bus_halfword(target, value | (value << 8));
+    else
+        *target = value;
+}
+
+/* Append one halfword to a list inside the menu structure. The value comes from the
+ * table that the menu's table and entry indices select. The list starts at list_offset
+ * and its length is the byte at count_offset. */
+void store_table_value_sub_803BF70(MenuScriptState *base, u32 count_offset, u32 list_offset) {
+    MenuScriptState *menu = base;
+    /* The table rows hold the addresses as plain words. */
+    const Rec_store_table_value_sub_803BF70_row *entries =
+        (const Rec_store_table_value_sub_803BF70_row *)off_803C208[menu->TableIndex * TABLE_ROW_WORDS];
+    u16 value = entries[menu->EntryIndex].unk_02;
+    u8 *count = (u8 *)menu + count_offset;
+    u8 *list = (u8 *)menu + list_offset;
+
+    store_bus_halfword(list + *count * sizeof(u16), value);
+    /* The count is read again: the halfword store may have overwritten it. */
+    store_bus_byte(count, (*count + 1));
+}
+
+/* sub_803BF70(r0 = count offset, r1 = list offset, r5 = menu structure) -> r5 unchanged.
  * r0 and r1 are clobbered; flags are clobbered. */
 Next sub_803BF70(void) {
-    store_table_value_sub_803BF70(R5, R0, R1);
+    store_table_value_sub_803BF70(G(MenuScriptState, R5), R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -13583,7 +13477,7 @@ Next rfu_call8049D7CUnlessMainIndex18_803C418(void) {
 /* Store a pair of words into two parallel tables, both indexed by slot.
  * The slot index is scaled by 4 (one u32 per entry).
  * Table A is at A_unk_200A3C0 and table B is at A_unk_200A3E0. */
-void store_indexed_pair(u32 slot, u32 value_a, u32 value_b) {
+void store_indexed_pair(u32 slot, u8 *value_a, u8 *value_b) {
     u32 byte_offset = slot << 2;
     unk_200A3C0[byte_offset / sizeof(*unk_200A3C0)] = value_a;
     unk_200A3E0[byte_offset / sizeof(*unk_200A3E0)] = value_b;
@@ -13595,7 +13489,7 @@ void store_indexed_pair(u32 slot, u32 value_a, u32 value_b) {
  *   clobbers: nz c r0 r3
  *   preserved: - */
 Next storeIndexedPair(void) {
-    store_indexed_pair(R0, R1, R2);
+    store_indexed_pair(R0, G(u8, R1), G(u8, R2));
     RETURN_TO_CALLER();
 }
 
@@ -13614,11 +13508,11 @@ SlotDataPointers lookup_slot_data_pointers(u32 slot) {
 
     /* Fall back to the placeholder buffer when the slot has no first pointer. */
     if (pointers.first == 0)
-        pointers.first = A_byte_803C46C;
+        pointers.first = byte_803C46C;
 
     /* Fall back to the second placeholder buffer when the slot has no second pointer. */
     if (pointers.second == 0)
-        pointers.second = A_byte_803C47C;
+        pointers.second = byte_803C47C;
 
     return pointers;
 }
@@ -13626,8 +13520,8 @@ SlotDataPointers lookup_slot_data_pointers(u32 slot) {
 /* rfu_lookupSlotDataPointers_803C440(r0 = slot) -> r0, r1 */
 Next rfu_lookupSlotDataPointers_803C440(void) {
     SlotDataPointers pointers = lookup_slot_data_pointers(R0);
-    R0 = pointers.first;
-    R1 = pointers.second;
+    R0 = (u32)(uintptr_t)pointers.first;
+    R1 = (u32)(uintptr_t)pointers.second;
     RETURN_TO_CALLER();
 }
 
@@ -15518,7 +15412,7 @@ Next rfu_endLinkConnection(void) {
 }
 
 /* ── ow_syncJackInPairTableFromOverworld ── */
-u32 table_entry_address_sub_81466E4(u32 index);
+u8 *table_entry_address_sub_81466E4(u32 index);
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_jack_in_flag(void);
@@ -15527,15 +15421,15 @@ static inline u32 call_ow_checkJackInFlag_ow_syncJackInPairTableFromOverworld(vo
     return read_jack_in_flag();
 }
 
-u32 ow_entry_address(u32 index);
+u8 *ow_entry_address(u32 index);
 /* generated wrapper: ow_getOverworldEntry calls its typed function ow_entry_address directly (C values, no guest registers) */
-static inline u32 call_ow_getOverworldEntry(u32 index) {
+static inline u8 *call_ow_getOverworldEntry(u32 index) {
     return ow_entry_address(index);
 }
 
-void store_indexed_pair(u32 slot, u32 value_a, u32 value_b);
+void store_indexed_pair(u32 slot, u8 *value_a, u8 *value_b);
 /* generated wrapper: storeIndexedPair calls its typed function store_indexed_pair directly (C values, no guest registers) */
-static inline void call_storeIndexedPair(u32 slot, u32 value_a, u32 value_b) {
+static inline void call_storeIndexedPair(u32 slot, u8 *value_a, u8 *value_b) {
     store_indexed_pair(slot, value_a, value_b);
 }
 
@@ -15545,8 +15439,8 @@ bool sync_jack_in_pair_table(void) {
     u32 count = call_ow_checkJackInFlag_ow_syncJackInPairTableFromOverworld();
 
     for (u32 index = 0; index < count; ++index) {
-        u32 jack_in_entry = table_entry_address_sub_81466E4(index);
-        u32 overworld_entry = call_ow_getOverworldEntry(index);
+        u8 *jack_in_entry = table_entry_address_sub_81466E4(index);
+        u8 *overworld_entry = call_ow_getOverworldEntry(index);
         call_storeIndexedPair(index, jack_in_entry, overworld_entry);
     }
 

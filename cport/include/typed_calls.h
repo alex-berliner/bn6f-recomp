@@ -168,7 +168,7 @@ typedef struct {
 /* GetNaviStats203CCE0Addr */
 typedef struct {
     u32 product;
-    u32 addr;
+    u8 *addr;
 } NaviStatsAddrResult;
 
 /* GetNaviStatsByte */
@@ -266,6 +266,7 @@ typedef struct {
         u32 *addresses;                              /* a list of addresses */
         const u8 *bytes;
         Rec_load_gfx_anim_script *gfx_anim_script;
+        Rec_spawner_entry *spawner_list;
     };
     u32 first_byte;
 } MapScriptWord;
@@ -2226,8 +2227,8 @@ typedef struct {
 
 /* rfu_lookupSlotDataPointers_803C440 */
 typedef struct {
-    u32 first;   /* returned in r0 */
-    u32 second;  /* returned in r1 */
+    u8 *first;   /* returned in r0 */
+    u8 *second;  /* returned in r1 */
 } SlotDataPointers;
 
 /* rfu_queueMarkedBlockToRing_803ECFC */
@@ -2443,6 +2444,60 @@ typedef struct {
 #define byte_80F3CD8 ((const u16 *)(uintptr_t)A_byte_80F3CD8)   /* entries of 4 halfwords, one per AI version (battle_aiGetIndexedParamPair) */
 #define byte_80F3CFC ((const u16 *)(uintptr_t)A_byte_80F3CFC)   /* entries of 4 halfwords, one per AI version (battle_aiGetIndexedParamPair) */
 #define byte_802D410 ((const u32 *)(uintptr_t)A_byte_802D410)   /* panel filter words (ai_pickTargetPanelAndStartAttack) */
+#define unk_2030A00 ((u16 *)(uintptr_t)A_unk_2030A00)   /* background tile ids that battle_loadBackgroundTileBlockByIndex_803B674 builds */
+#define byte_8135654 ((EmotionRecord *)(uintptr_t)A_byte_8135654)   /* spawn records (navicust_checkCellAndSpawnRecords_8136100) */
+#define byte_8099E5C ((u16 *)(uintptr_t)A_byte_8099E5C)   /* tile ids of a 7 x 2 label (ow_bugfragTraderDrawScreen) */
+#define bugFragTraderTilemap_86C54D4 ((u16 *)(uintptr_t)A_bugFragTraderTilemap_86C54D4)   /* tile ids of a 9 x 5 panel (ow_bugfragTraderDrawScreen) */
+#define reqBBS_eTextScript ((u16 *)(uintptr_t)A_reqBBS_eTextScript)   /* the text archive of the request board */
+#define SoulWeaponMapBasedCameraOffsets ((const s8 (*)[2])(uintptr_t)A_SoulWeaponMapBasedCameraOffsets)   /* X and Y per map (GetSoulWeaponCursorCameraOffsetForMap) */
+#define byte_202AB00 ((u16 *)(uintptr_t)A_byte_202AB00)   /* the first converted name (convert_name_pair) */
+#define byte_202AF00 ((u16 *)(uintptr_t)A_byte_202AF00)   /* the second converted name (convert_name_pair) */
+#define off_800F3C0 ((u32 *)(uintptr_t)A_off_800F3C0)   /* one AI handler table per actor type (battleObject_dispatchAiHandler_800F3B0) */
+#define battleAiDataTable_8020354 ((Rec_ai_init_from_table_row_row *)(uintptr_t)A_battleAiDataTable_8020354)   /* rows of battleObject_initAIData_800FEEC */
+#define byte_8026753 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_8026753)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_802675A ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_802675A)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_8026761 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_8026761)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_802676E ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_802676E)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_8026781 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_8026781)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_802678E ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_802678E)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_8026791 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_8026791)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_8026794 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_8026794)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_80267A6 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_80267A6)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_80267AB ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_80267AB)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_80267AE ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_80267AE)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_80267B9 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_80267B9)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_80267CC ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_80267CC)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define byte_80267D5 ((PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(uintptr_t)A_byte_80267D5)   /* panel offsets of a facing check (battle_checkFacingOffsets) */
+#define battleSettingsList0 ((u8 *)(uintptr_t)A_battleSettingsList0)   /* battle settings records (battle_settings_list0_entry) */
+#define eMapNameDisplayTileBuffer ((SpriteTileRow *)(uintptr_t)A_eMapNameDisplayTileBuffer)   /* rendered map name (sprite_repackAndQueueTiles_811F5DC) */
+#define byte_200CF20 ((u32 *)(uintptr_t)A_byte_200CF20)   /* repacked map name tiles (sprite_repackAndQueueTiles_811F5DC) */
+#define mapNamesTextWorkBuffer ((SpriteTileRow *)(uintptr_t)A_mapNamesTextWorkBuffer)   /* rendered map names (sprite_repackAndQueueTiles_811F5DC) */
+#define eMapNamesScreenTilemap ((u32 *)(uintptr_t)A_eMapNamesScreenTilemap)   /* repacked map names tiles (sprite_repackAndQueueTiles_811F5DC) */
+#define off_804C6AC ((PacketStream *)(uintptr_t)A_off_804C6AC)   /* packet streams (e_queuePacketEntry) */
+#define off_804C804 ((PacketStream *)(uintptr_t)A_off_804C804)   /* packet streams (e_queuePacketEntry) */
+#define off_804C7D8 ((PacketStream *)(uintptr_t)A_off_804C7D8)   /* packet streams (e_queuePacketEntry) */
+#define off_804C67C ((PacketStream *)(uintptr_t)A_off_804C67C)   /* packet streams (e_queuePacketEntry) */
+#define ow_RenderedMapNameGfx ((SpriteTileRow *)(uintptr_t)A_ow_RenderedMapNameGfx)   /* rendered map name of the HUD (sprite_repackAndQueueTiles_811F5DC) */
+#define byte_803C46C ((u8 *)(uintptr_t)A_byte_803C46C)   /* placeholder name (lookup_slot_data_pointers) */
+#define byte_803C47C ((u8 *)(uintptr_t)A_byte_803C47C)   /* placeholder name (lookup_slot_data_pointers) */
+#define eNaviStats203CCE0 ((u8 *)(uintptr_t)A_eNaviStats203CCE0)   /* the NaviStats records, in bytes (navi_stats_addr_of) */
+#define time_display_tiles ((u16 *)(uintptr_t)A_unk_2017BA4)   /* background tiles of the battle time display (battle_refreshTimeDisplayBg) */
+#define folder_name_window ((u8 *)(uintptr_t)(A_unk_2001850 + 0x40))   /* the wide folder name (folder_fillNameWindow_804A1D0) */
+#define unk_2009750 ((u8 *)(uintptr_t)A_unk_2009750)   /* jack-in entries (table_entry_address_sub_81466E4) */
+#define unk_20098B0 ((u8 *)(uintptr_t)A_unk_20098B0)   /* overworld entries (ow_entry_address) */
+#define byte_8133154 ((EmotionRecord *)(uintptr_t)A_byte_8133154)   /* spawn records (battle_confirmSpawnPanel) */
+#define byte_81331EC ((u16 *)(uintptr_t)A_byte_81331EC)   /* sprite table of the beast status effect (update_shield_effect) */
+#define unk_2000BE0 ((u8 *)(uintptr_t)A_unk_2000BE0)   /* records that ai_data_record_ptr indexes */
+#define chip_select_column_icons ((u32 *)(uintptr_t)0x06007800)   /* video memory of the chip icons (battle_redrawChipSelectScrollColumn) */
+#define byte_300670C_rom ((s8 *)(uintptr_t)IWRAM_ROM(A_byte_300670C))   /* ROM copy of byte_300670C: X origin correction of a flipped piece (sprite_transformPieceOffsets) */
+#define byte_3006718_rom ((s8 *)(uintptr_t)IWRAM_ROM(A_byte_3006718))   /* ROM copy of byte_3006718: Y origin correction of a flipped piece (sprite_transformPieceOffsets) */
+#define byte_30066F4_rom ((s8 *)(uintptr_t)IWRAM_ROM(A_byte_30066F4))   /* ROM copy of byte_30066F4: X center of a piece (sprite_transformPieceOffsets) */
+#define byte_3006700_rom ((s8 *)(uintptr_t)IWRAM_ROM(A_byte_3006700))   /* ROM copy of byte_3006700: Y center of a piece (sprite_transformPieceOffsets) */
+#define sound_info_block (*(Rec_sound_clear_all_channels_soundInfo **)(uintptr_t)A_byte_3007FF0)   /* the sound state that this word points to */
+#define reveal_bitmap_words (*(u32 **)(uintptr_t)A_dword_200A240)   /* the row words of the bitmap being revealed (bitmapRevealStep_8046356) */
+#define tile_source_bytes (*(const u8 **)(uintptr_t)A_dword_200A240)   /* the glyph bytes to unpack (sprite_buildTileBufferAndQueueGfx_8046290) */
+#define tile_buffer_start (*(Rec_copy_tile_dest **)(uintptr_t)A_dword_200A244)   /* where the unpacked tiles go (sprite_buildTileBufferAndQueueGfx_8046290) */
+#define panel_attack_entries ((const Rec_start_panel_attack_entry *)(uintptr_t)A_dword_80E75FC)   /* one entry per facing side (battle_runPhasePanelAttackIfFoeAdjacent) */
 #define byte_802D420 ((const u32 *)(uintptr_t)A_byte_802D420)   /* panel filter words (ai_pickTargetPanelAndStartAttack) */
 /* the same for tables in the code that runs from IWRAM, read at their ROM copy */
 #define byte_3007444 ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3007444))   /* 5 x 5 element multipliers (getPrimaryElementWeaknessMultipler_3007432) */
@@ -15103,5 +15158,153 @@ typedef struct {
     u32 spawn_link;
     u32 spawn_element;
 } attack_step_out;
+
+/* aiAttack_advanceMoveAndArrive_80F3DC0 */
+typedef struct {
+    bool carry;
+    bool overflow;
+} MoveStepResult;
+
+/* What BattleObject.ExtraWord60 points to: parameters in ROM, one layout for each kind of object. */
+/* battle_objectRunDestroyStep_80CFB2C */
+struct DestroyBurstParams {
+    u8 pad_00[3];
+    u8 BurstKind;       /* 0x03: kind of each explosion effect */
+    u16 DestroySound;   /* 0x04: sound effect of the last explosion */
+};
+
+/* battle_stateCheckPanelDestroy */
+struct PanelDestroyParams {
+    u8 unk_00;
+    u8 Anim;            /* 0x01 */
+    u8 pad_02[2];
+    u8 Flags;           /* 0x04 */
+};
+
+/* battleObject_runDestroySequence_80CDBE8 */
+struct DestroySequenceParams {
+    u8 pad_00[4];
+    u8 DeathFlags;      /* 0x04 */
+};
+
+/* off_814230C: soulWeapons_apply_8142510 */
+typedef struct {
+    u16 unk_00;
+    u8 unk_02;
+    u8 unk_03;
+} SoulWeaponTargetEntry;
+
+/* The request list of a board: its event flags and script position (battle_stepEventScript). */
+typedef struct {
+    u8 pad_00[0x28];
+    u32 useCounter;      /* 0x28 */
+    const u32 *cursor;   /* 0x2C: next word of the event script */
+} EventScriptObject;
+
+/* chipSelect_tryApplyListEntryOp_803AE2A, battle_tryConfirmAction */
+typedef struct {
+    u8 pad_00[0x13];
+    u8 State;            /* 0x13 */
+} ChipSelectMenu;
+
+/* battle_clearActiveChipIfMegaGiga_8027F6A */
+typedef struct {
+    u8 unk_00;
+    u8 ActiveChipSlot;   /* 0x01 */
+} ActiveChipSelection;
+
+/* checkScrambledCounter_8047366, storeObfuscatedRandomToken_804733C */
+typedef struct {
+    u8 pad_00[0x30];
+    u32 ScrambledCounter;   /* 0x30: stored inverted, with its check value */
+} ScrambledCounterRecord;
+
+/* chatbox_initTextWindowGfx_804C348 */
+typedef struct {
+    u8 pad_00[16];
+    u8 unk_10;
+    u8 pad_11[2];
+    u8 unk_13;
+} FlashScreenRecord;
+
+/* chipTrader_gatherFlaggedChips_804BDB4 */
+typedef struct {
+    u16 chipId;
+    u8 pad_02[4];
+} ChipTraderListEntry;
+typedef union {
+    u32 words[2];
+    u8 counts[8];        /* one counter per rarity */
+} ChipTraderRarityCounts;
+
+/* e_queuePacketEntry: a table of streams, each a run of two-byte packet payloads */
+typedef struct {
+    u8 first;
+    u8 second;
+} PacketStreamRecord;
+typedef const PacketStreamRecord *PacketStream;
+
+/* sub_803BF70 */
+typedef struct {
+    u8 pad_00[8];
+    u8 EntryIndex;       /* 0x08 */
+    u8 pad_09[9];
+    u8 TableIndex;       /* 0x12 */
+} MenuScriptState;
+
+/* The scene context of a board cutscene: battleObject_updateFromCurAction_80A7354, step_board_cutscene_anim */
+typedef struct {
+    u8 pad_00[7];
+    u8 unk_07;
+    u8 pad_08[1];
+    u8 unk_09;           /* 0x09: 1 while the current action runs */
+    u8 pad_0A[0x72];
+    s32 TargetX;
+    s32 TargetY;
+    s32 TargetZ;
+} BoardCutsceneContext;
+
+/* initMapTilesState_803037c: one map's entry in a callback table */
+typedef struct {
+    u32 PutTile;
+    u32 MapLoad;
+    u32 RedrawWindow;
+} MapCallbacks;
+
+/* eventScene_fill3x3TileGrid_8129104 */
+typedef struct {
+    u16 Cells[3];
+    u8 pad_06[0x18];
+} EventSceneGridRow;
+typedef struct {
+    u8 pad_000[0x1D8];
+    EventSceneGridRow Grid[3];
+} EventSceneGridObject;
+
+/* sprite_repackAndQueueTiles_811F5DC: each source row holds two adjacent tiles */
+typedef struct {
+    u32 tiles[2][8];
+} SpriteTileRow;
+
+/* rfu_STC_NI_initSlot_asRecvDataEntity */
+typedef struct {
+    u16 Command;
+    u8 pad_02[2];
+    u32 EntryBuffer[4];  /* guest addresses; the first is the buffer base */
+    u32 RequestCopy;
+    u16 Config;
+    u8 pad_1A[7];
+    u8 FrameFlags[4];
+    u8 pad_25[8];
+    u8 Mode;
+    u16 EntrySize;       /* bytes per sub-buffer */
+    u32 RequestSize;
+} RecvDataEntity;
+
+/* gfx_writeHalfwordPairTwice_8117B5C */
+typedef struct {
+    u16 first;
+    u16 second;
+} GraphicsEntryPair;
 
 #endif

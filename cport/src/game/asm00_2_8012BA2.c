@@ -2971,7 +2971,7 @@ Next GetBattleNaviStats2034A60Hword(void) {
 NaviStatsAddrResult navi_stats_addr_of(u32 index);
 /* generated wrapper: GetNaviStats203CCE0Addr calls its typed function navi_stats_addr_of directly (C values, no guest registers) */
 static inline u32 call_GetNaviStats203CCE0Addr_initNaviStats203CCE0_8013846(u32 index) {
-    return navi_stats_addr_of(index).addr;
+    return (u32)(uintptr_t)navi_stats_addr_of(index).addr;
 }
 
 void init_navi_stats(NaviStats *stats);
@@ -3002,13 +3002,13 @@ NaviStatsAddrResult navi_stats_addr_of(u32 index) {
     NaviStatsAddrResult result;
     /* The table is an array of NaviStats records, so the record size is the struct size. */
     result.product = index * sizeof(NaviStats);
-    result.addr = result.product + A_eNaviStats203CCE0;
+    result.addr = eNaviStats203CCE0 + result.product;
     return result;
 }
 
 Next GetNaviStats203CCE0Addr(void) {
     NaviStatsAddrResult result = navi_stats_addr_of(R0);
-    R0 = result.addr;
+    R0 = (u32)(uintptr_t)result.addr;
     RETURN_TO_CALLER();
 }
 
@@ -3017,7 +3017,7 @@ Next GetNaviStats203CCE0Addr(void) {
 NaviStatsAddrResult navi_stats_addr_of(u32 index);
 /* generated wrapper: GetNaviStats203CCE0Addr calls its typed function navi_stats_addr_of directly (C values, no guest registers) */
 static inline u8 *call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Byte(u32 index) {
-    return G(u8, navi_stats_addr_of(index).addr);
+    return navi_stats_addr_of(index).addr;
 }
 
 /* Store one byte at `offset` into the NAVI stats block. The block address
@@ -3036,18 +3036,15 @@ Next SetNaviStats203CCE0Byte(void) {
 }
 
 /* ── SetNaviStats203CCE0Hword ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviStatsAddrResult navi_stats_addr_of(u32 index);
-/* generated wrapper: GetNaviStats203CCE0Addr calls its typed function navi_stats_addr_of directly (C values, no guest registers) */
-static inline u32 call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Hword(u32 index) {
-    return navi_stats_addr_of(index).addr;
-}
 
-/* Store the low halfword of `value` at (NaviStats203CCE0 base + offset).
- * The wrapper call leaves r0/r1 and the flags as the original does. */
+/* Write a 16-bit navi stat at a byte offset into the first record of the 203CCE0 navi stats table.
+ * The write is halfword-aligned: the low bit of the address is ignored. */
 static void store_navi_stats_hword(u32 offset, u16 value) {
-    u32 base = call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Hword(0);
-    ST16(base + offset, value);
+    NaviStatsAddrResult record = navi_stats_addr_of(0);
+    /* the record address is only available as a u32 */
+    u8 *field = record.addr + offset;
+    *(u16 *)(field - ((uintptr_t)field & 1)) = value;
 }
 
 /* SetNaviStats203CCE0Hword(r1 = offset, r2 = value); r6/r7 are restored by the original's pop. */
@@ -3061,7 +3058,7 @@ Next SetNaviStats203CCE0Hword(void) {
 NaviStatsAddrResult navi_stats_addr_of(u32 index);
 /* generated wrapper: GetNaviStats203CCE0Addr calls its typed function navi_stats_addr_of directly (C values, no guest registers) */
 static inline u8 *call_GetNaviStats203CCE0Addr(u32 index) {
-    return G(u8, navi_stats_addr_of(index).addr);
+    return navi_stats_addr_of(index).addr;
 }
 
 /* Read one byte from the table at the address returned by GetNaviStats203CCE0Addr,
@@ -16640,7 +16637,7 @@ enum {
 
 
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-void dispatch_actor_ai_handler(u32 r4Arg, u32 battleObject, u32 r7Arg, u32 r8Arg);
+void dispatch_actor_ai_handler(u32 r4Arg, BattleObject *battleObject, u32 r7Arg, u32 r8Arg);
 void battle_resetCollisionState(BattleObject *battleObject);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 object_read_flags(BattleObject *object);
@@ -16654,7 +16651,7 @@ PendingCommitResult commit_pending_state(u32 ai_data, BattleObject *object, u32 
 
     if (object->PhaseInitialized == 0) {
         clear_object_flags(PENDING_COMMIT_CLEARED_FLAG, object);
-        dispatch_actor_ai_handler(ai_data, (uintptr_t)object, ai_state, collision_data);
+        dispatch_actor_ai_handler(ai_data, object, ai_state, collision_data);
         battle_resetCollisionState(object);
         u32 reset_flags = object_read_flags(object);
         object->RelatedObject1Ptr = NULL;

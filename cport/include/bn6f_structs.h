@@ -113,6 +113,11 @@ typedef struct Rec_step_phase_table_table Rec_step_phase_table_table;   /* bn6f_
 typedef struct Rec_step_reappear_extra_vars Rec_step_reappear_extra_vars;   /* bn6f_records.h */
 typedef struct Rec_tick_battle_object_extra Rec_tick_battle_object_extra;   /* bn6f_records.h */
 typedef struct Rec_tick_phase_timer_sub_80CDB50_extra_vars Rec_tick_phase_timer_sub_80CDB50_extra_vars;   /* bn6f_records.h */
+typedef struct DestroyBurstParams DestroyBurstParams;   /* typed_calls.h */
+typedef struct PanelDestroyParams PanelDestroyParams;   /* typed_calls.h */
+typedef struct DestroySequenceParams DestroySequenceParams;   /* typed_calls.h */
+typedef struct Rec_purchase_flag_if_not_owned_record Rec_purchase_flag_if_not_owned_record;   /* bn6f_records.h */
+typedef struct Rec_set_player_anim_by_direction_entry Rec_set_player_anim_by_direction_entry;   /* bn6f_records.h */
 typedef struct ReqBBSTextPointers ReqBBSTextPointers;   /* bn6f_records.h */
 typedef struct TilemapHeader TilemapHeader;   /* bn6f_records.h */
 typedef struct WarpDataEntry WarpDataEntry;   /* bn6f_records.h */
@@ -2284,9 +2289,15 @@ struct CutsceneCameraInfo {
     u32 ScrollStartZ;                        /* 0x10 */
     u32 ScrollTargetX;                       /* 0x14 */
     u32 NewY;                                /* 0x18 */
-    u32 NewZ;                                /* 0x1C */
+    union {
+        u32 NewZ;                                /* 0x1C */
+        Rec_purchase_flag_if_not_owned_record *ShopItemRecord;/* 0x1C: the same word */
+    };
     u32 SmoothAutoScrollDelta;               /* 0x20 */
-    u32 CutsceneCameraBackupZ;               /* 0x24 */
+    union {
+        u32 CutsceneCameraBackupZ;               /* 0x24 */
+        u16 *DescriptionArchive;             /* 0x24: the same word */
+    };
     u8 pad_28[0x18];
 };
 _Static_assert(offsetof(CutsceneCameraInfo, CutsceneCameraScriptPtr) == 0x0, "CutsceneCameraInfo.CutsceneCameraScriptPtr");
@@ -2380,7 +2391,10 @@ struct GFXAnimState {
     u16 Timer;                               /* 0x02 */
     u32 LoopAddress;                         /* 0x04 */
     u32 CommandPos;                          /* 0x08 */
-    u32 ScriptParam0;                        /* 0x0C */
+    union {
+        u32 ScriptParam0;                        /* 0x0C */
+        u8 *ScriptParam0Bytes;               /* 0x0C: the same word */
+    };
     u32 Param1;                              /* 0x10 */
     union {
         struct {
@@ -3043,7 +3057,10 @@ struct OverworldNPCObject {
     u32 NextZ;                               /* 0x38 */
     u16 NPCSprite;                           /* 0x3C */
     u16 LoadedNPCSprite;                     /* 0x3E */
-    u32 DeltaX;                              /* 0x40 */
+    union {
+        u32 DeltaX;                              /* 0x40 */
+        u8 *DeltaXBytes;                     /* 0x40: the same word */
+    };
     union {
         struct {
             u32 DeltaY;                      /* 0x44 */
@@ -3748,9 +3765,15 @@ struct S200A220 {
     u32 Unk_0c;                              /* 0x0C */
     u32 Unk_10;                              /* 0x10 */
     u32 Unk_14;                              /* 0x14 */
-    u32 GlyphTilesPtr;                       /* 0x18 */
+    union {
+        u32 GlyphTilesPtr;                       /* 0x18 */
+        u32 *GlyphTiles;                     /* 0x18: the same word */
+    };
     u32 Unk_1c;                              /* 0x1C */
-    u32 BitmapPtr;                           /* 0x20 */
+    union {
+        u32 BitmapPtr;                           /* 0x20 */
+        u8 *BitmapBytes;                     /* 0x20: the same word */
+    };
     u32 Unk_24;                              /* 0x24 */
     u8 pad_28[0x8];
     u32 InsertDepth;                         /* 0x30 */
@@ -3870,7 +3893,10 @@ struct S200ace0 {
         u32 ScriptTimer;                     /* 0x18 */
     };
     u32 PendingFixedAnimationId;             /* 0x1C */
-    u32 AnimTableOverride;                   /* 0x20 */
+    union {
+        u32 AnimTableOverride;                   /* 0x20 */
+        Rec_set_player_anim_by_direction_entry *AnimOverride;/* 0x20: the same word */
+    };
 };
 _Static_assert(offsetof(S200ace0, owPlayerFixedAnimationSelect_02) == 0x2, "S200ace0.owPlayerFixedAnimationSelect_02");
 _Static_assert(offsetof(S200ace0, PlayerX) == 0x8, "S200ace0.PlayerX");
@@ -4409,7 +4435,10 @@ struct Toolkit {
     u32 Unk2004330_Ptr;                      /* 0x64 -> void */
     u16 *Unk2004334_Ptr;                     /* 0x68 -> u16 */
     u32 Unk2004338_Ptr;                      /* 0x6C -> void */
-    u32 Unk2004348_Ptr;                      /* 0x70 -> void */
+    union {
+        u32 Unk2004348_Ptr;                      /* 0x70 -> void */
+        u8 *Unk2004348Bytes;                 /* 0x70: the same word */
+    };
     NaviStats *NaviStatsPtr;                 /* 0x74 -> NaviStats */
     u8 *Unk2004a8c_Ptr;                      /* 0x78 -> u8 */
     u8 *Unk2004c20_Ptr;                      /* 0x7C -> u8 */
@@ -4653,6 +4682,9 @@ struct BattleObject {
                 Rec_tick_phase_timer_sub_80CDB50_extra_vars *PhaseTimerParams; /* 0x60: the same word */
                 Rec_byte_80CF0C0 *EnemyInitParams; /* 0x60: the same word; the evidence is few captures */
                 Rec_collect_shuffled_matching_panels_extra_vars *PanelFilterParams; /* 0x60: the same word */
+                DestroyBurstParams *BurstParams;     /* 0x60: the same word */
+                PanelDestroyParams *PanelDestroy;    /* 0x60: the same word */
+                DestroySequenceParams *DestroySequence;/* 0x60: the same word */
             };
             union {
                 u32 ExtraWord64;             /* 0x64 */

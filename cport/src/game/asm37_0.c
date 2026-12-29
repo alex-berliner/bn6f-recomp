@@ -509,17 +509,12 @@ Next req_queueAddEntry(void) {
 }
 
 /* ── navicust_clearPartListEntry_813BA48 ── */
-/* navicust_clearPartListEntry_813BA48: clear one 8-byte entry of the toolkit slot table.
- * Entry layout: u16 at +0 and four u8s at +3..+6 are zeroed; +1 and +2 are left alone.
- *   inputs:  r0 = slot index, r10 = toolkit base
- *   outputs: none
- *   clobbers: nz c v r0 r1 r3
- *   preserved: - */
-#define TOOLKIT_SLOT_SIZE 8
-
+/* navicust_clearPartListEntry_813BA48: clear one entry of the NaviCust part list table.
+ * The entry's leading halfword and the four bytes at offsets 3 to 6 are zeroed; the bytes at
+ * offsets 1, 2 and 7 are left alone. */
 void clear_toolkit_slot(u32 slot_index) {
-    Rec_clear_toolkit_slot_slot *table = G(Rec_clear_toolkit_slot_slot, eToolkit.Unk2004190_Ptr);
-    Rec_clear_toolkit_slot_slot *slot = G(Rec_clear_toolkit_slot_slot, (uintptr_t)table + slot_index * TOOLKIT_SLOT_SIZE);
+    Rec_clear_toolkit_slot_slot *table = (Rec_clear_toolkit_slot_slot *)eToolkit.Unk2004190_Ptr;
+    Rec_clear_toolkit_slot_slot *slot = &table[slot_index];
 
     slot->unk_00 = 0;
     slot->unk_03 = 0;
@@ -1344,33 +1339,49 @@ static inline u32 call_sub_813B780_sub_813BEA8(u32 index) {
     return (u32)(uintptr_t)battle_object_slot_address(index);
 }
 
-/* Collect unique entry IDs from the toolkit's unknown-entry table into the
- * byte_2006D30 buffer (max 0x31 slots), then bump a tally byte when more
- * than four distinct IDs are found.  r7 is used internally but saved via
- * push/pop, so callers observe it unchanged. */
-void scan_unknown_entries(u8 *id_buf) {
-    /* Fill the ID buffer with 0xFF (empty sentinel). */
-    call_ByteFill(id_buf, 0x31, 0xFF);
+enum {
+    NAVICUST_PROGRAM_SLOTS = 0x31,   /* placed-program entries, and room in the colour list */
+    NO_COLOUR = 0xFF,                /* unused place in the colour list */
+    MAX_COLOURS_WITHOUT_BUG = 4,
+    FIVE_COLOURS = 5,
+    EXTRA_COLOURS_BUG_STEP = 2       /* added to the counter for more than five colours */
+};
 
-    u32 collected = 0;
+/* 8-byte placed-program entry, layout as this function uses it */
+typedef struct {
+    u16 program_index;   /* 0 = empty entry */
+    u8 pad_02[6];
+} NaviCustPlacedProgram;
 
-    for (u32 idx = 0; idx < 0x31; idx++) {
-        /* Get entry pointer for this index. */
-        u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_813BEA8(idx);
+/* 0x10-byte program info slot, layout as this function uses it */
+typedef struct {
+    u8 pad_00[3];
+    u8 colour;
+    u8 pad_04[12];
+} NaviCustProgramInfo_battle_naviCustCountDistinctColours_813BEA8;
 
-        /* Skip entries with a zero 16-bit flag at offset 0. */
-        u16 flag = LD16(entry);
-        if (flag == 0)
+/* NaviCust colour count: list the distinct colours of the placed programs in
+ * colour_list. Five colours add 1 to one bug counter, more than five add 2 to
+ * another. */
+void scan_unknown_entries(u8 *colour_list) {
+    call_ByteFill(colour_list, NAVICUST_PROGRAM_SLOTS, NO_COLOUR);
+
+    u32 colour_count = 0;
+
+    for (u32 slot = 0; slot < NAVICUST_PROGRAM_SLOTS; slot++) {
+        NaviCustPlacedProgram *program =
+            (NaviCustPlacedProgram *)toolkit_unk2004190_entry_ptr(slot).entry_ptr;
+
+        u16 program_index = program->program_index;
+        if (program_index == 0)
             continue;
 
-        /* Resolve the entry's info structure and read its ID byte. */
-        u32 info = call_sub_813B780_sub_813BEA8(flag);
-        u8 id = LD8(info + 3);
+        NaviCustProgramInfo_battle_naviCustCountDistinctColours_813BEA8 *info = (NaviCustProgramInfo_battle_naviCustCountDistinctColours_813BEA8 *)battle_object_slot_address(program_index);
+        u8 colour = info->colour;
 
-        /* Check whether this ID is already in the buffer. */
         bool seen = false;
-        for (u32 j = 0; j < 0x31; j++) {
-            if (id_buf[j] == id) {
+        for (u32 i = 0; i < NAVICUST_PROGRAM_SLOTS; i++) {
+            if (colour_list[i] == colour) {
                 seen = true;
                 break;
             }
@@ -1378,18 +1389,16 @@ void scan_unknown_entries(u8 *id_buf) {
         if (seen)
             continue;
 
-        /* Record the new ID. */
-        id_buf[collected] = id;
-        collected++;
+        colour_list[colour_count] = colour;
+        colour_count++;
     }
 
-    /* Update the toolkit's tally counters when more than four IDs collected. */
-    if (collected > 4) {
-        Rec_scan_unknown_entries_tally *tally = G(Rec_scan_unknown_entries_tally, eToolkit.Unk200431c_Ptr);
-        if (collected == 5)
-            tally->unk_0B = (u32)tally->unk_0B + 1;
+    if (colour_count > MAX_COLOURS_WITHOUT_BUG) {
+        Rec_scan_unknown_entries_tally *bug_counters = (Rec_scan_unknown_entries_tally *)eToolkit.Unk200431c_Ptr;
+        if (colour_count == FIVE_COLOURS)
+            bug_counters->unk_0B++;
         else
-            tally->unk_0C = (u32)tally->unk_0C + 2;
+            bug_counters->unk_0C += EXTRA_COLOURS_BUG_STEP;
     }
 }
 

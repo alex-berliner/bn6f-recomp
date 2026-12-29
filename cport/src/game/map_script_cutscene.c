@@ -4176,9 +4176,9 @@ static inline call_ReadCutsceneCameraScriptByte_result call_ReadCutsceneCameraSc
     return (call_ReadCutsceneCameraScriptByte_result){ result, script_base };
 }
 
-u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base);
+u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, const u8 *base);
 /* generated wrapper: ReadCutsceneCameraScriptWord calls its typed function read_script_word_ReadCutsceneCameraScriptWord directly (C values, no guest registers) */
-static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(u32 offset, u32 base) {
+static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(u32 offset, const u8 *base) {
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
@@ -4198,7 +4198,7 @@ static u32 cutscene_run_text_script_CutsceneCameraCmd_run_text_script(u32 script
     call_ReadCutsceneCameraScriptByte_result script_idx_read =
         call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_run_text_script(1, script_pos);
     u32 script_idx = script_idx_read.result;
-    u32 archive = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(2, script_idx_read.script_base);
+    u32 archive = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(2, G(const u8, script_idx_read.script_base));
 
     call_chatbox_runScript_CutsceneCameraCmd_run_text_script(archive, script_idx);
     return script_pos + 6;
@@ -4251,9 +4251,9 @@ Next CutsceneCameraCmd_wait_chatbox(void) {
 
 /* ── CutsceneCameraCmd_call_sub_8001B1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base);
+u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, const u8 *base);
 /* generated wrapper: ReadCutsceneCameraScriptWord calls its typed function read_script_word_ReadCutsceneCameraScriptWord directly (C values, no guest registers) */
-static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_call_sub_8001B1C(u32 offset, u32 base) {
+static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_call_sub_8001B1C(u32 offset, const u8 *base) {
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
@@ -4270,16 +4270,16 @@ enum {
 /* Reads the GFX animation script pointer that follows the command byte at the
  * camera script cursor, loads that animation, and returns the cursor stepped
  * past this command. */
-static u32 run_cutscene_camera_cmd(u32 cursor) {
+static u32 run_cutscene_camera_cmd(const u8 *cursor) {
     u32 anim_script = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_call_sub_8001B1C(1, cursor);
     call_LoadGFXAnim_CutsceneCameraCmd_call_sub_8001B1C(anim_script);
-    return cursor + GFX_ANIM_CMD_SIZE;
+    return (uintptr_t)cursor + GFX_ANIM_CMD_SIZE;
 }
 
 /* CutsceneCameraCmd_call_sub_8001B1C (0803736A): r1 = script cursor -> r0 = 1, r1 = next command */
 Next CutsceneCameraCmd_call_sub_8001B1C(void) {
     u32 return_lr = LR;   /* the callees overwrite LR; the original pops it back from the stack */
-    R1 = run_cutscene_camera_cmd(R1);
+    R1 = run_cutscene_camera_cmd(G(const u8, R1));
     R0 = 1;
     LR = return_lr;
     RETURN_TO_CALLER();
@@ -4551,9 +4551,9 @@ Next CutsceneCameraCmd_play_music(void) {
 enum { CUTSCENE_CAMERA_FIELD_CMD_SIZE = 5 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base);
+u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, const u8 *base);
 /* generated wrapper: ReadCutsceneCameraScriptWord calls its typed function read_script_word_ReadCutsceneCameraScriptWord directly (C values, no guest registers) */
-static inline u32 call_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
+static inline u32 call_ReadCutsceneCameraScriptWord(u32 offset, const u8 *base) {
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
@@ -4567,16 +4567,16 @@ static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 p
  * Reads one script word using script_arg as the argument, passes that word to
  * camera_writeUnk03_14_80301b2 (with 1 as its first argument), and returns
  * script_arg advanced past the whole command as the script's new position. */
-static u32 write_camera_field_03_14(u32 script_arg) {
+static u32 write_camera_field_03_14(const u8 *script_arg) {
     u32 script_word = call_ReadCutsceneCameraScriptWord(1, script_arg);
     call_camera_writeUnk03_14_80301b2(1, script_word);
-    return script_arg + CUTSCENE_CAMERA_FIELD_CMD_SIZE;
+    return (uintptr_t)script_arg + CUTSCENE_CAMERA_FIELD_CMD_SIZE;
 }
 
 /* CutsceneCameraCmd_write_camera_field_03_14 (08037432):
  * inputs: r1 r10 lr; outputs: r0 r1. Returns r0 = 1 and r1 = r1 + 5. */
 Next CutsceneCameraCmd_write_camera_field_03_14(void) {
-    R1 = write_camera_field_03_14(R1);
+    R1 = write_camera_field_03_14(G(const u8, R1));
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -4640,23 +4640,22 @@ Next ReadCutsceneCameraScriptSignedHalfword(void) {
 }
 
 /* ── ReadCutsceneCameraScriptWord ── */
-/* Read a 32-bit word from a cutscene camera script stream.
- * r0 = offset into the script, r1 = script base pointer.
- * The word is stored little-endian (byte at addr+0 is least significant).
- * Returns the word in r0; r1, r2 and r3 are left untouched (the original
- * saves/restores r3 around its temporary use). */
-u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
-    Rec_read_script_word_ReadCutsceneCameraScriptWord_addr *addr = G(Rec_read_script_word_ReadCutsceneCameraScriptWord_addr, base + offset);
+/* Read one 32-bit word from a cutscene camera script byte stream, at the given
+ * offset from the script base. The word is stored little-endian and is put
+ * together byte by byte, so it may start at any address. */
+u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, const u8 *base) {
+    const Rec_read_script_word_ReadCutsceneCameraScriptWord_addr *word_bytes =
+        (const Rec_read_script_word_ReadCutsceneCameraScriptWord_addr *)(base + offset);
 
-    return addr->unk_00
-         | ((u32)addr->unk_01 <<  8)
-         | ((u32)addr->unk_02 << 16)
-         | ((u32)addr->unk_03 << 24);
+    return word_bytes->unk_00
+         | (word_bytes->unk_01 << 8)
+         | (word_bytes->unk_02 << 16)
+         | (word_bytes->unk_03 << 24);
 }
 
 /* ReadCutsceneCameraScriptWord(r0 = offset, r1 = base) -> r0 = word */
 Next ReadCutsceneCameraScriptWord(void) {
-    R0 = read_script_word_ReadCutsceneCameraScriptWord(R0, R1);
+    R0 = read_script_word_ReadCutsceneCameraScriptWord(R0, G(const u8, R1));
     RETURN_TO_CALLER();
 }
 
@@ -8484,68 +8483,38 @@ Next CutsceneCmd_run_or_stop_cutscene_camera_script(void) {
 /* ── CutsceneCmd_start_fixed_battle ── */
 /* Map script command: start a fixed battle.
  *
- * r7 is the script's position counter and r10 the toolkit. The command reads
- * one halfword operand (the battle preset index), starts that battle from
- * battle list 0, reads the operand again for the battle-setup helper, and
- * fades the screen out into the battle. On map groups below the Internet
- * block it first resets the Beast Out counter and the navi's stats/mood, so
- * they don't carry into the fight. It returns 1 to the script runner and
- * advances the position by 3 (opcode byte + one halfword operand).
- *
- * ReadMapScriptHalfword consumes the operand and delivers it in r4 (it
- * preserves r0/r1/r7/r10), so both consumers below take the value from r4. */
+ * The command reads one halfword operand (the battle preset index), starts that
+ * battle from battle list 0, reads the operand again for the drive-out event
+ * scan, and fades the screen out into the battle. On map groups below the
+ * Internet block it first resets the Beast Out counter and the navi's
+ * stats/mood, so they don't carry into the fight. It returns 1 to the script
+ * runner and advances the script by 3 (opcode byte + one halfword operand). */
 
-struct StartFixedBattleResult {
-    u32 returnValue; /* r0: always 1, the command's result for the script runner */
-    u32 scriptPos;   /* r7: position advanced past this command */
+BeastOutCounterResult set_beast_out_counter_to_3_SetBeastOutCounterTo3(void);
+u32 zero_all_navi_mood_stats(void);
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+Rec_get_battle_effects_from_settings_settings *battle_settings_list0_entry(u32 index);
+void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state, u32 sound_param);
+DriveOutScan scan_drive_out_events(u32 event, u32 flag_address);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
+enum {
+    OPERAND_OFFSET = 1,                /* the operand follows the opcode byte */
+    SCRIPT_CMD_SIZE = 3,               /* opcode byte + halfword operand */
+    UPDATE_PLAYER_STATE_CutsceneCmd_start_fixed_battle = 1,           /* script-started battles always set this */
+    FIXED_BATTLE_FADE_TYPE = 0x2C,
+    FIXED_BATTLE_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET_CutsceneCmd_start_fixed_battle = 0
 };
 
-/* register form: calls SetBeastOutCounterTo3 outside this file, which has no typed C interface yet */
-static void set_beast_out_counter_to_3(void) {
-    GUEST_CALL(SetBeastOutCounterTo3);
-}
+struct StartFixedBattleResult {
+    u32 returnValue;   /* always 1, the command's result for the script runner */
+    u32 battleOperand; /* the operand as read the second time */
+    u32 scriptAdvance; /* size of this command in the script */
+};
 
-/* register form: calls ZeroAllNaviStatsMood outside this file, which has no typed C interface yet */
-static void zero_all_navi_stats_mood(void) {
-    GUEST_CALL(ZeroAllNaviStatsMood);
-}
-
-/* register form: calls ReadMapScriptHalfword outside this file, which has no typed C interface yet */
-static u32 read_map_script_halfword_CutsceneCmd_start_fixed_battle(void) {
-    R6 = 1;                 /* one halfword operand */
-    GUEST_CALL(ReadMapScriptHalfword);
-    return R4;              /* the halfword comes back in r4 */
-}
-
-/* register form: calls getBattleSettingsFromList0 outside this file, which has no typed C interface yet */
-static u32 get_battle_settings_from_list0(u32 battleSettingsIdx) {
-    R0 = battleSettingsIdx;
-    GUEST_CALL(getBattleSettingsFromList0);
-    return R0;              /* BattleSettings*, passed through opaquely */
-}
-
-/* register form: calls StartBattle outside this file, which has no typed C interface yet */
-static void start_battle(u32 settings) {
-    R0 = settings;
-    R1 = 1;                 /* script-started battles always set this flag */
-    GUEST_CALL(StartBattle);
-}
-
-/* register form: calls handleDriveOutEvents_803522E outside this file, which has no typed C interface yet */
-static void battle_setup_helper(u32 operand) {
-    R0 = operand;
-    GUEST_CALL(handleDriveOutEvents_803522E);
-}
-
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade_CutsceneCmd_start_fixed_battle(u32 fadeTarget, u32 fadeSpeed) {
-    R0 = fadeTarget;
-    R1 = fadeSpeed;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* Body of the command; returns the advanced script position (r7). */
-static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos) {
+/* Body of the command. */
+static struct StartFixedBattleResult start_fixed_battle(const u8 *script, u32 soundParam, u32 callerValue) {
     struct StartFixedBattleResult res;
 
     /* Outside the Internet map block, reset the Beast Out counter and the
@@ -8553,36 +8522,40 @@ static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     if (mapGroup < INTERNET_MAP_GROUP_START) {
-        set_beast_out_counter_to_3();
-        zero_all_navi_stats_mood();
+        set_beast_out_counter_to_3_SetBeastOutCounterTo3();
+        zero_all_navi_mood_stats();
+        soundParam = 0; /* the mood reset leaves its cleared value as the sound parameter */
     }
 
     /* Operand: index into battle list 0 of the preset to fight. */
-    u32 battleIdx = read_map_script_halfword_CutsceneCmd_start_fixed_battle();
-    start_battle(get_battle_settings_from_list0(battleIdx));
+    u32 battleIdx = read_map_script_halfword(script + OPERAND_OFFSET).halfword;
+    start_battle_StartBattle(battle_settings_list0_entry(battleIdx),
+                             UPDATE_PLAYER_STATE_CutsceneCmd_start_fixed_battle, soundParam);
 
-    /* The operand is read a second time and handed to the battle-setup helper. */
-    u32 setupOperand = read_map_script_halfword_CutsceneCmd_start_fixed_battle();
-    battle_setup_helper(setupOperand);
+    /* The operand is read a second time and handed to the drive-out event scan. */
+    u32 eventOperand = read_map_script_halfword(script + OPERAND_OFFSET).halfword;
+    scan_drive_out_events(eventOperand, 0);
 
     /* Fade the screen out into the battle. */
-    set_screen_fade_CutsceneCmd_start_fixed_battle(0x2C, 0x10);
+    set_screen_fade(FIXED_BATTLE_FADE_TYPE, FIXED_BATTLE_FADE_STEP, soundParam, callerValue,
+                    FIRST_FADE_SLOT_OFFSET_CutsceneCmd_start_fixed_battle);
 
     res.returnValue = 1;
-    res.scriptPos = scriptPos + 3;
+    res.battleOperand = eventOperand;
+    res.scriptAdvance = SCRIPT_CMD_SIZE;
     return res;
 }
 
 /* CutsceneCmd_start_fixed_battle(r7 = script position, r10 = toolkit)
- * -> r0 = 1, r7 += 3; flags: c/v from `adds r7, #3`, n/z from `movs r0, #1`.
- * r1/r2/r3/r4/r6 are left as the callees left them. */
+ * -> r0 = 1, r4 = operand, r7 += 3; flags: n/z from the result. */
 Next CutsceneCmd_start_fixed_battle(void) {
     u32 scriptPos = R7;
-    struct StartFixedBattleResult res = start_fixed_battle(scriptPos);
+    struct StartFixedBattleResult res = start_fixed_battle(G(u8, scriptPos), R2, R5);
     R0 = res.returnValue;
-    R7 = res.scriptPos;
-    SET_FLAGS_ADD(scriptPos, 3);    /* c/v from `adds r7, #3` */
-    SET_FLAGS_NZ(res.returnValue);  /* n/z from `movs r0, #1` */
+    R4 = res.battleOperand;
+    R7 = scriptPos + res.scriptAdvance;
+    SET_FLAGS_ADD(scriptPos, res.scriptAdvance);
+    SET_FLAGS_NZ(res.returnValue);
     RETURN_TO_CALLER();
 }
 

@@ -5232,41 +5232,41 @@ Next rfu_initRecord81465FC(void) {
 }
 
 /* ── rfu_collectActivePeerSlots_814665C ── */
-/* Peer-slot table used by the RFU (wireless link) code. */
-#define RFU_PEER_COUNT_ADDR        byte_2010288   /* number of collected peer slots */
-#define RFU_LINK_PTR_ADDR          A_dword_2010CC0  /* pointer to the link slot table */
-#define RFU_PEER_LIST_ADDR         unk_2010330    /* list of collected slot indices */
-#define RFU_ACTIVE_SLOT_MASK_ADDR  byte_2010324   /* bit i set: slot i is in use */
+enum {
+    RFU_MASK_SLOT_COUNT = 8,       /* slots that have a bit in the one-byte active mask */
+    RFU_SLOT_STATE_LAST_CONNECTED = 3  /* slot states up to this one mean connected */
+};
 
-#define RFU_LINK_SLOT_COUNT_OFF    0x08  /* byte: number of slots in the table */
-#define RFU_LINK_SLOT_SIZE         0x20  /* bytes per slot entry */
-#define RFU_LINK_SLOT_STATE_OFF    0x16  /* byte: slot state, 0..3 means connected */
+/* The RFU link slot table, layout as this function uses it: the number of slots
+ * is a byte that lies inside the first slot entry. */
+typedef union {
+    struct {
+        u8 pad_00[8];
+        u8 SlotCount;
+    } header;
+    Rec_collect_active_peer_slots_link slots[1];
+} RfuLinkSlotTable;
 
-/* Collect the indices of active slots whose state is 0..3 into the peer list.
- * Returns the slot count, which the original leaves in r2. */
+/* Collect the indices of active, connected link slots into the peer list.
+ * Returns the slot index at which the scan stopped (the slot count). */
 static u32 collect_active_peer_slots(void) {
-    u32 slot_count = LD8((u32)(uintptr_t)dword_2010CC0 + RFU_LINK_SLOT_COUNT_OFF);
+    u8 slot;
 
-    RFU_PEER_COUNT_ADDR = 0;
-
-    for (u32 slot = 0; slot < slot_count; slot++) {
-        /* Slots 8 and up have no bit in the one-byte mask, so they are never active. */
-        bool active = slot < 8 && ((RFU_ACTIVE_SLOT_MASK_ADDR >> slot) & 1);
+    byte_2010288 = 0; /* number of collected peers */
+    for (slot = 0; slot < ((RfuLinkSlotTable *)dword_2010CC0)->header.SlotCount; slot++) {
+        /* Slots past the mask have no bit in it, so they are never active. */
+        bool active = slot < RFU_MASK_SLOT_COUNT && ((byte_2010324 >> slot) & 1);
         if (!active)
             continue;
-
-        Rec_collect_active_peer_slots_link *link = (Rec_collect_active_peer_slots_link *)dword_2010CC0;
-        u8 state = link[slot].unk_16;
-        if (state > 3)
+        if (((RfuLinkSlotTable *)dword_2010CC0)->slots[slot].unk_16 > RFU_SLOT_STATE_LAST_CONNECTED)
             continue;
 
         /* Append this slot index to the peer list and bump the count. */
-        u32 n = RFU_PEER_COUNT_ADDR;
-        RFU_PEER_LIST_ADDR[n] = slot;
-        RFU_PEER_COUNT_ADDR = n + 1;
+        unk_2010330[byte_2010288] = slot;
+        byte_2010288++;
     }
 
-    return slot_count;
+    return slot;
 }
 
 /* rfu_collectActivePeerSlots_814665C: inputs lr; outputs r2 r3.
@@ -5274,7 +5274,7 @@ static u32 collect_active_peer_slots(void) {
  * original's push/pop, so this adapter leaves them untouched. No flags are outputs. */
 Next rfu_collectActivePeerSlots_814665C(void) {
     R2 = collect_active_peer_slots();
-    R3 = RFU_LINK_PTR_ADDR;
+    R3 = A_dword_2010CC0;
     RETURN_TO_CALLER();
 }
 
@@ -5314,14 +5314,14 @@ enum { TABLE_2009750_ENTRY_SIZE = 8 };
 
 /* Address of entry `index` in the table at unk_2009750.
  * Only the low byte of the index is used. */
-u32 table_entry_address_sub_81466E4(u32 index) {
+u8 *table_entry_address_sub_81466E4(u32 index) {
     u32 byte_index = index & 0xFF;
-    return A_unk_2009750 + byte_index * TABLE_2009750_ENTRY_SIZE;
+    return unk_2009750 + byte_index * TABLE_2009750_ENTRY_SIZE;
 }
 
 /* ow_getEntryPtr2009750_81466E4(r0 = index) -> r0 = table entry address */
 Next ow_getEntryPtr2009750_81466E4(void) {
-    R0 = table_entry_address_sub_81466E4(R0);
+    R0 = (u32)(uintptr_t)table_entry_address_sub_81466E4(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5351,14 +5351,14 @@ Next rfu_getMappedEntryDataPtr_81466F4(void) {
 
 /* ── ow_getOverworldEntry ── */
 /* Address of an overworld entry: the low byte of the index, scaled by 16, offset from unk_20098B0. */
-u32 ow_entry_address(u32 index) {
+u8 *ow_entry_address(u32 index) {
     u32 byte_offset = (index & 0xFF) << 4;
-    return A_unk_20098B0 + byte_offset;
+    return unk_20098B0 + byte_offset;
 }
 
 /* ow_getOverworldEntry(r0 = index) -> r0 */
 Next ow_getOverworldEntry(void) {
-    R0 = ow_entry_address(R0);
+    R0 = (u32)(uintptr_t)ow_entry_address(R0);
     RETURN_TO_CALLER();
 }
 
@@ -14910,33 +14910,52 @@ Next rfu_clearAllSlot(void) {
 /* ── rfu_STC_releaseFrame ── */
 /* rfu_STC_releaseFrame: 0814A8C8-0814A934 THUMB, bn6f libs.s:14600 */
 
-#define RFU_CTRL_EXTENDED_MODE    0x80  /* bit 7 of the control block's first byte */
-#define RFU_STATE_COUNTER_OFF     0x0F  /* single release counter (legacy mode) */
-#define RFU_STATE_SLOT_TABLE_OFF  0x10  /* per-slot release counters (extended mode) */
-#define RFU_FRAME_ADVANCE_OFF     0x2E  /* halfword in the frame record: amount to advance */
-#define RFU_EXTENDED_STEP         2     /* fixed bump per release in extended mode */
-#define RFU_LEGACY_STEP           3     /* fixed bump per release in legacy mode */
+enum {
+    RFU_CTRL_EXTENDED_MODE = 0x80,  /* bit 7 of the control block's first byte */
+    RFU_SLOT_COUNT_rfu_STC_releaseFrame         = 4,     /* per-slot release counters in extended mode */
+    RFU_EXTENDED_STEP      = 2,     /* fixed bump per release in extended mode */
+    RFU_LEGACY_STEP        = 3      /* fixed bump per release in legacy mode */
+};
+
+/* Control block behind dword_2010CC4, layout as this function uses it. */
+typedef struct {
+    u8 Flags;
+} RfuControlBlock_rfu_STC_releaseFrame;
+
+/* State block behind dword_2010CC0, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x0F];
+    u8 LegacyReleaseCounter;
+    u8 SlotReleaseCounters[RFU_SLOT_COUNT_rfu_STC_releaseFrame];
+} RfuReleaseState;
+
+/* Frame record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x2E];
+    u16 FrameAdvance;       /* amount to advance; only the low byte affects the counter */
+} RfuFrameRecord;
 
 /* Adds the frame's advance (unless suppressed) and then the fixed step to one counter byte. */
-static void bump_release_counter(u8 *counter_addr, u32 frame, u32 suppress_advance, u32 fixed_step) {
+static void bump_release_counter(u8 *counter, const RfuFrameRecord *record, u8 suppress_advance, u8 fixed_step) {
     if (suppress_advance == 0)
-        *counter_addr = (u32)*counter_addr + LD16(frame + RFU_FRAME_ADVANCE_OFF);
-    *counter_addr = (u32)*counter_addr + fixed_step;
+        *counter += record->FrameAdvance;
+    *counter += fixed_step;
 }
 
-/* Releases one frame. The state block at A_dword_2010CC0 holds either a single counter
- * (legacy mode) or a table of per-slot counters (extended mode, control flag bit 7).
- * Returns the slot index as a byte, which the original leaves in r2. */
-u32 release_frame(u32 slot_arg, u32 suppress_arg, u32 frame) {
-    u8 slot = (u8)slot_arg;
-    u32 suppress_advance = (u8)suppress_arg;
-    u8 *state = (u8 *)dword_2010CC0;
+/* Releases one frame. The state block holds either a single counter (legacy mode) or a
+ * table of per-slot counters (extended mode, control flag bit 7).
+ * Returns the slot index as a byte. */
+u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame) {
+    u8 slot = slot_arg;
+    u8 suppress_advance = suppress_arg;
+    RfuReleaseState *state = (RfuReleaseState *)dword_2010CC0;
+    const RfuFrameRecord *record = (RfuFrameRecord *)frame;
 
-    if (LD8((u32)(uintptr_t)dword_2010CC4) & RFU_CTRL_EXTENDED_MODE)
-        bump_release_counter(&state[slot + 16], frame,
+    if (((const RfuControlBlock_rfu_STC_releaseFrame *)dword_2010CC4)->Flags & RFU_CTRL_EXTENDED_MODE)
+        bump_release_counter(&state->SlotReleaseCounters[slot], record,
                              suppress_advance, RFU_EXTENDED_STEP);
     else
-        bump_release_counter(&state[15], frame,
+        bump_release_counter(&state->LegacyReleaseCounter, record,
                              suppress_advance, RFU_LEGACY_STEP);
 
     return slot;
@@ -14944,15 +14963,15 @@ u32 release_frame(u32 slot_arg, u32 suppress_arg, u32 frame) {
 
 /* rfu_STC_releaseFrame(r0 = slot, r1 = suppress advance, r2 = frame record) -> r2 = slot */
 Next rfu_STC_releaseFrame(void) {
-    R2 = release_frame(R0, R1, R2);
+    R2 = release_frame(R0, R1, G(Rec_set_recv_buffer_conn, R2));
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_clearSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 release_frame(u32 slot_arg, u32 suppress_arg, u32 frame);
+u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 /* generated wrapper: rfu_STC_releaseFrame calls its typed function release_frame directly (C values, no guest registers) */
-static inline void call_rfu_STC_releaseFrame_rfu_clearSlot(u32 slot_arg, u32 suppress_arg, u32 frame) {
+static inline void call_rfu_STC_releaseFrame_rfu_clearSlot(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame) {
     release_frame(slot_arg, suppress_arg, frame);
 }
 
@@ -15033,7 +15052,7 @@ RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
 
             /* an active transfer releases its frame space first */
             if (LD16(ni) & 0x8000) {
-                call_rfu_STC_releaseFrame_rfu_clearSlot(slot, i, ni);
+                call_rfu_STC_releaseFrame_rfu_clearSlot(slot, i, G(Rec_set_recv_buffer_conn, ni));
                 for (bit = 0; bit < 4; bit++) {
                     if ((LD8(ni + 0x2C) >> bit) & 1)
                         ST16(ni + 2, 0);
@@ -15424,9 +15443,9 @@ Next rfu_STC_setSendData_org(void) {
 
 /* ── rfu_changeSendTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 release_frame(u32 slot_arg, u32 suppress_arg, u32 frame);
+u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 /* generated wrapper: rfu_STC_releaseFrame calls its typed function release_frame directly (C values, no guest registers) */
-static inline u32 call_rfu_STC_releaseFrame_rfu_changeSendTarget(u32 slot_arg, u32 suppress_arg, u32 frame) {
+static inline u32 call_rfu_STC_releaseFrame_rfu_changeSendTarget(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame) {
     return release_frame(slot_arg, suppress_arg, frame);
 }
 
@@ -15520,7 +15539,7 @@ static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
     if (newTargets == 0) {
         /* No targets left: release the connection frame. The original then
          * writes the state through the same slot pointer. */
-        u32 rel = call_rfu_STC_releaseFrame_rfu_changeSendTarget(index, 0, slot);
+        u32 rel = call_rfu_STC_releaseFrame_rfu_changeSendTarget(index, 0, G(Rec_set_recv_buffer_conn, slot));
         ST16(slot + OFF_CONN_STATUS, RFU_CONN_STATE_RELEASED);
         result = exit_slot_base(0, rel);
     }
@@ -15581,7 +15600,7 @@ Next rfu_changeSendTarget(void) {
 }
 
 /* ── rfu_NI_stopReceivingData ── */
-u32 release_frame(u32 slot_arg, u32 suppress_arg, u32 frame);
+u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 
 /* Connection slot status, layout as this function uses it: the receive state is at 0x34. */
 typedef struct {
@@ -15626,7 +15645,7 @@ StopReceivingResult stop_receiving_data(u32 slot_arg, u32 incoming_address, u32 
         u32 receive_bits = link_table->unk_05;
         link_table->unk_05 = receive_bits & ~(1u << slot);
 
-        last_address = release_frame(slot, RELEASE_FRAME_SUPPRESS, (uintptr_t)recv_state);
+        last_address = release_frame(slot, RELEASE_FRAME_SUPPRESS, (Rec_set_recv_buffer_conn *)recv_state);
     }
 
     REG_IME = ime_saved;
@@ -15648,40 +15667,40 @@ Next rfu_NI_stopReceivingData(void) {
  * The control block at A_dword_2010CC0 keeps the per-slot byte counters:
  * its first byte is a mode flag, and the counter for slot N sits at +0x10+N
  * (in mode 1 it sits at +0xF). */
-#define RFU_SLOT_COUNT_rfu_UNI_changeAndReadySendData      4
-#define RFU_SLOT_MAGIC      0x8024
-#define RFU_STATUS_OK       0x000
-#define RFU_ERR_SLOT        0x400   /* slot index out of range */
-#define RFU_ERR_BLOCK       0x403   /* slot header magic does not match */
-#define RFU_ERR_LENGTH      0x500   /* not enough buffered bytes for the request */
+enum {
+    RFU_SEND_SLOT_COUNT = 4,
+    RFU_SLOT_MAGIC = 0x8024,
+    RFU_MODE_SHARED_COUNTER = 1,     /* control mode: one counter is used for any slot */
+    RFU_SHARED_COUNTER_OFFSET = 0xF,
+    RFU_SLOT_COUNTERS_OFFSET = 0x10
+};
 
-/* Queues a payload on a slot if enough bytes are available. */
-u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
-    u32 out;
-    out = slot;
+/* Queues a payload on a slot if enough bytes are available. Gives back the slot
+ * number if the slot is rejected, else the number of bytes that were available. */
+static u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
+    u32 result = slot;
 
-    if (slot >= RFU_SLOT_COUNT_rfu_UNI_changeAndReadySendData) {
-        return out;
+    if (slot >= RFU_SEND_SLOT_COUNT) {
+        return result;
     }
-
-    Rec_rfu_change_and_ready_send_slotPtr *slotPtr = G(Rec_rfu_change_and_ready_send_slotPtr, off_2010CA0[slot]);
+    Rec_rfu_change_and_ready_send_slotPtr *slotPtr = (Rec_rfu_change_and_ready_send_slotPtr *)off_2010CA0[slot];
     if (slotPtr->unk_00 != RFU_SLOT_MAGIC) {
-        return out;
+        return result;
     }
 
     /* Find the byte counter that this slot draws from. */
     u8 *control = (u8 *)dword_2010CC0;
-    u8 *counterAddr;
-    if (*control == 1)
-        counterAddr = &control[15];
+    u8 *counter;
+    if (*control == RFU_MODE_SHARED_COUNTER)
+        counter = &control[RFU_SHARED_COUNTER_OFFSET];
     else
-        counterAddr = &control[slot + 16];
+        counter = &control[slot + RFU_SLOT_COUNTERS_OFFSET];
 
-    u8 available = (u8)((u32)slotPtr->unk_04_u8 + (u32)*counterAddr);
-    out = available;
+    u8 available = slotPtr->unk_04_u8 + *counter;
+    result = available;
 
     if (available < length) {
-        return out;
+        return result;
     }
 
     /* Queue the payload with interrupts masked, then restore IME. */
@@ -15689,12 +15708,12 @@ u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
     REG_IME = 0;
 
     slotPtr->unk_08 = payload;
-    *counterAddr = (u8)(available - length);
+    *counter = available - length;
     slotPtr->unk_04 = length;
     slotPtr->unk_02 = 1;
 
     REG_IME = savedIme;
-    return out;
+    return result;
 }
 
 Next rfu_UNI_changeAndReadySendData(void) {
@@ -16072,7 +16091,7 @@ Next rfu_REQ_sendData(void) {
 }
 
 /* ── rfu_CB_sendData ── */
-u32 release_frame(u32 slot_arg, u32 suppress_arg, u32 frame);
+u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
 enum {
@@ -16110,7 +16129,7 @@ static u32 close_null_frame_slots(void) {
         if (comm->unk_00 != SLOT_STATE_SEND_NULL)
             continue;
 
-        release_frame(slot, 0, (uintptr_t)comm);
+        release_frame(slot, 0, (Rec_set_recv_buffer_conn *)comm);
 
         RfuSendWork *work = (RfuSendWork *)dword_2010CC0;
         scratch = (uintptr_t)work;
@@ -17030,9 +17049,9 @@ Next rfu_STC_NI_receive_Sender(void) {
 
 /* ── rfu_STC_NI_receive_Receiver ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 rfu_init_recv_slot_entity(u32 slot_raw, u32 entity);
+u32 rfu_init_recv_slot_entity(u32 slot_raw, RecvDataEntity *entity);
 /* generated wrapper: rfu_STC_NI_initSlot_asRecvDataEntity calls its typed function rfu_init_recv_slot_entity directly (C values, no guest registers) */
-static inline u32 call_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot_raw, u32 entity) {
+static inline u32 call_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot_raw, RecvDataEntity *entity) {
     return rfu_init_recv_slot_entity(slot_raw, entity);
 }
 
@@ -17147,7 +17166,7 @@ u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u
         }
     } else if (packetState == NI_STATE_SENDING) {
         if (oldState == NI_RECV_READY && LD32(recv + RECV_REMAIN_SIZE) == 0)
-            r2 = call_rfu_STC_NI_initSlot_asRecvDataEntity(slot, recv);
+            r2 = call_rfu_STC_NI_initSlot_asRecvDataEntity(slot, G(RecvDataEntity, recv));
         takeData = LD16(recv + RECV_STATE) == NI_RECV_ACTIVE;
     } else if (packetState == NI_STATE_START) {
         if (oldState == NI_RECV_READY) {
@@ -17224,69 +17243,90 @@ Next rfu_STC_NI_receive_Receiver(void) {
 }
 
 /* ── rfu_STC_NI_initSlot_asRecvControllData ── */
-/* Receive-control slot, pointed to by `entry`:
- *   +0x00 u16 status (0 = idle, claimable)
- *   +0x04 u32 buffer pointer (entry + 0x2D once claimed)
- *   +0x14 u32 buffer size (7)
- *   +0x18 u16 secondary status
- *   +0x1A u8  slot bit mask
- *   +0x1F u8  in-use flag (1)
- *   +0x2E u16 reset to 0
- * Control block at *A_dword_2010CC0:
- *   +0x00 u8 mode (1 selects the 3-unit allocation, otherwise 2 units)
- *   +0x05 u8 active-slot bitmask
- *   +0x0F / +0x10+slot u8 free-unit counter
- * Flags block at *A_dword_2010CC4: +0x04 u8 pending-slot bitmask.
- *
- * Claims `need` units for the slot if the entry is idle and enough units are free.
- * Otherwise marks the entry as waiting and sets its bit in the flags block.
- * Returns the value the original leaves in r2: the flags block pointer on the
- * waiting path, else `entry`. */
-u32 init_recv_control_slot(u8 slot, Rec_init_recv_control_slot_entry *entry) {
-    u8 *ctrl = (u8 *)dword_2010CC0;
-    u8 mode = *ctrl;
-    u32 need;
-    u8 *counter_addr;
-    u8 bit;
+/* Layouts as this function uses them. */
 
-    if (mode == 1) {
-        need = 3;
-        counter_addr = &ctrl[15];
+/* RFU control block, addressed by dword_2010CC0. */
+typedef struct {
+    u8 Mode;
+    u8 pad_01[4];
+    u8 ActiveSlots;       /* one bit per slot that is receiving */
+    u8 pad_06[9];
+    u8 SharedFreeUnits;   /* used in shared mode */
+    u8 SlotFreeUnits[];   /* one counter per slot, used otherwise */
+} RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData;
+
+/* RFU flags block, addressed by dword_2010CC4. */
+typedef struct {
+    u8 pad_00[4];
+    u8 PendingSlots;      /* one bit per slot waiting for free units */
+} RfuFlagsBlock;
+
+/* The receive data area inside a slot entry, over a gap of the entry record. */
+typedef struct {
+    u8 pad_00[0x2D];
+    u8 RecvData;
+} RfuRecvDataView;
+
+enum {
+    CONTROL_MODE_SHARED_UNITS = 1,
+    SHARED_MODE_UNIT_COST = 3,
+    SLOT_MODE_UNIT_COST = 2,
+    SLOT_MASK_BITS_rfu_STC_NI_initSlot_asRecvControllData = 8,
+    SLOT_STATE_WAITING = 0x49,
+    SLOT_STATE_RECEIVING = 0x8041,
+    SLOT_ERROR_NO_FREE_UNITS = 0x702,
+    RECV_DATA_SIZE = 7
+};
+
+/* Set up a receive-control slot for incoming data, if its entry is idle.
+ * Claims free units from the control block; when too few are left, marks the entry
+ * as waiting and sets the slot's bit in the flags block.
+ * Returns the address of the flags block on the waiting path, else that of the entry. */
+static u32 init_recv_control_slot(u8 slot, Rec_init_recv_control_slot_entry *entry) {
+    RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData *control = (RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData *)dword_2010CC0;
+    u32 cost;
+    u8 *free_units;
+    u8 slot_bit;
+
+    if (control->Mode == CONTROL_MODE_SHARED_UNITS) {
+        cost = SHARED_MODE_UNIT_COST;
+        free_units = &control->SharedFreeUnits;
     } else {
-        need = 2;
-        counter_addr = &ctrl[slot + 16];
+        cost = SLOT_MODE_UNIT_COST;
+        free_units = &control->SlotFreeUnits[slot];
     }
 
-    /* 1 << slot, truncated to a byte; a shift of 8 or more leaves no bit in the byte. */
-    bit = (slot < 8) ? (u8)(1u << slot) : 0;
+    /* The mask is one byte wide: a slot of 8 or more leaves no bit in it. */
+    slot_bit = (slot < SLOT_MASK_BITS_rfu_STC_NI_initSlot_asRecvControllData) ? 1u << slot : 0;
 
     /* Entry already in use: nothing to do. */
     if (entry->unk_00 != 0)
-        return (u32)(uintptr_t)entry;
+        return (uintptr_t)entry;
 
-    if ((u32)*counter_addr < need) {
-        /* Not enough free units: mark the entry as waiting and set its bit in the flags block. */
-        entry->unk_00 = 0x0049;
-        entry->unk_18 = 0x0702;
-        {
-            u32 flags_block = (u32)(uintptr_t)dword_2010CC4;
-            ST8(flags_block + 4, LD8(flags_block + 4) | bit);
-            return flags_block;
-        }
+    if (*free_units < cost) {
+        RfuFlagsBlock *flags;
+
+        entry->unk_00 = SLOT_STATE_WAITING;
+        entry->unk_18 = SLOT_ERROR_NO_FREE_UNITS;
+        flags = (RfuFlagsBlock *)dword_2010CC4;
+        flags->PendingSlots |= slot_bit;
+        return (uintptr_t)flags;
     }
 
     /* Enough units: claim them and set up the entry. */
     entry->unk_18 = 0;
-    *counter_addr = (u32)*counter_addr - need;
-    entry->unk_04 = (u32)(uintptr_t)entry + 0x2D;
-    entry->unk_14 = 7;
-    entry->unk_1F = 1;
+    *free_units -= cost;
+    entry->unk_04 = (uintptr_t)&((RfuRecvDataView *)entry)->RecvData;
+    entry->unk_14 = RECV_DATA_SIZE;
+    entry->unk_1F = 1;   /* in use */
     entry->unk_2E = 0;
-    entry->unk_1A = bit;
-    entry->unk_00 = 0x8041;
-    /* Mark the slot active in the control block. */
-    ST8((u32)(uintptr_t)dword_2010CC0 + 5, LD8((u32)(uintptr_t)dword_2010CC0 + 5) | bit);
-    return (u32)(uintptr_t)entry;
+    entry->unk_1A = slot_bit;
+    entry->unk_00 = SLOT_STATE_RECEIVING;
+
+    /* Mark the slot active; the control block address is read again. */
+    control = (RfuControlBlock_rfu_STC_NI_initSlot_asRecvControllData *)dword_2010CC0;
+    control->ActiveSlots |= slot_bit;
+    return (uintptr_t)entry;
 }
 
 /* rfu_STC_NI_initSlot_asRecvControllData: 0814BF10-0814BFA0 THUMB
@@ -17301,119 +17341,125 @@ Next rfu_STC_NI_initSlot_asRecvControllData(void) {
 
 /* ── rfu_STC_NI_initSlot_asRecvDataEntity ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 release_frame(u32 slot_arg, u32 suppress_arg, u32 frame);
+u32 release_frame(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame);
 /* generated wrapper: rfu_STC_releaseFrame calls its typed function release_frame directly (C values, no guest registers) */
-static inline u32 call_rfu_STC_releaseFrame_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot_arg, u32 suppress_arg, u32 frame) {
+static inline u32 call_rfu_STC_releaseFrame_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot_arg, u32 suppress_arg, Rec_set_recv_buffer_conn *frame) {
     return release_frame(slot_arg, suppress_arg, frame);
 }
 
-/* Receive-data entity fields (r4 in the original). Names are descriptive, not from the original.
- * Connection-slot fields: the buffer base and limit that the entity is checked against. */
-#define oRecvEntity_Command       0x00  /* u16 command/state word */
-#define oRecvEntity_BufferBase    0x04  /* u32 receive buffer base */
-#define oRecvEntity_RequestCopy   0x14  /* u32 copy of RequestSize */
-#define oRecvEntity_Config        0x18  /* u16 config word */
-#define oRecvEntity_FrameFlags    0x21  /* u8[4] per-entry flags */
-#define oRecvEntity_Mode          0x2D  /* u8 mode: 1 = table-driven buffer */
-#define oRecvEntity_EntrySize     0x2E  /* u16 bytes per entry */
-#define oRecvEntity_RequestSize   0x30  /* u32 requested size */
+enum {
+    RECV_MODE_TABLE = 1,            /* the buffer comes from the per-slot table */
+    RECV_ENTRY_COUNT = 4,           /* sub-buffers the receive buffer is split into */
+    RECV_CONFIG_RELEASED = 0x0701,
+    RECV_CMD_RELEASED = 0x0047,
+    RECV_CMD_READY = 0x8042,
+    SLOT_MASK_BITS = 8,             /* width of the slot masks */
+    RECV_TABLE_OFFSET = 0x18,       /* start of the per-slot buffers in their block */
+    RECV_TABLE_BUFFER_SIZE = 0x20   /* bytes of buffer for each slot */
+};
 
-#define oRfuConnSlot_BufferBase   0x68  /* u32 buffer base */
-#define oRfuConnSlot_BufferLimit  0x6C  /* u32 buffer limit */
 
-#define RECV_MODE_TABLE       1
-#define RECV_ENTRY_COUNT      4
-#define RECV_CONFIG_VALUE     0x0701
-#define RECV_CMD_RELEASED     0x0047
-#define RECV_CMD_READY        0x8042
+/* Block holding the table-driven receive buffers, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[RECV_TABLE_OFFSET];
+    u8 SlotBuffer[][RECV_TABLE_BUFFER_SIZE];
+} RecvBufferTable;
 
-/* Bit for a slot in the 8-bit slot masks. Slots 8 and up get 0, because the original
- * shifts a bit past bit 31. */
+/* Bit for a slot in the 8-bit slot masks. Slots past the mask width get 0, because the
+ * original shifts the bit out of the word. */
 static u32 slot_bit_rfu_STC_NI_initSlot_asRecvDataEntity(u32 slot) {
-    return (slot < 8) ? (1u << slot) : 0;
+    return (slot < SLOT_MASK_BITS) ? (1u << slot) : 0;
 }
 
-/* The slot is over its buffer limit: clear its bit in the active mask, set it in the
- * released mask, mark the entity released, and let rfu_STC_releaseFrame finish.
- * Returns the r2 that the release call returns. */
-static u32 release_overfull_slot(u32 slot, u32 entity) {
+/* The request is over the slot's buffer limit: set the slot's bit in the released mask,
+ * clear it in the active mask, mark the entity released, and let rfu_STC_releaseFrame
+ * finish. Returns what the release call returns. */
+static u32 release_overfull_slot(u32 slot, RecvDataEntity *entity) {
     u32 bit = slot_bit_rfu_STC_NI_initSlot_asRecvDataEntity(slot);
 
     Rec_release_overfull_slot_releasedMask *releasedMask = (Rec_release_overfull_slot_releasedMask *)dword_2010CC4;
-    releasedMask->unk_04 = (u8)(releasedMask->unk_04 | bit);
+    releasedMask->unk_04 |= bit;
 
     Rec_release_overfull_slot_activeMask *activeMask = (Rec_release_overfull_slot_activeMask *)dword_2010CC0;
-    activeMask->unk_05 = (u8)(activeMask->unk_05 & ~bit);
+    activeMask->unk_05 &= ~bit;
 
-    ST16(entity + oRecvEntity_Config, RECV_CONFIG_VALUE);
-    ST16(entity + oRecvEntity_Command, RECV_CMD_RELEASED);
-    return call_rfu_STC_releaseFrame_rfu_STC_NI_initSlot_asRecvDataEntity(slot, 1, entity);
+    entity->Config = RECV_CONFIG_RELEASED;
+    entity->Command = RECV_CMD_RELEASED;
+    return call_rfu_STC_releaseFrame_rfu_STC_NI_initSlot_asRecvDataEntity(slot, 1, (Rec_set_recv_buffer_conn *)entity);
 }
 
-/* Point the entity at its buffer, give each entry its offset, and mark it ready.
- * Returns entrySize * 3, the value the original leaves in r2. */
-static u32 setup_entry_buffers(u32 entity, u32 bufferBase) {
-    u32 entrySize = LD16(entity + oRecvEntity_EntrySize);
+/* Point the entity at its buffer, give each sub-buffer its address, and mark it ready.
+ * Returns the offset of the last sub-buffer. */
+static u32 setup_entry_buffers(RecvDataEntity *entity, u32 bufferBase) {
+    u32 entryOffset = 0;
     u32 i;
 
-    ST32(entity + oRecvEntity_BufferBase, bufferBase);
+    entity->EntryBuffer[0] = bufferBase;
     for (i = 0; i < RECV_ENTRY_COUNT; i++) {
-        ST8(entity + oRecvEntity_FrameFlags + i, 0);
-        ST32(entity + oRecvEntity_BufferBase + 4 * i, bufferBase + entrySize * i);
+        entity->FrameFlags[i] = 0;
+        entryOffset = entity->EntrySize * i;
+        entity->EntryBuffer[i] = entity->EntryBuffer[0] + entryOffset;
     }
 
-    ST32(entity + oRecvEntity_RequestCopy, LD32(entity + oRecvEntity_RequestSize));
-    ST16(entity + oRecvEntity_Command, RECV_CMD_READY);
-    return entrySize * (RECV_ENTRY_COUNT - 1);
+    entity->RequestCopy = entity->RequestSize;
+    entity->Command = RECV_CMD_READY;
+    return entryOffset;
 }
 
-/* Init a receive entity for connection slot 'slot_raw'. Returns the r2 value. */
-u32 rfu_init_recv_slot_entity(u32 slot_raw, u32 entity) {
+/* Init a receive entity for connection slot 'slot_raw'. Returns the last sub-buffer's
+ * offset, or the release call's result if the request does not fit. */
+u32 rfu_init_recv_slot_entity(u32 slot_raw, RecvDataEntity *entity) {
     u32 slot = slot_raw & 0xFF;
+    RecvDataEntity *recv = entity;
     u32 bufferBase;
 
-    if (LD8(entity + oRecvEntity_Mode) == RECV_MODE_TABLE) {
-        /* Table-driven: 0x20 bytes per slot, buffer starts 0x18 into the table. */
-        bufferBase = (u32)(uintptr_t)dword_2010CC0 + (slot << 5) + 0x14 + 4;
+    if (recv->Mode == RECV_MODE_TABLE) {
+        RecvBufferTable *table = (RecvBufferTable *)dword_2010CC0;
+        bufferBase = (uintptr_t)table->SlotBuffer[slot];
     } else {
-        Rec_rfu_init_recv_slot_entity_conn *conn = G(Rec_rfu_init_recv_slot_entity_conn, rfuConnectionSlots[slot]);
-        if (LD32(entity + oRecvEntity_RequestSize) > conn->unk_6C)
-            return release_overfull_slot(slot, entity);
+        Rec_rfu_init_recv_slot_entity_conn *conn = (Rec_rfu_init_recv_slot_entity_conn *)rfuConnectionSlots[slot];
+        if (recv->RequestSize > conn->unk_6C)
+            return release_overfull_slot(slot, recv);
         bufferBase = conn->unk_68;
     }
 
-    return setup_entry_buffers(entity, bufferBase);
+    return setup_entry_buffers(recv, bufferBase);
 }
 
 /* rfu_STC_NI_initSlot_asRecvDataEntity(r0 = slot, r1 = entity) -> r2 */
 Next rfu_STC_NI_initSlot_asRecvDataEntity(void) {
-    R2 = rfu_init_recv_slot_entity(R0, R1);
+    R2 = rfu_init_recv_slot_entity(R0, G(RecvDataEntity, R1));
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_NI_checkCommFailCounter ── */
 /* rfu_NI_checkCommFailCounter: 0814C058-0814C0F4 THUMB, bn6f libs.s:17655
  * For each of the 4 connection slots, bumps the slot's communication-failure
- * counters when the status bit is set and the link flag bit is clear.
- * Interrupts are masked while this runs and the saved IME value is restored.
- * Returns the saved IME value (the new r12). If the status block is empty,
- * returns r12_in unchanged. r4-r7 are restored by the original's pops, so
- * the adapter does not write r6 or r7. */
+ * counters when the status bit is set and the link flag bit is clear, then
+ * clears the link flags. Interrupts are masked while this runs and the saved
+ * IME value is restored.
+ * Returns the saved IME value. If both status masks are empty, returns the
+ * value passed in unchanged. */
 
-#define RFU_STATUS_MASK_A   4     /* status block byte: slot bits A */
-#define RFU_STATUS_MASK_B   5     /* status block byte: slot bits B */
-#define RFU_LINK_FLAGS      2     /* link block byte: low nibble = bits A, high nibble = bits B */
-#define RFU_SLOT_FAIL_A     2     /* connection slot: halfword failure counter A */
-#define RFU_SLOT_FAIL_B     0x36  /* connection slot: halfword failure counter B */
-#define RFU_SLOT_COUNT      4
+enum {
+    RFU_SLOT_COUNT = 4
+};
 
-u32 check_comm_fail_counters(u32 r12_in) {
+/* One connection slot's status; layout as this function uses it. */
+typedef struct RfuSlotFailCounters {
+    u8 pad_00[2];
+    u16 FailCounterA;
+    u8 pad_04[0x32];
+    u16 FailCounterB;
+} RfuSlotFailCounters;
+
+u32 check_comm_fail_counters(u32 unchanged_result) {
     Rec_check_comm_fail_counters_status *status = (Rec_check_comm_fail_counters_status *)dword_2010CC0;
     u32 status_mask_a = status->unk_04;
     u32 status_mask_b = status->unk_05;
 
     if ((status_mask_a | status_mask_b) == 0)
-        return r12_in;
+        return unchanged_result;
 
     /* Mask interrupts while the counters are updated. */
     u32 saved_ime = REG_IME;
@@ -17421,19 +17467,20 @@ u32 check_comm_fail_counters(u32 r12_in) {
 
     Rec_check_comm_fail_counters_link *link = (Rec_check_comm_fail_counters_link *)dword_2010CC4;
     u32 link_flags = link->unk_02;
+    /* The low nibble of the link flags pairs with mask A, the high nibble with mask B. */
     u32 link_flags_high = link_flags >> 4;
 
     for (u32 i = 0; i < RFU_SLOT_COUNT; i++) {
         u32 bit = 1u << i;
 
         if ((status_mask_a & bit) != 0 && (link_flags & bit) == 0) {
-            Rec_check_comm_fail_counters_slot *slot = G(Rec_check_comm_fail_counters_slot, rfuConnectionSlots[i]);
-            slot->unk_02 = slot->unk_02 + 1;
+            RfuSlotFailCounters *slot = (RfuSlotFailCounters *)rfuConnectionSlots[i];
+            slot->FailCounterA++;
         }
 
         if ((status_mask_b & bit) != 0 && (link_flags_high & bit) == 0) {
-            Rec_check_comm_fail_counters_slot *slot = G(Rec_check_comm_fail_counters_slot, rfuConnectionSlots[i]);
-            slot[13].unk_02 = slot[13].unk_02 + 1;
+            RfuSlotFailCounters *slot = (RfuSlotFailCounters *)rfuConnectionSlots[i];
+            slot->FailCounterB++;
         }
     }
 
@@ -19812,31 +19859,29 @@ Next STWI_init(void) {
  * Builds the command word from the STWI work block, starts the transfer,
  * and reconfigures the serial interrupt. */
 
-#define STWI_WORK_STATE_STWI_start_Command         0x00  /* u32: cleared when the transfer starts */
-#define STWI_WORK_CMD_BYTE_HI   0x04  /* u8: shifted left 8 into the command word */
-#define STWI_WORK_ACTIVE        0x05  /* u8: set to 1 when the transfer starts */
-#define STWI_WORK_CMD_BYTE_LO   0x06  /* u8: low byte of the command word */
-#define STWI_WORK_IRQ_SHIFT     0x0A  /* u8: shift that selects the serial IRQ bit */
-#define STWI_WORK_CMD_BUF       0x24  /* u32 pointer to the command buffer word */
+#define STWI_CMD_MAGIC         0x99660000u  /* upper half of every command word */
+#define STWI_IE_TIMER0         8u           /* IE bit of timer 0; shifted to pick the timer */
 
-#define STWI_CMD_MAGIC          0x99660000u
-#define STWI_SIO_CONTROL_VALUE  0x5083
-#define STWI_IE_SERIAL          0x0080  /* IE bit 7: serial interrupt */
-
+enum {
+    STWI_SIO_CONTROL_VALUE = 0x5083,  /* multi-player serial mode, started, IRQ on */
+    STWI_IE_SERIAL         = 0x0080,  /* IE bit of the serial interrupt */
+    IE_SHIFT_LIMIT         = 32,      /* shifts this large leave no bit */
+    IE_CARRY_SHIFT         = 29       /* shift that pushes the timer 0 bit out into carry */
+};
 
 StwiStartResult stwi_start_command(void) {
     StwiStartResult result;
-    Rec_stwi_start_command_work *work = (Rec_stwi_start_command_work *)pSTWIWork;
+    Rec_stwi_start_command_work *work =
+        (Rec_stwi_start_command_work *)pSTWIWork;
+    u32 *command_buffer = pSTWIWork->CommandWords;
 
     /* Build the command word and store it in the command buffer. */
-    u32 command = STWI_CMD_MAGIC
-                | ((u32)work->unk_04 << 8)
-                | work->unk_06;
-    ST32(work->unk_24, command);
+    *command_buffer = STWI_CMD_MAGIC
+                    | (work->unk_04 << 8)
+                    | work->unk_06;
 
-    /* The SIO data register gets the buffer's first word, read back after the store. */
-    ST32(A_SIOData0_Parent__Multi_PlayerMode_,
-         LD32(work->unk_24));
+    /* Both SIO data halves get the buffer's first word, read back after the store. */
+    *(volatile u32 *)&REG_SIOMULTI0 = *pSTWIWork->CommandWords;
 
     /* Mark the transfer as started. */
     work->unk_00 = 0;
@@ -19846,18 +19891,16 @@ StwiStartResult stwi_start_command(void) {
     result.old_ime = REG_IME;
     REG_IME = 0;
 
-    /* Enable the IRQ bit (8 << shift) and the serial interrupt.
-     * The carry is the bit shifted out by LSL: set only for a shift of 29. */
+    /* Enable the selected timer interrupt and the serial interrupt.
+     * The carry is the bit shifted out while selecting the timer. */
     {
-        u32 irq_shift = work->unk_0A;
-        u32 irq_bit = (irq_shift < 32) ? (8u << irq_shift) : 0;
-        u16 ie;
+        u32 timer_shift = work->unk_0A;
+        u32 timer_irq_bit_STWI_start_Command = (timer_shift < IE_SHIFT_LIMIT) ? (STWI_IE_TIMER0 << timer_shift) : 0;
 
-        result.carry = (irq_shift == 29) ? 1 : 0;
+        result.carry = timer_shift == IE_CARRY_SHIFT;
 
-        ie = (u16)(irq_bit | REG_IE);
-        REG_IE = ie;
-        REG_IE = REG_IE | STWI_IE_SERIAL;
+        REG_IE |= timer_irq_bit_STWI_start_Command;
+        REG_IE |= STWI_IE_SERIAL;
     }
 
     /* Restore the saved IME value and set the SIO control register. */
@@ -21680,149 +21723,101 @@ Next battle_setScriptByteToObj1D(void) {
 }
 
 /* ── battleObject_updateChipCharge_814E168 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_update_chip_charge_battle_object *r0; u32 r3; bool v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168;
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_updateChipCharge_814E168(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168){ G(Rec_update_chip_charge_battle_object, R0), R3, OVERFLOW_FLAG() };
+void read_next_script_byte(BattleObject *object);
+
+/* Music-track tempo command: takes the next byte of the track's command stream
+ * and sets the player's tempo to twice that value, then recomputes the player's
+ * scaled tempo (tempo * rate / 256). */
+static void update_chip_charge(Rec_update_chip_charge_battle_object *player, OverworldNPCObject *track) {
+    /* the byte that the call below steps the stream past */
+    u8 command_byte = *track->DeltaXBytes;
+    read_next_script_byte((BattleObject *)track);
+
+    u32 tempo = command_byte << 1;
+    player->unk_1C = tempo;
+    player->unk_20 = (tempo * player->unk_1E) >> 8;
 }
 
-/* battleObject_updateChipCharge_814E168
- * Calls the object's update routine, then derives the charge value from the
- * returned object's stored rate:
- *   obj+0x1C = charge << 1 (halfword)
- *   obj+0x20 = (charge << 1) * obj+0x1E >> 8 (halfword)
- */
-static void update_chip_charge(u32 update_arg) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168 upd =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_updateChipCharge_814E168(update_arg);
-
-    Rec_update_chip_charge_battle_object *battle_object = upd.r0;
-    u32 charge = upd.r3 << 1;
-
-    battle_object->unk_1C = charge;
-
-    u32 charge_rate = battle_object->unk_1E;
-    u32 scaled_charge = charge * charge_rate;
-
-    battle_object->unk_20 = scaled_charge >> 8;
-}
-
-/* battleObject_updateChipCharge_814E168: r1 is the update argument.
+/* battleObject_updateChipCharge_814E168(r0 = player, r1 = track)
  * The original returns through r12, which holds the caller's entry lr;
  * r12 is captured before the update call and restored just before returning. */
 Next battleObject_updateChipCharge_814E168(void) {
     u32 return_address = LR;
-    update_chip_charge(R1);
+    update_chip_charge(G(Rec_update_chip_charge_battle_object, R0), G(OverworldNPCObject, R1));
     R12 = return_address;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 object, nextPhase;
-    bool carry, overflow;
-} call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C;
-
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C: 0814E17C-0814E190 THUMB, bn6f libs.s:21926 */
 
-/* Run the update script, record the next phase and mark the object ready. */
-static void battleObject_applyUpdateStepAndAdvance(BattleObject *obj, u32 objectAddress) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(objectAddress);
+void read_next_script_byte(BattleObject *object);
 
-    obj->CurPhase = update.nextPhase;
-    obj->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
+/* Run the update script, record the command byte as the next step and mark the object ready. */
+static void battleObject_applyUpdateStepAndAdvance(OverworldNPCObject *object) {
+    read_next_script_byte((BattleObject *)object);
+
+    /* DeltaX holds the script cursor here; it has moved past the command byte that was just read */
+    object->ActionStep = *(object->DeltaXBytes - 1);
+    object->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
 }
 
 Next battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(void) {
     R12 = LR;
-    battleObject_applyUpdateStepAndAdvance(G(BattleObject, R1), R1);
+    battleObject_applyUpdateStepAndAdvance(G(OverworldNPCObject, R1));
     RETURN_TO_CALLER();
 }
 
 /* ── loadNextQueuedParams_814E190 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool z, n, c, v; } call_battleObject_validateScriptPointer_814E0B6_result;
-/* register form: generated wrapper: battleObject_validateScriptPointer_814E0B6 has no typed C interface yet */
-static inline call_battleObject_validateScriptPointer_814E0B6_result call_battleObject_validateScriptPointer_814E0B6(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
-    return (call_battleObject_validateScriptPointer_814E0B6_result){ R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScriptPointerCheck validate_script_pointer(u32 address, u32 script, bool overflow);
 
-/* Offsets in the two structures this routine works on. */
-#define SOURCE_PARAM_TABLE   0x30  /* pointer to a table of 3-word parameter sets */
-#define STATE_PARAMS         0x24  /* the three current parameter words */
-#define STATE_QUEUE_CURSOR   0x40  /* pointer to the next queued set index (one byte each) */
+enum {
+    PARAMS_PER_SET = 3  /* words in one queued parameter set */
+};
 
-#define PARAMS_PER_SET       3
-#define PARAM_SET_SIZE       (PARAMS_PER_SET * 4)
+/* Take the next set number off the object's queue and copy that set's three words
+ * into the object's current parameters, passing each through the script pointer check. */
+static void load_next_queued_params(Rec_load_next_queued_params_source *source, OverworldNPCObject *object) {
+    /* DeltaX holds the queue cursor here: one byte per queued set number */
+    u32 set_index = *object->DeltaXBytes;
+    object->DeltaX++;
 
-/* register form: the original hands the parameter word to the validator in r3 (and takes it
- * back from r3), but the generated wrapper only sets r2, so r3 must be loaded here. */
-static u32 validate_queued_param(u32 param_set, u32 word) {
-    R3 = word;
-    return call_battleObject_validateScriptPointer_814E0B6(param_set).r3;
-}
-
-/* Take the next set index off the object's queue and copy that set's three words
- * into the object's current parameters, passing each through the pointer check. */
-static void load_next_queued_params(Rec_load_next_queued_params_source *source, u32 *state) {
-    u8 *cursor = G(u8, state[16]);
-    u32 set_index = *cursor;
-    state[16] = (uintptr_t)cursor + 1;
-
-    u32 param_set = set_index * PARAM_SET_SIZE + (u32)(uintptr_t)source->unk_30;
+    const u32 *set = (const u32 *)source->unk_30 + set_index * PARAMS_PER_SET;
+    /* the three current parameter words start at the coordinates */
+    u32 *params = (u32 *)&object->Coords;
 
     for (u32 i = 0; i < PARAMS_PER_SET; i++) {
-        u32 word = LD32(param_set + i * 4);
-        state[i + 9] = validate_queued_param(param_set, word);
+        /* the check is given the address of the set; only the checked word is used */
+        params[i] = validate_script_pointer((uintptr_t)set, set[i], false).script;
     }
 }
 
-/* loadNextQueuedParams_814E190(r0 = source of the parameter table, r1 = object state)
+/* loadNextQueuedParams_814E190(r0 = source of the parameter table, r1 = object)
  * Also leaves the return address in r12, as the original does. */
 Next loadNextQueuedParams_814E190(void) {
     R12 = LR;
-    load_next_queued_params(G(Rec_load_next_queued_params_source, R0), G(u32, R1));
+    load_next_queued_params(G(Rec_load_next_queued_params_source, R0), G(OverworldNPCObject, R1));
     RETURN_TO_CALLER();
 }
 
 /* ── battleObj_runUpdateAndSetActive_814E1C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 status, resultByte; bool carry, overflow; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result;
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void read_next_script_byte(BattleObject *object);
 
-/* Run the battle object's scripted update routine, store the byte it returns in
- * the object, then mark the object active and visible. */
-static void battleObj_runUpdateAndSetActive(BattleObject *obj, u32 objAddr) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(objAddr);
+/* Take the next byte of the object's update script (advancing the script),
+ * store it in the object, then mark the object active and visible. */
+static void battleObj_runUpdateAndSetActive(BattleObject *obj) {
+    /* read before the call, which moves the script pointer past this byte */
+    u8 scriptByte = *obj->XVelocityBytes;
 
-    obj->PanelX = update.resultByte;
+    read_next_script_byte(obj);
+    obj->PanelX = scriptByte;
     obj->Flags |= OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 }
 
 /* battleObj_runUpdateAndSetActive_814E1C0: r1 = battle object. Returns to the caller in r12. */
 Next battleObj_runUpdateAndSetActive_814E1C0(void) {
     R12 = LR;
-    battleObj_runUpdateAndSetActive(G(BattleObject, R1), R1);
+    battleObj_runUpdateAndSetActive(G(BattleObject, R1));
     RETURN_TO_CALLER();
 }
 
@@ -21886,27 +21881,22 @@ Next battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(void) {
 }
 
 /* ── battleObject_runUpdateRoutine_814E1FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 actorType, updateResult; bool carry, overflow; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC;
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void read_next_script_byte(BattleObject *object);
 
-/* Run the next update command and record its result before setting the object flags. */
-static void battleObject_runUpdateRoutine(AIData *aiData, ObjectHeader *header, u32 objectAddress) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(objectAddress);
+/* Take the next byte of the update script, record it, then pause the object's update and sprite update.
+ * The object is passed both as the record updated here and as the script reader's object. */
+static void battleObject_runUpdateRoutine(OverworldNPCObject *npc, BattleObject *scriptOwner) {
+    u8 scriptByte = *npc->DeltaXBytes;
 
-    aiData->BeastOutLockoutTimer = update.updateResult;
-    header->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
+    read_next_script_byte(scriptOwner); /* advances the script cursor */
+
+    npc->MovementDirectionPrev = scriptByte;
+    npc->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
 }
 
 Next battleObject_runUpdateRoutine_814E1FC(void) {
     u32 returnAddress = LR;
-    battleObject_runUpdateRoutine(G(AIData, R1), G(ObjectHeader, R1), R1);
+    battleObject_runUpdateRoutine(G(OverworldNPCObject, R1), G(BattleObject, R1));
     R12 = returnAddress;
     RETURN_TO_CALLER();
 }
@@ -21937,25 +21927,18 @@ Next battleObject_runChargeTickAndStoreChargeTime_814E210(void) {
 }
 
 /* ── battleObject_markAIDataUnk18AndMarkDirty_814E21C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 command, new_ai_data; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C;
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_markAIDataUnk18AndMarkDirty_814E21C(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C){ R2, R3 };
-}
+void read_next_script_byte(BattleObject *object);
 
-/* Stores the AI data byte at +0x18 and marks the object dirty (bits 0-3 of Flags).
- * Calls the update routine first; its second result is the new AI data value. */
-
+/* Reads the next script byte and stores it in the object's byte at +0x18.
+ * When that changes the value, sets the low four bits of the object's Flags. */
 static void mark_ai_data_unk18_and_dirty(BattleObject *battle_object) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_markAIDataUnk18AndMarkDirty_814E21C((u32)battle_object);
-    u32 new_ai_data = update.new_ai_data;
+    read_next_script_byte(battle_object);
+    /* The script cursor now points just past the byte that was read. */
+    const u8 *script_cursor = battle_object->XVelocityBytes;
+    u8 new_ai_data = script_cursor[-1];
 
     /* Only write and mark dirty when the stored value actually changes. */
-    if (battle_object->PreventAnim != new_ai_data) {   /* +0x18: AI data byte */
+    if (battle_object->PreventAnim != new_ai_data) {
         battle_object->PreventAnim = new_ai_data;
         battle_object->Flags |= (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
     }
@@ -21970,35 +21953,26 @@ Next battleObject_markAIDataUnk18AndMarkDirty_814E21C(void) {
 }
 
 /* ── chatbox_PrintBuffer_WriteNextGlyph_814E234 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234;
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_chatbox_PrintBuffer_WriteNextGlyph_814E234(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234){ R0, R3 };
-}
+void read_next_script_byte(BattleObject *object);
 
-/* Offsets in the print buffer object that this routine updates. */
-#define oPrintBuffer_Flags        0x00  /* bit 2/3 set below: 0x0C */
-#define oPrintBuffer_GlyphCounter 0x0C  /* advanced by 0x40 steps, stored as a byte */
+enum {
+    GLYPH_CODE_BASE = 0x40,         /* subtracted from the text stream byte before it is stored */
+};
 
-/* Advance the print buffer's glyph state by one step.
- * The update routine returns the new counter in r3; it is stored minus 0x40
- * (as a byte), then bits 0x0C are set in the flags byte. */
+/* Fetch the next glyph code from the text stream (advancing the stream),
+ * store it relative to the glyph base and flag the record as holding a glyph.
+ * The print buffer record shares the battle object layout. */
 static void chatbox_writeNextGlyph(BattleObject *printBuffer) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234 update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_chatbox_PrintBuffer_WriteNextGlyph_814E234((u32)(uintptr_t)printBuffer);
+    /* The text stream cursor lives in the XVelocity slot. */
+    u8 code = *printBuffer->XVelocityBytes;
+    read_next_script_byte(printBuffer);
 
-    printBuffer->DirectionAngle = update.r3 - 0x40;
-
-    u8 flags = printBuffer->Flags;
-    printBuffer->Flags = flags | 0x0C;
+    printBuffer->DirectionAngle = code - GLYPH_CODE_BASE;
+    printBuffer->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
 }
 
-/* chatbox_PrintBuffer_WriteNextGlyph_814E234: r1 = print buffer object.
- * The original saves the return address in r12 and returns with bx r12.
- * The return is through r12 here; RETURN_TO_CALLER() must honor that. */
+/* chatbox_PrintBuffer_WriteNextGlyph_814E234: r1 = print buffer record.
+ * The original keeps the return address in r12 and returns with bx r12. */
 Next chatbox_PrintBuffer_WriteNextGlyph_814E234(void) {
     R12 = LR;                       /* mov r12, lr */
     chatbox_writeNextGlyph(G(BattleObject, R1));
@@ -23777,97 +23751,101 @@ Next SampleFreqSet_814EDC0(void) {
 }
 
 /* ── sound_setM4AControl_814EE2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r12; bool z, n, c, v; } call_SampleFreqSet_814EDC0_result;
-/* register form: generated wrapper: SampleFreqSet_814EDC0 has no typed C interface yet */
-static inline call_SampleFreqSet_814EDC0_result call_SampleFreqSet_814EDC0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SampleFreqSet_814EDC0);
-    return (call_SampleFreqSet_814EDC0_result){ R1, R2, R3, R4, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* sound_setM4AControl_814EE2C: bn6f 0814EE2C-0814EEC0. Applies the control word in r0 to the M4A sound
- * state block, then, if bits 16-19 are set, forwards them to SampleFreqSet_814EDC0. The state is only
- * touched when its magic word is intact. */
+/* sound_setM4AControl_814EE2C: bn6f 0814EE2C-0814EEC0.
+ * Applies an M4A sound mode word to the sound state block, then, if its frequency bits are set,
+ * forwards them to the sample frequency setup. The state is only touched when its magic word is intact.
+ * The second value is passed in because it is returned unchanged unless the bias register is written.
+ * set_sample_frequency reports no leftover values or flags: after it, this function returns its own
+ * values and the flags of an equal compare. */
 
 #define SOUND_STATE_MAGIC 0x68736D53u   /* "Smsh": the sound state block is initialised */
 
-M4AControlResult sound_setM4AControl_core(u32 control, u32 r2_in) {
-    M4AControlResult res;
-    u32 state = LD32(A_byte_3007FF0);     /* pointer to the sound state block */
-    u32 magic = LD32(state);
+enum {
+    MODE_REVERB_FIELD = 0xFF,           /* reverb setting; zero leaves it alone */
+    MODE_REVERB_VALUE = 0x7F,
+    MODE_MAX_CHANNELS_FIELD = 0xF00,
+    MODE_MAX_CHANNELS_SHIFT = 8,
+    MODE_VOLUME_FIELD = 0xF000,
+    MODE_VOLUME_SHIFT = 12,
+    MODE_BIAS_SELECT = 0xB00000,        /* any of these bits: rewrite the PWM resolution */
+    MODE_BIAS_VALUE = 0x300000,
+    MODE_BIAS_SHIFT = 14,               /* brings the value to bits 6-7 of the bias high byte */
+    MODE_FREQUENCY_FIELD = 0xF0000,
+    BIAS_KEPT_BITS = 0x3F,
+    SOUND_CHANNEL_COUNT = 12,
+};
+
+/* One sound channel; layout as this function uses it. */
+typedef struct {
+    u8 Status;
+    u8 pad_01[0x3F];
+} M4AChannel;
+
+/* The M4A sound state block; layout as this function uses it. */
+typedef struct {
+    u32 Magic;
+    u8 pad_04[1];
+    u8 Reverb;
+    u8 MaxChannels;
+    u8 MasterVolume;
+    u8 pad_08[0x48];
+    M4AChannel Channels[12];
+} M4ASoundState;
+
+void set_sample_frequency(u32 sound_mode);
+
+M4AControlResult sound_setM4AControl_core(u32 control, u32 passthrough) {
+    M4ASoundState *state = (M4ASoundState *)sound_info_block;
+    u32 magic = state->Magic;
 
     if (magic != SOUND_STATE_MAGIC) {
-        /* Not initialised: nothing is written. */
-        res.r1 = magic;
-        res.r2 = r2_in;
-        res.flag_cmp_a = magic;
-        res.flag_cmp_b = SOUND_STATE_MAGIC;
-        res.flag_nz = magic - SOUND_STATE_MAGIC;
-        return res;
+        /* Not initialised: nothing is written. Flags are those of comparing with the magic word. */
+        return (M4AControlResult){ magic, passthrough, magic, SOUND_STATE_MAGIC, magic - SOUND_STATE_MAGIC };
     }
 
     /* Mark the block busy (magic + 1) while it is being updated. */
-    ST32(state, SOUND_STATE_MAGIC + 1);
+    state->Magic = SOUND_STATE_MAGIC + 1;
 
-    u32 out_r1 = magic;
-    u32 out_r2 = r2_in;
+    u32 scratch = magic;
+    u32 address_left = passthrough;
 
-    /* Bits 0-7: low 7 bits go to the byte at +5. */
-    if (control & 0xFF)
-        ST8(state + 5, control & 0x7F);
+    if (control & MODE_REVERB_FIELD)
+        state->Reverb = control & MODE_REVERB_VALUE;
 
-    /* Bits 8-11: nibble goes to +6, then 12 records of 0x40 bytes starting at +0x50 are zeroed. */
-    if (control & 0xF00) {
-        ST8(state + 6, (control >> 8) & 0xF);
-        for (u32 i = 0; i < 12; i++)
-            ST8(state + 0x50 + i * 0x40, 0);
-        out_r1 = 0;
+    /* A new channel count also silences every channel. */
+    if (control & MODE_MAX_CHANNELS_FIELD) {
+        state->MaxChannels = (control & MODE_MAX_CHANNELS_FIELD) >> MODE_MAX_CHANNELS_SHIFT;
+        for (u32 i = 0; i < SOUND_CHANNEL_COUNT; i++)
+            state->Channels[i].Status = 0;
+        scratch = 0;
     }
 
-    /* Bits 12-15: nibble goes to +7. */
-    if (control & 0xF000)
-        ST8(state + 7, (control >> 12) & 0xF);
+    if (control & MODE_VOLUME_FIELD)
+        state->MasterVolume = (control & MODE_VOLUME_FIELD) >> MODE_VOLUME_SHIFT;
 
-    /* Bits 20-23: bits 20-21 go into bits 6-7 of the PWM control byte. */
-    if (control & 0xB00000) {
-        u32 pwm = A_SoundPWMControl + 1;
-        out_r1 = LD8(pwm);
-        ST8(pwm, (out_r1 & 0x3F) | ((control & 0x300000) >> 14));
-        out_r2 = pwm;
+    if (control & MODE_BIAS_SELECT) {
+        volatile u8 *bias_high = (volatile u8 *)&REG_SOUNDBIAS + 1;
+        scratch = *bias_high;
+        *bias_high = (scratch & BIAS_KEPT_BITS) | ((control & MODE_BIAS_VALUE) >> MODE_BIAS_SHIFT);
+        address_left = (uintptr_t)bias_high;
     }
 
-    /* Bits 16-19: frequency setup. */
-    if (control & 0xF0000) {
-        call_SampleFreqSet_814EDC0_result s = call_SampleFreqSet_814EDC0(control & 0xF0000);
-        ST32(state, SOUND_STATE_MAGIC);
+    if (control & MODE_FREQUENCY_FIELD)
+        set_sample_frequency(control & MODE_FREQUENCY_FIELD);
 
-        res.r1 = s.r1;
-        res.r2 = s.r2;
+    state->Magic = SOUND_STATE_MAGIC;
 
-        /* The callee's flags are the final flags. */
-        if (s.c) {
-            res.flag_cmp_a = s.v ? 0x80000000u : 0;
-            res.flag_cmp_b = s.v ? 1u : 0;
-        } else {
-            res.flag_cmp_a = s.v ? 0x7FFFFFFFu : 0;
-            res.flag_cmp_b = s.v ? 0x80000000u : 1u;
-        }
-        res.flag_nz = s.n ? 0x80000000u : (s.z ? 0u : 1u);
-    } else {
-        ST32(state, SOUND_STATE_MAGIC);
-
-        res.r1 = out_r1;
-        res.r2 = out_r2;
-        res.flag_cmp_a = 0;
-        res.flag_cmp_b = 0;
-        res.flag_nz = 0;
-    }
-    return res;
+    /* Flags of an equal compare. */
+    return (M4AControlResult){ scratch, address_left, 0, 0, 0 };
 }
 
+/* sound_setM4AControl_814EE2C: r0 = control word, r2 = passed through when unchanged. */
 Next sound_setM4AControl_814EE2C(void) {
     M4AControlResult res = sound_setM4AControl_core(R0, R2);
+    R1 = res.r1;
+    R2 = res.r2;
+    SET_FLAGS_CMP(res.flag_cmp_a, res.flag_cmp_b);
+    SET_FLAGS_NZ(res.flag_nz);
     RETURN_TO_CALLER();
 }
 

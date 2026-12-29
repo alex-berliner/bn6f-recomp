@@ -291,12 +291,16 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
 }
 
 /* ── mysteryData_getFlagEntryAddr_809FADE ── */
-/* Address of the entry for index (index - 0x1400, 2 bytes each) in the table
- * whose pointer is stored at toolkit + oToolkit_Unk2004348_Ptr. */
+enum {
+    MYSTERY_DATA_FIRST_FLAG = 0x1400   /* flag index held by the first table entry */
+};
+
+/* Address of the mystery data table entry for a flag index; the table is the
+ * one the toolkit points to, with one two-byte record per flag. */
 Rec_set_record_byte_pair_record *table_entry_address(u32 index) {
-    u32 table_base = eToolkit.Unk2004348_Ptr;
-    u32 entry_offset = (index - 0x1400) * 2;
-    return G(Rec_set_record_byte_pair_record, table_base + entry_offset);
+    u8 *table_base = eToolkit.Unk2004348Bytes;
+    u32 entry_offset = (index - MYSTERY_DATA_FIRST_FLAG) * sizeof(Rec_set_record_byte_pair_record);
+    return (Rec_set_record_byte_pair_record *)(table_base + entry_offset);
 }
 
 /* mysteryData_getFlagEntryAddr_809FADE(r0 = index, r10 = toolkit) -> r0 */

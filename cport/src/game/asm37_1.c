@@ -865,13 +865,13 @@ Next battle_getAIDataForEnemyIndex_8142050(void) {
  * Records are 0x28 bytes each, packed from unk_2000BE0. */
 #define AI_DATA_RECORD_SIZE 0x28
 
-u32 ai_data_record_ptr(u32 slot) {
-    return A_unk_2000BE0 + slot * AI_DATA_RECORD_SIZE;
+BattleObject *ai_data_record_ptr(u32 slot) {
+    return (BattleObject *)(unk_2000BE0 + slot * AI_DATA_RECORD_SIZE);
 }
 
 /* battle_getAIDataPtr_8142068(r0 = slot) -> r6 */
 Next battle_getAIDataPtr_8142068(void) {
-    R6 = ai_data_record_ptr(R0);
+    R6 = (u32)(uintptr_t)ai_data_record_ptr(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1710,7 +1710,7 @@ static void run_loc_80353EA(void) { /* register form: calls loc_80353EA, which h
  * carried over from earlier calls. */
 static void spawn_targets(bool reset_state, u32 r2) {
     u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510();
-    u32 entry = off_814230C[map_index];
+    u32 entry = (uintptr_t)off_814230C[map_index];
     Rec_byte_2006670 *state = byte_2006670;
 
     /* The table ends with a zero halfword. */
@@ -2156,18 +2156,18 @@ u32 get_soul_weapons_map_index(void);
 typedef s8 SoulWeaponCameraOffset[2];
 
 /* Look up the cursor camera offset for the current soul-weapon map.
- * out_x = X offset (signed), out_y = Y offset (signed). */
+ * out_x = X offset (signed), out_y = Y offset (signed).
+ */
 void get_soul_weapon_cursor_camera_offset(s32 *out_x, s32 *out_y) {
     /* position of the current map in the soul-weapon map list */
     u32 map_index = get_soul_weapons_map_index();
-    SoulWeaponCameraOffset *offsets_by_map =
-        G(SoulWeaponCameraOffset, A_SoulWeaponMapBasedCameraOffsets);
+    const SoulWeaponCameraOffset *offsets_by_map = SoulWeaponMapBasedCameraOffsets;
 
     *out_x = offsets_by_map[map_index][0];
     *out_y = offsets_by_map[map_index][1];
 }
 
-/* r10 in (unchanged on return), r0/r1 out: cursor X/Y camera offset for the soul-weapon map */
+/* Returns the cursor's X and Y camera offsets for the current soul-weapon map. */
 Next GetSoulWeaponCursorCameraOffsetForMap(void) {
     s32 x, y;
     get_soul_weapon_cursor_camera_offset(&x, &y);
@@ -3895,24 +3895,24 @@ Next clearCybercrowLesson(void) {
  * 0x14-byte records. Returns the record's address (the original's r0 result). */
 #define CYBERCROW_RECORD_SIZE 0x14
 
-u32 cybercrow_record_address(u32 index) {
-    return A_byte_2000D20 + index * CYBERCROW_RECORD_SIZE;
+u8 *cybercrow_record_address(u32 index) {
+    return byte_2000D20 + index * CYBERCROW_RECORD_SIZE;
 }
 
 /* ow_cybercrowGetCrowRecord(r0 = index) -> r0 = record address.
  * r4-r6 are restored by the original's pop, so they keep their values
  * and the adapter does not write them. */
 Next ow_cybercrowGetCrowRecord(void) {
-    R0 = cybercrow_record_address(R0);
+    R0 = (u32)(uintptr_t)cybercrow_record_address(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── init_setRandomTimer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 cybercrow_record_address(u32 index);
+u8 *cybercrow_record_address(u32 index);
 /* generated wrapper: ow_cybercrowGetCrowRecord calls its typed function cybercrow_record_address directly (C values, no guest registers) */
 static inline u8 *call_ow_cybercrowGetCrowRecord(u32 index) {
-    return G(u8, cybercrow_record_address(index));
+    return cybercrow_record_address(index);
 }
 
 RngStep advance_rng_GetRNG(void);
@@ -3954,10 +3954,10 @@ Next init_setRandomTimer(void) {
 
 /* ── ow_cybercrowRearmRandomCountdown_8143220 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 cybercrow_record_address(u32 index);
+u8 *cybercrow_record_address(u32 index);
 /* generated wrapper: ow_cybercrowGetCrowRecord calls its typed function cybercrow_record_address directly (C values, no guest registers) */
 static inline u8 *call_ow_cybercrowGetCrowRecord_sub_8143220(u32 index) {
-    return G(u8, cybercrow_record_address(index));
+    return cybercrow_record_address(index);
 }
 
 RngStep advance_rng_GetRNG(void);
@@ -4154,10 +4154,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 cybercrow_record_address(u32 index);
+u8 *cybercrow_record_address(u32 index);
 /* generated wrapper: ow_cybercrowGetCrowRecord calls its typed function cybercrow_record_address directly (C values, no guest registers) */
 static inline u8 *call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(u32 index) {
-    return G(u8, cybercrow_record_address(index));
+    return cybercrow_record_address(index);
 }
 
 /* Set a crow's record state byte, unless the record is locked. */

@@ -1650,12 +1650,19 @@ Next dead_80405F8(void) {
 /* ── chatbox_selectCompTextByMap_8040730 ── */
 /* Pick the compressed text script that matches the map the player is standing on.
  *
- * off_8040770 holds two rows of two table roots:
- *   row 0 (idx 0): normal per-map completion text   (real world / internet)
- *   row 1 (idx 1): L-button textscripts             (real world / internet)
+ * off_8040770 holds two rows of two table roots (real world, internet):
+ *   row 0 (idx 0): normal per-map completion text
+ *   row 1 (idx 1): L-button textscripts
  * Within a row the lookup goes [world][map group] and, for the normal tables
  * only, one level further down by [map number]; the final index into the
- * resulting pointer array is oGameState_ChatboxMessageSlot. */
+ * resulting pointer array is the chatbox message slot. */
+
+enum {
+    WORLD_REAL = 0,
+    WORLD_INTERNET = 1,
+    WORLDS_PER_ROW = 2,
+    ROW_MAP_TEXT = 0
+};
 
 CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(u32 idx)
 {
@@ -1667,30 +1674,27 @@ CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(u32 i
     u32 textSlot  = gameState->ChatboxMessageSlot;
 
     /* Real-world and internet areas use separate halves of every table. */
-    u32 worldOffset = 0;
+    u32 world = WORLD_REAL;
     if (mapGroup >= INTERNET_MAP_GROUP_START) {
-        worldOffset = 4;
+        world = WORLD_INTERNET;
         mapGroup -= INTERNET_MAP_GROUP_START;
     }
-
-    /* Each idx selects one row of two roots in off_8040770. */
-    u32 rowOffset  = 8 * idx;
-    u32 *groupTable = G(u32, LD32(A_off_8040770 + rowOffset + worldOffset));
-    u32 *slotTable  = G(u32, groupTable[mapGroup]);
+    u32 *const *groupTable = (u32 *const *)off_8040770[idx * WORLDS_PER_ROW + world];
+    u32 *slotTable = groupTable[mapGroup];
 
     /* The normal tables narrow down by map number inside each group first;
      * the L-button tables point straight at the per-slot pointer arrays. */
-    if (rowOffset == 0)
-        slotTable = G(u32, slotTable[mapNumber]);
+    if (idx == ROW_MAP_TEXT)
+        slotTable = ((u32 *const *)slotTable)[mapNumber];
 
-    out.slotOffset = 4 * textSlot;
-    out.slotTable  = (u32)(uintptr_t)slotTable;
-    out.slotPtr    = G(u32, (u32)(uintptr_t)slotTable + out.slotOffset);
+    out.slotOffset = textSlot << 2;
+    out.slotTable  = (uintptr_t)slotTable;
+    out.slotPtr    = slotTable + textSlot;
     out.text       = *out.slotPtr;
     return out;
 }
 
-/* r4-r7 are only pushed/popped by the original, so they pass through here untouched. */
+/* Returns the address of the selected compressed text script. */
 Next chatbox_selectCompTextByMap_8040730(void) {
     CompTextLookup out = select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(R0);
     R0 = out.text;
@@ -7808,71 +7812,62 @@ Next chatbox_804244C(void) {
 }
 
 /* ── chatbox_804247C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* prototypes of the game functions it calls */
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
-/* generated wrapper: chatbox_setflags_3e calls its typed function chatbox_set_flags directly (C values, no guest registers) */
-static inline void call_chatbox_setflags_3e_chatbox_804247C(u32 bits, Chatbox *chatbox) {
-    chatbox_set_flags(bits, chatbox);
-}
-
-u32 battle_settings_list0_entry(u32 index);
-/* generated wrapper: getBattleSettingsFromList0 calls its typed function battle_settings_list0_entry directly (C values, no guest registers) */
-static inline u32 call_getBattleSettingsFromList0(u32 index) {
-    return battle_settings_list0_entry(index);
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_StartBattle_result;
-/* register form: generated wrapper: StartBattle has no typed C interface yet */
-static inline call_StartBattle_result call_StartBattle(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(StartBattle);
-    return (call_StartBattle_result){ R2, R3, R4, R5, R6, R7, R10 };
-}
-
+Rec_get_battle_effects_from_settings_settings *battle_settings_list0_entry(u32 index);
+void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state, u32 sound_param);
 u16 handle_drive_out_events(u32 event);
-/* generated wrapper: handleDriveOutEvents_803522E calls its typed function handle_drive_out_events directly (C values, no guest registers) */
-static inline void call_handleDriveOutEvents_803522E(u32 event) {
-    handle_drive_out_events(event);
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result_chatbox_804247C;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_chatbox_804247C call_SetScreenFade_chatbox_804247C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_chatbox_804247C){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_START_FADE_TYPE = 0x2C,
+    BATTLE_START_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET = 0
+};
+
+/* What the command leaves for its caller. The two fade values are those of the screen fade when a
+ * battle was started, else the ones passed in. */
+typedef struct {
+    u32 status;
+    u32 fade_params;
+    u32 fade_slot_offset;
+} StartBattleCommandResult;
 
 /* Text script command: start the battle named by the 16-bit settings index at script bytes 2-3.
  * State 0 launches the battle and moves to state 1; any other state does nothing.
- * Always returns 0. */
-u32 chatbox_start_battle_command(u32 r2, Rec_chatbox_start_battle_command_script *script, Chatbox *chatbox) {
-    call_chatbox_setflags_3e_chatbox_804247C(FLAGS_3E_UNK_0001, chatbox);
+ * The status is always 0. */
+StartBattleCommandResult chatbox_start_battle_command(u32 sound_param, u32 fade_slot_offset,
+                                                      Rec_chatbox_start_battle_command_script *script,
+                                                      Chatbox *chatbox) {
+    StartBattleCommandResult result = { 0, sound_param, fade_slot_offset };
+
+    chatbox_set_flags(FLAGS_3E_UNK_0001, chatbox);
 
     if (chatbox->CommandState == 0) {
-        u32 settingsIndex = script->unk_02 | ((u32)script->unk_03 << 8);
-        u32 battleSettings = call_getBattleSettingsFromList0(settingsIndex);
-
-        call_StartBattle(battleSettings, 1, r2);
-        call_handleDriveOutEvents_803522E(settingsIndex);
-        call_SetScreenFade_chatbox_804247C(0x2C, 0x10);
+        u32 settings_index = script->unk_02 | (script->unk_03 << 8);
+        Rec_get_battle_effects_from_settings_settings *settings_address = battle_settings_list0_entry(settings_index);
+        ScreenFadeResult fade;
+        start_battle_StartBattle(settings_address, 1, sound_param);
+        handle_drive_out_events(settings_index);
+        fade = set_screen_fade(BATTLE_START_FADE_TYPE, BATTLE_START_FADE_STEP, sound_param,
+                               (uintptr_t)chatbox, FIRST_FADE_SLOT_OFFSET);
+        result.fade_params = fade.fade_params;
+        result.fade_slot_offset = fade.slot_offset;
 
         chatbox->CommandState = 1;
     }
-    return 0;
+    return result;
 }
 
-/* chatbox_804247C(r2, r4 = script pointer, r5 = chatbox) -> r0 */
+/* chatbox_804247C(r2, r3, r4 = script pointer, r5 = chatbox) -> r0, r2, r3 */
 Next chatbox_804247C(void) {
-    /* The battle-start callees overwrite r4, r5 and r7, which the original saves around them. */
+    /* The battle-start callees may overwrite r4, r5 and r7, which the original saves around them. */
     u32 script = R4, chatbox = R5, savedR7 = R7;
-    R0 = chatbox_start_battle_command(R2, G(Rec_chatbox_start_battle_command_script, script), G(Chatbox, chatbox));
-    R4 = script;
-    R5 = chatbox;
-    R7 = savedR7;
+    StartBattleCommandResult result = chatbox_start_battle_command(R2, R3, G(Rec_chatbox_start_battle_command_script, script), G(Chatbox, chatbox));
+    R0 = result.status;
+    R2 = result.fade_params;
+    R3 = result.fade_slot_offset;
+    R4 = script, R5 = chatbox, R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

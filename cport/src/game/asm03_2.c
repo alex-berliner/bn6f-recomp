@@ -388,104 +388,108 @@ Next sprite_runAnimationOpcodeStream_8046154(void) {
 
 /* ── sprite_blitTileEntryToBitBuffer ── */
 /* ARM register-specified shifts: only the bottom byte of the amount counts,
- * and any amount of 32 or more shifts every bit out. */
+ * and any amount of a whole word or more shifts every bit out. */
+enum {
+    WORD_BITS        = 32,
+    ROW_BITS         = 64,  /* one glyph row: two words */
+    WORD_INDEX_SHIFT = 5,   /* bit position to word index */
+    PIXEL_BITS_SHIFT = 2,   /* 4 bits per pixel */
+    GLYPH_ROWS       = 12
+};
+
+/* layout as this function uses it: one 8-pixel row of a glyph tile entry */
+typedef struct {
+    u32 first;
+    u32 second;
+} GlyphRow;
+
+/* layout as this function uses it: the bitmap words one shifted row can touch */
+typedef struct {
+    u32 first;
+    u32 second;
+    u32 third;
+} BitmapRowWords;
+
 static u32 lsl_by_reg(u32 value, u32 amount) {
     amount &= 0xFF;
-    return amount >= 32 ? 0 : value << amount;
+    return amount >= WORD_BITS ? 0 : value << amount;
 }
 
 static u32 lsr_by_reg(u32 value, u32 amount) {
     amount &= 0xFF;
-    return amount >= 32 ? 0 : value >> amount;
+    return amount >= WORD_BITS ? 0 : value >> amount;
 }
 
-/* Blit context at A_byte_200A220 */
-enum {
-    CTX_ROW_PITCH   = 0x00, /* byte: destination bytes advanced per row */
-    CTX_TABLE_SEL   = 0x03, /* byte: selects which advance table to use */
-    CTX_SRC_BASE    = 0x18, /* dword_200A238: tile data base */
-    CTX_BIT_CURSOR  = 0x1C, /* dword_200A23C: write position, in bits */
-    CTX_BUF_BASE    = 0x20, /* dword_200A240: bit buffer base */
-    CTX_BIAS        = 0x38, /* dword_200A258: added to both words of each row */
-    CTX_ADVANCE_SUM = 0x3C  /* dword_200A25C: running total of advances */
-};
-
-#define BLIT_ROWS        12
-#define BLIT_ROW_BYTES   8
-#define BLIT_ENTRY_BYTES 0x60
-
-
-/* Blits one 12-row tile entry (96 bytes) into the bit buffer at the current
- * bit cursor, shifted by the cursor's sub-word offset, then advances the
- * cursor by the entry's width. */
+/* Blits one 12-row glyph entry into the text bitmap at the current bit cursor,
+ * shifted by the cursor's sub-word offset, then advances the cursor by the
+ * glyph's width. */
 BlitTileResult blit_tile_entry(u32 entry_index) {
-    S200A220 *ctx = G(S200A220, A_byte_200A220);
+    S200A220 *ctx = &byte_200A220;
 
-    u32 bias = ctx->PixelColorBase;
-    u32 cursor = ctx->Unk_1c;
-    u32 bit_shift = cursor & 31;                                  /* offset within the word */
-    u32 dst = ctx->BitmapPtr + (cursor >> 5) * 4;       /* word containing the cursor */
-    u32 src = ctx->GlyphTilesPtr + entry_index * BLIT_ENTRY_BYTES;
+    u32 color_base = ctx->PixelColorBase;
+    u32 cursor = ctx->Unk_1c;                       /* write position, in bits */
+    u32 bit_shift = cursor & (WORD_BITS - 1);       /* offset within the word */
 
-    /* Width of this entry, from the table chosen by the mode byte */
-    u32 table_sel = (u32)ctx->GlyphWidthTableIndex << 2;
-    u8 *advance_table = off_8046284[table_sel / sizeof(*off_8046284)];
-    u32 advance = advance_table[entry_index];
+    u8 *bitmap = ctx->BitmapBytes;
+    u32 dst_offset = (cursor >> WORD_INDEX_SHIFT) * sizeof(u32);   /* word containing the cursor */
+
+    GlyphRow *src = (GlyphRow *)ctx->GlyphTiles
+                    + entry_index * GLYPH_ROWS;
+
+    /* Width of this glyph, from the selected width table */
+    u8 *width_table = off_8046284[ctx->GlyphWidthTableIndex];
+    u32 width = width_table[entry_index];
 
     /* Advance the running totals */
-    ctx->TextPixelWidth = ctx->TextPixelWidth + advance;
-    u32 advance_bits = advance << 2;
-    ctx->Unk_1c = cursor + advance_bits;
+    ctx->TextPixelWidth += width;
+    u32 width_bits = width << PIXEL_BITS_SHIFT;
+    ctx->Unk_1c += width_bits;
 
-    u32 trim_shift = 0x40 - advance_bits;   /* trims the high word of each row */
-    u32 span = advance_bits + bit_shift;    /* how far this entry reaches in bits */
+    u32 trim_shift = ROW_BITS - width_bits;   /* trims the second word of each row */
+    u32 span = width_bits + bit_shift;        /* how far this glyph reaches in bits */
 
-    u32 last_dst = dst;
-    s32 rows_left = BLIT_ROWS - 1;
+    u32 last_dst = (uintptr_t)bitmap + dst_offset;
+    s32 rows_left = GLYPH_ROWS - 1;
     do {
-        /* Named addresses for the second source word and the two following
-         * bit-buffer words of this row (plain byte offsets, no struct known) */
-        u32 *src_second_word = G(u32, src + 4);
-        u32 *dst_next_word = G(u32, dst + 4);
-        u32 *dst_word_after = G(u32, dst + 8);
+        BitmapRowWords *dst = (BitmapRowWords *)(bitmap + dst_offset);
 
-        u32 w0 = LD32(src) + bias;
-        u32 w1 = *src_second_word + bias;
-        w1 = lsr_by_reg(lsl_by_reg(w1, trim_shift), trim_shift);
+        u32 first = src->first + color_base;
+        u32 second = src->second + color_base;
+        second = lsr_by_reg(lsl_by_reg(second, trim_shift), trim_shift);
 
-        /* Bits of w1 that spill into the next word */
-        u32 spill = lsr_by_reg(w1, 32 - bit_shift);
+        /* Bits of the second word that spill into the third */
+        u32 spill = lsr_by_reg(second, WORD_BITS - bit_shift);
 
         /* Shift the row into place and merge it with the existing word */
-        u32 new_w1 = lsl_by_reg(w1, bit_shift) | lsr_by_reg(w0, 32 - bit_shift);
-        u32 kept = lsr_by_reg(lsl_by_reg(LD32(dst), 32 - bit_shift), 32 - bit_shift);
-        u32 new_w0 = lsl_by_reg(w0, bit_shift) | kept;
+        u32 new_second = lsl_by_reg(second, bit_shift) | lsr_by_reg(first, WORD_BITS - bit_shift);
+        u32 kept = lsr_by_reg(lsl_by_reg(dst->first, WORD_BITS - bit_shift), WORD_BITS - bit_shift);
+        u32 new_first = lsl_by_reg(first, bit_shift) | kept;
 
-        ST32(dst, new_w0);
-        last_dst = dst;
+        dst->first = new_first;
+        last_dst = (uintptr_t)bitmap + dst_offset;
 
-        /* Write the following words only if the entry reaches into them */
-        if (span > 0x20) {
-            *dst_next_word = new_w1;
-            if ((span - 0x20) > 0x20)
-                *dst_word_after = spill;
+        /* Write the following words only if the glyph reaches into them */
+        if (span > WORD_BITS) {
+            dst->second = new_second;
+            if ((span - WORD_BITS) > WORD_BITS)
+                dst->third = spill;
         }
 
-        src += BLIT_ROW_BYTES;
-        dst += ctx->Unk_00;
+        src++;
+        dst_offset += ctx->Unk_00;   /* destination bytes per row */
         rows_left--;
     } while (rows_left >= 0);
 
-    /* remaining_bits is span - 0x20, or span - 0x40 when the second word test ran */
+    /* one word less than the span, or two when the third word was tested */
     BlitTileResult result;
-    result.remaining_bits = (span > 0x20) ? span - 0x40 : span - 0x20;
+    result.remaining_bits = (span > WORD_BITS) ? span - ROW_BITS : span - WORD_BITS;
     result.last_dst = last_dst;
     result.rows_left = rows_left;
     result.span = span;
     return result;
 }
 
-/* Animation-opcode adapter: entry index in, the four result values out */
+/* Adapter: entry index in, the four result values out */
 Next sprite_blitTileEntryToBitBuffer(void) {
     BlitTileResult out = blit_tile_entry(R1);
     R4 = out.remaining_bits;
@@ -507,23 +511,31 @@ static inline u32 call_QueueEightWordAlignedGFXTransfer_sub_8046290(u32 src, u32
 #define GFX_WIDTH_BYTE     byte_200A220    /* source row stride in bytes */
 #define GFX_BLOCK_ROWS     byte_200A222    /* number of rows of blocks */
 #define GFX_SKIP_TRANSFER  byte_200A224    /* nonzero: only build the buffer */
-#define GFX_SOURCE_PTR     dword_200A240
-#define GFX_BUFFER_PTR     dword_200A244
+
+enum {
+    TILE_WIDTH_BYTES = 4,        /* one pixel row of a 4bpp tile */
+    ROWS_PER_PAIR = 2,           /* tile rows copied per record */
+    PAIRS_PER_TILE = 4,
+    TILE_PIXEL_ROWS = 8,
+    TILES_PER_BLOCK_SIDE = 2,
+    BLOCK_WIDTH_BYTES = 8,       /* two tiles side by side */
+    BLOCK_PIXEL_ROWS = 16
+};
 
 typedef struct {
     u32 size;       /* bytes written to the buffer */
     u32 vramDest;
-    u32 r3;         /* skip flag, or what the queue routine leaves in r3 */
-    u32 lastRead;   /* r8: end of the last half-block read */
-    u32 columns;    /* r9: blocks per row */
+    u32 queueWord;  /* skip flag, or the word the queue routine leaves behind */
+    u32 lastRead;   /* source address of the end of the last half-block read */
+    u32 columns;    /* blocks per row */
 } TileBuildResult;
 
 /* Copy one 8x8 tile (8 rows of 4 bytes, `stride` bytes apart) from a linear bitmap. */
-static void copy_tile(Rec_copy_tile_dest *dest, u32 src, u32 stride) {
-    for (u32 pair = 0; pair < 4; pair++) {
-        dest[pair].unk_00 = LD32(src);
-        dest[pair].unk_04 = LD32(src + stride);
-        src += stride * 2;
+static void copy_tile(Rec_copy_tile_dest *dest, const u8 *src, u32 stride) {
+    for (u32 pair = 0; pair < PAIRS_PER_TILE; pair++) {
+        dest[pair].unk_00 = *(const u32 *)src;
+        dest[pair].unk_04 = *(const u32 *)(src + stride);
+        src += stride * ROWS_PER_PAIR;
     }
 }
 
@@ -533,34 +545,36 @@ static TileBuildResult build_and_queue_tiles(u32 vramDest, u32 lastRead) {
     u32 blockRows = GFX_BLOCK_ROWS;
     u32 stride = GFX_WIDTH_BYTE.Unk_00;
     u32 columns = stride >> 3;
-    u32 rowSrc = GFX_SOURCE_PTR;
-    u32 dest = GFX_BUFFER_PTR;
+    const u8 *source = tile_source_bytes;
+    Rec_copy_tile_dest *bufferStart = tile_buffer_start;
+    Rec_copy_tile_dest *dest = bufferStart;
+    u32 rowOffset = 0;
     u32 row = 0;
 
     do {
         for (u32 column = 0; column < columns; column++) {
-            u32 src = rowSrc + column * 8;
+            u32 offset = rowOffset + column * BLOCK_WIDTH_BYTES;
 
             /* top pair of tiles, then the bottom pair 8 pixel rows further down */
-            for (u32 half = 0; half < 2; half++) {
-                copy_tile(G(Rec_copy_tile_dest, dest), src, stride);
-                copy_tile(G(Rec_copy_tile_dest, dest + 0x20), src + 4, stride);
-                dest += 0x40;
-                lastRead = src + 8;
-                src += stride * 8;
+            for (u32 half = 0; half < TILES_PER_BLOCK_SIDE; half++) {
+                copy_tile(dest, source + offset, stride);
+                copy_tile(dest + PAIRS_PER_TILE, source + offset + TILE_WIDTH_BYTES, stride);
+                dest += PAIRS_PER_TILE * TILES_PER_BLOCK_SIDE;
+                lastRead = (uintptr_t)source + offset + BLOCK_WIDTH_BYTES;
+                offset += stride * TILE_PIXEL_ROWS;
             }
         }
-        rowSrc += stride * 16;
+        rowOffset += stride * BLOCK_PIXEL_ROWS;
         row++;
     } while (row != blockRows);
 
-    u32 buffer = GFX_BUFFER_PTR;
-    u32 size = dest - buffer;
+    u32 buffer = (uintptr_t)tile_buffer_start;
+    u32 size = (dest - bufferStart) * sizeof(Rec_copy_tile_dest);
     u32 skip = GFX_SKIP_TRANSFER;
 
     TileBuildResult result = { size, vramDest, skip, lastRead, columns };
     if (skip == 0)
-        result.r3 = call_QueueEightWordAlignedGFXTransfer_sub_8046290(buffer, vramDest, size);
+        result.queueWord = call_QueueEightWordAlignedGFXTransfer_sub_8046290(buffer, vramDest, size);
     return result;
 }
 
@@ -569,7 +583,7 @@ Next sprite_buildTileBufferAndQueueGfx_8046290(void) {
     TileBuildResult result = build_and_queue_tiles(R0, R8);
     R0 = result.size;
     R1 = result.vramDest, R2 = result.size;
-    R3 = result.r3;
+    R3 = result.queueWord;
     R8 = result.lastRead;
     R9 = result.columns;
     SET_FLAGS_ADD(R0, 0);
@@ -618,61 +632,61 @@ Next bitmapRevealStepZeroR3_804634C(void) {
 
 /* ── bitmapRevealStep_8046356 ── */
 /* bitmapRevealStep_8046356 - advance the animated bitmap reveal whose state lives at
- * A_byte_200A220.
+ * byte_200A220.
  *
- * State block fields (absolute addresses within the block):
- *   A_byte_200A220   byte   row stride in bytes
- *   A_byte_200A221   byte   step counter, bumped once per call
- *   A_dword_200A23C  dword  packed bit position: stride * 112 * counter
- *   A_dword_200A240  dword  base address of the bitmap row words
- *   A_dword_200A258  dword  pixel mask for the column being drawn
+ * State block:
+ *   byte_200A220    row stride in bytes
+ *   byte_200A221    step counter, bumped once per call
+ *   dword_200A23C   packed bit position: stride * 112 * counter
+ *   dword_200A240   base address of the bitmap row words
+ *   dword_200A258   pixel mask for the column being drawn
  *
- * The packed position splits into a word index (>> 5, scaled to bytes by
- * << 2) and a bit offset within the word (& 0x1F).  The mask with its low
- * `bit` bits cut off is OR-ed into 12 row words spaced `stride` bytes
- * apart, starting at the indexed word.  Stores are skipped entirely when
- * the bit offset is zero.  Afterwards the counter is bumped and the packed
- * position is rewritten as stride * 14 * 8 * counter.
+ * The packed position splits into a word index (32 pixel bits per word) and a
+ * bit offset within the word.  The mask with its low bits up to that offset cut
+ * off is OR-ed into 12 row words spaced one stride apart, starting at the
+ * indexed word.  Stores are skipped entirely when the bit offset is zero.
+ * Afterwards the counter is bumped and the packed position is rewritten.
  *
- * The incoming value is handed back plus one.  The carry and overflow
- * flags come from that add; the negative and zero flags are forced clear
- * by the final constant one. */
+ * The incoming value is handed back plus one. */
 
+enum {
+    BIT_OFFSET_MASK      = 0x1F,    /* bit position within a row word */
+    REVEAL_ROWS          = 12,      /* row words drawn per step */
+    STEP_STRIDE_MULTIPLE = 14       /* times 8: packed bits advanced per step, per stride byte */
+};
 
 struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value)
 {
-    S200A220 *state = G(S200A220, A_byte_200A220);     /* reveal state block */
+    u32 packed = dword_200A23C;             /* packed bit position */
+    u32 mask   = dword_200A258;             /* pixel mask for this column */
+    u32 stride = byte_200A220.Unk_00;       /* row stride in bytes */
 
-    u32 packed = dword_200A23C;     /* packed bit position */
-    u32 rows   = dword_200A240;     /* base of the bitmap row words */
-    u32 mask   = dword_200A258;     /* pixel mask for this column */
-    u32 stride = state->Unk_00;                /* row stride in bytes */
+    u32 bit         = packed & BIT_OFFSET_MASK;
+    u8 *row_bytes   = (u8 *)&reveal_bitmap_words[packed >> 5];
+    u32 pattern     = (mask >> bit) << bit;     /* mask, low `bit` bits cleared */
 
-    u32 bit     = packed & 0x1F;
-    u32 row     = rows + ((packed >> 5) << 2);
-    u32 pattern = (mask >> bit) << bit;     /* mask, low `bit` bits cleared */
-
-    for (s32 i = 0; i < 12; i++) {
-        u32 word = LD32(row) | pattern;
+    for (s32 i = 0; i < REVEAL_ROWS; i++) {
+        u32 *row_word = (u32 *)row_bytes;
+        u32 merged = *row_word | pattern;
         if (bit != 0)
-            ST32(row, word);                /* stores are skipped at bit offset 0 */
-        row += stride;
+            *row_word = merged;                 /* stores are skipped at bit offset 0 */
+        row_bytes += stride;
     }
 
-    u32 step_counter = (u32)byte_200A221 + 1;     /* step counter, bumped per call */
+    u32 step_counter = byte_200A221 + 1;        /* step counter, bumped per call */
     byte_200A221 = step_counter;
 
-    u32 new_packed = ((stride * 14) << 3) * step_counter;
+    u32 new_packed = ((stride * STEP_STRIDE_MULTIPLE) << 3) * step_counter;
     dword_200A23C = new_packed;
 
     struct bitmap_reveal_result result;
     result.incoming_plus_one = incoming_value + 1;
     result.packed_position   = new_packed;
-    result.state_base        = (uintptr_t)state;
+    result.state_base        = A_byte_200A220;
     result.one               = 1;
     result.step_counter      = step_counter;
     result.bit_offset        = bit;
-    result.column_factor     = 14;
+    result.column_factor     = STEP_STRIDE_MULTIPLE;
     return result;
 }
 
@@ -1197,7 +1211,7 @@ Next sprite_clearSlotByte0AndMakeUnscalable_8046696(void) {
 void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(Rec_eStructArr2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable(G(ObjectHeader, (u32)(uintptr_t)scale_counter_addr));
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 #define SPRITE_SLOT_COUNT 15
@@ -1774,91 +1788,90 @@ Next battle_testEntityStateFlag(void) {
 }
 
 /* ── battleObject_updateHitboxPanelOverlap_804692C ── */
-/* Walk the 5-byte panel hit-list for the current object frame, test each panel
- * center against a camera-aligned AABB (optionally mirrored via flags at +0x13),
- * and accumulate a per-panel hit mask.  Then fold that mask into the object's
- * control byte at +3 and store the raw mask at +0x28.
- * Returns the updated control byte (written to R3). */
+/* One entry of a frame's hitbox point list; layout as this function uses it. */
+typedef struct {
+    u8 kind;        /* HITBOX_LIST_END_battleObject_updateHitboxPanelOverlap_804692C terminates the list */
+    s8 dx;
+    s8 dy;
+    u8 pad_03[2];
+} HitboxPoint;
+
+enum {
+    HITBOX_LIST_END_battleObject_updateHitboxPanelOverlap_804692C = 0xFF,
+
+    /* bits of the object's flip byte */
+    HITBOX_FLIP_X = 0x10,
+    HITBOX_FLIP_Y = 0x20,
+
+    /* visible panel grid rectangle: minimum inclusive, end exclusive */
+    PANEL_AREA_MIN_X = -0x40,
+    PANEL_AREA_END_X = 0x131,
+    PANEL_AREA_MIN_Y = -0x20,
+    PANEL_AREA_END_Y = 0xC1,
+
+    /* bits of the object's control byte */
+    CONTROL_COMBINED_OVERLAP = 0x04,    /* report both overlap bits together */
+    CONTROL_ANY_OVERLAP = 0x02,
+    CONTROL_LATER_OVERLAP = 0x08        /* a point other than the first overlaps */
+};
+
+/* The first point of the list takes the top bit of the mask. */
+#define FIRST_POINT_BIT 0x80000000u
+
+/* Test each point of the current frame's hitbox list (optionally mirrored)
+ * against the visible panel area, one mask bit per point. Fold the mask into
+ * the object's control byte, store both and return the control byte. */
 u32 update_hitbox_panel_overlap(Rec_update_hitbox_panel_overlap_obj *obj) {
-    /* Signed panel-center origin */
     s32 origin_x = obj->unk_0C;
     s32 origin_y = obj->unk_0E;
+    bool flip_x = (obj->unk_13 & HITBOX_FLIP_X) != 0;
+    bool flip_y = (obj->unk_13 & HITBOX_FLIP_Y) != 0;
 
-    /* Mirror flags in byte +0x13: bit4 = X flip, bit5 = Y flip */
-    u8 mirror_flags = obj->unk_13;
-    bool flip_x = (mirror_flags & 0x10) != 0;
-    bool flip_y = (mirror_flags & 0x20) != 0;
-
-    /* Resolve the panel entry-list pointer.
-     *   frame    = first byte of the pointer at obj+0x20
-     *   base     = *(obj+0x18) + *(*(obj+0x1C) + 0xC)
-     *   entry    = *(base + frame*4) + base
-     * Each entry is 5 bytes: {kind, dx, dy, pad, pad}; terminated by kind==0xFF. */
+    /* The table holds, per frame, the offset of its point list from the table start. */
     u8 frame = *obj->unk_20;
-    u32 *offset_table = G(u32, obj->unk_18
-                     + obj->unk_1C->unk_0C);
-    u32 entry = offset_table[frame] + (u32)(uintptr_t)offset_table;
+    u32 *list_offsets = (u32 *)(obj->PointLists + obj->unk_1C->unk_0C);
+    const HitboxPoint *point = (const HitboxPoint *)((const u8 *)list_offsets + list_offsets[frame]);
 
     u32 hit_mask = 0;
-    u32 bit      = 0x80000000u;
+    u32 point_bit = FIRST_POINT_BIT;
 
-    for (;;) {
-        if (LD8(entry) == 0xFF)
-            break;
-
-        /* X: signed delta from entry+1, optionally negated, then + origin_x.
-         * In-range: [-0x40, 0x131) i.e. [-64, 273). */
-        s32 px = LDS8(entry + 1) + origin_x;
+    for (; point->kind != HITBOX_LIST_END_battleObject_updateHitboxPanelOverlap_804692C; point++, point_bit >>= 1) {
+        s32 x = point->dx;
         if (flip_x)
-            px = -LDS8(entry + 1) + origin_x;
+            x = -x;
+        x += origin_x;
+        if (x < PANEL_AREA_MIN_X || x >= PANEL_AREA_END_X)
+            continue;
 
-        bool x_ok = (px >= -0x40 && px < 0x131);
+        s32 y = point->dy;
+        if (flip_y)
+            y = -y;
+        y += origin_y;
+        if (y < PANEL_AREA_MIN_Y || y >= PANEL_AREA_END_Y)
+            continue;
 
-        /* Y: signed delta from entry+2, optionally negated, then + origin_y.
-         * In-range: [-0x20, 0xC1) i.e. [-32, 193). */
-        bool y_ok = false;
-        if (x_ok) {
-            s32 py = LDS8(entry + 2) + origin_y;
-            if (flip_y)
-                py = -LDS8(entry + 2) + origin_y;
-            y_ok = (py >= -0x20 && py < 0xC1);
-        }
-
-        if (y_ok)
-            hit_mask |= bit;
-
-        entry += 5;
-        bit >>= 1;
+        hit_mask |= point_bit;
     }
 
-    /* Store the full 32-bit hit mask */
-    obj->unk_28 = hit_mask;
+    u8 control = obj->unk_03;
 
-    /* Fold the mask into the 8-bit control byte at obj+3.
-     * Bit 2 of ctrl selects the folding strategy. */
-    u8 ctrl = obj->unk_03;
+    if ((control & CONTROL_COMBINED_OVERLAP) == 0) {
+        control &= ~CONTROL_LATER_OVERLAP;
+        if ((hit_mask & ~FIRST_POINT_BIT) != 0)
+            control |= CONTROL_LATER_OVERLAP;
 
-    if ((ctrl & 0x04) == 0) {
-        /* Normal path: two independent bits.
-         *   bit 3 (0x08) ← any hit except the top bit (mask & ~0x80000000 != 0)
-         *   bit 1 (0x02) ← any hit at all (mask != 0) */
-        ctrl &= ~0x08;
-        if ((hit_mask & 0x7FFFFFFFu) != 0)
-            ctrl |= 0x08;
-
-        ctrl &= ~0x02;
+        control &= ~CONTROL_ANY_OVERLAP;
         if (hit_mask != 0)
-            ctrl |= 0x02;
+            control |= CONTROL_ANY_OVERLAP;
     } else {
-        /* Alternate path: a single combined bit set (0x0A).
-         *   bits 1+3 (0x0A) ← any hit (mask != 0) */
-        ctrl &= ~0x0A;
+        control &= ~(CONTROL_LATER_OVERLAP | CONTROL_ANY_OVERLAP);
         if (hit_mask != 0)
-            ctrl |= 0x0A;
+            control |= CONTROL_LATER_OVERLAP | CONTROL_ANY_OVERLAP;
     }
 
-    obj->unk_03 = ctrl;
-    return ctrl;
+    obj->unk_03 = control;
+    obj->unk_28 = hit_mask;
+    return control;
 }
 
 /* battleObject_updateHitboxPanelOverlap_804692C(r5 = obj pointer) -> r3 */
@@ -2100,9 +2113,9 @@ static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero
     return (call_protectedZennyOrZero_803D06C_result){ R0, R4, R5, R6, R7 };
 }
 
-void store_obfuscated_random_token(u32 base, u32 object);
+void store_obfuscated_random_token(u32 base, ScrambledCounterRecord *object);
 /* generated wrapper: storeObfuscatedRandomToken_804733C calls its typed function store_obfuscated_random_token directly (C values, no guest registers) */
-static inline void call_storeObfuscatedRandomToken_804733C(u32 base, u32 object) {
+static inline void call_storeObfuscatedRandomToken_804733C(u32 base, ScrambledCounterRecord *object) {
     store_obfuscated_random_token(base, object);
 }
 
@@ -2110,7 +2123,8 @@ static inline void call_storeObfuscatedRandomToken_804733C(u32 base, u32 object)
  * screen, and stores the protected Zenny/bugfrag value and a random token
  * in the shop object. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void init_shop_screen(u32 shop) {
+void init_shop_screen(ScrambledCounterRecord *shop_record) {
+    u32 shop = (uintptr_t)shop_record;
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = shop;
@@ -2152,13 +2166,13 @@ void init_shop_screen(u32 shop) {
     }
 
     ST32(shop + 0x28, protected_value);
-    call_storeObfuscatedRandomToken_804733C(protected_value, shop);
+    call_storeObfuscatedRandomToken_804733C(protected_value, G(ScrambledCounterRecord, shop));
     ST8(shop, 4);
     R5 = kept_r5;
 }
 
 Next shop_initScreen_8046D4C(void) {
-    init_shop_screen(R5);
+    init_shop_screen(G(ScrambledCounterRecord, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2896,9 +2910,9 @@ static inline bool call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(u
     return result == 0;
 }
 
-u32 scrambled_counter_from_object(u32 object);
+u32 scrambled_counter_from_object(ScrambledCounterRecord *object);
 /* generated wrapper: checkScrambledCounter_8047366 calls its typed function scrambled_counter_from_object directly (C values, no guest registers) */
-static inline bool call_checkScrambledCounter_8047366(u32 r0, u32 object) {
+static inline bool call_checkScrambledCounter_8047366(u32 r0, ScrambledCounterRecord *object) {
     u32 result = scrambled_counter_from_object(object);
     return (u32)result == (u32)r0;
 }
@@ -2982,69 +2996,69 @@ enum {
 
 /* Confirm the purchase of the highlighted shop entry. Chips are handed over here;
  * if they can't be given, the money is restored and the shopkeeper says so. */
-void confirm_shop_purchase(u32 menu) {
-    call_shopBuyMenu_updateFrame_8047134(menu);
+void confirm_shop_purchase(ScrambledCounterRecord *menu) {
+    call_shopBuyMenu_updateFrame_8047134((u32)(uintptr_t)menu);
 
     /* wait until the chatbox flag is set */
     if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(8))
         return;
 
     /* stop if the scrambled counter fails its check */
-    if (!call_checkScrambledCounter_8047366(LD32(menu + SHOP_MENU_MONEY), menu))
+    if (!call_checkScrambledCounter_8047366(LD32((u32)(uintptr_t)menu + SHOP_MENU_MONEY), menu))
         return;
 
-    Rec_confirm_shop_purchase_item *item = G(Rec_confirm_shop_purchase_item, LD32(menu + SHOP_MENU_SELECTED_ITEM));
+    Rec_confirm_shop_purchase_item *item = G(Rec_confirm_shop_purchase_item, LD32((u32)(uintptr_t)menu + SHOP_MENU_SELECTED_ITEM));
     call_chatbox_processPurchaseIfNotOwned_result purchase =
         call_chatbox_processPurchaseIfNotOwned(item->unk_02,
-                                               item->unk_04, menu);
+                                               item->unk_04, (u32)(uintptr_t)menu);
     if (!purchase.z) {
-        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32(menu + SHOP_MENU_TEXT_ARCHIVE), 1);
-        ST8(menu + SHOP_MENU_STATE, 8);
+        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32((u32)(uintptr_t)menu + SHOP_MENU_TEXT_ARCHIVE), 1);
+        ST8((u32)(uintptr_t)menu + SHOP_MENU_STATE, 8);
         return;
     }
 
     if (call_GiveChips_shopBuyMenu_confirmPurchase(purchase.r0, purchase.r1, 1) != 0) {
         /* the chip couldn't be given: refund */
-        u32 refund = LD32(menu + SHOP_MENU_MONEY_BACKUP);
-        ST32(menu + SHOP_MENU_MONEY, refund);
+        u32 refund = LD32((u32)(uintptr_t)menu + SHOP_MENU_MONEY_BACKUP);
+        ST32((u32)(uintptr_t)menu + SHOP_MENU_MONEY, refund);
         /* the script index is whatever the token routine leaves in r1 */
-        u32 script = call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(refund, menu).r1;
+        u32 script = call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(refund, (u32)(uintptr_t)menu).r1;
         call_chatbox_runScript_result_shopBuyMenu_confirmPurchase text =
-            call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32(menu + SHOP_MENU_TEXT_ARCHIVE), script);
+            call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32((u32)(uintptr_t)menu + SHOP_MENU_TEXT_ARCHIVE), script);
         call_PlaySoundEffect_shopBuyMenu_confirmPurchase(SOUND_CANT_JACK_IN, text.r2);
-        ST8(menu + SHOP_MENU_STATE, 0x1C);
+        ST8((u32)(uintptr_t)menu + SHOP_MENU_STATE, 0x1C);
         return;
     }
 
     /* purchase succeeded: commit the new money value */
-    u32 money = LD32(menu + SHOP_MENU_MONEY);
-    ST32(menu + SHOP_MENU_MONEY_BACKUP, money);
-    call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(money, menu);
+    u32 money = LD32((u32)(uintptr_t)menu + SHOP_MENU_MONEY);
+    ST32((u32)(uintptr_t)menu + SHOP_MENU_MONEY_BACKUP, money);
+    call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(money, (u32)(uintptr_t)menu);
 
     /* take the bought entry out of the shop's stock */
-    item = G(Rec_confirm_shop_purchase_item, LD32(menu + SHOP_MENU_SELECTED_ITEM));
-    u32 shop_index = LD8(menu + SHOP_MENU_SHOP_INDEX);
+    item = G(Rec_confirm_shop_purchase_item, LD32((u32)(uintptr_t)menu + SHOP_MENU_SELECTED_ITEM));
+    u32 shop_index = LD8((u32)(uintptr_t)menu + SHOP_MENU_SHOP_INDEX);
     call_shop_consumeMatchingEntry_8048DAE(shop_index,
                                            item->unk_00,
                                            item->unk_02,
                                            item->unk_04);
 
     /* rebuild the item list and keep the cursor in range */
-    item = G(Rec_confirm_shop_purchase_item, LD32(menu + SHOP_MENU_SELECTED_ITEM));
-    u32 item_count = call_shop_buildFilteredList_8047B88(item->unk_02, G(ShopMenuState_shop_buildFilteredList_8047B88, menu));
-    ST16(menu + SHOP_MENU_ITEM_COUNT, item_count);
-    call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase(G(MenuListState, menu));
+    item = G(Rec_confirm_shop_purchase_item, LD32((u32)(uintptr_t)menu + SHOP_MENU_SELECTED_ITEM));
+    u32 item_count = call_shop_buildFilteredList_8047B88(item->unk_02, (ShopMenuState_shop_buildFilteredList_8047B88 *)menu);
+    ST16((u32)(uintptr_t)menu + SHOP_MENU_ITEM_COUNT, item_count);
+    call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase((MenuListState *)menu);
 
-    ST8(menu + SHOP_MENU_STATE, 0x1C);
+    ST8((u32)(uintptr_t)menu + SHOP_MENU_STATE, 0x1C);
     call_chatbox_runScript_result_shopBuyMenu_confirmPurchase text =
-        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32(menu + SHOP_MENU_TEXT_ARCHIVE), 7);
-    ST8(menu + SHOP_MENU_UNK_0D, 0xFF);
+        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32((u32)(uintptr_t)menu + SHOP_MENU_TEXT_ARCHIVE), 7);
+    ST8((u32)(uintptr_t)menu + SHOP_MENU_UNK_0D, 0xFF);
     call_PlaySoundEffect_shopBuyMenu_confirmPurchase(SOUND_UNK_73, text.r2);
 }
 
 /* shopBuyMenu_confirmPurchase(r5 = shop menu state) */
 Next shopBuyMenu_confirmPurchase(void) {
-    confirm_shop_purchase(R5);
+    confirm_shop_purchase(G(ScrambledCounterRecord, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3079,20 +3093,20 @@ typedef struct { u32 r5; bool z, n; } call_battle_clearMatchedQueue_result;
 bool clear_queue_if_matched(CutsceneCameraInfo *owner);
 /* generated wrapper: battle_clearMatchedQueue calls its typed function clear_queue_if_matched directly (C values, no guest registers) */
 static inline call_battle_clearMatchedQueue_result call_battle_clearMatchedQueue(Rec_byte_2011C10 *r5) {
-    bool result = clear_queue_if_matched(G(CutsceneCameraInfo, (u32)(uintptr_t)r5));
+    bool result = clear_queue_if_matched((CutsceneCameraInfo *)r5);
     return (call_battle_clearMatchedQueue_result){ ((u32)(uintptr_t)r5), (result == 0), ((s32)result < 0) };
 }
 
 u32 build_shop_list(u32 target, ShopMenuState_shop_buildFilteredList_8047B88 *state_ptr);
 /* generated wrapper: shop_buildFilteredList_8047B88 calls its typed function build_shop_list directly (C values, no guest registers) */
 static inline u32 call_shop_buildFilteredList_8047B88_shopBuyMenu_updateFrame_8047134(u32 target, Rec_byte_2011C10 *state_ptr) {
-    return build_shop_list(target, G(ShopMenuState_shop_buildFilteredList_8047B88, (u32)(uintptr_t)state_ptr));
+    return build_shop_list(target, (ShopMenuState_shop_buildFilteredList_8047B88 *)state_ptr);
 }
 
 void clamp_list_scroll_after_count_change(MenuListState *list);
 /* generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 calls its typed function clamp_list_scroll_after_count_change directly (C values, no guest registers) */
 static inline void call_menu_clampListScrollAfterCountChange_8047CB6(Rec_byte_2011C10 *list) {
-    clamp_list_scroll_after_count_change(G(MenuListState, (u32)(uintptr_t)list));
+    clamp_list_scroll_after_count_change((MenuListState *)list);
 }
 
 void copy_table_to_work_buffer(void);
@@ -3110,13 +3124,13 @@ static inline void call_drawChipListFiveRows_8047594(u32 first, Rec_byte_2019A00
 u32 run_event_step(EventStepObject *object);
 /* generated wrapper: ow_runEventStepFromStateTable calls its typed function run_event_step directly (C values, no guest registers) */
 static inline void call_ow_runEventStepFromStateTable(Rec_byte_2011C10 *object) {
-    run_event_step(G(EventStepObject, (u32)(uintptr_t)object));
+    run_event_step((EventStepObject *)object);
 }
 
 void redraw_selected_entry(Rec_draw_highlighted_mail_entry_entry *entry_index);
 /* generated wrapper: mail_redrawSelectedEntry_804758C calls its typed function redraw_selected_entry directly (C values, no guest registers) */
 static inline void call_mail_redrawSelectedEntry_804758C(Rec_byte_2011C10 *entry_index) {
-    redraw_selected_entry(G(Rec_draw_highlighted_mail_entry_entry, (u32)(uintptr_t)entry_index));
+    redraw_selected_entry((Rec_draw_highlighted_mail_entry_entry *)entry_index);
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_background_LoadAreaTiles_8047800_result;
@@ -3356,29 +3370,30 @@ static inline u32 call_GetPositiveSignedRNG(void) {
     return step_positive_rng().value;
 }
 
-/* Offset of the obfuscated token within the object passed in r5. */
-#define TOKEN_OFFSET 0x30
+enum {
+    LOW_NIBBLE_MASK = 0xF
+};
+
 
 /* Roll a nonzero random byte and store an obfuscated token built from it:
  *     ~(((base + byte) << 8) | (high nibble << 28) | (low nibble ^ high nibble))
  */
-void store_obfuscated_random_token(u32 base, u32 object) {
+void store_obfuscated_random_token(u32 base, ScrambledCounterRecord *object) {
     u32 byte;
     do {
         byte = call_GetPositiveSignedRNG() & 0xFF;
     } while (byte == 0);
 
     u32 high_nibble = byte >> 4;
-    u32 folded_nibbles = (byte & 0xF) ^ high_nibble;
+    u32 folded_nibbles = (byte & LOW_NIBBLE_MASK) ^ high_nibble;
     u32 token = ((base + byte) << 8) | (high_nibble << 28) | folded_nibbles;
-
-    ST32(object + TOKEN_OFFSET, ~token);
+    object->ScrambledCounter = ~token;
 }
 
 /* storeObfuscatedRandomToken_804733C(r0 = base value, r5 = object) -> r1 (unchanged) */
 Next storeObfuscatedRandomToken_804733C(void) {
     u32 base = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-    store_obfuscated_random_token(base, R5);
+    store_obfuscated_random_token(base, G(ScrambledCounterRecord, R5));
     R0 = base;
     R1 = saved_r1;
     R2 = saved_r2;
@@ -3387,31 +3402,37 @@ Next storeObfuscatedRandomToken_804733C(void) {
 }
 
 /* ── checkScrambledCounter_8047366 ── */
-/* Offset of the scrambled counter word inside the object pointed to by r5. */
-#define SCRAMBLED_COUNTER_OFFSET 0x30
+enum {
+    COUNTER_SHIFT = 8,            /* the counter sits above the check byte */
+    COUNTER_MASK = 0xFFFFF,       /* 20-bit counter */
+    NIBBLE_MASK = 0xF,
+    NIBBLE_BITS = 4,
+    TOP_NIBBLE_SHIFT = 28
+};
+
 
 /* Recompute the check value for a scrambled counter word. The word is stored
- * inverted, so the counter is taken from bits 8..27 of ~word, and the expected
- * value is built from its top and bottom nibbles. */
+ * inverted, so the counter is taken from bits 8..27 of ~word, and a check byte
+ * built from its top and bottom nibbles is subtracted from it. */
 static u32 scrambled_counter_expected(u32 stored_word) {
     u32 inverted = ~stored_word;
-    u32 counter = (inverted >> 8) & 0xFFFFF;   /* bits 8..27 */
-    u32 top_nibble = inverted >> 28;
-    u32 low_nibble = inverted & 0xF;
-    u32 check = (top_nibble << 4) | (low_nibble ^ top_nibble);
+    u32 counter = (inverted >> COUNTER_SHIFT) & COUNTER_MASK;
+    u32 top_nibble = inverted >> TOP_NIBBLE_SHIFT;
+    u32 low_nibble = inverted & NIBBLE_MASK;
+    u32 check = (top_nibble << NIBBLE_BITS) | (low_nibble ^ top_nibble);
     return counter - check;
 }
 
-/* checkScrambledCounter_8047366(r0 = expected value, r5 = object) -> flags only.
- * Compares the recomputed counter against r0 and sets N/Z from the result.
- * r0, r1 and r2 are restored by the original's pop, so they are left alone. */
-u32 scrambled_counter_from_object(u32 object) {
-    return scrambled_counter_expected(LD32(object + SCRAMBLED_COUNTER_OFFSET));
+/* Decode the scrambled counter of the record at the given address. */
+u32 scrambled_counter_from_object(ScrambledCounterRecord *object) {
+    const ScrambledCounterRecord *record = object;
+    return scrambled_counter_expected(record->ScrambledCounter);
 }
 
-/* sub_8047366 entry: r0 = value to compare against, r5 = object pointer */
+/* Compare the decoded counter against the caller's expected value; the result
+ * is reported through the flags only. */
 Next checkScrambledCounter_8047366(void) {
-    u32 computed = scrambled_counter_from_object(R5);
+    u32 computed = scrambled_counter_from_object(G(ScrambledCounterRecord, R5));
     SET_FLAGS_CMP(computed, R0);
     RETURN_TO_CALLER();
 }
@@ -3428,7 +3449,7 @@ static inline bool call_findRecordWithHalfwordAtOffset2_804743C_chatbox_processP
 u32 battle_entry_missing(u32 wanted, s32 count, MatchEntry *entry);
 /* generated wrapper: battleFindEntryByFieldByte_8047456 calls its typed function battle_entry_missing directly (C values, no guest registers) */
 static inline bool call_battleFindEntryByFieldByte_8047456_chatbox_processPurchaseIfNotOwned(u32 wanted, u32 r4, Rec_byte_8047DA0 *entry) {
-    u32 result = battle_entry_missing(wanted, (s32)r4, G(MatchEntry, (u32)(uintptr_t)entry));
+    u32 result = battle_entry_missing(wanted, (s32)r4, (MatchEntry *)entry);
     return result == 0;
 }
 
@@ -3445,65 +3466,56 @@ static inline bool call_sub_8006F1E(u32 chip_id, u32 code) {
     return result == 0;
 }
 
-/* chatbox_processPurchaseIfNotOwned: 08047384-080473E6 THUMB, bn6f asm03_2.s:2496.
- * The original pushes r0, r1, r4-r9 on entry and pops them back in its epilogue,
- * so every register ends as it started. Only nz carries the result (0 or 1 in r0). */
+/* chatbox_processPurchaseIfNotOwned: 08047384-080473E6 THUMB, bn6f asm03_2.s:2496. */
 
-/* Purchase result plus the entry values of the registers the original restores. */
+enum {
+    SHOP_ITEM_KIND_CHIP = 2,        /* item checked by chip ID and code */
+    PURCHASE_WORK_BUFFER_SIZE = 0x80
+};
 
-/* Marks the chatbox purchase as pending and clears the scratch buffer if the item
- * is not owned. Returns true if it was not owned. */
-static bool purchase_flag_if_not_owned(u32 arg0, u32 arg1, u32 chatbox) {
-    Rec_purchase_flag_if_not_owned_record *record = G(Rec_purchase_flag_if_not_owned_record, LD32(chatbox + 0x1C));
+/* Result of the check, with the item ID and code that were checked. */
+typedef struct {
     bool not_owned;
+    u32 item_id;
+    u32 code;
+} ChatboxProcessPurchaseCheck;
 
-    if (record->unk_00 == 2) {
-        /* Kind 2 records are checked by chip_isChipCodeAcceptable_8006F1E alone. */
-        not_owned = !call_sub_8006F1E(arg0, arg1);
+/* Looks up the highlighted item. If it is not found, clears the work buffer and
+ * flags the menu. The item record has its kind in unk_00, the byte offset of its
+ * list in unk_08 and the list length in unk_0C. */
+static ChatboxProcessPurchaseCheck purchase_flag_if_not_owned(u32 item_id, u32 code, CutsceneCameraInfo *menu) {
+    ChatboxProcessPurchaseCheck check = { false, item_id, code };
+    Rec_purchase_flag_if_not_owned_record *item =
+        menu->ShopItemRecord;
+
+    if (item->unk_00 == SHOP_ITEM_KIND_CHIP) {
+        /* Chips are checked by chip_isChipCodeAcceptable_8006F1E alone. */
+        check.not_owned = !call_sub_8006F1E(item_id, code);
     } else {
-        u32 slot = record->unk_0C;
-        Rec_byte_8047DA0 *entry = G(Rec_byte_8047DA0, record->unk_08 + A_byte_8047DA0);
-        if (!call_findRecordWithHalfwordAtOffset2_804743C_chatbox_processPurchaseIfNotOwned(arg0, slot, entry))
-            not_owned = true;
+        u32 count = item->unk_0C;
+        Rec_byte_8047DA0 *list = (Rec_byte_8047DA0 *)((u8 *)byte_8047DA0 +
+            menu->ShopItemRecord->unk_08);
+        if (!call_findRecordWithHalfwordAtOffset2_804743C_chatbox_processPurchaseIfNotOwned(item_id, count, list))
+            check.not_owned = true;
         else
-            not_owned = !call_battleFindEntryByFieldByte_8047456_chatbox_processPurchaseIfNotOwned(arg1, slot, entry);
+            check.not_owned = !call_battleFindEntryByFieldByte_8047456_chatbox_processPurchaseIfNotOwned(code, count, list);
     }
 
-    if (!not_owned)
-        return false;
-
-    call_ZeroFillByWord_chatbox_processPurchaseIfNotOwned(A_byte_2019A00, 0x40 + 0x40);   /* clear 0x80 bytes */
-    byte_2011C10.unk_12 = 0;
-    ST16(chatbox + 0xE, 1);
-    return true;
+    if (check.not_owned) {
+        call_ZeroFillByWord_chatbox_processPurchaseIfNotOwned(A_byte_2019A00, PURCHASE_WORK_BUFFER_SIZE);
+        byte_2011C10.unk_12 = 0;
+        /* the menu's "not found" flag is the upper halfword of this word */
+        ((u16 *)&menu->ScrollStartY)[1] = true;
+    }
+    return check;
 }
 
-/* Typed body. The callees clobber r0, r1, r4-r7, so the entry values of every
- * register the original restores are passed in and returned unchanged. */
-purchase_result purchase_if_not_owned(u32 arg0, u32 arg1, u32 chatbox,
-                                             u32 entry_r4, u32 entry_r6, u32 entry_r7,
-                                             u32 entry_r8, u32 entry_r9) {
-    purchase_result out;
-    bool not_owned = purchase_flag_if_not_owned(arg0, arg1, chatbox);
-
-    out.not_owned = not_owned;
-    out.r0 = arg0;
-    out.r1 = arg1;
-    out.r4 = entry_r4;
-    out.r5 = chatbox;
-    out.r6 = entry_r6;
-    out.r7 = entry_r7;
-    out.r8 = entry_r8;
-    out.r9 = entry_r9;
-    return out;
-}
-
-/* Entry point. Restores the registers as the original's epilogue does and sets
- * nz from the result (tst r0, r0). */
+/* Entry point. Keeps the item ID and code, and sets nz from the result. */
 Next chatbox_processPurchaseIfNotOwned(void) {
-    purchase_result out = purchase_if_not_owned(R0, R1, R5, R4, R6, R7, R8, R9);
-    R0 = out.r0, R1 = out.r1, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8, R9 = out.r9;
-    SET_FLAGS_NZ(out.not_owned);
+    ChatboxProcessPurchaseCheck check = purchase_flag_if_not_owned(R0, R1, G(CutsceneCameraInfo, R5));
+    R0 = check.item_id;
+    R1 = check.code;
+    SET_FLAGS_NZ(check.not_owned);
     RETURN_TO_CALLER();
 }
 
@@ -3519,7 +3531,7 @@ static inline bool call_findRecordWithHalfwordAtOffset2_804743C(u32 key, u32 r4,
 u32 battle_entry_missing(u32 wanted, s32 count, MatchEntry *entry);
 /* generated wrapper: battleFindEntryByFieldByte_8047456 calls its typed function battle_entry_missing directly (C values, no guest registers) */
 static inline bool call_battleFindEntryByFieldByte_8047456(u32 wanted, u32 r4, Rec_byte_8047DA0 *entry) {
-    u32 result = battle_entry_missing(wanted, (s32)r4, G(MatchEntry, (u32)(uintptr_t)entry));
+    u32 result = battle_entry_missing(wanted, (s32)r4, (MatchEntry *)entry);
     return result == 0;
 }
 
@@ -3529,33 +3541,27 @@ static inline void call_ZeroFillByWord_battle_clearMatchedQueue(u32 dest, u32 si
     zero_fill_by_word(dest, size);
 }
 
-#define QUEUE_ENTRY_SIZE      8
 #define QUEUE_CLEAR_BYTES     0x80
 #define QUEUE_DISABLED_MODE   2
 
-/* Fields of the rule block pointed to by the owner at +0x1C */
-#define RULES_PTR_OFFSET      0x1C
-#define RULES_MODE            0x0
-#define RULES_TABLE_OFFSET    0x8
-#define RULES_COUNT           0xC
 
 /* Look for any occupied queue entry whose halfword (+2) or byte (+4) matches one of the
  * rule records. On the first match, wipe the whole queue and reset word_2011C22.
  * Returns true if the queue was cleared. */
 bool clear_queue_if_matched(CutsceneCameraInfo *owner) {
-    Rec_clear_queue_if_matched_rules *rules = G(Rec_clear_queue_if_matched_rules, LD32((u32)(uintptr_t)owner + RULES_PTR_OFFSET));
+    const Rec_purchase_flag_if_not_owned_record *rules = owner->ShopItemRecord;
 
     if (rules->unk_00 == QUEUE_DISABLED_MODE)
         return false;
 
-    u32 count = rules->unk_0C;
+    s32 count = rules->unk_0C;
     Rec_byte_2019A00 *entry = byte_2019A00;
-    u32 index = 0;
+    s32 index = 0;
 
     do {
         if (entry->unk_00 != 0) {
-            Rec_byte_8047DA0 *records = G(Rec_byte_8047DA0, LD32(LD32((u32)(uintptr_t)owner + RULES_PTR_OFFSET) + RULES_TABLE_OFFSET)
-                          + A_byte_8047DA0);
+            Rec_byte_8047DA0 *records =
+                (Rec_byte_8047DA0 *)((const u8 *)byte_8047DA0 + rules->unk_08);
 
             /* both searches clear Z when they find a match */
             bool matched =
@@ -3568,9 +3574,9 @@ bool clear_queue_if_matched(CutsceneCameraInfo *owner) {
                 return true;
             }
         }
-        entry += 1;
+        entry++;
         index++;
-    } while ((s32)index < (s32)count);
+    } while (index < count);
 
     return false;
 }
@@ -6485,91 +6491,60 @@ Next rfu_cancelLinkPlayerList_80492F4(void) {
 }
 
 /* ── ow_attemptJackIn ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_jack_in_flag(void);
-/* generated wrapper: ow_checkJackInFlag calls its typed function read_jack_in_flag directly (C values, no guest registers) */
-static inline u32 call_ow_checkJackInFlag_ow_attemptJackIn(void) {
-    return read_jack_in_flag();
-}
-
 SlotDataPointers lookup_slot_data_pointers(u32 slot);
-typedef struct { u32 first; u32 second; } call_rfu_lookupSlotDataPointers_803C440_result_ow_attemptJackIn;
-/* generated wrapper: rfu_lookupSlotDataPointers_803C440 calls its typed function lookup_slot_data_pointers directly (C values, no guest registers) */
-static inline call_rfu_lookupSlotDataPointers_803C440_result_ow_attemptJackIn call_rfu_lookupSlotDataPointers_803C440_ow_attemptJackIn(u32 slot) {
-    SlotDataPointers result = lookup_slot_data_pointers(slot);
-    return (call_rfu_lookupSlotDataPointers_803C440_result_ow_attemptJackIn){ result.first, result.second };
-}
-
-typedef struct { u32 r4, r5; } call_ow_convertPairOfNameStrings_803C150_result;
-/* register form: generated wrapper: ow_convertPairOfNameStrings_803C150 has no typed C interface yet */
-static inline call_ow_convertPairOfNameStrings_803C150_result call_ow_convertPairOfNameStrings_803C150(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(ow_convertPairOfNameStrings_803C150);
-    return (call_ow_convertPairOfNameStrings_803C150_result){ R4, R5 };
-}
-
-typedef struct { u32 r4, r5; } call_ow_saveJackInState_result;
-/* register form: generated wrapper: ow_saveJackInState has no typed C interface yet */
-static inline call_ow_saveJackInState_result call_ow_saveJackInState(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(ow_saveJackInState);
-    return (call_ow_saveJackInState_result){ R4, R5 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_dispatchNetworkScript_803BB2C_result_ow_attemptJackIn;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_chatbox_dispatchNetworkScript_803BB2C_result_ow_attemptJackIn call_chatbox_dispatchNetworkScript_803BB2C_ow_attemptJackIn(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_chatbox_dispatchNetworkScript_803BB2C_result_ow_attemptJackIn){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
+/* only passed on to the name converter here, so its layout is not needed */
+typedef struct NamePairRecord NamePairRecord;
+void convert_name_pair(u8 *first_src, u16 *first_dst, u8 *second_src, u16 *second_dst, NamePairRecord *names);
+void save_jack_in_state(u8 *src_a, u8 *src_b, u8 *src_c, u8 *src_d);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context, u32 menu_address);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_ow_attemptJackIn(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
+
+enum {
+    CONNECT_MESSAGE_SCRIPT = 0xC, /* chatbox script shown when the jack-in starts */
+    MENU_STATE_JACKING_IN = 0x28, /* menu state entered after a successful jack-in */
+};
+
+/* layout as this function uses it: a byte that SubMenu leaves as padding */
+typedef struct {
+    u8 pad_00[0x0B];
+    u8 PendingCount;
+} JackInCountRecord;
 
 /* ow_attemptJackIn: 0804930C-08049360 THUMB, bn6f asm03_2.s:5352 Try to jack the player into the
  * network. Fails (and plays the error sound) when the used slots plus the pending count reach the
  * limit from ow_checkJackInFlag. On success, converts the pair of name strings, saves the jack-in
- * state, shows the connect message, sets the state byte, and plays the select sound. */
-static void attempt_jack_in(u32 jack_in_state) {
-    u32 limit = call_ow_checkJackInFlag_ow_attemptJackIn();
-    u32 slots_in_use = LD8(jack_in_state + 0xE) + LD8(jack_in_state + 0xB);
+ * state, shows the connect message, sets the menu state, and plays the select sound. */
+static void attempt_jack_in(SubMenu *menu, u32 menu_address, u32 dispatch_context,
+                            u16 *first_name_codes, u16 *second_name_codes) {
+    s32 limit = read_jack_in_flag();
+    /* PaletteStep holds the number of used slots here */
+    s32 slots_in_use = menu->PaletteStep + ((JackInCountRecord *)menu)->PendingCount;
 
-    if ((s32)slots_in_use >= (s32)limit) {
-        call_PlaySoundEffect_ow_attemptJackIn(SOUND_CANT_JACK_IN, limit);
+    if (slots_in_use >= limit) {
+        play_sound_effect(SOUND_CANT_JACK_IN, limit);
         return;
     }
 
-    call_rfu_lookupSlotDataPointers_803C440_result_ow_attemptJackIn slot =
-        call_rfu_lookupSlotDataPointers_803C440_ow_attemptJackIn(slots_in_use);
-    call_ow_convertPairOfNameStrings_803C150(slot.first, A_byte_202AB00, slot.second,
-                                             A_byte_202AF00, jack_in_state);
-    call_ow_saveJackInState(A_byte_202AB00, A_byte_202AF00, slot.first, slot.second);
+    SlotDataPointers slot = lookup_slot_data_pointers(slots_in_use);
+    convert_name_pair(slot.first,
+                      first_name_codes,
+                      slot.second,
+                      second_name_codes,
+                      (NamePairRecord *)menu);
+    save_jack_in_state((u8 *)byte_202AB00, (u8 *)byte_202AF00, slot.first, slot.second);
+    run_chatbox_script_for_state(CONNECT_MESSAGE_SCRIPT, dispatch_context, menu_address);
 
-    /* The save call leaves r4/r5 set; the dispatch and the state store use the values it returns. */
-    call_ow_saveJackInState_result saved =
-        call_ow_saveJackInState(A_byte_202AB00, A_byte_202AF00, slot.first, slot.second);
-    call_chatbox_dispatchNetworkScript_803BB2C_result_ow_attemptJackIn chat =
-        call_chatbox_dispatchNetworkScript_803BB2C_ow_attemptJackIn(0xC, saved.r4, saved.r5);
-
-    ST8(chat.r5 + 1, 0x28);
-    call_PlaySoundEffect_ow_attemptJackIn(SOUND_MENU_SELECT, chat.r2);
+    menu->JumpOffset01 = MENU_STATE_JACKING_IN;
+    play_sound_effect(SOUND_MENU_SELECT, 0); /* no meaningful second argument on this path */
 }
 
 Next ow_attemptJackIn(void) {
-    attempt_jack_in(R5);
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    attempt_jack_in(G(SubMenu, R5), R5, R4, byte_202AB00, byte_202AF00);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -9270,7 +9245,7 @@ static inline u32 call_ow_checkJackInFlag(void) {
 SlotDataPointers lookup_slot_data_pointers(u32 slot);
 /* generated wrapper: rfu_lookupSlotDataPointers_803C440 calls its typed function lookup_slot_data_pointers directly (C values, no guest registers) */
 static inline u32 call_rfu_lookupSlotDataPointers_803C440(u32 slot) {
-    return lookup_slot_data_pointers(slot).second;
+    return (u32)(uintptr_t)lookup_slot_data_pointers(slot).second;
 }
 
 u32 read_object_byte_0A(Rec_read_object_byte_0A_object *object);
@@ -10361,7 +10336,7 @@ typedef struct { Rec_update_fade_sprite_state *state; } call_sprite_loadTilesAnd
 u32 load_sprite_block_and_count(SpriteBlockObject *object);
 /* generated wrapper: sprite_loadTilesAndPlaySfx_804A14C calls its typed function load_sprite_block_and_count directly (C values, no guest registers) */
 static inline call_sprite_loadTilesAndPlaySfx_804A14C_result call_sprite_loadTilesAndPlaySfx_804A14C(Rec_update_fade_sprite_state *r5) {
-    u32 result = load_sprite_block_and_count(G(SpriteBlockObject, (u32)(uintptr_t)r5));
+    u32 result = load_sprite_block_and_count((SpriteBlockObject *)r5);
     return (call_sprite_loadTilesAndPlaySfx_804A14C_result){ G(Rec_update_fade_sprite_state, result) };
 }
 
@@ -10724,10 +10699,10 @@ static inline void call_halfword_fill(void *dst, u32 count, u32 halfword_value) 
     fill_halfwords_HalfwordFill((u32)dst, count, halfword_value);
 }
 
-void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest);
+void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u8 *dest);
 /* generated wrapper: textScript_copyFolderNameToWide_804A1FC calls its typed function copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC directly (C values, no guest registers) */
 static inline void call_copy_folder_name_to_wide(u32 folder_index, void *dst) {
-    copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(folder_index, (u32)dst);
+    copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(folder_index, (u8 *)dst);
 }
 
 void build_folder_name_buffers_typed(void) {
@@ -10757,9 +10732,9 @@ Next textScript_buildFolderNameBuffers_804A17A(void) {
 /* ── folder_fillNameWindow_804A1D0 ── */
 u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
 
-void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest);
+void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u8 *dest);
 /* generated wrapper: textScript_copyFolderNameToWide_804A1FC calls its typed function copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC directly (C values, no guest registers) */
-static inline void call_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest) {
+static inline void call_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u8 *dest) {
     copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(folder_index, dest);
 }
 
@@ -10779,7 +10754,7 @@ enum {
 static u32 write_folder_name_window(u32 folderIndex) {
     u32 fillLeftover = fill_halfwords_HalfwordFill(FOLDER_NAME_WINDOW, FOLDER_NAME_WINDOW_BYTES,
                                                    FOLDER_NAME_WINDOW_BLANK);
-    call_textScript_copyFolderNameToWide_804A1FC(folderIndex, FOLDER_NAME_WINDOW);
+    call_textScript_copyFolderNameToWide_804A1FC(folderIndex, folder_name_window);
 
     byte_20018A0 = FOLDER_NAME_END_MARKER;
     return fillLeftover;
@@ -10803,7 +10778,8 @@ Next folder_fillNameWindow_804A1D0(void) {
  * pushed and popped), so the adapter does not write it. Other tokens above 0xE4 are
  * skipped without consuming source. The original loops forever on them, and this
  * port keeps that behavior. */
-void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest) {
+void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u8 *dest_record) {
+    u32 dest = (uintptr_t)dest_record;
     u32 src = A_TextScriptFolderNames;
     src += LD16(src + (folder_index << 1));
 
@@ -10827,7 +10803,7 @@ void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder
 
 /* textScript_copyFolderNameToWide_804A1FC(r0 = folder index, r1 = dest) */
 Next textScript_copyFolderNameToWide_804A1FC(void) {
-    copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(R0, R1);
+    copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(R0, G(u8, R1));
     RETURN_TO_CALLER();
 }
 
@@ -12518,197 +12494,156 @@ Next pet_latchCoordinatePair_804AB4C(void) {
 }
 
 /* ── submenu_stageEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_submenu_stageEntry(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 u32 count_matching_entries(u32 id, SubMenu *owner);
-/* generated wrapper: submenu_incrementMatchingEntryHits_804AD60 calls its typed function count_matching_entries directly (C values, no guest registers) */
-static inline u32 call_submenu_incrementMatchingEntryHits_804AD60(u32 id, SubMenu *owner) {
-    return count_matching_entries(id, owner);
-}
-
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
-/* generated wrapper: CopyByEightWords calls its typed function copy_by_eight_words_CopyByEightWords directly (C values, no guest registers) */
-static inline void call_CopyByEightWords_submenu_stageEntry(u32 src, u32 dest, u32 size) {
-    copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
-}
-
 void zero_fill_by_eight_words(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
-static inline void call_ZeroFillByEightWords_submenu_stageEntry(u32 dest, u32 size) {
-    zero_fill_by_eight_words(dest, size);
-}
-
 RecordTally stamp_record_counts(u32 record_count, u32 incoming_last_tally);
-/* generated wrapper: stampRecordCounts calls its typed function stamp_record_counts directly (C values, no guest registers) */
-static inline u32 call_stampRecordCounts(u32 record_count) {
-    return stamp_record_counts(record_count, 0).occupied;
-}
-
 void reset_s2001c04_slots(void);
-/* generated wrapper: submenu_resetS2001c04Slots_804ADD0 calls its typed function reset_s2001c04_slots directly (C values, no guest registers) */
-static inline void call_sub_804ADD0(void) {
+void step_two_phase_countdown(SubMenu *obj);
+u32 copy_list_with_terminator(u32 src, u32 dest, u32 count);
+void clamp_list_scroll(SubMenu *list);
+void run_chip_trader_script(u32 scriptIdx);
+
+enum {
+    VISIBLE_ROWS = 7,
+    SMALL_STAGING_CAPACITY = 3,
+    SMALL_STAGING_FULL_SCRIPT = 2,
+    LARGE_STAGING_FULL_SCRIPT = 8,
+    STATE_STAGING_FULL = 0xC,
+    CODE_INDEX_NONE = 0x7FFF
+};
+
+/* Chip list record layout as this function uses it. */
+typedef struct {
+    u16 SlotKey;                 /* Zero marks a free staging slot. */
+    u8 pad_02[0x12];
+    union {
+        u32 IdAndCount;
+        struct {
+            u16 Id;
+            u16 Count;
+        };
+    };
+    u8 pad_18[4];
+    u16 CheckId;
+    u8 pad_1E[2];
+} ChipListRecord;
+
+/* Merge a staged chip into its original list or append a new entry. */
+static void return_staged_entry(SubMenu *menu, ChipListRecord *entry,
+                                u32 entry_address, u32 index) {
+    if (entry->Id == 0) {
+        play_sound_effect(SOUND_CANT_JACK_IN, index);
+        return;
+    }
+
+    if (count_matching_entries(entry->CheckId, menu) == 0) {
+        u32 count = menu->PieceXOrCount;
+        u32 dest = A_unk_202A3E0 + sizeof(ChipListRecord) * count;
+
+        entry->Count = 1;
+        copy_by_eight_words_CopyByEightWords(entry_address, dest,
+                                             sizeof(ChipListRecord), 0);
+        menu->PieceXOrCount++;
+    }
+
+    zero_fill_by_eight_words(entry_address, sizeof(ChipListRecord));
+    menu->Unk_17 = stamp_record_counts(menu->EntryCount, 0).occupied;
     reset_s2001c04_slots();
 }
 
-void step_two_phase_countdown(SubMenu *obj);
-/* generated wrapper: stepTwoPhaseCountdown calls its typed function step_two_phase_countdown directly (C values, no guest registers) */
-static inline void call_stepTwoPhaseCountdown(SubMenu *obj) {
-    step_two_phase_countdown(obj);
-}
-
-typedef struct { u32 r2, r5; } call_submenu_copyListWithTerminator_804ADE0_result;
-/* register form: generated wrapper: submenu_copyListWithTerminator_804ADE0 has no typed C interface yet */
-static inline call_submenu_copyListWithTerminator_804ADE0_result call_submenu_copyListWithTerminator_804ADE0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(submenu_copyListWithTerminator_804ADE0);
-    return (call_submenu_copyListWithTerminator_804ADE0_result){ R2, R5 };
-}
-
-void clamp_list_scroll(SubMenu *list);
-/* generated wrapper: submenu_clampListScrollWindow_804ADB0 calls its typed function clamp_list_scroll directly (C values, no guest registers) */
-static inline void call_submenu_clampListScrollWindow_804ADB0(SubMenu *list) {
-    clamp_list_scroll(list);
-}
-
-void run_chip_trader_script(u32 scriptIdx);
-/* generated wrapper: chipTrader_runTextScript_804AF10 calls its typed function run_chip_trader_script directly (C values, no guest registers) */
-static inline void call_chipTrader_runTextScript_804AF10(u32 scriptIdx) {
-    run_chip_trader_script(scriptIdx);
-}
-
-enum {
-    ENTRY_SIZE_submenu_stageEntry = 0x20,        /* bytes per list record */
-
-    /* fields of a list record */
-    ENTRY_ID_submenu_stageEntry = 0x14,          /* u16: 0 means the slot is empty */
-    ENTRY_ID_AND_COUNT = 0x14,/* u32: id in the low half, quantity in the high half */
-    ENTRY_COUNT = 0x16,       /* u16: quantity */
-    ENTRY_CHECK_ID = 0x1C,    /* u16: passed to submenu_incrementMatchingEntryHits_804AD60 when staging */
-
-    /* fields of the submenu state (r5) */
-    MENU_STATE_submenu_stageEntry = 0x00,
-    MENU_RECORD_STAMP = 0x17,
-    MENU_STAGED_TOTAL = 0x1E,
-    MENU_STAGED_OVERFLOW = 0x24, /* staged entries beyond the 7 visible rows */
-    MENU_LIST_COUNT = 0x28,
-    MENU_LIST_SCROLL = 0x2A,
-    MENU_LIST_CURSOR_ROW = 0x2E,
-    MENU_REPEAT_TIMER = 0x3C,
-    MENU_CURSOR_LIST = 0x44,     /* u8: which list the cursor is in */
-    MENU_CURSOR_INDEX = 0x46,    /* u16: entry index in that list */
-    MENU_CURSOR_WORD2 = 0x48,
-
-    VISIBLE_ROWS = 7
-};
-
-/* Move the whole record under the cursor out of the staging list (word_202A020)
- * and append it to the list at unk_202A3E0. */
-static void return_staged_entry(SubMenu *menu, u32 entry, u32 index) {
-    if (LD16(entry + ENTRY_ID_submenu_stageEntry) == 0) {
-        call_PlaySoundEffect_submenu_stageEntry(SOUND_CANT_JACK_IN, index);
-        return;
-    }
-
-    if (call_submenu_incrementMatchingEntryHits_804AD60(LD16(entry + ENTRY_CHECK_ID), menu) == 0) {
-        u32 count = menu->PieceXOrCount;
-        u32 dest = A_unk_202A3E0 + ENTRY_SIZE_submenu_stageEntry * count;
-
-        ST16(entry + ENTRY_COUNT, 1);
-        call_CopyByEightWords_submenu_stageEntry(entry, dest, ENTRY_SIZE_submenu_stageEntry);
-        menu->PieceXOrCount = (u32)menu->PieceXOrCount + 1;
-    }
-
-    call_ZeroFillByEightWords_submenu_stageEntry(entry, ENTRY_SIZE_submenu_stageEntry);
-    menu->Unk_17 = call_stampRecordCounts(menu->EntryCount);
-    call_sub_804ADD0();
-}
-
-/* Take one copy of the record under the cursor and put it in a free slot of the
- * staging list. */
-static void stage_one_copy(SubMenu *menu, u32 entry) {
-    u32 id_and_count = LD32(entry + ENTRY_ID_AND_COUNT);
+/* Take one copy of the selected chip and put it in the first free staging slot. */
+static void stage_one_copy(SubMenu *menu, ChipListRecord *entry,
+                           u32 entry_address) {
+    u32 id_and_count = entry->IdAndCount;
     u32 count = id_and_count >> 16;
 
     if (count == 0) {
-        call_PlaySoundEffect_submenu_stageEntry(SOUND_CANT_JACK_IN, id_and_count);
+        play_sound_effect(SOUND_CANT_JACK_IN, id_and_count);
         return;
     }
 
-    /* find the first empty staging slot */
+    const ChipListRecord *staged = (const ChipListRecord *)word_202A020;
     u32 capacity = eS200AC80.unk_30;
-    u32 end = ENTRY_SIZE_submenu_stageEntry * capacity;
+    u32 end_offset = sizeof(ChipListRecord) * capacity;
     u32 slot = 0;
-    while (LD16(A_word_202A020 + slot) != 0) {
-        slot += ENTRY_SIZE_submenu_stageEntry;
-        if ((s32)slot >= (s32)end) {
-            call_PlaySoundEffect_submenu_stageEntry(SOUND_CANT_JACK_IN, end); /* staging list is full */
+
+    while (staged[slot].SlotKey != 0) {
+        slot++;
+        if ((s32)(sizeof(ChipListRecord) * slot) >= (s32)end_offset) {
+            /* All staging slots are occupied. */
+            play_sound_effect(SOUND_CANT_JACK_IN, end_offset);
             return;
         }
     }
 
-    u32 total = (u32)menu->EntryCount + 1;
+    u32 slot_address = A_word_202A020 + sizeof(ChipListRecord) * slot;
+    u32 total = menu->EntryCount + 1;
     menu->EntryCount = total;
     if (total > VISIBLE_ROWS)
         menu->CursorB = total - VISIBLE_ROWS;
 
     count--;
     if (count == 0) {
-        /* last copy: move the record and close the gap it leaves in its list */
-        call_CopyByEightWords_submenu_stageEntry(entry, A_word_202A020 + slot, ENTRY_SIZE_submenu_stageEntry);
-        menu->Unk_17 = call_stampRecordCounts(menu->EntryCount);
+        /* Move the last copy and close the gap in the source list. */
+        copy_by_eight_words_CopyByEightWords(entry_address, slot_address,
+                                             sizeof(ChipListRecord), 0);
+        menu->Unk_17 = stamp_record_counts(menu->EntryCount, 0).occupied;
 
-        u32 cursor = (u32)menu->ListRow + (u32)menu->ListTop;
-        u32 list_count = (u32)menu->PieceXOrCount - 1;
+        u32 cursor = menu->ListRow + menu->ListTop;
+        u32 list_count = menu->PieceXOrCount - 1;
         menu->PieceXOrCount = list_count;
 
         u32 entries_after = list_count - cursor;
         if (entries_after == 0)
-            call_stepTwoPhaseCountdown(menu); /* removed the bottom entry */
+            step_two_phase_countdown(menu);
 
-        call_submenu_copyListWithTerminator_804ADE0(entry + ENTRY_SIZE_submenu_stageEntry, entry, entries_after);
-        call_submenu_clampListScrollWindow_804ADB0(menu);
-        call_sub_804ADD0();
+        copy_list_with_terminator(entry_address + sizeof(ChipListRecord),
+                                  entry_address, entries_after);
+        clamp_list_scroll(menu);
+        reset_s2001c04_slots();
     } else {
-        /* copies remain: lower the count, then copy the record to the staging slot */
-        u32 id = LD32(entry + ENTRY_ID_AND_COUNT) & 0xFFFF;
-        ST32(entry + ENTRY_ID_AND_COUNT, (count << 16) | id);
-        call_CopyByEightWords_submenu_stageEntry(entry, A_word_202A020 + slot, ENTRY_SIZE_submenu_stageEntry);
-        menu->Unk_17 = call_stampRecordCounts(menu->EntryCount);
-        call_sub_804ADD0();
+        /* Lower the remaining quantity before copying the record. */
+        u32 id = entry->IdAndCount & 0xFFFF;
+        entry->IdAndCount = (count << 16) | id;
+        copy_by_eight_words_CopyByEightWords(entry_address, slot_address,
+                                             sizeof(ChipListRecord), 0);
+        menu->Unk_17 = stamp_record_counts(menu->EntryCount, 0).occupied;
+        reset_s2001c04_slots();
     }
 
-    /* staging list reached capacity: advance the submenu */
+    /* Open the confirmation script when the staging list fills. */
     s32 limit = eS200AC80.unk_30;
-    if (limit <= (s32)menu->EntryCount) {
-        call_chipTrader_runTextScript_804AF10(limit == 3 ? 2 : 8);
-        menu->idx_00 = 0xC;
+    if (limit <= menu->EntryCount) {
+        run_chip_trader_script(limit == SMALL_STAGING_CAPACITY
+                               ? SMALL_STAGING_FULL_SCRIPT
+                               : LARGE_STAGING_FULL_SCRIPT);
+        menu->idx_00 = STATE_STAGING_FULL;
     }
 }
 
-/* Handle selecting the entry under the cursor, then reset the cursor-move state. */
+/* Handle the selected entry and reset the cursor-move state. */
 void stage_entry(SubMenu *menu) {
     u32 list_base = dword_804ACB0[menu->MarkedChipList];
     u32 index = menu->FirstMarkedIndex;
-    u32 entry = list_base + ENTRY_SIZE_submenu_stageEntry * index;
+    u32 entry_address = list_base + sizeof(ChipListRecord) * index;
 
-    if (list_base == A_word_202A020)
-        return_staged_entry(menu, entry, index);
-    else
-        stage_one_copy(menu, entry);
+    if (list_base == A_word_202A020) {
+        ChipListRecord *staged = (ChipListRecord *)word_202A020;
+        return_staged_entry(menu, &staged[index], entry_address, index);
+    } else {
+        /* The selected source list determines both the record and its copy address. */
+        s32 list_offset = list_base - A_unk_202A3E0;
+        ChipListRecord *available = (ChipListRecord *)&unk_202A3E0[list_offset];
+        stage_one_copy(menu, &available[index], entry_address);
+    }
 
-    menu->CodeIndex = 0x7FFF;
+    menu->CodeIndex = CODE_INDEX_NONE;
     menu->PieceShapePtr = 0;
     menu->TileAttr48 = 0;
 }
 
-/* submenu_stageEntry(r5 = submenu state) */
 Next submenu_stageEntry(void) {
     stage_entry(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -13464,10 +13399,10 @@ static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollRe
     return (call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward){ result.index, result.weight };
 }
 
-CollectChipsResult collect_flagged_chips(u32 chipList, u32 rarityCounts, Rec_collect_flagged_chips_work *work);
+CollectChipsResult collect_flagged_chips(ChipTraderListEntry *chipList, ChipTraderRarityCounts *rarityCounts, Rec_collect_flagged_chips_work *work);
 typedef struct { u32 found; u32 listLength; } call_sub_804BDB4_result;
 /* generated wrapper: chipTrader_gatherFlaggedChips_804BDB4 calls its typed function collect_flagged_chips directly (C values, no guest registers) */
-static inline call_sub_804BDB4_result call_sub_804BDB4(u32 chipList, u32 rarityCounts, Rec_collect_flagged_chips_work *work) {
+static inline call_sub_804BDB4_result call_sub_804BDB4(ChipTraderListEntry *chipList, ChipTraderRarityCounts *rarityCounts, Rec_collect_flagged_chips_work *work) {
     CollectChipsResult result = collect_flagged_chips(chipList, rarityCounts, work);
     return (call_sub_804BDB4_result){ result.found, result.listLength };
 }
@@ -13543,7 +13478,7 @@ ChipTraderReward roll_chip_trader_reward(void) {
     for (;;) {
         if (!gather_unowned) {
             call_sub_804BDB4_result draw =
-                call_sub_804BDB4(dword_200ACCC, CHIP_TRADER_BUFFER, G(Rec_collect_flagged_chips_work, CHIP_TRADER_STATE));
+                call_sub_804BDB4(G(ChipTraderListEntry, dword_200ACCC), G(ChipTraderRarityCounts, CHIP_TRADER_BUFFER), G(Rec_collect_flagged_chips_work, CHIP_TRADER_STATE));
             if (draw.found != 0)
                 break;
             scratch_r3 = draw.listLength;
@@ -13660,55 +13595,57 @@ static inline Rec_getChip8021DA8_sub_804BDB4_result *call_getChip8021DA8_sub_804
     return G(Rec_getChip8021DA8_sub_804BDB4_result, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-#define CHIP_FLAG_BASE      0x1E20  /* event flag for chip N is CHIP_FLAG_BASE + N */
-#define CHIP_RECORD_SIZE    6       /* source list record; begins with the u16 chip ID */
-#define FOUND_ENTRY_SIZE    4       /* { u16 chip; u8 sourceIndex; u8 rarity; } */
-#define FOUND_BUFFER_BYTES  0x1000
-#define CHIP_DATA_RARITY_sub_804BDB4    5
-#define MENU_FOUND_COUNT    0x48    /* offset in the r5 work struct */
+enum {
+    CHIP_FLAG_BASE = 0x1E20,        /* event flag for chip N is CHIP_FLAG_BASE + N */
+    FOUND_BUFFER_BYTES = 0x1000,
+    CHIP_LIST_PADDING_BYTES = 4,
+    RARITY_COUNT = 8,
+    RARITY_COUNTER_WORDS = 2
+};
 
 
-/* Walk a 0-terminated chip list and gather the chips whose event flag is set
+
+/* Walk a zero-terminated chip list and gather the chips whose event flag is set
  * into dword_2035800, tallying how many there are of each rarity. */
-CollectChipsResult collect_flagged_chips(u32 chipList, u32 rarityCounts, Rec_collect_flagged_chips_work *work) {
+CollectChipsResult collect_flagged_chips(ChipTraderListEntry *chipList, ChipTraderRarityCounts *rarityCounts, Rec_collect_flagged_chips_work *work) {
     CollectChipsResult result;
-    u32 record = chipList;
-    Rec_dword_2035800 *entry = dword_2035800;
+    const ChipTraderListEntry *list = chipList;
+    ChipTraderRarityCounts *tally = rarityCounts;
+    u32 found = 0;
     u32 index = 0;
-    u32 chip;
+    u16 chip;
 
-    /* eight one-byte rarity counters */
-    ST32(rarityCounts, 0);
-    ST32(rarityCounts + 4, 0);
+    tally->words[0] = 0;
+    tally->words[1] = 0;
     call_ZeroFillByWord_sub_804BDB4(A_dword_2035800, FOUND_BUFFER_BYTES);
 
-    while ((chip = LD16(record)) != 0) {
-        if (!call_TestEventFlag_sub_804BDB4(chip + CHIP_FLAG_BASE)) {
-            u32 rarity;
+    while ((chip = list[index].chipId) != 0) {
+        /* The wrapper returns true when the chip's flag is clear. */
+        if (!call_TestEventFlag_sub_804BDB4(CHIP_FLAG_BASE + chip)) {
+            Rec_dword_2035800 *entry = &dword_2035800[found];
+            u8 rarity;
 
             entry->unk_00_u16 = chip;
             entry->unk_02 = index;
 
             rarity = call_getChip8021DA8_sub_804BDB4(chip)->unk_05;
-            ST8(rarityCounts + rarity, LD8(rarityCounts + rarity) + 1);
+            tally->counts[rarity]++;
             entry->unk_03 = rarity;
-
-            entry += 1;
+            found++;
         }
         index++;
-        record += CHIP_RECORD_SIZE;
     }
 
-    result.found = ((uintptr_t)entry - A_dword_2035800) / FOUND_ENTRY_SIZE;
+    result.found = found;
     result.listLength = index;
-    work->unk_48 = result.found;
+    work->unk_48 = found;
     return result;
 }
 
-/* chipTrader_gatherFlaggedChips_804BDB4(r0 = chip list, r1 = rarity counters, r5 = work struct)
- * -> r0 = chips found, r3 = list length */
+/* chipTrader_gatherFlaggedChips_804BDB4: returns the number of flagged chips
+ * and the length of the source list. */
 Next chipTrader_gatherFlaggedChips_804BDB4(void) {
-    CollectChipsResult result = collect_flagged_chips(R0, R1, G(Rec_collect_flagged_chips_work, R5));
+    CollectChipsResult result = collect_flagged_chips(G(ChipTraderListEntry, R0), G(ChipTraderRarityCounts, R1), G(Rec_collect_flagged_chips_work, R5));
     R0 = result.found;
     R3 = result.listLength;
     RETURN_TO_CALLER();
@@ -14678,7 +14615,7 @@ Next battleToolkit_restoreSavedSettings_804C2D0(void) {
  * Chatbox dispatcher: runs the handler selected by the byte at object+0x10.
  * That byte is a byte offset into the jump table off_804C320. */
 
-FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7);
+FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, FlashScreenRecord *saved_r5, u32 saved_r6, u32 saved_r7);
 void redraw_text_window(void);
 
 enum {
@@ -14686,7 +14623,7 @@ enum {
     HANDLER_REDRAW_TEXT_WINDOW = 4
 };
 
-static void dispatch_object_handler(SubMenu *object, u32 caller_value_a, u32 object_address,
+static void dispatch_object_handler(SubMenu *object, u32 caller_value_a, FlashScreenRecord *object_address,
                                     u32 caller_value_b, u32 caller_value_c) {
     switch (object->TextParam) {               /* handler selector stored in the object */
     case HANDLER_INIT_TEXT_WINDOW_GFX:
@@ -14703,7 +14640,7 @@ static void dispatch_object_handler(SubMenu *object, u32 caller_value_a, u32 obj
 /* chatbox_dispatchByStateByte_804C30C(r5 = object) -> handler results are left in the registers by the callee */
 Next chatbox_dispatchByStateByte_804C30C(void) {
     u32 saved_r4 = R4, object_address = R5, saved_r6 = R6, saved_r7 = R7;
-    dispatch_object_handler(G(SubMenu, R5), saved_r4, object_address, saved_r6, saved_r7);
+    dispatch_object_handler(G(SubMenu, R5), saved_r4, G(FlashScreenRecord, object_address), saved_r6, saved_r7);
     R4 = saved_r4;
     R5 = object_address;
     R6 = saved_r6;
@@ -14780,7 +14717,7 @@ static inline call_chatbox_redrawTextWindow_result call_chatbox_redrawTextWindow
 /* Battle flash screen setup. The original pops r4-r7 on return, so the
  * caller's values are passed in and handed back unchanged. */
 
-FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, u32 saved_r5,
+FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, FlashScreenRecord *saved_r5,
                                                  u32 saved_r6, u32 saved_r7) {
     /* Queue the flash tile graphics. */
     call_QueueEightWordAlignedGFXTransfer_sub_804C348(A_gfxData_86A10D0, 0x600CA00, 0x320);
@@ -14819,14 +14756,14 @@ FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, u32 saved_r5,
         call_chatbox_redrawTextWindow(tiles.r4, (u32)(uintptr_t)tiles.r5, tiles.r6, tiles.r7);
 
     FlashScreenRegs out = { chat.r0, chat.r1, chat.r2, chat.r3,
-                            saved_r4, saved_r5, saved_r6, saved_r7 };
+                            saved_r4, (u32)(uintptr_t)saved_r5, saved_r6, saved_r7 };
     return out;
 }
 
 /* Battle flash setup (entry point). Returns chatbox_redrawTextWindow's r0..r3,
  * and restores r4-r7 to the caller's values as the original's pop does. */
 Next chatbox_initTextWindowGfx_804C348(void) {
-    FlashScreenRegs out = setup_battle_flash_screen(R4, R5, R6, R7);
+    FlashScreenRegs out = setup_battle_flash_screen(R4, G(FlashScreenRecord, R5), R6, R7);
     R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3;
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     RETURN_TO_CALLER();
@@ -15457,9 +15394,9 @@ Next bg_emptyHook804C668(void) {
 
 /* ── bg_queuePacketFromTable804C67C_804C66C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender);
+QueuePacketResult queue_packet_entry(PacketStream *streamTable, Rec_queue_packet_entry_sender *sender);
 /* generated wrapper: e_queuePacketEntry calls its typed function queue_packet_entry directly (C values, no guest registers) */
-static inline void call_e_queuePacketEntry_sub_804C66C(u32 streamTable, u32 sender) {
+static inline void call_e_queuePacketEntry_sub_804C66C(PacketStream *streamTable, u32 sender) {
     queue_packet_entry(streamTable, G(Rec_queue_packet_entry_sender, sender));
 }
 
@@ -15467,7 +15404,7 @@ static inline void call_e_queuePacketEntry_sub_804C66C(u32 streamTable, u32 send
  * e_queuePacketEntry. The callee leaves its results in r0-r3 and the flags;
  * nothing here changes them, and r4-r7 and lr are restored by the callee path. */
 void queue_packet_table_entry(u32 r5_value) {
-    (void)call_e_queuePacketEntry_sub_804C66C(A_off_804C67C, r5_value);
+    (void)call_e_queuePacketEntry_sub_804C66C(off_804C67C, r5_value);
 }
 
 /* bg_queuePacketFromTable804C67C_804C66C(r5, r10) -> forwards to e_queuePacketEntry; results pass through */
@@ -15477,14 +15414,14 @@ Next bg_queuePacketFromTable804C67C_804C66C(void) {
 }
 
 /* ── e_queueHandshakeAndDispatch ── */
-QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender);
+QueuePacketResult queue_packet_entry(PacketStream *streamTable, Rec_queue_packet_entry_sender *sender);
 void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
 
 /* Queue the E-connection handshake packet, then, unless the sender has a dispatch pending,
  * run the event callback. The three context values are handed on to the callback runner. */
 static void queue_handshake_with_context(Rec_e_queuePacketEntry_result_r5 *sender,
                                          u32 firstContext, u32 secondContext, u32 thirdContext) {
-    queue_packet_entry(A_off_804C6AC, (Rec_queue_packet_entry_sender *)sender);
+    queue_packet_entry(off_804C6AC, (Rec_queue_packet_entry_sender *)sender);
 
     if (sender->unk_0D == 0)
         run_eStruct_callback_and_clear(firstContext, secondContext, thirdContext);
@@ -15513,70 +15450,57 @@ static inline call_zeroFill_e2009740_result call_zeroFill_e2009740_e_queuePacket
     return (call_zeroFill_e2009740_result){ 8, result, true, false, false, false };
 }
 
-#define PACKET_HEADER_0      0x48
-#define PACKET_HEADER_1      0x37
-#define PACKET_STREAM_LENGTH 0x40
-
-/* Fields of the sender state (r5) */
-#define SENDER_TABLE_OFFSET 0x0C  /* u8: byte offset of the current stream in the pointer table */
-#define SENDER_PHASE        0x0D  /* u8: cleared when the stream is finished */
-#define SENDER_PACKET_INDEX 0x18  /* u32: packets queued so far */
-
+enum {
+    PACKET_HEADER_FIRST = 0x48,
+    PACKET_HEADER_SECOND = 0x37,
+    PACKET_STREAM_LENGTH = 0x40,
+    PACKETS_PER_RECORD = 8,
+    STREAM_TABLE_ENTRY_SIZE = 4
+};
 
 
-static FlagOperands_e_queuePacketEntry operands_for_flags_e_queuePacketEntry(bool n, bool z, bool c, bool v) {
-    if (z) {
-        if (c && v)
-            return (FlagOperands_e_queuePacketEntry){ 0x80000000u, 0x80000000u };
-        if (c)
-            return (FlagOperands_e_queuePacketEntry){ 1, 0xFFFFFFFFu };
-        return (FlagOperands_e_queuePacketEntry){ 0, 0 };
-    }
-    if (n) {
-        if (v)
-            return (FlagOperands_e_queuePacketEntry){ 0x7FFFFFFFu, 1 };
-        if (c)
-            return (FlagOperands_e_queuePacketEntry){ 0xFFFFFFFFu, 0xFFFFFFFFu };
-        return (FlagOperands_e_queuePacketEntry){ 0xFFFFFFFFu, 0 };
-    }
-    if (c && v)
-        return (FlagOperands_e_queuePacketEntry){ 0x80000000u, 0x80000001u };
-    if (c)
-        return (FlagOperands_e_queuePacketEntry){ 2, 0xFFFFFFFFu };
-    return (FlagOperands_e_queuePacketEntry){ 1, 0 };
-}
 
-/* Build the next 4-byte packet: a fixed header followed by two bytes of the
- * current stream. After the last packet, reset the sender and clear the buffer. */
-QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender) {
-    u32 byteOffset = (sender->unk_18 >> 3) << 1;
+/* Build a four-byte packet with a fixed header and two stream bytes.
+ * Repeat each record eight times, then advance to the next record.
+ * After the last packet, reset the sender and clear the scratch buffer. */
+QueuePacketResult queue_packet_entry(PacketStream *streamTable, Rec_queue_packet_entry_sender *sender) {
+    u32 recordIndex = sender->unk_18 / PACKETS_PER_RECORD;
     u32 tableOffset = sender->unk_0C;
-    u32 source = LD32(streamTable + tableOffset) + byteOffset;
+    const PacketStream *streams = streamTable;
+    const PacketStreamRecord *source =
+        &streams[tableOffset / STREAM_TABLE_ENTRY_SIZE][recordIndex];
     S2009740 *packet = eToolkit.Unk2009740_Ptr;
 
-    packet->BlendControlLow = PACKET_HEADER_0;
-    packet->BlendSecondTargets = PACKET_HEADER_1;
-    packet->BlendAlphaFirst = LD8(source);
-    packet->BlendAlphaSecond = LD8(source + 1);
+    packet->BlendControlLow = PACKET_HEADER_FIRST;
+    packet->BlendSecondTargets = PACKET_HEADER_SECOND;
+    packet->BlendAlphaFirst = source->first;
+    packet->BlendAlphaSecond = source->second;
 
-    u32 count = sender->unk_18 + 1;
-    sender->unk_18 = count;
-
-    if ((s32)count < PACKET_STREAM_LENGTH) {
-        /* Adding -0x40 gives the same flags as comparing with 0x40. */
-        FlagOperands_e_queuePacketEntry compare = { count, (u32)-PACKET_STREAM_LENGTH };
-        return (QueuePacketResult){ (u32)(uintptr_t)packet, source, tableOffset, compare };
+    u32 packetCount = ++sender->unk_18;
+    if ((s32)packetCount < PACKET_STREAM_LENGTH) {
+        /* Adding the negative length reproduces the comparison flags. */
+        FlagOperands_e_queuePacketEntry compare = { packetCount, -PACKET_STREAM_LENGTH };
+        return (QueuePacketResult){
+            (uintptr_t)packet, (uintptr_t)source, tableOffset, compare
+        };
     }
 
     sender->unk_18 = 0;
     sender->unk_0D = 0;
     call_zeroFill_e2009740_result fill = call_zeroFill_e2009740_e_queuePacketEntry();
-    return (QueuePacketResult){ fill.value, fill.result, tableOffset,
-                                operands_for_flags_e_queuePacketEntry(fill.n, fill.z, fill.c, fill.v) };
+
+    /* The fill preserves the table offset and clears carry and overflow. */
+    return (QueuePacketResult){
+        fill.value, fill.result, tableOffset, { 0, 0 }
+    };
 }
 
 Next e_queuePacketEntry(void) {
-    QueuePacketResult result = queue_packet_entry(R0, G(Rec_queue_packet_entry_sender, R5));
+    QueuePacketResult result = queue_packet_entry(G(PacketStream, R0), G(Rec_queue_packet_entry_sender, R5));
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    SET_FLAGS_ADD(result.flags.lhs, result.flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -15822,16 +15746,16 @@ Next stub_doNothing_804C7C4(void) {
 
 /* ── battle_queuePacketFirstByteRising_804C7C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender);
+QueuePacketResult queue_packet_entry(PacketStream *streamTable, Rec_queue_packet_entry_sender *sender);
 /* generated wrapper: e_queuePacketEntry calls its typed function queue_packet_entry directly (C values, no guest registers) */
-static inline void call_e_queuePacketEntry_sub_804C7C8(u32 streamTable, Rec_queue_packet_entry_sender *sender) {
+static inline void call_e_queuePacketEntry_sub_804C7C8(PacketStream *streamTable, Rec_queue_packet_entry_sender *sender) {
     queue_packet_entry(streamTable, sender);
 }
 
 /* Passes r5 to e_queuePacketEntry with the table pointer at off_804C7D8 (bn6f asm03_2.s:11418).
  * The callee leaves its results in r0-r3 and the flags, and nothing here changes them. */
 static void queue_packet_from_table(Rec_queue_packet_entry_sender *packet_arg) {
-    call_e_queuePacketEntry_sub_804C7C8(A_off_804C7D8, packet_arg);
+    call_e_queuePacketEntry_sub_804C7C8(off_804C7D8, packet_arg);
 }
 
 /* battle_queuePacketFirstByteRising_804C7C8: r5 is the argument. r0-r3 and the flags are the results of e_queuePacketEntry. */
@@ -15841,7 +15765,7 @@ Next battle_queuePacketFirstByteRising_804C7C8(void) {
 }
 
 /* ── sub_804C7EC ── */
-QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender);
+QueuePacketResult queue_packet_entry(PacketStream *streamTable, Rec_queue_packet_entry_sender *sender);
 void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
 
 /* Queue the next packet from the byte-pair stream at off_804C804. When the sender's byte at 0x0D
@@ -15849,7 +15773,7 @@ void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
  * values this function was entered with. */
 static void queue_packet_then_callback(Rec_queue_packet_entry_sender *sender, u32 callback_context,
                                        u32 callback_value_a, u32 callback_value_b) {
-    queue_packet_entry(A_off_804C804, sender);
+    queue_packet_entry(off_804C804, sender);
 
     if (sender->unk_0D == 0) {
         run_eStruct_callback_and_clear(callback_context, callback_value_a, callback_value_b);

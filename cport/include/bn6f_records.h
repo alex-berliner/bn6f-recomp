@@ -2274,7 +2274,10 @@ typedef struct Rec_update_hitbox_panel_overlap_obj {
     u8 pad_10[3];   /* 0x10 */
     u8 unk_13;   /* 0x13 */
     u8 pad_14[4];   /* 0x14 */
-    u32 unk_18;   /* 0x18 */
+    union {
+        u32 unk_18;   /* 0x18 */
+        u8 *PointLists;                      /* 0x18: the same word */
+    };
     Rec_Rec_update_hitbox_panel_overlap_obj_unk_1C *unk_1C;   /* 0x1C -> Rec_Rec_update_hitbox_panel_overlap_obj_unk_1C */
     u8 *unk_20;   /* 0x20 -> u8 */
     u8 pad_24[4];   /* 0x24 */
@@ -12436,7 +12439,10 @@ typedef struct Rec_run_chip_attack_state_entry {
     u8 unk_03;   /* 0x03 */
     u8 pad_04[4];   /* 0x04 */
     u32 unk_08;   /* 0x08 */
-    u32 unk_0C;   /* 0x0C */
+    union {
+        u32 unk_0C;   /* 0x0C */
+        BattleObject *Object;                /* 0x0C: the same word */
+    };
 } Rec_run_chip_attack_state_entry;
 _Static_assert(sizeof(Rec_run_chip_attack_state_entry) == 16, "Rec_run_chip_attack_state_entry");
 
@@ -19450,6 +19456,7 @@ typedef struct STWIWork {
     union {
         u32 unk_24;   /* 0x24 */
         SystemConfigPacket *CommandPacket;   /* 0x24 */
+        u32 *CommandWords;                   /* 0x24: the same word */
     };
     u32 unk_28;   /* 0x28 */
     union {
@@ -21164,8 +21171,14 @@ _Static_assert(offsetof(Rec_dword_200B1B0, unk_0A) == 0xA, "Rec_dword_200B1B0.un
 
 /* 0x0200B4B0 fiveWordArr200B4B0: a table of records, stride 20, 20 bytes; field names are offsets, not meanings (python3 tools/data_types.py show fiveWordArr200B4B0) */
 typedef struct Rec_fiveWordArr200B4B0 {
-    u32 unk_00;   /* 0x00 */
-    u32 unk_04;   /* 0x04 */
+    union {
+        u32 unk_00;   /* 0x00 */
+        u8 *SourceBytes;                     /* 0x00: the same word */
+    };
+    union {
+        u32 unk_04;   /* 0x04 */
+        u8 *DestBytes;                       /* 0x04: the same word */
+    };
     u32 unk_08;   /* 0x08 */
     u32 unk_0C;   /* 0x0C */
     u32 unk_10;   /* 0x10 */
@@ -21291,7 +21304,10 @@ typedef struct Rec_eStruct200FE00 {
     u16 unk_18;   /* 0x18 */
     u16 unk_1A;   /* 0x1A */
     u8 pad_1C[4];   /* 0x1C */
-    u32 unk_20;   /* 0x20 */
+    union {
+        u32 unk_20;   /* 0x20 */
+        u16 *ConnectedIdEntry;               /* 0x20: the same word */
+    };
     u8 unk_24;   /* 0x24 */
     u8 pad_25[1];   /* 0x25 */
     u16 unk_26;   /* 0x26 */
@@ -22074,7 +22090,10 @@ _Static_assert(offsetof(Rec_iSoundDriverFunctionTable, unk_84) == 0x84, "Rec_iSo
 
 /* 0x080032D0 dword_80032D0: a table of records, stride 16, 16 bytes; field names are offsets, not meanings (python3 tools/data_types.py show dword_80032D0) */
 typedef struct Rec_dword_80032D0 {
-    u32 unk_00;   /* 0x00 */
+    union {
+        u32 unk_00;   /* 0x00 */
+        u32 *ActiveBits;                     /* 0x00: the same word */
+    };
     BattleObject *unk_04;   /* 0x04 -> BattleObject */
     u32 unk_08;   /* 0x08 */
     u8 unk_0C;   /* 0x0C */
@@ -23053,7 +23072,10 @@ _Static_assert(offsetof(Rec_GoldMysteryDataEntries, unk_04) == 0x4, "Rec_GoldMys
 
 /* 0x080A4B88 off_80A4B88: a table of records, stride 8, 8 bytes; field names are offsets, not meanings (python3 tools/data_types.py show off_80A4B88) */
 typedef struct Rec_off_80A4B88 {
-    u32 unk_00;   /* 0x00 */
+    union {
+        u32 unk_00;   /* 0x00 */
+        u8 *Entries;                         /* 0x00: the same word */
+    };
     u32 unk_04;   /* 0x04 */
 } Rec_off_80A4B88;
 _Static_assert(sizeof(Rec_off_80A4B88) == 8, "Rec_off_80A4B88");

@@ -6271,76 +6271,50 @@ Next battle_RevealFieldColumnsStep_80079F0(void) {
 }
 
 /* ── battle_initEntry_8007A0C ── */
-/* register form: calls collision_resetAllHitData_801986C outside this file, which has no typed C interface yet */
-static void call_reset_all_hit_data(void) {
-    GUEST_CALL(collision_resetAllHitData_801986C);
-}
+void collision_reset_all_hit_data(void);
+void init_refresh_panel_params(u32 entry_r6, u32 entry_r7);
+void clear_battle_object_linked_lists(void);
+void update_battle_panels(u32 panel_update_value);
+void init_uncomp_sprite_state(u32 slot_value);
+u32 get_battle_effects_GetBattleEffects(void);
+bool decompress_listed_sprites(u32 entry);
+void clear_enemy_fadein_list(void);
 
-/* register form: calls battle_initRefreshPanelParams_800C8F0 outside this file, which has no typed C interface yet */
-static void call_sub_800C8F0(void) {
-    GUEST_CALL(battle_initRefreshPanelParams_800C8F0);
-}
-
-/* register form: calls clearBattleObjectLinkedLists_800318C outside this file, which has no typed C interface yet */
-static void call_clear_object_lists(void) {
-    GUEST_CALL(clearBattleObjectLinkedLists_800318C);
-}
-
-/* register form: calls panel_800BFC4 outside this file, which has no typed C interface yet */
-static void call_panel_update(void) {
-    GUEST_CALL(panel_800BFC4);
-}
-
-/* register form: calls initUncompSpriteState_80028d4 outside this file, which has no typed C interface yet */
-static void call_init_sprite_state(u32 screen_state) {
-    R0 = screen_state;
-    GUEST_CALL(initUncompSpriteState_80028d4);
-}
-
-/* register form: calls GetBattleEffects outside this file, which has no typed C interface yet */
-static u32 call_get_battle_effects(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
-}
-
-/* register form: calls decompSprites_80029A8 outside this file, which has no typed C interface yet */
-static void call_decomp_sprites(u32 data) {
-    R0 = data;
-    GUEST_CALL(decompSprites_80029A8);
-}
-
-/* register form: calls battle_clearEnemyFadeinList outside this file, which has no typed C interface yet */
-static void call_clear_enemy_fadein_list(void) {
-    GUEST_CALL(battle_clearEnemyFadeinList);
-}
+enum {
+    BATTLE_EFFECT_SKIP_SPRITE_LOAD = 0x8,  /* battle-effects bit: no extra sprites to decompress */
+    BATTLE_STATE_UPDATE = 4                /* battle state index of the per-frame battle update */
+};
 
 /* Perform all one-time setup when entering a new battle.
  * Clears hit data, resets object/panel lists, initialises the logo-sprite
- * decompressor, optionally loads extra sprite data (unless bit 3 of the
- * battle-effects flags is set), empties the enemy fade-in queue, and
- * writes index 4 so the main loop advances to battle_update_8007A44. */
-static void setup_battle_entry(BattleState *battle_state) {
-    call_reset_all_hit_data();
-    call_sub_800C8F0();
-    call_clear_object_lists();
-    call_panel_update();
-    call_init_sprite_state(A_eLogoScreenState);
+ * decompressor, optionally loads extra sprite data, empties the enemy fade-in
+ * queue, and advances the battle state so the main loop runs the battle update. */
+static void setup_battle_entry(BattleState *battle_state, u32 panel_update_value, u32 panel_refresh_arg) {
+    collision_reset_all_hit_data();
+    init_refresh_panel_params(panel_update_value, panel_refresh_arg);
+    clear_battle_object_linked_lists();
+    update_battle_panels(panel_update_value);
+    init_uncomp_sprite_state(A_eLogoScreenState);
 
-    /* Skip sprite decomp when bit 3 of the battle-effects word is set */
-    u32 effects = call_get_battle_effects();
-    if (!(effects & 8)) {
-        Rec_setup_battle_entry_battle_settings *battle_settings = G(Rec_setup_battle_entry_battle_settings, battle_state->BattleSettings);
-        call_decomp_sprites(battle_settings->unk_0C);
+    u32 effects = get_battle_effects_GetBattleEffects();
+    if (!(effects & BATTLE_EFFECT_SKIP_SPRITE_LOAD)) {
+        Rec_setup_battle_entry_battle_settings *battle_settings = (Rec_setup_battle_entry_battle_settings *)battle_state->BattleSettings;
+        decompress_listed_sprites(battle_settings->unk_0C);
     }
 
-    call_clear_enemy_fadein_list();
+    clear_enemy_fadein_list();
 
-    /* Set the phase index to 4 → battle_main dispatches battle_update_8007A44 */
-    ST32(battle_state + oBattleState_StateIndex, 4);
+    /* word-wide store: sets the state index and clears the three bytes after it */
+    *(u32 *)&battle_state->StateIndex = BATTLE_STATE_UPDATE;
 }
 
 Next battle_initEntry_8007A0C(void) {
-    setup_battle_entry(G(BattleState, R5));
+    u32 held_r4 = R4, held_r5 = R5, held_r6 = R6, held_r7 = R7;
+    setup_battle_entry(G(BattleState, R5), R6, R7);
+    R4 = held_r4;
+    R5 = held_r5;
+    R6 = held_r6;
+    R7 = held_r7;
     RETURN_TO_CALLER();
 }
 

@@ -1495,7 +1495,7 @@ u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base)
 typedef struct { Rec_spawn_object_near_player_weather *weather_component; bool z; } call_weatherComp_checkRingCapture_809019C_result;
 /* generated wrapper: weatherComp_checkRingCapture_809019C calls its typed function check_ring_capture directly (C values, no guest registers) */
 static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(Rec_spawn_object_near_player_weather *weather_comp_ptr) {
-    u32 result = check_ring_capture(G(RingCaptureRecord, (u32)(uintptr_t)weather_comp_ptr), A_eToolkit);
+    u32 result = check_ring_capture((RingCaptureRecord *)weather_comp_ptr, A_eToolkit);
     return (call_weatherComp_checkRingCapture_809019C_result){ weather_comp_ptr, result == 0 };
 }
 

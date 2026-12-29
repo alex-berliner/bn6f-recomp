@@ -1177,7 +1177,18 @@ Next sprite_isAtOrAboveByte20098A8_3006428(void) {
 
 #define TRANSFORM_FLIP_MASK  (3u << 8)      /* any of these bits: transformed path */
 #define TRANSFORM_SIDE_BIT   (0x20u << 24)  /* added when the object is on side 1 */
-#define PIECE_ENTRY_SIZE     12
+
+enum {
+    PIECE_ENTRY_SIZE = 12,             /* bytes per rotation/scale entry */
+    PIECE_TABLE_COLUMNS = 4,           /* bytes per row of the piece correction tables */
+    PIECE_TABLE_ROW_MASK = 0xF,        /* table row bits of piece byte 4 */
+    PIECE_TABLE_COLUMN_MASK = 0xF,     /* table column bits of piece byte 3 */
+    OBJECT_PIECE_FLIP_X = 0x10,        /* header byte 0x13: mirror horizontally */
+    OBJECT_PIECE_FLIP_Y = 0x20,        /* header byte 0x13: mirror vertically */
+    OBJECT_ENTRY_INDEX_MASK = 0x3E,    /* header byte 0x13: rotation/scale entry number, times two */
+    SIDE_1_ENTRY_OFFSET = 0x10,        /* side 1 uses the entries this far further on */
+    ANGLE_QUARTER_TURN = 0x40          /* in 256ths of a turn */
+};
 
 /* Results: y goes in r0, x in r1; transform and side are r6 and r7 as the caller left them. */
 typedef struct {
@@ -1190,15 +1201,15 @@ typedef struct {
 static s32 wrap_mul(s32 a, s32 b) { return a * (u32)b; }
 static s32 wrap_add(s32 a, s32 b) { return a + (u32)b; }
 
-/* Signed byte from a 4-column table: row from piece byte 4 (low nibble, 4 bytes
- * per row), column from piece byte 3 (low nibble). */
-static s32 piece_table_s8(s8 *table, Rec_piece_offsets_plain_piece *piece) {
-    u32 row = (piece->unk_04 & 0xF) << 2;
-    u32 column = piece->unk_03 & 0xF;
-    return LDS8((u32)(uintptr_t)table + row + column);
+/* Signed byte from a 4-column table: row from piece byte 4 (low nibble),
+ * column from piece byte 3 (low nibble). */
+static s32 piece_table_s8(const s8 *table, Rec_piece_offsets_plain_piece *piece) {
+    u32 row = piece->unk_04 & PIECE_TABLE_ROW_MASK;
+    u32 column = piece->unk_03 & PIECE_TABLE_COLUMN_MASK;
+    return table[row * PIECE_TABLE_COLUMNS + column];
 }
 
-/* Untransformed piece: raw offsets, with the object's 0x10 and 0x20 flags
+/* Untransformed piece: raw offsets, with the object's two flip flags
  * each mirroring one axis and adding a per-piece correction. */
 static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
     PieceOffsets out;
@@ -1206,10 +1217,10 @@ static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Re
     s32 x = piece->unk_01;
     s32 y = piece->unk_02;
 
-    if (object_flags & 0x10)
-        x = -x + piece_table_s8(G(s8, IWRAM_ROM(A_byte_300670C)), piece);
-    if (object_flags & 0x20)
-        y = -y + piece_table_s8(G(s8, IWRAM_ROM(A_byte_3006718)), piece);
+    if (object_flags & OBJECT_PIECE_FLIP_X)
+        x = -x + piece_table_s8(byte_300670C_rom, piece);
+    if (object_flags & OBJECT_PIECE_FLIP_Y)
+        y = -y + piece_table_s8(byte_3006718_rom, piece);
 
     out.x = x;
     out.y = y;
@@ -1221,7 +1232,7 @@ static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Re
 /* Transformed piece: rotate the piece's offset by the entry's angle and scale them. */
 static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *piece, Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
     PieceOffsets out;
-    u32 entry_index = (object->unk_13 & 0x3E) >> 1;
+    u32 entry_index = (object->unk_13 & OBJECT_ENTRY_INDEX_MASK) >> 1;
     S200A6F0 *entry;
     u32 angle;
     s32 scale_x, scale_y, sin_v, cos_v;
@@ -1229,28 +1240,28 @@ static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *pie
 
     if (side == 1) {
         transform = transform + TRANSFORM_SIDE_BIT;   /* original uses ADD, not OR */
-        entry_index += 0x10;
+        entry_index += SIDE_1_ENTRY_OFFSET;
     } else {
         transform &= ~TRANSFORM_SIDE_BIT;
     }
 
-    entry = G(S200A6F0, A_word_200A6F0 + entry_index * PIECE_ENTRY_SIZE);
-    angle = (((u32)entry->RotationAngle + 0x40) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
+    entry = &(&word_200A6F0)[entry_index];
+    angle = ((entry->RotationAngle + ANGLE_QUARTER_TURN) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
     scale_x = entry->ScreenScaleX;
     scale_y = entry->ScreenScaleY;
     sin_v = (s16)math_sinTable[angle / sizeof(*math_sinTable)];
     cos_v = math_cosTable[angle / sizeof(*math_cosTable)];
 
-    dx = (u32)piece->unk_01 - piece_table_s8(G(s8, IWRAM_ROM(A_byte_30066F4)), piece);
-    dy = (u32)piece->unk_02 - piece_table_s8(G(s8, IWRAM_ROM(A_byte_3006700)), piece);
+    dx = piece->unk_01 - piece_table_s8(byte_30066F4_rom, piece);
+    dy = piece->unk_02 - piece_table_s8(byte_3006700_rom, piece);
 
     sum_x = wrap_add(wrap_mul(wrap_mul(dx, scale_x), sin_v),
                      wrap_mul(wrap_mul(dy, scale_y), cos_v));
     sum_y = wrap_add(wrap_mul(wrap_mul(dx, scale_x), -cos_v),
                      wrap_mul(wrap_mul(dy, scale_y), sin_v));
 
-    out.x = (sum_x >> 12) + piece_table_s8(G(s8, IWRAM_ROM(A_byte_300670C)), piece);
-    out.y = (sum_y >> 12) + piece_table_s8(G(s8, IWRAM_ROM(A_byte_3006718)), piece);
+    out.x = (sum_x >> 12) + piece_table_s8(byte_300670C_rom, piece);
+    out.y = (sum_y >> 12) + piece_table_s8(byte_3006718_rom, piece);
     out.transform = transform;
     out.side = side;
     return out;
