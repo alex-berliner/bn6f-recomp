@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pytest
 import model_tasks as mt  # noqa: E402
 
 OLD = """static u32 read_it(u32 address) {
@@ -116,6 +117,17 @@ def test_claude_stops_at_its_weekly_line(monkeypatch) -> None:
     assert mt.session("sonnet") == 100.0
     monkeypatch.setattr(mt.backends, "period_budget", lambda reset, days: 79.0)
     assert mt.session("sonnet") == 41.0
+
+
+def test_claude_stops_at_a_weekly_line_that_ends_next_year(monkeypatch) -> None:
+    text = "claude: usage: session 39% (Dec 29, 7am (America/New_York)), week {}\n"
+    monkeypatch.setattr(mt.backends, "period_budget", lambda reset, days: 4.0)
+    for week, expected in (("5% (Jan 5, 2027, 2am (America/New_York))", 100.0), ("3% (Jan 5, 2027, 2am (America/New_York))", 39.0), ("0% ()", 39.0)):
+        monkeypatch.setattr(mt.subprocess, "run", lambda *a, w=week, **k: mt.subprocess.CompletedProcess(a, 0, stdout=text.format(w)))
+        assert mt.session("sonnet") == expected
+    monkeypatch.setattr(mt.subprocess, "run", lambda *a, **k: mt.subprocess.CompletedProcess(a, 0, stdout=text.format("5% (next Tuesday)")))
+    with pytest.raises(SystemExit):
+        mt.session("sonnet")
 
 
 def test_a_codex_week_that_has_not_begun_may_begin(monkeypatch) -> None:

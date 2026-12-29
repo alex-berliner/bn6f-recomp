@@ -873,7 +873,10 @@ def session(model: str = "sonnet") -> float:
             return 100.0
     else:
         m = re.search(r"session (\d+)%", out)
-        w = re.search(r"week (\d+)% \((\w+ \d+), (\d+)(?::(\d+))?([ap]m)", out)
+        # the reset's year is printed only when it is not this year ("Jan 5, 2027, 2am")
+        w = re.search(r"week (\d+)% \((\w+ \d+)(?:, \d{4})?, (\d+)(?::(\d+))?([ap]m)", out)
+        if not w and not re.search(r"week 0% \(\)", out):      # 0% has no reset yet; anything else unread would skip the pacing
+            raise SystemExit(f"cannot read the weekly meter: {out[-300:]}")
         if w:
             now = time.time()
             at = f"{w[2]} {w[3]}:{w[4] or '00'} {w[5]}"

@@ -137,7 +137,7 @@ def claude_limit_5h(line: str, now: datetime.datetime | None = None) -> int:
 
 def week_reset(line: str, now: datetime.datetime | None = None) -> float | None:
     """When the Claude week in LINE ends (unix seconds), or None."""
-    m = re.search(r"week \d+% \((\w{3}) (\d+), (\d+)(?::(\d+))?(am|pm)", line)
+    m = re.search(r"week \d+% \((\w{3}) (\d+)(?:, \d{4})?, (\d+)(?::(\d+))?(am|pm)", line)
     if not m or m[1] not in MONTHS:
         return None
     now = now or datetime.datetime.now()
