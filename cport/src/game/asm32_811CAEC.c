@@ -6816,32 +6816,45 @@ Next sprite_setMaskFromCrowLessonFlag_811E6A0(void) {
 }
 
 /* ── e_dispatchByState ── */
-/* Call the state handler at the given Thumb code address.
- * As at the original's bx r0, the handler address goes in r0, the state byte
- * in r1 and eStruct2001010 in r6.
- * The handler's own results are left in r2 r3 r5 r10 r11 for the caller. */
-static void call_state_handler_e_dispatchByState(
-    u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = state;
-    R6 = A_eStruct2001010;
-    GUEST_CALL_ADDR(handler);
-}
+SpriteUpdateResult init_object_sprite_type_35(ObjectHeader *object, u32 object_addr, u32 fallback_sprite);
+SpriteUpdateResult reset_sprite_to_center(BattleObject *sprite);
+void clear_sprite_scale(ObjectHeader *sprite);
 
-/* Pick the handler for this object's state byte and call it.
- * The state is used as a raw byte offset into the handler table, not scaled
- * to word entries, exactly as the original does. */
-static void dispatch_by_state(BattleObject *object) {
+/* The state byte is a byte offset into the handler table. */
+enum { STATE_INIT_SPRITE_e_dispatchByState = 0, STATE_RESET_TO_CENTER = 4, STATE_CLEAR_SCALE_e_dispatchByState = 8 };
+
+/* Run the sprite update handler chosen by the object's state byte.
+ * The init and reset handlers report the palette record and the last sub-frame
+ * read; the clear-scale handler reports neither, so both outputs are then left
+ * as that handler left them. */
+static void dispatch_by_state(BattleObject *object, u32 object_address, u32 *palette_record, u32 *last_sub_frame) {
     u8 state = object->CurState;
-    /* ROM table of state handler addresses, indexed by the raw state byte */
-    u32 handler = off_811E6D4[state / sizeof(*off_811E6D4)];
-    call_state_handler_e_dispatchByState(handler, state);
+    SpriteUpdateResult update;
+
+    switch (state) {
+    case STATE_INIT_SPRITE_e_dispatchByState:
+        update = init_object_sprite_type_35((ObjectHeader *)object, object_address, state);
+        *palette_record = update.palette_record;
+        *last_sub_frame = update.last_sub_frame;
+        break;
+    case STATE_RESET_TO_CENTER:
+        update = reset_sprite_to_center(object);
+        *palette_record = update.palette_record;
+        *last_sub_frame = update.last_sub_frame;
+        break;
+    case STATE_CLEAR_SCALE_e_dispatchByState:
+        clear_sprite_scale((ObjectHeader *)object);
+        break;
+    default:
+        /* past the handler table: not a valid state */
+        break;
+    }
 }
 
-/* e_dispatchByState: dispatches on the object's state. Returns to the caller
- * through the handler, so the handler's results are the function's results. */
+/* e_dispatchByState: dispatches on the object's state; the handler's results
+ * are the function's results. */
 Next e_dispatchByState(void) {
-    dispatch_by_state(G(BattleObject, R5));
+    dispatch_by_state(G(BattleObject, R5), R5, &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -7658,7 +7671,7 @@ enum {
 
 /* Set up a type-0x23 sprite object: header flags, sprite, animation, palette, shadow and priority,
  * then refresh its digit mask. */
-static SpriteUpdateResult init_type23_object(ObjectHeader *object, u32 object_address, u32 fallback_sprite) {
+SpriteUpdateResult init_type23_object(ObjectHeader *object, u32 object_address, u32 fallback_sprite) {
     u32 sprite_offset;
 
     object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
@@ -7722,7 +7735,7 @@ static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_object_clearS
 
 /* object_clearSpriteScaleStep_811EA20: clears the scale of a sprite and makes it unscalable.
  * The wrapper leaves r0-r7 and the flags as the callee sets them, so nothing is returned here. */
-static void clear_sprite_scale_step(ObjectHeader *sprite_r5) {
+void clear_sprite_scale_step(ObjectHeader *sprite_r5) {
     call_sprite_clearScaleAndMakeUnscalable_80468E0_object_clearSpriteScaleStep_811EA20((u8 *)sprite_r5);
 }
 
@@ -13199,89 +13212,89 @@ static inline void call_sub_8144D30(void) {
     enable_timer5();
 }
 
-typedef struct {
-    u32 r1, r2;
-} call_link_getSlotState_803F740_result;
-/* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
-static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F740(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(link_getSlotState_803F740);
-    return (call_link_getSlotState_803F740_result){R1, R2};
-}
+ModeLookupResult lookup_slot_state(u32 previous_second_value);
 
 /*
- * style_getChipOverrideCode_8120B54: determine the style-override code for a chip.
+ * Determine the style-override code for a chip.
  *
- * Checks a RAM guard byte, a battle-state value, and the slot state,
- * then scans a fixed table to map the chip value (r2) to a small code
- * stored in a result table.
- *
- * Outputs r0 = the code, r1/r2 = from callee wrappers,
- * r3 = column index found (or input value on short-circuit paths).
+ * Checks a RAM guard byte, the linked players' status, the battle effects and
+ * the link slot state, then scans a table of chip ranges to map the chip to a
+ * small code.
  */
+enum {
+    MIN_STATUS1_PLAYERS = 2,    /* from this count on, the battle effects are checked */
+    REQUIRED_BATTLE_EFFECT = 8, /* battle-effects bit that lets the lookup go on */
+    CHIP_RANGE_COUNT = 6,       /* the scan runs one entry past each declared table */
+    CHIPS_PER_RANGE = 15,       /* consecutive chips that share one code */
+    DEFAULT_CODE_INDEX = 5      /* code entry used when there is no override */
+};
 
-/* Fixed table addresses in ROM. */
-#define A_byte_8120BB4 ((u32)0x08120BB4) /* base-key lookup table (6 u32 entries) */
-#define A_byte_8120BCC ((u32)0x08120BCC) /* result table (6 u32 entries, last = 0xFF) */
+typedef struct {
+    u32 code;       /* style-override code */
+    u32 chip_value; /* value looked up: as passed in, or as left by the slot lookup */
+    u32 column;     /* position of the chip in its range; unchanged if no scan ran */
+} ChipOverride;
 
-style_result_t compute_style_override(u32 chip_value, u32 in_r3) {
-    style_result_t res;
-    res.r3 = in_r3; /* pass-through on short-circuit paths */
+static ChipOverride find_chip_override(u32 chip_value, u32 previous_column) {
+    ChipOverride result;
+    result.chip_value = chip_value;
+    result.column = previous_column;
 
-    /* Guard: byte_200AD04.  Z set (byte == 0) => guard clear, skip to default. */
-    bool notzero_res = call_notZero_eByte200AD04();
-    if (notzero_res) {
-        res.r0 = LD32(A_byte_8120BCC + 0x14);
-        return res;
+    /* Guard: a zero event byte means no override. */
+    bool event_byte_clear = call_notZero_eByte200AD04();
+    if (event_byte_clear) {
+        result.code = byte_8120BCC[DEFAULT_CODE_INDEX];
+        return result;
     }
 
-    /* Battle phase: rfu_countPlayersByStatus returns state >= 2 means late battle. */
-    u32 state_res = call_sub_803F674();
-    if ((s32)state_res >= 2) {
-        /* Check battle-effects flag bit 3 (effect active). */
-        u32 effects = call_GetBattleEffects(); /* reads r10, returns r0 */
-        if ((effects & 8) == 0) {
-            /* No active effect: query alternate table via eEnableTimer5, then default. */
+    u32 status1_players = call_sub_803F674();
+    if ((s32)status1_players >= MIN_STATUS1_PLAYERS) {
+        u32 effects = call_GetBattleEffects();
+        if ((effects & REQUIRED_BATTLE_EFFECT) == 0) {
+            /* Effect not active: enable timer 5 and give no override. */
             call_sub_8144D30();
-            res.r0 = LD32(A_byte_8120BCC + 0x14);
-            return res;
+            result.code = byte_8120BCC[DEFAULT_CODE_INDEX];
+            return result;
         }
     }
 
-    /* Slot check: style-swap slot 4 (r0 = 4). */
-    call_link_getSlotState_803F740_result slot_res = call_link_getSlotState_803F740(4);
-    if (slot_res.r1 != 0) {
-        res.r0 = LD32(A_byte_8120BCC + 0x14);
-        return res;
+    ModeLookupResult slot = lookup_slot_state(result.chip_value);
+    result.chip_value = slot.partner_slot_value;
+    if (slot.is_empty != 0) {
+        result.code = byte_8120BCC[DEFAULT_CODE_INDEX];
+        return result;
     }
 
-    /* Scan the base-key table: 6 rows × 15 columns.
-     * Each row's entry is a base chip value; column offset indexes within 15 consecutive chips.
-     * Row offsets into byte_8120BB4: 0, 4, 8, 12, 16, 20 (loop bound 0x18 = 24).
-     * Match returns the corresponding entry from byte_8120BCC at the same row offset. */
-    for (u32 row_off = 0; row_off < 0x18; row_off += 4) {
-        u32 base = byte_8120BB4[row_off / sizeof(*byte_8120BB4)];
-        for (u32 col = 0; col < 15; col++) {
-            if (base + col == chip_value) {
-                res.r0 = byte_8120BCC[row_off / sizeof(*byte_8120BCC)];
-                res.r3 = col;
-                return res;
+    /* Each table entry is the first chip of a range; a match takes that range's code. */
+    for (u32 range = 0; range < CHIP_RANGE_COUNT; range++) {
+        for (u32 column = 0; column < CHIPS_PER_RANGE; column++) {
+            if (byte_8120BB4[range] + column == result.chip_value) {
+                result.code = byte_8120BCC[range];
+                result.column = column;
+                return result;
             }
         }
     }
 
-    /* No match in any row: r3 = 15 (last inner-loop value), lookup at offset 0x14. */
-    res.r0 = LD32(A_byte_8120BCC + 0x14);
-    res.r3 = 15;
-    return res;
+    /* No range holds the chip: the column is left one past the last one tried. */
+    result.code = byte_8120BCC[DEFAULT_CODE_INDEX];
+    result.column = CHIPS_PER_RANGE;
+    return result;
 }
 
-/* style_getChipOverrideCode_8120B54(r2 = chip_value, r10 = toolkit ptr for GetBattleEffects, lr = caller)
- * -> r0 = style code, r3 = column found (or unchanged), r1/r2/r4/r5/r7/lr left by callees */
+/* The code and column only, for C callers. */
+style_result_t compute_style_override(u32 chip_value, u32 previous_column) {
+    ChipOverride found = find_chip_override(chip_value, previous_column);
+    return (style_result_t){found.code, found.column};
+}
+
+/* style_getChipOverrideCode_8120B54(r2 = chip_value) -> r0 = style code,
+ * r2 = value looked up, r3 = column found (or unchanged) */
 Next style_getChipOverrideCode_8120B54(void) {
-    style_result_t result = compute_style_override(R2, R3);
-    R0 = result.r0;
-    R3 = result.r3;
+    ChipOverride result = find_chip_override(R2, R3);
+    R0 = result.code;
+    R2 = result.chip_value;
+    R3 = result.column;
     RETURN_TO_CALLER();
 }
 

@@ -1309,71 +1309,85 @@ Next SpawnObjectsFromList(void) {
 }
 
 /* ── FreeAllObjectsOfSpecifiedTypes ── */
-/* Calls one object's free routine the way the original does: r0 = routine address,
- * r1 = byte offset of this index's bitfield word, r2-r4 = this type's table cursors,
- * r5 = object, r6 = index, r7 = active bit. The original does not restore r4-r7 here,
- * but its own exit pops them, so they are put back to the caller's values. */
-/* register form: calls through a code address */
-static void call_object_free_routine(u32 routine, u32 object, u32 index, u32 type_slot) {
-    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+UnscalableResult release_ow_player_object(ObjectHeader *object);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
+void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 
-    R0 = routine;
-    R1 = (index >> 5) << 2;
-    R2 = A_ObjectMemoryPointers + type_slot;
-    R3 = A_ActiveObjectBitfieldPointers + type_slot;
-    R4 = A_ObjectMemorySizes + type_slot;
-    R5 = object;
-    R6 = index;
-    R7 = 0x80000000u >> (index & 31);
-    GUEST_CALL_ADDR(routine);
+/* Object types, in the order of the per-type object tables (bit n of a type mask = type n). */
+enum {
+    FREED_TYPE_OW_PLAYER = 0,
+    FREED_TYPE_BATTLE_T1 = 1,
+    FREED_TYPE_OW_NPC = 2,
+    FREED_TYPE_BATTLE_T3 = 3,
+    FREED_TYPE_BATTLE_T4 = 4,
+    FREED_TYPE_OW_MAP = 5,
 
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
+    BITS_PER_WORD_FreeAllObjectsOfSpecifiedTypes = 32
+};
+
+/* The active bitfields are filled from the most significant bit down. */
+#define FIRST_ACTIVE_BIT 0x80000000u
+
+/* Releases one object with the free routine of its type. */
+static void free_object_of_type(u32 type, u8 *object) {
+    switch (type) {
+    case FREED_TYPE_OW_PLAYER:
+        release_ow_player_object((ObjectHeader *)object);
+        break;
+    case FREED_TYPE_BATTLE_T1:
+    case FREED_TYPE_BATTLE_T3:
+    case FREED_TYPE_BATTLE_T4:
+        release_battle_object_memory((BattleObject *)object);
+        break;
+    case FREED_TYPE_OW_NPC:
+        free_overworld_npc_object_FreeOverworldNPCObject((OverworldNPCObject *)object);
+        break;
+    case FREED_TYPE_OW_MAP:
+        free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)object);
+        break;
+    default:
+        break; /* no such object type */
+    }
 }
 
-/* Frees every active object of one type. Each table is a single pointer chain:
- * the table entry holds the base address. The tables are re-read every iteration,
- * as in the original, because a free routine may change them. The loop body runs
- * at least once once the type's bit is set, as the original's do-while does. */
-static void free_all_objects_of_type(u32 type_slot) {
+/* Frees every active object of one type. The tables are re-read every iteration,
+ * as in the original. The loop body runs at least once. */
+static void free_all_objects_of_type(u32 type) {
     u32 index = 0;
-    u32 object = (u32)(uintptr_t)ObjectMemoryPointers[type_slot / sizeof(*ObjectMemoryPointers)];
+    u8 *object = (u8 *)ObjectMemoryPointers[type];
 
     do {
-        u32 *bitfield = ActiveObjectBitfieldPointers[type_slot / sizeof(*ActiveObjectBitfieldPointers)];
-        u32 word = bitfield[(index >> 5)];
-        u32 active_bit = 0x80000000u >> (index & 31);
+        u32 *bitfield = ActiveObjectBitfieldPointers[type];
+        u32 word = bitfield[index / BITS_PER_WORD_FreeAllObjectsOfSpecifiedTypes];
+        u32 active_bit = FIRST_ACTIVE_BIT >> (index % BITS_PER_WORD_FreeAllObjectsOfSpecifiedTypes);
 
         if (word & active_bit) {
-            u32 routine = FreeObjectJumptable[type_slot / sizeof(*FreeObjectJumptable)];
-            call_object_free_routine(routine, object, index, type_slot);
+            free_object_of_type(type, object);
         }
 
-        object += ObjectMemorySizes[type_slot / sizeof(*ObjectMemorySizes)];
+        object += ObjectMemorySizes[type];
         index++;
-    } while ((s32)index < (s32)MaxAmountOfObjects[type_slot / sizeof(*MaxAmountOfObjects)]);
+    } while ((s32)index < (s32)MaxAmountOfObjects[type]);
 }
 
 /* Frees all objects of every type whose bit is set in type_mask (bit n = type n).
- * Returns the byte offset of the table cursors after the last bit consumed
- * (4 per loop iteration), which is what the original leaves in r1-r3. */
+ * Returns the byte offset of the table entries after the last bit consumed. */
 u32 free_object_types(u32 type_mask) {
-    u32 type_slot = 0;
+    u32 type = 0;
 
     while (type_mask != 0) {
         if (type_mask & 1) {
-            free_all_objects_of_type(type_slot);
+            free_all_objects_of_type(type);
         }
         type_mask >>= 1;
-        type_slot += 4;
+        type++;
     }
-    return type_slot;
+    return type * sizeof(u32);
 }
 
 /* FreeAllObjectsOfSpecifiedTypes: r0 = type mask. Outputs: r1-r3 = table cursors. LR is restored to
- * the caller's return address, since the free routine calls overwrite it and the return needs it. */
+ * the caller's return address, since the free routines may overwrite it and the return needs it. */
 Next FreeAllObjectsOfSpecifiedTypes(void) {
     u32 caller_lr = LR;
     u32 slot = free_object_types(R0);

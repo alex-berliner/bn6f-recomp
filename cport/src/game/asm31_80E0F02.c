@@ -30866,17 +30866,11 @@ static inline u32 call_object_checkPanelParameters_battle_spawnGuardianAheadUpda
     return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
-/* register form: generated wrapper: spawnGuardianObject has no typed C interface yet */
-static inline void call_spawnGuardianObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(spawnGuardianObject);
-}
+GuardianObjectSpawn spawn_guardian_object(u32 panel_x, u32 panel_y, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_params,
+                                          BattleObject *parent, u32 damage);
+
+/* Panel flags checked before the guardian is spawned on the panel ahead. */
+enum { GUARDIAN_PANEL_REQUIRED_FLAGS = 0x10, GUARDIAN_PANEL_FORBIDDEN_FLAGS = 0xF880080 };
 
 /* Result of one update. */
 
@@ -30884,24 +30878,22 @@ static inline void call_spawnGuardianObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 
  * passes and start the 30-frame delay. Then count the timer down; when it runs
  * out, switch the object to action 0x0C. */
 GuardianAheadResult guardian_ahead_update(BattleObject *object) {
-    GuardianAheadResult out;
+    GuardianAheadResult out = {0};
 
     if (object->PhaseInitialized == 0) {
-        u32 front_dir = call_object_getFrontDirection_battle_spawnGuardianAheadUpdate(object);
-        u32 panel_x = object->PanelX;
+        u32 front_direction = call_object_getFrontDirection_battle_spawnGuardianAheadUpdate(object);
+        u32 target_panel_x = front_direction + object->PanelX;
         u32 panel_y = object->PanelY;
-        u32 target_panel = front_dir + panel_x;
 
-        u32 panel_ok =
-            call_object_checkPanelParameters_battle_spawnGuardianAheadUpdate(target_panel, panel_y, 0x10, 0xF880080);
+        u32 panel_ok = call_object_checkPanelParameters_battle_spawnGuardianAheadUpdate(
+            target_panel_x, panel_y, GUARDIAN_PANEL_REQUIRED_FLAGS, GUARDIAN_PANEL_FORBIDDEN_FLAGS);
 
         if (panel_ok != 0) {
             u32 element = object->Element;
             u32 params = object->Params;
+            u32 base_damage = object->DamageAndStaminaDamageCounterDisabler;
             u32 z16_save = object->Z16Save;
-            u32 damage_counter = object->DamageAndStaminaDamageCounterDisabler + z16_save;
-            call_spawnGuardianObject(target_panel, panel_y, element, z16_save, params, (uintptr_t)object,
-                                     damage_counter);
+            spawn_guardian_object(target_panel_x, panel_y, element, z16_save, params, object, base_damage + z16_save);
         }
 
         object->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
@@ -30910,9 +30902,7 @@ GuardianAheadResult guardian_ahead_update(BattleObject *object) {
 
     /* Count the timer down. */
     out.old_timer = object->Timer;
-    out.r0 = out.old_timer - 1;
-    object->Timer = out.r0;
-    if (out.r0 == 0) {
+    if (--object->Timer == 0) {
         object->CurAction = CUR_ACTION_WAIT_TIMER;
         object->CurPhaseAndPhaseInitialized = 0;
     }
@@ -30922,10 +30912,12 @@ GuardianAheadResult guardian_ahead_update(BattleObject *object) {
 /* battle_spawnGuardianAheadUpdate: 080E679C-080E67E6 THUMB, bn6f asm31.s:108088
  * inputs: r5 r10 lr; preserved: r4 r5 r6 r7 */
 Next battle_spawnGuardianAheadUpdate(void) {
+    u32 saved_r5 = R5;
     u32 keep_r4 = R4, keep_r6 = R6;
-    GuardianAheadResult res = guardian_ahead_update(G(BattleObject, R5));
+    guardian_ahead_update(G(BattleObject, R5));
     R4 = keep_r4;
     R6 = keep_r6;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -39433,31 +39425,43 @@ Next object_spawnBattleChip(void) {
 }
 
 /* ── t4_0x69_80E7F38 ── */
-/* Call a state handler through its code address. The original leaves the state
- * offset in r0 and the handler address in r1 when it makes the call. */
-static void call_state_handler_t4_0x69_80E7F38(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
+void object_timefreeze_begin(BattleObject *obj);
+void run_snake_arm_step_action(BattleObject *obj, u32 phase_value_a, u32 phase_value_b, u32 phase_value_c,
+                               u32 *object_out);
+u32 end_time_freeze(BattleObject *obj);
+
+enum {
+    /* CurState is a byte offset into the state handler table */
+    STATE_TIME_FREEZE_BEGIN_t4_0x69_80E7F38 = 0,
+    STATE_SNAKE_ARM_STEP = 4,
+    STATE_TIME_FREEZE_END_t4_0x69_80E7F38 = 8
+};
+
+/* Run the current state of the snake arm time-freeze attack: start the time
+ * freeze, step the snake arm, or end the time freeze. */
+static void run_snake_arm_state_t4_0x69_80E7F38(BattleObject *object, u32 phase_value_a, u32 phase_value_b,
+                                                u32 phase_value_c, u32 *object_out) {
+    switch (object->CurState) {
+    case STATE_TIME_FREEZE_BEGIN_t4_0x69_80E7F38:
+        object_timefreeze_begin(object);
+        break;
+    case STATE_SNAKE_ARM_STEP:
+        run_snake_arm_step_action(object, phase_value_a, phase_value_b, phase_value_c, object_out);
+        break;
+    case STATE_TIME_FREEZE_END_t4_0x69_80E7F38:
+        *object_out = end_time_freeze(object);
+        break;
+    default: /* past the handler table: out of domain */
+        break;
+    }
 }
 
-/* Run the current step of the snake arm time-freeze attack. CurState is a byte
- * offset into the handler table:
- *   0: object_timefreezeBegin
- *   4: battleObject_snakeArmStepAction
- *   8: object_timefreezeEnd */
-static void run_snake_arm_state_t4_0x69_80E7F38(BattleObject *object) {
-    u32 state = object->CurState;
-    u32 handler = off_80E7F4C[state / sizeof(*off_80E7F4C)]; /* State handler table */
-
-    call_state_handler_t4_0x69_80E7F38(state, handler);
-}
-
-/* t4_0x69_80E7F38(the battle object in R5); the other registers and flags are
- * passed through to the state handler and returned as it leaves them. */
+/* t4_0x69_80E7F38(the battle object in R5); R4, R6 and R7 are passed on to the
+ * snake arm step. */
 Next t4_0x69_80E7F38(void) {
-    run_snake_arm_state_t4_0x69_80E7F38(G(BattleObject, R5));
+    u32 return_address = LR;
+    run_snake_arm_state_t4_0x69_80E7F38(G(BattleObject, R5), R4, R6, R7, &R5);
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -45885,7 +45889,7 @@ enum { PACKED_ROW_SHIFT = 4, PACKED_COLUMN_MASK = 7, PANEL_MAP_COLUMNS = 6 };
 /* battle_stepPanelEffectSpread: 080E8BF8-080E8C44 THUMB, bn6f asm31.s:113663 Spreads the panel effect
  * one step: marks the filtered panels if none matched the collect step, clears the previously picked
  * panel from the flag map, then picks the next panel and records it. */
-static PanelPick_sub_80E8D92 panel_effect_spread_step(BattleObject *object, const u32 *panel_param_table) {
+PanelPick_sub_80E8D92 panel_effect_spread_step(BattleObject *object, const u32 *panel_param_table) {
     if (!collect_filtered_panels_to_flags((T4BattleObject *)object)) {
         mark_filtered_panel_flags((T4BattleObject *)object);
     }

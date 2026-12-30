@@ -158,16 +158,8 @@ Next link_initAndReset_8144240(void) {
 }
 
 /* ── link_stateMachineRunStep_8144250 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4;
-} call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250;
-/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250
-call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250){R4};
-}
+void reset_comm_hardware(void);
+void drain_timer_buffer(u16 *src);
 
 void init_sio_and_clear_link_state(void);
 /* generated wrapper: link_initAndClear_8144158 calls its typed function init_sio_and_clear_link_state directly (C values, no guest registers) */
@@ -187,16 +179,6 @@ static inline void call_sub_81443AC(void) {
     arm_timer3_irq();
 }
 
-typedef struct {
-    u32 r4, r6, r8, r9, r10;
-} call_sub_81443FC_result;
-/* register form: generated wrapper: link_pushRingColumn_81443FC has no typed C interface yet */
-static inline call_sub_81443FC_result call_sub_81443FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(link_pushRingColumn_81443FC);
-    return (call_sub_81443FC_result){R4, R6, R8, R9, R10};
-}
-
 void refresh_timer_rows(u16 *rows);
 /* generated wrapper: link_popRingColumnToRows_81444E4 calls its typed function refresh_timer_rows directly (C values, no guest registers) */
 static inline void call_sub_81444E4(u16 *rows) {
@@ -214,66 +196,72 @@ enum {
 
 enum { LINK_REQUEST_START = 1, LINK_REQUEST_CANCEL = 2 };
 
+enum {
+    TIMER_ENABLE_ACTIVE = 8, /* timer-enable byte when the timer is in use */
+    LINK_ERROR_STEP_FAILED = 2,
+    STATUS_SLOT_MAX = 3, /* largest value that fits the low status field */
+    STATUS_TIMER_ACTIVE = 0x20,
+    STATUS_TRANSFERRING = 0x40,
+    STATUS_SLOT_OUT_OF_RANGE = 0x400000
+};
+
 /* Pack the link driver's state bytes into the status word reported to the caller. */
 static LinkStepResult_link_stateMachineRunStep_8144250 link_packStatus(void) {
-    LinkStepResult_link_stateMachineRunStep_8144250 result;
-    u32 status, bit8, bit9, bit16, bit17, bit18, bit20;
+    u32 status, flag46CBits, flag471Bits, flag472Bits, flag473Bits, flag474Bits, errorBits;
 
-    status = LD8(A_byte_200F462) | (LD8(A_byte_200F463) << 2);
-    if (LD8(A_eTimerEnable200F460) == 8) {
-        status |= 0x20;
+    status = byte_200F462 | (byte_200F463 << 2);
+    if (eTimerEnable200F460.unk_00 == TIMER_ENABLE_ACTIVE) {
+        status |= STATUS_TIMER_ACTIVE;
     }
 
-    bit8 = LD8(A_byte_200F46C) << 8;
-    bit9 = LD8(A_byte_200F471) << 9;
-    bit16 = LD8(A_byte_200F472) << 16;
-    bit17 = LD8(A_byte_200F473) << 17;
-    bit18 = LD8(A_byte_200F474) << 18;
-    bit20 = LD8(A_byte_200F475) << 20;
+    flag46CBits = byte_200F46C << 8;
+    flag471Bits = byte_200F471 << 9;
+    flag472Bits = byte_200F472 << 16;
+    flag473Bits = byte_200F473 << 17;
+    flag474Bits = byte_200F474 << 18;
+    errorBits = byte_200F475 << 20;
 
-    if (LD8(A_byte_200F461) == LINK_STEP_TRANSFER) {
-        status |= 0x40;
+    if (byte_200F461 == LINK_STEP_TRANSFER) {
+        status |= STATUS_TRANSFERRING;
     }
-    status |= bit8 | bit9 | bit16 | bit17 | bit18 | bit20;
+    status |= flag46CBits | flag471Bits | flag472Bits | flag473Bits | flag474Bits | errorBits;
 
-    if (LD8(A_byte_200F462) > 3) {
-        status |= 0x400000;
+    if (byte_200F462 > STATUS_SLOT_MAX) {
+        status |= STATUS_SLOT_OUT_OF_RANGE;
     }
 
-    result.status = status;
-    result.r3 = bit8;
-    result.r12 = bit20;
-    return result;
+    /* the caller also receives two of the packed fields on their own */
+    return (LinkStepResult_link_stateMachineRunStep_8144250){status, flag46CBits, errorBits};
 }
 
 /* Run one step of the link cable state machine, clear the caller's request byte,
  * and return the packed link status. */
-LinkStepResult_link_stateMachineRunStep_8144250 link_runStateMachineStep(u8 *requestAddr, u32 sendArg,
-                                                                         u16 *receiveArg) {
-    switch (LD8(A_byte_200F461)) {
+LinkStepResult_link_stateMachineRunStep_8144250 link_runStateMachineStep(u8 *requestByte, u16 *sendColumn,
+                                                                         u16 *receiveRows) {
+    switch (byte_200F461) {
     case LINK_STEP_RESET:
-        /* the callee preserves the request pointer */
-        call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250();
-        ST8(A_byte_200F461, LINK_STEP_WAIT_FOR_START);
+        reset_comm_hardware();
+        byte_200F461 = LINK_STEP_WAIT_FOR_START;
         break;
 
     case LINK_STEP_WAIT_FOR_START:
-        if (LD8(requestAddr) == LINK_REQUEST_START) {
+        if (*requestByte == LINK_REQUEST_START) {
             call_link_initAndClear_8144158_link_stateMachineRunStep_8144250();
-            ST8(A_byte_200F461, LINK_STEP_HANDSHAKE);
+            byte_200F461 = LINK_STEP_HANDSHAKE;
         }
         break;
 
     case LINK_STEP_HANDSHAKE: {
-        u32 request = LD8(requestAddr);
+        u32 request = *requestByte;
 
         if (request == LINK_REQUEST_START) {
-            if (LD8(A_eTimerEnable200F460) != 0 && LD8(A_byte_200F463) > 1) {
-                ST8(A_byte_200F470, request);
+            if (eTimerEnable200F460.unk_00 != 0 && byte_200F463 > 1) {
+                byte_200F470 = request;
             }
         } else if (request == LINK_REQUEST_CANCEL) {
-            ST8(A_byte_200F461, LINK_STEP_RESET);
-            ST16(A_SIOData_Normal_8bitandUARTMode_, 0);
+            byte_200F461 = LINK_STEP_RESET;
+            /* clear the SIO send data register, the halfword after SIOCNT */
+            (&REG_SIOCNT)[1] = 0;
         } else {
             call_ereader_updateTimerEnable_8144380();
         }
@@ -282,27 +270,26 @@ LinkStepResult_link_stateMachineRunStep_8144250 link_runStateMachineStep(u8 *req
 
     case LINK_STEP_BEGIN_TRANSFER:
         call_sub_81443AC();
-        ST8(A_byte_200F461, LINK_STEP_TRANSFER);
+        byte_200F461 = LINK_STEP_TRANSFER;
         /* fallthrough */
     case LINK_STEP_TRANSFER:
-        /* both callees preserve the request pointer and receiveArg */
-        call_sub_81443FC(sendArg);
-        call_sub_81444E4(receiveArg);
+        drain_timer_buffer(sendColumn);
+        call_sub_81444E4(receiveRows);
         break;
 
     case LINK_STEP_FAIL:
-        ST8(A_byte_200F475, 2);
+        byte_200F475 = LINK_ERROR_STEP_FAILED;
         break;
     }
 
-    ST8(requestAddr, 0);
+    *requestByte = 0;
     return link_packStatus();
 }
 
 /* link_stateMachineRunStep_8144250(r0 = request byte address, r1, r2) -> r0 = link status */
 Next link_stateMachineRunStep_8144250(void) {
     const u32 saved[5] = {R4, R5, R6, R7, LR};
-    LinkStepResult_link_stateMachineRunStep_8144250 step = link_runStateMachineStep(G(u8, R0), R1, G(u16, R2));
+    LinkStepResult_link_stateMachineRunStep_8144250 step = link_runStateMachineStep(G(u8, R0), G(u16, R1), G(u16, R2));
     R4 = saved[0], R5 = saved[1], R6 = saved[2], R7 = saved[3];
     R0 = R2 = step.status;
     R1 = saved[4]; /* the original pops its return address into r1 */
@@ -5780,16 +5767,10 @@ CompareBytesResult compare_bytes(u8 *a, u8 *b, u32 len_arg);
 
 enum { PEER_KEY_LENGTH = 13, NO_MATCHING_PEER_SLOT = 4 };
 
-typedef struct {
-    u32 slot;
-    u32 compare_length; /* left by the last compare, or by the peer list scan if nothing was compared */
-    u32 compare_index;  /* likewise */
-} PeerSearchResult;
-
 /* Find the first peer slot whose record matches the key. Returns the slot index,
  * or 4 if no active slot matches. The low byte of key_index selects a 16-byte
  * record in unk_20098B0. Each slot is compared against it over 13 bytes. */
-static PeerSearchResult find_matching_peer_slot(u32 key_index) {
+PeerSearchResult find_matching_peer_slot(u32 key_index) {
     u8 *key_record = &unk_20098B0[(key_index & 0xFF) << 4];
     PeerSearchResult search;
     u32 slot;

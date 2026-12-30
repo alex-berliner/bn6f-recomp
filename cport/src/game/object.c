@@ -7031,41 +7031,36 @@ static inline u32 call_object_getFlag_battle_objectCheckPanelByAlliance_800E5AC(
     return object_read_flags(object);
 }
 
-typedef struct {
-    u32 r3, r4, r5;
-    bool z, n, c, v;
-} call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC
-call_object_checkPanelParameters_battle_objectCheckPanelByAlliance_800E5AC(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC){
-        R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+
+enum {
+    OBJECT_FLAG_ALTERNATE_PANEL_RULES = 0x10, /* object flag that selects the second pair of table entries */
+    ALTERNATE_PANEL_RULES_FIRST_ENTRY = 2     /* one entry per alliance comes before them */
+};
+
+#define ADD_OPERAND_SIGN_BIT      0x80000000u
+#define ADD_OPERAND_QUARTER_RANGE 0x40000000u
+#define ADD_OPERAND_ALL_ONES      0xFFFFFFFFu
 
 /* Operands for SET_FLAGS_ADD(a, b) that leave Z = z, N = n, V = v. */
 static void nzv_as_add_operands(bool z, bool n, bool v, u32 *a, u32 *b) {
     if (z) {
-        /* 0 + 0 sets Z only; 0x80000000 + 0x80000000 also overflows (V). */
-        *a = v ? 0x80000000u : 0;
+        /* 0 + 0 sets Z only; sign bit + sign bit also overflows (V). */
+        *a = v ? ADD_OPERAND_SIGN_BIT : 0;
         *b = *a;
     } else if (n) {
         if (v) {
-            *a = 0x40000000u;
-            *b = 0x40000000u;
+            *a = ADD_OPERAND_QUARTER_RANGE;
+            *b = ADD_OPERAND_QUARTER_RANGE;
         } /* N and V */
         else {
-            *a = 0xFFFFFFFFu;
+            *a = ADD_OPERAND_ALL_ONES;
             *b = 0;
         } /* N only */
     } else {
         if (v) {
-            *a = 0x80000000u;
-            *b = 0x80000001u;
+            *a = ADD_OPERAND_SIGN_BIT;
+            *b = ADD_OPERAND_SIGN_BIT + 1;
         } /* V only */
         else {
             *a = 1;
@@ -7074,38 +7069,43 @@ static void nzv_as_add_operands(bool z, bool n, bool v, u32 *a, u32 *b) {
     }
 }
 
-/* Check the panel at (panel_x, panel_y) for the battle object. The table row
- * depends on the object's alliance and on bit 0x10 of its flags. */
-PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_alliance(u32 panel_x, u32 panel_y, u32 r3_in,
+/* Check the panel at (panel_x, panel_y) for the battle object. The table entry
+ * depends on the object's alliance and on one of its object flags.
+ * Returns the panel lookup's last checked index (the incoming value if the
+ * panel is off the grid), plus operands that reproduce the result flags. */
+PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_alliance(u32 panel_x, u32 panel_y,
+                                                                                   u32 checked_index_in,
                                                                                    BattleObject *object) {
-    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC res;
+    u32 flag_a;
+    u32 flag_b;
     call_object_isValidPanel_result_battle_objectCheckPanelByAlliance_800E5AC valid =
         call_object_isValidPanel_battle_objectCheckPanelByAlliance_800E5AC(panel_x, panel_y);
 
     if (valid.z) {
         /* Not a valid panel: the result is 0, so Z is set and N is clear.
          * V keeps the value left by the validity check. */
-        res.r3 = r3_in;
-        nzv_as_add_operands(true, false, valid.v, &res.flag_a, &res.flag_b);
-        return res;
+        nzv_as_add_operands(true, false, valid.v, &flag_a, &flag_b);
+        return (PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC){checked_index_in, flag_a, flag_b};
     }
 
     u32 flags = call_object_getFlag_battle_objectCheckPanelByAlliance_800E5AC(object);
-    u32 row_offset = 0;
-    if (flags & 0x10) {
-        row_offset = 0x10;
+    u32 first_entry = 0;
+    if (flags & OBJECT_FLAG_ALTERNATE_PANEL_RULES) {
+        first_entry = ALTERNATE_PANEL_RULES_FIRST_ENTRY;
     }
-    row_offset += object->Alliance << 3;
 
-    Rec_check_panel_by_alliance_entry *entry = G(Rec_check_panel_by_alliance_entry, A_byte_800E660 + row_offset);
-    u32 word0 = entry->unk_00;
-    u32 word1 = entry->unk_04;
+    const Rec_check_panel_by_alliance_entry *table = (const Rec_check_panel_by_alliance_entry *)byte_800E660;
+    const Rec_check_panel_by_alliance_entry *entry = &table[first_entry + object->Alliance];
+    u32 wanted_set = entry->unk_00;
+    u32 wanted_clear = entry->unk_04;
 
-    call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC check =
-        call_object_checkPanelParameters_battle_objectCheckPanelByAlliance_800E5AC(panel_x, panel_y, word0, word1);
-    res.r3 = check.r3;
-    nzv_as_add_operands(check.z, check.n, check.v, &res.flag_a, &res.flag_b);
-    return res;
+    PanelTest test = test_panel(panel_x, panel_y, wanted_set, wanted_clear);
+    nzv_as_add_operands(test.check.result == 0, (s32)test.check.result < 0, test.overflow, &flag_a, &flag_b);
+
+    /* The panel lookup checks the column, then the row: on the grid, the
+     * 0-based row is the last index it checked. */
+    u32 checked_row = panel_y - 1;
+    return (PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC){checked_row, flag_a, flag_b};
 }
 
 /* battle_objectCheckPanelByAlliance_800E5AC(r0 = panel_x, r1 = panel_y, r3, r5 = object) -> r1 r3 r5, flags */

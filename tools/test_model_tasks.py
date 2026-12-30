@@ -143,3 +143,9 @@ def test_a_choice_between_the_same_two_values_is_a_trick() -> None:
     old = "static void step(AIData *ai) {\n    run(ai);\n}\n"
     assert any("both sides" in t for t in mt.tricks("static void step(void) {\n    run(ready ? NULL : NULL);\n}\n", old))
     assert not any("both sides" in t for t in mt.tricks("static void step(AIData *ai) {\n    run(ready ? ai : NULL);\n}\n", old))
+
+
+def test_names_of_registers_are_refused() -> None:
+    new = "u32 step(u32 carried_value, u32 timer) {\n    return carried_value + timer;\n}\nNext Step(void) {\n    u32 saved_r4 = R4;\n}\n"
+    assert mt.register_names(new, "") == ["carried_value"]
+    assert mt.register_names(new, "u32 step(u32 carried_value);") == []

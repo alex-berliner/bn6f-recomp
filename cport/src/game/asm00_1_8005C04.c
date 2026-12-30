@@ -5291,57 +5291,43 @@ Next spawnRockCube_80074FA(void) {
 }
 
 /* ── spawnGuardian_800751C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    PanelData *r0;
-} call_object_getPanelDataOffset_result_spawnGuardian_800751C;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_spawnGuardian_800751C
-call_object_getPanelDataOffset_spawnGuardian_800751C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_spawnGuardian_800751C){G(PanelData, R0)};
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+GuardianObjectSpawn spawn_guardian_object(u32 panel_x, u32 panel_y, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_params,
+                                          BattleObject *parent, u32 damage);
 
-/* register form: generated wrapper: spawnGuardianObject has no typed C interface yet */
-static inline void call_spawnGuardianObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(spawnGuardianObject);
-}
+enum {
+    SETUP_PANEL_X_MASK_spawnGuardian_800751C = 7, /* panel column in the packed position byte */
+    SETUP_PANEL_Y_SHIFT = 4,                      /* panel row is the high nibble */
+    GUARDIAN_SPAWN_PARAMS = 1,
+    GUARDIAN_DAMAGE = 0xA800C8 /* damage value of every guardian */
+};
 
 /* Spawn the guardian object described by an EnemySetup record.
- * setup[1] packs the panel index in bits 0-2 and a sub-index in the high nibble.
- * setup[2] is the spawn slot. The guardian's alliance comes from its panel data.
- * The callee leaves the result and flags in registers, so nothing is returned. */
-static void spawn_guardian_from_setup(Rec_spawn_guardian_from_setup_setup *setup, u32 r5) {
-    u8 packed = setup->unk_01;
-    u32 sub_index = packed >> 4;
-    u32 panel_index = packed & 7;
+ * The second byte packs the panel position, the third is passed on to the new object.
+ * The guardian takes the alliance of the panel it appears on. */
+static GuardianObjectSpawn spawn_guardian_from_setup(Rec_spawn_guardian_from_setup_setup *setup, BattleObject *parent) {
+    u8 packed_position = setup->unk_01;
+    u32 panel_y = packed_position >> SETUP_PANEL_Y_SHIFT;
+    u32 panel_x = packed_position & SETUP_PANEL_X_MASK_spawnGuardian_800751C;
 
-    PanelData *panel_data = call_object_getPanelDataOffset_spawnGuardian_800751C(panel_index, sub_index).r0;
+    PanelData *panel_data = panel_data_lookup(panel_x, panel_y).panelData;
     u32 alliance = panel_data->Alliance;
-    u32 slot = setup->unk_02;
+    u32 spawn_slot = setup->unk_02;
 
-    /* Fixed parameters: flag 1, and 0xA800C8 read from the literal pool at byte_80077F8. */
-    call_spawnGuardianObject(panel_index, sub_index, alliance, slot, 1, r5, 0xA800C8);
+    return spawn_guardian_object(panel_x, panel_y, alliance, spawn_slot, GUARDIAN_SPAWN_PARAMS, parent,
+                                 GUARDIAN_DAMAGE);
 }
 
-/* spawnGuardian_800751C: r5 = input, r6 = EnemySetup pointer. r4 and r6 are restored. */
+/* spawnGuardian_800751C: r5 = parent object, r6 = EnemySetup pointer. */
 Next spawnGuardian_800751C(void) {
-    u32 entry_r4 = R4;
-    u32 setup = R6;
+    u32 parent = R5;
 
-    spawn_guardian_from_setup(G(Rec_spawn_guardian_from_setup_setup, setup), R5);
+    GuardianObjectSpawn spawn =
+        spawn_guardian_from_setup(G(Rec_spawn_guardian_from_setup_setup, R6), G(BattleObject, parent));
 
-    R4 = entry_r4;
-    R6 = setup;
+    R2 = spawn.displaced_or_panel_y;
+    R3 = spawn.spare_or_spawn_arg;
+    R5 = parent;
     RETURN_TO_CALLER();
 }
 

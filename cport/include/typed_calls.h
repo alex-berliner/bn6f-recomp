@@ -16820,4 +16820,45 @@ typedef struct {
     u32 flagLhs, flagRhs; /* a comparison that yields the original's final C and V */
 } WaitStepResult;
 
+/* battleObject_aiSetupCombatInit_81122A0 */
+typedef struct {
+    u32 value;
+    u32 keep_mask;
+} CombatInitResult;
+
+/* rfu_findMatchingPeerSlot */
+typedef struct {
+    u32 slot;
+    u32 compare_length; /* left by the last compare, or by the peer list scan if nothing was compared */
+    u32 compare_index;  /* likewise */
+} PeerSearchResult;
+
+/* shopBuyMenu_confirmPurchase */
+typedef struct {
+    u8 State; /* 0x00: current menu state */
+    u8 pad_01[3];
+    u8 ShopIndex; /* 0x04 */
+    u8 pad_05[8];
+    u8 unk_0D; /* 0x0D: set to 0xFF after a purchase */
+    u8 pad_0E[4];
+    u16 ItemCount; /* 0x12: entries in the filtered item list */
+    u8 pad_14[0xC];
+    Rec_confirm_shop_purchase_item *SelectedItem; /* 0x20: highlighted shop entry (tag, item id, chip code) */
+    u16 *TextArchive;                             /* 0x24: shopkeeper's text scripts */
+    u32 MoneyBackup;                              /* 0x28: scrambled value from before the purchase */
+    u32 Money;                                    /* 0x2C: scrambled counter paid from */
+} ShopPurchaseMenu;
+
+/* shopBuyMenu_handleDialogChoice */
+typedef struct {
+    u8 State;
+    u8 NextState;
+    u8 pad_02[4];
+    u8 ScriptIndex;
+    u8 pad_07[6];
+    u8 unk_0D;
+    u8 pad_0E[0x16];
+    u16 *DescriptionArchive;
+} ShopDialogMenu;
+
 #endif

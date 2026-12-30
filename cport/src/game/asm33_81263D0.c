@@ -364,37 +364,29 @@ Next battle_queueFixedAnimOamEntry28_8126524(void) {
 }
 
 /* ── battle_transitionAnimQueueOam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_battle_queueAnimatedOamEntry_result_battle_transitionAnimQueueOam;
-/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
-static inline call_battle_queueAnimatedOamEntry_result_battle_transitionAnimQueueOam
-call_battle_queueAnimatedOamEntry_battle_transitionAnimQueueOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, SubMenu *r5,
-                                                                u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_queueAnimatedOamEntry);
-    return (call_battle_queueAnimatedOamEntry_result_battle_transitionAnimQueueOam){R2};
-}
+AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u16 *extra_a,
+                                       u32 table, u32 extra_b, u8 *anim_table);
+
+enum {
+    TRANSITION_OAM_ATTR01 = 0x5A,
+    TRANSITION_OAM_ATTR1_BASE = 0x20,
+    TRANSITION_OAM_ROW_OFFSET = 0x32,
+    TRANSITION_ANIM_SLOT_OFFSET = 0xC,
+    TRANSITION_OAM_EXTRA_FLAGS = 0x40000000,
+    /* The animation table (dword_8124A94) directly follows byte_8124A84; this is its position in halfwords. */
+    TRANSITION_ANIM_TABLE_INDEX = 8
+};
 
 /* battle_transitionAnimQueueOam: 0812653C-08126554 THUMB, bn6f asm33.s:6992
  *
- * Queues the battle-transition animated OAM entry. Sets the sprite parameters
- * (0x5A, 0x20, 0x32, 0xC), the animation table pointers and the 0x40000000
- * flag, then calls battle_queueAnimatedOamEntry with the caller's r5.
- * Returns the callee's r2 result. */
-u32 queue_transition_anim_oam(SubMenu *caller_r5) {
-    call_battle_queueAnimatedOamEntry_result_battle_transitionAnimQueueOam queued =
-        call_battle_queueAnimatedOamEntry_battle_transitionAnimQueueOam(0x5A, 0x20, 0x32, 0xC, A_byte_8124A84,
-                                                                        caller_r5, 0x40000000, A_dword_8124A94);
-    return queued.r2;
+ * Queues the fixed animated OAM entry of the battle transition animation.
+ * The caller's object is the buffer that holds the animation state.
+ * Returns the row offset of the entry. */
+u32 queue_transition_anim_oam(SubMenu *anim_buffer) {
+    queue_animated_oam_entry(TRANSITION_OAM_ATTR01, TRANSITION_OAM_ATTR1_BASE, TRANSITION_OAM_ROW_OFFSET,
+                             TRANSITION_ANIM_SLOT_OFFSET, byte_8124A84, (uintptr_t)anim_buffer,
+                             TRANSITION_OAM_EXTRA_FLAGS, (u8 *)&byte_8124A84[TRANSITION_ANIM_TABLE_INDEX]);
+    return TRANSITION_OAM_ROW_OFFSET;
 }
 
 /* The original pops r4-r7 back to their entry values, so the adapter saves
@@ -7486,7 +7478,9 @@ void run_event_scene_state(SubMenu *scene, BattleState *battle, BattleObject *ob
 
 /* subMenu_runEventSceneState_8128CBC(r5 = event scene object) */
 Next subMenu_runEventSceneState_8128CBC(void) {
+    u32 saved_r5 = R5;
     run_event_scene_state(G(SubMenu, R5), G(BattleState, R5), G(BattleObject, R5), G(Chatbox, R5), R5);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -7794,28 +7788,18 @@ static inline bool call_IsScreenFadeActive_sub_8128DF4(void) {
     return (u32)result == (u32)1;
 }
 
-/* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
-static inline void call_chatbox_drawWindow_sub_8128DF4(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_drawWindow);
-}
-
-/* register form: generated wrapper: sprite_queueFixedOamPieceAtObj_812907C has no typed C interface yet */
-static inline void call_sub_812907C_sub_8128DF4(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_queueFixedOamPieceAtObj_812907C);
-}
+void draw_chatbox_window_if_pending(const Chatbox *chatbox, SubMenu *chatbox_addr);
+void queue_object_oam_entry(SubMenu *menu);
 
 /* Display state the object moves to once the screen fade has ended. */
 enum { ENEMY_DISPLAY_STATE_AFTER_FADE = 4 };
 
 /* Per-frame update for the enemy display object.
- * While the state field is clear, load the enemy sprite using the
- * value at byte_201BDB8 (sprite_initGuiSpriteByIndex_811C2A8 with 0, then battle_loadEnemySprite
- * with 1) and set the state field. If the screen fade is running,
- * set the display state to ENEMY_DISPLAY_STATE_AFTER_FADE. Then redraw the
- * chatbox window and queue the fixed OAM piece; the results of the last
- * call are the function's results. */
+ * On the first visit, load the sprite of the enemy named by byte_201BDB8
+ * (GUI sprite setup, then the battle enemy sprite in slot 1) and mark the
+ * visit. If the screen fade is no longer running, move to the display state
+ * ENEMY_DISPLAY_STATE_AFTER_FADE. Then redraw the chatbox window and queue
+ * the fixed OAM piece. */
 void update_enemy_display(BattleObject *obj) {
     if (obj->ListIndex == 0) {
         u32 sprite_id = byte_201BDB8[0];
@@ -7826,13 +7810,18 @@ void update_enemy_display(BattleObject *obj) {
     if (!call_IsScreenFadeActive_sub_8128DF4()) {
         obj->Type = ENEMY_DISPLAY_STATE_AFTER_FADE;
     }
-    call_chatbox_drawWindow_sub_8128DF4(obj);
-    call_sub_812907C_sub_8128DF4(obj);
+    draw_chatbox_window_if_pending((const Chatbox *)obj, (SubMenu *)obj);
+    queue_object_oam_entry((SubMenu *)obj);
 }
 
-/* subMenu_loadFirstEnemySpriteState_8128DF4(object) -> the registers and flags left by sprite_queueFixedOamPieceAtObj_812907C */
+/* subMenu_loadFirstEnemySpriteState_8128DF4(object); the saved registers end as they were on entry */
 Next subMenu_loadFirstEnemySpriteState_8128DF4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     update_enemy_display(G(BattleObject, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

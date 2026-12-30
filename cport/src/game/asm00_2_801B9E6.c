@@ -11643,49 +11643,40 @@ Next battle_queueScoreAndTiles_801E838(void) {
 }
 
 /* ── chip_renderEntryAndDecrementCounter_801E8CC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-    Rec_render_list_entry_chip *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_chip_renderListEntry_result;
-/* register form: generated wrapper: chip_renderListEntry has no typed C interface yet */
-static inline call_chip_renderListEntry_result call_chip_renderListEntry(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chip_renderListEntry);
-    return (call_chip_renderListEntry_result){R3, G(Rec_render_list_entry_chip, R5), R6, R7, R8, R9, R10, R11, R12};
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer render_chip_list_entry(u32 value, u32 second_value, u32 chip_id,
+                                                                       u32 list_pos, Rec_render_list_entry_chip *chip);
+
+enum {
+    FIRST_LIST_POS = 0,        /* list position this caller always draws at */
+    LOWERED_ENTRY_CODE = 0x50, /* entry code whose drawn entry gets adjusted */
+    ENTRY_DROP_AMOUNT = 0x10   /* amount taken off the entry's byte at 0x02 */
+};
 
 /* chip_renderEntryAndDecrementCounter_801E8CC: 0801E8CC-0801E8EA THUMB, bn6f asm00_2.s:33831
  *
- * Calls chip_renderListEntry with r4 = 0, then, if the entry code (the r0 value
- * passed in) is 0x50 and the object's byte at +0xC is nonzero, lowers the byte
- * at +2 by 0x10. The object pointer is the r5 the callee returns, since the
- * callee can change it. The original restores the caller's r4 on return. */
-void adjust_object_after_render(u32 entry_code, u32 r1, u32 r2, u32 r3, u32 object) {
-    call_chip_renderListEntry_result rendered = call_chip_renderListEntry(r1, r2, r3, 0, object);
-    Rec_render_list_entry_chip *obj = rendered.r5;
+ * Draws one chip list entry. Then, for the entry code 0x50 and only if the
+ * entry's byte at 0x0C is nonzero, lowers its byte at 0x02 by 0x10.
+ * Returns the word the graphics queueing of the draw left behind. */
+u32 adjust_object_after_render(u32 entry_code, u32 value, u32 second_value, u32 chip_id,
+                               Rec_render_list_entry_chip *chip) {
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
+        render_chip_list_entry(value, second_value, chip_id, FIRST_LIST_POS, chip);
 
-    if (entry_code != 0x50) {
-        return;
-    }
-    if (obj->unk_0C == 0) {
-        return;
+    if (entry_code == LOWERED_ENTRY_CODE && chip->unk_0C != 0) {
+        chip->unk_02 -= ENTRY_DROP_AMOUNT;
     }
 
-    obj->unk_02 = obj->unk_02 - 0x10;
+    return queued.count_address_or_queue_word;
 }
 
-/* chip_renderEntryAndDecrementCounter_801E8CC(r0 = entry code, r1, r2, r3, r5 = object) */
+/* chip_renderEntryAndDecrementCounter_801E8CC(r0 = entry code, r1, r2, r3, r5 = object) -> r3 */
 Next chip_renderEntryAndDecrementCounter_801E8CC(void) {
-    u32 caller_r4 = R4;
-    adjust_object_after_render(R0, R1, R2, R3, R5);
-    R4 =
-        caller_r4; /* register form: the callee wrapper leaves guest r4 at 0; the original's pop {r4} restores the caller's value, which only a guest-register write can do */
+    u32 caller_r4 = R4, object = R5, held_a = R6, held_b = R7;
+    R3 = adjust_object_after_render(R0, R1, R2, R3, G(Rec_render_list_entry_chip, object));
+    R4 = caller_r4;
+    R5 = object;
+    R6 = held_a;
+    R7 = held_b;
     RETURN_TO_CALLER();
 }
 

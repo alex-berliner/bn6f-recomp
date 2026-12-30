@@ -138,6 +138,18 @@ def helper_kind(text: str, functions=None, seen: tuple = ()) -> str | None:
     return kind
 
 
+def plain_choices(code: str) -> str:
+    """`set_or_kept(set, value, before)` of typed_calls.h, written out as the choice it is."""
+    while m := re.search(r"\bset_or_kept\(", code):
+        depth, i = 1, m.end()
+        while depth:
+            depth += {"(": 1, ")": -1}.get(code[i], 0)
+            i += 1
+        chosen, new, before = (paren(x.strip()) for x in split_top(code[m.end():i - 1], ","))
+        code = f"{code[:m.start()]}({chosen} ? {new} : {before}){code[i:]}"
+    return code
+
+
 def plain_saves(code: str) -> str:
     """CODE with each array or struct that only keeps registers as one local per value: `u32 saved[2] = { R4, R5 }; ... R5 = saved[1];`
     and `SavedRegs saved = { R4, G(Menu, R5) }; ... R5 = (u32)(uintptr_t)saved.menu;`. A struct counts only when its fields, in the
@@ -166,7 +178,7 @@ def read(name: str, text: str, functions=None) -> Adapter:
     """The adapter NAME from its body TEXT (`{ ... }`). FUNCTIONS: name -> the text of a function of its file (for what it
     calls after the typed function: helper_kind()), or None."""
     body = clean(text)
-    body = body[:1] + plain_saves(body[1:])
+    body = body[:1] + plain_saves(plain_choices(body[1:]))
     if not (body.startswith("{") and body.endswith("}")):
         raise Unread("no body")
     m = re.fullmatch(r"\{(.*?)\s*(?:RETURN_TO_CALLER\(\)|return DONE);\s*\}", body)

@@ -1440,10 +1440,7 @@ static u32 sum_code_table(const CodeEntryTable *table) {
     return sum;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 VerifyResult npc_verify_code_entry(Rec_npc_verify_code_entry_entry *entry, SubMenu *obj, u32 passthrough) {
-    /* the guest calls below take these registers from here */
-    R0 = (u32)(uintptr_t)entry;
     CodeEntryTable *table_a = (CodeEntryTable *)&unk_20270EC;
     CodeEntryTable *table_b = (CodeEntryTable *)&unk_202714C;
 

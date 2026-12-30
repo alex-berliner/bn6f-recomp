@@ -282,7 +282,8 @@ Direct calls (these win over rules 4, 5 and 7 and over the conventions about wra
    - Only the registers and flags under "outputs" of this function's contract matter to its callers. If one of them holds what a callee left, return
      that value from the typed function (a field of the callee's result, or the value it had before the call) and let the adapter write it
      after the call. Outputs that this function never gives a value and its callees leave alone need nothing.
-   - Name result fields and parameters for what they hold, never for a register.
+   - Name result fields and parameters for what they hold, never for a register or its role (leftover, kept_x, carried, caller_x, callee_x, held_x,
+     passthrough, unused, scratch, arg3, x_r2 are refused).
    - The BIOS services are C functions of bios.h, which every file includes. Use them in place of swi_call, SWI and GUEST_CALL(SWI_...),
      and never write the service out in C:
        BiosDivision bios_divide(s32 numerator, s32 denominator);   .quotient, .remainder, .magnitude (the quotient without its sign)
@@ -665,6 +666,21 @@ def loose_tables(code: str) -> list[str]:
     return out
 
 
+# A name that says which register held the value, or that nobody used it, and not what the value is.
+REGISTER_NAME = re.compile(
+    r"\b(?!Rec_|REG)(?:\w*leftovers?\w*|kept_?\w+|carried\w*|\w*scratch\w*|callee_\w+|caller_\w+|held_\w+|incoming_(?!difficulty|collision)\w+"
+    r"|saved_r\w*|saved_regs|\w*pass_?through\w*|pass_[a-i]|pass_(?:value|address|extra\w*|or_after)|unused_?\w*|entry_r\d+\w*|r\d+|arg_?\d+"
+    r"|handler_(?:arg|value)\w*|inherited\w*|ambient\w*|\w+_r\d+)\b", re.I)
+
+
+def register_names(code: str, old: str) -> list[str]:
+    """The REGISTER_NAMEs in the typed functions of CODE (not its adapters and call_ wrappers) that OLD has not."""
+    had = set(re.findall(r"\w+", old))
+    bodies = [m[0] for m in re.finditer(r"^(?![#}])(\S[^;{}]*?)\{.*?^\}[^\n]*$", code, re.M | re.S)
+              if not re.match(r"\s*(?:static\s+)?(?:inline\s+)?Next\b", m[1]) and not re.search(r"\bcall_\w+\(", m[1])]
+    return sorted({m[0] for b in bodies for m in REGISTER_NAME.finditer(b)} - had)
+
+
 def tricks(code: str, old: str) -> list[str]:
     """Ways around the idiomatic rule that north_star's criteria do not name: what CODE has and OLD (the part before) has not."""
     import lint
@@ -703,6 +719,9 @@ def tricks(code: str, old: str) -> list[str]:
             out.append(f"`{squash(m[0])}`: both sides of the choice are the same, so a value is missing here; pass the real one")
     if code.count("register form:") > old.count("register form:"):
         out.append("a new `register form` note: this rewrite may not add one")
+    if names := register_names(new, was):
+        out.append(f"{', '.join(names)}: names of a register's role; name each value for what it holds in the game (its struct field, the "
+                   "callee's parameter or result it is), and drop a parameter or field that no contract output and no callee needs")
     if re.search(r"\bunion\b", new) and not re.search(r"\bunion\b", was) and re.search(r"\bunion\b[^{]*\{[^}]*\*[^}]*\}", new):
         out.append("a union of a pointer and a number is a cast; give the field its type")
     if re.search(r"\bunion\b", new):

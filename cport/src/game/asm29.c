@@ -782,7 +782,7 @@ enum {
 /* Map-entry show/hide controller. If the entry's trigger flag is set, show the object: load and
  * set up its sprite, clear the entry's two event flags and run the map entry's update.
  * Otherwise set those two flags and free the map object. */
-static void update_entry(OverworldMapObject *object, Rec_update_entry_entry_addr *entry) {
+void update_entry(OverworldMapObject *object, Rec_update_entry_entry_addr *entry) {
     EventFlagByte trigger = story_flag_test(entry->unk_00);
 
     if ((trigger.value & trigger.mask) != 0) {
@@ -961,7 +961,7 @@ enum {
 /* Per-frame sprite update. If the current frame's parameters have FRAME_FLAG_EVENT set, raise the
  * event flag named in the record and mark the sprite as done. Then run the regular sprite update
  * and return its result. */
-static SpriteUpdateResult update_sprite_frame(OverworldMapObject *sprite, Rec_update_sprite_frame_record *record) {
+SpriteUpdateResult update_sprite_frame(OverworldMapObject *sprite, Rec_update_sprite_frame_record *record) {
     struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)sprite);
 
     if (frame.attr_flags & FRAME_FLAG_EVENT) {
@@ -1009,8 +1009,7 @@ enum {
     ROAR_END_SOUND = 0x99     /* roar ends */
 };
 
-static SpriteUpdateResult beast_roar_cutscene_tick(OverworldMapObject *obj,
-                                                   Rec_beast_roar_cutscene_tick_params *params) {
+SpriteUpdateResult beast_roar_cutscene_tick(OverworldMapObject *obj, Rec_beast_roar_cutscene_tick_params *params) {
     struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)obj);
 
     if (frame.attr_flags & ROAR_ANIM_DONE_MASK) {
@@ -3537,7 +3536,7 @@ Next sprite_initFromObject(void) {
 /* ── sprite_stepXYTowardTarget_80A5D80 ── */
 void copy_anim_target_from_object(Rec_copy_anim_target_from_object_sprite *sprite,
                                   Rec_copy_anim_target_from_object_object *object);
-void update_anim_toward_target(Rec_update_anim_toward_target_object *object, u32 entry_r4);
+void update_anim_toward_target(Rec_update_anim_toward_target_object *object, u32 animContext);
 s32 check_z_coord_modifiers(u32 object);
 
 enum {
@@ -3568,9 +3567,7 @@ static u32 step_toward_target(u32 value, u32 target, bool *moved) {
 /* Steps the map object's X and Y toward their targets. If Y moved, the height is
  * re-derived from the Z-coordinate modifiers at the new position.
  * Returns 1 if either coordinate moved, else 0. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 sync_object_angles_inner(u32 animContext, OverworldMapObject *obj,
-                                    Rec_copy_anim_target_from_object_object *animSource) {
+u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_target_from_object_object *animSource) {
     u32 changed = 0;
     bool moved;
 
@@ -3599,22 +3596,14 @@ static u32 sync_object_angles_inner(u32 animContext, OverworldMapObject *obj,
     return changed;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_target_from_object_object *animSource) {
-    u32 kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R6 = (u32)(uintptr_t)animSource;
-    u32 closed_result = sync_object_angles_inner(animContext, obj, animSource);
-    R6 = kept_r6;
-    return closed_result;
-}
-
 /* sprite_stepXYTowardTarget_80A5D80(r4 = passed to the animation update, r5 = map object, r6 = animation target source) -> r0 = moved flag */
 Next sprite_stepXYTowardTarget_80A5D80(void) {
     u32 returnAddress = LR;
     u32 object = R5;
-    R0 = sync_object_angles(R4, G(OverworldMapObject, object), G(Rec_copy_anim_target_from_object_object, R6));
+    u32 animSource = R6;
+    R0 = sync_object_angles(R4, G(OverworldMapObject, object), G(Rec_copy_anim_target_from_object_object, animSource));
     R5 = object;
+    R6 = animSource;
     LR = returnAddress;
     RETURN_TO_CALLER();
 }
@@ -7663,30 +7652,47 @@ Next ow_freeMapObject(void) {
 }
 
 /* ── battleObject_dispatchOnSubtype_80A781C ── */
-/* Table of per-subtype setup routines. The original indexes it by the byte
- * subtype (not by word), so each lookup reads a word at table + subtype. */
+/* Per-state setup of a Beast Out sprite object. The object's state byte is a byte
+ * offset into the three-entry handler table. */
 
-/* Calls the setup routine at a thumb code address. The routine works on the
- * current battle object and returns to us. */
-static void call_subtype_handler(
-    u32 handler_address) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler_address);
-}
+enum {
+    STATE_SETUP_FALZAR = 0,       /* set up the Falzar Beast Out sprite */
+    STATE_SETUP_BEAST_SPRITE = 4, /* set up the Beast Out effect sprite */
+    STATE_FREE_MAP_OBJECT = 8     /* free the overworld map object */
+};
 
-/* Looks up the setup routine for this object's state and runs it. */
-static void dispatch_on_subtype(BattleObject *object) {
-    u8 subtype = object->CurState;
-    u32 handler_address = off_80A7830[subtype / sizeof(*off_80A7830)]; /* ROM handler table indexed by byte */
-    call_subtype_handler(handler_address);
+u32 setup_beast_out_falzar(OverworldMapObject *sprite);
+BeastOutSpriteSetup setup_beast_out_sprite(OverworldMapObject *sprite);
+UnscalableResult free_map_object_handler(OverworldMapObject *map_object);
+
+/* Runs the setup routine for this object's state. Returns the sprite flags the
+ * routine leaves, or the value passed in when it leaves none. */
+static u32 dispatch_on_subtype(BattleObject *object, u32 flags) {
+    OverworldMapObject *map_object = (OverworldMapObject *)object;
+
+    switch (object->CurState) {
+    case STATE_SETUP_FALZAR:
+        flags = setup_beast_out_falzar(map_object);
+        break;
+    case STATE_SETUP_BEAST_SPRITE:
+        flags = setup_beast_out_sprite(map_object).flags;
+        break;
+    case STATE_FREE_MAP_OBJECT:
+        free_map_object_handler(map_object);
+        break;
+    default:
+        break; /* past the handler table: never happens */
+    }
+    return flags;
 }
 
 /* battleObject_dispatchOnSubtype_80A781C: 080A781C-080A783C THUMB
  *   inputs:  r5 r10 lr
- *   outputs: r2 r4 r5 r6 r10 r11
- *   clobbers (unused by callers): nz c v r0 r1 r3 r7 r8 r9 r12 lr
+ *   outputs: r4 r5 r6 r10 r11
+ *   clobbers (unused by callers): nz c v r0 r1 r3 r7 r8 r9 r12 lr r2
  *   preserved: - */
 Next battleObject_dispatchOnSubtype_80A781C(void) {
-    dispatch_on_subtype(G(BattleObject, R5));
+    R4 = dispatch_on_subtype(G(BattleObject, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -13182,8 +13188,7 @@ enum {
 /* While the overworld player is near the cybercrow, count its timer down and
  * switch to the next action when it runs out. If the player is out of range,
  * set a new random timer instead. */
-static void cybercrow_countdown_near_player(OverworldMapObject *crow,
-                                            Rec_cybercrow_countdown_near_player_state *state) {
+void cybercrow_countdown_near_player(OverworldMapObject *crow, Rec_cybercrow_countdown_near_player_state *state) {
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     u32 player_y = player->Y;
@@ -15009,12 +15014,6 @@ Next weatherMapObjectStateDispatch_80A9430(void) {
 /* ── owMapObject_mrWeatherInit_80A9458 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline u32 call_sprite_load_owMapObject_mrWeatherInit_80A9458(u32 flags2, u32 category, u32 index,
-                                                                     ObjectHeader *r5) {
-    load_object_sprite_sprite_load(flags2, category, index, (ObjectHeader *)(r5));
-    return (u32)(uintptr_t)((ObjectHeader *)(r5));
-}
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
@@ -15024,11 +15023,6 @@ static inline void call_sprite_setAnimation_owMapObject_mrWeatherInit_80A9458(u3
 }
 
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_owMapObject_mrWeatherInit_80A9458(ObjectHeader *object) {
-    load_sprite_animation_data_sprite_loadAnimationData(object);
-    return (u32)(uintptr_t)object;
-}
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 /* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
@@ -15061,17 +15055,7 @@ static inline void call_sprite_hasShadow_owMapObject_mrWeatherInit_80A9458(Objec
     set_sprite_shadow_flags(object);
 }
 
-typedef struct {
-    u32 r5, r6, r10, r11;
-} call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result_owMapObject_mrWeatherInit_80A9458;
-/* register form: generated wrapper: owMapObject_updateLayerPriorityForPlayerZ_80A95EC has no typed C interface yet */
-static inline call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result_owMapObject_mrWeatherInit_80A9458
-call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_owMapObject_mrWeatherInit_80A9458(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_updateLayerPriorityForPlayerZ_80A95EC);
-    return (call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result_owMapObject_mrWeatherInit_80A9458){R5, R6,
-                                                                                                             R10, R11};
-}
+void update_map_object_layer_priority(OverworldMapObject *object);
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 /* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
@@ -15107,65 +15091,79 @@ static inline void call_object_mrWeatherStep_80A94DC(OverworldMapObject *map_obj
     weather_step(map_object, object_index);
 }
 
+enum {
+    /* sprite of the Mr. Weather map object */
+    MR_WEATHER_SPRITE_LOAD_FLAGS = 0x80,
+    MR_WEATHER_SPRITE_CATEGORY = 0x1C,
+    MR_WEATHER_SPRITE_INDEX = 0x6B,
+    MR_WEATHER_SPRITE_PRIORITY = 2,
+
+    /* story flags, passed to the flag functions as two bytes */
+    MR_WEATHER_EVENT_FLAG_HIGH = 0x0B,
+    MR_WEATHER_CLEARED_FLAG_LOW = 0xFC,
+    MR_WEATHER_FREE_CHECK_FLAG_LOW = 0xFB,
+
+    /* states of this map object (the shared state names belong to other object types) */
+    MR_WEATHER_STATE_STEP = 4,
+    MR_WEATHER_STATE_FREE = 0x0C
+};
+
 /* Sets up a Mr. Weather map object: loads its sprite, copies its per-map
  * table row, clears and checks the event flags, then runs the object's
  * step function (or frees it when the flag condition is met).
- * object: the map object pointer (r5). step_arg: r6, passed to the step. */
+ * step_arg_record is passed on to the step. */
 void init_mrWeather_object(OverworldMapObject *object, Rec_mr_weather_proximity_trigger_menuState *step_arg_record) {
-    u32 step_arg = (uintptr_t)step_arg_record;
+    ObjectHeader *header = (ObjectHeader *)object;
     Rec_init_mrWeather_object_row *row;
     u32 palette;
     u32 has_shadow;
     bool event_set;
 
-    /* Mark the object as Mr. Weather before its sprite is loaded. */
-    object->Flags = 3;
+    /* Mark the object as active and visible before its sprite is loaded. */
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
     /* Load the sprite and set up its animation, shadow and priority. */
-    object = G(OverworldMapObject,
-               call_sprite_load_owMapObject_mrWeatherInit_80A9458(0x80, 0x1C, 0x6B, (ObjectHeader *)object));
-    call_sprite_setAnimation_owMapObject_mrWeatherInit_80A9458(0, ((ObjectHeader *)object));
-    object =
-        G(OverworldMapObject, call_sprite_loadAnimationData_owMapObject_mrWeatherInit_80A9458((ObjectHeader *)object));
-    call_sprite_noShadow_owMapObject_mrWeatherInit_80A9458(((ObjectHeader *)object));
-    call_sprite_setPriority_8002E14_owMapObject_mrWeatherInit_80A9458(2, (ObjectHeader *)object);
+    load_object_sprite_sprite_load(MR_WEATHER_SPRITE_LOAD_FLAGS, MR_WEATHER_SPRITE_CATEGORY, MR_WEATHER_SPRITE_INDEX,
+                                   header);
+    call_sprite_setAnimation_owMapObject_mrWeatherInit_80A9458(0, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    call_sprite_noShadow_owMapObject_mrWeatherInit_80A9458(header);
+    call_sprite_setPriority_8002E14_owMapObject_mrWeatherInit_80A9458(MR_WEATHER_SPRITE_PRIORITY, header);
 
     /* Copy this object's row from the per-map table. The 16-bit fields
      * are stored in the top half of each 32-bit word. */
-    row = call_map_getPerMapTableRowPtr_80A9570(G(BattleObject, object));
-    object->X = (u32)row->unk_00 << 16;
-    object->Y = (u32)row->unk_02 << 16;
-    object->Z = (u32)row->unk_04 << 16;
+    row = call_map_getPerMapTableRowPtr_80A9570((BattleObject *)object);
+    object->X = row->unk_00 << 16;
+    object->Y = row->unk_02 << 16;
+    object->Z = row->unk_04 << 16;
     palette = row->unk_07;
     object->Param1 = palette;
-    call_sprite_setPalette_owMapObject_mrWeatherInit_80A9458(palette, (ObjectHeader *)object);
+    call_sprite_setPalette_owMapObject_mrWeatherInit_80A9458(palette, header);
 
     /* A nonzero shadow flag adds a shadow and updates the layer priority. */
     has_shadow = row->unk_06;
     object->Param4 = has_shadow;
     if (has_shadow != 0) {
-        call_sprite_hasShadow_owMapObject_mrWeatherInit_80A9458(((ObjectHeader *)object));
-        call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result_owMapObject_mrWeatherInit_80A9458 layer =
-            call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_owMapObject_mrWeatherInit_80A9458(
-                (u32)(uintptr_t)object);
-        object = G(OverworldMapObject, layer.r5);
-        step_arg = layer.r6;
+        call_sprite_hasShadow_owMapObject_mrWeatherInit_80A9458(header);
+        update_map_object_layer_priority(object);
     }
 
-    /* Clear event flag BFC and reset the timer at +0x24. */
-    call_ClearEventFlagFromImmediate_owMapObject_mrWeatherInit_80A9458(0x0B, 0xFC);
+    /* Clear event flag BFC and reset the timer. */
+    call_ClearEventFlagFromImmediate_owMapObject_mrWeatherInit_80A9458(MR_WEATHER_EVENT_FLAG_HIGH,
+                                                                       MR_WEATHER_CLEARED_FLAG_LOW);
     object->Timer = 0;
 
-    /* If flag BFB is set and the check at owMapObject_mrWeatherReadEventFlag_80A9628 fails, free the
-     * object (state 0x0C). Otherwise enter the step state (4). */
-    event_set = !call_TestEventFlagFromImmediate_owMapObject_mrWeatherInit_80A9458(0x0B, 0xFB);
+    /* If flag BFB is set and the object's own flag check says so, free the
+     * object. Otherwise enter the step state. */
+    event_set = !call_TestEventFlagFromImmediate_owMapObject_mrWeatherInit_80A9458(MR_WEATHER_EVENT_FLAG_HIGH,
+                                                                                   MR_WEATHER_FREE_CHECK_FLAG_LOW);
     if (event_set && !call_sub_80A9628(object)) {
-        object->CurState = 0x0C;
+        object->CurState = MR_WEATHER_STATE_FREE;
         call_owMapObject_freeThunk_owMapObject_mrWeatherInit_80A9458(object);
         return;
     }
-    object->CurState = 4;
-    call_object_mrWeatherStep_80A94DC(object, G(Rec_mr_weather_proximity_trigger_menuState, step_arg));
+    object->CurState = MR_WEATHER_STATE_STEP;
+    call_object_mrWeatherStep_80A94DC(object, step_arg_record);
 }
 
 /* owMapObject_mrWeatherInit_80A9458 (0x080A9458). Inputs: r5 = object, r6 = step arg.

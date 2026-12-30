@@ -2982,16 +2982,6 @@ ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* The shop menu's fields used by the dialog choice; layout as this function uses it. */
-typedef struct {
-    u8 State;
-    u8 NextState;
-    u8 pad_02[4];
-    u8 ScriptIndex;
-    u8 pad_07[6];
-    u8 unk_0D;
-    u8 pad_0E[0x16];
-    u16 *DescriptionArchive;
-} ShopDialogMenu;
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -3020,7 +3010,7 @@ enum {
 
 /* Handle the shop's dialog choice. Once the chatbox reports a choice, record the chosen option as an
  * event flag, mark the menu, enter its next state and run the follow-up text script. */
-static void shopBuyMenu_applyDialogChoice(ShopDialogMenu *menu) {
+void shopBuyMenu_applyDialogChoice(ShopDialogMenu *menu) {
     shop_buy_menu_update_frame((ShopBuyMenuState *)menu);
 
     /* True means the choice-ready flag is clear: nothing more to do. */
@@ -3060,20 +3050,6 @@ void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Shop menu state, layout as this function uses it */
-typedef struct {
-    u8 State; /* 0x00: current menu state */
-    u8 pad_01[3];
-    u8 ShopIndex; /* 0x04 */
-    u8 pad_05[8];
-    u8 unk_0D; /* 0x0D: set to 0xFF after a purchase */
-    u8 pad_0E[4];
-    u16 ItemCount; /* 0x12: entries in the filtered item list */
-    u8 pad_14[0xC];
-    Rec_confirm_shop_purchase_item *SelectedItem; /* 0x20: highlighted shop entry (tag, item id, chip code) */
-    u16 *TextArchive;                             /* 0x24: shopkeeper's text scripts */
-    u32 MoneyBackup;                              /* 0x28: scrambled value from before the purchase */
-    u32 Money;                                    /* 0x2C: scrambled counter paid from */
-} ShopPurchaseMenu;
 
 enum {
     CHATBOX_WAIT_FLAG_shopBuyMenu_confirmPurchase = 8, /* chatbox flag that lets the purchase go ahead */

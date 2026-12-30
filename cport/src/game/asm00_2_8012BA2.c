@@ -7225,10 +7225,7 @@ static u32 run_turn_open_setup(BattleObject *object, u32 init_arg, bool skip_ai_
 
 /* Reset the battle object for a new turn, then run the turn-open setup,
  * including the AI data init. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 u32 open_battle_turn(BattleObject *object, u32 init_arg, u32 reset_arg) {
-    /* the guest calls below take these registers from here */
-    R4 = init_arg;
     bool skip_ai_init = false;
     begin_turn_reset_object(object, reset_arg, skip_ai_init);
     return run_turn_open_setup(object, init_arg, skip_ai_init);
@@ -15249,18 +15246,7 @@ static inline void call_PlaySoundEffect_battle_initBurrowedPhase(u32 sound_id, u
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_sprite_setColorShader_result_battle_initBurrowedPhase;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result_battle_initBurrowedPhase
-call_sprite_setColorShader_battle_initBurrowedPhase(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result_battle_initBurrowedPhase){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
 
 void set_invulnerable_time_object_setInvulnerableTime(BattleObject *obj, u16 frames);
 /* generated wrapper: object_setInvulnerableTime calls its typed function set_invulnerable_time_object_setInvulnerableTime directly (C values, no guest registers) */
@@ -15268,43 +15254,30 @@ static inline void call_object_setInvulnerableTime_battle_initBurrowedPhase(u32 
     set_invulnerable_time_object_setInvulnerableTime(obj, (u16)frames);
 }
 
-typedef struct {
-    ObjectHeader *r0;
-    u32 r3, r4, r5, r6, r7;
-    bool c, v;
-} call_spawn_t1_0x0_EffectObject_result_battle_initBurrowedPhase;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_initBurrowedPhase
-call_spawn_t1_0x0_EffectObject_battle_initBurrowedPhase(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_initBurrowedPhase){
-        G(ObjectHeader, R0), R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
-/* Object-header flag bits: the burrow start clears bit 0x02 on the object, and
- * the spawned burrow effect gets bit 0x04 set so it is marked as an effect. */
+/* Object-header flag bit that the burrow start clears on the object. */
 #define OBJ_FLAG_CLEAR_ON_BURROW 0x02
-#define OBJ_FLAG_MARK_EFFECT     0x04
 
-#define PHASE_BURROWED      4      /* burrowed phase id (CurPhase and PhaseInitialized) */
-#define SFX_BURROW_START    0x94   /* sound effect played when burrowing begins */
-#define BURROW_TIMER_A      0x14   /* first phase timer (20) */
-#define BURROW_TIMER_B      0x1E   /* second phase timer (30) */
-#define SHADER_WHITE_FLASH  0x7FFF /* BGR555 white, sprite color shader */
-#define INVULNERABLE_MAX    0xFFFF /* invulnerability duration, maximum */
-#define SPAWN_PARAMS_OFFSET 0x34   /* three-word spawn parameter block in the object */
-#define EFFECT_KIND_BURROW  6      /* effect type passed to the spawner */
+#define PHASE_BURROWED     4      /* burrowed phase id (CurPhase and PhaseInitialized) */
+#define SFX_BURROW_START   0x94   /* sound effect played when burrowing begins */
+#define BURROW_TIMER_A     0x14   /* first phase timer (20) */
+#define BURROW_TIMER_B     0x1E   /* second phase timer (30) */
+#define SHADER_WHITE_FLASH 0x7FFF /* BGR555 white, sprite color shader */
+#define INVULNERABLE_MAX   0xFFFF /* invulnerability duration, maximum */
+#define EFFECT_KIND_BURROW 6      /* effect type passed to the spawner */
 
-/* Starts the burrowed phase for battle object `obj`. */
-u32 start_burrowed_phase(BattleObject *obj) {
-    u32 panel_x, panel_y, effect_flags;
+typedef struct {
+    u32 effect_flags; /* flags of the spawned burrow effect */
+    u32 spawn_z;      /* height the effect was spawned at */
+} BurrowResult;
+
+/* Puts battle object `obj` into the burrowed phase and spawns the burrow effect on it. */
+static BurrowResult enter_burrowed_phase(BattleObject *obj) {
+    u32 panel_x, panel_y, spawn_x, spawn_y;
     u32 reserve;
-    call_spawn_t1_0x0_EffectObject_result_battle_initBurrowedPhase effect;
-    Rec_start_burrowed_phase_spawn *spawn;
+    BattleObject *effect;
+    BurrowResult result;
 
     /* Clear the burrow bit and make the future panel the current panel. */
     obj->Flags = obj->Flags & ~OBJ_FLAG_CLEAR_ON_BURROW;
@@ -15323,22 +15296,32 @@ u32 start_burrowed_phase(BattleObject *obj) {
     /* Set the phase timers, flash the sprite, and make the object invulnerable. */
     obj->Timer = BURROW_TIMER_A;
     obj->Timer2 = BURROW_TIMER_B;
-    call_sprite_setColorShader_battle_initBurrowedPhase(SHADER_WHITE_FLASH, (u32)(uintptr_t)obj);
+    set_color_shader(SHADER_WHITE_FLASH, (ObjectHeader *)obj);
     call_object_setInvulnerableTime_battle_initBurrowedPhase(INVULNERABLE_MAX, obj);
 
-    /* Spawn the burrow effect from the object's spawn parameters and mark it as an effect. */
-    spawn = G(Rec_start_burrowed_phase_spawn, (u32)(uintptr_t)obj + SPAWN_PARAMS_OFFSET);
-    effect = call_spawn_t1_0x0_EffectObject_battle_initBurrowedPhase(spawn->unk_00, spawn->unk_04, spawn->unk_08,
-                                                                     EFFECT_KIND_BURROW);
-    effect_flags = effect.r0->Flags | OBJ_FLAG_MARK_EFFECT;
-    effect.r0->Flags = effect_flags;
+    /* Spawn the burrow effect at the object's position and set its pause-update flag. */
+    spawn_x = obj->XCoord;
+    spawn_y = obj->YCoord;
+    result.spawn_z = obj->ZCoord;
+    effect = spawn_effect_object_0(spawn_x, spawn_y, result.spawn_z, EFFECT_KIND_BURROW);
+    result.effect_flags = effect->Flags | OBJECT_FLAG_PAUSE_UPDATE;
+    effect->Flags = result.effect_flags;
 
     obj->CurPhase = PHASE_BURROWED;
-    return effect_flags;
+    return result;
+}
+
+/* Starts the burrowed phase for battle object `obj`; returns the burrow effect's flags. */
+u32 start_burrowed_phase(BattleObject *obj) {
+    return enter_burrowed_phase(obj).effect_flags;
 }
 
 Next battle_initBurrowedPhase(void) {
-    R1 = start_burrowed_phase(G(BattleObject, R5));
+    u32 object = R5;
+    BurrowResult result = enter_burrowed_phase(G(BattleObject, object));
+    R1 = result.effect_flags;
+    R3 = result.spawn_z;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

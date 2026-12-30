@@ -523,24 +523,8 @@ static inline void call_npc_nonCutsceneMovementInit_809E704(OverworldNPCObject *
     start_npc_walk_step(npc);
 }
 
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool v;
-} call_checkZCoordModifiers_8031612_result_npc_nonCutsceneMovementUpdate_809E7D8;
-/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result_npc_nonCutsceneMovementUpdate_809E7D8
-call_checkZCoordModifiers_8031612_npc_nonCutsceneMovementUpdate_809E7D8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result_npc_nonCutsceneMovementUpdate_809E7D8){
-        R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: npc_rebuildInteractionArea_809F5B0 has no typed C interface yet */
-static inline void call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_rebuildInteractionArea_809F5B0);
-}
+s32 check_z_coord_modifiers(u32 object);
+u32 refresh_npc_interaction_area(OverworldNPCObject *npc, u32 z_radius_reach);
 
 /* The assembly builds this mask as OW_NPC_UNK_FLAGS_60_0x20 << 4. NPCs with it set keep their Z. */
 #define NPC_FLAGS_60_KEEP_Z (OW_NPC_UNK_FLAGS_60_0x20 << 4)
@@ -554,13 +538,11 @@ static inline u32 call_check_npc_blocked(OverworldNPCObject *npc) {
 /* The current step's frames have run out: land exactly on its target, then
  * start the next step or end the walk. */
 static void finish_npc_step(OverworldNPCObject *npc) {
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_X, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextYBackup));
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Y, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Unk_74));
+    /* positions are copied as whole 32-bit words */
+    *(u32 *)&npc->X = npc->NextYBackup;
+    *(u32 *)&npc->Y = npc->Unk_74;
 
-    u32 steps_left = LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDistance) - 1;
-    ST8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDistance, steps_left);
-
-    if (steps_left == 0) {
+    if (--npc->MovementDistance == 0) {
         call_npc_enableScript0x19_809f516_npc_nonCutsceneMovementUpdate_809E7D8(npc); /* walk finished */
     } else {
         call_npc_nonCutsceneMovementInit_809E704(npc); /* next step */
@@ -569,52 +551,45 @@ static void finish_npc_step(OverworldNPCObject *npc) {
 
 /* Advance Next* by one frame's movement and, unless the NPC keeps its own Z,
  * put it at the ground height found there. */
-static void advance_npc_target(u32 npc) {
-    u32 next_x = LD32(npc + oOverworldNPCObject_NextX) + LD32(npc + oOverworldNPCObject_DeltaX);
-    ST32(npc + oOverworldNPCObject_NextX, next_x);
-    u32 next_y = LD32(npc + oOverworldNPCObject_NextY) + LD32(npc + oOverworldNPCObject_DeltaY);
-    ST32(npc + oOverworldNPCObject_NextY, next_y);
+static void advance_npc_target(OverworldNPCObject *npc) {
+    npc->NextX += npc->DeltaX;
+    npc->NextY += npc->DeltaY;
 
-    if (!(LD32(npc + oOverworldNPCObject_UnkFlags_60) & NPC_FLAGS_60_KEEP_Z)) {
-        u32 ground =
-            call_checkZCoordModifiers_8031612_npc_nonCutsceneMovementUpdate_809E7D8(npc + oOverworldNPCObject_Coords)
-                .r0;
+    if (!(npc->UnkFlags_60 & NPC_FLAGS_60_KEEP_Z)) {
+        u32 ground = check_z_coord_modifiers((uintptr_t)&npc->Coords);
         u32 z = ground << 16;
-        ST32(npc + oOverworldNPCObject_Z, z);
-        ST32(npc + oOverworldNPCObject_NextZ, z);
+        *(u32 *)&npc->Z = z;
+        npc->NextZ = z;
     }
 }
 
 /* Per-frame update of a walking NPC outside cutscenes. A blocked NPC does not
  * move this frame; NPCs with collision disabled are never checked for that. */
-static void update_npc_walk(OverworldNPCObject *npc) {
-    u32 flags60 = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_UnkFlags_60);
-    if (!(flags60 & OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10)) {
+static void update_npc_walk(OverworldNPCObject *npc, u32 z_radius_reach) {
+    if (!(npc->UnkFlags_60 & OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10)) {
         if (call_check_npc_blocked(npc) != 0) {
-            call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8((u32)(uintptr_t)npc);
+            refresh_npc_interaction_area(npc, z_radius_reach);
             return;
         }
     }
 
     /* Move to the position prepared last frame. */
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_X, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextX));
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Y, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextY));
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextZ));
+    *(u32 *)&npc->X = npc->NextX;
+    *(u32 *)&npc->Y = npc->NextY;
+    *(u32 *)&npc->Z = npc->NextZ;
 
-    u32 frames_left = LD16((u32)(uintptr_t)npc + oOverworldNPCObject_Timer) - 1;
-    ST16((u32)(uintptr_t)npc + oOverworldNPCObject_Timer, frames_left);
-    if (frames_left == 0) {
+    if (--npc->Timer == 0) {
         finish_npc_step(npc);
         return;
     }
 
-    advance_npc_target((u32)(uintptr_t)npc);
-    call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8((u32)(uintptr_t)npc);
+    advance_npc_target(npc);
+    refresh_npc_interaction_area(npc, z_radius_reach);
 }
 
 /* npc_nonCutsceneMovementUpdate_809E7D8(r5 = NPC object) */
 Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
-    update_npc_walk(G(OverworldNPCObject, R5));
+    update_npc_walk(G(OverworldNPCObject, R5), R2);
     RETURN_TO_CALLER();
 }
 

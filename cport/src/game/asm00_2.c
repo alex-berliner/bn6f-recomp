@@ -3077,62 +3077,38 @@ Next battleObject_setCollisionFlag40000_800F898(void) {
 }
 
 /* ── battleObject_setFlag8000AndAllianceFlag2_800F8B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2;
-    BattleObject *r5;
-    bool c;
-} call_battleObject_setCollisionFlag8000_800F884_result_sub_800F8B0;
-/* register form: generated wrapper: battleObject_setCollisionFlag8000_800F884 has no typed C interface yet */
-static inline call_battleObject_setCollisionFlag8000_800F884_result_sub_800F8B0
-call_battleObject_setCollisionFlag8000_800F884_sub_800F8B0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_setCollisionFlag8000_800F884);
-    return (call_battleObject_setCollisionFlag8000_800F884_result_sub_800F8B0){R1, R2, G(BattleObject, R5),
-                                                                               CARRY_FLAG()};
-}
+/* callees */
+SetCollisionFlagResult set_collision_flag_8000(BattleObject *object, u32 collisionData, u32 flags2);
+ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 
-typedef struct {
-    u32 r1, r2;
-} call_object_setFlag2_result_sub_800F8B0;
-/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
-static inline call_object_setFlag2_result_sub_800F8B0 call_object_setFlag2_sub_800F8B0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag2);
-    return (call_object_setFlag2_result_sub_800F8B0){R1, R2};
-}
+/* "flags 2" bit for alliance 0; shifted left by the flagging object's alliance */
+#define ALLIANCE_FLAG2_BASE 0x100000u
 
-#define COLLISION_DATA_PTR_OFFSET 0x54
-#define ALLIANCE_FLAG_BASE        0x100000u
-
-/* Set collision flag 0x8000 on the target object. If the target then has a
- * non-null pointer at +0x54, also set object flag 0x100000 shifted by the
- * caller object's alliance on it.
- * The target must already be the current object (r5) on entry.
- * Returns caller_object, which becomes the current object again afterwards. */
-u32 flag_target_for_alliance(u32 target, Rec_flag_target_for_alliance_caller_object *caller_object) {
-    BattleObject *current;
-
-    if (target == 0) {
-        return (u32)(uintptr_t)caller_object;
+/* Set collision flag 0x8000 on the target object. If the target has collision data,
+ * also set its "flags 2" bit for the caller object's alliance.
+ * Returns the target's collision data address when that bit was set, else
+ * previous_value unchanged. */
+static u32 flag_target_for_alliance(BattleObject *target, const BattleObject *caller, u32 previous_value) {
+    if (target == NULL) {
+        return previous_value;
     }
 
-    current = call_battleObject_setCollisionFlag8000_800F884_sub_800F8B0(target).r5;
+    /* the two zeros are only handed back by the callee, and its result is not used */
+    set_collision_flag_8000(target, 0, 0);
 
-    if ((u32)(uintptr_t)current->CollisionDataPtr != 0) {
-        u8 alliance = caller_object->Alliance;
-        call_object_setFlag2_sub_800F8B0(ALLIANCE_FLAG_BASE << alliance, (u32)(uintptr_t)current);
+    if (target->CollisionDataPtr == NULL) {
+        return previous_value;
     }
 
-    return (u32)(uintptr_t)caller_object;
+    ObjectFlags2Update update = object_setFlag2_update(ALLIANCE_FLAG2_BASE << caller->Alliance, target);
+    return (uintptr_t)update.collisionData;
 }
 
-/* battleObject_setFlag8000AndAllianceFlag2_800F8B0(r0 = target object, r5 = caller object) */
+/* battleObject_setFlag8000AndAllianceFlag2_800F8B0(r0 = target object, r5 = caller object) -> r1 */
 Next battleObject_setFlag8000AndAllianceFlag2_800F8B0(void) {
-    u32 caller_object = R5;
-    R5 = R0; /* the target is the current object while it is being flagged */
-    R5 = flag_target_for_alliance(R0, G(Rec_flag_target_for_alliance_caller_object, caller_object));
+    u32 saved_r5 = R5;
+    R1 = flag_target_for_alliance(G(BattleObject, R0), G(BattleObject, R5), R1);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3607,8 +3583,9 @@ enum {
 
 /* Spawn an object on the panel in front of the owner, then scan the front panels
  * using the owner's alliance stats. Returns what the front panel scan finds. */
-static front_scan_result spawn_object_on_front_panel(u32 attack_boost, u32 damage, u32 spawn_param, u32 spawn_offset,
-                                                     BattleObject *owner) {
+front_scan_result spawn_object_on_front_panel_battle_SpawnObjectOnFrontPanel_800FAAC(u32 attack_boost, u32 damage,
+                                                                                     u32 spawn_param, u32 spawn_offset,
+                                                                                     BattleObject *owner) {
     /* Panel position = facing offset + panel X, and panel Y. */
     u32 front_direction = call_object_getFrontDirection(owner);
     u32 spawn_x = front_direction + owner->PanelX;
@@ -3628,7 +3605,8 @@ static front_scan_result spawn_object_on_front_panel(u32 attack_boost, u32 damag
  * so they are kept across the typed call. */
 Next battle_SpawnObjectOnFrontPanel_800FAAC(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    front_scan_result res = spawn_object_on_front_panel(R0, R1, R2, R3, G(BattleObject, R5));
+    front_scan_result res =
+        spawn_object_on_front_panel_battle_SpawnObjectOnFrontPanel_800FAAC(R0, R1, R2, R3, G(BattleObject, R5));
     R0 = res.table_byte, R1 = res.index, R2 = FRONT_SCAN_COLUMN_STRIDE_battle_SpawnObjectOnFrontPanel_800FAAC,
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -10202,8 +10180,8 @@ enum {
  * of a helper to spawn for the owner object.
  * Returns which object is current afterwards: a mode handler may switch to another one,
  * while a helper spawn always keeps the caller's. */
-static u32 dispatch_mode_or_spawn_helper(u32 selector, u32 mode_value, u32 helper_arg, u32 spawn_z,
-                                         BattleObject *object, u32 owner) {
+u32 dispatch_mode_or_spawn_helper(u32 selector, u32 mode_value, u32 helper_arg, u32 spawn_z, BattleObject *object,
+                                  u32 owner) {
     if (selector == 0) {
         dispatch_mode_dispatchMode_8011268(mode_value, spawn_z, object);
         return OBJECT_FROM_CALLEE;

@@ -6275,42 +6275,34 @@ Next ai_computeDiveDuration(void) {
 }
 
 /* ── ai_clearCollisionAndRunAi_810FD70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_sub_810FD70(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
-
-/* register form: generated wrapper: battleObject_initAndRunAI_8016B02 has no typed C interface yet */
-static inline void call_battleObject_initAndRunAI_8016B02_sub_810FD70(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battleObject_initAndRunAI_8016B02);
-}
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+AiInitResult battleObject_initAndRunAI(BattleObject *obj, u32 aiData, u32 attackVars, u32 collisionData);
 
 /* Collision flags that make the object drop its collision region. */
 #define COLLISION_FLAGS_CLEAR_REGION 0xC000000
 
+enum {
+    AI_RUNNER_GATE_FLAG = 0x800 /* object flag the AI runner tests last; its mask is left behind for the caller */
+};
+
 /* Per-frame update of a battle object: if it was hit by something carrying one of
- * the flags above, remove its collision region, then run its AI as usual.
- * All output registers and flags are those left by the AI call. */
-static void clear_region_on_hit_and_run_ai(u32 r4, BattleObject *object, u32 r7, u32 r8) {
-    CollisionData *collision = object->CollisionDataPtr;
-    u32 hitFlags = collision->FlagsFromCollision;
+ * the flags above, remove its collision region, then run its AI as usual. */
+static AiInitResult clear_region_on_hit_and_run_ai(BattleObject *object, u32 aiData, u32 attackVars,
+                                                   u32 collisionData) {
+    u32 hitFlags = object->CollisionDataPtr->FlagsFromCollision;
 
     if (hitFlags & COLLISION_FLAGS_CLEAR_REGION) {
-        call_object_clearCollisionRegion_sub_810FD70((uintptr_t)object);
+        clear_collision_region_object_clearCollisionRegion(object);
     }
 
-    call_battleObject_initAndRunAI_8016B02_sub_810FD70(r4, (uintptr_t)object, r7, r8);
+    return battleObject_initAndRunAI(object, aiData, attackVars, collisionData);
 }
 
 /* ai_clearCollisionAndRunAi_810FD70(r5 = battle object; r4, r7, r8 passed on to the AI runner) */
 Next ai_clearCollisionAndRunAi_810FD70(void) {
-    clear_region_on_hit_and_run_ai(R4, G(BattleObject, R5), R7, R8);
+    AiInitResult res = clear_region_on_hit_and_run_ai(G(BattleObject, R5), R4, R7, R8);
+    R1 = AI_RUNNER_GATE_FLAG;
+    R5 = (u32)(uintptr_t)res.objectAddr;
     RETURN_TO_CALLER();
 }
 
@@ -7203,34 +7195,27 @@ Next battle_pickRandomPanelFromOffsetList(void) {
 }
 
 /* ── battle_initCloneChild ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-    bool z, n, c, v;
-} call_battle_spawnLinkedChild2E_result;
-/* register form: generated wrapper: battle_spawnLinkedChild2E has no typed C interface yet */
-static inline call_battle_spawnLinkedChild2E_result call_battle_spawnLinkedChild2E(u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                                   u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_spawnLinkedChild2E);
-    return (call_battle_spawnLinkedChild2E_result){R0, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+LinkedChild2ESpawn spawn_linked_child_battle_spawnLinkedChild2E(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
+
+enum {
+    CLONE_FLAG_VAR = 29,     /* extra var byte cleared on setup */
+    CLONE_VERSION_VAR = 30,  /* extra var byte holding the AI data version */
+    CHILD_SPAWN_Y_ARG = 0x65 /* second spawn argument of the linked child */
+};
 
 /* battle_initCloneChild: sets up a clone object's extra vars and spawn fields
  * from its panel position and AI data, then spawns the linked child and keeps
- * the child's result in ExtraVars+8.
- * linkArg3/linkArg4 are the caller's r3/r4, passed through to the spawn call. */
-static void init_clone_child(BattleObject *obj, u32 linkArg3, u32 linkArg4) {
-    u32 panelX, panelY, aiVersion, childResult;
+ * the child's pointer in ExtraWord68.
+ * spawnZ and spawnParams are the caller's values, passed through to the spawn call.
+ * Returns what the spawn leaves besides the child (Z coordinate, or pool end if full). */
+static u32 init_clone_child(BattleObject *obj, u32 spawnZ, u32 spawnParams) {
+    u32 panelX, panelY, aiVersion;
+    LinkedChild2ESpawn spawn;
 
-    /* Clear the extra vars and the flag byte at +0x7D. */
+    /* Clear the extra vars and the clone's flag byte. */
     obj->ExtraWord60 = 0;
     obj->ExtraWord70 = 0;
-    obj->ExtraVars[29] = 0;
+    obj->ExtraVars[CLONE_FLAG_VAR] = 0;
 
     /* Copy the panel position into the clone's own fields. Read both first. */
     panelX = obj->PanelX;
@@ -7239,18 +7224,21 @@ static void init_clone_child(BattleObject *obj, u32 linkArg3, u32 linkArg4) {
     obj->ExtraByte65 = panelY;
     obj->ExtraByte66 = 0;
 
-    /* Store the AI data version byte at +0x7E. */
+    /* Keep the AI data version. */
     aiVersion = obj->AIDataPtr->Version_16;
-    obj->ExtraVars[30] = aiVersion;
+    obj->ExtraVars[CLONE_VERSION_VAR] = aiVersion;
 
-    /* Spawn the linked child: r1 = AI version, r2 = 0x65, r3/r4 as given, r5 = obj. */
-    childResult = call_battle_spawnLinkedChild2E(aiVersion, 0x65, linkArg3, linkArg4, (uintptr_t)obj).r0;
-    obj->ExtraWord68 = childResult;
+    /* Spawn the linked child and remember it. */
+    spawn = spawn_linked_child_battle_spawnLinkedChild2E(aiVersion, CHILD_SPAWN_Y_ARG, spawnZ, spawnParams, obj);
+    obj->ExtraWord68 = (uintptr_t)spawn.child;
+    return spawn.z_or_pool_end;
 }
 
 /* Thin adapter: the object is in r5, the spawn arguments are in r3 and r4. */
 Next battle_initCloneChild(void) {
-    init_clone_child(G(BattleObject, R5), R3, R4);
+    u32 saved_r5 = R5;
+    R3 = init_clone_child(G(BattleObject, R5), R3, R4);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -13951,10 +13939,6 @@ enum {
 
 /* What the setup hands back to its caller: `value`, plus the bits selected by `keep_mask`
  * of what starting an attack left behind. */
-typedef struct {
-    u32 value;
-    u32 keep_mask;
-} CombatInitResult;
 
 /* Shared tail of the preset and no-panel setups: step timer, first attack, wait script,
  * and the object's panel coordinates copied into its extra words. */
@@ -17435,61 +17419,26 @@ Next ai_8113038(void) {
 }
 
 /* ── battleObject_clearRelatedAndRunAI_81130E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_related_object1(BattleObject *battle_object_addr);
-/* generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 calls its typed function clear_related_object1 directly (C values, no guest registers) */
-static inline void call_sub_8113114(BattleObject *battle_object_addr) {
-    clear_related_object1(battle_object_addr);
+AiInitResult battleObject_initAndRunAI(BattleObject *obj, u32 aiData, u32 attackVars, u32 collisionData);
+
+enum {
+    AI_STEP_GATE_FLAG = 0x800 /* object flag bit the AI step tests; it is also left as a result */
+};
+
+/* Clear the battle object's first related-object pointer, then initialise it if needed and run its AI. */
+static AiInitResult clear_related_object_and_run_ai(BattleObject *obj, u32 ai_data, u32 attack_vars,
+                                                    u32 collision_data) {
+    clear_related_object1(obj);
+    return battleObject_initAndRunAI(obj, ai_data, attack_vars, collision_data);
 }
 
-typedef struct {
-    u32 result, out1, out2, out3, out4, ai_object, out6, out7, out8, out9, out10, out11, out12;
-    bool zero, negative, carry, overflow;
-} call_battleObject_initAndRunAI_8016B02_result;
-/* register form: generated wrapper: battleObject_initAndRunAI_8016B02 has no typed C interface yet */
-static inline call_battleObject_initAndRunAI_8016B02_result call_battleObject_initAndRunAI_8016B02(u32 object_addr,
-                                                                                                   u32 ai_object,
-                                                                                                   u32 ai_arg_a,
-                                                                                                   u32 ai_arg_b) {
-    R4 = object_addr;
-    R5 = ai_object;
-    R7 = ai_arg_a;
-    R8 = ai_arg_b;
-    GUEST_CALL(battleObject_initAndRunAI_8016B02);
-    return (call_battleObject_initAndRunAI_8016B02_result){R0,
-                                                           R1,
-                                                           R2,
-                                                           R3,
-                                                           R4,
-                                                           R5,
-                                                           R6,
-                                                           R7,
-                                                           R8,
-                                                           R9,
-                                                           R10,
-                                                           R11,
-                                                           R12,
-                                                           ZERO_FLAG(),
-                                                           NEGATIVE_FLAG(),
-                                                           CARRY_FLAG(),
-                                                           OVERFLOW_FLAG()};
-}
-
-/* Run the setup step, then initialise and run the battle object's AI.
- * Returns the AI object pointer that the AI step leaves, which the adapter writes to the output register.
- * The original passes the registers left by the setup step to the AI step. Assumes the setup step leaves
- * object_addr, ai_object, ai_arg_a and ai_arg_b as they were on entry, so the same values can be passed on. */
-static u32 run_battle_object_setup_and_ai(u32 object_addr, BattleObject *ai_object, u32 ai_arg_a, u32 ai_arg_b) {
-    call_sub_8113114(ai_object);
-    call_battleObject_initAndRunAI_8016B02_result ai =
-        call_battleObject_initAndRunAI_8016B02(object_addr, (uintptr_t)ai_object, ai_arg_a, ai_arg_b);
-    return ai.ai_object;
-}
-
-/* battleObject_clearRelatedAndRunAI_81130E4: the adapter writes back the object pointer the AI step leaves in
- * the output register; the other outputs are left as the callees leave them. */
+/* battleObject_clearRelatedAndRunAI_81130E4: the adapter writes the flag mask and the object pointer that the
+ * AI step leaves; the other outputs are left as the callees leave them. */
 Next battleObject_clearRelatedAndRunAI_81130E4(void) {
-    R5 = run_battle_object_setup_and_ai(R4, G(BattleObject, R5), R7, R8);
+    AiInitResult res = clear_related_object_and_run_ai(G(BattleObject, R5), R4, R7, R8);
+    R1 = AI_STEP_GATE_FLAG;
+    R5 = (u32)(uintptr_t)res.objectAddr;
     RETURN_TO_CALLER();
 }
 
@@ -35467,25 +35416,43 @@ Next table_getNextLinkedRecord_8118B98(void) {
 }
 
 /* ── battleObject_updateDispatcher_8118BA4 ── */
-static void call_panel_cursor_handler(
-    u32 handler, u32 stateOffset,
-    u32 submenu) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = stateOffset;
-    R6 = submenu;
-    GUEST_CALL_ADDR(handler);
-}
+SpriteUpdateResult init_panel_cursor(S2008450 *object, SubMenu *owner);
+SpriteUpdateResult battle_object_update_by_type_battleObject_updateByType_8118C2C(S2008450 *obj, SubMenu *type_ptr);
+void battleObject_clearSpriteScaleState(S2008450 *battle_object);
 
-static void update_panel_cursor(S2008450 *battleObject) {
-    /* The cursor state is a byte offset into the handler table. */
-    u8 stateOffset = battleObject->CurState;
-    u32 handler = off_8118BB8[stateOffset / sizeof(*off_8118BB8)];
+/* The cursor state is a byte offset into the handler table. */
+enum {
+    CURSOR_STATE_INIT = 0,
+    CURSOR_STATE_UPDATE = 4,
+    CURSOR_STATE_CLEAR_SCALE = 8,
+};
 
-    call_panel_cursor_handler(handler, stateOffset, A_sSubmenu);
+/* Run the panel cursor's routine for its current state. The palette record and
+ * last sub-frame are written only by the states that update the sprite. */
+static void update_panel_cursor(S2008450 *cursor, u32 *palette_record, u32 *last_sub_frame) {
+    SpriteUpdateResult update;
+
+    switch (cursor->CurState) {
+    case CURSOR_STATE_INIT:
+        update = init_panel_cursor(cursor, &sSubmenu);
+        *palette_record = update.palette_record;
+        *last_sub_frame = update.last_sub_frame;
+        break;
+    case CURSOR_STATE_UPDATE:
+        update = battle_object_update_by_type_battleObject_updateByType_8118C2C(cursor, &sSubmenu);
+        *palette_record = update.palette_record;
+        *last_sub_frame = update.last_sub_frame;
+        break;
+    case CURSOR_STATE_CLEAR_SCALE:
+        battleObject_clearSpriteScaleState(cursor);
+        break;
+    default: /* past the handler table: out of domain */
+        break;
+    }
 }
 
 Next battleObject_updateDispatcher_8118BA4(void) {
-    update_panel_cursor(G(S2008450, R5));
+    update_panel_cursor(G(S2008450, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 

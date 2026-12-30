@@ -21847,42 +21847,23 @@ Next battle_resetScratchBuffersAndState_803EA98(void) {
 }
 
 /* ── link_clearStateAndSetByte1_803EABC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_mem_fillZeroSharedStateBlock_8146CFC_result_sub_803EABC;
-/* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
-static inline call_mem_fillZeroSharedStateBlock_8146CFC_result_sub_803EABC
-call_mem_fillZeroSharedStateBlock_8146CFC_sub_803EABC(void) {
-    GUEST_CALL(mem_fillZeroSharedStateBlock_8146CFC);
-    return (call_mem_fillZeroSharedStateBlock_8146CFC_result_sub_803EABC){R2, R3};
-}
-
+void zero_fill_shared_state_block(void);
 void clear_scratch_buffers(void);
-/* generated wrapper: battle_clearScratchBuffers_803EFCC calls its typed function clear_scratch_buffers directly (C values, no guest registers) */
-static inline void call_battle_clearScratchBuffers_803EFCC_sub_803EABC(void) {
-    clear_scratch_buffers();
-}
-
 u32 set_struct_byte_01(u8 value);
-/* generated wrapper: eStruct200BC30_setByte01 calls its typed function set_struct_byte_01 directly (C values, no guest registers) */
-static inline void call_eStruct200BC30_setByte01(u32 value) {
-    set_struct_byte_01((u8)value);
-}
 
-/* Clear the shared state block and the scratch buffers, then set eStruct200 byte 01 to 1. The callees'
- * register and C/V results are left by their wrappers. */
+/* Clear the shared state block and the battle scratch buffers, then set byte 1 of eStruct200BC30 to 1.
+ * Returns that same 1. */
 u32 clear_state_and_set_byte01(void) {
-    call_mem_fillZeroSharedStateBlock_8146CFC_sub_803EABC();
-    call_battle_clearScratchBuffers_803EFCC_sub_803EABC();
-    call_eStruct200BC30_setByte01(1);
+    zero_fill_shared_state_block();
+    clear_scratch_buffers();
+    set_struct_byte_01(1);
     return 1;
 }
 
 /* link_clearStateAndSetByte1_803EABC(lr) -> returns to the caller's lr (the original's push {lr} / pop {pc}). */
 Next link_clearStateAndSetByte1_803EABC(void) {
     u32 return_addr = LR; /* saved on entry, as push {lr} does */
-    u32 nz_value = clear_state_and_set_byte01();
+    clear_state_and_set_byte01();
     LR = return_addr; /* restore the return address */
     RETURN_TO_CALLER();
 }
@@ -23529,14 +23510,7 @@ Next testByte200AC27_803F004(void) {
 }
 
 /* ── copyIntoRingSlot ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 /* Ring buffer of 8 slots, 0x40 bytes each, starting at unk_2009AC0.
  * byte_200AC20 holds the index of the next slot to fill. */
@@ -23545,18 +23519,17 @@ static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
 #define RING_SLOT_BYTES 0x40u
 #define RING_SLOT_COUNT 8u
 
-/* Copy `size` bytes from `src` into the next ring slot, then advance the slot index.
- * The callee's r1-r3 results are left in place for the caller. */
+/* Copy `size` bytes from `src` into the next ring slot, then advance the slot index. */
 void copy_into_ring_slot(u32 src, u32 size) {
     u32 slot = RING_NEXT_INDEX.unk_00;
     u32 dest = RING_BASE + slot * RING_SLOT_BYTES;
 
-    call_CopyWords(src, dest, size);
+    copy_words_CopyWords(src, dest, size);
 
     RING_NEXT_INDEX.unk_00 = (slot + 1) & (RING_SLOT_COUNT - 1);
 }
 
-/* copyIntoRingSlot(r0 = src, r1 = size) -> r1-r3 from CopyWords, r4-r7 preserved */
+/* copyIntoRingSlot(r0 = src, r1 = size) */
 Next copyIntoRingSlot(void) {
     copy_into_ring_slot(R0, R1);
     RETURN_TO_CALLER();
