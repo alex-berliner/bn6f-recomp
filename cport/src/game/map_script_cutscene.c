@@ -543,7 +543,7 @@ Next MapScriptCutsceneCmd_jump_if_key_item_in_range(void) {
 u8 read_map_script_byte(u8 *base, u32 offset);
 MapScriptHalfword read_map_script_halfword(const u8 *operand);
 ChipSum compute_chip_count(u32 chip_id);
-u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset);
+ChipCodeCount count_chip_code(u32 chip_id, u32 code, u32 previous_chip_id, u32 previous_code_index);
 MapScriptWord map_script_word_at(u32 offset, u32 script);
 
 enum {
@@ -575,8 +575,11 @@ typedef struct {
 
 /* Jump if the chip count is within [min, max]. The count is the total chip count
  * (chip code 0xFF) or the count of one chip code. If it is in range, the script
- * jumps to the 32-bit target that follows. Otherwise it skips past the command. */
-static ChipCountJumpResult jump_if_chip_count_in_range(u8 *script, u32 script_address, u32 quantity_offset) {
+ * jumps to the 32-bit target that follows. Otherwise it skips past the command.
+ * chip_id_value is set from the last get_chip_count_of_code call; it stays as it is when there is none.
+ * code_index is set from the last count_chip_code call; it stays as it is when there is none. */
+static ChipCountJumpResult jump_if_chip_count_in_range(u8 *script, u32 script_address, u32 quantity_offset,
+                                                       u32 *chip_id_value, u32 *code_index) {
     ChipCountJumpResult result;
     MapScriptWord target;
     u32 chip_code, chip_id;
@@ -589,7 +592,10 @@ static ChipCountJumpResult jump_if_chip_count_in_range(u8 *script, u32 script_ad
     if (chip_code == CHIP_CODE_TOTAL) {
         chip_count = compute_chip_count(chip_id).count;
     } else {
-        chip_count = get_chip_count_of_code(chip_id, chip_code, quantity_offset);
+        ChipCodeCount code_count = count_chip_code(chip_id, chip_code, quantity_offset, *code_index);
+        *code_index = code_count.code_index;
+        *chip_id_value = code_count.chip_id;
+        chip_count = code_count.count;
     }
 
     /* Inclusive bounds, read from the script. */
@@ -616,7 +622,7 @@ static ChipCountJumpResult jump_if_chip_count_in_range(u8 *script, u32 script_ad
 }
 
 Next MapScriptCutsceneCmd_jump_if_chip_count_in_range(void) {
-    ChipCountJumpResult jump = jump_if_chip_count_in_range(G(u8, R7), R7, R2);
+    ChipCountJumpResult jump = jump_if_chip_count_in_range(G(u8, R7), R7, R2, &R2, &R3);
     R7 = jump.cursor;
     R1 = jump.min_count;
     R4 = jump.last_operand;
@@ -8608,6 +8614,7 @@ static u32 stop_sound(u32 music_arg, u32 music_param) {
 Next MapScriptCutsceneCmd_stop_sound(void) {
     u32 script_pos = R7;
     R1 = stop_sound(R0, R2);
+    R3 = A_sound_tickAllMusicPlayers_814EA58 + 1; /* what the call leaves there */
     R7 = script_pos + 1;
     SET_FLAGS_ADD(script_pos, 1);
     R0 = 1;
@@ -10059,15 +10066,16 @@ Next MapScriptCutsceneCmd_add_request_range(void) {
 
 /* ── MapScriptCutsceneCmd_rush_food_cmd_80384A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
+CheckKeyItemResult lookup_key_item(u32 keyIndex, u32 valueOnMismatch);
 typedef struct {
     u32 value;
     bool z;
 } call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8;
-/* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
+/* generated wrapper: CheckKeyItem calls its typed function lookup_key_item directly (C values, no guest registers) */
 static inline call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8
-call_CheckKeyItem_MapScriptCutsceneCmd_rush_food_cmd_80384A8(u32 keyIndex) {
-    CheckKeyItemResult result = check_key_item_CheckKeyItem(keyIndex);
+call_CheckKeyItem_MapScriptCutsceneCmd_rush_food_cmd_80384A8(u32 keyIndex, u32 *key_item_value) {
+    CheckKeyItemResult result = lookup_key_item(keyIndex, *key_item_value);
+    *key_item_value = result.r1;
     return (call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8){result.r1, result.item_count == 0};
 }
 
@@ -10091,11 +10099,12 @@ typedef struct {
 } RushFoodStep;
 
 /* If the player has Rush Food and presses A, read the script word that follows
- * this command and continue there. Otherwise skip the 8-byte command. */
-static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word) {
+ * this command and continue there. Otherwise skip the 8-byte command.
+ * key_item_value is the value from before the check, and then what the check leaves. */
+static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word, u32 *key_item_value) {
     RushFoodStep step;
     call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8 key =
-        call_CheckKeyItem_MapScriptCutsceneCmd_rush_food_cmd_80384A8(KEY_ITEM_RUSH_FOOD);
+        call_CheckKeyItem_MapScriptCutsceneCmd_rush_food_cmd_80384A8(KEY_ITEM_RUSH_FOOD, key_item_value);
     bool a_pressed = false;
 
     step.loaded_word = loaded_word;
@@ -10127,7 +10136,7 @@ static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word) {
 
 /* sub_80384A8: r7 = script cursor. */
 Next MapScriptCutsceneCmd_rush_food_cmd_80384A8(void) {
-    RushFoodStep step = rush_food_cutscene_step(R7, R4);
+    RushFoodStep step = rush_food_cutscene_step(R7, R4, &R1);
     R1 = step.test_value;
     R4 = step.loaded_word;
     R7 = step.script_ptr;

@@ -425,18 +425,20 @@ Next battle_checkObjectAction6Flag_801BABE(void) {
 
 /* ── battleObject_clearCollisionIfHitAction_801BADE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void battleObject_resetCollisionState(BattleObject *object_addr);
+u32 reset_collision_state_battleObject_resetCollisionState_801A2B0(BattleObject *object);
 /* generated wrapper: battleObject_resetCollisionState_801A2B0 calls its typed function battleObject_resetCollisionState directly (C values, no guest registers) */
-static inline void call_battleObject_resetCollisionState_801A2B0(BattleObject *object_addr) {
-    battleObject_resetCollisionState(object_addr);
+static inline void call_battleObject_resetCollisionState_801A2B0(BattleObject *object_addr, u32 *collision_state) {
+    *collision_state = reset_collision_state_battleObject_resetCollisionState_801A2B0(object_addr);
 }
 
 /* The one current action in which a landed hit clears the object's collision state. */
 #define ACTION_HIT_CLEAR 7
 
 /* Clears collision state for a battle object whose current action is ACTION_HIT_CLEAR
- * when its collision data holds a non-zero final damage. */
-void battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const CollisionData *collision) {
+ * when its collision data holds a non-zero final damage.
+ * collision_state is set from the last battleObject_resetCollisionState call; it stays as it is when there is none. */
+void battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const CollisionData *collision,
+                                            u32 *collision_state) {
     /* Only the one action triggers the reset. */
     if (battleObject->CurAction != ACTION_HIT_CLEAR) {
         return;
@@ -447,11 +449,11 @@ void battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const Co
         return;
     }
 
-    call_battleObject_resetCollisionState_801A2B0(battleObject);
+    call_battleObject_resetCollisionState_801A2B0(battleObject, collision_state);
 }
 
 Next battleObject_clearCollisionIfHitAction_801BADE(void) {
-    battleObject_clearCollisionIfHitAction(G(BattleObject, R5), G(CollisionData, R6));
+    battleObject_clearCollisionIfHitAction(G(BattleObject, R5), G(CollisionData, R6), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -462,167 +464,162 @@ enum {
     OBJECT_FLAG_HAS_RESERVED_PANEL = 0x20, /* object has reserved a panel */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    PanelData *panel;
-    u32 aux_a;
-    u32 aux_b;
-    u32 aux_c;
-    bool carry;
-    bool overflow;
-} call_object_getPanelDataOffset_result_object_reservePanel;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_reservePanel
-call_object_getPanelDataOffset_object_reservePanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_reservePanel){
-        R0 == 0 ? NULL : G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
-/* Result of reserve_panel. The adapter writes its three output values from it.
- * result: 1 if the panel was reserved, else 0.
- * object_flags: OBJECT_FLAG_HAS_RESERVED_PANEL when reserved, else the callee's aux_a.
- * panel_flags_or_reserver: the panel's existing reserver when already reserved,
- *   PANEL_FLAG_RESERVED when reserved now, else the callee's aux_b. */
+/* A reservation attempt, along with what the panel lookup reported. */
 
 /* Reserve the panel for an object. The panel must exist and have no reserver yet.
  * On success the panel records the object as its reserver and gets PANEL_FLAG_RESERVED,
- * and the object gets OBJECT_FLAG_HAS_RESERVED_PANEL. */
-reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object) {
-    call_object_getPanelDataOffset_result_object_reservePanel found =
-        call_object_getPanelDataOffset_object_reservePanel(panel_x, panel_y);
-    reserve_panel_result res;
+ * and the object gets OBJECT_FLAG_HAS_RESERVED_PANEL.
+ *
+ * result: 1 if the panel was reserved, else 0.
+ * object_flags: OBJECT_FLAG_HAS_RESERVED_PANEL when reserved, else the lookup's auxiliary value.
+ * panel_flags_or_reserver: the panel's existing reserver when already reserved,
+ *   PANEL_FLAG_RESERVED when reserved now, else (no panel) the address of the lookup's
+ *   implementation. */
+ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object) {
+    PanelDataLookup found = panel_data_lookup(panel_x, panel_y);
+    ReservePanelAttempt attempt;
     PanelData *panel;
     BattleObject *reserver;
 
-    res.result = 0;
-    res.object_flags = found.aux_a;
-    res.panel_flags_or_reserver = found.aux_b;
-    if (found.panel == NULL) { /* no panel here */
-        return res;
+    attempt.checkedIndex = found.checkedIndex;
+    attempt.flagLhs = found.flagLhs;
+    attempt.flagRhs = found.flagRhs;
+    attempt.reservation.result = 0;
+    attempt.reservation.object_flags = found.auxValue;
+    attempt.reservation.panel_flags_or_reserver = A__object_getPanelDataOffset + 1; /* Thumb code address */
+    if (found.panelData == NULL) {                                                  /* no panel here */
+        return attempt;
     }
-    panel = found.panel;
+    panel = found.panelData;
 
     reserver = panel->ReserverObjectPtr;
-    res.panel_flags_or_reserver = (uintptr_t)reserver; /* the reserver's address as a value */
-    if (reserver != NULL) {                            /* already reserved by someone */
-        return res;
+    attempt.reservation.panel_flags_or_reserver = (uintptr_t)reserver; /* the reserver's address as a value */
+    if (reserver != NULL) {                                            /* already reserved by someone */
+        return attempt;
     }
 
     panel->ReserverObjectPtr = (BattleObject *)object;
     panel->Flags |= PANEL_FLAG_RESERVED;
     object->Flags |= OBJECT_FLAG_HAS_RESERVED_PANEL;
 
-    res.result = 1;
-    res.object_flags = OBJECT_FLAG_HAS_RESERVED_PANEL;
-    res.panel_flags_or_reserver = PANEL_FLAG_RESERVED;
-    return res;
+    attempt.reservation.result = 1;
+    attempt.reservation.object_flags = OBJECT_FLAG_HAS_RESERVED_PANEL;
+    attempt.reservation.panel_flags_or_reserver = PANEL_FLAG_RESERVED;
+    return attempt;
+}
+
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object) {
+    return reserve_panel_with_lookup(panel_x, panel_y, object).reservation;
 }
 
 /* object_reservePanel(x, y, object) -> 1 if reserved, else 0 */
 Next object_reservePanel(void) {
-    reserve_panel_result res = reserve_panel(R0, R1, G(ObjectHeader, R5));
-    R0 = res.result;
-    R1 = res.object_flags;
-    R2 = res.panel_flags_or_reserver;
+    ReservePanelAttempt attempt = reserve_panel_with_lookup(R0, R1, G(ObjectHeader, R5));
+    R0 = attempt.reservation.result;
+    R1 = attempt.reservation.object_flags;
+    R2 = attempt.reservation.panel_flags_or_reserver;
+    R3 = attempt.checkedIndex;
+    SET_FLAGS_ADD(attempt.flagLhs, attempt.flagRhs);
     RETURN_TO_CALLER();
 }
 
 /* ── object_removePanelReserve ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    PanelData *r0;
-    u32 r1, r2, r3;
-    bool c, v;
-} call_object_getPanelDataOffset_result_object_removePanelReserve;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_removePanelReserve
-call_object_getPanelDataOffset_object_removePanelReserve(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_removePanelReserve){G(PanelData, R0), R1, R2, R3, CARRY_FLAG(),
-                                                                             OVERFLOW_FLAG()};
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 /* object_removePanelReserve: clears the reservation on a panel if the given
  * object holds it. Returns 1 if released, else 0.
  *
- * Register notes (from the original's flag and register behavior):
- *   - r1 holds the panel flags after a release, the reserver pointer on a
- *     mismatch, and the lookup's r1 when there is no panel.
- *   - r2 is 0x80 after a release, and the lookup's r2 otherwise.
- *   - r3 and lr are left behind by the lookup call; nothing here writes them.
- *   - C and V come from the lookup when there is no panel, and from the
- *     reserver compare otherwise. The adapter reproduces them with a CMP.
+ * Besides that answer, the result carries what the original leaves behind:
+ *   - the panel flags after a release, the holding object on a mismatch, or
+ *     the lookup's auxiliary value when there is no panel;
+ *   - the reserved flag bit after a release, else the lookup routine's address;
+ *   - compare operands for carry and overflow, which come from the lookup when
+ *     there is no panel and from the holder compare otherwise.
  */
 
-/* Picks CMP operands that set C and V to the given values. Z and N are set
- * separately by the adapter. */
-static void cmp_operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
-    if (c && !v) { /* 1 - 0: no borrow, no overflow */
-        *a = 1;
-        *b = 0;
-    } else if (!c && !v) { /* 0 - 1: borrow, no overflow */
-        *a = 0;
-        *b = 1;
-    } else if (c && v) { /* 0x80000000 - 1: no borrow, overflow */
-        *a = 0x80000000u;
-        *b = 1;
-    } else { /* 0x7FFFFFFF - (-1): borrow, overflow */
-        *a = 0x7FFFFFFFu;
-        *b = 0xFFFFFFFFu;
+enum {
+    PANEL_RESERVED_FLAG = 0x80 /* panel flag: an object has reserved the panel */
+};
+
+#define SIGNED_WORD_MIN 0x80000000u
+#define SIGNED_WORD_MAX 0x7FFFFFFFu
+
+/* Picks compare operands that give the wanted carry and overflow. Zero and
+ * negative are set separately by the adapter. */
+static void cmp_operands_for_cv(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
+    if (carry && !overflow) { /* 1 - 0: no borrow, no overflow */
+        *lhs = 1;
+        *rhs = 0;
+    } else if (!carry && !overflow) { /* 0 - 1: borrow, no overflow */
+        *lhs = 0;
+        *rhs = 1;
+    } else if (carry && overflow) { /* minimum - 1: no borrow, overflow */
+        *lhs = SIGNED_WORD_MIN;
+        *rhs = 1;
+    } else { /* maximum - (-1): borrow, overflow */
+        *lhs = SIGNED_WORD_MAX;
+        *rhs = -1;
     }
 }
 
-RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver) {
-    call_object_getPanelDataOffset_result_object_removePanelReserve lookup =
-        call_object_getPanelDataOffset_object_removePanelReserve(gridX, gridY);
-    RemovePanelReserveResult res;
-    PanelData *panel = lookup.r0;
+RemovePanelReserveOutcome release_panel_reservation(u32 gridX, u32 gridY, u32 reserver) {
+    PanelDataLookup lookup = panel_data_lookup(gridX, gridY);
+    RemovePanelReserveOutcome outcome;
+    PanelData *panel = lookup.panelData;
 
-    if (panel == 0) {
-        /* No panel here: flags are the lookup's own. */
-        res.released = 0;
-        res.panel_flags_or_owner = lookup.r1;
-        res.reserve_flag_or_lookup_address = lookup.r2;
-        cmp_operands_for_cv(lookup.c, lookup.v, &res.cmp_a, &res.cmp_b);
-        return res;
+    outcome.checkedIndex = lookup.checkedIndex;
+
+    if (panel == NULL) {
+        /* No panel here: carry and overflow are those of the lookup's add. */
+        u32 sum = lookup.flagLhs + lookup.flagRhs;
+        bool carry = sum < lookup.flagLhs;
+        bool overflow = ((~(lookup.flagLhs ^ lookup.flagRhs) & (lookup.flagLhs ^ sum)) >> 31) != 0;
+
+        outcome.result.released = 0;
+        outcome.result.panel_flags_or_owner = lookup.auxValue;
+        outcome.result.reserve_flag_or_lookup_address = A__object_getPanelDataOffset + 1;
+        cmp_operands_for_cv(carry, overflow, &outcome.result.cmp_a, &outcome.result.cmp_b);
+        return outcome;
     }
 
-    BattleObject *reserverPtr = G(BattleObject, G(PanelData, panel)->ReserverObjectPtr);
-    if (reserverPtr != reserver) {
-        /* Another object holds the panel: compare flags as the original does. */
-        res.released = 0;
-        res.panel_flags_or_owner = (uintptr_t)reserverPtr;
-        res.reserve_flag_or_lookup_address = lookup.r2;
-        res.cmp_a = (uintptr_t)reserverPtr;
-        res.cmp_b = reserver;
-        return res;
+    u32 owner = (uintptr_t)panel->ReserverObjectPtr;
+    if (owner != reserver) {
+        /* Another object holds the panel. */
+        outcome.result.released = 0;
+        outcome.result.panel_flags_or_owner = owner;
+        outcome.result.reserve_flag_or_lookup_address = A__object_getPanelDataOffset + 1;
+        outcome.result.cmp_a = owner;
+        outcome.result.cmp_b = reserver;
+        return outcome;
     }
 
-    /* Release the reservation and clear the 0x80 flag bit. */
-    ST32((u32)(uintptr_t)panel + oPanelData_ReserverObjectPtr, 0);
-    u32 flags = panel->Flags & ~0x80u;
+    /* Release the reservation and clear the reserved flag. */
+    panel->ReserverObjectPtr = NULL;
+    u32 flags = panel->Flags & ~PANEL_RESERVED_FLAG;
     panel->Flags = flags;
 
-    res.released = 1;
-    res.panel_flags_or_owner = flags;
-    res.reserve_flag_or_lookup_address = 0x80;
-    res.cmp_a = (uintptr_t)reserverPtr; /* equal operands: C = 1, V = 0 */
-    res.cmp_b = reserver;
-    return res;
+    outcome.result.released = 1;
+    outcome.result.panel_flags_or_owner = flags;
+    outcome.result.reserve_flag_or_lookup_address = PANEL_RESERVED_FLAG;
+    outcome.result.cmp_a = owner; /* equal operands: carry set, no overflow */
+    outcome.result.cmp_b = reserver;
+    return outcome;
+}
+
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver) {
+    return release_panel_reservation(gridX, gridY, reserver).result;
 }
 
 /* object_removePanelReserve(r0 = grid x, r1 = grid y, r5 = reserving object) -> r0 */
 Next object_removePanelReserve(void) {
-    RemovePanelReserveResult res = remove_panel_reserve(R0, R1, R5);
-    R0 = res.released;
-    R1 = res.panel_flags_or_owner;
-    R2 = res.reserve_flag_or_lookup_address;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RemovePanelReserveOutcome outcome = release_panel_reservation(R0, R1, R5);
+    R0 = outcome.result.released;
+    R1 = outcome.result.panel_flags_or_owner;
+    R2 = outcome.result.reserve_flag_or_lookup_address;
+    R3 = outcome.checkedIndex;
+    SET_FLAGS_CMP(outcome.result.cmp_a, outcome.result.cmp_b);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -10988,47 +10985,55 @@ Next battle_clearHudFlag(void) {
 }
 
 /* ── battle_getEmotionAdjustedBaseValue_801E660 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_callPossiblyGetBattleEmotion_8015B54_result;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result){R0};
-}
+BattleEmotion forward_battle_emotion(u32 alliance);
 
-/* Emotion bonus on the slot's base value (battle_getEmotionAdjustedBaseValue_801E660). Slots 0x0B and
- * 0x0C add 1 when the emotion table entry is 3. Slots 1..10 add 5 when the entry is 2. Other slots add
- * nothing. The bonus depends on the alliance's current emotion, read from the object at +0x48. */
+/* Base value slots that can receive an emotion bonus, and the bonus sizes. */
+enum {
+    FIRST_LARGE_BONUS_SLOT = 1,
+    LAST_LARGE_BONUS_SLOT = 10,
+    SMALL_BONUS_SLOT_A = 0x0B,
+    SMALL_BONUS_SLOT_B = 0x0C,
 
-u32 emotion_bonus(u32 slot, Rec_emotion_bonus_object *object) {
+    /* entries of the emotion table byte_801E6F4 */
+    EMOTION_GROUP_LARGE_BONUS = 2,
+    EMOTION_GROUP_SMALL_BONUS = 3,
+
+    LARGE_EMOTION_BONUS = 5
+};
+
+/* Emotion bonus on the slot's base value. Slots 0x0B and 0x0C add 1 when the emotion table entry is 3.
+ * Slots 1..10 add 5 when the entry is 2. Other slots add nothing. The bonus depends on the alliance's
+ * current emotion. Also hands back the Beast Out counter that the emotion query reports. */
+EmotionAdjustedValue adjust_value_for_emotion(u32 slot, Rec_emotion_bonus_object *object) {
     /* Base value for this slot, taken from the lookup table. */
     u32 value = byte_801E700[slot];
 
     /* Look up the alliance from the object and query its emotion state. */
     u32 alliance = object->unk_48->unk_16;
-    call_callPossiblyGetBattleEmotion_8015B54_result emotion = call_callPossiblyGetBattleEmotion_8015B54(alliance);
+    BattleEmotion state = forward_battle_emotion(alliance);
 
-    if (slot == 0x0B || slot == 0x0C) {
-        if (byte_801E6F4[emotion.r0] == 3) {
+    if (slot == SMALL_BONUS_SLOT_A || slot == SMALL_BONUS_SLOT_B) {
+        if (byte_801E6F4[state.emotion] == EMOTION_GROUP_SMALL_BONUS) {
             value += 1;
         }
-    } else if (slot >= 1 && slot <= 10) {
-        if (byte_801E6F4[emotion.r0] == 2) {
-            value += 5;
+    } else if (slot >= FIRST_LARGE_BONUS_SLOT && slot <= LAST_LARGE_BONUS_SLOT) {
+        if (byte_801E6F4[state.emotion] == EMOTION_GROUP_LARGE_BONUS) {
+            value += LARGE_EMOTION_BONUS;
         }
     }
 
-    /* The original's pop restores r6 on exit, so the caller's r6 is left unchanged here. r3 and r5 are
-     * left by the wrapper call. */
-    return value;
+    return (EmotionAdjustedValue){value, state.beastOutCounter};
+}
+
+/* The slot's base value with the emotion bonus applied. */
+u32 emotion_bonus(u32 slot, Rec_emotion_bonus_object *object) {
+    return adjust_value_for_emotion(slot, object).value;
 }
 
 Next battle_getEmotionAdjustedBaseValue_801E660(void) {
-    u32 out = emotion_bonus(R0, G(Rec_emotion_bonus_object, R5));
-    R0 = out;
+    EmotionAdjustedValue result = adjust_value_for_emotion(R0, G(Rec_emotion_bonus_object, R5));
+    R0 = result.value;
+    R3 = result.beastOutCounter;
     RETURN_TO_CALLER();
 }
 

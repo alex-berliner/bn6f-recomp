@@ -1229,7 +1229,7 @@ Next ow_bugfragTraderSlideOutStep_809A1FC(void) {
 /* ── event_playPetEffectAndReloadGfx ── */
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 void copy_init_data_blocks(void);
-void load_map_gfx(void);
+void load_map_gfx_tiles(u32 *queue_word);
 EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow);
 InitStruct2001010Flags init_work_area(bool carry, bool overflow);
 void clear_effect_active_flag(void);
@@ -1244,11 +1244,12 @@ enum {
 
 /* event_playPetEffectAndReloadGfx: 0809A260-0809A2DC THUMB, bn6f asm28_0.s:1346
  * Plays a PET effect, reloads the effect graphics, and clears the effect state.
- * Returns what acknowledging the new-event flag leaves behind. */
-static u32 play_pet_effect_and_reload_gfx(u32 sound_arg) {
+ * Returns what acknowledging the new-event flag leaves behind.
+ * queue_word is set from the last load_map_gfx call; it stays as it is when there is none. */
+static u32 play_pet_effect_and_reload_gfx(u32 sound_arg, u32 *queue_word) {
     PetEffectFlags pet_flags = do_pet_effect(SCENE_PET_EFFECT, sound_arg);
     copy_init_data_blocks();
-    load_map_gfx();
+    load_map_gfx_tiles(queue_word);
     EffectInitFlags effect_flags = init_effect_state_with_flags(pet_flags.carry, pet_flags.overflow);
     init_work_area(effect_flags.carry, effect_flags.overflow);
     clear_effect_active_flag();
@@ -1288,7 +1289,7 @@ PetEffectLookup lookup_pet_effect_value(void) {
 
 /* Head entry: the original ends with mov r0, #0 and pop {r4-r7, pc}. */
 Next event_playPetEffectAndReloadGfx(void) {
-    R1 = play_pet_effect_and_reload_gfx(R2);
+    R1 = play_pet_effect_and_reload_gfx(R2, &R3);
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1730,7 +1731,7 @@ enum {
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 void copy_init_data_blocks(void);
-void load_map_gfx(void);
+void load_map_gfx_tiles(u32 *queue_word);
 void init_effect_state(void);
 void init_struct_2001010(void);
 void clear_effect_active_flag(void);
@@ -1743,8 +1744,9 @@ typedef struct {
 } MysteryDataSetupResult;
 
 /* Clear two event flags, run the PET effect setup, reload graphics, reset the
- * effect state, and acknowledge the new-flag byte. */
-static MysteryDataSetupResult mysteryData_clearFlagsAndInitEffects(u32 sound_arg) {
+ * effect state, and acknowledge the new-flag byte.
+ * queue_word is set from the last load_map_gfx call; it stays as it is when there is none. */
+static MysteryDataSetupResult mysteryData_clearFlagsAndInitEffects(u32 sound_arg, u32 *queue_word) {
     MysteryDataSetupResult result;
 
     story_flag_clear_from_immediate(MYSTERY_DATA_FIRST_EVENT_FLAG >> 8, MYSTERY_DATA_FIRST_EVENT_FLAG & 0xFF);
@@ -1752,7 +1754,7 @@ static MysteryDataSetupResult mysteryData_clearFlagsAndInitEffects(u32 sound_arg
 
     result.effect = do_pet_effect(MYSTERY_DATA_PET_EFFECT, sound_arg);
     copy_init_data_blocks();
-    load_map_gfx();
+    load_map_gfx_tiles(queue_word);
     init_effect_state();
     init_struct_2001010();
     clear_effect_active_flag();
@@ -1764,7 +1766,7 @@ static MysteryDataSetupResult mysteryData_clearFlagsAndInitEffects(u32 sound_arg
 
 /* mysteryData_clearFlagsAndInitEffects_809A4EC: r2 -> r0, r1, nz, c, v */
 Next mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
-    MysteryDataSetupResult result = mysteryData_clearFlagsAndInitEffects(R2);
+    MysteryDataSetupResult result = mysteryData_clearFlagsAndInitEffects(R2, &R3);
     R0 = result.status;
     R1 = result.ack_result;
     SET_FLAGS_NZ(R0);

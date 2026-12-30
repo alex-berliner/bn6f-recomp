@@ -446,43 +446,50 @@ Next sprite_resetPaletteCount_800286C(void) {
 }
 
 /* ── sprite_loadAnimFrameTiles_8002874 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r6;
-    bool c, v;
-} call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1,
-                                                                                                 u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
-/* Upload the animation frame that the object's frame pointer now selects.
- * The frame record at that pointer is a size word followed by tile data.
- * Does nothing if this frame is already the one last uploaded. */
-void load_anim_frame_tiles(Rec_load_anim_frame_tiles_obj *obj) {
-    u32 *frame = G(u32, *obj->unk_1C + obj->unk_18);
+#define OBJ_TILE_VRAM_BASE 0x06010000u /* start of the sprite (OBJ) tile memory */
+
+/* layout as this function uses it: where the object's animation data begins */
+typedef struct {
+    const u8 *data;
+} SpriteAnimSource;
+
+/* layout as this function uses it: one animation frame, a size word followed by the tile data */
+typedef struct {
+    u32 tile_bytes;
+    u8 tiles[];
+} SpriteAnimFrame;
+
+/* Upload the animation frame that the object's frame offset now selects.
+ * Does nothing if this frame is already the one last uploaded.
+ * Returns the transfer queue's word (or count address when full) if a transfer was requested,
+ * else the value passed in. */
+u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word) {
+    const SpriteAnimSource *source = (const SpriteAnimSource *)obj->unk_1C;
+    const SpriteAnimFrame *frame = (const SpriteAnimFrame *)(source->data + obj->unk_18);
 
     if ((u32)(uintptr_t)frame == obj->unk_24) {
-        return;
+        return queue_word;
     }
 
     obj->unk_24 = (u32)(uintptr_t)frame; /* remember the uploaded frame */
 
-    u32 tile_bytes = *frame;                               /* size word at the frame record */
-    u32 tile_src = (u32)(uintptr_t)frame + 4;              /* tile data follows the size word */
-    u32 vram_dest = 0x06010000u + ((u32)obj->unk_08 << 5); /* OBJ tile base + slot offset */
+    u32 tile_bytes = frame->tile_bytes;
+    u32 tile_src = (u32)(uintptr_t)frame->tiles;
+    u32 vram_dest = OBJ_TILE_VRAM_BASE + ((u32)obj->unk_08 << 5); /* the object's tile slot */
 
-    call_QueueEightWordAlignedGFXTransfer(tile_src, vram_dest, tile_bytes);
+    return queue_eight_word_transfer(tile_src, vram_dest, tile_bytes).count_address_or_queue_word;
 }
 
-/* sprite_loadAnimFrameTiles_8002874(r5 = object) */
+/* Make sure the object's current animation frame is in its tile slot. */
+void load_anim_frame_tiles(Rec_load_anim_frame_tiles_obj *obj) {
+    upload_changed_frame_tiles(obj, 0);
+}
+
+/* sprite_loadAnimFrameTiles_8002874(r5 = object) -> r3 */
 Next sprite_loadAnimFrameTiles_8002874(void) {
-    load_anim_frame_tiles(G(Rec_load_anim_frame_tiles_obj, R5));
+    R3 = upload_changed_frame_tiles(G(Rec_load_anim_frame_tiles_obj, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -1124,28 +1131,30 @@ Next sprite_disableObjWindowMode(void) {
 }
 
 /* ── sprite_setAlpha_8002c7a ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
-static inline void call_sprite_setAlpha(u32 r0, u32 r2, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setAlpha);
-}
+SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase);
 
 /* Sprite alpha mode 4 (sprite flag bits 2-3): alpha blending. */
 #define SPRITE_ALPHA_MODE_BLEND 4
 
 /* Switch the object's sprite to alpha blending at the given alpha level.
- * sprite_setAlpha sets the sprite's mode bits and writes the toolkit's blend block. */
+ * sprite_set_alpha sets the sprite's mode bits and writes the toolkit's blend block. */
+SpriteAlphaResult_sprite_setAlpha blend_sprite_alpha(u32 alpha_level, ObjectHeader *object) {
+    return sprite_set_alpha(alpha_level, SPRITE_ALPHA_MODE_BLEND, object);
+}
+
+/* The same, for callers that need no result. */
 void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object) {
-    call_sprite_setAlpha(alpha_level, SPRITE_ALPHA_MODE_BLEND, (u32)(uintptr_t)object);
+    blend_sprite_alpha(alpha_level, object);
 }
 
 /* sprite_setAlpha_8002c7a(r0 = alpha level, r5 = object)
  * The result registers and flags are the ones sprite_setAlpha leaves behind. */
 Next sprite_setAlpha_8002c7a(void) {
-    set_sprite_alpha_blend(R0, G(ObjectHeader, R5));
+    SpriteAlphaResult_sprite_setAlpha res = blend_sprite_alpha(R0, G(ObjectHeader, R5));
+    R1 = res.firstTargets;
+    R2 = res.r2;
+    R3 = res.blendBlock;
+    SET_FLAGS_CMP(0, res.alphaMinus16);
     RETURN_TO_CALLER();
 }
 
@@ -1181,9 +1190,9 @@ SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, Ob
 
 Next sprite_setAlpha(void) {
     SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, G(ObjectHeader, R5));
-    R1 = res.r1;
+    R1 = res.firstTargets;
     R2 = res.r2;
-    R3 = res.r3;
+    R3 = res.blendBlock;
     SET_FLAGS_CMP(0, res.alphaMinus16);
     RETURN_TO_CALLER();
 }

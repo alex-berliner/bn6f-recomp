@@ -5331,8 +5331,10 @@ static inline call_rfu_initializeAPI_result call_rfu_initializeAPI(u32 r0, u32 r
 
 void init_timer_interrupt(u32 *timer_arg, u32 timer_word);
 /* generated wrapper: rfu_setTimerInterrupt calls its typed function init_timer_interrupt directly (C values, no guest registers) */
-static inline void call_rfu_setTimerInterrupt(u32 timer_word, u32 *timer_arg) {
+static inline void call_rfu_setTimerInterrupt(u32 timer_word, u32 *timer_arg,
+                                              u32 *interrupt_master_enable_register_address) {
     init_timer_interrupt(timer_arg, timer_word);
+    *interrupt_master_enable_register_address = A_InterruptMasterEnableRegister;
 }
 
 void link_request_disconnect(void);
@@ -5375,7 +5377,8 @@ static void set_cmp_operands_for_cv(link_init_result *res, bool c, bool v) {
     }
 }
 
-link_init_result init_link_session(u32 saved_lr) {
+/* interrupt_master_enable_register_address is set from the last init_timer_interrupt call; it stays as it is when there is none. */
+link_init_result init_link_session(u32 saved_lr, u32 *interrupt_master_enable_register_address) {
     link_init_result res;
     u32 session_block = A_off_3000E8C;
 
@@ -5390,7 +5393,7 @@ link_init_result init_link_session(u32 saved_lr) {
         return res;
     }
 
-    call_rfu_setTimerInterrupt(3, G(u32, session_block - 4));
+    call_rfu_setTimerInterrupt(3, G(u32, session_block - 4), interrupt_master_enable_register_address);
     call_link_RequestDisconnect_813D8C4();
 
     call_eLinkState_ResetForNewUse_803DE88_result link = call_eLinkState_ResetForNewUse_803DE88(4);
@@ -5403,7 +5406,7 @@ link_init_result init_link_session(u32 saved_lr) {
 
 /* Thin adapter: rfu_initLinkSession has no register arguments. */
 Next rfu_initLinkSession(void) {
-    link_init_result res = init_link_session(LR);
+    link_init_result res = init_link_session(LR, &R3);
     R0 = res.started;
     RETURN_TO_CALLER();
 }
@@ -12078,28 +12081,19 @@ Next rfu_UNI_PARENT_getDRAC_ACK(void) {
 }
 
 /* ── rfu_setTimerInterrupt ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r5;
-} call_STWI_init_timer_result;
-/* register form: generated wrapper: STWI_init_timer has no typed C interface yet */
-static inline call_STWI_init_timer_result call_STWI_init_timer(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(STWI_init_timer);
-    return (call_STWI_init_timer_result){R2, R3, R5};
-}
+u32 stwi_init_timer(u32 *handler_slot, u8 timer_index);
 
-/* Passes the low byte of the second argument as the timer id.
- * STWI_init_timer receives the first argument unchanged. */
+/* Set up the hardware timer used by the wireless adapter library's interrupt.
+ * The low byte of the timer word selects the timer; the first argument is the
+ * slot that receives the library's timer interrupt handler. */
 void init_timer_interrupt(u32 *timer_arg, u32 timer_word) {
-    /* The callee's wrapper leaves r2, r3 and r5 in the guest registers. */
-    call_STWI_init_timer((u32)(uintptr_t)timer_arg, timer_word & 0xFF);
+    stwi_init_timer(timer_arg, timer_word);
 }
 
-/* rfu_setTimerInterrupt(r0 = timer word, r1 = timer arg) -> r2 r3 r5 (left by STWI_init_timer) */
+/* rfu_setTimerInterrupt(r0 = timer word, r1 = handler slot) -> r3 = IME address, as STWI_init_timer leaves it */
 Next rfu_setTimerInterrupt(void) {
     init_timer_interrupt(G(u32, R1), R0);
+    R3 = A_InterruptMasterEnableRegister;
     RETURN_TO_CALLER();
 }
 

@@ -10833,8 +10833,9 @@ Next battleObject_freeSlotStep_80E2FE0(void) {
 /* ── battle_spawnType4Obj24WithPanelList_80E2FE8 ── */
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 u32 get_other_panels_filtered(u32 required, u32 forbidden, BattleObject *object, u8 *panel_list);
-PatternTilesResult collect_matching_pattern_tiles(u32 origin_col, u32 origin_row, u32 wanted_set, u32 wanted_clear,
-                                                  u32 pattern_index, u32 alliance, u8 *out_buf);
+PatternTilesResult collect_matching_pattern_tiles_with_checked_index(u32 origin_col, u32 origin_row, u32 wanted_set,
+                                                                     u32 wanted_clear, u32 pattern_index, u32 alliance,
+                                                                     u8 *out_buf, u32 *checked_index);
 
 enum {
     PATTERN_OBJECT_INDEX = 0x24,       /* type-4 object that holds the panel list */
@@ -10851,11 +10852,13 @@ enum {
  * Otherwise set the object's Timer2 to the timer and fill Param2 with the number of panels from either
  * a panel search (bit 7 of selector set) or a pattern-tile collection (bit 7 clear).
  * selector = pattern selector, timer = Timer2 value, the three spawn values = spawn arguments,
- * caller = the caller's object (its alliance is read on the tile path). */
+ * caller = the caller's object (its alliance is read on the tile path).
+ * checked_index is set by the last of these calls: spawn_type4, collect_matching_pattern_tiles. */
 PatternSpawnOutcome spawn_pattern_object_with_scratch(u32 selector, u32 timer, u32 spawn_y, u32 spawn_z,
-                                                      u32 spawn_params, BattleObject *caller) {
+                                                      u32 spawn_params, BattleObject *caller, u32 *checked_index) {
     PatternSpawnOutcome out = {{selector, timer, (uintptr_t)caller}, 0, 0};
     SpawnedBattleObject spawn = spawn_type4(PATTERN_OBJECT_INDEX, timer, spawn_y, spawn_z, spawn_params);
+    *checked_index = spawn.z_or_pool_end;
     BattleObject *object = spawn.object;
 
     if (object == NULL) {
@@ -10879,9 +10882,9 @@ PatternSpawnOutcome spawn_pattern_object_with_scratch(u32 selector, u32 timer, u
         out.scratch_value = forbidden;
     } else {
         /* Collect the pattern's tiles around the object's origin for the caller's alliance. */
-        PatternTilesResult tiles =
-            collect_matching_pattern_tiles(object->Param3, object->Param4, PATTERN_TILE_WANTED_SET,
-                                           PATTERN_TILE_WANTED_CLEAR, selector, caller->Alliance, object->ExtraVars);
+        PatternTilesResult tiles = collect_matching_pattern_tiles_with_checked_index(
+            object->Param3, object->Param4, PATTERN_TILE_WANTED_SET, PATTERN_TILE_WANTED_CLEAR, selector,
+            caller->Alliance, object->ExtraVars, checked_index);
 
         object->Param2 = tiles.count;
         out.values = (PatternSpawnResult){tiles.count, tiles.leftover, (uintptr_t)caller};
@@ -10894,7 +10897,9 @@ PatternSpawnOutcome spawn_pattern_object_with_scratch(u32 selector, u32 timer, u
 /* Spawn the panel-list object for a caller that only needs the main results. */
 PatternSpawnResult spawn_pattern_object(u32 selector, u32 timer, u32 spawn_y, u32 spawn_z, u32 spawn_params,
                                         BattleObject *caller) {
-    return spawn_pattern_object_with_scratch(selector, timer, spawn_y, spawn_z, spawn_params, caller).values;
+    u32 checked_index = 0;
+    return spawn_pattern_object_with_scratch(selector, timer, spawn_y, spawn_z, spawn_params, caller, &checked_index)
+        .values;
 }
 
 /* battle_spawnType4Obj24WithPanelList_80E2FE8(r0..r5) -> r0 r1 r3; r4 r5 r6 r7 are preserved.
@@ -10903,7 +10908,7 @@ Next battle_spawnType4Obj24WithPanelList_80E2FE8(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7; /* the original pushes and pops these */
     u32 spawn_z = R3;
     R3 = PATTERN_TILE_WANTED_CLEAR;
-    PatternSpawnOutcome res = spawn_pattern_object_with_scratch(R0, R1, R2, spawn_z, R4, G(BattleObject, R5));
+    PatternSpawnOutcome res = spawn_pattern_object_with_scratch(R0, R1, R2, spawn_z, R4, G(BattleObject, R5), &R3);
     R0 = res.values.r0, R1 = res.values.r1;
     R3 = (R3 & res.scratch_keep) | res.scratch_value;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
@@ -10919,7 +10924,7 @@ static inline u32 call_object_getAllianceDirection(u32 alliance) {
     return 0u - result;
 }
 
-PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
 
 /* Terminator of a panel offset list: a signed byte 0x7F ends the list. */
 #define PANEL_OFFSET_LIST_END 0x7F
@@ -10935,9 +10940,11 @@ typedef struct {
  * passes the check gets one packed byte, (col | row << 4), written to out_buf.
  * Returns the number of bytes written. The second value is the origin row for
  * an empty list; otherwise it comes from the last panel tested: its row in the
- * high nibble if it matched, else the panel check's second result. */
-PatternTilesResult collect_matching_pattern_tiles(u32 origin_col, u32 origin_row, u32 wanted_set, u32 wanted_clear,
-                                                  u32 pattern_index, u32 alliance, u8 *out_buf) {
+ * high nibble if it matched, else the panel check's second result.
+ * checked_index is set from the last check_panel_flags call; it stays as it is when there is none. */
+PatternTilesResult collect_matching_pattern_tiles_with_checked_index(u32 origin_col, u32 origin_row, u32 wanted_set,
+                                                                     u32 wanted_clear, u32 pattern_index, u32 alliance,
+                                                                     u8 *out_buf, u32 *checked_index) {
     const PanelOffset *offset = (const PanelOffset *)PanelOffsetListsPointerTable[pattern_index];
     u32 alliance_dir = call_object_getAllianceDirection(alliance);
     PatternTilesResult result = {0, origin_row};
@@ -10945,7 +10952,8 @@ PatternTilesResult collect_matching_pattern_tiles(u32 origin_col, u32 origin_row
     while (offset->dx != PANEL_OFFSET_LIST_END) {
         u32 col = offset->dx * alliance_dir + origin_col;
         u32 row = offset->dy + origin_row;
-        PanelCheckResult_object_checkPanelParameters check = check_panel_flags(col, row, wanted_set, wanted_clear);
+        PanelCheckResult_object_checkPanelParameters check =
+            test_panel_with_checked_index(col, row, wanted_set, wanted_clear, checked_index).check;
 
         result.leftover = check.panel_aux;
         if (check.result != 0) {
@@ -10958,8 +10966,17 @@ PatternTilesResult collect_matching_pattern_tiles(u32 origin_col, u32 origin_row
     return result;
 }
 
+/* The same for callers that do not need checked_index. */
+PatternTilesResult collect_matching_pattern_tiles(u32 origin_col, u32 origin_row, u32 wanted_set, u32 wanted_clear,
+                                                  u32 pattern_index, u32 alliance, u8 *out_buf) {
+    u32 checked_index = 0;
+    return collect_matching_pattern_tiles_with_checked_index(origin_col, origin_row, wanted_set, wanted_clear,
+                                                             pattern_index, alliance, out_buf, &checked_index);
+}
+
 Next battle_collectMatchingPatternTiles(void) {
-    PatternTilesResult tiles = collect_matching_pattern_tiles(R0, R1, R2, R3, R4, R6, G(u8, R7));
+    PatternTilesResult tiles =
+        collect_matching_pattern_tiles_with_checked_index(R0, R1, R2, R3, R4, R6, G(u8, R7), &R3);
     R0 = tiles.count;
     R1 = tiles.leftover;
     RETURN_TO_CALLER();
@@ -20713,14 +20730,16 @@ enum {
     PLAYER_SEARCH_SECOND_VALUE = 0x10 /* second value the player search starts out with */
 };
 
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 
 /* Finds the player object on the side opposite to the unit (its alliance bit is inverted).
  * If that player's HP is non-zero, returns its panel X and stores its panel Y.
  * Otherwise returns NO_TARGET and leaves *panel_y as the player search left it. */
 u32 find_opposing_player_panel(Rec_find_target_info_unit *unit, u32 *panel_y) {
     u32 opposing_alliance = unit->unk_16 ^ 1;
-    BattleObject *target = find_player_actor(opposing_alliance).actor;
+    PlayerSearch player_search = search_player_actor(opposing_alliance, 0);
+    *panel_y = player_search.side_bytes_or_ai_index;
+    BattleObject *target = player_search.found.actor;
 
     if (target->HP != 0) {
         u32 panel_x = target->PanelX;
@@ -45621,7 +45640,9 @@ void run_dim_screen_action_sub_80E8B20(BattleObject *object, u32 *object_addr) {
 
 /* battleObject_dispatchTimeFreezeAction_80E8B20(r5 = battle object); outputs are those of the dispatched handler */
 Next battleObject_dispatchTimeFreezeAction_80E8B20(void) {
-    run_dim_screen_action_sub_80E8B20(G(BattleObject, R5), &R5);
+    u32 object_addr = R5;
+    run_dim_screen_action_sub_80E8B20(G(BattleObject, R5), &object_addr);
+    R5 = object_addr;
     RETURN_TO_CALLER();
 }
 
@@ -47434,8 +47455,9 @@ Next ai_freeAttackObjects(void) {
 /* ── t4_0x79_80E8FE0 ── */
 /* the handlers of off_80E8FF4 (typed functions, called directly) */
 void object_timefreeze_begin(BattleObject *obj);
-void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
-    Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject);
+void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_with_object_after_undim(
+    Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject,
+    u32 *object_after_undim);
 u32 end_time_freeze(BattleObject *obj);
 /* Selectors of off_80E8FF4 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9001, 0x0800bd35). */
 enum {
@@ -47444,19 +47466,21 @@ enum {
     RUN_OBJECT_TIMEFREEZE_END_OFF_80E8FF4 = 8,
 };
 
+/* object_after_undim is set by the last of these calls: dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000, end_time_freeze; it stays as it is when there is none. */
 static void run_current_state_handler_t4_0x79_80E8FE0(
-    Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object *battle_object) {
+    Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object *battle_object, u32 *object_after_undim) {
     u32 cur_state = battle_object->CurState;
     switch (cur_state) {
     case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E8FF4:
         object_timefreeze_begin((BattleObject *)battle_object);
         break;
     case RUN_BATTLE_OBJECT_DISPATCH_FREEZE_ACTION_80E9000:
-        dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
-            (Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *)battle_object);
+        dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_with_object_after_undim(
+            (Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *)battle_object,
+            object_after_undim);
         break;
     case RUN_OBJECT_TIMEFREEZE_END_OFF_80E8FF4:
-        end_time_freeze((BattleObject *)battle_object);
+        *object_after_undim = end_time_freeze((BattleObject *)battle_object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         break;
@@ -47464,8 +47488,11 @@ static void run_current_state_handler_t4_0x79_80E8FE0(
 }
 
 Next t4_0x79_80E8FE0(void) {
+    u32 object_after_undim = R5;
     u32 return_addr = LR; /* the original pushes lr and pops pc */
-    run_current_state_handler_t4_0x79_80E8FE0(G(Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object, R5));
+    run_current_state_handler_t4_0x79_80E8FE0(G(Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object, R5),
+                                              &object_after_undim);
+    R5 = object_after_undim;
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -47485,9 +47512,11 @@ enum {
 };
 
 /* Looks up the handler for the object's current freeze action (a byte index,
- * used unscaled as an offset into the table) and runs it. */
-void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
-    Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject) {
+ * used unscaled as an offset into the table) and runs it.
+ * object_after_undim is set from the last undim_battle_object call; it stays as it is when there is none. */
+void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_with_object_after_undim(
+    Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject,
+    u32 *object_after_undim) {
     u32 action = battleObject->CurAction;
     switch (action) {
     case RUN_OBJECT_DIM_SCREEN_OFF_80E9014:
@@ -47500,19 +47529,29 @@ void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
         dispatch_current_phase((Rec_dispatch_current_phase_object *)battleObject);
         break;
     case RUN_OBJECT_UNDIM_SCREEN_OFF_80E9014:
-        undim_battle_object((BattleObject *)battleObject);
+        *object_after_undim = undim_battle_object((BattleObject *)battleObject);
         break;
     default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         break;
     }
 }
 
+/* The same for callers that do not need object_after_undim. */
+void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
+    Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject) {
+    u32 object_after_undim = 0;
+    dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_with_object_after_undim(battleObject,
+                                                                                             &object_after_undim);
+}
+
 /* battleObject_dispatchFreezeAction_80E9000: 080E9000-080E9024 THUMB
  * Inputs: r5 = battle object. Returns to the caller with the registers the
  * handler left behind. */
 Next battleObject_dispatchFreezeAction_80E9000(void) {
-    dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
-        G(Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject, R5));
+    u32 object_after_undim = R5;
+    dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_with_object_after_undim(
+        G(Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject, R5), &object_after_undim);
+    R5 = object_after_undim;
     RETURN_TO_CALLER();
 }
 
@@ -54967,7 +55006,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
 void set_coordinates_from_panels(BattleObject *battleObject_addr);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
-reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 enum {
@@ -54984,9 +55023,10 @@ enum {
  * position and collision data are refreshed, the new panel is reserved and
  * sliding is locked until the move animation has played. Also resets the
  * move request. Returns the object's collision data.
- */
-static CollisionData *battle_commitPanelMove_run(Rec_battle_commitPanelMove_run_moveState *moveState,
-                                                 BattleObject *obj) {
+
+ * checked_index is set from the last reserve_panel call. */
+static CollisionData *battle_commitPanelMove_run(Rec_battle_commitPanelMove_run_moveState *moveState, BattleObject *obj,
+                                                 u32 *checked_index) {
     clear_object_flags(PANEL_MOVE_PENDING_FLAG, obj);
 
     /* The planned panel becomes the current panel. */
@@ -55011,7 +55051,7 @@ static CollisionData *battle_commitPanelMove_run(Rec_battle_commitPanelMove_run_
     y = obj->PanelY;
     obj->FuturePanelX = x;
     obj->FuturePanelY = y;
-    reserve_panel(x, y, (ObjectHeader *)obj);
+    *checked_index = reserve_panel_with_lookup(x, y, (ObjectHeader *)obj).checkedIndex;
 
     /* Forbid further sliding until the move has finished. */
     SetFlagResult slideLock = object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, obj);
@@ -55030,7 +55070,7 @@ Next battle_commitPanelMove(void) {
     u32 savedR4 = R4; /* preserved overall, but a callee may change it */
     u32 savedR6 = R6; /* preserved overall, but a callee may change it */
     CollisionData *collisionData =
-        battle_commitPanelMove_run(G(Rec_battle_commitPanelMove_run_moveState, R3), G(BattleObject, R5));
+        battle_commitPanelMove_run(G(Rec_battle_commitPanelMove_run_moveState, R3), G(BattleObject, R5), &R3);
     R1 = (u32)(uintptr_t)collisionData;
     R4 = savedR4;
     R6 = savedR6;
@@ -58080,7 +58120,7 @@ Next ai_attackDispatchHitElement(void) {
 
 /* ── ai_tieredAttackStep ── */
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
-DefaultCounterResult set_object_default_counter_time(BattleObject *object);
+CounterResult reset_counter_time(BattleObject *object, u32 previous_collision_address);
 SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(u32 x, u32 y, u32 z, u32 params,
                                                                            BattleObject *related_obj, u32 *result_addr,
                                                                            u32 incoming_value, u32 *z_or_pool_end);
@@ -58124,6 +58164,8 @@ enum {
     RELEASE_FORWARD_DISTANCE = 4,
     RELEASE_HEIGHT = 48
 };
+
+enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
 
 /* Launch the selected attack and retain the launcher's final height value. */
 static SpawnAllianceResult launch_tiered_attack(u32 variant, BattleObject *object, u32 boost, u32 x, u32 y, u32 z,
@@ -58183,7 +58225,25 @@ SpawnAllianceResult tiered_attack_step(BattleObject *object, AIAttackVars *attac
     if (attack->AttackElement == 0) {
         /* Start the windup and create the temporary attack object. */
         set_object_animation_object_setAnimation(object, TIERED_ATTACK_ANIMATION);
-        set_object_default_counter_time(object);
+        CounterResult counter_result = reset_counter_time(object, *zLeft);
+        *zLeft = counter_result.collision_address;
+        *yLeft = (uintptr_t)counter_result.ai_data;
+        *dataAddress = counter_result.actor_type_or_mask;
+        *zLeft = counter_result.collision_address;
+        *yLeft = (uintptr_t)counter_result.ai_data;
+        *dataAddress = counter_result.actor_type_or_mask;
+        *zLeft = counter_result.collision_address;
+        *yLeft = (uintptr_t)counter_result.ai_data;
+        *dataAddress = counter_result.actor_type_or_mask;
+        *zLeft = counter_result.collision_address;
+        *yLeft = (uintptr_t)counter_result.ai_data;
+        *dataAddress = counter_result.actor_type_or_mask;
+        *zLeft = counter_result.collision_address;
+        *yLeft = (uintptr_t)counter_result.ai_data;
+        *dataAddress = counter_result.actor_type_or_mask;
+        *zLeft = counter_result.collision_address;
+        *yLeft = (uintptr_t)counter_result.ai_data;
+        *dataAddress = counter_result.actor_type_or_mask;
 
         u32 variant = attack->AttackVariant;
         u32 tableOffset = variant * sizeof(*byte_80EB738);

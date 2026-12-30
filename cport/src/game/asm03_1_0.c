@@ -61,54 +61,53 @@ Next triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
 }
 
 /* ── gfxTransfer_8033978 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978
-call_QueueEightWordAlignedGFXTransfer_gfxTransfer_8033978(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978){
-        R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 void queue_navi_gfx(u32 base_offset);
-/* generated wrapper: gfxTransfer_8033DA0 calls its typed function queue_navi_gfx directly (C values, no guest registers) */
-static inline void call_gfxTransfer_8033DA0_gfxTransfer_8033978(u32 base_offset) {
-    queue_navi_gfx(base_offset);
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+
+enum {
+    MAP_SPRITE_TILES_VRAM = 0x6017200, /* VRAM destination of the map's sprite/font tiles */
+    INTERNET_SPRITE_TILES_SIZE = 0x340,
+    INTERNET_HP_DIGIT_TILES_SIZE = 0x20,
+    REGULAR_SPRITE_FONT_TILES_SIZE = 0x100
+};
 
 /* Queue one graphics copy into the global GFX transfer queue
  * (8-word-aligned copy type). Used by sprite and tile upload helpers in other parts. */
 void queue_gfx_transfer(const void *src, void *dest, u32 size) {
-    call_QueueEightWordAlignedGFXTransfer_gfxTransfer_8033978((u32)src, (u32)dest, size);
+    queue_eight_word_transfer((u32)src, (u32)dest, size);
 }
 
 /* Transfer graphics into VRAM for the current map group.
  * Internet maps load a richer sprite/font set; regular maps load a smaller one
- * and then trigger a follow-up transfer. */
-void load_map_gfx(void) {
+ * and then trigger a follow-up transfer.
+ * queue_word receives what the transfer queue reports for the last copy queued here. */
+void load_map_gfx_tiles(u32 *queue_word) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_group = game_state->MapGroup;
 
     if (map_group >= INTERNET_MAP_GROUP_START) {
-        /* Internet map: load sprites (0x340 bytes) and a small extra block (0x20 bytes). */
-        queue_gfx_transfer((const void *)A_sharedMapSpriteTiles_86C1F80, (void *)0x6017200, 0x340);
-        queue_gfx_transfer((const void *)A_internetHpDigitTiles_86C1F20, (void *)A_byte_30016D0, 0x20);
+        /* Internet map: load the sprites and a small extra block of HP digits. */
+        queue_eight_word_transfer(A_sharedMapSpriteTiles_86C1F80, MAP_SPRITE_TILES_VRAM, INTERNET_SPRITE_TILES_SIZE);
+        *queue_word =
+            queue_eight_word_transfer(A_internetHpDigitTiles_86C1F20, A_byte_30016D0, INTERNET_HP_DIGIT_TILES_SIZE)
+                .count_address_or_queue_word;
     } else {
         /* Regular map: load the standard sprite block, then run the follow-up transfer. */
-        queue_gfx_transfer((const void *)A_mapSpriteFontTiles_86C0D20, (void *)0x6017200, 0x100);
-        call_gfxTransfer_8033DA0_gfxTransfer_8033978(0);
+        *queue_word = queue_eight_word_transfer(A_mapSpriteFontTiles_86C0D20, MAP_SPRITE_TILES_VRAM,
+                                                REGULAR_SPRITE_FONT_TILES_SIZE)
+                          .count_address_or_queue_word;
+        queue_navi_gfx(0);
     }
 }
 
+void load_map_gfx(void) {
+    u32 queue_word;
+
+    load_map_gfx_tiles(&queue_word);
+}
+
 Next gfxTransfer_8033978(void) {
-    load_map_gfx();
+    load_map_gfx_tiles(&R3);
     RETURN_TO_CALLER();
 }
 
@@ -4132,21 +4131,31 @@ Next LoadBGAnimForMapGroup(void) {
 }
 
 /* ── npc_freeAllObjectsIfDifferentMap_80351b4 ── */
-NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b,
-                            u32 free_context_c);
+NpcListResult switch_npc_list(const u32 *list, u32 entry_script, u32 *bitfield_entry);
 
 /* Free every overworld NPC object and make the given list the active one. The caller passes
  * a list holding only the terminator, so no NPC is spawned. The script and the three context
- * values are passed through to the loader unchanged. */
+ * values are passed through to the loader unchanged.
+ * bitfield_entry is set from the last load_npc_list call; it stays as it is when there is none. */
+NpcListResult reset_npc_objects_from_list_with_bitfield_entry(const u32 *empty_list, u32 entry_script,
+                                                              u32 free_context_a, u32 free_context_b,
+                                                              u32 free_context_c, u32 *bitfield_entry) {
+    return switch_npc_list(empty_list, entry_script, bitfield_entry);
+}
+
+/* The same for callers that do not need bitfield_entry. */
 NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_script, u32 free_context_a,
                                           u32 free_context_b, u32 free_context_c) {
-    return load_npc_list(empty_list, entry_script, free_context_a, free_context_b, free_context_c);
+    u32 bitfield_entry = 0;
+    return reset_npc_objects_from_list_with_bitfield_entry(empty_list, entry_script, free_context_a, free_context_b,
+                                                           free_context_c, &bitfield_entry);
 }
 
 /* npc_freeAllObjectsIfDifferentMap_80351b4: the list is the single 0xFF word at dword_80351C4. */
 Next npc_freeAllObjectsIfDifferentMap_80351b4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    NpcListResult result = reset_npc_objects_from_list(G(u32, A_dword_80351C4), R2, R5, R6, R7);
+    NpcListResult result =
+        reset_npc_objects_from_list_with_bitfield_entry(G(u32, A_dword_80351C4), R2, R5, R6, R7, &R3);
     R2 = result.script;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -4591,7 +4600,8 @@ Next battle_loadDeathAnims_8035424(void) {
 }
 
 /* ── battle_spawnObjectListByIndex_8035450 ── */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 
 enum {
     OBJECT_LIST_END_TYPE = 0xFF /* type byte that ends a spawn list; the spawner leaves it behind */
@@ -4599,15 +4609,27 @@ enum {
 
 /* Battle-setup object spawner: picks one of the predefined object spawn lists
  * by index from the pointer table at off_8035464 and spawns every object in it,
- * forwarding the caller's spawn argument to the spawner. */
-void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
+ * forwarding the caller's spawn argument to the spawner.
+ * last_y_or_neighbor is set from the last spawn_objects_from_list call; it stays as it is when there is none.
+ * last_z_or_pool_end is set from the last spawn_listed_objects call. */
+void spawn_selected_object_list_with_last_y_or_neighbor(u32 list_index, u32 spawn_arg, u32 *last_y_or_neighbor,
+                                                        u32 *last_z_or_pool_end) {
     Rec_spawner_entry *object_list = off_8035464[list_index];
-    spawn_objects_from_list(object_list, spawn_arg);
+    SpawnListResult list_result = spawn_listed_objects(object_list, spawn_arg, *last_y_or_neighbor, 0);
+    *last_z_or_pool_end = list_result.last_z_or_pool_end;
+    *last_y_or_neighbor = list_result.last_y_or_neighbor;
+}
+
+/* The same for callers that do not need last_y_or_neighbor. */
+void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
+    u32 last_z_or_pool_end = 0;
+    u32 last_y_or_neighbor = 0;
+    spawn_selected_object_list_with_last_y_or_neighbor(list_index, spawn_arg, &last_y_or_neighbor, &last_z_or_pool_end);
 }
 
 /* battle_spawnObjectListByIndex_8035450(r0 = list index, r5 = spawn argument) -> r1 r2 r3 r5 r7 r8 r9 r10 r11 r12 */
 Next battle_spawnObjectListByIndex_8035450(void) {
-    spawn_selected_object_list(R0, R5);
+    spawn_selected_object_list_with_last_y_or_neighbor(R0, R5, &R2, &R3);
     R1 = OBJECT_LIST_END_TYPE;
     RETURN_TO_CALLER();
 }
@@ -5066,11 +5088,6 @@ enum {
     GATING_KEY_ITEM = 0x2C /* key item that must be held for those values */
 };
 
-typedef struct {
-    u32 allowed;
-    u32 stride; /* map record stride left by the event flag test, else the value passed in */
-} CoordInteractionCheck;
-
 /* Interaction values that are never acted on: a zero-terminated list in ROM, which the headers do not declare. */
 static bool value_in_blocked_list(u8 value) {
     for (const u8 *entry = byte_80357F0; *entry != 0; entry++) {
@@ -5083,7 +5100,7 @@ static bool value_in_blocked_list(u8 value) {
 
 /* Decides whether the current coordinate interaction may proceed (allowed is 1 or 0).
  * The flag-gated values also need the map record's event flag test to return 0 and the key item to be held. */
-static CoordInteractionCheck check_coord_interaction(u32 stride) {
+CoordInteractionCheck check_coord_interaction(u32 stride) {
     CoordInteractionCheck result = {0, stride};
     u8 value = eToolkit.GameStatePtr->CoordInteractionValue;
 

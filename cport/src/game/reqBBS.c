@@ -6167,44 +6167,35 @@ Next reqBBS_8140984(void) {
 }
 
 /* ── reqBBS_81409D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 rng_value; /* new 32-bit RNG seed returned by GetRNG */
-    u32 aux_a;     /* other values GetRNG leaves behind; unused here */
-    u32 aux_b;
-    u32 aux_c;
-} call_GetRNG_result;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result call_GetRNG(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result){R0, R2, R3, R7};
-}
+RngStep advance_rng_GetRNG(void);
 
-/* Remainder of the random byte divided by the divisor, and the absolute value of the quotient. */
+/* A random pick plus the shifted old seed that advancing the RNG leaves behind. */
+
+/* Advance the RNG and divide its low byte by the number of choices (BIOS Divide). */
+RandomChoiceRecord roll_random_choice(u32 choice_count) {
+    RngStep rng = advance_rng_GetRNG();
+    BiosDivision quotient = bios_divide(rng.result & 0xFF, choice_count);
+    RandomChoiceRecord choice;
+
+    choice.division.remainder = quotient.remainder;
+    choice.division.abs_quotient = quotient.magnitude;
+    choice.shifted_seed = rng.shifted;
+    return choice;
+}
 
 /* Random byte modulo the divisor, with the sign rules of the BIOS Divide. */
 DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw) {
-    s32 divisor = divisor_raw;
-    s32 numerator = call_GetRNG().rng_value & 0xFF;
-    s32 quotient = bios_divide(numerator, divisor).quotient;
-    s32 remainder = bios_divide(numerator, divisor).remainder;
-    DivideResult_reqBBS_81409D0 result;
-
-    if (quotient < 0) {
-        quotient = -quotient;
-    }
-    result.remainder = remainder;
-    result.abs_quotient = quotient;
-    return result;
+    return roll_random_choice(divisor_raw).division;
 }
 
 /* Entry point: the divisor arrives in R0. Returns a random value in 0..divisor-1 in R0 and R1,
- * and the absolute quotient in R3. The GetRNG call leaves its other values as they are. */
+ * the shifted old RNG seed in R2 and the absolute quotient in R3. */
 Next reqBBS_81409D0(void) {
-    DivideResult_reqBBS_81409D0 division = random_byte_divide(R0);
-    R0 = division.remainder;
-    R1 = division.remainder;
-    R3 = division.abs_quotient;
+    RandomChoiceRecord choice = roll_random_choice(R0);
+    R0 = choice.division.remainder;
+    R1 = choice.division.remainder;
+    R2 = choice.shifted_seed;
+    R3 = choice.division.abs_quotient;
     RETURN_TO_CALLER();
 }
 
@@ -6250,26 +6241,26 @@ Next reqBBS_81409F4(void) {
 }
 
 /* ── reqBBS_setFlag_e17b0f7_8140A00 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* Event entry that holds the BBS request flags. */
 enum { BBS_EVENT_ENTRY = 0x17 };
 
-/* Set event flag 0x17/0 (entry 17, byte 0, flag 7) via SetEventFlagFromImmediate.
- * The callee's result registers and flags are left as the wrapper call leaves them. */
-void set_event_flag_e17_b0_f7(void) {
-    call_SetEventFlagFromImmediate(BBS_EVENT_ENTRY, 0);
+/* Set the BBS request's event flag (entry 0x17, byte 0, flag 7) and report the flag byte touched. */
+EventFlagByte set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00(void) {
+    return story_flag_set_from_immediate(BBS_EVENT_ENTRY, 0);
 }
 
-/* reqBBS_setFlag_e17b0f7_8140A00(): no inputs beyond r10, which the callee preserves. */
+/* Raise the BBS request event flag for callers that need nothing back. */
+void set_event_flag_e17_b0_f7(void) {
+    set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00();
+}
+
+/* reqBBS_setFlag_e17b0f7_8140A00() -> r1 = the flag's bit, r3 = address of the flag's byte */
 Next reqBBS_setFlag_e17b0f7_8140A00(void) {
-    set_event_flag_e17_b0_f7();
+    EventFlagByte flag = set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00();
+    R1 = flag.mask;
+    R3 = flag.address;
     RETURN_TO_CALLER();
 }
 

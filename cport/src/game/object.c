@@ -348,8 +348,33 @@ Next battle_waitScreenFadeEnd(void) {
 }
 
 /* ── object_drawChipName ── */
-#define CHIP_FLAG_MASK    0x10000u
-#define CHIP_SOUND_EFFECT 0x173u
+enum {
+    CHIP_FLAG_MASK = 0x10000, /* battle screen update bit used by the chip-name banner */
+    CHIP_SOUND_EFFECT = 0x173,
+
+    /* per-alliance state while the chip name is being announced */
+    SIDE_STATE_IDLE_object_drawChipName = 0,
+    SIDE_STATE_ANNOUNCE = 2,
+    SIDE_STATE_HOLDING = 3,
+    SIDE_STATE_ADVANCING = 4,
+    SIDE_STATE_FINISHED_object_drawChipName = 5,
+
+    CHIP_DATA_SHOWS_DAMAGE = 1 << 1, /* chip data flag: the banner shows a damage number */
+
+    KIND_CHIP_NAME = 0x4C,          /* banner effect kind */
+    KIND_CHIP_NAME_INVERTED = 0x50, /* banner effect kind when the inverted alliance is nonzero */
+
+    CHIP_NAME_DRAWN = 4, /* PhaseInitialized once the banner has been drawn */
+
+    ACTION_STEP_NEXT = 4,
+    ACTION_STEP_SKIP = 8
+};
+
+/* chip data record, layout as this function uses it */
+typedef struct {
+    u8 pad_00[9];
+    u8 Flags;
+} ChipNameChipData;
 
 void set_battle_effect_param2(u32 entryKey, u8 value);
 /* generated wrapper: object_setBattleEffectParam2_800B884 calls its typed function set_battle_effect_param2 directly (C values, no guest registers) */
@@ -376,11 +401,6 @@ static inline void call_event_dispatch(u32 flags) {
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
-/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_chip_data_ptr(u32 chip_idx) {
-    ChipDataPtr result = chip_data_ptr_getChip8021DA8(chip_idx);
-    return ((u32)(uintptr_t)result.addr);
-}
 
 InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
@@ -388,14 +408,7 @@ static inline u32 call_network_invert(u32 alliance) {
     return battle_network_invert(alliance).result;
 }
 
-/* register form: calls battle_dispatchKindEffect_801E792 outside this file, which has no typed C interface yet */
-static void chip_display_write(u32 display_type, u32 damage, u32 extra, u32 chip_idx) {
-    R0 = display_type;
-    R1 = damage;
-    R2 = extra;
-    R3 = chip_idx;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-}
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -416,73 +429,65 @@ static inline u32 call_alliance_ready_check(u32 alliance) {
 }
 
 u32 byte_203CF00_entry_offset(u32 index);
-/* generated wrapper: byte_203CF00_getEntryPtr_800BF5C calls its typed function byte_203CF00_entry_offset directly (C values, no guest registers) */
-static inline Rec_run_chip_attack_state_entry *call_alliance_entry_ptr(u32 alliance) {
-    u32 result = byte_203CF00_entry_offset(alliance);
-    return G(Rec_run_chip_attack_state_entry, (result + A_byte_203CF00));
-}
 
-/* First visit: set alliance to state 2, then if the opposing alliance is in state 0 or 3,
- * clear the chip-display flag, dispatch the event, look up chip damage, and write the
- * chip-name banner. Finally mark PhaseInitialized so this runs only once per battle object. */
+/* First visit: mark this alliance as announcing, then, if the opposing alliance is idle or
+ * holding, clear the chip-display flag, dispatch the event, look up whether the chip shows
+ * damage, and write the chip-name banner. PhaseInitialized is then set so this runs only once. */
 static void draw_chip_name(BattleObject *obj) {
-    call_alliance_set_state(obj->Alliance, 2);
+    call_alliance_set_state(obj->Alliance, SIDE_STATE_ANNOUNCE);
 
     u32 opp_state = call_alliance_phase_query(obj->Alliance ^ 1);
-    if (opp_state != 3 && opp_state != 0) {
+    if (opp_state != SIDE_STATE_HOLDING && opp_state != SIDE_STATE_IDLE_object_drawChipName) {
         return;
     }
 
     call_chip_flags_clear(CHIP_FLAG_MASK);
     call_event_dispatch(CHIP_FLAG_MASK);
 
-    u32 chip_idx = obj->ChipID;
-    u32 data = call_chip_data_ptr(chip_idx);
+    const ChipNameChipData *chip_data = (const ChipNameChipData *)chip_data_ptr_getChip8021DA8(obj->ChipID).addr;
 
     u32 damage = 0;
     u32 extra = 0;
-    /* ChipData+9 bit 1 set means this chip has damage to display */
-    if ((LD8(data + 9) >> 1) & 1) {
+    if (chip_data->Flags & CHIP_DATA_SHOWS_DAMAGE) {
         damage = obj->Damage;
         extra = obj->Z16Save;
     }
 
-    /* Network battle uses a different banner ID than normal */
-    u32 is_network = call_network_invert(obj->Alliance);
-    chip_display_write(is_network ? 0x50 : 0x4C, damage, extra, chip_idx);
+    u32 chip_id = obj->ChipID;
+    u32 inverted_alliance = call_network_invert(obj->Alliance);
+    dispatch_kind_effect(inverted_alliance ? KIND_CHIP_NAME_INVERTED : KIND_CHIP_NAME, damage, extra, chip_id, false);
 
     call_play_chip_sound(CHIP_SOUND_EFFECT);
-    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+    obj->PhaseInitialized = CHIP_NAME_DRAWN;
 }
 
-/* Already initialized: if cross-net not ready, check alliance readiness and
- * advance CurAction by 4 or 8 depending on whether the opposing slot is idle. */
+/* Banner already drawn: once the cross-net check passes, either hold this alliance while the
+ * opposing one is still busy, or advance CurAction by one or two steps. */
 static void advance_chip_name_phase(BattleObject *obj) {
     if (call_cross_net_ready() != 0) {
         return;
     }
 
-    /* If the alliance itself is not ready (entryTable_isSlotIdMatch_800B8C2 == 0), peek at the opposing
-     * alliance's phase: only when it is 0 or 5 do we fall through to the BA56 path;
-     * otherwise set our own state to 3 and return without touching CurAction. */
+    /* If this alliance's entry does not match, look at the opposing alliance: unless it is
+     * idle or finished, hold and leave CurAction alone. */
     if (call_alliance_ready_check(obj->Alliance) == 0) {
-        u32 opp = call_alliance_phase_query(obj->Alliance ^ 1);
-        if (opp != 0 && opp != 5) {
-            call_alliance_set_state(obj->Alliance, 3);
+        u32 opp_state = call_alliance_phase_query(obj->Alliance ^ 1);
+        if (opp_state != SIDE_STATE_IDLE_object_drawChipName && opp_state != SIDE_STATE_FINISHED_object_drawChipName) {
+            call_alliance_set_state(obj->Alliance, SIDE_STATE_HOLDING);
             return;
         }
     }
 
-    /* BA56: set alliance to state 4 and advance CurAction */
-    call_alliance_set_state(obj->Alliance, 4);
+    call_alliance_set_state(obj->Alliance, SIDE_STATE_ADVANCING);
 
-    Rec_run_chip_attack_state_entry *entry = call_alliance_entry_ptr(obj->Alliance);
-    u32 step = 4;
-    if (entry->unk_02 == 0 && LD16(entry->unk_0C + 0x24) == 0) {
-        step = 8;
+    u32 entry_offset = byte_203CF00_entry_offset(obj->Alliance);
+    Rec_run_chip_attack_state_entry *entry = &byte_203CF00[entry_offset / sizeof(Rec_run_chip_attack_state_entry)];
+    u32 step = ACTION_STEP_NEXT;
+    if (entry->unk_02 == 0 && entry->Object->HP == 0) {
+        step = ACTION_STEP_SKIP;
     }
 
-    obj->CurAction = obj->CurAction + step;
+    obj->CurAction += step;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
@@ -494,10 +499,11 @@ void chip_name_dispatch(BattleObject *obj) {
     }
 }
 
-/* register form: the function has no meaningful return value; all register outputs
- * come from the GUEST_CALLs inside the helpers above. */
+/* The object and the two other preserved values are put back, since a callee can change them. */
 Next object_drawChipName(void) {
-    chip_name_dispatch(G(BattleObject, R5));
+    u32 object = R5, saved6 = R6, saved7 = R7;
+    chip_name_dispatch(G(BattleObject, object));
+    R5 = object, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -2635,52 +2641,45 @@ Next battle_initRefreshPanelParams_800C8F0(void) {
 }
 
 /* ── object_getPanelParameters ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    PanelData *panelData; /* panel data pointer, NULL if the object has none */
-    u32 extraOut;         /* the extra argument, passed back unchanged */
-    u32 extraWord2;       /* not used by this part */
-    u32 extraWord3;       /* not used by this part */
-    bool carry;
-    bool overflow;
-} call_object_getPanelDataOffset_result_object_getPanelParameters;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_getPanelParameters
-call_object_getPanelDataOffset_object_getPanelParameters(u32 object, u32 extra) {
-    R0 = object;
-    R1 = extra;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_getPanelParameters){G(PanelData, R0), R1, R2, R3, CARRY_FLAG(),
-                                                                             OVERFLOW_FLAG()};
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
-/* Result of the panel lookup: the flags word, and the extra value handed back unchanged. */
+/* The panel lookup plus what the bounds check of the panel search leaves behind. */
 
-/* Looks up the panel data of the object. The flags word is 0 if the object has no panel data. */
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra) {
-    call_object_getPanelDataOffset_result_object_getPanelParameters found =
-        call_object_getPanelDataOffset_object_getPanelParameters(object, extra);
-    PanelLookup_object_getPanelParameters lookup;
-    lookup.extra = found.extraOut;
+/* Looks up the panel at the coordinates. The flags word is 0 if they are off the field. */
+PanelQuery query_panel(u32 panelX, u32 panelY) {
+    PanelDataLookup found = panel_data_lookup(panelX, panelY);
+    PanelQuery query;
+    query.lookup.extra = found.auxValue;
     if (found.panelData == NULL) {
-        lookup.flags = 0;
+        query.lookup.flags = 0;
     } else {
-        lookup.flags = found.panelData->Flags;
+        query.lookup.flags = found.panelData->Flags;
     }
-    return lookup;
+    query.checkedIndex = found.checkedIndex;
+    query.flagLhs = found.flagLhs;
+    query.flagRhs = found.flagRhs;
+    return query;
 }
 
-/* object_getPanelParameters: returns the flags word of the object's panel data,
- * or 0 if the object has no panel data. */
-u32 get_panel_parameters(u32 object, u32 extra) {
-    return find_panel_parameters(object, extra).flags;
+/* Result of the panel lookup: the flags word, and the lookup's auxiliary value. */
+PanelLookup_object_getPanelParameters find_panel_parameters(u32 panelX, u32 panelY) {
+    return query_panel(panelX, panelY).lookup;
 }
 
-/* object_getPanelParameters(r0 = object, r1 = extra) -> r0, r1 */
+/* object_getPanelParameters: returns the flags word of the panel at the coordinates,
+ * or 0 if they are off the field. */
+u32 get_panel_parameters(u32 panelX, u32 panelY) {
+    return find_panel_parameters(panelX, panelY).flags;
+}
+
+/* object_getPanelParameters(r0 = panel X, r1 = panel Y) -> r0, r1, r2, r3, c, v */
 Next object_getPanelParameters(void) {
-    PanelLookup_object_getPanelParameters found = find_panel_parameters(R0, R1);
-    R0 = found.flags;
-    R1 = found.extra;
+    PanelQuery query = query_panel(R0, R1);
+    R0 = query.lookup.flags;
+    R1 = query.lookup.extra;
+    R2 = A__object_getPanelDataOffset + 1;
+    R3 = query.checkedIndex;
+    SET_FLAGS_ADD(query.flagLhs, query.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -3607,7 +3606,7 @@ Next object_isCurrentPanelValid(void) {
 }
 
 /* ── object_checkPanelParameters ── */
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 
 /* object_checkPanelParameters: 0800CC86-0800CCA6 THUMB
  *
@@ -3621,11 +3620,14 @@ PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extr
  *   - otherwise:              C and V come from CMP(masked, wanted_set)
  */
 
-PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
-    PanelLookup_object_getPanelParameters panel = find_panel_parameters(object, aux);
+/* checked_index is set from the last find_panel_parameters call. */
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index) {
+    PanelQuery panel_query = query_panel(object, aux);
+    *checked_index = panel_query.checkedIndex;
+    PanelLookup_object_getPanelParameters panel = panel_query.lookup;
     PanelTest test;
     u32 lhs = 0;
-    u32 rhs = 1; /* without a compare, the operands give C=0 and V=0 */
+    u32 rhs = 1;
 
     test.check.result = 0;
     test.keeps_lookup_flags = true;
@@ -3643,24 +3645,38 @@ PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
     test.check.cmp_lhs = lhs;
     test.check.cmp_rhs = rhs;
     test.check.panel_aux = panel.extra;
-    test.carry = lhs >= rhs;
-    test.overflow = (((lhs ^ rhs) & (lhs ^ (lhs - rhs))) >> 31) != 0;
+    if (test.keeps_lookup_flags) { /* no compare ran: the addition of the lookup's bounds check stands */
+        u32 sum = panel_query.flagLhs + panel_query.flagRhs;
+        test.carry = sum < panel_query.flagLhs;
+        test.overflow = ((~(panel_query.flagLhs ^ panel_query.flagRhs) & (panel_query.flagLhs ^ sum)) >> 31) != 0;
+    } else {
+        test.carry = lhs >= rhs;
+        test.overflow = (((lhs ^ rhs) & (lhs ^ (lhs - rhs))) >> 31) != 0;
+    }
     return test;
+}
+
+/* The same for callers that do not need checked_index. */
+PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
+    u32 checked_index = 0;
+    return test_panel_with_checked_index(object, aux, wanted_set, wanted_clear, &checked_index);
 }
 
 /* The panel test for C callers. */
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
-    return test_panel(object, aux, wanted_set, wanted_clear).check;
+    u32 checked_index = 0;
+    return test_panel_with_checked_index(object, aux, wanted_set, wanted_clear, &checked_index).check;
 }
 
 /* object_checkPanelParameters(object, aux, wanted set, wanted clear) -> result */
 Next object_checkPanelParameters(void) {
-    PanelTest test = test_panel(R0, R1, R2, R3);
+    PanelTest test = test_panel_with_checked_index(R0, R1, R2, R3, &R3);
+    R2 = A__object_getPanelDataOffset + 1; /* what the call leaves there */
     R0 = test.check.result;
     R1 = test.check.panel_aux;
     SET_FLAGS_NZ(R0);
-    cpu.c = test.carry | (test.keeps_lookup_flags & CARRY_FLAG());
-    cpu.v = test.overflow | (test.keeps_lookup_flags & OVERFLOW_FLAG());
+    cpu.c = test.carry;
+    cpu.v = test.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -3686,19 +3702,28 @@ Next object_isCurrentPanelSolid(void) {
 #define PANEL_SOLID_BIT 0x10u
 
 /* Returns the status flags word of the panel at the given coordinates, or 0 if off the field. */
-u32 get_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 
 /* Returns PANEL_SOLID_BIT if the panel at this position is solid, else 0.
  * Caveat: the original's C and V flags came from the panel lookup. This direct call
  * returns only the status word, so those flags are not reproduced here. The adapter
- * sets only N and Z, as before. */
-u32 object_panelSolidBits(u32 object, u32 position) {
-    u32 panel_status = get_panel_parameters(object, position);
+ * sets only N and Z, as before.
+ * checked_index is set from the last get_panel_parameters call. */
+u32 object_panelSolidBits_with_checked_index(u32 object, u32 position, u32 *checked_index) {
+    PanelQuery panel_query = query_panel(object, position);
+    *checked_index = panel_query.checkedIndex;
+    u32 panel_status = panel_query.lookup.flags;
     return panel_status & PANEL_SOLID_BIT;
 }
 
+/* The same for callers that do not need checked_index. */
+u32 object_panelSolidBits(u32 object, u32 position) {
+    u32 checked_index = 0;
+    return object_panelSolidBits_with_checked_index(object, position, &checked_index);
+}
+
 Next object_isPanelSolid(void) {
-    R0 = object_panelSolidBits(R0, R1);
+    R0 = object_panelSolidBits_with_checked_index(R0, R1, &R3);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4397,7 +4422,7 @@ Next object_getPanelsIgnoreColumnFiltered(void) {
 }
 
 /* ── object_getPanelsInColumnFiltered ── */
-PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
 
 enum { PANEL_COLUMN_FIRST_ROW = 1, PANEL_COLUMN_LAST_ROW = 3 };
 
@@ -4407,11 +4432,19 @@ enum { PANEL_COLUMN_FIRST_ROW = 1, PANEL_COLUMN_LAST_ROW = 3 };
 
 /* Checks the rows of the column for this object against the wanted panel flags
  * (all of one mask set, none of the other). Each row that passes appends one
- * byte, (object | row << 4), to the panel ID list. */
-PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set, u32 wanted_clear) {
+ * byte, (object | row << 4), to the panel ID list.
+ * object_get_panel_data_offset_address is set from the last check_panel_flags call; it stays as it is when there is none.
+ * checked_index_value is set from the last check_panel_flags call; it stays as it is when there is none. */
+PanelColumnScan scan_panel_column_with_object_get_panel_data_offset_address(u32 object, u8 *panel_id_list,
+                                                                            u32 wanted_set, u32 wanted_clear,
+                                                                            u32 *object_get_panel_data_offset_address,
+                                                                            u32 *checked_index_value) {
     PanelColumnScan scan = {0, 0};
     for (s32 row = PANEL_COLUMN_FIRST_ROW; row <= PANEL_COLUMN_LAST_ROW; row++) {
-        PanelCheckResult_object_checkPanelParameters check = check_panel_flags(object, row, wanted_set, wanted_clear);
+        u32 checked_index = 0;
+        PanelCheckResult_object_checkPanelParameters check =
+            test_panel_with_checked_index(object, row, wanted_set, wanted_clear, checked_index_value).check;
+        *object_get_panel_data_offset_address = A__object_getPanelDataOffset + 1;
         scan.last_row_value = check.panel_aux;
         if (check.result != 0) {
             panel_id_list[scan.count] = object | (row << 4);
@@ -4422,16 +4455,24 @@ PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set,
     return scan;
 }
 
+/* The same for callers that do not need object_get_panel_data_offset_address. */
+PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set, u32 wanted_clear) {
+    u32 checked_index_value = 0;
+    u32 object_get_panel_data_offset_address = 0;
+    return scan_panel_column_with_object_get_panel_data_offset_address(
+        object, panel_id_list, wanted_set, wanted_clear, &object_get_panel_data_offset_address, &checked_index_value);
+}
+
 /* object_getPanelsInColumnFiltered(r0 = object, r2, r3, r7 = out list) -> r0 = count */
 Next object_getPanelsInColumnFiltered(void) {
-    PanelColumnScan scan = scan_panel_column(R0, G(u8, R7), R2, R3);
+    PanelColumnScan scan = scan_panel_column_with_object_get_panel_data_offset_address(R0, G(u8, R7), R2, R3, &R2, &R3);
     R0 = scan.count;
     R1 = scan.last_row_value;
     RETURN_TO_CALLER();
 }
 
 /* ── object_getPanelsInRowFiltered ── */
-PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
 
 #define PANEL_INDEX_FIRST 1
 #define PANEL_INDEX_LAST  6
@@ -4440,12 +4481,14 @@ PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 a
  * Each accepted panel writes one byte to panels_out: the column in the low
  * nibble and the row above it. Returns the number of panels collected.
  * second_result gets the value left by the last column: the shifted row if that
- * panel was collected, else what the panel check handed back. */
-u32 get_panels_in_row_filtered(u32 row, u32 required_flags, u32 forbidden_flags, u8 *panels_out, u32 *second_result) {
+ * panel was collected, else what the panel check handed back.
+ * checked_index is set from the last check_panel_flags call; it stays as it is when there is none. */
+u32 get_panels_in_row_filtered_with_checked_index(u32 row, u32 required_flags, u32 forbidden_flags, u8 *panels_out,
+                                                  u32 *second_result, u32 *checked_index) {
     u32 count = 0;
     for (u32 column = PANEL_INDEX_FIRST; column <= PANEL_INDEX_LAST; column++) {
         PanelCheckResult_object_checkPanelParameters check =
-            check_panel_flags(column, row, required_flags, forbidden_flags);
+            test_panel_with_checked_index(column, row, required_flags, forbidden_flags, checked_index).check;
         *second_result = check.panel_aux;
         if (check.result != 0) {
             u32 row_bits = row << 4;
@@ -4457,10 +4500,17 @@ u32 get_panels_in_row_filtered(u32 row, u32 required_flags, u32 forbidden_flags,
     return count;
 }
 
+/* The same for callers that do not need checked_index. */
+u32 get_panels_in_row_filtered(u32 row, u32 required_flags, u32 forbidden_flags, u8 *panels_out, u32 *second_result) {
+    u32 checked_index = 0;
+    return get_panels_in_row_filtered_with_checked_index(row, required_flags, forbidden_flags, panels_out,
+                                                         second_result, &checked_index);
+}
+
 /* object_getPanelsInRowFiltered(r0 = row, r2, r3, r7 = out ptr) -> r0 = count, r1 */
 Next object_getPanelsInRowFiltered(void) {
     u32 second_result;
-    R0 = get_panels_in_row_filtered(R0, R2, R3, G(u8, R7), &second_result);
+    R0 = get_panels_in_row_filtered_with_checked_index(R0, R2, R3, G(u8, R7), &second_result, &R3);
     R1 = second_result;
     RETURN_TO_CALLER();
 }
@@ -5145,7 +5195,7 @@ static inline u32 call_object_getAllianceDirection_object_getPanelRegion(u32 all
     return 0u - result;
 }
 
-PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
 
 /* Marks the end of a panel offset list */
 #define PANEL_LIST_END 0x7F
@@ -5158,9 +5208,10 @@ typedef struct {
 
 /* Collect the panels of a region shape around (x, y) that pass the panel flag check.
  * The shape is a list of (dx, dy) byte pairs, with dx mirrored to face the alliance's
- * direction. Each accepted panel is written to out_list as one byte, x | (y << 4). */
-PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags, u32 shape, u32 alliance,
-                             u8 *out_list) {
+ * direction. Each accepted panel is written to out_list as one byte, x | (y << 4).
+ * checked_index is set from the last check_panel_flags call; it stays as it is when there is none. */
+PanelRegion get_panel_region_with_checked_index(u32 x, u32 y, u32 required_flags, u32 forbidden_flags, u32 shape,
+                                                u32 alliance, u8 *out_list, u32 *checked_index) {
     const PanelOffset *offset = (const PanelOffset *)PanelOffsetListsPointerTable[shape];
     u32 direction = call_object_getAllianceDirection_object_getPanelRegion(alliance);
     PanelRegion region = {0, y}; /* the second result stays y if the shape is empty */
@@ -5170,7 +5221,7 @@ PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_fla
         u32 panel_y = offset->dy + y;
 
         PanelCheckResult_object_checkPanelParameters check =
-            check_panel_flags(panel_x, panel_y, required_flags, forbidden_flags);
+            test_panel_with_checked_index(panel_x, panel_y, required_flags, forbidden_flags, checked_index).check;
         region.r1_left = check.panel_aux;
 
         if (check.result != 0) {
@@ -5183,10 +5234,18 @@ PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_fla
     return region;
 }
 
+/* The same for callers that do not need checked_index. */
+PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags, u32 shape, u32 alliance,
+                             u8 *out_list) {
+    u32 checked_index = 0;
+    return get_panel_region_with_checked_index(x, y, required_flags, forbidden_flags, shape, alliance, out_list,
+                                               &checked_index);
+}
+
 /* object_getPanelRegion(r0 = x, r1 = y, r2 = required flags, r3 = forbidden flags,
  *                       r4 = shape index, r6 = alliance, r7 = output list) -> r0 = count */
 Next object_getPanelRegion(void) {
-    PanelRegion region = get_panel_region(R0, R1, R2, R3, R4, R6, G(u8, R7));
+    PanelRegion region = get_panel_region_with_checked_index(R0, R1, R2, R3, R4, R6, G(u8, R7), &R3);
     R0 = region.count;
     R1 = region.r1_left;
     RETURN_TO_CALLER();
@@ -5518,22 +5577,23 @@ Next battle_findAllianceEdgeColumn(void) {
 /* ── battle_scanPanelsInFront_800D58C ── */
 u32 find_panel_x_away_from_enemies(BattleObject *battle_object, BattleObject *battle_object_addr);
 FrontDirection front_direction_of(BattleObject *obj);
-OtherAlliancePanels count_column_panels_of_other_alliance(u32 panel_x, u32 alliance);
+OtherAlliancePanels scan_column_panels(u32 panel_x, u32 alliance, u32 *checked_index);
 PanelOnGrid panel_on_grid(u32 column, u32 row);
 
 /* Where the scan ended, and the leftover value of the last check made. */
 
 /* Scans panel columns from a starting column along the object's front direction.
  * Stops at the first column that has adjacent panels of the other alliance, or
- * with the failed validity check's result once the scan steps off the field. */
-PanelScan scan_panels_in_front(BattleObject *object) {
+ * with the failed validity check's result once the scan steps off the field.
+ * checked_index is set from the last count_column_panels_of_other_alliance call; it stays as it is when there is none. */
+PanelScan scan_panels_in_front_with_checked_index(BattleObject *object, u32 *checked_index) {
     u32 panel_x = find_panel_x_away_from_enemies(object, object);
     u32 alliance = object->Alliance;
     u32 direction = front_direction_of(object).facing_multiplier;
 
     for (;;) {
         /* Stop here if this column borders panels of the other alliance. */
-        OtherAlliancePanels others = count_column_panels_of_other_alliance(panel_x, alliance);
+        OtherAlliancePanels others = scan_column_panels(panel_x, alliance, checked_index);
         if (others.count != 0) {
             return (PanelScan){panel_x, others.last_r1};
         }
@@ -5548,11 +5608,17 @@ PanelScan scan_panels_in_front(BattleObject *object) {
     }
 }
 
+/* The same for callers that do not need checked_index. */
+PanelScan scan_panels_in_front(BattleObject *object) {
+    u32 checked_index = 0;
+    return scan_panels_in_front_with_checked_index(object, &checked_index);
+}
+
 /* Entry point: r5 = object, returns the scanned panel column in r0.
  * r1 is left by the last check, as in the original. */
 Next battle_scanPanelsInFront_800D58C(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    PanelScan scan = scan_panels_in_front(G(BattleObject, R5));
+    PanelScan scan = scan_panels_in_front_with_checked_index(G(BattleObject, R5), &R3);
     R0 = scan.column;
     R1 = scan.leftover_row;
     /* register form: restores r4/r6/r7 that the original pops back from the
@@ -5616,35 +5682,23 @@ Next battle_findPanelXAwayFromEnemies(void) {
 }
 
 /* ── battle_countAdjacentPanelsOfOtherAlliance_800D5F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    PanelData *r0;
-    u32 r1, r2, r3;
-} call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0
-call_object_getPanelDataOffset_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0){G(PanelData, R0),
-                                                                                                     R1, R2, R3};
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 #define FIRST_PANEL_ROW 1
 #define LAST_PANEL_ROW  3
 
-/* Count the panels in one column (rows 1-3) that do not belong to `alliance`. */
-OtherAlliancePanels count_column_panels_of_other_alliance(u32 panel_x, u32 alliance) {
+/* Count the panels in one column (rows 1-3) that do not belong to `alliance`.
+ * `checked_index` receives the index the last panel lookup range-checked. */
+OtherAlliancePanels scan_column_panels(u32 panel_x, u32 alliance, u32 *checked_index) {
     OtherAlliancePanels result = {0, 0};
 
     for (s32 panel_y = FIRST_PANEL_ROW; panel_y <= LAST_PANEL_ROW; panel_y++) {
-        call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0 panel =
-            call_object_getPanelDataOffset_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(panel_x, panel_y);
-        result.last_r1 = panel.r1;
+        PanelDataLookup lookup = panel_data_lookup(panel_x, panel_y);
+        result.last_r1 = lookup.auxValue;
+        *checked_index = lookup.checkedIndex;
 
-        if (panel.r0 != 0) { /* 0 means there is no panel data here */
-            u32 owner = panel.r0->Alliance;
+        if (lookup.panelData != NULL) { /* NULL: off the grid */
+            u32 owner = lookup.panelData->Alliance;
             result.last_r1 = owner;
             if (owner != alliance) {
                 result.count++;
@@ -5654,11 +5708,19 @@ OtherAlliancePanels count_column_panels_of_other_alliance(u32 panel_x, u32 allia
     return result;
 }
 
+/* Count the panels in one column (rows 1-3) that do not belong to `alliance`. */
+OtherAlliancePanels count_column_panels_of_other_alliance(u32 panel_x, u32 alliance) {
+    u32 checked_index;
+    return scan_column_panels(panel_x, alliance, &checked_index);
+}
+
 /* battle_countAdjacentPanelsOfOtherAlliance_800D5F0(r0 = panel x, r1 = alliance) -> r0 = count */
 Next battle_countAdjacentPanelsOfOtherAlliance_800D5F0(void) {
-    OtherAlliancePanels result = count_column_panels_of_other_alliance(R0, R1);
+    u32 checked_index;
+    OtherAlliancePanels result = scan_column_panels(R0, R1, &checked_index);
     R0 = result.count;
     R1 = result.last_r1;
+    R3 = checked_index;
     RETURN_TO_CALLER();
 }
 
@@ -6055,35 +6117,36 @@ Next convertBattleObjectXYToPanelXY_800E24C(void) {
 }
 
 /* ── convertXYToPanelXY_800E258 ── */
-#define SWI_DIV      6
 #define PANEL_WIDTH  0x28
 #define PANEL_HEIGHT 0x18
 #define PANEL_BIAS_X 0xA0 /* shifts world X so that it divides into panel columns */
 #define PANEL_BIAS_Y 0x20 /* shifts world Y so that it divides into panel rows */
 
-/* BIOS Div: signed numerator / denominator, returning the quotient.
- * It also leaves the BIOS's r3 result behind, which is an output of this function. */
-static u32 bios_div(s32 numerator, s32 denominator) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
-    R0 = (u32)numerator;
-    R1 = (u32)denominator;
-    swi_call(SWI_DIV);
-    return R0;
-}
+/* A panel position, plus the unsigned size of the row quotient that the BIOS division also yields. */
 
 /* Convert a 16.16 fixed-point field position into battle panel coordinates. */
-PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y) {
-    PanelPosition_convertXYToPanelXY_800E258 panel;
+PanelConversion convert_position(s32 x, s32 y) {
+    PanelConversion result;
 
-    panel.column = bios_div((x >> 16) + PANEL_BIAS_X, PANEL_WIDTH);
-    panel.row = bios_div((y >> 16) + PANEL_BIAS_Y, PANEL_HEIGHT);
-    return panel;
+    result.panel.column = bios_divide((x >> 16) + PANEL_BIAS_X, PANEL_WIDTH).quotient;
+
+    BiosDivision row_division = bios_divide((y >> 16) + PANEL_BIAS_Y, PANEL_HEIGHT);
+    result.panel.row = row_division.quotient;
+    result.row_magnitude = row_division.magnitude;
+    return result;
 }
 
-/* convertXYToPanelXY_800E258(r0 = X, r1 = Y) -> r0 = panel column, r1 = panel row */
+/* The panel column and row under a 16.16 fixed-point field position. */
+PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y) {
+    return convert_position(x, y).panel;
+}
+
+/* convertXYToPanelXY_800E258(r0 = X, r1 = Y) -> r0 = panel column, r1 = panel row, r3 = row magnitude */
 Next convertXYToPanelXY_800E258(void) {
-    PanelPosition_convertXYToPanelXY_800E258 panel = position_to_panel((s32)R0, (s32)R1);
-    R0 = panel.column;
-    R1 = panel.row;
+    PanelConversion result = convert_position((s32)R0, (s32)R1);
+    R0 = result.panel.column;
+    R1 = result.panel.row;
+    R3 = result.row_magnitude;
     SET_FLAGS_ADD(R1, 0);
     RETURN_TO_CALLER();
 }
@@ -6155,19 +6218,22 @@ Next object_setCoordinatesFromPanels(void) {
 }
 
 /* ── object_setPanelsFromCoordinates ── */
-PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y);
+PanelConversion convert_position(s32 x, s32 y);
 
 /* object_setPanelsFromCoordinates: 0800E2AC-0800E2C0 THUMB.
  * Reads the object's position, converts X and Y to panel coordinates and stores
- * them in PanelX/PanelY. Also reports the Z position it read and the panel. */
-ObjectPanelUpdate update_object_panels(BattleObject *obj) {
+ * them in PanelX/PanelY. Also reports the Z position it read and the panel.
+ * row_magnitude is set from the last position_to_panel call. */
+ObjectPanelUpdate update_object_panels_with_row_magnitude(BattleObject *obj, u32 *row_magnitude) {
     ObjectPanelUpdate update;
     s32 x = obj->XCoord;
     s32 y = obj->YCoord;
 
     /* Z is read but takes no part in the conversion. */
     update.z = obj->ZCoord;
-    update.panel = position_to_panel(x, y);
+    PanelConversion panel_conversion = convert_position(x, y);
+    *row_magnitude = panel_conversion.row_magnitude;
+    update.panel = panel_conversion.panel;
 
     obj->PanelX = update.panel.column;
     obj->PanelY = update.panel.row;
@@ -6175,15 +6241,22 @@ ObjectPanelUpdate update_object_panels(BattleObject *obj) {
     return update;
 }
 
+/* The same for callers that do not need row_magnitude. */
+ObjectPanelUpdate update_object_panels(BattleObject *obj) {
+    u32 row_magnitude = 0;
+    return update_object_panels_with_row_magnitude(obj, &row_magnitude);
+}
+
 /* Recompute the object's PanelX/PanelY; returns the object's Z position. */
 u32 set_panels_from_object(BattleObject *obj) {
-    return update_object_panels(obj).z;
+    u32 row_magnitude = 0;
+    return update_object_panels_with_row_magnitude(obj, &row_magnitude).z;
 }
 
 /* object_setPanelsFromCoordinates: r5 = object -> panel X/Y stored, r0/r1 = panel column/row,
  * r2 = object's Z, flags as the panel conversion leaves them, returns to caller */
 Next object_setPanelsFromCoordinates(void) {
-    ObjectPanelUpdate update = update_object_panels(G(BattleObject, R5));
+    ObjectPanelUpdate update = update_object_panels_with_row_magnitude(G(BattleObject, R5), &R3);
     R0 = update.panel.column;
     R1 = update.panel.row;
     R2 = update.z;
@@ -7178,7 +7251,7 @@ Next object_isFlagMask1040Clear(void) {
 PanelOnGrid panel_on_grid(u32 column, u32 row);
 u32 object_read_flags(BattleObject *object);
 u32 object_panelSolidBits(u32 object, u32 position);
-PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
 
 enum {
     OBJECT_FLAG_USES_ALTERNATE_PANEL_MASKS = 0x10,
@@ -7186,7 +7259,9 @@ enum {
     FIRST_ALTERNATE_MASK_PAIR = 2 /* one pair per alliance comes before it */
 };
 
-PanelMoveCheck player_object_moving_to_panel_check(u32 column, u32 row, BattleObject *obj) {
+/* checked_index is the panel index of the final flag check; it stays as it is when the panel is off the field. */
+PanelMoveCheck player_object_moving_to_panel_check_with_checked_index(u32 column, u32 row, BattleObject *obj,
+                                                                      u32 *checked_index) {
     PanelOnGrid at = panel_on_grid(column, row);
     if (!at.valid) {
         return (PanelMoveCheck){0, at.row};
@@ -7202,12 +7277,19 @@ PanelMoveCheck player_object_moving_to_panel_check(u32 column, u32 row, BattleOb
     const Rec_player_object_moving_to_panel_check_entry *mask_pairs = byte_800E660;
     const Rec_player_object_moving_to_panel_check_entry *masks = &mask_pairs[first_pair + obj->Alliance];
 
-    PanelCheckResult_object_checkPanelParameters check = check_panel_flags(column, row, masks->unk_00, masks->unk_04);
+    PanelCheckResult_object_checkPanelParameters check =
+        test_panel_with_checked_index(column, row, masks->unk_00, masks->unk_04, checked_index).check;
     return (PanelMoveCheck){check.result, check.panel_aux};
 }
 
+/* The same for callers that do not need checked_index. */
+PanelMoveCheck player_object_moving_to_panel_check(u32 column, u32 row, BattleObject *obj) {
+    u32 checked_index = 0;
+    return player_object_moving_to_panel_check_with_checked_index(column, row, obj, &checked_index);
+}
+
 Next playerObjectMovingToPanelValidityRelated_800E618(void) {
-    PanelMoveCheck check = player_object_moving_to_panel_check(R0, R1, G(BattleObject, R5));
+    PanelMoveCheck check = player_object_moving_to_panel_check_with_checked_index(R0, R1, G(BattleObject, R5), &R3);
     R1 = check.row;
     SET_FLAGS_NZ(check.verdict);
     RETURN_TO_CALLER();
@@ -8016,33 +8098,24 @@ Next nullsub_800EAF6(void) {
 }
 
 /* ── object_setInvulnerableTime ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2;
-    bool z, n;
-} call_object_setFlag1_result_object_setInvulnerableTime;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_object_setInvulnerableTime call_object_setFlag1_object_setInvulnerableTime(
-    u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_object_setInvulnerableTime){R1, R2, ZERO_FLAG(), NEGATIVE_FLAG()};
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+
+/* Start the object's invulnerability timer and raise the matching object flag.
+ * Returns what setting the flag produced. */
+SetFlagResult start_invulnerability(BattleObject *obj, u16 frames) {
+    obj->CollisionDataPtr->InvulnerabilityTimer = frames;
+    return object_set_flag1(OBJECT_FLAGS_INVULNERABLE, obj);
 }
 
-/* Make a battle object invulnerable for `frames` frames: start its invulnerability
- * timer and raise the matching object flag. */
+/* Make a battle object invulnerable for `frames` frames. */
 void set_invulnerable_time_object_setInvulnerableTime(BattleObject *obj, u16 frames) {
-    CollisionData *collision = obj->CollisionDataPtr;
-
-    collision->InvulnerabilityTimer = frames;
-    call_object_setFlag1_object_setInvulnerableTime(OBJECT_FLAGS_INVULNERABLE, (uintptr_t)obj);
+    start_invulnerability(obj, frames);
 }
 
-/* object_setInvulnerableTime(r0 = frames, r5 = battle object).
- * r0, r1, r2 and the N/Z flags are left as the object_setFlag1 call leaves them. */
+/* object_setInvulnerableTime(r0 = frames, r5 = battle object) -> r1 = its collision data */
 Next object_setInvulnerableTime(void) {
-    set_invulnerable_time_object_setInvulnerableTime(G(BattleObject, R5), (u16)R0);
+    SetFlagResult result = start_invulnerability(G(BattleObject, R5), (u16)R0);
+    R1 = (u32)(uintptr_t)result.collisionData;
     RETURN_TO_CALLER();
 }
 
@@ -8193,7 +8266,7 @@ Next battle_updateFlags2IfWord70Bit40_800EB4E(void) {
 
 /* ── battle_findPlayerByAlliance_800EB6C ── */
 InvertResult battle_network_invert(u32 value);
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 u32 object_read_flags(BattleObject *object);
 
 /* Looks for a blinded player opposing this alliance. The result is 0 if that
@@ -8213,7 +8286,9 @@ BlindLookup look_up_blinded_player(u32 alliance, bool carry, u32 *player_side) {
         return lookup;
     }
 
-    BattleObject *player = find_player_actor(alliance ^ 1).actor;
+    PlayerSearch player_search = search_player_actor(alliance ^ 1, *player_side);
+    *player_side = player_search.version;
+    BattleObject *player = player_search.found.actor;
     lookup.carry = false;
     if (player == NULL) {
         return lookup;

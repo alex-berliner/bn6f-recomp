@@ -117,7 +117,8 @@ Next ACDCTown_LoadGFXAnims(void) {
 }
 
 /* ── ACDCTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 
 /* ACDC Town: one spawn list per map number (byte_804CFBC, byte_804CFD4, dword_804D08C, ...). */
 #define ACDC_TOWN_SPAWN_LISTS off_804CF9C
@@ -127,17 +128,24 @@ enum {
 };
 
 /* Spawn the map objects of the current ACDC Town map.
- * The object is handed on to the spawn handlers. */
-void spawn_acdc_town_map_objects(u32 object) {
+ * The object is handed on to the spawn handlers.
+ * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
+void spawn_acdc_town_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = ACDC_TOWN_SPAWN_LISTS[map_number];
 
-    spawn_objects_from_list(spawn_list, object);
+    *last_z_or_pool_end = spawn_listed_objects(spawn_list, object, 0, *last_z_or_pool_end).last_z_or_pool_end;
+}
+
+/* The same for callers that do not need last_z_or_pool_end. */
+void spawn_acdc_town_map_objects(u32 object) {
+    u32 last_z_or_pool_end = 0;
+    spawn_acdc_town_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
 }
 
 Next ACDCTown_SpawnMapObjectsForMap(void) {
-    spawn_acdc_town_map_objects(R5);
+    spawn_acdc_town_map_objects_with_last_z_or_pool_end(R5, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -364,7 +372,8 @@ Next CyberAcademy_LoadGFXAnims(void) {
 }
 
 /* ── CyberAcademy_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 
 enum {
     SPAWN_LIST_END = 0xFF /* type byte that ends a map object spawn list */
@@ -372,22 +381,26 @@ enum {
 
 /* Pick the spawn list of the current Cyber Academy map (GameState.MapNumber
  * indexes the table of per-map lists) and spawn every object on it.
- * Returns how many objects spawned. */
-static u32 spawn_current_map_object_list(u32 object) {
+ * Returns how many objects spawned.
+ * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
+static u32 spawn_current_map_object_list(u32 object, u32 *last_z_or_pool_end) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = off_8052808[map_number];
 
-    return spawn_objects_from_list(spawn_list, object);
+    SpawnListResult list_result = spawn_listed_objects(spawn_list, object, 0, *last_z_or_pool_end);
+    *last_z_or_pool_end = list_result.last_z_or_pool_end;
+    return list_result.count;
 }
 
 /* Spawn the map objects of the current Cyber Academy map. */
 void spawn_cyber_academy_map_objects(u32 object) {
-    spawn_current_map_object_list(object);
+    u32 last_z_or_pool_end = 0;
+    spawn_current_map_object_list(object, &last_z_or_pool_end);
 }
 
 Next CyberAcademy_SpawnMapObjectsForMap(void) {
-    u32 spawned_count = spawn_current_map_object_list(R5);
+    u32 spawned_count = spawn_current_map_object_list(R5, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -472,25 +485,33 @@ Next SeasideTown_LoadGFXAnims(void) {
 }
 
 /* ── SeasideTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 
 enum {
     SPAWN_LIST_END_TYPE = 0xFF /* type byte that ends a spawn data list */
 };
 
 /* Spawn the map objects of the current Seaside Town map.
- * The map number indexes a table of spawn-data lists. */
-void spawn_seaside_town_map_objects(u32 object) {
+ * The map number indexes a table of spawn-data lists.
+ * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
+void spawn_seaside_town_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = off_80596E0[map_number];
 
-    spawn_objects_from_list(spawn_list, object);
+    *last_z_or_pool_end = spawn_listed_objects(spawn_list, object, 0, *last_z_or_pool_end).last_z_or_pool_end;
+}
+
+/* The same for callers that do not need last_z_or_pool_end. */
+void spawn_seaside_town_map_objects(u32 object) {
+    u32 last_z_or_pool_end = 0;
+    spawn_seaside_town_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
 }
 
 /* SeasideTown_SpawnMapObjectsForMap(r5) */
 Next SeasideTown_SpawnMapObjectsForMap(void) {
-    spawn_seaside_town_map_objects(R5);
+    spawn_seaside_town_map_objects_with_last_z_or_pool_end(R5, &R3);
     /* left as the list spawner leaves them: the end marker it stopped on, carry and overflow clear */
     RETURN_TO_CALLER();
 }
@@ -582,7 +603,8 @@ Next GreenTown_LoadGFXAnims(void) {
 }
 
 /* ── GreenTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 
 enum {
     SPAWN_LIST_END_TYPE_GreenTown_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
@@ -592,16 +614,23 @@ enum {
 #define GREEN_TOWN_SPAWN_LIST_TABLE pt_805E008
 
 /* Spawn the map objects of the current Green Town map from that map's spawn list.
- * `object` is handed on to the spawn routines. */
-void green_town_spawn_map_objects(u32 object) {
+ * `object` is handed on to the spawn routines.
+ * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
+void green_town_spawn_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = GREEN_TOWN_SPAWN_LIST_TABLE[map_number];
-    spawn_objects_from_list(spawn_list, object);
+    *last_z_or_pool_end = spawn_listed_objects(spawn_list, object, 0, *last_z_or_pool_end).last_z_or_pool_end;
+}
+
+/* The same for callers that do not need last_z_or_pool_end. */
+void green_town_spawn_map_objects(u32 object) {
+    u32 last_z_or_pool_end = 0;
+    green_town_spawn_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
 }
 
 Next GreenTown_SpawnMapObjectsForMap(void) {
-    green_town_spawn_map_objects(R5);
+    green_town_spawn_map_objects_with_last_z_or_pool_end(R5, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -713,22 +742,30 @@ Next SkyTown_LoadGFXAnims(void) {
 }
 
 /* ── SkyTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 
 /* Spawn the map objects of the current Sky Town map.
  * pt_8060464 holds one spawn-data list pointer per map number.
- * object_ctx is the caller's object context, handed straight on to the spawner. */
-void spawn_sky_town_map_objects(u32 object_ctx) {
+ * object_ctx is the caller's object context, handed straight on to the spawner.
+ * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
+void spawn_sky_town_map_objects_with_last_z_or_pool_end(u32 object_ctx, u32 *last_z_or_pool_end) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = pt_8060464[map_number];
 
-    spawn_objects_from_list(spawn_list, object_ctx);
+    *last_z_or_pool_end = spawn_listed_objects(spawn_list, object_ctx, 0, *last_z_or_pool_end).last_z_or_pool_end;
+}
+
+/* The same for callers that do not need last_z_or_pool_end. */
+void spawn_sky_town_map_objects(u32 object_ctx) {
+    u32 last_z_or_pool_end = 0;
+    spawn_sky_town_map_objects_with_last_z_or_pool_end(object_ctx, &last_z_or_pool_end);
 }
 
 /* SkyTown_SpawnMapObjectsForMap(r5) */
 Next SkyTown_SpawnMapObjectsForMap(void) {
-    spawn_sky_town_map_objects(R5);
+    spawn_sky_town_map_objects_with_last_z_or_pool_end(R5, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -818,7 +855,8 @@ Next ExpoSite_LoadGFXAnims(void) {
 }
 
 /* ── ExpoSite_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 
 enum {
     SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap = 0xFF /* type byte that ends an object spawn list */
@@ -829,18 +867,25 @@ enum {
 
 /* Spawn the map objects of the current Expo Site map: look up the spawn list
  * for the game state's map number and hand it to the list spawner, along with
- * the object the caller is working on. */
-void expo_site_spawn_map_objects(u32 object) {
+ * the object the caller is working on.
+ * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
+void expo_site_spawn_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = EXPO_SITE_SPAWN_LIST_TABLE[map_number];
 
-    spawn_objects_from_list(spawn_list, object);
+    *last_z_or_pool_end = spawn_listed_objects(spawn_list, object, 0, *last_z_or_pool_end).last_z_or_pool_end;
+}
+
+/* The same for callers that do not need last_z_or_pool_end. */
+void expo_site_spawn_map_objects(u32 object) {
+    u32 last_z_or_pool_end = 0;
+    expo_site_spawn_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
 }
 
 /* ExpoSite_SpawnMapObjectsForMap(r5, r10 = toolkit) */
 Next ExpoSite_SpawnMapObjectsForMap(void) {
-    expo_site_spawn_map_objects(R5);
+    expo_site_spawn_map_objects_with_last_z_or_pool_end(R5, &R3);
     RETURN_TO_CALLER();
 }
 

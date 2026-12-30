@@ -14574,23 +14574,24 @@ Next battle_fillNextTableSlot_812B218(void) {
 }
 
 /* ── battle_runFrameUpdate ── */
-void queue_object_oam_frame(u8 *obj, u32 table_index);
+AnimStepLeftovers step_object_anim(u8 *obj, u32 table_index, AnimStepLeftovers left);
 void run_all_update_handlers(void);
-EStructLastValues update_estruct_sprites(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
 
 /* One frame of battle updates: queue the object's current animation frame for
  * OAM and advance it, run every entity's update handler, then update the
- * entity sprites. */
-void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index) {
-    queue_object_oam_frame(obj, anim_table_index);
+ * entity sprites.
+ * queue_word is set by the last of these calls: queue_object_oam_frame, update_estruct_sprites. */
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word) {
+    *queue_word = step_object_anim(obj, anim_table_index, (AnimStepLeftovers){0, 0}).order_left;
     run_all_update_handlers();
-    update_estruct_sprites();
+    update_estruct_sprites_with_queue_word(queue_word);
 }
 
 /* battle_runFrameUpdate(r0 = animation table index, r5 = object) */
 Next battle_runFrameUpdate(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
-    run_battle_frame_battle_runFrameUpdate(G(u8, R5), R0);
+    run_battle_frame_battle_runFrameUpdate(G(u8, R5), R0, &R3);
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
@@ -14796,10 +14797,6 @@ typedef struct {
 #define QUEUE_ATTR_STRIDE 0x13u
 
 /* What the last callee of the animation step leaves behind for the caller. */
-typedef struct {
-    u32 layer_left;
-    u32 order_left;
-} AnimStepLeftovers;
 
 /* Shared tail: count down the frame timer; when it runs out, advance the
  * animation table and store its new frame and timer. next_row is the index
@@ -14821,7 +14818,7 @@ static AnimStepLeftovers count_down_anim_frame(AnimRecord *record, u32 next_row,
 
 /* Head of the routine: unless the object is hidden, queue the sprite for
  * the table entry at table_index, then run the frame countdown. */
-static AnimStepLeftovers step_object_anim(u8 *obj, u32 table_index, AnimStepLeftovers left) {
+AnimStepLeftovers step_object_anim(u8 *obj, u32 table_index, AnimStepLeftovers left) {
     AnimRecord *record = (AnimRecord *)obj;
 
     if (record->Flags & ANIM_FLAG_HIDDEN) {

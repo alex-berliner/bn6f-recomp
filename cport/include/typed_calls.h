@@ -1837,7 +1837,10 @@ typedef struct {
 
 /* sprite_setAlpha */
 typedef struct {
-    u32 r0, r1, r2, r3;
+    u32 r0;
+    u32 firstTargets;   /* the first blend targets, without the effect mode bits */
+    u32 r2;
+    u32 blendBlock;     /* address of the toolkit's blend block */
     u32 alphaMinus16;   /* alpha - 0x10: the operand the original's NEG set C and V from */
 } SpriteAlphaResult_sprite_setAlpha;
 
@@ -4576,7 +4579,7 @@ typedef struct {
 /* battleObject_spawnType3AndInit_80CC0B2 */
 typedef struct {
     u32 r2;
-    u32 r3;
+    u32 element; /* the element passed in */
     u32 r4;
     u32 r5;
 } SpawnType3InitResult_battleObject_spawnType3AndInit_80CC0B2;
@@ -8675,7 +8678,14 @@ typedef struct {
 } SpriteFlagsResult;
 
 /* sprite_drawValuePairAndQueueOam */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sprite_queueOamEntryAt_result;
+typedef struct {
+    u32 attr2;
+    u32 layer;
+    u32 order;
+    u32 object_address;
+    bool carry;
+    bool overflow;
+} call_sprite_queueOamEntryAt_result;
 
 /* sprite_emitColumnEntry_80472E8 */
 typedef struct {
@@ -10626,7 +10636,7 @@ typedef struct {
 /* battleObject_findClosestEnemyBattleObject_80103F8 */
 typedef struct {
     BattleObject *object;  /* closest matching battle object, or 0 if there is none */
-    u32 r1;      /* value the search leaves in r1 */
+    u32 indexOrDistance;  /* AI index or squared distance the search looked at last */
 } ClosestEnemy;
 
 /* battleObject_segmentHitTestOffset_8030E14 */
@@ -16860,5 +16870,255 @@ typedef struct {
     u8 pad_0E[0x16];
     u16 *DescriptionArchive;
 } ShopDialogMenu;
+
+/* GetChipCountOfCode */
+typedef struct {
+    u8 count;
+    u32 chip_id;
+    u32 code_index;
+} ChipCodeCount;
+
+/* GiveBugfrags */
+typedef struct {
+    u32 outcome;            /* one of the BUGFRAGS_ results */
+    u32 game_state_address; /* game state holding the counter, if it was updated */
+    u32 grant_status;       /* how the addition went, if the counter was updated */
+} BugfragGrant;
+
+/* SpawnObjectsFromList */
+typedef struct {
+    u32 count;              /* number of objects spawned */
+    u32 last_y_or_neighbor; /* left by the last spawner: Y position, or list neighbor / slot mask */
+    u32 last_z_or_pool_end; /* left by the last spawner: Z position, or end of the object pool */
+} SpawnListResult;
+
+/* aiAttack_elementTimerTickThenExit_80ECDD6 */
+typedef struct {
+    u32 ai_or_collision_data;
+    u32 ai_data;
+} ElementTimerTickResult;
+
+/* aiAttack_spawnFourPanelObjects_810DF2E */
+typedef struct {
+    const Rec_sweep_attack_cells_pattern *pattern; /* the panel offsets that were used */
+    u32 last_spawn_value;                          /* returned by the last spawn */
+} FourPanelSpawn;
+
+/* ai_beginTempAttack */
+typedef struct {
+    CollisionData *collisionData; /* the object's collision data, from setting its flag */
+    u32 spawnZOrPoolEnd;          /* the value the spawn leaves for its Z / pool end */
+    u32 spawnParams;              /* the parameters the temp attack object was spawned with */
+} TempAttackStart;
+
+/* battleObject_setCoordsAndUpdateSprite_811E1D4 */
+typedef struct {
+    u32 unit;           /* the object the sprite calls used */
+    u32 palette_record; /* address of the palette record of the updated sprite */
+    u32 last_sub_frame; /* index of the last sub-frame the update read */
+} HomeSpriteRefresh;
+
+/* battleObject_tickTimerThenSwitchAnim_811D080 */
+typedef struct {
+    u32 paletteTable; /* palette table pointer left by the animation load */
+    u32 spriteBlock;  /* address of the sprite block whose shadow was turned off */
+} AnimSwitchTimerResult;
+
+/* battle_advanceUnk40IfFlagSet_800A6A6 */
+typedef struct {
+    ChipUseAdvanceResult advance;
+    u32 battle_state_address; /* set once the battle-over check has run */
+} ChipUseFrameStep;
+
+/* battle_checkEmotionAllowsAction_802A57E */
+typedef struct {
+    u32 allowed;         /* 1 if the action is allowed, else 0 */
+    u32 beastOutCounter; /* as fetched along with the emotion */
+} EmotionCheck;
+
+/* battle_findPlayer */
+typedef struct {
+    FindPlayerResult found;
+    u32 side_bytes_or_ai_index; /* one side's list size, or the AI index of the last unpacked actor */
+    u32 version;                /* version of the last unpacked actor, else the value passed in */
+} PlayerSearch;
+
+/* battle_getEmotionAdjustedBaseValue_801E660 */
+typedef struct {
+    u32 value;
+    u32 beastOutCounter;
+} EmotionAdjustedValue;
+
+/* battle_isCustGaugeFull_800A21C */
+typedef struct {
+    cust_gauge_check check;
+    u32 battleStateAddress; /* left by the battle-over check, else the value passed in */
+} CustGaugeReport;
+
+/* battle_spawnAdvancingAttacker */
+typedef struct {
+    u32 speed;                   /* forward speed, or the value passed in if nothing spawned */
+    u32 listHeadOrDirectionFlip; /* the spawn's list head if it failed, else the attacker's direction flip */
+} AdvancingAttackerLaunch;
+
+/* battle_splitScrollDrawAndQueueOam_803A410 */
+typedef struct {
+    SubMenu *submenu;                               /* submenu as the background scroll step returns it */
+    call_sprite_queueOamEntryAt_result valueSprite; /* what queueing the value sprites left behind */
+} SplitScreenFrame;
+
+/* chatbox_screenWipeStep */
+typedef struct {
+    u32 keptMask; /* all ones while waiting: keep what the wait step left */
+    u32 layerOffset;
+    u32 srcEnd;
+    bool keptFlags; /* set while waiting: keep the wait step's carry and overflow */
+    bool carry;
+    bool overflow;
+} ScreenWipeStepResult;
+
+/* computeBeastDamageCap_801265A */
+typedef struct {
+    u32 damage_cap;
+    u32 beast_out_counter;
+} BeastDamageCap;
+
+/* convertXYToPanelXY_800E258 */
+typedef struct {
+    PanelPosition_convertXYToPanelXY_800E258 panel;
+    u32 row_magnitude;
+} PanelConversion;
+
+/* event_80A4A08 */
+typedef struct {
+    u32 phase;   /* phase the object ends in */
+    u32 palette; /* palette picked, or the value passed in if the record was not applied */
+} ObjectEventResult;
+
+/* groundmanMinigameGetPlayerGridIndex */
+typedef struct {
+    u32 grid_index;
+    u32 player_z;
+} GroundmanPlayerCell;
+
+/* object_delayThenInitGuiSprite_811D0EC */
+typedef struct {
+    u32 priorityMask;
+    u32 subRecordAddress;
+} SpriteCountdownResult;
+
+/* object_getPanelParameters */
+typedef struct {
+    PanelLookup_object_getPanelParameters lookup;
+    u32 checkedIndex; /* the zero-based index that was last range-checked */
+    u32 flagLhs;      /* operands of the addition that sets carry and overflow */
+    u32 flagRhs;
+} PanelQuery;
+
+/* object_removePanelReserve */
+typedef struct {
+    RemovePanelReserveResult result;
+    u32 checkedIndex; /* index the panel lookup last range-checked */
+} RemovePanelReserveOutcome;
+
+/* object_reservePanel */
+typedef struct {
+    reserve_panel_result reservation;
+    u32 checkedIndex; /* the zero-based index the lookup last range-checked */
+    u32 flagLhs;      /* operands of the lookup's flag-setting addition */
+    u32 flagRhs;
+} ReservePanelAttempt;
+
+/* object_setCoordinatesFromPanels */
+typedef struct {
+    u32 screenY;       /* 16.16 fixed-point pixel Y */
+    u32 screenYOrigin; /* 16.16 pixel Y that the scaled panel row is added to */
+} PanelPlacement;
+
+/* object_spawnDimmingCollisionRegion */
+typedef struct {
+    DimmingRegionResult region_result;
+    u32 element;
+} DimmingRegionSpawn;
+
+/* object_syncSpritePosition */
+typedef struct {
+    u32 x;
+    u32 y;
+} SyncedSpritePosition;
+
+/* object_timerTransition */
+typedef struct {
+    u32 status;      /* always 0 */
+    u32 layerOffset; /* from the split-strip scroll: byte offset of the tile-id block */
+    u32 srcEnd;      /* from the split-strip scroll: end of the copied source tiles */
+} TimerTransitionStep;
+
+/* object_updateCollisionData */
+typedef struct {
+    u32 target_arg_or_self_flags;  /* target-side table argument, or the marked self flags in time stop */
+    SelfDamageOutcome self_damage; /* result of applying the record's self collision */
+} CollisionRefresh;
+
+/* ow_checkCoordInteractionAllowed_80357AE */
+typedef struct {
+    u32 allowed;
+    u32 stride; /* map record stride left by the event flag test, else the value passed in */
+} CoordInteractionCheck;
+
+/* ow_groundmanMinigameGetFacingGridCell_8143DEA */
+typedef struct {
+    u32 tile;
+    u32 scaledOffset;
+} FacingTile;
+
+/* ow_placeObjectNextToPlayer_8084214 */
+typedef struct {
+    u32 offset;   /* distance from the player that was applied */
+    u32 player_z; /* the player's Z position, as read */
+} OWPlacement;
+
+/* ow_scrollBg2LeftWriteTiles */
+typedef struct {
+    Bg2ScrollResult scroll;
+    u32 screenOffset;
+    u32 lastTileId;
+} Bg2ScrollStep;
+
+/* ow_spawnFiveMapObjectSet_80841F0 */
+typedef struct {
+    u32 y;
+    u32 z;
+} MapObjectSetPosition;
+
+/* pet_clampNaviStatToCap_80010EC */
+typedef struct {
+    u32 stored_value; /* the requested value after the cap */
+    u32 entry_addr;   /* navi stats entry that was written */
+} CappedStatStore;
+
+/* pet_copyNaviStatsToCurrent_8120BE4 */
+typedef struct {
+    u8 last_value;  /* the final byte copied */
+    u8 *last_entry; /* NaviStats record that received it */
+} CopiedNaviStats;
+
+/* reqBBS_81409D0 */
+typedef struct {
+    DivideResult_reqBBS_81409D0 division;
+    u32 shifted_seed;
+} RandomChoiceRecord;
+
+/* battle_initBurrowedPhase */
+typedef struct {
+    u32 effect_flags; /* flags of the spawned burrow effect */
+    u32 spawn_z;      /* height the effect was spawned at */
+} BurrowResult;
+
+/* battle_tickAnimFrameQueueOam_812B2C4 */
+typedef struct {
+    u32 layer_left;
+    u32 order_left;
+} AnimStepLeftovers;
 
 #endif

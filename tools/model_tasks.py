@@ -14,7 +14,8 @@
                                               a result with a branch no call takes waits, unless the machine code is the one from before the rewrite
   tools/model_tasks.py addresses [--least N]  the addresses that exist only as numbers, by the header field, table or callee they come from
   tools/model_tasks.py exports                before `call`: the callees' typed functions become callable from every file
-  tools/model_tasks.py settle [-j 4]          after install: compile, tools/abi/preserves.py and tools/retest.py on the whole tree; the results
+  tools/model_tasks.py settle [-j 4]          after install: tools/carry_up.py gives the direct callers the registers they need from a rewrite;
+                                              then compile, tools/abi/preserves.py and tools/retest.py on the whole tree; the results
                                               that break it go out again; then tools/cast_pass.py on the rest
   tools/model_tasks.py verify [NAME...]       the function test again on installed parts, as they are in the tree
 
@@ -494,6 +495,40 @@ def call_prompt(name: str) -> str:
 
 
 @functools.lru_cache(None)
+def carry_tree() -> Any:
+    import carry_up
+    return carry_up.Tree(cc.GAME, interfaces())
+
+
+def caller_needs(name: str) -> dict[str, list[str]]:
+    """The direct typed callers of NAME whose contracts take a register from its call -> these registers (tools/carry_up.py needs)."""
+    import carry_up
+    return carry_up.needs(carry_tree(), name)
+
+
+def needs_note(name: str) -> str:
+    """For the prompt: the callers that skip NAME's adapter and what they need from the typed function, or nothing. As long as a body runs
+    guest calls, these registers are right by accident; a clean one has to return them (210 callers failed after one install of 93 rewrites, 2026-12-30)."""
+    import carry_up
+    needs = caller_needs(name)
+    if not needs:
+        return ""
+    called = carry_up.typed_callers(carry_tree(), name)
+    regs = sorted({r for rs in needs.values() for r in rs})
+    rows = [f"- {c} (calls {', '.join(sorted(called[c]))}): {' '.join(rs)}" for c, rs in needs.items()]
+    more = [f"- and {len(rows) - NEEDS_SHOWN} more"] if len(rows) > NEEDS_SHOWN else []
+    return ("Typed callers in other parts. They call the typed function directly, so nothing this part's adapter writes reaches them, and their own "
+            "register contracts take these registers from the call:\n" + "\n".join(rows[:NEEDS_SHOWN] + more)
+            + f"\nSo the exported typed function must return what {', '.join(regs)} hold{'s' if len(regs) == 1 else ''} at the end, each value in a result "
+            "field named for what it is. When the signature that must stay has no room for one, write one static function that returns all of them in a "
+            "struct (or writes one through a `u32 *` parameter), let the adapter call that one and write every register from its result, and let the "
+            "exported function only call it and return its part: one call and a return, nothing else. tools/carry_up.py then hands the callers the full function.")
+
+
+NEEDS_SHOWN = 12
+
+
+@functools.lru_cache(None)
 def sources() -> dict[str, list[str]]:
     return {p.name: cformat.read(p).splitlines() for p in sorted(cc.GAME.glob("*.c"))}
 
@@ -614,6 +649,8 @@ def own_prompt(name: str) -> str:
             more.append("Their definitions:\n" + defs)
     if sites := call_sites(name):
         more.append("Calls of this part's functions elsewhere:\n" + "\n".join(f"- {s}" for s in sites))
+    if needs := needs_note(name):
+        more.append(needs)
     if recs := records_of(part):
         more.append("Record types this part names (cport/include/bn6f_records.h):\n" + recs)
     if group(name).endswith("hard") and (asm := farm.find_asm(name)):
@@ -1383,6 +1420,23 @@ def place(names: list[str], home: dict[str, str], code: dict[str, str], files: d
     return files, placed, refused
 
 
+def uncarried(name: str, regs: Iterable[str]) -> list[str]:
+    """Why the callers of NAME cannot get REGS (`r3`) from its stored rewrite: what tools/carry_up.py would say, before the install."""
+    import carry_up
+    code = cformat.reading(farm.finished(name, (rdir(name) / "code.c").read_text().rstrip()))
+    tree = carry_tree().with_part(name, code)
+    called = {c for cs in carry_up.typed_callers(tree, name).values() for c in cs}
+    out = []
+    for f in sorted(called):
+        for r in sorted(regs):
+            try:
+                if tree.effect(f, r.upper()) is None:
+                    out.append(f"{f} {r}: the adapter does not write it")
+            except carry_up.No as e:
+                out.append(f"{f} {r}: {e}")
+    return out
+
+
 def cmd_install(a: argparse.Namespace) -> None:
     warm(test=True)
     names = a.names or sorted(f.parent.name for f in STORE.glob("*/result.json"))
@@ -1400,6 +1454,11 @@ def cmd_install(a: argparse.Namespace) -> None:
         print(f"not installed {n}: {why}")
     todo = [n for n in todo if n not in held]
     print(f"{len(todo)} results fit the tree")
+    for n in todo:
+        if needs := caller_needs(n):
+            lost = uncarried(n, {r for rs in needs.values() for r in rs})
+            print(f"{n}: {len(needs)} direct typed callers need {' '.join(sorted({r for rs in needs.values() for r in rs}))}"
+                  + (f"; NOT in the rewrite: {'; '.join(lost)}" if lost else "; `settle` carries them up"))
     if a.dry:
         return
     parts = cc.typed_file_parts()
@@ -1430,6 +1489,11 @@ def old_parts(files: dict[str, str], names: Iterable[str]) -> dict[str, str]:
 
 def take_out(names: dict[str, str]) -> None:
     """Put the parts from before the rewrite back for NAMES (name -> why); their results stay stored, refused."""
+    import carry_up
+    if missing := sorted(n for n in names if not (rdir(n) / "old_part.c").exists()):      # before anything changes
+        raise SystemExit(f"never installed from this store: {', '.join(missing)}")
+    if back := carry_up.undo(set(names)):
+        print(f"their callers as they were before tools/carry_up.py: {', '.join(back)}", flush=True)
     for file, text in old_parts(layout.read_game(game_dir=str(cc.GAME)), names).items():
         cformat.write(cc.GAME / file, text)
     for n, why in names.items():
@@ -1561,12 +1625,23 @@ def broken(inst: set[str], jobs: int) -> dict[str, str]:
     return {n: "tools/retest.py: " + w for n, w in why.items()}
 
 
+CARRY_ROUNDS = 5
+
+
+def clear_caches() -> None:
+    for f in (ns.typed_parts, ns.part_text, cc.typed_file_parts):
+        if hasattr(f, "cache_clear"):
+            f.cache_clear()
+
+
 def cmd_settle(a: argparse.Namespace) -> None:
     """After `install`: take out what breaks the finished program, until nothing does; then the redundant casts go."""
+    import carry_up
     for _ in range(10):
-        for f in (ns.typed_parts, ns.part_text, cc.typed_file_parts):
-            if hasattr(f, "cache_clear"):
-                f.cache_clear()
+        clear_caches()
+        if (inst := installed_parts()) and a.carry:
+            carry_up.rounds(sorted(inst), a.jobs, CARRY_ROUNDS)         # callers that need a register the rewrites no longer leave
+        clear_caches()
         inst = installed_parts()
         if not (bad := broken(inst, a.jobs)):
             break
@@ -1635,6 +1710,7 @@ def main() -> None:
     p.add_argument("-j", "--jobs", type=int, default=4)
     p = sub.add_parser("settle")
     p.add_argument("-j", "--jobs", type=int, default=4)
+    p.add_argument("--no-carry", dest="carry", action="store_false", help="do not repair callers with tools/carry_up.py first")
     p = sub.add_parser("take-out", help="put the old parts back for installed results that fail a later check")
     p.add_argument("names", nargs="+")
     p.add_argument("--why", required=True)

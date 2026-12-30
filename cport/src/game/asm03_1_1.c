@@ -6965,7 +6965,7 @@ u32 chatbox_mask_eFlags(u32 flag_mask);
 CursorOamQueuePosition queue_cursor_oam_and_advance(u32 attr1_bits, u32 attr0_bits, s32 step,
                                                     Rec_chatbox_wait_step_update_entities_chatbox *chatbox);
 void run_all_update_handlers(void);
-EStructLastValues update_estruct_sprites(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
 
 /* chatbox_waitStepUpdateEntities: 0803A186-0803A1B0 THUMB, bn6f.
  * One frame of a chatbox wait step: queues the blinking wait cursor, then
@@ -6977,20 +6977,28 @@ enum {
     CHATBOX_CURSOR_ATTR0_STRIDE = 0x20 /* per step of the chatbox's byte at unk_0E */
 };
 
-void chatbox_wait_step_update_entities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
+/* queue_word is set by the last of these calls: queue_cursor_oam_and_advance, update_estruct_sprites. */
+void chatbox_wait_step_update_entities_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox,
+                                                       u32 *queue_word) {
     /* The cursor animation advances only while the wait flag is clear. */
     s32 cursor_step = chatbox_mask_eFlags(CHATBOX_WAIT_FLAG) == 0 ? 1 : 0;
     u32 cursor_attr0 = CHATBOX_CURSOR_ATTR0_BASE + CHATBOX_CURSOR_ATTR0_STRIDE * chatbox->unk_0E;
 
-    queue_cursor_oam_and_advance(CHATBOX_CURSOR_ATTR1_BITS, cursor_attr0, cursor_step, chatbox);
+    *queue_word = queue_cursor_oam_and_advance(CHATBOX_CURSOR_ATTR1_BITS, cursor_attr0, cursor_step, chatbox).order;
     run_all_update_handlers();
-    update_estruct_sprites();
+    update_estruct_sprites_with_queue_word(queue_word);
+}
+
+/* The same for callers that do not need queue_word. */
+void chatbox_wait_step_update_entities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
+    u32 queue_word = 0;
+    chatbox_wait_step_update_entities_with_queue_word(chatbox, &queue_word);
 }
 
 /* Thin adapter: r5 is the chatbox pointer. The sprite update can leave saved registers changed. */
 Next chatbox_waitStepUpdateEntities(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
-    chatbox_wait_step_update_entities(G(Rec_chatbox_wait_step_update_entities_chatbox, R5));
+    chatbox_wait_step_update_entities_with_queue_word(G(Rec_chatbox_wait_step_update_entities_chatbox, R5), &R3);
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
@@ -7164,6 +7172,7 @@ static u32 row_end_text_position(const Rec_draw_connected_player_row_player *pla
 Next rfu_drawConnectedPlayerRow_803A1D8(void) {
     u32 saved_r4 = R4;
     draw_connected_player_row(G(Rec_draw_connected_player_row_player, R5), R6);
+    R2 = A_eS200A290; /* what the call leaves there */
     R3 = row_end_text_position(G(Rec_draw_connected_player_row_player, R5), R3);
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -7228,54 +7237,40 @@ Next rfu_drawJoinCodeHeader(void) {
 }
 
 /* ── submenu_setRowStyleFlag ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_e_clearStatusFlags_result;
-/* register form: generated wrapper: e_clearStatusFlags has no typed C interface yet */
-static inline call_e_clearStatusFlags_result call_e_clearStatusFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_clearStatusFlags);
-    return (call_e_clearStatusFlags_result){R2};
-}
+void clear_status_flags(u32 mask);
+u32 set_status_bits(u32 bits);
 
-typedef struct {
-    u32 r2;
-} call_sub_803C302_result;
-/* register form: generated wrapper: submenu_setBitsIn200A2B0_803C302 has no typed C interface yet */
-static inline call_sub_803C302_result call_sub_803C302(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(submenu_setBitsIn200A2B0_803C302);
-    return (call_sub_803C302_result){R2};
-}
+enum {
+    SHIFT_OUT_AMOUNT = 32 /* shifting a word by this much or more leaves nothing */
+};
 
-/* Left shift by a register amount, as ARM LSL-by-register does: only the low
- * byte of the amount is used, and shifts of 32 or more give 0. */
+/* Left shift by a variable amount: only the low byte of the amount is used,
+ * and shifts of 32 or more give 0. */
 static u32 lsl_by_register(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32) {
+    if (amount >= SHIFT_OUT_AMOUNT) {
         return 0;
     }
     return value << amount;
 }
 
-/* Set or clear one row-style bit. Bit number 'row_bit' selects the bit.
- * If 'clear_mode' is zero, call the clear routine; otherwise call the set routine.
- * The results are left in r2 by the callee wrappers, so this returns nothing. */
+/* Set or clear one row-style bit of the menu status flags, selected by 'row_bit'.
+ * A 'clear_mode' of zero clears the bit; any other value sets it. */
 void set_row_style_flag(u32 row_bit, u32 clear_mode) {
     u32 flag_mask = lsl_by_register(1, row_bit);
 
     if (clear_mode == 0) {
-        call_e_clearStatusFlags(flag_mask);
+        clear_status_flags(flag_mask);
     } else {
-        call_sub_803C302(flag_mask);
+        set_status_bits(flag_mask);
     }
 }
 
 /* submenu_setRowStyleFlag: 0803A238-0803A252 THUMB, bn6f asm03_1_1.s:3210
- * r0 = row bit number, r1 = clear-mode selector. Outputs r2 (set by the callee). */
+ * r0 = row bit number, r1 = clear-mode selector. Output r2 = the status struct's address. */
 Next submenu_setRowStyleFlag(void) {
     set_row_style_flag(R0, R1);
+    R2 = A_eS200A290;
     RETURN_TO_CALLER();
 }
 
@@ -7368,13 +7363,14 @@ enum {
 };
 
 void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox *chatbox);
-void advance_screen_wipe_step(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in);
-u32 update_timer_transition(Rec_draw_split_strip_scroll_obj *object);
-u32 step_split_strip_scroll(Rec_draw_split_strip_scroll_obj *task);
-u32 battle_splitScrollDrawAndQueueOam(SubMenu *r5);
+ScreenWipeStepResult run_screen_wipe_step(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in);
+TimerTransitionStep step_timer_transition(Rec_draw_split_strip_scroll_obj *object, u32 sound_param);
+BgRowWrite run_split_scroll_intro_step(Rec_draw_split_strip_scroll_obj *task);
+SplitScreenFrame draw_split_screen_frame(SubMenu *submenu);
 
-/* Run the handler for the current transition phase and return its result. */
-u32 dispatch_transition_phase(SubMenu *state) {
+/* Run the handler for the current transition phase and return its result.
+ * layer_offset and src_end are set by the phase handlers that draw; the others leave them as they are. */
+u32 dispatch_transition_phase(SubMenu *state, u32 *layer_offset, u32 *src_end) {
     u32 result = 0;
 
     switch (state->JumpOffset02) {
@@ -7383,17 +7379,27 @@ u32 dispatch_transition_phase(SubMenu *state) {
         result = 1;
         break;
     case PHASE_SCREEN_WIPE:
-        advance_screen_wipe_step((Rec_chatbox_wait_step_update_entities_chatbox *)state);
+        ScreenWipeStepResult step_result = run_screen_wipe_step((Rec_chatbox_wait_step_update_entities_chatbox *)state);
+        *src_end = ((*src_end) & step_result.keptMask) | step_result.srcEnd;
+        *layer_offset = ((*layer_offset) & step_result.keptMask) | step_result.layerOffset;
         result = 0;
         break;
     case PHASE_TIMER:
-        result = update_timer_transition((Rec_draw_split_strip_scroll_obj *)state);
+        TimerTransitionStep transition_step = step_timer_transition((Rec_draw_split_strip_scroll_obj *)state, 0);
+        *src_end = transition_step.srcEnd;
+        *layer_offset = transition_step.layerOffset;
+        result = transition_step.status;
         break;
     case PHASE_SPLIT_SCROLL_INTRO:
-        result = step_split_strip_scroll((Rec_draw_split_strip_scroll_obj *)state);
+        BgRowWrite row_write = run_split_scroll_intro_step((Rec_draw_split_strip_scroll_obj *)state);
+        *src_end = row_write.srcEnd;
+        *layer_offset = row_write.layerOffset;
+        result = 0;
         break;
     case PHASE_SPLIT_SCROLL_DRAW:
-        battle_splitScrollDrawAndQueueOam(state);
+        SplitScreenFrame screen_frame = draw_split_screen_frame(state);
+        *src_end = screen_frame.valueSprite.order;
+        *layer_offset = screen_frame.valueSprite.layer;
         result = 0;
         break;
     default:
@@ -7406,7 +7412,7 @@ u32 dispatch_transition_phase(SubMenu *state) {
 /* battle_dispatchTransitionPhase_803A2A4: r5 = transition state; returns handler result in r0. */
 Next battle_dispatchTransitionPhase_803A2A4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = dispatch_transition_phase(G(SubMenu, saved_r5));
+    R0 = dispatch_transition_phase(G(SubMenu, saved_r5), &R2, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -7420,11 +7426,12 @@ u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 void load_gfx_anim(Rec_load_gfx_anim_script *script);
 
-void chatbox_wait_step_update_entities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox);
+void chatbox_wait_step_update_entities_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox,
+                                                       u32 *queue_word);
 /* generated wrapper: chatbox_waitStepUpdateEntities calls its typed function chatbox_wait_step_update_entities directly (C values, no guest registers) */
 static inline void call_chatbox_waitStepUpdateEntities_chatbox_waitFlagThenSetupWipe_803A2CC(
-    Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
-    chatbox_wait_step_update_entities(chatbox);
+    Rec_chatbox_wait_step_update_entities_chatbox *chatbox, u32 *queue_word) {
+    chatbox_wait_step_update_entities_with_queue_word(chatbox, queue_word);
 }
 
 enum {
@@ -7455,7 +7462,8 @@ typedef struct {
 /* Chatbox wait-then-wipe step. When the chatbox event flag is clear, set the LCD control,
  * write the window parameters of the wipe, load the wipe animation, copy the palette word
  * and move the chatbox to its next state. Every call then runs one wait/update step. */
-void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
+void chatbox_wait_then_setup_wipe_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox,
+                                                  u32 *queue_word) {
     if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG_chatbox_waitFlagThenSetupWipe_803A2CC) == 0) {
         set_render_info_lcd_control_SetRenderInfoLCDControl(WIPE_LCD_CONTROL);
 
@@ -7482,21 +7490,29 @@ void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox 
         chatbox->unk_02 = CHATBOX_STATE_WIPE_STARTED;
     }
 
-    call_chatbox_waitStepUpdateEntities_chatbox_waitFlagThenSetupWipe_803A2CC(chatbox);
+    call_chatbox_waitStepUpdateEntities_chatbox_waitFlagThenSetupWipe_803A2CC(chatbox, queue_word);
+}
+
+/* The same for callers that do not need queue_word. */
+void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
+    u32 queue_word = 0;
+    chatbox_wait_then_setup_wipe_with_queue_word(chatbox, &queue_word);
 }
 
 /* chatbox_waitFlagThenSetupWipe_803A2CC: always returns 1. */
 Next chatbox_waitFlagThenSetupWipe_803A2CC(void) {
-    chatbox_wait_then_setup_wipe(G(Rec_chatbox_wait_step_update_entities_chatbox, R5));
+    chatbox_wait_then_setup_wipe_with_queue_word(G(Rec_chatbox_wait_step_update_entities_chatbox, R5), &R3);
     R0 = 1;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_screenWipeStep ── */
-void chatbox_wait_step_update_entities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox);
+void chatbox_wait_step_update_entities_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox,
+                                                       u32 *queue_word);
 /* generated wrapper: chatbox_waitStepUpdateEntities calls its typed function chatbox_wait_step_update_entities directly (C values, no guest registers) */
-static inline void call_chatbox_waitStepUpdateEntities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
-    chatbox_wait_step_update_entities(chatbox);
+static inline void call_chatbox_waitStepUpdateEntities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox,
+                                                       u32 *queue_word) {
+    chatbox_wait_step_update_entities_with_queue_word(chatbox, queue_word);
 }
 
 BgCopyResult blit_table_entry_tiles(u32 index);
@@ -7523,21 +7539,15 @@ typedef struct {
 } ScreenWipeWindow0Edges;
 
 /* What the step leaves for its caller besides the memory writes. */
-typedef struct {
-    u32 keptMask; /* all ones while waiting: keep what the wait step left */
-    u32 layerOffset;
-    u32 srcEnd;
-    bool keptFlags; /* set while waiting: keep the wait step's carry and overflow */
-    bool carry;
-    bool overflow;
-} ScreenWipeStepResult;
 
 /* Advance the screen-wipe effect by one step: the window edges move in opposite
  * directions. When the window 1 bottom edge lands on its end value the wipe is
  * finished: blit the final tiles, fill both backgrounds, draw the split scroll
  * strips and reset the menu's wipe fields. Otherwise run the normal wait-step
- * update. */
-static ScreenWipeStepResult run_screen_wipe_step(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in) {
+ * update.
+ * queue_word is set by the last of these calls: draw_split_strip_scroll, chatbox_wait_step_update_entities; it stays as it is when there is none. */
+ScreenWipeStepResult run_screen_wipe_step_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in,
+                                                          u32 *queue_word) {
     ScreenWipeStepResult result = {~0u, 0, 0, true, false, false};
     S200F3A0 *wipe = eToolkit.Unk200f3a0_Ptr;
     ScreenWipeWindow0Edges *window0 = (ScreenWipeWindow0Edges *)eToolkit.Unk200f3a0_Ptr;
@@ -7555,6 +7565,7 @@ static ScreenWipeStepResult run_screen_wipe_step(Rec_chatbox_wait_step_update_en
         fill_background_rect(0, 0, WIPE_FIRST_BACKGROUND, 0, WIPE_WIDTH_TILES, WIPE_HEIGHT_TILES);
         fill_background_rect(0, 0, WIPE_SECOND_BACKGROUND, 0, WIPE_WIDTH_TILES, WIPE_HEIGHT_TILES);
         BgRowWrite lastWrite = draw_split_strip_scroll(menu);
+        *queue_word = lastWrite.srcEnd;
 
         ((Rec_draw_split_strip_scroll_obj *)menu)->unk_19 = 0;
         menu->MenuFlags = 0;
@@ -7567,18 +7578,26 @@ static ScreenWipeStepResult run_screen_wipe_step(Rec_chatbox_wait_step_update_en
         result.keptFlags = false;
         result.carry = true; /* the strip loop ends on an equal compare */
     } else {
-        call_chatbox_waitStepUpdateEntities(chatbox_in);
+        call_chatbox_waitStepUpdateEntities(chatbox_in, queue_word);
     }
     return result;
 }
 
+/* The same for callers that do not need queue_word. */
+ScreenWipeStepResult run_screen_wipe_step(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in) {
+    u32 queue_word = 0;
+    return run_screen_wipe_step_with_queue_word(chatbox_in, &queue_word);
+}
+
 void advance_screen_wipe_step(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in) {
-    run_screen_wipe_step(chatbox_in);
+    u32 queue_word = 0;
+    run_screen_wipe_step_with_queue_word(chatbox_in, &queue_word);
 }
 
 /* chatbox_screenWipeStep(r5 = chatbox) -> r0 = 0. */
 Next chatbox_screenWipeStep(void) {
-    ScreenWipeStepResult result = run_screen_wipe_step(G(Rec_chatbox_wait_step_update_entities_chatbox, R5));
+    ScreenWipeStepResult result =
+        run_screen_wipe_step_with_queue_word(G(Rec_chatbox_wait_step_update_entities_chatbox, R5), &R3);
     R0 = 0;
     R2 = (R2 & result.keptMask) | result.layerOffset;
     R3 = (R3 & result.keptMask) | result.srcEnd;
@@ -7588,64 +7607,41 @@ Next chatbox_screenWipeStep(void) {
 }
 
 /* ── object_timerTransition ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_LoadGFXAnim_result_object_timerTransition;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_object_timerTransition call_LoadGFXAnim_object_timerTransition(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_object_timerTransition){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+BgRowWrite draw_split_strip_scroll(SubMenu *obj);
 
-typedef struct {
-    u32 r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_object_timerTransition;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_timerTransition call_PlaySoundEffect_object_timerTransition(u32 r0,
-                                                                                                             u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_timerTransition){R4, R5, R6, R7, R10};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_drawSplitStripScroll_result_object_timerTransition;
-/* register form: generated wrapper: drawSplitStripScroll has no typed C interface yet */
-static inline call_drawSplitStripScroll_result_object_timerTransition call_drawSplitStripScroll_object_timerTransition(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(drawSplitStripScroll);
-    return (call_drawSplitStripScroll_result_object_timerTransition){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum { TRANSITION_SOUND = 0xB7, STATE_TIMER_EXPIRED = 0x0C };
 
 /* object_timerTransition: 0803A39C-0803A3C4
- * Counts the object's timer (byte at +0x1A) down by one. When the timer is
- * already at zero or has just reached zero, it loads the transition animation
- * script, plays the transition sound, and sets the object's state byte at +2 to
- * 0x0C. Then it updates the split-strip scroll. Returns 0 (the original always
- * leaves r0 = 0). The flags c and v come from drawSplitStripScroll, as in the
- * original. */
-u32 update_timer_transition(Rec_draw_split_strip_scroll_obj *object) {
-    s32 timer = (s32)object->unk_1A - 1;
-    object->unk_1A = (u8)timer;
+ * Counts the object's transition timer down by one. When the timer is already
+ * at zero or has just reached zero, it loads the transition animation script,
+ * plays the transition sound and moves the object to its timer-expired state.
+ * Then it updates the split-strip scroll. */
+TimerTransitionStep step_timer_transition(Rec_draw_split_strip_scroll_obj *object, u32 sound_param) {
+    s32 timer = object->unk_1A - 1;
+    object->unk_1A = timer;
 
     if (timer <= 0) {
-        call_LoadGFXAnim_result_object_timerTransition anim = call_LoadGFXAnim_object_timerTransition(A_byte_80392D8);
-        call_PlaySoundEffect_object_timerTransition(0xB7, anim.r2);
-        object->unk_02 = 0x0C;
+        load_gfx_anim((Rec_load_gfx_anim_script *)byte_80392D8);
+        play_sound_effect(TRANSITION_SOUND, sound_param);
+        object->unk_02 = STATE_TIMER_EXPIRED;
     }
 
-    call_drawSplitStripScroll_object_timerTransition((u32)(uintptr_t)object);
-    return 0;
+    BgRowWrite lastWrite = draw_split_strip_scroll((SubMenu *)object);
+    return (TimerTransitionStep){0, lastWrite.layerOffset, lastWrite.srcEnd};
+}
+
+/* The same step for C callers, which have no sound parameter to hand on. Returns 0. */
+u32 update_timer_transition(Rec_draw_split_strip_scroll_obj *object) {
+    return step_timer_transition(object, 0).status;
 }
 
 Next object_timerTransition(void) {
-    R0 = update_timer_transition(G(Rec_draw_split_strip_scroll_obj, R5));
+    TimerTransitionStep step = step_timer_transition(G(Rec_draw_split_strip_scroll_obj, R5), R9);
+    R0 = step.status;
+    R2 = step.layerOffset;
+    R3 = step.srcEnd;
     RETURN_TO_CALLER();
 }
 
@@ -7670,7 +7666,7 @@ typedef struct {
 
 /* Move the two window strips apart, switch over to the next phase when they are fully open,
  * then draw the scrolling strips. */
-static BgRowWrite run_split_scroll_intro_step(Rec_draw_split_strip_scroll_obj *task) {
+BgRowWrite run_split_scroll_intro_step(Rec_draw_split_strip_scroll_obj *task) {
     SplitScrollWindow0 *window0 = (SplitScrollWindow0 *)eToolkit.Unk200f3a0_Ptr;
     S200F3A0 *scroll = eToolkit.Unk200f3a0_Ptr;
 
@@ -7713,14 +7709,9 @@ BgRowWrite draw_split_strip_scroll(SubMenu *obj);
 SubMenu *scroll_background_columns(SubMenu *obj);
 call_sprite_queueOamEntryAt_result draw_value_pair_and_queue_oam(Rec_draw_value_pair_and_queue_oam_object *object);
 
-typedef struct {
-    SubMenu *submenu;                               /* submenu as the background scroll step returns it */
-    call_sprite_queueOamEntryAt_result valueSprite; /* what queueing the value sprites left behind */
-} SplitScreenFrame;
-
 /* Draw one frame of the split screen: the scrolling strips, the background column
  * scroll, then the value pair and its OAM sprites. */
-static SplitScreenFrame draw_split_screen_frame(SubMenu *submenu) {
+SplitScreenFrame draw_split_screen_frame(SubMenu *submenu) {
     SplitScreenFrame frame;
 
     draw_split_strip_scroll(submenu);
@@ -7740,9 +7731,9 @@ Next battle_splitScrollDrawAndQueueOam_803A410(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     SplitScreenFrame frame = draw_split_screen_frame(G(SubMenu, R5));
     R0 = 0;
-    R1 = frame.valueSprite.r1, R2 = frame.valueSprite.r2, R3 = frame.valueSprite.r3;
+    R1 = frame.valueSprite.attr2, R2 = frame.valueSprite.layer, R3 = frame.valueSprite.order;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
-    cpu.c = frame.valueSprite.c, cpu.v = frame.valueSprite.v;
+    cpu.c = frame.valueSprite.carry, cpu.v = frame.valueSprite.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -7930,8 +7921,8 @@ call_sprite_queueOamEntryAt_result draw_value_pair_and_queue_oam(Rec_draw_value_
 Next sprite_drawValuePairAndQueueOam(void) {
     u32 saved_r4 = R4;
     call_sprite_queueOamEntryAt_result last = draw_readouts(G(Rec_draw_value_pair_and_queue_oam_object, R5), R6, LR);
-    R2 = last.r2;
-    R3 = last.r3;
+    R2 = last.layer;
+    R3 = last.order;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -14780,22 +14771,23 @@ Next rfu_disconnectLink(void) {
 }
 
 /* ── rfu_setWirelessFlags ── */
-void set_rfu_state_ended(void);
+LinkCommandChange end_rfu_link_state(void);
 u32 rfu_or_flags(u32 mask);
 
 /* Bits of the RFU shared state's flags word that mark wireless as active. */
 enum { RFU_FLAG_WIRELESS_ACTIVE_LOW = 0x08, RFU_FLAG_WIRELESS_ACTIVE_HIGH = 0x80 };
 
-/* End the current RFU state and set both wireless flags; reports success. */
-static u32 set_wireless_flags(void) {
-    set_rfu_state_ended();
+/* End the current RFU state and set both wireless flags; reports success.
+ * previous_command is set from the last set_rfu_state_ended call. */
+static u32 set_wireless_flags(u32 *previous_command) {
+    *previous_command = end_rfu_link_state().previous_command;
     rfu_or_flags(RFU_FLAG_WIRELESS_ACTIVE_LOW);
     rfu_or_flags(RFU_FLAG_WIRELESS_ACTIVE_HIGH);
     return 1;
 }
 
 Next rfu_setWirelessFlags(void) {
-    R0 = set_wireless_flags();
+    R0 = set_wireless_flags(&R2);
     R1 = R0;
     R3 = A_eS200BC50;
     RETURN_TO_CALLER();
@@ -14804,10 +14796,10 @@ Next rfu_setWirelessFlags(void) {
 /* ── rfu_resetSlotsAndReportOffline ── */
 u32 rfu_clear_all_slots_rfu_clearAllSlot(void);
 
-void set_rfu_state_ended(void);
+LinkCommandChange end_rfu_link_state(void);
 /* generated wrapper: rfu_setStateEnded calls its typed function set_rfu_state_ended directly (C values, no guest registers) */
-static inline void call_rfu_setStateEnded_rfu_resetSlotsAndReportOffline(void) {
-    set_rfu_state_ended();
+static inline void call_rfu_setStateEnded_rfu_resetSlotsAndReportOffline(u32 *previous_command) {
+    *previous_command = end_rfu_link_state().previous_command;
 }
 
 u32 rfu_or_flags(u32 mask);
@@ -14815,16 +14807,17 @@ u32 rfu_or_flags(u32 mask);
 /* Bits this reset ORs into the flags word of the wireless shared state. */
 enum { RFU_FLAG_SLOTS_RESET = 0x08, RFU_FLAG_REPORTED_OFFLINE = 0x80 };
 
-/* Clear all wireless slots, end the session and flag the link as offline. */
-static void reset_slots_and_report_offline(void) {
+/* Clear all wireless slots, end the session and flag the link as offline.
+ * previous_command is set from the last set_rfu_state_ended call. */
+static void reset_slots_and_report_offline(u32 *previous_command) {
     rfu_clear_all_slots_rfu_clearAllSlot();
-    call_rfu_setStateEnded_rfu_resetSlotsAndReportOffline();
+    call_rfu_setStateEnded_rfu_resetSlotsAndReportOffline(previous_command);
     rfu_or_flags(RFU_FLAG_SLOTS_RESET);
     rfu_or_flags(RFU_FLAG_REPORTED_OFFLINE);
 }
 
 Next rfu_resetSlotsAndReportOffline(void) {
-    reset_slots_and_report_offline();
+    reset_slots_and_report_offline(&R2);
     R3 = A_eS200BC50;
     R0 = 0;
     R1 = 0;
@@ -15076,15 +15069,15 @@ Next rfu_runLinkSubstepReturnZero_803C790(void) {
 
 /* ── rfu_advanceLinkState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-bool poll_chatbox_dismiss(void);
+bool poll_dismiss_with_state(u32 *stateAddress);
 typedef struct {
     bool z;
     bool c;
     bool v;
 } call_chatbox_pollDismiss_result;
-/* generated wrapper: chatbox_pollDismiss calls its typed function poll_chatbox_dismiss directly (C values, no guest registers) */
-static inline call_chatbox_pollDismiss_result call_chatbox_pollDismiss(void) {
-    bool result = poll_chatbox_dismiss();
+/* generated wrapper: chatbox_pollDismiss calls its typed function poll_dismiss_with_state directly (C values, no guest registers) */
+static inline call_chatbox_pollDismiss_result call_chatbox_pollDismiss(u32 *rfu_state) {
+    bool result = poll_dismiss_with_state(rfu_state);
     return (call_chatbox_pollDismiss_result){result == 0, false, false};
 }
 
@@ -15117,10 +15110,10 @@ enum {
 };
 
 /* Advance the wireless link once a valid link code is reported. Returns the operands of the
- * comparison that gives the final carry and overflow; rfu_state is written only when the
- * link state is queried. */
+ * comparison that gives the final carry and overflow; rfu_state gets the address of the
+ * link state that the last status routine worked on. */
 static LinkStateComparison run_link_state_step(Rec_advance_link_state_link *link, u32 *rfu_state) {
-    call_chatbox_pollDismiss_result dismiss = call_chatbox_pollDismiss();
+    call_chatbox_pollDismiss_result dismiss = call_chatbox_pollDismiss(rfu_state);
     bool carry = dismiss.c;
     bool overflow = dismiss.v;
 
@@ -15393,14 +15386,18 @@ Next rfu_setFlag2(void) {
 
 void step_link_setup_state(Rec_poll_link_state_link *linkState);
 void update_link_manager(void);
-void rfu_link_dispatch(void);
+void rfu_link_dispatch_with_command_left(u32 *command_left, u32 *e_s200_bc50_address, u32 *previous_command);
 
 /* Link state steps: byte offsets into the handler table off_803C87C. */
 enum { LINK_STEP_SETUP = 0, LINK_STEP_MANAGER = 4, LINK_STEP_DISPATCH = 8 };
 
-/* Run the handler for the current link state. */
+/* Run the handler for the current link state.
+ * command_left is set from the last rfu_link_dispatch call; it stays as it is when there is none.
+ * e_s200_bc50_address_value is set from the last rfu_link_dispatch_with_command_left call; it stays as it is when there is none.
+ * previous_command_value is set from the last rfu_link_dispatch_with_command_left call; it stays as it is when there is none. */
 static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_stepLinkState_link_state *link_state,
-                                              Rec_poll_link_state_link *setup_link) {
+                                              Rec_poll_link_state_link *setup_link, u32 *command_left,
+                                              u32 *e_s200_bc50_address_value, u32 *previous_command_value) {
     switch (link_state->unk_03) {
     case LINK_STEP_SETUP:
         step_link_setup_state(setup_link);
@@ -15409,7 +15406,9 @@ static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_step
         update_link_manager();
         break;
     case LINK_STEP_DISPATCH:
-        rfu_link_dispatch();
+        u32 e_s200_bc50_address = 0;
+        u32 previous_command = 0;
+        rfu_link_dispatch_with_command_left(command_left, e_s200_bc50_address_value, previous_command_value);
         break;
     default: /* past the handler table: out of domain */
         break;
@@ -15421,7 +15420,7 @@ static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_step
 Next rfu_stepLinkState(void) {
     u32 return_address = LR;
     step_link_state_rfu_stepLinkState(G(Rec_step_link_state_rfu_stepLinkState_link_state, R7),
-                                      G(Rec_poll_link_state_link, R7));
+                                      G(Rec_poll_link_state_link, R7), &R0, &R1, &R2);
     LR = return_address;
     RETURN_TO_CALLER();
 }
@@ -15588,10 +15587,14 @@ static inline call_rfu_clearDisconnectedSlots_result call_rfu_clearDisconnectedS
     return (call_rfu_clearDisconnectedSlots_result){R2, R3, R4, R5, R6, R7, R8, R9, R10};
 }
 
-void set_rfu_state_ended(void);
+LinkCommandChange end_rfu_link_state(void);
 /* generated wrapper: rfu_setStateEnded calls its typed function set_rfu_state_ended directly (C values, no guest registers) */
-static inline void call_rfu_setStateEnded_rfu_linkDispatch(void) {
-    set_rfu_state_ended();
+static inline void call_rfu_setStateEnded_rfu_linkDispatch(u32 *command_left, u32 *e_s200_bc50_address,
+                                                           u32 *previous_command) {
+    LinkCommandChange command_change = end_rfu_link_state();
+    *previous_command = command_change.previous_command;
+    *command_left = command_change.command_left;
+    *e_s200_bc50_address = A_eS200BC50;
 }
 
 typedef struct {
@@ -15624,8 +15627,11 @@ static void rfu_set_end_test_flags(u32 end_requested) {
 
 /* Per-update wireless link step: drop disconnected slots, then either mark the
  * state as ended (mode 1 with the end byte set) or poll the link.
- * r0-r3 and the flags are left as the last callee leaves them. */
-void rfu_link_dispatch(void) {
+ * r0-r3 and the flags are left as the last callee leaves them.
+ * command_left is set from the last set_rfu_state_ended call; it stays as it is when there is none.
+ * e_s200_bc50_address is set from the last end_rfu_link_state call; it stays as it is when there is none.
+ * previous_command is set from the last end_rfu_link_state call; it stays as it is when there is none. */
+void rfu_link_dispatch_with_command_left(u32 *command_left, u32 *e_s200_bc50_address, u32 *previous_command) {
     call_rfu_clearDisconnectedSlots_result slots = call_rfu_clearDisconnectedSlots(RFU_LINK_STATE);
 
     u32 mode = RFU_LINK_MODE;
@@ -15635,7 +15641,7 @@ void rfu_link_dispatch(void) {
         u32 end_requested = LD8(RFU_LINK_END_PTR);
         rfu_set_end_test_flags(end_requested);
         if (end_requested != 0) {
-            call_rfu_setStateEnded_rfu_linkDispatch();
+            call_rfu_setStateEnded_rfu_linkDispatch(command_left, e_s200_bc50_address, previous_command);
             return;
         }
     }
@@ -15643,9 +15649,17 @@ void rfu_link_dispatch(void) {
     call_rfu_pollLinkState(slots.r7);
 }
 
+/* The same for callers that do not need command_left. */
+void rfu_link_dispatch(void) {
+    u32 previous_command = 0;
+    u32 e_s200_bc50_address = 0;
+    u32 command_left = 0;
+    rfu_link_dispatch_with_command_left(&command_left, &e_s200_bc50_address, &previous_command);
+}
+
 /* rfu_linkDispatch(r7) */
 Next rfu_linkDispatch(void) {
-    rfu_link_dispatch();
+    rfu_link_dispatch_with_command_left(&R0, &R1, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -15766,7 +15780,7 @@ static inline u32 call_rfu_getConnectedPlayerCount(void) {
     return rfu_connected_player_count();
 }
 
-void set_rfu_state_ended(void);
+LinkCommandChange end_rfu_link_state(void);
 
 enum { CONNECTION_WAITING = 0, CONNECTION_COMPLETE = 2, SIGN_BIT_SHIFT = 31 };
 
@@ -15777,8 +15791,9 @@ typedef struct {
     bool overflow; /* from the player count compare; false once the state is ended */
 } RfuConnectionResult;
 
-/* End the RFU state once the connected player count reaches the slot's player count. */
-static RfuConnectionResult check_all_players_connected(void) {
+/* End the RFU state once the connected player count reaches the slot's player count.
+ * previous_command is set from the last set_rfu_state_ended call; it stays as it is when there is none. */
+static RfuConnectionResult check_all_players_connected(u32 *previous_command) {
     u8 slot = byte_200AF84;
     u32 slotPlayers = call_rfu_getSlotPlayerCount(slot);
     u32 connectedPlayers = call_rfu_getConnectedPlayerCount();
@@ -15791,13 +15806,13 @@ static RfuConnectionResult check_all_players_connected(void) {
         return (RfuConnectionResult){CONNECTION_WAITING, false, carry, overflow};
     }
 
-    set_rfu_state_ended();
+    *previous_command = end_rfu_link_state().previous_command;
     return (RfuConnectionResult){CONNECTION_COMPLETE, true, false, false};
 }
 
 Next rfu_checkAllPlayersConnected_803C97C(void) {
     u32 caller_lr = LR;
-    RfuConnectionResult result = check_all_players_connected();
+    RfuConnectionResult result = check_all_players_connected(&R2);
     R0 = result.status;
     R1 = 0;
     /* When the state was ended, carry and overflow stay as that call left them. */
@@ -15965,10 +15980,10 @@ Next rfu_runLinkStepAndSetByte5IfByte2Clear_803CA10(void) {
 }
 
 /* ── rfu_stateStep ── */
-void set_rfu_state_ended(void);
+LinkCommandChange end_rfu_link_state(void);
 u32 rfu_or_flags(u32 mask);
 void reset_link_state_sub_803CA64(Rec_reset_link_state_sub_803CA64_state *state, u32 linkArg8, u32 linkArg9);
-void end_link_connection(u32 arg7, u32 arg8, u32 arg9);
+CmpOperands_sub_8146C20 step_and_end_link(u32 arg7, u32 arg8, u32 arg9, u32 *shared_state_addr, u32 *previous_command);
 
 enum {
     RFU_FLAG_STATE_ENDED = 8,
@@ -15978,11 +15993,14 @@ enum {
 };
 
 /* Per-frame step of the wireless link: if the status byte is set, end the RFU state and raise its flag
- * (also reporting the address of the RFU flags block); otherwise run the handler the link state selects. */
+ * (also reporting the address of the RFU flags block); otherwise run the handler the link state selects.
+ * previous_command is set from the last set_rfu_state_ended call; it stays as it is when there is none. */
 static void step_rfu_state(const Rec_step_rfu_state_self *self, Rec_reset_link_state_sub_803CA64_state *resetState,
-                           u32 linkStateAddress, u32 linkArg8, u32 linkArg9, u32 *flagsBlockAddress) {
+                           u32 linkStateAddress, u32 linkArg8, u32 linkArg9, u32 *flagsBlockAddress,
+                           u32 *previous_command) {
     if (byte_200AF85) {
-        set_rfu_state_ended();
+        LinkCommandChange command_change = end_rfu_link_state();
+        *previous_command = command_change.previous_command;
         rfu_or_flags(RFU_FLAG_STATE_ENDED);
         *flagsBlockAddress = A_eS200BC50;
     } else {
@@ -15992,7 +16010,7 @@ static void step_rfu_state(const Rec_step_rfu_state_self *self, Rec_reset_link_s
             reset_link_state_sub_803CA64(resetState, linkArg8, linkArg9);
             break;
         case RFU_STATE_END_CONNECTION:
-            end_link_connection(linkStateAddress, linkArg8, linkArg9);
+            step_and_end_link(linkStateAddress, linkArg8, linkArg9, flagsBlockAddress, previous_command);
             break;
         default: /* past the table: out of domain */
             break;
@@ -16001,7 +16019,7 @@ static void step_rfu_state(const Rec_step_rfu_state_self *self, Rec_reset_link_s
 }
 
 Next rfu_stateStep(void) {
-    step_rfu_state(G(Rec_step_rfu_state_self, R7), G(Rec_reset_link_state_sub_803CA64_state, R7), R7, R8, R9, &R3);
+    step_rfu_state(G(Rec_step_rfu_state_self, R7), G(Rec_reset_link_state_sub_803CA64_state, R7), R7, R8, R9, &R3, &R2);
     R0 = 0;
     R1 = 0;
     RETURN_TO_CALLER();
@@ -16042,20 +16060,21 @@ Next rfu_initLinkBufferAndSetState4_803CA64(void) {
 /* ── rfu_endLinkConnection ── */
 CmpOperands_sub_8146C20 link_state_step_sub_8146C20(Rec_copy_words_from_request_request *state_addr, u32 r7, u32 r8,
                                                     u32 r9);
-void set_rfu_state_ended(void);
+LinkCommandChange end_rfu_link_state(void);
 u32 rfu_or_flags(u32 mask);
 
 enum { RFU_FLAG_LINK_ENDED = 0x08 };
 
 /* Step the link state machine, then mark the link as ended once the RFU status byte is clear.
  * Returns the operands of the state step's last compare. When the link is ended, the address of
- * the RFU shared state (whose flags were updated) is stored in *shared_state_addr. */
-static CmpOperands_sub_8146C20 step_and_end_link(u32 arg7, u32 arg8, u32 arg9, u32 *shared_state_addr) {
+ * the RFU shared state (whose flags were updated) is stored in *shared_state_addr.
+ * previous_command is set from the last set_rfu_state_ended call; it stays as it is when there is none. */
+CmpOperands_sub_8146C20 step_and_end_link(u32 arg7, u32 arg8, u32 arg9, u32 *shared_state_addr, u32 *previous_command) {
     CmpOperands_sub_8146C20 compare =
         link_state_step_sub_8146C20((Rec_copy_words_from_request_request *)&byte_200AF80, arg7, arg8, arg9);
 
     if (byte_200AF82 == 0) {
-        set_rfu_state_ended();
+        *previous_command = end_rfu_link_state().previous_command;
         rfu_or_flags(RFU_FLAG_LINK_ENDED);
         *shared_state_addr = A_eS200BC50;
     }
@@ -16064,13 +16083,14 @@ static CmpOperands_sub_8146C20 step_and_end_link(u32 arg7, u32 arg8, u32 arg9, u
 
 /* Mark the link as ended once the RFU status byte clears. */
 void end_link_connection(u32 arg7, u32 arg8, u32 arg9) {
+    u32 previous_command = 0;
     u32 unused_shared_state_addr;
 
-    step_and_end_link(arg7, arg8, arg9, &unused_shared_state_addr);
+    step_and_end_link(arg7, arg8, arg9, &unused_shared_state_addr, &previous_command);
 }
 
 Next rfu_endLinkConnection(void) {
-    CmpOperands_sub_8146C20 compare = step_and_end_link(R7, R8, R9, &R3);
+    CmpOperands_sub_8146C20 compare = step_and_end_link(R7, R8, R9, &R3, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -16242,39 +16262,21 @@ Next rfu_getLinkState(void) {
 }
 
 /* ── chatbox_pollDismiss ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: clearStatusBits has no typed C interface yet */
-static inline void call_clearStatusBits_chatbox_pollDismiss(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(clearStatusBits);
-}
+u32 clear_status_bits(u32 mask, u32 *statusBase);
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
+u32 rfu_or_flags(u32 mask);
 
-typedef struct {
-    u32 r3;
-    bool z, n;
-} call_rfu_testStatusFlags_result_chatbox_pollDismiss;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result_chatbox_pollDismiss call_rfu_testStatusFlags_chatbox_pollDismiss(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result_chatbox_pollDismiss){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r3;
-} call_rfu_orFlags_result_chatbox_pollDismiss;
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline call_rfu_orFlags_result_chatbox_pollDismiss call_rfu_orFlags_chatbox_pollDismiss(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-    return (call_rfu_orFlags_result_chatbox_pollDismiss){R3};
-}
-
-bool poll_chatbox_dismiss(void) {
+/* Poll for the chatbox being dismissed with L or R. Returns true and sets the
+ * dismiss status bit again when it is. stateAddress receives the address of the
+ * link state that the last status routine worked on. */
+bool poll_dismiss_with_state(u32 *stateAddress) {
     enum { DISMISS_FLAG = 0x200, SHOULDER_BUTTONS = 0x300 };
 
-    call_clearStatusBits_chatbox_pollDismiss(DISMISS_FLAG);
-    if (call_rfu_testStatusFlags_chatbox_pollDismiss(1).z) {
+    u32 statusBase;
+    clear_status_bits(DISMISS_FLAG, &statusBase);
+
+    u32 status;
+    if (test_rfu_status_flags(1, &status, stateAddress) == 0) {
         return false;
     }
 
@@ -16284,13 +16286,21 @@ bool poll_chatbox_dismiss(void) {
         return false;
     }
 
-    call_rfu_orFlags_chatbox_pollDismiss(DISMISS_FLAG);
+    rfu_or_flags(DISMISS_FLAG);
+    *stateAddress = A_eS200BC50;
     return true;
 }
 
+bool poll_chatbox_dismiss(void) {
+    u32 stateAddress;
+    return poll_dismiss_with_state(&stateAddress);
+}
+
 Next chatbox_pollDismiss(void) {
-    R0 = poll_chatbox_dismiss();
-    SET_FLAGS_ADD(R0, 0);
+    u32 stateAddress;
+    R0 = poll_dismiss_with_state(&stateAddress);
+    R3 = stateAddress;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -17243,45 +17253,29 @@ Next TakeItem(void) {
 }
 
 /* ── CheckKeyItem ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1;
-    bool z;
-} call_encryption_navicustMaybe_8006e50_result;
-/* register form: generated wrapper: encryption_navicustMaybe_8006e50 has no typed C interface yet */
-static inline call_encryption_navicustMaybe_8006e50_result call_encryption_navicustMaybe_8006e50(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_navicustMaybe_8006e50);
-    return (call_encryption_navicustMaybe_8006e50_result){R1, ZERO_FLAG()};
+u32 navicust_check_byte(u32 index);
+
+/* Returns the owned flag byte of key item 'keyIndex' from the toolkit's key-item table, along with
+ * the table's address. If the integrity check reports a mismatch, the byte is 0 and the second
+ * value is 'valueOnMismatch', passed through unchanged. */
+CheckKeyItemResult lookup_key_item(u32 keyIndex, u32 valueOnMismatch) {
+    if (navicust_check_byte(keyIndex) != 0) {
+        return (CheckKeyItemResult){0, valueOnMismatch};
+    }
+
+    u8 *keyItems = eToolkit.KeyItemsPtr;
+    return (CheckKeyItemResult){keyItems[keyIndex], (uintptr_t)keyItems};
 }
 
-/* CheckKeyItem: returns the key item byte at index 'keyIndex' of the toolkit's key-item table.
- * Returns 0 if encryption_navicustMaybe_8006e50 reports a nonzero result (Z clear),
- * else the byte. r1 is the table pointer, or the callee's r1 on the early-return path. */
-
+/* Entry point for C callers, which have no earlier table address to keep: on a mismatch the
+ * second value is 0. */
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex) {
-    call_encryption_navicustMaybe_8006e50_result check = call_encryption_navicustMaybe_8006e50(keyIndex);
-    CheckKeyItemResult out;
-
-    if (!check.z) {
-        /* Early-out path: r0 = 0, r1 is left as the callee returned it. */
-        out.item_count = 0;
-        out.r1 = check.r1;
-        return out;
-    }
-
-    /* Look up the key-item table through the toolkit and read the flag byte. */
-    {
-        u8 *keyItems = eToolkit.KeyItemsPtr;
-        out.item_count = keyItems[keyIndex];
-        out.r1 = (uintptr_t)keyItems;
-    }
-    return out;
+    return lookup_key_item(keyIndex, 0);
 }
 
 /* CheckKeyItem(r0 = key index, r10 = toolkit) -> r0 = flag byte or 0; Z/N from r0 */
 Next CheckKeyItem(void) {
-    CheckKeyItemResult result = check_key_item_CheckKeyItem(R0);
+    CheckKeyItemResult result = lookup_key_item(R0, R1);
     R0 = result.item_count;
     R1 = result.r1;
     SET_FLAGS_NZ(R0);
@@ -17410,28 +17404,34 @@ static inline u32 call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCoun
     return get_cur_pet_navi_stats_hword(which_navi, which_stat).value;
 }
 
-/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
-static inline void call_SetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsHword);
-}
+NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
 
-/* Reads the current navi's stat 0x3E, adds it to the 16-bit counter that the
- * toolkit points to, and stores the sum in stat 0x42 of the same navi. */
-void set_stat42_to_stat3e_plus_counter(void) {
+/* Offsets of the navi stats fields used here. */
+enum {
+    NAVI_STAT_COUNTER_BASE = 0x3E,     /* stat the toolkit counter is added to */
+    NAVI_STAT_BASE_PLUS_COUNTER = 0x42 /* stat that receives the sum */
+};
+
+/* Adds the toolkit's 16-bit counter to the current navi's base stat, stores
+ * the sum in the target stat of the same navi and returns that sum. */
+u32 store_base_stat_plus_counter(void) {
     u32 navi = call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4();
-    u32 stat3e = call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x3E);
+    u32 base_stat =
+        call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, NAVI_STAT_COUNTER_BASE);
     u16 *counter_ptr = eToolkit.Unk2004334_Ptr;
     u32 counter = *counter_ptr;
-    call_SetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x42, counter + stat3e);
+    u32 sum = counter + base_stat;
+    set_cur_pet_navi_stats_hword(navi, NAVI_STAT_BASE_PLUS_COUNTER, sum);
+    return sum;
 }
 
-/* petnavi_setStat42ToStat3EPlusCounter_803CED4: takes r10 (toolkit) as input.
- * r2 is left as the SetCurPETNaviStatsHword call returned it. */
+void set_stat42_to_stat3e_plus_counter(void) {
+    store_base_stat_plus_counter();
+}
+
+/* petnavi_setStat42ToStat3EPlusCounter_803CED4 -> r2 = the value stored in the target stat */
 Next petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
-    set_stat42_to_stat3e_plus_counter();
+    R2 = store_base_stat_plus_counter();
     RETURN_TO_CALLER();
 }
 
@@ -17847,35 +17847,32 @@ static inline bool call_encryption_bugfrags_8006fd0_GiveBugfrags(void) {
     return result.mismatch == 0;
 }
 
+void encryption_bugfrags(void);
+
 #define BUGFRAGS_MAX 9999 /* 0x270F, the most BugFrags the player can hold */
 
 enum {
     BUGFRAGS_ADDED = 0,        /* the whole amount was added */
     BUGFRAGS_ALREADY_FULL = 1, /* the counter was already at the cap */
-    BUGFRAGS_CAPPED = 2        /* the new total was clamped to the cap */
+    BUGFRAGS_CAPPED = 2,       /* the new total was clamped to the cap */
+    BUGFRAGS_TAMPERED = 1      /* the counter failed its integrity check */
 };
 
-/* register form: encryption_bugfrags_8006fac is entered with the status, count and
- * game state in r0-r3, and what it leaves there is GiveBugfrags' own r0-r3 result;
- * call_encryption_bugfrags_8006fac() takes no parameters to set them. */
-static u32 reencrypt_bugfrags(u32 status, u32 game_state) {
-    R0 = status;
-    R2 = game_state;
-    R3 = status;
-    GUEST_CALL(encryption_bugfrags_8006fac);
-    return R0;
-}
-
 /* Add BugFrags to the protected counter, capping it at 9999, then re-encrypt it.
- * Returns 1 without touching the counter if its integrity check fails.
- * Otherwise returns the r0 left by the re-encryption (entered with the status). */
-u32 give_bugfrags(u32 amount) {
+ * If the integrity check fails, the counter is not touched and the two
+ * previous values are passed back unchanged. */
+BugfragGrant grant_bugfrags(u32 amount, u32 previous_state_address, u32 previous_grant_status) {
+    BugfragGrant grant;
+
     if (!call_encryption_bugfrags_8006fd0_GiveBugfrags()) {
-        return 1;
+        grant.outcome = BUGFRAGS_TAMPERED;
+        grant.game_state_address = previous_state_address;
+        grant.grant_status = previous_grant_status;
+        return grant;
     }
 
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 count = LD32(game_state + oGameState_ProtectedBugfrags);
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 count = game_state->ProtectedBugfrags;
     u32 status = BUGFRAGS_ALREADY_FULL;
 
     if (count != BUGFRAGS_MAX) {
@@ -17886,19 +17883,26 @@ u32 give_bugfrags(u32 amount) {
             count = BUGFRAGS_MAX;
         }
     }
-    ST32(game_state + oGameState_ProtectedBugfrags, count);
+    game_state->ProtectedBugfrags = count;
+    encryption_bugfrags();
 
-    return reencrypt_bugfrags(status, game_state);
+    grant.outcome = status;
+    grant.game_state_address = (u32)(uintptr_t)game_state;
+    grant.grant_status = status;
+    return grant;
 }
 
-/* GiveBugfrags(r0 = amount) -> r0; r4-r7 come out unchanged */
+/* Give the player BugFrags; returns one of the BUGFRAGS_ results. */
+u32 give_bugfrags(u32 amount) {
+    return grant_bugfrags(amount, 0, 0).outcome;
+}
+
+/* GiveBugfrags(r0 = amount) -> r0, r2, r3 */
 Next GiveBugfrags(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = give_bugfrags(R0);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    BugfragGrant grant = grant_bugfrags(R0, R2, R3);
+    R0 = grant.outcome;
+    R2 = grant.game_state_address;
+    R3 = grant.grant_status;
     RETURN_TO_CALLER();
 }
 

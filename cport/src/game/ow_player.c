@@ -3007,68 +3007,51 @@ Next SetPlayerCanMoveEventFlag(void) {
 }
 
 /* ── ClearPlayerCanMoveEventFlag ── */
-/* Flag identifiers of EVENT_PLAYER_CAN_MOVE, the event-work flag that gates player movement.
- * The flag is passed to ClearEventFlagFromImmediate as two bytes. */
+/* The two bytes of EVENT_PLAYER_CAN_MOVE, the event flag that gates player movement. */
 enum {
-    EVENT_PLAYER_CAN_MOVE_FLAG_ID = 0x17,
-    EVENT_PLAYER_CAN_MOVE_ARG = 0x14,
+    EVENT_PLAYER_CAN_MOVE_HIGH_BYTE = 0x17,
+    EVENT_PLAYER_CAN_MOVE_LOW_BYTE = 0x14,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+
+/* Clear the player-can-move flag and return the address of the flag byte that holds it. */
+u32 clear_can_move_flag_byte(void) {
+    return story_flag_clear_from_immediate(EVENT_PLAYER_CAN_MOVE_HIGH_BYTE, EVENT_PLAYER_CAN_MOVE_LOW_BYTE).address;
 }
 
-/* Clear the EVENT_PLAYER_CAN_MOVE event flag, which disables player movement input.
- * The callee's extra results (aux, temp, carry, overflow) are left in registers by the wrapper call. */
+/* Clear the EVENT_PLAYER_CAN_MOVE event flag, which disables player movement input. */
 void clear_player_can_move_event_flag(void) {
-    call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(EVENT_PLAYER_CAN_MOVE_FLAG_ID,
-                                                                 EVENT_PLAYER_CAN_MOVE_ARG);
+    clear_can_move_flag_byte();
 }
 
 /* ClearPlayerCanMoveEventFlag: 0809E0A4-0809E0B0 THUMB */
 Next ClearPlayerCanMoveEventFlag(void) {
-    clear_player_can_move_event_flag();
+    R3 = clear_can_move_flag_byte();
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_lockPlayerForNonNPCDialogue_809E0B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(u32 flag_lo,
-                                                                                               u32 flag_hi) {
-    R0 = flag_lo;
-    R1 = flag_hi;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+u32 clear_can_move_flag_byte(void);
 
-/* Event flag EVENT_1718, passed to SetEventFlagFromImmediate as its two bytes */
-enum { EVENT_1718_BYTE_LO = 0x17, EVENT_1718_BYTE_HI = 0x18 };
-
-/* Clears the event-work flag that gates player movement. The game function's
- * r1, r3, c and v are left as they are for the adapter's outputs. */
-void clear_player_can_move_event_flag(void);
-/* generated wrapper: ClearPlayerCanMoveEventFlag calls its typed function clear_player_can_move_event_flag directly (C values, no guest registers) */
-static inline void call_clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
-    clear_player_can_move_event_flag();
-}
+/* Event flag EVENT_1718, passed to the flag setter as its two bytes */
+enum { EVENT_1718_HIGH_BYTE = 0x17, EVENT_1718_LOW_BYTE = 0x18 };
 
 /* Lock player movement for non-NPC dialogue (break, jack-in, object talk).
  * Sets the lock byte, then sets event flag EVENT_1718, which must be
- * set before the map-location change, and clears the player-can-move flag. */
-void lock_player_for_non_npc_dialogue(void) {
+ * set before the map-location change, and clears the player-can-move flag.
+ * Returns can_move_flag_byte, from clear_can_move_flag_byte(). */
+u32 lock_player_for_non_npc_dialogue(void) {
     /* lock byte at struct offset 0x00 (no name yet) */
     eStruct200ace0.pad_00[0] = 1;
-    call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(EVENT_1718_BYTE_LO, EVENT_1718_BYTE_HI);
-    call_clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0();
+    story_flag_set_from_immediate(EVENT_1718_HIGH_BYTE, EVENT_1718_LOW_BYTE);
+    return clear_can_move_flag_byte();
 }
 
-/* owPlayer_lockPlayerForNonNPCDialogue_809E0B0(-> r1 r3 c v lr) */
+/* owPlayer_lockPlayerForNonNPCDialogue_809E0B0(-> r3 lr) */
 Next owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
-    lock_player_for_non_npc_dialogue();
+    R3 = lock_player_for_non_npc_dialogue();
     RETURN_TO_CALLER();
 }
 
@@ -3196,30 +3179,28 @@ Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
 }
 
 /* ── owPlayer_setS200ace0_fixedAnimationSelect_809e13c ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-/* Event flag EVENT_1719 is set by flag group and bit. */
+/* Event flag EVENT_1719 is set by the two bytes of its number. */
 enum {
-    EVENT_1719_GROUP = 0x17,
-    EVENT_1719_BIT = 0x19,
+    EVENT_1719_HIGH = 0x17,
+    EVENT_1719_LOW = 0x19,
 };
 
 /* Store the fixed animation selection for the overworld player, then set EVENT_1719.
- * The flags left by the event-flag call are the function's result (C and V are not touched here). */
-void set_owPlayer_fixed_animation_select(u8 animation_select) {
+ * Returns where the event flag lives. */
+EventFlagByte select_fixed_animation_and_raise_event(u8 animation_select) {
     eStruct200ace0.owPlayerFixedAnimationSelect_02 = animation_select;
-    call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(EVENT_1719_GROUP, EVENT_1719_BIT);
+    return story_flag_set_from_immediate(EVENT_1719_HIGH, EVENT_1719_LOW);
 }
 
-/* owPlayer_setS200ace0_fixedAnimationSelect_809e13c(r0 = animation select) */
+void set_owPlayer_fixed_animation_select(u8 animation_select) {
+    select_fixed_animation_and_raise_event(animation_select);
+}
+
+/* owPlayer_setS200ace0_fixedAnimationSelect_809e13c(r0 = animation select) -> r3 = address of the event flag's byte */
 Next owPlayer_setS200ace0_fixedAnimationSelect_809e13c(void) {
-    set_owPlayer_fixed_animation_select((u8)R0);
+    R3 = select_fixed_animation_and_raise_event((u8)R0).address;
     RETURN_TO_CALLER();
 }
 

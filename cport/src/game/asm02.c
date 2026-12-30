@@ -369,33 +369,35 @@ Next TakeChips(void) {
 
 /* ── GetChipCountOfCode ── */
 u32 pack_has_chip_of_code(u32 chip, u32 code);
-/* generated wrapper: pack_hasChipOfCode_8006EA4 calls its typed function pack_has_chip_of_code directly (C values, no guest registers) */
-static inline bool call_chip_code_is_valid(u32 chip_idx, u32 search_item) {
-    u32 result = pack_has_chip_of_code(chip_idx, search_item);
-    return (result == 0);
-}
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 
-/* register form: calls getOffsetToQuantityOfChipCodeMaybe_8021c7c outside this file, which has no typed C interface yet */
-static u8 *chip_code_quantity_addr(u32 chip_idx, u32 search_item, u32 off) {
-    R0 = chip_idx;
-    R1 = search_item;
-    R2 = off;
-    GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    return G(u8, R0); /* pointer to the quantity byte for this code */
+/* Count the copies owned with this chip code, and report which pack entry was looked up.
+ * If the pack holds none, the count is 0 and the chip id and code index passed in are returned unchanged. */
+ChipCodeCount count_chip_code(u32 chip_id, u32 code, u32 previous_chip_id, u32 previous_code_index) {
+    ChipCodeCount result = {0, previous_chip_id, previous_code_index};
+
+    /* pack_has_chip_of_code gives 0 when the chip is there */
+    if (pack_has_chip_of_code(chip_id, code) != 0) {
+        return result;
+    }
+
+    ChipCodeLookup found = lookup_chip_code_entry(chip_id, code);
+    result.count = *found.entry_address;
+    result.chip_id = found.chip_id;
+    result.code_index = found.code_index;
+    return result;
 }
 
 /* Return the number of copies owned with this chip code. */
 u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset) {
-    if (!call_chip_code_is_valid(chip_id, code)) {
-        return 0;
-    }
-
-    const u8 *quantity = (const u8 *)(uintptr_t)chip_code_quantity_addr(chip_id, code, quantity_offset);
-    return *quantity;
+    return count_chip_code(chip_id, code, quantity_offset, 0).count;
 }
 
 Next GetChipCountOfCode(void) {
-    R0 = get_chip_count_of_code(R0, R1, R2);
+    ChipCodeCount owned = count_chip_code(R0, R1, R2, R3);
+    R0 = owned.count;
+    R2 = owned.chip_id;
+    R3 = owned.code_index;
     RETURN_TO_CALLER();
 }
 

@@ -3617,7 +3617,7 @@ Next battle_applyCollisionHitDamage_3007692(void) {
 /* ── object_applyElementPanelRules_3007708 ── */
 BattlePauseQuery query_battle_paused(void);
 PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
-SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 r7);
+u32 change_panel_type(u32 x, u32 y, u32 type, u32 *panel_address_out, u32 *lookup_value_out, u32 *old_type_out);
 
 enum {
     /* collision type flags that exempt the object from the panel rules */
@@ -3636,24 +3636,30 @@ enum {
 
 /* Converts the panel at (x, y). The values passed to the panel type change are
  * stored in the results first, so whatever it does not overwrite keeps them. */
-static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outTypeFlags,
-                          SetPanelTypeResult *outChange) {
+static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outTypeFlags, SetPanelTypeResult *outChange,
+                          u32 *old_type_out) {
     *outValue = x;
     *outDetail = y;
     *outTypeFlags = PANEL_RULE_RESULT_TYPE;
-    *outChange = set_panel_type__object_setPanelType(x, y, PANEL_RULE_RESULT_TYPE, y);
+    u32 panel_address = 0;
+    u32 lookup_value = 0;
+    u32 change_panel_type_result =
+        change_panel_type(x, y, PANEL_RULE_RESULT_TYPE, &panel_address, &lookup_value, old_type_out);
+    *outChange = (SetPanelTypeResult){(*old_type_out), change_panel_type_result};
 }
 
 /* Applies the element rules to the panel under (x, y) for the given collision data.
  * Nothing happens while the battle is paused, when there is no panel, or when the
- * collision has the exempting type flags set. */
+ * collision has the exempting type flags set.
+ * old_type_out is set by the last of these calls: lookup_panel_data, set_panel_type__object_setPanelType; it stays as it is when there is none. */
 void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision, u32 *outValue, u32 *outDetail,
-                                   u32 *outTypeFlags, SetPanelTypeResult *outChange) {
+                                   u32 *outTypeFlags, SetPanelTypeResult *outChange, u32 *old_type_out) {
     if (query_battle_paused().paused) {
         return;
     }
 
     PanelDataLookup panel = lookup_panel_data(x, y);
+    *old_type_out = panel.checkedIndex;
     /* without a panel change, the checked index of the lookup is what remains */
     *outChange = (SetPanelTypeResult){panel.checkedIndex, 0};
     if (panel.panelData == NULL) {
@@ -3690,14 +3696,14 @@ void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision, u32 *
         *outValue = element;
         return;
     }
-    convert_panel(x, y, outValue, outDetail, outTypeFlags, outChange);
+    convert_panel(x, y, outValue, outDetail, outTypeFlags, outChange, old_type_out);
 }
 
 /* object_applyElementPanelRules_3007708(r0 = x, r1 = y, r2 = collision) -> r0, r1, r2, r3 */
 Next object_applyElementPanelRules_3007708(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     SetPanelTypeResult panelChange = {R3, 0};
-    object_applyElementPanelRules(R0, R1, G(CollisionData, R2), &R0, &R1, &R2, &panelChange);
+    object_applyElementPanelRules(R0, R1, G(CollisionData, R2), &R0, &R1, &R2, &panelChange, &R3);
     R3 = panelChange.r3;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
@@ -4209,74 +4215,56 @@ Next object_orHighCollisionFlagsForMaskedEntities(void) {
 }
 
 /* ── _object_setPanelType ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    PanelData *r0;
-    u32 r1;
-    bool c, v;
-} call__object_getPanelDataOffset_result;
-/* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
-static inline call__object_getPanelDataOffset_result call__object_getPanelDataOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result){G(PanelData, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
+u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY);
 
-typedef struct {
-    u32 r0, r2, r3;
-    bool z, n, c, v;
-} call__object_updatePanelParameters_result__object_setPanelType;
-/* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline call__object_updatePanelParameters_result__object_setPanelType
-call__object_updatePanelParameters__object_setPanelType(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result__object_setPanelType){
-        R0, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    /* Panel types FIRST..LAST (inclusive) restart the panel's type timer. */
+    PANEL_TYPE_TIMED_FIRST = 9,
+    PANEL_TYPE_TIMED_LAST = 0xC,
+    PANEL_TYPE_TIMER_FRAMES = 0x708
+};
 
-/* Panel types FIRST..LAST (inclusive) restart the panel's status flags. */
-#define PANEL_TYPE_STATUS_RESET_FIRST 9
-#define PANEL_TYPE_STATUS_RESET_LAST  0xC
-#define PANEL_STATUS_RESET_VALUE      0x708
-
-/* Change the type of the panel at (x, y), unless its current type is 0.
- * r7 is only handed on to the panel parameter update. */
-SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 r7) {
-    SetPanelTypeResult result;
-    PanelData *panel = call__object_getPanelDataOffset(x, y).r0;
+/* Change the type of the panel at (x, y), unless its current type is 0,
+ * then recompute the panel's flags and return them (0 when nothing changed).
+ * Only when nothing changes are the three out-values written: the panel data
+ * address, the lookup's second value and the old type. After a refresh they
+ * are left as the parameter update leaves them. */
+u32 change_panel_type(u32 x, u32 y, u32 type, u32 *panel_address_out, u32 *lookup_value_out, u32 *old_type_out) {
+    PanelDataLookup lookup = lookup_panel_data(x, y);
+    PanelData *panel = lookup.panelData;
     u32 old_type = panel->Type;
 
     if (old_type == 0) {
-        result.r3 = old_type;
-        result.flag_value = old_type;
-        return result;
+        *panel_address_out = (uintptr_t)panel;
+        *lookup_value_out = lookup.auxValue;
+        *old_type_out = old_type;
+        return old_type;
     }
 
     panel->Type = type;
-    if (type >= PANEL_TYPE_STATUS_RESET_FIRST && type <= PANEL_TYPE_STATUS_RESET_LAST) {
-        panel->TypeTimer = PANEL_STATUS_RESET_VALUE;
+    if (type >= PANEL_TYPE_TIMED_FIRST && type <= PANEL_TYPE_TIMED_LAST) {
+        panel->TypeTimer = PANEL_TYPE_TIMER_FRAMES;
     }
 
-    call__object_updatePanelParameters_result__object_setPanelType update =
-        call__object_updatePanelParameters__object_setPanelType(x, y, x, y, type, r7);
-    result.r3 = update.r3;
-    result.flag_value = update.z ? 0 : (update.n ? 0x80000000u : 1);
-    return result;
+    return update_panel_parameters__object_updatePanelParameters(x, y);
+}
+
+/* Entry point for other C code; the object the caller passes along is not needed. */
+SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 object) {
+    u32 panel_address = 0;
+    u32 lookup_value = 0;
+    u32 old_type = 0;
+    u32 flags = change_panel_type(x, y, type, &panel_address, &lookup_value, &old_type);
+    return (SetPanelTypeResult){old_type, flags};
 }
 
 Next _object_setPanelType(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    SetPanelTypeResult result = set_panel_type__object_setPanelType(R0, R1, R2, R7);
-    R3 = result.r3;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    change_panel_type(R0, R1, R2, &R0, &R1, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }

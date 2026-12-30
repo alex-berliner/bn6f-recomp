@@ -4819,7 +4819,7 @@ Next spawnMysteryData_8007424(void) {
 }
 
 /* ── spawnRock_8007450 ── */
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 u32 spawn_panel_object_sub_80D2430(const u8 *flags_source, u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
                                    u32 alliance, u32 damage, u32 extra_vars);
 
@@ -4844,8 +4844,8 @@ typedef struct {
  * height is the value the lookup leaves there. low_memory is the start of the
  * address space; the spawn routine's flags source is the address equal to the
  * column number. */
-static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup,
-                       const u32 *spawn_z, const u8 *low_memory) {
+static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup, u32 *spawn_z,
+                       const u8 *low_memory) {
     SpawnRockBattleData *data = (SpawnRockBattleData *)battle;
     u32 slot = 0;
     if (data->RockSlots[slot] != 0) {
@@ -4856,7 +4856,9 @@ static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_e
     }
 
     u32 position = enemy_setup->unk_01;
-    PanelLookup_object_getPanelParameters panel = find_panel_parameters(position & PANEL_COLUMN_MASK, position >> 4);
+    PanelQuery panel_query = query_panel(position & PANEL_COLUMN_MASK, position >> 4);
+    *spawn_z = panel_query.checkedIndex;
+    PanelLookup_object_getPanelParameters panel = panel_query.lookup;
     u32 alliance = (panel.flags & PANEL_ALLIANCE_FLAG) >> 5;
 
     /* the position byte is read again, as in the original */
@@ -4880,7 +4882,7 @@ Next spawnRock_8007450(void) {
 }
 
 /* ── spawnMetalCube_800748A ── */
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 battle_spawn_result spawn_battle_object_sub_80D85F0(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance,
                                                     u32 caller_object, u32 damage, u32 extra_word);
 
@@ -4909,7 +4911,7 @@ typedef struct {
 
 /* The spawn height is a value the panel lookup leaves behind without returning it in its
  * result, so it is read through leftover_height only after the lookup has run. */
-static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup, const u32 *leftover_height) {
+static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup, u32 *leftover_height) {
     MetalCubeBattleState *cubes = (MetalCubeBattleState *)battle;
     u32 *free_slot;
 
@@ -4925,7 +4927,9 @@ static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup
     /* The setup entry packs the panel position into one byte. */
     u32 lookup_column = setup->unk_01 & PANEL_COLUMN_MASK_spawnMetalCube_800748A;
     u32 lookup_row = setup->unk_01 >> 4;
-    PanelLookup_object_getPanelParameters panel = find_panel_parameters(lookup_column, lookup_row);
+    PanelQuery panel_query = query_panel(lookup_column, lookup_row);
+    *leftover_height = panel_query.checkedIndex;
+    PanelLookup_object_getPanelParameters panel = panel_query.lookup;
 
     u32 alliance = (panel.flags & PANEL_ALLIANCE_MASK) >> PANEL_ALLIANCE_SHIFT;
 

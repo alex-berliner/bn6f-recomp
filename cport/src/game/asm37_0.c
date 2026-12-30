@@ -54,22 +54,27 @@ Next battleObject_getByIndex_813B780(void) {
 }
 
 /* ── ai_dispatchFromGlobalByte ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
-static inline void call_battleObject_runAIDispatchTable_813B7A0_ai_dispatchFromGlobalByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
+u8 *run_object_ai_action(u32 object_index, u32 action, u8 *buffer);
+
+/* Run the battle object's AI action chosen by the global dispatch byte, using the shared AI work
+ * buffer. Returns what the AI dispatcher returns. */
+u8 *run_ai_action_from_global_byte(u32 object_index) {
+    return run_object_ai_action(object_index, byte_20096D8, unk_2009F00);
 }
 
-/* Run the battle object's AI using the global dispatch index. */
+/* Same dispatch, for callers that take no result from it. */
 void dispatch_ai_from_global_byte(u32 battleObject) {
-    u8 dispatchIndex = byte_20096D8;
-    call_battleObject_runAIDispatchTable_813B7A0_ai_dispatchFromGlobalByte(battleObject, dispatchIndex);
+    run_ai_action_from_global_byte(battleObject);
 }
 
 Next ai_dispatchFromGlobalByte(void) {
-    dispatch_ai_from_global_byte(R0);
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    R0 = (u32)(uintptr_t)run_ai_action_from_global_byte(R0);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -689,7 +694,7 @@ Next navicust_validatePartPlacement(void) {
 }
 
 /* ── battle_checkPanelPlacement_813BB00 ── */
-void dispatch_ai_from_global_byte(u32 battleObject);
+u8 *run_ai_action_from_global_byte(u32 object_index);
 
 enum {
     SHAPE_SIZE = 7,  /* the part shape is SHAPE_SIZE x SHAPE_SIZE cells */
@@ -728,20 +733,20 @@ static u32 check_part_placement(const u8 *shape, const u8 *grid, u32 column, u32
 
 /* battle_checkPanelPlacement_813BB00(r0 = part id, r1 = grid, r2 = column, r3 = row) -> r0; flags nz.
  * The grid and target cell are read before the dispatch, which changes their registers.
- * The dispatch leaves the address of the part's shape in r0. */
+ * The dispatch returns the part's shape. */
 Next battle_checkPanelPlacement_813BB00(void) {
     u32 entry_r5 = R5;
     const u8 *grid = G(u8, R1);
     u32 column = R2, row = R3;
-    dispatch_ai_from_global_byte(R0);
-    R0 = check_part_placement(G(u8, R0), (u8 *)grid, column, row);
+    u8 *shape = run_ai_action_from_global_byte(R0);
+    R0 = check_part_placement(shape, (u8 *)grid, column, row);
     R5 = entry_r5;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_checkPieceOverlap ── */
-void dispatch_ai_from_global_byte(u32 battleObject);
+u8 *run_ai_action_from_global_byte(u32 object_index);
 
 enum {
     BOARD_SIZE_navicust_checkPieceOverlap = 7,  /* the placement grid and a piece footprint are both 7x7 cells */
@@ -788,12 +793,12 @@ overlap_result check_piece_overlap(const u8 *footprint_row, u32 column, u32 row)
 }
 
 /* navicust_checkPieceOverlap(r0=piece, r2=col, r3=row) -> r0 r1 r2 nz
- * The dispatcher leaves the address of the piece's footprint grid in r0. */
+ * The dispatcher returns the piece's footprint grid. */
 Next navicust_checkPieceOverlap(void) {
     u32 column = R2, row = R3, saved_r5 = R5;
-    dispatch_ai_from_global_byte(R0);
+    u8 *footprint = run_ai_action_from_global_byte(R0);
     R5 = saved_r5;
-    overlap_result res = check_piece_overlap(G(const u8, R0), column, row);
+    overlap_result res = check_piece_overlap(footprint, column, row);
     R0 = res.found;
     R1 = res.occupant_or_board_x, R2 = res.board_y;
     SET_FLAGS_NZ(R0);
@@ -1472,7 +1477,7 @@ Next eventFlag1720IsSet_813BF1C(void) {
 }
 
 /* ── navicust_checkRowOccupied ── */
-void dispatch_ai_from_global_byte(u32 battleObject);
+u8 *run_ai_action_from_global_byte(u32 object_index);
 
 enum {
     GRID_SIZE_navicust_checkRowOccupied = 7, /* the Navi Customizer board is 7×7 cells, one byte each */
@@ -1508,15 +1513,15 @@ static u32 check_row_occupied(const u8 *grid, u32 column, u32 row) {
 
 Next navicust_checkRowOccupied(void) {
     u32 column = R1, row = R2, savedR5 = R5;
-    dispatch_ai_from_global_byte(R0); /* leaves the board's address in R0 */
+    u8 *grid = run_ai_action_from_global_byte(R0);
     R5 = savedR5;
-    R0 = check_row_occupied(G(u8, R0), column, row);
+    R0 = check_row_occupied(grid, column, row);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_checkPieceFitsInBoard ── */
-void dispatch_ai_from_global_byte(u32 battleObject);
+u8 *run_ai_action_from_global_byte(u32 object_index);
 
 /* Board is 7x7. A piece's 7x7 shape is centred on (boardX, boardY). Every
  * occupied shape cell that lands on the board must sit inside the inner 4x4
@@ -1562,8 +1567,8 @@ static u32 piece_violates_board(const u8 *shape, s32 boardX, s32 boardY) {
 Next navicust_checkPieceFitsInBoard(void) {
     u32 heldR5 = R5;
     s32 boardX = (s32)R1, boardY = (s32)R2;
-    dispatch_ai_from_global_byte(R0); /* leaves the address of the piece's shape in r0 */
-    R0 = piece_violates_board(G(u8, R0), boardX, boardY);
+    u8 *shape = run_ai_action_from_global_byte(R0);
+    R0 = piece_violates_board(shape, boardX, boardY);
     R5 = heldR5;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2409,16 +2414,16 @@ static inline u8 *call_getWorkAreaPtr_2006CC0_813BD14(void) {
     return work_area_address();
 }
 
-void set_stat42_to_stat3e_plus_counter(void);
+u32 store_base_stat_plus_counter(void);
 /* generated wrapper: petnavi_setStat42ToStat3EPlusCounter_803CED4 calls its typed function set_stat42_to_stat3e_plus_counter directly (C values, no guest registers) */
-static inline void call_petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
-    set_stat42_to_stat3e_plus_counter();
+static inline void call_petnavi_setStat42ToStat3EPlusCounter_803CED4(u32 *oversized_reg_chip) {
+    *oversized_reg_chip = store_base_stat_plus_counter();
 }
 
-void check_chip_vs_navi_stat(void);
+u32 clear_oversized_reg_chip(u32 untouched);
 /* generated wrapper: battle_clearIncompatibleChipSlot_813CEA0 calls its typed function check_chip_vs_navi_stat directly (C values, no guest registers) */
-static inline void call_battle_clearIncompatibleChipSlot_813CEA0(void) {
-    check_chip_vs_navi_stat();
+static inline void call_battle_clearIncompatibleChipSlot_813CEA0(u32 *oversized_reg_chip) {
+    *oversized_reg_chip = clear_oversized_reg_chip(*oversized_reg_chip);
 }
 
 /* applyNavicustPrograms_813C684: 0813C684-0813C808 THUMB, bn6f asm37_0.s:2203
@@ -2503,19 +2508,26 @@ static void apply_list_pass(u8 *base) {
     }
 }
 
-void apply_navicust_programs(void) {
+/* oversized_reg_chip is set by the last of these calls: set_stat42_to_stat3e_plus_counter, check_chip_vs_navi_stat. */
+void apply_navicust_programs_with_oversized_reg_chip(u32 *oversized_reg_chip) {
     call_ZeroFillByByte(ACTIVE_KIND_TABLE, ACTIVE_KIND_SLOTS);
     apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C());
     apply_list_pass(call_battle_loadNavicustProgramTable_813BD10());
     apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14());
-    call_petnavi_setStat42ToStat3EPlusCounter_803CED4();
-    call_battle_clearIncompatibleChipSlot_813CEA0();
+    call_petnavi_setStat42ToStat3EPlusCounter_803CED4(oversized_reg_chip);
+    call_battle_clearIncompatibleChipSlot_813CEA0(oversized_reg_chip);
+}
+
+/* The same for callers that do not need oversized_reg_chip. */
+void apply_navicust_programs(void) {
+    u32 oversized_reg_chip = 0;
+    apply_navicust_programs_with_oversized_reg_chip(&oversized_reg_chip);
 }
 
 Next applyNavicustPrograms_813C684(void) {
     /* The original pops r4-r7 on return, so restore their entry values afterwards. */
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    apply_navicust_programs();
+    apply_navicust_programs_with_oversized_reg_chip(&R2);
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;
@@ -4635,6 +4647,8 @@ Next pet_emptyStub_813CE04(void) {
 /* ── pet_incrementNaviStatsByte18By1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_to_navi_stats_byte18_and_mark_field16(u32 amount);
+enum { NAVI_STATS_BYTE_MARK_pet_incrementNaviStatsByte18By1 = 3 };
+
 /* generated wrapper: pet_addNaviStatsByte18AndMarkField16 calls its typed function add_to_navi_stats_byte18_and_mark_field16 directly (C values, no guest registers) */
 static inline void call_pet_addNaviStatsByte18AndMarkField16(u32 amount) {
     add_to_navi_stats_byte18_and_mark_field16(amount);
@@ -4650,6 +4664,7 @@ Next pet_incrementNaviStatsByte18By1(void) {
     /* r4 carries the amount to the callee, so the caller's r4-r7 are restored afterwards */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     increment_navi_stats_byte18();
+    R2 = NAVI_STATS_BYTE_MARK_pet_incrementNaviStatsByte18By1; /* what the call leaves there */
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -4660,6 +4675,8 @@ Next pet_incrementNaviStatsByte18By1(void) {
 /* ── pet_incrementNaviStatsByte18By2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_to_navi_stats_byte18_and_mark_field16(u32 amount);
+enum { NAVI_STATS_BYTE_MARK_pet_incrementNaviStatsByte18By2 = 3 };
+
 /* generated wrapper: pet_addNaviStatsByte18AndMarkField16 calls its typed function add_to_navi_stats_byte18_and_mark_field16 directly (C values, no guest registers) */
 static inline void call_pet_addNaviStatsByte18AndMarkField16_pet_incrementNaviStatsByte18By2(u32 amount) {
     add_to_navi_stats_byte18_and_mark_field16(amount);
@@ -4677,6 +4694,7 @@ static void increment_navi_stats_byte18_by_2(void) {
 Next pet_incrementNaviStatsByte18By2(void) {
     u32 saved_r4 = R4; /* the callee takes its amount in r4, which our caller keeps */
     increment_navi_stats_byte18_by_2();
+    R2 = NAVI_STATS_BYTE_MARK_pet_incrementNaviStatsByte18By2; /* what the call leaves there */
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -4684,6 +4702,8 @@ Next pet_incrementNaviStatsByte18By2(void) {
 /* ── pet_addThreeToNaviStatByte18_813CE1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_to_navi_stats_byte18_and_mark_field16(u32 amount);
+enum { NAVI_STATS_BYTE_MARK_pet_addThreeToNaviStatByte18_813CE1C = 3 };
+
 /* generated wrapper: pet_addNaviStatsByte18AndMarkField16 calls its typed function add_to_navi_stats_byte18_and_mark_field16 directly (C values, no guest registers) */
 static inline void call_pet_addNaviStatsByte18AndMarkField16_sub_813CE1C(u32 amount) {
     add_to_navi_stats_byte18_and_mark_field16(amount);
@@ -4702,47 +4722,41 @@ static void add_three_to_navi_stats_byte18(void) {
 Next pet_addThreeToNaviStatByte18_813CE1C(void) {
     u32 saved_r4 = R4; /* the call below uses r4 for its argument */
     add_three_to_navi_stats_byte18();
+    R2 = NAVI_STATS_BYTE_MARK_pet_addThreeToNaviStatByte18_813CE1C; /* what the call leaves there */
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
 /* ── pet_addNaviStatsByte18AndMarkField16 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 /* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
 static inline u32 call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 pet_navi, u32 byte_offset) {
     return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline void call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-}
-
 enum {
-    NAVI_STATS_INDEX_CURRENT = 0, /* r0 argument of the navi stats accessors */
-    NAVI_STATS_FIELD_16 = 0x16,
-    NAVI_STATS_FIELD_18 = 0x18,
-    NAVI_STATS_FIELD_16_MARK = 3
+    CURRENT_PET_NAVI_pet_addNaviStatsByte18AndMarkField16 = 0, /* navi argument of the PET navi stats accessors */
+    NAVI_STATS_MARKED_BYTE_OFFSET = 0x16,                      /* stats byte that gets marked after the addition */
+    NAVI_STATS_ADDED_BYTE_OFFSET = 0x18,                       /* stats byte the amount is added to */
+    NAVI_STATS_BYTE_MARK = 3
 };
 
 /* Add `amount` to stats byte 0x18 of the current PET navi, then mark stats byte 0x16 with 3. */
 void add_to_navi_stats_byte18_and_mark_field16(u32 amount) {
-    u32 value =
-        call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18);
+    u32 value = call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(
+        CURRENT_PET_NAVI_pet_addNaviStatsByte18AndMarkField16, NAVI_STATS_ADDED_BYTE_OFFSET);
 
-    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18,
-                                                                     value + amount);
-    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_16,
-                                                                     NAVI_STATS_FIELD_16_MARK);
+    store_cur_pet_navi_stats_byte(CURRENT_PET_NAVI_pet_addNaviStatsByte18AndMarkField16, NAVI_STATS_ADDED_BYTE_OFFSET,
+                                  value + amount);
+    store_cur_pet_navi_stats_byte(CURRENT_PET_NAVI_pet_addNaviStatsByte18AndMarkField16, NAVI_STATS_MARKED_BYTE_OFFSET,
+                                  NAVI_STATS_BYTE_MARK);
 }
 
-/* pet_addNaviStatsByte18AndMarkField16(r4 = amount); r0-r3 and flags are left as the last setter leaves them */
+/* pet_addNaviStatsByte18AndMarkField16(r4 = amount) -> r2 = the mark written by the last store */
 Next pet_addNaviStatsByte18AndMarkField16(void) {
     add_to_navi_stats_byte18_and_mark_field16(R4);
+    R2 = NAVI_STATS_BYTE_MARK;
     RETURN_TO_CALLER();
 }
 
@@ -5269,7 +5283,7 @@ typedef struct {
  * no Regular chip, the chip record size when the chip fits, and the "no chip"
  * marker when it was unset.
  */
-static u32 clear_oversized_reg_chip(u32 untouched) {
+u32 clear_oversized_reg_chip(u32 untouched) {
     u32 reg_memory = find_curpet_navi_stats_byte(CURRENT_PET_NAVI, STAT_REG_MEMORY).value;
     u32 folder = find_curpet_navi_stats_byte(CURRENT_PET_NAVI, STAT_EQUIPPED_FOLDER).value;
     u32 reg_chip_stat = folder + STAT_FOLDER_REG_CHIP;
@@ -7481,29 +7495,35 @@ Next zeroFill_813D960(void) {
 }
 
 /* ── rfu_setStateEnded ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
-static inline void call_rfu_setLinkCommand_rfu_setStateEnded(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_setLinkCommand);
-}
+LinkCommandChange set_link_command(u32 command);
 
-/* rfu_setStateEnded: sets the RFU link state to "ended" (9) and clears the
- * link command (0). The callee's result registers and flags are left as the
- * wrapper call produced them. */
-#define RFU_STATE_ENDED_OFFSET 0x8 /* state halfword within eS200BC50 */
-#define RFU_STATE_ENDED        9
+/* layout as this function uses it: the link state halfword of the RFU session struct (eS200BC50) */
+typedef struct {
+    u8 pad_00[8];
+    u16 LinkState;
+} RfuSessionRecord;
+
+enum { RFU_LINK_COMMAND_NONE = 0, RFU_STATE_ENDED = 9 };
+
+/* Set the RFU link state to "ended" and clear the link command.
+ * Returns what clearing the command reports. */
+LinkCommandChange end_rfu_link_state(void) {
+    ((RfuSessionRecord *)&eS200BC50)->LinkState = RFU_STATE_ENDED;
+    return set_link_command(RFU_LINK_COMMAND_NONE);
+}
 
 void set_rfu_state_ended(void) {
-    ST16(A_eS200BC50 + RFU_STATE_ENDED_OFFSET, RFU_STATE_ENDED);
-    call_rfu_setLinkCommand_rfu_setStateEnded(0);
+    end_rfu_link_state();
 }
 
-/* rfu_setStateEnded(lr) -> r0 r1 r2 nz c v, lr restored to the caller */
+/* rfu_setStateEnded(lr) -> r0 r1 r2 nz c v, as clearing the link command leaves them */
 Next rfu_setStateEnded(void) {
-    u32 caller_lr = LR;
-    set_rfu_state_ended();
-    LR = caller_lr;
+    LinkCommandChange change = end_rfu_link_state();
+    SET_FLAGS_CMP(RFU_LINK_COMMAND_NONE, change.previous_command);
+    SET_FLAGS_NZ(0);
+    R0 = change.command_left;
+    R1 = A_eS200BC50;
+    R2 = change.previous_command;
     RETURN_TO_CALLER();
 }
 

@@ -4153,7 +4153,7 @@ Next battleObject_stepEraseAndSpawnPanelReplacement_8018186(void) {
 
 /* ── hideSummonsWhenBlind_80181F6 ── */
 u32 battle_time_stop_flag(void);
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 u32 object_read_flags(BattleObject *object);
 
 #define OBJ_FLAG_VISIBLE 0x02   /* bit 1 of oObjectHeader_Flags: object is drawn */
@@ -4162,8 +4162,9 @@ u32 object_read_flags(BattleObject *object);
 /* Show a summon while time is not stopped, then hide it again if it is on the
  * other side from the local player and that player is blinded. Returns obj.
  * overflow is updated only when the player lookup runs: it then holds the
- * signed overflow of the lookup's last comparison. */
-static BattleObject *update_summon_visibility(BattleObject *obj, bool *overflow) {
+ * signed overflow of the lookup's last comparison.
+ * version is set from the last find_player_actor call; it stays as it is when there is none. */
+static BattleObject *update_summon_visibility(BattleObject *obj, bool *overflow, u32 *version) {
     BattleState *battleState;
     u8 playerSide;
     u8 alliance;
@@ -4182,7 +4183,9 @@ static BattleObject *update_summon_visibility(BattleObject *obj, bool *overflow)
     }
 
     /* Find the player opposing the summon and check for blindness. */
-    found = find_player_actor(obj->Alliance ^ 1);
+    PlayerSearch player_search = search_player_actor(obj->Alliance ^ 1, *version);
+    *version = player_search.version;
+    found = player_search.found;
     *overflow =
         (((found.flags_lhs ^ found.flags_rhs) & (found.flags_lhs ^ (found.flags_lhs - found.flags_rhs))) >> 31) != 0;
     if (found.actor == NULL) {
@@ -4199,14 +4202,15 @@ static BattleObject *update_summon_visibility(BattleObject *obj, bool *overflow)
 
 /* Entry for typed callers, which do not use the overflow result. */
 BattleObject *hide_summons_when_blind(BattleObject *obj) {
+    u32 version = 0;
     bool overflow = false;
 
-    return update_summon_visibility(obj, &overflow);
+    return update_summon_visibility(obj, &overflow, &version);
 }
 
 Next hideSummonsWhenBlind_80181F6(void) {
     bool overflow = OVERFLOW_FLAG();
-    R5 = (u32)(uintptr_t)update_summon_visibility(G(BattleObject, R5), &overflow);
+    R5 = (u32)(uintptr_t)update_summon_visibility(G(BattleObject, R5), &overflow, &R2);
     cpu.v = overflow;
     RETURN_TO_CALLER();
 }
@@ -5105,77 +5109,66 @@ Next object_setCollisionRegion(void) {
 }
 
 /* ── object_updateCollisionData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3;
-} call_object_getTableEntry_801A0BA_result_object_updateCollisionData;
-/* register form: generated wrapper: object_getTableEntry_801A0BA has no typed C interface yet */
-static inline call_object_getTableEntry_801A0BA_result_object_updateCollisionData
-call_object_getTableEntry_801A0BA_object_updateCollisionData(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getTableEntry_801A0BA);
-    return (call_object_getTableEntry_801A0BA_result_object_updateCollisionData){R0, R3};
-}
-
-typedef struct {
-    u32 r0, r1;
-} call_battle_isTimeStop_result_object_updateCollisionData;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
-static inline call_battle_isTimeStop_result_object_updateCollisionData
-call_battle_isTimeStop_object_updateCollisionData(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_object_updateCollisionData){R0, R1};
-}
-
-/* register form: generated wrapper: object_applySelfCollision_8019F44 has no typed C interface yet */
-static inline void call_object_applySelfCollision_8019F44(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_applySelfCollision_8019F44);
-}
+TableEntryLookup lookup_table_entry_object_getTableEntry_801A0BA(u32 index, u32 sub_index);
+u32 battle_time_stop_flag(void);
+SelfDamageOutcome resolve_self_damage(CollisionData *collision, u32 param_high, BattleObject *battle_object,
+                                      u32 collision_addr);
 
 /* Bit OR'd into a self collision entry while time is stopped. */
 #define COLLISION_TIME_STOP_BIT 0x10000u
 
+/* Battle flag mask that the time-stop query leaves behind; the self damage
+ * step receives it as its high parameter while time is running. */
+#define TIME_STOP_BATTLE_FLAG 4u
+
+/* What a collision refresh produces besides its memory writes. */
+
 /* Writes the hit data for one battle object into its collision block and
- * returns the target-side table argument, which the original leaves in r2
- * unless time is stopped. The self-side lookup uses the caller's r1 as its
- * second argument, as the original does. */
-u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg) {
+ * applies the block's self collision. */
+CollisionRefresh refresh_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg,
+                                        u32 target_table_arg) {
     CollisionData *collision = obj->CollisionDataPtr;
-    u32 result_r2 = target_table_arg;
-    u32 apply_arg_r1;
+    CollisionRefresh refresh;
 
     collision->HitModifierBase = hit_modifier_base;
     collision->SelfDamage = obj->Damage;
 
     /* Collision type flags for this object's alliance, self side then target side. */
-    u32 self_flags = call_object_getTableEntry_801A0BA_object_updateCollisionData(obj->Alliance, self_table_arg).r0;
-    collision->SelfCollisionTypeFlags = self_flags;
+    TableEntryLookup self_type = lookup_table_entry_object_getTableEntry_801A0BA(obj->Alliance, self_table_arg);
+    collision->SelfCollisionTypeFlags = self_type.entry;
 
-    u32 target_flags = call_object_getTableEntry_801A0BA_object_updateCollisionData(obj->Alliance, target_table_arg).r0;
-    collision->TargetCollisionTypeFlags = target_flags;
+    TableEntryLookup target_type = lookup_table_entry_object_getTableEntry_801A0BA(obj->Alliance, target_table_arg);
+    collision->TargetCollisionTypeFlags = target_type.entry;
 
     /* While time is stopped, mark the self collision entry with the stop bit. */
-    call_battle_isTimeStop_result_object_updateCollisionData time_stop =
-        call_battle_isTimeStop_object_updateCollisionData();
-    apply_arg_r1 = time_stop.r1;
-    if (time_stop.r0 != 0) {
-        apply_arg_r1 = COLLISION_TIME_STOP_BIT;
-        result_r2 = collision->SelfCollisionTypeFlags | COLLISION_TIME_STOP_BIT;
-        collision->SelfCollisionTypeFlags = result_r2;
+    u32 damage_param_high = TIME_STOP_BATTLE_FLAG;
+    refresh.target_arg_or_self_flags = target_table_arg;
+    if (battle_time_stop_flag() != 0) {
+        damage_param_high = COLLISION_TIME_STOP_BIT;
+        refresh.target_arg_or_self_flags = collision->SelfCollisionTypeFlags | COLLISION_TIME_STOP_BIT;
+        collision->SelfCollisionTypeFlags = refresh.target_arg_or_self_flags;
     }
 
-    /* Its outputs (r0, r1, r3, r6 and the flags) are left in place for the caller. */
-    call_object_applySelfCollision_8019F44((uintptr_t)collision, apply_arg_r1, (u32)(uintptr_t)obj);
-    return result_r2;
+    /* The lookup table address is what the self damage step keeps if it writes no bug. */
+    refresh.self_damage = resolve_self_damage(collision, damage_param_high, obj, target_type.table);
+    return refresh;
+}
+
+/* Refreshes one battle object's collision block and returns the target-side
+ * table argument, or the self collision flags if time is stopped. */
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg) {
+    return refresh_collision_data(obj, hit_modifier_base, self_table_arg, target_table_arg).target_arg_or_self_flags;
 }
 
 /* object_updateCollisionData: 0801A082-0801A0BA THUMB */
 Next object_updateCollisionData(void) {
-    R2 = update_collision_data(G(BattleObject, R5), R3, R1, R2);
+    CollisionRefresh refresh = refresh_collision_data(G(BattleObject, R5), R3, R1, R2);
+    R0 = refresh.self_damage.value;
+    R1 = refresh.self_damage.bug_packed;
+    R2 = refresh.target_arg_or_self_flags;
+    R3 = refresh.self_damage.collision_addr;
+    cpu.c = refresh.self_damage.carry;
+    cpu.v = refresh.self_damage.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -5867,43 +5860,37 @@ Next battleObject_clearHitFlags_801A29A(void) {
 }
 
 /* ── battleObject_resetCollisionState_801A2B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_battleObject_resetCollisionState_801A2B0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 
-typedef struct {
-    u32 r1, r2;
-} call_object_clearFlag2_result_battleObject_resetCollisionState_801A2B0;
-/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
-static inline call_object_clearFlag2_result_battleObject_resetCollisionState_801A2B0
-call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag2);
-    return (call_object_clearFlag2_result_battleObject_resetCollisionState_801A2B0){R1, R2};
-}
+enum {
+    COLLISION_RESET_FLAGS1 = 0x80000000, /* ObjectFlags1 bits dropped by a collision reset */
+    COLLISION_RESET_FLAGS2 = 0x20000     /* ObjectFlags2 bits dropped by a collision reset */
+};
 
-/* Clear the object's collision state: its hit-stun timer, and its Z position
- * restored from the saved value in its AI data. */
-void battleObject_resetCollisionState(BattleObject *object) {
-    call_object_clearFlag_battleObject_resetCollisionState_801A2B0(0x80000000, (uintptr_t)object);
-    call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(0x20000, (uintptr_t)object);
+/* Clear the object's collision state: its flags and hit-stun timer, and its Z position
+ * restored from the saved value in its AI data. Returns the flags value left by the
+ * second flag clear. */
+u32 reset_collision_state_battleObject_resetCollisionState_801A2B0(BattleObject *object) {
+    clear_object_flags(COLLISION_RESET_FLAGS1, object);
+    FlagUpdate update = clear_object_flags2(COLLISION_RESET_FLAGS2, object);
 
     CollisionData *collisionData = object->CollisionDataPtr;
     collisionData->HitStunTimer = 0;
 
     AIData *aiData = object->AIDataPtr;
     object->Z16 = aiData->SavedZ16;
+
+    return update.flags;
 }
 
-/* battleObject_resetCollisionState_801A2B0: r5 = object.
- * r2 is left by the object_clearFlag2 call, so this adapter writes no output itself. */
+void battleObject_resetCollisionState(BattleObject *object) {
+    reset_collision_state_battleObject_resetCollisionState_801A2B0(object);
+}
+
+/* battleObject_resetCollisionState_801A2B0: r5 = object -> r2 = flags left by the flag clear */
 Next battleObject_resetCollisionState_801A2B0(void) {
-    battleObject_resetCollisionState(G(BattleObject, R5));
+    R2 = reset_collision_state_battleObject_resetCollisionState_801A2B0(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -17517,26 +17517,20 @@ enum {
     CELL_MARKED_STATE = 4 /* value stored in the cell after its program has been handled */
 };
 
-/* Unless a screen fade is running, handle the program of the Navi Cust cell and then mark the cell.
- * `left_by_handler` receives what the program handler leaves behind; it is untouched during a fade. */
-static void mark_cell_after_fade(SubMenu *menu, call_sub_8135F34_result *left_by_handler) {
+/* Unless a screen fade is running, handle the program of the Navi Cust cell and then mark the cell. */
+static void mark_cell_after_fade(SubMenu *menu) {
     if (screen_fade_active_flag() == 1) {
         return;
     }
 
-    *left_by_handler = navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
+    navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
     /* the byte at offset 2 has no member in SubMenu */
     ((Rec_navicust_getCellProgramId_result_r5 *)menu)->unk_02 = CELL_MARKED_STATE;
 }
 
 /* beastsp_setState4OnFadeCheck_813581C: mark the current Navi Cust cell once no screen fade is running */
 Next beastsp_setState4OnFadeCheck_813581C(void) {
-    call_sub_8135F34_result left = {.r8 = R8, .r9 = R9, .r11 = R11, .r12 = R12};
-    mark_cell_after_fade(G(SubMenu, R5), &left);
-    R8 = left.r8;
-    R9 = left.r9;
-    R11 = left.r11;
-    R12 = left.r12;
+    mark_cell_after_fade(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -18831,32 +18825,33 @@ Next navicust_getMoveDir(void) {
 }
 
 /* ── navicust_getCellProgramId ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: navicust_drawLabelText_8135F34 has no typed C interface yet */
-static inline call_sub_8135F34_result call_sub_8135F34(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(navicust_drawLabelText_8135F34);
-    return (call_sub_8135F34_result){R2, R8, R9, R10, R11, R12};
-}
+u32 draw_navi_customizer_text(u32 text_id);
 
-/* Looks up the program id for the Navicust cell whose record is at `cell`.
- * Reads two halfword counters from the record, indexes a 4-byte-per-entry
- * table with their sum, and passes (entry - 0x90) / 4 to navicust_drawLabelText_8135F34. */
+enum {
+    /* List item value of the first Navicust program; each program spans four values. */
+    FIRST_PROGRAM_ITEM = 0x90,
+};
+
+/* Takes the list entry at the selected position (the sum of the two halfwords in
+ * the menu record), turns its item value into a program index and draws that
+ * program's label text. Of the result, only the text drawer's return value and
+ * the toolkit address are filled; the other fields are zero. */
 call_sub_8135F34_result navicust_program_for_cell(Rec_navicust_program_for_cell_cell *cell) {
-    u32 table_index = ((u32)cell->unk_20 + (u32)cell->unk_24) << 2;
-    u32 entry = word_201DA80[table_index / sizeof(*word_201DA80)];
-    u32 program_id = (entry - 0x90) >> 2;
-    return call_sub_8135F34(program_id);
+    u32 table_offset = ((u32)cell->unk_20 + (u32)cell->unk_24) << 2;
+    u32 item = word_201DA80[table_offset / sizeof(*word_201DA80)];
+    u32 program_id = (item - FIRST_PROGRAM_ITEM) >> 2;
+    u32 text_result = draw_navi_customizer_text(program_id);
+    return (call_sub_8135F34_result){text_result, 0, 0, A_eToolkit, 0, 0};
 }
 
-/* navicust_getCellProgramId: r5 = cell record -> r8..r12 (from navicust_drawLabelText_8135F34) */
+/* navicust_getCellProgramId: r5 = menu record */
 Next navicust_getCellProgramId(void) {
-    call_sub_8135F34_result res = navicust_program_for_cell(G(Rec_navicust_program_for_cell_cell, R5));
-    R8 = res.r8;
-    R9 = res.r9;
-    R10 = res.r10;
-    R11 = res.r11;
-    R12 = res.r12;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    navicust_program_for_cell(G(Rec_navicust_program_for_cell_cell, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -19161,29 +19156,21 @@ enum {
 
 /* Leave the navicust screen: mark the menu state as exiting, reset the
  * object pose and cell program, redraw the sprites and board, then play
- * the exit sound. Returns what the cell program lookup hands back. */
-static call_sub_8135F34_result exit_navicust_screen_with_result(BattleObject *menu) {
+ * the exit sound. */
+void exit_navicust_screen(BattleObject *menu) {
     menu->SpriteOffset = NAVICUST_STATE_EXITING;
     update_slot_cap((SubMenu *)menu);
     set_pose_from_table(menu);
-    call_sub_8135F34_result program = navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
+    navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
 
     upload_beast_sprites(0);
     u32 tilemap = draw_board_tilemap(0);
     play_sound_effect(SOUND_EXIT_SUBMENU, tilemap);
-    return program;
 }
 
-/* The same for callers that need no result. */
-void exit_navicust_screen(BattleObject *menu) {
-    exit_navicust_screen_with_result(menu);
-}
-
-/* navicust_exitScreen(r5 = menu) -> r10-r12 left by the cell program lookup */
+/* navicust_exitScreen(r5 = menu) */
 Next navicust_exitScreen(void) {
-    call_sub_8135F34_result res = exit_navicust_screen_with_result(G(BattleObject, R5));
-    R11 = res.r11;
-    R12 = res.r12;
+    exit_navicust_screen(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -19218,32 +19205,24 @@ static inline void call_PlaySoundEffect_navicust_exitBoardScreen(u32 sound_id, u
 enum { NAVICUST_STATE_EXIT_BOARD = 0xC };
 
 /* Leave the NaviCust board screen: switch the menu to its exit state,
- * restore the object pose and board graphics, and play the exit sound.
- * Returns what the lookup of the program under the cursor left behind. */
-static call_sub_8135F34_result leave_board_screen(BattleObject *menu) {
+ * restore the object pose and board graphics, and play the exit sound. */
+void exit_navicust_board_screen(BattleObject *menu) {
     ((SubMenu *)menu)->JumpOffset02 = NAVICUST_STATE_EXIT_BOARD;
 
     call_navicust_setObjPoseFromTable_81362F8(menu);
-    call_sub_8135F34_result cell_program = navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
+    navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
     call_battle_beastOut_uploadSprites_813660C(0);
 
     /* The sound's second parameter is whatever the tilemap draw returned. */
     u32 tilemap = call_navicust_drawBoardTilemap_navicust_exitBoardScreen(0);
     call_PlaySoundEffect_navicust_exitBoardScreen(SOUND_EXIT_SUBMENU, tilemap);
-    return cell_program;
-}
-
-void exit_navicust_board_screen(BattleObject *menu) {
-    leave_board_screen(menu);
 }
 
 /* navicust_exitBoardScreen(r5 = NaviCust menu struct) */
 Next navicust_exitBoardScreen(void) {
     u32 menu = R5;
-    call_sub_8135F34_result res = leave_board_screen(G(BattleObject, menu));
+    exit_navicust_board_screen(G(BattleObject, menu));
     R5 = menu;
-    R11 = res.r11;
-    R12 = res.r12;
     RETURN_TO_CALLER();
 }
 
@@ -21605,23 +21584,15 @@ enum {
     SUBMENU_STATE_PROGRAM_LOOKUP = 4, /* jump offset stored before the program is looked up */
 };
 
-/* Set the submenu's jump offset, then look up and label the program of the selected list entry.
- * Returns what the lookup leaves behind. */
-static call_sub_8135F34_result mark_cell_and_look_up_program(SubMenu *cell_ptr) {
-    cell_ptr->JumpOffset02 = SUBMENU_STATE_PROGRAM_LOOKUP;
-    return navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)cell_ptr);
-}
-
-/* Same, for callers that do not use the lookup's leftovers. */
+/* Set the submenu's jump offset, then look up and label the program of the selected list entry. */
 void mark_cell_and_get_program_id(SubMenu *cell_ptr) {
-    mark_cell_and_look_up_program(cell_ptr);
+    cell_ptr->JumpOffset02 = SUBMENU_STATE_PROGRAM_LOOKUP;
+    navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)cell_ptr);
 }
 
-/* navicust_setByte2To4AndGetCellProgramId_8136BDC(r5 = cell pointer) -> r10-r12 (left by navicust_getCellProgramId) */
+/* navicust_setByte2To4AndGetCellProgramId_8136BDC(r5 = cell pointer) */
 Next navicust_setByte2To4AndGetCellProgramId_8136BDC(void) {
-    call_sub_8135F34_result res = mark_cell_and_look_up_program(G(SubMenu, R5));
-    R11 = res.r11;
-    R12 = res.r12;
+    mark_cell_and_get_program_id(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -24364,6 +24335,8 @@ Next timer_setNoTimeout_8137700(void) {
 typedef struct {
     u32 r0;
 } call_isFolderSlotInUse_81377EC_result;
+enum { CHIP_COPIES_PER_ENTRY = 1 };
+
 /* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
 static inline call_isFolderSlotInUse_81377EC_result call_isFolderSlotInUse_81377EC(u32 r0) {
     R0 = r0;
@@ -24371,10 +24344,10 @@ static inline call_isFolderSlotInUse_81377EC_result call_isFolderSlotInUse_81377
     return (call_isFolderSlotInUse_81377EC_result){R0};
 }
 
-void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 folderId);
+u32 give_folder_to_slot(u32 folderId);
 /* generated wrapper: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C calls its typed function give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C directly (C values, no guest registers) */
-static inline void call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 folderId) {
-    give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folderId);
+static inline void call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 folderId, u32 *last_value) {
+    *last_value = give_folder_to_slot(folderId);
 }
 
 typedef struct {
@@ -24390,14 +24363,15 @@ static inline call_sub_8137790_result call_sub_8137790(u32 r4, u32 r7) {
 
 void load_record_into_slot(u32 src, u32 slot_index);
 /* generated wrapper: sChip_loadRecordIntoSlot_8021AB4 calls its typed function load_record_into_slot directly (C values, no guest registers) */
-static inline void call_sChip_loadRecordIntoSlot_8021AB4(u32 src, u32 slot_index) {
+static inline void call_sChip_loadRecordIntoSlot_8021AB4(u32 src, u32 slot_index, u32 *last_value) {
     load_record_into_slot(src, slot_index);
+    *last_value = CHIP_COPIES_PER_ENTRY;
 }
 
-void fill_folder_name_window(u32 folderName);
+u32 write_folder_name_window(u32 folderIndex);
 /* generated wrapper: folder_fillNameWindow_804A1D0 calls its typed function fill_folder_name_window directly (C values, no guest registers) */
-static inline void call_sub_804A1D0(u32 folderName) {
-    fill_folder_name_window(folderName);
+static inline void call_sub_804A1D0(u32 folderName, u32 *last_value) {
+    *last_value = write_folder_name_window(folderName);
 }
 
 typedef struct {
@@ -24421,10 +24395,12 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     return (call_GetCurPETNavi_result){R0, R3};
 }
 
-void copy_pet_navi_stats(void);
+CopiedNaviStats copy_default_navi_stats(void);
 /* generated wrapper: pet_copyNaviStatsToCurrent_8120BE4 calls its typed function copy_pet_navi_stats directly (C values, no guest registers) */
-static inline void call_pet_copyNaviStatsToCurrent_8120BE4(void) {
-    copy_pet_navi_stats();
+static inline void call_pet_copyNaviStatsToCurrent_8120BE4(u32 *last_value, u32 *last_entry) {
+    CopiedNaviStats navi_stats = copy_default_navi_stats();
+    *last_entry = (uintptr_t)navi_stats.last_entry;
+    *last_value = navi_stats.last_value;
 }
 
 #define NO_FREE_FOLDER_SLOT   3 /* slot lookup result: every folder slot is taken */
@@ -24433,8 +24409,10 @@ static inline void call_pet_copyNaviStatsToCurrent_8120BE4(void) {
 #define FIRST_EXTRA_FOLDER_ID 0x22
 
 /* Give the player a folder: pick a folder slot, load the folder's chips into it,
- * and refresh the current navi stats when needed. */
-void give_folder(u32 folder_id) {
+ * and refresh the current navi stats when needed.
+ * last_value is set by the last of these calls: give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C, load_record_into_slot, fill_folder_name_window, copy_pet_navi_stats.
+ * last_entry is set from the last copy_default_navi_stats call; it stays as it is when there is none. */
+void give_folder_with_last_value(u32 folder_id, u32 *last_value, u32 *last_entry) {
     u32 folder_data = FolderTable[(folder_id & 0xF)];
     u32 slot = call_isFolderSlotInUse_81377EC(folder_id).r0;
     bool replacing_slot = false;
@@ -24445,12 +24423,12 @@ void give_folder(u32 folder_id) {
         slot = LD8((uintptr_t)eToolkit.S2001c04_Ptr + FOLDER_REPLACE_CURSOR);
     }
 
-    call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folder_id);
+    call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folder_id, last_value);
 
     if (call_sub_8137790(folder_data, folder_id).r0 == 0) {
-        call_sChip_loadRecordIntoSlot_8021AB4(folder_data, slot);
+        call_sChip_loadRecordIntoSlot_8021AB4(folder_data, slot, last_value);
         if ((s32)folder_id >= FIRST_EXTRA_FOLDER_ID) {
-            call_sub_804A1D0(folder_id & 0xF);
+            call_sub_804A1D0(folder_id & 0xF, last_value);
         }
     }
 
@@ -24465,14 +24443,21 @@ void give_folder(u32 folder_id) {
 
     /* Copy the navi stats unless EVENT_163 is set and a non-zero PET navi is active. */
     if (call_TestEventFlagFromImmediate(EVENT_163 >> 8, EVENT_163 & 0xFF).z || call_GetCurPETNavi().r0 == 0) {
-        call_pet_copyNaviStatsToCurrent_8120BE4();
+        call_pet_copyNaviStatsToCurrent_8120BE4(last_value, last_entry);
     }
+}
+
+/* The same for callers that do not need last_value. */
+void give_folder(u32 folder_id) {
+    u32 last_entry = 0;
+    u32 last_value = 0;
+    give_folder_with_last_value(folder_id, &last_value, &last_entry);
 }
 
 /* GiveFolder(r0 = folder id, r10 = toolkit); r4-r7 are preserved for the caller. */
 Next GiveFolder(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    give_folder(R0);
+    give_folder_with_last_value(R0, &R2, &R3);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -24660,7 +24645,7 @@ typedef struct {
 /* Put a folder into its in-use slot, or into the selected slot if the scan finds none.
  * For the chip-taking group, one copy of each chip in that slot's folder leaves the chip pack first.
  * Returns the value left over from the last callee: the scan's last nibble, or the amount taken. */
-static u32 give_folder_to_slot(u32 folderId) {
+u32 give_folder_to_slot(u32 folderId) {
     FolderSlotScan scan = scan_folder_slots(folderId);
     u32 slot = scan.slotIndex;
     u32 leftover = scan.lastNibble;

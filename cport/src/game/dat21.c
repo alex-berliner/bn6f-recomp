@@ -560,10 +560,10 @@ static inline call_sub_8084180_result call_sub_8084180(u32 r5) {
     return (call_sub_8084180_result){R2, R4, R7};
 }
 
-void set_event_flag_e17_b0_f7(void);
+EventFlagByte set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00(void);
 /* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
-static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    set_event_flag_e17_b0_f7();
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00(u32 *offset) {
+    *offset = set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00().address;
 }
 
 /* register form: generated wrapper: chatbox_tickRunnerSetupAndCallback_8083F80 has no typed C interface yet */
@@ -574,17 +574,19 @@ static inline void call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
     GUEST_CALL(chatbox_tickRunnerSetupAndCallback_8083F80);
 }
 
-void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj);
-/* generated wrapper: load_gfx_anim_8083FC0 calls its typed function step_staged_gfx_anim directly (C values, no guest registers) */
-static inline void call_load_gfx_anim_8083FC0(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
-    step_staged_gfx_anim(obj);
+void step_staged_gfx_anim_with_divided_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value);
+/* generated wrapper: load_gfx_anim_8083FC0 calls its typed function step_staged_gfx_anim_with_divided_value directly (C values, no guest registers) */
+static inline void call_load_gfx_anim_8083FC0(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value) {
+    step_staged_gfx_anim_with_divided_value(obj, divided_value);
 }
 
-u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object);
+OWPlacement place_beside_player(Rec_place_object_next_to_player_object *object);
 /* register form: generated wrapper: ow_placeObjectNextToPlayer_8084214 runs its typed function place_object_next_to_player directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_sub_8084214(u32 r5) {
+static inline void call_sub_8084214(u32 r5, u32 *offset) {
     R5 = r5;
-    R3 = place_object_next_to_player(G(Rec_place_object_next_to_player_object, R5));
+    OWPlacement owplacement = place_beside_player(G(Rec_place_object_next_to_player_object, R5));
+    *offset = owplacement.offset;
+    R3 = owplacement.offset;
 }
 
 /* register form: generated wrapper: sub_8084080 has no typed C interface yet */
@@ -672,7 +674,7 @@ static bool is_intro_blocked(void) {
 
 /* Run one frame of the intro's steps. Steps fall through into the next one as soon
  * as they finish. Returns false once the intro should be torn down. */
-static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 r7) {
+static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 r7, u32 *offset) {
     u32 state;
 
     if (!call_TestEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4EB).z) {
@@ -687,7 +689,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
         r7 = call_sub_8084180((uintptr_t)scene).r7;
         state++;
         scene->unk_00 = state;
-        call_reqBBS_setFlag_e17b0f7_8140A00();
+        call_reqBBS_setFlag_e17b0f7_8140A00(offset);
     }
 
     /* step 1: first animation, until timer 16 runs out */
@@ -703,7 +705,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
         }
 
         if (tick_intro_timer(&scene->unk_16) != 0) {
-            call_load_gfx_anim_8083FC0(scene);
+            call_load_gfx_anim_8083FC0(scene, offset);
             return true;
         }
         state++;
@@ -718,7 +720,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
         call_SetEventFlagFromImmediate(FLAG_GROUP_04, INTRO_FLAG_4FF);
         scene->unk_14 = 90;
         scene->unk_08 = 0;
-        call_sub_8084214((uintptr_t)scene);
+        call_sub_8084214((uintptr_t)scene, offset);
         state++;
         scene->unk_00 = state;
     }
@@ -769,8 +771,9 @@ static void end_intro(Rec_end_intro_scene *scene) {
     call_reqBBS_clearFlag_8140A0C();
 }
 
-/* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done. */
-static u32 run_intro_state_machine(u32 r7) {
+/* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done.
+ * offset is set by the last of these calls: set_event_flag_e17_b0_f7, place_object_next_to_player; it stays as it is when there is none. */
+static u32 run_intro_state_machine(u32 r7, u32 *offset) {
     u32 scene = (u32)(uintptr_t)scenarioStateBlockPtr_8083C38;
 
     /* hold the intro until the game is free to run it */
@@ -781,7 +784,7 @@ static u32 run_intro_state_machine(u32 r7) {
     }
     call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4FD);
 
-    if (step_intro(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, scene), r7)) {
+    if (step_intro(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, scene), r7, offset)) {
         call_struct_copy_80840C4(scene);
         return 1;
     }
@@ -793,7 +796,7 @@ static u32 run_intro_state_machine(u32 r7) {
 /* cutscene_runIntroStateMachine_8083DF0(r7) -> nz: Z set once the intro has ended */
 Next cutscene_runIntroStateMachine_8083DF0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    u32 running = run_intro_state_machine(saved_r7);
+    u32 running = run_intro_state_machine(saved_r7, &R3);
     SET_FLAGS_NZ(running);
     R4 = saved_r4;
     R5 = saved_r5;
@@ -948,10 +951,10 @@ Next chatbox_startDispatchEntry(void) {
 
 /* ── load_gfx_anim_8083FC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void store_value_div5(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object);
+u32 divide_source_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object);
 /* generated wrapper: uses_svc_8084308 calls its typed function store_value_div5 directly (C values, no guest registers) */
-static inline void call_uses_svc_8084308(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
-    store_value_div5(object);
+static inline void call_uses_svc_8084308(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object, u32 *divided_value) {
+    *divided_value = divide_source_value(object);
 }
 
 typedef struct {
@@ -973,11 +976,12 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
 /* Per-frame step of a staged graphics animation.
  * On the first call (init flag clear) it runs the one-time setup in uses_svc_8084308.
  * Each frame it counts the timer down. When the timer reaches zero it loads the current
- * stage's two GFX animations, clears the init flag, and advances the stage up to 5. */
-void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
+ * stage's two GFX animations, clears the init flag, and advances the stage up to 5.
+ * divided_value is set from the last store_value_div5 call; it stays as it is when there is none. */
+void step_staged_gfx_anim_with_divided_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value) {
     u8 initDone = obj->unk_02;
     if (initDone == 0) {
-        call_uses_svc_8084308(obj);
+        call_uses_svc_8084308(obj, divided_value);
         obj->unk_02 = initDone + 1;
     }
 
@@ -997,9 +1001,15 @@ void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
     }
 }
 
+/* The same for callers that do not need divided_value. */
+void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
+    u32 divided_value = 0;
+    step_staged_gfx_anim_with_divided_value(obj, &divided_value);
+}
+
 /* load_gfx_anim_8083FC0(r5 = object); r2/r3/r8-r12 are whatever the callees left */
 Next load_gfx_anim_8083FC0(void) {
-    step_staged_gfx_anim(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
+    step_staged_gfx_anim_with_divided_value(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -1096,10 +1106,14 @@ Next load_gfx_anim_8084068(void) {
 
 /* ── sub_8084080 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Rec_object_offset_point_object *spawn_map_object_set(Rec_object_offset_point_object *context);
+MapObjectSetPosition spawn_explosion_map_objects(Rec_object_offset_point_object *context);
 /* generated wrapper: ow_spawnFiveMapObjectSet_80841F0 calls its typed function spawn_map_object_set directly (C values, no guest registers) */
-static inline Rec_object_offset_point_object *call_sub_80841F0(Rec_object_offset_point_object *context) {
-    return spawn_map_object_set(context);
+static inline Rec_object_offset_point_object *call_sub_80841F0(Rec_object_offset_point_object *context, u32 *y,
+                                                               u32 *z) {
+    MapObjectSetPosition set_position = spawn_explosion_map_objects(context);
+    *z = set_position.z;
+    *y = set_position.y;
+    return context;
 }
 
 enum {
@@ -1119,13 +1133,15 @@ typedef struct {
 
 /* Run one frame of the object's countdown: set it up if idle, tick it, and
  * mark it finished once enough countdowns have elapsed.
- * SpriteOffset holds the countdown phase, CurAction the countdowns completed. */
-void update_countdown(OverworldMapObject *obj) {
+ * SpriteOffset holds the countdown phase, CurAction the countdowns completed.
+ * y is set from the last spawn_map_object_set call; it stays as it is when there is none.
+ * z is set from the last spawn_explosion_map_objects call; it stays as it is when there is none. */
+void update_countdown(OverworldMapObject *obj, u32 *y, u32 *z) {
     s32 phase = obj->SpriteOffset;
 
     if (phase == PHASE_IDLE) {
         /* Setup keeps the caller's phase value; only the object pointer is taken back. */
-        obj = (OverworldMapObject *)call_sub_80841F0((Rec_object_offset_point_object *)obj);
+        obj = (OverworldMapObject *)call_sub_80841F0((Rec_object_offset_point_object *)obj, y, z);
         ((CountdownTimers *)obj)->PhaseTimer = PHASE_FRAMES;
         phase += 1;
         obj->SpriteOffset = phase;
@@ -1156,7 +1172,7 @@ void update_countdown(OverworldMapObject *obj) {
 Next sub_8084080(void) {
     u32 savedR4 = R4;
     OverworldMapObject *obj = G(OverworldMapObject, R5);
-    update_countdown(obj);
+    update_countdown(obj, &R2, &R3);
     R4 = savedR4; /* the setup call may change r4/r5; the original restores both */
     R5 = (u32)(uintptr_t)obj;
     RETURN_TO_CALLER();
@@ -1253,10 +1269,12 @@ static inline u32 call_sub_80841B0(Rec_lookup_object_table_byte_object *object) 
     return lookup_object_table_byte(object);
 }
 
-DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw);
+RandomChoiceRecord roll_random_choice(u32 choice_count);
 /* generated wrapper: reqBBS_81409D0 calls its typed function random_byte_divide directly (C values, no guest registers) */
-static inline u32 call_reqBBS_81409D0(u32 divisor_raw) {
-    return random_byte_divide(divisor_raw).remainder;
+static inline u32 call_reqBBS_81409D0(u32 divisor_raw, u32 *shifted_seed) {
+    RandomChoiceRecord choice_record = roll_random_choice(divisor_raw);
+    *shifted_seed = choice_record.shifted_seed;
+    return choice_record.division.remainder;
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -1274,10 +1292,11 @@ static inline bool call_TestEventFlagFromImmediate_sub_8084180(u32 high, u32 low
 /* Pick the choice byte at +5 of the caller's state.
  * It takes the value from reqBBS, but if that matches what ow_getTableByteByMapNumber_80841B0 returns,
  * it steps to the next one (wrapping) so the same choice is not repeated.
- * Event flag 0x4DF forces choice 1. */
-void pick_bbs_choice(Rec_lookup_object_table_byte_object *state) {
+ * Event flag 0x4DF forces choice 1.
+ * shifted_seed is set from the last random_byte_divide call. */
+void pick_bbs_choice_with_shifted_seed(Rec_lookup_object_table_byte_object *state, u32 *shifted_seed) {
     u32 previous = call_sub_80841B0(state);
-    u32 choice = call_reqBBS_81409D0(BBS_REQUEST_CHOICE);
+    u32 choice = call_reqBBS_81409D0(BBS_REQUEST_CHOICE, shifted_seed);
 
     if (choice == previous) {
         if (choice == BBS_LAST_CHOICE) {
@@ -1293,9 +1312,15 @@ void pick_bbs_choice(Rec_lookup_object_table_byte_object *state) {
     }
 }
 
+/* The same for callers that do not need shifted_seed. */
+void pick_bbs_choice(Rec_lookup_object_table_byte_object *state) {
+    u32 shifted_seed = 0;
+    pick_bbs_choice_with_shifted_seed(state, &shifted_seed);
+}
+
 /* ow_pickNonRepeatingRandomChoice_8084180(r5 = state); r2 and r7 are left as the callees set them */
 Next ow_pickNonRepeatingRandomChoice_8084180(void) {
-    pick_bbs_choice(G(Rec_lookup_object_table_byte_object, R5));
+    pick_bbs_choice_with_shifted_seed(G(Rec_lookup_object_table_byte_object, R5), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -1328,50 +1353,40 @@ Next ow_getTableByteByMapNumber_80841B0(void) {
 }
 
 /* ── ow_spawnFiveMapObjectSet_80841F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index,
                                                                          Rec_object_offset_point_object *object);
-typedef struct {
-    u32 x;
-    u32 y;
-    Rec_object_offset_point_object *context;
-} call_sub_8084258_result;
-/* generated wrapper: ow_computeAdjacentPointForObject_8084258 calls its typed function object_offset_point directly (C values, no guest registers) */
-static inline call_sub_8084258_result call_sub_8084258(u32 index, Rec_object_offset_point_object *object) {
-    OffsetPoint_ow_computeAdjacentPointForObject_8084258 result = object_offset_point(index, object);
-    return (call_sub_8084258_result){result.x, result.y, object};
-}
-
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline void call_SpawnOverworldMapObject_sub_80841F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
 #define MAP_OBJECT_COUNT 5
 #define MAP_OBJECT_TYPE  5
 #define MAP_OBJECT_Z     (0x10 << 16) /* 16.0 in 16.16 fixed point */
 
-/* Spawn the five map objects of type 5, each at the point ow_computeAdjacentPointForObject_8084258 gives for its index.
- * The context pointer is carried across the spawns; returns it. */
-Rec_object_offset_point_object *spawn_map_object_set(Rec_object_offset_point_object *context) {
+/* The Y and Z that the last spawn of the set was given. */
+
+/* Spawn the five map objects of type 5, each at the point beside the context object that
+ * object_offset_point gives for its index. */
+MapObjectSetPosition spawn_explosion_map_objects(Rec_object_offset_point_object *context) {
+    MapObjectSetPosition last = {0, MAP_OBJECT_Z};
+
     for (s32 index = 0; index < MAP_OBJECT_COUNT; index++) {
-        call_sub_8084258_result point = call_sub_8084258(index, context);
-        context = point.context;
-        call_SpawnOverworldMapObject_sub_80841F0(MAP_OBJECT_TYPE, point.x, point.y, MAP_OBJECT_Z, index);
+        OffsetPoint_ow_computeAdjacentPointForObject_8084258 point = object_offset_point(index, context);
+        last.y = point.y;
+        spawn_overworld_map_object(MAP_OBJECT_TYPE, point.x, last.y, last.z, index, 0);
     }
+    return last;
+}
+
+/* Spawn the set of map objects around the context object; returns the context pointer. */
+Rec_object_offset_point_object *spawn_map_object_set(Rec_object_offset_point_object *context) {
+    spawn_explosion_map_objects(context);
     return context;
 }
 
-/* ow_spawnFiveMapObjectSet_80841F0(r5) -> r2, r3 (as left by the last spawn), r4 (unchanged), r5 */
+/* ow_spawnFiveMapObjectSet_80841F0(r5) -> r2, r3 (as given to the last spawn), r4 and r5 (unchanged) */
 Next ow_spawnFiveMapObjectSet_80841F0(void) {
-    u32 caller_r4 = R4;
-    R5 = (u32)(uintptr_t)spawn_map_object_set(G(Rec_object_offset_point_object, R5));
-    R4 = caller_r4;
+    MapObjectSetPosition last = spawn_explosion_map_objects(G(Rec_object_offset_point_object, R5));
+    R2 = last.y;
+    R3 = last.z;
     RETURN_TO_CALLER();
 }
 
@@ -1383,14 +1398,9 @@ OWPlayerCoords read_ow_player_coords(void);
 /* Side of the player on which the object is placed; any other value means +Y. */
 enum { PLACE_SIDE_NEG_X = 0, PLACE_SIDE_NEG_Y = 1, PLACE_SIDE_POS_X = 2 };
 
-typedef struct {
-    u32 offset;   /* distance from the player that was applied */
-    u32 player_z; /* the player's Z position, as read */
-} OWPlacement;
-
 /* Position an overworld object one step (0xC8 units) from the player, on the
  * side given by its direction byte, and store the result in its X and Y. */
-static OWPlacement place_beside_player(Rec_place_object_next_to_player_object *object) {
+OWPlacement place_beside_player(Rec_place_object_next_to_player_object *object) {
     OWPlayerCoords player = read_ow_player_coords();
     u32 x = player.x;
     u32 y = player.y;
@@ -1535,33 +1545,27 @@ Next battleObject_loadKindTableValues_80842D8(void) {
 }
 
 /* ── uses_svc_8084308 ── */
-/* Field offsets used by this routine (no names in the disassembly). */
-#define OFS_SOURCE_VALUE 0x0B
-#define OFS_RESULT_A     0x0D
-#define OFS_RESULT_B     0x10
+enum {
+    SOURCE_VALUE_DIVISOR = 5 /* the stored value is the source byte divided by this */
+};
 
-/* BIOS Div (svc 6): returns numerator / denominator.
- * The BIOS also leaves the remainder in r1 and |quotient| in r3; callers
- * read r3, which this call leaves in place. */
-static u32 bios_div_uses_svc_8084308(s32 numerator,
-                                     s32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = (u32)numerator;
-    R1 = (u32)denominator;
-    swi_call(6);
-    return R0;
+/* Divide the object's source byte by 5 and store the quotient in both result bytes.
+ * Returns the magnitude of the quotient, as the BIOS Div service reports it. */
+u32 divide_source_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
+    BiosDivision division = bios_divide(object->unk_0B, SOURCE_VALUE_DIVISOR);
+    object->unk_10 = division.quotient;
+    object->unk_0D = division.quotient;
+    return division.magnitude;
 }
 
-/* Divide the byte at +0x0B by 5 and store the quotient in both
- * the +0x10 and +0x0D bytes of the object. */
+/* Store a fifth of the object's source byte in both result bytes. */
 void store_value_div5(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
-    u32 quotient = bios_div_uses_svc_8084308(object->unk_0B, 5);
-    object->unk_10 = quotient;
-    object->unk_0D = quotient;
+    divide_source_value(object);
 }
 
-/* uses_svc_8084308(r5 = object) -> r2, r3 as left by the BIOS division */
+/* uses_svc_8084308(r5 = object) -> r2 untouched, r3 = quotient magnitude */
 Next uses_svc_8084308(void) {
-    store_value_div5(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
+    R3 = divide_source_value(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
     RETURN_TO_CALLER();
 }
 

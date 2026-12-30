@@ -3210,7 +3210,8 @@ Next battle_buildSpawnAttrsFromObject(void) {
 }
 
 /* ── battleObject_tryGetNextPanelInFacingDirection_800F964 ── */
-PanelMoveCheck player_object_moving_to_panel_check(u32 column, u32 row, BattleObject *obj);
+PanelMoveCheck player_object_moving_to_panel_check_with_checked_index(u32 column, u32 row, BattleObject *obj,
+                                                                      u32 *checked_index);
 u32 object_read_flags(BattleObject *object);
 DirOffset direction_lookup(u32 index, u32 src_dir);
 
@@ -3220,10 +3221,10 @@ typedef struct {
     bool z;
     bool n;
 } call_playerObjectMovingToPanelValidityRelated_800E618_result;
-/* generated wrapper: playerObjectMovingToPanelValidityRelated_800E618 calls its typed function player_object_moving_to_panel_check directly (C values, no guest registers) */
+/* generated wrapper: playerObjectMovingToPanelValidityRelated_800E618 calls its typed function player_object_moving_to_panel_check_with_checked_index directly (C values, no guest registers) */
 static inline call_playerObjectMovingToPanelValidityRelated_800E618_result
-call_playerObjectMovingToPanelValidityRelated_800E618(u32 r0, u32 r1, BattleObject *r5) {
-    PanelMoveCheck check = player_object_moving_to_panel_check(r0, r1, r5);
+call_playerObjectMovingToPanelValidityRelated_800E618(u32 r0, u32 r1, BattleObject *r5, u32 *checked_index) {
+    PanelMoveCheck check = player_object_moving_to_panel_check_with_checked_index(r0, r1, r5, checked_index);
     return (call_playerObjectMovingToPanelValidityRelated_800E618_result){check.row, (u32)(uintptr_t)r5,
                                                                           check.verdict == 0, (s32)(check.verdict) < 0};
 }
@@ -3236,8 +3237,10 @@ call_playerObjectMovingToPanelValidityRelated_800E618(u32 r0, u32 r1, BattleObje
 
 #define OBJECT_FLAG_BLOCKS_STEP (1u << 12)
 
-PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 try_get_next_panel_in_facing_direction(
-    u32 facing, BattleObject *object, BattleObject *object_addr, u32 caller_saved_a, AIAttackVars *caller_saved_b) {
+PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964
+try_get_next_panel_in_facing_direction_with_checked_index(u32 facing, BattleObject *object, BattleObject *object_addr,
+                                                          u32 caller_saved_a, AIAttackVars *caller_saved_b,
+                                                          u32 *checked_index) {
     PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 result;
 
     /* The caller's saved words come back unchanged. */
@@ -3262,7 +3265,7 @@ PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 try_get_ne
 
     /* If the target panel is not valid (Z set), return 0 and the move check's leftover word. */
     call_playerObjectMovingToPanelValidityRelated_800E618_result validity =
-        call_playerObjectMovingToPanelValidityRelated_800E618(panel_x, panel_y, object_addr);
+        call_playerObjectMovingToPanelValidityRelated_800E618(panel_x, panel_y, object_addr, checked_index);
     result.object_after = validity.object_out;
     if (validity.z) {
         result.panel_x = 0;
@@ -3275,10 +3278,19 @@ PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 try_get_ne
     return result;
 }
 
+/* The same for callers that do not need checked_index. */
+PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 try_get_next_panel_in_facing_direction(
+    u32 facing, BattleObject *object, BattleObject *object_addr, u32 caller_saved_a, AIAttackVars *caller_saved_b) {
+    u32 checked_index = 0;
+    return try_get_next_panel_in_facing_direction_with_checked_index(facing, object, object_addr, caller_saved_a,
+                                                                     caller_saved_b, &checked_index);
+}
+
 /* battleObject_tryGetNextPanelInFacingDirection_800F964(r0 = facing, r5 = object) -> r0, r1, r5 */
 Next battleObject_tryGetNextPanelInFacingDirection_800F964(void) {
     PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 step =
-        try_get_next_panel_in_facing_direction(R0, G(BattleObject, R5), G(BattleObject, R5), R6, G(AIAttackVars, R7));
+        try_get_next_panel_in_facing_direction_with_checked_index(R0, G(BattleObject, R5), G(BattleObject, R5), R6,
+                                                                  G(AIAttackVars, R7), &R3);
     R0 = step.panel_x;
     R1 = step.y_or_blocked_word;
     R5 = step.object_after;
@@ -3563,8 +3575,10 @@ SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_and_init_type3(u32 
 /* generated wrapper: battle_SpawnAndInitObjectType3_80C4FFE calls its typed function spawn_and_init_type3 directly (C values, no guest registers) */
 static inline void call_battle_SpawnAndInitObjectType3_80C4FFE(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2,
                                                                u32 spawn_arg3, u32 spawn_arg4,
-                                                               BattleObject *preserved_a, u32 preserved_b) {
+                                                               BattleObject *preserved_a, u32 preserved_b,
+                                                               u32 *spawned_param) {
     spawn_and_init_type3(init_arg0, spawn_arg1, spawn_arg2, spawn_arg3, spawn_arg4, preserved_a, preserved_b);
+    *spawned_param = spawn_arg2;
 }
 
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
@@ -3573,7 +3587,8 @@ static inline u32 call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800
     return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
 }
 
-front_scan_result scan_front_panels(u32 x, u32 y, u32 column, BattleObject *object);
+front_scan_result scan_front_panels_with_checked_index(u32 x, u32 y, u32 column, BattleObject *object,
+                                                       u32 *checked_index);
 
 enum {
     NAVI_STATS_FRONT_SCAN_BYTE = 2, /* which NaviStats byte the front panel scan is given */
@@ -3582,10 +3597,12 @@ enum {
 };
 
 /* Spawn an object on the panel in front of the owner, then scan the front panels
- * using the owner's alliance stats. Returns what the front panel scan finds. */
+ * using the owner's alliance stats. Returns what the front panel scan finds.
+ * spawned_param is set from the last spawn_and_init_type3 call. */
 front_scan_result spawn_object_on_front_panel_battle_SpawnObjectOnFrontPanel_800FAAC(u32 attack_boost, u32 damage,
                                                                                      u32 spawn_param, u32 spawn_offset,
-                                                                                     BattleObject *owner) {
+                                                                                     BattleObject *owner,
+                                                                                     u32 *spawned_param) {
     /* Panel position = facing offset + panel X, and panel Y. */
     u32 front_direction = call_object_getFrontDirection(owner);
     u32 spawn_x = front_direction + owner->PanelX;
@@ -3593,12 +3610,12 @@ front_scan_result spawn_object_on_front_panel_battle_SpawnObjectOnFrontPanel_800
 
     /* Spawn and initialize the object. */
     call_battle_SpawnAndInitObjectType3_80C4FFE(spawn_x, spawn_y, spawn_param, spawn_offset, attack_boost, owner,
-                                                damage);
+                                                damage, spawned_param);
 
     /* Scan the front panels with the stats byte of the owner's side. */
     u32 stats_byte =
         call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800FAAC(owner->Alliance, NAVI_STATS_FRONT_SCAN_BYTE);
-    return scan_front_panels(spawn_x, spawn_y, stats_byte, owner);
+    return scan_front_panels_with_checked_index(spawn_x, spawn_y, stats_byte, owner, spawned_param);
 }
 
 /* Entry point. The original saves r4, r6 and r7 on entry and restores them on return,
@@ -3606,7 +3623,7 @@ front_scan_result spawn_object_on_front_panel_battle_SpawnObjectOnFrontPanel_800
 Next battle_SpawnObjectOnFrontPanel_800FAAC(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     front_scan_result res =
-        spawn_object_on_front_panel_battle_SpawnObjectOnFrontPanel_800FAAC(R0, R1, R2, R3, G(BattleObject, R5));
+        spawn_object_on_front_panel_battle_SpawnObjectOnFrontPanel_800FAAC(R0, R1, R2, R3, G(BattleObject, R5), &R3);
     R0 = res.table_byte, R1 = res.index, R2 = FRONT_SCAN_COLUMN_STRIDE_battle_SpawnObjectOnFrontPanel_800FAAC,
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -3660,15 +3677,19 @@ Next battle_snapshotPlayerHP_800FAE0(void) {
 #define FRONT_SCAN_COLUMN_STRIDE (FRONT_SCAN_MAX_STEPS + 1)
 
 FrontDirection front_direction_of(BattleObject *obj);
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 
-front_scan_result scan_front_panels(u32 x, u32 y, u32 column, BattleObject *object) {
+/* checked_index is set from the last find_panel_parameters call; it stays as it is when there is none. */
+front_scan_result scan_front_panels_with_checked_index(u32 x, u32 y, u32 column, BattleObject *object,
+                                                       u32 *checked_index) {
     front_scan_result out;
     u32 facing_step = front_direction_of(object).facing_multiplier;
     s32 steps = 0;
 
     for (;;) {
-        u32 panel = find_panel_parameters(x, y).flags;
+        PanelQuery panel_query = query_panel(x, y);
+        *checked_index = panel_query.checkedIndex;
+        u32 panel = panel_query.lookup.flags;
         if (panel == 0) {
             break; /* walked off the field */
         }
@@ -3694,9 +3715,15 @@ front_scan_result scan_front_panels(u32 x, u32 y, u32 column, BattleObject *obje
     return out;
 }
 
+/* The same for callers that do not need checked_index. */
+front_scan_result scan_front_panels(u32 x, u32 y, u32 column, BattleObject *object) {
+    u32 checked_index = 0;
+    return scan_front_panels_with_checked_index(x, y, column, object, &checked_index);
+}
+
 /* scanFrontPanels_800FAF6(r0 = x, r1 = y, r2 = column, r5 = object) -> r0, r1, r2, nz/c/v */
 Next scanFrontPanels_800FAF6(void) {
-    front_scan_result out = scan_front_panels(R0, R1, R2, G(BattleObject, R5));
+    front_scan_result out = scan_front_panels_with_checked_index(R0, R1, R2, G(BattleObject, R5), &R3);
     R0 = out.table_byte;
     R1 = out.index;
     R2 = FRONT_SCAN_COLUMN_STRIDE; /* the original's "mov r2, #6" mul operand is still live at return */
@@ -4654,33 +4681,33 @@ Next dead_800FDA0(void) {
 }
 
 /* ── object_setDefaultCounterTime ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 first, second, third, fourth;
-    bool c, v;
-} call_object_setCounterTime_result;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result call_object_setCounterTime(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result){R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
 
 /* Default counter time, in frames, given to an object when its counter is reset. */
 enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
 
-/* object_setDefaultCounterTime: sets an object's counter to the default time.
- * The callee's results and flags are left as the wrapper call leaves them. */
-DefaultCounterResult set_object_default_counter_time(BattleObject *object) {
-    call_object_setCounterTime_result set =
-        call_object_setCounterTime(DEFAULT_COUNTER_TIME_FRAMES, (u32)(uintptr_t)object);
-    return (DefaultCounterResult){set.first, set.second, set.third, set.fourth};
+/* Sets the object's counter timer to the default time. The previous collision data address is
+ * handed on so that it can be reported back when the callee does not replace it. */
+CounterResult reset_counter_time(BattleObject *object, u32 previous_collision_address) {
+    return set_counter_time(DEFAULT_COUNTER_TIME_FRAMES, object, previous_collision_address);
 }
 
-/* object_setDefaultCounterTime(r5 = object) -> r0..r3, c, v as left by object_setCounterTime */
+/* object_setDefaultCounterTime: sets an object's counter to the default time, for callers that
+ * have no previous collision data address to hand on. */
+DefaultCounterResult set_object_default_counter_time(BattleObject *object) {
+    CounterResult set = reset_counter_time(object, 0);
+    return (DefaultCounterResult){DEFAULT_COUNTER_TIME_FRAMES, set.actor_type_or_mask, (u32)(uintptr_t)set.ai_data,
+                                  set.collision_address};
+}
+
+/* object_setDefaultCounterTime(r5 = object, r3 = previous collision data address)
+ * -> r0 = counter time, r1..r3 as left by object_setCounterTime */
 Next object_setDefaultCounterTime(void) {
-    set_object_default_counter_time(G(BattleObject, R5));
+    CounterResult set = reset_counter_time(G(BattleObject, R5), R3);
+    R0 = DEFAULT_COUNTER_TIME_FRAMES;
+    R1 = set.actor_type_or_mask;
+    R2 = (uintptr_t)set.ai_data;
+    R3 = set.collision_address;
     RETURN_TO_CALLER();
 }
 
@@ -5292,23 +5319,32 @@ Next getBattleHandAddr_8010018(void) {
 
 /* ── battle_getPlayerAIData_8010022 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline BattleObject *call_battle_findPlayer(u32 alliance) {
-    return find_player_actor(alliance).actor;
+static inline BattleObject *call_battle_findPlayer(u32 alliance, u32 *version) {
+    PlayerSearch player_search = search_player_actor(alliance, *version);
+    *version = player_search.version;
+    return player_search.found.actor;
 }
 
 /* Returns the AI data pointer of the player-side BattleObject for the given
  * alliance. The original performs this lookup via battle_findPlayer and
- * reads the AI data pointer from the object it returns. */
-AIData *get_player_ai_data_battle_getPlayerAIData_8010022(u32 alliance) {
-    BattleObject *found = call_battle_findPlayer(alliance);
+ * reads the AI data pointer from the object it returns.
+ * version is set from the last find_player_actor call; it stays as it is when there is none. */
+AIData *get_player_ai_data_battle_getPlayerAIData_8010022_with_version(u32 alliance, u32 *version) {
+    BattleObject *found = call_battle_findPlayer(alliance, version);
     return found->AIDataPtr;
+}
+
+/* The same for callers that do not need version. */
+AIData *get_player_ai_data_battle_getPlayerAIData_8010022(u32 alliance) {
+    u32 version = 0;
+    return get_player_ai_data_battle_getPlayerAIData_8010022_with_version(alliance, &version);
 }
 
 /* battle_getPlayerAIData_8010022(r0 = alliance) -> r0 = AI data pointer */
 Next battle_getPlayerAIData_8010022(void) {
-    R0 = (u32)(uintptr_t)get_player_ai_data_battle_getPlayerAIData_8010022(R0);
+    R0 = (u32)(uintptr_t)get_player_ai_data_battle_getPlayerAIData_8010022_with_version(R0, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -6552,76 +6588,97 @@ Next battle_GetAllianceFactionFromBattleObject_80103A8(void) {
 }
 
 /* ── battle_findPlayer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2;
-} call_unpackVerActorTyAndAIIdx_800F29C_result_battle_findPlayer;
-/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_findPlayer
-call_unpackVerActorTyAndAIIdx_800F29C_battle_findPlayer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result_battle_findPlayer){R0, R1, R2};
-}
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
 
-/* battle_findPlayer(alliance, toolkit) -> BattleObject* or NULL.
- * Scans the first BATTLE_ACTORS_PER_SIDE slots of the side's actor list and returns
- * the first actor whose unpacked actor type is 2 (player). The original never
- * advances the slot pointer, so every pass re-tests the same first slot. That
- * quirk is kept so the unpack routine is called the same way as in the original.
+enum {
+    PLAYER_ACTOR_TYPE = 2,       /* unpacked actor type of a player */
+    SIDE_ACTOR_LIST_BYTES = 0x10 /* size of one side's part of the actor list */
+};
+
+/* The battle state's actor lists, one per side; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[oBattleState_BattleActors];
+    BattleObject *Sides[][SIDE_ACTOR_LIST_BYTES / sizeof(BattleObject *)];
+} BattleActorLists;
+
+/* The search result plus the other values the search leaves behind. */
+
+/* Scans the side's actor list for BATTLE_ACTORS_PER_SIDE passes and returns the
+ * first actor whose unpacked actor type is player. The original never advances
+ * the slot pointer, so every pass re-tests the same first slot. That quirk is
+ * kept so the unpack routine is called the same way as in the original.
  *
  * The flags the original leaves behind depend on the exit path, so the result
  * also carries the two operands of the compare that reproduces C and V:
- *   found:     "mov r0, r5" is the flag-setting ADDS r0, r5, #0 -> C=0, V=0 (compare 0, 1)
- *   not found: the final "cmp r4, #N" with r4 == N           -> C=1, V=0 (compare N, N) */
-
-FindPlayerResult find_player_actor(u32 alliance) {
-    FindPlayerResult res;
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 *slot = G(u32, (uintptr_t)battle_state + alliance * 0x10 + oBattleState_BattleActors);
+ *   found:     the move of the actor into the result leaves C=0, V=0 (compare 0, 1)
+ *   not found: the final compare of the pass count with its limit leaves C=1, V=0 */
+PlayerSearch search_player_actor(u32 alliance, u32 version) {
+    PlayerSearch search;
+    BattleActorLists *lists = (BattleActorLists *)eToolkit.BattleStatePtr;
+    BattleObject **slot = lists->Sides[alliance];
     u32 pass;
 
+    search.side_bytes_or_ai_index = SIDE_ACTOR_LIST_BYTES;
+    search.version = version;
+
     for (pass = 0; pass < BATTLE_ACTORS_PER_SIDE; pass++) {
-        BattleObject *actor = G(BattleObject, *slot);
-        if (actor != 0) {
-            u32 actor_kind = call_unpackVerActorTyAndAIIdx_800F29C_battle_findPlayer(actor->NameID).r0;
-            if (actor_kind == 2) {
-                res.actor = actor;
-                res.flags_lhs = 0;
-                res.flags_rhs = 1;
-                return res;
+        BattleObject *actor = *slot;
+        if (actor != NULL) {
+            VerActorTyAndAIIdx info = unpack_ver_actor_type_and_ai_index(actor->NameID);
+            search.side_bytes_or_ai_index = info.ai_index;
+            search.version = info.version;
+            if (info.actor_type == PLAYER_ACTOR_TYPE) {
+                search.found.actor = actor;
+                search.found.flags_lhs = 0;
+                search.found.flags_rhs = 1;
+                return search;
             }
         }
     }
 
-    res.actor = 0;
-    res.flags_lhs = BATTLE_ACTORS_PER_SIDE;
-    res.flags_rhs = BATTLE_ACTORS_PER_SIDE;
-    return res;
+    search.found.actor = NULL;
+    search.found.flags_lhs = BATTLE_ACTORS_PER_SIDE;
+    search.found.flags_rhs = BATTLE_ACTORS_PER_SIDE;
+    return search;
+}
+
+/* battle_findPlayer(alliance) -> the side's player object, or NULL. */
+FindPlayerResult find_player_actor(u32 alliance) {
+    return search_player_actor(alliance, 0).found;
 }
 
 /* battle_findPlayer(r0 = alliance, r10 = toolkit) -> r0 = actor or NULL.
  * Sets C and V as the original does on each exit path. */
 Next battle_findPlayer(void) {
-    R1 = 0x10; /* the original leaves the per-side stride in r1 unless the unpack call overwrites it */
-    FindPlayerResult found = find_player_actor(R0);
-    R0 = (u32)(uintptr_t)found.actor;
-    SET_FLAGS_CMP(found.flags_lhs, found.flags_rhs);
+    PlayerSearch search = search_player_actor(R0, R2);
+    R0 = (u32)(uintptr_t)search.found.actor;
+    R1 = search.side_bytes_or_ai_index;
+    R2 = search.version;
+    SET_FLAGS_CMP(search.found.flags_lhs, search.found.flags_rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_preUpdateAndGetPlayerObject_80103EC ── */
 u32 battle_player_side(void);
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 
 /* Look up the player's BattleObject on the side named by the battle state byte.
  * The object is NULL if that side has no player actor. It is the only result of
- * the lookup; the other members of PlayerLookupResult are left zero. */
-PlayerLookupResult find_player_object(void) {
+ * the lookup; the other members of PlayerLookupResult are left zero.
+ * version is set from the last find_player_actor call; it stays as it is when there is none. */
+PlayerLookupResult find_player_object_with_version(u32 *version) {
     u32 alliance = battle_player_side();
-    FindPlayerResult found = find_player_actor(alliance);
+    PlayerSearch player_search = search_player_actor(alliance, *version);
+    *version = player_search.version;
+    FindPlayerResult found = player_search.found;
     PlayerLookupResult result = {found.actor};
     return result;
+}
+
+/* The same for callers that do not need version. */
+PlayerLookupResult find_player_object(void) {
+    u32 version = 0;
+    return find_player_object_with_version(&version);
 }
 
 /* battle_preUpdateAndGetPlayerObject_80103EC: 080103EC-080103F8 THUMB, bn6f asm00_2.s:3537
@@ -6630,7 +6687,7 @@ PlayerLookupResult find_player_object(void) {
  *   clobbers (unused by callers): nz c v r1 lr
  *   preserved: r4 r5 r6 */
 Next battle_preUpdateAndGetPlayerObject_80103EC(void) {
-    R0 = (u32)(uintptr_t)find_player_object().object;
+    R0 = (u32)(uintptr_t)find_player_object_with_version(&R2).object;
     RETURN_TO_CALLER();
 }
 
@@ -6694,7 +6751,7 @@ ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
         /* only actor types 0, 1 and 2 can be targeted */
         call_unpackVerActorTyAndAIIdx_800F29C_result name =
             call_unpackVerActorTyAndAIIdx_800F29C(LD16((u32)(uintptr_t)object + oBattleObject_NameID));
-        result.r1 = name.ai_index;
+        result.indexOrDistance = name.ai_index;
         if (name.actor_type != 2 && name.actor_type != 0 && name.actor_type != 1) {
             continue;
         }
@@ -6702,13 +6759,13 @@ ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
         call_get_sqDistToPoint_result candidate =
             call_get_sqDistToPoint(LD8((u32)(uintptr_t)object + oBattleObject_PanelX),
                                    LD8((u32)(uintptr_t)object + oBattleObject_PanelY), (u32)(uintptr_t)origin);
-        result.r1 = candidate.r1;
+        result.indexOrDistance = candidate.r1;
 
         if (result.object != 0) {
             call_get_sqDistToPoint_result best = call_get_sqDistToPoint(
                 LD8((u32)(uintptr_t)result.object + oBattleObject_PanelX),
                 LD8((u32)(uintptr_t)result.object + oBattleObject_PanelY), (u32)(uintptr_t)origin);
-            result.r1 = candidate.r0;
+            result.indexOrDistance = candidate.r0;
             if ((s32)best.r0 <= (s32)candidate.r0) {
                 continue;
             }
@@ -6725,7 +6782,7 @@ ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
 Next battleObject_findClosestEnemyBattleObject_80103F8(void) {
     ClosestEnemy result = find_closest_enemy(R0, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)result.object;
-    R1 = result.r1;
+    R1 = result.indexOrDistance;
     SET_FLAGS_ADD((u32)(uintptr_t)result.object, 0);
     RETURN_TO_CALLER();
 }
@@ -8490,7 +8547,8 @@ static inline Rec_charge_power_attack_chip *call_getChip8021DA8_battle_chargePwr
     return G(Rec_charge_power_attack_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
+BeastScaledPower add_scaled_base_from_index_with_beast_out_counter(u32 index, BattleObject *battle_object,
+                                                                   u32 *beast_out_counter);
 
 enum {
     /* subtracted from the chip's value at 0x1A to get the index of its power-attack base entry */
@@ -8499,8 +8557,9 @@ enum {
 
 /* Find the player object on the given side. If there is one, add the scaled
  * power-attack base selected by the chip and return the new total; with no
- * player object, return 0. */
-u32 charge_power_attack(u32 alliance, u32 chip_id) {
+ * player object, return 0.
+ * beast_out_counter is set from the last add_scaled_base_from_index call; it stays as it is when there is none. */
+u32 charge_power_attack_with_beast_out_counter(u32 alliance, u32 chip_id, u32 *beast_out_counter) {
     BattleObject *player = call_battle_findPlayer_battle_chargePwrAtk_8010C50(alliance);
     if (player == 0) {
         return (uintptr_t)player;
@@ -8509,14 +8568,20 @@ u32 charge_power_attack(u32 alliance, u32 chip_id) {
     Rec_charge_power_attack_chip *chip = call_getChip8021DA8_battle_chargePwrAtk_8010C50(chip_id);
     u32 base_index = chip->unk_1A - CHARGE_ATTACK_INDEX_BASE;
 
-    return add_scaled_base_from_index(base_index, player).total;
+    return add_scaled_base_from_index_with_beast_out_counter(base_index, player, beast_out_counter).total;
+}
+
+/* The same for callers that do not need beast_out_counter. */
+u32 charge_power_attack(u32 alliance, u32 chip_id) {
+    u32 beast_out_counter = 0;
+    return charge_power_attack_with_beast_out_counter(alliance, chip_id, &beast_out_counter);
 }
 
 /* battle_chargePwrAtk_8010C50(r0 = chip index, r1 = alliance) -> r0; r5 and r6 keep their entry values */
 Next battle_chargePwrAtk_8010C50(void) {
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
-    R0 = charge_power_attack(R1, R0);
+    R0 = charge_power_attack_with_beast_out_counter(R1, R0, &R3);
     R5 = saved_r5;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -8614,20 +8679,29 @@ Next getChipField1AOrTableLookup(void) {
 }
 
 /* ── battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base_with_beast_out_counter(u32 base, u32 scale, BattleObject *battle_object,
+                                                        u32 *battle_object_out, u32 *beast_out_counter);
 
 /* Looks up the beast power-Atk entry for `index` (two bytes: base damage and scale) and adds the
- * scaled base to the running damage total for the given battle object. */
-BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object) {
+ * scaled base to the running damage total for the given battle object.
+ * beast_out_counter is set from the last add_scaled_base call; it stays as it is when there is none. */
+BeastScaledPower add_scaled_base_from_index_with_beast_out_counter(u32 index, BattleObject *battle_object,
+                                                                   u32 *beast_out_counter) {
     const Rec_beastPwrAtkScaledBaseTable_80212D4 *entry = &beastPwrAtkScaledBaseTable_80212D4[index];
     u32 base = entry->unk_00;
     u32 scale = entry->unk_01;
     u32 unchanged_object; /* this function's caller keeps its own battle object */
-    return add_scaled_base(base, scale, battle_object, &unchanged_object);
+    return add_scaled_base_with_beast_out_counter(base, scale, battle_object, &unchanged_object, beast_out_counter);
+}
+
+/* The same for callers that do not need beast_out_counter. */
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object) {
+    u32 beast_out_counter = 0;
+    return add_scaled_base_from_index_with_beast_out_counter(index, battle_object, &beast_out_counter);
 }
 
 Next battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(void) {
-    BeastScaledPower power = add_scaled_base_from_index(R0, G(BattleObject, R5));
+    BeastScaledPower power = add_scaled_base_from_index_with_beast_out_counter(R0, G(BattleObject, R5), &R3);
     R0 = power.total;
     RETURN_TO_CALLER();
 }
@@ -20207,19 +20281,23 @@ Next battle_bpwrSetupAiAttackVarsStep_801263A(void) {
 }
 
 /* ── battle_beastPwrAtk_addScaledBase_8012642 ── */
-u32 compute_beast_damage_cap(BattleObject *battle_object);
+BeastDamageCap evaluate_beast_damage_cap(BattleObject *battle_object);
 
 /* The beast-out damage multiplier is clamped to this value. */
 enum { BEAST_OUT_MULTI_MAX = 5 };
 
 /* Caps the beast's damage multiplier at BEAST_OUT_MULTI_MAX (signed compare),
  * then returns base + scale * capped. The battle object is passed back through
- * battle_object_out. */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out) {
+ * battle_object_out.
+ * beast_out_counter is set from the last compute_beast_damage_cap call. */
+BeastScaledPower add_scaled_base_with_beast_out_counter(u32 base, u32 scale, BattleObject *battle_object,
+                                                        u32 *battle_object_out, u32 *beast_out_counter) {
     BeastScaledPower out;
     /* The G() cast remains: battle_object is u32 in the signature shared with
      * other files. It should become BattleObject * there and in those callers. */
-    u32 capped = compute_beast_damage_cap(battle_object);
+    BeastDamageCap damage_cap = evaluate_beast_damage_cap(battle_object);
+    *beast_out_counter = damage_cap.beast_out_counter;
+    u32 capped = damage_cap.damage_cap;
     if ((s32)capped > BEAST_OUT_MULTI_MAX) {
         capped = BEAST_OUT_MULTI_MAX;
     }
@@ -20231,77 +20309,66 @@ BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_objec
     return out;
 }
 
+/* The same for callers that do not need beast_out_counter. */
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out) {
+    u32 beast_out_counter = 0;
+    return add_scaled_base_with_beast_out_counter(base, scale, battle_object, battle_object_out, &beast_out_counter);
+}
+
 Next battle_beastPwrAtk_addScaledBase_8012642(void) {
     u32 battle_object;
-    BeastScaledPower p = add_scaled_base(R0, R1, G(BattleObject, R5), &battle_object);
+    BeastScaledPower p = add_scaled_base_with_beast_out_counter(R0, R1, G(BattleObject, R5), &battle_object, &R3);
     R0 = p.total;
     R5 = battle_object;
     RETURN_TO_CALLER();
 }
 
 /* ── computeBeastDamageCap_801265A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_computeBeastDamageCap_801265A;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_computeBeastDamageCap_801265A
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_computeBeastDamageCap_801265A){R0, R6};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6;
-} call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamageCap_801265A;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamageCap_801265A
-call_callPossiblyGetBattleEmotion_8015B54_computeBeastDamageCap_801265A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamageCap_801265A){R0, R2, R3, R4, R5, R6};
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+BattleEmotion forward_battle_emotion(u32 alliance);
 
 /* Battle Navi beast damage cap (0801265A).
- * Sums two navi stat bytes and a table bonus, then caps the result at 10.
+ * Sums a navi stat byte, a per-navi bonus and a transformation bonus, then caps the result at 10.
  * In emotion state 5 the cap is a flat 1. */
 
-#define BEAST_DAMAGE_CAP_MAX     10
-#define BEAST_EMOTION_STATE_FLAT 5
-#define BEAST_FLAT_DAMAGE_CAP    1
+enum {
+    BEAST_DAMAGE_CAP_MAX = 10,
+    BEAST_EMOTION_STATE_FLAT = 5,
+    BEAST_FLAT_DAMAGE_CAP = 1,
+};
 
-u32 compute_beast_damage_cap(BattleObject *battle_object) {
-    /* Both stat reads happen before the table lookup, in the original's order. */
-    u32 navi_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-                         oNaviStats_NaviIndex, battle_object)
-                         .r0;
-    u32 second_stat =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(1, battle_object).r0;
-    u32 damage_cap = second_stat + (u32)byte_80126A4[navi_index];
+/* The cap, and the beast-out counter that the emotion lookup reports along the way. */
 
-    u32 alliance = battle_object->Alliance;
-    u32 emotion_state = call_callPossiblyGetBattleEmotion_8015B54_computeBeastDamageCap_801265A(alliance).r0;
+BeastDamageCap evaluate_beast_damage_cap(BattleObject *battle_object) {
+    /* Both stat reads happen before the table lookup. */
+    u32 navi_index = get_alliance_navi_stats_byte(battle_object, offsetof(NaviStats, NaviIndex));
+    u32 base_stat = get_alliance_navi_stats_byte(battle_object, 1); /* navi stat byte at offset 1 */
+    u32 damage_cap = base_stat + (u32)byte_80126A4[navi_index];
 
-    if (emotion_state == BEAST_EMOTION_STATE_FLAT) {
+    BattleEmotion battle_emotion = forward_battle_emotion(battle_object->Alliance);
+
+    if (battle_emotion.emotion == BEAST_EMOTION_STATE_FLAT) {
         damage_cap = BEAST_FLAT_DAMAGE_CAP;
     } else {
-        u32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-                                 oNaviStats_Transformation, battle_object)
-                                 .r0;
+        u32 transformation = get_alliance_navi_stats_byte(battle_object, offsetof(NaviStats, Transformation));
         damage_cap += off_80126B0[transformation];
     }
 
-    /* Signed compare, as the original's ble: only the upper bound is clamped. */
+    /* Signed compare: only the upper bound is clamped. */
     if ((s32)damage_cap > BEAST_DAMAGE_CAP_MAX) {
         damage_cap = BEAST_DAMAGE_CAP_MAX;
     }
-    return damage_cap;
+    return (BeastDamageCap){damage_cap, battle_emotion.beastOutCounter};
+}
+
+u32 compute_beast_damage_cap(BattleObject *battle_object) {
+    return evaluate_beast_damage_cap(battle_object).damage_cap;
 }
 
 Next computeBeastDamageCap_801265A(void) {
-    R0 = compute_beast_damage_cap(G(BattleObject, R5));
+    BeastDamageCap result = evaluate_beast_damage_cap(G(BattleObject, R5));
+    R0 = result.damage_cap;
+    R3 = result.beast_out_counter;
     RETURN_TO_CALLER();
 }
 

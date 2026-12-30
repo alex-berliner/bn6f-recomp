@@ -201,10 +201,10 @@ static inline void call_battle_updatePhaseState_800AE0C_battle_updateMainFlow_80
     update_phase_state_battle_updatePhaseState_800AE0C(0, 0, 0);
 }
 
-ChipUseAdvanceResult advance_chip_use_frame_counter(void);
+ChipUseFrameStep step_chip_use_frame_counter(u32 frame_limit, u32 battle_state_address);
 /* generated wrapper: battle_advanceUnk40IfFlagSet_800A6A6 calls its typed function advance_chip_use_frame_counter directly (C values, no guest registers) */
-static inline void call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2(void) {
-    advance_chip_use_frame_counter();
+static inline void call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2(u32 *battle_state_address) {
+    *battle_state_address = step_chip_use_frame_counter(0, *battle_state_address).battle_state_address;
 }
 
 typedef struct {
@@ -346,14 +346,15 @@ static void penalize_side_entry(u32 side) {
 /* One frame of the running battle: update both navis' AI joypads and the battle
  * phase, then decide whether the main flow moves on to another step.
  * flow is the flow state: word 0 is the current step, byte 5 the advance reason.
- * Returns the value the original leaves in r2. */
-static u32 update_main_flow(Rec_update_main_flow_flow *flow) {
+ * Returns the value the original leaves in r2.
+ * battle_state_address is set from the last advance_chip_use_frame_counter call; it stays as it is when there is none. */
+static u32 update_main_flow(Rec_update_main_flow_flow *flow, u32 *battle_state_address) {
     call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(0);
     call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(1);
     call_UnpauseBattle_battle_updateMainFlow_80080D2();
     call_battle_setFlags_battle_updateMainFlow_80080D2(1);
     call_battle_updatePhaseState_800AE0C_battle_updateMainFlow_80080D2();
-    call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2();
+    call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2(battle_state_address);
     if (call_battle_IsBattleEnding_800A97A_battle_updateMainFlow_80080D2().r0 != 0) {
         call_battle_tickTimeLimitCountdown_800AB7C_battle_updateMainFlow_80080D2();
     }
@@ -421,7 +422,7 @@ static u32 update_main_flow(Rec_update_main_flow_flow *flow) {
 
 /* battle_updateMainFlow_80080D2(r5 = flow state) -> r2 (r3-r12 as the callees leave them) */
 Next battle_updateMainFlow_80080D2(void) {
-    R2 = update_main_flow(G(Rec_update_main_flow_flow, R5));
+    R2 = update_main_flow(G(Rec_update_main_flow_flow, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -1136,10 +1137,12 @@ static inline void call_timer_resetAndStart_801482C(void) {
     timer_reset_and_start();
 }
 
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline BattleObject *call_battle_findPlayer(u32 alliance) {
-    return find_player_actor(alliance).actor;
+static inline BattleObject *call_battle_findPlayer(u32 alliance, u32 *version) {
+    PlayerSearch player_search = search_player_actor(alliance, *version);
+    *version = player_search.version;
+    return player_search.found.actor;
 }
 
 typedef struct {
@@ -1158,8 +1161,9 @@ static inline call_sub_8015A38_result call_sub_8015A38(BattleObject *r0) {
  * Byte +3 gates a one-time setup. The controller step must report idle
  * (r0 == 0) before the phase logic runs. Byte +2 gates a one-time timer
  * start. Afterwards each player is handed to battle_tickNaviCountdownTimer_8015A38 and the object
- * is marked done (dword +0 = 4). */
-static void battle_controller_tick(Rec_battle_controller_tick_base *obj) {
+ * is marked done (dword +0 = 4).
+ * version is set from the last find_player_actor call; it stays as it is when there is none. */
+static void battle_controller_tick(Rec_battle_controller_tick_base *obj, u32 *version) {
     Rec_battle_controller_tick_base *base = obj;
 
     /* One-time setup: run the init routine and mark byte +3 done. */
@@ -1184,16 +1188,16 @@ static void battle_controller_tick(Rec_battle_controller_tick_base *obj) {
 
     /* Later frames: pass each player object to battle_tickNaviCountdownTimer_8015A38, then mark done. */
     {
-        BattleObject *p0 = call_battle_findPlayer(0);
+        BattleObject *p0 = call_battle_findPlayer(0, version);
         call_sub_8015A38_result s0 = call_sub_8015A38(p0);
-        BattleObject *p1 = call_battle_findPlayer(1);
+        BattleObject *p1 = call_battle_findPlayer(1, version);
         call_sub_8015A38_result s1 = call_sub_8015A38(p1);
         *s1.r5 = 4;
     }
 }
 
 Next battle_introControllerTick_800840C(void) {
-    battle_controller_tick(G(Rec_battle_controller_tick_base, R5));
+    battle_controller_tick(G(Rec_battle_controller_tick_base, R5), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -1212,8 +1216,8 @@ static inline bool call_TestBattleFlag_0x40_battle_stepIntroPhase(void) {
     return result.masked == 0;
 }
 
-void init_player_tracker(void);
-FindPlayerResult find_player_actor(u32 alliance);
+void init_player_tracker_with_version(u32 *version);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 u32 tick_beast_out_lockout(BattleObject *battle_object, u32 unread_value);
 u32 tick_state(Rec_tick_state_base *base);
 
@@ -1232,12 +1236,14 @@ enum {
 };
 
 /* Looks up the player on `alliance` and ticks its AI timer. */
-static void tick_player_ai_timer(u32 alliance, u32 unread_value) {
-    tick_beast_out_lockout(find_player_actor(alliance).actor, unread_value);
+static void tick_player_ai_timer(u32 alliance, u32 *beast_out_lockout) {
+    PlayerSearch search = search_player_actor(alliance, *beast_out_lockout);
+    *beast_out_lockout = tick_beast_out_lockout(search.found.actor, search.version);
 }
 
+/* beast_out_lockout is set from the last tick_beast_out_lockout call; it stays as it is when there is none. */
 static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro, Rec_tick_state_base *state_machine,
-                                       u32 unread_value) {
+                                       u32 *beast_out_lockout) {
     /* Unless the mode is 5, end the intro right away if the battle flag is set.
      * The flag is only checked when the mode is not 5. */
     if (call_GetBattleMode_battle_stepIntroPhase() != BATTLE_MODE_IGNORES_END_FLAG &&
@@ -1248,9 +1254,9 @@ static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro
 
     /* First step: start both players' AI timers, then record that setup is done. */
     if (intro->unk_03 == 0) {
-        init_player_tracker();
-        tick_player_ai_timer(0, unread_value);
-        tick_player_ai_timer(1, unread_value);
+        init_player_tracker_with_version(beast_out_lockout);
+        tick_player_ai_timer(0, beast_out_lockout);
+        tick_player_ai_timer(1, beast_out_lockout);
         intro->unk_03 = INTRO_SUBSTATE_SETUP_DONE;
     }
 
@@ -1263,7 +1269,7 @@ static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro
 /* Thin entry point: the intro object pointer arrives in r5. */
 Next battle_stepIntroPhase(void) {
     u32 object = R5, saved_r6 = R6, saved_r7 = R7;
-    battle_stepIntroPhase_body(G(Rec_battle_stepIntroPhase_body_obj, R5), G(Rec_tick_state_base, A_dword_203C970), R2);
+    battle_stepIntroPhase_body(G(Rec_battle_stepIntroPhase_body_obj, R5), G(Rec_tick_state_base, A_dword_203C970), &R2);
     R5 = object;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -1587,15 +1593,17 @@ static inline call_AddCustGauge_result call_AddCustGauge(u32 r0) {
     return (call_AddCustGauge_result){R2};
 }
 
-cust_gauge_check check_cust_gauge_full(void);
+CustGaugeReport report_cust_gauge(u32 battleStateAddress);
 typedef struct {
     u32 isFull;
     u32 gaugeValue;
 } call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase;
 /* generated wrapper: battle_isCustGaugeFull_800A21C calls its typed function check_cust_gauge_full directly (C values, no guest registers) */
 static inline call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase
-call_battle_isCustGaugeFull_800A21C_battle_dispatchNextPhase(void) {
-    cust_gauge_check result = check_cust_gauge_full();
+call_battle_isCustGaugeFull_800A21C_battle_dispatchNextPhase(u32 *battle_state_address) {
+    CustGaugeReport gauge_report = report_cust_gauge(*battle_state_address);
+    *battle_state_address = gauge_report.battleStateAddress;
+    cust_gauge_check result = gauge_report.check;
     return (call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase){result.isFull, result.gaugeValue};
 }
 
@@ -1635,8 +1643,10 @@ static PhaseDispatchResult phase_result(u32 r0, u32 r1, u32 flagValue, bool carr
     return result;
 }
 
-/* Run one frame of the live battle, then decide which flow state comes next. */
-static PhaseDispatchResult dispatch_next_phase(Rec_dispatch_next_phase_flowState *flowState) {
+/* Run one frame of the live battle, then decide which flow state comes next.
+ * battle_state_address is set from the last check_cust_gauge_full call; it stays as it is when there is none. */
+static PhaseDispatchResult dispatch_next_phase(Rec_dispatch_next_phase_flowState *flowState,
+                                               u32 *battle_state_address) {
     call_battle_forEachAliveActor();
     call_battle_updateNaviAIJoypad_8012DFC_battle_dispatchNextPhase(0);
     call_battle_updateNaviAIJoypad_8012DFC_battle_dispatchNextPhase(1);
@@ -1694,7 +1704,7 @@ static PhaseDispatchResult dispatch_next_phase(Rec_dispatch_next_phase_flowState
     }
 
     call_battle_isCustGaugeFull_800A21C_result_battle_dispatchNextPhase gauge =
-        call_battle_isCustGaugeFull_800A21C_battle_dispatchNextPhase();
+        call_battle_isCustGaugeFull_800A21C_battle_dispatchNextPhase(battle_state_address);
     if (gauge.isFull == 0) {
         return phase_result(gauge.isFull, gauge.gaugeValue, 0, true, false);
     }
@@ -1710,7 +1720,7 @@ static PhaseDispatchResult dispatch_next_phase(Rec_dispatch_next_phase_flowState
 
 /* battle_dispatchNextPhase(r5 = battle flow state block) -> r0, r1, flags */
 Next battle_dispatchNextPhase(void) {
-    PhaseDispatchResult result = dispatch_next_phase(G(Rec_dispatch_next_phase_flowState, R5));
+    PhaseDispatchResult result = dispatch_next_phase(G(Rec_dispatch_next_phase_flowState, R5), &R3);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_ADD(result.carryLhs, result.carryRhs);
@@ -3072,10 +3082,12 @@ static inline void call_battle_playBeastOutSequence_801E15C(void) {
     play_beast_out_sequence();
 }
 
-cust_gauge_check check_cust_gauge_full(void);
+CustGaugeReport report_cust_gauge(u32 battleStateAddress);
 /* generated wrapper: battle_isCustGaugeFull_800A21C calls its typed function check_cust_gauge_full directly (C values, no guest registers) */
-static inline u32 call_battle_isCustGaugeFull_800A21C(void) {
-    return check_cust_gauge_full().isFull;
+static inline u32 call_battle_isCustGaugeFull_800A21C(u32 *battle_state_address) {
+    CustGaugeReport gauge_report = report_cust_gauge(*battle_state_address);
+    *battle_state_address = gauge_report.battleStateAddress;
+    return gauge_report.check.isFull;
 }
 
 /* Checker note: the last run reported 0 failures, but all 40 captured calls were out of domain,
@@ -3096,8 +3108,9 @@ enum {
 #define CUST_GAUGE_VALUE_MODE_1 0x4000
 
 /* Run one frame of the battle after movement: update both navi joypads and the battle
- * timers, then choose the phase's next step, if anything ends the current one. */
-static void advance_post_move_phase(Rec_advance_post_move_phase_phaseState *phaseState) {
+ * timers, then choose the phase's next step, if anything ends the current one.
+ * battle_state_address is set from the last check_cust_gauge_full call; it stays as it is when there is none. */
+static void advance_post_move_phase(Rec_advance_post_move_phase_phaseState *phaseState, u32 *battle_state_address) {
     call_battle_updateNaviAIJoypad_8012DFC(0);
     call_battle_updateNaviAIJoypad_8012DFC(1);
     call_UnpauseBattle();
@@ -3131,7 +3144,7 @@ static void advance_post_move_phase(Rec_advance_post_move_phase_phaseState *phas
             call_PauseBattle_battle_advancePostMovePhase_80089CC();
             phaseState->unk_00 = PHASE_STEP_FLOW_ADVANCE;
             call_battle_playBeastOutSequence_801E15C();
-        } else if (call_battle_isCustGaugeFull_800A21C() == 1) {
+        } else if (call_battle_isCustGaugeFull_800A21C(battle_state_address) == 1) {
             call_PauseBattle_battle_advancePostMovePhase_80089CC();
             phaseState->unk_00 = PHASE_STEP_PAUSED;
         }
@@ -3140,7 +3153,7 @@ static void advance_post_move_phase(Rec_advance_post_move_phase_phaseState *phas
 
 /* battle_advancePostMovePhase_80089CC(r5 = phase state) */
 Next battle_advancePostMovePhase_80089CC(void) {
-    advance_post_move_phase(G(Rec_advance_post_move_phase_phaseState, R5));
+    advance_post_move_phase(G(Rec_advance_post_move_phase_phaseState, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4287,10 +4300,12 @@ static inline void call_battle_playBeastOutSequence_801E15C_battle_stepMainState
     play_beast_out_sequence();
 }
 
-cust_gauge_check check_cust_gauge_full(void);
+CustGaugeReport report_cust_gauge(u32 battleStateAddress);
 /* generated wrapper: battle_isCustGaugeFull_800A21C calls its typed function check_cust_gauge_full directly (C values, no guest registers) */
-static inline u32 call_battle_isCustGaugeFull_800A21C_battle_stepMainStateRunning_8008DDC(void) {
-    return check_cust_gauge_full().isFull;
+static inline u32 call_battle_isCustGaugeFull_800A21C_battle_stepMainStateRunning_8008DDC(u32 *battle_state_address) {
+    CustGaugeReport gauge_report = report_cust_gauge(*battle_state_address);
+    *battle_state_address = gauge_report.battleStateAddress;
+    return gauge_report.check.isFull;
 }
 
 /* Note on the last check: all 10 captured calls were "out of domain", so nothing was compared.
@@ -4312,8 +4327,9 @@ enum {
 #define BATTLE_STATE_FLOW_REASON 5
 
 /* One frame of the running battle: update both navis' AI input, advance the
- * battle phase and timers, then decide whether to leave the running state. */
-static void step_main_state_running(Rec_step_main_state_running_state *state) {
+ * battle phase and timers, then decide whether to leave the running state.
+ * battle_state_address is set from the last check_cust_gauge_full call; it stays as it is when there is none. */
+static void step_main_state_running(Rec_step_main_state_running_state *state, u32 *battle_state_address) {
     call_battle_updateNaviAIJoypad_8012DFC_battle_stepMainStateRunning_8008DDC(0);
     call_battle_updateNaviAIJoypad_8012DFC_battle_stepMainStateRunning_8008DDC(1);
     call_UnpauseBattle_battle_stepMainStateRunning_8008DDC();
@@ -4354,7 +4370,7 @@ static void step_main_state_running(Rec_step_main_state_running_state *state) {
     }
 
     /* A result of exactly 1 from the gauge check pauses for the custom screen */
-    if (call_battle_isCustGaugeFull_800A21C_battle_stepMainStateRunning_8008DDC() == 1) {
+    if (call_battle_isCustGaugeFull_800A21C_battle_stepMainStateRunning_8008DDC(battle_state_address) == 1) {
         call_PauseBattle_battle_stepMainStateRunning_8008DDC();
         state->unk_00 = MAIN_STATE_CUSTOM_REQUEST;
     }
@@ -4362,7 +4378,7 @@ static void step_main_state_running(Rec_step_main_state_running_state *state) {
 
 /* battle_stepMainStateRunning_8008DDC(r5 = battle state block) */
 Next battle_stepMainStateRunning_8008DDC(void) {
-    step_main_state_running(G(Rec_step_main_state_running_state, R5));
+    step_main_state_running(G(Rec_step_main_state_running_state, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -10632,69 +10648,48 @@ Next battle_checkNaviFreeze_800A1D0(void) {
 }
 
 /* ── battle_isCustGaugeFull_800A21C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_time_stop_flag(void);
-typedef struct {
-    u32 stopState;
-    bool z;
-} call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C;
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
-static inline call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C
-call_battle_isTimeStop_battle_isCustGaugeFull_800A21C(void) {
-    u32 result = battle_time_stop_flag();
-    return (call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C){4, result == 0};
-}
-
-typedef struct {
-    u32 overStatus, overValue, overExtra;
-} call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C
-call_battle_isBattleOver_battle_isCustGaugeFull_800A21C(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C){R0, R1, R3};
-}
-
+BattleOverResult check_battle_over(void);
 u16 getCustGauge(void);
-/* generated wrapper: GetCustGauge calls its typed function getCustGauge directly (C values, no guest registers) */
-static inline u32 call_GetCustGauge(void) {
-    return getCustGauge();
-}
 
-/* battle_isCustGaugeFull_800A21C: reports whether the Cust gauge is full
- * (GetCustGauge == 0x4000) while no time stop or battle end is in effect.
- * isFull is 1 when the gauge is full, else 0. gaugeValue is 0x4000 once the
- * gauge is read; on early exits it keeps the value the time-stop or
- * battle-over check returned. */
-#define CUST_GAUGE_FULL_VALUE 0x4000
+enum {
+    CUST_GAUGE_FULL_VALUE = 0x4000,
+    TIME_STOP_BATTLE_FLAG_battle_isCustGaugeFull_800A21C = 4 /* battle flags bit 2: time stop */
+};
+
+/* Reports whether the Cust gauge is full (0x4000) while neither the time-stop
+ * nor the battle-over check reports true. isFull is 1 when the gauge is full,
+ * else 0. gaugeValue is 0x4000 once the gauge is read; on early exits it holds
+ * what the time-stop or battle-over check left. */
+CustGaugeReport report_cust_gauge(u32 battleStateAddress) {
+    if (battle_time_stop_flag() != 0) { /* time stop active: not full */
+        return (CustGaugeReport){{0, TIME_STOP_BATTLE_FLAG_battle_isCustGaugeFull_800A21C}, battleStateAddress};
+    }
+
+    BattleOverResult over = check_battle_over();
+    u32 overBattleState = (u32)(uintptr_t)over.battleState;
+    if (over.result != 0) { /* the battle-over check reports true: not full */
+        return (CustGaugeReport){{0, over.lastByte}, overBattleState};
+    }
+
+    cust_gauge_check check;
+    if (getCustGauge() == CUST_GAUGE_FULL_VALUE) {
+        check.isFull = 1;
+    } else {
+        check.isFull = 0;
+    }
+    check.gaugeValue = CUST_GAUGE_FULL_VALUE;
+    return (CustGaugeReport){check, overBattleState};
+}
 
 cust_gauge_check check_cust_gauge_full(void) {
-    call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C stop =
-        call_battle_isTimeStop_battle_isCustGaugeFull_800A21C();
-    if (!stop.z) { /* time stop active: not full */
-        return (cust_gauge_check){0, stop.stopState};
-    }
-
-    call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C over =
-        call_battle_isBattleOver_battle_isCustGaugeFull_800A21C();
-    if (over.overStatus != 0) { /* battle is over: not full */
-        return (cust_gauge_check){0, over.overValue};
-    }
-
-    u32 gauge = call_GetCustGauge();
-    cust_gauge_check res;
-    if (gauge == CUST_GAUGE_FULL_VALUE) {
-        res.isFull = 1;
-    } else {
-        res.isFull = 0;
-    }
-    res.gaugeValue = CUST_GAUGE_FULL_VALUE;
-    return res;
+    return report_cust_gauge(0).check;
 }
 
 Next battle_isCustGaugeFull_800A21C(void) {
-    cust_gauge_check res = check_cust_gauge_full();
-    R0 = res.isFull;
+    CustGaugeReport report = report_cust_gauge(R3);
+    R0 = report.check.isFull;
+    R3 = report.battleStateAddress;
     RETURN_TO_CALLER();
 }
 
@@ -11849,79 +11844,62 @@ Next folder_insertChipAtIndex_800A672(void) {
 }
 
 /* ── battle_advanceUnk40IfFlagSet_800A6A6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_time_stop_flag(void);
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
-static inline bool call_battle_isTimeStop(void) {
-    u32 result = battle_time_stop_flag();
-    return result == 0;
-}
-
 BattlePauseQuery query_battle_paused(void);
-/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
-static inline bool call_battle_isPaused(void) {
-    BattlePauseQuery result = query_battle_paused();
-    return result.paused == 0;
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n;
-} call_battle_isBattleOver_result;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
+BattleOverResult check_battle_over(void);
 u32 battle_get_flags(void);
-/* generated wrapper: battle_getFlags calls its typed function battle_get_flags directly (C values, no guest registers) */
-static inline u32 call_battle_getFlags(void) {
-    return battle_get_flags();
-}
 
-/* Chip-use frame counter ceiling (the literal at dword_800A93C). */
-#define CHIP_USE_FRAME_LIMIT 0x8C9Fu
+enum {
+    CHIP_USE_FRAME_LIMIT = 0x8C9F, /* ceiling of the chip-use frame counter */
+    BATTLE_FLAG_COUNT_CHIP_USE = 1 /* battle flag that lets the counter run */
+};
 
-/* r2 is written only on the path that advances the counter. */
+/* What one step of the chip-use frame counter leaves for its callers. */
 
 /* Advances the battle's chip-use frame counter by one, saturating at
  * CHIP_USE_FRAME_LIMIT. Does nothing if time is stopped, the battle is
- * paused or over, or bit 0 of the battle flags is clear. */
-ChipUseAdvanceResult advance_chip_use_frame_counter(void) {
-    ChipUseAdvanceResult result = {false, 0};
+ * paused or over, or the battle flag for counting is clear.
+ * The limit and the battle state address passed in are returned unchanged
+ * on the paths that do not produce them. */
+ChipUseFrameStep step_chip_use_frame_counter(u32 frame_limit, u32 battle_state_address) {
+    ChipUseFrameStep step = {{false, frame_limit}, battle_state_address};
 
-    if (!call_battle_isTimeStop()) {
-        return result;
+    if (battle_time_stop_flag() != 0) {
+        return step;
     }
-    if (!call_battle_isPaused()) {
-        return result;
+    if (query_battle_paused().paused != 0) {
+        return step;
     }
-    if (!call_battle_isBattleOver().z) {
-        return result;
+
+    BattleOverResult over_check = check_battle_over();
+    step.battle_state_address = (u32)(uintptr_t)over_check.battleState;
+    if (over_check.lastByte != 0) {
+        return step;
     }
-    if ((call_battle_getFlags() & 1) == 0) {
-        return result;
+    if ((battle_get_flags() & BATTLE_FLAG_COUNT_CHIP_USE) == 0) {
+        return step;
     }
 
     BattleState *state = eToolkit.BattleStatePtr;
-    u32 counter = state->ChipUseFrameCounter + 1;
-    if ((s32)counter >= (s32)CHIP_USE_FRAME_LIMIT) {
+    s32 counter = state->ChipUseFrameCounter + 1;
+    if (counter >= CHIP_USE_FRAME_LIMIT) {
         counter = CHIP_USE_FRAME_LIMIT;
     }
     state->ChipUseFrameCounter = counter;
 
-    result.reached_frame_limit = true;
-    result.frame_limit = CHIP_USE_FRAME_LIMIT;
-    return result;
+    step.advance.reached_frame_limit = true;
+    step.advance.frame_limit = CHIP_USE_FRAME_LIMIT;
+    return step;
+}
+
+ChipUseAdvanceResult advance_chip_use_frame_counter(void) {
+    return step_chip_use_frame_counter(0, 0).advance;
 }
 
 Next battle_advanceUnk40IfFlagSet_800A6A6(void) {
-    ChipUseAdvanceResult res = advance_chip_use_frame_counter();
-    /* All ones when the counter was advanced (r2 = limit), zero otherwise
-     * (r2 keeps the value the callees left in it). */
-    u32 keep = (u32) - (s32)res.reached_frame_limit;
-    R2 = (res.frame_limit & keep) | (R2 & ~keep);
+    ChipUseFrameStep step = step_chip_use_frame_counter(R2, R3);
+    R2 = step.advance.frame_limit;
+    R3 = step.battle_state_address;
     RETURN_TO_CALLER();
 }
 
@@ -12848,30 +12826,24 @@ Next battle_getNaviStat29TableByte_800A8D4(void) {
 }
 
 /* ── battle_testFlag0x40_800A8F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1;
-    bool z, n;
-} call_TestBattleFlag_0x40_result_battle_testFlag0x40_800A8F8;
-/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
-static inline call_TestBattleFlag_0x40_result_battle_testFlag0x40_800A8F8
-call_TestBattleFlag_0x40_battle_testFlag0x40_800A8F8(void) {
-    GUEST_CALL(TestBattleFlag_0x40);
-    return (call_TestBattleFlag_0x40_result_battle_testFlag0x40_800A8F8){R1, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum {
+    CHECKED_BATTLE_FLAG = 0x40 /* the battle flags bit this function tests */
+};
+
+FlagTestResult test_battle_flag_mask(u32 mask);
 
 /* Returns 1 if battle flag 0x40 is set, else 0. */
 u32 is_battle_flag_0x40_set(void) {
-    /* TestBattleFlag_0x40 leaves Z set when the flag is clear */
-    if (call_TestBattleFlag_0x40_battle_testFlag0x40_800A8F8().z) {
+    if (test_battle_flag_mask(CHECKED_BATTLE_FLAG).masked == 0) {
         return 0;
     }
     return 1;
 }
 
-/* battle_testFlag0x40_800A8F8() -> r0 = 0 or 1, with flags set from r0 */
+/* battle_testFlag0x40_800A8F8() -> r0 = 0 or 1, with flags set from r0; r1 = the tested mask */
 Next battle_testFlag0x40_800A8F8(void) {
     R0 = is_battle_flag_0x40_set();
+    R1 = CHECKED_BATTLE_FLAG;
     SET_FLAGS_ADD(R0, 0); /* Thumb `mov r0, r4` is `adds r0, r4, #0`: C and V clear */
     RETURN_TO_CALLER();
 }
@@ -12890,6 +12862,8 @@ Next clearBattleStateCounter_800A908(void) {
 /* ── battle_initIdListStructs_800A954 ── */
 void init_id_list_struct(IdListStruct *structAddr);
 
+enum { ID_LIST_EMPTY_ENTRY_battle_initIdListStructs_800A954 = 0xFF };
+
 /* Empties the two battle ID list structs. */
 static void init_both_id_lists(void) {
     init_id_list_struct(byte_20349C0);
@@ -12899,40 +12873,40 @@ static void init_both_id_lists(void) {
 /* battle_initIdListStructs_800A954: initialize both ID lists; anything else it leaves behind comes from the callee. */
 Next battle_initIdListStructs_800A954(void) {
     init_both_id_lists();
+    R2 = ID_LIST_EMPTY_ENTRY_battle_initIdListStructs_800A954; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
 /* ── initIdListStruct_800A964 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_by_word(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
-static inline void call_ZeroFillByWord_initIdListStruct_800A964(u32 dest, u32 size) {
-    zero_fill_by_word(dest, size);
-}
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
 
-/* register form: generated wrapper: ByteFill has no typed C interface yet */
-static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ByteFill);
-}
+enum {
+    ID_LIST_CAPACITY = 12,      /* entries in the ID list */
+    ID_LIST_STRUCT_SIZE = 0x50, /* bytes cleared on initialization */
+    ID_LIST_EMPTY_ENTRY = 0xFF  /* marks a free slot of the ID list */
+};
+
+/* layout as this function uses it: a cleared block holding a list of IDs */
+typedef struct {
+    u8 unk_00[2];
+    u8 ids[ID_LIST_CAPACITY];
+    u8 pad_0E[ID_LIST_STRUCT_SIZE - ID_LIST_CAPACITY - 2];
+} IdListLayout;
 
 /* initIdListStruct_800A964: 0800A964-0800A97A THUMB, bn6f asm00_1.s:17549
- * Zero-fill the 0x50-byte struct, then fill the 0xC-byte ID list at offset 2 with 0xFF. */
-#define ID_LIST_STRUCT_SIZE 0x50
-#define ID_LIST_DATA_OFFSET 2
-#define ID_LIST_BYTE_COUNT  0xC
-#define ID_LIST_EMPTY_BYTE  0xFF
-
+ * Zero-fill the whole struct, then mark every entry of its ID list as empty. */
 void init_id_list_struct(IdListStruct *structAddr) {
-    call_ZeroFillByWord_initIdListStruct_800A964((u32)(uintptr_t)structAddr, ID_LIST_STRUCT_SIZE);
-    call_ByteFill((u32)(uintptr_t)structAddr + ID_LIST_DATA_OFFSET, ID_LIST_BYTE_COUNT, ID_LIST_EMPTY_BYTE);
+    IdListLayout *list = (IdListLayout *)structAddr;
+
+    zero_fill_by_word((u32)(uintptr_t)structAddr, ID_LIST_STRUCT_SIZE);
+    fill_bytes_down(list->ids, ID_LIST_CAPACITY, ID_LIST_EMPTY_ENTRY);
 }
 
-/* initIdListStruct_800A964(r0 = struct address) -> r2 (left by ByteFill) */
+/* initIdListStruct_800A964(r0 = struct address) -> r2 (the empty-entry byte used for the fill) */
 Next initIdListStruct_800A964(void) {
     init_id_list_struct(G(IdListStruct, R0));
+    R2 = ID_LIST_EMPTY_ENTRY;
     RETURN_TO_CALLER();
 }
 
@@ -13759,37 +13733,9 @@ Next battle_tickTimeLimitCountdown_800AB7C(void) {
 }
 
 /* ── battle_spawnPanelEffectWithSound_800ABC6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_object_getCoordinatesForPanels_result;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result){R0, R1};
-}
-
-typedef struct {
-    u32 r2;
-} call_spawn_t1_0x0_EffectObject_result;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){R2};
-}
-
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline void call_PlaySoundEffect_sub_800ABC6(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
     PANEL_EFFECT_ID = 0x46,
@@ -13800,26 +13746,24 @@ enum {
 
 /* Spawn effect 0x46 over the given panel, tagged with the player's side, and play its sound. */
 void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY) {
-    call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(panelX, panelY);
+    PanelPos_object_getCoordinatesForPanels coords = panel_to_screen_coords(panelX, panelY);
+    u32 playerSide = eToolkit.BattleStatePtr->PlayerSide;
 
-    BattleState *battleState = eToolkit.BattleStatePtr;
-    u32 playerSide = battleState->PlayerSide;
+    spawn_effect_object_0(coords.x, coords.y + PANEL_EFFECT_Y_OFFSET, PANEL_EFFECT_HEIGHT,
+                          (playerSide << 8) | PANEL_EFFECT_ID);
 
-    call_spawn_t1_0x0_EffectObject_result spawned =
-        call_spawn_t1_0x0_EffectObject(coords.r0,                         /* x */
-                                       coords.r1 + PANEL_EFFECT_Y_OFFSET, /* y */
-                                       PANEL_EFFECT_HEIGHT,               /* z */
-                                       (playerSide << 8) | PANEL_EFFECT_ID);
-
-    /* the sound call takes r2 as the spawn left it */
-    call_PlaySoundEffect_sub_800ABC6(PANEL_EFFECT_SOUND, spawned.r2);
+    /* the sound's second parameter only bears on the flags, which no caller reads */
+    play_sound_effect(PANEL_EFFECT_SOUND, 0);
 }
 
 /* battle_spawnPanelEffectWithSound_800ABC6(r0 = panel x, r1 = panel y, r10 = toolkit) */
 Next battle_spawnPanelEffectWithSound_800ABC6(void) {
-    u32 savedR4 = R4; /* the spawn takes its parameter in r4; the caller expects r4 unchanged */
+    u32 savedR4 = R4; /* the caller expects r4 and r5 unchanged across the spawn */
+    u32 savedR5 = R5;
     spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(R0, R1);
     R4 = savedR4;
+    R5 = savedR5;
+    R0 = PANEL_EFFECT_SOUND; /* the sound id is what the original leaves as its result */
     RETURN_TO_CALLER();
 }
 

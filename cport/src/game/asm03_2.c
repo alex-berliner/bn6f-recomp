@@ -1055,11 +1055,11 @@ call_sprite_loadPalette_8002818_battle_updateEStructSprites_80465F8(Rec_sprite_l
     return left;
 }
 
-void load_anim_frame_tiles(Rec_load_anim_frame_tiles_obj *obj);
+u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
 /* generated wrapper: sprite_loadAnimFrameTiles_8002874 calls its typed function load_anim_frame_tiles directly (C values, no guest registers) */
 static inline void call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(
-    Rec_load_anim_frame_tiles_obj *obj) {
-    load_anim_frame_tiles(obj);
+    Rec_load_anim_frame_tiles_obj *obj, u32 *queue_word) {
+    *queue_word = upload_changed_frame_tiles(obj, *queue_word);
 }
 
 typedef struct {
@@ -1096,8 +1096,9 @@ call_sprite_queueFramePiecesViaSub_8002694_battle_updateEStructSprites_80465F8(u
 /* What the last slot of the array leaves in r0 and r1. */
 
 /* For each active entry of eStructArr2008450: scan its hitboxes, upload its
- * palette and tiles as its flags ask, and queue its sprite for drawing. */
-EStructLastValues update_estruct_sprites(void) {
+ * palette and tiles as its flags ask, and queue its sprite for drawing.
+ * queue_word is set from the last load_anim_frame_tiles call; it stays as it is when there is none. */
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word) {
     EStructLastValues last;
     Rec_eStructArr2008450 *entry = eStructArr2008450;
 
@@ -1121,7 +1122,7 @@ EStructLastValues update_estruct_sprites(void) {
             }
             if (flags & ESTRUCT_LOAD_TILES) {
                 call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(
-                    G(Rec_load_anim_frame_tiles_obj, sprite));
+                    G(Rec_load_anim_frame_tiles_obj, sprite), queue_word);
             }
         }
 
@@ -1133,11 +1134,17 @@ EStructLastValues update_estruct_sprites(void) {
     return last;
 }
 
+/* The same for callers that do not need queue_word. */
+EStructLastValues update_estruct_sprites(void) {
+    u32 queue_word = 0;
+    return update_estruct_sprites_with_queue_word(&queue_word);
+}
+
 /* battle_updateEStructSprites_80465F8() -> r0, r1 from the last slot; flags from the loop end */
 Next battle_updateEStructSprites_80465F8(void) {
     /* the sprite routines overwrite registers that this function preserves */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
-    EStructLastValues last = update_estruct_sprites();
+    EStructLastValues last = update_estruct_sprites_with_queue_word(&R3);
     R0 = last.r0;
     R1 = last.r1;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
@@ -1623,10 +1630,10 @@ static inline call_sprite_loadPalette_8002818_result call_sprite_loadPalette_800
     return (call_sprite_loadPalette_8002818_result){R3, R8, R9, R10, R11, R12};
 }
 
-void load_anim_frame_tiles(Rec_load_anim_frame_tiles_obj *obj);
+u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
 /* generated wrapper: sprite_loadAnimFrameTiles_8002874 calls its typed function load_anim_frame_tiles directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimFrameTiles_8002874(Rec_load_anim_frame_tiles_obj *obj) {
-    load_anim_frame_tiles(obj);
+static inline void call_sprite_loadAnimFrameTiles_8002874(Rec_load_anim_frame_tiles_obj *obj, u32 *queue_word) {
+    *queue_word = upload_changed_frame_tiles(obj, *queue_word);
 }
 
 /* register form: generated wrapper: sprite_queueFramePiecesViaSub_8002694 has no typed C interface yet */
@@ -1662,7 +1669,7 @@ enum {
 
 /* Update the sprite graphics of one battle object. flags is the object's flag byte
  * as read before the hitbox check. */
-static void update_object_sprite_gfx(u32 obj, u32 flags) {
+static void update_object_sprite_gfx(u32 obj, u32 flags, u32 *queue_word) {
     u32 sprite = obj + BOBJ_SPRITE_OFFSET;
 
     call_battleObject_updateHitboxPanelOverlap_804692C(sprite);
@@ -1672,31 +1679,40 @@ static void update_object_sprite_gfx(u32 obj, u32 flags) {
             call_sprite_loadPalette_8002818(G(Rec_sprite_loadPalette_8002818_5, sprite));
         }
         if (flags & BOBJ_FLAG_LOAD_ANIM) {
-            call_sprite_loadAnimFrameTiles_8002874(G(Rec_load_anim_frame_tiles_obj, sprite));
+            call_sprite_loadAnimFrameTiles_8002874(G(Rec_load_anim_frame_tiles_obj, sprite), queue_word);
         }
     }
 
     call_sprite_queueFramePiecesViaSub_8002694(0, 0, sprite);
 }
 
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
+/* queue_word is set from the last load_anim_frame_tiles call; it stays as it is when there is none. */
+SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll_with_queue_word(
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller, u32 *queue_word) {
     u8 *obj = byte_2011860;
 
     for (u32 i = 0; i < BOBJ_COUNT; i++, obj += 88) {
         u32 flags = *obj;
         if (flags & BOBJ_FLAG_ACTIVE) {
-            update_object_sprite_gfx((uintptr_t)obj, flags);
+            update_object_sprite_gfx((uintptr_t)obj, flags, queue_word);
         }
     }
 
     return caller;
 }
 
+/* The same for callers that do not need queue_word. */
+SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
+    u32 queue_word = 0;
+    return battleObject_updateSpriteGfxForAll_with_queue_word(caller, &queue_word);
+}
+
 /* Thin adapter: r4-r9 and r12 come back as the caller left them. */
 Next battleObject_updateSpriteGfxForAll_8046854(void) {
     SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = {R4, R5, R6, R7, R8, R9, R12};
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 out = battleObject_updateSpriteGfxForAll(saved);
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 out =
+        battleObject_updateSpriteGfxForAll_with_queue_word(saved, &R3);
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     R8 = out.r8, R9 = out.r9, R12 = out.r12;
     RETURN_TO_CALLER();
@@ -11070,7 +11086,7 @@ enum {
 /* Blank the folder name window, write the folder's name into it, then place
  * the end marker at its fixed position within the window.
  * Returns the value the blank fill hands back. */
-static u32 write_folder_name_window(u32 folderIndex) {
+u32 write_folder_name_window(u32 folderIndex) {
     u32 fillLeftover =
         fill_halfwords_HalfwordFill(FOLDER_NAME_WINDOW, FOLDER_NAME_WINDOW_BYTES, FOLDER_NAME_WINDOW_BLANK);
     call_textScript_copyFolderNameToWide_804A1FC(folderIndex, folder_name_window);

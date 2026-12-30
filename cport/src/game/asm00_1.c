@@ -1244,67 +1244,135 @@ Next InitializeOverworldMapObjectStructs(void) {
 }
 
 /* ── SpawnObjectsFromList ── */
-#define SPAWN_LIST_END    0xFF /* type byte that terminates a spawn list */
-#define SPAWN_ENTRY_SIZE  0x14
-#define SPAWN_ENTRY_TYPE  0x00 /* u8: index into SpawnObjectJumptable */
-#define SPAWN_ENTRY_PARAM 0x01 /* u8 */
-#define SPAWN_ENTRY_ARG1  0x04
-#define SPAWN_ENTRY_ARG2  0x08
-#define SPAWN_ENTRY_ARG3  0x0C
-#define SPAWN_ENTRY_ARG4  0x10
+OWPlayerObject *spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param, bool overflow_in);
+SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
+OverworldNPCObject *spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement);
+SpawnedBattleObject spawn_type3(u32 index, u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
-/* Run one type-specific spawner on a list entry. Returns the object it leaves
- * in r5 (0 if nothing was spawned). */
-/* register form: the spawner takes its arguments in r0-r4 and hands the new object back in r5;
- * r4-r7 are restored because this function's caller expects them unchanged */
-static u32 call_spawner(u32 spawner, Rec_spawner_entry *entry, u32 object) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 spawned;
+enum {
+    SPAWN_LIST_END = 0xFF, /* type byte that terminates a spawn list */
 
-    R0 = LD8((u32)(uintptr_t)entry + SPAWN_ENTRY_PARAM);
-    R1 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG1);
-    R2 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG2);
-    R3 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG3);
-    R4 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG4);
-    R5 = object;
-    R6 = spawner;
-    R7 = (u32)(uintptr_t)entry;
-    GUEST_CALL_ADDR(spawner);
-    spawned = R5;
+    /* entry types: which spawner creates the object */
+    SPAWN_OW_PLAYER = 0,
+    SPAWN_BATTLE_TYPE1 = 1,
+    SPAWN_OW_NPC = 2,
+    SPAWN_BATTLE_TYPE3 = 3,
+    SPAWN_BATTLE_TYPE4 = 4,
+    SPAWN_OW_MAP_OBJECT = 5,
+};
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return spawned;
-}
+/* layout as this function uses it: the first byte of a spawn list entry */
+typedef struct {
+    u8 type;
+} SpawnEntryHeader;
 
-/* Spawn every map object in the list and return how many were created.
- * `object` is the caller's current object pointer; each spawner receives the one
- * left by the previous spawner. */
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object) {
-    u32 spawned_count = 0;
+/* Spawn every map object in the list and count the ones created.
+ * `object` is the caller's current object; each spawner replaces it with its new one (0 if none).
+ * The two "last" values are returned unchanged for an empty list. */
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end) {
+    SpawnListResult result = {0, last_y_or_neighbor, last_z_or_pool_end};
 
     for (;;) {
-        u32 type = LD8((u32)(uintptr_t)entry + SPAWN_ENTRY_TYPE);
+        u32 type = ((const SpawnEntryHeader *)entry)->type;
         if (type == SPAWN_LIST_END) {
             break;
         }
 
-        u32 spawner = SpawnObjectJumptable[type];
-        object = call_spawner(spawner, entry, object);
-        if (object != 0) {
-            spawned_count++;
+        switch (type) {
+        case SPAWN_OW_PLAYER: {
+            u32 index = entry->unk_01;
+            u32 x = entry->unk_04;
+            u32 y = entry->unk_08;
+            u32 z = entry->unk_0C;
+            u32 params = entry->unk_10;
+
+            object = (u32)(uintptr_t)spawn_ow_player_object(index, x, y, z, params, false);
+            result.last_y_or_neighbor = y;
+            result.last_z_or_pool_end = z;
+            break;
+        }
+        case SPAWN_BATTLE_TYPE1: {
+            SpawnedBattleObject spawned =
+                spawn_type1(entry->unk_01, entry->unk_04, entry->unk_08, entry->unk_0C, entry->unk_10);
+
+            object = (u32)(uintptr_t)spawned.object;
+            result.last_y_or_neighbor = spawned.neighbor_or_slot_mask;
+            result.last_z_or_pool_end = spawned.z_or_pool_end;
+            break;
+        }
+        case SPAWN_OW_NPC: {
+            u32 index = entry->unk_01;
+            u32 x = entry->unk_04;
+            u32 y = entry->unk_08;
+            u32 z = entry->unk_0C;
+            u32 movement = entry->unk_10;
+
+            object = (u32)(uintptr_t)spawn_overworld_npc(index, x, y, z, movement);
+            result.last_y_or_neighbor = y;
+            result.last_z_or_pool_end = z;
+            break;
+        }
+        case SPAWN_BATTLE_TYPE3: {
+            SpawnedBattleObject spawned =
+                spawn_type3(entry->unk_01, entry->unk_04, entry->unk_08, entry->unk_0C, entry->unk_10);
+
+            object = (u32)(uintptr_t)spawned.object;
+            result.last_y_or_neighbor = spawned.neighbor_or_slot_mask;
+            result.last_z_or_pool_end = spawned.z_or_pool_end;
+            break;
+        }
+        case SPAWN_BATTLE_TYPE4: {
+            SpawnedBattleObject spawned =
+                spawn_type4(entry->unk_01, entry->unk_04, entry->unk_08, entry->unk_0C, entry->unk_10);
+
+            object = (u32)(uintptr_t)spawned.object;
+            result.last_y_or_neighbor = spawned.neighbor_or_slot_mask;
+            result.last_z_or_pool_end = spawned.z_or_pool_end;
+            break;
+        }
+        case SPAWN_OW_MAP_OBJECT: {
+            u32 index = entry->unk_01;
+            u32 x = entry->unk_04;
+            u32 y = entry->unk_08;
+            u32 z = entry->unk_0C;
+            u32 object_id = entry->unk_10;
+            /* the end-of-list compare leaves no signed overflow */
+            MapObjectSpawn spawned = spawn_overworld_map_object(index, x, y, z, object_id, 0);
+
+            object = (u32)(uintptr_t)spawned.object;
+            result.last_y_or_neighbor = y;
+            result.last_z_or_pool_end = z;
+            break;
+        }
+        default:
+            break; /* not a spawner type: outside the table */
         }
 
-        entry = (Rec_spawner_entry *)((u8 *)entry + SPAWN_ENTRY_SIZE);
+        if (object != 0) {
+            result.count++;
+        }
+
+        entry++;
     }
-    return spawned_count;
+    return result;
+}
+
+/* Spawn every map object in the list and return how many were created. */
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object) {
+    return spawn_listed_objects(entry, object, 0, 0).count;
 }
 
 Next SpawnObjectsFromList(void) {
-    spawn_objects_from_list(G(Rec_spawner_entry, R0), R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SpawnListResult result = spawn_listed_objects(G(Rec_spawner_entry, R0), R5, R2, R3);
+    R0 = result.count;
     R1 = SPAWN_LIST_END;
+    R2 = result.last_y_or_neighbor;
+    R3 = result.last_z_or_pool_end;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

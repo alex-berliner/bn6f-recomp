@@ -2980,6 +2980,11 @@ Next battle_queueActiveChipGfx(void) {
 /* ── battleObject_chipSelectWait16ThenState8_80270D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void push_object_record(S20364C0 *object);
+enum {
+    RECORD_WORD2_battleObject_chipSelectWait16ThenState8_80270D0 = 1,
+    RECORD_WORD3_battleObject_chipSelectWait16ThenState8_80270D0 = 0
+};
+
 /* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_sub_80270D0(S20364C0 *object) {
     push_object_record(object);
@@ -3009,11 +3014,15 @@ void advance_cycle_timer(S20364C0 *object) {
 /* battleObject_chipSelectWait16ThenState8_80270D0(r5 = object) */
 Next battleObject_chipSelectWait16ThenState8_80270D0(void) {
     advance_cycle_timer(G(S20364C0, R5));
+    R3 = RECORD_WORD3_battleObject_chipSelectWait16ThenState8_80270D0; /* what the call leaves there */
+    R2 = RECORD_WORD2_battleObject_chipSelectWait16ThenState8_80270D0; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
 /* ── object_timerFadeStateTick ── */
 void push_object_record(S20364C0 *object);
+enum { RECORD_WORD2_object_timerFadeStateTick = 1, RECORD_WORD3_object_timerFadeStateTick = 0 };
+
 /* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_object_timerFadeStateTick(S20364C0 *object) {
     push_object_record(object);
@@ -3059,6 +3068,8 @@ void tick_fade_state(S20364C0 *object) {
 /* object_timerFadeStateTick: THUMB 080270EA-08027118, bn6f asm03_0.s:1865 */
 Next object_timerFadeStateTick(void) {
     tick_fade_state(G(S20364C0, R5));
+    R3 = RECORD_WORD3_object_timerFadeStateTick; /* what the call leaves there */
+    R2 = RECORD_WORD2_object_timerFadeStateTick; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
@@ -3073,6 +3084,8 @@ enum {
     CHIP_SELECT_FADE_STEP = 0x20,
     FIRST_FADE_SLOT_OFFSET_battleObject_chipSelectWaitFadeThenAdvance_8027118 = 0
 };
+
+enum { RECORD_WORD2_battleObject_chipSelectWaitFadeThenAdvance_8027118 = 1 };
 
 /* Chip-select wait: while a screen fade is running, leave the menu step alone. Once it has
  * finished, advance the step and start the next fade. In both cases push the object's record. */
@@ -3089,6 +3102,7 @@ void chipSelectWaitFadeThenAdvance(S20364C0 *object) {
 Next battleObject_chipSelectWaitFadeThenAdvance_8027118(void) {
     R3 = 0; /* first fade slot offset, as the fade check leaves it ahead of the record push */
     chipSelectWaitFadeThenAdvance(G(S20364C0, R5));
+    R2 = RECORD_WORD2_battleObject_chipSelectWaitFadeThenAdvance_8027118; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
@@ -3097,6 +3111,8 @@ u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 void push_object_record(S20364C0 *object);
+enum { RECORD_WORD2_triggerScreenFadeOut = 1, RECORD_WORD3_triggerScreenFadeOut = 0 };
+
 /* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_triggerScreenFadeOut(S20364C0 *object) {
     push_object_record(object);
@@ -3122,6 +3138,8 @@ static void trigger_screen_fade_out(S20364C0 *object) {
  * inputs: r5 lr   outputs: r2 r3 r4 r5 r6 r7 lr   clobbers: c nz r0 r1 v */
 Next triggerScreenFadeOut(void) {
     trigger_screen_fade_out(G(S20364C0, R5));
+    R3 = RECORD_WORD3_triggerScreenFadeOut; /* what the call leaves there */
+    R2 = RECORD_WORD2_triggerScreenFadeOut; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
@@ -3133,6 +3151,8 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(
     u32 source, u32 slot);
+enum { RECORD_WORD2_submenu_shiftChipSelectUp = 1, RECORD_WORD3_submenu_shiftChipSelectUp = 0 };
+
 /* generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 calls its typed function copy_obj_tiles_to_vram_slot directly (C values, no guest registers) */
 static inline void call_sprite_CopyObjTilesToVramSlot_80281D4_submenu_shiftChipSelectUp(u32 source, u32 slot) {
     copy_obj_tiles_to_vram_slot(source, slot);
@@ -3216,6 +3236,8 @@ static void shift_chip_select_up(S20364C0 *menu) {
 /* submenu_shiftChipSelectUp: 08027150-080271C2 THUMB */
 Next submenu_shiftChipSelectUp(void) {
     shift_chip_select_up(G(S20364C0, R5));
+    R3 = RECORD_WORD3_submenu_shiftChipSelectUp; /* what the call leaves there */
+    R2 = RECORD_WORD2_submenu_shiftChipSelectUp; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
@@ -4339,7 +4361,7 @@ Next startFadeStep(void) {
 /* ── battle_chipSelectMarkSlotAndStartFade_802759E ── */
 u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-u32 store_emotion_value(u32 index);
+u32 store_emotion_value_with_beast_out_counter(u32 index, u32 *beast_out_counter);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -4355,14 +4377,17 @@ enum {
 /* Unless a screen fade is already running: start one, mark the menu's current slot in
  * the flag halfword at word_20349AE, store the emotion-adjusted value for that slot,
  * play a sound and advance the menu state.
- * Returns the stored value if the fade was started, else unchanged_value. */
-u32 start_fade_for_object(S20364C0 *menu, u32 unchanged_value) {
+ * Returns the stored value if the fade was started, else unchanged_value.
+ * beast_out_counter is set by the last of these calls: screen_fade_active_flag, set_screen_fade, store_emotion_value. */
+u32 start_fade_for_object(S20364C0 *menu, u32 unchanged_value, u32 *beast_out_counter) {
+    *beast_out_counter = 0;
     if (screen_fade_active_flag() != 0) {
         return unchanged_value;
     }
 
-    set_screen_fade(MARK_FADE_TYPE, MARK_FADE_STEP,
-                    FIRST_FADE_SLOT_OFFSET_battle_chipSelectMarkSlotAndStartFade_802759E);
+    *beast_out_counter = set_screen_fade(MARK_FADE_TYPE, MARK_FADE_STEP,
+                                         FIRST_FADE_SLOT_OFFSET_battle_chipSelectMarkSlotAndStartFade_802759E)
+                             .slot_offset;
 
     /* Keep a copy of the selected slot number. */
     menu->CursorAnimPhase = menu->PuppeteerSwitchElement;
@@ -4372,7 +4397,7 @@ u32 start_fade_for_object(S20364C0 *menu, u32 unchanged_value) {
     u32 slot_bit = (shift < SHIFT_LIMIT) ? (1u << shift) : 0;
     word_20349AE[0] |= slot_bit;
 
-    u32 emotion_value = store_emotion_value(menu->CursorAnimPhase);
+    u32 emotion_value = store_emotion_value_with_beast_out_counter(menu->CursorAnimPhase, beast_out_counter);
     play_sound_effect(SLOT_MARKED_SOUND, emotion_value);
 
     menu->StateHandledAndCustMenuStep = MENU_STATE_FADE_STARTED;
@@ -4383,7 +4408,7 @@ u32 start_fade_for_object(S20364C0 *menu, u32 unchanged_value) {
 Next battle_chipSelectMarkSlotAndStartFade_802759E(void) {
     u32 menu_address = R5;
     R3 = 0; /* left by the fade check; a started fade's callees overwrite it */
-    R2 = start_fade_for_object(G(S20364C0, R5), R2);
+    R2 = start_fade_for_object(G(S20364C0, R5), R2, &R3);
     R5 = menu_address;
     RETURN_TO_CALLER();
 }
@@ -8075,6 +8100,8 @@ typedef struct {
     u32 PaletteSrc;
 } ChipPreviewRecord;
 
+enum { SELECTION_SHEET_3_ROW_COUNT_battle_drawCustomChipPreview = 3 };
+
 /* battle_drawCustomChipPreview: 080285FE-0802868C THUMB, bn6f asm03_0.s:5067
  * Draws the custom chip preview: renders the chip's name text, queues the chip's
  * graphics if it has any, then loads the selection screen sprite sheets.
@@ -8114,6 +8141,7 @@ typedef struct {
 Next battle_drawCustomChipPreview(void) {
     CallerValues saved = {R4, R5, R6, R7};
     R2 = draw_custom_chip_preview(R0);
+    R3 = SELECTION_SHEET_3_ROW_COUNT_battle_drawCustomChipPreview; /* what the call leaves there */
     R4 = saved.first;
     R5 = saved.second;
     R6 = saved.third;
@@ -8156,69 +8184,45 @@ Next battle_loadGfxChunkBySelectorWithRows_802868C(void) {
 }
 
 /* ── beastout_LoadSelectionScreenSpriteSheets_802869E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 dest_end;        /* destination after the last chunk: advanced by 0x40 per chunk */
-    u32 loop_count_left; /* r2: loop counter left over after the copy */
-    u32 rom_src_end;     /* r3: ROM source position after the copy */
-    u32 scratch_a;       /* r4: callee scratch, the caller does not use it */
-    u32 scratch_b;       /* r5: callee scratch, the caller does not use it */
-    u32 scratch_c;       /* r6: callee scratch, the caller does not use it */
-    u32 scratch_d;       /* r7: callee scratch, the caller does not use it */
-} call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout_LoadSelectionScreenSpriteSheets_802869E;
-/* register form: generated wrapper: battle_loadGfxChunkBySelectorWithRows_802868C has no typed C interface yet */
-static inline void call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(
-    u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
-}
+void queue_repeated_gfx_row(u32 src, u32 dest, u32 rowCount);
 
 /* Sprite-sheet VRAM destinations for the battle selection screen. */
 #define SELECTION_SHEET_VRAM_1 0x6009AA0
 #define SELECTION_SHEET_VRAM_2 0x6009AE0
 #define SELECTION_SHEET_VRAM_3 0x6009B60
 
-/* Selector row count for each selection-screen sprite sheet. */
+/* Number of consecutive VRAM rows filled for each selection-screen sprite sheet. */
 enum {
-    SELECTION_SHEET_1_SELECTOR_ROWS = 1,
-    SELECTION_SHEET_2_SELECTOR_ROWS = 2,
-    SELECTION_SHEET_3_SELECTOR_ROWS = 3,
+    SELECTION_SHEET_1_ROW_COUNT = 1,
+    SELECTION_SHEET_2_ROW_COUNT = 2,
+    SELECTION_SHEET_3_ROW_COUNT = 3,
 };
 
-/* Load the three selection-screen sprite sheets, each with its own selector row count.
- * The wrapper leaves the callee's final r2..r7 in the guest registers, so nothing is returned. */
+/* Load the three selection-screen sprite sheets, each repeating one source row over its own number of rows. */
 void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
-    call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(
-        A_byte_802A6C0, SELECTION_SHEET_VRAM_1, SELECTION_SHEET_1_SELECTOR_ROWS);
-    call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(
-        A_byte_802A680, SELECTION_SHEET_VRAM_2, SELECTION_SHEET_2_SELECTOR_ROWS);
-    call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(
-        A_byte_802A6C0, SELECTION_SHEET_VRAM_3, SELECTION_SHEET_3_SELECTOR_ROWS);
+    queue_repeated_gfx_row(A_byte_802A6C0, SELECTION_SHEET_VRAM_1, SELECTION_SHEET_1_ROW_COUNT);
+    queue_repeated_gfx_row(A_byte_802A680, SELECTION_SHEET_VRAM_2, SELECTION_SHEET_2_ROW_COUNT);
+    queue_repeated_gfx_row(A_byte_802A6C0, SELECTION_SHEET_VRAM_3, SELECTION_SHEET_3_ROW_COUNT);
 }
 
 /* beastout_LoadSelectionScreenSpriteSheets_802869E: 0802869E-080286D4 THUMB, bn6f asm03_0.s:5059
  * inputs: lr; outputs: r2 r3 r4 r5 r6 r7; preserved: r2 r4 r5 r6 r7 */
 Next beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
     load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
+    R3 = SELECTION_SHEET_3_ROW_COUNT;
     RETURN_TO_CALLER();
 }
 
 /* ── beastout_QueuePaletteGFXAndSheets_80286D4 ── */
 void load_one_sprite_tile_row(void);
+enum { SELECTION_SHEET_3_ROW_COUNT_beastout_QueuePaletteGFXAndSheets_80286D4 = 3 };
+
 /* generated wrapper: loadOneSpriteTileRow_80287D2 calls its typed function load_one_sprite_tile_row directly (C values, no guest registers) */
 static inline void call_sub_80287D2(void) {
     load_one_sprite_tile_row();
 }
 
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_gfx(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
 /* generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E calls its typed function load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E directly (C values, no guest registers) */
@@ -8226,26 +8230,31 @@ static inline void call_load_selection_screen_sprite_sheets(void) {
     load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
 }
 
-/* Queue two DMA tile transfers (map + tileset) selected by a palette index in the
- * battle state's alliance field, then load the selection-screen sprite sheets. */
-void do_palette_gfx_and_sheets(S20364C0 *state) {
+enum { SELECTION_TILES_VRAM = 0x6009560, SELECTION_TILES_SIZE = 0x540, SELECTION_PALETTE_SIZE = 0x20 };
+
+/* Queue the tile graphics and palette for the Beast Out selection screen (the variant
+ * depends on whether any chips are selected), then load its sprite sheets.
+ * Returns the size of the palette transfer. */
+static u32 do_palette_gfx_and_sheets(S20364C0 *state) {
     call_sub_80287D2();
-    u32 idx = (state->NumChipsSelected != 0) ? 4 : 0;
-    u32 gfx_src = off_8028708[idx / sizeof(*off_8028708)];
-    queue_gfx(gfx_src, 0x6009560, 0x540);
-    u32 tileset_src = off_8028714[idx / sizeof(*off_8028714)];
-    queue_gfx(tileset_src, A_unk_3001AA0, 0x20);
+    u32 variant = (state->NumChipsSelected != 0) ? 1 : 0;
+    queue_eight_word_transfer(off_8028708[variant], SELECTION_TILES_VRAM, SELECTION_TILES_SIZE);
+    queue_eight_word_transfer(off_8028714[variant], A_unk_3001AA0, SELECTION_PALETTE_SIZE);
     call_load_selection_screen_sprite_sheets();
+    return SELECTION_PALETTE_SIZE;
 }
 
 Next beastout_QueuePaletteGFXAndSheets_80286D4(void) {
-    do_palette_gfx_and_sheets(G(S20364C0, R5));
+    R2 = do_palette_gfx_and_sheets(G(S20364C0, R5));
+    R3 = SELECTION_SHEET_3_ROW_COUNT_beastout_QueuePaletteGFXAndSheets_80286D4; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
 /* ── beastout_loadSelectionScreenChipUseGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void load_one_sprite_tile_row(void);
+enum { SELECTION_SHEET_3_ROW_COUNT_beastout_loadSelectionScreenChipUseGfx = 3 };
+
 /* generated wrapper: loadOneSpriteTileRow_80287D2 calls its typed function load_one_sprite_tile_row directly (C values, no guest registers) */
 static inline void call_loadOneSpriteTileRow_80287D2(void) {
     load_one_sprite_tile_row();
@@ -8288,12 +8297,15 @@ u32 beastout_loadSelectionScreenChipUseGfx_typed(void) {
 /* beastout_loadSelectionScreenChipUseGfx: - -> r2 r3 r4 r5 r6 r7 */
 Next beastout_loadSelectionScreenChipUseGfx(void) {
     R2 = beastout_loadSelectionScreenChipUseGfx_typed();
+    R3 = SELECTION_SHEET_3_ROW_COUNT_beastout_loadSelectionScreenChipUseGfx; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
 /* ── beastout_loadCustomScreenGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void load_one_sprite_tile_row(void);
+enum { SELECTION_SHEET_3_ROW_COUNT_beastout_loadCustomScreenGfx = 3 };
+
 /* generated wrapper: loadOneSpriteTileRow_80287D2 calls its typed function load_one_sprite_tile_row directly (C values, no guest registers) */
 static inline void call_loadOneSpriteTileRow_80287D2_beastout_loadCustomScreenGfx(void) {
     load_one_sprite_tile_row();
@@ -8314,15 +8326,18 @@ call_QueueEightWordAlignedGFXTransfer_beastout_loadCustomScreenGfx(u32 r0, u32 r
 
 void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
 /* generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E calls its typed function load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E directly (C values, no guest registers) */
-static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadCustomScreenGfx(void) {
+static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadCustomScreenGfx(
+    u32 *selection_sheet_3_row_count) {
     load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
+    *selection_sheet_3_row_count = SELECTION_SHEET_3_ROW_COUNT_beastout_loadCustomScreenGfx;
 }
 
 /* beastout_loadCustomScreenGfx: 08028754-08028772 THUMB, bn6f asm03_0.s:5266.
  * Queues the custom screen's tile graphics and sprite buffer for transfer, then
  * loads the selection screen sprite sheets. Returns nothing: the outputs r2-r7
- * are left by the final callee, as in the original. */
-void load_custom_screen_gfx(void) {
+ * are left by the final callee, as in the original.
+ * selection_sheet_3_row_count is set from the last load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E call. */
+void load_custom_screen_gfx(u32 *selection_sheet_3_row_count) {
     call_loadOneSpriteTileRow_80287D2_beastout_loadCustomScreenGfx();
 
     /* Tile graphics to sprite VRAM at 0x06009560, 0x540 bytes. */
@@ -8333,17 +8348,19 @@ void load_custom_screen_gfx(void) {
     call_QueueEightWordAlignedGFXTransfer_beastout_loadCustomScreenGfx(A_beastoutCustomScreenSpriteBuffer_87257D4,
                                                                        A_unk_3001AA0, 0x20);
 
-    call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadCustomScreenGfx();
+    call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadCustomScreenGfx(selection_sheet_3_row_count);
 }
 
 Next beastout_loadCustomScreenGfx(void) {
-    load_custom_screen_gfx();
+    load_custom_screen_gfx(&R3);
     RETURN_TO_CALLER();
 }
 
 /* ── beastout_loadChipUseGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void load_one_sprite_tile_row(void);
+enum { SELECTION_SHEET_3_ROW_COUNT_beastout_loadChipUseGfx = 3 };
+
 /* generated wrapper: loadOneSpriteTileRow_80287D2 calls its typed function load_one_sprite_tile_row directly (C values, no guest registers) */
 static inline void call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx(void) {
     load_one_sprite_tile_row();
@@ -8377,6 +8394,7 @@ u32 load_chip_use_gfx(void) {
 /* beastout_loadChipUseGfx() -> the palette transfer size; the rest is as the callees leave it */
 Next beastout_loadChipUseGfx(void) {
     R2 = load_chip_use_gfx();
+    R3 = SELECTION_SHEET_3_ROW_COUNT_beastout_loadChipUseGfx; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
@@ -8389,6 +8407,8 @@ void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheet
 #define BEASTOUT_TILES_VRAM   0x6009560
 #define BEASTOUT_TILES_SIZE   0x540
 #define BEASTOUT_PALETTE_SIZE 0x20
+
+enum { SELECTION_SHEET_3_ROW_COUNT_beastout_loadSelectionScreenGfx = 3 };
 
 /* Load the graphics for the Beast Out selection screen: one sprite tile row,
  * the selection tiles (to VRAM), their palette block (to its RAM buffer),
@@ -8405,6 +8425,7 @@ u32 load_beastout_selection_screen_gfx(void) {
 
 Next beastout_loadSelectionScreenGfx(void) {
     R2 = load_beastout_selection_screen_gfx();
+    R3 = SELECTION_SHEET_3_ROW_COUNT_beastout_loadSelectionScreenGfx; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
@@ -9834,7 +9855,7 @@ Next updateCustomScreen_WhenUnselectingChip_8028EC8(void) {
 
 /* ── battle_updateActiveChipSlotB_state_8028F48 ── */
 ActiveChipLoc locate_active_chip(u32 slot);
-u32 check_emotion_ok(S20364C0 *actor);
+EmotionCheck check_emotion(S20364C0 *actor);
 
 enum {
     CHIP_SLOT_B = 0xB,      /* active-chip list entry of slot B */
@@ -9846,8 +9867,9 @@ enum {
 };
 
 /* Chip slot B: when its chip is in state 2 (and not already marked 2), clear
- * the slot's mark if the battle actor's emotion allows the action, else set it. */
-void update_chip_slot_b_state(S20364C0 *battle) {
+ * the slot's mark if the battle actor's emotion allows the action, else set it.
+ * beast_out_counter is set from the last check_emotion_ok call; it stays as it is when there is none. */
+void update_chip_slot_b_state_with_beast_out_counter(S20364C0 *battle, u32 *beast_out_counter) {
 
     ActiveChipEntry *slot = locate_active_chip(CHIP_SLOT_B).entry;
     bool allowed = false;
@@ -9857,7 +9879,9 @@ void update_chip_slot_b_state(S20364C0 *battle) {
     }
 
     if (battle->NumChipsSelected < EMOTION_CHECK_CHIP_LIMIT) {
-        if (check_emotion_ok(battle) != 0 &&
+        EmotionCheck emotion_check = check_emotion(battle);
+        *beast_out_counter = emotion_check.beastOutCounter;
+        if (emotion_check.allowed != 0 &&
             ((Rec_battle_checkEmotionAllowsAction_802A57E_result_r5 *)battle)->unk_19 == 0) {
             allowed = true;
         }
@@ -9866,9 +9890,15 @@ void update_chip_slot_b_state(S20364C0 *battle) {
     slot->unk_07 = allowed ? CHIP_MARK_CLEAR : CHIP_MARK_SET;
 }
 
+/* The same for callers that do not need beast_out_counter. */
+void update_chip_slot_b_state(S20364C0 *battle) {
+    u32 beast_out_counter = 0;
+    update_chip_slot_b_state_with_beast_out_counter(battle, &beast_out_counter);
+}
+
 /* battle_updateActiveChipSlotB_state_8028F48: input r5 = battle object pointer. */
 Next battle_updateActiveChipSlotB_state_8028F48(void) {
-    update_chip_slot_b_state(G(S20364C0, R5));
+    update_chip_slot_b_state_with_beast_out_counter(G(S20364C0, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -11943,38 +11973,27 @@ Next customScreen_refillFolderFromShuffle_802983C(void) {
 }
 
 /* ── battle_pushFifoRecordD796_80298D8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r6, r7;
-    bool z, n, c, v;
-} call_fifo_pushRecord16_8009FF8_result;
-/* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
-static inline call_fifo_pushRecord16_8009FF8_result call_fifo_pushRecord16_8009FF8_sub_80298D8(u32 r0, u32 r1, u32 r2,
-                                                                                               u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(fifo_pushRecord16_8009FF8);
-    return (call_fifo_pushRecord16_8009FF8_result){
-        R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3);
 
-/* Push one 16-bit record for the object whose base address is `object`.
- * The record address is 0x40600000 + object->field at +0x44, and the record
- * tag is 0xD796 (the original passes it as r1). */
 #define RECORD_FIFO_REGION 0x40600000u
 #define RECORD_TAG_D796    0xD796u
 
+/* The last two words of every record pushed here. */
+#define RECORD_WORD2 1
+#define RECORD_WORD3 0
+
+/* Push one 16-byte record for the object: its first word is the FIFO region
+ * base plus the object's word at StepTimer2, followed by the tag 0xD796. */
 void push_object_record(S20364C0 *object) {
     u32 record_address = RECORD_FIFO_REGION + object->StepTimer2;
-    /* The callee leaves r4, r6, r7 and the flags set; the caller relies on them. */
-    call_fifo_pushRecord16_8009FF8_sub_80298D8(record_address, RECORD_TAG_D796, 1, 0);
+    fifo_push_record16(record_address, RECORD_TAG_D796, RECORD_WORD2, RECORD_WORD3);
 }
 
-/* battle_pushFifoRecordD796_80298D8(r5 = object) -> r2 r3 r4 r6 r7 lr (the callee's results) */
+/* battle_pushFifoRecordD796_80298D8(r5 = object) -> r2 r3 (the record's last two words) */
 Next battle_pushFifoRecordD796_80298D8(void) {
     push_object_record(G(S20364C0, R5));
+    R2 = RECORD_WORD2;
+    R3 = RECORD_WORD3;
     RETURN_TO_CALLER();
 }
 

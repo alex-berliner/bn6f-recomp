@@ -1449,13 +1449,14 @@ Next weatherComp_init_808FDC0(void) {
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void zero_fill_by_word(u32 dest, u32 size);
 SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
-void bbs_request_scene(void);
+void bbs_request_scene_with_mask(u32 *mask, u32 *address);
 void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12);
 
 /* Set up the overworld bus state, spawn the bus map object and run the BBS event request.
  * The state block is cleared first unless event flag BFB is set.
- * The two caller values are only handed on to the map object spawn. */
-static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b) {
+ * The two caller values are only handed on to the map object spawn.
+ * flag_address is the address of the event flag byte the BBS request used last. */
+static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b, u32 *flag_address) {
     Rec_read_map_entry_objPtr *bus_state = (Rec_read_map_entry_objPtr *)off_808FDB8[0];
     EventFlagByte flag = story_flag_test_from_immediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF);
 
@@ -1466,7 +1467,8 @@ static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b) {
     dword_2000330 = BUS_SPAWN_PARAM_INIT; /* the word at +0x20 of the bus state block */
 
     spawn_map_object_1b(bus_state, caller_value_a, caller_value_b);
-    bbs_request_scene();
+    u32 flag_mask = 0;
+    bbs_request_scene_with_mask(&flag_mask, flag_address);
 }
 
 /* ow_initBus: set up the bus, then end scenario effect 1 if it is running.
@@ -1474,7 +1476,7 @@ static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b) {
  * after the setup has returned. The caller's saved registers are kept across both. */
 Next ow_initBus(void) {
     u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7;
-    init_overworld_bus(R4, R6);
+    init_overworld_bus(R4, R6, &R3);
     end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
     R4 = caller_r4;
     R5 = caller_r5;
@@ -2097,7 +2099,7 @@ static inline void call_gameState_setUnk09_8001172(u32 r0) {
 }
 
 /* Typed function for the BBS request flag (event byte 0x17, flag 0x7). */
-void set_event_flag_e17_b0_f7(void);
+EventFlagByte set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00(void);
 
 /* The "play sound effect" helper at loc_809E306 lives inside another function,
  * so the tool provides neither a typed wrapper nor an A_ label macro for it.
@@ -2122,8 +2124,10 @@ static void play_sound_loc_809E306(u32 sound_id) {
 
 /* BBS request hook: once the BE4 story event flag is set, play the mailbox
  * sound, put the game state into the BBS substate and raise the BBS request flag.
- * Nothing happens while the event flag is still clear. */
-void bbs_request_scene(void) {
+ * Nothing happens while the event flag is still clear.
+ * mask is set from the last set_event_flag_e17_b0_f7 call; it stays as it is when there is none.
+ * address is set from the last set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00 call; it stays as it is when there is none. */
+void bbs_request_scene_with_mask(u32 *mask, u32 *address) {
     /* TestEventFlagFromImmediate leaves Z set when the flag is clear. */
     if (call_TestEventFlagFromImmediate_sub_809003C(EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C, EVENT_BE4_FLAG).z) {
         return;
@@ -2131,13 +2135,22 @@ void bbs_request_scene(void) {
 
     play_sound_loc_809E306(SOUND_MAILBOX);
     call_gameState_setUnk09_8001172(GAME_STATE_SUBSTATE_BBS);
-    set_event_flag_e17_b0_f7(); /* raise BBS request e17b0f7 */
+    EventFlagByte flag_byte = set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00();
+    *address = flag_byte.address;
+    *mask = flag_byte.mask; /* raise BBS request e17b0f7 */
+}
+
+/* The same for callers that do not need mask. */
+void bbs_request_scene(void) {
+    u32 address = 0;
+    u32 mask = 0;
+    bbs_request_scene_with_mask(&mask, &address);
 }
 
 /* bbs_requestOnEventBE4_809003C: sets no registers itself; the callees leave
  * their own results and flags are clobbered only. */
 Next bbs_requestOnEventBE4_809003C(void) {
-    bbs_request_scene();
+    bbs_request_scene_with_mask(&R1, &R3);
     RETURN_TO_CALLER();
 }
 

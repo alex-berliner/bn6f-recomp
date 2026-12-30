@@ -1118,12 +1118,13 @@ typedef struct {
 } call_GetAllianceDependentPanelParamArgs_result;
 /* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
 static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(
-    u32 table, BattleObject *object) {
+    u32 table, BattleObject *object, u32 *args_value) {
     PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), object);
+    *args_value = result.args;
     return (call_GetAllianceDependentPanelParamArgs_result){result.param, result.args};
 }
 
-PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
 
 /* Panel choose callback (battlePanelChooseCallback_810C8C0). Picks the panel the
  * object attacks: first the panel ahead of it, then the panel behind it. */
@@ -1137,14 +1138,15 @@ typedef struct {
 } PanelPick;
 
 /* Whether the candidate panel passes the alliance-dependent parameter check. */
-static bool is_panel_usable(u32 panel_x, u32 panel_y, BattleObject *object) {
+static bool is_panel_usable(u32 panel_x, u32 panel_y, BattleObject *object, u32 *args_value) {
     /* The alliance-dependent argument set comes from the table byte_810C8B0. */
     call_GetAllianceDependentPanelParamArgs_result params =
-        call_GetAllianceDependentPanelParamArgs(A_byte_810C8B0, object);
-    return check_panel_flags(panel_x, panel_y, params.param, params.args).result != 0;
+        call_GetAllianceDependentPanelParamArgs(A_byte_810C8B0, object, args_value);
+    return test_panel_with_checked_index(panel_x, panel_y, params.param, params.args, args_value).check.result != 0;
 }
 
-static PanelPick pick_attack_panel(BattleObject *object) {
+/* args_value is set by the last of these calls: check_panel_flags, get_alliance_dependent_panel_param_args; it stays as it is when there is none. */
+static PanelPick pick_attack_panel(BattleObject *object, u32 *args_value) {
     PanelPick pick;
 
     /* Locked objects choose no panel. */
@@ -1159,7 +1161,7 @@ static PanelPick pick_attack_panel(BattleObject *object) {
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
     u32 ahead_x = front_dir + panel_x;
-    if (is_panel_usable(ahead_x, panel_y, object)) {
+    if (is_panel_usable(ahead_x, panel_y, object, args_value)) {
         pick.panel_x = ahead_x;
         pick.panel_y = panel_y;
         return pick;
@@ -1170,7 +1172,7 @@ static PanelPick pick_attack_panel(BattleObject *object) {
     panel_x = object->PanelX;
     panel_y = object->PanelY;
     u32 behind_x = panel_x - front_dir;
-    bool behind_usable = is_panel_usable(behind_x, panel_y, object);
+    bool behind_usable = is_panel_usable(behind_x, panel_y, object, args_value);
 
     pick.panel_y = panel_y;
     if (behind_usable) {
@@ -1183,7 +1185,7 @@ static PanelPick pick_attack_panel(BattleObject *object) {
 
 Next battle_chooseFrontOrBackPanel_810C850(void) {
     u32 object = R5;
-    PanelPick pick = pick_attack_panel(G(BattleObject, object));
+    PanelPick pick = pick_attack_panel(G(BattleObject, object), &R3);
     R0 = pick.panel_x;
     R1 = pick.panel_y;
     R5 = object;
@@ -2667,18 +2669,20 @@ typedef struct {
     AIState State;
 } AIDataStateRecord;
 
-void init_type41_state(u32 helperArg, AIData *aiData, BattleObject *object, AIState *aiState);
+SpawnedBattleObject spawn_type41_helper_and_wait(u32 helperZ, AIData *aiData, BattleObject *object, AIState *aiState);
 void sub_810D168_stub(void);
 
 /* Run the handler for the object's current AI script:
- * object_initType41State or aiScript_emptyStateHandler_810D168. The script ID is a byte offset into the table. */
-static void run_ai_script_state(u32 helper_arg, BattleObject *object) {
+ * object_initType41State or aiScript_emptyStateHandler_810D168. The script ID is a byte offset into the table.
+ * list_head_or_slot_map is set from the last init_type41_state call; it stays as it is when there is none. */
+static void run_ai_script_state(u32 helper_arg, BattleObject *object, u32 *list_head_or_slot_map) {
     AIData *ai_data = object->AIDataPtr;
     AIState *ai_state = &((AIDataStateRecord *)ai_data)->State;
 
     switch (ai_state->ScriptId) {
     case SCRIPT_INIT_TYPE41:
-        init_type41_state(helper_arg, ai_data, object, ai_state);
+        *list_head_or_slot_map =
+            spawn_type41_helper_and_wait(helper_arg, ai_data, object, ai_state).list_head_or_slot_map;
         break;
     case SCRIPT_EMPTY:
         sub_810D168_stub();
@@ -2694,44 +2698,42 @@ Next battleObject_runAiScriptStateHandler_810D130(void) {
     /* The table lookup leaves the handler's address in r1: the empty handler keeps it,
      * the init handler overwrites it. */
     R1 = EMPTY_STATE_HANDLER_ADDRESS;
-    run_ai_script_state(R3, G(BattleObject, R5));
+    run_ai_script_state(R3, G(BattleObject, R5), &R1);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
 /* ── object_initType41State ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r6, r7;
-} call_object_spawnLinkedType41Helper_result;
-/* register form: generated wrapper: object_spawnLinkedType41Helper has no typed C interface yet */
-static inline call_object_spawnLinkedType41Helper_result call_object_spawnLinkedType41Helper(u32 r3, u32 r4, u32 r5) {
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(object_spawnLinkedType41Helper);
-    return (call_object_spawnLinkedType41Helper_result){R0, R1, R2, R6, R7};
-}
+SpawnedBattleObject spawn_linked_type41_object(u32 spawnZ, u32 spawnParams, BattleObject *owner);
 
-/* Set up an object of type 41: spawn its linked helper object (variant chosen by
- * bit 0 of the AI data's version byte), store the helper in the object's
- * extra vars, then switch the AI to script 4 at sub-state 0. */
-void init_type41_state(u32 helperArg, AIData *aiData, BattleObject *object, AIState *aiState) {
+/* Spawn the object's linked type-41 helper (variant chosen by bit 0 of the AI
+ * data's version byte), store the helper in the object's extra vars, then switch
+ * the AI to script 4 at sub-state 0. Returns what the spawn reported. */
+SpawnedBattleObject spawn_type41_helper_and_wait(u32 helperZ, AIData *aiData, BattleObject *object, AIState *aiState) {
     u32 variant = aiData->Version_16 & 1;
-    u32 linkedHelper = call_object_spawnLinkedType41Helper(helperArg, variant, (uintptr_t)object).r0;
+    SpawnedBattleObject spawned = spawn_linked_type41_object(helperZ, variant, object);
 
-    object->ExtraWord60 = linkedHelper;
+    object->ExtraWord60 = (u32)(uintptr_t)spawned.object;
     aiState->ScriptId = AI_SCRIPT_WAIT;
-    ST16((uintptr_t)aiState + oAIState_SubState, 0);
+    /* one halfword store: clears the sub-state and the attack decision flag after it */
+    *(u16 *)&aiState->SubState = 0;
+    return spawned;
 }
 
-/* object_initType41State(r3 = helper arg, r4 = AI data, r5 = battle object, r6 = AI state)
- * r1/r3/r5 are left behind by the helper call. The helper call passes the variant in
- * r4, so r4 is restored afterwards (the original pushes/pops it). */
+void init_type41_state(u32 helperArg, AIData *aiData, BattleObject *object, AIState *aiState) {
+    spawn_type41_helper_and_wait(helperArg, aiData, object, aiState);
+}
+
+/* object_initType41State(r3 = helper Z, r4 = AI data, r5 = battle object, r6 = AI state)
+ * r1 is what the helper spawn leaves behind; r4 and r5 are kept across it. */
 Next object_initType41State(void) {
     u32 aiData = R4;
-    init_type41_state(R3, G(AIData, aiData), G(BattleObject, R5), G(AIState, R6));
+    u32 object = R5;
+    SpawnedBattleObject spawned =
+        spawn_type41_helper_and_wait(R3, G(AIData, aiData), G(BattleObject, object), G(AIState, R6));
+    R1 = spawned.list_head_or_slot_map;
     R4 = aiData;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -3173,7 +3175,7 @@ Next battle_aiAttackHandlerArg23_810D414(void) {
 
 /* ── battle_tickChargeCyclesWithShake_810D41E ── */
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
-void spawn_battle_target_region(u32 param, u32 r3, BattleObject *object);
+CollisionRegionResult spawn_target_region(u32 param, u32 spawn_z, BattleObject *object);
 
 enum {
     CHARGE_FIRST_TICK = 1,
@@ -3185,9 +3187,10 @@ enum {
 
 /* Advance the charge counter in the AI attack vars by one tick. On the first tick
  * (counter was 0) start the charge-up camera shake. Once the counter reaches the
- * end of the cycle it wraps back to 0. Then spawn the attack's target region. */
-static void advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_vars, u32 region_arg,
-                                 BattleObject *object) {
+ * end of the cycle it wraps back to 0. Then spawn the attack's target region.
+ * Returns panel_x, from spawn_target_region(). */
+static u32 advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_vars, u32 region_arg,
+                                BattleObject *object) {
     u32 cycles = attack_vars->ChargeCycles + 1;
     attack_vars->ChargeCycles = cycles;
 
@@ -3197,13 +3200,13 @@ static void advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_va
         attack_vars->ChargeCycles = 0;
     }
 
-    spawn_battle_target_region(CHARGE_REGION_PARAM, region_arg, object);
+    return spawn_target_region(CHARGE_REGION_PARAM, region_arg, object).panel_x;
 }
 
 /* battle_tickChargeCyclesWithShake_810D41E(r3, r5 = object, r7 = attack vars) -> r0-r3 and flags as left by the region spawn */
 Next battle_tickChargeCyclesWithShake_810D41E(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, savedLR = LR;
-    advance_charge_cycle(G(Rec_advance_charge_cycle_attack_vars, R7), R3, G(BattleObject, R5));
+    R1 = advance_charge_cycle(G(Rec_advance_charge_cycle_attack_vars, R7), R3, G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -3212,22 +3215,23 @@ Next battle_tickChargeCyclesWithShake_810D41E(void) {
 }
 
 /* ── battle_callSub810D476With33_810D444 ── */
-void spawn_battle_target_region(u32 param, u32 r3, BattleObject *object);
+CollisionRegionResult spawn_target_region(u32 param, u32 spawn_z, BattleObject *object);
 
 enum {
     TARGET_REGION_PARAM = 0x33, /* the parameter this AI routine gives its target region */
 };
 
 /* Spawn a battle target region for the object, with this routine's fixed parameter.
- * The second argument of the spawn is passed on from the caller unchanged. */
-static void spawn_ai_target_region(u32 region_arg, BattleObject *object) {
-    spawn_battle_target_region(TARGET_REGION_PARAM, region_arg, object);
+ * The second argument of the spawn is passed on from the caller unchanged.
+ * Returns panel_x, from spawn_target_region(). */
+static u32 spawn_ai_target_region(u32 region_arg, BattleObject *object) {
+    return spawn_target_region(TARGET_REGION_PARAM, region_arg, object).panel_x;
 }
 
 /* battle_callSub810D476With33_810D444(r3, r5 = object) */
 Next battle_callSub810D476With33_810D444(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, savedLR = LR;
-    spawn_ai_target_region(R3, G(BattleObject, R5));
+    R1 = spawn_ai_target_region(R3, G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -3302,41 +3306,35 @@ Next battle_tickStepTimerAndExitAttack_810D466(void) {
 }
 
 /* ── battle_spawnCollisionRegionWithArgShl8_810D476 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
-static inline void call_object_spawnCollisionRegion_sub_810D476(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                                                                u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_spawnCollisionRegion);
-}
+/* object_spawnCollisionRegion: its result type comes from the headers */
+CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params,
+                                                  BattleObject *template_obj, u32 damage, u32 region_colors);
 
-/* object_spawnCollisionRegion takes the region parameter in r7 (shifted left 8),
- * a filter word derived from the object's alliance, its element in r2, and the
- * object in r5. r3 passes through unchanged. */
-void spawn_battle_target_region(u32 param, u32 r3, BattleObject *object) {
+enum {
+    TARGET_REGION_PARAMS_BASE = 0x2D00FF00,  /* fixed part of the region's spawn parameter word */
+    TARGET_REGION_ALLIANCE_COMPLEMENT = 0x85 /* the owner's alliance is subtracted from this and added to the word */
+};
+
+/* Spawn a collision region at panel (1, 1) with the object's element and no damage.
+ * The spawn parameter word depends on the object's alliance. */
+CollisionRegionResult spawn_target_region(u32 param, u32 spawn_z, BattleObject *object) {
     u32 alliance = object->Alliance;
     u32 element = object->Element;
-    u32 filterWord = 0x2D00FF00u + (0x85u - alliance);
+    u32 spawn_params = TARGET_REGION_PARAMS_BASE + (TARGET_REGION_ALLIANCE_COMPLEMENT - alliance);
 
-    call_object_spawnCollisionRegion_sub_810D476(1, 1, element, r3, filterWord, (u32)(uintptr_t)object, 0, param << 8);
+    return spawn_collision_region_impl(1, 1, element, spawn_z, spawn_params, object, 0, param << 8);
 }
 
-/* battle_spawnCollisionRegionWithArgShl8_810D476(r0 = param, r3 = r3, r5 = object) -> r0..r3, r5 and flags from the callee.
- * The callee's results are already in the guest registers. The wrapper overwrites
- * r4, r6, r7 and lr, so restore them to their entry values before returning. */
+/* The same spawn for callers that need nothing back. */
+void spawn_battle_target_region(u32 param, u32 spawn_z, BattleObject *object) {
+    spawn_target_region(param, spawn_z, object);
+}
+
+/* battle_spawnCollisionRegionWithArgShl8_810D476(r0 = param, r3 = spawn z, r5 = object) -> r1 */
 Next battle_spawnCollisionRegionWithArgShl8_810D476(void) {
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, savedLR = LR;
-    spawn_battle_target_region(R0, R3, G(BattleObject, R5));
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+    u32 savedLR = LR;
+    CollisionRegionResult res = spawn_target_region(R0, R3, G(BattleObject, R5));
+    R1 = res.panel_x;
     LR = savedLR;
     RETURN_TO_CALLER();
 }
@@ -4051,8 +4049,8 @@ Next battle_aiSetAttackByCounter_810D61E(void) {
 /* ── virusAI_choosePanel_810D69A ── */
 u32 object_read_flags(BattleObject *object);
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
-PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table,
-                                                        BattleObject *enemy_object);
+PanelDraw draw_flagged_panel_with_seed_sign(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table,
+                                            BattleObject *enemy_object, u32 *seed_sign);
 
 /* Object flag bit 14: when set, the object stands on the panel it reports in its own
  * PanelX/PanelY fields. When clear, the panel comes from the alliance-dependent check. */
@@ -4069,9 +4067,10 @@ typedef struct {
 /* Returns the panel an object should choose. The alliance-dependent flag check
  * (used when OBJECT_FLAG_DIRECT_PANEL is clear) may replace the position with
  * its own result, otherwise the object's own panel is returned. The offset list
- * address keeps the value passed in when the check does not run. */
+ * address keeps the value passed in when the check does not run.
+ * quotient_value is set from the last panel_flag_check call; it stays as it is when there is none. */
 static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *object, const u32 *paramTable,
-                                                                 const s8 *offsetTable) {
+                                                                 const s8 *offsetTable, u32 *quotient_value) {
     PanelChoice_virusAI_choosePanel_810D69A choice;
     choice.yMask = ~0u;
     choice.quotient = 0;
@@ -4090,8 +4089,12 @@ static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *o
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     PanelParamPair params = get_alliance_dependent_panel_param_args(paramTable, object);
-    PanelFlagResult_panelFlagCheck_8015D80 check =
-        panel_flag_check(panelX, panelY, params.param, params.args, offsetTable, object);
+    u32 seed_sign = 0;
+    PanelDraw panel_draw =
+        draw_flagged_panel_with_seed_sign(panelX, panelY, params.param, params.args, offsetTable, object, &seed_sign);
+    *quotient_value =
+        (panel_draw.panel.quotient & panel_draw.panel.keepMask) | (seed_sign & ~panel_draw.panel.keepMask);
+    PanelFlagResult_panelFlagCheck_8015D80 check = panel_draw.panel;
 
     choice.quotient = check.quotient;
     choice.quotientMask = check.keepMask;
@@ -4113,7 +4116,7 @@ static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *o
 /* virusAI_choosePanel_810D69A: r5 = battle object -> r0 = panel X, r1 = panel Y */
 Next virusAI_choosePanel_810D69A(void) {
     PanelChoice_virusAI_choosePanel_810D69A choice =
-        chooseObjectPanel(G(BattleObject, R5), G(u32, A_byte_810D6D4), G(s8, A_byte_810D6C8));
+        chooseObjectPanel(G(BattleObject, R5), G(u32, A_byte_810D6D4), G(s8, A_byte_810D6C8), &R3);
     R0 = choice.x;
     R1 = (choice.y & choice.yMask) | (R1 & ~choice.yMask);
     R3 = (choice.quotient & choice.quotientMask) | (R3 & ~choice.quotientMask);

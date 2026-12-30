@@ -527,12 +527,14 @@ Next battle_spawnLinkedObjectOnPanel_80C6EE0(void) {
 FrontDirection front_direction_of(BattleObject *obj);
 
 u32 get_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 
 enum { FORWARD_SCAN_LIMIT = 5, LEFT_EDGE_PANEL_X = 1, RIGHT_EDGE_PANEL_X = 6 };
 
 /* Stop at the first blocked panel, excluded column, or field edge.
- * If the scan reaches its limit, return the last column examined. */
-u32 find_forward_block_x(u32 excludeX, BattleObject *object) {
+ * If the scan reaches its limit, return the last column examined.
+ * object_get_panel_data_offset_address is set from the last get_panel_parameters call; it stays as it is when there is none. */
+u32 find_forward_block_x(u32 excludeX, BattleObject *object, u32 *object_get_panel_data_offset_address) {
     u32 blockMask = byte_80C6F48[object->Alliance];
     u32 panelX = 0;
 
@@ -541,6 +543,7 @@ u32 find_forward_block_x(u32 excludeX, BattleObject *object) {
         panelX = direction * step + object->PanelX;
         u32 panelY = object->PanelY;
         u32 panelFlags = get_panel_parameters(panelX, panelY);
+        *object_get_panel_data_offset_address = A__object_getPanelDataOffset + 1;
 
         if (panelFlags & blockMask) {
             break;
@@ -558,7 +561,7 @@ u32 find_forward_block_x(u32 excludeX, BattleObject *object) {
 
 /* battle_findForwardBlockX(r0 = excluded X, r5 = object) -> r0 */
 Next battle_findForwardBlockX(void) {
-    R0 = find_forward_block_x(R0, G(BattleObject, R5));
+    R0 = find_forward_block_x(R0, G(BattleObject, R5), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -24970,7 +24973,7 @@ SpawnType3InitResult_battleObject_spawnType3AndInit_80CC0B2 spawnType3_and_init(
 Next battleObject_spawnType3AndInit_80CC0B2(void) {
     SpawnType3InitResult_battleObject_spawnType3AndInit_80CC0B2 res =
         spawnType3_and_init(R0, R1, R2, R3, R4, G(BattleObject, R5), R6);
-    R3 = res.r3;
+    R3 = res.element;
     R4 = res.r4;
     R5 = res.r5;
     RETURN_TO_CALLER();
@@ -30190,7 +30193,7 @@ Next battle_bombExplodeAndDestroy(void) {
 /* ── battle_findFarthestClearPanelColumn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 /* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
 static inline u32 call_object_getFrontDirection_battle_findFarthestClearPanelColumn(BattleObject *obj) {
     return front_direction_of(obj).facing_multiplier;
@@ -30208,14 +30211,17 @@ static inline u32 call_object_getFrontDirection_battle_findFarthestClearPanelCol
 
 /* Scan a row for the clear panel farthest ahead of the battle object: start at
  * the far end of the field (column 1 or 6) and walk back towards the object's
- * side. Returns column 0 if no panel in the row is clear. */
-FarthestClearColumn scan_for_farthest_clear_column(BattleObject *object, u32 row) {
+ * side. Returns column 0 if no panel in the row is clear.
+ * checked_index is set from the last find_panel_parameters call; it stays as it is when there is none. */
+FarthestClearColumn scan_for_farthest_clear_column(BattleObject *object, u32 row, u32 *checked_index) {
     u32 front_direction = call_object_getFrontDirection_battle_findFarthestClearPanelColumn(object); /* +1 or -1 */
     u32 facing = object->Alliance ^ object->DirectionFlip;
     u32 column = (facing ^ 1) * FIELD_COLUMN_SPAN + FIELD_FIRST_COLUMN;
 
     for (;;) {
-        if ((find_panel_parameters(column, row).flags & PANEL_NOT_CLEAR_FLAG) == 0) {
+        PanelQuery panel_query = query_panel(column, row);
+        *checked_index = panel_query.checkedIndex;
+        if ((panel_query.lookup.flags & PANEL_NOT_CLEAR_FLAG) == 0) {
             FarthestClearColumn found = {column, false};
             return found;
         }
@@ -30239,7 +30245,7 @@ FarthestClearColumn scan_for_farthest_clear_column(BattleObject *object, u32 row
  * -> r0 = column, or 0 if none; r1 = row */
 Next battle_findFarthestClearPanelColumn(void) {
     u32 row = R1;
-    FarthestClearColumn search = scan_for_farthest_clear_column(G(BattleObject, R5), row);
+    FarthestClearColumn search = scan_for_farthest_clear_column(G(BattleObject, R5), row, &R3);
     R0 = search.column;
     R1 = row;
     /* a found panel keeps the lookup's carry and overflow; leaving the field sets carry and clears overflow */
@@ -30254,10 +30260,12 @@ PanelSearchResult_object_getClosestPanelMatchingRowFiltered
 find_closest_panel_object_getClosestPanelMatchingRowFiltered(u32 object, u32 filterArg1, u32 filterArg2, u32 filterArg3,
                                                              u32 callerValueA, BattleObject *callerValueB);
 
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 /* generated wrapper: object_getPanelParameters calls its typed function find_panel_parameters directly (C values, no guest registers) */
-static inline u32 call_object_getPanelParameters_sub_80CD26C(u32 object, u32 extra) {
-    return find_panel_parameters(object, extra).flags;
+static inline u32 call_object_getPanelParameters_sub_80CD26C(u32 object, u32 extra, u32 *checked_index) {
+    PanelQuery panel_query = query_panel(object, extra);
+    *checked_index = panel_query.checkedIndex;
+    return panel_query.lookup.flags;
 }
 
 /* Panel flag that rules out the panel in front of the found one */
@@ -30265,8 +30273,9 @@ static inline u32 call_object_getPanelParameters_sub_80CD26C(u32 object, u32 ext
 
 /* Find the closest panel matching the attacker's alliance filter, searching by row from `row`,
  * and step one panel from it in the attacker's front direction. Returns that panel's X (0 if the
- * panel has flag 0x800000) and its row. */
-Sub80CD26CPanel find_panel_in_front_of_closest_match(u32 row, BattleObject *obj) {
+ * panel has flag 0x800000) and its row.
+ * checked_index is set from the last find_panel_parameters call. */
+Sub80CD26CPanel find_panel_in_front_of_closest_match(u32 row, BattleObject *obj, u32 *checked_index) {
     u32 front_direction = front_direction_of(obj).facing_multiplier;
 
     u32 alliance = obj->Alliance;
@@ -30281,7 +30290,7 @@ Sub80CD26CPanel find_panel_in_front_of_closest_match(u32 row, BattleObject *obj)
 
     Sub80CD26CPanel panel = {match.position + front_direction, match.filterArg1};
 
-    if (call_object_getPanelParameters_sub_80CD26C(panel.x, panel.y) & SUB_80CD26C_PANEL_BLOCK_FLAG) {
+    if (call_object_getPanelParameters_sub_80CD26C(panel.x, panel.y, checked_index) & SUB_80CD26C_PANEL_BLOCK_FLAG) {
         panel.x = 0;
     }
 
@@ -30293,7 +30302,7 @@ Sub80CD26CPanel find_panel_in_front_of_closest_match(u32 row, BattleObject *obj)
 Next battleObject_findPanelInFrontOfMatch_80CD26C(void) {
     u32 saved_row = R1;
     u32 saved_r4 = R4;
-    R0 = find_panel_in_front_of_closest_match(saved_row, G(BattleObject, R5)).x;
+    R0 = find_panel_in_front_of_closest_match(saved_row, G(BattleObject, R5), &R3).x;
     R1 = saved_row;
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -34105,6 +34114,8 @@ enum {
 
 enum { PANEL_LIST_SIZE_battle_clearPanelsOfAlliance = 0x38 }; /* bytes the original keeps on the stack for it */
 
+enum { PANEL_EFFECT_SOUND = 0xA5 };
+
 /* Fetch the panels matching the filter for the object's alliance and spawn the panel effect (with sound)
  * on each of them, last to first. panelList receives one packed byte per matching panel.
  * The three out-values follow the original's leftovers: the match count, zero and the excluded flags after
@@ -34128,6 +34139,7 @@ void clear_panels_of_alliance(BattleObject *object, u32 *countOrPanelX, u32 *zer
         *countOrPanelX = panelX;
         *zeroOrPanelY = panelY;
         spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(panelX, panelY);
+        *countOrPanelX = PANEL_EFFECT_SOUND;
     }
 }
 
@@ -41793,10 +41805,13 @@ Next battle_sweepFireHitForward_80CFE08(void) {
 
 /* ── battle_spawnObject5bOnFlaggedPanels ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+PanelQuery query_panel(u32 panelX, u32 panelY);
 /* generated wrapper: object_getPanelParameters calls its typed function find_panel_parameters directly (C values, no guest registers) */
-static inline u32 call_object_getPanelParameters_battle_spawnObject5bOnFlaggedPanels(u32 object, u32 extra) {
-    return find_panel_parameters(object, extra).flags;
+static inline u32 call_object_getPanelParameters_battle_spawnObject5bOnFlaggedPanels(u32 object, u32 extra,
+                                                                                     u32 *checked_index) {
+    PanelQuery panel_query = query_panel(object, extra);
+    *checked_index = panel_query.checkedIndex;
+    return panel_query.lookup.flags;
 }
 
 typedef struct {
@@ -41821,15 +41836,18 @@ enum { FIRST_PANEL_Y = 1, LAST_PANEL_Y = 3 };
 
 /* Walk the three panel rows of column checkX. Returns how many were spawned. *r1_out receives what the
  * original leaves in r1 after the last row: the flag mask if that row was skipped, or
- * battle_spawnObject5b's r1 if it spawned. */
-u32 spawn_object5b_on_flagged_panels(u32 checkX, u32 spawnX, u32 arg2, u32 arg3, u32 arg4, BattleObject *object,
-                                     u32 arg6, u32 *r1_out) {
+ * battle_spawnObject5b's r1 if it spawned.
+ * checked_index is set from the last find_panel_parameters call; it stays as it is when there is none. */
+u32 spawn_object5b_on_flagged_panels_with_checked_index(u32 checkX, u32 spawnX, u32 arg2, u32 arg3, u32 arg4,
+                                                        BattleObject *object, u32 arg6, u32 *r1_out,
+                                                        u32 *checked_index) {
     u32 alliance = object->Alliance;
     u32 panelFlagMask = off_80CFEB8[alliance];
     u32 spawnCount = 0;
 
     for (s32 panelY = FIRST_PANEL_Y; panelY <= LAST_PANEL_Y; panelY++) {
-        u32 panelFlags = call_object_getPanelParameters_battle_spawnObject5bOnFlaggedPanels(checkX, panelY);
+        u32 panelFlags =
+            call_object_getPanelParameters_battle_spawnObject5bOnFlaggedPanels(checkX, panelY, checked_index);
 
         if (panelFlags & panelFlagMask) {
             call_battle_spawnObject5b_result spawned =
@@ -41845,11 +41863,19 @@ u32 spawn_object5b_on_flagged_panels(u32 checkX, u32 spawnX, u32 arg2, u32 arg3,
     return spawnCount;
 }
 
+/* The same for callers that do not need checked_index. */
+u32 spawn_object5b_on_flagged_panels(u32 checkX, u32 spawnX, u32 arg2, u32 arg3, u32 arg4, BattleObject *object,
+                                     u32 arg6, u32 *r1_out) {
+    u32 checked_index = 0;
+    return spawn_object5b_on_flagged_panels_with_checked_index(checkX, spawnX, arg2, arg3, arg4, object, arg6, r1_out,
+                                                               &checked_index);
+}
+
 /* battle_spawnObject5bOnFlaggedPanels(r0 = column to check, r1 = column to spawn at,
  * r2, r3, r4, r6 = spawn parameters, r5 = battle object) -> r0 = number spawned */
 Next battle_spawnObject5bOnFlaggedPanels(void) {
     u32 lastR1;
-    R0 = spawn_object5b_on_flagged_panels(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, &lastR1);
+    R0 = spawn_object5b_on_flagged_panels_with_checked_index(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, &lastR1, &R3);
     R1 = lastR1;
     RETURN_TO_CALLER();
 }
@@ -56626,7 +56652,7 @@ Next riskyHoneyObject_update_0x0_80D31EC(void) {
 }
 
 /* ── riskyHoneyObject_update_0x4_80D3240 ── */
-void risky_honey_find_target(BattleObject *obj);
+u32 find_target_and_follow(BattleObject *obj);
 u32 risky_honey_follow_and_tick(BattleObject *obj);
 
 /* Phases of the Risky Honey object; CurPhase holds them as byte offsets. */
@@ -56637,7 +56663,7 @@ enum { PHASE_FIND_TARGET = 0, PHASE_FOLLOW_TARGET = 4 };
 void update_risky_honey_phase(BattleObject *object, u32 *follow_result) {
     switch (object->CurPhase) {
     case PHASE_FIND_TARGET:
-        risky_honey_find_target(object);
+        *follow_result = find_target_and_follow(object);
         break;
     case PHASE_FOLLOW_TARGET:
         *follow_result = risky_honey_follow_and_tick(object);
@@ -56655,57 +56681,30 @@ Next riskyHoneyObject_update_0x4_80D3240(void) {
 }
 
 /* ── riskyHoneyObject_update_0x4_0x0_80D325C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3, r4, r6;
-} call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_riskyHoneyObject_update_0x4_0x0_80D325C;
-/* register form: generated wrapper: ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 has no typed C interface yet */
-static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_riskyHoneyObject_update_0x4_0x0_80D325C
-call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_riskyHoneyObject_update_0x4_0x0_80D325C(u32 r0, u32 r1,
-                                                                                                         u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486);
-    return (
-        call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_riskyHoneyObject_update_0x4_0x0_80D325C){
-        R0, R3, R4, R6};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6;
-    bool z, n, c, v;
-} call_riskyHoneyObject_update_0x4_0x4_80D3278_result;
-/* register form: generated wrapper: riskyHoneyObject_update_0x4_0x4_80D3278 has no typed C interface yet */
-static inline call_riskyHoneyObject_update_0x4_0x4_80D3278_result call_riskyHoneyObject_update_0x4_0x4_80D3278(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(riskyHoneyObject_update_0x4_0x4_80D3278);
-    return (call_riskyHoneyObject_update_0x4_0x4_80D3278_result){
-        R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
+u32 risky_honey_follow_and_tick(BattleObject *obj);
 
 /* Look for an actor with collision on the object's panel and remember it, then
- * move on to the next phase and run its update in the same frame. */
-void risky_honey_find_target(BattleObject *obj) {
-    u32 panel_x = obj->PanelX;
-    u32 panel_y = obj->PanelY;
-    u32 alliance = obj->Alliance;
-    u32 target =
-        call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_riskyHoneyObject_update_0x4_0x0_80D325C(
-            panel_x, panel_y, alliance)
-            .r0;
+ * move on to the next phase and run its update in the same frame.
+ * Returns what the next phase's update returns. */
+u32 find_target_and_follow(BattleObject *obj) {
+    PanelActorSearch found = find_actor_with_collision_on_panel(obj->PanelX, obj->PanelY, obj->Alliance);
 
-    obj->ExtraWord68 = target;
+    obj->ExtraWord68 = (u32)(uintptr_t)found.actor;
     obj->Timer2 = BATTLE_OBJ_TIMER2_CHECK_STEP;
     /* phase 4, with its "initialized" byte cleared */
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 
-    call_riskyHoneyObject_update_0x4_0x4_80D3278((uintptr_t)obj);
+    return risky_honey_follow_and_tick(obj);
 }
 
-/* riskyHoneyObject_update_0x4_0x0_80D325C(r5 = battle object) */
+void risky_honey_find_target(BattleObject *obj) {
+    find_target_and_follow(obj);
+}
+
+/* riskyHoneyObject_update_0x4_0x0_80D325C(r5 = battle object) -> r1 */
 Next riskyHoneyObject_update_0x4_0x0_80D325C(void) {
-    risky_honey_find_target(G(BattleObject, R5));
+    R1 = find_target_and_follow(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -71829,10 +71828,11 @@ static inline u32 call_object_getFrontDirection_sub_80D66E2(BattleObject *obj) {
     return front_direction_of(obj).facing_multiplier;
 }
 
-OtherAlliancePanels count_column_panels_of_other_alliance(u32 panel_x, u32 alliance);
+OtherAlliancePanels scan_column_panels(u32 panel_x, u32 alliance, u32 *checked_index);
 /* generated wrapper: battle_countAdjacentPanelsOfOtherAlliance_800D5F0 calls its typed function count_column_panels_of_other_alliance directly (C values, no guest registers) */
-static inline u32 call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(u32 panel_x, u32 alliance) {
-    return count_column_panels_of_other_alliance(panel_x, alliance).count;
+static inline u32 call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(u32 panel_x, u32 alliance,
+                                                                         u32 *checked_index) {
+    return scan_column_panels(panel_x, alliance, checked_index).count;
 }
 
 PanelOnGrid panel_on_grid(u32 column, u32 row);
@@ -71872,8 +71872,9 @@ static inline void call_object_snapToPanelRaised_sub_80D66E2(BattleObject *r5) {
  *
  * register form: object_getPanelsInColumnFiltered writes its panel list to a buffer on the
  * guest stack (address in r7), and the target column/row are kept next to it; the flags
- * differ per path and C/V on a successful step are the ones object_snapToPanelRaised left. */
-u32 step_along_row(BattleObject *obj) {
+ * differ per path and C/V on a successful step are the ones object_snapToPanelRaised left.
+ * checked_index is set from the last count_column_panels_of_other_alliance call; it stays as it is when there is none. */
+u32 step_along_row_with_checked_index(BattleObject *obj, u32 *checked_index) {
     if (LD8((u32)(uintptr_t)obj + oBattleObject_PhaseInitialized) == 0) {
         ST16((u32)(uintptr_t)obj + oBattleObject_Timer, LD8((u32)(uintptr_t)obj + oBattleObject_Param1));
         ST8((u32)(uintptr_t)obj + oBattleObject_PhaseInitialized, 4);
@@ -71901,7 +71902,7 @@ u32 step_along_row(BattleObject *obj) {
     if (front != velocity) {
         u32 next_x = LD8((u32)(uintptr_t)obj + oBattleObject_PanelX) + velocity;
         u32 alliance = LD8((u32)(uintptr_t)obj + oBattleObject_Alliance);
-        can_step = call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(next_x, alliance) != 0;
+        can_step = call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(next_x, alliance, checked_index) != 0;
     }
 
     if (can_step) {
@@ -71950,9 +71951,15 @@ u32 step_along_row(BattleObject *obj) {
     return result;
 }
 
+/* The same for callers that do not need checked_index. */
+u32 step_along_row(BattleObject *obj) {
+    u32 checked_index = 0;
+    return step_along_row_with_checked_index(obj, &checked_index);
+}
+
 /* battleObject_stepColumnsAndTurn_80D66E2(r5 = battle object) -> r0, flags */
 Next battleObject_stepColumnsAndTurn_80D66E2(void) {
-    R0 = step_along_row(G(BattleObject, R5));
+    R0 = step_along_row_with_checked_index(G(BattleObject, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -101948,7 +101955,8 @@ Next loc_80DC562(void) {
 
 /* ── battleObject_spawnDimmingRegionThenDestroy_80DC588 ── */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-DimmingRegionResult spawn_own_panel_dimming_region(BattleObject *object, BattleObject *object_addr);
+DimmingRegionResult spawn_own_panel_dimming_region_with_element_value(BattleObject *object, BattleObject *object_addr,
+                                                                      u32 *element_value);
 
 enum {
     PHASE_WAIT = 4,
@@ -101975,9 +101983,11 @@ void compare_operands_for(bool carry, bool overflow, ObjectUpdateResult_sub_80DC
 
 /* First frame: spawn the dimming region on the object's panel, play its sound and start the timer.
  * Later frames: count the timer down and destroy the object when it runs out.
- * object_addr is the object's address for the calls; object is the same object. */
-ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(BattleObject *object_addr, BattleObject *object,
-                                                               u32 spawn_aux1, u32 spawn_aux2) {
+ * object_addr is the object's address for the calls; object is the same object.
+ * element_value is set from the last spawn_own_panel_dimming_region call; it stays as it is when there is none. */
+ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588_with_element_value(BattleObject *object_addr,
+                                                                                  BattleObject *object, u32 spawn_aux1,
+                                                                                  u32 spawn_aux2, u32 *element_value) {
     ObjectUpdateResult_sub_80DC588 result;
 
     result.spawn_aux1 = spawn_aux1;
@@ -101986,7 +101996,8 @@ ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(BattleObject *obj
     if (object->CurPhase == 0) {
         object->CurPhase = PHASE_WAIT;
 
-        DimmingRegionResult region = spawn_own_panel_dimming_region(object, object_addr);
+        DimmingRegionResult region =
+            spawn_own_panel_dimming_region_with_element_value(object, object_addr, element_value);
         result.spawn_aux1 = region.aux1;
         result.spawn_aux2 = region.aux2;
 
@@ -102016,11 +102027,19 @@ ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(BattleObject *obj
     return result;
 }
 
+/* The same for callers that do not need element_value. */
+ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(BattleObject *object_addr, BattleObject *object,
+                                                               u32 spawn_aux1, u32 spawn_aux2) {
+    u32 element_value = 0;
+    return update_timed_object_sub_80DC588_with_element_value(object_addr, object, spawn_aux1, spawn_aux2,
+                                                              &element_value);
+}
+
 /* battleObject_spawnDimmingRegionThenDestroy_80DC588(r5 = battle object) */
 Next battleObject_spawnDimmingRegionThenDestroy_80DC588(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
     ObjectUpdateResult_sub_80DC588 result =
-        update_timed_object_sub_80DC588(G(BattleObject, R5), G(BattleObject, R5), R1, R2);
+        update_timed_object_sub_80DC588_with_element_value(G(BattleObject, R5), G(BattleObject, R5), R1, R2, &R3);
     R0 = result.result_value;
     R1 = result.spawn_aux1, R2 = result.spawn_aux2;
     R4 = savedR4, R6 = savedR6, R7 = savedR7;
@@ -102072,23 +102091,34 @@ Next battle_spawnElementPanelObject(void) {
 }
 
 /* ── battleObject_spawnDimmingRegionOnPanel_80DC5DA ── */
-DimmingRegionResult spawn_dimming_region(u32 spawn_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4,
-                                         BattleObject *spawn_arg5, u32 spawn_arg6, u32 spawn_arg7);
+DimmingRegionSpawn spawn_and_flag_region(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params,
+                                         BattleObject *template_obj, u32 damage, u32 region_colors);
 
 /* Collision parameters passed to the dimming region spawner. */
 #define DIMMING_REGION_PARAMS 0x0A050401
 
 /* Spawn a dimming-attack collision region on the object's own panel,
  * carrying the object's element and damage. object_addr is the object's
- * guest address, which the spawner records as the region's owner. */
-DimmingRegionResult spawn_own_panel_dimming_region(BattleObject *object, BattleObject *object_addr) {
+ * guest address, which the spawner records as the region's owner.
+ * element_value is set from the last spawn_dimming_region call. */
+DimmingRegionResult spawn_own_panel_dimming_region_with_element_value(BattleObject *object, BattleObject *object_addr,
+                                                                      u32 *element_value) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     u32 element = object->Element;
     /* damage word, including the stamina-damage/counter-disabler bits */
     u32 damage = object->DamageAndStaminaDamageCounterDisabler;
 
-    return spawn_dimming_region(panelX, panelY, element, 0, DIMMING_REGION_PARAMS, object_addr, damage, 1);
+    DimmingRegionSpawn region_spawn =
+        spawn_and_flag_region(panelX, panelY, element, 0, DIMMING_REGION_PARAMS, object_addr, damage, 1);
+    *element_value = region_spawn.element;
+    return region_spawn.region_result;
+}
+
+/* The same for callers that do not need element_value. */
+DimmingRegionResult spawn_own_panel_dimming_region(BattleObject *object, BattleObject *object_addr) {
+    u32 element_value = 0;
+    return spawn_own_panel_dimming_region_with_element_value(object, object_addr, &element_value);
 }
 
 /* battleObject_spawnDimmingRegionOnPanel_80DC5DA(r5 = battle object); r1 and r2 are what the spawner returns,
@@ -102096,7 +102126,8 @@ DimmingRegionResult spawn_own_panel_dimming_region(BattleObject *object, BattleO
 Next battleObject_spawnDimmingRegionOnPanel_80DC5DA(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
     R3 = 0;
-    DimmingRegionResult result = spawn_own_panel_dimming_region(G(BattleObject, R5), G(BattleObject, R5));
+    DimmingRegionResult result =
+        spawn_own_panel_dimming_region_with_element_value(G(BattleObject, R5), G(BattleObject, R5), &R3);
     R1 = result.aux1;
     R2 = result.aux2;
     R4 = savedR4, R6 = savedR6, R7 = savedR7;

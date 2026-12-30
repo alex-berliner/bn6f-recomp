@@ -149,3 +149,95 @@ def test_names_of_registers_are_refused() -> None:
     new = "u32 step(u32 carried_value, u32 timer) {\n    return carried_value + timer;\n}\nNext Step(void) {\n    u32 saved_r4 = R4;\n}\n"
     assert mt.register_names(new, "") == ["carried_value"]
     assert mt.register_names(new, "u32 step(u32 carried_value);") == []
+
+
+CALLEE = """/* ── callee ── */
+typedef struct {
+    u32 released;
+    u32 checkedIndex;
+} ReleaseOutcome;
+
+static ReleaseOutcome release_panel(u32 x) {
+    return (ReleaseOutcome){x, x + 1};
+}
+
+u32 remove_reserve(u32 x) {
+    return release_panel(x).released;
+}
+
+Next callee(void) {
+    ReleaseOutcome outcome = release_panel(R0);
+    R0 = outcome.released;
+    R3 = outcome.checkedIndex;
+    RETURN_TO_CALLER();
+}
+"""
+CALLER = """/* ── caller ── */
+void leave_panel(u32 x) {
+    remove_reserve(x);%s
+}
+
+Next caller(void) {
+    leave_panel(R0);
+    RETURN_TO_CALLER();
+}
+"""
+
+
+@pytest.fixture
+def two_parts(monkeypatch):
+    """A tree of CALLEE and CALLER, and contracts in which both have r3 as an output. Returns a function that sets the end of CALLER's body."""
+    import adapters
+    import carry_up
+    import contract_outputs
+    import farm
+    tree = object.__new__(carry_up.Tree)
+    tree.text, tree.home, tree.defined, tree.owner, tree.adapters, tree.changed, tree.called_now, tree.callees = {}, {}, {}, {}, {}, set(), {}, {}
+
+    def put(name: str, text: str) -> None:
+        tree.index(name, text)
+        entry = tree.defined[name][name]
+        tree.adapters[name] = adapters.read(name, text[entry.open:entry.end])
+
+    put("callee", CALLEE)
+    monkeypatch.setattr(mt, "carry_tree", lambda: tree)
+    monkeypatch.setattr(contract_outputs, "may_change", lambda name: {"r0", "r2", "r3"} if name == "callee" else set())
+    monkeypatch.setattr(farm, "find_lifted", lambda name: ("lifted", None))
+    monkeypatch.setattr(farm, "contract_of", lambda lifted: {"outputs": ["r3", "r5"], "preserved": ["r5"]})
+    return lambda end: put("caller", CALLER % end)
+
+
+def test_the_prompt_lists_the_callers_and_their_registers(two_parts) -> None:
+    two_parts("")
+    assert mt.caller_needs("callee") == {"caller": ["r3"]}
+    note = mt.needs_note("callee")
+    assert "- caller (calls remove_reserve): r3" in note and "must return what r3 holds at the end" in note
+
+
+def test_a_caller_that_writes_the_register_itself_needs_nothing(two_parts, monkeypatch) -> None:
+    two_parts("")
+    mt.carry_tree().adapters["caller"].out["R3"] = "result.index"
+    assert mt.needs_note("callee") == ""
+    mt.carry_tree().adapters["caller"].out["R3"] = "left_r3"            # a pointer: some path may leave the call's value
+    assert mt.caller_needs("callee") == {"caller": ["r3"]}
+
+
+def test_a_register_the_stored_rewrite_does_not_write_is_reported(two_parts, monkeypatch, tmp_path: Path) -> None:
+    import unwrap
+    two_parts("")
+    monkeypatch.setattr(unwrap, "header_names", lambda: {"u32"})
+    monkeypatch.setattr(mt, "STORE", tmp_path)
+    monkeypatch.setattr(mt.farm, "finished", lambda name, code: code)
+    monkeypatch.setattr(type(mt.carry_tree()), "with_part", lambda self, name, code: self)
+    (tmp_path / "callee").mkdir()
+    (tmp_path / "callee/code.c").write_text(CALLEE)
+    assert mt.uncarried("callee", ["r3"]) == []
+    assert mt.uncarried("callee", ["r2"]) == ["remove_reserve r2: the adapter does not write it"]
+
+
+def test_a_name_without_an_old_part_stops_a_take_out_before_anything_changes(monkeypatch, tmp_path: Path) -> None:
+    import carry_up
+    monkeypatch.setattr(mt, "STORE", tmp_path)
+    monkeypatch.setattr(carry_up, "undo", lambda gone: pytest.fail("it changed the callers"))
+    with pytest.raises(SystemExit, match="never installed"):
+        mt.take_out({"callee": "a test"})

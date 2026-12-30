@@ -47,7 +47,7 @@ FlagSumResult sum_flag_counts_and_store(u32 last_flag_address);
 
 /* Reset the story event block and set event flag 700, then total the three flag groups and store the sum.
  * The address of the flag byte just set is handed on to the summing step. */
-static FlagSumResult init_state_and_sum_flag_groups(void) {
+FlagSumResult init_state_and_sum_flag_groups(void) {
     EventFlagByte flag = reset_event_block_and_set_flag();
     return sum_flag_counts_and_store(flag.address);
 }
@@ -722,10 +722,10 @@ Next battle_canBeastOut_8141AD2(void) {
 }
 
 /* ── beast_spawnObjectsAndSetup_8141F7C ── */
-void run_both_steps(void);
+FlagSumResult init_state_and_sum_flag_groups(void);
 /* generated wrapper: story_initStateAndSumFlagGroups_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
-static inline void call_sub_814189A(void) {
-    run_both_steps();
+static inline void call_sub_814189A(u32 *first_count) {
+    *first_count = init_state_and_sum_flag_groups().first_count;
 }
 
 u32 map_group_id_base(u32 local_index);
@@ -753,7 +753,8 @@ u32 find_enemy_index_for_map_group(void);
 EventFlagByte story_flag_test(u32 flag);
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 void store_spawn_coords(u8 x, u8 y);
-u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 u32 set_jack_out_lock_state(u8 lock_state);
@@ -777,8 +778,9 @@ static bool is_flag_set(EventFlagByte flag) {
 /* Battle-object setup for the beast room. Clears the saved buffer when the
  * stored spawn data no longer matches, spawns map objects for every group whose
  * flag is clear, then runs the one-off cutscene and elevator hooks.
- * Returns the result of clearing EVENT_700 at the end. */
-static EventFlagByte beast_spawnObjectsAndSetup(u32 map_script_state) {
+ * Returns the result of clearing EVENT_700 at the end.
+ * first_count is set by the last of these calls: spawn_objects_from_list, run_both_steps; it stays as it is when there is none. */
+static EventFlagByte beast_spawnObjectsAndSetup(u32 map_script_state, u32 *first_count) {
     GameState *spawn_data = eToolkit.GameStatePtr;
     u32 map_group = spawn_data->MapGroup;
     u32 last_map_group = spawn_data->LastMapGroup;
@@ -789,7 +791,7 @@ static EventFlagByte beast_spawnObjectsAndSetup(u32 map_script_state) {
     bool event700_set = is_flag_set(story_flag_test_from_immediate(EVENT_700_HIGH, EVENT_700_LOW));
     if (event700_set || map_group != last_map_group || map_number_offset != last_map_number_offset) {
         zero_fill_by_word(A_unk_2000BE0, ZERO_FILL_BEAST_OBJECT_BUFFER);
-        call_sub_814189A();
+        call_sub_814189A(first_count);
     }
 
     /* Spawn an overworld object for each map group whose flag is clear. The
@@ -808,7 +810,7 @@ static EventFlagByte beast_spawnObjectsAndSetup(u32 map_script_state) {
     u8 coord = dword_8142044[find_enemy_index_for_map_group()];
     store_spawn_coords(coord, BEAST_SPAWN_COORD_Y);
     Rec_spawner_entry *object_list = off_8141B24[find_enemy_index_for_map_group()];
-    spawn_objects_from_list(object_list, map_script_state);
+    *first_count = spawn_listed_objects(object_list, map_script_state, *first_count, 0).last_y_or_neighbor;
 
     /* One-off cutscene, gated by EVENT_702. */
     if (is_flag_set(story_flag_test_from_immediate(EVENT_702_HIGH, EVENT_702_LOW))) {
@@ -829,7 +831,7 @@ static EventFlagByte beast_spawnObjectsAndSetup(u32 map_script_state) {
  * the callees can overwrite them, so save them first and restore them after. */
 Next beast_spawnObjectsAndSetup_8141F7C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    EventFlagByte cleared = beast_spawnObjectsAndSetup(R5);
+    EventFlagByte cleared = beast_spawnObjectsAndSetup(R5, &R2);
     R1 = cleared.mask;
     R3 = cleared.address;
     R4 = saved_r4, R5 = saved_r5;
@@ -3551,8 +3553,8 @@ EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 u32 try_spawn_cybercrow(void);
-void crow_lesson_check_crow_collisions(void);
-u32 coord_interaction_allowed(void);
+void crow_lesson_check_crow_collisions_with_hypot_fixed12_value(u32 *hypot_fixed12_value);
+CoordInteractionCheck check_coord_interaction(u32 stride);
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
 FlagCount count_flags_from_first_id(u32 *last_flag_address);
 
@@ -3636,20 +3638,23 @@ static void crow_lesson_when_962_clear(void) {
 
 /* EVENT_962 is set. If EVENT_963 is also set, run the crow cutscene when the
  * coordinate interaction check returns zero, then clear the flags. Otherwise set EVENT_963. */
-static void crow_lesson_when_962_set(void) {
+static void crow_lesson_when_962_set(u32 *stride) {
     EventFlagByte flag = story_flag_test_from_immediate(EVENT_FLAG_GROUP, EVENT_963_ID);
     if ((flag.value & flag.mask) == 0) {
         story_flag_set_from_immediate(EVENT_FLAG_GROUP, EVENT_963_ID);
         return;
     }
-    if (coord_interaction_allowed() == 0) {
+    CoordInteractionCheck interaction_check = check_coord_interaction(*stride);
+    *stride = interaction_check.stride;
+    if (interaction_check.allowed == 0) {
         start_cutscene_StartCutscene(A_byte_808C2F0, 0);
         call_ow_crowLessonSubtractCounter(1);
     }
     crow_lesson_clear_flags();
 }
 
-static CrowLessonLeftovers crow_lesson_interaction(void) {
+/* stride is set by the last of these calls: crow_lesson_check_crow_collisions, coord_interaction_allowed; it stays as it is when there is none. */
+static CrowLessonLeftovers crow_lesson_interaction(u32 *stride) {
     /* Stop unless the player may advance and the text flag is still clear. */
     if (call_check_playerCanAdvanceForward_8034C36_ow_crowLessonInteraction()) {
         return crow_lesson_clear_flags();
@@ -3661,11 +3666,11 @@ static CrowLessonLeftovers crow_lesson_interaction(void) {
     }
 
     try_spawn_cybercrow();
-    crow_lesson_check_crow_collisions();
+    crow_lesson_check_crow_collisions_with_hypot_fixed12_value(stride);
 
     EventFlagByte stage_flag = story_flag_test_from_immediate(EVENT_FLAG_GROUP, EVENT_962_ID);
     if ((stage_flag.value & stage_flag.mask) != 0) {
-        crow_lesson_when_962_set();
+        crow_lesson_when_962_set(stride);
     } else {
         crow_lesson_when_962_clear();
     }
@@ -3684,7 +3689,7 @@ static CrowLessonLeftovers crow_lesson_interaction(void) {
 
 Next ow_crowLessonInteraction(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7, returnAddress = LR;
-    CrowLessonLeftovers leftovers = crow_lesson_interaction();
+    CrowLessonLeftovers leftovers = crow_lesson_interaction(&R2);
     R1 = leftovers.flag_mask_or_total;
     R3 = leftovers.flag_address;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
@@ -4090,7 +4095,8 @@ Next ow_cybercrowRearmRandomCountdown_8143220(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 hypot_fixed12(s32 x, s32 y);
 /* generated wrapper: calc_hypotFixed12 calls its typed function hypot_fixed12 directly (C values, no guest registers) */
-static inline u32 call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(u32 r0, u32 r1) {
+static inline u32 call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(u32 r0, u32 r1, u32 *hypot_fixed12_value) {
+    *hypot_fixed12_value = ((s32)((s32)r1)) >> 12;
     return hypot_fixed12((s32)r0, (s32)r1);
 }
 
@@ -4118,8 +4124,9 @@ enum {
 /* For each active crow, look at the later records. The first active crow
  * within CROW_HIT_DISTANCE sets the record state of the earlier crow, and
  * the scan then moves on to the next earlier crow. The inner loop tests its
- * bound after the body, so the last crow also checks the record past the end. */
-void crow_lesson_check_crow_collisions(void) {
+ * bound after the body, so the last crow also checks the record past the end.
+ * hypot_fixed12_value is set from the last hypot_fixed12 call; it stays as it is when there is none. */
+void crow_lesson_check_crow_collisions_with_hypot_fixed12_value(u32 *hypot_fixed12_value) {
     CrowLessonRecord *records = (CrowLessonRecord *)byte_2000D20;
 
     for (u32 crow = 0; crow < CROW_RECORD_COUNT; crow++) {
@@ -4132,7 +4139,7 @@ void crow_lesson_check_crow_collisions(void) {
             if (records[other].Active != 0) {
                 u32 dx = records[other].X - records[crow].X;
                 u32 dy = records[other].Y - records[crow].Y;
-                s32 distance = call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(dx, dy);
+                s32 distance = call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(dx, dy, hypot_fixed12_value);
 
                 if (distance < CROW_HIT_DISTANCE) {
                     call_ow_cybercrowSetCrowRecordState(crow, CROW_STATE_COLLIDED);
@@ -4144,9 +4151,15 @@ void crow_lesson_check_crow_collisions(void) {
     }
 }
 
+/* The same for callers that do not need hypot_fixed12_value. */
+void crow_lesson_check_crow_collisions(void) {
+    u32 hypot_fixed12_value = 0;
+    crow_lesson_check_crow_collisions_with_hypot_fixed12_value(&hypot_fixed12_value);
+}
+
 /* Adapter: the collision check takes no arguments and computes no result of its own. */
 Next ow_crowLessonCheckCrowCollisions(void) {
-    crow_lesson_check_crow_collisions();
+    crow_lesson_check_crow_collisions_with_hypot_fixed12_value(&R2);
     RETURN_TO_CALLER();
 }
 
@@ -4739,7 +4752,7 @@ MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 void store_groundman_state_word(u32 state_word);
 u32 save_groundman_minigame_data(u32 r2_on_entry);
-void switch_groundman_npc_list(void);
+u32 load_groundman_npcs(u32 entry_script, u32 free_context_a, u32 free_context_b, u32 free_context_c);
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
 u32 set_cutscene_active_head(void);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -4764,9 +4777,11 @@ typedef struct {
     bool ranFullTick;   /* false when the map's flag stopped the tick */
 } GroundmanTickResult;
 
-static GroundmanTickResult groundman_minigame_tick(void) {
+/* remaining_value is set by the last of these calls: set_event_flag_range_from_immediate, save_groundman_minigame_data, switch_groundman_npc_list. */
+static GroundmanTickResult groundman_minigame_tick(u32 *remaining_value) {
     SetFlagRangeResult range =
         set_event_flag_range_from_immediate(EVENT_1670 >> 8, EVENT_1670 & 0xFF, LAYOUT_FLAG_COUNT);
+    *remaining_value = range.remaining;
 
     EventFlagByte mapFlag = story_flag_test(lookup_groundman_minigame_map().map_id);
     if ((mapFlag.value & mapFlag.mask) != 0) {
@@ -4808,8 +4823,8 @@ static GroundmanTickResult groundman_minigame_tick(void) {
 
     /* The layout terminator also holds the map's minigame state. */
     store_groundman_state_word(entry->minigameState);
-    save_groundman_minigame_data(progressWord);
-    switch_groundman_npc_list();
+    *remaining_value = save_groundman_minigame_data(progressWord);
+    *remaining_value = load_groundman_npcs(*remaining_value, 0, 0, 0);
 
     /* Play the pending cutscene once. */
     EventFlagByte cutsceneFlag = story_flag_test_from_immediate(EVENT_D36 >> 8, EVENT_D36 & 0xFF);
@@ -4828,7 +4843,7 @@ static GroundmanTickResult groundman_minigame_tick(void) {
 
 Next ow_groundmanMinigameTick(void) {
     u32 saved[] = {R4, R5, R6, R7};
-    GroundmanTickResult result = groundman_minigame_tick();
+    GroundmanTickResult result = groundman_minigame_tick(&R2);
     u32 counter[] = {result.rangeRemaining, R2}; /* a full tick keeps what its calls left */
     R1 = result.flagMask, R2 = counter[result.ranFullTick], R3 = result.flagAddress;
     R4 = saved[0], R5 = saved[1], R6 = saved[2], R7 = saved[3];
@@ -4885,17 +4900,21 @@ static inline void call_SetEventFlagFromImmediate_ow_groundmanStartCutscene(u32 
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-u32 coord_interaction_allowed(void);
+CoordInteractionCheck check_coord_interaction(u32 stride);
 /* generated wrapper: ow_checkCoordInteractionAllowed_80357AE calls its typed function coord_interaction_allowed directly (C values, no guest registers) */
-static inline bool call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene(void) {
-    u32 result = coord_interaction_allowed();
+static inline bool call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene(u32 *player_z) {
+    CoordInteractionCheck interaction_check = check_coord_interaction(*player_z);
+    *player_z = interaction_check.stride;
+    u32 result = interaction_check.allowed;
     return result == 0;
 }
 
-u32 pick_tile_toward_object(void);
+FacingTile pick_facing_tile(void);
 /* generated wrapper: ow_groundmanMinigameGetFacingGridCell_8143DEA calls its typed function pick_tile_toward_object directly (C values, no guest registers) */
-static inline u32 call_sub_8143DEA(void) {
-    return pick_tile_toward_object();
+static inline u32 call_sub_8143DEA(u32 *player_z) {
+    FacingTile facing_tile = pick_facing_tile();
+    *player_z = facing_tile.scaledOffset;
+    return facing_tile.tile;
 }
 
 typedef struct {
@@ -4909,10 +4928,12 @@ static inline call_groundmanMinigameFindActiveEntry_result call_groundmanMinigam
     return (call_groundmanMinigameFindActiveEntry_result){R5, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-u32 groundman_player_grid_index(void);
+GroundmanPlayerCell groundman_find_player_cell(void);
 /* generated wrapper: groundmanMinigameGetPlayerGridIndex calls its typed function groundman_player_grid_index directly (C values, no guest registers) */
-static inline u32 call_groundmanMinigameGetPlayerGridIndex(void) {
-    return groundman_player_grid_index();
+static inline u32 call_groundmanMinigameGetPlayerGridIndex(u32 *player_z) {
+    GroundmanPlayerCell player_cell = groundman_find_player_cell();
+    *player_z = player_cell.player_z;
+    return player_cell.grid_index;
 }
 
 u32 groundman_minigame_flag_clear(u32 key);
@@ -4994,11 +5015,11 @@ static bool groundman_map_flag_is_set(void) {
 
 /* Coordinate interaction: starts the dialogue or start cutscene when the player is
  * in range. Always clears the scratch flags afterwards. */
-static void groundman_coord_interaction(void) {
-    if (call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene()) {
-        u32 facing_cell = call_sub_8143DEA();
+static void groundman_coord_interaction(u32 *player_z) {
+    if (call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene(player_z)) {
+        u32 facing_cell = call_sub_8143DEA(player_z);
         if (!call_groundmanMinigameFindActiveEntry(facing_cell).z) {
-            u32 player_grid_index = call_groundmanMinigameGetPlayerGridIndex();
+            u32 player_grid_index = call_groundmanMinigameGetPlayerGridIndex(player_z);
             if (call_sub_8143BB0(player_grid_index)) {
                 call_StartCutscene_ow_groundmanStartCutscene(A_groundmanMinigameDialogueCutscene_8092DE8, 0);
             } else {
@@ -5009,7 +5030,8 @@ static void groundman_coord_interaction(void) {
     clear_scratch_flags();
 }
 
-static void groundman_start_cutscene(void) {
+/* player_z is set by the last of these calls: coord_interaction_allowed, pick_tile_toward_object, groundman_player_grid_index; it stays as it is when there is none. */
+static void groundman_start_cutscene(u32 *player_z) {
     if (call_check_playerCanAdvanceForward_8034C36_ow_groundmanStartCutscene() || groundman_map_flag_is_set()) {
         clear_scratch_flags();
         return;
@@ -5023,7 +5045,7 @@ static void groundman_start_cutscene(void) {
     } else if (!event_flag_is_set(EVENT_FLAG_D35)) {
         event_flag_set(EVENT_FLAG_D35);
     } else {
-        groundman_coord_interaction();
+        groundman_coord_interaction(player_z);
     }
 
     /* Both counts equal: play the map's end cutscene from the table. */
@@ -5047,7 +5069,7 @@ static void groundman_start_cutscene(void) {
 }
 
 Next ow_groundmanStartCutscene(void) {
-    groundman_start_cutscene();
+    groundman_start_cutscene(&R2);
     RETURN_TO_CALLER();
 }
 
@@ -5321,49 +5343,36 @@ Next ow_resetGroundmanMinigameProgress(void) {
 
 /* ── ow_switchGroundmanNpcList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 map_index, kept_d, kept_a, kept_b, kept_c;
-} call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList;
-/* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
-static inline call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList
-call_GetGroundmanMinigameMapIndex_ow_switchGroundmanNpcList(void) {
-    GUEST_CALL(GetGroundmanMinigameMapIndex);
-    return (call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList){R0, R4, R5, R6, R7};
-}
-
-/* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
-static inline void call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(npc_freeAllObjectsThenSpawnObjectsFromList);
-}
-
+u32 find_groundman_minigame_map_index(void);
+NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b,
+                            u32 free_context_c);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline void call_SetEventFlagFromImmediate_ow_switchGroundmanNpcList(u32 high, u32 low) {
-    story_flag_set_from_immediate(high, low);
-}
 
 /* Event flag 1721 is passed to SetEventFlagFromImmediate as two bytes (high, low). */
 enum { GROUNDMAN_NPC_EVENT_FLAG_HIGH = 0x17, GROUNDMAN_NPC_EVENT_FLAG_LOW = 0x21 };
 
 /* Spawn the NPC list for the current groundman minigame map, then set the event flag.
- * The values kept by GetGroundmanMinigameMapIndex are handed on to the spawn function. */
-void switch_groundman_npc_list(void) {
-    call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList map =
-        call_GetGroundmanMinigameMapIndex_ow_switchGroundmanNpcList();
-    /* Table of NPC list pointers, one per groundman minigame map */
-    u32 npc_spawn_list = (u32)(uintptr_t)off_8143C80[map.map_index];
-    call_npc_freeAllObjectsThenSpawnObjectsFromList(npc_spawn_list, map.kept_a, map.kept_b, map.kept_c);
-    call_SetEventFlagFromImmediate_ow_switchGroundmanNpcList(GROUNDMAN_NPC_EVENT_FLAG_HIGH,
-                                                             GROUNDMAN_NPC_EVENT_FLAG_LOW);
+ * The entry script and the free-context values are handed on to the list loader.
+ * Returns the script value the loader ends with. */
+u32 load_groundman_npcs(u32 entry_script, u32 free_context_a, u32 free_context_b, u32 free_context_c) {
+    u32 map_index = find_groundman_minigame_map_index();
+    /* off_8143C80: one NPC list per groundman minigame map */
+    NpcListResult npcs =
+        load_npc_list(off_8143C80[map_index], entry_script, free_context_a, free_context_b, free_context_c);
+    story_flag_set_from_immediate(GROUNDMAN_NPC_EVENT_FLAG_HIGH, GROUNDMAN_NPC_EVENT_FLAG_LOW);
+    return npcs.script;
 }
 
-/* ow_switchGroundmanNpcList: 08143C62, no arguments; outputs come from the callees. */
+/* Switch to the groundman minigame's NPC list, for callers with no script or context values to hand on. */
+void switch_groundman_npc_list(void) {
+    load_groundman_npcs(0, 0, 0, 0);
+}
+
+/* ow_switchGroundmanNpcList: 08143C62, no arguments of its own; the entry values are handed on to the list loader. */
 Next ow_switchGroundmanNpcList(void) {
-    switch_groundman_npc_list();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    R2 = load_groundman_npcs(R2, R5, R6, R7);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -5712,10 +5721,6 @@ static inline u32 call_GetOWPlayerFacingDirection_sub_8143DEA(void) {
 #define DIR_CARDINAL_BIT 1u
 
 /* The chosen tile, and the scaled offset left over from the last step or distance calculation. */
-typedef struct {
-    u32 tile;
-    u32 scaledOffset;
-} FacingTile;
 
 /* Distance from the object to a tile, with the whole-number Y offset that went into it. */
 typedef struct {
@@ -5731,7 +5736,7 @@ static TileDistance tile_distance_from_object(u32 tile, u32 objX, u32 objY) {
 }
 
 /* Choose the tile the player should move toward. */
-static FacingTile pick_facing_tile(void) {
+FacingTile pick_facing_tile(void) {
     u32 playerTile = groundman_player_grid_index();
     u32 facing = call_GetOWPlayerFacingDirection_sub_8143DEA();
 
@@ -5804,36 +5809,31 @@ Next grid_stepPackedTileCoordsInDirection(void) {
 }
 
 /* ── groundmanMinigameGetPlayerGridIndex ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 pos_x, pos_y, pos_z, object_ptr;
-} call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex
-call_ReadOWPlayerObjectCoords_groundmanMinigameGetPlayerGridIndex(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex){R0, R1, R2, R3};
-}
-
+OWPlayerCoords read_ow_player_coords(void);
 u32 groundman_minigame_pos_to_grid_index(u32 pos_x, u32 pos_y);
-/* generated wrapper: groundmanMinigamePosToGridIndex calls its typed function groundman_minigame_pos_to_grid_index directly (C values, no guest registers) */
-static inline u32 call_groundmanMinigamePosToGridIndex(u32 pos_x, u32 pos_y) {
-    return groundman_minigame_pos_to_grid_index(pos_x, pos_y);
-}
 
-/* Grid cell of the GroundMan minigame that the overworld player is standing on. */
-u32 groundman_player_grid_index(void) {
-    call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex coords =
-        call_ReadOWPlayerObjectCoords_groundmanMinigameGetPlayerGridIndex();
+/* Grid cell of the GroundMan minigame that the overworld player is standing on,
+ * along with the player's height, which the lookup does not use. */
+GroundmanPlayerCell groundman_find_player_cell(void) {
+    OWPlayerCoords coords = read_ow_player_coords();
+    GroundmanPlayerCell cell;
 
     /* the player's X and Y on the ground plane */
-    return call_groundmanMinigamePosToGridIndex(coords.pos_x, coords.pos_y);
+    cell.grid_index = groundman_minigame_pos_to_grid_index(coords.x, coords.y);
+    cell.player_z = coords.z;
+    return cell;
 }
 
-/* groundmanMinigameGetPlayerGridIndex() -> r0 = grid index
- * r2 is left as the callees leave it; r5 and r7 are untouched. */
+u32 groundman_player_grid_index(void) {
+    return groundman_find_player_cell().grid_index;
+}
+
+/* groundmanMinigameGetPlayerGridIndex() -> r0 = grid index, r2 = player Z
+ * r5 and r7 are untouched. */
 Next groundmanMinigameGetPlayerGridIndex(void) {
-    R0 = groundman_player_grid_index();
+    GroundmanPlayerCell cell = groundman_find_player_cell();
+    R0 = cell.grid_index;
+    R2 = cell.player_z;
     RETURN_TO_CALLER();
 }
 

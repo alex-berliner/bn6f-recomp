@@ -3587,49 +3587,20 @@ Next LoadGFXAnimsForMapGroup(void) {
 }
 
 /* ── npc_freeAllObjectsThenSpawnObjectsFromList ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 spawn_carry_first, spawn_carry_second, leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f,
-        leftover_g;
-} call_FreeAllObjectsOfSpecifiedTypes_result;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5,
-                                                                                             u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result){R3, R4, R6, R7, R8, R9, R10, R11, R12};
-}
+u32 free_object_types(u32 type_mask);
+npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_script, u32 anim_script, u32 position,
+                                                   u32 movement);
 
-typedef struct {
-    u32 object, script_selector, spawn_carry_first, spawn_carry_second;
-} call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result;
-/* register form: generated wrapper: npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c has no typed C interface yet */
-static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result
-call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c);
-    return (call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result){R0, R1, R3, R4};
-}
-
-#define NPC_LIST_END 0xFF
-
-/* Where the list walk ended: the list cursor, the NPC index (or the current
- * list pointer if nothing was done) and the last list entry read. */
+enum {
+    NPC_LIST_END = 0xFF, /* terminator of an NPC script list */
+};
 
 /* Switch the overworld to a new NPC script list: free every NPC object, then
- * spawn one for each script in the 0xFF-terminated list. Does nothing if the
- * list is already the current one. The three free_context values are only
- * forwarded to the object freeing routine; entry_script is returned unchanged
- * when nothing is done. */
-NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b,
-                            u32 free_context_c) {
+ * spawn one for each script in the terminated list. Does nothing if the list is
+ * already the current one; entry_script is then returned unchanged and
+ * bitfield_entry is not written. When the objects are freed, bitfield_entry
+ * gets the address in ActiveObjectBitfieldPointers where the freeing ended. */
+NpcListResult switch_npc_list(const u32 *list, u32 entry_script, u32 *bitfield_entry) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 list_address = (uintptr_t)list;
     u32 current_list = game_state->Ptr_20;
@@ -3643,20 +3614,16 @@ NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_
     }
     game_state->Ptr_20 = list_address;
 
-    call_FreeAllObjectsOfSpecifiedTypes_result freed = call_FreeAllObjectsOfSpecifiedTypes(
-        OVERWORLD_NPC_OBJECT_F, (uintptr_t)game_state, free_context_a, free_context_b, free_context_c);
+    u32 freed_slot = free_object_types(OVERWORLD_NPC_OBJECT_F);
+    u32 bitfields = A_ActiveObjectBitfieldPointers + freed_slot;
+    *bitfield_entry = bitfields;
 
-    u32 carry_first = freed.spawn_carry_first;
-    u32 carry_second = freed.spawn_carry_second;
     const u32 *entry = list;
     u32 index = 0;
     u32 script;
     while ((script = *entry) != NPC_LIST_END) {
-        call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result spawned =
-            call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(index, script, carry_first, carry_second);
-        carry_first = spawned.spawn_carry_first;
-        carry_second = spawned.spawn_carry_second;
-        index = spawned.script_selector + 1;
+        spawn_npc_with_anim_script((uintptr_t)entry, index, script, bitfields, (uintptr_t)game_state);
+        index++;
         entry++;
     }
 
@@ -3666,11 +3633,21 @@ NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_
     return result;
 }
 
+/* The list switch for C callers. The three free_context values are not needed:
+ * the object freeing routine takes only the type mask. */
+NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b,
+                            u32 free_context_c) {
+    u32 bitfield_entry;
+    return switch_npc_list(list, entry_script, &bitfield_entry);
+}
+
 /* npc_freeAllObjectsThenSpawnObjectsFromList(r0 = NPC script list) */
 Next npc_freeAllObjectsThenSpawnObjectsFromList(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    NpcListResult result = load_npc_list(G(u32, R0), R2, R5, R6, R7);
+    u32 bitfield_entry = R3;
+    NpcListResult result = switch_npc_list(G(u32, R0), R2, &bitfield_entry);
     R2 = result.script;
+    R3 = bitfield_entry;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }

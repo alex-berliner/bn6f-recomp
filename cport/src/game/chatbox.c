@@ -6515,7 +6515,7 @@ static inline void call_chatbox_setflags_3e_chatbox_8041EB0(u32 bits, Chatbox *c
     chatbox_set_flags(bits, chatbox);
 }
 
-void lock_player_for_non_npc_dialogue(void);
+u32 lock_player_for_non_npc_dialogue(void);
 
 u32 return_zero_returnZero_809E228(void);
 /* generated wrapper: returnZero_809E228 calls its typed function return_zero_returnZero_809E228 directly (C values, no guest registers) */
@@ -6529,10 +6529,10 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return get_ow_player_facing_direction();
 }
 
-void set_owPlayer_fixed_animation_select(u8 animation_select);
+EventFlagByte select_fixed_animation_and_raise_event(u8 animation_select);
 /* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select) {
-    set_owPlayer_fixed_animation_select((u8)animation_select);
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select, u32 *address) {
+    *address = select_fixed_animation_and_raise_event((u8)animation_select).address;
 }
 
 enum {
@@ -6543,12 +6543,13 @@ enum {
 
 /* One step of the chatbox text script command that locks the overworld player.
  * The first call locks the player. A later call sets the player's fixed
- * animation from the facing direction and moves the script past the command. */
-ChatboxLockStepResult chatbox_lock_player_step(Chatbox *chatbox, u32 cursor) {
+ * animation from the facing direction and moves the script past the command.
+ * address is set from the last set_owPlayer_fixed_animation_select call; it stays as it is when there is none. */
+ChatboxLockStepResult chatbox_lock_player_step(Chatbox *chatbox, u32 cursor, u32 *address) {
     call_chatbox_setflags_3e_chatbox_8041EB0(FLAGS_3E_UNK_0001, chatbox);
 
     if (chatbox->CommandState == STEP_LOCK_PLAYER) {
-        lock_player_for_non_npc_dialogue();
+        *address = lock_player_for_non_npc_dialogue();
         chatbox->CommandState = STEP_WAIT_AND_FINISH;
         return (ChatboxLockStepResult){0, cursor, true, false, false};
     }
@@ -6558,7 +6559,7 @@ ChatboxLockStepResult chatbox_lock_player_step(Chatbox *chatbox, u32 cursor) {
         return (ChatboxLockStepResult){0, cursor, false, true, false};
     }
 
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(call_GetOWPlayerFacingDirection());
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(call_GetOWPlayerFacingDirection(), address);
     chatbox->CommandState = STEP_LOCK_PLAYER;
 
     /* Carry and overflow come from advancing the script position. */
@@ -6570,7 +6571,7 @@ ChatboxLockStepResult chatbox_lock_player_step(Chatbox *chatbox, u32 cursor) {
 
 /* chatbox_8041EB0: r4 = cursor, r5 = chatbox -> r0 */
 Next chatbox_8041EB0(void) {
-    ChatboxLockStepResult res = chatbox_lock_player_step(G(Chatbox, R5), R4);
+    ChatboxLockStepResult res = chatbox_lock_player_step(G(Chatbox, R5), R4, &R3);
     R0 = res.finished;
     R4 = res.cursor;
     cpu.c = res.carry | (res.keeps_lock_flags & CARRY_FLAG());
@@ -7293,6 +7294,7 @@ static SoundCueResult play_sound_cue(u8 *script, u32 cursor, u32 sound_param, Ch
     case SOUND_CUE_MUSIC_OFF: {
         /* the music state routine also receives the handler's table word */
         ChatboxMusicOffResult music_off = chatbox_advance_cursor_chatbox_804231C(handler_address, sound_param, cursor);
+        *request_function = A_sound_tickAllMusicPlayers_814EA58 + 1;
         result.status = 1;
         result.cursor = music_off.cursor;
         break;
@@ -7487,6 +7489,7 @@ ChatboxMusicOffResult chatbox_advance_cursor_chatbox_804231C(u32 state_arg0, u32
 /* chatbox_804231C(r0, r2, r4) -> r0 = 1; r4 = cursor + 2. */
 Next chatbox_804231C(void) {
     ChatboxMusicOffResult result = chatbox_advance_cursor_chatbox_804231C(R0, R2, R4);
+    R3 = A_sound_tickAllMusicPlayers_814EA58 + 1; /* what the call leaves there */
     R4 = result.cursor;
     R0 = 1;
     RETURN_TO_CALLER();
@@ -8050,10 +8053,12 @@ static inline u32 call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 which_navi) {
     return get_max_and_cur_hp(which_navi).cur_hp;
 }
 
-void cap_navi_stat_and_store(u32 navi, u32 value);
+CappedStatStore clamp_and_store_navi_stat(u32 navi, u32 value);
 /* generated wrapper: pet_clampNaviStatToCap_80010EC calls its typed function cap_navi_stat_and_store directly (C values, no guest registers) */
-static inline void call_pet_clampNaviStatToCap_80010EC(u32 navi, u32 value) {
-    cap_navi_stat_and_store(navi, value);
+static inline void call_pet_clampNaviStatToCap_80010EC(u32 navi, u32 value, u32 *stored_value, u32 *entry_addr) {
+    CappedStatStore stat_store = clamp_and_store_navi_stat(navi, value);
+    *entry_addr = stat_store.entry_addr;
+    *stored_value = stat_store.stored_value;
 }
 
 /* Layout of the "add HP" chatbox command in the text script. */
@@ -8067,8 +8072,10 @@ enum {
 
 /* Chatbox command: play a sound and add the command's 16-bit HP amount to the
  * current PET navi's HP, passing the sum through the stat cap routine.
- * The amount is stored little-endian in the script. */
-struct HpCommandResult chatbox_add_navi_hp(const u8 *script, u32 sound_param) {
+ * The amount is stored little-endian in the script.
+ * stored_value is set from the last cap_navi_stat_and_store call.
+ * entry_addr is set from the last clamp_and_store_navi_stat call. */
+struct HpCommandResult chatbox_add_navi_hp(const u8 *script, u32 sound_param, u32 *stored_value, u32 *entry_addr) {
     play_sound_effect(SOUND_UNK_8A, sound_param);
 
     u32 amount_low = script[HP_COMMAND_AMOUNT_LOW];
@@ -8077,14 +8084,14 @@ struct HpCommandResult chatbox_add_navi_hp(const u8 *script, u32 sound_param) {
 
     u32 navi = read_cur_pet_navi().navi;
     u32 current_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
-    call_pet_clampNaviStatToCap_80010EC(navi, current_hp + amount);
+    call_pet_clampNaviStatToCap_80010EC(navi, current_hp + amount, stored_value, entry_addr);
 
     return (struct HpCommandResult){navi, amount};
 }
 
 /* chatbox_804252C(r2 = sound argument, r4 = script pointer) -> r0 = 0, r4, r6, r7 */
 Next chatbox_804252C(void) {
-    struct HpCommandResult result = chatbox_add_navi_hp(G(u8, R4), R2);
+    struct HpCommandResult result = chatbox_add_navi_hp(G(u8, R4), R2, &R2, &R3);
     R0 = 0;
     R4 += HP_COMMAND_SIZE;
     R6 = result.navi;
@@ -8243,7 +8250,7 @@ Next chatbox_80425C0(void) {
 }
 
 /* ── chatbox_80425E0 ── */
-void give_folder(u32 folder_id);
+void give_folder_with_last_value(u32 folder_id, u32 *last_value, u32 *last_entry);
 
 /* layout of the "give folder" chatbox script command */
 enum {
@@ -8252,16 +8259,19 @@ enum {
 };
 
 /* Gives the player the folder named by the script command. Returns the number
- * of bytes the script cursor has to advance to step past the command. */
-u32 run_give_folder_command(const u8 *command) {
-    give_folder(command[GIVE_FOLDER_ARG_FOLDER_ID]);
+ * of bytes the script cursor has to advance to step past the command.
+ * last_value is set from the last give_folder call; it stays as it is when there is none.
+ * last_entry_value is set from the last give_folder_with_last_value call; it stays as it is when there is none. */
+u32 run_give_folder_command(const u8 *command, u32 *last_value, u32 *last_entry_value) {
+    u32 last_entry = 0;
+    give_folder_with_last_value(command[GIVE_FOLDER_ARG_FOLDER_ID], last_value, last_entry_value);
     return GIVE_FOLDER_COMMAND_SIZE;
 }
 
 /* chatbox_80425E0: r4 = cursor in, r4 = advanced cursor out, r0 = 0 */
 Next chatbox_80425E0(void) {
     u32 cursor = R4, saved_r6 = R6, saved_r7 = R7;
-    R4 = cursor + run_give_folder_command(G(u8, cursor));
+    R4 = cursor + run_give_folder_command(G(u8, cursor), &R2, &R3);
     R6 = saved_r6;
     R7 = saved_r7;
     R0 = 0;
@@ -9859,7 +9869,7 @@ Next chatbox_8042B38(void) {
 /* ── chatbox_8042C18 ── */
 u32 take_bugfrags(u32 amount);
 
-u32 give_bugfrags(u32 amount);
+BugfragGrant grant_bugfrags(u32 amount, u32 previous_state_address, u32 previous_grant_status);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 void sync_protected_bugfrags(u32 bugfrags);
 BugfragsCheck get_protected_bugfrags(u32 arg1);
@@ -9918,7 +9928,10 @@ static u32 chatbox_step_chatbox_8042C18(BugfragsScriptEntry *entry, Chatbox *cha
             operand = chatbox->TextParam3;
         }
         chatbox->TextParam3 = operand;
-        u32 outcome = give_bugfrags(operand);
+        BugfragGrant bugfrag_grant = grant_bugfrags(operand, *sound_param, *top_byte);
+        *top_byte = bugfrag_grant.grant_status;
+        *sound_param = bugfrag_grant.game_state_address;
+        u32 outcome = bugfrag_grant.outcome;
         play_sound_effect(SOUND_UNK_73, *sound_param);
         return finish_entry_chatbox_8042C18(entry, chatbox, entry->FollowUpScripts[outcome]);
     }
@@ -10461,8 +10474,8 @@ Next chatbox_8043008(void) {
 }
 
 /* ── chatbox_FF_copytext ── */
-ChatboxPushResult_chatbox_80430A0 chatbox_push_text_script(Rec_chatbox_push_text_script_scriptPtr *scriptPtr,
-                                                           Chatbox *chatbox);
+ChatboxPushResult_chatbox_80430A0 push_text_script(Rec_chatbox_push_text_script_scriptPtr *scriptPtr, Chatbox *chatbox,
+                                                   u8 *lastByteCopied);
 
 enum {
     /* byte offsets into the two-entry handler table of the 0xFF text command */
@@ -10477,16 +10490,21 @@ enum {
 };
 
 /* The 0xFF text script command: the byte after the command selects the handler.
- * Both table entries are the handler that starts a nested text block. */
+ * Both table entries are the handler that starts a nested text block.
+ * text_script is set from the last chatbox_push_text_script call; it stays as it is when there is none. */
 static ChatboxPushResult_chatbox_80430A0 dispatch_chatbox_text_handler(
-    Rec_dispatch_chatbox_text_handler_text_state *script, Chatbox *chatbox) {
+    Rec_dispatch_chatbox_text_handler_text_state *script, Chatbox *chatbox, u32 *text_script) {
     ChatboxPushResult_chatbox_80430A0 result = {0};
     u32 handler_offset = script->unk_01 << 2; /* 4-byte table entries */
 
     switch (handler_offset) {
     case COPYTEXT_HANDLER_FIRST:
     case COPYTEXT_HANDLER_SECOND:
-        result = chatbox_push_text_script((Rec_chatbox_push_text_script_scriptPtr *)script, chatbox);
+        u8 lastByteCopied = 0;
+        ChatboxPushResult_chatbox_80430A0 push_result =
+            push_text_script((Rec_chatbox_push_text_script_scriptPtr *)script, chatbox, &lastByteCopied);
+        *text_script = lastByteCopied;
+        result = push_result;
         break;
     default: /* past the end of the table: not a valid command */
         break;
@@ -10497,7 +10515,7 @@ static ChatboxPushResult_chatbox_80430A0 dispatch_chatbox_text_handler(
 /* chatbox_FF_copytext (0x08043020) */
 Next chatbox_FF_copytext(void) {
     ChatboxPushResult_chatbox_80430A0 res =
-        dispatch_chatbox_text_handler(G(Rec_dispatch_chatbox_text_handler_text_state, R4), G(Chatbox, R5));
+        dispatch_chatbox_text_handler(G(Rec_dispatch_chatbox_text_handler_text_state, R4), G(Chatbox, R5), &R3);
     R0 = COPYTEXT_DONE;
     R2 = COPYTEXT_WORD_SIZE;
     R4 = res.dest;
@@ -10547,66 +10565,73 @@ Next dead_804303C(void) {
 }
 
 /* ── chatbox_80430A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_CopyBytes_result_chatbox_80430A0;
-/* register form: generated wrapper: CopyBytes has no typed C interface yet */
-static inline call_CopyBytes_result_chatbox_80430A0 call_CopyBytes_chatbox_80430A0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyBytes);
-    return (call_CopyBytes_result_chatbox_80430A0){R3};
-}
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 
-/* Text script pushed onto the chatbox: values the adapter writes back to registers. */
+enum {
+    ALTERNATE_VARIANT_OFFSET = 2,           /* added to the variant when the command's flag byte is set */
+    TEXT_SLOT_BYTES_chatbox_80430A0 = 0x40, /* size of one text block */
+    TEXT_SLOT_SHIFT_chatbox_80430A0 = 6,    /* log2 of the text slot size */
+    SCRIPT_COMMAND_BYTES = 3                /* length of the script command being handled */
+};
+
+/* Chatbox return stack, one script address per nesting level; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x140];
+    u32 ReturnScript[1];
+} ChatboxReturnStack_chatbox_80430A0;
 
 /* Copy the chosen script text into the next free text slot, advance the slot
- * counter and the script cursors, and remember the cursor in the depth table. */
-ChatboxPushResult_chatbox_80430A0 chatbox_push_text_script(Rec_chatbox_push_text_script_scriptPtr *scriptPtr,
-                                                           Chatbox *chatbox) {
+ * counter and the script cursors, and remember the return cursor for this depth.
+ * lastByteCopied receives the byte the backward copy moved last. */
+ChatboxPushResult_chatbox_80430A0 push_text_script(Rec_chatbox_push_text_script_scriptPtr *scriptPtr, Chatbox *chatbox,
+                                                   u8 *lastByteCopied) {
     ChatboxPushResult_chatbox_80430A0 res;
-    u32 depth;
-    u32 variant;
-    u32 sourceText;
-    u32 slot;
 
     /* Nesting depth of text scripts goes up by one (byte wraps). */
-    depth = (u8)((u32)chatbox->TextScriptDepth + 1);
-    chatbox->TextScriptDepth = depth;
+    chatbox->TextScriptDepth++;
 
-    /* Pick the text variant: byte 2, plus 2 when byte 1 is set. */
-    variant = scriptPtr->unk_02;
+    /* Pick the text variant: byte 2, shifted to the alternate set when byte 1 is set. */
+    u32 variant = scriptPtr->unk_02;
     if (scriptPtr->unk_01 != 0) {
-        variant += 2;
+        variant += ALTERNATE_VARIANT_OFFSET;
     }
-    sourceText = (u32)(uintptr_t)byte_80430FC[variant];
+    const u8 *sourceText = byte_80430FC[variant];
 
-    /* Copy 0x40 bytes into the slot indexed by the text slot counter (at chatbox+0x64). */
-    slot = A_chatboxTextSlots + ((u32)chatbox->TextScriptTimer << 6);
-    call_CopyBytes_chatbox_80430A0(sourceText, slot, 0x40);
+    /* Copy the text block into the slot picked by the text slot counter. */
+    u8 *slot = &chatboxTextSlots[chatbox->TextScriptTimer << TEXT_SLOT_SHIFT_chatbox_80430A0];
+    *lastByteCopied = copy_bytes_backward(sourceText, slot, TEXT_SLOT_BYTES_chatbox_80430A0);
 
     /* Advance the slot counter, then record the cursors. */
-    chatbox->TextScriptTimer = (u32)chatbox->TextScriptTimer + 1;
-    chatbox->TextScriptCursorPtr = slot;
-    scriptPtr = G(Rec_chatbox_push_text_script_scriptPtr, (u32)(uintptr_t)scriptPtr + 3);
-    chatbox->ReturnScriptPtr = (u32)(uintptr_t)scriptPtr;
+    chatbox->TextScriptTimer++;
+    chatbox->TextScriptCursorPtr = (u32)(uintptr_t)slot;
+    const u8 *returnScript = (const u8 *)scriptPtr + SCRIPT_COMMAND_BYTES;
+    chatbox->ReturnScriptPtr = (u32)(uintptr_t)returnScript;
 
-    /* Store the cursor in the per-depth table at chatbox+0x140. */
-    res.depthBytes = (depth - 1) * 4;
-    res.depthSlotOffset = 0x140 + res.depthBytes;
-    ST32((u32)(uintptr_t)chatbox + res.depthSlotOffset, (u32)(uintptr_t)scriptPtr);
+    /* Store the return cursor in the per-depth stack. */
+    res.depthBytes = (chatbox->TextScriptDepth - 1) * sizeof(u32);
+    res.depthSlotOffset = offsetof(ChatboxReturnStack_chatbox_80430A0, ReturnScript) + res.depthBytes;
+    ((ChatboxReturnStack_chatbox_80430A0 *)chatbox)->ReturnScript[chatbox->TextScriptDepth - 1] =
+        (u32)(uintptr_t)returnScript;
 
-    res.dest = slot;
+    res.dest = (u32)(uintptr_t)slot;
     return res;
 }
 
+/* Text script pushed onto the chatbox, for callers that do not need the last copied byte. */
+ChatboxPushResult_chatbox_80430A0 chatbox_push_text_script(Rec_chatbox_push_text_script_scriptPtr *scriptPtr,
+                                                           Chatbox *chatbox) {
+    u8 lastByteCopied;
+
+    return push_text_script(scriptPtr, chatbox, &lastByteCopied);
+}
+
 Next chatbox_80430A0(void) {
+    u8 lastByteCopied;
     ChatboxPushResult_chatbox_80430A0 res =
-        chatbox_push_text_script(G(Rec_chatbox_push_text_script_scriptPtr, R4), G(Chatbox, R5));
+        push_text_script(G(Rec_chatbox_push_text_script_scriptPtr, R4), G(Chatbox, R5), &lastByteCopied);
     R0 = 1;
     R2 = 4;
+    R3 = lastByteCopied;
     R4 = res.dest;
     R7 = R5 + 0x64;
     RETURN_TO_CALLER();

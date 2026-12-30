@@ -1465,7 +1465,7 @@ typedef struct {
     u8 EmotionAdjustedValue;
 } EmotionValueRecord;
 
-u32 emotion_bonus(u32 slot, Rec_emotion_bonus_object *object);
+EmotionAdjustedValue adjust_value_for_emotion(u32 slot, Rec_emotion_bonus_object *object);
 
 enum {
     FIRST_EMOTION_SLOT = 0xD /* slot that belongs to index 1 */
@@ -1473,10 +1473,13 @@ enum {
 
 /* Look up the emotion-adjusted base value for the slot of this index (counted
  * from 1) and store its low byte in eStruct2035280. Returns the offset of the
- * stored byte, which the original leaves behind for its caller. */
-u32 store_emotion_value(u32 index) {
+ * stored byte, which the original leaves behind for its caller.
+ * beast_out_counter is set from the last emotion_bonus call. */
+u32 store_emotion_value_with_beast_out_counter(u32 index, u32 *beast_out_counter) {
     u32 slot = index - 1 + FIRST_EMOTION_SLOT;
-    u32 value = emotion_bonus(slot, (Rec_emotion_bonus_object *)&eStruct2035280);
+    EmotionAdjustedValue adjusted_value = adjust_value_for_emotion(slot, (Rec_emotion_bonus_object *)&eStruct2035280);
+    *beast_out_counter = adjusted_value.beastOutCounter;
+    u32 value = adjusted_value.value;
     EmotionValueRecord *record = (EmotionValueRecord *)&eStruct2035280;
 
     record->EmotionAdjustedValue = value;
@@ -1484,10 +1487,16 @@ u32 store_emotion_value(u32 index) {
     return offsetof(EmotionValueRecord, EmotionAdjustedValue);
 }
 
+/* The same for callers that do not need beast_out_counter. */
+u32 store_emotion_value(u32 index) {
+    u32 beast_out_counter = 0;
+    return store_emotion_value_with_beast_out_counter(index, &beast_out_counter);
+}
+
 /* battle_storeEmotionAdjustedValue_802A0C8(r0 = index, r10 = toolkit, lr) -> r2 r3 r5 r6 */
 Next battle_storeEmotionAdjustedValue_802A0C8(void) {
     u32 caller_r5 = R5;
-    R2 = store_emotion_value(R0);
+    R2 = store_emotion_value_with_beast_out_counter(R0, &R3);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -2452,44 +2461,41 @@ Next battle_getActorEmotion_802A564(void) {
 }
 
 /* ── battle_checkEmotionAllowsAction_802A57E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6;
-} call_battle_getActorEmotion_802A564_result_sub_802A57E;
-/* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
-static inline call_battle_getActorEmotion_802A564_result_sub_802A57E call_battle_getActorEmotion_802A564_sub_802A57E(
-    S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_getActorEmotion_802A564);
-    return (call_battle_getActorEmotion_802A564_result_sub_802A57E){R0, R1, R2, R3, R4, R6};
+BattleEmotion battle_getActorEmotion(Rec_battle_getActorEmotion_actor *actor);
+
+enum {
+    EMOTION_NEVER_ALLOWS = 5,     /* this emotion always forbids the action */
+    EMOTION_ALLOWS_WITH_FLAG = 1, /* this emotion needs byte_20349B0 set */
+    TRANSFORMATION_LIMIT = 0xB    /* allowed only for transformations below this */
+};
+
+/* Check whether the actor's battle emotion allows some action:
+ *   - the never-allowing emotion                     -> no
+ *   - the flag-dependent emotion with the flag clear -> no
+ *   - otherwise only while the transformation value is below the limit (signed) */
+EmotionCheck check_emotion(S20364C0 *actor) {
+    BattleEmotion state = battle_getActorEmotion((Rec_battle_getActorEmotion_actor *)actor);
+    EmotionCheck check = {0, state.beastOutCounter};
+
+    if (state.emotion == EMOTION_NEVER_ALLOWS) {
+        return check;
+    }
+    if (state.emotion == EMOTION_ALLOWS_WITH_FLAG && byte_20349B0 == 0) {
+        return check;
+    }
+
+    check.allowed = (s32)state.transformation < TRANSFORMATION_LIMIT;
+    return check;
 }
 
-/* Check whether the actor's battle emotion allows some action.
- *
- * Calls battle_getActorEmotion_802A564 (r5 = actor) and decides from the
- * emotion id in r0 and a secondary value in r1:
- *   - emotion 5                                  -> 0
- *   - emotion 1 with byte_20349B0 clear          -> 0
- *   - otherwise, 1 iff r1 < 0xB (signed), else 0
- * Returns the 0/1 result in r0; r3-r6 are left exactly as the callee left
- * them (the wrapper call already put them there). */
 u32 check_emotion_ok(S20364C0 *actor) {
-    call_battle_getActorEmotion_802A564_result_sub_802A57E em = call_battle_getActorEmotion_802A564_sub_802A57E(actor);
-
-    if (em.r0 == 5) {
-        return 0;
-    }
-    if (em.r0 == 1 && byte_20349B0 == 0) {
-        return 0;
-    }
-
-    /* Emotion 1 with the flag set, or any emotion other than 0/5:
-     * allowed only while the counter in r1 is still below 0xB. */
-    return (s32)em.r1 < 0xB ? 1u : 0u;
+    return check_emotion(actor).allowed;
 }
 
 Next battle_checkEmotionAllowsAction_802A57E(void) {
-    R0 = check_emotion_ok(G(S20364C0, R5));
+    EmotionCheck check = check_emotion(G(S20364C0, R5));
+    R0 = check.allowed;
+    R3 = check.beastOutCounter;
     RETURN_TO_CALLER();
 }
 
@@ -2893,15 +2899,15 @@ Next battle_runNextPhase(void) {
 }
 
 /* ── battle_runCurrentStepHandler_802A974 ── */
-void scroll_bg2_left_step(u32 soundArg, S20364C0 *state);
+Bg2ScrollStep scroll_bg2_left_step(u32 soundArg, S20364C0 *state);
 void pick_two_grid_items(S20364C0 *menu, u32 entry_r2);
 WipeTransitionResult bg2_wipe_transition_step(S20364C0 *work);
 void run_cursor_state(S20364C0 *object, u32 spawnArg, u32 handlerArg, u32 *spawnResult, u32 *cursorResult);
 void update_enemy_entry(S20364C0 *unit);
 void wait_for_chatbox(S20364C0 *waiter);
-void chatbox_waitDrawListMarkers(u32 r2, S20364C0 *object);
-void draw_next_arrow_oam(S20364C0 *object, u16 *dialogArchive, u32 markerValue);
-void render_sprite_pair(S20364C0 *list, ObjectHeader *header, u32 carried);
+ScaledOamEntry chatbox_waitDrawListMarkers(u32 r2, S20364C0 *object);
+ScaledOamEntry draw_next_arrow_oam(S20364C0 *object, u16 *dialogArchive, u32 markerValue);
+ScaledOamEntry render_sprite_pair(S20364C0 *list, ObjectHeader *header, u32 carried);
 CopyTilesResult advance_phase14_wipe(Rec_wipe_bg2_columns_wipe *wipe);
 u32 count_down_wait(S20364C0 *object);
 
@@ -2933,9 +2939,13 @@ static void run_current_step(S20364C0 *state, S20364C0 *stateAddress, u16 *runDi
     u32 entryWordB = *keptWordB;
 
     switch (state->CustMenuState) {
-    case STEP_SCROLL_BG2_LEFT:
-        scroll_bg2_left_step(stepArg, state);
+    case STEP_SCROLL_BG2_LEFT: {
+        Bg2ScrollStep scrolled = scroll_bg2_left_step(stepArg, state);
+
+        *handlerArg = scrolled.screenOffset;
+        *cursorWord = scrolled.lastTileId;
         break;
+    }
     case STEP_PICK_GRID_ITEMS:
         pick_two_grid_items(state, stepArg);
         break;
@@ -2993,23 +3003,28 @@ Next battle_runCurrentStepHandler_802A974(void) {
 }
 
 /* ── ow_scrollBg2LeftStepState ── */
-Bg2ScrollResult scroll_bg2_left_write_tiles(S20364C0 *state, u32 soundArg);
+Bg2ScrollStep scroll_bg2_left_step_ow_scrollBg2LeftWriteTiles(S20364C0 *state, u32 soundArg);
 
 enum { SCROLL_STEP_AFTER_LEFT = 4, SCROLL_NOTHING_PENDING = 0xFF };
 
 /* Run one frame of the leftward BG2 scroll. Once the scroll position reaches 0, advance the scroll state;
- * the sub-step is 1 if a further scroll is pending, else 0. */
-void scroll_bg2_left_step(u32 soundArg, S20364C0 *state) {
-    Bg2ScrollResult scroll = scroll_bg2_left_write_tiles(state, soundArg);
+ * the sub-step is 1 if a further scroll is pending, else 0.
+ * Returns the result of scroll_bg2_left_step_ow_scrollBg2LeftWriteTiles(). */
+Bg2ScrollStep scroll_bg2_left_step(u32 soundArg, S20364C0 *state) {
+    Bg2ScrollStep scroll_step = scroll_bg2_left_step_ow_scrollBg2LeftWriteTiles(state, soundArg);
+    Bg2ScrollResult scroll = scroll_step.scroll;
 
     if (scroll.scrollX == 0) {
         state->CustMenuState = SCROLL_STEP_AFTER_LEFT;
         state->StateHandled = state->ScrollPending != SCROLL_NOTHING_PENDING;
     }
+    return scroll_step;
 }
 
 Next ow_scrollBg2LeftStepState(void) {
-    scroll_bg2_left_step(R2, G(S20364C0, R5));
+    Bg2ScrollStep scroll_step = scroll_bg2_left_step(R2, G(S20364C0, R5));
+    R2 = scroll_step.screenOffset;
+    R3 = scroll_step.lastTileId;
     RETURN_TO_CALLER();
 }
 
@@ -3834,7 +3849,7 @@ static inline BattleObject *call_battle_getEnemySpriteBySlot_ow_chatboxWaitStep(
     return get_enemy_sprite_by_slot(object);
 }
 
-void object_set_flag_80000(BattleObject *object);
+ObjectFlags2Update set_flag_80000_update(BattleObject *object);
 
 u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
@@ -3853,8 +3868,9 @@ enum {
 /* Wait for the chatbox flag. If the chatbox state is nonzero, step back one
  * enemy slot, save and clear the panel position of that enemy's sprite, and set
  * its 0x80000 flag. Otherwise switch the waiting object to its next state.
- * Either way, hide the chatbox. */
-void wait_for_chatbox(S20364C0 *waiter) {
+ * Either way, hide the chatbox.
+ * flags2 is set from the last object_set_flag_80000 call; it stays as it is when there is none. */
+void wait_for_chatbox_with_flags2(S20364C0 *waiter, u32 *flags2) {
     if (call_chatbox_mask_eFlags2009F38_ow_chatboxWaitStep(CHATBOX_WAIT_FLAG)) {
         return;
     }
@@ -3870,7 +3886,7 @@ void wait_for_chatbox(S20364C0 *waiter) {
         waiter->NumChipsSelected = sprite->PanelX; /* saved panel column */
         waiter->Unk_09 = sprite->PanelY;           /* saved panel row */
         sprite->PanelXY = 0;
-        object_set_flag_80000(sprite);
+        *flags2 = set_flag_80000_update(sprite).flags2;
 
         waiter->CustMenuState = WAITER_STEP_AFTER_SETUP;
         waiter->StateHandledAndCustMenuStep = WAITER_SUBSTEP_AFTER_SETUP;
@@ -3882,10 +3898,16 @@ void wait_for_chatbox(S20364C0 *waiter) {
     call_chatbox_8040818();
 }
 
+/* The same for callers that do not need flags2. */
+void wait_for_chatbox(S20364C0 *waiter) {
+    u32 flags2 = 0;
+    wait_for_chatbox_with_flags2(waiter, &flags2);
+}
+
 /* ow_chatboxWaitStep(r5 = waiting object); r0-r2 and flags are as the last callee leaves them */
 Next ow_chatboxWaitStep(void) {
     u32 waiter = R5;
-    wait_for_chatbox(G(S20364C0, R5));
+    wait_for_chatbox_with_flags2(G(S20364C0, R5), &R2);
     R5 = waiter;
     RETURN_TO_CALLER();
 }
@@ -3901,7 +3923,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_battle_chatboxWaitDrawListMar
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 preservedValue);
-void queue_oam_entry_from_base(S20364C0 *object);
+ScaledOamEntry queue_base_oam_entry(S20364C0 *object);
 
 enum {
     CHATBOX_WAIT_FLAG_battle_chatboxWaitDrawListMarkers_802AE5C =
@@ -3913,8 +3935,9 @@ enum {
 };
 
 /* Chatbox wait tick: once chatbox flag 0x80 is clear, play a sound and advance the
- * menu state. Every tick, draw both list row markers and queue the menu's OAM entry. */
-void chatbox_waitDrawListMarkers(u32 soundParam, S20364C0 *menuAddress) {
+ * menu state. Every tick, draw both list row markers and queue the menu's OAM entry.
+ * Returns the result of queue_base_oam_entry(). */
+ScaledOamEntry chatbox_waitDrawListMarkers(u32 soundParam, S20364C0 *menuAddress) {
     /* The exported interface takes the menu state as a plain address, so it is
      * converted here; removing this needs the callers to pass an S20364C0 *. */
     S20364C0 *menu = menuAddress;
@@ -3927,13 +3950,15 @@ void chatbox_waitDrawListMarkers(u32 soundParam, S20364C0 *menuAddress) {
     /* the marker routine only hands its last argument back, and nothing here uses it */
     draw_list_row_marker(menu, FIRST_MARKER_ENTRY_FIELD, 0);
     draw_list_row_marker(menu, SECOND_MARKER_ENTRY_FIELD, 0);
-    queue_oam_entry_from_base(menu);
+    return queue_base_oam_entry(menu);
 }
 
 /* battle_chatboxWaitDrawListMarkers_802AE5C: 0802AE5C-0802AE84 THUMB */
 Next battle_chatboxWaitDrawListMarkers_802AE5C(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    chatbox_waitDrawListMarkers(R2, G(S20364C0, R5));
+    ScaledOamEntry oam_entry = chatbox_waitDrawListMarkers(R2, G(S20364C0, R5));
+    R2 = oam_entry.layer;
+    R3 = oam_entry.order;
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -3957,7 +3982,7 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
 
 void run_battle_run_dialog_script(u16 *archive, u32 script_idx);
 u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 callerR4);
-void queue_oam_entry_from_base(S20364C0 *object);
+ScaledOamEntry queue_base_oam_entry(S20364C0 *object);
 
 /* Chatbox event flag tested before the arrow updates its state */
 enum {
@@ -3982,8 +4007,9 @@ enum {
 };
 
 /* Update the arrow object's state according to the chatbox, then draw the two list row markers and
- * queue the arrow's OAM entry. The marker value is handed from the first marker drawing to the second. */
-void draw_next_arrow_oam(S20364C0 *object, u16 *dialogArchive, u32 markerValue) {
+ * queue the arrow's OAM entry. The marker value is handed from the first marker drawing to the second.
+ * Returns the result of queue_base_oam_entry(). */
+ScaledOamEntry draw_next_arrow_oam(S20364C0 *object, u16 *dialogArchive, u32 markerValue) {
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_BUSY)) {
         if (call_chatbox_GetState_8045F4C() != 0) {
             object->CustMenuState = ARROW_STATE_CHATBOX_ACTIVE;
@@ -3996,16 +4022,15 @@ void draw_next_arrow_oam(S20364C0 *object, u16 *dialogArchive, u32 markerValue) 
 
     markerValue = draw_list_row_marker(object, LIST_ROW_MARKER_FIRST_ENTRY_FIELD, markerValue);
     draw_list_row_marker(object, LIST_ROW_MARKER_SECOND_ENTRY_FIELD, markerValue);
-    queue_oam_entry_from_base(object);
+    return queue_base_oam_entry(object);
 }
 
 Next object_drawNextArrowOam(void) {
     u32 saved4 = R4, object = R5, saved6 = R6, saved7 = R7;
-    draw_next_arrow_oam(G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog), R4);
-    R4 = saved4;
-    R5 = object;
-    R6 = saved6;
-    R7 = saved7;
+    ScaledOamEntry oam_entry = draw_next_arrow_oam(G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog), R4);
+    R2 = oam_entry.layer;
+    R3 = oam_entry.order;
+    R4 = saved4, R5 = object, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -4019,7 +4044,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_object_renderSpritePair(u32 f
 }
 
 u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 callerR4);
-void queue_oam_entry_from_base(S20364C0 *object);
+ScaledOamEntry queue_base_oam_entry(S20364C0 *object);
 
 enum {
     CHATBOX_RENDER_FLAG = 0x80,      /* chatbox flag tested before drawing */
@@ -4030,8 +4055,9 @@ enum {
 
 /* Draw the two list row markers of the object, then queue its OAM entry.
  * While the chatbox flag is clear, the object's index is first set to OBJECT_INDEX_NO_CHATBOX.
- * header is the same object as list. carried is handed through both marker draws. */
-void render_sprite_pair(S20364C0 *list, ObjectHeader *header, u32 carried) {
+ * header is the same object as list. carried is handed through both marker draws.
+ * Returns the result of queue_base_oam_entry(). */
+ScaledOamEntry render_sprite_pair(S20364C0 *list, ObjectHeader *header, u32 carried) {
     if (call_chatbox_mask_eFlags2009F38_object_renderSpritePair(CHATBOX_RENDER_FLAG)) {
         header->Index = OBJECT_INDEX_NO_CHATBOX;
     }
@@ -4039,13 +4065,15 @@ void render_sprite_pair(S20364C0 *list, ObjectHeader *header, u32 carried) {
     carried = draw_list_row_marker(list, MARKER_ENTRY_FIELD_FIRST, carried);
     draw_list_row_marker(list, MARKER_ENTRY_FIELD_SECOND, carried);
 
-    queue_oam_entry_from_base(list);
+    return queue_base_oam_entry(list);
 }
 
 /* object_renderSpritePair(r5 = object) */
 Next object_renderSpritePair(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    render_sprite_pair(G(S20364C0, R5), G(ObjectHeader, R5), R4);
+    ScaledOamEntry oam_entry = render_sprite_pair(G(S20364C0, R5), G(ObjectHeader, R5), R4);
+    R2 = oam_entry.layer;
+    R3 = oam_entry.order;
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -4197,30 +4225,23 @@ Next battle_placeEnemyOnSlotPanel_802AF0E(void) {
 }
 
 /* ── object_setFlag80000 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2;
-} call_object_setFlag2_result;
-/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
-static inline call_object_setFlag2_result call_object_setFlag2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag2);
-    return (call_object_setFlag2_result){R1, R2};
-}
+ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 
 #define OBJECT_FLAG_80000 0x80000
 
-/* Set object flag 0x80000 on a battle object. */
-void object_set_flag_80000(BattleObject *object) {
-    call_object_setFlag2(OBJECT_FLAG_80000, (u32)(uintptr_t)object);
+/* Set object flag 0x80000 in a battle object's collision flags 2 and report the update. */
+ObjectFlags2Update set_flag_80000_update(BattleObject *object) {
+    return object_setFlag2_update(OBJECT_FLAG_80000, object);
 }
 
-/* object_setFlag80000(r0 = battle object); the caller's r5 is kept */
+/* Set object flag 0x80000 on a battle object. */
+void object_set_flag_80000(BattleObject *object) {
+    set_flag_80000_update(object);
+}
+
+/* object_setFlag80000(r0 = battle object) -> r2 = the object's new flags 2 word */
 Next object_setFlag80000(void) {
-    u32 saved_r5 = R5;
-    object_set_flag_80000(G(BattleObject, R0));
-    R5 = saved_r5;
+    R2 = set_flag_80000_update(G(BattleObject, R0)).flags2;
     RETURN_TO_CALLER();
 }
 
@@ -4355,80 +4376,69 @@ Next battle_removePrevSlotObject_802AF42(void) {
 }
 
 /* ── ow_scrollBg2LeftWriteTiles ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_ow_scrollBg2LeftWriteTiles;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_scrollBg2LeftWriteTiles call_PlaySoundEffect_ow_scrollBg2LeftWriteTiles(
-    u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_scrollBg2LeftWriteTiles){R4, R5, R6, R7, R10};
-}
-
-/* register form: generated wrapper: bgmap_WriteTileIdAtBlock_800187C has no typed C interface yet */
-static inline void call_bgmap_WriteTileIdAtBlock_800187C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bgmap_WriteTileIdAtBlock_800187C);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+TileIdWriteResult write_tile_id_at_block(u32 column, u32 row, u32 screen, u32 tile_id);
 
 enum {
     BG2_SCROLL_START = 0x78,    /* initial BG2 X scroll; also marks the state as initialised */
     BG2_SCROLL_STEP = 0xC,      /* pixels scrolled left per call */
+    BG2_EXTRA_COLUMN_BIT = 4,   /* scroll position bit that asks for a second column */
     BG2_FIRST_COLUMN = 0xF,     /* one past the first tile column to write */
     BG2_COLUMN_HEIGHT = 0x14,   /* tiles written per column */
-    BG2_SOURCE_ROW_SIZE = 0x1E, /* bytes between rows of the tile source */
+    BG2_SOURCE_ROW_TILES = 0xF, /* tiles between rows of the tile source */
     BG2_TILE_LAYER = 3
 };
 
+/* What one scroll step produces, including what the last tile write left behind. */
+
 /* Scroll BG2 one step to the left and write the tile columns that come into view.
- * state: +2 initialised byte, +0x38 scroll X, +0x3C next tile column (counts down).
- * soundArg is the r2 handed through to PlaySoundEffect on the first call. */
-Bg2ScrollResult scroll_bg2_left_write_tiles(S20364C0 *state, u32 soundArg) {
-    Bg2ScrollResult result;
+ * The state holds an initialised byte, the scroll X and the next tile column (counts down).
+ * soundArg is handed through to the sound effect on the first call. */
+Bg2ScrollStep scroll_bg2_left_step_ow_scrollBg2LeftWriteTiles(S20364C0 *state, u32 soundArg) {
+    Bg2ScrollStep step;
     u32 columnsLeft;
 
     /* first call: set the starting scroll position and play the sound */
     if (state->StateHandled == 0) {
         eToolkit.RenderInfoPtr->BG2ScrollX = BG2_SCROLL_START;
-        call_PlaySoundEffect_ow_scrollBg2LeftWriteTiles(SOUND_SELECT_79, soundArg);
+        play_sound_effect(SOUND_SELECT_79, soundArg);
         state->WaitTimer = BG2_FIRST_COLUMN;
         state->BackgroundScrollX = BG2_SCROLL_START;
         state->StateHandled = BG2_SCROLL_START;
     }
 
-    result.scrollX = state->BackgroundScrollX - BG2_SCROLL_STEP;
+    step.scroll.scrollX = state->BackgroundScrollX - BG2_SCROLL_STEP;
 
-    /* one or two columns this step, depending on bit 2 of the new scroll position */
-    columnsLeft = ((result.scrollX & 4) >> 2) + 1;
+    /* one or two columns this step, depending on a bit of the new scroll position */
+    columnsLeft = ((step.scroll.scrollX & BG2_EXTRA_COLUMN_BIT) >> 2) + 1;
     do {
         u32 column = state->WaitTimer - 1;
-        u32 source, blockX, row;
+        u32 blockX, row;
 
         state->WaitTimer = column;
-        source = A_unk_2035000 + (column << 1);
         blockX = (column << 1) >> 1; /* drops the top bit, as the original does */
 
         for (row = 0; row < BG2_COLUMN_HEIGHT; row++) {
-            call_bgmap_WriteTileIdAtBlock_800187C(blockX, row, BG2_TILE_LAYER, LD16(source));
-            source += BG2_SOURCE_ROW_SIZE;
+            step.lastTileId = unk_2035000[column + row * BG2_SOURCE_ROW_TILES];
+            step.screenOffset = write_tile_id_at_block(blockX, row, BG2_TILE_LAYER, step.lastTileId).screen_offset;
         }
     } while (--columnsLeft != 0);
 
-    state->BackgroundScrollX = result.scrollX;
-    result.renderInfo = eToolkit.RenderInfoPtr;
-    result.renderInfo->BG2ScrollX = result.scrollX;
-    return result;
+    state->BackgroundScrollX = step.scroll.scrollX;
+    step.scroll.renderInfo = eToolkit.RenderInfoPtr;
+    step.scroll.renderInfo->BG2ScrollX = step.scroll.scrollX;
+    return step;
+}
+
+Bg2ScrollResult scroll_bg2_left_write_tiles(S20364C0 *state, u32 soundArg) {
+    return scroll_bg2_left_step_ow_scrollBg2LeftWriteTiles(state, soundArg).scroll;
 }
 
 Next ow_scrollBg2LeftWriteTiles(void) {
-    Bg2ScrollResult result = scroll_bg2_left_write_tiles(G(S20364C0, R5), R2);
-    SET_FLAGS_CMP(result.scrollX, 0);
+    Bg2ScrollStep step = scroll_bg2_left_step_ow_scrollBg2LeftWriteTiles(G(S20364C0, R5), R2);
+    R2 = step.screenOffset;
+    R3 = step.lastTileId;
+    SET_FLAGS_CMP(step.scroll.scrollX, 0);
     RETURN_TO_CALLER();
 }
 
@@ -4703,45 +4713,46 @@ Next battleObject_drawAndTickTableAnim_802B20C(void) {
 }
 
 /* ── object_queueOamEntryFromBase ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
-static inline void call_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
-}
+ScaledOamEntry queue_scaled_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base,
+                                      u32 numerator);
 
-/* Halfword fields of the object in r5, passed on to the OAM builder.
- * Their meaning is not established by this function alone. */
-#define OAM_SOURCE_FIELD_1E 0x1E
-#define OAM_SOURCE_FIELD_24 0x24
+/* layout as this function uses it: the halfword of the object that the header leaves unnamed */
+typedef struct {
+    u8 pad_00[0x1E];
+    u16 unk_1E;
+} OamSourceRecord;
 
 /* Fixed OAM parameters for this kind of entry */
-#define BASE_OAM_ARG0 ((0x62 << 16) | 0xC)
-#define BASE_OAM_ARG1 0x10002
-#define BASE_OAM_ARG4 7
-#define BASE_OAM_ARG6 0xB370
-#define BASE_OAM_ARG7 0x48
+enum {
+    BASE_OAM_X = 0x62,
+    BASE_OAM_Y = 0xC,
+    BASE_OAM_ATTR01 = (BASE_OAM_X << 16) | BASE_OAM_Y,
+    BASE_OAM_PACKED = 0x10002,
+    BASE_OAM_ORIGIN = 7,
+    BASE_OAM_ATTR2 = 0xB370,
+    BASE_OAM_SCALE_NUMERATOR = 0x48
+};
 
 /* Queue the object's OAM entry using the fixed base settings and the object's
- * two halfword fields. Results and flags are those of the callee. */
-void queue_oam_entry_from_base(S20364C0 *object) {
-    u32 field1E = LD16((uintptr_t)object + OAM_SOURCE_FIELD_1E);
-    u32 field24 = object->ScrollTop;
+ * two halfword fields. */
+ScaledOamEntry queue_base_oam_entry(S20364C0 *object) {
+    u32 layer = ((OamSourceRecord *)object)->unk_1E;
+    u32 scale = object->ScrollTop;
 
-    call_object_computeAndQueueOamEntry_811FA98(BASE_OAM_ARG0, BASE_OAM_ARG1, field1E, field24, BASE_OAM_ARG4,
-                                                BASE_OAM_ARG6, BASE_OAM_ARG7);
+    return queue_scaled_oam_entry(BASE_OAM_ATTR01, BASE_OAM_PACKED, layer, scale, BASE_OAM_ORIGIN, BASE_OAM_ATTR2,
+                                  BASE_OAM_SCALE_NUMERATOR);
+}
+
+void queue_oam_entry_from_base(S20364C0 *object) {
+    queue_base_oam_entry(object);
 }
 
 /* object_queueOamEntryFromBase(r5 = object); r4, r6 and r7 are preserved */
 Next object_queueOamEntryFromBase(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    queue_oam_entry_from_base(G(S20364C0, R5));
+    ScaledOamEntry entry = queue_base_oam_entry(G(S20364C0, R5));
+    R2 = entry.layer;
+    R3 = entry.order;
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -5724,7 +5735,7 @@ Next chipAnimFolderCycle(void) {
 
 /* ── chip_drawNameGlyphStrip_802B8B0 ── */
 u32 bg2_scroll_x_tile(void);
-void copy_bg_tiles_if_requested(u32 j, u32 i, u32 tile_block, u16 *tile_ids, u32 j_size, u32 i_size);
+CopyTilesResult copy_requested_bg_tiles(u32 column, u32 line, u32 tile_block, u16 *tile_ids, u32 width, u32 height);
 
 enum {
     STRIP_WIDTH = 9, /* tiles per row of the strip */
@@ -5742,8 +5753,9 @@ typedef struct {
 
 /* Draw a 9x2 strip of chip name glyph tiles on BG2. Tile numbers run down each column then across,
  * starting at first_tile. The strip goes at the current BG2 scroll column, on the tile line of its slot.
- * `strip_address` is the game address of the `strip` buffer, as the tile copy takes it. */
-static void draw_tile_strip(u32 first_tile, u32 slot, NameGlyphStrip *strip, u16 *strip_address) {
+ * `strip_address` is the game address of the `strip` buffer, as the tile copy takes it.
+ * Returns the result of copy_requested_bg_tiles(). */
+static CopyTilesResult draw_tile_strip(u32 first_tile, u32 slot, NameGlyphStrip *strip, u16 *strip_address) {
     u32 tile = first_tile;
 
     for (u32 column = 0; column < STRIP_WIDTH; column++) {
@@ -5755,7 +5767,7 @@ static void draw_tile_strip(u32 first_tile, u32 slot, NameGlyphStrip *strip, u16
 
     u32 line = slot * STRIP_LINES_PER_SLOT + STRIP_FIRST_LINE;
     u32 column = bg2_scroll_x_tile();
-    copy_bg_tiles_if_requested(column, line, STRIP_TILE_BLOCK, strip_address, STRIP_WIDTH, STRIP_HEIGHT);
+    return copy_requested_bg_tiles(column, line, STRIP_TILE_BLOCK, strip_address, STRIP_WIDTH, STRIP_HEIGHT);
 }
 
 /* chip_drawNameGlyphStrip_802B8B0(r0 = first tile, r1 = slot); r2, r3, r6 are left as the tile copy leaves them */
@@ -5765,7 +5777,9 @@ Next chip_drawNameGlyphStrip_802B8B0(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     R3 = SP -= STRIP_FRAME_SIZE;
     R2 = STRIP_TILE_BLOCK;
-    draw_tile_strip(R0, R1, G(NameGlyphStrip, SP), G(u16, SP));
+    CopyTilesResult tiles_result = draw_tile_strip(R0, R1, G(NameGlyphStrip, SP), G(u16, SP));
+    R2 = tiles_result.offset;
+    R3 = tiles_result.tile_ptr;
     SP += STRIP_FRAME_SIZE;
     R4 = saved_r4;
     R5 = saved_r5;
@@ -6162,31 +6176,32 @@ Next get_bg2ScrollXTile(void) {
 }
 
 /* ── bg_copyTilesIfRequested ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_bg_copyTilesIfRequested(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 
 /* Copy a block of background tiles, but only if the request byte is set.
- * The arguments are passed unchanged to CopyBackgroundTiles, which also
- * leaves its own results in r2/r3. */
-void copy_bg_tiles_if_requested(u32 j, u32 i, u32 tile_block, u16 *tile_ids, u32 j_size, u32 i_size) {
+ * Returns where the copy stopped (last cell offset and tile id pointer); with
+ * no request, these are the tile block and tile id pointer passed in. */
+CopyTilesResult copy_requested_bg_tiles(u32 column, u32 line, u32 tile_block, u16 *tile_ids, u32 width, u32 height) {
+    CopyTilesResult copy = {.offset = tile_block, .tile_ptr = (u32)(uintptr_t)tile_ids};
+
     if (byte_2036667 != 0) {
-        call_CopyBackgroundTiles_bg_copyTilesIfRequested(j, i, tile_block, (u32)(uintptr_t)tile_ids, j_size, i_size);
+        copy = copy_background_tile_block(column, line, tile_block, tile_ids, width, height);
     }
+    return copy;
 }
 
-/* bg_copyTilesIfRequested(r0 = j, r1 = i, r2 = tile block, r3 = tile ids,
- *                         r4 = j size, r5 = i size) */
+/* The same conditional copy, for callers that need no result. */
+void copy_bg_tiles_if_requested(u32 j, u32 i, u32 tile_block, u16 *tile_ids, u32 j_size, u32 i_size) {
+    copy_requested_bg_tiles(j, i, tile_block, tile_ids, j_size, i_size);
+}
+
+/* bg_copyTilesIfRequested(r0 = column, r1 = line, r2 = tile block, r3 = tile ids,
+ *                         r4 = width, r5 = height) -> r2, r3 */
 Next bg_copyTilesIfRequested(void) {
-    copy_bg_tiles_if_requested(R0, R1, R2, G(u16, R3), R4, R5);
+    CopyTilesResult copy = copy_requested_bg_tiles(R0, R1, R2, G(u16, R3), R4, R5);
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
     RETURN_TO_CALLER();
 }
 
@@ -9180,10 +9195,10 @@ static inline call_GiveZenny_result call_GiveZenny(u32 r0) {
 }
 
 /* GiveBugfrags: no documented result; the fields are the registers it leaves behind. */
-u32 give_bugfrags(u32 amount);
+BugfragGrant grant_bugfrags(u32 amount, u32 previous_state_address, u32 previous_grant_status);
 /* generated wrapper: GiveBugfrags calls its typed function give_bugfrags directly (C values, no guest registers) */
-static inline void call_GiveBugfrags(u32 amount) {
-    give_bugfrags(amount);
+static inline void call_GiveBugfrags(u32 amount, u32 *game_state_address) {
+    *game_state_address = grant_bugfrags(amount, *game_state_address, 0).game_state_address;
 }
 
 /* Reward dispatch: the first argument selects what is granted. */
@@ -9201,8 +9216,9 @@ static inline void call_GiveBugfrags(u32 amount) {
 
 /* Grants or takes a reward. Returns FORCE_OUTPUT_TO_ONE when nothing is granted and
  * the result must be 1. Otherwise returns KEEP_OUTPUT_FROM_CALLEE: the result is either
- * the callee's value (already set by its wrapper) or unchanged. */
-u32 dispatch_reward(u32 kind, u32 reward_value, u32 chip_code) {
+ * the callee's value (already set by its wrapper) or unchanged.
+ * game_state_address is set from the last give_bugfrags call; it stays as it is when there is none. */
+u32 dispatch_reward_with_game_state_address(u32 kind, u32 reward_value, u32 chip_code, u32 *game_state_address) {
     if (kind == REWARD_CHIPS) {
         if (call_GetBattleEffects_sub_802CAA6() & BATTLE_EFFECT_CHIP_BIT) {
             u32 chip_state = call_battle_getStateByteNibbles_800A832_sub_802CAA6().low_nibble;
@@ -9226,7 +9242,7 @@ u32 dispatch_reward(u32 kind, u32 reward_value, u32 chip_code) {
     }
 
     if (kind == REWARD_BUGFRAGS) {
-        call_GiveBugfrags(reward_value);
+        call_GiveBugfrags(reward_value, game_state_address);
         return KEEP_OUTPUT_FROM_CALLEE;
     }
 
@@ -9234,9 +9250,15 @@ u32 dispatch_reward(u32 kind, u32 reward_value, u32 chip_code) {
     return KEEP_OUTPUT_FROM_CALLEE;
 }
 
+/* The same for callers that do not need game_state_address. */
+u32 dispatch_reward(u32 kind, u32 reward_value, u32 chip_code) {
+    u32 game_state_address = 0;
+    return dispatch_reward_with_game_state_address(kind, reward_value, chip_code, &game_state_address);
+}
+
 /* battle_applyRewardByType_802CAA6(r0 = kind, r1 = argument, r2 = extra) -> r2 */
 Next battle_applyRewardByType_802CAA6(void) {
-    u32 force_output_to_one = dispatch_reward(R0, R1, R2);
+    u32 force_output_to_one = dispatch_reward_with_game_state_address(R0, R1, R2, &R2);
     /* Read R2 only after the call, so a callee's value is kept when the mask is 0 */
     R2 = (R2 & ~force_output_to_one) | (1u & force_output_to_one);
     RETURN_TO_CALLER();
@@ -12732,24 +12754,33 @@ Next battle_clearObjectIndexedByte(void) {
 
 /* ── battle_initPlayerTracker_802D6A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline u32 call_battle_findPlayer(u32 alliance) {
-    return (u32)(uintptr_t)find_player_actor(alliance).actor;
+static inline u32 call_battle_findPlayer(u32 alliance, u32 *version) {
+    PlayerSearch player_search = search_player_actor(alliance, *version);
+    *version = player_search.version;
+    return (u32)(uintptr_t)player_search.found.actor;
 }
 
 /* Reset the player tracker: clear the flag word, store the player objects
- * found for alliance 0 and 1, and set the active byte. */
-void init_player_tracker(void) {
+ * found for alliance 0 and 1, and set the active byte.
+ * version is set from the last find_player_actor call; it stays as it is when there is none. */
+void init_player_tracker_with_version(u32 *version) {
     /* Player tracker block */
     dword_203C970 = 0;
 
-    u32 firstSide = call_battle_findPlayer(0);
+    u32 firstSide = call_battle_findPlayer(0, version);
     dword_203C978 = firstSide;
 
-    u32 secondSide = call_battle_findPlayer(1);
+    u32 secondSide = call_battle_findPlayer(1, version);
     dword_203C97C = secondSide;
     byte_203C974 = 1;
+}
+
+/* The same for callers that do not need version. */
+void init_player_tracker(void) {
+    u32 version = 0;
+    init_player_tracker_with_version(&version);
 }
 
 /* battle_initPlayerTracker_802D6A0 (0802D6A0): no arguments. The original pops
@@ -12757,7 +12788,7 @@ void init_player_tracker(void) {
  * the callees' other results are left as the last call set them. */
 Next battle_initPlayerTracker_802D6A0(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    init_player_tracker();
+    init_player_tracker_with_version(&R2);
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -18124,10 +18155,12 @@ static inline void call_encryption_80070bc(void) {
     encrypt_flagged_bytes();
 }
 
-FindPlayerResult find_player_actor(u32 alliance);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline BattleObject *call_battle_findPlayer_battle_setEntryFieldAndAIDataFlag(u32 alliance) {
-    return find_player_actor(alliance).actor;
+static inline BattleObject *call_battle_findPlayer_battle_setEntryFieldAndAIDataFlag(u32 alliance, u32 *version) {
+    PlayerSearch player_search = search_player_actor(alliance, *version);
+    *version = player_search.version;
+    return player_search.found.actor;
 }
 
 AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object);
@@ -18150,8 +18183,9 @@ typedef struct {
 
 /* Stores the low 16 bits of `field` in the entry's record. For entry 0 with a zero flag argument, it
  * also sets event flag EVENT_2020 + field and runs encryption. Then it sets the AI-data flag for the
- * player object of the entry. Always returns 1. */
-u32 set_entry_field_and_ai_flag(u32 entry_index, u32 field, u32 flag_arg) {
+ * player object of the entry. Always returns 1.
+ * version is set from the last find_player_actor call; it stays as it is when there is none. */
+u32 set_entry_field_and_ai_flag(u32 entry_index, u32 field, u32 flag_arg, u32 *version) {
     BattleEntryRecord *records = (BattleEntryRecord *)&unk_2036120;
 
     /* the address lookup yields the address of records[entry_index] */
@@ -18163,7 +18197,7 @@ u32 set_entry_field_and_ai_flag(u32 entry_index, u32 field, u32 flag_arg) {
         call_encryption_80070bc();
     }
 
-    BattleObject *player = call_battle_findPlayer_battle_setEntryFieldAndAIDataFlag(entry_index);
+    BattleObject *player = call_battle_findPlayer_battle_setEntryFieldAndAIDataFlag(entry_index, version);
     call_SetAIData_Unk_44_Flag_battle_setEntryFieldAndAIDataFlag(ENTRY_AI_DATA_FLAG, player);
     return 1;
 }
@@ -18172,7 +18206,7 @@ u32 set_entry_field_and_ai_flag(u32 entry_index, u32 field, u32 flag_arg) {
  * The original pops r4-r7 on return, so the callees' changes to them are undone here. */
 Next battle_setEntryFieldAndAIDataFlag(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = set_entry_field_and_ai_flag(R0, R1, R2);
+    R0 = set_entry_field_and_ai_flag(R0, R1, R2, &R2);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -21724,8 +21758,11 @@ Next battle_getPanelBehindSideObject_802EEC4(void) {
 /* ── battle_dispatchDestroyEvents_802EF5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 is_battle_flag_0x40_set(void);
+enum { CHECKED_BATTLE_FLAG = 0x40 };
+
 /* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
-static inline u32 call_battle_testFlag0x40_800A8F8(void) {
+static inline u32 call_battle_testFlag0x40_800A8F8(u32 *checked_battle_flag) {
+    *checked_battle_flag = CHECKED_BATTLE_FLAG;
     return is_battle_flag_0x40_set();
 }
 
@@ -21756,9 +21793,10 @@ static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
  * Flags: from the compare of the test's result with 0 when it is not set, else as the last
  * battle_repickFrontObjectForEntry_802EF74 call left them. */
 
-DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
+/* checked_battle_flag is set from the last is_battle_flag_0x40_set call. */
+DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(u32 dispatch_state, u32 *checked_battle_flag) {
     DispatchDestroyResult res;
-    u32 flag = call_battle_testFlag0x40_800A8F8();
+    u32 flag = call_battle_testFlag0x40_800A8F8(checked_battle_flag);
 
     if (flag == 0u) {
         /* Nothing queued: the result stays 0 and the flags come from a compare with 0. */
@@ -21779,9 +21817,15 @@ DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
     return res;
 }
 
+/* The same for callers that do not need checked_battle_flag. */
+DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
+    u32 checked_battle_flag = 0;
+    return dispatch_destroy_events_with_checked_battle_flag(dispatch_state, &checked_battle_flag);
+}
+
 /* battle_dispatchDestroyEvents_802EF5C(r5, r10, lr) -> r0, nz, c, v */
 Next battle_dispatchDestroyEvents_802EF5C(void) {
-    DispatchDestroyResult res = dispatch_destroy_events(R5);
+    DispatchDestroyResult res = dispatch_destroy_events_with_checked_battle_flag(R5, &R1);
     R0 = res.result;
     RETURN_TO_CALLER();
 }

@@ -362,30 +362,25 @@ Next sound_80006A2(void) {
 }
 
 /* ── musicGameState_8000784 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline void call_sound_8000808_musicGameState_8000784(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-}
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
 
-/* Music tick for the game-state update: hand the tick to the sound driver, then
- * clear the background-music indicator to 0xFF (no track). The driver call
- * leaves the carry and overflow flags set; the caller's NZ update does not touch them.
- * Returns the toolkit pointer, which the original leaves in r1. */
-u32 music_game_state_tick(u32 r0_in, u32 r2_in) {
-    call_sound_8000808_musicGameState_8000784(r0_in, (uintptr_t)&eToolkit, r2_in,
-                                              A_sound_tickAllMusicPlayers_814EA58 + 1);
+enum {
+    BG_MUSIC_NONE = 0xFF /* background-music indicator: no track */
+};
+
+/* Music tick for the game-state update: queue a sound request that carries the
+ * tick-all-music-players callback, then mark the background music as off.
+ * Returns the toolkit address. */
+u32 music_game_state_tick(u32 entry_word0, u32 entry_word2) {
+    sound_queue_push(entry_word0, (uintptr_t)&eToolkit, entry_word2, A_sound_tickAllMusicPlayers_814EA58 + 1);
     GameState *game_state = eToolkit.GameStatePtr;
-    game_state->BGMusicIndicator = 0xFF;
+    game_state->BGMusicIndicator = BG_MUSIC_NONE;
     return (uintptr_t)&eToolkit;
 }
 
 Next musicGameState_8000784(void) {
     R1 = music_game_state_tick(R0, R2);
+    R3 = A_sound_tickAllMusicPlayers_814EA58 + 1; /* the queued callback stays behind as an output */
     RETURN_TO_CALLER();
 }
 
@@ -2821,25 +2816,8 @@ Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
 }
 
 /* ── pet_clampNaviStatToCap_80010EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 stat_value, extra_output;
-} call_GetCurPETNaviStatsHword_result;
-/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
-static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsHword);
-    return (call_GetCurPETNaviStatsHword_result){R0, R3};
-}
-
-/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
-static inline void call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsHword);
-}
+NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
+NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
 
 /* Navi stat IDs: the clamped stat is written, and its cap is read from the stat beside it. */
 enum {
@@ -2848,18 +2826,26 @@ enum {
 };
 
 /* Caps the requested value at the navi's cap stat (signed compare), then
- * stores the result as the clamped stat. Nothing is returned. */
-void cap_navi_stat_and_store(u32 navi, u32 value) {
-    u32 limit = call_GetCurPETNaviStatsHword(navi, NAVI_STAT_CAP).stat_value;
+ * stores the result as the clamped stat. */
+CappedStatStore clamp_and_store_navi_stat(u32 navi, u32 value) {
+    u32 limit = get_cur_pet_navi_stats_hword(navi, NAVI_STAT_CAP).value;
     if ((s32)value > (s32)limit) {
         value = limit;
     }
-    call_SetCurPETNaviStatsHword(navi, NAVI_STAT_CLAMPED, value);
+    NaviStatsEntryAddr written = set_cur_pet_navi_stats_hword(navi, NAVI_STAT_CLAMPED, value);
+    return (CappedStatStore){value, written.entry_addr};
 }
 
-/* pet_clampNaviStatToCap_80010EC(r0 = navi, r1 = value) */
+/* Same clamp and store, for callers that need nothing back. */
+void cap_navi_stat_and_store(u32 navi, u32 value) {
+    clamp_and_store_navi_stat(navi, value);
+}
+
+/* pet_clampNaviStatToCap_80010EC(r0 = navi, r1 = value) -> r2 = stored value, r3 = stats entry */
 Next pet_clampNaviStatToCap_80010EC(void) {
-    cap_navi_stat_and_store(R0, R1);
+    CappedStatStore result = clamp_and_store_navi_stat(R0, R1);
+    R2 = result.stored_value;
+    R3 = result.entry_addr;
     RETURN_TO_CALLER();
 }
 
@@ -3454,33 +3440,20 @@ Next battle_SetStateUnk5c_80013A2(void) {
 /* ── calc_hypotFixed12 ── */
 /* Hypotenuse of a 12-bit fixed-point vector (x, y), returned in 12-bit fixed point.
  * Squares the integer parts, takes the BIOS square root of the sum, and shifts back. */
-
-/* BIOS Sqrt (SWI 8): r0 = unsigned value in, integer square root out.
- * The original also leaves r1 = y*y and r2 = y (integer parts) set before the call,
- * and the BIOS call does not reset them, so they are set here as well. */
-/* register form: the BIOS reads its argument from r0, and r1/r2 must hold the
- * values the original had in them when it issued the call. */
-static u32 bios_Sqrt(u32 value, u32 r1_value, u32 r2_value) {
-    R0 = value;
-    R1 = r1_value;
-    R2 = r2_value;
-    swi_call(8);
-    return R0;
-}
-
 u32 hypot_fixed12(s32 x, s32 y) {
     s32 x_int = x >> 12;
     s32 y_int = y >> 12;
     u32 x_sq = x_int * x_int;
     u32 y_sq = y_int * y_int;
-    u32 root = bios_Sqrt(x_sq + y_sq, y_sq, y_int);
+    u32 root = bios_square_root(x_sq + y_sq);
     return root << 12;
 }
 
-/* calc_hypotFixed12(r0 = x, r1 = y) -> r0
- * r1, r2 and r3 are left as the original code leaves them (see bios_Sqrt). */
+/* calc_hypotFixed12(r0 = x, r1 = y) -> r0 = length, r2 = whole part of y */
 Next calc_hypotFixed12(void) {
-    R0 = hypot_fixed12((s32)R0, (s32)R1);
+    s32 y = (s32)R1;
+    R0 = hypot_fixed12((s32)R0, y);
+    R2 = y >> 12;
     RETURN_TO_CALLER();
 }
 
