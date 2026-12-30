@@ -852,54 +852,31 @@ Next t3_renderTextByWindowId(void) {
 }
 
 /* ── copy_drawEntry8x2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r6, r7;
-} call_call_sub_3005EBA_result_copy_drawEntry8x2;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_copy_drawEntry8x2 call_call_sub_3005EBA_copy_drawEntry8x2(u32 r0, u32 r1,
-                                                                                                     u32 r2, u32 r3,
-                                                                                                     u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_copy_drawEntry8x2){R6, R7};
-}
-
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_copy_drawEntry8x2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 
 enum {
     ENTRY_WIDTH = 8,  /* tiles */
     ENTRY_HEIGHT = 2, /* tiles */
     ENTRY_BG_BLOCK = 2,
     FIRST_ENTRY_COLUMN = 4,
-    FIRST_ENTRY_ROW_OFFSET = 16,
-    oDrawEntry_SlideStep = 0x30
+    FIRST_ENTRY_ROW_OFFSET = 16,          /* bytes into the position table */
+    ROW_TABLE_START_copy_drawEntry8x2 = 2 /* words: the rows follow the columns in the position table */
 };
 
 /* Clear the entry's 8x2 area at its resting column, then copy its tiles in,
  * shifted right by the current slide offset. */
-static void draw_entry_8x2(u32 tile_ids, u32 column, u32 slid_column, u32 row) {
-    call_call_sub_3005EBA_copy_drawEntry8x2(column, row, ENTRY_BG_BLOCK, 0, ENTRY_WIDTH, ENTRY_HEIGHT);
-    call_CopyBackgroundTiles_copy_drawEntry8x2(slid_column, row, ENTRY_BG_BLOCK, tile_ids, ENTRY_WIDTH, ENTRY_HEIGHT);
+static void draw_entry_8x2(u16 *tile_ids, u32 column, u32 slid_column, u32 row) {
+    fill_background_rect(column, row, ENTRY_BG_BLOCK, 0, ENTRY_WIDTH, ENTRY_HEIGHT);
+
+    copy_background_tile_block(slid_column, row, ENTRY_BG_BLOCK, tile_ids, ENTRY_WIDTH, ENTRY_HEIGHT);
 }
 
 /* The first entry: fixed column and row, with its own slide-offset table. */
 void draw_first_entry_8x2(Rec_draw_first_entry_8x2_state *state) {
-    u32 tile_ids = off_812EEB0[0];
+    u16 *const *entry_tiles = (u16 *const *)off_812EEB0;
+    u16 *tile_ids = entry_tiles[0];
     u32 slide = off_812EED8[state->unk_30];
     u32 row = byte_812EEBC[FIRST_ENTRY_ROW_OFFSET / sizeof(*byte_812EEBC)];
 
@@ -909,10 +886,11 @@ void draw_first_entry_8x2(Rec_draw_first_entry_8x2_state *state) {
 /* Any entry chosen by index: column and row come from the position table. */
 void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state) {
     u32 offset = index << 2;
-    u32 tile_ids = off_812EEB0[offset / sizeof(*off_812EEB0)];
+    u16 *const *entry_tiles = (u16 *const *)off_812EEB0;
+    u16 *tile_ids = entry_tiles[offset / sizeof(*off_812EEB0)];
     u32 column = byte_812EEBC[offset / sizeof(*byte_812EEBC)];
     u32 slide = byte_812EEE1[state->unk_30];
-    u32 row = byte_812EEBC[offset / sizeof(*byte_812EEBC) + 2];
+    u32 row = byte_812EEBC[offset / sizeof(*byte_812EEBC) + ROW_TABLE_START_copy_drawEntry8x2];
 
     draw_entry_8x2(tile_ids, column, column + slide, row);
 }

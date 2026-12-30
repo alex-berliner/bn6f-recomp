@@ -8287,42 +8287,25 @@ static inline void call_object_setFlag1_sub_8014674(u32 flagBits, BattleObject *
     object_set_flag1(flagBits, object);
 }
 
-typedef struct {
-    u32 r3;
-} call_battle_IsNoCustomPlusActive_80107C0_result_sub_8014674;
-/* register form: generated wrapper: battle_IsNoCustomPlusActive_80107C0 has no typed C interface yet */
-static inline call_battle_IsNoCustomPlusActive_80107C0_result_sub_8014674
-call_battle_IsNoCustomPlusActive_80107C0_sub_8014674(void) {
-    GUEST_CALL(battle_IsNoCustomPlusActive_80107C0);
-    return (call_battle_IsNoCustomPlusActive_80107C0_result_sub_8014674){R3};
-}
+u32 no_custom_plus_status(void);
 
 typedef struct {
-    u32 r1, r2, r3, r4, r6;
-} call_object_updateCollisionData_result_sub_8014674;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_sub_8014674 call_object_updateCollisionData_sub_8014674(u32 r1,
-                                                                                                             u32 r2,
-                                                                                                             u32 r3,
-                                                                                                             u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_sub_8014674){R1, R2, R3, R4, R6};
+    u32 x_left, y_left, z_left;
+} CollisionUpdateValues;
+CollisionRefresh refresh_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg,
+                                        u32 target_table_arg);
+/* generated wrapper: object_updateCollisionData calls its typed function refresh_collision_data directly (C values, no guest registers) */
+static inline CollisionUpdateValues call_object_updateCollisionData_sub_8014674(u32 self_table_arg,
+                                                                                u32 target_table_arg,
+                                                                                u32 hit_modifier_base,
+                                                                                BattleObject *object) {
+    CollisionRefresh result = refresh_collision_data(G(BattleObject, ((uintptr_t)object)), hit_modifier_base,
+                                                     self_table_arg, target_table_arg);
+    return (CollisionUpdateValues){result.self_damage.bug_packed, result.target_arg_or_self_flags,
+                                   result.self_damage.collision_addr};
 }
 
-/* register form: generated wrapper: battle_spawnAndLinkTypeF_80E1620 has no typed C interface yet */
-static inline void call_battle_spawnAndLinkTypeF_80E1620_sub_8014674(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_spawnAndLinkTypeF_80E1620);
-}
+LinkedSpawnResult spawn_linked_type_f(u32 x, u32 y, u32 z, u32 params, BattleObject *owner, u32 *link_slot);
 
 u32 clear_ai_state_block(BattleObject *object);
 /* generated wrapper: battle_clearAIDataStateBlock calls its typed function clear_ai_state_block directly (C values, no guest registers) */
@@ -8333,30 +8316,34 @@ static inline void call_battle_clearAIDataStateBlock(BattleObject *object) {
 /* Object flag bits set here (the disassembly shows this literal as "=GameHeader") */
 #define SUB_8014674_OBJECT_FLAGS 0x08000030
 
-/* Set up the object's collision, spawn its linked type-F object if the word at +0x40 of the
- * block left in r6 is still empty, then clear the object's AI state block.
- * r7 is returned unchanged: it is only borrowed to pass the slot's address to the spawner. */
-static u32 init_object_collision(BattleObject *object, u32 saved_r7) {
+enum { COLLISION_SELF_TABLE_ARG = 0x10, COLLISION_TARGET_TABLE_ARG = 2 };
+
+/* Set up the object's collision, spawn its linked type-F object if the AI data's link slot is
+ * still empty, then clear the object's AI state block.
+ * Returns the spawner's leftover z value if it spawned, else the collision update's. */
+static u32 init_object_collision(BattleObject *object, AIData *ai, u32 spawn_params) {
     call_object_setFlag1_sub_8014674(SUB_8014674_OBJECT_FLAGS, object);
 
-    u32 no_custom_plus = call_battle_IsNoCustomPlusActive_80107C0_sub_8014674().r3;
-    call_object_updateCollisionData_result_sub_8014674 collision =
-        call_object_updateCollisionData_sub_8014674(0x10, 2, no_custom_plus, (uintptr_t)object);
+    u32 no_custom_plus = no_custom_plus_status();
+    CollisionUpdateValues collision = call_object_updateCollisionData_sub_8014674(
+        COLLISION_SELF_TABLE_ARG, COLLISION_TARGET_TABLE_ARG, no_custom_plus, object);
 
-    u32 *linked_slot = G(u32, collision.r6 + 0x40);
-    if (*linked_slot == 0) {
-        call_battle_spawnAndLinkTypeF_80E1620_sub_8014674(collision.r1, collision.r2, collision.r3, collision.r4,
-                                                          (uintptr_t)object, linked_slot);
+    u32 z_value = collision.z_left;
+    if (ai->TargetObjectPtr == NULL) {
+        LinkedSpawnResult spawn = spawn_linked_type_f(collision.x_left, collision.y_left, collision.z_left,
+                                                      spawn_params, object, (u32 *)&ai->TargetObjectPtr);
+        z_value = spawn.z_left;
     }
 
-    /* r0, r1 and the flags the caller sees are the ones this call leaves behind */
     call_battle_clearAIDataStateBlock(object);
-    return saved_r7;
+    return z_value;
 }
 
-/* battle_initObjectCollisionAndLink_8014674(r5 = battle object) */
+/* battle_initObjectCollisionAndLink_8014674(r4 = spawn parameters, r5 = battle object, r6 = its AI data) -> r3 */
 Next battle_initObjectCollisionAndLink_8014674(void) {
-    R7 = init_object_collision(G(BattleObject, R5), R7);
+    u32 object = R5;
+    R3 = init_object_collision(G(BattleObject, R5), G(AIData, R6), R4);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

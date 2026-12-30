@@ -10,11 +10,11 @@
 
 /* ── battleObject_runFloatingAnim_811CAEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battleObject_getUnk0cPtr(S2008450 *battleObject);
+Rec_update_battle_object_state_record *battleObject_getUnk0cPtr(S2008450 *battleObject);
 /* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
 static inline Rec_update_battle_object_state_record *
 call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(S2008450 *battleObject) {
-    return G(Rec_update_battle_object_state_record, battleObject_getUnk0cPtr(battleObject));
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
 ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
@@ -137,11 +137,11 @@ Next battleObject_runFloatingAnim_811CAEC(void) {
 
 /* ── timerCountdown_step_811CBA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battleObject_getUnk0cPtr(S2008450 *battleObject);
+Rec_update_battle_object_state_record *battleObject_getUnk0cPtr(S2008450 *battleObject);
 /* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
 static inline Rec_update_battle_object_state_record *call_battleObject_getUnk_0cPtr_811CC68_timerCountdown_step_811CBA0(
     S2008450 *battleObject) {
-    return G(Rec_update_battle_object_state_record, battleObject_getUnk0cPtr(battleObject));
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
 void add_to_counter_at_0C(u32 amount, S2008450 *object);
@@ -194,11 +194,11 @@ Next timerCountdown_step_811CBA0(void) {
 enum { TRACK_TIMER_FRAMES = 10 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battleObject_getUnk0cPtr(S2008450 *battleObject);
+Rec_update_battle_object_state_record *battleObject_getUnk0cPtr(S2008450 *battleObject);
 /* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
 static inline Rec_update_battle_object_state_record *
 call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(S2008450 *battleObject) {
-    return G(Rec_update_battle_object_state_record, battleObject_getUnk0cPtr(battleObject));
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -277,10 +277,10 @@ Next object_setStateHandlerAndReturnOne_811CC02(void) {
 
 /* ── battle_initObjectSpriteAndStartAnimation_811CC0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battleObject_getUnk0cPtr(S2008450 *battleObject);
+Rec_update_battle_object_state_record *battleObject_getUnk0cPtr(S2008450 *battleObject);
 /* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
 static inline Rec_update_battle_object_state_record *call_battleObject_getUnk_0cPtr_811CC68(S2008450 *battleObject) {
-    return G(Rec_update_battle_object_state_record, battleObject_getUnk0cPtr(battleObject));
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -428,13 +428,13 @@ Next counter_addU32_r5Plus0C_811CC60(void) {
  * Returns the loaded value unchanged, so the caller gets it in r0. */
 #define BATTLE_OBJECT_UNK_0C_PTR 0xC /* field offset: no oBattleObject_* name exists yet */
 
-u32 battleObject_getUnk0cPtr(S2008450 *battleObject) {
-    return battleObject->AnimationWord;
+Rec_update_battle_object_state_record *battleObject_getUnk0cPtr(S2008450 *battleObject) {
+    return battleObject->StateRecord;
 }
 
 /* battleObject_getUnk_0cPtr_811CC68(r5 = battle object) -> r0 */
 Next battleObject_getUnk_0cPtr_811CC68(void) {
-    R0 = battleObject_getUnk0cPtr(G(S2008450, R5));
+    R0 = (u32)(uintptr_t)battleObject_getUnk0cPtr(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -857,7 +857,7 @@ Next object_timerSfxTick(void) {
 
 /* ── battle_emotionUpdate ── */
 GuiSpriteSetup init_gui_sprite_sub_811D6F4(S2008450 *obj);
-void record_emotion_change(S2008450 *block);
+u32 add_emotion_change_entry(S2008450 *block);
 
 enum {
     EMOTION_TIMER_FRAMES = 16,
@@ -868,8 +868,9 @@ enum {
 
 /* Tick the emotion timer; when it runs out, restart it and advance the emotion state,
  * either recording an emotion change or setting up the GUI sprite.
- * Returns true if the sprite setup ran and exited early. */
-bool update_emotion(S2008450 *state) {
+ * Returns true if the sprite setup ran and exited early.
+ * early_exit_value is set by the last of these calls: init_gui_sprite_sub_811D6F4, record_emotion_change; it stays as it is when there is none. */
+bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value) {
     if (--state->Animation != 0) { /* Animation: the emotion timer */
         return false;
     }
@@ -878,19 +879,28 @@ bool update_emotion(S2008450 *state) {
 
     if (state->Param1 != EMOTION_KIND_RECORD) {
         state->CurAction = EMOTION_STEP_DEFAULT;
-        return init_gui_sprite_sub_811D6F4(state).early_exit;
+        GuiSpriteSetup sprite_setup = init_gui_sprite_sub_811D6F4(state);
+        *early_exit_value =
+            ((*early_exit_value) & ~(0u - sprite_setup.early_exit)) | (A_byte_811D7B0 & (0u - sprite_setup.early_exit));
+        return sprite_setup.early_exit;
     }
 
     state->CurAction = EMOTION_STEP_RECORD;
-    record_emotion_change(state);
+    *early_exit_value = add_emotion_change_entry(state);
     state->Animation = EMOTION_TIMER_FRAMES;
     state->PaletteBase = 0; /* PaletteBase: the emotion change flag */
     return false;
 }
 
+/* The same for callers that do not need early_exit_value. */
+bool update_emotion(S2008450 *state) {
+    u32 early_exit_value = 0;
+    return update_emotion_with_early_exit_value(state, &early_exit_value);
+}
+
 /* battle_emotionUpdate(r5 = emotion state) */
 Next battle_emotionUpdate(void) {
-    bool setupSkipped = update_emotion(G(S2008450, R5));
+    bool setupSkipped = update_emotion_with_early_exit_value(G(S2008450, R5), &R2);
     u32 skippedMask = 0u - setupSkipped;
     /* an early exit of the sprite setup leaves its table address behind */
     R2 = (R2 & ~skippedMask) | (A_byte_811D7B0 & skippedMask);
@@ -4059,35 +4069,36 @@ Next sprite_initGuiSprite1E_811DB7C(void) {
 }
 
 /* ── battle_recordEmotionChange ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r4, r5, r6, r7;
-    bool c, v;
-} call_battle_initEmotionTableEntry_8046670_result_battle_recordEmotionChange;
-/* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
-static inline call_battle_initEmotionTableEntry_8046670_result_battle_recordEmotionChange
-call_battle_initEmotionTableEntry_8046670_battle_recordEmotionChange(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_initEmotionTableEntry_8046670);
-    return (call_battle_initEmotionTableEntry_8046670_result_battle_recordEmotionChange){
-        R0, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
+EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
+
+enum {
+    EMOTION_COUNTER_STEP = 5, /* added to the block's counter on each change */
+    EMOTION_CHANGE_PARAM = 5, /* low byte of the new entry's parameter word */
+    EMOTION_CHANGE_ENTRY_KIND = 0x3A,
+    EMOTION_CHANGE_ENTRY_SLOT = 6,
+    EMOTION_CHANGE_ENTRY_ACTION = 0xC
+};
+
+/* Bump the block's emotion counter, then create the emotion-change entry. Its parameter word is the
+ * block's parameter word with the low byte replaced. Returns that parameter word. */
+u32 add_emotion_change_entry(S2008450 *block) {
+    block->Param2 += EMOTION_COUNTER_STEP;
+
+    u32 entry_params = (block->Params & ~0xFFu) | EMOTION_CHANGE_PARAM;
+    EmotionEntryResult created =
+        init_emotion_table_entry(EMOTION_CHANGE_ENTRY_KIND, EMOTION_CHANGE_ENTRY_SLOT, entry_params);
+    /* the callee gives the new entry only as a guest address */
+    created.entry->CurAction = EMOTION_CHANGE_ENTRY_ACTION;
+    return entry_params;
 }
 
-/* battle_recordEmotionChange: bump the emotion counter at block+5 by 5, replace the low byte of the
- * word at block+4 with 5, and pass both to battle_initEmotionTableEntry (table 0x3A, slot 6). */
+/* Record a change of emotion in the given emotion block. */
 void record_emotion_change(S2008450 *block) {
-    u8 emotion_count = block->Param2;
-    block->Param2 = emotion_count + 5;
-
-    u32 emotion_word = (block->Params & 0xFFFFFF00u) | 5u;
-    u32 entry = call_battle_initEmotionTableEntry_8046670_battle_recordEmotionChange(0x3A, 6, emotion_word).r0;
-    ST8(entry + 9, 0xC);
+    add_emotion_change_entry(block);
 }
 
 Next battle_recordEmotionChange(void) {
-    record_emotion_change(G(S2008450, R5));
+    R2 = add_emotion_change_entry(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8808,47 +8819,35 @@ Next drawMapNamesScreen_811F050(void) {
 }
 
 /* ── drawCurrentMapName_811F08C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: getCurrentMapBgm_811F290 has no typed C interface yet */
-static inline u32 call_getCurrentMapBgm_811F290(void) {
-    GUEST_CALL(getCurrentMapBgm_811F290);
-    return R0;
-}
+u32 current_map_bgm(void);
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
                                u32 glyph_tiles, u32 palette_offset);
 
 void transfer_tiles(SpriteTileRow *src, u32 *dst, u32 width, u32 height);
-/* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
-static inline void call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(SpriteTileRow *src, u32 *dst,
-                                                                                      u32 width, u32 height) {
-    transfer_tiles(src, dst, width, height);
-}
 
 enum {
     MAP_NAME_TILE_COUNT = 12,      /* tiles in the map-name text graphic */
     MAP_NAME_VRAM_DEST = 0x6015780 /* VRAM slot of the map name */
 };
 
-/* Render the name of the map with the music MAP_BGM into the text graphics buffer. */
-static void render_map_name_text(u32 mapBgm) {
-    render_text_entry(G(u16, A_TextScriptMapNames), mapBgm, A_byte_200C620, 0, MAP_NAME_TILE_COUNT, 1,
+/* Render the name of the map with the music map_bgm into the text work buffer. */
+static void render_map_name_text(u32 map_bgm) {
+    render_text_entry(TextScriptMapNames, map_bgm, A_byte_200C620, 0, MAP_NAME_TILE_COUNT, 1,
                       A_textFontGlyphTiles_86A5D60, 0);
 }
 
-/* Values the original restores from the stack on return; the callees clobber them. */
-
-/* Draw the current map's name into the text graphics buffer, then queue its tiles.
- * Returns the caller's preserved values, which the original restores from the stack. */
+/* Draw the current map's name into the text work buffer, then queue its tiles.
+ * Returns the caller's preserved values unchanged. */
 MapNameSavedRegs draw_current_map_name(u32 savedFirst, u32 savedSecond, u32 savedThird, u32 savedFourth) {
-    u32 mapBgm = call_getCurrentMapBgm_811F290();
+    /* The map's BGM id selects its entry in the map-name text script. */
+    u32 map_bgm = current_map_bgm();
 
-    /* Render the map name for the current BGM's text script. */
-    render_map_name_text(mapBgm);
+    render_map_name_text(map_bgm);
 
-    /* Repack the rendered text and queue it as tiles at the map-name VRAM slot. */
-    call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(
-        G(SpriteTileRow, A_byte_200C620), G(u32, A_eMapNameTextGfxBuffer), MAP_NAME_VRAM_DEST, MAP_NAME_TILE_COUNT);
+    /* Repack the rendered text and queue it as tiles at the map-name VRAM slot.
+     * Neither buffer has a typed global, so both are reached by address. */
+    transfer_tiles(map_name_tiles, map_name_text_buffer, MAP_NAME_VRAM_DEST, MAP_NAME_TILE_COUNT);
 
     MapNameSavedRegs saved = {savedFirst, savedSecond, savedThird, savedFourth};
     return saved;
@@ -13216,13 +13215,7 @@ enum {
     DEFAULT_CODE_INDEX = 5      /* code entry used when there is no override */
 };
 
-typedef struct {
-    u32 code;       /* style-override code */
-    u32 chip_value; /* value looked up: as passed in, or as left by the slot lookup */
-    u32 column;     /* position of the chip in its range; unchanged if no scan ran */
-} ChipOverride;
-
-static ChipOverride find_chip_override(u32 chip_value, u32 previous_column) {
+ChipOverride find_chip_override(u32 chip_value, u32 previous_column) {
     ChipOverride result;
     result.chip_value = chip_value;
     result.column = previous_column;

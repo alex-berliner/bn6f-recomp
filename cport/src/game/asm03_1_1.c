@@ -8878,134 +8878,52 @@ Next sub_803A7B8(void) {
 }
 
 /* ── sub_803A7EC ── */
-/* IDs passed to the tutorial and tile-block helpers. Named by their position in
- * this sequence because their game meaning is not known yet. */
+/* Script table entries and background tile blocks used by this setup sequence,
+ * named by their position in it. */
 enum {
-    TUTORIAL_STEP_FIRST = 0x0A,
-    TUTORIAL_STEP_SECOND = 0x0B,
+    SCRIPT_ENTRY_FIRST = 0x0A,
+    SCRIPT_ENTRY_SECOND = 0x0B,
     TILE_BLOCK_FIRST = 0x26,
     TILE_BLOCK_SECOND = 0x27,
+    SPRITE_RECORD_INDEX = 1,
+    /* values the second chatbox script copy leaves as arguments of the first script entry */
+    END_MARKERS_ARG_X = 0x20,
+    END_MARKERS_ARG_Y = 0x11,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
-/* generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
-static inline u32 call_sub_803BA64_sub_803A7EC(u8 *r5_in) {
-    return copy_chatbox_script_standard_frame(r5_in).r5;
-}
-
 u32 copy_chatbox_script_end_markers(u8 *chatbox_buffer);
-typedef struct {
-    u32 markerX;
-    u32 markerY;
-    u32 state;
-} call_sub_803BA74_result_sub_803A7EC;
-/* generated wrapper: chatbox_copyScriptExpandEndMarkersSet90_803BA74 calls its typed function copy_chatbox_script_end_markers directly (C values, no guest registers) */
-static inline call_sub_803BA74_result_sub_803A7EC call_sub_803BA74_sub_803A7EC(u8 *chatbox_buffer) {
-    copy_chatbox_script_end_markers(chatbox_buffer);
-    return (call_sub_803BA74_result_sub_803A7EC){0x20, 0x11, (u32)(uintptr_t)chatbox_buffer};
-}
-
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
-typedef struct {
-    u32 animPhase;
-    BattleObject *state;
-} call_sub_803BAE2_result_sub_803A7EC;
-/* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
-static inline call_sub_803BAE2_result_sub_803A7EC call_sub_803BAE2_sub_803A7EC(u32 table_index,
-                                                                               BattleObject *obj_addr) {
-    u32 result = sub_803BAE2_logic(table_index, obj_addr);
-    return (call_sub_803BAE2_result_sub_803A7EC){result, obj_addr};
-}
-
-typedef struct {
-    u32 scriptPos, scriptState, scriptA, scriptB, scriptC, scriptD, scriptE;
-} call_sub_803B522_result_sub_803A7EC;
-/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
-static inline call_sub_803B522_result_sub_803A7EC call_sub_803B522_sub_803A7EC(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sub_803B522);
-    return (call_sub_803B522_result_sub_803A7EC){R4, R5, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 tileId, tileRow, tileCol, blockCursor, state;
-} call_sub_803B674_result_sub_803A7EC;
-/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
-static inline call_sub_803B674_result_sub_803A7EC call_sub_803B674_sub_803A7EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
-    return (call_sub_803B674_result_sub_803A7EC){R1, R2, R3, R4, R5};
-}
-
+void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8);
 u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
-/* generated wrapper: battleObject_stepAndDrawTileBlockAtRow_803A8B4 calls its typed function draw_object_tiles directly (C values, no guest registers) */
-static inline u32 call_sub_803A8B4_sub_803A7EC(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object) {
-    draw_object_tiles(row_offset, object);
-    return (u32)(uintptr_t)object;
-}
-
 CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_obj *obj);
-/* generated wrapper: sub_803A8E2 calls its typed function draw_object_tiles_sub_803A8E2 directly (C values, no guest registers) */
-static inline void call_sub_803A8E2_sub_803A7EC(u32 obj) {
-    draw_object_tiles_sub_803A8E2(G(Rec_draw_object_tiles_sub_803A8E2_obj, obj));
+
+CopyTilesResult build_and_copy_background_tile_block(u32 index);
+
+/* sub_803A7EC: scene setup. Copies the two chatbox scripts, steps the sprite
+ * animation phase, runs two script entries with their background tile blocks,
+ * then draws the object's 2x2 tiles. */
+static void run_sub_803A7EC(u8 *chatbox_buffer, BattleObject *obj, Rec_draw_object_tiles_sub_803A8E2_obj *tile_object,
+                            u32 script_extra_arg) {
+    copy_chatbox_script_standard_frame(chatbox_buffer);
+    copy_chatbox_script_end_markers(chatbox_buffer);
+
+    u32 anim_phase = sub_803BAE2_logic(SPRITE_RECORD_INDEX, obj);
+    run_script_entry(SCRIPT_ENTRY_FIRST, anim_phase, END_MARKERS_ARG_X, END_MARKERS_ARG_Y, script_extra_arg);
+
+    CopyTilesResult first_block = build_and_copy_background_tile_block(TILE_BLOCK_FIRST);
+    run_script_entry(SCRIPT_ENTRY_SECOND, first_block.row, first_block.offset, first_block.tile_ptr, script_extra_arg);
+
+    build_and_copy_background_tile_block(TILE_BLOCK_SECOND);
+    draw_object_tiles(0, tile_object);
+    draw_object_tiles_sub_803A8E2(tile_object);
 }
 
-/* sub_803A7EC: 0803A7EC-0803A820 THUMB, bn6f asm03_1_1.s:3890.
- * Calls a fixed sequence of setup routines. The toolkit is passed implicitly
- * through the wrappers that use it, and the final script values come back
- * from the second tutorial-script call. */
-typedef struct {
-    u32 state, scriptA, scriptB, scriptC, scriptD, scriptE;
-} sub_803A7EC_result;
-
-static sub_803A7EC_result run_sub_803A7EC(BattleObject *state) {
-    call_sub_803BA74_result_sub_803A7EC endMarkers;
-    call_sub_803BAE2_result_sub_803A7EC animStep;
-    call_sub_803B674_result_sub_803A7EC firstBlock, secondBlock;
-    call_sub_803B522_result_sub_803A7EC tutorialResult;
-    sub_803A7EC_result out;
-
-    state = G(BattleObject, call_sub_803BA64_sub_803A7EC((u8 *)state));
-
-    endMarkers = call_sub_803BA74_sub_803A7EC((u8 *)state); /* also yields the marker position for the next call */
-    state = G(BattleObject, endMarkers.state);
-
-    animStep = call_sub_803BAE2_sub_803A7EC(1, state); /* yields the anim phase for the next call */
-    state = animStep.state;
-
-    call_sub_803B522_sub_803A7EC(TUTORIAL_STEP_FIRST, animStep.animPhase, endMarkers.markerX, endMarkers.markerY);
-
-    firstBlock = call_sub_803B674_sub_803A7EC(TILE_BLOCK_FIRST);
-    tutorialResult =
-        call_sub_803B522_sub_803A7EC(TUTORIAL_STEP_SECOND, firstBlock.tileId, firstBlock.tileRow, firstBlock.tileCol);
-
-    secondBlock = call_sub_803B674_sub_803A7EC(TILE_BLOCK_SECOND);
-    state =
-        G(BattleObject, call_sub_803A8B4_sub_803A7EC(0, G(Rec_draw_object_tiles_sub_803A8E2_obj, secondBlock.state)));
-    call_sub_803A8E2_sub_803A7EC((uintptr_t)state);
-
-    out.state = (uintptr_t)state;
-    out.scriptA = tutorialResult.scriptA;
-    out.scriptB = tutorialResult.scriptB;
-    out.scriptC = tutorialResult.scriptC;
-    out.scriptD = tutorialResult.scriptD;
-    out.scriptE = tutorialResult.scriptE;
-    return out;
-}
-
-/* Thin adapter: state in, state and script values out. */
+/* Thin adapter: the object in, the saved registers put back. */
 Next sub_803A7EC(void) {
-    sub_803A7EC_result res = run_sub_803A7EC(G(BattleObject, R5));
-    R5 = res.state;
-    R8 = res.scriptA;
-    R9 = res.scriptB;
-    R10 = res.scriptC;
-    R11 = res.scriptD;
-    R12 = res.scriptE;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
+    run_sub_803A7EC(G(u8, R5), G(BattleObject, R5), G(Rec_draw_object_tiles_sub_803A8E2_obj, R5), saved_r8);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
@@ -11306,7 +11224,7 @@ Next submenu_chipSelectCursorMove(void) {
 /* ── battle_dispatchSubstate_803B160 ── */
 void battle_phaseLoadAndFadeIn(void);
 void battle_waitForFadeTick(Rec_battle_waitForFadeTick_state *state);
-void unselect_chatbox_feedback(u32 r2);
+void unselect_chatbox_feedback(SubMenu *submenu, u32 sound_param);
 void update_chatbox_during_fade(Rec_update_chatbox_during_fade_chatbox *menu);
 
 /* Battle phase values: byte offsets into the phase handler table. */
@@ -11328,7 +11246,7 @@ static void run_battle_phase_handler(Rec_run_battle_phase_handler_battle_obj *ba
         battle_waitForFadeTick((Rec_battle_waitForFadeTick_state *)battle_obj);
         break;
     case PHASE_FADE_ON_CHATBOX_FLAG:
-        unselect_chatbox_feedback(chatbox_arg);
+        unselect_chatbox_feedback((SubMenu *)battle_obj, chatbox_arg);
         break;
     case PHASE_HIDE_CHATBOX_AFTER_FADE:
         update_chatbox_during_fade((Rec_update_chatbox_during_fade_chatbox *)battle_obj);
@@ -11476,54 +11394,33 @@ Next battle_waitForFadeTick_803B1C4(void) {
 }
 
 /* ── battle_startFadeOnChatboxFlag_803B1D6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_803B1D6(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sub_803B1D6(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
-typedef struct {
-    SubMenu *r5;
-} call_SetScreenFade_result_sub_803B1D6;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_803B1D6 call_SetScreenFade_sub_803B1D6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_803B1D6){G(SubMenu, R5)};
-}
-
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void load_toolkit_bg_tile_entry_10(void);
-/* generated wrapper: t3_loadToolkitBgTile10 calls its typed function load_toolkit_bg_tile_entry_10 directly (C values, no guest registers) */
-static inline void call_t3_loadToolkitBgTile10_sub_803B1D6(void) {
+
+enum {
+    CHATBOX_UNSELECT_FLAG = 0x8, /* chatbox event flag that triggers this feedback */
+    UNSELECT_FADE_TYPE = 0xC,
+    UNSELECT_FADE_STEP = 0x10,
+    UNSELECT_FADE_SLOT_OFFSET = 0,  /* first fade slot */
+    UNSELECT_NEXT_JUMP_OFFSET = 0xC /* submenu step that follows the fade */
+};
+
+/* If the chatbox flag is set, play the unselect sound, start a screen fade and
+ * advance the submenu. Then always load the toolkit's BG tile entry 10. */
+void unselect_chatbox_feedback(SubMenu *submenu, u32 sound_param) {
+    if (chatbox_mask_eFlags(CHATBOX_UNSELECT_FLAG) != 0) {
+        play_sound_effect(SOUND_UNSELECT_68, sound_param);
+        set_screen_fade(UNSELECT_FADE_TYPE, UNSELECT_FADE_STEP, UNSELECT_FADE_SLOT_OFFSET);
+        submenu->JumpOffset01 = UNSELECT_NEXT_JUMP_OFFSET;
+    }
     load_toolkit_bg_tile_entry_10();
 }
 
-/* If chatbox flag 8 is clear (Z clear after the test), play the unselect sound,
- * fade the screen out, and mark the object's byte 1 with 0xC. Then always run the
- * toolkit's BG tile load. r2 is passed through to PlaySoundEffect unchanged. */
-void unselect_chatbox_feedback(u32 r2) {
-    if (!call_chatbox_mask_eFlags2009F38_sub_803B1D6(8)) {
-        call_PlaySoundEffect_sub_803B1D6(SOUND_UNSELECT_68, r2);
-
-        /* The fade call returns the object pointer in r5, which the original uses for the store. */
-        SubMenu *object = call_SetScreenFade_sub_803B1D6(0xC, 0x10).r5;
-        object->JumpOffset01 = 0xC;
-    }
-    call_t3_loadToolkitBgTile10_sub_803B1D6();
-}
-
-/* battle_startFadeOnChatboxFlag_803B1D6(r2 = r2, r5 = object pointer, r10 = toolkit) -> nothing; r4-r7 and r10 preserved */
+/* battle_startFadeOnChatboxFlag_803B1D6(r2 = sound parameter, r5 = submenu object, r10 = toolkit) -> nothing; r4-r7 and r10 preserved */
 Next battle_startFadeOnChatboxFlag_803B1D6(void) {
-    unselect_chatbox_feedback(R2);
+    unselect_chatbox_feedback(G(SubMenu, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -24993,7 +24890,7 @@ ModeLookupResult mode_table_lookup(void) {
 /* link_getSlotState_803F740(r0 = link index) -> r0, r1, r2, c, v */
 Next link_getSlotState_803F740(void) {
     ModeLookupResult res = lookup_slot_state(R2);
-    R0 = res.r0;
+    R0 = res.state;
     R1 = res.is_empty;
     R2 = res.partner_slot_value;
     RETURN_TO_CALLER();

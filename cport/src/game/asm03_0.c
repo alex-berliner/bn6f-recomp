@@ -260,10 +260,10 @@ static u32 lockon_handler_for(u32 panel_x, u32 panel_y, u32 mode) {
  * around the single indirect call, and this function is left as it is.
  */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_lockon_check(u32 x, u32 y, u32 mode, u32 entry_r4, u32 entry_r5) {
+LockOnResult run_lockon_check(u32 x, u32 y, u32 mode, u32 entry_r4, BattleObject *object) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
-    R5 = entry_r5;
+    R5 = (u32)(uintptr_t)object;
     u32 handler = lockon_handler_for(x, y, mode);
     u32 saved_coord_x = R6; /* caller's coordinate registers, restored after the call */
     u32 saved_coord_y = R7;
@@ -280,13 +280,14 @@ void run_lockon_check(u32 x, u32 y, u32 mode, u32 entry_r4, u32 entry_r5) {
 
     R6 = saved_coord_x;
     R7 = saved_coord_y;
+    return (LockOnResult){R0, R1};
 }
 
 /* battle_beastJumpLockOn_8026554(panel x, panel y, check id).
  * Everything the selected handler leaves in the output registers is already
  * in place, so there is nothing to write back here. */
 Next battle_beastJumpLockOn_8026554(void) {
-    run_lockon_check(R0, R1, R2, R4, R5);
+    run_lockon_check(R0, R1, R2, R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -657,8 +658,8 @@ ScanPanelResult scan_object_panel_pattern(u32 panel_x, u32 panel_y, BattleObject
 /* battle_scanObjectPanelPattern(r5, r6, r7) -> r0, r1 (flags from the callee) */
 Next battle_scanObjectPanelPattern(void) {
     ScanPanelResult result = scan_object_panel_pattern(R6, R7, G(BattleObject, R5));
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.column;
+    R1 = result.row;
     RETURN_TO_CALLER();
 }
 
@@ -1336,76 +1337,39 @@ Next battle_allocActorAndStartAffine_8026A50(void) {
 }
 
 /* ── object_runFrameUpdate_8026A6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r8, r9, r10, r11, r12;
-} call_battle_customGauge_EndTurn_8027D78_result;
-/* register form: generated wrapper: battle_customGauge_EndTurn_8027D78 has no typed C interface yet */
-static inline call_battle_customGauge_EndTurn_8027D78_result
-call_battle_customGauge_EndTurn_8027D78_object_runFrameUpdate_8026A6C(void) {
-    GUEST_CALL(battle_customGauge_EndTurn_8027D78);
-    return (call_battle_customGauge_EndTurn_8027D78_result){R4, R5, R6, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r3;
-} call_flags_clearFlagWordBit_802FE6A_result;
-/* register form: generated wrapper: flags_clearFlagWordBit_802FE6A has no typed C interface yet */
-static inline call_flags_clearFlagWordBit_802FE6A_result call_flags_clearFlagWordBit_802FE6A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearFlagWordBit_802FE6A);
-    return (call_flags_clearFlagWordBit_802FE6A_result){R3};
-}
-
 sub_80062EC_result run_sub_80062EC(u32 slot);
-/* generated wrapper: screenFade_resetSecondSlot_80062EC calls its typed function run_sub_80062EC directly (C values, no guest registers) */
-static inline u32 call_screenFade_resetSecondSlot_80062EC(u32 slot) {
-    return run_sub_80062EC(slot).slot;
-}
+void custom_gauge_end_turn(void);
+ClearFlagBitResult clear_flag_word_bit(u32 bit_index);
+void play_transformation_sounds(void);
+u32 dispatch_pending_event(void);
 
 typedef struct {
-    u32 r3, r4, r5, r6, r10;
-} call_sound_playCrossTransformationJingle_802A3CC_result;
-/* register form: generated wrapper: sound_playCrossTransformationJingle_802A3CC has no typed C interface yet */
-static inline call_sound_playCrossTransformationJingle_802A3CC_result call_sound_playCrossTransformationJingle_802A3CC(
-    void) {
-    GUEST_CALL(sound_playCrossTransformationJingle_802A3CC);
-    return (call_sound_playCrossTransformationJingle_802A3CC_result){R3, R4, R5, R6, R10};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12;
-} call_battle_DispatchPendingEvent_802A0F8_result;
-/* register form: generated wrapper: battle_DispatchPendingEvent_802A0F8 has no typed C interface yet */
-static inline call_battle_DispatchPendingEvent_802A0F8_result call_battle_DispatchPendingEvent_802A0F8(void) {
-    GUEST_CALL(battle_DispatchPendingEvent_802A0F8);
-    return (call_battle_DispatchPendingEvent_802A0F8_result){R2, R3, R4, R5, R6, R8, R9, R10, R11, R12};
-}
+    u8 state;           /* the object's byte at 0x04 */
+    u32 dispatch_value; /* what the pending-event dispatch hands back */
+} FrameUpdateResult;
 
 /* Per-frame update for a battle object: runs the custom gauge end-turn step,
- * clears the object's flag bit, then dispatches pending battle events.
- * Each step may hand back the object pointer in r5, so later steps use the
- * latest one. Returns the object's byte at +4 (the original's final ldrb). */
-static u32 battle_object_frame_update(S20364C0 *object) {
-    u32 flagBit;
+ * clears the object's flag bit, resets the second screen-fade slot, plays the
+ * transformation sounds, then dispatches pending battle events. */
+static FrameUpdateResult battle_object_frame_update(S20364C0 *object) {
+    FrameUpdateResult result;
 
-    object = G(S20364C0, call_battle_customGauge_EndTurn_8027D78_object_runFrameUpdate_8026A6C().r5);
-
-    flagBit = object->ActorIndex;
-    call_flags_clearFlagWordBit_802FE6A(flagBit);
-
-    object = G(S20364C0, call_screenFade_resetSecondSlot_80062EC((uintptr_t)object));
-
-    object = G(S20364C0, call_sound_playCrossTransformationJingle_802A3CC().r5);
-
-    object = G(S20364C0, call_battle_DispatchPendingEvent_802A0F8().r5);
-
-    return object->Unk_04;
+    custom_gauge_end_turn();
+    clear_flag_word_bit(object->ActorIndex);
+    run_sub_80062EC((uintptr_t)object);
+    play_transformation_sounds();
+    result.dispatch_value = dispatch_pending_event();
+    result.state = object->Unk_04;
+    return result;
 }
 
 /* object_runFrameUpdate_8026A6C: r5 = object -> r0 = byte at object+4 */
 Next object_runFrameUpdate_8026A6C(void) {
-    R0 = battle_object_frame_update(G(S20364C0, R5));
+    FrameUpdateResult result = battle_object_frame_update(G(S20364C0, R5));
+    R0 = result.state;
+    R2 = result.dispatch_value;
+    /* The toolkit address, as left by the sound step. */
+    R3 = A_eToolkit;
     RETURN_TO_CALLER();
 }
 
@@ -6042,13 +6006,8 @@ Next chip_SelectNameTextTable_8027D10(void) {
 /* ── chip_getScript_8027D34 ── */
 enum { CHIP_DESCRIPTION_ID_MASK = 0x1FF, CHIP_DESCRIPTION_INDEX_MASK = 0xFF };
 
-typedef struct {
-    u32 script;
-    u32 index;
-} ChipScriptLookup;
-
 /* Look up the description table and the chip's index within it. */
-static ChipScriptLookup chip_script_lookup(u32 chip_id) {
+ChipScriptLookup chip_script_lookup(u32 chip_id) {
     ChipScriptLookup result;
     const u32 *table_entry = off_8027D50;
     u32 index = chip_id & CHIP_DESCRIPTION_ID_MASK;
@@ -9248,7 +9207,7 @@ enum {
  * - placement:   the Custom screen state, holding the placement list.
  * - sound_param: the caller's value, passed on to the sound effect calls.
  * Returns 1 if the placement was refused (sound played), 0 if it was accepted. */
-static u32 confirm_place_chip(u32 sound_param, Rec_confirm_place_chip_screen *screen, S20364C0 *placement) {
+u32 confirm_place_chip(u32 sound_param, Rec_confirm_place_chip_screen *screen, S20364C0 *placement) {
     /* Refuse if the screen is not idle or the list is full. */
     if (screen->unk_07 != 0 || placement->NumChipsSelected >= MAX_PLACED_CHIPS) {
         call_PlaySoundEffect_customScreen_confirmPlaceChip(SOUND_CANT_JACK_IN, sound_param);
@@ -9409,7 +9368,7 @@ enum {
 
 /* Confirm adding the chip under the cursor to the selection list.
  * Returns 0 on success (chip added), 1 on rejection (pending animation or list full). */
-static u32 confirm_chip_select(u32 sound_param, Rec_confirm_chip_select_r4 *cursor_chip, S20364C0 *menu) {
+u32 confirm_chip_select(u32 sound_param, Rec_confirm_chip_select_r4 *cursor_chip, S20364C0 *menu) {
     /* A chip-select animation is already in progress: refuse */
     if (cursor_chip->unk_07 != 0) {
         play_sound_effect(SOUND_CANT_JACK_IN, sound_param);
@@ -9467,7 +9426,7 @@ typedef struct {
 
 /* Mark the Custom Menu entry for the current battle state as confirmed, raise the
  * confirm flag, then run the normal "OK" press. Always returns 0. */
-static u32 confirm_marked_entry(S20364C0 *menu) {
+u32 confirm_marked_entry(S20364C0 *menu) {
     u32 side = battle_player_side();
     CustMenuEntry *entry = (CustMenuEntry *)table32_entry_address(side).entry;
 
@@ -9510,7 +9469,7 @@ static inline void call_PlaySoundEffect_sub_8028DD6(u32 sound_id, u32 sound_para
  * step_back receives how many bytes the selected entry has to move back to
  * reach its owning record (0 if it is the record itself).
  * Returns 0 if jacking in, 1 if it is not possible. */
-static u32 try_jack_in_sub_8028DD6(const u8 *entry, u32 *step_back, S20364C0 *menu, u32 sound_param) {
+u32 try_jack_in_sub_8028DD6(const u8 *entry, u32 *step_back, S20364C0 *menu, u32 sound_param) {
     u8 kind = entry[ENTRY_KIND];
 
     *step_back = 0;
@@ -9558,7 +9517,7 @@ enum {
  * `sound_param` is passed through to PlaySoundEffect.
  * A jack-in record is read through the S20364C0 layout: its first byte is the record type,
  * and the byte named ChipSelectCursorPos there is nonzero when jacking in is not allowed. */
-static u32 try_jack_in(S20364C0 *record, Rec_try_jack_in_state *state, u32 sound_param) {
+u32 try_jack_in(S20364C0 *record, Rec_try_jack_in_state *state, u32 sound_param) {
     if (record->JumpOffset00 == RECORD_TYPE_USES_PREVIOUS) {
         record = (S20364C0 *)((u8 *)record - JACK_IN_RECORD_SIZE);
     }
@@ -9583,7 +9542,7 @@ Next ow_tryJackIn(void) {
 /* ── nullsub_59 ── */
 /* nullsub_59 (08028E30): an empty stub. The original only does `mov pc, lr`,
  * so there is nothing to compute and no registers or flags change. */
-static void nullsub_59_body(void) {
+void nullsub_59_body(void) {
 }
 
 /* nullsub_59(void): no inputs, no outputs; returns straight to the caller. */
@@ -10290,7 +10249,7 @@ static void custom_screen_exit_action_inner(u8 *state_ptr, u32 entry_r2, u32 ent
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void custom_screen_exit_action(u8 *state_ptr, u32 entry_r2, u32 entry_r4, u32 entry_r6) {
+void custom_screen_exit_action(u8 *state_ptr, u32 entry_r2, u32 entry_r4, u32 entry_r6) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;

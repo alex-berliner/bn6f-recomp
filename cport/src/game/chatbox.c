@@ -269,61 +269,51 @@ Next chatbox_runScript_803FE08(void) {
 }
 
 /* ── chatbox_runScript_803FE10 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline void call_chatbox_runScript_chatbox_runScript_803FE10(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-}
+/* Chatbox layout as this function uses it: a short row of halfwords in the chatbox window. */
+typedef struct {
+    u8 pad_00[0x68];
+    u16 WindowRow[];
+} ChatboxWindowLayout;
 
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline void call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
+enum {
+    CHATBOX_TILES_VRAM = 0x600DC80,
+    CHATBOX_TILES_SIZE = 0x320,
+    CHATBOX_PALETTE_SIZE = 0x20,
+    CHATBOX_WINDOW_ROW_SIZE = 8
+};
 
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-}
-
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline void call_CopyHalfwords_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
 
 /* Run the chatbox text script, then reload the chatbox tiles, the palette variant
- * and the chatbox window's halfword row. useVariantB is the caller's v0: TRUE
- * selects palette variant B. */
-void chatbox_run_script_and_refresh(u32 archive, u32 scriptIdx, bool useVariantB) {
-    call_chatbox_runScript_chatbox_runScript_803FE10(archive, scriptIdx);
+ * and the chatbox window's halfword row. useVariantB selects palette variant B. */
+void chatbox_run_script_and_refresh(u16 *archive, u32 scriptIdx, bool useVariantB) {
 
-    call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FE10(A_chatboxTileGraphics_86C05E0, 0x600DC80, 0x320);
+    chatbox_runScript_impl(archive, scriptIdx);
+
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
+        queue_eight_word_transfer(A_chatboxTileGraphics_86C05E0, CHATBOX_TILES_VRAM, CHATBOX_TILES_SIZE);
 
     u32 paletteSrc = useVariantB ? A_chatboxPaletteVariantB_86C0920 : A_chatboxPaletteVariantA_86C0900;
-    call_CopyByEightWords_chatbox_runScript_803FE10(paletteSrc, A_unk_3001B40, 0x20);
+    copy_by_eight_words_CopyByEightWords(paletteSrc, A_unk_3001B40, CHATBOX_PALETTE_SIZE,
+                                         queued.count_address_or_queue_word);
 
-    Chatbox *chatboxPtr = eToolkit.ChatboxPtr;
-    call_CopyHalfwords_chatbox_runScript_803FE10(A_byte_803FE50, (uintptr_t)chatboxPtr + 0x68, 8);
+    ChatboxWindowLayout *chatbox = (ChatboxWindowLayout *)eToolkit.ChatboxPtr;
+    copy_halfwords_CopyHalfwords(A_byte_803FE50, (uintptr_t)chatbox->WindowRow, CHATBOX_WINDOW_ROW_SIZE);
 }
 
 /* Entry from the head: v0 starts as TRUE, so palette variant B is used.
- * The head's push {r4,r5,lr} is not reproduced here, so the caller's r4, r5 and
- * lr are saved and restored by hand. */
+ * The head's push {r4,r5,lr} is not reproduced here, so the caller's saved
+ * registers are kept and restored by hand. */
 Next chatbox_runScript_803FE10(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedLr = LR;
-    chatbox_run_script_and_refresh(R0, R1, TRUE);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedLr = LR;
+    chatbox_run_script_and_refresh(G(u16, R0), R1, TRUE);
     R4 = savedR4;
     R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
     LR = savedLr;
     RETURN_TO_CALLER();
 }
@@ -331,7 +321,10 @@ Next chatbox_runScript_803FE10(void) {
 /* Entry at loc_803FE14: r4 holds v0 from the jumping function, and its pushed
  * {r4,r5,lr} frame is popped here. */
 Next loc_803FE14(void) {
-    chatbox_run_script_and_refresh(R0, R1, R4 == TRUE);
+    u32 savedR6 = R6, savedR7 = R7;
+    chatbox_run_script_and_refresh(G(u16, R0), R1, R4 == TRUE);
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_POP_FRAME(1u << 4 | 1u << 5);
 }
 

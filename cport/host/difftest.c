@@ -396,6 +396,7 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
         struct sigaction trap = { .sa_sigaction = low_done, .sa_flags = SA_SIGINFO };
         sigaction(SIGTRAP, &trap, NULL);
         signal(SIGALRM, die);
+        signal(SIGPROF, die);
         signal(SIGABRT, die);
         signal(SIGFPE, die);
         /* Functions finish in microseconds; anything still running after
@@ -404,7 +405,8 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
          * VCOUNT it polls comes from a ticker thread, which a loaded machine
          * (a parallel verify) can starve for longer: 2 s. */
         struct itimerval t = { { 0, 0 }, { g_hwtick ? 2 : 0, g_hwtick ? 0 : 200000 } };
-        setitimer(ITIMER_REAL, &t, NULL);
+        /* processor time, not the clock: a large copy on a busy machine is not a hang */
+        setitimer(g_hwtick ? ITIMER_REAL : ITIMER_PROF, &t, NULL);
         load_mem(mem_in);
         if (g_hwtick) {
             pthread_t th;

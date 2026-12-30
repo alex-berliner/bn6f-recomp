@@ -3201,31 +3201,25 @@ Next chatbox_renderGlyphViaTable(void) {
 }
 
 /* ── chatbox_renderGlyph_8127580 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline void call_renderTextGfx_8045F8C_chatbox_renderGlyph_8127580(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                          u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
+                               u32 glyph_tiles, u32 palette_offset);
+
+enum {
+    GLYPH_RENDER_WIDTH = 0xB, /* width argument of the text renderer for one chatbox glyph */
+    GLYPH_RENDER_LINES = 2    /* line count argument for one chatbox glyph */
+};
 
 /* Render one chatbox glyph with the given font tile set. Both destination
  * addresses are advanced by the same offset before drawing. */
-static void render_glyph_with_font(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_param, u32 dest_b,
+static void render_glyph_with_font(u32 glyph, u32 dest_offset, u32 vram_dest, u16 *text_base, u32 work_buffer,
                                    u32 font_tiles) {
-    call_renderTextGfx_8045F8C_chatbox_renderGlyph_8127580(render_param, glyph, dest_b + dest_offset,
-                                                           dest_a + dest_offset, 0xB, 2, font_tiles, 0);
+    render_text_entry(text_base, glyph, work_buffer + dest_offset, vram_dest + dest_offset, GLYPH_RENDER_WIDTH,
+                      GLYPH_RENDER_LINES, font_tiles, 0);
 }
 
 /* Render one chatbox glyph using the standard text font. */
-void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_param, u32 dest_b) {
+void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u16 *render_param, u32 dest_b) {
+    /* render_param is the address of the text script */
     render_glyph_with_font(glyph, dest_offset, dest_a, render_param, dest_b, A_textFontGlyphTiles_86A5D60);
 }
 
@@ -3233,7 +3227,7 @@ void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_par
  * r4 = dest B); r4-r7 are left as on entry. */
 Next chatbox_renderGlyph_8127580(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    render_chatbox_glyph(R0, R1, R2, R3, R4);
+    render_chatbox_glyph(R0, R1, R2, G(u16, R3), R4);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -3243,7 +3237,7 @@ Next chatbox_renderGlyph_8127580(void) {
 
 /* Entry for callers that supply their own font tiles in r6 and have already pushed r4-r7, lr. */
 Next loc_8127584(void) {
-    render_glyph_with_font(R0, R1, R2, R3, R4, R6);
+    render_glyph_with_font(R0, R1, R2, G(u16, R3), R4, R6);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
@@ -3287,7 +3281,7 @@ Next background_drawSceneSection_81275A8(void) {
 }
 
 /* ── battle_renderChipSlots_81275C8 ── */
-void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_param, u32 dest_b);
+void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u16 *render_param, u32 dest_b);
 
 /* layout as this function uses it: the chip byte of the slot about to be drawn */
 typedef struct {
@@ -3310,7 +3304,7 @@ enum {
 /* Hand the slot's chip to the renderer's record, then draw the slot's glyph chunk. */
 static void render_chip_slot(u32 glyph, u32 dest_offset, u32 chip, ChipSlotRenderRecord *record) {
     record->SelectedChip = chip;
-    render_chatbox_glyph(glyph, dest_offset, CHIP_SLOT_TILES_VRAM, A_eTextScript201BF20, A_unk_2018A00);
+    render_chatbox_glyph(glyph, dest_offset, CHIP_SLOT_TILES_VRAM, (u16 *)eTextScript201BF20, A_unk_2018A00);
 }
 
 /* Render the three chip slots of a battle selection row, each from its own
@@ -3535,7 +3529,7 @@ Next battle_getCurNaviTableEntry(void) {
 
 /* ── chatbox_printPendingChars_8127718 ── */
 void store_value_for_id(u32 id, SubMenu *dest);
-void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_param, u32 dest_b);
+void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u16 *render_param, u32 dest_b);
 
 /* chatbox_printPendingChars_8127718: draw the text rows of one chat box.
  * Starting at the box's first row index, draws one glyph per row slot until the
@@ -3562,7 +3556,7 @@ void draw_chatbox_rows(SubMenu *box) {
             store_value_for_id(glyph, box);
         }
 
-        render_chatbox_glyph(glyph, offset, TEXT_TILE_BASE, A_TextScript873EA50, A_byte_2019A00);
+        render_chatbox_glyph(glyph, offset, TEXT_TILE_BASE, TextScript873EA50, A_byte_2019A00);
         row++;
         offset += TEXT_ROW_STRIDE;
     } while (offset <= TEXT_ROW_LIMIT);
@@ -5786,7 +5780,7 @@ Next battleObject_tickOamSubFlagAnimSlot_81282C0(void) {
 }
 
 /* ── battleObject_playActorTextScript_8128318 ── */
-void chatbox_run_script_and_refresh(u32 archive, u32 scriptIdx, bool useVariantB);
+void chatbox_run_script_and_refresh(u16 *archive, u32 scriptIdx, bool useVariantB);
 void run_chatbox_script_without_flag(u32 archive, u32 script_index, u32 entry_r4, u32 entry_r5);
 
 enum {
@@ -5804,7 +5798,7 @@ void run_actor_text_script(SubMenu *actor) {
     u32 script_param = entry_word >> 16;
 
     if (actor->YesNoCursor & 1) {
-        chatbox_run_script_and_refresh(A_eTextScript201C700, script_index, script_param != 0);
+        chatbox_run_script_and_refresh(eTextScript201C700, script_index, script_param != 0);
     } else {
         run_chatbox_script_without_flag(A_eTextScript201C700, script_index, script_param, (uintptr_t)actor);
     }
@@ -7607,8 +7601,8 @@ static inline void call_e_renderBgTilemapLayers(void) {
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
-static inline void call_SetScreenFade_init_eventSceneState(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0);
+static inline u32 call_SetScreenFade_init_eventSceneState(u32 fadeIndex, u32 timer) {
+    return set_screen_fade(fadeIndex, timer, 0).fade_params;
 }
 
 typedef struct {
@@ -7616,7 +7610,8 @@ typedef struct {
 } call_entity_runAllUpdateHandlers_80465BC_result_init_eventSceneState;
 /* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
 static inline call_entity_runAllUpdateHandlers_80465BC_result_init_eventSceneState
-call_entity_runAllUpdateHandlers_80465BC_init_eventSceneState(void) {
+call_entity_runAllUpdateHandlers_80465BC_init_eventSceneState(u32 fade_params) {
+    R2 = fade_params; /* a sprite handler reads what SetScreenFade left here */
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
     return (call_entity_runAllUpdateHandlers_80465BC_result_init_eventSceneState){R2, R3, R4,  R5,  R6, R7,
                                                                                   R8, R9, R10, R11, R12};
@@ -7704,11 +7699,11 @@ void init_event_scene_state(SubMenu *scene) {
 
     /* Show the backgrounds, start the screen fade and advance to step 4. */
     call_e_renderBgTilemapLayers();
-    call_SetScreenFade_init_eventSceneState(8, 0x10);
+    u32 fade_params = call_SetScreenFade_init_eventSceneState(8, 0x10);
     scene->JumpOffset01 = 4;
 
     /* First update and sprite pass for the scene's objects. */
-    call_entity_runAllUpdateHandlers_80465BC_init_eventSceneState();
+    call_entity_runAllUpdateHandlers_80465BC_init_eventSceneState(fade_params);
     call_battle_updateEStructSprites_80465F8_init_eventSceneState();
 }
 
@@ -7960,72 +7955,25 @@ Next subMenu_updateListCursor_8128E2C(void) {
 }
 
 /* ── chatbox_setMessage ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 windowData, box, tileData, drawContext;
-} call_chatbox_drawWindow_result;
-
-/* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
-static inline call_chatbox_drawWindow_result call_chatbox_drawWindow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_drawWindow);
-    return (call_chatbox_drawWindow_result){R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 attributes, spriteData, box, tileData, drawContext;
-} call_sub_812907C_result;
-
-/* register form: generated wrapper: sprite_queueFixedOamPieceAtObj_812907C has no typed C interface yet */
-static inline call_sub_812907C_result call_sub_812907C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_queueFixedOamPieceAtObj_812907C);
-    return (call_sub_812907C_result){R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 active, fadeSlot, fadeData;
-    bool z, n, c, v;
-} call_IsScreenFadeActive_result_chatbox_setMessage;
-
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_chatbox_setMessage call_IsScreenFadeActive_chatbox_setMessage(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_chatbox_setMessage){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords_chatbox_setMessage(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-}
-
-typedef struct {
-    u32 effectResult, effectData, effectState, box;
-    bool z, n;
-} call_chatbox_8040818_result_chatbox_setMessage;
-
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_chatbox_setMessage call_chatbox_8040818_chatbox_setMessage(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_chatbox_setMessage){R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 screen_fade_active_flag(void);
+void draw_chatbox_window_if_pending(const Chatbox *chatbox, SubMenu *chatbox_addr);
+void queue_object_oam_entry(SubMenu *menu);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+u32 hide_chatbox_visible(void);
 
 enum { CHATBOX_MESSAGE_BYTES = 0x80, CHATBOX_MESSAGE_HEADER = 0x14 };
 
 void chatbox_setMessage_body(Chatbox *box, u32 boxAddress) {
-    boxAddress = call_chatbox_drawWindow(boxAddress).box;
-    boxAddress = call_sub_812907C(boxAddress).box;
+    draw_chatbox_window_if_pending(box, (SubMenu *)box);
+    /* The OAM routine views the same memory as a submenu. */
+    queue_object_oam_entry((SubMenu *)box);
 
     /* Wait for the screen fade to finish before replacing the message. */
-    if (call_IsScreenFadeActive_chatbox_setMessage().z) {
+    if (screen_fade_active_flag() == 1) {
         return;
     }
 
-    call_CopyWords_chatbox_setMessage(A_unk_2037780, boxAddress, CHATBOX_MESSAGE_BYTES);
+    copy_words_CopyWords(A_unk_2037780, boxAddress, CHATBOX_MESSAGE_BYTES);
 
     /* Initialize the message header and start at the first script and line. */
     *(u8 *)box = CHATBOX_MESSAGE_HEADER;
@@ -8033,7 +7981,7 @@ void chatbox_setMessage_body(Chatbox *box, u32 boxAddress) {
     box->CurrLine = 0;
 
     /* Hide the chatbox and clear its effect state. */
-    call_chatbox_8040818_chatbox_setMessage();
+    hide_chatbox_visible();
 }
 
 Next chatbox_setMessage(void) {
@@ -8509,123 +8457,83 @@ Next dispatchBattleState_81292A8(void) {
 }
 
 /* ── battle_initFullCutscene_81292D8 ── */
-/* register form: calls sprite_drawIfFlagSet_812B504 outside this file, which has no typed C interface yet */
-static void call_draw_battle_sprite(void) {
-    GUEST_CALL(sprite_drawIfFlagSet_812B504);
-}
+SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
+u32 screen_fade_active_flag(void);
+void reset_entity_records(void);
+void clear_eStruct200BC30(void);
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
+BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 loader_value, SubMenu *menu, u32 setup_value_b, u32 setup_value_c);
+u32 hide_chatbox_visible(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+u32 read_anti_tamper_flags(void);
+void run_chatbox_text_script(u32 script_idx);
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool call_is_screen_fade_active(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return ZERO_FLAG(); /* Z set → fade active → beq taken → early return */
-}
+enum {
+    FADE_IS_ACTIVE = 1,      /* screen fade check: value that means "still running" */
+    CUTSCENE_SHOWN_STEP = 4, /* menu step once the cutscene screen is set up */
+    CUTSCENE_FADE_TYPE = 8,
+    CUTSCENE_FADE_STEP = 0x10,
+    CUTSCENE_FIRST_TEXT_SCRIPT = 0x5A,      /* script for the first cursor position */
+    CUTSCENE_SECOND_TEXT_SCRIPT = 0x5B,     /* script for the second cursor position */
+    CUTSCENE_FIRST_ALT_TEXT_SCRIPT = 0x5F,  /* replaces the first script */
+    CUTSCENE_SECOND_ALT_TEXT_SCRIPT = 0x60, /* replaces the second script */
+    PROGRESS_ALT_FIRST_SCRIPT = 1 << 0,
+    PROGRESS_ALT_SECOND_SCRIPT = 1 << 1
+};
 
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void call_init_cutscene_scene(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-}
+/* Full-screen cutscene setup: draw the sprite, bail while a fade runs, load the
+ * background, hide the chatbox, start a fade and run the matching text script.
+ * The two setup values are handed on to the background loader. */
+static void play_cutscene_setup(SubMenu *menu, EmotionRecord *scene_records, u32 bg_setup_value_b,
+                                u32 bg_setup_value_c) {
+    u32 sprite_row = 0;
+    u32 sprite_table = 0;
 
-/* register form: calls clearStruct200BC30_803EBAC outside this file, which has no typed C interface yet */
-static void call_clear_bg_struct(void) {
-    GUEST_CALL(clearStruct200BC30_803EBAC);
-}
-
-/* register form: calls battle_spawnEStructRecordsFromTable_80465A0 outside this file, which has no typed C interface yet */
-static void call_process_tile_data(u32 ptr) {
-    R0 = ptr;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-}
-
-/* register form: calls bg_LoadFullScreenTilesAndSetup_812AFB0 outside this file, which has no typed C interface yet */
-static void call_load_fullscreen_bg(void) {
-    GUEST_CALL(bg_LoadFullScreenTilesAndSetup_812AFB0);
-}
-
-/* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
-static void call_init_chatbox(void) {
-    GUEST_CALL(chatbox_8040818);
-}
-
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void call_set_screen_fade_sub_81292D8(u32 speed, u32 duration) {
-    R0 = speed;
-    R1 = duration;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* register form: calls gameState_GetUnk74_8006DEC outside this file, which has no typed C interface yet */
-static u32 call_get_progress_flags(void) {
-    GUEST_CALL(gameState_GetUnk74_8006DEC);
-    return R0;
-}
-
-/* register form: calls chatbox_runScript_803FD9C_on_eTextScript201BA20 outside this file, which has no typed C interface yet */
-static void call_run_script(u32 script_id) {
-    R0 = script_id;
-    R4 = script_id;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-}
-
-/* Full-screen cutscene setup: draw sprite, bail if fading, load BG tiles,
- * init chatbox, start fade, remap and run the appropriate e-text script.
- * Returns the original r4 unchanged (callers preserve it).
- * Output registers r0–r3 and flags are left by the final callee. */
-static u32 play_cutscene_setup(SubMenu *battle_ptr, u32 r4_orig) {
     /* Draw the battle sprite if its visibility flag is set */
-    call_draw_battle_sprite();
+    sprite_drawIfFlagSet(menu, false, false, &sprite_row, &sprite_table);
 
     /* Bail while a screen-fade transition is in progress */
-    if (call_is_screen_fade_active()) {
-        return r4_orig;
+    if (screen_fade_active_flag() == FADE_IS_ACTIVE) {
+        return;
     }
 
-    /* Initialise the scene and mark state byte */
-    call_init_cutscene_scene();
-    battle_ptr->JumpOffset02 = 4;
+    /* Reset the scene records and advance the menu step */
+    reset_entity_records();
+    menu->JumpOffset02 = CUTSCENE_SHOWN_STEP;
 
-    /* Clear BG struct, process tile data, load full-screen tiles */
-    call_clear_bg_struct();
-    call_process_tile_data(A_byte_8129158);
-    call_load_fullscreen_bg();
+    /* Clear the work struct, spawn the scene records, load the full-screen tiles.
+     * The loader only hands its first value back, which is not used here. */
+    clear_eStruct200BC30();
+    walk_emotion_records(scene_records, 0, 0);
+    menu = bg_LoadFullScreenTilesAndSetup(0, menu, bg_setup_value_b, bg_setup_value_c).menu;
 
-    /* Initialise chatbox display (reads ambient r1, r4, r5) */
-    call_init_chatbox();
-
-    /* Start screen fade-out: speed 8, duration 0x10 */
-    call_set_screen_fade_sub_81292D8(8, 0x10);
+    hide_chatbox_visible();
+    set_screen_fade(CUTSCENE_FADE_TYPE, CUTSCENE_FADE_STEP, 0);
 
     /* Clear sub-state flag */
-    battle_ptr->PaletteStep = 0;
+    menu->PaletteStep = 0;
 
-    /* Compute base e-text script ID from selector byte */
-    u32 script_id = 0x5A + (u32)battle_ptr->YesNoCursor;
+    /* The cursor position picks the base script */
+    u32 script_id = CUTSCENE_FIRST_TEXT_SCRIPT + menu->YesNoCursor;
 
-    /* Query game-progress bitmask */
-    u32 game_flags = call_get_progress_flags();
-
-    /* Select script variant: bit 0 → 0x5A→0x5F, else bit 1 → 0x5B→0x60 */
-    u32 r1_val;
-    if (game_flags & 1) {
-        r1_val = 1;
-        if (script_id == 0x5A) {
-            script_id = 0x5F;
+    /* Game progress may swap in an alternate script */
+    u32 progress_flags = read_anti_tamper_flags();
+    if (progress_flags & PROGRESS_ALT_FIRST_SCRIPT) {
+        if (script_id == CUTSCENE_FIRST_TEXT_SCRIPT) {
+            script_id = CUTSCENE_FIRST_ALT_TEXT_SCRIPT;
         }
-    } else {
-        r1_val = 2;
-        if ((game_flags & 2) && script_id == 0x5B) {
-            script_id = 0x60;
-        }
+    } else if ((progress_flags & PROGRESS_ALT_SECOND_SCRIPT) && script_id == CUTSCENE_SECOND_TEXT_SCRIPT) {
+        script_id = CUTSCENE_SECOND_ALT_TEXT_SCRIPT;
     }
 
-    /* Run the selected script (callee sets r0, r1, flags) */
-    call_run_script(script_id);
-
-    return r4_orig;
+    run_chatbox_text_script(script_id);
 }
 
-/* battle_initFullCutscene_81292D8(battle_ptr = r5, r4 = r4) -> r4 (preserved); r0-r3 + flags from callee */
+/* battle_initFullCutscene_81292D8(menu = r5); r4 is preserved */
 Next battle_initFullCutscene_81292D8(void) {
-    R4 = play_cutscene_setup(G(SubMenu, R5), R4);
+    u32 saved = R4;
+    play_cutscene_setup(G(SubMenu, R5), G(EmotionRecord, A_byte_8129158), R6, R7);
+    R4 = saved;
     RETURN_TO_CALLER();
 }
 
@@ -8788,7 +8696,7 @@ static void run_fade_pop_tick(SubMenu *record, u32 script_context, u32 tile_setu
         set_screen_fade(POP_FADE_TYPE, POP_FADE_STEP, 0);
 
         /* Play the pop-up script that the record's step selects. */
-        u32 pop_script_id = POP_SCRIPT_TABLE[saved.kept_second->YesNoCursor];
+        u32 pop_script_id = POP_SCRIPT_TABLE[saved.menu->YesNoCursor];
         run_chatbox_text_script(pop_script_id);
     }
 
@@ -9552,78 +9460,50 @@ Next sub_8129758(void) {
 }
 
 /* ── sub_812977C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_sub_812B3FC_result_sub_812977C;
-/* register form: generated wrapper: chatbox_runTableScriptFromObj_812B3FC has no typed C interface yet */
-static inline call_sub_812B3FC_result_sub_812977C call_sub_812B3FC_sub_812977C(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runTableScriptFromObj_812B3FC);
-    return (call_sub_812B3FC_result_sub_812977C){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 run_table_script(u32 text_context, Chatbox *chatbox);
 
-/* sub_812977C: scan the 3-entry pointer table at unk_20251A0. If a live entry's
- * target has a nonzero byte at +7, return without changing anything. Otherwise
- * clear the flag bit on every entry, set the object's byte at +3 to 8, call
- * chatbox_runTableScriptFromObj_812B3FC, and clear bit 0 of the object's byte at +0x1B.
- *
- * The adapter cannot branch, so the result carries the register values for
- * both paths. On the early exit, r4 is the table base, r5 the object, and r6
- * the offset where the scan stopped. On the normal path, r4/r5/r6 are the
- * callee's outputs. */
-typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
-} Sub812977CResult;
+enum {
+    CHIP_SLOT_COUNT = 3,
+    CHIP_SLOT_BYTES = CHIP_SLOT_COUNT * sizeof(u32), /* size of the slot table */
+    SUBMENU_JUMP_RUN_SCRIPT = 8,                     /* submenu state set once the slots are released */
+    SUBMENU_FLAG_SLOTS_HELD = 1                      /* menu flag cleared after the script is run */
+};
 
-#define TABLE_ENTRY_FLAG 0x80000000u /* top bit marks an entry as busy */
-#define TABLE_BYTES      12          /* three 4-byte entries */
+#define CHIP_SLOT_PENDING 0x80000000u /* top bit of a slot marks a pending entry */
 
-static Sub812977CResult scan_table_and_run(SubMenu *obj) {
-    u32 table = A_unk_20251A0;
-    u32 offset;
+/* Release the three chip slots unless one of their targets is still in use,
+ * then run the submenu's table script.
+ * Returns the byte offset in the slot table where the busy check stopped
+ * (the table size if no slot was busy). */
+static u32 release_chip_slots_if_idle(SubMenu *obj) {
+    u32 slot;
 
-    /* Stop early if any live entry's target is still in use. */
-    for (offset = 0; offset < TABLE_BYTES; offset += 4) {
-        Rec_scan_table_and_run_target *target =
-            G(Rec_scan_table_and_run_target, LD32(table + offset) & ~TABLE_ENTRY_FLAG);
-        if (target->unk_07 != 0) {
-            Sub812977CResult early = {table, (uintptr_t)obj, offset};
-            return early;
+    for (slot = 0; slot < CHIP_SLOT_COUNT; slot++) {
+        SlotObject *marked = marked_slot_objects[slot];
+        SlotObject *target = (SlotObject *)((u8 *)marked - ((uintptr_t)marked & CHIP_SLOT_PENDING));
+        if (target->Busy != 0) {
+            return slot * sizeof(u32);
         }
     }
 
-    /* Release every entry's busy flag. */
-    for (offset = 0; offset < TABLE_BYTES; offset += 4) {
-        ST32(table + offset, LD32(table + offset) & ~TABLE_ENTRY_FLAG);
+    for (slot = 0; slot < CHIP_SLOT_COUNT; slot++) {
+        unk_20251A0[slot] &= ~CHIP_SLOT_PENDING;
     }
 
-    obj->JumpOffset03 = 8;
+    obj->JumpOffset03 = SUBMENU_JUMP_RUN_SCRIPT;
+    run_table_script(A_unk_20251A0, (Chatbox *)obj);
+    obj->MenuFlags &= ~SUBMENU_FLAG_SLOTS_HELD;
 
-    /* The callee may change r5, so use its returned object pointer after the call. */
-    call_sub_812B3FC_result_sub_812977C call = call_sub_812B3FC_sub_812977C(table, (uintptr_t)obj);
-    ST8(call.r5 + 0x1B, LD8(call.r5 + 0x1B) & ~1u);
-
-    Sub812977CResult done = {call.r4, call.r5, call.r6};
-    return done;
+    return CHIP_SLOT_BYTES;
 }
 
 Next sub_812977C(void) {
-    /* register form: the wrapper for chatbox_runTableScriptFromObj_812B3FC has no parameter for r6, but the
-     * callee can leave r6 unchanged, and its returned r6 is then whatever was in
-     * the guest register at the call. The original's first loop leaves r6 = 12
-     * on the normal path, so that value is placed in r6 before the call. On the
-     * early exit the adapter overwrites r6 with the scan offset anyway. */
-    R6 = TABLE_BYTES;
-
-    Sub812977CResult out = scan_table_and_run(G(SubMenu, R5));
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
+    u32 object = R5;
+    R4 = A_unk_20251A0;
+    R6 = CHIP_SLOT_BYTES;
+    R6 = release_chip_slots_if_idle(G(SubMenu, object));
+    R4 = A_unk_20251A0;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -10117,51 +9997,37 @@ Next battle_advanceChipAnimAndSetAnim3On3_8129948(void) {
 }
 
 /* ── battleObject_releaseChipSlotsIfReady_812996C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: chatbox_runScriptByObjMsgId_812B3CC has no typed C interface yet */
-static inline void call_sub_812B3CC(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScriptByObjMsgId_812B3CC);
-}
+void run_chatbox_script_from_object(SubMenu *object);
 
-/* Walk the 3-slot pointer table at unk_20251A0. If every slot's
- * bit-31-stripped pointer has a zero byte at offset 7, clear bit 31
- * in-place, flag r5+3, run chatbox_runScriptByObjMsgId_812B3CC, and clear bit 0 of r5+0x1B.
- * Otherwise bail out early.
- * Returns r4, r5, r6 as left by the function (r6 = loop offset on
- * early exit; 0xC if it went through the second loop and chatbox_runScriptByObjMsgId_812B3CC
- * is called – matching the original register state). */
+enum { CHIP_SLOT_COUNT_battleObject_releaseChipSlotsIfReady_812996C = 3, SUBMENU_STEP_SLOTS_RELEASED = 8 };
 
+/* top bit of a slot word: set while the slot is held, not part of the address */
+#define CHIP_SLOT_HELD_BIT 0x80000000u
+
+/* If byte 7 of every record in the three chip slots is zero, release the slots
+ * (clear their held bits), advance the submenu, run its chatbox script and
+ * clear bit 0 of the menu flags. Otherwise change nothing.
+ * Also returns the slot table's address, the submenu and the byte offset in the
+ * table where the walk stopped. */
 TableWalkResult walk_pointer_table(SubMenu *obj) {
-    const u32 table = A_unk_20251A0;
-    const u32 mask = 0x80000000;
-
-    /* Pass 1: for each slot, clear bit 31 of the pointer and test byte +7. */
-    for (u32 off = 0; off < 0xC; off += 4) {
-        Rec_walk_pointer_table_ptr *ptr = G(Rec_walk_pointer_table_ptr, LD32(table + off) & ~mask);
-        if (ptr->unk_07 != 0) {
-            return (TableWalkResult){table, (uintptr_t)obj, off};
+    for (u32 i = 0; i < CHIP_SLOT_COUNT_battleObject_releaseChipSlotsIfReady_812996C; i++) {
+        SlotObject *marked = marked_slot_objects[i];
+        SlotObject *record = (SlotObject *)((u8 *)marked - ((uintptr_t)marked & CHIP_SLOT_HELD_BIT));
+        if (record->Busy != 0) {
+            return (TableWalkResult){A_unk_20251A0, (uintptr_t)obj, i * sizeof(u32)};
         }
     }
 
-    /* Pass 2: strip bit 31 from every slot in place. */
-    for (u32 off = 0; off < 0xC; off += 4) {
-        ST32(table + off, LD32(table + off) & ~mask);
+    for (u32 i = 0; i < CHIP_SLOT_COUNT_battleObject_releaseChipSlotsIfReady_812996C; i++) {
+        unk_20251A0[i] &= ~CHIP_SLOT_HELD_BIT;
     }
 
-    /* Mark the object's byte 3 as 8 (state indicator). */
-    obj->JumpOffset03 = 8;
+    obj->JumpOffset03 = SUBMENU_STEP_SLOTS_RELEASED;
+    run_chatbox_script_from_object(obj);
+    obj->MenuFlags &= ~1;
 
-    /* Hand off to the battle helper; it reads r4, r5, r10. */
-    call_sub_812B3CC(table, (uintptr_t)obj);
-
-    /* Clear bit 0 of the status byte at r5+0x1B (using input r5, matching
-     * the original register state after the bl). */
-    obj->MenuFlags = obj->MenuFlags & ~1;
-
-    /* Return r4=table, r5=obj, r6=0xC (loop index from pass 2). */
-    return (TableWalkResult){table, (uintptr_t)obj, 0xC};
+    return (TableWalkResult){A_unk_20251A0, (uintptr_t)obj,
+                             CHIP_SLOT_COUNT_battleObject_releaseChipSlotsIfReady_812996C * sizeof(u32)};
 }
 
 /* battleObject_releaseChipSlotsIfReady_812996C(r5, r10) -> r4, r5, r6 */
@@ -10360,60 +10226,36 @@ Next battle_dealChipsOnFadeIn(void) {
 }
 
 /* ── t1_waitObjectsDoneThenChatbox ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_chatbox_runTableScriptFromObj_812B3FC_result;
-/* register form: generated wrapper: chatbox_runTableScriptFromObj_812B3FC has no typed C interface yet */
-static inline call_chatbox_runTableScriptFromObj_812B3FC_result call_chatbox_runTableScriptFromObj_812B3FC(u32 r4,
-                                                                                                           u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runTableScriptFromObj_812B3FC);
-    return (call_chatbox_runTableScriptFromObj_812B3FC_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 run_table_script(u32 text_context, Chatbox *chatbox);
 
-/* The three object slots waited on. Each word is a pointer with a flag in bit 31. */
-#define OBJECT_SLOTS_SIZE 0xC
-#define SLOT_FLAG         0x80000000u
+/* The three object slots waited on. Each word is a pointer with a mark in bit 31. */
+enum { OBJECT_SLOT_COUNT = 3, SCRIPT_STEP_JUMP_OFFSET = 8, MENU_WAIT_FLAG = 1 };
+#define SLOT_MARK 0x80000000u
 
-/* Cutscene/textbox step: wait until none of the three objects is still busy (byte +7),
- * then clear the flag bit on their slots and start the chatbox script.
- * `overflow` is the V flag on entry, which survives if the first object is busy. */
+/* Cutscene/textbox step: wait until none of the three objects is still busy,
+ * then strip the marks from their slots and start the chatbox script.
+ * Returns the slot list and the byte offset where the last slot loop stopped. */
 WaitResult wait_objects_done_then_chatbox(SubMenu *state, u32 overflow) {
-    WaitResult out;
-    u32 offset;
+    u32 slot;
 
-    for (offset = 0; offset < OBJECT_SLOTS_SIZE; offset += 4) {
-        Rec_wait_objects_done_then_chatbox_object *object =
-            G(Rec_wait_objects_done_then_chatbox_object, unk_20251A0[offset / sizeof(*unk_20251A0)] & ~SLOT_FLAG);
-        u32 busy = object->unk_07;
+    for (slot = 0; slot < OBJECT_SLOT_COUNT; slot++) {
+        SlotObject *marked = marked_slot_objects[slot];
+        SlotObject *object = (SlotObject *)((u8 *)marked - ((uintptr_t)marked & SLOT_MARK));
 
-        if (busy != 0) {
-            out.r4 = A_unk_20251A0;
-            out.r6 = offset;
-            /* C is clear; V is clear too once a slot comparison has run */
-            return out;
+        if (object->Busy != 0) {
+            return (WaitResult){A_unk_20251A0, slot * sizeof(*unk_20251A0)};
         }
     }
 
-    for (offset = 0; offset < OBJECT_SLOTS_SIZE; offset += 4) {
-        u32 *slot = &unk_20251A0[offset / sizeof(*unk_20251A0)];
-        *slot = *slot & ~SLOT_FLAG;
+    for (slot = 0; slot < OBJECT_SLOT_COUNT; slot++) {
+        unk_20251A0[slot] &= ~SLOT_MARK;
     }
 
-    state->JumpOffset03 = 8;
-    call_chatbox_runTableScriptFromObj_812B3FC_result script =
-        call_chatbox_runTableScriptFromObj_812B3FC(A_unk_20251A0, (uintptr_t)state);
+    state->JumpOffset03 = SCRIPT_STEP_JUMP_OFFSET;
+    run_table_script(A_unk_20251A0, (Chatbox *)state);
+    state->MenuFlags &= ~MENU_WAIT_FLAG;
 
-    /* the script runner may change r5, so use the value it returns */
-    u32 flags = LD8(script.r5 + 0x1B) & ~1u;
-    ST8(script.r5 + 0x1B, flags);
-
-    out.r4 = script.r4;
-    out.r6 = OBJECT_SLOTS_SIZE; /* the slot offset left over from the clearing loop */
-    return out;
+    return (WaitResult){A_unk_20251A0, OBJECT_SLOT_COUNT * sizeof(*unk_20251A0)};
 }
 
 Next t1_waitObjectsDoneThenChatbox(void) {
@@ -10517,46 +10359,33 @@ Next decideBattleAction_8129AC8(void) {
 }
 
 /* ── chatbox_runScriptIfSlotsFree ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-    SubMenu *r5;
-    bool c, v;
-} call_sub_812B3B4_result_chatbox_runScriptIfSlotsFree;
-/* register form: generated wrapper: chatbox_runObjectScriptFromTable_812B3B4 has no typed C interface yet */
-static inline call_sub_812B3B4_result_chatbox_runScriptIfSlotsFree call_sub_812B3B4_chatbox_runScriptIfSlotsFree(
-    u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runObjectScriptFromTable_812B3B4);
-    return (call_sub_812B3B4_result_chatbox_runScriptIfSlotsFree){R2, R3, G(SubMenu, R5), CARRY_FLAG(),
-                                                                  OVERFLOW_FLAG()};
-}
+enum {
+    SCRIPT_SLOT_COUNT = 2,
+    CHATBOX_STATE_OBJECT_SCRIPT = 8 /* chatbox state set before running the object's script */
+};
 
-#define SCRIPT_SLOTS      A_unk_20251A0 /* two pointer words */
-#define SCRIPT_SLOT_COUNT 2
-#define SCRIPT_SLOT_FLAG  0x80000000u /* top bit of a slot word, not part of the pointer */
+#define SCRIPT_SLOT_FLAG 0x80000000u /* top bit of a slot word, not part of the pointer */
 
-/* Once neither script slot's object is busy (byte +7 is zero), clear the slots'
- * flag bits, put the chatbox in state 8 and run chatbox_runObjectScriptFromTable_812B3B4 on it. */
+void run_chatbox_script_for_object(SubMenu *submenu);
+
+/* Once neither script slot's object is busy, clear the slots' flag bits, put the
+ * chatbox in the object script state and run the object's chatbox script. */
 void run_script_if_slots_free(SubMenu *chatbox) {
     for (u32 i = 0; i < SCRIPT_SLOT_COUNT; i++) {
-        Rec_run_script_if_slots_free_object *object =
-            G(Rec_run_script_if_slots_free_object, unk_20251A0[i] & ~SCRIPT_SLOT_FLAG);
-        if (object->unk_07 != 0) {
+        SlotObject *marked = marked_slot_objects[i];
+        SlotObject *object = (SlotObject *)((u8 *)marked - ((uintptr_t)marked & SCRIPT_SLOT_FLAG));
+        if (object->Busy != 0) {
             return;
         }
     }
 
     for (u32 i = 0; i < SCRIPT_SLOT_COUNT; i++) {
-        u32 *slot = &unk_20251A0[i];
-        *slot = *slot & ~SCRIPT_SLOT_FLAG;
+        unk_20251A0[i] &= ~SCRIPT_SLOT_FLAG;
     }
 
-    chatbox->JumpOffset03 = 8;
-    /* the callee may move r5; the flag below is cleared through the returned pointer */
-    chatbox = call_sub_812B3B4_chatbox_runScriptIfSlotsFree(SCRIPT_SLOTS, (uintptr_t)chatbox).r5;
-    chatbox->MenuFlags = chatbox->MenuFlags & ~1u;
+    chatbox->JumpOffset03 = CHATBOX_STATE_OBJECT_SCRIPT;
+    run_chatbox_script_for_object(chatbox);
+    chatbox->MenuFlags &= ~1u;
 }
 
 /* chatbox_runScriptIfSlotsFree(r5 = chatbox); r4, r5 and r6 are left as on entry */
@@ -11206,134 +11035,60 @@ Next object_allocResourcesStepStateFade(void) {
 }
 
 /* ── object_waitEntriesIdleThenFade ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SetEntityAnimResult set_animation_from_state(SubMenu *entity);
-typedef struct {
-    u32 entity;
-    bool v;
-} call_object_setAnimationFromState_result;
-/* generated wrapper: object_setAnimationFromState calls its typed function set_animation_from_state directly (C values, no guest registers) */
-static inline call_object_setAnimationFromState_result call_object_setAnimationFromState(SubMenu *entity) {
-    SetEntityAnimResult result = set_animation_from_state(entity);
-    return (call_object_setAnimationFromState_result){
-        (u32)(uintptr_t)entity, ((((u32)result.flag_a ^ (u32)result.flag_b) &
-                                  ((u32)result.flag_a ^ ((u32)result.flag_a - (u32)result.flag_b))) >>
-                                 31) != 0};
-}
-
-typedef struct {
-    u32 r2, r5, r6, r7;
-} call_chatbox_runObjectTableScript_812B3E4_result_object_waitEntriesIdleThenFade;
-/* register form: generated wrapper: chatbox_runObjectTableScript_812B3E4 has no typed C interface yet */
-static inline call_chatbox_runObjectTableScript_812B3E4_result_object_waitEntriesIdleThenFade
-call_chatbox_runObjectTableScript_812B3E4_object_waitEntriesIdleThenFade(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runObjectTableScript_812B3E4);
-    return (call_chatbox_runObjectTableScript_812B3E4_result_object_waitEntriesIdleThenFade){R2, R5, R6, R7};
-}
-
+void run_object_chatbox_script(SubMenu *object);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-typedef struct {
-    u32 fade_index;
-    u32 timer;
-    u32 slot_offset;
-    bool z;
-    bool n;
-    bool c;
-    bool v;
-} call_SetScreenFade_result_object_waitEntriesIdleThenFade;
-/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
-static inline call_SetScreenFade_result_object_waitEntriesIdleThenFade
-call_SetScreenFade_object_waitEntriesIdleThenFade(u32 fadeIndex, u32 timer) {
-    ScreenFadeResult result = set_screen_fade(fadeIndex, timer, 0);
-    return (call_SetScreenFade_result_object_waitEntriesIdleThenFade){
-        result.fade_index,
-        result.timer,
-        result.slot_offset,
-        (u32)result.cmpLhs == (u32)result.cmpRhs,
-        (s32)((u32)result.cmpLhs - (u32)result.cmpRhs) < 0,
-        (u32)result.cmpLhs >= (u32)result.cmpRhs,
-        ((((u32)result.cmpLhs ^ (u32)result.cmpRhs) &
-          ((u32)result.cmpLhs ^ ((u32)result.cmpLhs - (u32)result.cmpRhs))) >>
-         31) != 0};
-}
 
 enum {
-    WAIT_OBJ_STATE = 0x03,       /* u8: the object's current state */
-    WAIT_OBJ_FLAGS_1B = 0x1B,    /* u8: bit 0 is cleared when the table script is run */
-    WAIT_OBJ_ENTRY_COUNT = 0x20, /* u8: number of entries in the list */
-    WAIT_ENTRY_BUSY = 0x07,      /* u8 in each entry's record: nonzero while busy */
+    STATE_SCRIPT_PENDING = 0x30, /* leaving this state also runs the object's chatbox script */
+    STATE_AFTER_SCRIPT = 0x28,   /* next state after the script has been started */
+    STATE_AFTER_WAIT = 0x18,     /* next state from any other state */
+    WAIT_DONE_FADE_TYPE = 8,
+    WAIT_DONE_FADE_STEP = 0x10,
 };
 
 #define WAIT_ENTRY_MARK 0x80000000u /* top bit of a list entry's record pointer */
 
-/* Operand x for which x + x produces the given carry and overflow. */
-static u32 doubling_operand_for_cv(bool carry, bool overflow) {
-    return (carry << 31) | ((u32)(carry != overflow) << 30);
-}
+/* Once every listed entry is idle, unmark the entries, move the object to its
+ * next state and start a screen fade. While any entry is busy, do nothing more
+ * and let the caller try again next frame. */
+static void wait_entries_idle_then_fade(SubMenu *object) {
+    set_animation_from_state(object);
 
-/* Wait until every listed entry is idle, then unmark the entries, move the
- * object to its next state and start a screen fade. */
-WaitEntriesResult wait_entries_idle_then_fade(SubMenu *object) {
-    call_object_setAnimationFromState_result anim = call_object_setAnimationFromState(object);
-    SubMenu *obj = G(SubMenu, anim.entity);
-    u32 listBytes = (u32)obj->RowLimit * 4;
-    u32 offset = 0;
-    WaitEntriesResult result;
+    u32 entry_count = object->RowLimit;
+    u32 i = 0;
 
     do {
-        Rec_wait_entries_idle_then_fade_record *record =
-            G(Rec_wait_entries_idle_then_fade_record, unk_20251A0[offset / sizeof(*unk_20251A0)] & ~WAIT_ENTRY_MARK);
-        u32 busy = record->unk_07;
-        if (busy != 0) {
-            /* still waiting: try again next frame */
-            bool overflow = offset == 0 && anim.v; /* later entries follow a CMP that cannot overflow */
-            result.r0 = busy;
-            result.r1 = WAIT_ENTRY_MARK;
-            result.r3 = WAIT_OBJ_ENTRY_COUNT;
-            result.nzValue = busy;
-            result.cvAddend = doubling_operand_for_cv(false, overflow);
-            return result;
+        SlotObject *marked = marked_slot_objects[i];
+        SlotObject *record = (SlotObject *)((u8 *)marked - ((uintptr_t)marked & WAIT_ENTRY_MARK));
+        if (record->Busy != 0) {
+            return; /* this entry is still busy */
         }
-        offset += 4;
-    } while ((s32)offset < (s32)listBytes);
+        i++;
+    } while (i < entry_count);
 
-    offset = 0;
+    i = 0;
     do {
-        u32 entry = unk_20251A0[offset / sizeof(*unk_20251A0)];
-        unk_20251A0[offset / sizeof(*unk_20251A0)] = entry & ~WAIT_ENTRY_MARK;
-        offset += 4;
-    } while ((s32)offset < (s32)listBytes);
+        unk_20251A0[i] &= ~WAIT_ENTRY_MARK;
+        i++;
+    } while (i < entry_count);
 
-    if (obj->JumpOffset03 == 0x30) {
-        obj->JumpOffset03 = 0x28;
-        obj = G(SubMenu, call_chatbox_runObjectTableScript_812B3E4_object_waitEntriesIdleThenFade(A_unk_20251A0,
-                                                                                                  (u32)(uintptr_t)obj)
-                             .r5);
-        obj->MenuFlags = obj->MenuFlags & ~1;
+    if (object->JumpOffset03 == STATE_SCRIPT_PENDING) {
+        object->JumpOffset03 = STATE_AFTER_SCRIPT;
+        run_object_chatbox_script(object);
+        object->MenuFlags &= ~1;
     } else {
-        obj->JumpOffset03 = 0x18;
+        object->JumpOffset03 = STATE_AFTER_WAIT;
     }
 
-    call_SetScreenFade_result_object_waitEntriesIdleThenFade fade =
-        call_SetScreenFade_object_waitEntriesIdleThenFade(8, 0x10);
-    result.r0 = fade.fade_index;
-    result.r1 = fade.timer;
-    result.r3 = fade.slot_offset;
-    result.nzValue = fade.n ? 0x80000000u : (fade.z ? 0u : 1u);
-    result.cvAddend = doubling_operand_for_cv(fade.c, fade.v);
-    return result;
+    set_screen_fade(WAIT_DONE_FADE_TYPE, WAIT_DONE_FADE_STEP, 0);
 }
 
 /* object_waitEntriesIdleThenFade(r5 = object) */
 Next object_waitEntriesIdleThenFade(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    WaitEntriesResult result = wait_entries_idle_then_fade(G(SubMenu, savedR5));
-    R0 = result.r0, R1 = result.r1, R3 = result.r3;
+    wait_entries_idle_then_fade(G(SubMenu, savedR5));
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
-    SET_FLAGS_ADD(result.cvAddend, result.cvAddend);
-    SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
 
@@ -14442,7 +14197,7 @@ Next bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
     u32 kept_fourth = R7;
     BgLoadSavedValues saved = bg_LoadFullScreenTilesAndSetup(R4, G(SubMenu, R5), R6, kept_fourth);
     R4 = saved.kept_first;
-    R5 = (u32)(uintptr_t)saved.kept_second;
+    R5 = (u32)(uintptr_t)saved.menu;
     R6 = saved.kept_third;
     R7 = kept_fourth;
     RETURN_TO_CALLER();
@@ -14491,7 +14246,7 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
 /* generated wrapper: battle_initEmotionTableEntry_8046670 calls its typed function init_emotion_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_initEmotionTableEntry_8046670(u32 kind, u32 index, u32 value) {
-    return init_emotion_table_entry((u8)kind, index, value).entry_addr;
+    return (u32)(uintptr_t)init_emotion_table_entry((u8)kind, index, value).entry;
 }
 
 #define ENTRY_SIZE_loadEntryPairTable_812B1DC 4
@@ -14539,7 +14294,7 @@ Next loadEntryPairTable_812B1DC(void) {
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
 /* generated wrapper: battle_initEmotionTableEntry_8046670 calls its typed function init_emotion_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_initEmotionTableEntry_8046670_sub_812B218(u32 kind, u32 index, u32 value) {
-    return init_emotion_table_entry((u8)kind, index, value).entry_addr;
+    return (u32)(uintptr_t)init_emotion_table_entry((u8)kind, index, value).entry;
 }
 
 #define SLOT_IN_USE              0x80000000u

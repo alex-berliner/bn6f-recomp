@@ -116,6 +116,10 @@ typedef struct Rec_tick_phase_timer_sub_80CDB50_extra_vars Rec_tick_phase_timer_
 typedef struct DestroyBurstParams DestroyBurstParams;   /* typed_calls.h */
 typedef struct PanelDestroyParams PanelDestroyParams;   /* typed_calls.h */
 typedef struct DestroySequenceParams DestroySequenceParams;   /* typed_calls.h */
+typedef struct PanelChangeParams PanelChangeParams;   /* typed_calls.h */
+typedef struct HopParams HopParams;   /* typed_calls.h */
+typedef struct Rec_update_battle_object_state_record Rec_update_battle_object_state_record;   /* bn6f_records.h */
+typedef struct Rec_byte_80DBEE0 Rec_byte_80DBEE0;   /* bn6f_records.h */
 typedef struct Rec_purchase_flag_if_not_owned_record Rec_purchase_flag_if_not_owned_record;   /* bn6f_records.h */
 typedef struct Rec_set_player_anim_by_direction_entry Rec_set_player_anim_by_direction_entry;   /* bn6f_records.h */
 typedef struct ReqBBSTextPointers ReqBBSTextPointers;   /* bn6f_records.h */
@@ -2476,7 +2480,10 @@ struct GameState {
     u32 SavedInternetMapId;                  /* 0x58 */
     u32 ProtectedZenny;                      /* 0x5C */
     u32 ProtectedBugfrags;                   /* 0x60 */
-    u32 Unk_64;                              /* 0x64 */
+    union {
+        u32 Unk_64;                          /* 0x64 */
+        u8 *MapTable;                        /* 0x64: the same word, the table that the map loader picks by map number */
+    };
     u32 FrameCountdown;                      /* 0x68 */
     u32 ZennyChecksumMirror;                 /* 0x6C */
     u32 ProtectedBugfragsObfuscated;         /* 0x70 */
@@ -2531,6 +2538,7 @@ _Static_assert(offsetof(GameState, SavedInternetMapId) == 0x58, "GameState.Saved
 _Static_assert(offsetof(GameState, ProtectedZenny) == 0x5C, "GameState.ProtectedZenny");
 _Static_assert(offsetof(GameState, ProtectedBugfrags) == 0x60, "GameState.ProtectedBugfrags");
 _Static_assert(offsetof(GameState, Unk_64) == 0x64, "GameState.Unk_64");
+_Static_assert(offsetof(GameState, MapTable) == 0x64, "GameState.MapTable");
 _Static_assert(offsetof(GameState, FrameCountdown) == 0x68, "GameState.FrameCountdown");
 _Static_assert(offsetof(GameState, ZennyChecksumMirror) == 0x6C, "GameState.ZennyChecksumMirror");
 _Static_assert(offsetof(GameState, ProtectedBugfragsObfuscated) == 0x70, "GameState.ProtectedBugfragsObfuscated");
@@ -3640,6 +3648,7 @@ struct S2008450 {
             u16 ChipIndex;                   /* 0x0E */
         };
         u32 AnimationWord;                   /* 0x0C */
+        struct Rec_update_battle_object_state_record *StateRecord; /* 0x0C: state machine record (battleObject_runStateMachineTick_811CA94) */
     };
     union {
         u32 FrameTimer;                      /* 0x10 */
@@ -3693,6 +3702,7 @@ _Static_assert(offsetof(S2008450, PaletteBase) == 0xE, "S2008450.PaletteBase");
 _Static_assert(offsetof(S2008450, ItemCount) == 0xC, "S2008450.ItemCount");
 _Static_assert(offsetof(S2008450, ChipIndex) == 0xE, "S2008450.ChipIndex");
 _Static_assert(offsetof(S2008450, AnimationWord) == 0xC, "S2008450.AnimationWord");
+_Static_assert(offsetof(S2008450, StateRecord) == 0xC, "S2008450.StateRecord");
 _Static_assert(offsetof(S2008450, FrameTimer) == 0x10, "S2008450.FrameTimer");
 _Static_assert(offsetof(S2008450, PosX) == 0x10, "S2008450.PosX");
 _Static_assert(offsetof(S2008450, StepTimer) == 0x12, "S2008450.StepTimer");
@@ -4685,6 +4695,9 @@ struct BattleObject {
                 DestroyBurstParams *BurstParams;     /* 0x60: the same word */
                 PanelDestroyParams *PanelDestroy;    /* 0x60: the same word */
                 DestroySequenceParams *DestroySequence;/* 0x60: the same word */
+                PanelChangeParams *PanelChange;      /* 0x60: the same word */
+                HopParams *Hop;                      /* 0x60: the same word */
+                Rec_byte_80DBEE0 *LaunchParams;      /* 0x60: the same word */
             };
             union {
                 u32 ExtraWord64;             /* 0x64 */
@@ -4881,6 +4894,9 @@ _Static_assert(offsetof(BattleObject, ExtraObject74) == 0x74, "BattleObject.Extr
 _Static_assert(offsetof(BattleObject, ExtraObject78) == 0x78, "BattleObject.ExtraObject78");
 _Static_assert(offsetof(BattleObject, ExtraWords84) == 0x84, "BattleObject.ExtraWords84");
 _Static_assert(offsetof(BattleObject, ExtraWord60) == 0x60, "BattleObject.ExtraWord60");
+_Static_assert(offsetof(BattleObject, PanelChange) == 0x60, "BattleObject.PanelChange");
+_Static_assert(offsetof(BattleObject, Hop) == 0x60, "BattleObject.Hop");
+_Static_assert(offsetof(BattleObject, LaunchParams) == 0x60, "BattleObject.LaunchParams");
 _Static_assert(offsetof(BattleObject, ExtraWord64) == 0x64, "BattleObject.ExtraWord64");
 _Static_assert(offsetof(BattleObject, ExtraWord68) == 0x68, "BattleObject.ExtraWord68");
 _Static_assert(offsetof(BattleObject, ExtraWord6c) == 0x6C, "BattleObject.ExtraWord6c");

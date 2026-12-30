@@ -500,7 +500,7 @@ GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
         *sound.r5 = 0x18;
     }
 
-    result.r0 = groundman_done();
+    result.keep_going = groundman_done();
     return result;
 }
 
@@ -508,7 +508,7 @@ GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
  * the caller's values. */
 Next groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2(void) {
     GroundmanRoutineResult result = groundman_update(R4, R5, R6, R7);
-    R0 = result.r0;
+    R0 = result.keep_going;
     R4 = result.r4;
     R5 = result.r5;
     R6 = result.r6;

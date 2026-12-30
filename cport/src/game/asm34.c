@@ -1583,10 +1583,10 @@ static inline void call_battle_spawnEStructGroupSlot3_812D54C(u32 leader) {
     spawn_estruct_group_slot3(leader);
 }
 
-u32 spawn_estructs_from_table(u32 table_addr);
+u32 spawn_estructs_from_table(EmotionRecord *table_addr);
 /* generated wrapper: battle_spawnEStructsFromTablePair calls its typed function spawn_estructs_from_table directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructsFromTablePair(void) {
-    spawn_estructs_from_table(A_battleEStructSpawnTableA_812C278);
+    spawn_estructs_from_table(G(EmotionRecord, A_battleEStructSpawnTableA_812C278));
 }
 
 /* Registers the original saves with push {r4-r7,lr} and restores with pop. */
@@ -1636,37 +1636,26 @@ Next t4_restoreBgTilemapAfterBattle(void) {
 }
 
 /* ── battle_spawnEStructsFromTablePair ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnEStructsFromTablePair;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnEStructsFromTablePair
-call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnEStructsFromTablePair(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnEStructsFromTablePair){
-        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
 
-/* Table-driven spawn of E-structs. The spawner's flags and r1/r2 are left in place by the call. */
-u32 spawn_estructs_from_table(u32 table_addr) {
-    return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnEStructsFromTablePair(table_addr).r0;
+/* Table-driven spawn of E-structs: one record per table entry, up to the ending id.
+ * Returns the address of the ending entry. */
+u32 spawn_estructs_from_table(EmotionRecord *table_addr) {
+    /* The table is passed as a number. The walk's starting offset and parameter
+     * are only handed back for an empty table. */
+    return walk_emotion_records(table_addr, 0, 0).terminator;
 }
 
 /* Main entry (battle_spawnEStructsFromTablePair): spawns from spawn table A,
- * then returns to the caller through lr. */
+ * then returns to the caller. */
 Next battle_spawnEStructsFromTablePair(void) {
-    spawn_estructs_from_table(A_battleEStructSpawnTableA_812C278);
+    spawn_estructs_from_table(G(EmotionRecord, A_battleEStructSpawnTableA_812C278));
     RETURN_TO_CALLER();
 }
 
-/* Second entry (loc_812D922): spawns from record table B and returns through lr.
- * The original pushes lr at this label and pops it at the end, which leaves the
- * stack unchanged and returns to the same lr, so this is a plain return. */
+/* Second entry (loc_812D922): spawns from record table B and returns to the caller. */
 Next loc_812D922(void) {
-    R0 = spawn_estructs_from_table(A_battleEStructRecordTableB_812C280);
+    R0 = spawn_estructs_from_table(G(EmotionRecord, A_battleEStructRecordTableB_812C280));
     RETURN_TO_CALLER();
 }
 

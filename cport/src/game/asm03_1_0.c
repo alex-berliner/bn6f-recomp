@@ -1161,11 +1161,7 @@ static inline u32 call_IsCutsceneScriptNonNull(void) {
     return cutscene_script_position();
 }
 
-/* register form: generated wrapper: getCurrentMapBgm_811F290 has no typed C interface yet */
-static inline u32 call_getCurrentMapBgm_811F290(void) {
-    GUEST_CALL(getCurrentMapBgm_811F290);
-    return R0;
-}
+u32 current_map_bgm(void);
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
                                u32 glyph_tiles, u32 palette_offset);
@@ -1191,6 +1187,10 @@ static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 bl
 }
 
 enum {
+    SHOW_NAME_IN_CUTSCENE_FLAG_HIGH = 0x17, /* event flag 0x1731, high byte */
+    SHOW_NAME_IN_CUTSCENE_FLAG_LOW = 0x31,  /* event flag 0x1731, low byte */
+    MAP_NAME_TEXT_WIDTH = 0xB,              /* width passed to the text renderer */
+    MAP_NAME_TEXT_LINES = 1,
     MAP_NAME_TILE_VRAM = 0x600D000, /* VRAM destination of the rendered name */
     MAP_NAME_PALETTE_SIZE = 0x20,   /* one 16-colour palette, in bytes */
     SCREEN_WIDTH_TILES = 30,
@@ -1201,22 +1201,25 @@ enum {
 
 /* Show the current map's name, right-aligned near the bottom of the screen. */
 void render_map_name(void) {
-    /* EVENT_1731 (Z clear when set) shows the name even during a cutscene script */
-    if (call_TestEventFlagFromImmediate_RenderMapName_8033EE8(0x17, 0x31) && (s32)call_IsCutsceneScriptNonNull() > 1) {
+    /* event flag 0x1731 (Z clear when set) shows the name even during a cutscene script */
+    if (call_TestEventFlagFromImmediate_RenderMapName_8033EE8(SHOW_NAME_IN_CUTSCENE_FLAG_HIGH,
+                                                              SHOW_NAME_IN_CUTSCENE_FLAG_LOW) &&
+        (s32)call_IsCutsceneScriptNonNull() > 1) {
         return;
     }
 
-    /* the current map's BGM getter supplies the index into the map name scripts */
-    u32 name_index = call_getCurrentMapBgm_811F290();
+    /* the current map's BGM id is the index into the map name scripts */
+    u32 name_index = current_map_bgm();
 
     /* render the name's glyphs; the result is how many tile columns it takes */
-    u32 name_width = call_renderTextGfx_8045F8C(G(u16, A_TextScriptMapNames), name_index, A_unk_2027400,
-                                                MAP_NAME_TILE_VRAM, 0xB, 1, A_dword_86B7AE0, 0);
+    u32 name_width = call_renderTextGfx_8045F8C(TextScriptMapNames, name_index, A_unk_2027400, MAP_NAME_TILE_VRAM,
+                                                MAP_NAME_TEXT_WIDTH, MAP_NAME_TEXT_LINES, A_dword_86B7AE0, 0);
 
     call_CopyByEightWords(A_mapNamePalette, A_unk_3001B20, MAP_NAME_PALETTE_SIZE);
 
-    /* place the name's tilemap so that the text ends at the right screen edge */
-    call_CopyBackgroundTiles(SCREEN_WIDTH_TILES - name_width, MAP_NAME_ROW, 0, G(u16, A_byte_8033F50), MAP_NAME_COLUMNS,
+    /* place the name's tilemap so that the text ends at the right screen edge;
+     * its tile ids are a ROM table that the headers give only as an address */
+    call_CopyBackgroundTiles(SCREEN_WIDTH_TILES - name_width, MAP_NAME_ROW, 0, byte_8033F50, MAP_NAME_COLUMNS,
                              MAP_NAME_ROWS);
 }
 
@@ -4474,47 +4477,24 @@ Next map_rearmEvent28ByMapGroup_803537C(void) {
 }
 
 /* ── ow_loadEventGfxAnims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-    bool z, n, c, v;
-} call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims
-call_TestEventFlagFromImmediate_ow_loadEventGfxAnims(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
-                                                                         OVERFLOW_FLAG()};
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 load_gfx_anim_list(u32 *gfxAnimList);
 
-typedef struct {
-    u32 r1, r2, r3, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_LoadGFXAnims_result_ow_loadEventGfxAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_ow_loadEventGfxAnims call_LoadGFXAnims_ow_loadEventGfxAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_ow_loadEventGfxAnims){R1,  R2,  R3,  R8,           R9,
-                                                           R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Event flag that gates the overworld event graphics (movflag EVENT_28: r0 = 0, r1 = 0x28). */
+/* Story progress flag that gates the overworld event graphics. */
 #define OW_EVENT_FLAG_28 0x28
 
-/* Shared tail, also the entry at loc_80353EA: load the event GFX animation table.
- * The original leaves r0 = 0 on this path. */
+/* Load the GFX animation scripts of the overworld event graphics from their ROM list.
+ * Also entered on its own, without the flag test. Always returns 0. */
 u32 load_event_gfx_anims(void) {
-    call_LoadGFXAnims_ow_loadEventGfxAnims(A_off_80353FC);
+    load_gfx_anim_list(event_gfx_anim_scripts);
     return 0;
 }
 
 /* Load the event GFX animations only when EVENT_28 is set. Returns 0 on both paths. */
 u32 ow_load_event_gfx_anims_if_flagged(void) {
-    /* TestEventFlagFromImmediate: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_ow_loadEventGfxAnims(0, OW_EVENT_FLAG_28).z) {
+    EventFlagByte flag = story_flag_test_from_immediate(0, OW_EVENT_FLAG_28);
+
+    if ((flag.value & flag.mask) != 0) {
         return load_event_gfx_anims();
     }
     return 0;

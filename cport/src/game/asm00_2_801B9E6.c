@@ -11419,7 +11419,7 @@ static void set_kind_compare_flags(u32 kind) {
 static KindEffectResult kind_effect_result(u32 status, u32 r3, bool carry, bool overflow) {
     KindEffectResult result;
     result.status = status;
-    result.r3 = r3;
+    result.effect_arg3 = r3;
     if (overflow) {
         result.cmpA = carry ? 0x80000000u : 0x7FFFFFFFu;
         result.cmpB = carry ? 1u : 0xFFFFFFFFu;
@@ -11486,7 +11486,7 @@ Next battle_dispatchKindEffect_801E792(void) {
     u32 arg3 = R3, saved5 = R5, saved6 = R6, saved7 = R7;
     KindEffectResult result = dispatch_kind_effect(R0, R1, R2, arg3, OVERFLOW_FLAG());
     R0 = result.status;
-    R3 = result.r3;
+    R3 = result.effect_arg3;
     R4 = arg3, R5 = saved5, R6 = saved6, R7 = saved7;
     SET_FLAGS_CMP(result.cmpA, result.cmpB);
     RETURN_TO_CALLER();
@@ -11710,58 +11710,60 @@ Next battle_storeNumberPairAndQueueTiles_801E8EA(void) {
 }
 
 /* ── digits_storeCappedPairBcd_801E8FA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-} call_sub_801EAEC_result;
-/* register form: generated wrapper: digits_capPairAt9999_801EAEC has no typed C interface yet */
-static inline call_sub_801EAEC_result call_sub_801EAEC(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(digits_capPairAt9999_801EAEC);
-    return (call_sub_801EAEC_result){R1, R2, R3};
-}
+CappedValues cap_four_digit_values(s32 first, s32 second);
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r7;
-    bool z, n, c, v;
-} call_memory_bcdConvert_result_sub_801E8FA;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result_sub_801E8FA call_memory_bcdConvert_sub_801E8FA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result_sub_801E8FA){
-        R0, R1, R2, R3, R4, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+/* Cap both numbers at 9999, convert them to BCD and store their display fields.
+ * Returns the second number's conversion. */
+BcdResult store_capped_pair_bcd(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display) {
+    CappedValues capped = cap_four_digit_values(first, second);
+    BcdResult first_bcd;
+    BcdResult second_bcd;
+
+    first_bcd = bcd_convert_memory_bcdConvert(capped.first, capped.second, capped.limit);
+    display->unk_0A = first_bcd.packed_digits;
+
+    second_bcd = bcd_convert_memory_bcdConvert(capped.second, first_bcd.digits_or_passthrough_a,
+                                               first_bcd.counter_or_passthrough_b);
+    display->unk_0C = second_bcd.digits_or_passthrough_a;
+    return second_bcd;
 }
 
 /* Convert the two values to BCD and store their display fields. */
 void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display) {
-    call_sub_801EAEC_result values = call_sub_801EAEC(first, second);
-
-    call_memory_bcdConvert_result_sub_801E8FA first_bcd = call_memory_bcdConvert_sub_801E8FA(values.r1);
-    display->unk_0A = first_bcd.r0;
-
-    call_memory_bcdConvert_result_sub_801E8FA second_bcd = call_memory_bcdConvert_sub_801E8FA(values.r2);
-    display->unk_0C = second_bcd.r2;
+    store_capped_pair_bcd(first, second, display);
 }
 
 Next digits_storeCappedPairBcd_801E8FA(void) {
-    store_bcd_fields(R1, R2, G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    BcdResult second_bcd = store_capped_pair_bcd(R1, R2, G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    R2 = second_bcd.digits_or_passthrough_a;
+    R3 = second_bcd.counter_or_passthrough_b;
     RETURN_TO_CALLER();
 }
 
 /* ── digits_storePairInByte2036840_801E914 ── */
-void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
+BcdResult store_capped_pair_bcd(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
 
-/* Store a pair of numbers (the first as BCD) in the digit buffer at byte_2036840. */
-void update_shared_field(u32 first, u32 second) {
-    store_bcd_fields(first, second, (Rec_prepare_and_queue_score_tiles_entry *)&byte_2036840);
+/* Store a pair of numbers (the first as BCD) in the digit buffer at byte_2036840.
+ * Returns capped_pair_bcd_value, from store_capped_pair_bcd().
+ * capped_pair_bcd_value is set from the last store_capped_pair_bcd call. */
+u32 update_shared_field_with_capped_pair_bcd_value(u32 first, u32 second, u32 *capped_pair_bcd_value) {
+    BcdResult bcd_result =
+        store_capped_pair_bcd(first, second, (Rec_prepare_and_queue_score_tiles_entry *)&byte_2036840);
+    *capped_pair_bcd_value = bcd_result.counter_or_passthrough_b;
+    return bcd_result.digits_or_passthrough_a;
+}
+
+/* The same for callers that do not need capped_pair_bcd_value. */
+u32 update_shared_field(u32 first, u32 second) {
+    u32 capped_pair_bcd_value = 0;
+    return update_shared_field_with_capped_pair_bcd_value(first, second, &capped_pair_bcd_value);
 }
 
 Next digits_storePairInByte2036840_801E914(void) {
     u32 saved_r5 = R5;
     R2 = R1; /* the second number is left here unless the callee overwrites it */
-    update_shared_field(R0, R1);
+    R2 = update_shared_field_with_capped_pair_bcd_value(R0, R1, &R3);
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }

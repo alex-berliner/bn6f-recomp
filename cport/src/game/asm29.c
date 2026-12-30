@@ -5431,7 +5431,7 @@ Next battleObject_getFromListPair_80A6E78(void) {
 /* ── battle_ai_dispatchBeastSp_80A6E98 ── */
 /* Prototypes of the three beast-SP state handlers. */
 void init_beast_sp_enemy(Rec_init_beast_sp_enemy_r4 *r4, OverworldMapObject *r5, u32 r6, u32 r7, u32 r10);
-u32 battleObject_updateAnimationBody(u32 object, Rec_battleObject_updateAnimationBody_record *record);
+u32 battleObject_updateAnimationBody(OverworldMapObject *object, Rec_battleObject_updateAnimationBody_record *record);
 UnscalableResult free_map_object_slot(OverworldMapObject *object_slot);
 
 /* Byte offsets into the handler table, as held in the object's current state. */
@@ -5443,8 +5443,8 @@ enum {
 
 /* Runs the beast-SP handler for this object's current state: initialize the enemy,
  * update its animation, or release its map object slot. */
-static void battle_ai_dispatchBeastSp(BattleObject *obj, u32 object_address, Rec_init_beast_sp_enemy_r4 *init_record,
-                                      u32 init_context) {
+static void battle_ai_dispatchBeastSp(BattleObject *obj, OverworldMapObject *object_address,
+                                      Rec_init_beast_sp_enemy_r4 *init_record, u32 init_context) {
     switch (obj->CurState) {
     case STATE_INIT_battle_ai_dispatchBeastSp_80A6E98:
         init_beast_sp_enemy(init_record, (OverworldMapObject *)obj, A_unk_2011A90, init_context, A_eToolkit);
@@ -5465,7 +5465,7 @@ static void battle_ai_dispatchBeastSp(BattleObject *obj, u32 object_address, Rec
 Next battle_ai_dispatchBeastSp_80A6E98(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     R6 = A_unk_2011A90;
-    battle_ai_dispatchBeastSp(G(BattleObject, R5), R5, G(Rec_init_beast_sp_enemy_r4, R4), R7);
+    battle_ai_dispatchBeastSp(G(BattleObject, R5), G(OverworldMapObject, R5), G(Rec_init_beast_sp_enemy_r4, R4), R7);
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -5659,154 +5659,77 @@ Next battleObject_initBeastSpEnemy_80A6EBC(void) {
 }
 
 /* ── battleObject_updateAnimation_80A6F2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    bool z, n;
-} call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateAnimation_80A6F2C;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateAnimation_80A6F2C
-call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateAnimation_80A6F2C(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateAnimation_80A6F2C){
-        ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 cutscene_isAtOriginalScriptPos(void);
+u32 cutscene_checkOriginalCutsceneScriptPos(void);
+u32 chatbox_mask_eFlags(u32 flag_mask);
+void battle_object_step_reqBBS_stepTwoAnimSequence_80A7160(OverworldMapObject *obj, LogoScreenState *owner,
+                                                           u32 timer_arg);
+void battleObject_stepBeastOut(OverworldMapObject *obj);
+void check_player_in_box_trigger(OverworldMapObject *obj, Rec_check_player_in_box_trigger_state *state);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+u32 copy_pwr_atk_fields_to_temp_buffer(BattleObject *obj);
 
-typedef struct {
-    u32 r2;
-    bool z, n;
-} call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C
-call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateAnimation_80A6F2C(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C){
-        R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum {
+    ANIMATION_HOLD_CHATBOX_FLAGS = 0x80, /* chatbox event flag that holds back the Beast Out step */
+    STEP_TYPE_TWO_ANIM_SEQUENCE = 1,     /* record type that plays the two-animation sequence */
+    BEAST_OBJECT_STATE_DONE = 8          /* object state set when there is no sequence to play */
+};
 
-typedef struct {
-    u32 r1;
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result
-call_chatbox_mask_eFlags2009F38_battleObject_updateAnimation_80A6F2C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){R1, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r5, r10;
-} call_sub_80A7160_result;
-/* register form: generated wrapper: reqBBS_stepTwoAnimSequence_80A7160 has no typed C interface yet */
-static inline call_sub_80A7160_result call_sub_80A7160(u32 r2, u32 r5,
-                                                       Rec_battleObject_updateAnimationBody_record *r6) {
-    R2 = r2;
-    R5 = r5;
-    R6 = (u32)(uintptr_t)r6;
-    GUEST_CALL(reqBBS_stepTwoAnimSequence_80A7160);
-    return (call_sub_80A7160_result){R5, R10};
-}
-
-typedef struct {
-    u32 r5, r6;
-} call_battleObject_stepBeastOut_80A6F78_result;
-/* register form: generated wrapper: battleObject_stepBeastOut_80A6F78 has no typed C interface yet */
-static inline call_battleObject_stepBeastOut_80A6F78_result call_battleObject_stepBeastOut_80A6F78(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_stepBeastOut_80A6F78);
-    return (call_battleObject_stepBeastOut_80A6F78_result){R5, R6};
-}
-
-typedef struct {
-    u32 r5;
-} call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC_result;
-/* register form: generated wrapper: battle_beastOut_checkPlayerInBoxTrigger_80A70FC has no typed C interface yet */
-static inline call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC_result
-call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_beastOut_checkPlayerInBoxTrigger_80A70FC);
-    return (call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC_result){R5};
-}
-
-typedef struct {
-    u32 r4, r5;
-} call_sprite_update_result_battleObject_updateAnimation_80A6F2C;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_updateAnimation_80A6F2C
-call_sprite_update_battleObject_updateAnimation_80A6F2C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battleObject_updateAnimation_80A6F2C){R4, R5};
-}
-
-typedef struct {
-    u32 r2;
-} call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238_result;
-/* register form: generated wrapper: battleObject_copyPwrAtkFieldsToTempBuffer_80A7238 has no typed C interface yet */
-static inline call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238_result
-call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_copyPwrAtkFieldsToTempBuffer_80A7238);
-    return (call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238_result){R2};
-}
-
-/* battleObject_updateAnimation_80A6F2C (0x080A6F2C) and its shared tail at loc_80A6F66.
- * The original pushes r4-r7/lr on entry and pops them at the end, so r4-r6 come back
- * as they went in. The only value this code returns is r2, from the power/attack copy. */
+/* battleObject_updateAnimation_80A6F2C (0x080A6F2C) and its shared tail at loc_80A6F66. */
 
 /* Shared tail (loc_80A6F66): run the sprite update, then copy the power/attack fields.
- * object = r5. Returns r2 from the copy. */
-static u32 battleObject_animTail(OverworldMapObject *object) {
-    call_sprite_update_result_battleObject_updateAnimation_80A6F2C sprite =
-        call_sprite_update_battleObject_updateAnimation_80A6F2C((u32)(uintptr_t)object);
-    return call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238(sprite.r5).r2;
+ * Returns what the copy returns. */
+static u32 battleObject_animTail(OverworldMapObject *obj) {
+    sprite_update_frame((ObjectHeader *)obj);
+    return copy_pwr_atk_fields_to_temp_buffer((BattleObject *)obj);
 }
 
-/* Animation step for one battle object: object = r5, record = r6. Returns r2. */
-u32 battleObject_updateAnimationBody(u32 object, Rec_battleObject_updateAnimationBody_record *record) {
+/* Animation step for one battle object. */
+static u32 battleObject_stepAnimation(OverworldMapObject *obj, Rec_battleObject_updateAnimationBody_record *record) {
     /* Skip the animation step while a cutscene script or the chatbox is active. */
-    if (!call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateAnimation_80A6F2C().z) {
-        return battleObject_animTail(G(OverworldMapObject, object));
+    if (cutscene_isAtOriginalScriptPos() != 0) {
+        return battleObject_animTail(obj);
     }
 
-    call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C script_pos =
-        call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateAnimation_80A6F2C();
-    if (!script_pos.z) {
-        return battleObject_animTail(G(OverworldMapObject, object));
+    u32 script_match = cutscene_checkOriginalCutsceneScriptPos();
+    if (script_match != 0) {
+        return battleObject_animTail(obj);
     }
 
-    if (!call_chatbox_mask_eFlags2009F38_battleObject_updateAnimation_80A6F2C(0x80).z) {
-        return battleObject_animTail(G(OverworldMapObject, object));
+    if (chatbox_mask_eFlags(ANIMATION_HOLD_CHATBOX_FLAGS) != 0) {
+        return battleObject_animTail(obj);
     }
 
-    u8 type = record->unk_09;
-    if (type == 1) {
-        /* Special state: if the object has a target, run reqBBS_stepTwoAnimSequence_80A7160;
-         * otherwise switch the object's state to 8. */
-        if (LD32(object + 0x34) != 0) {
-            object = call_sub_80A7160(script_pos.r2, object, record).r5;
+    if (record->unk_09 == STEP_TYPE_TWO_ANIM_SEQUENCE) {
+        /* Play the sequence if the object's extra word is set, else finish the object. */
+        if (obj->ExtraWord34 != 0) {
+            battle_object_step_reqBBS_stepTwoAnimSequence_80A7160(obj, (LogoScreenState *)record, script_match);
         } else {
-            ST8(object + 8, 8);
+            obj->CurState = BEAST_OBJECT_STATE_DONE;
         }
-        return battleObject_animTail(G(OverworldMapObject, object));
+        return battleObject_animTail(obj);
     }
 
     /* Any other type: step the beast out, then check the player's trigger box. */
-    call_battleObject_stepBeastOut_80A6F78_result step = call_battleObject_stepBeastOut_80A6F78(object);
-    object = call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(step.r5, step.r6).r5;
-    return battleObject_animTail(G(OverworldMapObject, object));
+    battleObject_stepBeastOut(obj);
+    check_player_in_box_trigger(obj, (Rec_check_player_in_box_trigger_state *)record);
+    return battleObject_animTail(obj);
 }
 
-/* battleObject_updateAnimation_80A6F2C: r5 = object, r6 = record. The original's own
- * push/pop restores r4-r6, so only r2 is written. */
+/* Entry used by other files, which hold the object as an address. */
+u32 battleObject_updateAnimationBody(OverworldMapObject *object, Rec_battleObject_updateAnimationBody_record *record) {
+    return battleObject_stepAnimation(object, record);
+}
+
+/* battleObject_updateAnimation_80A6F2C: the original's push/pop keeps the saved registers. */
 Next battleObject_updateAnimation_80A6F2C(void) {
-    R2 = battleObject_updateAnimationBody(R5, G(Rec_battleObject_updateAnimationBody_record, R6));
+    u32 saved_r4 = R4;
+    R2 = battleObject_stepAnimation(G(OverworldMapObject, R5), G(Rec_battleObject_updateAnimationBody_record, R6));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
-/* Entry at loc_80A6F66: r5 = object. The caller's pushed frame is popped here. */
+/* Entry at loc_80A6F66. The caller's pushed frame is popped here. */
 Next loc_80A6F66(void) {
     R2 = battleObject_animTail(G(OverworldMapObject, R5));
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
@@ -18558,7 +18481,7 @@ static inline void call_sprite_noShadow_object_initSpriteState3_80AA2F8(ObjectHe
 }
 
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-void refresh_npc_sprite(void);
+void refresh_npc_sprite(Rec_refresh_npc_sprite_record *record);
 
 /* object_initSpriteState3_80AA2F8: 080AA2F8-080AA322 THUMB.
  * Sets up an overworld map object: marks it active and visible, loads its sprite,
@@ -18589,7 +18512,7 @@ void init_sprite_state3(OverworldMapObject *object) {
     call_sprite_noShadow_object_initSpriteState3_80AA2F8((ObjectHeader *)object);
 
     object->CurState = MAP_OBJECT_STATE_READY;
-    refresh_npc_sprite();
+    refresh_npc_sprite((Rec_refresh_npc_sprite_record *)object);
 }
 
 /* object_initSpriteState3_80AA2F8(r5 = object) -> r2 r10 r11 as the sprite refresh leaves them */
@@ -18602,17 +18525,7 @@ Next object_initSpriteState3_80AA2F8(void) {
 }
 
 /* ── ow_npc_updateSpriteForCutscene_80AA322 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4;
-    Rec_refresh_npc_sprite_record *r5;
-    bool z, n;
-} call_sub_81279A8_result;
-/* register form: generated wrapper: story_checkEventGate_81279A8 has no typed C interface yet */
-static inline call_sub_81279A8_result call_sub_81279A8(void) {
-    GUEST_CALL(story_checkEventGate_81279A8);
-    return (call_sub_81279A8_result){R4, G(Rec_refresh_npc_sprite_record, R5), ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 check_story_event_flags(void);
 
 u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut);
 /* generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 calls its typed function check_original_cutscene_script_pos directly (C values, no guest registers) */
@@ -18623,16 +18536,7 @@ static inline bool call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA
     return result == 0;
 }
 
-typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_applyLayerEffectToOWObject_8035694_result_sub_80AA322;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_sub_80AA322
-call_applyLayerEffectToOWObject_8035694_sub_80AA322(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_sub_80AA322){R0, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 /* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
@@ -18646,45 +18550,43 @@ static inline void call_sprite_update_sub_80AA322(ObjectHeader *header) {
     sprite_update_frame(header);
 }
 
-/* story_checkEventGate_81279A8 leaves r4 and r5 alone on some paths, and its wrapper takes no r4 argument.
- * The gate's state code therefore depends on r4 being 1 when it is called, so the adapter sets it.
- * The gate also returns the sprite record in r5, which the original uses for every store. */
-void refresh_npc_sprite(void) {
-    call_sub_81279A8_result gate = call_sub_81279A8();
-    Rec_refresh_npc_sprite_record *record = gate.r5;
-    u32 state = gate.r4;
+/* Word indices in eOverworldNPCObjects of the NPC position copied into the sprite. */
+enum {
+    NPC_POSITION_X_WORD = 9,
+    NPC_POSITION_Y_WORD = 10,
+    NPC_POSITION_Z_WORD = 11,
+};
 
-    /* Only when the gate sets Z do the two cutscene scripts get a say. */
-    if (gate.z &&
+/* Show or hide the cutscene NPC's sprite, move it to the NPC's position and animate it. */
+void refresh_npc_sprite(Rec_refresh_npc_sprite_record *record) {
+    u32 objectFlags = OBJECT_FLAG_ACTIVE;
+
+    /* The sprite is made visible only if the story event gate returns 0 and both cutscene script checks pass. */
+    if (check_story_event_flags() == 0 &&
         call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_homePagesNpcCutsceneScript_8088514) &&
         call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_homePagesFirstVisitCutsceneScript_8088708)) {
-        state = 3;
+        objectFlags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
     }
 
-    record->unk_00 = state;
+    record->unk_00 = objectFlags;
 
-    /* Read all three NPC words before writing any of them, as the original does. */
-    u32 npc_word0 = eOverworldNPCObjects[9];
-    u32 npc_word1 = eOverworldNPCObjects[10];
-    u32 npc_word2 = eOverworldNPCObjects[11];
-    record->unk_0C = npc_word0;
-    record->unk_10 = npc_word1;
-    record->unk_14 = npc_word2;
+    /* Read the whole position before writing any of it. */
+    u32 npcX = eOverworldNPCObjects[NPC_POSITION_X_WORD];
+    u32 npcY = eOverworldNPCObjects[NPC_POSITION_Y_WORD];
+    u32 npcZ = eOverworldNPCObjects[NPC_POSITION_Z_WORD];
+    record->unk_0C = npcX;
+    record->unk_10 = npcY;
+    record->unk_14 = npcZ;
 
-    /* The layer effect returns the sprite pointer in r5, which the next two calls use. */
-    call_applyLayerEffectToOWObject_8035694_result_sub_80AA322 layer =
-        call_applyLayerEffectToOWObject_8035694_sub_80AA322((u32)(uintptr_t)record + 0xC);
-    call_sprite_setPriority_8002E14_sub_80AA322(layer.r0, G(ObjectHeader, layer.r5));
-    call_sprite_update_sub_80AA322(G(ObjectHeader, layer.r5));
+    /* The layer at the new position gives the sprite's priority. */
+    u32 priority = apply_layer_effect_to_ow_object((LayerPoint *)&record->unk_0C);
+    call_sprite_setPriority_8002E14_sub_80AA322(priority, (ObjectHeader *)record);
+    call_sprite_update_sub_80AA322((ObjectHeader *)record);
 }
 
-/* ow_npc_updateSpriteForCutscene_80AA322: no register inputs are read directly. r2, r10 and r11 are left behind
- * by the callees' wrappers, so the adapter writes no outputs and sets no flags. */
+/* ow_npc_updateSpriteForCutscene_80AA322: the object is in r5. r10 and r11 are left as the callees leave them. */
 Next ow_npc_updateSpriteForCutscene_80AA322(void) {
-    u32 entry_r4 = R4;
-    R4 = 1; /* the original's "mov r4, #1" before the gate call */
-    refresh_npc_sprite();
-    R4 = entry_r4; /* the original restores r4 from the stack on return */
+    refresh_npc_sprite(G(Rec_refresh_npc_sprite_record, R5));
     RETURN_TO_CALLER();
 }
 

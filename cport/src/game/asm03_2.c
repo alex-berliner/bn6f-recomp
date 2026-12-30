@@ -980,6 +980,8 @@ static void call_update_handler(u32 handler, u32 table_offset, u32 record, u32 i
 
     R0 = handler;
     R1 = table_offset;
+    SET_FLAGS_NZ(table_offset); /* from the shift that scales the handler ID */
+    cpu.c = 0;
     R4 = saved_r8;
     R5 = record;
     R6 = saved_r12;
@@ -1216,14 +1218,14 @@ EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value) {
     entry->Value = value;
     entry->unk_08 = 0;
 
-    result.entry_addr = A_eStructArr2008450 + offset;
+    result.entry = (S2008450 *)&eStructArr2008450[index];
     result.offset = offset;
     return result;
 }
 
 Next battle_initEmotionTableEntry_8046670(void) {
     EmotionEntryResult res = init_emotion_table_entry((u8)R0, R1, R2);
-    R0 = res.entry_addr;
+    R0 = (u32)(uintptr_t)res.entry;
     RETURN_TO_CALLER();
 }
 
@@ -6714,10 +6716,10 @@ static inline void call_rfu_drawConnectedPlayerEntries_sub_8049360(u32 r2, u32 r
     GUEST_CALL(rfu_drawConnectedPlayerEntries);
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons_sub_8049360(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons_sub_8049360(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* Registers the connected-player draw routine reads. The chatbox dispatch
@@ -6760,7 +6762,8 @@ static bool start_jack_in(NetRegs *regs) {
     }
 }
 
-void chatbox_network_turn(NetRegs regs) {
+/* flag_base_or_layer is set from the last queue_all_slot_icons call. */
+void chatbox_network_turn(NetRegs regs, u32 *flag_base_or_layer) {
     /* Chatbox flag 8 clear: skip the turn logic and only redraw. */
     if (!call_chatbox_mask_eFlags2009F38_sub_8049360(8)) {
         if (!start_jack_in(&regs)) {
@@ -6771,13 +6774,13 @@ void chatbox_network_turn(NetRegs regs) {
 
     call_rfu_drawConnectedPlayerEntries_sub_8049360(regs.r2, regs.r3, regs.r4, regs.r5, regs.r6, regs.r7, regs.r8,
                                                     regs.r9, regs.r11, regs.r12);
-    call_submenu_queueSlotIcons_sub_8049360();
+    call_submenu_queueSlotIcons_sub_8049360(flag_base_or_layer);
 }
 
 /* rfu_confirmLinkPlayerChoice_8049360: flags and r0-r3, r8-r12 come from the last callee, as in the original. */
 Next rfu_confirmLinkPlayerChoice_8049360(void) {
     NetRegs entry = {R2, R3, R4, G(Rec_NetRegs_r5, R5), R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12};
-    chatbox_network_turn(entry);
+    chatbox_network_turn(entry, &R2);
     /* The original pops r4-r7 back to their entry values on return. */
     R4 = entry.r4;
     R5 = (u32)(uintptr_t)entry.r5;
@@ -6846,10 +6849,10 @@ static inline void call_rfu_drawConnectedPlayerEntries(u32 r3, u32 r4, Rec_link_
     GUEST_CALL(rfu_drawConnectedPlayerEntries);
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* RFU status bits tested by rfu_linkMenuStateStep (names are provisional). */
@@ -6866,9 +6869,10 @@ static inline void call_submenu_queueSlotIcons(void) {
 /* One step of the link menu: update the menu state from the RFU status,
  * then draw the connected players and queue the slot icons.
  * menu is the link menu struct (r5); the in_* values are the entry registers
- * that are passed on to the draw call unchanged. */
+ * that are passed on to the draw call unchanged.
+ * flag_base_or_layer is set from the last queue_all_slot_icons call. */
 void link_menu_state_step(Rec_link_menu_state_step_menu *menu, u32 in_r4, u32 in_r6,
-                          Rec_read_u16_le_at_offset_0B_base *r7, u32 in_r12) {
+                          Rec_read_u16_le_at_offset_0B_base *r7, u32 in_r12, u32 *flag_base_or_layer) {
     call_rfu_testStatusFlags_result_rfu_linkMenuStateStep status =
         call_rfu_testStatusFlags_rfu_linkMenuStateStep(RFU_STATUS_40);
     u32 r3 = status.value;
@@ -6913,12 +6917,13 @@ void link_menu_state_step(Rec_link_menu_state_step_menu *menu, u32 in_r4, u32 in
     }
 
     call_rfu_drawConnectedPlayerEntries(r3, r4, menu, r6, r7, in_r12);
-    call_submenu_queueSlotIcons();
+    call_submenu_queueSlotIcons(flag_base_or_layer);
 }
 
 /* rfu_linkMenuStateStep (0x080493BC): r5 is the link menu struct. */
 Next rfu_linkMenuStateStep(void) {
-    link_menu_state_step(G(Rec_link_menu_state_step_menu, R5), R4, R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R12);
+    link_menu_state_step(G(Rec_link_menu_state_step_menu, R5), R4, R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R12,
+                         &R2);
     RETURN_TO_CALLER();
 }
 
@@ -6939,10 +6944,10 @@ static inline void call_rfu_drawConnectedPlayerEntries_battle_refreshRfuAndSubme
     GUEST_CALL(rfu_drawConnectedPlayerEntries);
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons_battle_refreshRfuAndSubmenuIfFlag(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons_battle_refreshRfuAndSubmenuIfFlag(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* battle_refreshRfuAndSubmenuIfFlag (0x080493FE): if chatbox flag 0x80 is clear,
@@ -6950,21 +6955,22 @@ static inline void call_submenu_queueSlotIcons_battle_refreshRfuAndSubmenuIfFlag
  *
  * The original leaves r0-r3 and the flags from submenu_queueSlotIcons, and the wrapper
  * call already leaves them in the machine state. The adapter therefore does not set
- * them, and the typed function returns nothing. */
-void refresh_rfu_and_submenu_if_flag(Rec_refresh_rfu_and_submenu_if_flag_r5 *r5, u32 r12) {
+ * them, and the typed function returns nothing.
+ * flag_base_or_layer is set from the last queue_all_slot_icons call. */
+void refresh_rfu_and_submenu_if_flag(Rec_refresh_rfu_and_submenu_if_flag_r5 *r5, u32 r12, u32 *flag_base_or_layer) {
     /* The original branches past the store when Z is clear, so the store runs when Z is set. */
     if (call_chatbox_mask_eFlags2009F38_battle_refreshRfuAndSubmenuIfFlag(0x80)) {
         r5->unk_01 = 0x24;
     }
 
     call_rfu_drawConnectedPlayerEntries_battle_refreshRfuAndSubmenuIfFlag(r5, r12);
-    call_submenu_queueSlotIcons_battle_refreshRfuAndSubmenuIfFlag();
+    call_submenu_queueSlotIcons_battle_refreshRfuAndSubmenuIfFlag(flag_base_or_layer);
 }
 
 /* Adapter. r0-r3 and the flags are the ones submenu_queueSlotIcons left behind,
  * so nothing needs to be written here. */
 Next battle_refreshRfuAndSubmenuIfFlag(void) {
-    refresh_rfu_and_submenu_if_flag(G(Rec_refresh_rfu_and_submenu_if_flag_r5, R5), R12);
+    refresh_rfu_and_submenu_if_flag(G(Rec_refresh_rfu_and_submenu_if_flag_r5, R5), R12, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -7149,10 +7155,10 @@ call_rfu_drawConnectedPlayerEntries_rfu_wirelessConnectStep(u32 r2, u32 r3, u32 
         R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons_rfu_wirelessConnectStep(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons_rfu_wirelessConnectStep(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* Connect-screen state values written to [r5+1] by rfu_wirelessConnectStep. */
@@ -7166,9 +7172,11 @@ static inline void call_submenu_queueSlotIcons_rfu_wirelessConnectStep(void) {
 
 /* The original pops r4-r7 on exit, so the caller sees the entry values of these registers. */
 
-/* Polls the RFU, updates the connect state byte at r5+1, then redraws the player list and slot icons. */
+/* Polls the RFU, updates the connect state byte at r5+1, then redraws the player list and slot icons.
+ * flag_base_or_layer is set from the last queue_all_slot_icons call. */
 ConnectSavedRegs wirelessConnectStep_body(u32 r2, u32 r4, Rec_wirelessConnectStep_body_r5 *r5, u32 r6,
-                                          Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+                                          Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12,
+                                          u32 *flag_base_or_layer) {
     ConnectSavedRegs saved = {r4, (u32)(uintptr_t)r5, r6, (u32)(uintptr_t)r7};
     u32 r3;
 
@@ -7270,7 +7278,7 @@ ConnectSavedRegs wirelessConnectStep_body(u32 r2, u32 r4, Rec_wirelessConnectSte
     r11 = draw.r11;
     r12 = draw.r12;
 
-    call_submenu_queueSlotIcons_rfu_wirelessConnectStep();
+    call_submenu_queueSlotIcons_rfu_wirelessConnectStep(flag_base_or_layer);
 
     return saved;
 }
@@ -7278,7 +7286,7 @@ ConnectSavedRegs wirelessConnectStep_body(u32 r2, u32 r4, Rec_wirelessConnectSte
 /* rfu_wirelessConnectStep: r2 r4 r5 r6 r7 r8 r9 r11 r12 in; r4-r7 restored on exit */
 Next rfu_wirelessConnectStep(void) {
     ConnectSavedRegs saved = wirelessConnectStep_body(R2, R4, G(Rec_wirelessConnectStep_body_r5, R5), R6,
-                                                      G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
+                                                      G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12, &R2);
     R4 = saved.r4;
     R5 = saved.r5;
     R6 = saved.r6;
@@ -7448,17 +7456,19 @@ static inline void call_rfu_drawConnectedPlayerEntries_sub_804946E(u32 r2, u32 r
     GUEST_CALL(rfu_drawConnectedPlayerEntries);
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons_sub_804946E(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons_sub_804946E(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* Link-session step for the link menu. r2, r4, r6..r9, r11 and r12 are forwarded unchanged
  * to rfu_checkLinkReadyOrSetState4C_80496B4, which gates the whole setup. link_state is the session object (the original
- * r5). Several callees return a new r5, so link_state is updated after each such call. */
+ * r5). Several callees return a new r5, so link_state is updated after each such call.
+ * flag_base_or_layer is set from the last queue_all_slot_icons call. */
 void link_session_step_sub_804946E(u32 r2, u32 r4, Rec_link_session_step_sub_804946E_link_state *link_state, u32 r6,
-                                   Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+                                   Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12,
+                                   u32 *flag_base_or_layer) {
     u32 r3;
 
     /* Gate: if rfu_checkLinkReadyOrSetState4C_80496B4 sets Z, skip the session setup and go straight to the draws. */
@@ -7534,13 +7544,13 @@ void link_session_step_sub_804946E(u32 r2, u32 r4, Rec_link_session_step_sub_804
 
     /* Every path converges here: refresh the connected-player list and the slot icons. */
     call_rfu_drawConnectedPlayerEntries_sub_804946E(r2, r3, r4, link_state, r6, r7, r8, r9, r11, r12);
-    call_submenu_queueSlotIcons_sub_804946E();
+    call_submenu_queueSlotIcons_sub_804946E(flag_base_or_layer);
 }
 
 /* rfu_gatedInitLinkSessionStep_804946E: thin adapter. r10 (the toolkit) is not passed on. */
 Next rfu_gatedInitLinkSessionStep_804946E(void) {
     link_session_step_sub_804946E(R2, R4, G(Rec_link_session_step_sub_804946E_link_state, R5), R6,
-                                  G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
+                                  G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -7553,22 +7563,23 @@ static inline void call_rfu_drawConnectedPlayerEntries_rfu_refreshConnectedPlaye
     GUEST_CALL(rfu_drawConnectedPlayerEntries);
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons_rfu_refreshConnectedPlayerDisplay_80494CA(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons_rfu_refreshConnectedPlayerDisplay_80494CA(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* Redraw the connected-player entries, then refresh the slot icons.
  * Both callees leave their results in the guest registers, so this
- * only forwards the entry registers and computes nothing itself. */
-void refresh_connected_player_display(u32 arg5, u32 arg12) {
+ * only forwards the entry registers and computes nothing itself.
+ * flag_base_or_layer is set from the last queue_all_slot_icons call. */
+void refresh_connected_player_display(u32 arg5, u32 arg12, u32 *flag_base_or_layer) {
     call_rfu_drawConnectedPlayerEntries_rfu_refreshConnectedPlayerDisplay_80494CA(arg5, arg12);
-    call_submenu_queueSlotIcons_rfu_refreshConnectedPlayerDisplay_80494CA();
+    call_submenu_queueSlotIcons_rfu_refreshConnectedPlayerDisplay_80494CA(flag_base_or_layer);
 }
 
 Next rfu_refreshConnectedPlayerDisplay_80494CA(void) {
-    refresh_connected_player_display(R5, R12);
+    refresh_connected_player_display(R5, R12, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -7670,37 +7681,40 @@ static inline void call_rfu_drawConnectedPlayerEntries_submenu_selectNetworkScri
     GUEST_CALL(rfu_drawConnectedPlayerEntries);
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons_submenu_selectNetworkScript(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons_submenu_selectNetworkScript(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* Redraw the connected-player list and queue the slot icons. Shared tail of every path. */
 static void redraw_connected_players(u32 r2, u32 r3, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *r5, u32 r6,
-                                     Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+                                     Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12,
+                                     u32 *flag_base_or_layer) {
     call_rfu_drawConnectedPlayerEntries_submenu_selectNetworkScript(r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
-    call_submenu_queueSlotIcons_submenu_selectNetworkScript();
+    call_submenu_queueSlotIcons_submenu_selectNetworkScript(flag_base_or_layer);
 }
 
 /* Network-script selection for the submenu. menu_ptr is the submenu state struct;
- * its byte at +1 holds the submenu state. */
+ * its byte at +1 holds the submenu state.
+ * flag_base_or_layer is set from the last queue_all_slot_icons call. */
 void submenu_select_network_script_body(u32 r2, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *menu_ptr, u32 r6,
-                                        Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+                                        Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12,
+                                        u32 *flag_base_or_layer) {
     call_rfu_testStatusFlags_result link_status = call_rfu_testStatusFlags(0x10);
 
     if (!link_status.z) {
         /* Flag 0x10 is set: clear the status bits and show the idle state (0x44). */
         u32 cleared = call_clearStatusBits(0x10 << 4);
         menu_ptr->unk_01 = 0x44;
-        redraw_connected_players(r2, cleared, r4, menu_ptr, r6, r7, r8, r9, r11, r12);
+        redraw_connected_players(r2, cleared, r4, menu_ptr, r6, r7, r8, r9, r11, r12, flag_base_or_layer);
         return;
     }
 
     bool menu_test = call_test0x200bc50_0x5_813D60C_submenu_selectNetworkScript();
     if (!menu_test) {
         /* Nonzero test result: nothing to select, just redraw. */
-        redraw_connected_players(r2, link_status.value, r4, menu_ptr, r6, r7, r8, r9, r11, r12);
+        redraw_connected_players(r2, link_status.value, r4, menu_ptr, r6, r7, r8, r9, r11, r12, flag_base_or_layer);
         return;
     }
 
@@ -7724,14 +7738,14 @@ void submenu_select_network_script_body(u32 r2, u32 r4, Rec_refresh_rfu_and_subm
     ST8(dispatch.r5 + 1, 0x40);
     redraw_connected_players(dispatch.r2, dispatch.r3, dispatch.r4,
                              G(Rec_refresh_rfu_and_submenu_if_flag_r5, dispatch.r5), dispatch.r6, dispatch.r7, r8, r9,
-                             r11, r12);
+                             r11, r12, flag_base_or_layer);
 }
 
 Next submenu_selectNetworkScript(void) {
     /* The original pushes r4-r7 and pops them on return; the calls clobber them, so restore. */
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     submenu_select_network_script_body(R2, R4, G(Rec_refresh_rfu_and_submenu_if_flag_r5, R5), R6,
-                                       G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
+                                       G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12, &R2);
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;
@@ -7830,18 +7844,19 @@ static inline void call_rfu_drawConnectedPlayerEntries_sub_804952C(
     GUEST_CALL(rfu_drawConnectedPlayerEntries);
 }
 
-void queue_all_slot_icons(void);
+SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
-static inline void call_submenu_queueSlotIcons_sub_804952C(void) {
-    queue_all_slot_icons();
+static inline void call_submenu_queueSlotIcons_sub_804952C(u32 *flag_base_or_layer) {
+    *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
 /* Guest registers the final draw pass reads: r2-r9, r11, r12 (r10 is the toolkit). */
 
 /* Set up the link session when the chat mask flag (bit 8) is clear, then redraw the
  * connected-player list and slot icons. The draw pass receives the register values the
- * original would have left behind on each path. */
-void link_session_setup(LinkRegs regs) {
+ * original would have left behind on each path.
+ * flag_base_or_layer is set from the last queue_all_slot_icons call. */
+void link_session_setup(LinkRegs regs, u32 *flag_base_or_layer) {
     LinkRegs out = regs;
     u32 link_state = (u32)(uintptr_t)regs.r5;
 
@@ -7880,7 +7895,7 @@ void link_session_setup(LinkRegs regs) {
 
     call_rfu_drawConnectedPlayerEntries_sub_804952C(out.r2, out.r3, out.r4, out.r5, out.r6, out.r7, out.r8, out.r9,
                                                     out.r11, out.r12);
-    call_submenu_queueSlotIcons_sub_804952C();
+    call_submenu_queueSlotIcons_sub_804952C(flag_base_or_layer);
 }
 
 /* rfu_initLinkSessionStep_804952C: push {r4-r7,lr} ... pop {r4-r7,pc}
@@ -7888,7 +7903,8 @@ void link_session_setup(LinkRegs regs) {
 Next rfu_initLinkSessionStep_804952C(void) {
     u32 saved[4] = {R4, R5, R6, R7};
     link_session_setup((LinkRegs){R2, R3, R4, G(Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_804952C_r5, R5),
-                                  R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12});
+                                  R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12},
+                       &R2);
     R4 = saved[0];
     R5 = saved[1];
     R6 = saved[2];
@@ -9547,124 +9563,103 @@ Next copyData_8049AAC(void) {
 }
 
 /* ── submenu_queueSlotIcons ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2;
-    bool z, n;
-} call_t1_testFlagBit_result;
-/* register form: generated wrapper: t1_testFlagBit has no typed C interface yet */
-static inline call_t1_testFlagBit_result call_t1_testFlagBit(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(t1_testFlagBit);
-    return (call_t1_testFlagBit_result){R1, R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
+struct FlagTestResult_t1_testFlagBit t1_test_flag_bit(u32 mask);
 u32 read_jack_in_flag(void);
-/* generated wrapper: ow_checkJackInFlag calls its typed function read_jack_in_flag directly (C values, no guest registers) */
-static inline u32 call_ow_checkJackInFlag(void) {
-    return read_jack_in_flag();
-}
-
 SlotDataPointers lookup_slot_data_pointers(u32 slot);
-/* generated wrapper: rfu_lookupSlotDataPointers_803C440 calls its typed function lookup_slot_data_pointers directly (C values, no guest registers) */
-static inline u32 call_rfu_lookupSlotDataPointers_803C440(u32 slot) {
-    return (u32)(uintptr_t)lookup_slot_data_pointers(slot).second;
-}
-
 u32 read_object_byte_0A(Rec_read_object_byte_0A_object *object);
-/* generated wrapper: getByte0xA_8146738 calls its typed function read_object_byte_0A directly (C values, no guest registers) */
-static inline u32 call_sub_8146738(Rec_read_object_byte_0A_object *object) {
-    return read_object_byte_0A(object);
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+OamPairResult_sub_8132A50 queue_oam_pair_sub_8132A50(u32 x, u32 y, u32 palette, u32 tile);
 
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords_submenu_queueSlotIcons(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-}
+enum {
+    SLOT_COUNT = 4,
+    ICON_INDEX_MASK = 0xF, /* low nibble of the slot's info byte; the high nibble is the text row */
+    ICON_PALETTE_BYTES = 0x20,
+    ICON_TILE_BASE = 0xB30,
+    ICON_OAM_ATTR01 = 0x40110020, /* OAM attributes 0/1 of the first slot's icon */
+    ICON_OAM_SLOT_STEP = 32,
+    ICON_OAM_LAYER = 2,
+    ICON_GFX_VRAM = 0x6016E00,
+    ICON_GFX_BYTES = 0x200,
+    PAIR_SPRITE_X = 0xA6,
+    PAIR_SPRITE_Y = 0x13,
+    PAIR_SPRITE_SLOT_HEIGHT = 32,
+    PAIR_SPRITE_PALETTE = 1,
+    PAIR_SPRITE_TILE = 0x370,
+    PAIR_SPRITE_SLOT_TILES = 16
+};
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_sprite_queueOamEntryThunk_802FE28_result_submenu_queueSlotIcons;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_submenu_queueSlotIcons
-call_sprite_queueOamEntryThunk_802FE28_submenu_queueSlotIcons(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_submenu_queueSlotIcons){R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_QueueEightWordAlignedGFXTransfer_result_submenu_queueSlotIcons;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_submenu_queueSlotIcons
-call_QueueEightWordAlignedGFXTransfer_submenu_queueSlotIcons(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_submenu_queueSlotIcons){R4, R5, R6, R7};
-}
-
-/* register form: generated wrapper: sprite_queueOamPair32x16_8132A50 has no typed C interface yet */
-static inline void call_sub_8132A50(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamPair32x16_8132A50);
-}
+/* What the last step of the slot loop leaves behind for the caller. */
 
 /* Queue one slot's icon graphics and OAM entry if the slot is in use and has jacked in.
  * Slots are 0..3. */
-static void queue_slot_icon(u32 slot) {
+static void queue_slot_icon(u32 slot, SlotIconValues *values) {
     u32 slotBit = 1u << slot;
-    if (call_t1_testFlagBit(slotBit).z) {
+    struct FlagTestResult_t1_testFlagBit slotTest = t1_test_flag_bit(slotBit);
+    values->maskOrNextX = slotBit;
+    values->flagWordOrAttr = slotTest.flagWord;
+    values->flagBaseOrLayer = slotTest.flagBase;
+    if (slotTest.masked == 0) {
         return; /* slot not in use */
     }
-    if ((s32)slot >= (s32)call_ow_checkJackInFlag()) {
+
+    u32 jackInValue = read_jack_in_flag();
+    values->maskOrNextX = jackInValue;
+    if ((s32)slot >= (s32)jackInValue) {
         return; /* not yet jacked in */
     }
 
-    u32 slotData = call_rfu_lookupSlotDataPointers_803C440(slot);
-    u32 info = call_sub_8146738(G(Rec_read_object_byte_0A_object, slotData));
-    u32 iconIndex = info & 0xF; /* selects icon palette and tile */
-    u32 iconRow = info >> 4;    /* selects the text-script row */
+    SlotDataPointers slotData = lookup_slot_data_pointers(slot);
+
+    u32 info = read_object_byte_0A((Rec_read_object_byte_0A_object *)slotData.second);
+    u32 iconIndex = info & ICON_INDEX_MASK; /* selects icon palette and tile */
+    u32 iconRow = info >> 4;                /* selects the text-script row */
 
     /* Copy this icon's palette into the slot's transfer buffer. */
     u32 paletteSrc = off_8049C84[iconIndex];
     u32 paletteDst = off_8049C70[slot];
-    call_CopyWords_submenu_queueSlotIcons(paletteSrc, paletteDst, 0x20);
+    copy_words_CopyWords(paletteSrc, paletteDst, ICON_PALETTE_BYTES);
 
     /* Queue the slot's OAM entry: base tile plus palette bank. */
-    u32 paletteBank = (u32)dword_8049C68[slot] << 12;
-    u32 tile = 0xB30 + (u32)byte_8049C58[iconIndex];
+    u32 paletteBank = dword_8049C68[slot] << 12;
+    u32 tile = ICON_TILE_BASE + byte_8049C58[iconIndex];
     u32 oamAttr = tile | paletteBank;
-    call_sprite_queueOamEntryThunk_802FE28_submenu_queueSlotIcons(0x40110020 + slot * 32, oamAttr, 2, 0);
+    queue_sprite_oam_entry(ICON_OAM_ATTR01 + slot * ICON_OAM_SLOT_STEP, oamAttr, ICON_OAM_LAYER, 0);
 
     /* Queue the text-row graphics and the slot's icon transfer. */
-    call_QueueEightWordAlignedGFXTransfer_submenu_queueSlotIcons(A_eTextScript202BA04 + (iconRow << 9),
-                                                                 0x6016E00 + (slot << 9), 0x200);
-    call_sub_8132A50(0xA6, 0x13 + slot * 32, 1, 0x370 + slot * 16);
+    queue_eight_word_transfer(A_eTextScript202BA04 + (iconRow << 9), ICON_GFX_VRAM + (slot << 9), ICON_GFX_BYTES);
+    OamPairResult_sub_8132A50 pair =
+        queue_oam_pair_sub_8132A50(PAIR_SPRITE_X, PAIR_SPRITE_Y + slot * PAIR_SPRITE_SLOT_HEIGHT, PAIR_SPRITE_PALETTE,
+                                   PAIR_SPRITE_TILE + slot * PAIR_SPRITE_SLOT_TILES);
+    values->maskOrNextX = pair.next_x;
+    values->flagWordOrAttr = pair.last_attr2;
+    values->flagBaseOrLayer = pair.layer;
+    values->order = pair.order;
 }
 
 /* Run queue_slot_icon for each of the four slots. */
-void queue_all_slot_icons(void) {
-    for (u32 slot = 0; slot < 4; slot++) {
-        queue_slot_icon(slot);
+SlotIconValues queue_slot_icons(u32 order) {
+    SlotIconValues values = {0, 0, 0, order};
+    for (u32 slot = 0; slot < SLOT_COUNT; slot++) {
+        queue_slot_icon(slot, &values);
     }
+    return values;
 }
 
-/* submenu_queueSlotIcons: no arguments. The loop always ends with cmp r4, #4 (r4 == 4),
- * so the final flags are those of 4 - 4. Other output registers are left by the callees. */
+void queue_all_slot_icons(void) {
+    queue_slot_icons(0);
+}
+
+/* submenu_queueSlotIcons: no arguments. The loop always ends by comparing the slot number
+ * with the slot count when they are equal, which gives the final flags. */
 Next submenu_queueSlotIcons(void) {
-    queue_all_slot_icons();
+    SlotIconValues values = queue_slot_icons(R3);
+    R0 = values.maskOrNextX;
+    R1 = values.flagWordOrAttr;
+    R2 = values.flagBaseOrLayer;
+    R3 = values.order;
+    SET_FLAGS_CMP(SLOT_COUNT, SLOT_COUNT);
     RETURN_TO_CALLER();
 }
 
@@ -11687,7 +11682,7 @@ typedef struct {
 /* wrapper: chipTraderRollReward calls its typed function roll_chip_trader_reward directly (C values, no guest registers) */
 static inline call_chipTraderRollReward_result call_chipTraderRollReward(void) {
     ChipTraderReward result = roll_chip_trader_reward();
-    return (call_chipTraderRollReward_result){result.r0, result.r1};
+    return (call_chipTraderRollReward_result){result.chip_id, result.chip_code};
 }
 
 GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count);
@@ -13837,14 +13832,14 @@ static inline call_chipTraderPickCode_result call_chipTraderPickCode(u32 chipId,
     return (call_chipTraderPickCode_result){chipId, result};
 }
 
-TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *trader);
+TraderReward draw_redraw_reward(const RedrawRecord *redraw_list, Rec_draw_redraw_reward_trader *trader);
 typedef struct {
     u32 chip_id;
     u32 code;
 } call_chipTraderGetRewardFromRedraw_804BF94_result;
 /* generated wrapper: chipTraderGetRewardFromRedraw_804BF94 calls its typed function draw_redraw_reward directly (C values, no guest registers) */
 static inline call_chipTraderGetRewardFromRedraw_804BF94_result call_chipTraderGetRewardFromRedraw_804BF94(
-    u32 redraw_list, Rec_draw_redraw_reward_trader *trader) {
+    const RedrawRecord *redraw_list, Rec_draw_redraw_reward_trader *trader) {
     TraderReward result = draw_redraw_reward(redraw_list, trader);
     return (call_chipTraderGetRewardFromRedraw_804BF94_result){result.chip_id, result.code};
 }
@@ -13898,14 +13893,14 @@ ChipTraderReward roll_chip_trader_reward(void) {
         /* Keep the chosen chip and give it a code */
         call_chipTraderPickCode_result coded =
             call_chipTraderPickCode(chosen, G(TraderChipEntry, dword_200ACCC), G(u8, CHIP_TRADER_STATE));
-        reward.r0 = coded.chipId;
-        reward.r1 = coded.result;
+        reward.chip_id = coded.chipId;
+        reward.chip_code = coded.result;
     } else {
         /* Redraw the reward instead */
         call_chipTraderGetRewardFromRedraw_804BF94_result redrawn = call_chipTraderGetRewardFromRedraw_804BF94(
-            dword_200ACCC, G(Rec_draw_redraw_reward_trader, CHIP_TRADER_STATE));
-        reward.r0 = redrawn.chip_id;
-        reward.r1 = redrawn.code;
+            G(const RedrawRecord, dword_200ACCC), G(Rec_draw_redraw_reward_trader, CHIP_TRADER_STATE));
+        reward.chip_id = redrawn.chip_id;
+        reward.chip_code = redrawn.code;
     }
     return reward;
 }
@@ -13915,8 +13910,8 @@ ChipTraderReward roll_chip_trader_reward(void) {
 Next chipTraderRollReward(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     ChipTraderReward reward = roll_chip_trader_reward();
-    R0 = reward.r0;
-    R1 = reward.r1;
+    R0 = reward.chip_id;
+    R1 = reward.chip_code;
     R4 = saved_r4, R5 = saved_r5;
     R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -14324,64 +14319,43 @@ Next chipTraderPickCode(void) {
 }
 
 /* ── chipTraderGetRewardFromRedraw_804BF94 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_chipTraderGetRewardFromRedraw_804BF94(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-}
+void zero_fill_by_word(u32 dest, u32 size);
+RngStep advance_rng_GetRNG(void);
 
-typedef struct {
-    u32 r0, r2, r3;
-} call_GetRNG_result_chipTraderGetRewardFromRedraw_804BF94;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result_chipTraderGetRewardFromRedraw_804BF94
-call_GetRNG_chipTraderGetRewardFromRedraw_804BF94(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result_chipTraderGetRewardFromRedraw_804BF94){R0, R2, R3};
-}
+enum {
+    REDRAW_CODES_PER_RECORD = 4,
+    REDRAW_CODE_END = 0xFF, /* ends a record's codes early */
+    REWARD_POOL_BYTES = 0x1000,
+    REWARD_ROLL_MASK = 0x3FF /* random bits used to pick a pool entry */
+};
 
-/* The redraw list is made of 6-byte records: a u16 chip ID followed by up to four
- * code bytes (0xFF ends the codes early). A chip ID of 0 ends the list. */
-#define REDRAW_RECORD_SIZE  6
-#define REDRAW_RECORD_CODES 2
-#define REDRAW_CODE_END     0xFF
+/* Expand the redraw list into the reward pool (one entry per chip/code pair), then draw one entry at random. */
+TraderReward draw_redraw_reward(const RedrawRecord *redraw_list, Rec_draw_redraw_reward_trader *trader) {
+    zero_fill_by_word(A_dword_2035800, REWARD_POOL_BYTES);
 
-/* The reward pool has one 4-byte entry per chip/code pair: u16 ID, u8 code. */
-#define REWARD_POOL       A_dword_2035800
-#define REWARD_POOL_BYTES 0x1000
-#define REWARD_ENTRY_SIZE 4
-#define REWARD_ENTRY_CODE 2
-
-/* Field of the caller's object (r5) that receives the number of pool entries. */
-#define TRADER_POOL_COUNT 0x48
-
-/* Expand the redraw list into the reward pool, then draw one entry at random. */
-TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *trader) {
-    call_ZeroFillByWord_chipTraderGetRewardFromRedraw_804BF94(REWARD_POOL, REWARD_POOL_BYTES);
-
-    u32 record = redraw_list;
+    /* pointer parameter: the exported signature passes the list as u32 */
+    const RedrawRecord *record = redraw_list;
     Rec_dword_2035800 *entry = dword_2035800;
     u32 chip_id;
-    while ((chip_id = LD16(record)) != 0) {
-        for (u32 i = REDRAW_RECORD_CODES; i < REDRAW_RECORD_SIZE; i++) {
-            u32 code = LD8(record + i);
+    while ((chip_id = record->ChipId) != 0) {
+        for (u32 i = 0; i < REDRAW_CODES_PER_RECORD; i++) {
+            u32 code = record->Codes[i];
             if (code == REDRAW_CODE_END) {
                 break;
             }
             entry->unk_00_u16 = chip_id;
             entry->unk_02 = code;
-            entry += 1;
+            entry++;
         }
-        record += REDRAW_RECORD_SIZE;
+        record++;
     }
 
-    trader->unk_48 = ((uintptr_t)entry - REWARD_POOL) / REWARD_ENTRY_SIZE;
+    /* number of entries in the pool */
+    trader->unk_48 = entry - dword_2035800;
 
-    u32 roll = call_GetRNG_chipTraderGetRewardFromRedraw_804BF94().r0 & 0x3FF;
-    u32 index = (u32)bios_divide(roll, trader->unk_48).remainder;
-    Rec_dword_2035800 *picked = G(Rec_dword_2035800, REWARD_POOL + index * REWARD_ENTRY_SIZE);
+    u32 roll = advance_rng_GetRNG().result & REWARD_ROLL_MASK;
+    u32 index = bios_divide(roll, trader->unk_48).remainder;
+    const Rec_dword_2035800 *picked = &dword_2035800[index];
 
     TraderReward reward;
     reward.chip_id = picked->unk_00_u16;
@@ -14392,7 +14366,7 @@ TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *
 /* chipTraderGetRewardFromRedraw_804BF94(r0 = redraw list, r5 = trader object)
  * -> r0 = chip ID, r1 = chip code (r8 is left as it was) */
 Next chipTraderGetRewardFromRedraw_804BF94(void) {
-    TraderReward reward = draw_redraw_reward(R0, G(Rec_draw_redraw_reward_trader, R5));
+    TraderReward reward = draw_redraw_reward(G(const RedrawRecord, R0), G(Rec_draw_redraw_reward_trader, R5));
     R0 = reward.chip_id;
     R1 = reward.code;
     RETURN_TO_CALLER();

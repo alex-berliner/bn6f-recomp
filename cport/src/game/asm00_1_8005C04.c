@@ -1749,49 +1749,139 @@ Next IsScreenFadeActive_common(void) {
 }
 
 /* ── subsystem_triggerTransition_800630A ── */
-#define SCREEN_FADE_SLOTS     2
-#define SCREEN_FADE_SLOT_SIZE 0x20
-#define SCREEN_FADE_ACTIVE    1
+/* One of the two screen-fade slots; layout as this function uses it. */
+typedef struct {
+    u8 Active;
+    u8 StateOffset; /* byte offset of the fade's handler in the state table */
+    u8 pad_02[0x1E];
+} ScreenFadeSlot;
 
-/* register form: the fade handler is called through a code address and takes its
- * slot in r5 (slot number in r4).  The original saves r4-r7 and its return
- * address around the whole loop, so they are restored after the handler. */
-static void run_fade_handler(u32 handler, u32 stateOffset, u32 slotIndex, u32 slot) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedLR = LR;
+/* kept-bits mask meaning the handler's own leftover value stands unchanged */
+#define KEEP_WHOLE_SLOT 0xFFFFFFFF
 
-    R0 = handler;
-    R1 = SCREEN_FADE_ACTIVE;
-    R2 = stateOffset;
-    R4 = slotIndex;
-    R5 = slot;
-    GUEST_CALL_ADDR(handler);
+enum {
+    SCREEN_FADE_SLOTS = 2,
+    SCREEN_FADE_ACTIVE = 1,
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-    LR = savedLR;
-}
+    /* fade states, as byte offsets into the handler table */
+    STATE_REPAINT_1 = 0x00,
+    STATE_GRAY_STEP_1 = 0x04,
+    STATE_REPAINT_2 = 0x08,
+    STATE_GRAY_STEP_2 = 0x0C,
+    STATE_REPAINT_3 = 0x10,
+    STATE_GRAY_STEP_3 = 0x14,
+    STATE_REPAINT_4 = 0x18,
+    STATE_GRAY_STEP_4 = 0x1C,
+    STATE_REPAINT_5 = 0x20,
+    STATE_GRAY_STEP_5 = 0x24,
+    STATE_REPAINT_6 = 0x28,
+    STATE_PALETTE_TICK = 0x2C,
+    STATE_REPAINT_7 = 0x30,
+    STATE_GRAY_STEP_6 = 0x34,
+    STATE_REPAINT_8 = 0x38,
+    STATE_GRAY_STEP_7 = 0x3C,
+    STATE_REPAINT_9 = 0x40,
+    STATE_GRAY_STEP_8 = 0x44,
+    STATE_REPAINT_10 = 0x48,
+    STATE_GRAY_STEP_9 = 0x4C,
+    STATE_REPAINT_11 = 0x50,
+    STATE_GRAY_STEP_10 = 0x54,
+    STATE_REPAINT_12 = 0x58,
+    STATE_GRAY_STEP_11 = 0x5C,
+    STATE_REPAINT_13 = 0x60,
+    STATE_GRAY_STEP_12 = 0x64,
+    STATE_GRAY_COUNTDOWN = 0x68,
+    STATE_REPAINT_14 = 0x6C,
+    STATE_GRAY_STEP_13 = 0x70,
+    STATE_REPAINT_15 = 0x74,
+    STATE_GRAY_STEP_14 = 0x78,
+    STATE_REPAINT_16 = 0x7C,
+    STATE_GRAY_STEP_15 = 0x80,
+    STATE_REPAINT_17 = 0x84,
+    STATE_GRAY_STEP_16 = 0x88
+};
+
+void screen_fade_update(Rec_screen_fade_update_fade *fade);
+u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4);
+FadeTickResult fade_tick(Rec_fade_tick_state *state);
+void update_fade_down(ScreenFade *fade);
 
 /* Advance every active screen fade/transition by running the handler for its
- * current state. */
-static void update_screen_fades(void) {
-    for (u32 i = 0; i < SCREEN_FADE_SLOTS; i++) {
-        u32 slot = A_eScreenFade + i * SCREEN_FADE_SLOT_SIZE;
+ * current state. The result describes what the last handler run leaves as the
+ * palette-fill leftover: either its own, or the palette tick's replacement. */
+static FadeTickResult update_screen_fades(void) {
+    FadeTickResult result = {0, KEEP_WHOLE_SLOT, 0};
 
-        if (LD8(slot) != SCREEN_FADE_ACTIVE) {
+    for (u32 i = 0; i < SCREEN_FADE_SLOTS; i++) {
+        ScreenFadeSlot *slot = (ScreenFadeSlot *)&eScreenFade + i;
+
+        if (slot->Active != SCREEN_FADE_ACTIVE) {
             continue;
         }
 
-        /* byte 1 of the slot is a byte offset into the handler table */
-        u32 stateOffset = LD8(slot + 1);
-        run_fade_handler(off_8005FB4[stateOffset / sizeof(*off_8005FB4)], stateOffset, i, slot);
+        /* a later handler's repaint supersedes an earlier tick's replacement */
+        result.slot_kept_mask = KEEP_WHOLE_SLOT;
+        result.slot_value = 0;
+
+        switch (slot->StateOffset) {
+        case STATE_REPAINT_1:
+        case STATE_REPAINT_2:
+        case STATE_REPAINT_3:
+        case STATE_REPAINT_4:
+        case STATE_REPAINT_5:
+        case STATE_REPAINT_6:
+        case STATE_REPAINT_7:
+        case STATE_REPAINT_8:
+        case STATE_REPAINT_9:
+        case STATE_REPAINT_10:
+        case STATE_REPAINT_11:
+        case STATE_REPAINT_12:
+        case STATE_REPAINT_13:
+        case STATE_REPAINT_14:
+        case STATE_REPAINT_15:
+        case STATE_REPAINT_16:
+        case STATE_REPAINT_17:
+            screen_fade_update((Rec_screen_fade_update_fade *)slot);
+            break;
+        case STATE_GRAY_STEP_1:
+        case STATE_GRAY_STEP_2:
+        case STATE_GRAY_STEP_3:
+        case STATE_GRAY_STEP_4:
+        case STATE_GRAY_STEP_5:
+        case STATE_GRAY_STEP_6:
+        case STATE_GRAY_STEP_7:
+        case STATE_GRAY_STEP_8:
+        case STATE_GRAY_STEP_9:
+        case STATE_GRAY_STEP_10:
+        case STATE_GRAY_STEP_11:
+        case STATE_GRAY_STEP_12:
+        case STATE_GRAY_STEP_13:
+        case STATE_GRAY_STEP_14:
+        case STATE_GRAY_STEP_15:
+        case STATE_GRAY_STEP_16:
+            step_gray_fade((Rec_step_gray_fade_fade *)slot, i);
+            break;
+        case STATE_PALETTE_TICK:
+            result = fade_tick((Rec_fade_tick_state *)slot);
+            break;
+        case STATE_GRAY_COUNTDOWN:
+            update_fade_down(&eScreenFade + i);
+            break;
+        default: /* not a fade state: outside the handler table */
+            break;
+        }
     }
+    return result;
 }
 
 /* subsystem_triggerTransition_800630A() */
 Next subsystem_triggerTransition_800630A(void) {
-    update_screen_fades();
+    u32 r4 = R4, r6 = R6, r7 = R7;
+    FadeTickResult result = update_screen_fades();
+    R3 = (R3 & result.slot_kept_mask) | result.slot_value;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     RETURN_TO_CALLER();
 }
 

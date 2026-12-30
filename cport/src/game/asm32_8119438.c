@@ -5661,28 +5661,22 @@ Next entity_tickStateHandlerAndSprite_811AA14(void) {
 }
 
 /* ── battle_renderPlayerStateText_811AA4C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getPlayerCurState_8137884 has no typed C interface yet */
-static inline u32 call_battle_getPlayerCurState_8137884(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getPlayerCurState_8137884);
-    return R0;
-}
+u32 battle_getPlayerCurState(u32 playerIndex);
+u8 *lookup_table_entry(u32 index);
+u32 render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(u8 *script, u32 buffer, u32 vramDest, u32 width,
+                                                                 u32 height, u32 r6, u32 fontOffset);
 
-typedef struct {
-    u32 r0;
-} call_chatbox_getTextScriptPointerByIndex_804A24C_result;
-/* register form: generated wrapper: chatbox_getTextScriptPointerByIndex_804A24C has no typed C interface yet */
-static inline call_chatbox_getTextScriptPointerByIndex_804A24C_result call_chatbox_getTextScriptPointerByIndex_804A24C(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_getTextScriptPointerByIndex_804A24C);
-    return (call_chatbox_getTextScriptPointerByIndex_804A24C_result){R0};
-}
+enum {
+    /* CurAction of the slot object once its text is being shown. CUR_ACTION_WAIT_ANIM
+     * belongs to BattleObject, which this object is not. */
+    SLOT_ACTION_SHOW_TEXT = 4,
+    STATE_TEXT_WIDTH = 8, /* width passed to the text renderer */
+    STATE_TEXT_HEIGHT = 1 /* height passed to the text renderer */
+};
 
 /* battle_renderPlayerStateText_811AA4C: shows the player's text for one battle slot.
- * Sets the slot's text state to 4, looks up the slot's text buffer and render mode,
- * then renders the script for the player's current state into that buffer.
+ * Sets the slot object's action, looks up the slot's text buffer and VRAM destination,
+ * then renders the script for the player's current state into them.
  * The original pops r4-r7 and lr on exit, so the adapter restores them. */
 
 /* Entry registers that the adapter restores before returning. */
@@ -5690,50 +5684,26 @@ typedef struct {
     u32 r4, r5, r6, r7, lr;
 } SavedRegs_sub_811AA4C;
 
-/* Loads the slot's table entries into r2 and r3. These stay in guest registers on purpose:
- * the original keeps them across the battle and chatbox calls and passes whatever those calls
- * leave in r2/r3 to the renderer, so C cannot carry them through the calls. */
-/* register form: r2/r3 must survive the wrapper calls as the guest registers, see above */
-static void load_text_table_regs(u32 slot) {
-    u32 tableOffset = slot << 2;
-    R2 = LD32(A_off_811AA90 + tableOffset);  /* text buffer pointer */
-    R3 = LD32(A_byte_811AAA0 + tableOffset); /* render mode */
-}
-
-/* textGfx_renderScriptToBuffer, entered through its thumb address.
- * Sets the arguments the original sets (r4=8, r5=1, r6=dword address, r7=0) and r0 = script.
- * r2/r3 are not set here: they keep the values left by the chatbox call, as in the original. */
-/* register form: r2/r3 are passed as the previous calls left them, see load_text_table_regs */
-static void call_renderScriptToBuffer(u32 scriptPtr) {
-    R0 = scriptPtr;
-    R1 = A_textGfx_renderScriptToBuffer_3006B94 + 1;
-    R4 = 8;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 0;
-    GUEST_CALL(textGfx_renderScriptToBuffer_3006B94);
-}
-
 /* Shows the player's text for one battle slot. */
-static void show_player_text(S2008450 *battleObj) {
-    /* Text state byte at +9 becomes 4 before the slot is read. */
-    battleObj->CurAction = 4;
+static void show_player_text(S2008450 *slotObj) {
+    slotObj->CurAction = SLOT_ACTION_SHOW_TEXT;
 
-    /* Slot index byte at +3. */
-    u32 slot = battleObj->ListIndex;
-    load_text_table_regs(slot);
+    u32 slot = slotObj->ListIndex;
 
-    /* The slot's player state picks the script (high nibble). */
-    u32 playerState = call_battle_getPlayerCurState_8137884(slot);
-    u32 scriptIndex = playerState >> 4;
-    u32 scriptPtr = call_chatbox_getTextScriptPointerByIndex_804A24C(scriptIndex).r0;
+    /* Per-slot ROM tables of words: the tile buffer and the OBJ VRAM destination. */
+    u32 textBuffer = player_text_buffers[slot];
+    u32 vramDest = player_text_vram[slot];
 
-    call_renderScriptToBuffer(scriptPtr);
+    /* The high nibble of the slot's player state picks the script. */
+    u32 scriptIndex = battle_getPlayerCurState(slot) >> 4;
+    u8 *script = lookup_table_entry(scriptIndex);
+
+    render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(script, textBuffer, vramDest, STATE_TEXT_WIDTH,
+                                                                 STATE_TEXT_HEIGHT, A_dword_86B7AE0, 0);
 }
 
-/* Thin adapter: runs show_player_text on the battle object in r5, then restores the
- * preserved registers and lr so that the return goes to the caller. Flags and r0-r3 are
- * left as the renderer call left them. */
+/* Thin adapter: runs show_player_text on the slot object, then restores the
+ * preserved registers and lr so that the return goes to the caller. */
 Next battle_renderPlayerStateText_811AA4C(void) {
     SavedRegs_sub_811AA4C saved = {R4, R5, R6, R7, LR};
     show_player_text(G(S2008450, R5));
@@ -12660,7 +12630,7 @@ SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 u32 object_set_state_handler(BattleObject *object);
-void update_battle_object_state_battleObject_runStateMachineTick_811CA94(S2008450 *obj);
+SpriteUpdateResult run_state_machine_tick(S2008450 *obj);
 void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 
 enum {
@@ -12675,8 +12645,11 @@ enum {
 
 /* Marks the object active and visible, builds its scalable sprite (palette chosen by Param1),
  * moves it to the update state and installs the state handler. If a handler was installed the
- * state machine runs one tick, else the scalable sprite setup is undone. */
-static void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr) {
+ * state machine runs one tick, else the scalable sprite setup is undone.
+ * palette_record is set by the last of these calls: set_sprite_priority_sprite_setPriority_8002E14, update_battle_object_state_battleObject_runStateMachineTick_811CA94.
+ * last_sub_frame is set by the last of these calls: set_sprite_coordinates, run_state_machine_tick. */
+static void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr, u32 *palette_record,
+                                         u32 *last_sub_frame) {
     ObjectHeader *header = (ObjectHeader *)obj;
 
     obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
@@ -12689,91 +12662,118 @@ static void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr) 
     apply_scale_parameters(0, SPRITE_INITIAL_SCALE, SPRITE_INITIAL_SCALE, header);
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(obj->Param1, header, (uintptr_t)obj_addr);
     slot_store_halfword_and_clear_field(obj->Param1 * SLOT_VALUE_PALETTE_STRIDE + SLOT_VALUE_BASE, obj);
-    set_sprite_priority_sprite_setPriority_8002E14(0, header);
+    *palette_record = set_sprite_priority_sprite_setPriority_8002E14(0, header).priorityMask;
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
-    set_sprite_coordinates(0, 0, (BattleObject *)obj);
+    *last_sub_frame = set_sprite_coordinates(0, 0, (BattleObject *)obj).block;
 
     obj->CurState = CUR_STATE_UPDATE;
 
     if (object_set_state_handler((BattleObject *)obj) != 0) {
-        update_battle_object_state_battleObject_runStateMachineTick_811CA94(obj);
+        SpriteUpdateResult update_result = run_state_machine_tick(obj);
+        *last_sub_frame = update_result.last_sub_frame;
+        *palette_record = update_result.palette_record;
     } else {
         clear_scale_counter_and_make_unscalable(obj_addr);
     }
 }
 
 Next install_object_state_handler_811CA1C(void) {
-    install_object_state_handler(G(S2008450, R5), G(ObjectHeader, R5));
+    install_object_state_handler(G(S2008450, R5), G(ObjectHeader, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_runStateMachineTick_811CA94 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
-static inline Rec_update_battle_object_state_record *call_battleObject_getUnk_0cPtr_811CC68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    return G(Rec_update_battle_object_state_record, R0);
+Rec_update_battle_object_state_record *battleObject_getUnk0cPtr(S2008450 *battleObject);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+FloatingAnimResult battle_object_run_floating_anim(S2008450 *obj);
+u32 timer_countdown_step(S2008450 *obj);
+u32 match_tracked_sprite_and_shrink(S2008450 *object);
+u32 set_state_handler_and_return_one(BattleObject *object);
+u32 battleObject_initSpriteAndStartAnimation(S2008450 *battleObject);
+u32 set_status_bit1_and_add_counter(BattleObject *object, S2008450 *objectAddr);
+u32 clear_status_bit_and_count(S2008450 *object);
+
+/* battleObject_runStateMachineTick_811CA94 (0811CA94): run the object's state handlers until one returns zero,
+ * then make the object visible or hidden from its timer, and refresh its sprite. */
+
+enum {
+    /* byte offsets of the state handlers in the table */
+    STATE_FLOATING_ANIM = 0x00,
+    STATE_TIMER_COUNTDOWN = 0x04,
+    STATE_MATCH_TRACKED_SPRITE = 0x08,
+    STATE_SET_STATE_HANDLER = 0x0C,
+    STATE_START_ANIMATION = 0x10,
+    STATE_SET_VISIBLE = 0x14,
+    STATE_CLEAR_VISIBLE = 0x18,
+
+    VISIBLE_TIMER_THRESHOLD = 0x1150 /* at or above this, the object is shown */
+};
+
+/* Runs one state handler; returns nonzero if the next state is to run right away. */
+static u32 run_object_state(u32 state, S2008450 *obj) {
+    u32 keep_going;
+
+    switch (state) {
+    case STATE_FLOATING_ANIM:
+        keep_going = battle_object_run_floating_anim(obj).done;
+        break;
+    case STATE_TIMER_COUNTDOWN:
+        keep_going = timer_countdown_step(obj);
+        break;
+    case STATE_MATCH_TRACKED_SPRITE:
+        keep_going = match_tracked_sprite_and_shrink(obj);
+        break;
+    case STATE_SET_STATE_HANDLER:
+        keep_going = set_state_handler_and_return_one((BattleObject *)obj);
+        break;
+    case STATE_START_ANIMATION:
+        battleObject_initSpriteAndStartAnimation(obj);
+        keep_going = 1;
+        break;
+    case STATE_SET_VISIBLE:
+        set_status_bit1_and_add_counter((BattleObject *)obj, obj);
+        keep_going = 1;
+        break;
+    case STATE_CLEAR_VISIBLE:
+        keep_going = clear_status_bit_and_count(obj);
+        break;
+    default: /* outside the handler table: does not occur */
+        keep_going = 0;
+        break;
+    }
+    return keep_going;
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    bool z, n, c, v;
-} call_sprite_update_result;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result call_sprite_update(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result){R0, R1, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* battleObject_runStateMachineTick_811CA94 (0811CA94): run the object's state handler until it returns nonzero,
- * then set or clear bit 1 of the object flags from the timer at +0x1A, and refresh its sprite.
- *   inputs:  nz r5 lr
- *   outputs: r2 r3 r5 r10 r11
- *   clobbers (unused by callers): nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr
- *   preserved: - */
-
-#define OBJ_FLAGS           0x00   /* u8 flags; bit 1 is the "timer past limit" bit */
-#define OBJ_TIMER           0x1A   /* u16 timer compared against the limit */
-#define OBJ_TIMER_LIMIT     0x1150 /* at or above this, bit 1 is set */
-#define OBJ_FLAG_OVER_LIMIT 0x02
-
-/* Calls the handler at address `handler` with r5 = obj; returns Z after it returns. */
-static bool call_object_handler(u32 handler,
-                                u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = A_off_811CAC4; /* handler table base, as the original leaves it */
-    R5 = obj;
-    GUEST_CALL_ADDR(handler);
-    return ZERO_FLAG();
-}
-
-/* Loops over the handler chosen by the object's record until a handler returns nonzero,
- * then updates the over-limit flag and refreshes the sprite. */
-void update_battle_object_state_battleObject_runStateMachineTick_811CA94(S2008450 *obj) {
-    bool zero;
+/* Runs the states chosen by the object's current record, updates the visible flag from the timer
+ * and refreshes the sprite. Returns the result of the sprite refresh. */
+SpriteUpdateResult run_state_machine_tick(S2008450 *obj) {
+    u32 keep_going;
 
     do {
-        Rec_update_battle_object_state_record *record = call_battleObject_getUnk_0cPtr_811CC68((u32)(uintptr_t)obj);
-        u16 handler_offset = record->unk_00;
-        u32 handler = off_811CAC4[handler_offset / sizeof(*off_811CAC4)];
-        zero = call_object_handler(handler, (u32)(uintptr_t)obj);
-    } while (!zero);
 
-    /* Clear the flag bit, then set it again if the timer has reached the limit. */
+        Rec_update_battle_object_state_record *record = battleObject_getUnk0cPtr(obj);
+        keep_going = run_object_state(record->unk_00, obj);
+    } while (keep_going != 0);
+
+    /* Hide the object, then show it again if the timer has reached the threshold. */
     u8 flags = obj->Flags;
-    flags &= ~OBJ_FLAG_OVER_LIMIT;
-    if ((u32)obj->Radius >= OBJ_TIMER_LIMIT) {
-        flags |= OBJ_FLAG_OVER_LIMIT;
+    flags &= ~OBJECT_FLAG_VISIBLE;
+    if (obj->Radius >= VISIBLE_TIMER_THRESHOLD) { /* the halfword serves as a timer here */
+        flags |= OBJECT_FLAG_VISIBLE;
     }
     obj->Flags = flags;
 
-    (void)call_sprite_update(obj);
+    return sprite_update_frame((ObjectHeader *)obj);
+}
+
+void update_battle_object_state_battleObject_runStateMachineTick_811CA94(S2008450 *obj) {
+    run_state_machine_tick(obj);
 }
 
 Next battleObject_runStateMachineTick_811CA94(void) {
-    update_battle_object_state_battleObject_runStateMachineTick_811CA94(G(S2008450, R5));
+    SpriteUpdateResult update = run_state_machine_tick(G(S2008450, R5));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 

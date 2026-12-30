@@ -880,9 +880,9 @@ static void step_end_countdown_to_result(Rec_step_end_countdown_to_result_obj *o
 
 Next battle_stepEndCountdownToResult(void) {
     u32 object = R5, saved6 = R6, saved7 = R7;
-    KindEffectResult kind_effect = {.r3 = R3};
+    KindEffectResult kind_effect = {.effect_arg3 = R3};
     step_end_countdown_to_result(G(Rec_step_end_countdown_to_result_obj, R5), &R2, R3, &kind_effect);
-    R3 = kind_effect.r3;
+    R3 = kind_effect.effect_arg3;
     R5 = object, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
@@ -1448,7 +1448,7 @@ Next battle_stepInitAndCheckCrossNet_8008528(void) {
     KindEffectResult effect;
     u32 alliance = update_joypads_and_check_cross_net(G(Rec_update_joypads_and_check_cross_net_state, R5), &R2, &effect,
                                                       OVERFLOW_FLAG());
-    R3 = effect.r3;
+    R3 = effect.effect_arg3;
     R5 = stateAddress;
     R6 = saved6;
     R7 = alliance;
@@ -2158,7 +2158,7 @@ Next e_crossNetIntroWaitTick_8008716(void) {
     u32 saved5 = R5, saved6 = R6, saved7 = R7;
     CrossNetIntroResult result = tick_cross_net_intro(G(CrossNetIntroState, R5), R1, R2, R3);
     R0 = result.status;
-    R3 = result.effect.r3;
+    R3 = result.effect.effect_arg3;
     R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
@@ -2711,7 +2711,7 @@ void intro_wait_cross_net_ready(u32 effectArg1, u32 effectArg2, u32 effectArg3, 
 Next battle_introWaitCrossNetReady(void) {
     u32 saved5 = R5, saved6 = R6, saved7 = R7;
     KindEffectResult result = run_intro_wait(R1, R2, R3, G(Rec_winner_countdown_obj, R5));
-    R3 = result.r3;
+    R3 = result.effect_arg3;
     R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
@@ -3420,7 +3420,7 @@ static KindEffectResult cross_net_ready_step(CrossNetWaitObject *obj, u32 effect
 Next battle_waitCrossNetReadyStep(void) {
     u32 object = R5, saved6 = R6, saved7 = R7;
     KindEffectResult effect = cross_net_ready_step(G(CrossNetWaitObject, object), R1, R2, R3, OVERFLOW_FLAG());
-    R3 = effect.r3;
+    R3 = effect.effect_arg3;
     R5 = object, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
@@ -3688,9 +3688,9 @@ static void battle_end_tick(Rec_battle_end_tick_obj *obj, bool entry_overflow, u
 /* battle_postMoveStartEffectAndRoute_8008BF0(r5 = battle object) */
 Next battle_postMoveStartEffectAndRoute_8008BF0(void) {
     u32 object = R5, saved6 = R6, saved7 = R7;
-    KindEffectResult effect = {.r3 = R3};
+    KindEffectResult effect = {.effect_arg3 = R3};
     battle_end_tick(G(Rec_battle_end_tick_obj, object), OVERFLOW_FLAG(), &R2, &R3, &effect);
-    R3 = effect.r3;
+    R3 = effect.effect_arg3;
     R5 = object;
     R6 = saved6;
     R7 = saved7;
@@ -3926,7 +3926,7 @@ void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3,
 /* battle_effectWaitCrossNetReady: r5 is the effect state; r5-r7 are kept. */
 Next battle_effectWaitCrossNetReady(void) {
     u32 object = R5, saved6 = R6, saved7 = R7;
-    R3 = step_cross_net_wait(R1, R2, R3, G(CrossNetWaitState, object)).r3;
+    R3 = step_cross_net_wait(R1, R2, R3, G(CrossNetWaitState, object)).effect_arg3;
     R5 = object;
     R6 = saved6;
     R7 = saved7;
@@ -4130,7 +4130,7 @@ static inline void call_SetCustGauge_battle_startIntro(u32 requested) {
 /* generated wrapper: battle_dispatchKindEffect_801E792 calls its typed function dispatch_kind_effect directly (C values).
  * Returns the value the effect start leaves for the intro's caller. */
 static inline u32 call_battle_dispatchKindEffect_801E792_battle_startIntro(u32 kind, u32 arg1, u32 arg2, u32 arg3) {
-    return dispatch_kind_effect(kind, arg1, arg2, arg3, false).r3;
+    return dispatch_kind_effect(kind, arg1, arg2, arg3, false).effect_arg3;
 }
 
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
@@ -4948,9 +4948,9 @@ static u32 battle_end_fade_wait(BattleEndStepRecord *record, u32 *work_value, u3
 
 Next battle_stepEndFadeWait(void) {
     u32 record = R5, saved6 = R6, saved7 = R7;
-    KindEffectResult effect = {.r3 = R3};
+    KindEffectResult effect = {.effect_arg3 = R3};
     u32 status = battle_end_fade_wait(G(BattleEndStepRecord, record), &R1, &R2, &R3, &R4, &effect, OVERFLOW_FLAG());
-    R3 = effect.r3;
+    R3 = effect.effect_arg3;
     R5 = record, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
@@ -9217,7 +9217,7 @@ SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u
 Next battle_stateDispatchKind0ThenWaitCrossNet_8009DC8(void) {
     u32 saved5 = R5, saved6 = R6, saved7 = R7;
     SubPhaseStepResult result = battle_sub_phase_step_sub_8009DC8(G(BattleState, R5), R2, R3, R4, OVERFLOW_FLAG());
-    R3 = result.effect.r3;
+    R3 = result.effect.effect_arg3;
     R4 = result.carriedValue;
     R5 = saved5;
     R6 = saved6;
@@ -9305,40 +9305,31 @@ Next battle_dispatchPhaseHandler(void) {
 }
 
 /* ── RunTextScriptDustManUndernetTut_8009E2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C
-call_chatbox_runScript_RunTextScriptDustManUndernetTut_8009E2C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C){
-        R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-#define BATTLE_STATE_SCRIPT_OWNER 0x90 /* pointer to the record that picks the script */
-#define SCRIPT_OWNER_SCRIPT_IDX   4    /* u8: entry of the tutorial text archive */
-#define TUTORIAL_NEXT_PHASE       4
+enum {
+    TUTORIAL_NEXT_PHASE = 4 /* battle state phase that follows the dialogue start */
+};
 
 /* Start Dust Man's Undernet tutorial dialogue and advance the battle state. */
 void run_dust_man_undernet_tutorial_text(Rec_run_dust_man_undernet_tutorial_text_battle_state *battle_state) {
     Rec_run_dust_man_undernet_tutorial_text_owner *owner = battle_state->unk_90;
-    u32 script_idx = owner->unk_04;
+    u32 script_idx = owner->unk_04; /* entry of the tutorial text archive */
 
-    call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C script =
-        call_chatbox_runScript_RunTextScriptDustManUndernetTut_8009E2C(A_TextScriptDustManUndernetTut, script_idx);
+    /* the text archive is ROM data that the headers give only as an address */
+    chatbox_runScript_impl(TextScriptDustManUndernetTut, script_idx);
 
-    /* the original stores through r5 as the script runner leaves it */
-    ST16(script.r5 + oBattleState_StatePhaseAndInitFlag, TUTORIAL_NEXT_PHASE);
+    ((BattleState *)battle_state)->StatePhaseAndInitFlag = TUTORIAL_NEXT_PHASE;
 }
 
 /* RunTextScriptDustManUndernetTut_8009E2C(r5 = battle state) */
 Next RunTextScriptDustManUndernetTut_8009E2C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     run_dust_man_undernet_tutorial_text(G(Rec_run_dust_man_undernet_tutorial_text_battle_state, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -10930,20 +10921,26 @@ Next battle_clearFlags(void) {
 }
 
 /* ── battle_initTypeAndFieldFromSettings_800A2F8 ── */
-/* Converts the navi's HP (offset 0x3E of the navi stats) into a percentage of 100
- * and stores it at offset 0x2B. Then copies the battle type and battlefield from
- * the battle settings into the battle state. */
+/* NaviStats byte that falls in a gap of the header struct; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x2B];
+    u8 MaxBaseHPHundreds;
+} NaviStatsHpHundreds;
+
+enum { HP_PER_HUNDRED = 100 };
+
+/* At battle start: stores the navi's max base HP in hundreds in the navi stats,
+ * then copies the battle type and battlefield from the battle settings into the
+ * battle state. */
 static void battle_init_type_and_field(void) {
     NaviStats *navi_stats = eToolkit.NaviStatsPtr;
-    u16 hp = navi_stats->MaxBaseHP;
-    u32 percent = (u32)bios_divide(hp, 100).quotient;
-    ST8((uintptr_t)navi_stats + 0x2B, percent);
+    ((NaviStatsHpHundreds *)navi_stats)->MaxBaseHPHundreds =
+        bios_divide(navi_stats->MaxBaseHP, HP_PER_HUNDRED).quotient;
 
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    Rec_battle_init_type_and_field_settings *settings =
-        G(Rec_battle_init_type_and_field_settings, battle_state->BattleSettings);
-    battle_state->BattleType = settings->unk_03;
-    battle_state->BattleField = settings->unk_00;
+    BattleSettingsRecord *settings = battle_state->BattleSettings;
+    battle_state->BattleType = settings->BattleType;
+    battle_state->BattleField = settings->BattleField;
 }
 
 Next battle_initTypeAndFieldFromSettings_800A2F8(void) {
@@ -13627,108 +13624,68 @@ Next zeroFill_800AB70(void) {
 }
 
 /* ── battle_tickTimeLimitCountdown_800AB7C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_battle_isPaused_result_battle_tickTimeLimitCountdown_800AB7C;
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
-static inline call_battle_isPaused_result_battle_tickTimeLimitCountdown_800AB7C
-call_battle_isPaused_battle_tickTimeLimitCountdown_800AB7C(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_battle_tickTimeLimitCountdown_800AB7C){R0};
-}
-
-typedef struct {
-    u32 r0;
-} call_battle_isTimeStop_result_battle_tickTimeLimitCountdown_800AB7C;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
-static inline call_battle_isTimeStop_result_battle_tickTimeLimitCountdown_800AB7C
-call_battle_isTimeStop_battle_tickTimeLimitCountdown_800AB7C(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_battle_tickTimeLimitCountdown_800AB7C){R0};
-}
-
-typedef struct {
-    u32 r0, r1, r3;
-} call_battle_isBattleOver_result_battle_tickTimeLimitCountdown_800AB7C;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_battle_tickTimeLimitCountdown_800AB7C
-call_battle_isBattleOver_battle_tickTimeLimitCountdown_800AB7C(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_battle_tickTimeLimitCountdown_800AB7C){R0, R1, R3};
-}
-
-typedef struct {
-    u32 r2, r3, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_req_sendTextScriptGfx800_result;
-/* register form: generated wrapper: req_sendTextScriptGfx800 has no typed C interface yet */
-static inline call_req_sendTextScriptGfx800_result call_req_sendTextScriptGfx800(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(req_sendTextScriptGfx800);
-    return (call_req_sendTextScriptGfx800_result){R2, R3, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_dispatch_801DACC_result_battle_tickTimeLimitCountdown_800AB7C;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_battle_tickTimeLimitCountdown_800AB7C
-call_dispatch_801DACC_battle_tickTimeLimitCountdown_800AB7C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_battle_tickTimeLimitCountdown_800AB7C){
-        R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-} call_flags_clearBits_eStruct2035280_801BED6_result_battle_tickTimeLimitCountdown_800AB7C;
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline call_flags_clearBits_eStruct2035280_801BED6_result_battle_tickTimeLimitCountdown_800AB7C
-call_flags_clearBits_eStruct2035280_801BED6_battle_tickTimeLimitCountdown_800AB7C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-    return (call_flags_clearBits_eStruct2035280_801BED6_result_battle_tickTimeLimitCountdown_800AB7C){R2};
-}
-
-/* Time-limit countdown, one tick per frame. The timer is a halfword at A_word_203CA7A
+/* Time-limit countdown, one tick per frame. The timer is a halfword at word_203CA7A
  * and counts in 1/60 s units. It stops while the battle is paused or time is stopped.
  * While at least 60 units remain it counts down. Below that, time is up and the
  * battle-over condition flag is set. The remaining time is then shown in seconds.
  */
-#define COUNTDOWN_UNITS_PER_SECOND 0x3C
+enum {
+    COUNTDOWN_UNITS_PER_SECOND = 60,
+    TIME_TEXT_UPDATE = 0x800 /* battle screen update bit of the time text graphic */
+};
 
-void tick_time_limit_countdown(void) {
+BattlePauseQuery query_battle_paused(void);
+u32 battle_time_stop_flag(void);
+BattleOverResult check_battle_over(void);
+void send_text_script_gfx(u16 *textBase, u32 textIndex);
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
+
+/* state_or_flags and state_or_magnitude receive the working values that the countdown leaves for its caller;
+ * the screen update code called afterwards may replace them. */
+static void run_time_limit_countdown(u32 *state_or_flags, u32 *state_or_magnitude) {
     /* The countdown holds while paused or while time is stopped. */
-    bool frozen = call_battle_isPaused_battle_tickTimeLimitCountdown_800AB7C().r0 != 0 ||
-                  call_battle_isTimeStop_battle_tickTimeLimitCountdown_800AB7C().r0 != 0;
+    bool frozen = query_battle_paused().paused != 0 || battle_time_stop_flag() != 0;
 
     if (!frozen) {
-        if (call_battle_isBattleOver_battle_tickTimeLimitCountdown_800AB7C().r0 != 0) {
-            /* Battle already over: fire event 0x800, then clear it. */
-            call_dispatch_801DACC_battle_tickTimeLimitCountdown_800AB7C(0x800);
-            call_flags_clearBits_eStruct2035280_801BED6_battle_tickTimeLimitCountdown_800AB7C(0x800);
+        BattleOverResult check = check_battle_over();
+        if (check.result != 0) {
+            /* Battle already over: run the time text update, then clear its request. */
+            *state_or_magnitude = (uintptr_t)check.battleState;
+            run_update_handlers_dispatch_801DACC(TIME_TEXT_UPDATE, false);
+            *state_or_flags = flags_clear_bits_eStruct2035280(TIME_TEXT_UPDATE).new_flags;
             return;
         }
 
-        s32 timer = (s32)word_203CA7A;
-        if (timer >= COUNTDOWN_UNITS_PER_SECOND) {
-            word_203CA7A = (u16)(timer - 1);
+        if (word_203CA7A >= COUNTDOWN_UNITS_PER_SECOND) {
+            word_203CA7A--;
         } else {
             /* Time is up: set the battle-over condition flag. */
             BattleState *battle_state = eToolkit.BattleStatePtr;
             battle_state->BattleOverConditionFlag = 1;
+            *state_or_flags = (uintptr_t)battle_state;
         }
     }
 
-    /* Show the remaining time in seconds (timer / 60). */
-    s32 remaining = (s32)word_203CA7A;
-    call_req_sendTextScriptGfx800((u32)bios_divide(remaining, COUNTDOWN_UNITS_PER_SECOND).quotient);
+    /* Show the remaining time in seconds. The text graphic base is a fixed ROM label. */
+    BiosDivision seconds = bios_divide(word_203CA7A, COUNTDOWN_UNITS_PER_SECOND);
+    *state_or_magnitude = seconds.magnitude;
+    send_text_script_gfx(TextScript86F0374, seconds.quotient);
+}
+
+void tick_time_limit_countdown(void) {
+    u32 state_or_flags;
+    u32 state_or_magnitude;
+    run_time_limit_countdown(&state_or_flags, &state_or_magnitude);
 }
 
 Next battle_tickTimeLimitCountdown_800AB7C(void) {
-    tick_time_limit_countdown();
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    run_time_limit_countdown(&R2, &R3);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -14139,7 +14096,7 @@ enum {
  * Also plays the gauge's sound once every 16 frames.
  * Returns the two scratch values left over, which differ by exit path: off screen, the
  * shifted coordinate that failed the test and the sound frame mask; otherwise zeros. */
-HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y) {
+HpGaugeQueueValues queue_hp_gauge(u32 x, u32 y) {
 
     if ((*eToolkit.CurFramePtr & HP_GAUGE_SOUND_FRAME_MASK) == 0) {
         call_PlaySoundEffect_sprite_queueHpGaugeEntry(HP_GAUGE_SOUND, 0);
@@ -14148,11 +14105,11 @@ HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y) {
     /* Off screen horizontally or vertically (with a 16 pixel margin). */
     u32 shifted_x = x + HP_GAUGE_SCREEN_MARGIN;
     if (shifted_x >= HP_GAUGE_X_LIMIT) {
-        return (HpGaugeLeftovers){shifted_x, HP_GAUGE_SOUND_FRAME_MASK};
+        return (HpGaugeQueueValues){shifted_x, HP_GAUGE_SOUND_FRAME_MASK};
     }
     u32 shifted_y = y + HP_GAUGE_SCREEN_MARGIN;
     if (shifted_y >= HP_GAUGE_Y_LIMIT) {
-        return (HpGaugeLeftovers){shifted_y, HP_GAUGE_SOUND_FRAME_MASK};
+        return (HpGaugeQueueValues){shifted_y, HP_GAUGE_SOUND_FRAME_MASK};
     }
 
     /* The tile alternates every 8 frames: the tile attribute steps by 4. */
@@ -14162,18 +14119,18 @@ HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y) {
     u32 attr01 = ((x | HP_GAUGE_ATTR1_SIZE) << 16) | y;
 
     call_fifo_pushRecord16_8009FF8(attr01, attr2, 0, 0);
-    return (HpGaugeLeftovers){0, 0};
+    return (HpGaugeQueueValues){0, 0};
 }
 
 /* sprite_queueHpGaugeEntry(r0 = x, r1 = y, r10 = toolkit); r0 and r1 are preserved */
 Next sprite_queueHpGaugeEntry(void) {
     u32 x = R0;
     u32 y = R1;
-    HpGaugeLeftovers left = queue_hp_gauge(x, y);
+    HpGaugeQueueValues left = queue_hp_gauge(x, y);
     R0 = x;
     R1 = y;
-    R2 = left.r2;
-    R3 = left.r3;
+    R2 = left.shifted_position;
+    R3 = left.sound_frame_mask;
     RETURN_TO_CALLER();
 }
 

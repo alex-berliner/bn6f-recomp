@@ -1744,71 +1744,42 @@ Next battle_getAllianceList(void) {
 }
 
 /* ── battle_spendAllianceBugfrags_800F4B2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2;
-} call_battle_networkInvert_result;
-/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
-static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_networkInvert);
-    return (call_battle_networkInvert_result){R0, R1, R2};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_TakeBugfrags_result;
-/* register form: generated wrapper: TakeBugfrags has no typed C interface yet */
-static inline call_TakeBugfrags_result call_TakeBugfrags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TakeBugfrags);
-    return (call_TakeBugfrags_result){R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Leftover r3 and the two operands of an ADD that reproduces the final C and V flags. */
-
-/* register form: TakeBugfrags can leave r3 (and the flags) untouched, so it must be entered with
- * the original's leftover r3 (the new alliance total) and the flags of "cmp r0, #0" with r0 == 0. */
-static void set_take_bugfrags_entry_state(u32 remaining) {
-    R3 = remaining;
-    SET_FLAGS_CMP(0, 0);
-}
+u32 take_bugfrags(u32 amount);
+InvertResult battle_network_invert(u32 value);
 
 /* Deduct `amount` from the battle object's alliance total. If that alliance is the one
- * played on this console, also take the bugfrags from the player's own stock. */
-SpendBugfragsResult spend_alliance_bugfrags(u32 amount, BattleObject *object) {
-    SpendBugfragsResult result;
-    u32 *slot = &battleAllianceLists[object->Alliance];
-    u32 remaining = *slot - amount;
-    bool carry = true; /* flags of "side is not zero" when nothing more is taken */
-    bool overflow = false;
+ * played on this console, also take the bugfrags from the player's own stock.
+ * The battle state address and player side found by that check are stored before the
+ * bugfrags are taken, so whatever taking them leaves in the same places is kept. */
+static SpendBugfragsResult spend_and_check_side(u32 amount, BattleObject *object, u32 *battleStateAddress,
+                                                u32 *playerSide) {
+    u32 *total = &battleAllianceLists[object->Alliance];
+    u32 remaining = *total - amount;
 
-    *slot = remaining;
-    result.r3 = remaining;
+    *total = remaining;
 
-    if (call_battle_networkInvert(object->Alliance).r0 == 0) {
-        set_take_bugfrags_entry_state(remaining);
-        call_TakeBugfrags_result taken = call_TakeBugfrags(amount);
-        result.r3 = taken.r3;
-        carry = taken.c;
-        overflow = taken.v;
+    InvertResult side = battle_network_invert(object->Alliance);
+    *battleStateAddress = (uintptr_t)side.battle_state;
+    *playerSide = side.player_side;
+
+    if (side.result == 0) {
+        take_bugfrags(amount);
     }
 
-    /* pick addends that produce exactly this carry/overflow pair */
-    if (carry) {
-        result.flag_a = overflow ? 0x80000000u : 0xFFFFFFFFu;
-        result.flag_b = overflow ? 0x80000000u : 1u;
-    } else {
-        result.flag_a = overflow ? 0x7FFFFFFFu : 0u;
-        result.flag_b = overflow ? 1u : 0u;
-    }
-    return result;
+    /* the new alliance total, then two addends whose sum sets carry and leaves overflow clear */
+    return (SpendBugfragsResult){remaining, -1, 1};
 }
 
-/* battle_spendAllianceBugfrags_800F4B2(r0 = bugfrag amount, r5 = battle object) -> r3, C, V */
+SpendBugfragsResult spend_alliance_bugfrags(u32 amount, BattleObject *object) {
+    u32 battleStateAddress;
+    u32 playerSide;
+
+    return spend_and_check_side(amount, object, &battleStateAddress, &playerSide);
+}
+
+/* battle_spendAllianceBugfrags_800F4B2(r0 = bugfrag amount, r5 = battle object) -> r1, r2, r3, C, V */
 Next battle_spendAllianceBugfrags_800F4B2(void) {
-    SpendBugfragsResult result = spend_alliance_bugfrags(R0, G(BattleObject, R5));
+    SpendBugfragsResult result = spend_and_check_side(R0, G(BattleObject, R5), &R1, &R2);
     R3 = result.r3;
     SET_FLAGS_ADD(result.flag_a, result.flag_b);
     RETURN_TO_CALLER();
@@ -2019,7 +1990,7 @@ PanelStandableResult object_is_panel_standable(u32 column, u32 row, u32 entry_wa
  * outputs stay as the callees leave them. */
 Next object_isPanelStandable(void) {
     PanelStandableResult res = object_is_panel_standable(R0, R1, R2, R3, R5);
-    R1 = res.r1;
+    R1 = res.row_or_panel_aux;
     SET_FLAGS_NZ(res.nzValue);
     cpu.c = res.c;
     cpu.v = res.v;
@@ -3088,7 +3059,7 @@ ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleOb
  * also set its "flags 2" bit for the caller object's alliance.
  * Returns the target's collision data address when that bit was set, else
  * previous_value unchanged. */
-static u32 flag_target_for_alliance(BattleObject *target, const BattleObject *caller, u32 previous_value) {
+u32 flag_target_for_alliance(BattleObject *target, const BattleObject *caller, u32 previous_value) {
     if (target == NULL) {
         return previous_value;
     }

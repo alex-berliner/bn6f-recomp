@@ -5286,7 +5286,7 @@ typedef struct Rec_stop_music_player_player {
     u32 unk_04;   /* 0x04 */
     u8 unk_08;   /* 0x08 */
     u8 pad_09[35];   /* 0x09 */
-    u32 unk_2C;   /* 0x2C */
+    struct Rec_stop_track_channels_track *Tracks;   /* 0x2C: the first of unk_08 tracks (sound_musicPlayerSetStopFlag_814F1E8) */
     u8 pad_30[4];   /* 0x30 */
     u32 unk_34;   /* 0x34 */
 } Rec_stop_music_player_player;
@@ -19564,11 +19564,12 @@ _Static_assert(sizeof(BattleAllianceEntry) == 88, "BattleAllianceEntry");
 
 /* 0x00000000 BattleSettingsRecord: one record, the members its functions use (GetBattleEffects, GetBattlePanelColumnPattern, GetBattleSettingsUnk01, getWeatherCompStatus_8081308) */
 typedef struct BattleSettingsRecord {
-    u8 pad_00[0x1];
+    u8 BattleField;   /* 0x00: copied to BattleState.BattleField (battle_initTypeAndFieldFromSettings_800A2F8) */
     u8 unk_01;   /* 0x01 */
-    u8 pad_02[0x2];
+    u8 Song;   /* 0x02: the music of the battle (battle_initBattlePhase) */
+    u8 BattleType;   /* 0x03: copied to BattleState.BattleType (battle_initTypeAndFieldFromSettings_800A2F8) */
     u8 unk_04;   /* 0x04 */
-    u8 pad_05[0x1];
+    u8 EventCount;   /* 0x05: start value of BattleState.State4EventCount (battle_initBattlePhase) */
     u8 unk_06;   /* 0x06 */
     u8 pad_07[0x1];
     u32 unk_08;   /* 0x08 */

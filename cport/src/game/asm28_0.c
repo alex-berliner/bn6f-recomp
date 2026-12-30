@@ -804,71 +804,11 @@ static inline void call_submenu_clearTraderState(void) {
     clear_trader_state();
 }
 
-typedef struct {
-    u32 r0, r1, r4, r5, r6, r7, r8, r9;
-} call_chipTraderRollReward_result;
-/* register form: generated wrapper: chipTraderRollReward has no typed C interface yet */
-static inline call_chipTraderRollReward_result call_chipTraderRollReward(void) {
-    GUEST_CALL(chipTraderRollReward);
-    return (call_chipTraderRollReward_result){R0, R1, R4, R5, R6, R7, R8, R9};
-}
-
-/* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline void call_GiveChips_ow_bugfragTraderExchange(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(GiveChips);
-}
-
-typedef struct {
-    u32 r1, r2, r4, r5, r6, r7;
-} call_TakeBugfrags_result;
-/* register form: generated wrapper: TakeBugfrags has no typed C interface yet */
-static inline call_TakeBugfrags_result call_TakeBugfrags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TakeBugfrags);
-    return (call_TakeBugfrags_result){R1, R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r4;
-    Rec_sub_803F798_result_r5 *r5;
-    Rec_sub_803F798_result_r7 *r7;
-    u32 r8, r9, r10, r11, r12;
-} call_sub_803F798_result;
-/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
-static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
-                                                       u32 r9, u32 r11, u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
-    return (call_sub_803F798_result){
-        R4, G(Rec_sub_803F798_result_r5, R5), G(Rec_sub_803F798_result_r7, R7), R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r4;
-    OverworldNPCObject *r5;
-    u32 r6, r7;
-} call_chatbox_runScript_result_ow_bugfragTraderExchange;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_ow_bugfragTraderExchange call_chatbox_runScript_ow_bugfragTraderExchange(
-    u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_ow_bugfragTraderExchange){R4, G(OverworldNPCObject, R5), R6, R7};
-}
+ChipTraderReward roll_chip_trader_reward(void);
+GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
+u32 take_bugfrags(u32 amount);
+void start_at_first_index(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 /* generated wrapper: ow_bugfragTraderDrawScreen calls its typed function draw_bugfrag_trader_screen directly (C values, no guest registers) */
@@ -877,77 +817,77 @@ static inline void call_ow_bugfragTraderDrawScreen(u32 column,
     draw_bugfrag_trader_screen(column, object);
 }
 
-#define TRADE_BUGFRAG_COST  10  /* BugFrags paid per trade */
-#define TRADE_RESULT_SCRIPT 0xF /* script in TextScriptChipTrader86C580C */
+enum {
+    CHATBOX_EXCHANGE_ACTIVE_FLAG = 0x80, /* chatbox flag: the exchange dialogue is running */
+    CHATBOX_TRADE_CONFIRM_FLAG = 8,      /* chatbox flag: the trade may go ahead */
+    TRADE_BUGFRAG_COST = 10,             /* BugFrags paid per trade */
+    TRADE_RESULT_SCRIPT = 0xF,           /* script in TextScriptChipTrader86C580C */
+    TRADER_RESULT_WAIT = 0x28,           /* value the trader state gets after a trade */
+    LAST_MAP_OFFSET = 0xC                /* where the game state remembers the map */
+};
 
-/* offsets into the trade work area at eS200AC80 */
-#define TRADE_CHIP_ID   0x4
-#define TRADE_CHIP_CODE 0x6
-#define TRADE_WORD_30   0x30
+/* The part of the game state that remembers the map, layout as this function uses it */
+typedef struct {
+    u8 pad_00[LAST_MAP_OFFSET];
+    u16 LastMapId;
+} GameStateLastMap;
 
-/* Pay the BugFrags, give the rolled chip and start the result dialogue.
- * Returns the trader state to draw afterwards. */
-static OverworldNPCObject *perform_bugfrag_trade(u32 r11, u32 r12) {
+/* Pay the BugFrags, give the rolled chip and start the result dialogue. */
+static void perform_bugfrag_trade(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
     /* Reset the trader state, then roll and hand out the reward chip */
     call_submenu_clearTraderState();
-    call_chipTraderRollReward_result reward = call_chipTraderRollReward();
-    eS200AC80.unk_04 = reward.r0;
-    eS200AC80.unk_06 = reward.r1;
-    call_GiveChips_ow_bugfragTraderExchange(reward.r0, reward.r1, 1);
+    ChipTraderReward rolled = roll_chip_trader_reward();
+    eS200AC80.unk_04 = rolled.chip_id;
+    eS200AC80.unk_06 = rolled.chip_code;
+    give_chips_keeping_status(rolled.chip_id, rolled.chip_code, 1, 0);
 
-    call_TakeBugfrags_result paid = call_TakeBugfrags(TRADE_BUGFRAG_COST);
+    take_bugfrags(TRADE_BUGFRAG_COST);
 
-    GameState *counters = eToolkit.GameStatePtr;
-    ST16((uintptr_t)counters + 0xC, counters->MapId);
-    call_sub_803F798_result after = call_sub_803F798(paid.r1, paid.r2, (uintptr_t)counters, paid.r4, paid.r5, paid.r6,
-                                                     A_eS200AC80, reward.r8, reward.r9, r11, r12);
+    GameState *game_state = eToolkit.GameStatePtr;
+    ((GameStateLastMap *)game_state)->LastMapId = game_state->MapId;
+    start_at_first_index();
 
     /* Publish the chip ID and code for the dialogue text */
     Chatbox *text_args = eToolkit.ChatboxPtr;
-    u32 chip_id = after.r7->unk_04;
+    u32 chip_id = eS200AC80.unk_04;
     text_args->TextParam1 = chip_id;
-    after.r5->unk_7C = chip_id;
-    u32 chip_code = after.r7->unk_06;
+    trader->unk_7C = chip_id;
+    u32 chip_code = eS200AC80.unk_06;
     text_args->TextParam2 = chip_code;
-    after.r5->unk_80 = chip_code;
+    trader->unk_80 = chip_code;
 
-    call_chatbox_runScript_result_ow_bugfragTraderExchange script =
-        call_chatbox_runScript_ow_bugfragTraderExchange(A_TextScriptChipTrader86C580C, TRADE_RESULT_SCRIPT);
-    u32 trader = (u32)(uintptr_t)script.r5;
+    chatbox_runScript_impl(TextScriptChipTrader86C580C, TRADE_RESULT_SCRIPT);
 
     /* Clear the pending reward and advance the trader state */
-    ST16(script.r7 + TRADE_WORD_30, 0);
-    ST16(script.r7 + TRADE_CHIP_ID, 0);
-    ST16(script.r7 + TRADE_CHIP_CODE, 0);
-    ST16(trader + 6, 0);
-    ST8(trader + 5, 0);
-    ST32(trader + 0xC, 0x28);
-    ST8(trader + 9, 1);
-    return G(OverworldNPCObject, trader);
+    eS200AC80.unk_30 = 0;
+    eS200AC80.unk_04 = 0;
+    eS200AC80.unk_06 = 0;
+    trader->unk_06 = 0;
+    trader->unk_05 = 0;
+    trader->unk_0C = TRADER_RESULT_WAIT;
+    trader->unk_09 = 1;
 }
 
 /* Per-frame step of the BugFrag trader's exchange while its dialogue runs.
- * Returns true only while chatbox flag 0x80 is set and flag 8 is not. */
-static bool bugfrag_trader_exchange(u32 trader, u32 r11, u32 r12) {
-    if (!call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(0x80)) {
-        if (call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(8)) {
-            call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74),
-                                            G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, trader));
+ * Returns true only while the exchange is active and the trade is not yet confirmed. */
+static bool bugfrag_trader_exchange(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
+    if (!call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(CHATBOX_EXCHANGE_ACTIVE_FLAG)) {
+        if (call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(CHATBOX_TRADE_CONFIRM_FLAG)) {
+            call_ow_bugfragTraderDrawScreen(trader->unk_74, trader);
             return true;
         }
         if (call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange() == 0) {
-            trader = (u32)(uintptr_t)perform_bugfrag_trade(r11, r12);
+            perform_bugfrag_trade(trader);
         }
     }
-    call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74),
-                                    G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, trader));
+    call_ow_bugfragTraderDrawScreen(trader->unk_74, trader);
     return false;
 }
 
 /* ow_bugfragTraderExchange(r5 = trader state, r10 = toolkit) -> nz */
 Next ow_bugfragTraderExchange(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    bool waiting = bugfrag_trader_exchange(saved_r5, R11, R12);
+    bool waiting = bugfrag_trader_exchange(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

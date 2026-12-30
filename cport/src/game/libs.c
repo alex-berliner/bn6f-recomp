@@ -16,32 +16,39 @@
  * block and the SIO buffer at 0x200F44C. */
 #define LINK_BUFFER_CLEAR_MODE 0x1000002u /* CpuSet: fill two halfwords */
 
+enum {
+    LINK_IRQ_TIMER3_link_resetHardwareAndClearLinkBuffers_81440D8 = 1 << 6,
+    LINK_IRQ_SERIAL_link_resetHardwareAndClearLinkBuffers_81440D8 = 1 << 7,
+    LINK_SIOCNT_MULTIPLAYER = 1 << 13,
+    TIMER_BLOCK_CLEAR_MODE = 0x5000266 /* CpuSet: fill 0x266 words */
+};
+
 void reset_comm_hardware(void) {
     const u32 zero = 0;
-    u32 ime = LD16(A_InterruptMasterEnableRegister);
-    u32 ie;
+    u16 ime = REG_IME;
 
-    /* Save IME, disable interrupts, trim IE to 0xFF3F (clears the timer IRQ
-     * sources), then restore IME. */
-    ST16(A_word_2006DFC, ime);
-    ST16(A_InterruptMasterEnableRegister, 0);
-    ie = LD16(A_InterruptEnableRegister);
-    ST16(A_InterruptEnableRegister, ie & 0xFF3F);
-    ST16(A_InterruptMasterEnableRegister, ime);
+    /* Save IME, disable interrupts, turn off the Timer 3 and serial
+     * interrupts, then restore IME. */
+    word_2006DFC = ime;
+    REG_IME = 0;
+    REG_IE &= ~(LINK_IRQ_TIMER3_link_resetHardwareAndClearLinkBuffers_81440D8 |
+                LINK_IRQ_SERIAL_link_resetHardwareAndClearLinkBuffers_81440D8);
+    REG_IME = ime;
 
-    /* SIOCNT = 0x2000 (0x80 << 6) stops the serial engine, Timer 3 is
-     * stopped, and the register at SIOCNT + 0xDA is set to 0xC0. */
-    ST16(A_SIOControlRegister, 0x80 << 6);
-    ST16(A_Timer3Control, 0);
-    ST16(A_SIOControlRegister + 0xDA, 0xC0);
+    /* Reset the serial control, stop Timer 3 and acknowledge any pending
+     * Timer 3 and serial interrupts. */
+    REG_SIOCNT = LINK_SIOCNT_MULTIPLAYER;
+    REG_TM3CNT_H = 0;
+    REG_IF = LINK_IRQ_TIMER3_link_resetHardwareAndClearLinkBuffers_81440D8 |
+             LINK_IRQ_SERIAL_link_resetHardwareAndClearLinkBuffers_81440D8;
 
-    /* BIOS-fill with zeros: 0x266 halfwords into the timer-enable block, and
-     * 2 halfwords into the SIO buffer. */
-    bios_cpu_set(&zero, A_eTimerEnable200F460, 0x5000266);
+    /* BIOS-fill with zeros: the timer-enable block and the SIO buffer. */
+    bios_cpu_set(&zero, A_eTimerEnable200F460, TIMER_BLOCK_CLEAR_MODE);
     bios_cpu_set(&zero, A_unk_200F44C, LINK_BUFFER_CLEAR_MODE);
 
-    /* Clear the second byte of the SIO buffer header. */
-    ST8(A_unk_200F44C + 1, 0);
+    /* Clear the second byte of the SIO buffer header (no header type names
+     * this memory). */
+    link_receive_buffer_header->unk_01 = 0;
 }
 
 /* Entry: thin adapter. The original preserves r4/r5 (push/pop around the
@@ -1615,7 +1622,7 @@ Next eStruct200FE00_setUnk04To15h(void) {
 ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
 /* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
 static inline u32 call_rfu_fireConnCallbackAndClearState_sub_8144EF8(u32 command, u32 r1) {
-    return fire_conn_callback_and_clear_state((u8)command, (u8)r1).r2;
+    return fire_conn_callback_and_clear_state((u8)command, (u8)r1).message;
 }
 
 u32 get_master_slave_status(void);
@@ -4315,7 +4322,7 @@ static inline void call_rfu_forceDisconnect_rfu_handleConnTimeout(u32 r0, u32 r7
 ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
 /* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
 static inline u32 call_rfu_fireConnCallbackAndClearState_rfu_handleConnTimeout(u32 command, u32 r1) {
-    return fire_conn_callback_and_clear_state((u8)command, (u8)r1).r2;
+    return fire_conn_callback_and_clear_state((u8)command, (u8)r1).message;
 }
 
 /* States of the connection byte at eStruct200FE00+4 */
@@ -4468,7 +4475,7 @@ typedef struct {
 static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket
 call_rfu_fireConnCallbackAndClearState_rfu_handleDisconnectPacket(u32 command, u32 r1) {
     ConnCallbackResult result = fire_conn_callback_and_clear_state((u8)command, (u8)r1);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket){result.r1, result.r2};
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket){result.result, result.message};
 }
 
 /* Results of the disconnect handler, as the adapter hands them back to the caller. */
@@ -4666,8 +4673,8 @@ ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result) {
 /* rfu_fireConnCallbackAndClearState(r0 = request command id, r1 = request result) */
 Next rfu_fireConnCallbackAndClearState(void) {
     ConnCallbackResult r = fire_conn_callback_and_clear_state((u8)R0, (u8)R1);
-    R1 = r.r1;
-    R2 = r.r2;
+    R1 = r.result;
+    R2 = r.message;
     SET_FLAGS_NZ(0);
     cpu.c = r.carry;
     cpu.v = r.overflow;
@@ -4715,6 +4722,7 @@ Next rfu_forceDisconnect(void) {
     u32 kept_r5 = R5;
     u32 entry_r4 = R4;
     force_disconnect(R0, R7, R8, R9, R11, R12);
+    R3 = A_pSTWIWork; /* what the call leaves there */
     R4 = entry_r4;
     R5 = kept_r5;
     RETURN_TO_CALLER();
@@ -5149,8 +5157,8 @@ static EndConnectionResult end_connection_request(u32 untouched_value, u32 retur
 
 Next rfu_reqEndConnection(void) {
     EndConnectionResult res = end_connection_request(R2, LR);
-    R1 = res.callback.r1;
-    R2 = res.callback.r2;
+    R1 = res.callback.result;
+    R2 = res.callback.message;
     LR = res.return_address;
     SET_FLAGS_NZ(0);
     cpu.c = res.callback.carry;
@@ -8907,16 +8915,20 @@ Next rfu_tickLinkStateWithBuffers_8147B3C(void) {
 }
 
 /* ── rfu_initCommState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* layout as this function uses it: the comm state halfword lies in a gap of S200BC50 */
 typedef struct {
-    u32 r4;
-} call_rfu_clearSlotBuffer_result;
-/* register form: generated wrapper: rfu_clearSlotBuffer has no typed C interface yet */
-static inline call_rfu_clearSlotBuffer_result call_rfu_clearSlotBuffer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_clearSlotBuffer);
-    return (call_rfu_clearSlotBuffer_result){R4};
-}
+    u8 pad_00[8];
+    u16 CommState;
+} CommStateRecord;
+
+enum {
+    RFU_SLOT_COUNT_rfu_initCommState = 4,
+    RFU_CLEAR_SLOT_MASK = 0xC,    /* parts of the current slot that rfu_clearSlot resets */
+    RFU_RECV_SLOT_MODE = 0x20,    /* mode flag for the receive buffer binding */
+    COMM_STATE_INITIALIZED = 0x31 /* comm state after the reset */
+};
+
+void clear_slot_buffer(u8 *slot_buffer);
 
 RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
 /* generated wrapper: rfu_clearSlot calls its typed function clear_rfu_slot directly (C values, no guest registers) */
@@ -8934,32 +8946,32 @@ static inline void call_rfu_setRecvBuffer(u32 mode_word, u32 slot_word, u32 lo, 
  * per-slot tables and receive buffer, and sets the connection flags.
  * buf_a and buf_b are the fill targets. recv_bytes sets the fill count and the receive size. */
 void init_comm_state(u32 buf_a, u32 buf_b, u32 recv_bytes) {
-    const u32 zero = 0;
-    /* CpuSet fill in halfword units with a fixed source (bit 24).
+    const u16 zero = 0;
+    /* CpuSet fill in halfword units with a fixed source.
      * Count = bits 1..21 of recv_bytes (the original shifts left 10, then right 11). */
-    u32 fill_mode = ((recv_bytes << 10) >> 11) | (1u << 24);
+    u32 fill_mode = ((recv_bytes << 10) >> 11) | BIOS_FIXED_SOURCE;
 
     bios_cpu_set(&zero, buf_a, fill_mode);
     bios_cpu_set(&zero, buf_b, fill_mode);
 
     /* Reset the two slot buffers and the connection flags. */
-    call_rfu_clearSlotBuffer(A_unk_200FFF0);
-    call_rfu_clearSlotBuffer(A_unk_200FE90);
-    ST8(A_uniConnectionState, 1);
-    ST8(A_byte_2010274, LD8(A_byte_2010290 + 2));
+    clear_slot_buffer(unk_200FFF0);
+    clear_slot_buffer(unk_200FE90);
+    uniConnectionState = 1;
+    byte_2010274 = byte_2010290.unk_02;
 
     /* Zero the four per-slot tables. */
-    for (u32 slot = 0; slot < 4; slot++) {
-        ST8(A_byte_2010220 + slot, 0);
-        ST16(A_word_2010400 + slot * 2, 0);
-        ST16(A_word_2010428 + slot * 2, 0);
+    for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_initCommState; slot++) {
+        byte_2010220[slot] = 0;
+        word_2010400[slot] = 0;
+        word_2010428[slot] = 0;
     }
 
-    ST8(A_byte_2010390, 0);
-    call_rfu_clearSlot_rfu_initCommState(0xC, LD8(A_rfuSlotId));
-    /* The receive buffer's result in r2 is left by the wrapper call. */
-    call_rfu_setRecvBuffer(0x20, LD8(A_rfuSlotId), buf_b, recv_bytes);
-    ST16(A_eS200BC50 + 8, 0x31);
+    uni_send_block[0] = 0;
+    call_rfu_clearSlot_rfu_initCommState(RFU_CLEAR_SLOT_MASK, rfuSlotId);
+    /* The receive buffer's result is left by this call. */
+    call_rfu_setRecvBuffer(RFU_RECV_SLOT_MODE, rfuSlotId, buf_b, recv_bytes);
+    ((CommStateRecord *)&eS200BC50)->CommState = COMM_STATE_INITIALIZED;
 }
 
 /* Thin adapter: r0 = buf_a, r1 = buf_b, r2 = recv_bytes.
@@ -9042,7 +9054,7 @@ typedef struct {
 /* generated wrapper: rfu_pollLinkLossState calls its typed function check_link_loss_state directly (C values, no guest registers) */
 static inline call_rfu_pollLinkLossState_result call_rfu_pollLinkLossState(void) {
     LinkLossCheck result = check_link_loss_state();
-    return (call_rfu_pollLinkLossState_result){result.callback.r1, result.flagValue == 0, (s32)result.flagValue < 0,
+    return (call_rfu_pollLinkLossState_result){result.callback.result, result.flagValue == 0, (s32)result.flagValue < 0,
                                                result.callback.carry != 0, result.callback.overflow != 0};
 }
 
@@ -9484,20 +9496,22 @@ static inline void call_CopyWords_sub_8147F00(u32 src, u32 dest, u32 size) {
 /* CpuSet mode bit 24: fill mode, repeat one source unit across the destination. */
 #define CPUSET_FILL_BIT 0x01000000u
 
-void clear_block_and_maybe_copy(u32 dest, u32 size) {
+/* Zero-fill the buffer at byte_2010390. While uniConnectionState is 1, also store the
+ * buffer's old first byte plus 1 back into it and copy `size` bytes from `src` to byte_200DD10. */
+void clear_block_and_maybe_copy(u32 src, u32 size) {
     const u32 zero = 0;
-    u32 counter = LD8(A_byte_2010390);       /* value read before the clear */
+    u32 previous_count = uni_send_block[0];
     u32 halfword_count = (size << 10) >> 11; /* size / 2, keeping the low 21 bits */
 
     bios_cpu_set(&zero, A_byte_2010390, halfword_count | CPUSET_FILL_BIT);
 
-    if (LD8(A_uniConnectionState) == 1) {
-        ST8(A_byte_2010390, counter + 1); /* counter is advanced after the clear */
-        call_CopyWords_sub_8147F00(A_byte_200DD10, dest, size);
+    if (uniConnectionState == 1) {
+        uni_send_block[0] = previous_count + 1;
+        call_CopyWords_sub_8147F00(A_byte_200DD10, src, size);
     }
 }
 
-/* rfu_clearBufferAndCopyData_8147F00(r0 = dest, r1 = size) -> nothing; r4-r7 are preserved. */
+/* rfu_clearBufferAndCopyData_8147F00(r0 = src, r1 = size) -> nothing; r4-r7 are preserved. */
 Next rfu_clearBufferAndCopyData_8147F00(void) {
     clear_block_and_maybe_copy(R0, R1);
     RETURN_TO_CALLER();
@@ -9577,78 +9591,58 @@ Next rfu_stepSendState_8147F50(void) {
 }
 
 /* ── rfu_initLinkSession_8147F98 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 fill_record(Rec_fill_record_record *record, u32 saved_r4);
 void reset_link_state_for_new_use(u32 state_ptr);
-/* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
-static inline void call_eLinkState_ResetForNewUse_803DE88_sub_8147F98(u32 state_ptr) {
-    reset_link_state_for_new_use(state_ptr);
-}
-
-typedef struct {
-    u32 r4;
-} call_sub_81465FC_result_sub_8147F98;
-/* register form: generated wrapper: rfu_initRecord81465FC has no typed C interface yet */
-static inline call_sub_81465FC_result_sub_8147F98 call_sub_81465FC_sub_8147F98(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_initRecord81465FC);
-    return (call_sub_81465FC_result_sub_8147F98){R4};
-}
-
 void zero_fill_keep_byte(void);
-/* generated wrapper: zeroFill_813D960 calls its typed function zero_fill_keep_byte directly (C values, no guest registers) */
-static inline void call_zeroFill_813D960_sub_8147F98(void) {
-    zero_fill_keep_byte();
-}
-
 RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44);
-/* generated wrapper: rfu_initREQ calls its typed function rfu_init_request directly (C values, no guest registers) */
-static inline void call_rfu_initREQ_sub_8147F98(u32 value40, u32 value44) {
-    rfu_init_request(value40, value44);
-}
+void zero_fill_shared_state_block(void);
 
+enum {
+    LINK_RESET_STATE_ARG = 4,                              /* stored by the eLink reset as its state pointer */
+    LINK_TIMER_CONTROL_rfu_initLinkSession_8147F98 = 0x83, /* Timer 2: enabled, 1/1024 prescaler */
+    LINK_BUFFER_CLEAR_HALFWORDS = 0x20
+};
+
+/* Fields of the shared link block at eS200BC50, layout as this function uses it. */
 typedef struct {
-    u32 r2, r3;
-} call_mem_fillZeroSharedStateBlock_8146CFC_result;
-/* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
-static inline call_mem_fillZeroSharedStateBlock_8146CFC_result call_mem_fillZeroSharedStateBlock_8146CFC(void) {
-    GUEST_CALL(mem_fillZeroSharedStateBlock_8146CFC);
-    return (call_mem_fillZeroSharedStateBlock_8146CFC_result){R2, R3};
-}
+    u8 pad_00[5];
+    u8 unk_05;
+    u8 pad_06[2];
+    u16 unk_08;
+} LinkSessionFields;
 
-/* Initialise the RFU link: reset the link state, rfu_initRecord81465FC's buffer, the link
- * flags and slot id, the Timer2 link timer, and the shared link state block.
- *
- * The original pushes r4-r6 and lr, then reserves 4 scratch bytes. The saved
- * registers are not reproduced, but the 4-byte scratch sits at the same guest
- * address, so the CpuSet source buffer matches. */
+/* Initialise the RFU link: reset the link state and the link record, register the
+ * RFU callbacks, start the Timer 2 link timer and clear the link flags, slot id and
+ * buffers. */
 void init_link_hardware(void) {
-    const u32 zero = 0;
+    /* Unfinished typing: the headers declare no global for the record at unk_2010350,
+     * so its address still needs a cast until one is added. */
+    Rec_fill_record_record *record = unk_2010350;
+    LinkSessionFields *link = (LinkSessionFields *)&eS200BC50;
+    const u16 zero = 0;
 
-    call_eLinkState_ResetForNewUse_803DE88_sub_8147F98(4);
+    reset_link_state_for_new_use(LINK_RESET_STATE_ARG);
 
-    /* The original keeps its own copy of the buffer pointer in r4 and uses that
-     * constant after the call, so the port does the same. Clear the halfword at +2. */
-    call_sub_81465FC_sub_8147F98(A_unk_2010350);
-    ST16(A_unk_2010350 + 2, 0);
+    fill_record(record, A_unk_2010350);
+    record->unk_02 = 0;
 
-    call_zeroFill_813D960_sub_8147F98();
-    call_rfu_initREQ_sub_8147F98(A_rfu_handleLinkCommand + 1, A_rfu_callRecvData_8148208 + 1);
+    zero_fill_keep_byte();
+    rfu_init_request(A_rfu_handleLinkCommand + 1, A_rfu_callRecvData_8148208 + 1);
 
-    /* Timer2: clear the counter, then start it with control value 0x83. */
-    ST16(A_Timer2Counter_Reload, 0);
-    ST16(A_Timer2Control, 0x83);
+    /* Timer 2: clear the reload value, then start it. */
+    REG_TM2CNT_L = 0;
+    REG_TM2CNT_H = LINK_TIMER_CONTROL_rfu_initLinkSession_8147F98;
 
-    /* Link state block: halfword at +8 = 1, byte at +5 = 1. */
-    ST16(A_eS200BC50 + 8, 1);
-    ST8(A_eS200BC50 + 5, 1);
+    link->unk_08 = 1;
+    link->unk_05 = 1;
 
     /* Clear the link flag byte and the RFU slot id. */
-    ST8(A_byte_2010288, 0);
-    ST8(A_rfuSlotId, 0);
+    byte_2010288 = 0;
+    rfuSlotId = 0;
 
-    bios_cpu_set(&zero, A_byte_2010290, 0x1000020);
+    bios_cpu_set(&zero, A_byte_2010290, BIOS_FIXED_SOURCE | LINK_BUFFER_CLEAR_HALFWORDS);
 
-    call_mem_fillZeroSharedStateBlock_8146CFC();
+    zero_fill_shared_state_block();
 }
 
 /* rfu_initLinkSession_8147F98: link init. The original pops r4-r6 back to their entry values,
@@ -12348,41 +12342,54 @@ Next rfu_CB_defaultCallback(void) {
 }
 
 /* ── rfu_waitREQComplete ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-    bool z, n, c, v;
-} call_STWI_poll_CommandEnd_result_rfu_waitREQComplete;
-/* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
-static inline call_STWI_poll_CommandEnd_result_rfu_waitREQComplete call_STWI_poll_CommandEnd_rfu_waitREQComplete(void) {
-    GUEST_CALL(STWI_poll_CommandEnd);
-    return (call_STWI_poll_CommandEnd_result_rfu_waitREQComplete){
-        R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* rfu_waitREQComplete: 08149568-0814957C THUMB, bn6f libs.s:11809
  *
  * Waits for the RFU command to finish (STWI_poll_CommandEnd), then returns the
- * 16-bit request status halfword stored at offset 0x1C of the RFU state block
- * pointed to by (u32)(uintptr_t)dword_2010CC4. The caller's return address is handed back in r1,
- * as the original pops it into r1 and branches through it.
+ * 16-bit request status of the RFU state block pointed to by dword_2010CC4.
+ * The caller's return address is handed back as well, as the original does.
  */
 
-#define RFU_REQ_STATUS_OFFSET 0x1C /* halfword: request status in the RFU state block */
+CommandEndPoll poll_command_end(void);
 
-RfuWaitResult rfu_wait_req_complete(u32 return_addr) {
-    RfuWaitResult result;
+enum {
+    COMMAND_STATE_BUSY = 1 /* the command-state byte while a command is still running */
+};
 
-    call_STWI_poll_CommandEnd_rfu_waitREQComplete(); /* wait for the RFU command to end */
+/* RFU state block, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x1C];
+    u16 reqStatus;
+} RfuStateBlock;
 
-    result.status = LD16((u32)(uintptr_t)dword_2010CC4 + RFU_REQ_STATUS_OFFSET);
-    result.return_addr = return_addr;
-    return result;
+/* The wait's result, plus what the final command poll saw. */
+typedef struct {
+    RfuWaitResult wait;
+    CommandEndPoll poll;
+} RfuWaitOutcome;
+
+static RfuWaitOutcome wait_for_request(u32 return_addr) {
+    RfuWaitOutcome outcome;
+
+    outcome.poll = poll_command_end(); /* wait for the RFU command to end */
+
+    outcome.wait.status = dword_2010CC4->reqStatus;
+    outcome.wait.return_addr = return_addr;
+    return outcome;
 }
 
+RfuWaitResult rfu_wait_req_complete(u32 return_addr) {
+    return wait_for_request(return_addr).wait;
+}
+
+/* rfu_waitREQComplete(lr = return address) -> r0 = status, r1 = return address;
+ * r2, r3 and the flags are as the command poll leaves them */
 Next rfu_waitREQComplete(void) {
-    RfuWaitResult result = rfu_wait_req_complete(LR);
-    R1 = result.return_addr;
+    RfuWaitOutcome outcome = wait_for_request(LR);
+    R0 = outcome.wait.status;
+    R1 = outcome.wait.return_addr;
+    R2 = outcome.poll.state_addr;
+    R3 = A_pSTWIWork;
+    SET_FLAGS_CMP(outcome.poll.state_value, COMMAND_STATE_BUSY);
     RETURN_TO_CALLER();
 }
 
@@ -22572,9 +22579,9 @@ Next sound_stopAllChannelsInBank_814E4DC(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
     StopTrackResult result =
         stop_track_channels(G(Rec_stop_track_channels_track, R1), R2, R3, R7, R8, R9, R11, R12, LR);
-    R0 = result.r0;
-    R1 = result.r1;
-    R3 = result.r3;
+    R0 = result.return_target;
+    R1 = result.track_flags;
+    R3 = result.driver_value;
     R4 = savedR4, R5 = savedR5, R6 = savedR6;
     /* Z set, V clear; C set only if the channel list was walked */
     SET_FLAGS_ADD(result.walkedList, 0u - result.walkedList);
@@ -23891,51 +23898,61 @@ Next sound_mplayStop(void) {
 }
 
 /* ── cgbSoundInit_814EB84 ── */
-/* Reset GBA sound hardware, verify the CGB-sound tag, patch the driver jump
- * table and state struct, zero-fill the 256-byte buffer, then stamp
- * channel-pattern bytes.  sound_buf is the caller-supplied buffer (r0). */
+enum {
+    SOUND_MASTER_ENABLE = 0x8F,    /* NR52: sound on */
+    MASTER_VOLUME_FULL = 0x77,     /* NR50: both sides at full volume */
+    ENVELOPE_INCREASE = 0x08,      /* NR12/NR22/NR42: silent, rising envelope */
+    CHANNEL_TRIGGER = 0x80,        /* NR14/NR24/NR44: restart the channel */
+    SOUND_DRIVER_TAG = 0x68736D53, /* ID number of a valid, unlocked sound state */
+    CGB_CHANNELS_WORDS = 0x40,     /* four channels of 0x40 bytes, in words */
+    CHANNEL_TYPE_SQUARE1 = 1,
+    CHANNEL_TYPE_SQUARE2 = 2,
+    CHANNEL_TYPE_WAVE = 3,
+    CHANNEL_TYPE_NOISE = 4,
+    PAN_MASK_SQUARE1 = 0x11,
+    PAN_MASK_SQUARE2 = 0x22,
+    PAN_MASK_WAVE = 0x44,
+    PAN_MASK_NOISE = 0x88
+};
+
+/* Reset the GBA sound hardware and, if the sound state carries its tag, install
+ * the game's sound handlers, clear the four CGB channels in sound_buf and give
+ * each its channel type and panning mask. */
 void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf) {
-    /* Enable all channels (NR52 = 0x8F) */
-    REG_SOUNDCNT_X = 0x8F;
+    /* Master sound enable */
+    REG_SOUNDCNT_X = SOUND_MASTER_ENABLE;
 
-    /* Clear stereo/volume pair (NR50, NR51), then set NR50 master volume to 0x77 */
-    u32 nr50 = A_ControlStereo_Volume_Enable_NR50_NR51_;
-    ST16(nr50, 0);
+    /* Clear the stereo/volume pair (NR50, NR51) */
+    REG_SOUNDCNT_L = 0;
 
-    /* NR12/NR22/NR42 length = 8 */
-    u32 addr = (A_Channel1Duty_Length_Envelope_NR11_NR12_ | 1); /* NR12 + 1 */
-    ST8(addr, 8);
-    addr += 6; /* NR22 + 1 */
-    ST8(addr, 8);
-    addr += 0x10; /* NR42 + 1 */
-    ST8(addr, 8);
+    /* NR12, NR22, NR42 */
+    ((volatile u8 *)&REG_SOUND1CNT_H)[1] = ENVELOPE_INCREASE;
+    ((volatile u8 *)&REG_SOUND2CNT_L)[1] = ENVELOPE_INCREASE;
+    ((volatile u8 *)&REG_SOUND4CNT_L)[1] = ENVELOPE_INCREASE;
 
-    /* NR14/NR24/NR44 trigger = 0x80 */
-    addr -= 0x14; /* NR14 + 1 */
-    ST8(addr, 0x80);
-    addr += 8; /* NR24 + 1 */
-    ST8(addr, 0x80);
-    addr += 0x10; /* NR44 + 1 */
-    ST8(addr, 0x80);
+    /* NR14, NR24, NR44 */
+    ((volatile u8 *)&REG_SOUND1CNT_X)[1] = CHANNEL_TRIGGER;
+    ((volatile u8 *)&REG_SOUND2CNT_H)[1] = CHANNEL_TRIGGER;
+    ((volatile u8 *)&REG_SOUND4CNT_H)[1] = CHANNEL_TRIGGER;
 
-    /* NR34 (channel 3) off */
-    addr -= 0xd; /* NR34 + 1 */
-    ST8(addr, 0);
+    /* NR30: wave channel off */
+    *(volatile u8 *)&REG_SOUND3CNT_L = 0;
 
     /* NR50 master volume */
-    ST8(nr50, 0x77);
+    *(volatile u8 *)&REG_SOUNDCNT_L = MASTER_VOLUME_FULL;
 
-    /* Verify the "Shms" tag in the CGB sound state */
-    Rec_init_cgb_sound_state_ptr *state_ptr = G(Rec_init_cgb_sound_state_ptr, LD32(A_byte_3007FF0));
+    /* Check the tag of the sound state */
+
+    Rec_init_cgb_sound_state_ptr *state_ptr = cgb_sound_state;
     u32 tag = state_ptr->unk_00;
-    if (tag != 0x68736D53) {
+    if (tag != SOUND_DRIVER_TAG) {
         return;
     }
 
-    /* Temporarily bump tag to guard against re-entry while patching */
+    /* Change the tag to guard against re-entry while patching */
     state_ptr->unk_00 = tag + 1;
 
-    /* Install patched sound-driver handlers in the game's function-pointer table */
+    /* Install the game's sound handlers in the driver's function table */
     Rec_iSoundDriverFunctionTable *fp = &iSoundDriverFunctionTable;
     fp->unk_20 = (A_t3_condScriptVmStep | 1);
     fp->unk_44 = (A_battle_aiData_processStreamByte_814E7CC | 1);
@@ -23947,28 +23964,28 @@ void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf) {
     fp->unk_80 = (A_sound_main_tickFadesAndStopBank_814F228 | 1);
     fp->unk_84 = (A_m4a_plyNote_applyPitchAndVolume_814F2F0 | 1);
 
-    /* Wire state struct to patched handlers and the sound buffer */
+    /* Wire the sound state to the handlers and the channel buffer */
     state_ptr->unk_1C = (uintptr_t)sound_buf;
     state_ptr->unk_28 = (A_CgbSound | 1);
     state_ptr->unk_2C = (A_soundStartChannel_814F44C | 1);
     state_ptr->unk_30 = (A_battle_calcPanelScreenCoord_814F3A4 | 1);
     state_ptr->unk_0C = 0;
 
-    /* Zero-fill the 256-byte buffer (64 × 32-bit, fixed source/dest) */
+    /* Zero-fill the channel buffer (fixed source) */
     const u32 zero = 0;
-    bios_cpu_set(&zero, (uintptr_t)sound_buf, BIOS_FIXED_SOURCE | BIOS_WORDS | 0x40);
+    bios_cpu_set(&zero, (uintptr_t)sound_buf, BIOS_FIXED_SOURCE | BIOS_WORDS | CGB_CHANNELS_WORDS);
 
-    /* Stamp channel-pattern identification bytes into the buffer */
-    sound_buf->unk_01 = 1;
-    sound_buf->unk_1C = 0x11;
-    sound_buf->unk_41 = 2;
-    sound_buf->unk_5C = 0x22;
-    sound_buf->unk_81 = 3;
-    sound_buf->unk_9C = 0x44;
-    sound_buf->unk_C1 = 4;
-    sound_buf->unk_DC = 0x88;
+    /* Type and panning mask of each channel */
+    sound_buf->unk_01 = CHANNEL_TYPE_SQUARE1;
+    sound_buf->unk_1C = PAN_MASK_SQUARE1;
+    sound_buf->unk_41 = CHANNEL_TYPE_SQUARE2;
+    sound_buf->unk_5C = PAN_MASK_SQUARE2;
+    sound_buf->unk_81 = CHANNEL_TYPE_WAVE;
+    sound_buf->unk_9C = PAN_MASK_WAVE;
+    sound_buf->unk_C1 = CHANNEL_TYPE_NOISE;
+    sound_buf->unk_DC = PAN_MASK_NOISE;
 
-    /* Restore original tag (undo the temporary bump) */
+    /* Restore the tag */
     state_ptr->unk_00 = tag;
 }
 
@@ -24889,7 +24906,7 @@ u32 stop_music_player(Rec_stop_music_player_player *player, u32 r2, u32 r7, u32 
     player->unk_04 = player->unk_04 | MUSIC_PLAYER_STOPPED;
 
     s32 tracksLeft = player->unk_08;
-    u32 track = player->unk_2C;
+    u32 track = (u32)(uintptr_t)player->Tracks;
     u32 r1 = MUSIC_PLAYER_STOPPED;
 
     for (; tracksLeft != 0; tracksLeft--, track += MUSIC_TRACK_SIZE) {

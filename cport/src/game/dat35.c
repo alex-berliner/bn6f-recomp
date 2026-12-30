@@ -3875,71 +3875,19 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_sub_812FDC0(void) {
     return read_jump_offset00().offset_byte;
 }
 
-/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
-static inline void call_rfu_REQ_stopMode_sub_812FDC0(void) {
-    GUEST_CALL(rfu_REQ_stopMode);
-}
-
-/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline void call_rfu_waitREQComplete_sub_812FDC0(void) {
-    GUEST_CALL(rfu_waitREQComplete);
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_sub_8130850_result;
-/* register form: generated wrapper: callSub3005EBAWithFixedArgs_8130850 has no typed C interface yet */
-static inline call_sub_8130850_result call_sub_8130850(void) {
-    GUEST_CALL(callSub3005EBAWithFixedArgs_8130850);
-    return (call_sub_8130850_result){R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_battle_initScene_8129248_result_sub_812FDC0;
-/* register form: generated wrapper: battle_initScene_8129248 has no typed C interface yet */
-static inline call_battle_initScene_8129248_result_sub_812FDC0 call_battle_initScene_8129248_sub_812FDC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_initScene_8129248);
-    return (call_battle_initScene_8129248_result_sub_812FDC0){
-        R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-} call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0;
-/* register form: generated wrapper: loadEntityJumpOffset00Gfx_812B530 has no typed C interface yet */
-static inline call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0
-call_loadEntityJumpOffset00Gfx_812B530_sub_812FDC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(loadEntityJumpOffset00Gfx_812B530);
-    return (call_loadEntityJumpOffset00Gfx_812B530_result_sub_812FDC0){R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_sub_8132614_result_sub_812FDC0;
-/* register form: generated wrapper: sub_8132614 has no typed C interface yet */
-static inline call_sub_8132614_result_sub_812FDC0 call_sub_8132614_sub_812FDC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8132614);
-    return (call_sub_8132614_result_sub_812FDC0){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
+void call_sub_3005EBA_fixed_args(void);
+void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state, u32 *out_zero,
+                                   u32 *out_variant_byte);
+u32 load_entity_jump_offset00_gfx(SubMenu *entity);
+SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
+void screens3_load_background_tiles(void);
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
 static inline void call_ZeroFillByWord_sub_812FDC0(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_screens3_loadBackgroundTiles_result_sub_812FDC0;
-/* register form: generated wrapper: screens3_loadBackgroundTiles has no typed C interface yet */
-static inline call_screens3_loadBackgroundTiles_result_sub_812FDC0 call_screens3_loadBackgroundTiles_sub_812FDC0(void) {
-    GUEST_CALL(screens3_loadBackgroundTiles);
-    return (call_screens3_loadBackgroundTiles_result_sub_812FDC0){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
@@ -3948,48 +3896,57 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(
     walk_emotion_records(record, 0, 0);
 }
 
-/* Choice-state reset (battle_initSceneAfterFadeCheck_812FDC0). Returns early if the fade check says so. If the
- * jump-offset record is non-zero, stops the RFU link first. Then rebuilds the battle scene,
- * clears the work bytes of the object, and spawns the choice E-structs.
- * The callee wrappers leave the guest registers and flags as the original does, so the
- * adapter writes no results of its own. */
-#define CHOICE_OBJ_PHASE  0x03 /* byte, set to 0x10 on reset */
-#define CHOICE_OBJ_FLAG   0x1E /* byte, cleared on reset */
-#define CHOICE_WORK_BYTES 0x10 /* size of the EWRAM choice work buffer */
+enum {
+    CHOICE_STEP_AFTER_SETUP = 0x10, /* menu step stored once the scene is rebuilt */
+    CHOICE_WORK_BYTES = 0x10        /* size of the EWRAM choice work buffer */
+};
 
-static void choice_state_reset(SubMenu *obj) {
+/* Choice-state reset. Does nothing if the fade check says so. If the jump-offset record is
+ * non-zero, stops the RFU link first. Then rebuilds the battle scene, clears the work bytes
+ * of the menu and spawns the choice E-structs. Returns the menu, which the menu step may
+ * have changed. The two link values are handed through to the link stop. */
+static SubMenu *choice_state_reset(SubMenu *menu, u32 link_ram_addr, u32 link_extra) {
+    u32 scene_zero;
+    u32 scene_variant_byte;
+
     /* Bail out when the screen-fade check reports Z set. */
     if (call_IsScreenFadeActive_sub_812FDC0()) {
-        return;
+        return menu;
     }
 
     /* Stop the link only when the jump-offset record is non-zero. */
     if (call_eStruct200BC30_getJumpOffset00_sub_812FDC0() != 0) {
-        call_rfu_REQ_stopMode_sub_812FDC0();
-        call_rfu_waitREQComplete_sub_812FDC0();
+        request_stop_mode(link_ram_addr, link_extra);
+        /* The return address it hands back is not used here. */
+        rfu_wait_req_complete(0);
     }
 
-    call_sub_8130850();
+    call_sub_3005EBA_fixed_args();
 
-    /* Each of these returns the (possibly updated) object pointer in r5. */
-    obj = G(SubMenu, call_battle_initScene_8129248_sub_812FDC0((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530_sub_812FDC0((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_sub_8132614_sub_812FDC0((uintptr_t)obj).r5);
+    init_battle_scene_sub_8129248((Rec_init_battle_scene_sub_8129248_state_r5 *)menu, &scene_zero, &scene_variant_byte);
+    load_entity_jump_offset00_gfx(menu);
+    menu = update_menu_sub_state((uintptr_t)menu, (BattleObject *)menu).objectAddr;
 
-    obj->JumpOffset03 = 0x10;
-    obj->NextIndex = 0;
+    menu->JumpOffset03 = CHOICE_STEP_AFTER_SETUP;
+    menu->NextIndex = 0;
 
     /* Zero the choice work buffer in EWRAM. */
     call_ZeroFillByWord_sub_812FDC0(A_unk_20251A0, CHOICE_WORK_BYTES);
 
-    call_screens3_loadBackgroundTiles_sub_812FDC0();
+    screens3_load_background_tiles();
 
     /* Spawn the choice E-structs from their spawn table. */
-    call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(G(EmotionRecord, A_byte_8129150));
+    call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(scene_emotion_records);
+    return menu;
 }
 
 Next battle_initSceneAfterFadeCheck_812FDC0(void) {
-    choice_state_reset(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    SubMenu *menu = choice_state_reset(G(SubMenu, R5), R9, R11);
+    R4 = saved_r4;
+    R5 = (u32)(uintptr_t)menu;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

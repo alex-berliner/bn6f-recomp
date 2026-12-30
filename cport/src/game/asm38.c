@@ -2334,9 +2334,27 @@ Next sprite_dispatchAnimHandler(void) {
 
 /* ── sprite_queueAnimData ── */
 /* Animation data record: byte 1 selects a second frame bank (+2), byte 2 is the frame index.
- * The 0x40-byte frame is copied into the chatbox slot named by the halfword at state+0x34,
- * then that slot index is advanced. Returns the destination slot address (the original's r6 after
- * the copy, which is the value it stores at +0x28 and returns in r0). */
+ * The 0x40-byte frame is copied into the chatbox slot named by the queue's slot index,
+ * then that slot index is advanced. Returns the destination slot address, which is also
+ * recorded in the sprite work state. */
+
+enum {
+    SECOND_BANK_FIRST_FRAME = 2, /* table entries skipped to reach the second bank */
+    FRAME_SLOT_SHIFT = 6,        /* log2 of the size of one chatbox slot */
+    FRAME_SIZE_sprite_queueAnimData = 1 << FRAME_SLOT_SHIFT
+};
+
+/* Sprite work state, layout as this function uses it (the queue depth is in S200A220). */
+typedef struct {
+    u8 pad_00[0x28];
+    u8 *LastSlot;         /* slot that received the latest frame */
+    const u8 *RecordData; /* bytes following the latest record's header */
+    u8 pad_30[4];
+    union {
+        u16 SlotIndex; /* next free chatbox slot */
+        u8 SlotIndexLow;
+    } Next;
+} SpriteQueueSlots;
 
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 /* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
@@ -2345,30 +2363,30 @@ static inline void call_copy_bytes_helper(u32 src, u32 dst, u32 count) {
 }
 
 static u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
-    S200A220 *state = G(S200A220, A_byte_200A220);
+    S200A220 *state = &byte_200A220;
+    SpriteQueueSlots *queue = (SpriteQueueSlots *)state;
 
     /* Count one more queued animation. */
-    state->InsertDepth = state->InsertDepth + 1;
+    state->InsertDepth++;
 
     /* Pick the frame: byte 2 is the index, and byte 1 being nonzero selects the second bank. */
     u32 table_index = anim->unk_02;
     if (anim->unk_01 != 0) {
-        table_index += 2;
+        table_index += SECOND_BANK_FIRST_FRAME;
     }
-    u32 frame_src = LD32(IWRAM_ROM(A_off_3006EEC) + (table_index << 2));
+    /* Table of frame source addresses, stored next to the code in IWRAM. */
+    u32 frame_src = anim_frame_sources_rom[table_index];
 
-    /* Copy the 64-byte frame into the chatbox slot at the current slot index. */
-    u32 slot = LD16((u32)(uintptr_t)state + 0x34);
-    u32 dst = A_chatboxTextSlots + (slot << 6);
-    call_copy_bytes_helper(frame_src, dst, 0x40);
+    /* Copy the frame into the chatbox slot at the current slot index. */
+    u8 *slot = &chatboxTextSlots[queue->Next.SlotIndex << FRAME_SLOT_SHIFT];
+    call_copy_bytes_helper(frame_src, (uintptr_t)slot, FRAME_SIZE_sprite_queueAnimData);
 
-    /* Advance the slot index. Only the low byte is written back, as in the original. */
-    ST8((u32)(uintptr_t)state + 0x34, (u8)(LD8((u32)(uintptr_t)state + 0x34) + 1));
+    /* Advance the slot index. Only the low byte is written back. */
+    queue->Next.SlotIndexLow++;
 
-    /* The original's pop {r0,r6} takes r6 from the saved r1, so the slot address is stored and returned. */
-    ST32((u32)(uintptr_t)state + 0x28, dst);
-    ST32((u32)(uintptr_t)state + 0x2C, (u32)(uintptr_t)anim + 3);
-    return dst;
+    queue->LastSlot = slot;
+    queue->RecordData = (u8 *)(anim + 1);
+    return (uintptr_t)slot;
 }
 
 Next sprite_queueAnimData(void) {

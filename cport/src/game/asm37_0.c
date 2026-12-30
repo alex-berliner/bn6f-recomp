@@ -226,29 +226,19 @@ Next grid_copy7x7RotatedCcw_813B830(void) {
 }
 
 /* ── ai_getGridMargins ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r8, r9, r10, r11, r12;
-} call_ai_dispatchFromGlobalByte_result_ai_getGridMargins;
-/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_ai_dispatchFromGlobalByte_result_ai_getGridMargins call_ai_dispatchFromGlobalByte_ai_getGridMargins(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ai_dispatchFromGlobalByte);
-    return (call_ai_dispatchFromGlobalByte_result_ai_getGridMargins){R0, R8, R9, R10, R11, R12};
-}
+u8 *run_ai_action_from_global_byte(u32 selector);
 
 /* Count the empty rows and columns bordering the occupied cells.
  * An entirely empty 7x7 grid has a margin of 7 on every side. */
 AiGridMargins get_grid_margins(u32 selector) {
     enum { GRID_SIZE_ai_getGridMargins = 7 };
-    u32 grid = call_ai_dispatchFromGlobalByte_ai_getGridMargins(selector).r0;
+    const u8 *grid = run_ai_action_from_global_byte(selector);
     AiGridMargins margins = {GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins, GRID_SIZE_ai_getGridMargins,
                              GRID_SIZE_ai_getGridMargins};
 
     for (u32 y = 0; y < GRID_SIZE_ai_getGridMargins; ++y) {
         for (u32 x = 0; x < GRID_SIZE_ai_getGridMargins; ++x) {
-            if (LD8(grid + y * GRID_SIZE_ai_getGridMargins + x) == 0) {
+            if (grid[y * GRID_SIZE_ai_getGridMargins + x] == 0) {
                 continue;
             }
 
@@ -274,11 +264,13 @@ AiGridMargins get_grid_margins(u32 selector) {
 }
 
 Next ai_getGridMargins(void) {
+    u32 saved_object = R5;
     AiGridMargins margins = get_grid_margins(R0);
     R0 = margins.left;
     R1 = margins.right;
     R2 = margins.top;
     R3 = margins.bottom;
+    R5 = saved_object;
     RETURN_TO_CALLER();
 }
 
@@ -338,40 +330,30 @@ Next zeroFill_813B934(void) {
 }
 
 /* ── ai_stampAreaPattern ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r8, r9, r10, r11, r12;
-} call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern;
-/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern
-call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ai_dispatchFromGlobalByte);
-    return (call_ai_dispatchFromGlobalByte_result_ai_stampAreaPattern){R0, R8, R9, R10, R11, R12};
-}
+u8 *run_ai_action_from_global_byte(u32 selector);
 
 /* Stamp the nonzero cells of a centered 7x7 pattern onto the AI area grid. */
 void stamp_area_pattern(u32 area_id, u32 pattern_id, u32 center_x, u32 center_y) {
-    enum { GRID_SIZE_ai_stampAreaPattern = 7, RADIUS = 3 };
+    enum { AREA_GRID_SIZE = 7, PATTERN_RADIUS = 3 };
 
     u8 marker = area_id + 1;
-    u32 pattern = call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(pattern_id).r0;
-    u32 grid = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr;
+    const u8 *pattern = run_ai_action_from_global_byte(pattern_id);
+    u8 *grid = eToolkit.Unk200414c_Ptr;
 
-    for (u32 row = 0; row < GRID_SIZE_ai_stampAreaPattern; ++row) {
-        u32 y = center_y - RADIUS + row;
-        if (y >= GRID_SIZE_ai_stampAreaPattern) {
+    for (u32 row = 0; row < AREA_GRID_SIZE; ++row) {
+        u32 y = center_y - PATTERN_RADIUS + row;
+        if (y >= AREA_GRID_SIZE) {
             continue;
         }
 
-        for (u32 col = 0; col < GRID_SIZE_ai_stampAreaPattern; ++col) {
-            u32 x = center_x - RADIUS + col;
-            if (x >= GRID_SIZE_ai_stampAreaPattern) {
+        for (u32 col = 0; col < AREA_GRID_SIZE; ++col) {
+            u32 x = center_x - PATTERN_RADIUS + col;
+            if (x >= AREA_GRID_SIZE) {
                 continue;
             }
 
-            if (LD8(pattern + row * GRID_SIZE_ai_stampAreaPattern + col) != 0) {
-                ST8(grid + y * GRID_SIZE_ai_stampAreaPattern + x, marker);
+            if (pattern[row * AREA_GRID_SIZE + col] != 0) {
+                grid[y * AREA_GRID_SIZE + x] = marker;
             }
         }
     }
@@ -1488,7 +1470,7 @@ enum {
  * shifted by (column, row) relative to the board's centre.  Only cells whose
  * shifted position is still on the board count.  Returns 1 if one is found,
  * 0 otherwise. */
-static u32 check_row_occupied(const u8 *grid, u32 column, u32 row) {
+u32 check_row_occupied(const u8 *grid, u32 column, u32 row) {
     s32 firstShiftedColumn = column - GRID_CENTRE;
     s32 shiftedRow = row - GRID_CENTRE;
 
@@ -1533,7 +1515,7 @@ u8 *run_ai_action_from_global_byte(u32 object_index);
 #define INNER_AREA_FIRST 1
 #define INNER_AREA_LAST  4
 
-static u32 piece_violates_board(const u8 *shape, s32 boardX, s32 boardY) {
+u32 piece_violates_board(const u8 *shape, s32 boardX, s32 boardY) {
     s32 topLeftX = boardX - PIECE_CENTER;
     s32 topLeftY = boardY - PIECE_CENTER;
 

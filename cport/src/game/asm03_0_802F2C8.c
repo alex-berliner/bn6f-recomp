@@ -4906,7 +4906,7 @@ void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner,
 
 /* Keep the shake offset of the position, then project the position to screen coordinates.
  * Returns the address of the screen projection block. */
-u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner) {
+u32 *applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner) {
     s32 shakeX = coords->WorldX - coords->CameraX;
     dword_200F3F8 = shakeX;
 
@@ -4923,11 +4923,11 @@ u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner) {
     dword_200F3FC = shakeY;
 
     sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner, (Rec_scroll_accumulate_step_srcBlock *)coords);
-    return A_dword_200F3E0;
+    return dword_200F3E0;
 }
 
 Next battleObject_applyShakeOffsetAndProject_8031136(void) {
-    R0 = applyShakeOffsetAndProject(G(ShakeCoords, R0), G(SpriteViewOwner, R5));
+    R0 = (u32)(uintptr_t)applyShakeOffsetAndProject(G(ShakeCoords, R0), G(SpriteViewOwner, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5573,67 +5573,45 @@ Next camera_recenterAndSetCtrlBits_803135E(void) {
 }
 
 /* ── battleObject_applyFullscreenShakeAndCameraBump_8031388 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
-/* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
-static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136(u32 coords, u32 owner) {
-    return applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
-}
+u32 *applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
+
+enum {
+    SHAKE_SEGMENT_X = -1, /* both ends of the tested segment share this x */
+    SHAKE_SEGMENT_START_Y = 0x20,
+    SHAKE_SEGMENT_END_Y = 0,
+    SHAKE_HIT_TEST_MODE = 1,
+    CAMERA_SHAKE_UPDATED = 1
+};
 
 typedef struct {
-    u32 offsetX, offsetY, segmentLength, segmentX, segmentY, projection;
-} call_battleObject_segmentHitTestOffset_8030E14_result;
-
-/* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
-static inline call_battleObject_segmentHitTestOffset_8030E14_result call_battleObject_segmentHitTestOffset_8030E14(
-    u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
-    return (call_battleObject_segmentHitTestOffset_8030E14_result){R0, R4, R6, R7, R8, R9};
-}
-
-typedef struct {
-    u32 cameraPosition, scrollX, scrollY;
-    bool carry, overflow;
-} call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388;
-
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388
-call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388){
-        R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-enum { FULLSCREEN_SHAKE_TEST_EXTENT = 0x20, CAMERA_SHAKE_UPDATED = 1 };
+    u32 cameraMoved;
+    u32 shakeFlags;
+} CameraShakeBump;
 
 /* Project the shaken object and apply the horizontal camera bump for this frame. */
-static u32 apply_fullscreen_shake_and_camera_bump(u32 shakeOffset, u32 object, u32 shakeFlags) {
-    u32 projected = call_battleObject_applyShakeOffsetAndProject_8031136(shakeOffset, object);
+static CameraShakeBump apply_fullscreen_shake_and_camera_bump(ShakeCoords *shakeOffset, SpriteViewOwner *owner,
+                                                              u32 shakeFlags, u32 hitTestValue) {
+    u32 *projected = applyShakeOffsetAndProject(shakeOffset, owner);
 
-    /* Use the crossing offset from the full-screen segment test. */
-    u32 cameraDeltaX =
-        call_battleObject_segmentHitTestOffset_8030E14(projected, -1, -1, FULLSCREEN_SHAKE_TEST_EXTENT, 0, 1).offsetX;
+    /* Use the crossing offset from the full-screen segment test.
+     * The projection hands back the reference points' address as a u32: its return type is not yet a pointer. */
+    SegmentHit hit = segment_line_hit((SegmentRefPoints *)projected, SHAKE_SEGMENT_X, SHAKE_SEGMENT_START_Y,
+                                      SHAKE_SEGMENT_X, SHAKE_SEGMENT_END_Y, SHAKE_HIT_TEST_MODE, hitTestValue);
 
-    call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(cameraDeltaX, 0);
+    CameraDeltaResult camera = camera_move_by_delta(hit.x, 0, hit.reg4, hit.reg6);
 
-    return shakeFlags | CAMERA_SHAKE_UPDATED;
+    return (CameraShakeBump){camera.moved, shakeFlags | CAMERA_SHAKE_UPDATED};
 }
 
 Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
     u32 savedR0 = R0, savedR1 = R1, savedR2 = R2, savedR5 = R5;
-    R12 = apply_fullscreen_shake_and_camera_bump(R0, R5, R12);
-    R0 = savedR0;
-    R1 = savedR1;
-    R2 = savedR2;
-    R5 = savedR5;
+    CameraShakeBump bump = apply_fullscreen_shake_and_camera_bump(G(ShakeCoords, R0), G(SpriteViewOwner, R5), R12, R9);
+    R0 = savedR0, R1 = savedR1;
+    R2 = savedR2, R5 = savedR5;
+    R3 = bump.cameraMoved;
+    R12 = bump.shakeFlags;
     RETURN_TO_CALLER();
 }
 
@@ -5682,77 +5660,49 @@ Next battle_setupMessageWindow_80313B0(void) {
 }
 
 /* ── battle_runTextboxUpdateAndSetStateBit1_80313D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
-/* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
-static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(
-    u32 coords, u32 owner) {
-    return applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
-}
+u32 *applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
+                                                  u32 end_y, u32 mode, u32 previous_offset_x);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
+
+enum {
+    TEXTBOX_SEGMENT_START_X = -1,
+    TEXTBOX_SEGMENT_START_Y = 0,
+    TEXTBOX_SEGMENT_END_X = -1,
+    TEXTBOX_SEGMENT_END_Y = 0x20,
+    TEXTBOX_RAY_MODE_battle_runTextboxUpdateAndSetStateBit1_80313D4 = 1,
+    BATTLE_STATE_TEXTBOX_UPDATED = 1 << 1
+};
 
 typedef struct {
-    u32 cameraDelta, updateWork, updateMode, scrollWork, horizontalOffset, verticalOffset;
-} call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+    u32 cameraMoved;
+    u32 stateFlags;
+} TextboxUpdateResult;
 
-/* register form: generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 has no typed C interface yet */
-static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4
-call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r2,
-                                                                                                   u32 r3, u32 r4,
-                                                                                                   u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runTextboxUpdateAndSetStateBit1_8030F04);
-    return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){
-        R1, R4, R6, R7, R8, R9};
-}
+/* Apply the object's shake offset, project the textbox rays across their segment
+ * and move the camera vertically to match, then mark the textbox update complete. */
+static TextboxUpdateResult battle_runTextboxUpdateAndSetStateBit1(ShakeCoords *coords, SpriteViewOwner *owner,
+                                                                  u32 previousOffsetX, u32 stateFlags) {
 
-typedef struct {
-    u32 cameraPosition, scrollOffset, scaledDelta;
-    bool carry, overflow;
-} call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+    u32 *box = applyShakeOffsetAndProject(coords, owner);
 
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4
-call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){
-        R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    TextboxRayResult rays = textbox_projectRaysAcrossSegment(
+        box, TEXTBOX_SEGMENT_START_X, TEXTBOX_SEGMENT_START_Y, TEXTBOX_SEGMENT_END_X, TEXTBOX_SEGMENT_END_Y,
+        TEXTBOX_RAY_MODE_battle_runTextboxUpdateAndSetStateBit1_80313D4, previousOffsetX);
 
-enum { BATTLE_TEXTBOX_UPDATE_SIZE = 0x20, BATTLE_STATE_TEXTBOX_UPDATED = 1 << 1 };
+    CameraDeltaResult camera = camera_move_by_delta(0, rays.offset_y, rays.offset_x_or_edge_product, rays.direction_x);
 
-static const u32 BATTLE_TEXTBOX_FILL_VALUE = 0xFFFFFFFFu;
-
-/* Apply the object's shake offset, update the textbox and run the camera
- * redraw pass before marking the textbox update complete. */
-static u32 battle_runTextboxUpdateAndSetStateBit1(u32 projectionInput, u32 object, u32 stateFlags) {
-    u32 projectedPosition =
-        call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(
-            projectionInput, object);
-
-    call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 textbox =
-        call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(
-            projectedPosition, BATTLE_TEXTBOX_UPDATE_SIZE, 0, BATTLE_TEXTBOX_FILL_VALUE, BATTLE_TEXTBOX_FILL_VALUE, 1);
-
-    call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(0, textbox.cameraDelta);
-
-    return stateFlags | BATTLE_STATE_TEXTBOX_UPDATED;
+    return (TextboxUpdateResult){camera.moved, stateFlags | BATTLE_STATE_TEXTBOX_UPDATED};
 }
 
 /* battle_runTextboxUpdateAndSetStateBit1_80313D4 (r0 r5 r12 lr -> r0 r1 r2 r3 r5 r12) */
 Next battle_runTextboxUpdateAndSetStateBit1_80313D4(void) {
     u32 savedR0 = R0, savedR1 = R1, savedR2 = R2, savedR5 = R5;
-    R12 = battle_runTextboxUpdateAndSetStateBit1(R0, R5, R12);
-    R0 = savedR0;
-    R1 = savedR1;
-    R2 = savedR2;
-    R5 = savedR5;
+    TextboxUpdateResult result =
+        battle_runTextboxUpdateAndSetStateBit1(G(ShakeCoords, R0), G(SpriteViewOwner, R5), R9, R12);
+    R0 = savedR0, R1 = savedR1, R2 = savedR2, R5 = savedR5;
+    R3 = result.cameraMoved;
+    R12 = result.stateFlags;
     RETURN_TO_CALLER();
 }
 
@@ -5807,10 +5757,10 @@ Next battle_scrollTickStepOrStop_80313FC(void) {
 
 /* ── camera_edgeScrollTwoPass_8031420 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+u32 *applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
 /* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
 static inline u32 call_sub_8031136(u32 coords, u32 owner) {
-    return applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
+    return (u32)(uintptr_t)applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
 }
 
 SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
@@ -5921,7 +5871,7 @@ static inline u32 call_camera_moveByDelta_80310B0_sub_8031478(u32 dx_raw, u32 dy
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
-u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+u32 *applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
 
 TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
                                                   u32 end_y, u32 mode, u32 previous_offset_x);
@@ -5963,7 +5913,7 @@ static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlo
     }
 
     /* Pass 2: apply the shake offset, then nudge the camera vertically (dx = 0). */
-    u32 box = applyShakeOffsetAndProject((ShakeCoords *)coords, owner);
+    u32 box = (uintptr_t)applyShakeOffsetAndProject((ShakeCoords *)coords, owner);
     u32 delta_y = call_sub_8030F04_sub_8031478(box, SEGMENT_END_Y, 0, -1, -1, 0);
     u32 vertical_move = call_camera_moveByDelta_80310B0_sub_8031478(0, delta_y);
 

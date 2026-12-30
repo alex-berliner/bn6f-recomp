@@ -221,17 +221,18 @@ Next eStruct203F7D8_getUnk01(void) {
 
 /* ── eStruct200BC30_dispatchStateHandler_801FEEE ── */
 JumpOffsetResult read_jump_offset00(void);
-void battle_link_exchange(u32 mode);
-BattleLinkUpdateResult update_battle_link(S203CBE0 *mode, Struct203F7D8 *link, S203CBE0 *previousSource,
-                                          u32 previousSlot);
+LinkExchangeResult exchange_link_packets(u32 mode, u32 slot_extra, u32 state_entry);
+BattleLinkUpdateResult build_link_transfer(S203CBE0 *mode, Struct203F7D8 *link, S203CBE0 *previousSource,
+                                           u32 previousSlot, u32 *stateEntry);
 
 /* byte offsets into the handler jump table */
 enum { HANDLER_EXCHANGE = 0x0, HANDLER_UPDATE = 0x4, HANDLER_UPDATE_ALT = 0x8, HANDLER_EXCHANGE_ALT = 0xC };
 
 /* Runs the link handler for the current state of the 200BC30 record: its first byte is the offset into the
  * handler jump table. The mode is passed through. The handler slot receives the address of the selected
- * handler, or the slot value the link update hands back. */
-static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerSlot) {
+ * handler, or the slot value the link update hands back.
+ * stateEntry is set by the last of these calls: exchange_link_packets, update_battle_link; it stays as it is when there is none. */
+static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerSlot, u32 *stateEntry) {
     u32 jumpOffset = read_jump_offset00().offset_byte;
     u32 handler = off_801FF08[jumpOffset / sizeof(*off_801FF08)]; /* Handler jump table */
 
@@ -239,11 +240,13 @@ static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerS
     switch (jumpOffset) {
     case HANDLER_EXCHANGE:
     case HANDLER_EXCHANGE_ALT:
-        battle_link_exchange((uintptr_t)mode);
+        LinkExchangeResult exchange_result = exchange_link_packets((uintptr_t)mode, *handlerSlot, *stateEntry);
+        *stateEntry = exchange_result.state_entry;
+        *handlerSlot = exchange_result.slot_extra;
         break;
     case HANDLER_UPDATE:
     case HANDLER_UPDATE_ALT:
-        *handlerSlot = update_battle_link(mode, link, (S203CBE0 *)off_801FF08, handler).slot;
+        *handlerSlot = build_link_transfer(mode, link, (S203CBE0 *)off_801FF08, handler, stateEntry).slot;
         break;
     default: /* past the table: out of domain */
         break;
@@ -252,45 +255,23 @@ static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerS
 
 /* Entry for callers that supply only the mode: they have no link record to hand on. */
 void dispatch_state_handler(S203CBE0 *ctx) {
+    u32 stateEntry = 0;
     u32 handlerSlot;
-    run_state_handler(ctx, NULL, &handlerSlot);
+    run_state_handler(ctx, NULL, &handlerSlot, &stateEntry);
 }
 
 /* eStruct200BC30_dispatchStateHandler_801FEEE: r0 = context -> handler runs, r0 clobbered */
 Next eStruct200BC30_dispatchStateHandler_801FEEE(void) {
     u32 savedLink = R4, savedPacket = R5;
-    run_state_handler(G(S203CBE0, R0), G(Struct203F7D8, R4), &R2);
+    run_state_handler(G(S203CBE0, R0), G(Struct203F7D8, R4), &R2, &R3);
     R4 = savedLink;
     R5 = savedPacket;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_exchangeLinkPackets_801FF18 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-    bool v;
-} call_input_recordStateChangeForEntry_800A0D6_result;
-/* register form: generated wrapper: input_recordStateChangeForEntry_800A0D6 has no typed C interface yet */
-static inline call_input_recordStateChangeForEntry_800A0D6_result call_input_recordStateChangeForEntry_800A0D6(u32 r0,
-                                                                                                               u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(input_recordStateChangeForEntry_800A0D6);
-    return (call_input_recordStateChangeForEntry_800A0D6_result){R2, R3, OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r2, r4, r5;
-    bool c, v;
-} call_link_getSlotState_803F740_result;
-/* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
-static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F740(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2; /* the callee leaves r2 as it was when the link mode has no slot table */
-    GUEST_CALL(link_getSlotState_803F740);
-    return (call_link_getSlotState_803F740_result){R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+InputStateChange record_state_change(u32 entry_index, u32 new_state);
+ModeLookupResult mode_table_lookup(void);
 
 u32 link_is_connected(void);
 /* generated wrapper: net_isLinkConnected_803EA2C calls its typed function link_is_connected directly (C values, no guest registers) */
@@ -298,88 +279,97 @@ static inline u32 call_net_isLinkConnected_803EA2C(void) {
     return link_is_connected();
 }
 
-/* Battle-link per-frame exchange: when the mode is 2, handle both players'
- * received packets, then record our own held buttons, state flags and slot
- * state in the outgoing packet. r2/r3 are left behind by the callees; r2 is
- * the masked state bits (0) when player 1's packet carries none, and
- * link_getSlotState_803F740 keeps it when the link mode has no slot table. */
-void battle_link_exchange(u32 mode) {
-    Struct203F7D8 *linkState;
-    Rec_unk_20399F0 *recvBase;
-    BattleState *battleState;
-    u32 transferBuf, info, held, idx, counter;
-    u32 left_r2 = 0; /* the original's r2 when it calls link_getSlotState_803F740 */
+enum {
+    LINK_EXCHANGE_MODE = 2,        /* the only mode in which packets are exchanged */
+    PACKET_STATE_PRESENT = 0xFC00, /* state bits that mark a received packet as carrying data */
+    NO_QUEUED_WORD = 0xFF          /* outgoing word index when nothing is queued */
+};
 
-    if (mode != 2) {
-        return;
+/* Values the exchange leaves for its caller. */
+
+/* Battle-link per-frame exchange: in the exchange mode, handle both players'
+ * received packets, then record our own held buttons, state flags and slot
+ * state in the outgoing packet. In any other mode nothing changes. */
+LinkExchangeResult exchange_link_packets(u32 mode, u32 slot_extra, u32 state_entry) {
+    LinkExchangeResult left = {slot_extra, state_entry};
+
+    if (mode != LINK_EXCHANGE_MODE) {
+        return left;
     }
 
-    linkState = &eStruct203F7D8;
-    recvBase = unk_20399F0;
-    battleState = eToolkit.BattleStatePtr;
-    transferBuf = A_battleLinkTransferBuffer;
+    Struct203F7D8 *linkState = &eStruct203F7D8;
+    Rec_unk_20399F0 *packet = unk_20399F0;
+    BattleState *battleState = eToolkit.BattleStatePtr;
+    u32 *transfer = &battleLinkTransferBuffer;
 
     /* Packet from player 0 */
-    info = recvBase->unk_02;
-    if (info & 0xFC00) {
-        call_input_recordStateChangeForEntry_800A0D6(0, info);
-        battleState->Player0StateFlags = recvBase->unk_06;
-        unk_2036120.unk_2C = recvBase->unk_0C;
-        idx = recvBase->unk_04;
-        if ((s32)idx >= 0) {
-            ST32(transferBuf + (idx << 2), recvBase->unk_08);
+    u32 received = packet->unk_02;
+    if (received & PACKET_STATE_PRESENT) {
+        left.state_entry = record_state_change(0, received).entry;
+        battleState->Player0StateFlags = packet->unk_06;
+        unk_2036120.unk_2C = packet->unk_0C;
+        s32 wordIndex = packet->unk_04;
+        if (wordIndex >= 0) {
+            transfer[wordIndex] = packet->unk_08;
         }
     }
 
-    /* Packet from player 1 */
-    recvBase += 1;
-    transferBuf = A_dword_203F5A0;
-    info = linkState->Unk_00;
-    if (info != 0) {
-        info = recvBase->unk_02;
+    /* Packet from player 1: recorded as empty while the link state's first byte is 0 */
+    packet++;
+    transfer = &dword_203F5A0;
+    u32 newState = 0;
+    bool record = true;
+    if (linkState->Unk_00 != 0) {
+        newState = packet->unk_02;
+        record = (newState & PACKET_STATE_PRESENT) != 0;
     }
-    if (linkState->Unk_00 == 0 || (info & 0xFC00)) {
-        left_r2 = call_input_recordStateChangeForEntry_800A0D6(1, info).r2;
-        battleState->PendingFieldChange = recvBase->unk_06;
-        unk_20362F0.unk_2C = recvBase->unk_0C;
-        idx = recvBase->unk_04;
-        if ((s32)idx >= 0) {
-            ST32(transferBuf + (idx << 2), recvBase->unk_08);
+    if (record) {
+        left.state_entry = record_state_change(1, newState).entry;
+        battleState->PendingFieldChange = packet->unk_06;
+        unk_20362F0.unk_2C = packet->unk_0C;
+        s32 wordIndex = packet->unk_04;
+        if (wordIndex >= 0) {
+            transfer[wordIndex] = packet->unk_08;
         }
     }
 
     /* Build our outgoing packet */
     Rec_eStruct2036780 *out = &eStruct2036780;
-    held = eToolkit.JoypadPtr->Held;
-    out->unk_02 = held;
+    out->unk_02 = eToolkit.JoypadPtr->Held;
     out->unk_06 = eToolkit.BattleStatePtr->StateFlags;
-    {
-        call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4, left_r2);
-        out->unk_0C = slot.r0;
-    }
+    ModeLookupResult slot = mode_table_lookup();
+    out->unk_0C = slot.state;
+    left.slot_extra = slot.partner_slot_value;
 
     if (linkState->LinkSendFlags & 1) {
         if (call_net_isLinkConnected_803EA2C() != 0) {
-            return;
+            return left;
         }
-        counter = (u32)(s8)linkState->SendCountdown - 1;
-        linkState->SendCountdown = counter;
-        if ((s32)counter >= 0) {
+        s32 remaining = (s8)linkState->SendCountdown - 1;
+        linkState->SendCountdown = remaining;
+        if (remaining >= 0) {
             /* Send the next queued word */
-            out->unk_04 = counter;
-            out->unk_08 = LD32(A_dword_203CBE0 + (counter << 2));
-            return;
+            out->unk_04 = remaining;
+            out->unk_08 = link_packet_words[remaining];
+            return left;
         }
     }
 
     /* Nothing queued: clear the pending flag and send "no entry" */
-    linkState->LinkSendFlags = linkState->LinkSendFlags & ~1u;
-    out->unk_04 = 0xFF;
+    linkState->LinkSendFlags &= ~1;
+    out->unk_04 = NO_QUEUED_WORD;
+    return left;
+}
+
+void battle_link_exchange(u32 mode) {
+    exchange_link_packets(mode, 0, 0);
 }
 
 /* battle_exchangeLinkPackets_801FF18(r0 = mode, r10 = toolkit pointer) -> r2, r3 (left by the callees) */
 Next battle_exchangeLinkPackets_801FF18(void) {
-    battle_link_exchange(R0);
+    LinkExchangeResult left = exchange_link_packets(R0, R2, R3);
+    R2 = left.slot_extra;
+    R3 = left.state_entry;
     RETURN_TO_CALLER();
 }
 
@@ -396,7 +386,7 @@ typedef struct {
 static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlotState_803F740_sub_801FFD6(void) {
     ModeLookupResult result = mode_table_lookup();
     return (call_link_getSlotState_803F740_result_sub_801FFD6){
-        result.r0, result.partner_slot_value, (u32)result.entry >= (u32)0xFF,
+        result.state, result.partner_slot_value, (u32)result.entry >= (u32)0xFF,
         ((((u32)result.entry ^ (u32)0xFF) & ((u32)result.entry ^ ((u32)result.entry - (u32)0xFF))) >> 31) != 0};
 }
 
@@ -440,8 +430,8 @@ static u32 apply_battle_link_entry(u32 player, Rec_unk_20399F0 *entry, u32 input
 }
 
 /* Apply both players' inputs, then build the outgoing link packet. */
-static BattleLinkUpdateResult build_link_transfer(S203CBE0 *mode, Struct203F7D8 *link, S203CBE0 *previousSource,
-                                                  u32 previousSlot, u32 *stateEntry) {
+BattleLinkUpdateResult build_link_transfer(S203CBE0 *mode, Struct203F7D8 *link, S203CBE0 *previousSource,
+                                           u32 previousSlot, u32 *stateEntry) {
     u32 modeBits = (uintptr_t)mode;
     BattleLinkUpdateResult result = {modeBits, previousSource, previousSlot, modeBits - 1, modeBits, 1};
 

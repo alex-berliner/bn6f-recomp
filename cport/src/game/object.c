@@ -2848,7 +2848,7 @@ Next object_crackPanel(void) {
     u32 checked_index;
     CrackPanelResult result = crack_panel(R0, R1, &checked_index);
     R1 = result.panel_flags;
-    R2 = result.r2;
+    R2 = result.panel_type_or_mask;
     R3 = checked_index;
     RETURN_TO_CALLER();
 }

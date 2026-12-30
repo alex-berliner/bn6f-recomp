@@ -268,7 +268,7 @@ static void driver_step_inner(S20364C0 *obj) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void driver_step(S20364C0 *obj) {
+void driver_step(S20364C0 *obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -5532,7 +5532,7 @@ static KindEffectResult sub_effect_fade_out(SubEffectFadeWork *effect, u32 *fade
 Next battle_subEffectFadeOutDispatch(void) {
     u32 object = R5, saved6 = R6, saved7 = R7, dispatch_leftover = R4;
     KindEffectResult result = sub_effect_fade_out(G(SubEffectFadeWork, object), &R2, &dispatch_leftover);
-    R3 = result.r3;
+    R3 = result.effect_arg3;
     R4 = dispatch_leftover;
     R5 = object;
     R6 = saved6;
@@ -9450,7 +9450,7 @@ SpawnedKindEffect spawn_kindEffect40_at_object_pos(KindEffectSpawner *obj, bool 
 Next battle_spawnKindEffect40AtObjectPos(void) {
     u32 object = R5, preserved6 = R6, preserved7 = R7;
     SpawnedKindEffect spawned = spawn_kindEffect40_at_object_pos(G(KindEffectSpawner, object), OVERFLOW_FLAG());
-    R3 = spawned.dispatch.r3;
+    R3 = spawned.dispatch.effect_arg3;
     R5 = object;
     R6 = preserved6;
     R7 = preserved7;
@@ -9513,7 +9513,7 @@ Next battle_setByte5To60AndState4_802CC10(void) {
 
 /* ── digits_tickRandomPair_802CC1A ── */
 PositiveRngResult step_positive_rng(void);
-void update_shared_field(u32 first, u32 second);
+u32 update_shared_field_with_capped_pair_bcd_value(u32 first, u32 second, u32 *capped_pair_bcd_value);
 
 enum {
     RNG_MODULUS = 0x270E,   /* random numbers are kept below this */
@@ -9522,42 +9522,60 @@ enum {
 
 /* Count down the timer. While it runs, roll a new pair of random numbers; when it
  * expires, move to the next state. Either way, publish the stored pair.
- * Returns the last raw RNG value, or the value passed in if the timer expired. */
-u32 update_random_offsets(RandomPairObject *obj, u32 carried_value) {
+ * Returns the last raw RNG value, or the value passed in if the timer expired.
+ * shared_field_with_capped_pair_bcd_value is set from the last update_shared_field call.
+ * capped_pair_bcd_value_out is set by the last of these calls: step_positive_rng, update_shared_field_with_capped_pair_bcd_value; it stays as it is when there is none. */
+u32 update_random_offsets_with_shared_field_with_capped_pair_bcd_value(RandomPairObject *obj, u32 carried_value,
+                                                                       u32 *shared_field_with_capped_pair_bcd_value,
+                                                                       u32 *capped_pair_bcd_value_out) {
     /* the callers pass the object's address as a number */
     RandomPairObject *object = obj;
 
     if (--object->Timer == 0) {
         object->StateAndPhase = STATE_TIMER_EXPIRED;
     } else {
-        u32 random = step_positive_rng().value;
+        PositiveRngResult rng_result = step_positive_rng();
+        *capped_pair_bcd_value_out = rng_result.seed_sign;
+        u32 random = rng_result.value;
         carried_value = random;
         object->FirstNumber = (random & 0xFFFF) % RNG_MODULUS;
         object->SecondNumber = (random >> 16) % RNG_MODULUS;
     }
 
-    update_shared_field(object->FirstNumber, object->SecondNumber);
+    u32 capped_pair_bcd_value = 0;
+    *shared_field_with_capped_pair_bcd_value = update_shared_field_with_capped_pair_bcd_value(
+        object->FirstNumber, object->SecondNumber, capped_pair_bcd_value_out);
     return carried_value;
+}
+
+/* The same for callers that do not need shared_field_with_capped_pair_bcd_value. */
+u32 update_random_offsets(RandomPairObject *obj, u32 carried_value) {
+    u32 capped_pair_bcd_value_out = 0;
+    u32 shared_field_with_capped_pair_bcd_value = 0;
+    return update_random_offsets_with_shared_field_with_capped_pair_bcd_value(
+        obj, carried_value, &shared_field_with_capped_pair_bcd_value, &capped_pair_bcd_value_out);
 }
 
 Next digits_tickRandomPair_802CC1A(void) {
     u32 object = R5;
-    update_random_offsets(G(RandomPairObject, object), R4);
+    update_random_offsets_with_shared_field_with_capped_pair_bcd_value(G(RandomPairObject, object), R4, &R2, &R3);
     R5 = object;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_digitsStorePairTimed_802CC50 ── */
-
 enum { TIMER_STEP_NOT_STARTED = 0, TIMER_STEP_COUNTING = 4, DISPLAY_FRAMES = 0x78, STATE_EXPIRED = 8 };
 
-void update_shared_field(u32 first, u32 second);
+u32 update_shared_field_with_capped_pair_bcd_value(u32 first, u32 second, u32 *capped_pair_bcd_value);
 
 /* Per-object countdown, called once per frame. When the timer runs out, the
  * object switches to the expired state and its step fields are cleared.
  * Otherwise it stores the object's coordinate pair again, swapped when the
- * player's side is nonzero. */
-void update_timed_effect_sub_802CC50(TimedDigitsRecord *obj) {
+ * player's side is nonzero.
+ * shared_field is set from the last update_shared_field call; it stays as it is when there is none.
+ * capped_pair_bcd_value is set from the last update_shared_field call; it stays as it is when there is none. */
+void update_timed_effect_sub_802CC50_with_shared_field(TimedDigitsRecord *obj, u32 *shared_field,
+                                                       u32 *capped_pair_bcd_value) {
     TimedDigitsRecord *record = obj;
 
     /* A timer that has not been started yet is loaded first. */
@@ -9582,13 +9600,20 @@ void update_timed_effect_sub_802CC50(TimedDigitsRecord *obj) {
         second = swap;
     }
 
-    update_shared_field(first, second);
+    *shared_field = update_shared_field_with_capped_pair_bcd_value(first, second, capped_pair_bcd_value);
+}
+
+/* The same for callers that do not need shared_field. */
+void update_timed_effect_sub_802CC50(TimedDigitsRecord *obj) {
+    u32 capped_pair_bcd_value = 0;
+    u32 shared_field = 0;
+    update_timed_effect_sub_802CC50_with_shared_field(obj, &shared_field, &capped_pair_bcd_value);
 }
 
 /* battle_digitsStorePairTimed_802CC50 (r5 = object, r10 = toolkit) */
 Next battle_digitsStorePairTimed_802CC50(void) {
     u32 object = R5;
-    update_timed_effect_sub_802CC50(G(TimedDigitsRecord, object));
+    update_timed_effect_sub_802CC50_with_shared_field(G(TimedDigitsRecord, object), &R2, &R3);
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -21849,18 +21874,9 @@ typedef struct {
     BattleObject *SideObjects[BATTLE_SIDES][OBJECT_SLOTS_PER_SIDE];
 } BattleStateSideObjects;
 
-typedef struct {
-    u32 value;           /* the chosen object, the entry's mismatching value, or 0 */
-    u32 secondary;       /* tested flag mask, entry table address, or stored object */
-    FrontPick last_pick; /* what the last front comparison left (the caller's value if none ran) */
-    u32 nz_value;        /* value the N and Z flags describe */
-    bool carry;
-    bool overflow;
-} FrontSearchResult;
-
 /* If battle flag 0x40 is set and the other side's entry still points at `self`,
  * pick the front-most object of this side and store it in that entry. */
-static FrontSearchResult pick_front_object_for_side(u32 side, u32 carried, BattleObject *self) {
+FrontSearchResult pick_front_object_for_side(u32 side, u32 carried, BattleObject *self) {
     FrontPick last_pick = {0, carried};
     u32 other_side = side ^ 1;
     BattleStateSideObjects *state;
@@ -22196,47 +22212,35 @@ Next battle_pickMoreFrontObject(void) {
 
 /* ── battle_tickAllianceEntryTimer_802F068 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u8 *r0;
-    u32 r1;
-} call_getEntryPtr_2036120_1D0_802E070_result_battle_tickAllianceEntryTimer_802F068;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_tickAllianceEntryTimer_802F068
-call_getEntryPtr_2036120_1D0_802E070_battle_tickAllianceEntryTimer_802F068(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_battle_tickAllianceEntryTimer_802F068){G(u8, R0), R1};
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
+
+ClearAIFlagsResult reset_alliance_entry(BattleObject *object, AllianceEntrySlot *entries);
+/* generated wrapper: battle_resetAllianceEntry calls its typed function reset_alliance_entry directly (C values, no guest registers) */
+static inline void call_battle_resetAllianceEntry(u32 object) {
+    reset_alliance_entry(G(BattleObject, object), G(AllianceEntrySlot, A_unk_2036120));
 }
 
+/* One per-alliance battle entry; layout as this function uses it. */
 typedef struct {
-    u32 r1, r3;
-} call_battle_resetAllianceEntry_result;
-/* register form: generated wrapper: battle_resetAllianceEntry has no typed C interface yet */
-static inline call_battle_resetAllianceEntry_result call_battle_resetAllianceEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_resetAllianceEntry);
-    return (call_battle_resetAllianceEntry_result){R1, R3};
-}
+    u8 pad_00[2];
+    u8 Timer;
+} AllianceEntry_battle_tickAllianceEntryTimer_802F068;
 
-/* Counts down the alliance entry's timer byte (at +2). When the timer runs out,
- * the battle object's alliance entry is reset. */
-#define ALLIANCE_ENTRY_TIMER_OFFSET 2
+/* Counts down the timer of the battle object's alliance entry. When the timer
+ * runs out (or was already zero), the alliance entry is reset. */
+static void tick_alliance_entry_timer(BattleObject *battle_object) {
+    AllianceEntry_battle_tickAllianceEntryTimer_802F068 *entry =
+        (AllianceEntry_battle_tickAllianceEntryTimer_802F068 *)entry_slot_address(battle_object->Alliance,
+                                                                                  (u8 *)&unk_2036120)
+            .sum;
 
-void tick_alliance_entry_timer(BattleObject *battle_object) {
-    u32 alliance = battle_object->Alliance;
-    u8 *entry = call_getEntryPtr_2036120_1D0_802E070_battle_tickAllianceEntryTimer_802F068(alliance).r0;
-    u32 timer = entry[2];
-
-    if (timer != 0) {
-        timer -= 1;
-        entry[2] = timer;
-        if (timer != 0) {
+    if (entry->Timer != 0) {
+        if (--entry->Timer != 0) {
             return; /* still counting down */
         }
     }
 
-    /* Timer expired (or was already zero): reset the entry. */
-    call_battle_resetAllianceEntry((u32)(uintptr_t)battle_object);
+    call_battle_resetAllianceEntry((uintptr_t)battle_object);
 }
 
 /* battle_tickAllianceEntryTimer_802F068: r5 = battle object -> (r1, r3 from callees) */
@@ -22257,15 +22261,11 @@ ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleO
 enum { ALLIANCE_ENTRY_SIZE = 0x1D0 };
 
 /* One element of the per-alliance entry array, layout as this function uses it. */
-typedef struct {
-    Rec_reset_alliance_entry_entry fields;
-    u8 pad_2A[ALLIANCE_ENTRY_SIZE - sizeof(Rec_reset_alliance_entry_entry)];
-} AllianceEntrySlot;
 
 /* Reset the alliance entry of a battle object: clear its pending timer if it
  * has one, re-initialise the entry's defaults, then clear the object's AI-data
  * flag. Returns what the flag clear reports. */
-static ClearAIFlagsResult reset_alliance_entry(BattleObject *object, AllianceEntrySlot *entries) {
+ClearAIFlagsResult reset_alliance_entry(BattleObject *object, AllianceEntrySlot *entries) {
     Rec_reset_alliance_entry_entry *entry = &entries[object->Alliance].fields;
 
     if (entry->unk_03 != 0) {
