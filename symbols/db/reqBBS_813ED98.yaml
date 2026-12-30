@@ -45,6 +45,14 @@ evidence:
     and with 7 before adding 1 to r5+0x20. loc_813EDD8 adds 1 to r5+0x24 only when page+cursor differs from count-1.
   refs:
   - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why reqBBS_813ED98). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why reqBBS_813ED98
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are shown. The assembly does not show whether joypad +4 holds newly pressed, held or repeating keys.
   The C calls it LowSensitivityHeld.

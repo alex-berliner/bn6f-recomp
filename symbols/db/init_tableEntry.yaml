@@ -27,6 +27,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802D070
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: called only by battle_transitionToStart
+    and sub_8039F78 (off_80399E8, state 0xC of main subsystem 0x18, cb_80395A4) (python3 tools/rom_refs.py 0x0802D070;
+    docs/reviews/never-run-roots.md, "Wireless lobby, AI 0x17 action 0xE, HUD bits" and docs/reviews/never-run-roots.md,
+    "Menu pass w5m"); wireless-only: main subsystem 0x18 is entered only from the wireless lobby (title choice 2
+    is dead); no path from run code or the cable link sessions avoids the wireless gates (python3 tools/wireless_reach.py).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why init_tableEntry
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Which game subsystem owns the 0x203C4A0 entry table (callers sub_8039DB4/sub_8039F78 are unnamed)
 - Meaning of the byte fields +0xd and +0xf initialized to 100, and of the +0x10 flag

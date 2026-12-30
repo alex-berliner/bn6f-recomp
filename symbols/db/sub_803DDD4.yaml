@@ -35,6 +35,13 @@ evidence:
     r1 returns the flag. The function writes no memory apart from its stack push.'
   refs:
   - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_803DDD4). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_803DDD4
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What the halfword at eLinkState+0xE counts or selects. No callers are shown.
 sources:

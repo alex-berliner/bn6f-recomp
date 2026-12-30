@@ -39,6 +39,14 @@ evidence:
     were found.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_decrementByte18AtPtr58_802DD62). A single player of the Falzar version cannot run it, so it is
+    left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_decrementByte18AtPtr58_802DD62
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What r0 points to and what the byte at +0x18 counts are not shown.
 sources:

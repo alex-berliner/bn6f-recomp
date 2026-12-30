@@ -24,6 +24,21 @@ evidence:
     to [r5,#0xf]. `mov r2, #0x10` and `add r2, r2, r0` build the pointer from r0, which still holds the unmasked
     word >> 8. r5 is not added. loc_813D822 runs 4 times. Each pass adds `r0 & 0xf` to the byte at r2, shifts r0
     right by 4 and increments r2.'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: RFU library helpers reached only through
+    sub_803EAE4 in eStruct200BC30 mode 4 or 8 (off_803EAF8+4/+8, wireless and cable sessions) and battleObject_checkTerminateFlagAndDispatch_8020140
+    in mode 0xC (title choice 2, dead); in modes 4/8 sub_803EAE4 is called only by Comm submenu states 0x10/0x1C
+    and functions already excluded as link (after a made connection), sub_81291D8 (wireless-lobby sub-state 0x48,
+    never stored) and submenu_linkResultHandler (only under sub_8131F20, no reference); submenu_waitCancelButton
+    calls it only in mode 0 (sub_8129F04 sends modes 4/8 to sub_8129FE0) (docs/reviews/never-run-roots.md, "RFU
+    session modes"; python3 tools/never_run_kill.py --reach build/repro/w4p_rfu_kill.json build/repro/never.tsv);
+    wireless-only: eStruct200BC30 modes 4 and 8 are the wireless adapter''s: sub_8129F04 sends them to the wireless
+    connect screen sub_8129FE0, and a cable session runs mode 0; no path from run code or the cable link sessions
+    avoids the wireless gates (python3 tools/wireless_reach.py). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D804
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The pointer (word >> 8) + 0x10 is at most 0x0100000F, below GBA work RAM, so the four adds seem to reach no writable
   memory. r5+0x10 may have been intended, but the code does not show that. What r5 and r7 point to is also not shown.

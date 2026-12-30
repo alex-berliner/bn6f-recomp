@@ -54,6 +54,14 @@ evidence:
     or whether it can be 0 when Z is clear.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_writeCToR6IfInUseAndState4_803E80C). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_writeCToR6IfInUseAndState4_803E80C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what IsCurSubsystemInUse leaves in r2, so it is unclear when the write can
   happen. No callers are known, so what r6 points to is unknown.

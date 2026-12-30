@@ -27,6 +27,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0803CF10
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why pet_recalcCurrentNaviHp). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why pet_recalcCurrentNaviHp
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What stat fields 0x3E and 0x42 of the NaviStats table actually are (HP assumed from the >=1 clamp)
 - What the value behind toolkit Unk2004334_Ptr represents and who writes it (no callers of this function

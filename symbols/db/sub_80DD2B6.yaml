@@ -47,6 +47,13 @@ evidence:
     +0xB, so the 8 written to +9 does not remain.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_80DD2B6). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_80DD2B6
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller or referrer was found, and the C header marks the function unused. The context does not show the type
   of the struct or what the words at +0x40 and +0x44 hold.

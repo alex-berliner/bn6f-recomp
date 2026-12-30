@@ -50,6 +50,14 @@ evidence:
     when Counter0 starts at zero or below, so BGScrollY increases.
   refs:
   - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why BGScrollCB_BG1AccelToVeryFastDownScroll). A single player of the Falzar version cannot run it, so it is
+    left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why BGScrollCB_BG1AccelToVeryFastDownScroll
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The meaning of bit 0x10 in Unk_5c is not shown. The BG1 layer and the screen direction come from the label; the
   code only writes the field named BGScrollY.

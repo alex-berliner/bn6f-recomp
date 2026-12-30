@@ -18,6 +18,14 @@ evidence:
     battle_isTimeStop checks the time stop flag, and object_updateSprite is the per-frame sprite ticker.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x1a_80BC4FC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_80F2668+0x50; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why t1_0x1a_80BC4FC). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t1_0x1a_80BC4FC
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The full logic of copy_update and what the mirror effect looks like in play are not in the context. The caller
   sub_8003C7A has no description.

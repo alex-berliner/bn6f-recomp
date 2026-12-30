@@ -37,6 +37,14 @@ evidence:
     prefix would be ''t4'' (text-gfx) to match the callee''s namespace.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why t4DrawTableEntry). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4DrawTableEntry
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the meaning of the r1-r4 values written to the Unk200a220 struct is inferred only
   from the callee's renderer role

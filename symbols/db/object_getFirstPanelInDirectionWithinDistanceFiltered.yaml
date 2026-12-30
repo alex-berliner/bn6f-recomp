@@ -37,6 +37,14 @@ evidence:
   date: '2026-12-22'
   detail: Otherwise it adds r4 to r0 and subtracts 1 from r6. It returns 0 if r6 drops to 0 or below, or if object_isValidPanel
     rejects the new panel.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why object_getFirstPanelInDirectionWithinDistanceFiltered). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_getFirstPanelInDirectionWithinDistanceFiltered
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is shown, so the usual values of r4 and r6 are unknown.
 sources:

@@ -33,6 +33,16 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 1
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: reached only from battleSettings_802D2B2 (bl
+    at 0x08007CE4 in battle_state_tick_8007CA0) and link-excluded functions; that site needs GetBattleEffects &
+    0x400, which no list-0, list-1 or encounter record has; only battleSettings_setFlags_unkSettings sets it, called
+    only by battle_startBattle (link) (docs/reviews/never-run-roots.md, "Battle setting gates"; python3 tools/never_run_kill.py
+    --reach build/repro/w4p_eff400_kill.json build/repro/never.tsv). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why getBattleSettings_200AF60
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What fields the BattleSettings_200AF60 block holds and whether ow_postBattleResetState reads or writes it.
 sources:

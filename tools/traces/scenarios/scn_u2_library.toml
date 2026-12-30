@@ -1,0 +1,18 @@
+# the library with the secret chips; docs/workflows/scenario.md, kind `story`
+base = "beastsp_r11"
+kind = "story"
+from = 60920
+to = 62400
+note = "the library with the 15 secret chips 0xE3 to 0xF1 seen (their event flags 0x1F03 to 0x1F11): the secret chip tab, which opens only with a secret chip, is reached from both sides, scrolled and left. A state a finished save reaches; no route has a secret chip"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 1480
+script = ["START", "START", "DOWN", "DOWN", "A", "A", "RIGHT", "RIGHT", "RIGHT", "LEFT", "RIGHT", "DOWN", "DOWN", "UP", "RIGHT", "LEFT", "LEFT", "LEFT", "LEFT", "B"]
+step = 60
+
+[[pokes]]
+frame = 60930
+landed = 60930
+writes = "0x2002068=0x1f/1,0x2002069=0xff/1,0x200206a=0xc0/1"

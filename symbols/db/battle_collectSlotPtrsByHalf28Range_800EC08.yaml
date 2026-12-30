@@ -50,6 +50,14 @@ evidence:
     r0, which advances by 4, and the count in r5 is returned in r0.
   refs:
   - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_collectSlotPtrsByHalf28Range_800EC08). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_collectSlotPtrsByHalf28Range_800EC08
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are shown. The context does not show what the halfword at +0x28 means or what each 4-slot
   group stands for.

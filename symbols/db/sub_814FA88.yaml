@@ -50,6 +50,13 @@ evidence:
     in 3. It steps r1 by 0x50.'
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_814FA88). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_814FA88
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is found, and the code does not show what the byte at +0x15 or flag bits 0 and 1 control.
 sources:

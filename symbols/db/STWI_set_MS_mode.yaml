@@ -41,6 +41,14 @@ evidence:
   detail: No callers or callees are listed, so the meaning of the byte as MS mode rests on the name alone.
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why STWI_set_MS_mode). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why STWI_set_MS_mode
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what the mode values mean, or any caller that uses the old value left in r2.
 sources:

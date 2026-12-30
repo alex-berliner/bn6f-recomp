@@ -18,6 +18,14 @@ evidence:
   detail: sub_80042A6 refers to this routine, which fits a per-object update called during battle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7e_80E91E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_802CCB4 index 2/0x1F/0x21/0x29 (chip
+    family 0x15 subfamilies no chip has); every setter of action 0x15 stores the chip''s own subfamily as AIAttackVars+3
+    (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x7e_80E91E4
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Whether the time-freeze begin and end steps here are meant to wrap the snake-arm attack as a whole, and how the
   state values map to the snake-arm actions.

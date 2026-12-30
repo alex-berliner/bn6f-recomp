@@ -28,6 +28,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EB402
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: reached only from the bl at 0x080116D2,
+    dead code after the unconditional pop {r4,r7,pc} of aiAttack_initVarsAndStart_80116AE (no branch, word or fallthrough
+    reaches 0x080116CC: tools/rom_refs.py 0x080116CC) and from aiAttack_startStatsAttack (unused) (docs/reviews/never-run-roots.md,
+    "Single-player battle groups, fourth pass"; python3 tools/never_run_kill.py --reach build/repro/w5b_dead_kill.json
+    build/repro/never.tsv). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_getTargetPanelByMode
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what sub_800F998 and sub_800FA20 do (panel lookup by coords? special targeting?)
 - what sub_80EB254 is and which mode values it passes

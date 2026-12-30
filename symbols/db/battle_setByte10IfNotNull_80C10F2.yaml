@@ -38,6 +38,14 @@ evidence:
   detail: The C comment says coverage-exclude.tsv marks it unused. No callers or referrers were found.
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_setByte10IfNotNull_80C10F2). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_setByte10IfNotNull_80C10F2
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what structure r0 points to or what the byte at +0x10 means.
 sources:

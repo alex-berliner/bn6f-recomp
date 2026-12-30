@@ -23,6 +23,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080023C6
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why e_anyPaletteFlagSet). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why e_anyPaletteFlagSet
+  result: 'UNUSED: no live referrer'
 open_questions:
 - no callers known, so why the game polls this flag (e.g. waiting for palette DMA/upload to finish) is
   unconfirmed

@@ -51,6 +51,14 @@ evidence:
   detail: The counter counts attempts, not successful cracks, and it includes the first pick.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_crackRandomPanelsAroundObject_8104F94). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_crackRandomPanelsAroundObject_8104F94
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is known, so the attack that uses this and the usual limit are not shown. The count goes up
   even if a panel is not actually cracked.

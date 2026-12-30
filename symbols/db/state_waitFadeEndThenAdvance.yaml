@@ -24,6 +24,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080275D8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under custom-screen state 0x40 (off_8026AA4+0x40),
+    stored only by custMenuUpdateWaitSelectionState_8026CCC when battleObject_computePuppeteerSwitchElement_802A220
+    != 0xFF, which needs sub_8120B54 != 0xFF, i.e. byte 0x0200AD04 nonzero (a live link) (docs/reviews/never-run-roots.md,
+    "Custom screen state 0x40"; python3 tools/never_run_kill.py --reach build/repro/w4p_cust40_kill.json build/repro/never.tsv).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why state_waitFadeEndThenAdvance
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers known — finding one would identify what struct r5 points to and which subsystem (task/cutscene/NPC)
   owns the state field

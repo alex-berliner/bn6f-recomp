@@ -25,6 +25,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EB3DC
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: reached only from the bl at 0x080116D2,
+    dead code after the unconditional pop {r4,r7,pc} of aiAttack_initVarsAndStart_80116AE (no branch, word or fallthrough
+    reaches 0x080116CC: tools/rom_refs.py 0x080116CC) and from aiAttack_startStatsAttack (unused) (docs/reviews/never-run-roots.md,
+    "Single-player battle groups, fourth pass"; python3 tools/never_run_kill.py --reach build/repro/w5b_dead_kill.json
+    build/repro/never.tsv). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_attackDelayStep
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of obj+0x18 (delay vs. charge time) and which attack routine or object script registers
   this as its step handler, since no caller is known

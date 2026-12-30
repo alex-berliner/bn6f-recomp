@@ -27,6 +27,16 @@ evidence:
     index 0xA).'
   reproduce: python3 tools/rom_refs.py 0x0813D48C 0x0809A520 0x08099F7A 0x08099F75 0x08099F44 0x08099EA0
   result: unreachable; docs/reviews/never-run-roots.md "Menu pass w5m"
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: Bug Frag trader roll, only in script
+    cutscenescript_8099F7A (cs_call_native sub_809A520 at 0x08099F87), entered only from byte_8099EA0 when the map
+    kind is 0x32 (map 0x91/0x00); cutscene_runTriggeredOverworldCutscene_8034DB0 starts byte_8099EA0 for 0x91/0x00
+    never, since story_checkEntryAlliance_8034E88 fails unconditionally for its list index 0xA (python3 tools/rom_refs.py
+    0x0813D48C 0x0809A520 0x08099F7A 0x08099F75 0x08099F44 0x08099EA0; docs/reviews/never-run-roots.md, "Menu pass
+    w5m"). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D48C
+  result: the referrers listed are the gates named in the detail
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 11)
 related:

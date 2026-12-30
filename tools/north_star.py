@@ -647,6 +647,26 @@ def conversion() -> Counter:
     return out
 
 
+def gaps() -> list[str]:
+    """What the score does not say (audit of 2026-12-30, problem 16): functions that count by their interface alone, live functions that
+    no route or scenario has run, register adapters still in the C, and how well the function names say what the functions do."""
+    import scheduler
+    units, dead, gone = set(funcindex.unit_ranges(funcindex.LIFTED_DIR)), dead_code(), out_of_scope()
+    live = units - dead - gone
+    ran = scheduler.executed()
+    unrun = f"{len(live - ran):,} of {len(live):,}" if ran else "an unknown number (no execution maps here) of"
+    wrong = sorted(dead & ran)
+    adapters = sum(kind == "adapter" for kind in project_stats.lint_kinds().values())
+    rows = [line.split("\t") for line in (ROOT / "symbols/meaning_scores.tsv").read_text().splitlines()]
+    scores = [int(r[3]) for r in rows if len(r) == 4 and r[1] == "function" and r[3].isdigit()]
+    weak = sum(x <= 2 for x in scores)
+    return [f"not in the score     {len(units & dead - gone):,} functions count by their interface alone (dead code)",
+            f"                     {unrun} live functions were never run by a route or scenario",
+            f"                     {adapters:,} register adapters are left in the C",
+            f"                     function names score {sum(scores) / len(scores):.1f} of 5 for meaning; {weak:,} of {len(scores):,} are at 2 or less",
+            *([f"WRONG                {len(wrong)} functions of symbols/coverage-exclude.tsv run in a route: {', '.join(wrong[:6])}"] if wrong else [])]
+
+
 def past_24h(overall: float, symbols_pct: float, c_pct: float) -> str:
     """The change against the recorded row nearest to 24 hours ago (rows recorded under earlier, laxer checks
     included as they were: a check that tightened in between makes this smaller than the work done)."""
@@ -767,6 +787,7 @@ def main() -> None:
           f"(idiomatic {len(plain) - dropped})")
     print(f"before levels: north star {(before_sym + before_c) / 2:.1f}%, symbols {before_sym:.1f}%, "
           f"C {before_c:.1f}%")
+    print("\n".join(gaps()))
     if not opt.dry:
         os.makedirs(HISTORY.parent, exist_ok=True)
         new = not HISTORY.exists()

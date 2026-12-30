@@ -48,6 +48,14 @@ evidence:
     or bit 0x10 mean, so a link or child relation is not established.
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why object_spawnType29AndSetExtraFields_80C047A). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_spawnType29AndSetExtraFields_80C047A
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller or referrer was found, and the C comment marks it unused. The context does not show what the
   incoming r0, the fields at +0x3C and +0x48, or flag 0x10 mean.

@@ -16,10 +16,12 @@ if fail.exists() and fail.read_text().strip() == name: print(name, "says no"); s
 """
 SCORE = 'print("    functions      lifted only 1, register form 2, typed 3, idiomatic 1,234\\nnorth star           87.7%  (+0.10 since x)")'
 SUITE = """#!/bin/bash
-# the options of suite.sh: -j N --tag TAG ROM
+# the options of suite.sh: -j N --tag TAG [--routes a,b] ROM
+only=; [ "$5" != --routes ] || only=",$6,"
 D=check/$4; mkdir -p $D
 [ -f cport/build/bn6f_lifted.gba ] || exit 2
 grep -v '^#' tools/traces/routes.tsv | while IFS=$'\\t' read -r n _; do
+  case "$only" in ""|*",$n,"*) echo "$n" >> {ran} ;; *) continue ;; esac
   if [ "$n" = "$(cat {bad} 2>/dev/null)" ]; then printf '%s\\t1\\tFAIL\\n' "$n"; else printf '%s\\t0\\tOK\\n' "$n"; fi; done > $D/summary.tsv
 touch $D/DONE; ! grep -q FAIL $D/summary.tsv
 """
@@ -42,7 +44,7 @@ class Place:
 
     def __init__(self, tmp: Path) -> None:
         self.main, self.tree, self.suite = tmp / "main", tmp / "tree", tmp / "suite"
-        self.calls, self.fail, self.bad_route = tmp / "calls", tmp / "fail", tmp / "bad-route"
+        self.calls, self.fail, self.bad_route, self.ran = tmp / "calls", tmp / "fail", tmp / "bad-route", tmp / "ran"
         self.main.mkdir()
         stub = {n: STUB.format(calls=str(self.calls), fail=str(self.fail), body=body) for n, body in
                 {"model_tasks": "print('built')", "tree": "print('0 calls')", "retest": "print('2 functions, 0 anew')", "gate": "print('gate: ok')", "north_star": SCORE,
@@ -51,7 +53,9 @@ class Place:
             "cport/src/game/a.c": '#include "game.h"\n\n' + PART.format("one", 1) + "\n" + PART.format("two", 2),
             "docs/reviews/2026-12-conversion-log.md": LOG, "docs/reviews/2026-12-experiments.md": LOG, "docs/progress.svg": "<svg/>\n", "README.md": "readme\n",
             "tools/traces/routes.tsv": "# routes\nr1\t10\t0\t\nr2\t20\t0\t\n", "tools/traces/scn_x.poke": "# needs-sav: ln -sfn sec_1.sav tools/traces/scn_x.sav\n",
-            "tools/verify/suite.sh": SUITE.replace("{bad}", str(self.bad_route)), "build.sh": "git submodule update --init bn6f\nmkdir -p cport/build\necho rom > cport/build/bn6f_lifted.gba\n",
+            "tools/verify/suite.sh": SUITE.replace("{bad}", str(self.bad_route)).replace("{ran}", str(self.ran)),
+            "tools/common.sh": "ORIG_ROM=$ROOT/old.txt MGBA_RUN=$ROOT/tools/verify/suite.sh GBA_BIOS=$ROOT/old.txt\n", "tools/traces/r1.trace": "0\n", "tools/traces/r2.trace": "0\n",
+            "build.sh": "git submodule update --init bn6f\nmkdir -p cport/build\necho rom > cport/build/bn6f_lifted.gba\n",
             ".gitignore": "build/\nbuild-*/\n*.sav\ncheck/\n__pycache__/\n", "old.txt": "1\n", **{f"tools/{n}.py": t for n, t in stub.items()}})
         (self.main / "tools/verify/suite.sh").chmod(0o755)
         git(self.main, "init", "-q", "-b", "master")

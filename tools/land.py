@@ -15,7 +15,8 @@ The steps, each with its log and time in build/land/TAG/:
   program   lift, and build the host test program             retest    with the calls of every tree: nothing fails anew
   entries   no register entry of master is gone               gate      tools/gate.py --all
   copy      to the suite tree (--suite-tree, ~/recomp-mt), with the saves the scenarios declare
-  build     the ROM there, from nothing                       suite     every route of routes.tsv has to pass
+  build     the ROM there, from nothing                       suite     every route of routes.tsv has to pass; one that passed before with
+                                                                        the same ROM, inputs and test programs is not run again (--all-routes)
   score     changed parts, idiomatic functions, north star
   log       the rows of the conversion log and of the experiments
   commit    through the gate                                  merge     master of the main checkout, fast-forward only
@@ -32,9 +33,11 @@ import argparse
 import datetime
 import filecmp
 import hashlib
+import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -194,6 +197,36 @@ def suite_result(folder: Path, want: int) -> tuple[int, list[str]]:
     return good, [r[0] for r in rows if r[1] != "0"] + ([f"{len(rows)} routes ran, routes.tsv has {want}"] if len(rows) != want else [])
 
 
+def route_rows(suite: Path) -> dict[str, str]:
+    """route -> its row in the routes.tsv of SUITE."""
+    return {x.split("\t")[0]: x for x in (suite / "tools/traces/routes.tsv").read_text().splitlines()
+            if x and not x.startswith(("#", "name\t")) and x.count("\t") >= 2}
+
+
+def route_keys(suite: Path, rom: Path, env: dict[str, str]) -> dict[str, str]:
+    """route -> a digest of all that its replay depends on: ROM, the original, the emulator, the BIOS, the test programs, its row and its inputs."""
+    names = 'printf "%s\\n" "$ORIG_ROM" "$MGBA_RUN" "$GBA_BIOS"; [ ! -f "$1" ] || arm-none-eabi-nm "$1" | grep " main_awaitFrame$"'
+    p = subprocess.run(["bash", "-c", f". tools/common.sh; {names}", "keys", str(rom.with_suffix(".elf"))], cwd=suite, env={**os.environ, **env}, capture_output=True, text=True, timeout=60)
+    programs = [Path(x) for x in p.stdout.split("\n")[:3]]
+    if p.returncode or len(programs) != 3 or not all(f.is_file() for f in [rom, *programs]):
+        raise Failed(f"tools/common.sh names no original ROM, emulator and BIOS: {p.stdout.split()} {p.stderr[-200:]}")
+    seen: dict[Path, str] = {}
+
+    def digest(f: Path) -> str:
+        if f not in seen:
+            seen[f] = hashlib.sha1(f.read_bytes()).hexdigest() if f.is_file() else "none"
+        return seen[f]
+
+    same = [digest(f) for f in [rom, *programs, suite / "tools/common.sh", suite / "tools/paths.env", *sorted((suite / "tools/verify").glob("*.sh")), *sorted((suite / "tools/verify").glob("*.py"))]]
+    same += p.stdout.split("\n")[3:]                    # where the pokes land: the address that poke_args reads from the ELF
+    same += [f"{k}={v}" for k, v in sorted(os.environ.items()) if k.startswith("LOCKSTEP_")]
+    out = {}
+    for name, row in route_rows(suite).items():
+        trace = (suite / "tools/traces" / f"{name}.trace").resolve()          # as lockstep.sh: a section uses its route's save and pokes
+        out[name] = hashlib.sha1(repr([same, row, [digest(trace.with_suffix(s)) for s in (".trace", ".sav", ".poke")]]).encode()).hexdigest()
+    return out
+
+
 def link_saves(tree: Path, suite: Path, main: Path) -> list[str]:
     """Make the saves in SUITE that the scenarios of TREE start from and git does not hold: links to a section's save beside them."""
     made, traces = [], Path("tools/traces")
@@ -277,14 +310,25 @@ class Landing:
         self.job.data["tag"] = tag
         self.job.save()
         (self.suite / "check").mkdir(exist_ok=True)
-        self.job.sh("suite", ["tools/verify/suite.sh", "-j", str(self.opt["suite_jobs"]), "--tag", tag, "cport/build/bn6f_lifted.gba"], 6 * 3600,
-                    self.suite, env=self.env(), ok=(0, 1))
-        routes = [x for x in (self.suite / "tools/traces/routes.tsv").read_text().splitlines() if x and not x.startswith(("#", "name\t")) and x.count("\t") >= 2]
-        good, wrong = suite_result(self.suite / "check" / tag, len(routes))
-        if wrong:
-            raise Failed(f"{tag}: {good} of {len(routes)} routes passed; {', '.join(wrong[:12])}")
-        self.job.data["routes"] = good
-        return f"{tag}: {good} of {good} routes passed"
+        rom, record = "cport/build/bn6f_lifted.gba", self.suite / "check/passed.json"
+        keys = route_keys(self.suite, self.suite / rom, self.env())
+        passed = json.loads(record.read_text()) if record.exists() else {}         # route -> [key, tag] of its last pass
+        before = {} if self.opt["all_routes"] else {n: passed[n][1] for n, k in keys.items() if n in passed and passed[n][0] == k}
+        run = [n for n in keys if n not in before]
+        if run:
+            self.job.sh("suite", ["tools/verify/suite.sh", "-j", str(self.opt["suite_jobs"]), "--tag", tag, *(["--routes", ",".join(run)] if before else []), rom],
+                        6 * 3600, self.suite, env=self.env(), ok=(0, 1))
+            good, wrong = suite_result(self.suite / "check" / tag, len(run))
+            after = route_keys(self.suite, self.suite / rom, self.env())            # a replay whose files changed meanwhile is no proof
+            passed |= {n: [keys[n], tag] for n in run if n not in wrong and after.get(n) == keys[n] and (self.suite / "check" / tag / "DONE").exists()}
+            tmp = record.with_suffix(".tmp")
+            tmp.write_text(json.dumps(passed, indent=1) + "\n")
+            tmp.replace(record)
+            if wrong:
+                raise Failed(f"{tag}: {good} of {len(run)} routes passed; {', '.join(wrong[:12])}")
+        self.job.data["routes"] = len(keys)
+        self.job.data["before"] = f" ({len(before)} of them before, on the same ROM: {', '.join(sorted(set(before.values())))})" if before else ""
+        return f"{tag}: {len(keys)} of {len(keys)} routes passed{self.job.data['before']}"
 
     # the numbers and the text
 
@@ -305,13 +349,13 @@ class Landing:
     def message(self) -> str:
         d = self.job.data
         subject = self.fill(self.opt["subject"] or "{parts} functions").rstrip(".")
-        return (f"{subject}; idiomatic {d['idiomatic']}, north star {d['north_star']}; {d['tag']}: {d['routes']} of {d['routes']} routes passed"
+        return (f"{subject}; idiomatic {d['idiomatic']}, north star {d['north_star']}; {d['tag']}: {d['routes']} of {d['routes']} routes passed{d.get('before', '')}"
                 f"\n\n{push.TRAILER}\n")
 
     def log(self) -> str:
         """Rows of an earlier try go first."""
         d, day = self.job.data, datetime.date.today().isoformat()
-        row = (f"| {day} | {self.fill(self.opt['text']).rstrip('.')}. retest --all 0 anew; gate --all ok, suite {d['tag']} {d['routes']} of {d['routes']} routes |")
+        row = (f"| {day} | {self.fill(self.opt['text']).rstrip('.')}. retest --all 0 anew; gate --all ok, suite {d['tag']} {d['routes']} of {d['routes']} routes{d.get('before', '')} |")
         rows = {LOG: [row], EXPERIMENTS: [f"| {day} | {' | '.join(c.strip() for c in self.fill(x).split('|'))} |" for x in self.opt["experiment"]]}
         for f, new in rows.items():
             text = (self.tree / f).read_text() if new or f in d.get("rows", {}) else ""
@@ -396,6 +440,7 @@ def options() -> argparse.Namespace:
     ap.add_argument("--allow", nargs="+", help="parts refused before that are right now")
     ap.add_argument("--recheck", nargs="+", help="stores whose results are tested again after the landing")
     ap.add_argument("--suite-tree", help="where the routes run")
+    ap.add_argument("--all-routes", action=argparse.BooleanOptionalAction, help="run also the routes that passed with the same ROM and inputs")
     ap.add_argument("--free", type=float, help="GB that have to be free")
     ap.add_argument("-j", "--jobs", type=int)
     ap.add_argument("--suite-jobs", type=int)
@@ -407,7 +452,7 @@ def options() -> argparse.Namespace:
 
 
 DEFAULTS = {"subject": "", "text": "", "experiment": [], "new": [], "allow": [], "recheck": [], "suite_tree": str(Path.home() / "recomp-mt"), "free": FREE_GB,
-            "jobs": 8, "suite_jobs": 12, "dry": False}
+            "jobs": 8, "suite_jobs": 12, "dry": False, "all_routes": False}
 
 
 def main() -> int:

@@ -40,6 +40,14 @@ evidence:
     the code.
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why getByte200F489_8144CEC). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why getByte200F489_8144CEC
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller or referrer is found, so what the byte at +0x29 holds is not shown.
 sources:

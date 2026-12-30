@@ -24,6 +24,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0803C564
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why rfu_orFlags2). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why rfu_orFlags2
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the game-side meaning of RFU flag bit 2 is unknown
 - What eS200A290 refers to (its load is dead) — knowing it might reveal the function's context

@@ -36,6 +36,14 @@ evidence:
   date: '2026-12-11'
   detail: The init label relies on sub_802DB80, which is still only a hypothesis. No callers are listed,
     so what sets the state byte is not shown in the context.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battleObject_dispatchPhaseHandler_802DAA8). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battleObject_dispatchPhaseHandler_802DAA8
+  result: 'UNUSED: no live referrer'
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

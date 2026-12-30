@@ -47,6 +47,14 @@ evidence:
     as unused.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sprite_queueTwoOamPairsWithTails_8120568). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_queueTwoOamPairsWithTails_8120568
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The meaning of the inputs and of the offsets 0xB and 0xC from r1 is not shown.
 sources:

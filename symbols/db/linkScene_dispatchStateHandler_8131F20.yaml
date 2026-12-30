@@ -30,6 +30,14 @@ evidence:
   date: '2026-12-15'
   detail: The state value is used as a raw byte offset, so only states 0 and 4 select a handler. No callers
     are listed in the context, so the state values that reach this routine are not confirmed.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why linkScene_dispatchStateHandler_8131F20). A single player of the Falzar version cannot run it, so it is
+    left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why linkScene_dispatchStateHandler_8131F20
+  result: 'UNUSED: no live referrer'
 open_questions:
 - Which object owns the state at r5+0x24, and what the second handler does on its own.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

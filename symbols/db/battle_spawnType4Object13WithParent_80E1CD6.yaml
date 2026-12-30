@@ -48,6 +48,14 @@ evidence:
   detail: No callers or referrers are listed, and the C header says it is marked unused.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_spawnType4Object13WithParent_80E1CD6). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_spawnType4Object13WithParent_80E1CD6
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What object index 0x13 is, and what the byte at +0x16 means.
 sources:

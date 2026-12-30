@@ -20,6 +20,13 @@ evidence:
     path. That reading is not confirmed by the code here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_TestModeREQ' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: rfu_REQ_noise
+    (tools/verify/coverage_exclude.py --why STWI_send_TestModeREQ). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why STWI_send_TestModeREQ
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What the two parameters mean, and whether rfu_REQ_noise really runs a radio noise test, is not shown in this context.
   The meaning of the work block field at offset 4 is also unknown.

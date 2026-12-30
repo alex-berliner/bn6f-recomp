@@ -39,6 +39,14 @@ evidence:
     what the value 8 means.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why setWordAt8To8IfNonNull_80DF876). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why setWordAt8To8IfNonNull_80DF876
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are listed, so the type of the structure in r0 is not shown. If it is a battle object, the
   word at +8 would cover its state, action and phase bytes, but the code does not show that.

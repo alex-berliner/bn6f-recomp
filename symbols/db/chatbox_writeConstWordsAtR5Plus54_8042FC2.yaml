@@ -44,6 +44,14 @@ evidence:
     two words mean. The "chat tag" wording in the C is not supported by any neighbour.
   refs:
   - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why chatbox_writeConstWordsAtR5Plus54_8042FC2). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why chatbox_writeConstWordsAtR5Plus54_8042FC2
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What record r5 points to, what the eight bytes at +0x54 to +0x5B mean, and who calls this. No callers
   or referrers were found.

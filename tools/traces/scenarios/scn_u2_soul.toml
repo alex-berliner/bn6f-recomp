@@ -1,0 +1,15 @@
+base = "beastsp_r2b"
+kind = "menu"
+from = 62440
+to = 63340
+note = "REAL PLAY, input only: in the Underground of beastsp_r2b the last soul weapon is chosen (UP) where the speedrun uses the first, so the attack kills nothing and the ghost next to the player strikes back (jt_80895C0 states 0x3C to 0x58). The speedrun never misses"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 900
+script = ["UP","A"]
+script_from = 62500
+step = 30
+tail = "A"
+tail_every = 40

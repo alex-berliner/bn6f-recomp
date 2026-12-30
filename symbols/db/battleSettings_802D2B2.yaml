@@ -21,6 +21,15 @@ evidence:
   detail: It saves the option flags from battleSettings_getUnkOptSettings, copies the chosen settings with copyBattleSettingsTo_200AF60,
     then restores the saved option flags with battleSettings_setUnkOptSettings. Its last call returns the active
     BattleSettings pointer.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: one call, bl at 0x08007CE4 in battle_state_tick_8007CA0;
+    that site needs GetBattleEffects & 0x400, which no list-0, list-1 or encounter record has; only battleSettings_setFlags_unkSettings
+    sets it, called only by battle_startBattle (link) (docs/reviews/never-run-roots.md, "Battle setting gates";
+    python3 tools/never_run_kill.py --reach build/repro/w4p_eff400_kill.json build/repro/never.tsv). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battleSettings_802D2B2
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What State4EventCount counts, what the byte_203CA50 table holds for each stage, and what the caller does with
   the returned settings pointer.

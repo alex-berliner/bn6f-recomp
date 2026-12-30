@@ -39,6 +39,14 @@ evidence:
     subsystem 0x18, save callback state 8 and the wireless Comm session).
   reproduce: python3 tools/rom_refs.py 0x08129DC4 0x0813D8D0
   result: link; docs/reviews/never-run-roots.md "Menu pass w5m"
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only off_8129C40+0x14 and +0x30, Comm screens3
+    sub-states +3 = 0x14 and 0x30, which need a +3 store of 0x10 or more, made only after a connection (python3
+    tools/rom_refs.py 0x08129DC4; docs/reviews/never-run-roots.md, "Menu pass w4m" and "Menu pass w5m"). A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_waitEntriesIdleThenFade
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No known callers, so the identity of the r5 struct (event controller vs object) and when this step runs
   is unconfirmed

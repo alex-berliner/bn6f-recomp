@@ -31,6 +31,16 @@ evidence:
   detail: ldr r1, =BattleSettings_200AF60; ldr r0, [r1,#0x8]; mov pc, lr. There are no writes to memory and no calls.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: reached only from battleSettings_802D2B2 (bl
+    at 0x08007CE4 in battle_state_tick_8007CA0) and link-excluded functions; that site needs GetBattleEffects &
+    0x400, which no list-0, list-1 or encounter record has; only battleSettings_setFlags_unkSettings sets it, called
+    only by battle_startBattle (link) (docs/reviews/never-run-roots.md, "Battle setting gates"; python3 tools/never_run_kill.py
+    --reach build/repro/w4p_eff400_kill.json build/repro/never.tsv). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battleSettings_getUnkOptSettings
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what the word at +0x8 holds or how the caller uses it.
 sources:

@@ -64,6 +64,14 @@ evidence:
     and drops this value. No callers are known to show whether it is used.
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why rfu_MBOOT_CHILD_inheritanceLinkStatus). A single player of the Falzar version cannot run it, so it is
+    left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why rfu_MBOOT_CHILD_inheritanceLinkStatus
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context shows no caller, the contents of the ROM string, or what the two pointers at 0x2010CC0 and 0x2010CC4
   refer to.

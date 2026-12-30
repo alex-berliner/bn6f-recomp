@@ -141,3 +141,30 @@ def test_a_step_that_saw_files_change_or_ran_too_long_fails(tmp_path):
     with pytest.raises(Failed, match="no end after 0 s"):
         job.sh("slow", ["sleep", "30"], 0.2, tmp_path)
     assert "x" not in Job(tmp_path / "j").done
+
+
+def test_a_route_runs_again_only_when_something_it_depends_on_changed(at):
+    rom, trace, ran = at.tree / "build.sh", at.tree / "tools/traces/r2.trace", lambda: at.ran.read_text().split() if at.ran.exists() else []
+
+    def dry(tag, **opt):
+        at.ran.unlink(missing_ok=True)
+        x = landing(at, tag, dry=True, **opt)
+        x.run()
+        return x
+
+    dry("one")
+    assert ran() == ["r1", "r2"]
+    x = dry("two")
+    assert ran() == [] and "2 of 2 routes passed (2 of them before, on the same ROM: mt-land-" in x.message()
+    trace.write_text("1\n")
+    dry("three")
+    assert ran() == ["r2"]
+    dry("four", all_routes=True)
+    assert ran() == ["r1", "r2"]
+    rom.write_text(rom.read_text().replace("echo rom", "echo other"))
+    at.bad_route.write_text("r1")
+    with pytest.raises(Failed, match="1 of 2 routes passed; r1"):
+        dry("five")
+    at.bad_route.unlink()
+    dry("six")                                           # the failure is no pass, the other route's is
+    assert ran() == ["r1"]

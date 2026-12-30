@@ -20,6 +20,16 @@ evidence:
   date: '2026-12-25'
   detail: ldr r1, =eS200BC50; strb r0, [r1,#0x6]; mov pc, lr. There are no other reads, writes or calls. The listed
     callers, rfu_confirmSlotEntryStep_8039D08 and rfu_confirmLinkPlayerChoice_8049360, carry the rfu_ prefix.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: called only by sub_8039D08 (off_80399E8+0x28,
+    main subsystem 0x18) and sub_8049360 (off_8049098+0x28, save callback state 8) (python3 tools/rom_refs.py 0x0813D5C8;
+    docs/reviews/never-run-roots.md, "Menu pass w5m"); wireless-only: main subsystem 0x18 and save callback state
+    8 are entered only through the wireless lobby and session; no path from run code or the cable link sessions
+    avoids the wireless gates (python3 tools/wireless_reach.py). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D5C8
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what the byte at +6 means or which values the callers pass.
 sources:

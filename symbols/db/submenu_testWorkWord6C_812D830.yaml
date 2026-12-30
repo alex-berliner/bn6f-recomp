@@ -36,6 +36,14 @@ evidence:
     what the word at +0x6C is for, so a chatbox hide timer reading is not supported.
   refs:
   - cport/src/game/asm34.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why submenu_testWorkWord6C_812D830). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why submenu_testWorkWord6C_812D830
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What the word at +0x6C holds is not shown. No caller shows how the flag result would be used.
 sources:

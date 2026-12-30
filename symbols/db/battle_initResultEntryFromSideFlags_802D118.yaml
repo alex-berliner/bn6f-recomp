@@ -35,6 +35,14 @@ evidence:
   date: '2026-12-11'
   detail: battle_getRareEventRoll is called and its halfword result is stored with strh to [r7,#0x14],
     which matches the rare event roll part of the proposed meaning.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_initResultEntryFromSideFlags_802D118). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_initResultEntryFromSideFlags_802D118
+  result: 'UNUSED: no live referrer'
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

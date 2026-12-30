@@ -1,0 +1,12 @@
+base = "beastsp_r11"
+kind = "menu"
+from = 60920
+to = 65000
+note = "REAL PLAY, input only: beastsp_r11 opens the PET's folder list, takes CHG NAME and works through the name screen: empties the name and is refused, types letters on every page, confirms, then opens it again and leaves with End (main subsystem 0x4C). No route renames a folder"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 4080
+script = ["START","START","A","A","DOWN","DOWN","A","A","A","A","B","B","B","B","B","B","B","B","B","B","START","A","A","A","A","RIGHT","A","DOWN","A","L","A","L","A","R","LEFT","A","START","A","A","A","A","A","A","DOWN","DOWN","A","A","A","START","DOWN","A","A","A","B"]
+step = 60

@@ -36,6 +36,14 @@ evidence:
   detail: No callers or referrers are listed, and the C comment says the coverage exclude list marks it unused.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why dead_8128A38). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why dead_8128A38
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What the graphics at 0x06004020 are used for is not shown.
 sources:

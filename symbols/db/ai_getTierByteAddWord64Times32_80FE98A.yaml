@@ -52,6 +52,13 @@ evidence:
   detail: The only listed caller, an unused CircusMan attack setup, stores this result.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: aiCircusMan_unusedStartAttack9_80FEAFC
+    (tools/verify/coverage_exclude.py --why ai_getTierByteAddWord64Times32_80FE98A). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_getTierByteAddWord64Times32_80FE98A
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what the word at r5+0x64 holds or what the returned value is used for.
 sources:

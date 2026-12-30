@@ -42,6 +42,13 @@ evidence:
     r1 to 16 bits, then strh r1 goes to +0x26 and +0x24, and strh of 0x101 goes to +0x28.
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_814EACC). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_814EACC
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is found, and the code does not show what the three fields do. The readable C reads this as starting
   a temporary music fade-out.

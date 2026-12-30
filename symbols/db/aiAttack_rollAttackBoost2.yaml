@@ -26,6 +26,16 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: called only from sub_8106CAC (AI 0x17
+    script 8); ScriptId 8 is stored only by sub_810694C (bytes 04 04 08 08 of off_8106960 by battle_getAiDifficultyTier_800FE36),
+    so it needs enemy 0x187/0x188 or 0x189 at tier 7+, which no single-player battle spawns (no list-0 or encounter
+    record holds 0x186-0x18A; the Virus Battle machine spawns ids 1..0xAF) (docs/reviews/never-run-roots.md, "AI
+    0x17 script 8"; python3 tools/never_run_kill.py build/repro/w4b_kill.json build/repro/never.tsv). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why aiAttack_rollAttackBoost2
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - semantics of sub_800FE28 (weighted random pick vs. plain table read) are unconfirmed
 - what the rolled AttackBoost2 value indexes or controls later in the AI attack behavior

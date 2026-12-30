@@ -19,6 +19,21 @@ evidence:
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r0, =0x200; orr into [r5,#0x1c]. ldr r0, [r7,#4]; mov r1, #3; and r0, r1; strb r0, [r5,#0xb].'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: RFU library helpers reached only through
+    sub_803EAE4 in eStruct200BC30 mode 4 or 8 (off_803EAF8+4/+8, wireless and cable sessions) and battleObject_checkTerminateFlagAndDispatch_8020140
+    in mode 0xC (title choice 2, dead); in modes 4/8 sub_803EAE4 is called only by Comm submenu states 0x10/0x1C
+    and functions already excluded as link (after a made connection), sub_81291D8 (wireless-lobby sub-state 0x48,
+    never stored) and submenu_linkResultHandler (only under sub_8131F20, no reference); submenu_waitCancelButton
+    calls it only in mode 0 (sub_8129F04 sends modes 4/8 to sub_8129FE0) (docs/reviews/never-run-roots.md, "RFU
+    session modes"; python3 tools/never_run_kill.py --reach build/repro/w4p_rfu_kill.json build/repro/never.tsv);
+    wireless-only: eStruct200BC30 modes 4 and 8 are the wireless adapter''s: sub_8129F04 sends them to the wireless
+    connect screen sub_8129FE0, and a cable session runs mode 0; no path from run code or the cable link sessions
+    avoids the wireless gates (python3 tools/wireless_reach.py). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D8AC
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what r7 points to, or what bit 0x200 and the byte at +0xb mean.
 sources:

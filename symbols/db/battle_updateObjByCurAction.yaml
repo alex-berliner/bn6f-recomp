@@ -24,6 +24,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C4A52
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: reached only through off_80C4930 +0x4/+0x8,
+    T1 0x5D''s Param1 1 and 2; T1 0x5D''s only spawn (battle_spawnAlliedLinkedObject, called only from battle_phaseInitRelatedNaviAndWaitParam2
+    with r4 = 0) gives Param1 0, its own code never writes Param1 and its pointer is not kept (docs/reviews/never-run-roots.md,
+    "Single-player battle groups, fourth pass"; python3 tools/never_run_kill.py build/repro/w5b_5d_kill.json build/repro/never.tsv).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_updateObjByCurAction
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No known callers, so the object type and the offset of oBattleObject_CurAction within r5's struct are
   unconfirmed

@@ -39,6 +39,14 @@ evidence:
     what the field is for.
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why setWord08To8IfNonNull_80C481C). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why setWord08To8IfNonNull_80C481C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller or referrer is found, and the readable C marks it unused. The context does not show what structure
   r0 points to or what the value 8 at +8 means.

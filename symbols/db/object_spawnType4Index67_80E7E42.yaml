@@ -42,6 +42,14 @@ evidence:
     does is not shown.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why object_spawnType4Index67_80E7E42). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_spawnType4Index67_80E7E42
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is found and the C comment marks it unused. The context does not show what object index 0x67
   is or what the written fields mean.

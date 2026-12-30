@@ -41,6 +41,14 @@ evidence:
     are listed, and the C header says the coverage list marks it unreachable.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer
+    but words inside libs.s asset blobs (>= 0x08150000); battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why dead_802FA44
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What the byte at r5+9, the index in r0 and the data lists stand for is not shown.
 sources:

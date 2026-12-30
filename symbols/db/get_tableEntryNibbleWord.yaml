@@ -26,6 +26,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813D6F4
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: only in the table off_813D6C4, loaded
+    only by dead_813D690 (ldr at 0x0813D694), which has no bl, b, ROM word or ldr to it and follows dead_813D680''s
+    pop {pc} and pool (tools/rom_refs.py 0x0813D690 0x0813D6C0 0x0813D6C4; docs/reviews/never-run-roots.md, "No
+    static root, entity kinds"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why get_tableEntryNibbleWord
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers are known, so it is unknown which game system owns the byte_203C4A0 table or what the four
   bytes at offsets 0-3 mean

@@ -10,6 +10,15 @@ evidence:
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_813D568:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm37_0.s
   result: bl GetRNG / mov r1,#0xf / and r0,r1, cmp r0,#0xFF / cmp r0,#1 at body lines 3-15
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_813D4D4[1] and [2] of the Bug Frag
+    trader roll sub_813D48C, indexed by byte_813D500[GetRNG & 0xF], a 16-byte ROM table of zeros; off_813D4D4 is
+    loaded only at 0x0813D4C4 (tools/rom_refs.py 0x0813D568 0x0813D598 0x0813D4D0; docs/reviews/never-run-roots.md,
+    "No static root, entity kinds"). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D568
+  result: the referrers listed are the gates named in the detail
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 11)
 related:

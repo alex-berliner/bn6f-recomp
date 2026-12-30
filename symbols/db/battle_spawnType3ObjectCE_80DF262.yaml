@@ -41,6 +41,14 @@ evidence:
     strb, str, ldrh/strh and orr with 0x10 then match the described writes. No callers are known.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_spawnType3ObjectCE_80DF262). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_spawnType3ObjectCE_80DF262
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is known, so what object 0xCE is and what the passed values mean are not shown.
 sources:

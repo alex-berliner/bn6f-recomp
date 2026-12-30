@@ -57,6 +57,14 @@ evidence:
     bytes are not shown here.
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why clearBytesAndFillHalfwordTable_200F460_8144C24). A single player of the Falzar version cannot run it,
+    so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why clearBytesAndFillHalfwordTable_200F460_8144C24
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The assembly comment on the literal reads =0xff, but the tested C says the word is 0xEFFF. The ROM bytes
   at 0x08144C70 should be checked. The use of the table and the two bytes is not shown, and no callers

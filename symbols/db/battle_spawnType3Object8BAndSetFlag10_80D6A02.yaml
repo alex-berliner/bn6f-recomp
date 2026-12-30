@@ -34,6 +34,14 @@ evidence:
   detail: The context lists no callers, and the C comment says the function is marked unused.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_spawnType3Object8BAndSetFlag10_80D6A02). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_spawnType3Object8BAndSetFlag10_80D6A02
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What flag 0x10 means is not shown.
 sources:

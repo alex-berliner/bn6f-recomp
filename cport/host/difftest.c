@@ -370,7 +370,11 @@ static void note_handover(u32 addr) {
     if (g_run->nhand > 1 && !memcmp(h, h - 1, sizeof *h)) g_run->nhand--;
 }
 
-static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u8 *mem_out) {
+/* Processor time a run may take. The original decides whether a call can be compared at all; once it is through, our version
+ * gets much longer, so that a call that takes the original nearly its whole limit does not fail on a busy machine. */
+enum { LIFTED_US = 200000, HAND_US = 1900000 };
+
+static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u8 *mem_out, int limit_us) {
     if (getenv("DIFFTEST_NOFORK")) {          /* debugging: run in-process */
         load_mem(mem_in);
         cpu = *in;
@@ -399,12 +403,12 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
         signal(SIGPROF, die);
         signal(SIGABRT, die);
         signal(SIGFPE, die);
-        /* Functions finish in microseconds; anything still running after
-         * 0.2 s is spinning on hardware state the host model does not
+        /* Functions finish in microseconds; an original still running after
+         * 0.2 s (LIFTED_US) is spinning on hardware state the host model does not
          * simulate (e.g. polling VCOUNT): out of domain. With hwtick the
          * VCOUNT it polls comes from a ticker thread, which a loaded machine
          * (a parallel verify) can starve for longer: 2 s. */
-        struct itimerval t = { { 0, 0 }, { g_hwtick ? 2 : 0, g_hwtick ? 0 : 200000 } };
+        struct itimerval t = { { 0, 0 }, { g_hwtick ? 2 : limit_us / 1000000, g_hwtick ? 0 : limit_us % 1000000 } };
         /* processor time, not the clock: a large copy on a busy machine is not a hang */
         setitimer(g_hwtick ? ITIMER_REAL : ITIMER_PROF, &t, NULL);
         load_mem(mem_in);
@@ -514,7 +518,7 @@ static int stack_bound(const Pair *p, const Cfg *c, const Cpu *in, const u8 *mem
     memcpy(mem_alt + args1, mem_in + args0, STACK_ARGS);
     Cpu moved = *in;
     moved.r[13] = sp1;
-    run_child(p->lifted, &moved, mem_alt, rc, out_alt);
+    run_child(p->lifted, &moved, mem_alt, rc, out_alt, LIFTED_US);
     if (rc->status || rc->cpu.ret != ra->cpu.ret || rc->cpu.r[13] - sp1 != ra->cpu.r[13] - sp0) return 1;
     for (int r = 0; r < 13; r++)
         if ((c->compare_mask >> r & 1) && rc->cpu.r[r] != ra->cpu.r[r]) return 1;
@@ -709,11 +713,11 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         bool filled = label && strstr(label, "/snap_fill_");
         g_code_only = label && !filled ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
         COV_LIFTED(1);
-        run_child(p->lifted, &in, mem_in, ra, out_a);
+        run_child(p->lifted, &in, mem_in, ra, out_a, LIFTED_US);
         COV_LIFTED(0);
         if (filled)
             g_code_only = 0;     /* a lifted callee may return to a C caller through a register: no ROM code there */
-        run_child(p->hand, &in, mem_in, rb, out_b);
+        run_child(p->hand, &in, mem_in, rb, out_b, HAND_US);
         if (ra->status) { (*pcrashes)++; return; }   /* original faults: input out of domain */
         /* An original that never unwinds coming back elsewhere: the input overwrote its own stack
          * frame (e.g. a fill over its pushed LR), so it is out of domain too. */
@@ -855,7 +859,7 @@ static int ground_truth(const char *dir) {
                 if (kPairs[i].hand == fn) { fn = kPairs[i].lifted; break; }
         COV_TRIAL_BEGIN();
         COV_LIFTED(1);
-        run_child(fn, &in, in_mem, res, out);
+        run_child(fn, &in, in_mem, res, out, LIFTED_US);
         COV_LIFTED(0);
         const Contract *ct = contract_for(pc);
         if (res->status && ct) { printf("%s: out of domain\n", files[t] + strlen(dir) + 1); continue; }

@@ -31,6 +31,14 @@ evidence:
     asr r0, #0x18 sign-extends it. push and pop {r1-r3} preserve those registers.'
   refs:
   - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why ReadCutsceneCameraScriptSignedByte). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why ReadCutsceneCameraScriptSignedByte
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are shown. The camera script use comes only from the label and the C comment, and the code does not
   show it.

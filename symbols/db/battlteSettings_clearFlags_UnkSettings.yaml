@@ -14,6 +14,14 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battlteSettings_clearFlags_UnkSettings' bn6f | grep -v
     '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battlteSettings_clearFlags_UnkSettings). A single player of the Falzar version cannot run it, so it is
+    left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battlteSettings_clearFlags_UnkSettings
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are found in the context, so it is unclear when this clear is used. The label also has a spelling slip
   (battlte) that could be fixed.

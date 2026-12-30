@@ -14,6 +14,13 @@ evidence:
     into a battle object's navi stats record. That fits a per-field byte getter.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleNaviStats203CB10Byte' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: battle_copyNaviStatsByteToObject
+    (tools/verify/coverage_exclude.py --why GetBattleNaviStats203CB10Byte). A single player of the Falzar version
+    cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why GetBattleNaviStats203CB10Byte
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The function never sets r0 before calling the Addr routine, so the record index it uses is whatever the caller
   left there. The exact record selection is not visible here.

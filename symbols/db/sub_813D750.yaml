@@ -20,6 +20,16 @@ evidence:
   date: '2026-12-25'
   detail: 'ldr r0, =eS200BC50; mov r1, #0xb; strh r1, [r0,#0x8]; then returns with pop {pc}. It is referred to by
     t4_dispatchWaitStep and rfu_checkLinkReadyOrSetState4C_80496B4. It calls nothing.'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: only in dword_803A5C4 (t3_runStateHandler/t4_dispatchWaitStep,
+    main subsystem 0x18) and dword_80496EC (sub_80496B4, save callback state 8 lobby) (python3 tools/rom_refs.py
+    0x0813D750; docs/reviews/never-run-roots.md, "Menu pass w5m"); wireless-only: main subsystem 0x18 and save callback
+    state 8 are entered only through the wireless lobby and session; no path from run code or the cable link sessions
+    avoids the wireless gates (python3 tools/wireless_reach.py). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D750
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what the value 0x0B means or what reads the halfword at +8.
 sources:

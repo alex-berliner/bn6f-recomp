@@ -54,7 +54,16 @@ for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
 import cformat  # noqa: E402
 OUT = ROOT / "build-claude-convert" / "_casts"
-CACHE = OUT / "cache"
+
+
+def shared_cache(root: Path) -> Path:
+    """The records of the main checkout: a record is found by its text and header, so every work tree can use it."""
+    p = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root, capture_output=True, text=True, timeout=30)
+    main = Path(p.stdout.strip()).parent if p.returncode == 0 else root
+    return (main if (main / "tools/cast_pass.py").exists() else root) / "build-claude-convert/_casts/cache"
+
+
+CACHE = shared_cache(ROOT)
 GAME = ROOT / "cport" / "src" / "game"
 INCLUDE = ROOT / "cport" / "include"
 

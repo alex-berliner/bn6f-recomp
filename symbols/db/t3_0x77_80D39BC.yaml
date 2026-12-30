@@ -18,6 +18,15 @@ evidence:
     reaches object state handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x77_80D39BC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: battle_spawnAndConfigure77; battle objects of types 1/3/4 are created only
+    by bl object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners
+    are unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t3_0x77_80D39BC
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The table is indexed by the raw state byte with no scaling, so the live state values must be 0, 4 and 8 for the
   three handlers. Which state number means which handler is not shown. It is also unclear why a palette routine

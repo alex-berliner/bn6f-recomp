@@ -45,6 +45,14 @@ evidence:
     are known.
   refs:
   - cport/src/game/sprite_8002F2C.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sprite_clearBitInWord2C_8002FD4). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_clearBitInWord2C_8002FD4
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What the word at +0x2C holds and what its bits mean are not shown. No callers were found.
 sources:

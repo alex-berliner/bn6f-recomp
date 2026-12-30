@@ -37,6 +37,13 @@ evidence:
     0xFF). r2 is loaded from r3+0xE and ANDed with 0xFF. Then r0 is set to 1.
   refs:
   - cport/src/game/sprite.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_8002E7E). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_8002E7E
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are shown, so what r5 points to and what the two values mean is unknown. The sprite subsystem comes
   only from the source file name.

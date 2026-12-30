@@ -32,6 +32,13 @@ evidence:
   date: '2026-12-15'
   detail: battleObject_setFlags6Bit_81171F4 is then called with r0 = 0 on the same entry, which clears
     bit 1 of byte 6.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: battle_spawnEStructRecordsAndPlaceSprite_81353B8
+    (tools/verify/coverage_exclude.py --why battleObject_placeSpriteAtEntryClearFlag_81349B4). A single player of
+    the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battleObject_placeSpriteAtEntryClearFlag_81349B4
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The game-level meaning of the clear-flag step is not visible from this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

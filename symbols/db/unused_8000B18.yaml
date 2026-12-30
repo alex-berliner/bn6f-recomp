@@ -42,6 +42,14 @@ evidence:
     as source, destination and size. The context lists no callers or referrers.
   refs:
   - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why unused_8000B18). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why unused_8000B18
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No list that is passed to this function is shown.
 sources:

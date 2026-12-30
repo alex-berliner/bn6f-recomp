@@ -36,6 +36,13 @@ evidence:
   detail: sub_811C554 calls it last in its sprite setup, passing its table index.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sprite_initLanOrMegaManInStructEntry_811C554
+    (tools/verify/coverage_exclude.py --why sprite_setCoordinatesFromTable_811C620). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_setCoordinatesFromTable_811C620
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what the coordinates correspond to on screen.
 sources:

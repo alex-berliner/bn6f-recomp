@@ -16,6 +16,15 @@ evidence:
     animation, which fits the init, run, free pattern of the table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x29_80C0334' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: object_spawnType29FromTemplate; battle objects of types 1/3/4 are created
+    only by bl object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners
+    are unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t1_0x29_80C0334
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80C03AE does in game terms, since it is the main per-frame state and has no name yet. The state byte
   is used as a raw byte offset, so the valid state values are probably 0, 4 and 8.

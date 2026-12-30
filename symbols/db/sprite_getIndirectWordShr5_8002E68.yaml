@@ -44,6 +44,14 @@ evidence:
   detail: There are no store instructions. No callers are known, so the purpose of the value is not shown.
   refs:
   - cport/src/game/sprite.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sprite_getIndirectWordShr5_8002E68). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_getIndirectWordShr5_8002E68
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers were found. The context does not show what the structure at the computed base is or what
   the returned value counts.

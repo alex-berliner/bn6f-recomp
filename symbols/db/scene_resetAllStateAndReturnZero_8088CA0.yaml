@@ -27,6 +27,14 @@ evidence:
   detail: The callee sub_8005D88 is described as clearing active objects, graphics, work buffers and effect state,
     then reloading the PET navi stat boosts. The wrapper matches that description, although that callee is still
     a hypothesis.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why scene_resetAllStateAndReturnZero_8088CA0). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why scene_resetAllStateAndReturnZero_8088CA0
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is found, so it is unclear whether this is a table entry or an exit hook, and why it returns zero.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

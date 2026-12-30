@@ -40,6 +40,14 @@ evidence:
     purpose of the two fields is not shown.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_setByte1AClearHalf30_801EBC8). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_setByte1AClearHalf30_801EBC8
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what the fields at +0x1A and +0x30 mean.
 sources:

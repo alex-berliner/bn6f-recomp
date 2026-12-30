@@ -29,6 +29,14 @@ evidence:
     would be more idiomatic without digits.; run wf investigate investigate-20261019-052112; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why getPointInCircle). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why getPointInCircle
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No known callers, so the game-level meaning (which coordinate space, which entity's radius, hit detection
   vs touch input vs camera) is unknown; a caller showing the argument sources would pin the subsystem

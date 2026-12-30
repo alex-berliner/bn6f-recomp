@@ -43,6 +43,14 @@ evidence:
   detail: No callers or callees are known, so the role of the word at +0x34 is not shown.
   refs:
   - cport/src/game/sprite_8002F2C.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sprite_clearWordAt34ByByte2HighNibble_8002FF8). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_clearWordAt34ByByte2HighNibble_8002FF8
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are listed. The context does not show what the word at +0x34 holds or what the high nibble
   of byte +2 selects.

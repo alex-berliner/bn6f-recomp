@@ -25,6 +25,14 @@ evidence:
   detail: 'ldr r2, [sp,#0x1c]; sub r2, #4; str r2, [sp,#0x1c]. The routine pushes nothing, so this is a slot on
     the stack as the caller left it. mov r3, #5; strh r3, [r1]; add r1, #2; mov r4, #0; mov pc, lr. The only listed
     referrer is text_formatStringToTileStream_80049FC, which is why the name uses the text subsystem.'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: off_8004AC0; battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_8004CAE
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what the halfword 5 stands for, what the stack word counts, or why r4 is cleared.
 sources:

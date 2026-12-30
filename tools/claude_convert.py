@@ -87,6 +87,8 @@ CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
 OUT = Path(os.environ.get("CLAUDE_CONVERT_OUT") or ROOT / "build-claude-convert")
 SNAPSHOTS = ROOT / "build-snapshots"
 MAPS = ROOT / "build" / "intervene" / "exec-maps-spare"
+if not MAPS.is_dir() and ROOT.parent.name == "build-wf-worktrees":
+    MAPS = ROOT.parent.parent / "build" / "intervene" / "exec-maps-spare"       # a work tree uses the main checkout's maps
 GAME = ROOT / "cport" / "src" / "game"
 INBOX = "inbox_claude.c"
 DEFAULT_MODELS = ("haiku", "sonnet")

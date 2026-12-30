@@ -19,6 +19,14 @@ evidence:
   date: '2026-12-09'
   detail: The idle reset and the free routine form a start and end lifecycle, which suggests the middle state is
     the active phase of the object.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: sub_80E1CD6; battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x13_80E1B48
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80E1BBE does, what object type 0x13 is, and which game event moves CurState from 0 to 1 to 2.
 sources:

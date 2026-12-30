@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RAM = 0x0203F900
 RAM_END = 0x02040000
+FIRST_OBJECT = 0x02011EE0 + 21 * 0x78      # the first free eOverworldMapObjects entry on beastsp_r11 at frame 60920
 SECONDARY_MAP_SCRIPT = 0x02011E70      # eMapScriptState.SecondaryContinuousMapScriptPtr
 TEXT = 0x0202DA04                      # eTextScript202DA04, where decomp_text_archive puts an archive
 COMPRESSED = 0x80000000
@@ -158,6 +159,157 @@ SCRIPTS = {
 
 
 
+def archive(*scripts: list) -> list[tuple]:
+    """A text archive (bn6f/include/bytecode/text_script.inc): a halfword offset per script, then the scripts."""
+    offsets, body = [], []
+    at = 2 * len(scripts)
+    for script in scripts:
+        offsets.append((H(at),))
+        body += script
+        at += sum(map(size, script))
+    return offsets + body
+
+
+def text(s: str) -> tuple:
+    """Characters of the game's font (bn6f/charmap.inc): digits, capitals, small letters, space, newline."""
+    return tuple(0 if c == " " else 0xE9 if c == "\n" else ord(c) - 48 + 1 if c.isdigit() else ord(c) - 65 + 0x0B if c.isupper()
+                 else ord(c) - 97 + 0x26 for c in s)
+
+
+def option(right: int, left: int, updown: int) -> tuple:
+    return (0xEB, 1, left << 4 | right, updown << 4 | updown)        # ts_option
+
+
+def number_menu(char: int, select: tuple) -> list[tuple]:
+    """Two characters to set with UP and DOWN and an OK, laid out as the password machines' script (CompText8761698) lays out its three."""
+    return [(0xF2,), option(1, 2, 0), (0x00,), (0xFE, char, 0), text("0"), option(2, 0, 1), (0x00,), (0xFE, char, 1), text("0"),
+            option(0, 1, 2), (0x00,), text("OK"), select]
+
+
+F = 0xFF                                    # as a jump target: go on with the next command
+TEXTS = archive(
+    [(0xE6,)],                              # script 0: end
+    [   # script 1: every command that goes on by itself
+        (0xE8, 0), text("A"),
+        (0xEE, 0, H(120)), (0xFA, 0x0B, 0), (0xF6, 1, 0),                 # ts_print_buffered_short_string and ts_color_buffered of TextParam1 (poked)
+        (0xF6, 0, 0),                                                     # ts_color
+        (0xEA, 2, H(0x170A)), (0xEA, 3, H(0x170A), 2), (0xEA, 4, H(0x170A), 2),   # ts_flag_toggle, _multi_set, _multi_clear
+        (0xEA, 7, H(0x1CA0)), (0xEA, 8, H(0)), (0xEA, 9, H(0x17A0)), (0xEA, 0x0A, H(0x1B60)),   # ts_flag_add_mail; the empty flag command; _b_b_s_message, _request
+        (0xEF, 0x06, F, F), (0xEF, 0x1A, 0x2C, 2, F, F), (0xEF, 0x20, 0x2C, 2, F, F),   # ts_check_chip_gate, _have_one_item, _have_two_item
+        (0xEF, 0x21, F, F, F, F), (0xEF, 0x2B, F, F), (0xEF, 0x2E, 0, *[F] * 12),       # _battle_result, _double_souls, _link_navi
+        (0xEF, 0x31, H(500), F, F), (0xEF, 0x32, F, F), (0xEF, 0x33, 0, 0, 200, F, F), (0xEF, 0x3B, *[F] * 5),   # _base_h_p, _library_dark_full, _library, _request_b_b_s_rank
+        (0xF7, 1), (0xF7, 3),                                             # the two empty position commands
+        (0xFA, 6, 0x43, 0),                                               # ts_print_navi_data_chip_stat
+        (0xFD, 4), (0xFD, 0x0A), (0xFD, 8),                               # ts_sound_stop, _play_area_bgm, _enable_choice_sfx
+        (0xFB, 0, 0, W(100)), (0xFB, 1, 0, 1, 0),                         # ts_start_give_random_zenny, _chip_code (one entry each)
+        (0xFC, 3, 3, 0), (0xFC, 3, 0x14, 0), (0xFC, 3, 0x0E, 0), (0xFC, 3, 6, 0), (0xFC, 3, 9, 0), (0xFC, 3, 0x0A, 1),   # ts_call_*
+        (0xFC, 3, 0x0B, 0), (0xFC, 3, 0x0D, 0),                           # ts_call_add_all_b_b_s_messages, _requests
+        (0xFC, 5), (0xFC, 8, F, F), (0xFC, 9, 0), (0xFC, 0x0F, 0),        # _give_all_navi_cust_programs, _check_outside_jack_in, _disturb_icon, _change_navi (MegaMan)
+        (0xF8, 0), (0xF8, 2),                                             # ts_player_lock, _unlock
+        (0xF7, 6, 12, 3),                                                 # ts_position_text_center
+        (0xE8, 1), (0xE6,)],
+    # scripts 2 and 3: the number and the letter password, both without a jump; script 4: the Crossover Points
+    [(0xE8, 0), *number_menu(2, (0xFE, 3, F, F, F)), (0xE8, 1), (0xE6,)],
+    [(0xE8, 0), *number_menu(4, (0xFE, 5, F, F, F)), (0xE8, 1), (0xE6,)],
+    [(0xE8, 0), option(0, 0, 0), (0x00,), (0xFE, 0x11, 0), text("1"), (0xFE, 0x11, 1), text("0"), (0xFE, 0x12), (0xE8, 1), (0xEF, 0x29, 0), (0xE6,)],   # ts_check_water_god_program (0x02011A9D is 0xFF: no jump)
+    [(0xE8, 0), (0xFF, 0, 0)],              # script 5: ts_ereader_name (the save's name buffer holds four characters and an end)
+    [(0xFC, 4), (0xFB, 0x0B, 0x0B)],        # script 6: ts_call_fade_out, ts_start_map
+)
+
+
+# Left out: 0xFA 2, 0xFA 0x0D and 0xFE 0x0E do not move the script pointer, so the interpreter never leaves them.
+def run_texts(*ids: int) -> list[tuple]:
+    out = []
+    for i in ids:
+        out += [(0x3A, 0xFF, i), (0x04, 0x80), (0x02, 0xFF, 20)]   # run_text_script, wait_chatbox, short pause
+    return out
+
+
+TEXT_SCRIPTS = {
+    "map": [(0x3A, 1), (0x26, W("cutscene"), W(0)), (0x00,)],
+    "cutscene": [(0x3E, W("texts")), (0x2F, W(0x02011A9D), F), *run_texts(1, 2, 3, 4, 5, 6), (0x01,)],
+    "param": [(*text("ABC"), 0), *[(H(0x7FFF),)] * 14],
+    "texts": TEXTS,
+}
+
+
+BOARD = 0x02011A90                          # the work area map objects 6, 7, 9 and 0x0A read
+
+
+def field(offset: int, value: int) -> tuple:
+    return (0x34, 0, offset, value)         # write_byte_to_extended_var_plus_param: a byte of the map object of slot 0
+
+
+def pause(frames: int) -> tuple:
+    return (0x02, F, frames)
+
+
+def board(offset: int, value: int) -> tuple:
+    return (0x2F, W(BOARD + offset), value)  # write_byte
+
+
+def record(action: int) -> tuple:
+    return (0x2F, W(0x02006670 + 6), action)  # write_byte: the action of map object 0x0F's record 0
+
+
+def map_object(kind: int, *steps: tuple, param: int = 0, free: int = 8) -> list[tuple]:
+    """Spawn map object KIND (OverworldMapObjectUpdateJumptable) next to the player in slot 0, run STEPS, then set its CurState to
+    its free handler."""
+    return [(0x49, 0x10, kind, H(0), H(0), H(0), W(param)), pause(4), *steps, field(8, free), pause(2)]
+
+
+OBJECT_SCRIPTS = {
+    "map": [(0x3A, 1), (0x26, W("cutscene"), W(0)), (0x00,)],
+    "cutscene": [
+        (0x3F, 0),                                                        # lock the player
+        *map_object(0x08, field(9, 0), (0x31, W(FIRST_OBJECT + 0x24), W("actions")), pause(100), param=0x00A01C47),
+        *map_object(0x00), *map_object(0x01, param=0x04010800), *map_object(0x04),
+        *map_object(0x06, board(7, 2), pause(3), board(7, 0)),            # the camera pans to the board's target
+        *map_object(0x07, board(5, 3), pause(30), board(5, 0)),
+        *map_object(0x09, board(9, 1), field(0x34, 1), pause(120), field(0x34, 0), pause(3), board(9, 0)),
+        *map_object(0x0A, board(9, 1), field(0x24, 1), pause(120), field(0x24, 0), pause(3), board(9, 0)),
+        *map_object(0x0C), *map_object(0x0E),
+        *map_object(0x0F, record(0x0C), pause(150), record(0x10), pause(3), record(0x14), pause(3), record(0)),
+        *map_object(0x10), *map_object(0x12), *map_object(0x14), *map_object(0x16, free=0x0C), *map_object(0x18), *map_object(0x1A, pause(20)),
+        *map_object(0x1E, pause(30), param=0xFF010800), *map_object(0x25), *map_object(0x27), *map_object(0x29), *map_object(0x2A),
+        *map_object(0x2D), *map_object(0x2E),
+        (0x3F, 0x08), pause(2), (0x3F, 0x0C), pause(2), (0x3F, 0x24), pause(2), (0x3F, 0x2C), (0x3F, 0x28), pause(2),   # lock and unlock, shadows
+        (0x40, 0, F, 1), pause(2), (0x3F, 0x20), (0x40, 8, F, 1), pause(4), (0x40, 8, F, 0),   # layer override, palette
+        (0x3F, 4), (0x01,)],
+    # the action list of map object 8: a halfword of JumpTable_80A6ABC per action, then its arguments
+    "actions": [(H(0x34),), (H(0x2C), H(8)), (H(0x04), H(4)), (H(0x30),), (H(0x40), H(4)), (H(0x04), H(4)), (H(0x44),), (H(0x3C), H(0x73)),
+                (H(0x14), H(0)), (H(0x00), H(16), H(16), H(0), H(0x400)), (H(0x10),)],
+}
+
+
+def navi_stats(navi: int) -> list[tuple]:
+    """Become NAVI with each of its 15 Navi Link entries: the entry number goes where petNaviSelect writes it."""
+    return [c for entry in range(15) for c in ((0x31, W(0x02001C34), W(0x141 + 15 * navi + entry)), (0x6A, navi), pause(1))]
+
+
+def native(thumb: int) -> tuple:
+    """call_native_with_return_value: runs the function every frame until it returns 0."""
+    return (0x4B, W(thumb))
+
+
+def background(shape: int, step: int) -> list[tuple]:
+    """The fullscreen background of Seaside Town: init_eStruct200a6a0 with the ROM script's own two functions, then its end."""
+    return [(0x58, W(0x0804C511), W(0x0804C52D), W(shape | step << 8)), pause(20), (0x59,), pause(4)]
+
+
+# functions of the game's own cutscenes byte_808C930, byte_809CAD8, byte_808F690 and byte_808F788, called as those scripts call them
+NAVI_SCRIPTS = {
+    "map": [(0x3A, 1), (0x26, W("cutscene"), W(0)), (0x00,)],
+    "cutscene": [
+        (0x3F, 0), (0x29, F, H(0x163)), *navi_stats(0), *navi_stats(6), *navi_stats(11), *navi_stats(0)[:3],
+        *background(0, 0), *background(4, 4), *background(4, 8),
+        native(0x0808C949), pause(2),                                     # free camera: directions move it, L ends it
+        native(0x0809CDD5), native(0x0809CD45), pause(2),
+        (0x29, F, H(0xBE7)), native(0x0808FB19), pause(2), native(0x0808FB4D), native(0x0808FB69), native(0x0808FBED), pause(2),
+        (0x3F, 4), native(0x0809CB89), (0x01,)],                          # the last one waits for a dialog and stays
+}
+
+
 def navi_battle(navi: int) -> dict[str, list]:
     """Become a link navi as the game's own cutscenes do (change_navi, dat26 cutsceneBranch_80928F7), then start one of the
     map's random battles as cutsceneRandomBattleStart_8086832 does (start_random_battle and the lines after it)."""
@@ -188,6 +340,32 @@ SCENARIOS = {
                                "secondary continuous map script runs the map, cutscene, camera and NPC script commands no route "
                                "runs, each with well-formed arguments (tools/script_scenarios.py). SYNTHETIC: no ROM script uses "
                                "most of these commands, so no save reaches this state"),
+    "scn_u2_text": dict(base="beastsp_r11", frm=60920, to=61412, poke=60930, blocks=TEXT_SCRIPTS,
+                        note="beastsp_r11 idle on the overworld; a text archive written to unused RAM (0x0203F980), run by a cutscene script "
+                             "beside it, holds the text commands no route runs, each with well-formed arguments; UP, START and A answer "
+                             "its number, letter and Crossover Points menus. It ends in the fade of ts_start_map, before the original "
+                             "jumps through the empty entry 0x40 of main_subsystemJumpTable and hangs. "
+                             "eChatbox.TextParam1 "
+                             "(0x02009D1C) is set to 32 bytes of the script for the two commands that read through it: no script sets a "
+                             "pointer there. SYNTHETIC: most of these commands have no user in the ROM's scripts, so no save reaches them",
+                        inputs='generator = "key_script"\nseed = 1\nlength = 780\nscript = [' + ", ".join(['"UP"', '"START"', '"A"'] * 5)
+                               + ']\nscript_from = 60960\nstep = 24\ntail = "A"\ntail_every = 40\n',
+                        more=[(61010, "0x2009d1c={param:#x}/4")]),
+    "scn_u2_objects": dict(base="beastsp_r11", frm=60920, to=62100, poke=60930, blocks=OBJECT_SCRIPTS,
+                           note="beastsp_r11 idle on the overworld; a cutscene script in unused RAM (tools/script_scenarios.py) spawns 23 kinds of map object "
+                                "next to the player, one after the other, and with the game's own field-write command sets each to its free handler "
+                                "(CurState 8 or 0x0C), which no object sets by itself; map object 8 also runs a written action list, objects 6, 7, 9, "
+                                "0x0A and 0x0F their unrun actions; then the player's lock, shadow, layer and palette commands. SYNTHETIC: the "
+                                "objects belong to other maps, and no ROM script writes CurState, so no save reaches these states"),
+    "scn_u2_navi": dict(base="beastsp_r11", frm=60920, to=61500, poke=60930, blocks=NAVI_SCRIPTS,
+                        note="beastsp_r11 idle on the overworld; a cutscene script in unused RAM (tools/script_scenarios.py) sets the Navi Link flag "
+                             "(EVENT_163) and changes the player's navi through 45 Navi Link entries (written to eS2001c04+0x30, where the link "
+                             "gate's select screen writes them), shows the three fullscreen backgrounds with Seaside Town's own functions, and "
+                             "calls the functions of four of the game's cutscenes as those call them. Input: directions, A and B move the free "
+                             "camera, L ends it. SYNTHETIC: Navi Link needs the Beast Link Gate, the free camera runs with EVENT_9D4, which a text script of another map sets, the "
+                             "rest belongs to other maps",
+                        inputs='generator = "key_script"\nseed = 1\nlength = 580\nscript = ["RIGHT*8", "DOWN*8", "RIGHT+DOWN*8", "LEFT+B*8", '
+                               '"UP*8", "UP+LEFT*8", "L*8"]\nscript_from = 61190\nstep = 12\ntail = "A"\ntail_every = 40\n'),
 }
 
 
@@ -202,7 +380,7 @@ def toml(name: str) -> str:
     writes.append(f"{SECONDARY_MAP_SCRIPT:#x}={addresses['map']:#x}/4")
     key_script = (f'generator = "key_script"\nseed = 1\nlength = {s["to"] - s["frm"]}\nscript = []\ntail = "A"\n'
                   "tail_every = 30\n")
-    pokes = [(s["poke"], ",".join(writes)), *s.get("more", ())]
+    pokes = [(s["poke"], ",".join(writes)), *((f, w.format(**addresses)) for f, w in s.get("more", ()))]
     return (f"# written by tools/script_scenarios.py write {name}; docs/workflows/scenario.md, kind `script`\n"
             f'base = "{s["base"]}"\nkind = "script"\nfrom = {s["frm"]}\nto = {s["to"]}\nnote = "{s["note"]}"\n\n'
             f'[inputs]\n{s.get("inputs", key_script)}'

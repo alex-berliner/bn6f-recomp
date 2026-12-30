@@ -47,6 +47,14 @@ evidence:
     are counters or that the entry belongs to a side.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_clearEntryByteByMode_802D1EC). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_clearEntryByteByMode_802D1EC
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The meaning of entry bytes +0xD, +0xF and +0x12 is not shown. No caller was found, and the readable
   C says the routine is marked unused.

@@ -19,6 +19,16 @@ evidence:
   date: '2026-12-25'
   detail: 'r0 is loaded with 0x214, then ldrb r1, [eS200BC50,#0x7]; tst r1, r1; bne returns, otherwise mov r0, #0x2b.
     The only listed caller, rfu_initRecord81465FC, stores a result at halfword +6 of its record.'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: called only by sub_81465FC, whose callers
+    sub_8147350 (initLinkSceneState) and sub_8147F98 are RFU library code reached only from link sessions (python3
+    tools/rom_refs.py 0x0813D924 0x081465FC; docs/reviews/never-run-roots.md, "Menu pass w5m"); wireless-only: sub_8147350
+    is under initLinkSceneState (wireless session) and sub_8147F98''s callers are wireless RFU code; no path from
+    run code or the cable link sessions avoids the wireless gates (python3 tools/wireless_reach.py). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D924
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what the values 0x214 and 0x2B identify or what the byte at +7 means.
 sources:

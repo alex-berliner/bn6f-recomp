@@ -35,6 +35,16 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: reached only from the bl at 0x080116D2,
+    dead code after the unconditional pop {r4,r7,pc} of aiAttack_initVarsAndStart_80116AE (no branch, word or fallthrough
+    reaches 0x080116CC: tools/rom_refs.py 0x080116CC) and from aiAttack_startStatsAttack (unused) (docs/reviews/never-run-roots.md,
+    "Single-player battle groups, fourth pass"; python3 tools/never_run_kill.py --reach build/repro/w5b_dead_kill.json
+    build/repro/never.tsv). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why naviAi_dashToPanel
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No known caller, so which Navi/AI script opcode invokes this is unknown
 - How r5+0x3C/0x34/0x38 and the velocity fields are initialized before state setup (presumably by the

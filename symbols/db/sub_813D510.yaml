@@ -18,6 +18,14 @@ evidence:
     starts).
   reproduce: python3 tools/rom_refs.py 0x0813D510 0x0813D48C
   result: unreachable; docs/reviews/never-run-roots.md "Menu pass w5m"
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_813D4D4[0] of the Bug Frag trader
+    roll sub_813D48C, which never runs: byte_8099EA0 never starts in map 0x91/0x00 (story_checkEntryAlliance_8034E88
+    fails for list index 0xA) (python3 tools/rom_refs.py 0x0813D510 0x0813D48C; docs/reviews/never-run-roots.md,
+    "Menu pass w5m"). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D510
+  result: the referrers listed are the gates named in the detail
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 11)
 related:

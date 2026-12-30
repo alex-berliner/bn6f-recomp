@@ -38,6 +38,14 @@ evidence:
     Nothing shows what the structure at r0 is.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_80D967C_setWordAt8To8_80D967C). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_80D967C_setWordAt8To8_80D967C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what structure r0 points to or what the word at +8 means.
 sources:

@@ -46,6 +46,14 @@ evidence:
     loads r5+0x13.
   refs:
   - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why object_getEnemyPlayerPanelY). A single player of the Falzar version cannot run it, so it is left out of
+    the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_getEnemyPlayerPanelY
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what byte +0x15 holds or when the player's byte +0x13 falls outside 1 to 3. No caller
   is shown.

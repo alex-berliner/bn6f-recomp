@@ -16,6 +16,14 @@ evidence:
     the same pattern as the other object dispatchers in this set.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xab_80DACE4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_8103C74+0x30; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why t3_0xab_80DACE4). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t3_0xab_80DACE4
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80DAD0C and sub_80DAD84 do is not described in the context. The meaning of Param3 is unknown. The caller's
   description mentions palette counts, which does not match its role as a per-frame object driver.

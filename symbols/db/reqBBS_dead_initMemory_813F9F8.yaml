@@ -26,6 +26,14 @@ evidence:
   date: '2026-12-11'
   detail: Two ZeroFillByWord calls each use the slot number shifted left by 2 as an offset into reqBBS_numRequestsSent
     and unk_2000770, with size 4. That zeroes one word in each per-slot table.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why reqBBS_dead_initMemory_813F9F8). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why reqBBS_dead_initMemory_813F9F8
+  result: 'UNUSED: no live referrer'
 open_questions:
 - Which code once called this function, and what do reqBBS_numRequestsSent and unk_2000770 count? The fill value
   0x80 may be a marker for an empty slot, which is not confirmed.

@@ -50,6 +50,14 @@ evidence:
   date: '2026-12-22'
   detail: The listing continues past this function into a second routine with its own push {lr}. The calls to chatbox_8042EC8,
     chatbox_8042F10 and chatbox_config_80408D0 are in that routine, not in this one.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why chatbox_8042D68). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why chatbox_8042D68
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are shown, including for the second unlabeled routine. The context does not show that +0x26 holds key
   presses (bits 0 and 3 would be A and Start) or what +0x13 selects.

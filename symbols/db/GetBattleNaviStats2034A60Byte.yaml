@@ -14,6 +14,15 @@ evidence:
     mentions reading the 2034A60 snapshot. A byte getter for that table fits this use.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleNaviStats2034A60Byte' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x08017BF2 and 0x08017C06
+    of battle_ai_dispatchQueuedAttacks_8017BC0, behind AIData Unk48 flags 0x1000/0x2000; SetAIDataUnk0x48Flag gets
+    those only at 0x08017C68/0x08017C86/0x0801AFFA, from AIData Unk44 0x4000000/0x8000000, which only the link-only
+    sub_802DCDE/sub_802DD10 set (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of
+    the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why GetBattleNaviStats2034A60Byte
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Like the 203CB10 variant, the record index passed to the Addr routine comes from r0 on entry, which this function
   does not set. The caller's exact argument and the field it reads are not shown.

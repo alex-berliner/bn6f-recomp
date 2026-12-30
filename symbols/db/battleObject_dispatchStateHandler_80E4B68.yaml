@@ -30,6 +30,14 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_freeMemory is the value-8 entry, so the claim that one state releases the object's memory holds.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battleObject_dispatchStateHandler_80E4B68). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battleObject_dispatchStateHandler_80E4B68
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The exact meaning of the state values 0, 1 and 2 and what sub_80E4B88 does are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

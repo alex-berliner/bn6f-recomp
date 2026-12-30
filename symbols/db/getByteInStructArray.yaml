@@ -21,6 +21,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08021D2A
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why getByteInStructArray). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why getByteInStructArray
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the meaning of the record index and the field offset r1 is unverified
 - What structure array resides at unk_203A0A0 and why its entries are 0x170 bytes

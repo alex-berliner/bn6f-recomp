@@ -51,6 +51,14 @@ evidence:
     it unused. Several table rows end in a (0,0) pair, which still goes through the panel check.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_spawnType43OnPanelPattern_80F55D4). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_spawnType43OnPanelPattern_80F55D4
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller was found, so what the index and the r7 fields stand for is not shown.
 sources:

@@ -23,6 +23,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802EFEE
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-004112'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: reached only from the bl at 0x0802EF68 / 0x0802EF6E
+    in battle_dispatchDestroyEvents_802EF5C, behind battle_testFlag0x40_800A8F8; battle flag 0x40 is link ("Long-tail
+    battle roots", battleObject_runAIScript_802DE5C sites) (docs/reviews/never-run-roots.md, "Single-player battle
+    groups, fourth pass"; python3 tools/never_run_kill.py --reach build/repro/w5b_f40_kill.json build/repro/never.tsv).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why getBattleObjectEntryField44
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What object or battle structure is represented by entry field 0x44, and which subsystem owns this table?
 sources:

@@ -21,6 +21,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08136DC8
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-004112'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why initCopyStatusData). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why initCopyStatusData
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What is the layout and purpose of the 32 bytes copied into unk_30019A0?
 - Which code invokes this fixed initialization routine, and when during startup or state transitions does

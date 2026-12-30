@@ -28,6 +28,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0814E950
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sound_startOrContinueSong). A single player of the Falzar version cannot run it, so it is left out of
+    the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sound_startOrContinueSong
+  result: 'UNUSED: no live referrer'
 open_questions:
 - Exact semantics of sound_814F104 (start vs restart vs resume) not confirmed; a caller of sub_814E950
   showing song IDs in context would confirm the 'don't restart BGM' use

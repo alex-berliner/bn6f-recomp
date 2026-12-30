@@ -52,6 +52,14 @@ evidence:
   detail: No callers are shown, so the index range actually passed in is not confirmed.
   refs:
   - cport/src/game/ow_player.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why ow_player_getScaledWordPair_809DF44). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why ow_player_getScaledWordPair_809DF44
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is shown, so the range of r0 and the use of the result are unknown. The base points just past
   the vector table, so index 0 would read the pointer word itself. It is not shown whether callers pass

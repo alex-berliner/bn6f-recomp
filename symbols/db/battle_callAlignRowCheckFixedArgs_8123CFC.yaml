@@ -41,6 +41,14 @@ evidence:
     The context does not show what each constant stands for.
   refs:
   - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_callAlignRowCheckFixedArgs_8123CFC). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_callAlignRowCheckFixedArgs_8123CFC
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What the five constants mean to the callee is not shown here, and no caller shows when this would run.
 sources:

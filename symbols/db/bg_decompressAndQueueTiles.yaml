@@ -39,6 +39,16 @@ evidence:
   detail: "Never runs: its only caller sub_807A9FE (bl at 0x0807AA2A) has no reference anywhere in the ROM; excluded unreachable."
   reproduce: "python3 tools/rom_refs.py 0x0807A9FE 0x08030540"
   result: "0x0807A9FE: no reference; 0x08030540: bl at 0x0807AA2A"
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: called only from sub_807A9FE (bl at 0x0807AA2A),
+    a copy of SkyACDCArea_LoadBGAnim that nothing refers to: no bl, b, ROM word or ldr to 0x0807A9FE (tools/rom_refs.py
+    0x0807A9FE 0x08030540), SkyACDCArea_LoadBGAnim ends in pop {pc}, and the area loader table (asm03_1_0.s) lists
+    SkyACDCArea_LoadBGAnim (docs/reviews/never-run-roots.md, "No static root, entity kinds"; python3 tools/never_run_kill.py
+    build/repro/w4p_noroot_kill.json build/repro/never.tsv). A single player of the Falzar version cannot run it,
+    so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why bg_decompressAndQueueTiles
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what structure sub_807A9FE builds at r0 (which BG/map system owns these descriptors)
 - exact units of QueueEightWordAlignedGFXTransfer size vs the *2 tile size math

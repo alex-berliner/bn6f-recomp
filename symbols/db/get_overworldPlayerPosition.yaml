@@ -21,6 +21,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0809E1CA
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why get_overworldPlayerPosition). A single player of the Falzar version cannot run it, so it is left out of
+    the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why get_overworldPlayerPosition
+  result: 'UNUSED: no live referrer'
 open_questions:
 - 'no callers known: which axis maps to 0x1c/0x20/0x24, and why r0/r1 are swapped'
 - whether these fields are world coordinates, screen coordinates, or fixed-point

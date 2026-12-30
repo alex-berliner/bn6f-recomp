@@ -20,6 +20,14 @@ evidence:
   date: '2026-12-09'
   detail: The only caller listed is sub_80042A6, which refers to this routine but has no description, so the place
     of this dispatcher in the wider object loop is not shown.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: T3 object 0x2C/0x2D or T4 object 5/0x4C/0x8D/0x8F,
+    which no spawn site creates (every object_spawnType3/4 call has a constant id, none of these) (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x8f_80EA258
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80042A6 does and which object types use this dispatcher. The state numbers 0, 1 and 2 are read from the
   table order and not from a named enum.

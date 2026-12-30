@@ -40,6 +40,16 @@ evidence:
     callees list is missing it); and the destroy path is gated only by sub_80D8D7E<0, not by battle_isBattleOver
     condition as the prose implies.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle entity kinds 4-7 (off_80073A0+0x10..0x1C):
+    SpawnBattleObjectUsingBattleEntityConfig_8007368, the table''s one reader, walks only eBattleState.BattleSettings->EnemySetupArrPtr,
+    and no list-0, list-1 or encounter record''s entity list holds kind 4-7 (all in ROM); the T3 0x9C chain and
+    battle_endBattleForAlliance hang only on kind 7 (python3 tools/battle_entity_kinds.py; tools/battle_effect8_sources.py
+    for the record sets; docs/reviews/never-run-roots.md, "No static root, entity kinds"). A single player of the
+    Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_updateFrame
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80D8D7E(0) checks (its negative return triggers the destroy path) — a caller or its body would show whether
   it is an offscreen, timer, or HP test

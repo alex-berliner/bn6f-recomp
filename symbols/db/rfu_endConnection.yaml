@@ -24,6 +24,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813D98C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: called only by rfu_connectionStateUpdate
+    (0x081477D0), whose outside callers are link (python3 tools/rom_refs.py 0x0813D98C 0x081475D4; docs/reviews/never-run-roots.md,
+    "Menu pass w5m"); wireless-only: the RFU state machines'' outside callers are the wireless session, the wireless
+    lobby, subsystem 0x18 and the unreferenced sub_8131F20; no path from run code or the cable link sessions avoids
+    the wireless gates (python3 tools/wireless_reach.py). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why rfu_endConnection
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - meaning of the 4 written to eStruct200BC30+0xE
 - exact semantics of bit 0x80 in the caller's r1 and of byte_200AF85

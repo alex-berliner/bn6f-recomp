@@ -11,6 +11,15 @@ evidence:
     slot-indexed state-8 setters for slots 0, 4, 5, 6 only; the setter at 0x0811AB4C has no referrer.'
   reproduce: python3 tools/gui_spawn_types.py; python3 tools/rom_refs.py 0x08119118 0x0811AB4C
   result: unreachable; docs/reviews/never-run-roots.md "Menu pass w5m"
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: state 8 of GUI type 0x0B (object_dispatchHandler,
+    off_8117794+8); type 0x0B lives only in slot 3 (byte_8046B84); slot state bytes are written by battle_initEmotionTableEntry_8046670
+    (0), initSpawnedObject (4) and the state-8 setters for slots 0, 4, 5, 6 only (sub_8119118 r0 = 0; asm36 slot
+    4 and byte_8135024 = 5, 6; the copy at 0x0811AB4C has no referrer) (python3 tools/gui_spawn_types.py; docs/reviews/never-run-roots.md,
+    "Menu pass w5m"). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_8117818
+  result: the referrers listed are the gates named in the detail
 open_questions: []
 sources:
 - Claude session 2026-12-06 (menu scenarios, scn_w4m_*, scn_w5m_*)

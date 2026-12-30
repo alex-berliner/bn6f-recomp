@@ -21,6 +21,19 @@ evidence:
   detail: ldr r1, =eS200BC50; ldrb r0, [r1,#0x6]; mov pc, lr. It reads the same byte that sub_813D5C8 writes. The
     listed callers include rfu_initOrRestartSession, and sub_812A5F8 is described as handling a wireless session
     restart.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: only under the wireless-adapter session
+    of the comm connect screen: sub-states 8, 0xC, 0x10 of sub_8129FE0 (off_8129FF4); sub-state 8 is set only by
+    object_timerDialogueUpdate (asm33.s) when rfu_checkIdMatch reads the RFU adapter id 0x8001 (rfu_REQBN_softReset_and_checkID),
+    0xC and 0x10 only by rfu_initLinkSessionState (sub-state 8) after rfu_initLinkSession succeeds; without an adapter
+    a single player stays in sub-states 0 and 4 (both ran); the other referrers are Comm submenu states 0x10-0x48
+    functions (excluded link) (python3 tools/never_run_roots.py --why sub_813D5D0; docs/reviews/never-run-roots.md,
+    Proofs (2026-12-05) group 4); wireless-only: no path from run code or the cable link sessions avoids the wireless
+    gates (python3 tools/wireless_reach.py). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_813D5D0
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what the byte at +6 means or how the callers test it.
 sources:

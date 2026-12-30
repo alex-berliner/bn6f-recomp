@@ -141,3 +141,9 @@ scn_u1_cs_drill	181760	0	179760
 scn_u1_ending	93000	0	85180
 scn_u1_tengu	60900	0	54900
 scn_u1_ground	60900	0	54900
+scn_u2_text	61412	0	60920
+scn_u2_objects	62100	0	60920
+scn_u2_navi	61500	0	60920
+scn_u2_name	65000	0	60920
+scn_u2_soul	63340	0	62440
+scn_u2_library	62400	0	60920

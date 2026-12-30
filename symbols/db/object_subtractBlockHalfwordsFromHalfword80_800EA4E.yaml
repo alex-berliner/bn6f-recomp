@@ -55,6 +55,14 @@ evidence:
     +0x80 and +0x82. A positive result is stored at +0x80.'
   refs:
   - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why object_subtractBlockHalfwordsFromHalfword80_800EA4E). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_subtractBlockHalfwordsFromHalfword80_800EA4E
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what the block at +0x54 or the halfwords at +0x80 to +0x8E represent. No callers
   were found.

@@ -38,6 +38,15 @@ evidence:
     key initial action of removing collision data; something like object_postHitHandle reflects this better.;
     run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle object T3 0xCD is spawned only
+    at 0x080DF166 (mov r0, #0xcd; bl object_spawnType3) in label-less code at 0x080DF160 after object_postHitHandle''s
+    pop {pc}; no bl, b, ROM word or ldr reaches 0x080DF160 and every object_spawnType1/3/4 call has a constant r0
+    (tools/rom_refs.py 0x080DF160; docs/reviews/never-run-roots.md, "No static root, entity kinds"). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_postHitHandle
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No caller is known, so which objects/states use this handler (e.g. which CurState or AI state points
   here) is unconfirmed; a caller showing the state transition into it would raise confidence

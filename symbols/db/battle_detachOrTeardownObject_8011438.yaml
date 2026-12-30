@@ -36,6 +36,14 @@ evidence:
   detail: The callee battle_runObjectTeardownByNameID is described as indexing its handler table by NameID
     in r1 within a kind-selected sub-table in r0. The non-zero branch passes the caller's r0 as NameID
     and the constant 2 as the kind, which matches the teardown-by-name-ID reading.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_detachOrTeardownObject_8011438). A single player of the Falzar version cannot run it, so it is
+    left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_detachOrTeardownObject_8011438
+  result: 'UNUSED: no live referrer'
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

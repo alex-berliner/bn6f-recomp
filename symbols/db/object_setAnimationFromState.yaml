@@ -28,6 +28,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0812B5AC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: called only by object_waitEntriesIdleThenFade
+    and object_allClearedRunScriptFade, both only under Comm screens3 sub-states 0x10 or more (python3 tools/rom_refs.py
+    0x0812B5AC; docs/reviews/never-run-roots.md, "Menu pass w5m"). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_setAnimationFromState
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What states 0x14 and 0x18 mean in game terms (which boss/object uses them) — the callers' handler context
   would say

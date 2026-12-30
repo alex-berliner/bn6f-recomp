@@ -43,6 +43,13 @@ evidence:
     Bytes +1 and +2 are 0 on the fall-through path and 0x0A at loc_81268B6.'
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_812687C). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_812687C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is shown, and the readable C comment says it is marked unused. What the destinations are is not shown,
   nor why a halfword is used as an address.

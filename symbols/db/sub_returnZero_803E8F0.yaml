@@ -40,6 +40,14 @@ evidence:
     No callers are shown to support that, so the assembly is the basis here.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_returnZero_803E8F0). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_returnZero_803E8F0
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller is shown, so it is unknown whether r0 or the Z flag is ever used.
 sources:

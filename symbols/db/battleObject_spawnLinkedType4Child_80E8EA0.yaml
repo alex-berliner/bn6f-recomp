@@ -45,6 +45,14 @@ evidence:
   date: '2026-12-15'
   detail: The beq to locret means the function returns without doing the setup if the spawn failed, which
     fits the proposed behaviour.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battleObject_spawnLinkedType4Child_80E8EA0). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battleObject_spawnLinkedType4Child_80E8EA0
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The meaning of the -1 terminated list, the stored parameters at 0x60 to 0x68, and what flag 4 signals
   are not shown in the context. No callers are listed.

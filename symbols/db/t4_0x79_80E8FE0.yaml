@@ -19,6 +19,17 @@ evidence:
   detail: The callee descriptions say the first state starts a time freeze on the object in r5 and the last state
     ends it and releases the object's memory. The start and end names agree with each other, which supports a begin,
     hold, end sequence.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6 (battle_lowHPTileTrigger_8010660),
+    0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2 (battleObject_stealChipFromEnemyNavi_8010740),
+    each behind GetBattleEffects bit 8; a single player battle reads its BattleSettings from battleSettingsList0
+    (269, no bit 8), the encounter lists (779, none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has
+    it, reached only by battle_startBattle (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which
+    only battle_startBattle sets) (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle
+    effect bit 8). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x79_80E8FE0
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - sub_80E9000, the middle state, has no description, so what happens during the freeze is unknown. The same question
   about the state index encoding applies as for t4_0x78.

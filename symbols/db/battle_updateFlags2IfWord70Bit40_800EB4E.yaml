@@ -32,6 +32,14 @@ evidence:
   date: '2026-12-22'
   detail: When the bit is set, it stores 0x12 at [r4,#0x11], calls object_setFlag2 with 0x4000, then calls
     object_clearFlag2 with 6.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why battle_updateFlags2IfWord70Bit40_800EB4E). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_updateFlags2IfWord70Bit40_800EB4E
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what the word at +0x70, the byte value 0x12 or these flag bits stand for.
   No caller is known.

@@ -51047,7 +51047,7 @@ static inline call_object_getFrontDirection_result_sub_80F6154 call_object_getFr
 }
 
 typedef struct {
-    u32 r0, r5;
+    u32 r0, r3, r5;
     bool c, v;
 } call_object_checkPanelParameters_result_sub_80F6154;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
@@ -51060,11 +51060,11 @@ static inline call_object_checkPanelParameters_result_sub_80F6154 call_object_ch
     R2 = r2;
     R3 = r3;
     GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_sub_80F6154){R0, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_object_checkPanelParameters_result_sub_80F6154){R0, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
-    u32 r0, r1, r4;
+    u32 r0, r1, r3, r4;
 } call_object_getPanelsExceptCurrentFiltered_result_sub_80F6154;
 /* register form: generated wrapper: object_getPanelsExceptCurrentFiltered has no typed C interface yet */
 static inline call_object_getPanelsExceptCurrentFiltered_result_sub_80F6154
@@ -51074,7 +51074,7 @@ call_object_getPanelsExceptCurrentFiltered_sub_80F6154(u32 r2, u32 r3, u32 r5, u
     R5 = r5;
     R7 = (u32)(uintptr_t)r7;
     GUEST_CALL(object_getPanelsExceptCurrentFiltered);
-    return (call_object_getPanelsExceptCurrentFiltered_result_sub_80F6154){R0, R1, R4};
+    return (call_object_getPanelsExceptCurrentFiltered_result_sub_80F6154){R0, R1, R3, R4};
 }
 
 typedef struct {
@@ -51098,8 +51098,7 @@ typedef struct {
     u32 flag_result; /* value the N and Z flags are taken from */
     u32 cv_a;
     u32 cv_b;
-    bool rolled;  /* a random candidate was picked */
-    u32 quotient; /* of the roll: the BIOS division leaves its size in r3 */
+    u32 spare; /* value for r3: what the last call leaves there */
 } PanelPick_sub_80F6154;
 
 /* Operands a, b for which a + b sets carry = carryOut and overflow = overflowOut. */
@@ -51125,8 +51124,7 @@ static PanelPick_sub_80F6154 panel_pick_sub_80F6154(u32 r0, u32 r1, u32 flag_res
     p.r1 = r1;
     p.entry_r7 = 0;
     p.flag_result = flag_result;
-    p.rolled = false;
-    p.quotient = 0;
+    p.spare = 0;
     carry_overflow_operands_sub_80F6154(carryOut, overflowOut, &p.cv_a, &p.cv_b);
     return p;
 }
@@ -51148,10 +51146,10 @@ static PanelPick_sub_80F6154 choose_panel_sub_80F6154(BattleObject *coords, u32 
         call_object_checkPanelParameters_result_sub_80F6154 check =
             call_object_checkPanelParameters_sub_80F6154(column, row, param2, param3);
 
-        if (check.r0 != 0) {
-            return panel_pick_sub_80F6154(column, row, check.r0, check.c, check.v);
-        }
-        return panel_pick_sub_80F6154(0, row, 0, check.c, check.v);
+        PanelPick_sub_80F6154 ahead =
+            panel_pick_sub_80F6154(check.r0 != 0 ? column : 0, row, check.r0, check.c, check.v);
+        ahead.spare = check.r3;
+        return ahead;
     }
 
     /* Random candidate panel, excluding the current one */
@@ -51160,7 +51158,9 @@ static PanelPick_sub_80F6154 choose_panel_sub_80F6154(BattleObject *coords, u32 
     u32 count = panels.r0;
 
     if (count == 0) {
-        return panel_pick_sub_80F6154(0, panels.r1, 0, false, false);
+        PanelPick_sub_80F6154 none = panel_pick_sub_80F6154(0, panels.r1, 0, false, false);
+        none.spare = panels.r3;
+        return none;
     }
 
     u32 roll = call_GetPositiveSignedRNG_sub_80F6154().r0;
@@ -51170,8 +51170,7 @@ static PanelPick_sub_80F6154 choose_panel_sub_80F6154(BattleObject *coords, u32 
 
     /* Low 3 bits: panel slot. High nibble: second field returned in r1. */
     PanelPick_sub_80F6154 pick = panel_pick_sub_80F6154(entry & 7, entry >> 4, entry & 7, false, false);
-    pick.rolled = true;
-    pick.quotient = quotient; /* never negative: the roll and the count are positive */
+    pick.spare = quotient; /* the BIOS division leaves its size; the roll and the count are positive */
     return pick;
 }
 
@@ -51192,9 +51191,7 @@ Next ai_pickTargetPanel_80F6154(void) {
     PanelPick_sub_80F6154 pick = pick_panel_target_sub_80F6154(G(BattleObject, R0), R5, R2, R3, R7);
     R7 = pick.entry_r7;
     R0 = pick.r0, R1 = pick.r1;
-    if (pick.rolled) {
-        R3 = pick.quotient;
-    }
+    R3 = pick.spare;
     SET_FLAGS_ADD(pick.cv_a, pick.cv_b);
     SET_FLAGS_NZ(pick.flag_result);
     RETURN_TO_CALLER();

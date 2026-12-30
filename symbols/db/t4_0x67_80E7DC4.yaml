@@ -15,6 +15,14 @@ evidence:
     and counters on both sides. The name t4_0x67 does not say this, but the callees match the time-freeze purpose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x67_80E7DC4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: sub_80E7E42; battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x67_80E7DC4
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80E7DE4 does during the freeze, and which attack or chip spawns this object. The t4_0x67 name is a type
   and subtype identifier.

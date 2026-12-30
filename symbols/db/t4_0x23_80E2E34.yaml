@@ -15,6 +15,14 @@ evidence:
     of one dispatcher for different object types or slots.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x23_80E2E34' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_802CCB4 index 2/0x1F/0x21/0x29 (chip
+    family 0x15 subfamilies no chip has); every setter of action 0x15 stores the chip''s own subfamily as AIAttackVars+3
+    (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x23_80E2E34
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - How this variant differs from t4_0x22_80E2CA4, and what sub_80E2E54 does in the middle state.
 sources:

@@ -35,6 +35,14 @@ evidence:
     The context does not show what field 0x24 means.
   refs:
   - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why pet_setCurNaviStatByte24To1_813CF3C). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why pet_setCurNaviStatByte24To1_813CF3C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What field 0x24 holds, whether it is a flag, and what the callee does with r0=0.
 sources:

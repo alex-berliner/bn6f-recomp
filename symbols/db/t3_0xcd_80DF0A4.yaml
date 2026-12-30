@@ -19,6 +19,15 @@ evidence:
   date: '2026-12-09'
   detail: scene_perFrame_paletteGroupRecordInit_8003E98 refers to this function, which suggests it runs once per
     frame. Its own description, about recording a palette count, does not explain why it calls this function.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle object T3 0xCD is spawned only
+    at 0x080DF166 (mov r0, #0xcd; bl object_spawnType3) in label-less code at 0x080DF160 after object_postHitHandle''s
+    pop {pc}; no bl, b, ROM word or ldr reaches 0x080DF160 and every object_spawnType1/3/4 call has a constant r0
+    (tools/rom_refs.py 0x080DF160; docs/reviews/never-run-roots.md, "No static root, entity kinds"). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t3_0xcd_80DF0A4
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The table index is the raw CurState byte, with no shift, so the valid state values seem to be 0, 4 and 8. Confirm
   how CurState is written. The exact game role of each object type is also unknown.

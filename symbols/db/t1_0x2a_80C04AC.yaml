@@ -17,6 +17,14 @@ evidence:
     and teardown life cycle for the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x2a_80C04AC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: object_spawn2A; battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t1_0x2a_80C04AC
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The index is the raw state byte used as a byte offset into 4-byte table entries, so the states are probably stored
   as multiples of 4 (0, 4, 8). This is not confirmed by this code. It is also unknown which object type uses this

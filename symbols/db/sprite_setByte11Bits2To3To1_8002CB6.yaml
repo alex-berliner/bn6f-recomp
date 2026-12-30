@@ -46,6 +46,14 @@ evidence:
     No callers are listed, so the purpose of the field is not shown.
   refs:
   - cport/src/game/sprite.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sprite_setByte11Bits2To3To1_8002CB6). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_setByte11Bits2To3To1_8002CB6
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context shows no callers, and does not show what bits 2 and 3 mean or what the data at the computed
   address is.

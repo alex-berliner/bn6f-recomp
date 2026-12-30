@@ -43,6 +43,14 @@ evidence:
     from sub_80042A6 does not show how this dispatcher is used.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_8103C74+0x24, off_8103C74+0x38; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which
+    no Falzar battle uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why t4_0x8a_80E9C88).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x8a_80E9C88
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show what this object is in game or what spawns it.
 sources:

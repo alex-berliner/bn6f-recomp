@@ -48,6 +48,14 @@ evidence:
   detail: The squared distance reading comes from sub_811020E, which is still only a hypothesis.
   refs:
   - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why dead_811019C). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why dead_811019C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The meaning of flag 0x800, of the value 8 at +8 and of the argument r0 that selects the group of four is not shown.
   No caller is found.

@@ -36,6 +36,17 @@ evidence:
     the name ''object_allocResourcesStepStateFade'' is acceptable.; run wf investigate investigate-20261018-235109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under Comm screens3 sub-state 0x10 or more
+    (off_8129C40+0x10/+0x20/+0x2C; menu_screens3Dispatch, sSubmenu+2 = 0xC-0x1C): every entry to sSubmenu+1 = 8
+    stores +3 = 0 or 4, sub-states 0-0xC of these tables store only 4, 8, 0xC, and +3 = 0x10 with these +2 values
+    is stored only after sub_8132614 by sub_812B708, sub_812BFAC, sub_812C034, screens3_initSceneState (Comm states
+    0x18-0x24, after a made connection) and unreferenced code at 0x0812B4D0 (python3 tools/submenu_state_writes.py
+    battle_initScene_8129248,dispatchBattleState_81292A8,menu_screens3Dispatch,sub_8129F04; docs/reviews/never-run-roots.md,
+    Menu pass w4m). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_allocResourcesStepStateFade
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers are known, so the entity/scene this serves is unidentified
 - what sub_812B218's allocated entries are used for (sprite frames? spawned objects?) is only inferred

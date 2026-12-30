@@ -13,6 +13,15 @@ evidence:
   detail: sub_80042A6 refers to this function, grouping it with the other time-freeze state dispatchers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x55_80E6A90' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: object_spawnType4WithOwnerLink; battle objects of types 1/3/4 are created
+    only by bl object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners
+    are unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x55_80E6A90
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The purpose of sub_80E6AB0 is unknown. The state-to-entry mapping is also unclear because the table index is not
   scaled by 4.

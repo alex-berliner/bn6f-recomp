@@ -15,6 +15,14 @@ evidence:
   detail: No callers are listed in the context, so the role in the game flow cannot be confirmed from neighbours.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_ConfigStatusREQ' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why STWI_send_ConfigStatusREQ). A single player of the Falzar version cannot run it, so it is left out of
+    the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why STWI_send_ConfigStatusREQ
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are known, so when this request is issued during the link setup is unknown. The meaning of code 0x15
   is not confirmed.

@@ -36,6 +36,14 @@ evidence:
   date: '2026-12-22'
   detail: No callers or referrers are known, so the code does not show why a quad slot result is used
     as a key item index, or what the copy of r2 in r4 is for.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why keyItem_checkFromQuadSlotResult_803D170). A single player of the Falzar version cannot run it, so it is
+    left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why keyItem_checkFromQuadSlotResult_803D170
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers were found. It is not shown whether either callee reads r4, or what the value returned by
   the slot scan stands for as a key item index.

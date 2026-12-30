@@ -39,6 +39,13 @@ evidence:
     distance to r5's panel. The readable C says coverage-exclude.tsv marks the function unused.
   refs:
   - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: dead_811019C
+    (tools/verify/coverage_exclude.py --why battle_squaredDistanceToPoint_811020E). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_squaredDistanceToPoint_811020E
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The function does not show what the two words at r3 are or what unit they use.
 sources:

@@ -57,6 +57,14 @@ evidence:
     palette values, sets priority 2 and calls sub_811C620 with the same index for the position.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sprite_initLanOrMegaManInStructEntry_811C554). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_initLanOrMegaManInStructEntry_811C554
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No caller was found. The context does not show what the value 0x23 means in the entry's first byte.
 sources:

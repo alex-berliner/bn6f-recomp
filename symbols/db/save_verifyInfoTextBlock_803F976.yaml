@@ -45,6 +45,14 @@ evidence:
   date: '2026-12-22'
   detail: A match sets EVENT_172E and returns 0. Either mismatch clears it and returns 1. That sub_814D8F0 loads
     the block from save memory is inferred from its arguments, since its body is not shown.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why save_verifyInfoTextBlock_803F976). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why save_verifyInfoTextBlock_803F976
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show what reads EVENT_172E. No caller of this function was found.
 sources:

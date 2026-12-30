@@ -20,6 +20,15 @@ evidence:
   date: '2026-12-09'
   detail: The callee spawnGuardianObject is described as spawning a guardian kind object and registering it at a
     given panel with an inherited alliance, which matches this use.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle entity kind 9 (Guardian, off_80073A0+0x24)
+    is only in list-1 records 84, 85, 180, 181; list 1 is reached only through battle_startBattle (link) and battleSettings_802D2B2
+    behind battle effect 0x400 (link); no list-0 or encounter record holds it (python3 tools/battle_entity_kinds.py;
+    docs/reviews/never-run-roots.md, "No static root, entity kinds" and "Battle effect bit 8"). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why spawnGuardian_800751C
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The meaning of the r4 value of 1 and the 0xc8 value passed in r6 is not known from the context.
 sources:

@@ -30,6 +30,14 @@ evidence:
     the byte before strb. The context lists 0 callers and referrers.
   refs:
   - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why anticheat_modCardsSet_8007004). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why anticheat_modCardsSet_8007004
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The code does not show what the data is, apart from the mod cards wording in the existing label. It also does
   not show whether toolkit +0x8C is the same field as oToolkit_Unk2005038_Ptr.

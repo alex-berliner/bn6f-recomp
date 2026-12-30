@@ -26,6 +26,14 @@ evidence:
   date: '2026-12-15'
   detail: Only when the decremented value reaches zero does the code call chatbox_8040818, whose callee
     summary says it hides the chatbox. This matches the proposed countdown-then-hide behaviour.
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why submenu_tickChatboxHideTimer_812D814). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why submenu_tickChatboxHideTimer_812D814
+  result: 'UNUSED: no live referrer'
 open_questions:
 - Which code sets the timer at offset 0x6c, and how long the chatbox stays visible before it is hidden.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

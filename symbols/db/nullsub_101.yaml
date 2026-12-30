@@ -36,6 +36,14 @@ evidence:
     says it is marked unreachable.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: T3 object 0x2C/0x2D or T4 object 5/0x4C/0x8D/0x8F,
+    which no spawn site creates (every object_spawnType3/4 call has a constant id, none of these) (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why nullsub_101
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show how the referrer uses it or what it was meant to do.
 sources:

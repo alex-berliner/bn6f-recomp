@@ -42,6 +42,13 @@ evidence:
     The C file marks the code as unused.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: battle_spawnType3Obj35ThreePanelsAhead_80CAB44
+    (tools/verify/coverage_exclude.py --why battle_spawnType3Obj35FromParent_80CAB28). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_spawnType3Obj35FromParent_80CAB28
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What type 0x35 is and what the value in r6 means.
 sources:

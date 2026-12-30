@@ -21,6 +21,15 @@ evidence:
   date: '2026-12-09'
   detail: The callee names show that state 1 is the clone update and state 2 releases the object's memory. object_updateSprite
     advances the animation, so the sprite is ticked every frame after the state logic runs.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: object_spawnChildOfEntity; battle objects of types 1/3/4 are created only
+    by bl object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners
+    are unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t4_0x3e_80E4CB8
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80E4CDC does, since state 0 depends on it. The assembly has no bounds check on CurState, so the behaviour
   for states 3 and above is unknown.

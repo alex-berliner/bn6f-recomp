@@ -34,6 +34,17 @@ evidence:
     subsystem 0x18, save callback state 8 and the wireless Comm session).
   reproduce: python3 tools/rom_refs.py 0x08129DC4 0x0813D8D0
   result: link; docs/reviews/never-run-roots.md "Menu pass w5m"
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): wireless: called only by rfu_connectionStateUpdate
+    and sub_8148234, RFU library state machines whose outside callers are all link (main subsystem 0x18, save callback
+    state 8, the wireless Comm session, the unreferenced sub_8131F20) (python3 tools/rom_refs.py 0x0813D8D0 0x081475D4
+    0x08148234 0x08148214 0x08148224; docs/reviews/never-run-roots.md, "Menu pass w5m"); wireless-only: the RFU
+    state machines'' outside callers are the wireless session, the wireless lobby, subsystem 0x18 and the unreferenced
+    sub_8131F20; no path from run code or the cable link sessions avoids the wireless gates (python3 tools/wireless_reach.py).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why rfu_setFlag10h
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what bit 0x10 specifically means to the wireless partner (e.g. disconnect request vs. busy) — needs
   the peer-side handler or protocol docs

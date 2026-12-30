@@ -32,6 +32,14 @@ evidence:
     A cleaner name follows the allowed prefixes - ''copy'' or ''init'' would fit a write+verify save routine.; run
     wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why copy_saveWriteVerify3). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why copy_saveWriteVerify3
+  result: 'UNUSED: no live referrer'
 open_questions:
 - sub_814D9C4 is unverified as a compare/verify routine — its body would confirm
 - argument order (which of r0/r1 is source vs Game Pak destination) inferred from libSave_CopyToGamePak only

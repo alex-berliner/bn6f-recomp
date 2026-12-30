@@ -36,6 +36,16 @@ evidence:
     used for.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle entity kinds 4-7 (off_80073A0+0x10..0x1C):
+    SpawnBattleObjectUsingBattleEntityConfig_8007368, the table''s one reader, walks only eBattleState.BattleSettings->EnemySetupArrPtr,
+    and no list-0, list-1 or encounter record''s entity list holds kind 4-7 (all in ROM); the T3 0x9C chain and
+    battle_endBattleForAlliance hang only on kind 7 (python3 tools/battle_entity_kinds.py; tools/battle_effect8_sources.py
+    for the record sets; docs/reviews/never-run-roots.md, "No static root, entity kinds"). A single player of the
+    Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why nullsub_97
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The context does not show how object_updateFrame uses the reference, or what the routine was meant for.
 sources:

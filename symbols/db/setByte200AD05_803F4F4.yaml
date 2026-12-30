@@ -40,6 +40,14 @@ evidence:
   detail: No callers or callees are shown, so the role of the byte is not known.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why setByte200AD05_803F4F4). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why setByte200AD05_803F4F4
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The purpose of the byte at 0x200AD05 is not shown. No callers were found.
 sources:

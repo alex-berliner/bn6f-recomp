@@ -38,6 +38,14 @@ evidence:
     unused. The meaning of the stored fields is not shown.
   refs:
   - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why object_setFields1CAnd2CWithFlag2_800F6AC). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_setFields1CAnd2CWithFlag2_800F6AC
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What the stored fields and the flag bits 0x400 and 0x800 are for.
 sources:

@@ -28,6 +28,14 @@ evidence:
     or referrers were found. The C comment says it is marked unused in coverage-exclude.tsv.'
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why GetNaviStatsByte_8013718). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why GetNaviStatsByte_8013718
+  result: 'UNUSED: no live referrer'
 open_questions:
 - With no callers, the context does not show which offsets r1 takes or what entries 0 and 1 stand for.
 sources:

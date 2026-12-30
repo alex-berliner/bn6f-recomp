@@ -35,6 +35,7 @@ Regenerate: tools/verify/coverage_exclude.py --write && tools/verify/coverage_ex
 """
 import argparse
 import bisect
+import datetime as dt
 import os
 import re
 import struct
@@ -290,8 +291,7 @@ def target_files_of(r: Rom):
     return file_of
 
 
-EVIDENCE_TAG = "Coverage exclusion (symbols/coverage-exclude.tsv): "
-DATE = "2026-12-05"
+DATE = dt.date.today().isoformat()
 
 
 def add_symdb_evidence() -> None:

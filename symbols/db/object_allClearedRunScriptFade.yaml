@@ -29,6 +29,17 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08129E7C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under Comm screens3 sub-state 0x10 or more
+    (off_8129C40+0x24; menu_screens3Dispatch, sSubmenu+2 = 0xC-0x1C): every entry to sSubmenu+1 = 8 stores +3 =
+    0 or 4, sub-states 0-0xC of these tables store only 4, 8, 0xC, and +3 = 0x10 with these +2 values is stored
+    only after sub_8132614 by sub_812B708, sub_812BFAC, sub_812C034, screens3_initSceneState (Comm states 0x18-0x24,
+    after a made connection) and unreferenced code at 0x0812B4D0 (python3 tools/submenu_state_writes.py battle_initScene_8129248,dispatchBattleState_81292A8,menu_screens3Dispatch,sub_8129F04;
+    docs/reviews/never-run-roots.md, Menu pass w4m). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_allClearedRunScriptFade
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - meaning of the object flag at +7 and of bit31 in the stored pointers
 - what r5 struct is exactly and where the 0x20 count is set

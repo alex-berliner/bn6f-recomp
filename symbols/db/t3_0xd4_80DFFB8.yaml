@@ -20,6 +20,14 @@ evidence:
     direct call, so the caller evidence is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xd4_80DFFB8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_80EDD54 index 1 (action 0x38 tier
+    1); the AirSpin chips are subfamily 0, and tier 1 is stored only by the excluded battle_setupAiAttackVars (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why t3_0xd4_80DFFB8
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What object type this is (the t3 and 0xd4 in the name are only address-based), and what sub_80DFFDC does. The
   caller relationship is not clear.

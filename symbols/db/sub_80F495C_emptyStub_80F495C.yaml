@@ -40,6 +40,14 @@ evidence:
   detail: No callers or referrers were found and there are no callees, so nothing shows any further role.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-30'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py
+    --why sub_80F495C_emptyStub_80F495C). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/verify/coverage_exclude.py --why sub_80F495C_emptyStub_80F495C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The context does not show why the stub exists or what the second push and pop pair is for.
 sources:

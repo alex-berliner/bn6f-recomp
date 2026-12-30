@@ -551,3 +551,28 @@ Suite: `tools/verify/suite.sh -j 3 --routes scn_u1_ending,scn_u1_script,scn_u1_g
 cport/build/bn6f_lifted.gba`: 0 of 6 failed, 0 mismatches.
 
 Last updated: 2026-12-30 09:00 EST
+
+## Unrun code, second round: text commands, map objects, menus (scn_u2_, 2026-12-30)
+
+"new" counts live functions that no route, session or scn_u1_ scenario entered (2,051 before), in this order.
+
+| scenario | kind | what | state | new |
+|---|---|---|---|---|
+| scn_u2_text | script | a text archive in unused RAM with the text commands no route runs | synthetic | 61 |
+| scn_u2_objects | script | 23 kinds of map object spawned and freed, the action list of object 8, player commands | synthetic | 59 |
+| scn_u2_navi | script | Navi Link entries, three fullscreen backgrounds, the free camera, functions of four cutscenes called as those call them | synthetic | 34 |
+| scn_u2_soul | menu | Underground: the last soul weapon chosen where the speedrun uses the first; the attack fails and the ghost strikes back | real play, input only | 14 |
+| scn_u2_name | menu | the folder list's CHG NAME screen: empty name refused, letters, OK, End | real play, input only | 25 |
+| scn_u2_library | story | the library's fifth page, with the flags of the secret chips 0xE3 to 0xF1 | a finished save | 7 |
+
+Together 200. Kind `script` may now also poke eChatbox.TextParam1 (0x02009D1C); scn_u2_text needs it for two commands.
+In scn_u2_library the original itself shows empty lists and counts of 0 from the fifth page on; the port does the same.
+
+Cannot be tested: text commands 0xFA 0x02, 0xFA 0x0D and 0xFE 0x0E never advance the script pointer, so the interpreter loops.
+ts_start_map (0xFB 0x0B) ends in the empty entry 0x40 of main_subsystemJumpTable: the original hangs at frame 61415, so
+scn_u2_text stops at 61412. Dropped with 0 new: map objects 0x17 and 0x1B; map object 0x0D crashes the original with parameter 0.
+
+Suite: `tools/verify/suite.sh -j 3 --routes scn_u2_text,scn_u2_objects,scn_u2_navi,scn_u2_soul,scn_u2_name,scn_u2_library
+cport/build/bn6f_lifted.gba`: 0 of 6 failed, 0 mismatches.
+
+Last updated: 2026-12-30 10:43 EST
