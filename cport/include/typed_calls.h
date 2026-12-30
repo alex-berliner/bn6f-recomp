@@ -16026,4 +16026,816 @@ typedef struct {
 /* ow_releaseMapObject */
 typedef struct { u32 status, detail1, detail2, detail3; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_releaseMapObject;
 
+/* addMail_802f238 */
+typedef struct {
+    u32 shift_index; /* shift source index after the loop, or the mail id base if nothing moved */
+    u32 last_value;  /* last entry moved, or the companion flag's byte address if nothing moved */
+} AddMailResult;
+
+/* aiAttack_initColonelVarsAndTarget_810168C */
+typedef struct {
+    u32 actionResult;         /* what entering the attack action returns */
+    AIAttackVars *paramsSlot; /* what loading the attack parameters returns */
+} ColonelAttackSetup;
+
+/* aiAttack_stepMoveToTargetPanel_810CB78 */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} LeftoverRegs;
+
+/* aiAttack_tickAnimAndExitState_8112EC4 */
+typedef struct {
+    ExitAttackResult exit_state; /* its first member carries the animation status when the attack goes on */
+    u32 anim_attributes;
+} AttackTickResult_aiAttack_tickAnimAndExitState_8112EC4;
+
+/* ai_aimRowTargetStartAttack */
+typedef struct {
+    u32 r1, r3;
+} AimRowTargetResult;
+
+/* ai_attackStepChooseFrontPanel */
+typedef struct {
+    u32 r1;
+    u32 r5;
+} ai_panel_result;
+
+/* ai_attackStepOntoPanel */
+typedef struct {
+    AttackStepResult_ai_attackStepOntoPanel step;
+    u32 keepSpriteMask;
+    ObjectSprite *frameSprite;
+} AttackStepOutcome_ai_attackStepOntoPanel;
+
+/* ai_bossInitAttack0 */
+typedef struct {
+    u32 attackSlotValue; /* attack slot value left by starting attack 0 (cleared) */
+    u32 attackVarsAddr;  /* address of the attack vars in the boss's AI data */
+} BossInitAttack0Result;
+
+/* ai_bossInitAttackVarsSlot4_8100580 */
+typedef struct {
+    u32 attackSlotValue;   /* slot value used when the attack action was set */
+    u32 attackVarsAddress; /* address of the object's attack vars */
+} BossSlot4AttackInit;
+
+/* ai_chargeShotAttackStep */
+typedef struct {
+    u32 r1;
+    u32 r4;
+} charge_step_result;
+
+/* ai_checkActorNearbyOrTimeoutScript */
+typedef struct {
+    u32 value; /* the search's sum, the timeout count, or 0 after moving on */
+} ScriptCheckResult;
+
+/* ai_dashAttackInit */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} DashAttackInitResult;
+
+/* ai_decideAttackPattern */
+typedef struct {
+    u32 savedValue;
+    u32 stateAddress;
+} BossAttackChoice;
+
+/* ai_initAttackVarsAndSetAttack0B_80F4AFE */
+typedef struct {
+    u32 setAttackResult;      /* what starting the attack returned */
+    AIAttackVars *damageVars; /* attack vars the damage was loaded into */
+} InitAiAttackResult;
+
+/* ai_initBeastOutAttack */
+typedef struct {
+    BattleObject *actor; /* acting object after the chip attempt */
+    u32 keptMask;        /* bits of the second result left as the last call made them */
+    u32 chipLeftover;    /* second result of the chip attempt, when it started an attack */
+} BeastOutSetup;
+
+/* ai_initColonelAttack */
+typedef struct {
+    u32 set_attack_value;        /* what starting the action returned */
+    AIAttackVars *loaded_params; /* what loading the attack parameters returned */
+} ColonelAttackInitResult;
+
+/* ai_initColonelPanelAttack */
+typedef struct {
+    u32 attack_result_ai_initColonelPanelAttack; /* what starting the attack action returns */
+    AIAttackVars *attack_params;                 /* what loading the attack parameters returns */
+} ColonelPanelInitResult;
+
+/* ai_killrEyeStep */
+typedef struct {
+    u32 detail;
+    u32 flag_lhs;
+} KillrEyeStepOutcome;
+
+/* ai_pickAttackChip */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2_mask;   /* all ones: r2 = CHIP_ID_READY_CHK; zero: r2 keeps the callee's value */
+    u32 flags_lhs; /* N, Z, C, V are those of CMP(flags_lhs, flags_rhs) */
+    u32 flags_rhs;
+} PickResult;
+
+/* ai_pickRandomMatchingPanels */
+typedef struct {
+    u32 object;
+    AIAttackVars *ai_vars;
+} PanelPickResult_ai_pickRandomMatchingPanels;
+
+/* ai_pickRandomPanelTarget */
+typedef struct {
+    u32 x;
+    u32 y;
+} PanelTarget_ai_pickRandomPanelTarget;
+
+/* ai_prepareTargetedAttack */
+struct ai_attack_prep_result {
+    u32 r1, r5, r8, r9, r10, r11, r12;
+};
+
+/* ai_stepPanelAttack */
+typedef struct {
+    u32 r1, r5;
+    u32 r4, r6, r7;
+} PanelAttackResult;
+
+/* ai_tryUseSelectedChip */
+typedef struct {
+    u32 used;                    /* 1 if the selected chip was used, else 0 */
+    u32 chip_stat_or_min_frames; /* the chosen chip's stat, or the frame threshold if too early */
+    u32 has_chip;                /* 0 when no chip is selected */
+} ChipUseResult;
+
+/* battleObject_handleDestroyByInvincibility_80D44D2 */
+typedef struct {
+    u32 object;       /* r5 */
+    u32 presentParam; /* r8 */
+} DestroyResult;
+
+/* battleObject_initElement_80C96C8 */
+typedef struct {
+    u32 r5, r8, r9, r10, r11, r12;
+} sub_80C96C8_result;
+
+/* battleObject_initLaunchToTargetPanel_80DBF04 */
+typedef struct {
+    u32 r0;       /* value left in r0 */
+    u32 nz_value; /* value whose N/Z flags match the ones left behind */
+    u32 r7;       /* value left in r7 */
+} InitResult_sub_80DBF04;
+
+/* battleObject_initMovingAttackOnPanel_80D9870 */
+typedef struct {
+    u32 r0;
+    u32 cmp_a;
+    u32 cmp_b;
+} MovingAttackInitResult;
+
+/* battleObject_initSpawnAndLaunch_80CF3DC */
+typedef struct {
+    u32 r0;
+    u32 r7;
+    u32 nzValue; /* a value whose N/Z flags match the ones the original leaves */
+} SpawnInitResult_sub_80CF3DC;
+
+/* battleObject_initSpriteAndCollision_8011504 */
+typedef struct {
+    u32 created;              /* 1 if the object got its collision data, else 0 */
+    CollisionAlloc collision; /* the allocation, with the value the last step leaves behind for the caller */
+} SpriteCollisionInit;
+
+/* battleObject_pickRandomOtherPanel_80CF332 */
+typedef struct {
+    u32 x; /* panel column, or 0 if no panel qualified */
+    u32 y; /* panel row, or 0 if no panel qualified */
+} PickedPanel_sub_80CF332;
+
+/* battleObject_pickRandomPanelTarget_80E8C44 */
+typedef struct {
+    u32 column;
+    u32 row;
+    u32 packedPanel;
+    u32 quotientOrExcluded;
+} PanelPickRegs;
+
+/* battleObject_releaseChipSlotsIfReady_812996C */
+typedef struct {
+    u32 r4, r5, r6;
+} TableWalkResult;
+
+/* battleObject_runCollisionGatedAction_80D0868 */
+typedef struct {
+    u32 r0;
+    u32 r2;
+    u32 nzValue;
+    u32 addA;
+    u32 addB;
+} UpdateResult;
+
+/* battleObject_runSubmenuInputHandler_81337E8 */
+typedef struct {
+    u32 r5, r8, r9, r12;
+} submenu_tick_result;
+
+/* battleObject_spawnChildInheritingPanel_80E07E0 */
+typedef struct {
+    u32 object;  /* spawned object, or 0 if none was made */
+    u32 element; /* element given to the spawn */
+} SpawnResult;
+
+/* battleObject_spawnLinkedPanelChild_80E5F78 */
+typedef struct {
+    u32 object;  /* the spawned object, or 0 if the spawn failed */
+    u32 element; /* the child's element, handed back to the caller */
+} SpawnChildResult_sub_80E5F78;
+
+/* battleObject_tryStartChipAttack_8112600 */
+typedef struct {
+    u32 started;                 /* 1 = attack started, 0 = not started */
+    u32 chip_stat_or_min_frames; /* the chosen chip's stat, or the frame gate when it is too early */
+    u32 hasChip;                 /* 0 = no chip selected for use */
+} ChipAttackResult_battleObject_tryStartChipAttack_8112600;
+
+/* battleObject_updateCollisionPerFrame_80C8100 */
+typedef struct {
+    u32 object; /* r5 */
+    u32 arg8;   /* r8 */
+} CollisionStepResult;
+
+/* battle_ai_pickWeakestEnemy_810A1B4 */
+typedef struct {
+    BattleObject *best; /* chosen enemy, or NULL if none is weak enough */
+    u32 threshold;      /* HP of the chosen enemy, or the starting value if none was chosen */
+} EnemyPick;
+
+/* battle_ai_setupAttackOnTargetPanel_810CF4A */
+typedef struct {
+    u32 result;   /* 1 if the chip was set up against the target panel, else 0 */
+    u32 detail;   /* the limit that refused the chip, else what the lookup left */
+    u32 has_chip; /* the lookup's selected-chip indicator */
+} TargetPanelAttackSetup;
+
+/* battle_attackChooseAndReservePanel_810D280 */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} attack_result;
+
+/* battle_customScreenChipUseAnimStep */
+typedef struct {
+    S20364C0 *screen; /* custom screen object the step ended with */
+    u32 record_word2; /* words of the queued graphics record */
+    u32 record_word3;
+    u32 keep_words; /* all ones when no graphics record was queued */
+} ChipUseAnimResult;
+
+/* battle_getObjectPanelXY */
+typedef struct {
+    u8 x;
+    u8 y;
+} PanelXY;
+
+/* battle_initBeastOutAttack_8112E34 */
+typedef struct {
+    u32 kept_first;
+    u32 actor;
+} BeastOutAttackRegs;
+
+/* battle_initFadeToBattleResult_80094DA */
+typedef struct {
+    u32 data_address; /* fade parameters or object memory entry; else the incoming value */
+    u32 slot;         /* fade slot offset or active object bitfield entry */
+} FadeToResultLeftovers;
+
+/* battle_initFlyToPanelAttack */
+typedef struct {
+    u32 r0;
+    u32 flag_value;
+} FlyToPanelInitResult;
+
+/* battle_objectDispatchByType_802BEB4 */
+typedef struct {
+    u32 menuAddress;
+    u32 animState;
+} MenuDispatchResult;
+
+/* battle_objectStepCollision */
+typedef struct {
+    u32 r0;      /* r0 on return */
+    u32 r7;      /* r7 on return */
+    u32 nzValue; /* value whose N/Z flags match the ones left on return */
+} CollisionStepResult_battle_objectStepCollision;
+
+/* battle_pickRandomPanelIgnoringColumn */
+typedef struct {
+    u32 column;
+    u32 row;
+} PanelPick_battle_pickRandomPanelIgnoringColumn;
+
+/* battle_pickRandomRegionPanel */
+typedef struct {
+    u32 panel_x, panel_y;
+} PickedPanel_battle_pickRandomRegionPanel;
+
+/* battle_runBattleIntroSpawnStep_80091F0 */
+typedef struct {
+    u32 r4;
+    u32 r6;
+    u32 r7;
+} IntroPreservedRegs;
+
+/* battle_runFadeFrame */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} BattleFadeState;
+
+/* battle_scanObjectPanelPattern */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} ScanPanelResult;
+
+/* battle_slideToOwnPanelSetup */
+typedef struct {
+    u32 division_remainder;
+    u32 panel_width;
+    u32 division_magnitude;
+} SlideSetup;
+
+/* battle_spawnChipAttackObjectKind5D */
+typedef struct {
+    u32 object; /* spawned object, or 0 */
+    u32 element;
+} SpawnChipResult;
+
+/* battle_spawnKindEffect40AtObjectPos */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u16 Counter;
+    u8 pad_04[4];
+    u16 PosX;
+    u16 PosY;
+} KindEffectSpawner;
+
+/* battle_spawnKindEffect40AtObjectPos */
+typedef struct {
+    u32 extraCoord; /* extra argument: the Y position when swapped, else 0 */
+    KindEffectResult dispatch;
+} SpawnedKindEffect;
+
+/* battle_spawnObj5bWithChipFields */
+typedef struct {
+    u32 object; /* spawned object, 0 if none was free */
+    u32 element;
+    BattleObject *owner; /* the spawned object's related object */
+} SpawnObj5bResult;
+
+/* battle_spawnObject59 */
+typedef struct {
+    u32 object; /* the spawned object, or 0 if none could be spawned */
+    u32 element;
+    u32 parent;
+} SpawnObject59Result;
+
+/* battle_spawnType4LinkedCopy_80E7008 */
+typedef struct {
+    u32 object; /* new object, or 0 if none could be spawned */
+    u32 element;
+    u32 parent; /* the caller's object, restored after the spawn */
+} LinkedCopySpawn;
+
+/* battle_spawnType4Object27WithParent_80E3242 */
+typedef struct {
+    BattleObject *object; /* the spawned object, or NULL if none could be spawned */
+    u32 element;
+    BattleObject *parent;
+} SpawnedChild;
+
+/* battle_startAiAttackA */
+typedef struct {
+    u32 set_attack_result;     /* result of entering the attack action */
+    AIAttackVars *damage_vars; /* attack vars returned by the damage load */
+} StartAiAttackResult;
+
+/* battle_startFadeWhenChatFlag80Clear_8007F14 */
+typedef struct {
+    bool carry;
+    bool overflow;
+} ChatFadeConditions;
+
+/* battle_startSlideToChosenPanel_810C544 */
+typedef struct {
+    bool write_r1; /* true: the original leaves r1 = dx on this path */
+    u32 r1;
+} AttackStepResult_battle_startSlideToChosenPanel_810C544;
+
+/* battle_stateDispatchKind0ThenWaitCrossNet_8009DC8 */
+typedef struct {
+    KindEffectResult effect; /* what the kind-effect dispatch leaves behind */
+    u32 carriedValue;        /* takes the dispatch's last argument when the dispatch runs */
+} SubPhaseStepResult;
+
+/* battle_state_tick_811EE98 */
+typedef struct {
+    const Rec_sub_811F0C8_impl_table *table;
+} CursorTablePointer;
+
+/* battle_tickStepTimerAndExitAttack_810D466 */
+typedef struct {
+    u32 exit_value; /* left by ending the attack (the AI data pointer or a flag-clearing leftover) */
+    u32 ai_data;    /* the AI data pointer, when ending the attack provides it */
+} AttackTimerExitOutputs;
+
+/* battle_tryStartChipAttack_810BDC4 */
+typedef struct {
+    u32 started;
+    u32 chip_stat_or_min_frames;
+} chip_attack_result;
+
+/* battle_type23ObjectInit_80BE7BC */
+typedef struct {
+    u32 r2, r3, r4;
+    BattleObject *r5;
+    u32 r6, r7, r8, r9, r11, r12;
+} ActionRegs;
+
+/* battle_type23ObjectInit_80BE7BC */
+typedef struct {
+    u32 r4, r6, r7;
+} SavedRegs_sub_80BE7BC;
+
+/* battle_useSelectedChipIfReady_810A6F4 */
+typedef struct {
+    u32 used;           /* 1 if the chip was used, else 0 */
+    u32 selection_info; /* second value of the chip selection, or the frame threshold if too early */
+    u32 has_chip;       /* the selection's "a chip is selected" value */
+} UseChipResultView;
+
+/* bg_call3005EbaFixedArgs_8029D80 */
+typedef struct {
+    u32 r2;
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} probe_result;
+
+/* chatbox_8040D5C */
+typedef struct {
+    u32 tile; /* Digit plus one, or zero for a blank. */
+    u32 remainder;
+    u32 started;
+} ChatDigitStep;
+
+/* chatbox_80423DC */
+typedef struct {
+    u8 pad_00[2];
+    u8 amount_index;
+    Rec_chatbox_give_zenny_amount_addr amounts[];
+} GiveZennyScript;
+
+/* chatbox_80423DC */
+typedef struct {
+    u32 next_script;         /* script position just past the awarded amount */
+    GiveZennyResult deposit; /* what adding the Zenny left behind */
+} ChatboxGiveZennyResult;
+
+/* chatbox_8042F10 */
+typedef struct {
+    u32 found;   /* r0: 0 when the id is in the table, 1 otherwise */
+    u32 last;    /* r1: last table word read (0 at the terminator, the id on a match) */
+    u32 text_id; /* r3: id computed from the chatbox's first text parameter */
+} ChatboxTableLookup;
+
+/* chatbox_stepContextScript_8047028 */
+typedef struct {
+    u8 textSpeed; /* 0x00 */
+    u8 pad_01[0x11];
+    u16 repeatFlag; /* 0x12: nonzero selects the repeat dialogue */
+    u8 pad_14[0x10];
+    u16 *textArchive; /* 0x24 */
+} ShopMenuRecord;
+
+/* chipSelect_selectedSlotChipHasAttr20_802A394 */
+typedef struct {
+    u32 hasAttr20;
+    u32 chipTableStride; /* left by the chip data lookup, else the value passed in */
+} SelectedChipAttrCheck;
+
+/* e_dispatchStateHandler */
+typedef struct {
+    u32 value; /* what the dispatcher returns */
+    u32 state; /* state offset after the handler ran */
+} DispatchResult_e_dispatchStateHandler;
+
+/* folderEdit_step_813388C */
+typedef struct {
+    SubMenu *menu;     /* the submenu object, as the B-press handler leaves it */
+    u32 list_last_row; /* bottom visible row from the list cursor handler */
+    u32 list_wrap;     /* wrap mode from the list cursor handler */
+} FolderEditStepResult;
+
+/* initPetSelectScreen_811EF28 */
+typedef struct {
+    u8 State;
+    u8 pad_01[0xF];
+    u16 BgColumn; /* tile column the PET background is drawn at */
+} PetSelectScreen;
+
+/* link_checkRecordStage4_803E34C */
+typedef struct {
+    u32 status;
+    u32 columns_left;
+    u32 row_step_or_mask; /* row distance, or the flag mask when the flag row fails */
+} RecordCheck;
+
+/* link_checkTwoRecordsForState8_812DF00 */
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+    u32 flagLeft, flagRight;
+} LinkWaitResult_sub_812DF00;
+
+/* link_runModeHandlerAndFadeStep_812DD2C */
+typedef struct {
+    u32 r2;
+    u32 r4;
+    u32 r5;
+    u32 r6;
+} FadeExit;
+
+/* link_stateMachineRunStep_8144250 */
+typedef struct {
+    u32 status; /* packed link status word */
+    u32 r3;     /* status bit 8, left in r3 */
+    u32 r12;    /* status bit 20, left in r12 */
+} LinkStepResult_link_stateMachineRunStep_8144250;
+
+/* link_stepCheckTwoRecords812C708 */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 cmpLhs, cmpRhs;
+    u32 nzValue;
+} LinkStepResult_link_stepCheckTwoRecords812C708;
+
+/* m4a_plyNote_applyPitchAndVolume_814F2F0 */
+typedef struct {
+    u32 pitch_or_flags;
+    u32 flags;
+    u32 carry; /* 0 or 1; the adapter sets C from it with CMP(carry, 1) */
+} NoteUpdate;
+
+/* megamanChargeShotBPwrAtk_init_8011A26 */
+typedef struct {
+    u32 r0;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} ChargeShotInit;
+
+/* navicust_checkPiecePlacement */
+typedef struct {
+    u32 r6;
+    u32 r7;
+} PlacementRegs;
+
+/* network_advanceScriptAfterFade */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 pad_02[0x12];
+    u8 unk_14;
+} NetworkScriptState;
+
+/* npc_eventShowDialogState24 */
+typedef struct {
+    DialogFlags flags;          /* C and V from the fade handling; clear if the script ran */
+    ScreenFadeResult fade_left; /* what the fade handling leaves behind */
+    u32 script_mask;            /* all ones if the script ran (its leftovers stand), else 0 */
+} DialogStateResult;
+
+/* object_computeAndQueueOamEntry_811FA98 */
+typedef struct {
+    u32 attr01;
+    u32 layer;
+    u32 order;
+} ScaledOamEntry;
+
+/* object_findNearestFrontPanelTarget */
+typedef struct {
+    u32 x;
+    u32 y;
+} FrontTargetPanel;
+
+/* object_netScriptTriggerStep */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} NetScriptTriggerObject;
+
+/* object_spawnBattleChip */
+typedef struct {
+    u32 object; /* spawned chip object, 0 if no slot was free */
+    u32 element;
+} SpawnedBattleChip;
+
+/* object_startFrontLunge */
+typedef struct {
+    u32 distance; /* lunge distance in 16.16 pixels */
+    u32 frames;   /* distance / speed */
+} FrontLunge;
+
+/* object_updateCollisionPanels_300777C */
+typedef struct {
+    u32 object;             /* r0 and r8 on exit: the collision data pointer */
+    u32 r4, r5, r6, r7;     /* restored to their entry values (pop on exit) */
+    u32 flag_lhs, flag_rhs; /* operands of the final compare */
+} CollisionUpdateExit;
+
+/* object_waitForExtrasClearThenClearPtrAndDestroy */
+typedef struct {
+    u32 value; /* last value computed */
+    bool carry;
+    bool overflow;
+} ExtrasClearResult;
+
+/* ow_syncJackInPairTableIfByteIs7_803CB78 */
+typedef struct {
+    bool carry;
+    bool overflow;
+} JackInSyncFlags;
+
+/* pet_updateNaviSelectScreen_811EDB4 */
+typedef struct {
+    u8 State;
+    u8 unk_01;
+    u8 pad_02[1];
+    u8 SavedCursor; /* entry to return to from the bottom entry */
+    u8 Cursor;
+    u8 pad_05[1];
+    u8 unk_06;
+    u8 unk_07;
+    u8 pad_08[1];
+    u8 InputDelay; /* frames left before input is read again */
+    u8 pad_0A[3];
+    u8 Leaving;
+} PetNaviSelectState;
+
+/* rfu_checkLinkReadyOrSetState4C_80496B4 */
+typedef struct {
+    u32 r0;
+    u32 r4, r5, r6;
+    Rec_read_u16_le_at_offset_0B_base *r7;
+} conn_step_result;
+
+/* rfu_confirmLinkPlayerChoice_8049360 */
+typedef struct {
+    u32 r2, r3, r4;
+    Rec_NetRegs_r5 *r5;
+    u32 r6;
+    Rec_read_u16_le_at_offset_0B_base *r7;
+    u32 r8, r9, r11, r12;
+} NetRegs;
+
+/* rfu_idMatchAdvanceState */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} SavedRegs_rfu_idMatchAdvanceState;
+
+/* rfu_initLinkSessionAndStartFade_804918A */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 pad_02[0xEE];
+    u8 PeerString[8]; /* source of the peer string */
+    u8 pad_F8[8];
+    u8 PeerValues[11]; /* source bytes stored together with the halfword */
+} LinkSessionRecord;
+
+/* rfu_initLinkSessionStep_804952C */
+typedef struct {
+    u32 r2, r3, r4;
+    Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_804952C_r5 *r5;
+    u32 r6;
+    Rec_read_u16_le_at_offset_0B_base *r7;
+    u32 r8, r9, r11, r12;
+} LinkRegs;
+
+/* rfu_linkStateMachineTick_8148884 */
+typedef struct {
+    u32 r0, r1, r2;
+    u32 nzValue; /* value whose N/Z match the final flags */
+    bool carry, overflow;
+} LinkTickResult;
+
+/* rfu_wirelessConnectStep */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} ConnectSavedRegs;
+
+/* runObjectStateHandler_802C1D4 */
+typedef struct {
+    u32 folder_open_value;
+    u32 order_reset_value;
+} StateHandlerResult;
+
+/* scanFrontPanels_800FAF6 */
+typedef struct {
+    u32 table_byte;  /* battlePanelScanTable_80209CC[index] */
+    u32 index;       /* column * FRONT_SCAN_COLUMN_STRIDE + steps */
+    u32 index_add_a; /* the two operands of that sum, so the adapter */
+    u32 index_add_b; /* can set the flags from it */
+} front_scan_result;
+
+/* screen_setupDisplayAndStartFade_80398B0 */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 SubState;
+    u8 pad_03[1];
+    u8 ScriptIndex;
+} DisplaySetupRecord;
+
+/* startScreen_naviSelectTick_811ED58 */
+typedef struct {
+    u8 Phase; /* 0x00 */
+    u8 pad_01[8];
+    u8 unk_09; /* 0x09 */
+    u8 pad_0A[3];
+    u8 SubPhase; /* 0x0D */
+    u8 unk_0E;   /* 0x0E */
+    u8 pad_0F[1];
+    s16 Timer; /* 0x10 */
+} NaviSelectScreen;
+
+/* storeHalfwordPairAndSetState_812FFA0 */
+typedef struct {
+    u32 value;
+    u32 extra;
+    u32 slotPass;
+    u32 slotOffset;
+    u32 cmpLhs;
+    u32 cmpRhs;
+} SpriteOffsetSyncResult;
+
+/* sub_8089234 */
+typedef struct {
+    u32 status;
+    u32 camera_value;
+    bool carry;
+    bool overflow;
+} TargetPlayerPetEffectResult;
+
+/* sub_810C604 */
+typedef struct {
+    u32 timing_keep_mask;
+    u32 timing_value; /* charge cycle count */
+    u32 data_keep_mask;
+    u32 data_value;        /* collision data address, or AI data address after the attack ends */
+    ExitAttackResult exit; /* what ending the attack returned; all zero while the move goes on */
+} SlideStepResult_sub_810C604;
+
+/* sub_810CC54 */
+typedef struct {
+    u32 r1;
+    u32 r5;
+} PanelMoveStepResult;
+
+/* submenu_handleChoiceInput_8039734 */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} CmpOperands_sub_8039734;
+
+/* submenu_processConfirmCancelInput */
+typedef struct {
+    u32 lastRow;
+    u32 wrap;
+} ConfirmCancelListState;
+
+/* submenu_subchip_8124308 */
+typedef struct {
+    u32 fadeParams;
+    bool carry;
+    bool overflow;
+} SubchipExit;
+
+/* t1_waitObjectsDoneThenChatbox */
+typedef struct {
+    u32 r4, r6;
+} WaitResult;
+
+/* t4_dispatchWaitStep */
+typedef struct {
+    u32 done;             /* r0: 1 if there is nothing left to wait on, else 0 */
+    u32 flagLhs, flagRhs; /* a comparison that yields the original's final C and V */
+} WaitStepResult;
+
 #endif

@@ -900,15 +900,8 @@ static inline call_call_sub_3005EBA_result_sub_8029D80 call_call_sub_3005EBA_sub
  * Calls bg_fillTilemapRect_3005EBA with fixed parameters (0xF, 4, 3, 0, 7, 2).
  * Returns the callee's r2, r6, r7. The caller's r4 and r5 are restored,
  * since the original pops them back from the stack. */
-typedef struct {
-    u32 r2;
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
-} probe_result;
 
-static probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5) {
+probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5) {
     call_call_sub_3005EBA_result_sub_8029D80 res = call_call_sub_3005EBA_sub_8029D80(0xF, 4, 3, 0, 7, 2);
     probe_result out = {res.r2, saved_r4, saved_r5, res.r6, res.r7};
     return out;
@@ -2074,13 +2067,8 @@ typedef struct {
     u8 attrFlags;
 } SelectedChipData;
 
-typedef struct {
-    u32 hasAttr20;
-    u32 chipTableStride; /* left by the chip data lookup, else the value passed in */
-} SelectedChipAttrCheck;
-
 /* Checks whether the chip in the selected chip-select slot has attribute 0x20. */
-static SelectedChipAttrCheck selected_slot_chip_has_attr20(S20364C0 *menu, u32 chip_table_stride) {
+SelectedChipAttrCheck selected_slot_chip_has_attr20(S20364C0 *menu, u32 chip_table_stride) {
     SelectedChipAttrCheck check = {0, chip_table_stride};
 
     u32 menu_state = menu->CustMenuState;
@@ -2766,34 +2754,15 @@ Next battle_runStateHandlerReadFlag_802A87C(void) {
 }
 
 /* ── battle_chipSelectScreenSetup_802A8A4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3;
-} call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){R1, R3};
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+void init_sequential_indices(SequentialTilemap *tilemap, u32 first_tile, u32 tile_gfx);
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+void render_chip_select_names(u16 *chip_ids, u32 gfx_buffer, Rec_render_chip_select_names_menu *menu);
 
 void load_screen_assets_decomp_802B060(void);
 /* generated wrapper: decomp_802B060 calls its typed function load_screen_assets_decomp_802B060 directly (C values, no guest registers) */
 static inline void call_decomp_802B060(void) {
     load_screen_assets_decomp_802B060();
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_sprite_initSequentialIndices_result;
-/* register form: generated wrapper: sprite_initSequentialIndices has no typed C interface yet */
-static inline call_sprite_initSequentialIndices_result call_sprite_initSequentialIndices(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_initSequentialIndices);
-    return (call_sprite_initSequentialIndices_result){R4, R5, R6, R7};
 }
 
 void write_tile_block(u16 *tilemap, u32 tile);
@@ -2808,31 +2777,6 @@ static inline u32 call_getEventFlagList(u8 *list) {
     return get_event_flag_list(list);
 }
 
-typedef struct {
-    u32 r0, r1;
-} call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(
-    u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){R0, R1};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_renderChipSelectNames_result_sub_802A8A4;
-/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
-static inline call_battle_renderChipSelectNames_result_sub_802A8A4 call_battle_renderChipSelectNames_sub_802A8A4(
-    u32 r0, u32 r1, S20364C0 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_renderChipSelectNames);
-    return (call_battle_renderChipSelectNames_result_sub_802A8A4){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
 u32 queue_bcd_digit_tiles(u32 digit_tiles, u16 *entry_list, S20364C0 *menu);
 /* generated wrapper: queueBcdDigitTiles calls its typed function queue_bcd_digit_tiles directly (C values, no guest registers) */
 static inline void call_queueBcdDigitTiles_sub_802A8A4(u32 digit_tiles, u16 *entry_list, S20364C0 *menu) {
@@ -2845,52 +2789,63 @@ static inline void call_dispatch_801DACC_sub_802A8A4(u32 requested) {
     run_update_handlers_dispatch_801DACC(requested, false);
 }
 
-/* Fields of the chip-select state block (r5) written during setup. */
 enum {
-    CHIP_SELECT_STATE = 0x00,   /* u32 */
-    CHIP_SELECT_ANIM_0C = 0x0C, /* u8, first result of the anim table lookup */
-    CHIP_SELECT_ANIM_0D = 0x0D, /* u8, second result of the anim table lookup */
-    CHIP_SELECT_BYTE_0F = 0x0F,
-    CHIP_SELECT_BYTE_10 = 0x10,
-    CHIP_SELECT_BYTE_11 = 0x11,
-    CHIP_SELECT_BYTE_12 = 0x12,
-    CHIP_SELECT_FLAG_LIST = 0x1E /* u16, result of getEventFlagList */
+    NAME_FIRST_TILE = 0x9070,       /* first tile entry of the sequential tilemap */
+    NAME_TILE_GFX = 0x6008E00,      /* VRAM address given with that tilemap */
+    TILE_BLOCK_FIRST_TILE = 0x90D4, /* first tile entry of the 4x3 block */
+    SCROLL_PENDING_NONE = 0xFF,
+    TARGET_TABLE_INDEX_NONE = 0xFF,
+    CHIP_SELECT_STATE_AFTER_SETUP = 4,
+    SETUP_UPDATE_HANDLERS = 0x20000 /* battle screen update requested after setup */
 };
 
+/* Chip-select state block, layout as this function uses it: the members S20364C0 lacks. */
+typedef struct {
+    u32 State;
+    u8 pad_04[0x1A];
+    u16 EventFlagCount;
+} ChipSelectSetupRecord;
+
 /* Set up the battle chip-select screen: raise its event flags, load its tiles,
- * reset the state block, draw the chip names and digits, and switch to state 4. */
+ * reset the state block, draw the chip names and digits, and switch to the next state. */
 static void init_chip_select(S20364C0 *state) {
-    call_SetEventFlagFromImmediate(EVENT_197 >> 8, EVENT_197 & 0xFF);
-    call_SetEventFlagFromImmediate(EVENT_1AD >> 8, EVENT_1AD & 0xFF);
+    ChipSelectSetupRecord *record = (ChipSelectSetupRecord *)state;
+
+    story_flag_set_from_immediate(EVENT_197 >> 8, EVENT_197 & 0xFF);
+    story_flag_set_from_immediate(EVENT_1AD >> 8, EVENT_1AD & 0xFF);
 
     /* Load the screen's graphics. */
     call_decomp_802B060();
-    call_sprite_initSequentialIndices(A_unk_2035000, 0x9070, 0x6008E00);
-    call_sub_802B51C(unk_2035000, 0x90D4);
+    init_sequential_indices((SequentialTilemap *)unk_2035000, NAME_FIRST_TILE, NAME_TILE_GFX);
+    call_sub_802B51C(unk_2035000, TILE_BLOCK_FIRST_TILE);
 
-    ST16((uintptr_t)state + CHIP_SELECT_FLAG_LIST, call_getEventFlagList(G(u8, A_unk_2031000)));
+    record->EventFlagCount = call_getEventFlagList((u8 *)unk_2031000);
 
-    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result anim =
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8(0, A_dword_8129180);
-    state->FirstBattleTutorialStep = anim.r0;
-    state->Unk_0d = anim.r1;
+    anim_table_read_result anim = read_anim_table_byte(0, dword_8129180);
+    state->FirstBattleTutorialStep = anim.index;
+    state->Unk_0d = anim.byte;
 
     state->PulsePhase = 0;
     state->JumpOffset12 = 0;
-    state->ScrollPending = 0xFF;
-    state->TargetTableIndex = 0xFF;
+    state->ScrollPending = SCROLL_PENDING_NONE;
+    state->TargetTableIndex = TARGET_TABLE_INDEX_NONE;
 
-    call_battle_renderChipSelectNames_sub_802A8A4(A_unk_2031000, A_decomp_2032000, state);
+    render_chip_select_names(unk_2031000, A_decomp_2032000, (Rec_render_chip_select_names_menu *)state);
     call_queueBcdDigitTiles_sub_802A8A4(A_unk_2030E60, unk_2031000, state);
 
-    ST32(state + CHIP_SELECT_STATE, 4);
-    call_dispatch_801DACC_sub_802A8A4(0x20000);
+    record->State = CHIP_SELECT_STATE_AFTER_SETUP;
+    call_dispatch_801DACC_sub_802A8A4(SETUP_UPDATE_HANDLERS);
 }
 
-/* battle_chipSelectScreenSetup_802A8A4(r5 = chip-select state); registers and flags are left as
- * dispatch_801DACC returns them. */
+/* battle_chipSelectScreenSetup_802A8A4(r5 = chip-select state); r4 to r7 are kept, the other
+ * registers and flags are left as the callees leave them. */
 Next battle_chipSelectScreenSetup_802A8A4(void) {
+    u32 held4 = R4, object = R5, held6 = R6, held7 = R7;
     init_chip_select(G(S20364C0, R5));
+    R4 = held4;
+    R5 = object;
+    R6 = held6;
+    R7 = held7;
     RETURN_TO_CALLER();
 }
 
@@ -4936,7 +4891,7 @@ typedef struct {
  * chip_ids: u16 chip list; gfx_buffer: RAM buffer for the rendered names;
  * menu: list state (+0x24 scroll position, +0x10/+0x11 marked entries,
  * +0x12 amount added to each chip's value before the limit check). */
-static void render_chip_select_names(u16 *chip_ids, u32 gfx_buffer, Rec_render_chip_select_names_menu *menu) {
+void render_chip_select_names(u16 *chip_ids, u32 gfx_buffer, Rec_render_chip_select_names_menu *menu) {
     for (u32 row = 0; row < CHIP_NAME_ROWS; row++) {
         u32 color = NAME_COLOR_NORMAL;
         u32 list_index = row + menu->unk_24;
@@ -5143,87 +5098,57 @@ Next tilemap_writeTileBlock4x3_802B51C(void) {
 }
 
 /* ── submenu_cancelEntryOnB ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void subtract_lookup_value(u32 slot, S20364C0 *object);
-/* generated wrapper: battle_subtractLookupValue calls its typed function subtract_lookup_value directly (C values, no guest registers) */
-static inline void call_battle_subtractLookupValue_submenu_cancelEntryOnB(u32 slot, S20364C0 *object) {
-    subtract_lookup_value(slot, object);
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_renderChipSelectNames_result_submenu_cancelEntryOnB;
-/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
-static inline call_battle_renderChipSelectNames_result_submenu_cancelEntryOnB
-call_battle_renderChipSelectNames_submenu_cancelEntryOnB(u32 r0, u32 r1, S20364C0 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_renderChipSelectNames);
-    return (call_battle_renderChipSelectNames_result_submenu_cancelEntryOnB){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_queueBcdDigitTiles_result_submenu_cancelEntryOnB;
-/* register form: generated wrapper: queueBcdDigitTiles has no typed C interface yet */
-static inline call_queueBcdDigitTiles_result_submenu_cancelEntryOnB call_queueBcdDigitTiles_submenu_cancelEntryOnB(
-    u32 r0, u32 r1, S20364C0 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(queueBcdDigitTiles);
-    return (call_queueBcdDigitTiles_result_submenu_cancelEntryOnB){R1, R2, R3, R4, R5, R6, R7};
-}
-
+void render_chip_select_names(u16 *chip_ids, u32 gfx_buffer, Rec_render_chip_select_names_menu *menu);
+BcdTilesResult draw_bcd_digit_rows(u32 digit_tiles, u16 *entry_list, S20364C0 *menu);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_submenu_cancelEntryOnB(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
 /* B button bit in the joypad's held-keys halfword. */
 #define CANCEL_KEY_B 2
 
-/* The two entry slots in the submenu state (r5); 0xFF marks an empty slot. */
-#define SUBMENU_ENTRY_0  0x10
-#define SUBMENU_ENTRY_1  0x11
-#define SUBMENU_NO_ENTRY 0xFF
+enum {
+    SUBMENU_NO_ENTRY = 0xFF, /* marks an empty entry slot */
+    DIGIT_TILE_BYTES = 0x20  /* size of one digit glyph copy, passed on to the sound call */
+};
 
 /* On B, cancel the most recently filled entry slot of the submenu:
  * undo its value, empty the slot, redraw the names and digits, and play the exit sound.
  * Does nothing if B isn't held or both slots are already empty. */
 void cancel_submenu_entry(S20364C0 *menu) {
     Joypad *joypad = eToolkit.JoypadPtr;
-    u32 slot;
-    call_queueBcdDigitTiles_result_submenu_cancelEntryOnB digits;
+    u8 *entry;
 
     if (!(joypad->LowSensitivityHeld & CANCEL_KEY_B)) {
         return;
     }
 
-    /* The second slot is cancelled first, then the first. */
-    slot = SUBMENU_ENTRY_1;
-    if (LD8((uintptr_t)menu + slot) == SUBMENU_NO_ENTRY) {
-        slot = SUBMENU_ENTRY_0;
-        if (LD8((uintptr_t)menu + slot) == SUBMENU_NO_ENTRY) {
+    /* The two entry slots share their bytes with these members.
+     * The second slot is cancelled first, then the first. */
+    entry = &menu->TargetTableIndex;
+    if (*entry == SUBMENU_NO_ENTRY) {
+        entry = &menu->ScrollPending;
+        if (*entry == SUBMENU_NO_ENTRY) {
             return;
         }
     }
 
-    call_battle_subtractLookupValue_submenu_cancelEntryOnB(LD8((uintptr_t)menu + slot), menu);
-    ST8((uintptr_t)menu + slot, SUBMENU_NO_ENTRY);
+    subtract_lookup_value(*entry, menu);
+    *entry = SUBMENU_NO_ENTRY;
 
-    call_battle_renderChipSelectNames_submenu_cancelEntryOnB(A_unk_2031000, A_decomp_2032000, menu);
-    digits = call_queueBcdDigitTiles_submenu_cancelEntryOnB(A_unk_2030E60, A_unk_2031000, menu);
+    render_chip_select_names(unk_2031000, A_decomp_2032000, (Rec_render_chip_select_names_menu *)menu);
+    draw_bcd_digit_rows(A_unk_2030E60, unk_2031000, menu);
 
-    /* PlaySoundEffect also takes r2, as left by the digit queueing. */
-    call_PlaySoundEffect_submenu_cancelEntryOnB(SOUND_EXIT_SUBMENU, digits.r2);
+    play_sound_effect(SOUND_EXIT_SUBMENU, DIGIT_TILE_BYTES);
 }
 
 /* submenu_cancelEntryOnB(r5 = submenu state, r10 = toolkit) */
 Next submenu_cancelEntryOnB(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     cancel_submenu_entry(G(S20364C0, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6689,62 +6614,60 @@ Next battleObject_tickProgressCounter_802BE36(void) {
 }
 
 /* ── battle_dispatchBattleObjectState_802BE90 ── */
-/* Register-form helper for the one call no generated wrapper covers: the
- * battle object's state handler is reached through the four-entry jump table
- * at off_802BEA4, so its address is only known at runtime. This reproduces
- * the original sequence
- *
- *     push {lr}              ; caller's return address
- *     ldr  r1, =off_802BEA4
- *     ldrb r0, [r5,#2]
- *     ldr  r1, [r1,r0]
- *     mov  lr, pc
- *     bx   r1                ; call table[state]
- *     pop  {pc}
- *
- * register for register. The four stack bytes the push reserves matter: the
- * handlers compute frame-relative addresses, so SP must sit 4 below the entry
- * value for the duration of the call. The handler receives r0 = state byte,
- * r1 = handler address, and every other register exactly as the caller left
- * it; GUEST_CALL_ADDR performs the indirect call itself, including the
- * mov lr,pc return-point bookkeeping. Afterwards SP is popped back and the
- * entry lr is restored so RETURN_TO_CALLER() sends the results to the
- * original caller — the handler's r5-r12 results are already sitting in the
- * guest registers where the caller expects them.
- */
-/* register form: indirect call through a runtime jump-table address, plus the
- * caller's push {lr}/pop {pc} around it; cannot be expressed as a typed call */
-static void call_state_handler_sub_802BE90(u32 handler_addr, u32 state_byte) {
-    u32 entry_lr = LR;
+MenuDispatchResult dispatch_battle_object_battle_objectDispatchByType_802BEB4(S20364C0 *menu, u32 menuAddress,
+                                                                              u32 animState);
+void dispatch_behavior_vtable(void);
+u32 update_heal_effect(S20364C0 *effect, u32 previous_address);
+StateHandlerResult run_object_state_handler_runObjectStateHandler_802C1D4(S20364C0 *object, u32 folder_open_value,
+                                                                          u32 order_reset_value);
 
-    SP -= 4;
-    ST32(SP, entry_lr);
-    R0 = state_byte;
-    R1 = handler_addr;
-    GUEST_CALL_ADDR(handler_addr);
-    SP += 4;
-    LR = entry_lr;
+/* State byte values: byte offsets into the four-entry handler table. */
+enum {
+    STATE_DISPATCH_BY_TYPE = 0x0,
+    STATE_DISPATCH_BEHAVIOR = 0x4,
+    STATE_HEAL_EFFECT = 0x8,
+    STATE_RUN_OBJECT_HANDLER = 0xC
+};
+
+/* Run the behavior routine for the battle object's current state. Only the
+ * values the chosen handler produces are updated; the others stay as the
+ * handler left them. */
+static void dispatch_battle_object_state_sub_802BE90(S20364C0 *menu, u32 *menuAddress, u32 *folderOpenValue,
+                                                     u32 *animState) {
+    switch (menu->StateHandled) {
+    case STATE_DISPATCH_BY_TYPE: {
+        MenuDispatchResult byType =
+            dispatch_battle_object_battle_objectDispatchByType_802BEB4(menu, *menuAddress, *animState);
+
+        *menuAddress = byType.menuAddress;
+        *animState = byType.animState;
+        break;
+    }
+    case STATE_DISPATCH_BEHAVIOR:
+        dispatch_behavior_vtable();
+        break;
+    case STATE_HEAL_EFFECT:
+        *animState = update_heal_effect(menu, *animState);
+        break;
+    case STATE_RUN_OBJECT_HANDLER: {
+        StateHandlerResult handled =
+            run_object_state_handler_runObjectStateHandler_802C1D4(menu, *folderOpenValue, *animState);
+
+        *folderOpenValue = handled.folder_open_value;
+        *animState = handled.order_reset_value;
+        break;
+    }
+    default:
+        /* the table has only four entries; other states do not occur */
+        break;
+    }
 }
 
-/* Send a battle object to the behavior routine for its current state: the
- * state byte of the object indexes the handler table. The handler runs with
- * the caller's register state, and whatever it leaves behind is what this
- * function's caller sees; the dispatch is a tail-call, so nothing here
- * computes results of its own. */
-static void dispatch_battle_object_state_sub_802BE90(BattleObject *object) {
-    u32 state_byte = object->Type;
-    /* State handler jump table, indexed by byte offset */
-    u32 handler_addr = off_802BEA4[state_byte / sizeof(*off_802BEA4)];
-
-    call_state_handler_sub_802BE90(handler_addr, state_byte);
-}
-
-/* battle_dispatchBattleObjectState_802BE90: dispatch the battle object to its per-state handler.
- * The other input registers are live only because the handler consumes them;
- * they pass straight through the untouched guest registers. The outputs are
- * left behind by the handler itself, so the adapter writes nothing. */
+/* battle_dispatchBattleObjectState_802BE90: dispatch the battle object to its per-state handler. */
 Next battle_dispatchBattleObjectState_802BE90(void) {
-    dispatch_battle_object_state_sub_802BE90(G(BattleObject, R5));
+    SP -= 4;
+    dispatch_battle_object_state_sub_802BE90(G(S20364C0, R5), &R5, &R6, &R7);
+    SP += 4;
     RETURN_TO_CALLER();
 }
 
@@ -6753,10 +6676,6 @@ Next battle_dispatchBattleObjectState_802BE90(void) {
 enum { STEP_POP_INPUT = 0, STEP_COUNTDOWN = 4, STEP_PICK_ANIM = 8 };
 
 /* What the step handlers leave behind for the caller. */
-typedef struct {
-    u32 menuAddress;
-    u32 animState;
-} MenuDispatchResult;
 
 u32 custMenu_handleInputQueuePop(S20364C0 *menu, S20364C0 *queueAddress);
 void object_countdown_tick(S20364C0 *obj);
@@ -6765,7 +6684,8 @@ u32 pick_object_anim_state(S20364C0 *object);
 /* Run the handler for the menu object's current step. Only the input-queue pop
  * can change the object address, and only the animation picker sets the
  * animation state; otherwise both are returned as they came in. */
-static MenuDispatchResult dispatch_battle_object(S20364C0 *menu, u32 menuAddress, u32 animState) {
+MenuDispatchResult dispatch_battle_object_battle_objectDispatchByType_802BEB4(S20364C0 *menu, u32 menuAddress,
+                                                                              u32 animState) {
     MenuDispatchResult result;
 
     result.menuAddress = menuAddress;
@@ -6788,7 +6708,7 @@ static MenuDispatchResult dispatch_battle_object(S20364C0 *menu, u32 menuAddress
 }
 
 Next battle_objectDispatchByType_802BEB4(void) {
-    MenuDispatchResult result = dispatch_battle_object(G(S20364C0, R5), R5, R7);
+    MenuDispatchResult result = dispatch_battle_object_battle_objectDispatchByType_802BEB4(G(S20364C0, R5), R5, R7);
     R5 = result.menuAddress;
     R7 = result.animState;
     RETURN_TO_CALLER();
@@ -6909,7 +6829,7 @@ Next battle_pickObjectAnimState_802BF0C(void) {
  * The callee receives R0=selector, R1=its own function pointer, and a stack
  * frame offset by 4 (from the push {lr}), so SP must be decremented first.
  * The if/else picks the handler; GUEST_CALL cannot do dynamic dispatch. */
-static void dispatch_behavior_vtable(void) {
+void dispatch_behavior_vtable(void) {
     u32 selector = LD8(R5 + 3);
     R0 = selector;
     R1 = LD32(A_off_802BF60 + selector);
@@ -7358,7 +7278,7 @@ enum { HEAL_EFFECT_STATE_HEALED = 4, HEAL_EFFECT_SPRITE_DATA_OFFSET = 8 };
 
 /* Wait for the timer, then heal the player. Remove the effect on the next update.
  * A heal amount of 0 restores the player to full HP. */
-static u32 update_heal_effect(S20364C0 *effect, u32 previous_address) {
+u32 update_heal_effect(S20364C0 *effect, u32 previous_address) {
     if (effect->CustMenuStep != 0) {
         u32 sprite_data = effect->TableEntryPtr + HEAL_EFFECT_SPRITE_DATA_OFFSET;
         effect->StateHandledAndCustMenuStep = 0;
@@ -7401,14 +7321,11 @@ u32 chip_folder_screen_open(S20364C0 *screen);
 enum { STEP_RESET_ORDER_TABLE = 0, STEP_OPEN_FOLDER_SCREEN = 4 };
 
 /* What the two handlers hand back to the caller; each one produces only its own value. */
-typedef struct {
-    u32 folder_open_value;
-    u32 order_reset_value;
-} StateHandlerResult;
 
 /* Run the handler for the object's current step. The value of the handler that
  * does not run is passed through unchanged. */
-static StateHandlerResult run_object_state_handler(S20364C0 *object, u32 folder_open_value, u32 order_reset_value) {
+StateHandlerResult run_object_state_handler_runObjectStateHandler_802C1D4(S20364C0 *object, u32 folder_open_value,
+                                                                          u32 order_reset_value) {
     StateHandlerResult result = {folder_open_value, order_reset_value};
 
     switch (object->CustMenuStep) {
@@ -7427,7 +7344,7 @@ static StateHandlerResult run_object_state_handler(S20364C0 *object, u32 folder_
 /* runObjectStateHandler_802C1D4(r5 = object) */
 Next runObjectStateHandler_802C1D4(void) {
     SP -= 4; /* the handlers run one word deeper, below the original's pushed lr */
-    StateHandlerResult result = run_object_state_handler(G(S20364C0, R5), R6, R7);
+    StateHandlerResult result = run_object_state_handler_runObjectStateHandler_802C1D4(G(S20364C0, R5), R6, R7);
     SP += 4;
     R6 = result.folder_open_value;
     R7 = result.order_reset_value;
@@ -8203,7 +8120,7 @@ enum {
 /* Open the dialog window: record the window id in the toolkit's window state,
  * then render the dialog text and draw its tile block into the row buffer.
  * Returns what the row buffer blit returns. */
-static u32 textWindow_openDialog(u32 windowId, u16 *textScript) {
+u32 textWindow_openDialog(u32 windowId, u16 *textScript) {
     S200A220 *windowState = eToolkit.Unk200a220_Ptr;
     windowState->Unk_08 = windowId;
 
@@ -9267,7 +9184,7 @@ static u32 apply_reward_if_dirty(u32 packedId, u32 high_in) {
 }
 
 /* Checks both dirty-flag slots in order and applies the reward of each one that is set. */
-static void apply_rewards_on_dirty_flags(u32 high_in) {
+void apply_rewards_on_dirty_flags(u32 high_in) {
     high_in = apply_reward_if_dirty(call_eStruct200A008_getUnk04(), high_in);
     apply_reward_if_dirty(call_eStruct200A008_getUnk06(), high_in);
 }
@@ -9552,21 +9469,8 @@ Next battle_dispatchByStateByte1_802CBAC(void) {
 
 /* ── battle_spawnKindEffect40AtObjectPos ── */
 /* layout as this function uses it: a stepped object that spawns an effect at its position */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-    u16 Counter;
-    u8 pad_04[4];
-    u16 PosX;
-    u16 PosY;
-} KindEffectSpawner;
 
 enum { SPAWNED_EFFECT_KIND = 0x28, STATE_EFFECT_SPAWNED = 4 };
-
-typedef struct {
-    u32 extraCoord; /* extra argument: the Y position when swapped, else 0 */
-    KindEffectResult dispatch;
-} SpawnedKindEffect;
 
 KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
@@ -13226,16 +13130,6 @@ Next aiAttack_returnToFuturePanelTick_802D950(void) {
 
 /* ── battle_initNaviObjectFromStats ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_getObjectNameID_8011020_result;
-/* register form: generated wrapper: battle_getObjectNameID_8011020 has no typed C interface yet */
-static inline call_battle_getObjectNameID_8011020_result call_battle_getObjectNameID_8011020(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_getObjectNameID_8011020);
-    return (call_battle_getObjectNameID_8011020_result){R3, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
 NaviStatsAddr navi_stats_addr(u32 navi_index);
 /* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
 static inline u32 call_GetBattleNaviStatsAddr(u32 navi_index) {
@@ -13254,20 +13148,6 @@ static inline u32 call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(u32
     return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
 }
 
-typedef struct {
-    u32 r0, r6;
-    bool v;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_initNaviObjectFromStats;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_initNaviObjectFromStats
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_initNaviObjectFromStats(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_initNaviObjectFromStats){
-        R0, R6, OVERFLOW_FLAG()};
-}
-
 u32 chip_class_lookup(u32 class, u32 code, u32 *flag_out);
 typedef struct {
     u32 value;
@@ -13280,360 +13160,125 @@ static inline call_chip_class_lookup_800FC9E_result call_chip_class_lookup_800FC
     return (call_chip_class_lookup_800FC9E_result){flag, result};
 }
 
-typedef struct {
-    u32 r4, r5;
-} call_sprite_load_result;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result){R4, R5};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5;
-} call_sprite_loadAnimationData_result;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result){R1, R2, R3, R4, R5};
-}
-
-/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline void call_sprite_hasShadow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_hasShadow);
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r4, r5, r6, r7;
-} call_battle_pickPaletteIndexForNavi_801002C_result;
-/* register form: generated wrapper: battle_pickPaletteIndexForNavi_801002C has no typed C interface yet */
-static inline call_battle_pickPaletteIndexForNavi_801002C_result call_battle_pickPaletteIndexForNavi_801002C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickPaletteIndexForNavi_801002C);
-    return (call_battle_pickPaletteIndexForNavi_801002C_result){R0, R1, R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_sprite_setPalette_result;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFlip_result;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result){R0};
-}
-
-typedef struct {
-    u32 r2, r3;
-} call_sprite_setFlip_result;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result){R2, R3};
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_objectNameIdToPopupHandler_8010DD0_result;
-/* register form: generated wrapper: battle_objectNameIdToPopupHandler_8010DD0 has no typed C interface yet */
-static inline call_battle_objectNameIdToPopupHandler_8010DD0_result call_battle_objectNameIdToPopupHandler_8010DD0(
-    u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_objectNameIdToPopupHandler_8010DD0);
-    return (call_battle_objectNameIdToPopupHandler_8010DD0_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r4, r5, r6;
-    AIAttackVars *r7;
-    u32 r8, r9, r10, r11, r12;
-} call_dispatchMode_8011268_result;
-/* register form: generated wrapper: dispatchMode_8011268 has no typed C interface yet */
-static inline call_dispatchMode_8011268_result call_dispatchMode_8011268(u32 r0, u32 r3, u32 r5) {
-    R0 = r0;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(dispatchMode_8011268);
-    return (call_dispatchMode_8011268_result){R4, R5, R6, G(AIAttackVars, R7), R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r3;
-} call_battle_clearObjectStatusFlagsAndTimers_801A264_result;
-/* register form: generated wrapper: battle_clearObjectStatusFlagsAndTimers_801A264 has no typed C interface yet */
-static inline call_battle_clearObjectStatusFlagsAndTimers_801A264_result
-call_battle_clearObjectStatusFlagsAndTimers_801A264(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearObjectStatusFlagsAndTimers_801A264);
-    return (call_battle_clearObjectStatusFlagsAndTimers_801A264_result){R2, R3};
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_beginTurnOpenProcess_80144C0_result;
-/* register form: generated wrapper: battle_beginTurnOpenProcess_80144C0 has no typed C interface yet */
-static inline call_battle_beginTurnOpenProcess_80144C0_result call_battle_beginTurnOpenProcess_80144C0(
-    u32 r4, u32 r5, u32 r6, AIAttackVars *r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_beginTurnOpenProcess_80144C0);
-    return (call_battle_beginTurnOpenProcess_80144C0_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2;
-} call_ai_resetAIState_result;
-/* register form: generated wrapper: ai_resetAIState has no typed C interface yet */
-static inline call_ai_resetAIState_result call_ai_resetAIState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_resetAIState);
-    return (call_ai_resetAIState_result){R2};
-}
-
-typedef struct {
-    u32 r0, r1, r6;
-    bool c, v;
-} call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_initNaviObjectFromStats;
-/* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_initNaviObjectFromStats
-call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_initNaviObjectFromStats(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(GetBattleNaviStatsHword_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_initNaviObjectFromStats){
-        R0, R1, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 void set_struct2035280_byte_1c(u8 value);
 /* generated wrapper: battle_setByte203529C_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
 static inline void call_sub_801E0D0(u32 value) {
     set_struct2035280_byte_1c((u8)value);
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_battleRefreshTrackedObjectArmPos_801DBD4_result;
-/* register form: generated wrapper: battleRefreshTrackedObjectArmPos_801DBD4 has no typed C interface yet */
-static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRefreshTrackedObjectArmPos_801DBD4(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleRefreshTrackedObjectArmPos_801DBD4);
-    return (call_battleRefreshTrackedObjectArmPos_801DBD4_result){R2, R3, R4, R5, R6, R7};
-}
+void battle_getObjectNameID(BattleObject *battleObject);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+u32 dispatch_popup_for_object(u32 object_addr, BattleObject *battle_object, u32 routine_arg);
+void dispatch_mode_dispatchMode_8011268(u32 mode, u32 spawn_z, BattleObject *object);
+StatusClearResult reset_object_status(BattleObject *object);
+u32 open_battle_turn(BattleObject *object, u32 init_arg, u32 reset_arg);
+void reset_ai_state(BattleObject *battleObject);
+AllianceStatHword look_up_navi_stat_hword(BattleObject *battle_object, u32 stat_offset);
+ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in);
+void process_chip_range_in_hand(u32 slot);
+CollisionClearResult clear_collision_data(BattleObject *object);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+ElementWeaknessSetup apply_navi_element_weakness(BattleObject *battle_object);
+void begin_turn_for_side(BattleObject *battleObj, u32 scratch, u32 skipAiInit);
+ObjectFlagsResult end_invulnerability(BattleObject *object);
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_battle_processChipRangeInHand_result;
-/* register form: generated wrapper: battle_processChipRangeInHand has no typed C interface yet */
-static inline call_battle_processChipRangeInHand_result call_battle_processChipRangeInHand(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_processChipRangeInHand);
-    return (call_battle_processChipRangeInHand_result){R4, R5, R6, R7};
-}
+enum {
+    NAVI_STATS_BLOCK_SIZE = 0x64,
+    /* byte and halfword offsets of stats inside a navi stats block */
+    NAVI_STAT_AI_INDEX = 0x29,
+    NAVI_STAT_FORM = 0x2C,
+    NAVI_STAT_CUR_HP = 0x40,
+    NAVI_STAT_MAX_HP = 0x42,
+    /* a navi's name ID is its AI index past this base */
+    NAVI_NAME_ID_BASE = 0x1A0,
+    NAVI_SPRITE_LOAD_FLAGS = 0x80,
+    /* animation the navi starts in (an animation index, not a wait state) */
+    NAVI_START_ANIM = 3,
+    CHIP_HAND_HUD_VALUE = 1,
+    NAVI_INIT_CLEARED_OBJECT_FLAG = 0x08000000,
+    /* stored in the AI attack vars after init */
+    NAVI_INIT_HIT_ELEMENT = 8
+};
 
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_battle_clearCollisionData_result;
-/* register form: generated wrapper: battle_clearCollisionData has no typed C interface yet */
-static inline call_battle_clearCollisionData_result call_battle_clearCollisionData(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearCollisionData);
-    return (call_battle_clearCollisionData_result){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-} call_object_clearFlag_result;
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result call_object_clearFlag(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result){R2};
-}
-
-typedef struct {
-    u32 r2, r4, r6;
-    bool c, v;
-} call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result;
-/* register form: generated wrapper: battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C has no typed C interface yet */
-static inline call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result
-call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C);
-    return (call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result){R2, R4, R6, CARRY_FLAG(),
-                                                                                         OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r3, r5, r6;
-    AIAttackVars *r7;
-    u32 r8, r9, r10, r11, r12;
-    bool c, v;
-} call_battle_beginTurnForSide_result;
-/* register form: generated wrapper: battle_beginTurnForSide has no typed C interface yet */
-static inline call_battle_beginTurnForSide_result call_battle_beginTurnForSide(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
-                                                                               u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_beginTurnForSide);
-    return (call_battle_beginTurnForSide_result){R3,  R5,  R6,           G(AIAttackVars, R7), R8, R9, R10,
-                                                 R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_object_clearInvulnerableTime_result;
-/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline call_object_clearInvulnerableTime_result call_object_clearInvulnerableTime(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearInvulnerableTime);
-    return (call_object_clearInvulnerableTime_result){R1, R2};
-}
-
-/* Stored in the AI attack vars after init (the original writes 8 to the hit element). */
-#define NAVI_INIT_HIT_ELEMENT 8
-#define NAVI_STATS_BLOCK_SIZE 0x64
-
-/* The init returns the value for r0 and the entry value of r4, which the original
- * restores with its final pop. */
-typedef struct {
-    u32 r0;
-    u32 r4;
-} NaviInitResult;
-
-/* register form: the original keeps the AI data pointer in r4 across the following calls, and
- * handlers reached from them read r4; the wrappers of those calls take no r4 argument */
-static inline void keep_ai_data_in_r4(u32 ai_data) {
-    R4 = ai_data;
-}
-
-/* Initialize a navi battle object from its stats table. Each wrapper's returned
- * registers are the values the next call consumes, so they are kept in locals where
- * they are needed. */
-static NaviInitResult init_navi_object_from_stats(BattleObject *obj, u32 entry_r4) {
+/* Initialize a navi battle object from its side's stats block.
+ * Returns the hit element stored in the AI attack vars. */
+static u32 init_navi_object_from_stats(BattleObject *obj, u32 combat_flags, AIAttackVars *attack_vars) {
     /* Refresh the object's name lookup first (its result is not needed here). */
-    call_battle_getObjectNameID_8011020(obj);
+    battle_getObjectNameID(obj);
 
     /* Copy this alliance's navi stats block into the working slot. */
-    u32 alliance = obj->Alliance;
-    u32 stats_dest = call_GetBattleNaviStatsAddr(alliance);
-    u32 stats_src = A_eBattleNaviStats2034A60 + alliance * NAVI_STATS_BLOCK_SIZE;
+    u32 stats_dest = call_GetBattleNaviStatsAddr(obj->Alliance);
+    u32 stats_src = (uintptr_t)(&eBattleNaviStats2034A60 + obj->Alliance);
     call_CopyWords_battle_initNaviObjectFromStats(stats_src, stats_dest, NAVI_STATS_BLOCK_SIZE);
 
-    /* AI index comes from the stats; the navi name ID is the AI index plus 0x1A0. */
+    /* AI index comes from the stats and also gives the navi's name ID. */
     AIData *ai_data = obj->AIDataPtr;
-    keep_ai_data_in_r4((u32)(uintptr_t)ai_data);
-    u32 ai_index = call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(alliance, 0x29);
+    u32 ai_index = call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(obj->Alliance, NAVI_STAT_AI_INDEX);
     ai_data->AIIndex = ai_index;
-    obj->NameID = ai_index + 0x1A0;
+    obj->NameID = ai_index + NAVI_NAME_ID_BASE;
 
-    /* Sprite comes from the two alliance-dependent stats. */
-    u32 first_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_initNaviObjectFromStats(0x2C, obj).r0;
-    u32 second_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_initNaviObjectFromStats(0x29, obj).r0;
-    call_chip_class_lookup_800FC9E_result chip = call_chip_class_lookup_800FC9E(second_stat, first_stat);
-    call_sprite_load(0x80, chip.value, chip.result, obj);
-    call_sprite_loadAnimationData((u32)(uintptr_t)obj);
-    call_sprite_hasShadow((u32)(uintptr_t)obj);
-    obj->CurAnim = 3; /* the original stores this twice; one store writes the same byte */
-    call_sprite_setAnimation(3, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData((u32)(uintptr_t)obj);
+    /* The sprite is chosen by the navi's form and AI index. */
+    u32 sprite_form = get_alliance_navi_stats_byte(obj, NAVI_STAT_FORM);
+    u32 sprite_navi = get_alliance_navi_stats_byte(obj, NAVI_STAT_AI_INDEX);
+    call_chip_class_lookup_800FC9E_result sprite_id = call_chip_class_lookup_800FC9E(sprite_navi, sprite_form);
+    load_object_sprite_sprite_load(NAVI_SPRITE_LOAD_FLAGS, sprite_id.value, sprite_id.result, (ObjectHeader *)obj);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_shadow_flags((ObjectHeader *)obj);
+    obj->CurAnim = NAVI_START_ANIM;
+    obj->CurAnim = NAVI_START_ANIM;
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, NAVI_START_ANIM);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
 
     /* Palette and flip. */
-    call_battle_pickPaletteIndexForNavi_801002C_result pick =
-        call_battle_pickPaletteIndexForNavi_801002C((u32)(uintptr_t)obj);
-    call_sprite_setPalette(pick.r0, (u32)(uintptr_t)obj);
-    u32 flip = call_object_getFlip((u32)(uintptr_t)obj).r0;
-    u32 flip_r3 = call_sprite_setFlip(flip, (u32)(uintptr_t)obj).r3;
-    u32 popup_r3 = call_battle_objectNameIdToPopupHandler_8010DD0(flip_r3, (u32)(uintptr_t)obj).r3;
+    NaviPaletteChoice palette_choice = pick_palette_index_for_navi(obj);
+    set_sprite_palette(palette_choice.palette, (ObjectHeader *)obj);
+    u32 flipped = read_object_flip(obj).flipped;
+    u32 sprite_data = set_sprite_flip_sprite_setFlip(flipped, (uintptr_t)obj).sprite;
+    dispatch_popup_for_object((uintptr_t)obj, obj, sprite_data);
 
-    /* Dispatch mode and turn-open setup. */
-    u32 dispatch_alliance =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_initNaviObjectFromStats(0x2C, obj).r0;
-    call_dispatchMode_8011268_result dispatch =
-        call_dispatchMode_8011268(dispatch_alliance, popup_r3, (u32)(uintptr_t)obj);
-    call_battle_clearObjectStatusFlagsAndTimers_801A264((u32)(uintptr_t)obj);
-    call_battle_beginTurnOpenProcess_80144C0_result turn_open =
-        call_battle_beginTurnOpenProcess_80144C0(dispatch.r4, (u32)(uintptr_t)obj, dispatch.r6, dispatch.r7);
-    call_ai_resetAIState((u32)(uintptr_t)obj);
+    /* Form-specific setup, then the turn-open processing. */
+    u32 form_mode = get_alliance_navi_stats_byte(obj, NAVI_STAT_FORM);
+    dispatch_mode_dispatchMode_8011268(form_mode, sprite_data, obj);
+    reset_object_status(obj);
+    open_battle_turn(obj, (uintptr_t)ai_data, combat_flags);
+    reset_ai_state(obj);
 
     /* HP and max HP, both from the stats halfwords. */
-    u32 hp =
-        call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_initNaviObjectFromStats(0x40, (u32)(uintptr_t)obj)
-            .r0;
-    obj->HP = hp;
-    u32 max_hp =
-        call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_initNaviObjectFromStats(0x42, (u32)(uintptr_t)obj)
-            .r0;
-    obj->MaxHP = max_hp;
+    obj->HP = look_up_navi_stat_hword(obj, NAVI_STAT_CUR_HP).value;
+    obj->MaxHP = look_up_navi_stat_hword(obj, NAVI_STAT_MAX_HP).value;
 
     /* Arm position, chip range, collision and weakness setup. */
-    call_sub_801E0D0(1);
-    call_battleRefreshTrackedObjectArmPos_801DBD4((u32)(uintptr_t)obj);
-    call_battle_processChipRangeInHand_result chip_range = call_battle_processChipRangeInHand(obj->Alliance);
-    call_battle_clearCollisionData((u32)(uintptr_t)obj);
-    call_object_clearFlag(0x08000000, (u32)(uintptr_t)obj);
-    call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result weakness =
-        call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C((u32)(uintptr_t)obj);
+    call_sub_801E0D0(CHIP_HAND_HUD_VALUE);
+    /* the second argument only feeds a result that is not used here */
+    refresh_tracked_arm_pos(obj, 0);
+    process_chip_range_in_hand(obj->Alliance);
+    clear_collision_data(obj);
+    clear_object_flags(NAVI_INIT_CLEARED_OBJECT_FLAG, obj);
+    apply_navi_element_weakness(obj);
 
-    /* Begin the side's turn with the registers the earlier calls left behind. */
-    call_battle_beginTurnForSide_result side =
-        call_battle_beginTurnForSide(weakness.r2, weakness.r4, (u32)(uintptr_t)obj, weakness.r6, chip_range.r7,
-                                     turn_open.r8, turn_open.r9, turn_open.r11, turn_open.r12);
-    call_object_clearInvulnerableTime((u32)(uintptr_t)obj);
+    /* Begin the side's turn. */
+    begin_turn_for_side(obj, (uintptr_t)ai_data, (uintptr_t)attack_vars);
+    end_invulnerability(obj);
 
-    /* Hit element is written through the r7 value that the side-turn call left behind. */
-    side.r7->StepAndInitFlag = NAVI_INIT_HIT_ELEMENT;
-
-    NaviInitResult result;
-    result.r0 = NAVI_INIT_HIT_ELEMENT;
-    result.r4 = entry_r4;
-    return result;
+    attack_vars->StepAndInitFlag = NAVI_INIT_HIT_ELEMENT;
+    return NAVI_INIT_HIT_ELEMENT;
 }
 
-/* battle_initNaviObjectFromStats(r5 = battle object) -> r0 = 8, r4 restored */
+/* battle_initNaviObjectFromStats(r5 = battle object) -> r0 = 8; r4, r5 and r7 kept */
 Next battle_initNaviObjectFromStats(void) {
-    NaviInitResult result = init_navi_object_from_stats(G(BattleObject, R5), R4);
-    R0 = result.r0;
-    R4 = result.r4;
+    u32 saved_r4 = R4, object = R5, attack_vars = R7;
+    R0 = init_navi_object_from_stats(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    R4 = saved_r4;
+    R5 = object;
+    R7 = attack_vars;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -22982,13 +22627,8 @@ enum {
     MAIL_COMPANION_FLAG_DISTANCE = 0x80 /* from a mail's event flag to its companion flag */
 };
 
-typedef struct {
-    u32 shift_index; /* shift source index after the loop, or the mail id base if nothing moved */
-    u32 last_value;  /* last entry moved, or the companion flag's byte address if nothing moved */
-} AddMailResult;
-
 /* Sets the two mail flags, shifts the list back one slot, and stores the new id at the front. */
-static AddMailResult add_mail_entry(u32 raw_id) {
+AddMailResult add_mail_entry(u32 raw_id) {
     AddMailResult out;
     u32 count, index, src, mail_id;
     u8 moved_byte;

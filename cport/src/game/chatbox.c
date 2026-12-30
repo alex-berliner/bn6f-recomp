@@ -2079,7 +2079,7 @@ static u32 last_choice_index(Chatbox *chatbox) {
     return chatbox->ChoiceSlotCount - 1;
 }
 
-static void update_choice_cursor(Chatbox *chatbox) {
+void update_choice_cursor(Chatbox *chatbox) {
     u32 frame = chatbox->SelectCursorFrame;
     u32 animValue = byte_8040A80.unk_00[frame];
     u32 cursorX;
@@ -2520,13 +2520,7 @@ Next chatbox_advanceNextState_8040C9C(void) {
 /* ── chatbox_8040D5C ── */
 enum { CHATBOX_DIGIT_STARTED_MASK = 0xF };
 
-typedef struct {
-    u32 tile; /* Digit plus one, or zero for a blank. */
-    u32 remainder;
-    u32 started;
-} ChatDigitStep;
-
-static ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_flags) {
+ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_flags) {
     ChatDigitStep out;
     u32 divisor;
     u32 quotient = 0;
@@ -2626,7 +2620,7 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 enum { CHATBOX_WORK_SLOT_COUNT = 14, CHATBOX_WORK_SLOT_BYTES = 0x60 };
 
 /* Clear each chatbox script work slot. Larger fills can overlap adjacent slots. */
-static void clear_chatbox_work_buffers(u32 size_units) {
+void clear_chatbox_work_buffers(u32 size_units) {
     /* Preserve the original unsigned overflow before halving the size. */
     u32 fill_size = (size_units << 4) >> 1;
 
@@ -7800,22 +7794,12 @@ GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3);
 
 /* Script of the give-Zenny text command, layout as this function uses it: the index of the
  * amount to award, followed by a table of unaligned little-endian u32 amounts. */
-typedef struct {
-    u8 pad_00[2];
-    u8 amount_index;
-    Rec_chatbox_give_zenny_amount_addr amounts[];
-} GiveZennyScript;
-
-typedef struct {
-    u32 next_script;         /* script position just past the awarded amount */
-    GiveZennyResult deposit; /* what adding the Zenny left behind */
-} ChatboxGiveZennyResult;
 
 /* Chatbox text command that awards Zenny.
  * The selected amount is stored in the text parameter and added to the player's Zenny.
  * Returns the script position just past that amount, and the result of the deposit. */
-static ChatboxGiveZennyResult chatbox_give_zenny(u32 sound_param, GiveZennyScript *script,
-                                                 Rec_chatbox_give_zenny_chatbox *chatbox, u32 kept_value) {
+ChatboxGiveZennyResult chatbox_give_zenny(u32 sound_param, GiveZennyScript *script,
+                                          Rec_chatbox_give_zenny_chatbox *chatbox, u32 kept_value) {
     play_sound_effect(SOUND_UNK_73, sound_param);
 
     Rec_chatbox_give_zenny_amount_addr *amount_bytes = &script->amounts[script->amount_index];
@@ -10219,7 +10203,7 @@ enum {
 /* Adds the two text parameters of the chatbox into TextParam1 (the original
  * also reads ParamC and TextParam4, but never uses them). Returns 1 when the
  * new total is exactly the target total, else 0. */
-static u32 chatbox_accumulate_text_params(Chatbox *chatbox) {
+u32 chatbox_accumulate_text_params(Chatbox *chatbox) {
     u32 total = chatbox->TextParam1 + chatbox->TextParam2;
     chatbox->TextParam1 = total;
     return (total == TEXT_PARAM_TARGET_TOTAL) ? 1 : 0;
@@ -10267,14 +10251,9 @@ static inline u32 call_chatbox_8042F34(u32 packed) {
 }
 
 /* Result of scanning the chatbox text-id table (bn6f chatbox_8042F10). */
-typedef struct {
-    u32 found;   /* r0: 0 when the id is in the table, 1 otherwise */
-    u32 last;    /* r1: last table word read (0 at the terminator, the id on a match) */
-    u32 text_id; /* r3: id computed from the chatbox's first text parameter */
-} ChatboxTableLookup;
 
 /* Look up the text id of a chatbox in the zero-terminated table at byte_8044264. */
-static ChatboxTableLookup lookup_chatbox_text_id(Rec_lookup_chatbox_text_id_chatbox *chatbox) {
+ChatboxTableLookup lookup_chatbox_text_id(Rec_lookup_chatbox_text_id_chatbox *chatbox) {
     ChatboxTableLookup result;
     u32 text_id = call_chatbox_8042F34(chatbox->TextParam1);
     const u32 *entry = byte_8044264;
@@ -10779,224 +10758,159 @@ Next chatbox_queueEntryToTable_804312C(void) {
 }
 
 /* ── chatbox_8043164 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1;
-} call_chatbox_setflags_3e_result_chatbox_8043164;
-/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
-static inline call_chatbox_setflags_3e_result_chatbox_8043164 call_chatbox_setflags_3e_chatbox_8043164(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(chatbox_setflags_3e);
-    return (call_chatbox_setflags_3e_result_chatbox_8043164){R1};
-}
-
-typedef struct {
-    u32 r4, r5;
-} call_chatbox_8040DBC_result;
-/* register form: generated wrapper: chatbox_8040DBC has no typed C interface yet */
-static inline call_chatbox_8040DBC_result call_chatbox_8040DBC(void) {
-    GUEST_CALL(chatbox_8040DBC);
-    return (call_chatbox_8040DBC_result){R4, R5};
-}
-
-typedef struct {
-    u32 r4, r5, r7;
-} call_chatbox_80409E0_result;
-/* register form: generated wrapper: chatbox_80409E0 has no typed C interface yet */
-static inline call_chatbox_80409E0_result call_chatbox_80409E0(u32 r4, u32 r5, u32 r6) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(chatbox_80409E0);
-    return (call_chatbox_80409E0_result){R4, R5, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_chatbox_8043164;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_8043164 call_PlaySoundEffect_chatbox_8043164(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_8043164){R1, R2, R3,  R4,           R5,
-                                                         R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r1;
-} call_chatbox_clearFlags_3e_result_chatbox_8043164;
-/* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
-static inline call_chatbox_clearFlags_3e_result_chatbox_8043164 call_chatbox_clearFlags_3e_chatbox_8043164(u32 r0,
-                                                                                                           u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(chatbox_clearFlags_3e);
-    return (call_chatbox_clearFlags_3e_result_chatbox_8043164){R1};
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_chatbox_clear_eFlags2009F38_result_chatbox_8043164;
-/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_clear_eFlags2009F38_result_chatbox_8043164 call_chatbox_clear_eFlags2009F38_chatbox_8043164(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-    return (call_chatbox_clear_eFlags2009F38_result_chatbox_8043164){R1, R2};
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_chatbox_set_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_set_eFlags2009F38_result call_chatbox_set_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-    return (call_chatbox_set_eFlags2009F38_result){R1, R2};
-}
-
 /* chatbox_8043164: choice-menu frame. Refreshes the box, draws the subtitle
  * line slots, moves the cursor on d-pad input and, on confirm, closes the
  * menu and advances the script. */
 
-#define CHOICE_CONFIRM_ROW  8    /* cursor row of the confirm entry */
-#define CHOICE_VALUE_OFS    0x4C /* per-row value bytes: chatbox + 0x4C + row */
-#define CHATBOX_FIELD_3D    0x3D /* byte cleared when the jump-table offset is set */
-#define SFX_CURSOR_MOVE_OFS 0x6C /* chatbox halfword holding the cursor-move sound id */
-#define SFX_CONFIRM_OFS     0x6E /* chatbox halfword holding the confirm sound id */
-#define CHOICE_ENTRY_BASE   0xA0 /* packed 16-byte entry per cursor row */
-#define CHOICE_ENTRY_STRIDE 0x10
-#define LINE_SLOTS_OFS      0x154 /* eight 12-byte subtitle line slots */
-#define LINE_SLOT_SIZE      12
-#define LINE_SLOT_COUNT     8
-#define JOY_GROUP_BITS      0xF0 /* joypad bits consumed by a group press */
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+ChatboxCallerRegs clear_chatbox_rows(ChatboxCallerRegs saved);
+void update_choice_cursor(Chatbox *chatbox);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void chatbox_clear_flags(u32 bits, Chatbox *chatbox);
+u32 clear_eflags_bits(u32 mask);
+void chatbox_or_eFlags2009F38(u32 bits);
+void pack_subtitle_line(u32 line_index, u32 x_pixel);
 
-/* Values the frame leaves in registers. r0 is always 0 and r5 is preserved. */
+enum {
+    CHOICE_CONFIRM_ROW = 8,     /* cursor row of the confirm entry */
+    CHOICE_ROW_COUNT = 9,       /* eight digits and the confirm entry */
+    CHOICE_ROWS_OFFSET = 0xA0,  /* where the per-row entries start in the chatbox */
+    CHOICE_ROW_TILES_FIELD = 8, /* position of the tile buffer offset in a row entry */
+    LINE_SLOT_COUNT = 8,        /* subtitle line slots */
+    PRINT_LINE_BIAS = 2,        /* lines the choice cursor is drawn above the print line */
+    FIRST_TARGET_SHIFT = 12,    /* nibble of the move targets for the first key group */
+    TARGET_SHIFT_STEP = 4,
+    TARGET_ROW_MASK = 0xF,
+    MOVE_KEY_BITS = 0xF0,           /* joypad bits consumed by a cursor move */
+    CURSOR_MOVE_SOUND_PARAM = 0x6C, /* left over from loading the cursor sound id */
+    KEY_RAISE_DIGIT = 0x40,
+    KEY_LOWER_DIGIT = 0x80,
+    DIGIT_MAX = 9,
+    KEY_CONFIRM = 0x01,
+    KEY_JUMP_TO_CONFIRM = 0x08,
+    FONT_BASE_ENTRY = 2, /* entry of byte_803FCE4 added to a slot's position */
+    EFLAGS_CHOICE_ROW_BITS = 7,
+    EFLAGS_CHOICE_MADE = 0x20,
+    CONFIRM_PRINT_DELAY = 4,
+    CONFIRM_SCRIPT_ADVANCE = 2
+};
+
+/* One cursor row's entry, layout as this function uses it. */
 typedef struct {
-    u32 r2, r3, r4, r6, r7;
+    u8 pad_00[4];
+    u16 MoveTargets; /* one target row per nibble */
+    u8 pad_06[2];
+    u32 TileBufferOffset;
+    u8 pad_0C[4];
+} ChoiceCursorRow;
+
+/* One subtitle line slot, layout as this function uses it. */
+typedef struct {
+    Rec_choice_frame_slot Head;
+    u8 pad_08[4];
+} ChoiceLineSlot;
+
+/* The parts of the chatbox that hold the choice menu, as this function uses them. */
+typedef struct {
+    u8 pad_000[0xA0];
+    ChoiceCursorRow Rows[CHOICE_ROW_COUNT];
+    u8 pad_130[0x24];
+    ChoiceLineSlot Slots[LINE_SLOT_COUNT];
+} ChoiceMenuLayout;
+
+/* Values the frame leaves behind for its caller. */
+typedef struct {
+    u32 slotsDrawn;
+    u32 shiftOrDigit;
+    u32 scriptPos;
+    u32 keyBits;
+    u32 rowTilesOffset;
 } ChoiceFrame;
 
-/* register form: the line renderer is reached through its code address
- * (mov lr, pc; bx r3). It restores r0-r7 with its own push/pop, so the
- * caller's locals are unchanged after the call. */
-static void render_subtitle_line(u32 lineArg, u32 slotIndex, u32 scriptPos, u32 chatbox, u32 gfxAddr, u32 aux) {
-    R0 = 1;
-    R1 = lineArg;
-    R2 = slotIndex;
-    R4 = scriptPos;
-    R5 = chatbox;
-    R6 = gfxAddr;
-    R7 = aux;
-    GUEST_CALL(chatbox_renderLineSubtitleGfx_03007038);
-}
-
-/* Plays the chatbox sound whose id is stored at chatbox + soundOfs.
- * The sound routine leaves the caller's registers as they were, so no
- * results are taken back. */
-static void play_choice_sound(Chatbox *chatbox, u32 soundOfs, u32 r2Arg) {
-    call_PlaySoundEffect_chatbox_8043164(LD16((u32)(uintptr_t)chatbox + soundOfs), r2Arg);
-}
-
-static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn) {
+static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox) {
+    ChoiceMenuLayout *menu = (ChoiceMenuLayout *)chatbox;
+    u8 *digits = (u8 *)&chatbox->TextParam1;
     ChoiceFrame out;
-    u32 r2 = 0, r3 = 0, r4 = scriptPos, r6 = auxIn;
-    u32 aux, cursor, entry, savedHalf, joy, joyUp, pressed;
-    u32 shift, newCursor, oldCursor, i;
-    Rec_choice_frame_slot *slot;
-    u32 valueIdx, lineArg, gfxAddr;
-    bool found, stepped;
 
     /* Set the flag mask for this menu, then refresh the box state. */
-    call_chatbox_setflags_3e_chatbox_8043164(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
-    {
-        call_chatbox_8040DBC_result box = call_chatbox_8040DBC();
-        r4 = box.r4;
-    }
+    chatbox_set_flags(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
+    scriptPos = clear_chatbox_rows((ChatboxCallerRegs){.saved_e = scriptPos, .saved_f = chatbox}).saved_e;
 
-    /* Read the packed entry for the current row. aux (r7) is the entry's
-     * halfword offset plus 4; no call in this frame changes it, and it is
-     * returned unchanged. */
-    cursor = chatbox->ChoiceCursorPos;
-    entry = CHOICE_ENTRY_BASE + CHOICE_ENTRY_STRIDE * cursor;
-    aux = entry + 8;
-    savedHalf = LD16((uintptr_t)chatbox + entry + 4);
-    chatbox->TileBufferOffset = LD32((uintptr_t)chatbox + entry + 8);
+    /* Read the entry for the current row. */
+    u32 cursor = chatbox->ChoiceCursorPos;
+    u32 rowTilesOffset = CHOICE_ROWS_OFFSET + sizeof(ChoiceCursorRow) * cursor + CHOICE_ROW_TILES_FIELD;
+    u32 moveTargets = menu->Rows[cursor].MoveTargets;
+    chatbox->TileBufferOffset = menu->Rows[cursor].TileBufferOffset;
 
-    /* Step the box gfx load state down around the sub-call, then back up. */
-    chatbox->PrintLine = chatbox->PrintLine - 2;
-    {
-        call_chatbox_80409E0_result gfx = call_chatbox_80409E0(r4, (uintptr_t)chatbox, auxIn);
-        r4 = gfx.r4;
-    }
-    chatbox->PrintLine = chatbox->PrintLine + 2;
+    /* Draw the choice cursor with the print line temporarily moved. */
+    chatbox->PrintLine -= PRINT_LINE_BIAS;
+    update_choice_cursor(chatbox);
+    chatbox->PrintLine += PRINT_LINE_BIAS;
 
-    /* Search the joypad table for the pressed button group. The shift
-     * starts at 12 and drops by 4 per table entry. */
-    joy = chatbox->JoypadDown;
-    r2 = A_word_80432C0;
-    shift = 12;
+    /* Search the key table for the pressed button group. */
+    u32 joy = chatbox->JoypadDown;
+    u32 group = 0;
+    s32 shift = FIRST_TARGET_SHIFT;
+    u32 keyBits;
     for (;;) {
-        r6 = LD16(r2);
-        if ((r6 & joy) != 0) {
+        keyBits = word_80432C0[group];
+        if ((keyBits & joy) != 0) {
             break;
         }
-        r2 += 2;
-        shift -= 4;
-        if ((s32)shift < 0) {
+        group++;
+        shift -= TARGET_SHIFT_STEP;
+        if (shift < 0) {
             break;
         }
     }
-    found = (r6 & joy) != 0;
-    r3 = shift;
+    bool found = (keyBits & joy) != 0;
+    u32 shiftOrDigit = shift;
+    /* The sound parameter is the address where the search stopped. */
+    u32 soundParam = A_word_80432C0 + group * sizeof(u16);
 
     /* A group was pressed: clear its bits in the stored joypad word and
-     * take the new cursor row from the packed entry. */
+     * take the new cursor row from the move targets. */
     if (found) {
-        r6 = JOY_GROUP_BITS;
-        chatbox->JoypadDown = joy & ~JOY_GROUP_BITS;
-        newCursor = (savedHalf >> r3) & 0xF;
-        oldCursor = chatbox->ChoiceCursorPos;
+        keyBits = MOVE_KEY_BITS;
+        chatbox->JoypadDown = joy & ~MOVE_KEY_BITS;
+        u32 newCursor = (moveTargets >> shiftOrDigit) & TARGET_ROW_MASK;
+        u32 oldCursor = chatbox->ChoiceCursorPos;
         chatbox->ChoiceCursorPos = newCursor;
         if (newCursor != oldCursor) {
-            r2 = SFX_CURSOR_MOVE_OFS;
-            play_choice_sound(chatbox, SFX_CURSOR_MOVE_OFS, r2);
+            soundParam = CURSOR_MOVE_SOUND_PARAM;
+            play_sound_effect(chatbox->CursorSoundId, soundParam);
         }
     }
 
-    /* Off the confirm row, left/right steps this row's value (0..9, wrapping). */
+    /* Off the confirm row, Up/Down steps this row's digit (0..9, wrapping). */
     cursor = chatbox->ChoiceCursorPos;
     if (cursor != CHOICE_CONFIRM_ROW) {
-        r3 = LD8((uintptr_t)chatbox + cursor + CHOICE_VALUE_OFS);
-        pressed = eToolkit.JoypadPtr->LowSensitivityHeld;
-        stepped = false;
-        if ((pressed & 0x80) != 0) {
-            r3 = (r3 >= 1) ? r3 - 1 : 9;
+        shiftOrDigit = digits[cursor];
+        u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
+        bool stepped = false;
+        if ((held & KEY_LOWER_DIGIT) != 0) {
+            shiftOrDigit = (shiftOrDigit >= 1) ? shiftOrDigit - 1 : DIGIT_MAX;
             stepped = true;
-        } else if ((pressed & 0x40) != 0) {
-            r3 += 1;
-            if (r3 > 9) {
-                r3 = 0;
+        } else if ((held & KEY_RAISE_DIGIT) != 0) {
+            shiftOrDigit++;
+            if (shiftOrDigit > DIGIT_MAX) {
+                shiftOrDigit = 0;
             }
             stepped = true;
         }
         if (stepped) {
-            play_choice_sound(chatbox, SFX_CURSOR_MOVE_OFS, r2);
-            ST8((uintptr_t)chatbox + chatbox->ChoiceCursorPos + CHOICE_VALUE_OFS, r3);
+            play_sound_effect(chatbox->CursorSoundId, soundParam);
+            digits[chatbox->ChoiceCursorPos] = shiftOrDigit;
         }
     }
 
-    /* Redraw every line slot. r3 and r6 are unchanged by the renderer. */
-    for (i = 0; i < LINE_SLOT_COUNT; i++) {
-        slot = G(Rec_choice_frame_slot, (uintptr_t)chatbox + LINE_SLOTS_OFS + LINE_SLOT_SIZE * i);
-        valueIdx = (u32)slot->unk_00 + CHOICE_VALUE_OFS;
-        lineArg = LD8((uintptr_t)chatbox + valueIdx) + 1;
-        gfxAddr = (slot->unk_04 << 2) + byte_803FCE4[2];
-        render_subtitle_line(lineArg, i, r4, (uintptr_t)chatbox, gfxAddr, aux);
+    /* Redraw every line slot. */
+    for (u32 i = 0; i < LINE_SLOT_COUNT; i++) {
+        const Rec_choice_frame_slot *slot = &menu->Slots[i].Head;
+        u32 lineIndex = digits[slot->unk_00] + 1;
+        u32 xPixel = (slot->unk_04 << 2) + byte_803FCE4[FONT_BASE_ENTRY];
+        pack_subtitle_line(lineIndex, xPixel);
     }
-    r2 = LINE_SLOT_COUNT;
 
     if (chatbox->CommandState != 1) {
         /* Text is still scrolling in: just arm the script state. */
@@ -11006,46 +10920,49 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn) {
             chatbox->CurrLine = 0;
             chatbox->DroppedName = 0;
         }
-        joyUp = chatbox->JoypadPressed;
+        u32 pressed = chatbox->JoypadPressed;
         cursor = chatbox->ChoiceCursorPos;
-        if ((joyUp & 1) != 0) {
+        if ((pressed & KEY_CONFIRM) != 0) {
             /* A on the confirm row closes the menu and advances the script. */
             if (cursor == CHOICE_CONFIRM_ROW) {
-                play_choice_sound(chatbox, SFX_CONFIRM_OFS, r2);
-                call_chatbox_clearFlags_3e_chatbox_8043164(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, (uintptr_t)chatbox);
-                r2 = call_chatbox_clear_eFlags2009F38_chatbox_8043164(7).r2;
-                r2 = call_chatbox_set_eFlags2009F38(chatbox->ChoiceCursorPos).r2;
+                play_sound_effect(chatbox->Unk_6E, LINE_SLOT_COUNT);
+                chatbox_clear_flags(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
+                clear_eflags_bits(EFLAGS_CHOICE_ROW_BITS);
+                chatbox_or_eFlags2009F38(chatbox->ChoiceCursorPos);
                 chatbox->CommandState = 0;
                 chatbox->WaitTimer = 0;
-                chatbox->PrintDelay = 4;
-                r2 = call_chatbox_set_eFlags2009F38(0x20).r2;
-                r4 += 2;
+                chatbox->PrintDelay = CONFIRM_PRINT_DELAY;
+                chatbox_or_eFlags2009F38(EFLAGS_CHOICE_MADE);
+                scriptPos += CONFIRM_SCRIPT_ADVANCE;
             }
-        } else if ((joyUp & 8) != 0) {
-            /* B jumps the cursor to the confirm row. */
+        } else if ((pressed & KEY_JUMP_TO_CONFIRM) != 0) {
+            /* Start jumps the cursor to the confirm row. */
             if (cursor != CHOICE_CONFIRM_ROW) {
-                play_choice_sound(chatbox, SFX_CURSOR_MOVE_OFS, r2);
+                play_sound_effect(chatbox->CursorSoundId, LINE_SLOT_COUNT);
                 chatbox->ChoiceCursorPos = CHOICE_CONFIRM_ROW;
             }
         }
     }
 
-    out.r2 = r2;
-    out.r3 = r3;
-    out.r4 = r4;
-    out.r6 = r6;
-    out.r7 = aux;
+    out.slotsDrawn = LINE_SLOT_COUNT;
+    out.shiftOrDigit = shiftOrDigit;
+    out.scriptPos = scriptPos;
+    out.keyBits = keyBits;
+    out.rowTilesOffset = rowTilesOffset;
     return out;
 }
 
 Next chatbox_8043164(void) {
-    ChoiceFrame f = choice_frame(R4, G(Chatbox, R5), R6);
+    /* register form: the caller reads all of these registers after the call. */
+    u32 saved_r5 = R5;
+    ChoiceFrame f = choice_frame(R4, G(Chatbox, R5));
     R0 = 0;
-    R2 = f.r2;
-    R3 = f.r3;
-    R4 = f.r4;
-    R6 = f.r6;
-    R7 = f.r7;
+    R2 = f.slotsDrawn;
+    R3 = f.shiftOrDigit;
+    R4 = f.scriptPos;
+    R6 = f.keyBits;
+    R7 = f.rowTilesOffset;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

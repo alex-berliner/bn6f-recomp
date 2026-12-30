@@ -2013,7 +2013,7 @@ static void set_navi_stat(u8 navi, u8 stat, u16 value) {
  * Real world (map_group < 0x80): full-heal slot 0 and active navi if EVENT_PET_NAVI_ACTIVE.
  * Internet (map_group >= 0x80): clamp CurHP to MaxHP for slot 0, then for the active navi.
  */
-static void reload_cur_navi_stat_boosts(void) {
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void) {
     /* If no PET navi (GetCurPETNavi returns 0), apply navi stats and check EVENT_163 */
     if (get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac() == 0) {
         apply_navi_stats_maybe();
@@ -2068,7 +2068,7 @@ Next reloadCurNaviStatBoosts_813c3ac(void) {
     /* r6 and r7 come back as they were: the original pushes and pops r4-r7, and
      * applyNaviStatsMaybe_813C458 changes r6 and r7 */
     u32 saved_r6 = R6, saved_r7 = R7;
-    reload_cur_navi_stat_boosts();
+    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
     R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();

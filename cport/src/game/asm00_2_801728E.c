@@ -10825,8 +10825,9 @@ call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(u32 r2, u3
     R11 = r11;
     R12 = r12;
     GUEST_CALL(battle_runAnimHandler);
-    return (call_battle_runAnimHandler_result_battleObject_dispatchActionHandler_801B394){R1, R4,  R5,  R8,
-                                                                                          R9, R10, R11, R12};
+    call_battle_runAnimHandler_result_battleObject_dispatchActionHandler_801B394 result = {R1, R4,  R5,  R8,
+                                                                                           R9, R10, R11, R12};
+    return result;
 }
 
 typedef struct {
@@ -10919,8 +10920,10 @@ static void hold_battle_pointers(u32 collision, u32 ai) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject *object, u32 arg8, u32 arg9,
-                                   u32 arg11, u32 arg12) {
+void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject *object, u32 arg8, u32 arg9,
+                            u32 arg11, u32 arg12) {
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
     /* the guest calls below take these registers from here */
     R2 = arg2;
     R4 = arg4;
@@ -10982,6 +10985,8 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, Batt
                 (call_object_getFlag_battleObject_dispatchActionHandler_801B394((uintptr_t)object) & A_LCDControl)) {
                 call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(
                     arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg8, arg9, arg11, arg12);
+                R6 = saved_r6;
+                R7 = saved_r7;
                 return;
             }
 
@@ -10995,12 +11000,16 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, Batt
                 (call_object_getFlag_battleObject_dispatchActionHandler_801B394((uintptr_t)object) & 0x30000000)) {
                 call_object_stepAnim_battleObject_dispatchActionHandler_801B394(
                     arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg8, arg9, arg11, arg12);
+                R6 = saved_r6;
+                R7 = saved_r7;
                 return;
             }
 
             if (!call_battle_isTimeStop_battleObject_dispatchActionHandler_801B394().z) {
                 if (object->CurAction != 0) {
                     call_battle_shakeRenderCoords_battleObject_dispatchActionHandler_801B394((uintptr_t)object);
+                    R6 = saved_r6;
+                    R7 = saved_r7;
                     return;
                 }
             } else {
@@ -11035,6 +11044,8 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, Batt
     u32 offset = (u32)visibility.r5->CurAction * 4u;
     u32 handler = LD32(table + offset);
     call_battle_action(handler, table, offset, visibility.r6, (uintptr_t)ai);
+    R6 = saved_r6;
+    R7 = saved_r7;
 }
 
 Next battleObject_dispatchActionHandler_801B394(void) {
@@ -11242,8 +11253,9 @@ static void call_state_handler(u32 handler, u32 table, u32 collision, u32 aiData
  * action from stateTable.
  * r2, r3, r4, r8, r9, r11 and r12 are carried along for the animation routines. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_object_state(u32 *stateTable, BattleObject *object, u32 r2, u32 r3, u32 r4, u32 r8, u32 r9, u32 r11,
-                                u32 r12) {
+void update_object_state_battleObject_tickStateAndDispatchAction_801B4D4(u32 *stateTable, BattleObject *object, u32 r2,
+                                                                         u32 r3, u32 r4, u32 r8, u32 r9, u32 r11,
+                                                                         u32 r12) {
     /* the guest calls below take these registers from here */
     R4 = r4;
     R5 = (u32)(uintptr_t)object;
@@ -11359,7 +11371,8 @@ static void update_object_state(u32 *stateTable, BattleObject *object, u32 r2, u
 /* battleObject_tickStateAndDispatchAction_801B4D4(r0 = action handler table, r5 = battle object) */
 Next battleObject_tickStateAndDispatchAction_801B4D4(void) {
     u32 savedR6 = R6, savedR7 = R7;
-    update_object_state(G(u32, R0), G(BattleObject, R5), R2, R3, R4, R8, R9, R11, R12);
+    update_object_state_battleObject_tickStateAndDispatchAction_801B4D4(G(u32, R0), G(BattleObject, R5), R2, R3, R4, R8,
+                                                                        R9, R11, R12);
     R6 = savedR6;
     R7 = savedR7;
     RETURN_TO_CALLER();
@@ -11993,8 +12006,8 @@ static void update_battle_object_inner(u32 *table_base, BattleObject *obj, u32 r
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_battle_object(u32 *table_base, BattleObject *obj, u32 r2, u32 r3, u32 r4, u32 r8, u32 r9, u32 r11,
-                                 u32 r12) {
+void update_battle_object_battle_updateObjectHitsAndAction_801B750(u32 *table_base, BattleObject *obj, u32 r2, u32 r3,
+                                                                   u32 r4, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R4 = r4;
@@ -12006,7 +12019,8 @@ static void update_battle_object(u32 *table_base, BattleObject *obj, u32 r2, u32
 
 Next battle_updateObjectHitsAndAction_801B750(void) {
     u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
-    update_battle_object(G(u32, R0), G(BattleObject, R5), R2, R3, R4, R8, R9, R11, R12);
+    update_battle_object_battle_updateObjectHitsAndAction_801B750(G(u32, R0), G(BattleObject, R5), R2, R3, R4, R8, R9,
+                                                                  R11, R12);
     /* The original pops r4, r6 and r7 at exit. */
     R4 = entry_r4;
     R6 = entry_r6;
@@ -12213,8 +12227,8 @@ static void call_action_handler(u32 handler, u32 table, u32 collision,
  * handle status flags, then run either an animation-only update or the current action's handler.
  * r2, r3, r4, r8, r9, r11, r12 are only carried along to the callees that take them. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_cur_action_state(u32 *actionTable, u32 r2, u32 r3, u32 r4, BattleObject *obj, u32 r8, u32 r9, u32 r11,
-                                 u32 r12) {
+void run_cur_action_state(u32 *actionTable, u32 r2, u32 r3, u32 r4, BattleObject *obj, u32 r8, u32 r9, u32 r11,
+                          u32 r12) {
     /* the guest calls below take these registers from here */
     R4 = r4;
     R5 = (u32)(uintptr_t)obj;

@@ -81,7 +81,7 @@ typedef struct {
 void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
 
 /* Enter the dialogue state, run script 0x41 and start the wait timer. */
-static void start_dialogue_wait(u8 value, u32 script_context, SubMenu *menu) {
+void start_dialogue_wait(u8 value, u32 script_context, SubMenu *menu) {
     SubMenuDialogueFields *dialogue = (SubMenuDialogueFields *)menu;
 
     dialogue->unk_1F = value;
@@ -3632,27 +3632,23 @@ static u32 chip_slot_base(u32 slot) {
     return (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr + slot * CHIP_SLOT_SIZE;
 }
 
-/* Take every chip listed in one slot. Returns the chip-list pointer the callee left in r7. */
-static u32 take_chips_in_slot(u32 slotBase) {
-    u32 base = slotBase;
+/* Take every chip listed in one slot. */
+static void take_chips_in_slot(u32 slotBase) {
     for (u32 offset = 0; offset < CHIP_SLOT_SIZE; offset += 2) {
-        call_split9BitsFromBitfield_8021AE0_result id = call_split9BitsFromBitfield_8021AE0(LD16(base + offset));
-        base = call_TakeChips_sub_812FC50(id.low, id.high, 1).r7;
+        call_split9BitsFromBitfield_8021AE0_result id = call_split9BitsFromBitfield_8021AE0(LD16(slotBase + offset));
+        call_TakeChips_sub_812FC50(id.low, id.high, 1);
     }
-    return base;
 }
 
 /* Give every chip listed in one slot. Returns the state of the last call, which the
  * original continues from (its r1..r7 feed the ending). */
 static call_GiveChips_result_sub_812FC50 give_chips_in_slot(u32 slotBase) {
-    u32 base = slotBase;
     u32 offset = 0;
     call_GiveChips_result_sub_812FC50 last;
     do {
-        call_split9BitsFromBitfield_8021AE0_result id = call_split9BitsFromBitfield_8021AE0(LD16(base + offset));
+        call_split9BitsFromBitfield_8021AE0_result id = call_split9BitsFromBitfield_8021AE0(LD16(slotBase + offset));
         last = call_GiveChips_sub_812FC50(id.low, id.high, 1);
-        base = last.r7;
-        offset = last.r6 + 2;
+        offset += 2;
     } while ((s32)offset < CHIP_SLOT_SIZE);
     return last;
 }
@@ -3684,30 +3680,32 @@ static void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 ent
     }
 
     u32 slot = call_isFolderSlotInUse_81377EC(FOLDER_SLOT_QUERY);
+    u32 chips;
     if (slot != FOLDER_SLOT_FALLBACK) {
         unk_20018EC[slot] = SLOT_MARK_VALUE;
-        take_chips_in_slot(chip_slot_base(slot));
+        chips = chip_slot_base(slot);
+        take_chips_in_slot(chips);
     } else {
         S2001c04 *counters = eToolkit.S2001c04_Ptr;
         u32 index = LD8((uintptr_t)counters + 5);
         unk_20018EC[index] = SLOT_MARK_VALUE;
         ST8((uintptr_t)counters + 5, index + 1);
+        chips = chip_slot_base(index);
     }
 
-    /* Pick the copy buffer from the check result, then copy the chip list into it.
-     * The check also returns the chip-list pointer in r7, which the copy uses. */
+    /* Pick the copy buffer from the check result, then copy the chip list into it. */
     call_sub_803DD60_result_sub_812FC50 check = call_sub_803DD60_sub_812FC50();
     u32 buffer = (check.r0 != 0) ? A_unk_20270EC : A_unk_202714C;
-    call_CopyWords(buffer + 0x20, check.r7, CHIP_SLOT_SIZE);
+    call_CopyWords(buffer + 0x20, chips, CHIP_SLOT_SIZE);
 
     /* Copy the chat box text for the folder into the buffer's second area. */
     call_chatbox_getTextScriptPointerByIndex_804A24C_result text =
         call_chatbox_getTextScriptPointerByIndex_804A24C(CHAT_TEXT_INDEX);
-    call_CopyWords(text.r6, text.r0, 0x20);
+    call_CopyWords(buffer, text.r0, 0x20);
 
-    call_GiveChips_result_sub_812FC50 last = give_chips_in_slot(text.r7);
-    finish_chip_update(last.r1, last.r2, last.r3, last.r4, last.r5, last.r6, last.r7, entry_r8, entry_r9, entry_r11,
-                       entry_r12);
+    call_GiveChips_result_sub_812FC50 last = give_chips_in_slot(chips);
+    finish_chip_update(last.r1, last.r2, last.r3, last.r4, last.r5, CHIP_SLOT_SIZE, chips, entry_r8, entry_r9,
+                       entry_r11, entry_r12);
 }
 
 /* The original pushes and pops r4-r7, so they are restored to their entry values. */
@@ -4638,14 +4636,6 @@ typedef struct {
 } CameraEndRecord;
 
 /* Result values, the sprite slot routine's leftovers, and the operands of the final compare. */
-typedef struct {
-    u32 value;
-    u32 extra;
-    u32 slotPass;
-    u32 slotOffset;
-    u32 cmpLhs;
-    u32 cmpRhs;
-} SpriteOffsetSyncResult;
 
 /* Copy the two link-state halfwords from the source entry into the sprite's
  * pending fields. When both fields are zero, also run the link-start script

@@ -700,61 +700,6 @@ static inline Rec_unk_2037780 *call_t4_getWork_sub_8130370(void) {
     return t4_work_area_address();
 }
 
-typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r12;
-} call_submenu_moveGridCursor_result;
-/* register form: generated wrapper: submenu_moveGridCursor has no typed C interface yet */
-static inline call_submenu_moveGridCursor_result call_submenu_moveGridCursor(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                             SubMenu *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_moveGridCursor);
-    return (call_submenu_moveGridCursor_result){R0, R4, R5, R6, R7, R8, R9, R10, R12};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r10;
-} call_menu_moveCursorLeftRight_811FA0C_result;
-/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
-static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorLeftRight_811FA0C(u32 r0, u32 r1, u32 r2,
-                                                                                                 u32 r3, u32 r4, u32 r5,
-                                                                                                 u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
-    return (call_menu_moveCursorLeftRight_811FA0C_result){R0, R2, R3, R4, R5, R6, R7, R10};
-}
-
-typedef struct {
-    u32 r5, r7;
-} call_t4_refreshChipPackBuffer_result;
-/* register form: generated wrapper: t4_refreshChipPackBuffer has no typed C interface yet */
-static inline call_t4_refreshChipPackBuffer_result call_t4_refreshChipPackBuffer(u32 r4, u32 r5, u32 r6) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(t4_refreshChipPackBuffer);
-    return (call_t4_refreshChipPackBuffer_result){R5, R7};
-}
-
-typedef struct {
-    u32 r2, r5, r7;
-} call_battle_drawFolderScreen_result;
-/* register form: generated wrapper: battle_drawFolderScreen has no typed C interface yet */
-static inline call_battle_drawFolderScreen_result call_battle_drawFolderScreen(void) {
-    GUEST_CALL(battle_drawFolderScreen);
-    return (call_battle_drawFolderScreen_result){R2, R5, R7};
-}
-
 u32 read_pressed_buttons(void);
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
 static inline bool call_IsButtonPressed_sub_8130370(u32 r0) {
@@ -768,89 +713,90 @@ static inline void call_PlaySoundEffect_sub_8130370(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Folder / chip-pack screen: one frame of cursor input and drawing.
- * The adapter sets r7 to the menu pointer first (the original's `mov r7, r5`),
- * so the callees' returned r7 is the menu. The adapter restores r4..r7 on return. */
+GridCursorMove move_grid_cursor(u32 keys, u32 window_rows, u32 wrap_enabled, SubMenu *base, u32 offset);
+CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index);
+ChipPackRegs refresh_chip_pack_buffer(u32 selected, u32 scene, u32 link_state, Rec_set_cancel_flag_menu *menu);
+void draw_folder_screen(void);
 
-#define WORK_CURSOR       0x0C /* work: grid cursor (1-based); 0 = not on the grid */
-#define MENU_RESULT_CODE  0x26 /* menu: halfword result, set on confirm or cancel */
-#define MENU_CANCEL_FLAGS 0x1B /* menu: bit 0 is set on cancel */
-#define MENU_A_IS_CANCEL  0x11 /* menu: nonzero makes A act as cancel */
-#define ROW_TIMER_RESET   0x1A /* value written to the three row timers */
-#define RESULT_CONFIRM    4
-#define RESULT_CANCEL     8
-#define SFX_CONFIRM       0x81
-#define SFX_CANCEL        0x83
+/* Folder / chip-pack screen: one frame of cursor input and drawing. */
+
+enum {
+    ROW_TIMER_RESET = 0x1A, /* value written to the three row timers */
+    GRID_WINDOW_ROWS = 1,
+    RESULT_CONFIRM = 4,
+    RESULT_CANCEL = 8,
+    SFX_CONFIRM = 0x81,
+    SFX_CANCEL = 0x83
+};
+
+/* Block behind the toolkit's S2001c04 pointer; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[5];
+    u8 lastIndex; /* last position of the left/right cursor */
+} FolderCursorRange;
+
+/* What the grid cursor mover leaves for this function's caller. */
+typedef struct {
+    u32 visible_last;
+    u32 wrap_flag;
+} FolderInputOutputs;
 
 /* Held buttons, read through the toolkit's joypad pointer. */
 static u32 read_held_buttons(void) {
     return eToolkit.JoypadPtr->LowSensitivityHeld;
 }
 
-/* Cancel was requested: set bit 0 of the menu's cancel-flags byte. */
-static void set_cancel_flag(Rec_set_cancel_flag_menu *menu) {
-    menu->unk_1B = menu->unk_1B | 1;
+/* Cancel was requested: set bit 0 of the menu's flags. */
+static void set_cancel_flag(SubMenu *menu) {
+    menu->MenuFlags |= 1;
 }
 
-/* menu:    menu state pointer (the original's r7, the caller's r5 on entry)
- * r4_arg:  caller's r4, passed through to the cursor helpers
- * r6_arg:  caller's r6, passed through to the cursor helpers */
-void folder_menu_frame(SubMenu *menu, u32 r4_arg, u32 r6_arg) {
-    u32 work = (uintptr_t)call_t4_getWork_sub_8130370();
+/* selected and link_state are handed on to the chip pack refresh.
+ * outputs holds the caller's values, replaced only when the grid cursor runs. */
+static FolderInputOutputs handle_folder_input(SubMenu *menu, u32 selected, u32 link_state, FolderInputOutputs outputs) {
+    /* The screen's work area is laid out as a submenu. */
+    SubMenu *work = (SubMenu *)call_t4_getWork_sub_8130370();
 
-    ST16(work + 0x1E, ROW_TIMER_RESET);
-    ST16(work + 0x28, ROW_TIMER_RESET);
-    ST16(work + 0x32, ROW_TIMER_RESET);
+    work->EntryCount = ROW_TIMER_RESET;
+    work->PieceXOrCount = ROW_TIMER_RESET;
+    work->PageScrollPrev = ROW_TIMER_RESET;
 
-    /* Grid cursor active: move it. If it did not consume the input,
-     * fall through to the left/right menu cursor. */
+    /* Grid cursor active (1-based, 0 = not on the grid): move it. If it did not
+     * consume the input, fall through to the left/right menu cursor. */
     bool grid_consumed = false;
-    if (LD8(work + WORK_CURSOR) != 0) {
-        u32 cursor = LD8(work + WORK_CURSOR);
-        u32 cell_value = dword_8130400[(cursor - 1)];
-        call_submenu_moveGridCursor_result grid =
-            call_submenu_moveGridCursor(read_held_buttons(), 1, 0, cell_value, G(SubMenu, work));
-        r4_arg = grid.r4;
-        work = grid.r5;
-        r6_arg = grid.r6;
-        menu = G(SubMenu, grid.r7);
-        grid_consumed = (grid.r0 != 0);
+    if (work->SubStateOffset != 0) {
+        u32 keys = read_held_buttons();
+        u32 cell_offset = dword_8130400[work->SubStateOffset - 1];
+        GridCursorMove grid = move_grid_cursor(keys, GRID_WINDOW_ROWS, 0, work, cell_offset);
+        outputs.visible_last = grid.visible_last;
+        outputs.wrap_flag = grid.wrap_flag;
+        grid_consumed = grid.result != 0;
     }
 
     if (!grid_consumed) {
-        /* Left/right menu cursor. Field +5 of the S2001c04 block is the last index. */
-        u32 item_count = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5) + 1;
-        u32 cursor = LD8(work + WORK_CURSOR);
-        call_menu_moveCursorLeftRight_811FA0C_result lr = call_menu_moveCursorLeftRight_811FA0C(
-            read_held_buttons(), item_count, 0, cursor, r4_arg, work, r6_arg, (uintptr_t)menu);
-        r4_arg = lr.r4;
-        work = lr.r5;
-        r6_arg = lr.r6;
-        menu = G(SubMenu, lr.r7);
+        u32 item_count = ((const FolderCursorRange *)eToolkit.S2001c04_Ptr)->lastIndex + 1;
+        u32 keys = read_held_buttons();
+        CursorMove move = move_cursor_left_right(keys, item_count, 0, work->SubStateOffset);
 
-        if (lr.r0 != LD8(work + WORK_CURSOR)) {
-            ST8(work + WORK_CURSOR, lr.r0);
-            call_t4_refreshChipPackBuffer_result refresh = call_t4_refreshChipPackBuffer(r4_arg, work, r6_arg);
-            menu = G(SubMenu, refresh.r7);
+        if (move.index != work->SubStateOffset) {
+            work->SubStateOffset = move.index;
+            refresh_chip_pack_buffer(selected, (uintptr_t)work, link_state, (Rec_set_cancel_flag_menu *)menu);
         }
     }
 
-    /* Redraw. The sound effect argument in r2 is whatever the draw left there. */
-    call_battle_drawFolderScreen_result drawn = call_battle_drawFolderScreen();
-    menu = G(SubMenu, drawn.r7);
-    u32 sfx_arg2 = drawn.r2;
+    draw_folder_screen();
 
     /* B cancels. A confirms, unless A is armed to act as cancel. */
     u32 result;
     if (!call_IsButtonPressed_sub_8130370(JOYPAD_B)) {
-        set_cancel_flag(G(Rec_set_cancel_flag_menu, menu));
+        set_cancel_flag(menu);
         result = RESULT_CANCEL;
     } else {
         if (call_IsButtonPressed_sub_8130370(JOYPAD_A)) {
-            return; /* A not pressed: nothing to do */
+            return outputs; /* A not pressed: nothing to do */
         }
         if (menu->ExitFlags != 0) {
-            set_cancel_flag(G(Rec_set_cancel_flag_menu, menu));
+            set_cancel_flag(menu);
             result = RESULT_CANCEL;
         } else {
             result = RESULT_CONFIRM;
@@ -858,20 +804,27 @@ void folder_menu_frame(SubMenu *menu, u32 r4_arg, u32 r6_arg) {
     }
 
     menu->CursorBPrev = result;
-    call_PlaySoundEffect_sub_8130370(result == RESULT_CONFIRM ? SFX_CONFIRM : SFX_CANCEL, sfx_arg2);
+    /* The second sound argument is a leftover of the drawing in the original. */
+    call_PlaySoundEffect_sub_8130370(result == RESULT_CONFIRM ? SFX_CONFIRM : SFX_CANCEL, 0);
+    return outputs;
 }
 
-/* t4_folderScreenHandleInput_8130370: thin adapter. Inputs r4, r5, r6 (r10 is pinned).
- * Sets r7 to the menu pointer as the original's first instruction does,
- * then restores the saved r4..r7 on return, as the original's pop does. */
+/* menu: the caller's menu state; selected, link_state: passed on to the chip pack refresh. */
+void folder_menu_frame(SubMenu *menu, u32 selected, u32 link_state) {
+    FolderInputOutputs outputs = {0, 0};
+    handle_folder_input(menu, selected, link_state, outputs);
+}
+
+/* t4_folderScreenHandleInput_8130370: thin adapter. Restores the saved r4..r7
+ * on return, as the original's pop does. */
 Next t4_folderScreenHandleInput_8130370(void) {
     u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7;
     R7 = r5_in;
-    folder_menu_frame(G(SubMenu, r5_in), r4_in, r6_in);
-    R4 = r4_in;
-    R5 = r5_in;
-    R6 = r6_in;
-    R7 = r7_in;
+    FolderInputOutputs out = handle_folder_input(G(SubMenu, r5_in), r4_in, r6_in, (FolderInputOutputs){R9, R12});
+    R4 = r4_in, R5 = r5_in;
+    R6 = r6_in, R7 = r7_in;
+    R9 = out.visible_last;
+    R12 = out.wrap_flag;
     RETURN_TO_CALLER();
 }
 
@@ -1762,15 +1715,7 @@ static inline u32 call_battle_getPlayerCurState_8137884_t4_drawPlayerBox(u32 pla
     return battle_getPlayerCurState(playerIndex);
 }
 
-/* register form: generated wrapper: chatbox_fillBlankRowsAndExpandText_8120348 has no typed C interface yet */
-static inline void call_chatbox_fillBlankRowsAndExpandText_8120348(u32 r0, u16 *r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(chatbox_fillBlankRowsAndExpandText_8120348);
-}
+void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile, s32 start, s32 count);
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
@@ -1788,47 +1733,59 @@ static inline call_CopyBackgroundTiles_result_t4_drawPlayerBox call_CopyBackgrou
                                                               (s32)((u32)result.row - (u32)result.end_row) < 0};
 }
 
-/* t4_drawPlayerBox: when the player slot byte at work+0xC is nonzero, redraw the
+enum {
+    /* text rows of the player box */
+    BOX_TEXT_TILE = 0xA,
+    BOX_TEXT_START = 1,
+    BOX_TEXT_COUNT = 0xF,
+    /* background tile rectangle of the player box */
+    BOX_COLUMN = 8,
+    BOX_ROW = 6,
+    BOX_TILE_BLOCK = 2,
+    BOX_WIDTH = 0xF,
+    BOX_HEIGHT = 2
+};
+
+/* value whose N flag is set, for a negative comparison in the tile copy */
+#define NZ_NEGATIVE_VALUE 0x80000000u
+
+/* t4_drawPlayerBox: when the player slot byte of the work area is nonzero, redraw the
  * player's chatbox row and its background tiles. */
-
 PlayerBoxResult draw_player_box(void) {
-    PlayerBoxResult result;
-
     Rec_unk_2037780 *work = call_t4_getWork_t4_drawPlayerBox();
     call_sub_8130850();
 
     /* The slot is 1-based; 0 means there is no box to draw. */
     u32 slot_plus_one = work->unk_0C;
     if (slot_plus_one == 0) {
-        result.r0 = 0;
-        result.nz_value = 0;
-        return result;
+        return (PlayerBoxResult){0, 0};
     }
 
     u32 player_state = call_battle_getPlayerCurState_8137884_t4_drawPlayerBox(slot_plus_one - 1);
     u32 state_index = player_state >> 4;
 
-    call_chatbox_fillBlankRowsAndExpandText_8120348(state_index, unk_20347D8, 0xA, 1, 0xF);
+    fill_text_rows_and_notify(state_index, unk_20347D8, BOX_TEXT_TILE, BOX_TEXT_START, BOX_TEXT_COUNT);
 
     /* Draw the box tiles. */
-    call_CopyBackgroundTiles_result_t4_drawPlayerBox box =
-        call_CopyBackgroundTiles_t4_drawPlayerBox(8, 6, 2, G(u16, A_unk_20347D8), 0xF, 2);
-    result.r0 = box.start_col;
+    call_CopyBackgroundTiles_result_t4_drawPlayerBox box = call_CopyBackgroundTiles_t4_drawPlayerBox(
+        BOX_COLUMN, BOX_ROW, BOX_TILE_BLOCK, unk_20347D8, BOX_WIDTH, BOX_HEIGHT);
+
+    u32 nz_value;
     if (box.z) {
-        result.nz_value = 0;
+        nz_value = 0;
     } else if (box.n) {
-        result.nz_value = 0x80000000u;
+        nz_value = NZ_NEGATIVE_VALUE;
     } else {
-        result.nz_value = 1;
+        nz_value = 1;
     }
-    return result;
+    return (PlayerBoxResult){box.start_col, nz_value};
 }
 
 /* Thin adapter: no arguments. The original pushes r4-r7 on entry and pops them on return, so the
- * wrappers' changes to those registers are undone here. */
+ * callees' changes to those registers are undone here. */
 Next t4_drawPlayerBox(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    PlayerBoxResult result = draw_player_box();
+    draw_player_box();
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -5107,18 +5064,12 @@ typedef struct {
     u8 ScriptSelect;
 } DialogScriptRecord;
 
-typedef struct {
-    DialogFlags flags;          /* C and V from the fade handling; clear if the script ran */
-    ScreenFadeResult fade_left; /* what the fade handling leaves behind */
-    u32 script_mask;            /* all ones if the script ran (its leftovers stand), else 0 */
-} DialogStateResult;
-
 /* Puts an NPC into its dialog state and opens its dialog script.
  * The fade is checked first. If it is in the restart mode, a new screen fade is started.
  * The previous state is saved, and the NPC's substates are cleared.
  * Unless the NPC's flags suppress the dialog, the script runner is called with the
  * script picked from eStruct200BC30. */
-static DialogStateResult show_dialog_state24(SubMenu *npc, u32 ctx, u32 fade_params, u32 fade_slot) {
+DialogStateResult show_dialog_state24(SubMenu *npc, u32 ctx, u32 fade_params, u32 fade_slot) {
     u32 fade = call_screenFade_80062C8_npc_eventShowDialogState24();
 
     /* without a new fade, the fade parameters and slot stay as they were */
@@ -11944,9 +11895,6 @@ static inline call_sub_81353F0_result call_sub_81353F0(u32 r0, u32 r1, SubMenu *
  * r5 is the object address (state bytes at +1/+2), toolkit the Toolkit whose
  * JoypadPtr feeds the held-button probe; r8/r9/r12 are threaded through because
  * the button-probe helper leaves new values in them on the select path. */
-typedef struct {
-    u32 r5, r8, r9, r12;
-} submenu_tick_result;
 
 /* Common tail: refresh the submenu layout and the two windowed button groups. */
 static u32 submenu_refresh_tail(SubMenu *r5) {
@@ -12002,7 +11950,7 @@ static submenu_tick_result submenu_select_flow(u32 r2, SubMenu *r5, u32 r8, u32 
     return res;
 }
 
-static submenu_tick_result submenu_tick(u32 r2, u32 r4, SubMenu *r5, u32 r8, u32 r9, u32 r12) {
+submenu_tick_result submenu_tick(u32 r2, u32 r4, SubMenu *r5, u32 r8, u32 r9, u32 r12) {
     submenu_tick_result res = {(u32)(uintptr_t)r5, r8, r9, r12};
 
     if (call_submenu_isOpen_81355D8()) {
@@ -12071,12 +12019,6 @@ enum {
     FOLDER_VIEW_MODE_OFFSET = 3  /* submenu byte used by the left/right view switch */
 };
 
-typedef struct {
-    SubMenu *menu;     /* the submenu object, as the B-press handler leaves it */
-    u32 list_last_row; /* bottom visible row from the list cursor handler */
-    u32 list_wrap;     /* wrap mode from the list cursor handler */
-} FolderEditStepResult;
-
 /* One frame of the folder-edit object step.
  *
  * The B press, START/B exit prompt and A press handlers must all return 0 for
@@ -12085,8 +12027,8 @@ typedef struct {
  * list moved, nothing else happens. Otherwise left/right may switch views, and
  * if it does not, the state is saved and state 8 is entered. The drawing and
  * effect helpers run on every path. */
-static FolderEditStepResult folder_edit_step(u32 sound_param, u32 b_press_arg, SubMenu *folder_obj, u32 list_last_row,
-                                             u32 list_wrap) {
+FolderEditStepResult folder_edit_step(u32 sound_param, u32 b_press_arg, SubMenu *folder_obj, u32 list_last_row,
+                                      u32 list_wrap) {
     struct b_submenu_out b_press;
     b_press = navi_submenu_handle_b(sound_param, b_press_arg, folder_obj, &eToolkit);
     SubMenu *menu = b_press.submenu;
@@ -12160,7 +12102,7 @@ enum {
  * handler is run twice.
  *
  * Returns the object's address. */
-static u32 submenuFolderEditTick(SubMenu *obj, u32 caller_value_a, u32 caller_value_b) {
+u32 submenuFolderEditTick(SubMenu *obj, u32 caller_value_a, u32 caller_value_b) {
     SubMenu *address = obj;
 
     /* remember this frame's slide value */
@@ -12381,7 +12323,7 @@ static u32 submenu_stepCursorFromJoypad(SubMenu *obj, Toolkit *toolkit, u32 extr
 
 /* Per-frame update for the battle submenu. Start/B closes it; otherwise the AI data step
  * may move the cursor, and the rendering and battle-turn steps run either way. */
-static void battleObject_submenuLoopStep(u32 ctxA, SubMenu *obj, u32 aiArg) {
+void battleObject_submenuLoopStep(u32 ctxA, SubMenu *obj, u32 aiArg) {
     call_battleObject_submenuHandleExitStartOrB_8133C0C_result exitResult =
         call_battleObject_submenuHandleExitStartOrB_8133C0C(ctxA, obj);
     obj = exitResult.menu;
@@ -21819,7 +21761,7 @@ static inline void call_call_sub_3005EBA_sub_8136B74(u32 x, u32 y, u32 backgroun
 
 /* Look up a byte in the table at dword_8136B9C, indexed by the object's byte at +0xF,
  * then call bg_fillTilemapRect_3005EBA with fixed arguments. The original ignores the callee's result. */
-static void call_table_handler(SubMenu *object) {
+void call_table_handler_battle_beastOutCall3005EbaByIndex_8136B74(SubMenu *object) {
     u32 index = LD8((u32)(uintptr_t)object + 0xF);
     u32 table_value = LD8(A_dword_8136B9C + index);
     call_call_sub_3005EBA_sub_8136B74(0, table_value, 3, 0, 0x20, 3);
@@ -21831,7 +21773,7 @@ static void call_table_handler(SubMenu *object) {
 Next battle_beastOutCall3005EbaByIndex_8136B74(void) {
     SubMenu *object = G(SubMenu, R5);
     u32 saved_r4 = R4;
-    call_table_handler(object);
+    call_table_handler_battle_beastOutCall3005EbaByIndex_8136B74(object);
     R4 = saved_r4;
     R5 = (u32)(uintptr_t)object;
     RETURN_TO_CALLER();
@@ -22296,7 +22238,7 @@ enum {
 
 /* Clear the beast special state, run the NaviCust dialog script, then advance
  * the record's state. Returns the tile base that the dialog script run hands back. */
-static u32 navicust_show_dialog_store8(NaviCustDialogRecord *record) {
+u32 navicust_show_dialog_store8(NaviCustDialogRecord *record) {
     clear_beast_sp_state((OverworldNPCObject *)record);
     NaviCustDialogResult dialog = run_navicust_dialog(NAVICUST_DIALOG_SCRIPT_navicust_showDialogStore8);
     record->State = NAVICUST_STATE_AFTER_DIALOG_navicust_showDialogStore8;
@@ -22348,7 +22290,7 @@ enum {
  * check passes, clear the Beast SP state, run the NaviCust dialog, and set
  * the dialog state byte. The dialog's tile base is only written when the
  * script runs. */
-static void advance_beast_event_dialog(OverworldNPCObject *dialog, u32 *tile_base) {
+void advance_beast_event_dialog(OverworldNPCObject *dialog, u32 *tile_base) {
     /* stop if the EVENT_EE flag is clear */
     if (call_TestEventFlagFromImmediate_navicust_advanceBeastEventDialog(0, BEAST_DIALOG_EVENT_FLAG)) {
         return;
@@ -22410,7 +22352,7 @@ enum {
 /* Beast Out dialog trigger. Runs only when event flag EVENT_EE is set. If the chatbox mask
  * also allows it, clears the Beast SP state, shows the NaviCust Beast Out dialog and advances
  * the state byte. The dialog's tile base is stored only when the dialog runs. */
-static void trigger_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
+void trigger_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
     if (call_TestEventFlagFromImmediate_sub_8136F40(EVENT_EE >> 8, EVENT_EE & 0xFF)) {
         return;
     }
@@ -22454,7 +22396,7 @@ enum {
 
 /* Start the one-time Beast Out dialog when story progress and chatbox state allow it.
  * The tile base is written only when the dialog script is run. */
-static void navicust_runOnceDialog_body(OverworldNPCObject *navicust, u8 *menu_state, u32 *tile_base) {
+void navicust_runOnceDialog_body(OverworldNPCObject *navicust, u8 *menu_state, u32 *tile_base) {
     EventFlagByte story_flag = story_flag_test_from_immediate(0, EVENT_EE);
     if ((story_flag.value & story_flag.mask) == 0) {
         return;
@@ -22503,7 +22445,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(u3
 /* While the chatbox is open (flag set), the NPC holds: its hold timer
  * (byte +4) is cleared and its state byte (byte +0) is reset. When the
  * chatbox is closed, nothing changes. */
-static void npc_hold_timer_during_chatbox(Rec_npc_hold_timer_during_chatbox_npc *npc) {
+void npc_hold_timer_during_chatbox(Rec_npc_hold_timer_during_chatbox_npc *npc) {
     /* Z clear means the flag is not set; leave the NPC alone. */
     if (!call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(CHATBOX_FLAG_MASK)) {
         return;
@@ -22552,7 +22494,7 @@ static u32 run_dialog_and_set_state(JoypadInputBlock *input, u32 script_id, u8 n
 
 /* Per-frame check for a navicust object's dialog. Returns the address or tile
  * base left behind by the last step that ran. */
-static u32 navicust_object_dialog_step(OverworldNPCObject *object, JoypadInputBlock *input, SubMenu *submenu) {
+u32 navicust_object_dialog_step(OverworldNPCObject *object, JoypadInputBlock *input, SubMenu *submenu) {
     update_joypad_state_battle_copyMaskedJoypadState_8137670(JOYPAD_MASK_START_DPAD_SHOULDERS, input);
 
     /* The trigger flag must be set. The flag test leaves its table address behind. */
@@ -22603,7 +22545,7 @@ enum {
     STATE_AFTER_CHAT_FLAG_CLEAR = 0x18 /* state entered once that flag reads clear */
 };
 
-static void update_chatbox_state(u8 *state) {
+void update_chatbox_state(u8 *state) {
     call_chatbox_mask_eFlags2009F38_result_sub_8137018 chat_flag =
         call_chatbox_mask_eFlags2009F38_sub_8137018(CHAT_FLAG_HOLDS_STATE);
 
@@ -22708,7 +22650,7 @@ static void accept_navicust_placement(OverworldNPCObject *dst, SubMenu *src) {
 /* Checks whether the piece at src can go on the NaviCust board, and either
  * records the placement at dst or shows the matching rejection dialog.
  * Each callee may return a new r5, so dst is updated from every call result. */
-static void confirm_navicust_piece_placement(u32 dst, SubMenu *src) {
+void confirm_navicust_piece_placement(u32 dst, SubMenu *src) {
     call_navicust_checkPieceFitsInBoard_result_sub_8137028 fit;
     call_navicust_checkRowOccupied_result_sub_8137028 row;
     call_RunTextScriptNaviCustDialog_result_sub_8137028 dialog;
@@ -22780,7 +22722,7 @@ enum {
 
 /* Wait for the chatbox to finish the beast special dialog. While it is busy, leave the dialog alone so
  * the caller retries on a later frame; once it is free, advance the dialog state. */
-static void beast_sp_dialog_wait_chat_idle(BeastSpDialogRecord *dialog) {
+void beast_sp_dialog_wait_chat_idle(BeastSpDialogRecord *dialog) {
     call_chatbox_mask_eFlags2009F38_result_battleObject_beastSpDialogWaitChatIdle_813709C chat =
         call_chatbox_mask_eFlags2009F38_battleObject_beastSpDialogWaitChatIdle_813709C(
             CHATBOX_BUSY_FLAG_battleObject_beastSpDialogWaitChatIdle_813709C);
@@ -22806,7 +22748,7 @@ enum { BEAST_OUT_DIALOG_DELAY_FRAMES = 20, BEAST_OUT_DIALOG_SCRIPT = 0xF, BEAST_
  * counter; once the delay has passed, the NaviCust dialog script is started and
  * the state byte at the start of the record moves on. Returns the dialog's tile
  * base once it has started, else the passed-in value unchanged. */
-static u32 tick_beast_out_dialog_delay(Rec_tick_beast_out_dialog_delay_state *state, u32 tile_base) {
+u32 tick_beast_out_dialog_delay(Rec_tick_beast_out_dialog_delay_state *state, u32 tile_base) {
     u32 timer = state->unk_0E + 1;
     state->unk_0E = timer;
     if (timer < BEAST_OUT_DIALOG_DELAY_FRAMES) {
@@ -22844,7 +22786,7 @@ enum {
 
 /* Chatbox: set the state byte only while the blocking chatbox event flag
  * is clear; do nothing once it is set. */
-static void set_chatbox_state_unless_blocked(u8 *chatboxState) {
+void set_chatbox_state_unless_blocked(u8 *chatboxState) {
     /* Z is set when the masked flag bits are all zero (flag not set). */
     if (!call_chatbox_mask_eFlags2009F38_sub_81370C4(CHATBOX_FLAG_BLOCKS_STATE_WRITE)) {
         return; /* flag already set: leave the state alone */
@@ -22890,7 +22832,7 @@ enum {
 
 /* Show the NaviCust warning dialog that applies to the current part setup, then
  * update the menu state. Returns the leftover value of the last step taken. */
-static u32 check_navicust_equip_dialogs(NaviCustMenuRecord *record, SubMenu *menu) {
+u32 check_navicust_equip_dialogs(NaviCustMenuRecord *record, SubMenu *menu) {
     JoypadInputBlock *inputBlock = (JoypadInputBlock *)record;
     OverworldNPCObject *flagRecord = (OverworldNPCObject *)record;
     NaviCustDialogResult dialog;
@@ -22976,7 +22918,7 @@ call_chatbox_mask_eFlags2009F38_battleObject_beastSpDialogNextAfterChat_8137160(
  * frame.
  */
 
-static void beast_sp_dialog_next_after_chat(u8 *dialog_state) {
+void beast_sp_dialog_next_after_chat(u8 *dialog_state) {
     call_chatbox_mask_eFlags2009F38_result_battleObject_beastSpDialogNextAfterChat_8137160 chat =
         call_chatbox_mask_eFlags2009F38_battleObject_beastSpDialogNextAfterChat_8137160(CHATBOX_BUSY_FLAG);
 
@@ -23041,7 +22983,7 @@ enum {
 /* Shows the "Beast Out" navi-cust dialog and then sets the object's state byte, when every
  * gate passes: event flag EVENT_EE set, the Beast Out use count check nonzero, and the
  * chatbox flag mask clear. */
-static void navicust_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
+void navicust_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
     /* Gate 1: the event flag must be set. */
     bool flag_clear = call_TestEventFlagFromImmediate_sub_8137170(0, EVENT_EE);
     if (flag_clear) {
@@ -23098,7 +23040,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_sub_81371A0(u32 flag_mask) {
 
 /* Test chatbox eFlags bit 0x80; if that flag is clear, store 0x40 to the
  * byte at dest. Otherwise leave the byte alone. */
-static void store_40h_if_chatbox_flag_clear(u8 *dest) {
+void store_40h_if_chatbox_flag_clear(u8 *dest) {
     bool chatbox_flag_clear = call_chatbox_mask_eFlags2009F38_sub_81371A0(CHATBOX_EFLAG_BIT_80);
     if (chatbox_flag_clear) {
         *dest = CHATBOX_CLEAR_STORE_VALUE;
@@ -23219,7 +23161,7 @@ call_navicust_checkRowOccupied_navicust_finalizePieceDrop(u32 r0, u32 r1, u32 r2
 /* Validate a piece drop and set the drop state.
  * Callees can change r5 and r7 (the wrappers report them), so the
  * locals are refreshed from each call's result, as the original reads them. */
-static void finalize_piece_drop(u32 state_ptr, SubMenu *piece_ptr) {
+void finalize_piece_drop(u32 state_ptr, SubMenu *piece_ptr) {
     call_navicust_checkPieceOverlap_result_navicust_finalizePieceDrop overlap;
     call_navicust_checkPieceFitsInBoard_result_navicust_finalizePieceDrop fit;
     call_navicust_checkRowOccupied_result_navicust_finalizePieceDrop row;
@@ -23306,7 +23248,7 @@ call_chatbox_mask_eFlags2009F38_battle_beastSpDialogAwaitChatboxClearA_8137234(u
 
 /* Waits for the chatbox event flag to clear: while it is still set, nothing changes.
  * Once it is clear, advances the Beast SP dialog state byte. */
-static void await_chatbox_clear(u8 *dialog_state) {
+void await_chatbox_clear(u8 *dialog_state) {
     call_chatbox_mask_eFlags2009F38_result_battle_beastSpDialogAwaitChatboxClearA_8137234 mask =
         call_chatbox_mask_eFlags2009F38_battle_beastSpDialogAwaitChatboxClearA_8137234(CHATBOX_FLAG_AWAITED);
 
@@ -23349,7 +23291,7 @@ enum {
 /* Advance the object's dialog delay counter. Once it reaches the delay,
  * open the NaviCust dialog and advance the state machine.
  * Returns the dialog's tile base if the script ran, else the one passed in. */
-static u32 navicust_delayedDialogTimer_body(Rec_navicust_delayedDialogTimer_body_obj *obj, u32 tile_base) {
+u32 navicust_delayedDialogTimer_body(Rec_navicust_delayedDialogTimer_body_obj *obj, u32 tile_base) {
     /* The counter is a 16-bit field, but the comparison uses the sum before truncation. */
     u32 timer = obj->unk_0E + 1;
     obj->unk_0E = timer;
@@ -23388,7 +23330,7 @@ enum {
 };
 
 /* If the chatbox lock flag is clear, write CHATBOX_STATE_CODE to the caller's state byte. */
-static void set_state_byte_if_flag_clear(u8 *state_byte) {
+void set_state_byte_if_flag_clear(u8 *state_byte) {
     u32 flag_bits = call_chatbox_mask_eFlags2009F38_sub_813725C(CHATBOX_STATE_LOCK_FLAG);
     if (flag_bits == 0) { /* flag not set -> bne not taken -> store runs */
         *state_byte = CHATBOX_STATE_CODE;
@@ -23432,7 +23374,7 @@ enum {
  * matching dialog and writes the next state byte to *state_ptr.
  * The state pointer is taken again from each dialog's result.
  * Returns the value the last lookup, dialog or joypad update leaves for the caller. */
-static u32 check_beast_sp_state(OverworldNPCObject *state_ptr, SubMenu *submenu) {
+u32 check_beast_sp_state(OverworldNPCObject *state_ptr, SubMenu *submenu) {
     /* Always runs first, whatever the object's state. */
     u32 leftover = update_joypad_state_battle_copyMaskedJoypadState_8137670(JOYPAD_CHECK_BUTTON_MASK,
                                                                             (JoypadInputBlock *)state_ptr);
@@ -23507,7 +23449,7 @@ call_chatbox_mask_eFlags2009F38_battle_beastSpDialogAwaitChatboxClearB_81372E4(u
 enum { CHATBOX_BUSY_FLAG_battle_beastSpDialogAwaitChatboxClearB_81372E4 = 0x80, BEAST_SP_DIALOG_STATE_DONE = 0x50 };
 
 /* Wait for the chatbox to clear before completing the Beast SP dialog. */
-static void await_chatbox_clear_battle_beastSpDialogAwaitChatboxClearB_81372E4(u8 *dialogState) {
+void await_chatbox_clear_battle_beastSpDialogAwaitChatboxClearB_81372E4(u8 *dialogState) {
     call_chatbox_mask_eFlags2009F38_result_battle_beastSpDialogAwaitChatboxClearB_81372E4 mask =
         call_chatbox_mask_eFlags2009F38_battle_beastSpDialogAwaitChatboxClearB_81372E4(
             CHATBOX_BUSY_FLAG_battle_beastSpDialogAwaitChatboxClearB_81372E4);
@@ -23552,7 +23494,7 @@ enum {
  * If the Navi-cust beast-out count then reports nonzero and the blocking chatbox flag is
  * clear, clear the beast special state, run the NaviCust dialog, and set the object's flags.
  * The dialog's tile base is stored only when the dialog runs. */
-static void update_beast_out_state(Rec_update_beast_out_state_object *object, u32 *dialog_tile_base) {
+void update_beast_out_state(Rec_update_beast_out_state_object *object, u32 *dialog_tile_base) {
     bool flag_clear = call_TestEventFlagFromImmediate_sub_81372F4(0, EVENT_EE);
     if (flag_clear) {
         return;
@@ -23611,7 +23553,7 @@ enum {
  * nonzero and the chatbox mask is clear, then mark the Beast Out state as done.
  * The object and the state byte are the same record. When the dialog is run,
  * its tile base is stored in dialog_tile_base; otherwise that is left alone. */
-static void beast_out_dialog_check(OverworldNPCObject *object, u8 *beast_state, u32 *dialog_tile_base) {
+void beast_out_dialog_check(OverworldNPCObject *object, u8 *beast_state, u32 *dialog_tile_base) {
     EventFlagByte event = story_flag_test_from_immediate(EVENT_EE_GROUP, EVENT_EE_ID);
 
     /* Stop unless the event flag is set. */
@@ -23660,7 +23602,7 @@ enum {
 
 /* Reset the chatbox byte counter unless the hold flag is set.
  * Callers use no outputs. */
-static void reset_counter_if_flag_clear(u8 *counter) {
+void reset_counter_if_flag_clear(u8 *counter) {
     bool test = call_chatbox_mask_eFlags2009F38_sub_8137368(CHATBOX_FLAG_HOLD_COUNTER);
 
     if (test) { /* flag clear */
@@ -23752,10 +23694,6 @@ call_toolkit_getUnk2004190EntryPtr_813B9FC_navicust_checkPiecePlacement(u32 r0) 
 
 /* Registers the original leaves behind: r6 (entry value unless a neighbour
  * check ran) and r7 (the piece pointer). */
-typedef struct {
-    u32 r6;
-    u32 r7;
-} PlacementRegs;
 
 /* Dialog message IDs passed to RunTextScriptNaviCustDialog. */
 enum {
@@ -23801,7 +23739,7 @@ static bool neighbour_has_marked_entry(SubMenu *piece_ptr, s32 dx, s32 dy) {
 
 /* Checks whether the piece at piece_ptr may be placed. r6_entry is the
  * value of r6 on entry; it is returned unchanged on the early exits. */
-static PlacementRegs check_piece_placement(u32 r5, u32 r6_entry, SubMenu *piece_ptr) {
+PlacementRegs check_piece_placement(u32 r5, u32 r6_entry, SubMenu *piece_ptr) {
     const s32 dx[4] = {-1, 1, 0, 0};
     const s32 dy[4] = {0, 0, -1, 1};
     call_navicust_checkPieceOverlap_result overlap;
@@ -23888,7 +23826,7 @@ typedef struct {
 } BeastSpState;
 
 /* Advance Beast SP once the chatbox is free. */
-static void battle_beast_sp_wait_chatbox_free_step(BeastSpState *beast) {
+void battle_beast_sp_wait_chatbox_free_step(BeastSpState *beast) {
     call_chatbox_mask_eFlags2009F38_result_battle_beastSpWaitChatboxFreeStep_813749C mask =
         call_chatbox_mask_eFlags2009F38_battle_beastSpWaitChatboxFreeStep_813749C(CHATBOX_BUSY_MASK);
 
@@ -23917,7 +23855,7 @@ enum {
 /* Increment the counter. Once it reaches the threshold, run the NaviCust
  * dialog script and mark the object returned by the dialog as done.
  * Returns the dialog's tile base, or `tile_base` unchanged when no dialog is shown. */
-static u32 navicust_counter_then_show_dialog(Rec_navicust_counter_then_show_dialog_obj *obj, u32 tile_base) {
+u32 navicust_counter_then_show_dialog(Rec_navicust_counter_then_show_dialog_obj *obj, u32 tile_base) {
     u32 counter = obj->unk_0E + 1;
     obj->unk_0E = counter;
 
@@ -23951,7 +23889,7 @@ enum {
 };
 
 /* Write the chatbox byte to the caller's destination, unless the blocking chatbox flag is set. */
-static void check_chatbox_flag_and_store(u8 *dest) {
+void check_chatbox_flag_and_store(u8 *dest) {
     /* the flag test sets Z when the tested flag is clear */
     if (call_chatbox_mask_eFlags2009F38_sub_81374C4(CHATBOX_FLAG_BLOCKS_STORE)) {
         *dest = CHATBOX_UNFLAGGED_BYTE;
@@ -24031,7 +23969,7 @@ enum {
 };
 
 /* Returns the result of the last check or joypad refresh made on the path taken. */
-static u32 navicust_dialogStep(SubMenu *state, OverworldNPCObject *inputBlock) {
+u32 navicust_dialogStep(SubMenu *state, OverworldNPCObject *inputBlock) {
     /* Always refresh the joypad state first. */
     u32 lastCallResult =
         call_sub_8137670_navicust_dialogStateHandler(NAVICUST_BUTTONS_START_DPAD_SHOULDERS, inputBlock);
@@ -24106,7 +24044,7 @@ call_chatbox_mask_eFlags2009F38_chatbox_handleEventFlag80(u32 flag_mask) {
 #define EVENT_FLAG_80        0x80
 #define CHATBOX_STATE_CLOSED 0x74
 
-static void handle_event_flag80(u8 *chatboxState) {
+void handle_event_flag80(u8 *chatboxState) {
     call_chatbox_mask_eFlags2009F38_result_chatbox_handleEventFlag80 mask =
         call_chatbox_mask_eFlags2009F38_chatbox_handleEventFlag80(EVENT_FLAG_80);
 
@@ -24135,7 +24073,7 @@ enum {
 /* battle_beastSpCheckPair2C30SetState80_8137538: if the record at r7 has 0x2C at +2 and 0x30 at +3, clear the
  * halfword at entity+0xE and set the entity's state byte to 0x80.
  * Otherwise nothing changes. Flags and r0 are clobbered and not returned. */
-static void reset_matched_entity(Rec_reset_matched_entity_entity *entity, SubMenu *record) {
+void reset_matched_entity(Rec_reset_matched_entity_entity *entity, SubMenu *record) {
     if (record->JumpOffset02 != RECORD_JUMP_OFFSET02_MATCH) {
         return;
     }
@@ -24173,7 +24111,7 @@ typedef struct {
 /* Advance the dialog's delay counter. Once it reaches the limit, clear the
  * beast special-attack state, start the dialog script and mark the object done.
  * Returns the script's tile base, or the passed-in value while still waiting. */
-static u32 tick_navicust_dialog_delay(NaviCustDialogDelayRecord *dialog, u32 tile_base) {
+u32 tick_navicust_dialog_delay(NaviCustDialogDelayRecord *dialog, u32 tile_base) {
     u32 ticks = dialog->DelayTicks + 1;
     dialog->DelayTicks = ticks;
     if (ticks < DIALOG_DELAY_TICK_LIMIT) {
@@ -24230,7 +24168,7 @@ enum {
  * is set, Beast Out still has uses left, and the chatbox gate flag is set.
  * Then sets the dialog marker on the navi state. The dialog's tile base is
  * stored only when the dialog runs. */
-static void queue_beast_out_dialog(OverworldNPCObject *navi_state, u32 *tile_base) {
+void queue_beast_out_dialog(OverworldNPCObject *navi_state, u32 *tile_base) {
     NaviCustDialogResult dialog;
 
     /* The event flag is clear. */
@@ -24284,7 +24222,7 @@ enum { CHATBOX_CMD_QUEUED = 0x8C };
 
 /* If the gate flag is clear, write the textbox command to the byte at cmd_slot.
  * Does nothing otherwise. */
-static void queue_cmd8C_if_flag80_clear(u8 *cmd_slot) {
+void queue_cmd8C_if_flag80_clear(u8 *cmd_slot) {
     /* chatbox_mask_eFlags2009F38: Z clear when the flag is set */
     if (call_chatbox_mask_eFlags2009F38_sub_813759C(CHATBOX_EVENT_FLAG_CMD8C_GATE)) {
         *cmd_slot = CHATBOX_CMD_QUEUED;
@@ -24309,7 +24247,7 @@ enum {
 /* If the entry is the trigger entry, force the overworld key state
  * and write the marker flags to the state object. Otherwise do nothing.
  * Returns the joypad address left by the key injection, else the value passed in. */
-static u32 force_key_for_trigger(BattleObject *stateObj, BattleObject *entry, u32 joypadAddress) {
+u32 force_key_for_trigger(BattleObject *stateObj, BattleObject *entry, u32 joypadAddress) {
     if (entry->Type != OW_ENTRY_KIND_TRIGGER) {
         return joypadAddress;
     }
@@ -24335,7 +24273,7 @@ Next battleObject_beastSpDialogInjectKeyStep_81375AC(void) {
  * It is most likely a breakpoint/patch site kept as a plain memory round-trip.
  * The pointer is volatile so the load and the store are both kept.
  */
-static void rewrite_patch_site_byte(volatile u8 *patch_site) {
+void rewrite_patch_site_byte(volatile u8 *patch_site) {
     u8 value = *patch_site;
     *patch_site = value;
 }
@@ -26445,7 +26383,7 @@ static void anim_step_skipped(void) {
 }
 
 /* Head of sprite_animateQueueOamIfBelowLimit_81380B0: queue the arrow when the list continues below. */
-static void draw_scroll_down_arrow(SubMenu *menu, const u16 *tiles, u8 *anim_table) {
+void draw_scroll_down_arrow(SubMenu *menu, const u16 *tiles, u8 *anim_table) {
     if (has_entries_below(menu)) {
         queue_anim_step(SCROLL_ARROW_X, SCROLL_ARROW_Y, 0, SCROLL_ARROW_ANIM_OFFSET, menu, tiles, SCROLL_ARROW_OAM_ATTR,
                         anim_table);
@@ -28102,60 +28040,44 @@ static inline void call_SetScreenFade_scene_waitPressThenStartFade_8138700(u32 f
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-typedef struct {
-    u32 r2, r3;
-    Rec_scene_startFadeOnPress_record *r5;
-    u32 r6, r7, r10;
-} call_sound_dispatchCueHandler_800068A_result;
-/* register form: generated wrapper: sound_dispatchCueHandler_800068A has no typed C interface yet */
-static inline call_sound_dispatchCueHandler_800068A_result call_sound_dispatchCueHandler_800068A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sound_dispatchCueHandler_800068A);
-    return (call_sound_dispatchCueHandler_800068A_result){R2, R3, G(Rec_scene_startFadeOnPress_record, R5),
-                                                          R6, R7, R10};
-}
+u32 dispatch_cue(u32 cueIndex, u32 cueArg, u32 callerContext);
 
-/* Scene state returned by the conversion: r4 and r5 as the original leaves them. */
-typedef struct {
-    u32 r4;
-    u32 r5;
-} FadeStartState;
+enum {
+    SCENE_FADE_TYPE_scene_waitPressThenStartFade_8138700 = 0xC, /* screen fade started on the button press */
+    SCENE_FADE_STEP_scene_waitPressThenStartFade_8138700 = 8,   /* step value of that fade */
+    SCENE_CUE_INDEX = 0x1F,                                     /* sound cue played with the fade */
+    SCENE_CUE_ARG = 0xE,                                        /* argument of that cue */
+    SCENE_NEXT_STATE = 8,                                       /* scene state that follows the press */
+    SCENE_NEXT_TIMER = 0xE0                                     /* timer value the next state starts with */
+};
 
-/* Once no screen fade is running and the joypad reports a pressed button,
- * start the fade and its cue, then write the scene record at the address
- * the cue handler left in r5 (the original's r5 after the call).
- * Otherwise return r4 and r5 unchanged. */
-static FadeStartState scene_startFadeOnPress(u32 r4, u32 r5) {
-    FadeStartState out = {r4, r5};
-
+/* Once no screen fade is running and a button is newly pressed, start the fade
+ * and its sound cue, then move the scene record on to its next state.
+ * Returns what the cue dispatch returned, or previousCueResult if nothing
+ * was started. */
+static u32 scene_startFadeOnPress(Rec_scene_startFadeOnPress_record *scene, u32 previousCueResult) {
     if (call_IsScreenFadeActive_scene_waitPressThenStartFade_8138700()) {
-        return out;
+        return previousCueResult;
     }
 
     if (eToolkit.JoypadPtr->Pressed == 0) {
-        return out;
+        return previousCueResult;
     }
 
-    call_SetScreenFade_scene_waitPressThenStartFade_8138700(0xC, 8);
-    call_sound_dispatchCueHandler_800068A_result cue = call_sound_dispatchCueHandler_800068A(0x1F, 0xE);
+    call_SetScreenFade_scene_waitPressThenStartFade_8138700(SCENE_FADE_TYPE_scene_waitPressThenStartFade_8138700,
+                                                            SCENE_FADE_STEP_scene_waitPressThenStartFade_8138700);
+    u32 cueResult = dispatch_cue(SCENE_CUE_INDEX, SCENE_CUE_ARG, A_eToolkit);
 
-    /* Scene record: state word at +4, mode byte at +0, flag byte at +1. */
-    Rec_scene_startFadeOnPress_record *record = cue.r5;
-    record->unk_04 = 0xE0;
-    record->unk_00 = 8;
-    record->unk_01 = 0;
+    scene->unk_04 = SCENE_NEXT_TIMER;
+    scene->unk_00 = SCENE_NEXT_STATE;
+    scene->unk_01 = 0;
 
-    out.r4 = 8;
-    out.r5 = (uintptr_t)record;
-    return out;
+    return cueResult;
 }
 
-/* sub_8138700: thin adapter, r4/r5 in and out. */
+/* sub_8138700: thin adapter, the scene record in r5, the cue result in r2. */
 Next scene_waitPressThenStartFade_8138700(void) {
-    FadeStartState s = scene_startFadeOnPress(R4, R5);
-    R4 = s.r4;
-    R5 = s.r5;
+    R2 = scene_startFadeOnPress(G(Rec_scene_startFadeOnPress_record, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -28472,151 +28394,65 @@ Next ow_initCreditsOverworld(void) {
 }
 
 /* ── ow_perFrameUpdateAndRender ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_object_interaction_areas(void);
-/* generated wrapper: ZeroFillObjectInteractionAreas_800378C calls its typed function zero_fill_object_interaction_areas directly (C values, no guest registers) */
-static inline void call_ZeroFillObjectInteractionAreas_800378C(void) {
-    zero_fill_object_interaction_areas();
-}
-
-typedef struct {
-    u32 player_update_state, player_a, player_b, player_c, player_d, player_e, player_f, player_g, player_h, player_i;
-} call_TryUpdateEachOWPlayerObject_8003BA2_result;
-/* register form: generated wrapper: TryUpdateEachOWPlayerObject_8003BA2 has no typed C interface yet */
-static inline call_TryUpdateEachOWPlayerObject_8003BA2_result call_TryUpdateEachOWPlayerObject_8003BA2(u32 r8, u32 r9,
-                                                                                                       u32 r11,
-                                                                                                       u32 r12) {
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(TryUpdateEachOWPlayerObject_8003BA2);
-    return (call_TryUpdateEachOWPlayerObject_8003BA2_result){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 npc_update_state, npc_a, npc_b, npc_c, npc_d, npc_e, npc_f, npc_g, npc_h, npc_i;
-} call_TryUpdateEachOverworldNPCObject_800461E_result;
-/* register form: generated wrapper: TryUpdateEachOverworldNPCObject_800461E has no typed C interface yet */
-static inline call_TryUpdateEachOverworldNPCObject_800461E_result call_TryUpdateEachOverworldNPCObject_800461E(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(TryUpdateEachOverworldNPCObject_800461E);
-    return (call_TryUpdateEachOverworldNPCObject_800461E_result){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9, u32 entry_r11);
+void update_overworld_npcs(u32 entry_r2);
 void update_overworld_map_objects(u32 entry_r2);
-/* generated wrapper: TryUpdateEachOverworldMapObject_80048D2 calls its typed function update_overworld_map_objects directly (C values, no guest registers) */
-static inline void call_TryUpdateEachOverworldMapObject_80048D2(u32 entry_r2) {
-    update_overworld_map_objects(entry_r2);
-}
-
-typedef struct {
-    u32 interaction_a, interaction_b, interaction_c, interaction_d;
-} call_checkOWObjectInteractions_80037f4_result;
-/* register form: generated wrapper: checkOWObjectInteractions_80037f4 has no typed C interface yet */
-static inline call_checkOWObjectInteractions_80037f4_result call_checkOWObjectInteractions_80037f4(void) {
-    GUEST_CALL(checkOWObjectInteractions_80037f4);
-    return (call_checkOWObjectInteractions_80037f4_result){R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 camera_a, camera_b, camera_c, camera_d, camera_e, camera_f, camera_g, camera_h, camera_i;
-} call_camera_802FFF4_result;
-/* register form: generated wrapper: camera_802FFF4 has no typed C interface yet */
-static inline call_camera_802FFF4_result call_camera_802FFF4(void) {
-    GUEST_CALL(camera_802FFF4);
-    return (call_camera_802FFF4_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+OWPairResult scan_ow_pairs(u32 last_other_in, u32 passes_in, u32 other_index_in);
+void camera_update(void);
 void sprite_set_render_flush_state(void);
-/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
-static inline void call_sprite_setRenderFlushState_80027B4(void) {
-    sprite_set_render_flush_state();
-}
-
 void sprite_resetPaletteCount(void);
-/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
-static inline void call_sprite_resetPaletteCount_800286C(void) {
-    sprite_resetPaletteCount();
-}
-
-typedef struct {
-    u32 render_a, render_b, render_c, render_d, render_e, render_f, render_g, render_h, render_i;
-} call_owMapObject_renderAll_8003BF4_result;
-/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
-static inline call_owMapObject_renderAll_8003BF4_result call_owMapObject_renderAll_8003BF4(void) {
-    GUEST_CALL(owMapObject_renderAll_8003BF4);
-    return (call_owMapObject_renderAll_8003BF4_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+void update_overworld_player_sprites(void);
 void init_frame_palette_group_record(void);
-/* generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 calls its typed function init_frame_palette_group_record directly (C values, no guest registers) */
-static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98(void) {
-    init_frame_palette_group_record();
-}
-
 void draw_npc_sprites(void);
-/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
-static inline void call_npc_drawSprites_800467C(void) {
-    draw_npc_sprites();
-}
-
 void finalize_battle_sprite_group_queue(void);
-/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
-static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
-    finalize_battle_sprite_group_queue();
-}
-
 void finish_sprite_group(void);
-/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
-static inline void call_sprite_finishGroup_8004590(void) {
-    finish_sprite_group();
-}
-
 u32 queue_overworld_map_object_sprites(void);
-/* generated wrapper: owMapObject_queueSprites_8004934 calls its typed function queue_overworld_map_object_sprites directly (C values, no guest registers) */
-static inline void call_owMapObject_queueSprites_8004934(void) {
-    queue_overworld_map_object_sprites();
-}
 
 /* Per-frame overworld update: clear interaction areas, update every object,
  * check interactions, set up the camera and palettes, draw, then queue sprites.
- * The four player_arg values feed the player-object update. The value that
- * the player update returns is passed along to the NPC and map-object updates. */
-static void overworld_frame_update_and_render(u32 player_arg_a, u32 player_arg_b, u32 player_arg_c, u32 player_arg_d) {
+ * The four player_arg values feed the player-object update, and object_update_arg
+ * goes to the NPC and map-object updates. The interaction scan takes its starting
+ * values from the last three parameters and its result is returned. */
+static OWPairResult overworld_frame_update_and_render(u32 object_update_arg, u32 player_arg_a, u32 player_arg_b,
+                                                      u32 player_arg_c, u32 player_arg_d, u32 last_other, u32 passes,
+                                                      u32 other_index) {
     /* Reset the per-frame object interaction areas. */
-    call_ZeroFillObjectInteractionAreas_800378C();
+    zero_fill_object_interaction_areas();
 
     /* Update the player objects, then the NPCs and map objects. */
-    u32 player_update_state =
-        call_TryUpdateEachOWPlayerObject_8003BA2(player_arg_a, player_arg_b, player_arg_c, player_arg_d)
-            .player_update_state;
-    u32 npc_update_state = call_TryUpdateEachOverworldNPCObject_800461E(player_update_state).npc_update_state;
-    call_TryUpdateEachOverworldMapObject_80048D2(npc_update_state);
+    try_update_ow_players(player_arg_a, player_arg_b, player_arg_c, player_arg_d);
+    update_overworld_npcs(object_update_arg);
+    update_overworld_map_objects(object_update_arg);
 
     /* Resolve object interactions and move the camera. */
-    call_checkOWObjectInteractions_80037f4();
-    call_camera_802FFF4();
+    OWPairResult pairs = scan_ow_pairs(last_other, passes, other_index);
+    camera_update();
 
     /* Reset the sprite flush state and palette counter for this frame. */
-    call_sprite_setRenderFlushState_80027B4();
-    call_sprite_resetPaletteCount_800286C();
+    sprite_set_render_flush_state();
+    sprite_resetPaletteCount();
 
-    /* Render the map objects, then set up palette groups and draw NPC sprites. */
-    call_owMapObject_renderAll_8003BF4();
-    call_scene_perFrame_paletteGroupRecordInit_8003E98();
-    call_npc_drawSprites_800467C();
+    /* Render the player object, then set up palette groups and draw NPC sprites. */
+    update_overworld_player_sprites();
+    init_frame_palette_group_record();
+    draw_npc_sprites();
 
     /* Finish the battle sprite group and queue the map object sprites. */
-    call_sprite_finalizeBattleSpriteGroupQueue_8004298();
-    call_sprite_finishGroup_8004590();
-    call_owMapObject_queueSprites_8004934();
+    finalize_battle_sprite_group_queue();
+    finish_sprite_group();
+    queue_overworld_map_object_sprites();
+
+    return pairs;
 }
 
-/* ow_perFrameUpdateAndRender: no direct results. The callees leave the output
- * registers as the original does. */
+/* ow_perFrameUpdateAndRender: hands on what the interaction scan leaves behind and
+ * keeps the values the original preserves across the callees. */
 Next ow_perFrameUpdateAndRender(void) {
-    overworld_frame_update_and_render(R8, R9, R11, R12);
+    u32 kept_r5 = R5, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
+    OWPairResult pairs = overworld_frame_update_and_render(R2, R8, R12, R9, R11, R4, R6, R7);
+    R4 = pairs.r4, R6 = pairs.r6;
+    R5 = kept_r5, R8 = kept_r8, R9 = kept_r9, R12 = kept_r12;
     RETURN_TO_CALLER();
 }
 

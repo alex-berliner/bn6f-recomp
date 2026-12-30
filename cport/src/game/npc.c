@@ -376,39 +376,21 @@ Next npc_standard_809E5E2(void) {
 }
 
 /* ── npc_waitTimer_809e6c8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
-static inline void call_npc_enableScript0x19_809f516_npc_waitTimer_809e6c8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_enableScript0x19_809f516);
-}
-
-typedef struct {
-    u32 r5, r10, r11;
-} call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_waitTimer_809e6c8;
-/* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_waitTimer_809e6c8
-call_npc_runSecondaryScriptMaybe_809ebf8_npc_waitTimer_809e6c8(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    return (call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_waitTimer_809e6c8){R5, R10, R11};
-}
+u32 enable_npc_script_0x19(OverworldNPCObject *npc);
+void run_npc_secondary_script(u32 npc);
 
 /* Action 0: count the wait timer down; when it runs out, let the script continue.
  * The secondary script runs every frame either way. */
-static void wait_timer(u32 r2, u32 npc) {
-    u32 timer = LD16(npc + oOverworldNPCObject_Timer) - 1;
-    ST16(npc + oOverworldNPCObject_Timer, timer);
-    if (timer == 0) {
-        call_npc_enableScript0x19_809f516_npc_waitTimer_809e6c8(npc);
+static void wait_timer(OverworldNPCObject *npc, u32 npc_address) {
+    if (--npc->Timer == 0) {
+        enable_npc_script_0x19(npc);
     }
-    call_npc_runSecondaryScriptMaybe_809ebf8_npc_waitTimer_809e6c8(r2, npc);
+    run_npc_secondary_script(npc_address);
 }
 
-/* npc_waitTimer_809e6c8(r2, r5 = NPC object) -> r5, r10, r11 (as the secondary script leaves them) */
+/* npc_waitTimer_809e6c8(r5 = NPC object) -> r5, r10, r11 (as the secondary script leaves them) */
 Next npc_waitTimer_809e6c8(void) {
-    wait_timer(R2, R5);
+    wait_timer(G(OverworldNPCObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -650,112 +632,65 @@ Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
 /*
  * npc_doHopMovement_809e8cc — run one step of an overworld NPC's hop/leap movement.
  *
- * The NPC's oOverworldNPCObject_ActionStep byte selects one of six handlers
- * (init/update × hop/leap/diagonal leap) through a jump table; the raw byte is used
- * directly as a byte offset, so the stored values are 0, 4, 8, 12, 16, 20.
- * Afterwards the NPC's secondary script callback always runs.
+ * The NPC's ActionStep byte selects one of six handlers (init/update × hop/leap/diagonal
+ * leap). The original uses the raw byte as a byte offset into its jump table, so the
+ * stored values are multiples of 4. Afterwards the NPC's secondary script always runs.
  */
 
-#define HANDLER_ENTRY_BYTES 4 /* each jump table entry is one u32 */
+void npc_init_hop_movement(OverworldNPCObject *npc);
+HopResult hop_advance(OverworldNPCObject *npc_ptr);
+s32 init_leap_movement(Rec_init_leap_movement_npc *npc);
+NpcLeapResult update_npc_leap(OverworldNPCObject *npc);
+void init_diagonal_leap_movement(OverworldNPCObject *npc);
+LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc);
+void run_npc_secondary_script(u32 npc);
 
-/* The six movement handlers as indexes into jt_809E8E0. The movement flag byte is
- * the entry's byte offset: index * HANDLER_ENTRY_BYTES. */
+/* ActionStep values of the hop/leap movement. */
 enum {
-    MOVEMENT_HOP_INIT,
-    MOVEMENT_HOP_UPDATE,
-    MOVEMENT_LEAP_INIT,
-    MOVEMENT_LEAP_UPDATE,
-    MOVEMENT_DIAGONAL_LEAP_INIT,
-    MOVEMENT_DIAGONAL_LEAP_UPDATE,
+    STEP_HOP_INIT = 0,
+    STEP_HOP_UPDATE = 4,
+    STEP_LEAP_INIT = 8,
+    STEP_LEAP_UPDATE = 12,
+    STEP_DIAGONAL_LEAP_INIT = 16,
+    STEP_DIAGONAL_LEAP_UPDATE = 20,
 };
 
-/* register form: calls npc_initHopMovement_809e8fc outside this file, which has no typed C interface yet */
-static void call_npc_initHopMovement(u32 flag, u32 handler) {
-    R0 = flag;    /* the movement flag byte, as the original passes it */
-    R7 = handler; /* original leaves the table entry in r7 across the call */
-    GUEST_CALL(npc_initHopMovement_809e8fc);
-}
-
-/* register form: calls npc_updateHopMovement_809e916 outside this file, which has no typed C interface yet */
-static void call_npc_updateHopMovement(u32 flag, u32 handler) {
-    R0 = flag;
-    R7 = handler;
-    GUEST_CALL(npc_updateHopMovement_809e916);
-}
-
-/* register form: calls npc_initLeapMovement_809e944 outside this file, which has no typed C interface yet */
-static void call_npc_initLeapMovement(u32 flag, u32 handler) {
-    R0 = flag;
-    R7 = handler;
-    GUEST_CALL(npc_initLeapMovement_809e944);
-}
-
-/* register form: calls npc_updateLeapMovement_809e95e outside this file, which has no typed C interface yet */
-static void call_npc_updateLeapMovement(u32 flag, u32 handler) {
-    R0 = flag;
-    R7 = handler;
-    GUEST_CALL(npc_updateLeapMovement_809e95e);
-}
-
-/* register form: calls npc_initDiagonalLeapMovement_809e9c0 outside this file, which has no typed C interface yet */
-static void call_npc_initDiagonalLeapMovement(u32 flag, u32 handler) {
-    R0 = flag;
-    R7 = handler;
-    GUEST_CALL(npc_initDiagonalLeapMovement_809e9c0);
-}
-
-/* register form: calls npc_updateDiagonalLeapMovement_809e9da outside this file, which has no typed C interface yet */
-static void call_npc_updateDiagonalLeapMovement(u32 flag, u32 handler) {
-    R0 = flag;
-    R7 = handler;
-    GUEST_CALL(npc_updateDiagonalLeapMovement_809e9da);
-}
-
-/* register form: calls npc_runSecondaryScriptMaybe_809ebf8 outside this file, which has no typed C interface yet */
-static void run_secondary_script_maybe_npc_doHopMovement_809e8cc(void) {
-    /* r0 still holds whatever the movement handler left; the original passes it on unchanged */
-    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-}
-
-/* Run the movement handler selected by the NPC's movement flag, then its secondary
- * script. Returns nothing: no caller of npc_doHopMovement_809e8cc reads its r0 or
- * flags (its contract), which stay as npc_runSecondaryScriptMaybe_809ebf8 left them. */
-static void npc_doHopMovement(OverworldNPCObject *npc) {
-    u32 movement_flag = npc->ActionStep;
-
-    /* Only the six byte offsets below select a handler. The original reads the table
-     * entry before the switch for every value; for any other value that read is unused,
-     * and jumping through it would only reach unrelated ROM, which cannot happen in
-     * practice, so nothing is called. */
-    switch (movement_flag) {
-    case MOVEMENT_HOP_INIT *HANDLER_ENTRY_BYTES:
-        call_npc_initHopMovement(movement_flag, jt_809E8E0[MOVEMENT_HOP_INIT]);
+/* Run the movement handler selected by the NPC's action step, then its secondary
+ * script. `leap_npc` and `npc_address` are the same NPC object as `npc`, in the forms
+ * the leap init handler and the script runner take. */
+static void npc_do_hop_movement(OverworldNPCObject *npc, Rec_init_leap_movement_npc *leap_npc, u32 npc_address) {
+    switch (npc->ActionStep) {
+    case STEP_HOP_INIT:
+        npc_init_hop_movement(npc);
         break;
-    case MOVEMENT_HOP_UPDATE *HANDLER_ENTRY_BYTES:
-        call_npc_updateHopMovement(movement_flag, jt_809E8E0[MOVEMENT_HOP_UPDATE]);
+    case STEP_HOP_UPDATE:
+        hop_advance(npc);
         break;
-    case MOVEMENT_LEAP_INIT *HANDLER_ENTRY_BYTES:
-        call_npc_initLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_LEAP_INIT]);
+    case STEP_LEAP_INIT:
+        init_leap_movement(leap_npc);
         break;
-    case MOVEMENT_LEAP_UPDATE *HANDLER_ENTRY_BYTES:
-        call_npc_updateLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_LEAP_UPDATE]);
+    case STEP_LEAP_UPDATE:
+        update_npc_leap(npc);
         break;
-    case MOVEMENT_DIAGONAL_LEAP_INIT *HANDLER_ENTRY_BYTES:
-        call_npc_initDiagonalLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_DIAGONAL_LEAP_INIT]);
+    case STEP_DIAGONAL_LEAP_INIT:
+        init_diagonal_leap_movement(npc);
         break;
-    case MOVEMENT_DIAGONAL_LEAP_UPDATE *HANDLER_ENTRY_BYTES:
-        call_npc_updateDiagonalLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_DIAGONAL_LEAP_UPDATE]);
+    case STEP_DIAGONAL_LEAP_UPDATE:
+        update_diagonal_leap(npc);
         break;
     default:
+        /* not a step of this movement: no handler */
         break;
     }
 
-    run_secondary_script_maybe_npc_doHopMovement_809e8cc();
+    run_npc_secondary_script(npc_address);
 }
 
 /* npc_doHopMovement_809e8cc(r5 = overworld NPC object) -> nothing callers read */
 Next npc_doHopMovement_809e8cc(void) {
-    npc_doHopMovement(G(OverworldNPCObject, R5));
+    u32 return_address = LR;
+    npc_do_hop_movement(G(OverworldNPCObject, R5), G(Rec_init_leap_movement_npc, R5), R5);
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -1055,39 +990,13 @@ Next npc_updateDiagonalLeapMovement_809e9da(void) {
 }
 
 /* ── npc_waitAnimFrame_809ea3c ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 frameId, frameParam1, frameParam2, frameParam3;
-    bool carry, overflow;
-} call_sprite_getFrameParameters_result;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result){R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
-static inline void call_npc_enableScript0x19_809f516(OverworldNPCObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(npc_enableScript0x19_809f516);
-}
-
-typedef struct {
-    u32 npcAddr, toolkitAddr, scriptState;
-} call_npc_runSecondaryScriptMaybe_809ebf8_result;
-/* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline call_npc_runSecondaryScriptMaybe_809ebf8_result call_npc_runSecondaryScriptMaybe_809ebf8(
-    u32 r2, OverworldNPCObject *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    return (call_npc_runSecondaryScriptMaybe_809ebf8_result){R5, R10, R11};
-}
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
+u32 enable_npc_script_0x19(OverworldNPCObject *npc);
+void run_npc_secondary_script(u32 npc);
 
 enum {
-    MOVEMENT_FLAG_AWAITING_FRAME = 4, /* the wait for the target frame has started */
-    FRAME_TARGET_MASK_BITS = 0xC0     /* any of these set: the target is a bit mask */
+    STEP_AWAITING_FRAME = 4,      /* the wait for the target frame has started */
+    FRAME_TARGET_MASK_BITS = 0xC0 /* any of these set: the target is a bit mask */
 };
 
 /* Wait for an NPC's sprite to reach a target animation frame.
@@ -1095,35 +1004,31 @@ enum {
  * - if it has mask bits set, any matching bit in the current frame parameter
  *   fires script 0x19;
  * - otherwise it is an exact frame number that must match.
- * In every case it then hands off to the secondary script runner, which gets the
- * caller's argument on the first run, or a sprite frame parameter afterwards. */
-static void npc_wait_anim_frame(OverworldNPCObject *npc, u32 secondaryArg) {
-    OverworldNPCObject *npcAddr = npc;
-
+ * In every case it then runs the NPC's secondary script. */
+static void npc_wait_anim_frame(OverworldNPCObject *npc) {
     if (npc->ActionStep == 0) {
-        npc->ActionStep = MOVEMENT_FLAG_AWAITING_FRAME;
+        npc->ActionStep = STEP_AWAITING_FRAME;
     } else {
         u32 target = npc->Unk_80;
-        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((u32)(uintptr_t)npcAddr);
+        struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)npc);
         bool reached;
 
-        secondaryArg = frame.frameParam2;
         if (target & FRAME_TARGET_MASK_BITS) {
-            reached = (frame.frameId & target) != 0; /* frame bit mask */
+            reached = (frame.attr_flags & target) != 0; /* frame bit mask */
         } else {
-            reached = frame.frameId == target; /* exact frame number */
+            reached = frame.attr_flags == target; /* exact frame number */
         }
 
         if (reached) {
-            call_npc_enableScript0x19_809f516(npcAddr);
+            enable_npc_script_0x19(npc);
         }
     }
-    call_npc_runSecondaryScriptMaybe_809ebf8(secondaryArg, npcAddr);
+    run_npc_secondary_script((uintptr_t)npc);
 }
 
-/* npc_waitAnimFrame_809ea3c(r2, r5 = NPC object, r10) -> r5 r10 r11 (from the secondary script runner) */
+/* npc_waitAnimFrame_809ea3c(r5 = NPC object) -> r5 r10 r11 (as the secondary script runner leaves them) */
 Next npc_waitAnimFrame_809ea3c(void) {
-    npc_wait_anim_frame(G(OverworldNPCObject, R5), R2);
+    npc_wait_anim_frame(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1159,45 +1064,27 @@ Next npc_runNativeCallback_809ea74(void) {
 }
 
 /* ── npc_waitCutsceneVar_809ea82 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
-static inline void call_npc_enableScript0x19_809f516_npc_waitCutsceneVar_809ea82(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_enableScript0x19_809f516);
-}
-
-typedef struct {
-    u32 r5, r10, r11;
-} call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_waitCutsceneVar_809ea82;
-/* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_waitCutsceneVar_809ea82
-call_npc_runSecondaryScriptMaybe_809ebf8_npc_waitCutsceneVar_809ea82(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    return (call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_waitCutsceneVar_809ea82){R5, R10, R11};
-}
+u32 enable_npc_script_0x19(OverworldNPCObject *npc);
+void run_npc_secondary_script(u32 npc);
 
 /* Cutscene NPC wait step: once cutscene variable N reaches the value V stored in
- * the NPC object, enable its script 0x19. Its secondary script runs either way.
- * The registers the secondary script leaves behind (r5, r10, r11) pass straight
- * through to the caller. */
-static void npc_wait_cutscene_var(u32 r2, u32 npc) {
-    u32 cutsceneState = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
-    u32 varIndex = LD32(npc + oOverworldNPCObject_CutsceneVarIndexToWaitFor);
-    u32 awaitedValue = LD32(npc + oOverworldNPCObject_CutsceneVarValueToWaitFor);
+ * the NPC object, let its primary script run again (script 0x19). Its secondary
+ * script runs either way. */
+static void npc_wait_cutscene_var(OverworldNPCObject *npc) {
+    /* the cutscene variables are bytes indexed from the start of the cutscene state */
+    const u8 *cutsceneVars = (const u8 *)eToolkit.CutsceneStatePtr;
 
-    if (LD8(cutsceneState + varIndex) == awaitedValue) {
-        call_npc_enableScript0x19_809f516_npc_waitCutsceneVar_809ea82(npc);
+    if (cutsceneVars[npc->CutsceneVarIndexToWaitFor] == npc->CutsceneVarValueToWaitFor) {
+        enable_npc_script_0x19(npc);
     }
 
-    call_npc_runSecondaryScriptMaybe_809ebf8_npc_waitCutsceneVar_809ea82(r2, npc);
+    run_npc_secondary_script((uintptr_t)npc);
 }
 
-/* npc_waitCutsceneVar_809ea82(r2, r5 = overworld NPC object) -> r5, r10, r11 */
+/* npc_waitCutsceneVar_809ea82(r5 = overworld NPC object) -> r5, r10, r11 */
 Next npc_waitCutsceneVar_809ea82(void) {
     u32 saved_r4 = R4, saved_r7 = R7; /* the original pushes and pops r4, r7 */
-    npc_wait_cutscene_var(R2, R5);
+    npc_wait_cutscene_var(G(OverworldNPCObject, R5));
     R4 = saved_r4, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -1603,7 +1490,7 @@ static NpcCommandResult run_npc_command_npc_runSecondaryScriptMaybe_809ebf8(u32 
  * (TerminateScript_1f set), count down the secondary timer instead.
  * An NPC without a secondary script does nothing. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_npc_secondary_script(u32 npc) {
+void run_npc_secondary_script(u32 npc) {
     /* the guest calls below take these registers from here */
     R5 = npc;
     while (LD8(npc + oOverworldNPCObject_SecondaryScriptPaused) == 0) {

@@ -376,13 +376,9 @@ Next battle_validateFacingPanelAlliance_80265FE(void) {
 }
 
 /* ── battle_getObjectPanelXY ── */
-typedef struct {
-    u8 x;
-    u8 y;
-} PanelXY;
 
 /* Get the battle grid panel (column, row) that a battle object occupies. */
-static PanelXY get_object_panel_xy(BattleObject *object) {
+PanelXY get_object_panel_xy(BattleObject *object) {
     PanelXY panel;
 
     panel.x = object->PanelX;
@@ -418,7 +414,7 @@ enum {
  * byte_802673C. Stop at the first panel found (nonzero column), or at the end
  * of the list, which yields column 0 and the terminator as the row.
  */
-static TargetablePanel probe_panel_chain(BattleObject *object, u32 limit_column, u32 row) {
+TargetablePanel probe_panel_chain(BattleObject *object, u32 limit_column, u32 row) {
     s32 table_start = (object->PanelY == row) ? OWN_ROW_PANEL_OFFSETS_START : OTHER_ROW_PANEL_OFFSETS_START;
     const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offsets =
         (const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(byte_8026730 + table_start);
@@ -460,7 +456,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 
 /* Run the facing-relative panel check for a Beast Out jump lock-on using the
  * offset table at byte_8026753, and pass the scan's results back to the caller. */
-static facing_offsets_result check_facing_offsets_8026753(BattleObject *object, u32 base, u32 dir) {
+facing_offsets_result check_facing_offsets_8026753(BattleObject *object, u32 base, u32 dir) {
     return scan_facing_offsets(byte_8026753, object, base, dir);
 }
 
@@ -481,10 +477,10 @@ PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_
 
 /* battle_runFacingOffsetCheck_802665A: scan the facing-offset table at byte_802675A for the current
  * battle object, then run the enemy/ally panel check on the scan's result. */
-static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE run_facing_offset_check(BattleObject *obj,
-                                                                                           BattleObject *objectAddress,
-                                                                                           u32 basePosition,
-                                                                                           u32 frontDirection) {
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE run_facing_offset_check(BattleObject *obj,
+                                                                                    BattleObject *objectAddress,
+                                                                                    u32 basePosition,
+                                                                                    u32 frontDirection) {
     facing_offsets_result record = scan_facing_offsets(byte_802675A, obj, basePosition, frontDirection);
 
     return check_enemy_or_ally_panel(record.found, record.offset, objectAddress);
@@ -505,7 +501,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 
 /* Run the facing-direction offset check for the battle object, using this routine's
  * own offset list (byte_8026761). */
-static facing_offsets_result check_facing_offsets_8026761(BattleObject *obj, u32 base, u32 dir) {
+facing_offsets_result check_facing_offsets_8026761(BattleObject *obj, u32 base, u32 dir) {
     return scan_facing_offsets(byte_8026761, obj, base, dir);
 }
 
@@ -524,7 +520,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 /* battle_checkFacingOffsets_table_8026672: run battle_checkFacingOffsets for the battle object
  * against the facing-offset table baked into the code at byte_802676E, passing the base and
  * direction straight through. The scan's two results are this function's results. */
-static facing_offsets_result check_facing_offsets_table(BattleObject *obj, u32 base, u32 direction) {
+facing_offsets_result check_facing_offsets_table(BattleObject *obj, u32 base, u32 direction) {
     return scan_facing_offsets(byte_802676E, obj, base, direction);
 }
 
@@ -545,8 +541,9 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 /* Scan the facing-relative offsets listed at byte_8026781 for a panel, then check the
  * panel found against the battle object's alliance. Returns what the alliance check
  * returns: the panel position and the second check value. */
-static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_panel_alliance(
-    BattleObject *object, BattleObject *objectAddress, u32 base, u32 dir) {
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_panel_alliance(BattleObject *object,
+                                                                                        BattleObject *objectAddress,
+                                                                                        u32 base, u32 dir) {
     /* the scan hands back the same two words that the alliance check takes */
     facing_offsets_result found;
 
@@ -571,7 +568,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 
 /* Run the facing-relative panel check for a Beast Out jump lock-on, using the
  * offset table at byte_802678E (table B), and pass back the scan's results. */
-static facing_offsets_result check_facing_offsets_table_b(BattleObject *obj, u32 base, u32 direction) {
+facing_offsets_result check_facing_offsets_table_b(BattleObject *obj, u32 base, u32 direction) {
     return scan_facing_offsets(byte_802678E, obj, base, direction);
 }
 
@@ -590,7 +587,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 /* battle_runFixedFacingOffsetCheck_8026694: scan the fixed facing-offset table
  * byte_8026791 for the given battle object, returning the scan's result.
  */
-static facing_offsets_result run_fixed_facing_offset_check(BattleObject *obj, u32 base, u32 dir) {
+facing_offsets_result run_fixed_facing_offset_check(BattleObject *obj, u32 base, u32 dir) {
     return scan_facing_offsets(byte_8026791, obj, base, dir);
 }
 
@@ -611,8 +608,9 @@ PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_
 /* Scan the table of offsets at byte_8026794, relative to the way the object faces,
  * then check the alliance of the panel that the scan reports.
  * The result is that of the panel check. */
-static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_alliance(
-    BattleObject *object, u32 base_position, u32 facing_scale) {
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_alliance(BattleObject *object,
+                                                                                              u32 base_position,
+                                                                                              u32 facing_scale) {
     facing_offsets_result found = scan_facing_offsets(byte_8026794, object, base_position, facing_scale);
     return check_enemy_or_ally_panel(found.found, found.offset, object);
 }
@@ -650,12 +648,7 @@ static inline call_battle_scanPanelOffsetPattern_result call_battle_scanPanelOff
  * the byte_802679B pattern table. The callee's flags are left as they are.
  * Returns the callee's r0 and r1. */
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-} ScanPanelResult;
-
-static ScanPanelResult scan_object_panel_pattern(u32 panel_x, u32 panel_y, BattleObject *caller_r5) {
+ScanPanelResult scan_object_panel_pattern(u32 panel_x, u32 panel_y, BattleObject *caller_r5) {
     /* r5 is passed through unchanged; r6/r7 are copied into r0/r1 and also kept in r6/r7. */
     call_battle_scanPanelOffsetPattern_result scan =
         call_battle_scanPanelOffsetPattern(panel_x, panel_y, A_byte_802679B, caller_r5, panel_x, panel_y);
@@ -685,7 +678,7 @@ enum {
  * Finds the edge column the object faces (from its alliance and direction flip).
  * If panel_x is that column, the offset table is scanned from its second entry
  * point, else from its start. */
-static facing_offsets_result checkFacingTileMatch(BattleObject *object, u32 panel_x, u32 panel_y) {
+facing_offsets_result checkFacingTileMatch(BattleObject *object, u32 panel_x, u32 panel_y) {
     u32 far_column = (object->Alliance ^ object->DirectionFlip ^ 1) * PANEL_COLUMN_SPAN + FIRST_PANEL_COLUMN;
 
     u32 table_offset = 0;
@@ -710,7 +703,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 
 /* Run the facing-offset scan for the object against the fixed default offset table
  * (byte_80267AB), passing the base position and front direction straight through. */
-static facing_offsets_result check_facing_default_table(BattleObject *obj, u32 base, u32 dir) {
+facing_offsets_result check_facing_default_table(BattleObject *obj, u32 base, u32 dir) {
     return scan_facing_offsets(byte_80267AB, obj, base, dir);
 }
 
@@ -728,7 +721,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 
 /* Run the facing-offset check for the Beast Out jump: scan the fixed offset
  * table at byte_80267AE from the given base, mirrored by the facing direction. */
-static facing_offsets_result check_beast_jump_facing_offsets(BattleObject *obj, u32 base, u32 direction) {
+facing_offsets_result check_beast_jump_facing_offsets(BattleObject *obj, u32 base, u32 direction) {
     return scan_facing_offsets(byte_80267AE, obj, base, direction);
 }
 
@@ -750,7 +743,7 @@ PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_
 
 /* Finds the panel a Beast Out jump lock-on targets: searches the offset table from the
  * origin panel for a targetable one, then runs the facing/alliance check on it. */
-static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE find_jump_lock_on_target(
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE find_jump_lock_on_target(
     BattleObject *unit, u32 unit_address, u32 origin_column, u32 origin_row,
     const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offsets) {
     /* The origin column is also the search's column limit. */
@@ -775,7 +768,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 
 /* Runs the facing-offset target check for a Beast Out jump lock-on, using the
  * lock-on offset table, and hands back the scan's result. */
-static facing_offsets_result beast_jump_lockon_facing_check(BattleObject *obj, u32 base, u32 front_direction) {
+facing_offsets_result beast_jump_lockon_facing_check(BattleObject *obj, u32 base, u32 front_direction) {
     return scan_facing_offsets(byte_80267B9, obj, base, front_direction);
 }
 
@@ -795,7 +788,7 @@ PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_
 
 /* Run the facing-relative offset check over the offset table at byte_8026791 for the battle object,
  * then validate that the panel it finds is on the right side for that same object. */
-static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_apply_sub_802670E(
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_apply_sub_802670E(
     BattleObject *object, BattleObject *object_address, u32 base_position, u32 front_direction) {
     facing_offsets_result result;
 
@@ -819,7 +812,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
 /* battle_runFacingTileCheck: 0802671C-08026726 THUMB, bn6f asm03_0.s:494.
  * Runs the facing-offset scan for the battle object with the hardcoded offset
  * table at byte_80267CC, from the given base position and facing direction. */
-static facing_offsets_result run_facing_tile_check(BattleObject *obj, u32 base, u32 dir) {
+facing_offsets_result run_facing_tile_check(BattleObject *obj, u32 base, u32 dir) {
     return scan_facing_offsets(byte_80267CC, obj, base, dir);
 }
 
@@ -840,7 +833,7 @@ facing_offsets_result scan_facing_offsets(PanelOffset_battle_findTargetablePanel
  * every neighbour, including the diagonals.
  * The object, origin and direction are handed through unchanged, and the
  * result is the one the scan gives back. */
-static facing_offsets_result check_any_adjacent_tile(BattleObject *obj, u32 origin, u32 direction) {
+facing_offsets_result check_any_adjacent_tile(BattleObject *obj, u32 origin, u32 direction) {
     return scan_facing_offsets(byte_80267D5, obj, origin, direction);
 }
 
@@ -2392,7 +2385,7 @@ enum {
  * checked_id receives the sync id at the time of the check (later calls may replace it);
  * transfer_kept is a value that must survive the hand transfer.
  * Returns the second tracked id while waiting, else the request word. */
-static u32 battle_endChipSelectionBeginTurn(S20364C0 *state, u32 *checked_id, u32 *transfer_kept) {
+u32 battle_endChipSelectionBeginTurn(S20364C0 *state, u32 *checked_id, u32 *transfer_kept) {
     /* First pass this turn: end the custom gauge, tally chips, back up state. */
     if (state->StateHandled == 0) {
         call_battle_customGauge_EndTurn_8027D78();
@@ -5360,20 +5353,13 @@ enum {
     CUST_MENU_STATE_AFTER_CHIP = 4 /* menu state once the chip's picker effect has run */
 };
 
-typedef struct {
-    S20364C0 *screen; /* custom screen object the step ended with */
-    u32 record_word2; /* words of the queued graphics record */
-    u32 record_word3;
-    u32 keep_words; /* all ones when no graphics record was queued */
-} ChipUseAnimResult;
-
 /* Custom-screen chip-use animation, advanced one step per frame.
  * The phase byte is 0 until the animation starts. The first step resets the
  * frame counters and plays the sound. Once the counter passes the last frame, the
  * selection is cleared, the chip's picker effect runs, the menu state advances
  * and the phase is reset. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 kept_third, S20364C0 *obj) {
+ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 kept_third, S20364C0 *obj) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R4 = kept_first;
@@ -9448,7 +9434,7 @@ enum { JUMP_OFFSET_SCROLL_STRIP_UPDATE = 8 };
  * action or cursor-animation step, then queue the select sound.
  * The menu is a state pointer. The wrappers pass guest addresses as u32, so the
  * pointer is converted through uintptr_t at each call boundary. */
-static void custMenu_pressOK(S20364C0 *menu) {
+void custMenu_pressOK(S20364C0 *menu) {
     /* Confirm and process the selected chips; the menu base may change. */
     call_custMenu_confirmAndProcessSelectedChips_8029110_result confirm =
         call_custMenu_confirmAndProcessSelectedChips_8029110((uintptr_t)menu);
@@ -9551,51 +9537,39 @@ Next customScreen_confirmChipSelect(void) {
 }
 
 /* ── custMenuConfirmMarkedEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_player_side(void);
-/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
-static inline u32 call_battle_getStateByte0d_800A7E2(void) {
-    return battle_player_side();
-}
-
 Table32Entry table32_entry_address(u32 index);
-/* generated wrapper: getTableEntryPtr32_802D064 calls its typed function table32_entry_address directly (C values, no guest registers) */
-static inline u32 call_getTableEntryPtr32_802D064(u32 index) {
-    return (u32)(uintptr_t)table32_entry_address(index).entry;
-}
+void custMenu_pressOK(S20364C0 *menu);
 
+/* 0x20-byte entry of the per-side table; layout as this function uses it */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_custMenuPressOK_8028D3A_result;
-/* register form: generated wrapper: custMenuPressOK_8028D3A has no typed C interface yet */
-static inline call_custMenuPressOK_8028D3A_result call_custMenuPressOK_8028D3A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(custMenuPressOK_8028D3A);
-    return (call_custMenuPressOK_8028D3A_result){R1, R2, R3,  R4,  R5,  R6,           R7,
-                                                 R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u8 pad_00[8];
+    u8 Chosen;
+    u8 pad_09[0x17];
+} CustMenuEntry;
 
 /* Mark the Custom Menu entry for the current battle state as confirmed, raise the
  * confirm flag, then run the normal "OK" press. Always returns 0. */
-static u32 confirm_marked_entry(u32 r5) {
-    u32 state = call_battle_getStateByte0d_800A7E2();
-    u32 entry = call_getTableEntryPtr32_802D064(state);
+static u32 confirm_marked_entry(S20364C0 *menu) {
+    u32 side = battle_player_side();
+    CustMenuEntry *entry = (CustMenuEntry *)table32_entry_address(side).entry;
 
-    ST8(entry + 8, 1);
-    ST8(A_byte_20349A4, 1);
+    entry->Chosen = 1;
+    /* the confirm flag is the byte just before byte_20349A5 */
+    (&byte_20349A5)[-1] = 1;
 
-    call_custMenuPressOK_8028D3A(r5);
+    custMenu_pressOK(menu);
     return 0;
 }
 
 /* custMenuConfirmMarkedEntry(r5) -> r0 */
 /* register form: a handler reached through custMenuPressOK is passed a stack address in r7,
- * so the original's 4-byte frame (push {lr}) must be kept for it to see the same value */
+ * so the original's two 4-byte frames (this function's and custMenuPressOK's push {lr}) must be
+ * kept for it to see the same value */
 Next custMenuConfirmMarkedEntry(void) {
-    SP -= 4;
-    R0 = confirm_marked_entry(R5);
-    SP += 4;
+    SP -= 8;
+    R0 = confirm_marked_entry(G(S20364C0, R5));
+    SP += 8;
     RETURN_TO_CALLER();
 }
 

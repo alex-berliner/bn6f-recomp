@@ -527,7 +527,7 @@ static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
 
 /* Turns the player toward the target, steps X and Y toward it and writes the coordinates
  * back. Reports whether either axis moved, and the new Y. */
-static u32 step_player_toward_target(void) {
+u32 step_player_toward_target(void) {
     OWPlayerStepState *state = owPlayerStatePtr_808F5D4;
     bool stepped = false;
 
@@ -703,53 +703,59 @@ Next ow_player_loadPlacementFromTable1_808FA84(void) {
 }
 
 /* ── ow_player_loadPlacementFromTable2_808FA8C ── */
-/* Copies one record from a per-map frame table into the player's display fields.
- * table_select picks the table: 0 uses the 8-byte-stride table, 1 the first 6-byte-stride
- * table, anything else the second 6-byte-stride table. The row comes from the current map
- * group (0x85 uses row 3), and the column from the player's state byte at +0xE. */
+enum {
+    OVERWORLD_PLACEMENT_ROW = 3, /* table row used by map group MAP_GROUP_OVERWORLD */
+    PLACEMENT_SELECT_SPACED_TABLE = 0,
+    PLACEMENT_SELECT_FIRST_TABLE = 1,
+    PLACEMENT_SELECT_SECOND_TABLE = 2
+};
+
+/* Entry of the off_808FAE8 lists, layout as this function uses it: a placement record plus two unread bytes. */
+typedef struct {
+    Rec_load_player_frame_data_record placement;
+    u8 pad_06[2];
+} SpacedPlacementEntry;
+
+/* Copies one placement record from a per-map table into the player state.
+ * table_select picks the table set: 0 has spaced entries, 1 and any other value
+ * have packed entries. The row comes from the current map (the overworld map
+ * group has a fixed row), and the entry from the player state byte at +0xE. */
 void load_player_frame_data(u32 table_select) {
     Rec_load_player_frame_data_player *player = (Rec_load_player_frame_data_player *)owPlayerStatePtr_808F5D4;
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
-    /* Row index: special map group 0x85 always uses row 3, others read byte +5 of the game state. */
     u32 row;
     if (map_group == MAP_GROUP_OVERWORLD) {
-        row = 3;
+        row = OVERWORLD_PLACEMENT_ROW;
     } else {
         row = game_state->MapNumber;
     }
 
-    u32 frame = player->unk_0E; /* byte_200031E */
+    u32 placement_index = player->unk_0E;
 
-    /* Pick the table and the size of each frame entry for this selector. */
-    u32 *table_base;
-    u32 entry_stride;
-    if (table_select == 0) {
-        table_base = off_808FAE8;
-        entry_stride = 8;
-    } else if (table_select == 1) {
-        table_base = off_808FAF8;
-        entry_stride = 6;
+    /* Each row of a table set points to that map's placement list. */
+    Rec_load_player_frame_data_record *record;
+    if (table_select == PLACEMENT_SELECT_SPACED_TABLE) {
+        SpacedPlacementEntry **map_lists = (SpacedPlacementEntry **)off_808FAE8;
+        record = &map_lists[row][placement_index].placement;
+    } else if (table_select == PLACEMENT_SELECT_FIRST_TABLE) {
+        Rec_load_player_frame_data_record **map_lists = (Rec_load_player_frame_data_record **)off_808FAF8;
+        record = &map_lists[row][placement_index];
     } else {
-        table_base = off_808FB08;
-        entry_stride = 6;
+        Rec_load_player_frame_data_record **map_lists = (Rec_load_player_frame_data_record **)off_808FB08;
+        record = &map_lists[row][placement_index];
     }
 
-    /* The table holds one pointer per row; that pointer leads to the frame list. */
-    Rec_load_player_frame_data_record *record =
-        G(Rec_load_player_frame_data_record, table_base[row] + entry_stride * frame);
-
-    /* Copy the record's two halfwords and two bytes into the player state. */
     player->unk_12 = record->unk_00;
     player->unk_14 = record->unk_02;
     player->unk_0F = record->unk_04;
     player->unk_10 = record->unk_05;
 }
 
-/* ow_player_loadPlacementFromTable2_808FA8C: the head sets table selector 2, then falls into the shared body. */
+/* ow_player_loadPlacementFromTable2_808FA8C: selects the second packed table set, then runs the shared body. */
 Next ow_player_loadPlacementFromTable2_808FA8C(void) {
-    load_player_frame_data(2);
+    load_player_frame_data(PLACEMENT_SELECT_SECOND_TABLE);
     RETURN_TO_CALLER();
 }
 

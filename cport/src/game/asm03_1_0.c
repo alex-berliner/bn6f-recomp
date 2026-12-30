@@ -1514,141 +1514,97 @@ enum {
 /* GameProgress value that asks for the progress to be reloaded from save slot 0. */
 #define GAME_PROGRESS_RELOAD_FROM_SAVE 0x80
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool test_event_flag_navi_80340F6(u32 group, u32 bit) {
-    R0 = group;
-    R1 = bit;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
+u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
+ReloadNaviResult reload_with_frame(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
+NaviHealResult set_cur_navi_hp_to_full_SetCurNaviHPToFull(void);
+void enable_ghost_navi(void);
+BeastOutCounterResult set_beast_out_counter_to_3_SetBeastOutCounterTo3(void);
+u32 zero_all_navi_mood_stats(void);
+void clear_battle_state_counter(void);
+void copy_game_progress_byte(u32 save_offset);
 
-/* register form: calls SetEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void set_event_flag_navi_80340F6(u32 group, u32 bit) {
-    R0 = group;
-    R1 = bit;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
-
-/* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void clear_event_flag_navi_80340F6(u32 group, u32 bit) {
-    R0 = group;
-    R1 = bit;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-/* register form: calls writeCurPETNaviToS2001c04_Unk07_80010c6 outside this file, which has no typed C interface yet */
-void write_cur_pet_navi_to_s2001c04(void) {
-    GUEST_CALL(writeCurPETNaviToS2001c04_Unk07_80010c6);
-}
-
-/* register form: calls SetCurPETNavi outside this file, which has no typed C interface yet */
-void set_cur_pet_navi(u32 slot) {
-    R0 = slot;
-    GUEST_CALL(SetCurPETNavi);
-}
-
-/* register form: calls reloadCurNaviBaseStats_8120df0 outside this file, which has no typed C interface yet */
+/* Reload the current PET navi's base stats for callers that have no frame words for the reload to keep. */
 void reload_cur_navi_base_stats(void) {
-    GUEST_CALL(reloadCurNaviBaseStats_8120df0);
+    reload_with_frame(0, 0, 0, 0, 0);
 }
 
-/* register form: calls reloadCurNaviStatBoosts_813c3ac outside this file, which has no typed C interface yet */
+/* Heal/clamp the current PET navi's HP after a stat boost reload. */
 void reload_cur_navi_stat_boosts(void) {
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
 }
 
-/* register form: calls SetCurNaviHPToFull outside this file, which has no typed C interface yet */
-void set_cur_navi_hp_to_full(void) {
-    GUEST_CALL(SetCurNaviHPToFull);
-}
-
-/* register form: calls enableGhostNavi_80351C8 outside this file, which has no typed C interface yet */
-static void enable_ghost_navi_navi_80340F6(void) {
-    GUEST_CALL(enableGhostNavi_80351C8);
-}
-
-/* register form: calls SetBeastOutCounterTo3 outside this file, which has no typed C interface yet */
-void set_beast_out_counter_to_3(void) {
-    GUEST_CALL(SetBeastOutCounterTo3);
-}
-
-/* register form: calls ZeroAllNaviStatsMood outside this file, which has no typed C interface yet */
-static void zero_all_navi_stats_mood_navi_80340F6(void) {
-    GUEST_CALL(ZeroAllNaviStatsMood);
-}
-
-/* register form: calls clearBattleStateCounter_800A908 outside this file, which has no typed C interface yet */
-static void sub_800a908_call(void) {
-    GUEST_CALL(clearBattleStateCounter_800A908);
-}
-
-/* register form: calls loadGameProgressFromGameProgressBuffer_8035354 outside this file, which has no typed C interface yet */
-static void load_game_progress_from_buffer(u32 slot) {
-    R0 = slot;
-    GUEST_CALL(loadGameProgressFromGameProgressBuffer_8035354);
-}
-
-/* Finishing step of the Navi setup. Its last callee leaves the final outputs
- * and flags that the setup returns to its caller, so it must run last. */
-static void navi_tail(void) {
-    zero_all_navi_stats_mood_navi_80340F6();
-    sub_800a908_call();
+/* A story flag is set when its bit is set in the flag's byte. */
+static bool is_story_flag_set(u32 group, u32 bit) {
+    EventFlagByte flag = story_flag_test_from_immediate(group, bit);
+    return (flag.value & flag.mask) != 0;
 }
 
 /* End-of-section Navi setup. Optionally reloads the chapter save slot, fully
  * reloads the active PET Navi (or just refreshes stat boosts if no swap is
  * required), makes sure the "PET navi active" flag is set, refills the navi's
- * HP, clears a batch of transient event flags, enables the ghost Navi, and
- * zeroes a few scratch fields in the S2001c04 Navi struct. The mood reset and
- * the post-setup routine follow in navi_tail from the adapter. */
-static void navi_80340F6_impl(void) {
+ * HP, clears a batch of transient event flags, enables the ghost Navi, zeroes
+ * a few scratch fields in the S2001c04 Navi struct, re-arms Beast Out, resets
+ * all navi moods and clears the battle state counter.
+ * The frame arguments are the caller's words that the base stat reload keeps. */
+void navi_80340F6_impl(u32 frame_object, u32 frame_word_a, u32 frame_word_b, u32 frame_word_c, u32 frame_word_d) {
     GameState *game_state = eToolkit.GameStatePtr;
     if (game_state->GameProgress == GAME_PROGRESS_RELOAD_FROM_SAVE) {
-        load_game_progress_from_buffer(0);
+        copy_game_progress_byte(0);
     }
 
-    if (!test_event_flag_navi_80340F6(EVENT_163_GROUP_endOfSection_NaviSetup_80340F6, EVENT_163_BIT)) {
-        write_cur_pet_navi_to_s2001c04();
-        set_cur_pet_navi(0);
-        reload_cur_navi_base_stats();
+    if (!is_story_flag_set(EVENT_163_GROUP_endOfSection_NaviSetup_80340F6, EVENT_163_BIT)) {
+        write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
+        set_cur_pet_navi_SetCurPETNavi(0);
+        reload_with_frame(frame_object, frame_word_a, frame_word_b, frame_word_c, frame_word_d);
         reload_cur_navi_stat_boosts();
-        write_cur_pet_navi_to_s2001c04();
+        write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
     } else {
         reload_cur_navi_stat_boosts();
     }
 
-    if (!test_event_flag_navi_80340F6(EVENT_172A_GROUP, EVENT_172A_BIT)) {
-        set_event_flag_navi_80340F6(EVENT_PET_NAVI_ACTIVE_GROUP, EVENT_PET_NAVI_ACTIVE_BIT);
+    if (!is_story_flag_set(EVENT_172A_GROUP, EVENT_172A_BIT)) {
+        story_flag_set_from_immediate(EVENT_PET_NAVI_ACTIVE_GROUP, EVENT_PET_NAVI_ACTIVE_BIT);
     }
 
-    set_cur_navi_hp_to_full();
+    set_cur_navi_hp_to_full_SetCurNaviHPToFull();
 
     S2001c04 *navi = eToolkit.S2001c04_Ptr;
     navi->SneakRunStepsLeft = 0;
     navi->EncounterGateFlag = 0;
 
-    clear_event_flag_navi_80340F6(EVENT_170A_GROUP, EVENT_170A_BIT);
-    clear_event_flag_navi_80340F6(EVENT_170B_GROUP, EVENT_170B_BIT);
-    clear_event_flag_navi_80340F6(EVENT_1709_GROUP, EVENT_1709_BIT);
-    clear_event_flag_navi_80340F6(EVENT_4E9_GROUP, EVENT_4E9_BIT);
-    clear_event_flag_navi_80340F6(EVENT_5F2_GROUP, EVENT_5F2_BIT);
-    set_event_flag_navi_80340F6(EVENT_5DF_GROUP, EVENT_5DF_BIT);
+    story_flag_clear_from_immediate(EVENT_170A_GROUP, EVENT_170A_BIT);
+    story_flag_clear_from_immediate(EVENT_170B_GROUP, EVENT_170B_BIT);
+    story_flag_clear_from_immediate(EVENT_1709_GROUP, EVENT_1709_BIT);
+    story_flag_clear_from_immediate(EVENT_4E9_GROUP, EVENT_4E9_BIT);
+    story_flag_clear_from_immediate(EVENT_5F2_GROUP, EVENT_5F2_BIT);
+    story_flag_set_from_immediate(EVENT_5DF_GROUP, EVENT_5DF_BIT);
 
-    enable_ghost_navi_navi_80340F6();
+    enable_ghost_navi();
 
-    clear_event_flag_navi_80340F6(EVENT_1721_GROUP, EVENT_1721_BIT);
-    clear_event_flag_navi_80340F6(EVENT_1700_GROUP, EVENT_1700_BIT);
+    story_flag_clear_from_immediate(EVENT_1721_GROUP, EVENT_1721_BIT);
+    story_flag_clear_from_immediate(EVENT_1700_GROUP, EVENT_1700_BIT);
 
     navi = eToolkit.S2001c04_Ptr;
     navi->EncounterStepAccumulator = 0;
     navi->LastEncounterCheckSteps = 0;
 
-    set_beast_out_counter_to_3();
-    navi_tail();
+    set_beast_out_counter_to_3_SetBeastOutCounterTo3();
+    zero_all_navi_mood_stats();
+    clear_battle_state_counter();
 }
 
 Next endOfSection_NaviSetup_80340F6(void) {
-    navi_80340F6_impl();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    navi_80340F6_impl(R5, R8, R9, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

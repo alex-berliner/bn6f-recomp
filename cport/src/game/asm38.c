@@ -373,7 +373,7 @@ Next irq_enableBits(void) {
 /* ── start_clearIrqEnableBits ── */
 /* Disable interrupts (IME = 0), clear the given bits in the IE register,
  * then restore the previous IME value. Returns the new IE value. */
-static u32 clear_irq_enable_bits(u32 bits) {
+u32 clear_irq_enable_bits(u32 bits) {
     u16 saved_ime = REG_IME;
     REG_IME = 0;
 
@@ -941,54 +941,40 @@ Next sprite_pushGfxRequest(void) {
 }
 
 /* ── sprite_projectWorldToScreen_300631C ── */
-/* Sprite-struct offsets written by sprite_projectWorldToScreen_300631C. */
-#define SPRITE_FLAGS_OFFSET 3 /* byte: bit 2 selects the raw-Z path */
-#define SPRITE_FLAG_RAW_Z   0x04
-#define CAMERA_Z_BIAS       0x00800000 /* 0x80 << 16 */
+s32 check_z_coord_modifiers(u32 object);
+
+enum {
+    SPRITE_FLAG_RAW_Z = 0x04,   /* sprite flag bit: use the stored Z for both heights */
+    CAMERA_Z_BIAS = 0x00800000, /* added to camera Z before taking whole pixels */
+    SCREEN_ORIGIN_X = 0x78,     /* screen X of a point level with the camera */
+    SCREEN_ORIGIN_Y = 0x52      /* base of the two screen Y bytes */
+};
 
 typedef struct {
-    u32 screen_x; /* r1: stored as halfword at +0xC */
-    u32 cam_z;    /* r2: camera Z, left behind by the original */
-    u32 offset_a; /* r6: stored as byte at +0xE */
-    u32 offset_b; /* r7: stored as byte at +0xF */
-    u32 rel_x;    /* r8: object X minus camera X */
-    u32 z_term;   /* r9: Z term used for offset_b */
+    u32 screen_x; /* also stored in the sprite */
+    u32 offset_a; /* screen Y byte from the object's Z */
+    u32 offset_b; /* screen Y byte from the Z term */
+    u32 rel_x;    /* object X minus camera X */
+    u32 z_term;   /* Z used for the second screen Y byte */
 } SpriteProjection;
 
-/* Arithmetic (sign-preserving) right shift, as the original's asr. */
-static u32 asr(u32 value, int shift) {
-    return (s32)value >> shift;
+/* Whole-pixel part of a signed 16.16 coordinate. */
+static u32 to_whole_pixels(u32 value) {
+    return (s32)value >> 16;
 }
 
-/* Call checkZCoordModifiers through its Thumb address (no generated wrapper).
- * register form: the callee takes the object position in r0 and clobbers r0, r5
- * and lr. The original restores r0 and r5 with push/pop around the call, and
- * returns through the saved lr, so this helper restores all three. */
-static u32 run_zcoord_modifier(u32 obj_pos) {
-    u32 saved_r0 = R0;
-    u32 saved_r5 = R5;
-    u32 saved_lr = LR;
-    R0 = obj_pos;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    u32 result = R0;
-    R0 = saved_r0;
-    R5 = saved_r5;
-    LR = saved_lr;
-    return result;
-}
-
-/* Place a sprite on screen from an object's world position (obj_pos: X, Y, Z
- * words at +0, +4, +8) relative to the camera's next position. */
+/* Place a sprite on screen from an object's world position (X, Y, Z) relative
+ * to the camera's next position. */
 static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_obj_pos *obj_pos,
                                                  Rec_project_sprite_to_screen_sprite *sprite) {
     SpriteProjection out;
     u32 z_term;
 
-    /* Flag bit 2 means use the stored Z directly; otherwise run the Z modifier. */
+    /* The flag means use the stored Z directly; otherwise run the Z modifier. */
     if (sprite->unk_03 & SPRITE_FLAG_RAW_Z) {
         z_term = obj_pos->unk_08;
     } else {
-        z_term = run_zcoord_modifier((uintptr_t)obj_pos) << 16;
+        z_term = check_z_coord_modifiers((uintptr_t)obj_pos) << 16;
     }
 
     Camera *cam = eToolkit.CameraPtr;
@@ -999,40 +985,38 @@ static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_ob
     u32 rel_x = obj_pos->unk_00 - cam_x;
     u32 rel_y = obj_pos->unk_04 - cam_y;
 
-    /* Screen X = (rel_x + rel_y) in whole pixels, centred at +0x78. */
-    out.screen_x = asr(rel_x + rel_y, 16) + 0x78;
+    /* Screen X = (rel_x + rel_y) in whole pixels, from the screen origin. */
+    out.screen_x = to_whole_pixels(rel_x + rel_y) + SCREEN_ORIGIN_X;
     sprite->unk_0C = out.screen_x;
 
     /* Half the difference of the relative Y and X terms. */
-    u32 half_diff = asr(rel_y - rel_x, 1);
+    u32 half_diff = (s32)(rel_y - rel_x) >> 1;
 
-    /* Screen Y from camera Z (biased) plus the half difference. */
-    sprite->unk_0A = asr(cam_z + CAMERA_Z_BIAS + half_diff, 16);
+    /* Halfword from camera Z (biased) plus the half difference. */
+    sprite->unk_0A = to_whole_pixels(cam_z + CAMERA_Z_BIAS + half_diff);
 
-    /* Re-read Z here, after the sprite stores, as the original does. */
+    /* Z is read here, after the sprite stores. */
     u32 z_now = obj_pos->unk_08;
-    out.offset_a = asr(half_diff - z_now + cam_z, 16) + 0x52;
+    out.offset_a = to_whole_pixels(half_diff - z_now + cam_z) + SCREEN_ORIGIN_Y;
     sprite->unk_0E = out.offset_a;
 
-    out.offset_b = asr(half_diff - z_term + cam_z, 16) + 0x52;
+    out.offset_b = to_whole_pixels(half_diff - z_term + cam_z) + SCREEN_ORIGIN_Y;
     sprite->unk_0F = out.offset_b;
 
-    out.cam_z = cam_z;
     out.rel_x = rel_x;
     out.z_term = z_term;
     return out;
 }
 
-/* sprite_projectWorldToScreen_300631C(r0 = object position ptr, r5 = sprite ptr) -> r1 r2 r6 r7 r8 r9 */
+/* sprite_projectWorldToScreen_300631C(r0 = object position ptr, r5 = sprite ptr) -> r1 r6 r7 r8 r9 */
 Next sprite_projectWorldToScreen_300631C(void) {
-    SpriteProjection p = project_sprite_to_screen(G(Rec_project_sprite_to_screen_obj_pos, R0),
-                                                  G(Rec_project_sprite_to_screen_sprite, R5));
+    u32 object = R0, sprite = R5, return_address = LR;
+    SpriteProjection p = project_sprite_to_screen(G(Rec_project_sprite_to_screen_obj_pos, object),
+                                                  G(Rec_project_sprite_to_screen_sprite, sprite));
+    R0 = object, R5 = sprite, LR = return_address;
     R1 = p.screen_x;
-    R2 = p.cam_z;
-    R6 = p.offset_a;
-    R7 = p.offset_b;
-    R8 = p.rel_x;
-    R9 = p.z_term;
+    R6 = p.offset_a, R7 = p.offset_b;
+    R8 = p.rel_x, R9 = p.z_term;
     RETURN_TO_CALLER();
 }
 
@@ -1775,8 +1759,8 @@ static void draw_script_char(ScriptRender *state, u32 glyph) {
 /* Render a text script into a tile buffer, then queue the tiles for transfer to vramDest
  * (if it is not 0). Returns the number of characters drawn. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 r6,
-                                   u32 fontOffset) {
+u32 render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(u8 *script, u32 buffer, u32 vramDest, u32 width,
+                                                                 u32 height, u32 r6, u32 fontOffset) {
     /* the guest calls below take these registers from here */
     R0 = (u32)(uintptr_t)script;
     S200A220 *render = eToolkit.Unk200a220_Ptr;
@@ -1820,7 +1804,7 @@ static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 wid
 /* textGfx_renderScriptToBuffer(r0 = script, r2 = tile buffer, r3 = VRAM dest or 0,
  * r4 = width, r5 = height, r6, r7 = font table offset) -> r0 = characters drawn */
 Next textGfx_renderScriptToBuffer_3006B94(void) {
-    R0 = render_script_to_buffer(G(u8, R0), R2, R3, R4, R5, R6, R7);
+    R0 = render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(G(u8, R0), R2, R3, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -2180,42 +2164,45 @@ Next chatbox_printNumber(void) {
 }
 
 /* ── copyTableBlockToNextSlot_3006DC8 ── */
-/* CopyBytes is reached through a literal-pool pointer (mov lr, pc; bx r3), so no
- * generated wrapper covers it. Arguments: r0 = source, r1 = destination, r2 = byte count.
- * The original pushes r1-r7 on entry and pops them on return, so the helper saves
- * them before the call and writes them back afterwards. At this point they still
- * hold their entry values, because the typed code below never writes guest registers. */
+/* CopyBytes is reached through a literal-pool pointer, so the call goes to its typed function. */
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 /* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
 static inline void call_copy_bytes_at_address(u32 source, u32 destination, u32 length) {
     copy_bytes_backward(G(u8, source), G(u8, destination), length);
 }
 
-/* Copies a table-selected source block into the next slot of byte_200DD20.
- * Bumps the call counter at block+0x30, looks up {source, length} in the table
- * at byte_8043B54 using the byte at request+2, copies into the slot chosen by
- * the counter at block+0x34, then advances that counter and records the slot
- * and request+3 in the block. Returns the slot address. */
+/* Part of the block at byte_200A220 that records the latest copy; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x28];
+    u32 LastSlotAddress; /* slot that received the latest copy */
+    u8 *LastRequestData; /* bytes of the latest request that follow its table index */
+} CopyTableRecord;
+
+/* Copies a table-selected source block into the next 64-byte slot of byte_200DD20.
+ * Bumps the call counter, looks up {source, length} in byte_8043B54 by the request's
+ * index byte, copies into the slot chosen by the slot counter, then advances that
+ * counter and records the slot and the request's following data. Returns the slot address. */
 static u32 copy_table_block(Rec_copy_table_block_request *request) {
-    S200A220 *block = G(S200A220, A_byte_200A220);
+    S200A220 *block = &byte_200A220;
+    CopyTableRecord *record = (CopyTableRecord *)block;
 
-    /* Bump the call counter (block+0x30 == dword_200A250). */
-    dword_200A250 = dword_200A250 + 1;
+    /* Bump the call counter. */
+    dword_200A250++;
 
-    /* Table entry: 8 bytes per index, {source pointer, byte count}. */
+    /* Table entry: {source address, byte count}. */
     const Rec_byte_8043B54 *table_entry = &byte_8043B54[request->unk_02];
     u32 source = table_entry->unk_00;
     u32 length = table_entry->unk_04;
 
-    /* Destination slot: 64-byte slots, selected by the counter at block+0x34. */
+    /* Destination: 64-byte slots, selected by the slot counter. */
     u32 slot = A_byte_200DD20 + (block->TextSlotIndex << 6);
 
     call_copy_bytes_at_address(source, slot, length);
 
     /* Advance the slot counter and record the slot and the request position. */
-    block->TextSlotIndex = block->TextSlotIndex + 1;
-    ST32((uintptr_t)block + 0x28, slot);
-    ST32((uintptr_t)block + 0x2C, (uintptr_t)request + 3);
+    block->TextSlotIndex++;
+    record->LastSlotAddress = slot;
+    record->LastRequestData = &request->unk_02 + 1;
 
     return slot;
 }
@@ -2227,120 +2214,81 @@ Next copyTableBlockToNextSlot_3006DC8(void) {
 }
 
 /* ── chatbox_applyRowOffsets ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r4, r5, r6;
-} call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets;
-/* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
-static inline call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets
-call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets){R2, R4, R5, R6};
-}
+u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
+ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_flags);
 
-/* Toolkit field 0x38 points to a block whose table of per-line data pointers starts at +8. */
-#define TOOLKIT_LINE_DATA_PTR 0x38
-#define LINE_TABLE_OFFSET     8
+enum {
+    DIGIT_COUNT_MASK = 0xF,  /* low nibble of the command byte: digits to draw */
+    DEFAULT_DIGIT_COUNT = 8, /* used when the command gives a count of 0 */
+    SKIP_BLANKS_FLAG = 0x10, /* draw nothing for a blank (suppressed leading zero) */
+    ROW_WORDS = 16           /* words in one row of digit graphics */
+};
 
-/* Registers carried from one row to the next by chatbox_addOffsetToRow. */
+/* The chatbox block behind the toolkit: layout as this function uses it. */
 typedef struct {
-    u32 r2, r4, r5, r6;
-} RowCursor;
+    u8 pad_00[8];
+    u32 numbers[]; /* values the script can print, chosen by a 1-based index */
+} ChatboxNumberBlock;
 
 typedef struct {
-    u32 offset;    /* r0: offset for the current row */
-    u32 next_data; /* r1: line data past the value just read */
-} RowOffset;
-
-typedef struct {
-    u32 data_end;   /* line data pointer after the last row */
-    u32 row_number; /* r9, advanced once per row */
+    u32 remainder;  /* what is left of the number after the last digit */
+    u32 row_number; /* advanced once per digit */
+    u32 rows_drawn; /* digit rows copied to the destination */
 } RowOffsetsResult;
 
-/* register form: calls chatbox_8040D5C through its address to decode the next row offset. */
-static RowOffset read_row_offset(u32 rows_left, u32 data, u32 skip_zero_flag, u32 row_number, RowCursor *cursor) {
-    u32 saved_r3 = R3;
-    u32 saved_r7 = R7;
-    RowOffset result;
-
-    R0 = rows_left;
-    R1 = data;
-    R2 = cursor->r2;
-    R3 = A_chatbox_8040D5C + 1;
-    R4 = cursor->r4;
-    R5 = cursor->r5;
-    R6 = cursor->r6;
-    R7 = skip_zero_flag;
-    R9 = row_number;
-    GUEST_CALL(chatbox_8040D5C);
-    result.offset = R0;
-    result.next_data = R1;
-    cursor->r2 = R2;
-    cursor->r4 = R4;
-    cursor->r5 = R5;
-    cursor->r6 = R6;
-    R3 = saved_r3;
-    R7 = saved_r7;
-    return result;
-}
-
-/* Apply the encoded horizontal offset of each row of one chatbox line.
- * header[2] holds the row count in its low nibble, header[3] the 1-based line number. */
-static RowOffsetsResult apply_row_offsets(Rec_apply_row_offsets_header *header, RowCursor cursor, u32 row_number) {
+/* Draw one of the chatbox's numbers digit by digit: each digit picks a row of the digit graphics.
+ * header->unk_02 holds the digit count in its low nibble, header->unk_03 the 1-based number index. */
+static RowOffsetsResult apply_row_offsets(const Rec_apply_row_offsets_header *header, const u32 *digit_rows, u32 *dst,
+                                          u32 row_number) {
     u32 row_info = header->unk_02;
-    u32 line = header->unk_03;
-    S200A220 *line_data_block = eToolkit.Unk200a220_Ptr;
-    u32 data = LD32((uintptr_t)line_data_block + LINE_TABLE_OFFSET + ((line - 1) << 2));
-    u32 rows_left = row_info & 0xF;
-    u32 skip_zero_flag = 0;
+    s32 number_index = header->unk_03;
+    const ChatboxNumberBlock *block = (const ChatboxNumberBlock *)eToolkit.Unk200a220_Ptr;
+    u32 value = block->numbers[number_index - 1];
+    u32 digits_left = row_info & DIGIT_COUNT_MASK;
+    u32 digit_flags = 0;
+    u32 rows_drawn = 0;
     RowOffsetsResult result;
 
-    /* A row count of 0 means 8 rows, and rows with a zero offset are then left alone. */
-    if (rows_left == 0) {
-        rows_left = 8;
-        skip_zero_flag = 0x10;
+    /* A count of 0 means 8 digits, and blank digits are then left out. */
+    if (digits_left == 0) {
+        digits_left = DEFAULT_DIGIT_COUNT;
+        digit_flags = SKIP_BLANKS_FLAG;
     }
 
     do {
-        RowOffset row = read_row_offset(rows_left, data, skip_zero_flag, row_number, &cursor);
-        data = row.next_data;
+        ChatDigitStep step = chatbox_digit_step(digits_left, value, digit_flags);
+        value = step.remainder;
+        digit_flags = step.started;
 
-        if (!(skip_zero_flag & 0x10) || row.offset != 0) {
-            call_chatbox_addOffsetToRow_result_chatbox_applyRowOffsets moved =
-                call_chatbox_addOffsetToRow_chatbox_applyRowOffsets(row.offset, cursor.r2, cursor.r4, cursor.r5,
-                                                                    cursor.r6);
-            cursor.r2 = moved.r2;
-            cursor.r4 = moved.r4;
-            cursor.r5 = moved.r5;
-            cursor.r6 = moved.r6;
+        if (!(digit_flags & SKIP_BLANKS_FLAG) || step.tile != 0) {
+            chatbox_add_offset_to_row(digit_rows + step.tile * ROW_WORDS, dst);
+            dst += ROW_WORDS;
+            rows_drawn++;
         }
 
         row_number++;
-        rows_left--;
-    } while (rows_left != 0);
+        digits_left--;
+    } while (digits_left != 0);
 
-    result.data_end = data;
+    result.remainder = value;
     result.row_number = row_number;
+    result.rows_drawn = rows_drawn;
     return result;
 }
 
-/* chatbox_applyRowOffsets(r0 = header, r2/r4/r5/r6 = row cursor, r9 = row number)
- * -> r0 = header + 4, r1 = end of line data, r9 = row number, flags of header + 4
- * r7 is kept: the row calls may overwrite it, so it is restored here. */
+/* chatbox_applyRowOffsets(r0 = header, r2 = destination, r4/r5 = row counters, r6 = digit graphics, r9 = row number)
+ * -> r0 = header + 4, r1 = remainder, r2/r4/r5 advanced once per row drawn, r9 = row number */
 Next chatbox_applyRowOffsets(void) {
-    u32 header = R0, saved_r7 = R7;
-    RowOffsetsResult result =
-        apply_row_offsets(G(Rec_apply_row_offsets_header, header), (RowCursor){R2, R4, R5, R6}, R9);
-    R0 = header + 4;
-    R1 = result.data_end;
-    R7 = saved_r7;
+    /* register form: the caller reads all of these registers after the call. */
+    u32 saved_r7 = R7;
+    RowOffsetsResult result = apply_row_offsets(G(Rec_apply_row_offsets_header, R0), G(u32, R6), G(u32, R2), R9);
+    R0 += 4;
+    R1 = result.remainder;
+    R2 += result.rows_drawn * (ROW_WORDS * sizeof(u32));
+    R4 += result.rows_drawn;
+    R5 += result.rows_drawn;
     R9 = result.row_number;
-    SET_FLAGS_ADD(header, 4);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2708,7 +2656,7 @@ static u32 lsr_u32(u32 value, u32 amount) {
 
 /* Packs one subtitle line's glyph rows into the bitmap at pixel offset x_pixel,
  * OR-ing the first word into what is already there. */
-static void pack_subtitle_line(u32 line_index, u32 x_pixel) {
+void pack_subtitle_line(u32 line_index, u32 x_pixel) {
     u32 *dst = &unk_200BEA0[x_pixel >> 5];      /* word-aligned destination */
     u32 bit_offset = x_pixel & (WORD_BITS - 1); /* bit position inside that word */
     u32 out_shift = WORD_BITS - bit_offset;     /* bits carried into the next word */
@@ -3490,7 +3438,7 @@ static inline bool call_battle_is_running(void) {
 /* Link a collision object with every object on panel (panel_x, panel_y) that it has not
  * been linked with yet. Returns the last pair check's value, the panel table address if
  * no pair was checked, or the passed-in value while paused. */
-static u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collision, u32 paused_value) {
+u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collision, u32 paused_value) {
     if (!call_battle_is_running()) {
         return paused_value;
     }
@@ -3611,68 +3559,64 @@ static inline call_applyHeatOnGrassDamage_300766c_result call_applyHeatOnGrassDa
     return (call_applyHeatOnGrassDamage_300766c_result){result.damage, result.checkedIndex};
 }
 
-/* Probe the time-stop check. The caller branches on the Z flag the callee leaves behind
- * and, on one early-exit path, returns the r3 value the callee leaves behind.
- * register form: both the flag and the leftover r3 come from the callee, not from a wrapper. */
-typedef struct {
-    u32 r3;
-    bool z;
-} TimeStopProbe;
+u32 battle_time_stop_flag(void);
 
-static TimeStopProbe call_battle_isTimeStop_probe(
-    void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL(battle_isTimeStop);
-    TimeStopProbe probe;
-    probe.r3 = R3;
-    probe.z = ZERO_FLAG();
-    return probe;
-}
+enum {
+    /* a hit still lands during time stop if either of these is set */
+    TIME_STOP_HIT_OBJECT_FLAG = 0x1000000, /* in the defender's object flags */
+    TIME_STOP_HIT_TYPE_FLAG = 0x10000,     /* in the attacker's collision type flags */
+    /* an object with the guard flag is only hit by a collision type that pierces it */
+    GUARD_OBJECT_FLAG = 0x20,
+    PIERCE_GUARD_TYPE_FLAG = 0x80
+};
 
-/* Heat-on-grass collision between two collision records (self = r0, other = r1).
- * Collisions are skipped while time is stopped unless the bit masks below allow them.
- * Returns r3 as the original leaves it. */
-u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
-    TimeStopProbe timeStop = call_battle_isTimeStop_probe();
+/* Record a hit of `other` on `self`, including the heat-on-grass bonus damage.
+ * Hits are skipped while time is stopped unless one of the time-stop flags allows them,
+ * and in that case `skippedResult` is returned. A guarded pair returns self's collision
+ * type flags; a recorded hit returns the index checked by the heat-on-grass test. */
+static u32 apply_collision_hit(CollisionData *self, CollisionData *other, u32 skippedResult) {
+    bool timeStopped = battle_time_stop_flag() != 0;
     u32 selfObjectFlags = self->ObjectFlags1;
 
-    /* Early out: no collision when time is running, neither side has the
-     * blocking bits, and the other side's type flags are clear. */
-    if (!timeStop.z && (selfObjectFlags & 0x1000000) == 0 && (other->SelfCollisionTypeFlags & 0x10000) == 0) {
-        return timeStop.r3;
+    if (timeStopped && (selfObjectFlags & TIME_STOP_HIT_OBJECT_FLAG) == 0 &&
+        (other->SelfCollisionTypeFlags & TIME_STOP_HIT_TYPE_FLAG) == 0) {
+        return skippedResult;
     }
 
     u32 selfTypeFlags = self->SelfCollisionTypeFlags;
 
-    /* Other's 0x3C flag 0x20 blocks unless self carries 0x80. */
-    if ((other->ObjectFlags1 & 0x20) != 0 && (selfTypeFlags & 0x80) == 0) {
+    /* The other side is guarded and self does not pierce. */
+    if ((other->ObjectFlags1 & GUARD_OBJECT_FLAG) != 0 && (selfTypeFlags & PIERCE_GUARD_TYPE_FLAG) == 0) {
         return selfTypeFlags;
     }
 
-    /* Self's object flag 0x20 blocks unless other's 0x30 field carries 0x80. */
-    if ((selfObjectFlags & 0x20) != 0 && (other->SelfCollisionTypeFlags & 0x80) == 0) {
+    /* Self is guarded and the other side does not pierce. */
+    if ((selfObjectFlags & GUARD_OBJECT_FLAG) != 0 && (other->SelfCollisionTypeFlags & PIERCE_GUARD_TYPE_FLAG) == 0) {
         return selfTypeFlags;
     }
 
     /* Merge the collision type flags and the secondary element into self. */
-    u32 collisionFlags = self->HitByTypeFlags | other->SelfCollisionTypeFlags;
-    self->HitByTypeFlags = collisionFlags;
+    self->HitByTypeFlags |= other->SelfCollisionTypeFlags;
+    self->CollisionSecondaryElements |= other->SecondaryElement;
 
-    u8 secondaryElement = other->SecondaryElement;
-    self->CollisionSecondaryElements = self->CollisionSecondaryElements | secondaryElement;
+    /* Add the other side's damage to the slot of its primary element. */
+    (&self->PrimaryElementDamages)[other->PrimaryElement] += other->SelfDamage;
 
-    /* Add the self-damage into the slot picked by other's primary element (2 bytes per entry). */
-    u32 elementSlot = (u32)other->PrimaryElement * 2 + oCollisionData_PrimaryElementDamages;
-    ST16((uintptr_t)self + elementSlot, LD16((uintptr_t)self + elementSlot) + other->SelfDamage);
-
-    /* Apply the grass heat damage and add it to the primary-element damage slot. */
+    /* The heat-on-grass bonus goes to the first damage slot. */
     call_applyHeatOnGrassDamage_300766c_result heat = call_applyHeatOnGrassDamage_300766c(self, other);
-    self->PrimaryElementDamages = self->PrimaryElementDamages + heat.damage;
+    self->PrimaryElementDamages += heat.damage;
     return heat.checkedIndex;
+}
+
+/* Heat-on-grass collision between two collision records.
+ * A hit skipped because of time stop reports 0. */
+u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
+    return apply_collision_hit(self, other, 0);
 }
 
 /* battle_applyCollisionHitDamage_3007692(r0 = self, r1 = other) -> r3 */
 Next battle_applyCollisionHitDamage_3007692(void) {
-    R3 = collide_heat_on_grass(G(CollisionData, R0), G(CollisionData, R1));
+    R3 = apply_collision_hit(G(CollisionData, R0), G(CollisionData, R1), R3);
     RETURN_TO_CALLER();
 }
 
@@ -3709,8 +3653,8 @@ static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outT
 /* Applies the element rules to the panel under (x, y) for the given collision data.
  * Nothing happens while the battle is paused, when there is no panel, or when the
  * collision has the exempting type flags set. */
-static void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision, u32 *outValue, u32 *outDetail,
-                                          u32 *outTypeFlags, SetPanelTypeResult *outChange) {
+void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision, u32 *outValue, u32 *outDetail,
+                                   u32 *outTypeFlags, SetPanelTypeResult *outChange) {
     if (query_battle_paused().paused) {
         return;
     }
@@ -3806,11 +3750,6 @@ typedef struct {
 } CompareOperands;
 
 /* Exit state that the adapter writes back to the guest registers. */
-typedef struct {
-    u32 object;             /* r0 and r8 on exit: the collision data pointer */
-    u32 r4, r5, r6, r7;     /* restored to their entry values (pop on exit) */
-    u32 flag_lhs, flag_rhs; /* operands of the final compare */
-} CollisionUpdateExit;
 
 /* register form: the original sets r2 to the function pointer and r3 to the
  * entry r8 (mov r3, r8 at entry) before this call, and the callee sees both. */
@@ -3928,8 +3867,9 @@ static CompareOperands update_fixed_block_panels(CollisionData *object, u32 entr
 }
 
 /* Typed core. Registers the original restores on exit are passed in and returned. */
-static CollisionUpdateExit update_collision_panels(CollisionData *object, u32 entry_r4, u32 entry_r5, u32 entry_r6,
-                                                   u32 entry_r7, u32 entry_r8) {
+CollisionUpdateExit update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 entry_r4,
+                                                                                 u32 entry_r5, u32 entry_r6,
+                                                                                 u32 entry_r7, u32 entry_r8) {
     CollisionUpdateExit out;
     CompareOperands last;
     u32 region = object->Region;
@@ -3951,7 +3891,8 @@ static CollisionUpdateExit update_collision_panels(CollisionData *object, u32 en
 }
 
 Next object_updateCollisionPanels_300777C(void) {
-    CollisionUpdateExit out = update_collision_panels(G(CollisionData, R0), R4, R5, R6, R7, R8);
+    CollisionUpdateExit out =
+        update_collision_panels_object_updateCollisionPanels_300777C(G(CollisionData, R0), R4, R5, R6, R7, R8);
     R0 = R8 = out.object;
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     SET_FLAGS_CMP(out.flag_lhs, out.flag_rhs);
@@ -4015,7 +3956,7 @@ Next battle_clearObjectCollisionArea(void) {
 /* Set the collision bit of one panel in the panel collision table.
  * The table has one u32 per cell, indexed by panelIndex + column * 8.
  * Returns the collision index bit that was ORed in (the original leaves it in r2). */
-static u32 set_panel_collision_bit(u32 panelIndex, u32 column, CollisionData *collisionData) {
+u32 set_panel_collision_bit(u32 panelIndex, u32 column, CollisionData *collisionData) {
     u32 cellIndex = panelIndex + (column << 3);
     u32 *cellAddr = &unk_2034F60[cellIndex];
     u32 cellBits = *cellAddr;

@@ -2947,16 +2947,9 @@ enum {
 };
 
 /* Shop menu record; layout as this function uses it. */
-typedef struct {
-    u8 textSpeed; /* 0x00 */
-    u8 pad_01[0x11];
-    u16 repeatFlag; /* 0x12: nonzero selects the repeat dialogue */
-    u8 pad_14[0x10];
-    u16 *textArchive; /* 0x24 */
-} ShopMenuRecord;
 
 /* Update the shop menu and restart its dialogue while the event is active. */
-static void chatbox_stepContextScript(ShopMenuRecord *menu) {
+void chatbox_stepContextScript(ShopMenuRecord *menu) {
     shop_buy_menu_update_frame((ShopBuyMenuState *)menu);
 
     if (chatbox_mask_eFlags(CHATBOX_CONTEXT_EVENT_MASK) == 0) {
@@ -3011,19 +3004,20 @@ Next shop_stateStepWaitText(void) {
 }
 
 /* ── shopBuyMenu_handleDialogChoice ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+
+/* The shop menu's fields used by the dialog choice; layout as this function uses it. */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_shopBuyMenu_updateFrame_8047134_result_shopBuyMenu_handleDialogChoice;
-/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
-static inline call_shopBuyMenu_updateFrame_8047134_result_shopBuyMenu_handleDialogChoice
-call_shopBuyMenu_updateFrame_8047134_shopBuyMenu_handleDialogChoice(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
-    return (call_shopBuyMenu_updateFrame_8047134_result_shopBuyMenu_handleDialogChoice){
-        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u8 State;
+    u8 NextState;
+    u8 pad_02[4];
+    u8 ScriptIndex;
+    u8 pad_07[6];
+    u8 unk_0D;
+    u8 pad_0E[0x16];
+    u16 *DescriptionArchive;
+} ShopDialogMenu;
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -3044,235 +3038,143 @@ static inline void call_SetEventFlag(u32 flag) {
     story_flag_set(flag);
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_chatbox_runScript_result_shopBuyMenu_handleDialogChoice;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_shopBuyMenu_handleDialogChoice
-call_chatbox_runScript_shopBuyMenu_handleDialogChoice(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_shopBuyMenu_handleDialogChoice){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    SHOP_DIALOG_CHOICE_FLAG_BASE = 0x2420, /* event flag of the first dialog choice */
+    CHOICE_READY_FLAG = 8,                 /* chatbox flag: the choice has been made */
+    MENU_CHOICE_HANDLED = 0xFF
+};
 
-/* Event-flag base for the shop's dialog choices (bn6f: ldr r2, =0x2420). */
-#define SHOP_DIALOG_CHOICE_FLAG_BASE 0x2420u
+/* Handle the shop's dialog choice. Once the chatbox reports a choice, record the chosen option as an
+ * event flag, mark the menu, enter its next state and run the follow-up text script. */
+static void shopBuyMenu_applyDialogChoice(ShopDialogMenu *menu) {
+    shop_buy_menu_update_frame((ShopBuyMenuState *)menu);
 
-/* Handle the shop's dialog choice. If the choice-ready flag (bit 8) is set, record the chosen option
- * as an event flag, mark the menu object as done (0xFF at +0xD), copy its state byte from +1 to +0,
- * and run the text script stored at +0x24 with index +6. */
-void shopBuyMenu_applyDialogChoice(u32 menuObject) {
-    call_shopBuyMenu_updateFrame_8047134_shopBuyMenu_handleDialogChoice(menuObject);
-
-    /* Z set means the choice-ready flag is clear: nothing more to do. */
-    if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_handleDialogChoice(8)) {
+    /* True means the choice-ready flag is clear: nothing more to do. */
+    if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_handleDialogChoice(CHOICE_READY_FLAG)) {
         return;
     }
 
     u32 chosenOption = call_chatbox_8045EEC(0);
     call_SetEventFlag(SHOP_DIALOG_CHOICE_FLAG_BASE + chosenOption);
 
-    ST8(menuObject + 0xD, 0xFF);
-    ST8(menuObject + 0, LD8(menuObject + 1));
+    menu->unk_0D = MENU_CHOICE_HANDLED;
+    menu->State = menu->NextState;
 
-    u32 scriptArchive = LD32(menuObject + 0x24);
-    u8 scriptIndex = LD8(menuObject + 6);
-    call_chatbox_runScript_shopBuyMenu_handleDialogChoice(scriptArchive, scriptIndex);
+    chatbox_runScript_impl(menu->DescriptionArchive, menu->ScriptIndex);
 }
 
 Next shopBuyMenu_handleDialogChoice(void) {
-    shopBuyMenu_applyDialogChoice(R5);
+    u32 saved_r4 = R4, menu = R5, saved_r6 = R6;
+    shopBuyMenu_applyDialogChoice(G(ShopDialogMenu, menu));
+    R4 = saved_r4;
+    R5 = menu;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
 /* ── shopBuyMenu_confirmPurchase ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_shopBuyMenu_updateFrame_8047134_result;
-/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
-static inline call_shopBuyMenu_updateFrame_8047134_result call_shopBuyMenu_updateFrame_8047134(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
-    return (call_shopBuyMenu_updateFrame_8047134_result){R1, R2, R3,  R4,  R5,  R6,           R7,
-                                                         R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 u32 scrambled_counter_from_object(ScrambledCounterRecord *object);
-/* generated wrapper: checkScrambledCounter_8047366 calls its typed function scrambled_counter_from_object directly (C values, no guest registers) */
-static inline bool call_checkScrambledCounter_8047366(u32 r0, ScrambledCounterRecord *object) {
-    u32 result = scrambled_counter_from_object(object);
-    return (u32)result == (u32)r0;
-}
-
-typedef struct {
-    u32 r0, r1, r5, r7, r8, r9;
-    bool z, n;
-} call_chatbox_processPurchaseIfNotOwned_result;
-/* register form: generated wrapper: chatbox_processPurchaseIfNotOwned has no typed C interface yet */
-static inline call_chatbox_processPurchaseIfNotOwned_result call_chatbox_processPurchaseIfNotOwned(u32 r0, u32 r1,
-                                                                                                   u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_processPurchaseIfNotOwned);
-    return (call_chatbox_processPurchaseIfNotOwned_result){R0, R1, R5, R7, R8, R9, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
+ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
+ChatboxProcessPurchaseCheck purchase_flag_if_not_owned(u32 item_id, u32 code, CutsceneCameraInfo *menu);
 GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count);
-/* generated wrapper: GiveChips calls its typed function give_chips_GiveChips directly (C values, no guest registers) */
-static inline u32 call_GiveChips_shopBuyMenu_confirmPurchase(u32 chipIdx, u32 codeLetter, u32 count) {
-    return give_chips_GiveChips(chipIdx, codeLetter, count).chipsAdded;
-}
-
-typedef struct {
-    u32 r1;
-} call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase;
-/* register form: generated wrapper: storeObfuscatedRandomToken_804733C has no typed C interface yet */
-static inline call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase
-call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(storeObfuscatedRandomToken_804733C);
-    return (call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase){R1};
-}
-
+void store_obfuscated_random_token(u32 base, ScrambledCounterRecord *object);
 u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub);
-/* generated wrapper: shop_consumeMatchingEntry_8048DAE calls its typed function find_matching_entry directly (C values, no guest registers) */
-static inline void call_shop_consumeMatchingEntry_8048DAE(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub) {
-    find_matching_entry(record_index, want_tag, want_key, want_sub);
-}
-
 u32 build_shop_list(u32 target, ShopMenuState_shop_buildFilteredList_8047B88 *state_ptr);
-/* generated wrapper: shop_buildFilteredList_8047B88 calls its typed function build_shop_list directly (C values, no guest registers) */
-static inline u32 call_shop_buildFilteredList_8047B88(u32 target,
-                                                      ShopMenuState_shop_buildFilteredList_8047B88 *state_ptr) {
-    return build_shop_list(target, state_ptr);
-}
-
 void clamp_list_scroll_after_count_change(MenuListState *list);
-/* generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 calls its typed function clamp_list_scroll_after_count_change directly (C values, no guest registers) */
-static inline void call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase(MenuListState *list) {
-    clamp_list_scroll_after_count_change(list);
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_chatbox_runScript_result_shopBuyMenu_confirmPurchase;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_shopBuyMenu_confirmPurchase
-call_chatbox_runScript_shopBuyMenu_confirmPurchase(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_shopBuyMenu_confirmPurchase){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_shopBuyMenu_confirmPurchase(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
-/* Fields of the shop menu state (r5) */
-enum {
-    SHOP_MENU_STATE = 0x00,         /* u8: current menu state */
-    SHOP_MENU_SHOP_INDEX = 0x04,    /* u8 */
-    SHOP_MENU_UNK_0D = 0x0D,        /* u8: set to 0xFF after a purchase */
-    SHOP_MENU_ITEM_COUNT = 0x12,    /* u16: entries in the filtered item list */
-    SHOP_MENU_SELECTED_ITEM = 0x20, /* pointer to the highlighted shop entry */
-    SHOP_MENU_TEXT_ARCHIVE = 0x24,  /* pointer to the shopkeeper's text scripts */
-    SHOP_MENU_MONEY_BACKUP = 0x28,  /* u32: scrambled value from before the purchase */
-    SHOP_MENU_MONEY = 0x2C,         /* u32: scrambled counter paid from */
-};
+/* Shop menu state, layout as this function uses it */
+typedef struct {
+    u8 State; /* 0x00: current menu state */
+    u8 pad_01[3];
+    u8 ShopIndex; /* 0x04 */
+    u8 pad_05[8];
+    u8 unk_0D; /* 0x0D: set to 0xFF after a purchase */
+    u8 pad_0E[4];
+    u16 ItemCount; /* 0x12: entries in the filtered item list */
+    u8 pad_14[0xC];
+    Rec_confirm_shop_purchase_item *SelectedItem; /* 0x20: highlighted shop entry (tag, item id, chip code) */
+    u16 *TextArchive;                             /* 0x24: shopkeeper's text scripts */
+    u32 MoneyBackup;                              /* 0x28: scrambled value from before the purchase */
+    u32 Money;                                    /* 0x2C: scrambled counter paid from */
+} ShopPurchaseMenu;
 
-/* Fields of a shop entry */
 enum {
-    SHOP_ENTRY_TYPE = 0x0, /* u8 */
-    SHOP_ENTRY_ID = 0x2,   /* u16: chip/item id */
-    SHOP_ENTRY_CODE = 0x4, /* u8: chip code */
+    CHATBOX_WAIT_FLAG_shopBuyMenu_confirmPurchase = 8, /* chatbox flag that lets the purchase go ahead */
+    STATE_PURCHASE_REJECTED = 8,
+    STATE_SHOW_RESULT = 0x1C,
+    REJECTED_TEXT_SCRIPT = 1,
+    PURCHASED_TEXT_SCRIPT = 7,
+    REFUNDED_TEXT_SCRIPT = 9,
+    UNK_0D_AFTER_PURCHASE = 0xFF,
+    CHIPS_PER_PURCHASE = 1,
 };
 
 /* Confirm the purchase of the highlighted shop entry. Chips are handed over here;
  * if they can't be given, the money is restored and the shopkeeper says so. */
-void confirm_shop_purchase(ScrambledCounterRecord *menu) {
-    call_shopBuyMenu_updateFrame_8047134((u32)(uintptr_t)menu);
+void confirm_shop_purchase(ShopPurchaseMenu *menu) {
+    shop_buy_menu_update_frame((ShopBuyMenuState *)menu);
 
     /* wait until the chatbox flag is set */
-    if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(8)) {
+    if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG_shopBuyMenu_confirmPurchase) == 0) {
         return;
     }
 
     /* stop if the scrambled counter fails its check */
-    if (!call_checkScrambledCounter_8047366(LD32((u32)(uintptr_t)menu + SHOP_MENU_MONEY), menu)) {
+    u32 expected_money = menu->Money;
+    if (scrambled_counter_from_object((ScrambledCounterRecord *)menu) != expected_money) {
         return;
     }
 
-    Rec_confirm_shop_purchase_item *item =
-        G(Rec_confirm_shop_purchase_item, LD32((u32)(uintptr_t)menu + SHOP_MENU_SELECTED_ITEM));
-    call_chatbox_processPurchaseIfNotOwned_result purchase =
-        call_chatbox_processPurchaseIfNotOwned(item->unk_02, item->unk_04, (u32)(uintptr_t)menu);
-    if (!purchase.z) {
-        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32((u32)(uintptr_t)menu + SHOP_MENU_TEXT_ARCHIVE), 1);
-        ST8((u32)(uintptr_t)menu + SHOP_MENU_STATE, 8);
+    Rec_confirm_shop_purchase_item *item = menu->SelectedItem;
+    ChatboxProcessPurchaseCheck purchase =
+        purchase_flag_if_not_owned(item->unk_02, item->unk_04, (CutsceneCameraInfo *)menu);
+    if (purchase.not_owned) {
+        chatbox_runScript_impl(menu->TextArchive, REJECTED_TEXT_SCRIPT);
+        menu->State = STATE_PURCHASE_REJECTED;
         return;
     }
 
-    if (call_GiveChips_shopBuyMenu_confirmPurchase(purchase.r0, purchase.r1, 1) != 0) {
+    if (give_chips_GiveChips(purchase.item_id, purchase.code, CHIPS_PER_PURCHASE).chipsAdded != 0) {
         /* the chip couldn't be given: refund */
-        u32 refund = LD32((u32)(uintptr_t)menu + SHOP_MENU_MONEY_BACKUP);
-        ST32((u32)(uintptr_t)menu + SHOP_MENU_MONEY, refund);
-        /* the script index is whatever the token routine leaves in r1 */
-        u32 script =
-            call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(refund, (u32)(uintptr_t)menu).r1;
-        call_chatbox_runScript_result_shopBuyMenu_confirmPurchase text =
-            call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32((u32)(uintptr_t)menu + SHOP_MENU_TEXT_ARCHIVE),
-                                                               script);
-        call_PlaySoundEffect_shopBuyMenu_confirmPurchase(SOUND_CANT_JACK_IN, text.r2);
-        ST8((u32)(uintptr_t)menu + SHOP_MENU_STATE, 0x1C);
+        u32 refund = menu->MoneyBackup;
+        menu->Money = refund;
+        store_obfuscated_random_token(refund, (ScrambledCounterRecord *)menu);
+        chatbox_runScript_impl(menu->TextArchive, REFUNDED_TEXT_SCRIPT);
+        play_sound_effect(SOUND_CANT_JACK_IN, 0);
+        menu->State = STATE_SHOW_RESULT;
         return;
     }
 
     /* purchase succeeded: commit the new money value */
-    u32 money = LD32((u32)(uintptr_t)menu + SHOP_MENU_MONEY);
-    ST32((u32)(uintptr_t)menu + SHOP_MENU_MONEY_BACKUP, money);
-    call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(money, (u32)(uintptr_t)menu);
+    u32 money = menu->Money;
+    menu->MoneyBackup = money;
+    store_obfuscated_random_token(money, (ScrambledCounterRecord *)menu);
 
     /* take the bought entry out of the shop's stock */
-    item = G(Rec_confirm_shop_purchase_item, LD32((u32)(uintptr_t)menu + SHOP_MENU_SELECTED_ITEM));
-    u32 shop_index = LD8((u32)(uintptr_t)menu + SHOP_MENU_SHOP_INDEX);
-    call_shop_consumeMatchingEntry_8048DAE(shop_index, item->unk_00, item->unk_02, item->unk_04);
+    item = menu->SelectedItem;
+    u32 shop_index = menu->ShopIndex;
+    find_matching_entry(shop_index, item->unk_00, item->unk_02, item->unk_04);
 
     /* rebuild the item list and keep the cursor in range */
-    item = G(Rec_confirm_shop_purchase_item, LD32((u32)(uintptr_t)menu + SHOP_MENU_SELECTED_ITEM));
-    u32 item_count =
-        call_shop_buildFilteredList_8047B88(item->unk_02, (ShopMenuState_shop_buildFilteredList_8047B88 *)menu);
-    ST16((u32)(uintptr_t)menu + SHOP_MENU_ITEM_COUNT, item_count);
-    call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase((MenuListState *)menu);
+    item = menu->SelectedItem;
+    menu->ItemCount = build_shop_list(item->unk_02, (ShopMenuState_shop_buildFilteredList_8047B88 *)menu);
+    clamp_list_scroll_after_count_change((MenuListState *)menu);
 
-    ST8((u32)(uintptr_t)menu + SHOP_MENU_STATE, 0x1C);
-    call_chatbox_runScript_result_shopBuyMenu_confirmPurchase text =
-        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32((u32)(uintptr_t)menu + SHOP_MENU_TEXT_ARCHIVE), 7);
-    ST8((u32)(uintptr_t)menu + SHOP_MENU_UNK_0D, 0xFF);
-    call_PlaySoundEffect_shopBuyMenu_confirmPurchase(SOUND_UNK_73, text.r2);
+    menu->State = STATE_SHOW_RESULT;
+    chatbox_runScript_impl(menu->TextArchive, PURCHASED_TEXT_SCRIPT);
+    menu->unk_0D = UNK_0D_AFTER_PURCHASE;
+    play_sound_effect(SOUND_UNK_73, 0);
 }
 
 /* shopBuyMenu_confirmPurchase(r5 = shop menu state) */
 Next shopBuyMenu_confirmPurchase(void) {
-    confirm_shop_purchase(G(ScrambledCounterRecord, R5));
+    u32 menu = R5, saved_r6 = R6;
+    confirm_shop_purchase(G(ShopPurchaseMenu, menu));
+    R5 = menu;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -5986,58 +5888,7 @@ static inline void call_renderInfo_80017A0_initPostBattleScene(void) {
     clear_render_mosaic_size();
 }
 
-typedef struct {
-    u32 r3;
-} call_toolkit_applyOverlayPalette_80015FC_result_initPostBattleScene;
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result_initPostBattleScene
-call_toolkit_applyOverlayPalette_80015FC_initPostBattleScene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result_initPostBattleScene){R3};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_battle_resetEStructRecords_8046664_result_initPostBattleScene;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_initPostBattleScene
-call_battle_resetEStructRecords_8046664_initPostBattleScene(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_initPostBattleScene){R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    Rec_copy_init_data_obj *r5;
-} call_copyData_8049AAC_result;
 void init_copy_data(void);
-/* generated wrapper: copyData_8049AAC calls its typed function init_copy_data directly (C values, no guest registers) */
-static inline call_copyData_8049AAC_result call_copyData_8049AAC(Rec_copy_init_data_obj *r5) {
-    init_copy_data();
-    return (call_copyData_8049AAC_result){(Rec_copy_init_data_obj *)(r5)};
-}
-
-typedef struct {
-    Rec_copy_init_data_obj *r5;
-} call_chatbox_8040818_result_initPostBattleScene;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_initPostBattleScene call_chatbox_8040818_initPostBattleScene(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_initPostBattleScene){G(Rec_copy_init_data_obj, R5)};
-}
-
-typedef struct {
-    Rec_copy_init_data_obj *r5;
-    u32 r8, r9, r10, r11, r12;
-} call_battle_runSpriteAnimsAndQueueGfx_803BE30_result_initPostBattleScene;
-/* register form: generated wrapper: battle_runSpriteAnimsAndQueueGfx_803BE30 has no typed C interface yet */
-static inline call_battle_runSpriteAnimsAndQueueGfx_803BE30_result_initPostBattleScene
-call_battle_runSpriteAnimsAndQueueGfx_803BE30_initPostBattleScene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_runSpriteAnimsAndQueueGfx_803BE30);
-    return (call_battle_runSpriteAnimsAndQueueGfx_803BE30_result_initPostBattleScene){
-        G(Rec_copy_init_data_obj, R5), R8, R9, R10, R11, R12};
-}
 
 void store_random_seed(void);
 /* generated wrapper: storeNextRngSeed_8049D70 calls its typed function store_random_seed directly (C values, no guest registers) */
@@ -6045,77 +5896,76 @@ static inline void call_storeNextRngSeed_8049D70(void) {
     store_random_seed();
 }
 
+u32 apply_overlay_palette(u32 entry_index);
+void reset_entity_records(void);
+u32 hide_chatbox_visible(void);
+void queue_sprite_frames_and_gfx(u32 table_index);
+u32 call_pair_803C1BC(u32 r0, u32 r1, u32 r2, u32 r3, Rec_pair_803C1BC_entry_r5 *entry_r5);
+u32 clear_state_fields_s200A290(void);
+void clear_struct_buffer_pair(SubMenu *base);
+
+enum {
+    POST_BATTLE_LCD_CONTROL = 0x1F40,   /* DISPCNT value of the post-battle screen */
+    POST_BATTLE_OVERLAY_PALETTE = 0x12, /* overlay palette table entry */
+    POST_BATTLE_SPRITE_LIST = 2,        /* sprite animation table entry */
+    SCENE_STATE_INITIALISED = 4
+};
+
+/* Post-battle scene record, layout as this function uses it. */
 typedef struct {
-    u32 r3;
-    Rec_copy_init_data_obj *r5;
-} call_sub_803C1A8_result_initPostBattleScene;
-/* register form: generated wrapper: text_convertTwoCodeListsToIndices_803C1A8 has no typed C interface yet */
-static inline call_sub_803C1A8_result_initPostBattleScene call_sub_803C1A8_initPostBattleScene(
-    u32 r0, u32 r1, u32 r2, u32 r3, Rec_copy_init_data_obj *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(text_convertTwoCodeListsToIndices_803C1A8);
-    return (call_sub_803C1A8_result_initPostBattleScene){R3, G(Rec_copy_init_data_obj, R5)};
-}
+    u8 unk_00;
+    u8 State; /* 0x01 */
+    u8 pad_02[0x2E];
+    u8 unk_30; /* 0x30: first code-list conversion */
+    u8 pad_31[0x5F];
+    u8 unk_90; /* 0x90: second code-list conversion */
+    u8 pad_91[0x5F];
+    u8 unk_F0; /* 0xF0: first code-list conversion */
+    u8 pad_F1[0x0F];
+    u8 unk_100; /* 0x100: second code-list conversion */
+} PostBattleSceneRecord;
 
 typedef struct {
-    u32 r2;
-} call_sub_803C320_result_initPostBattleScene;
-/* register form: generated wrapper: eS200A290_clearHalf20AndByte16_803C320 has no typed C interface yet */
-static inline call_sub_803C320_result_initPostBattleScene call_sub_803C320_initPostBattleScene(void) {
-    GUEST_CALL(eS200A290_clearHalf20AndByte16_803C320);
-    return (call_sub_803C320_result_initPostBattleScene){R2};
-}
-
-typedef struct {
-    u32 r1, r2;
-    Rec_copy_init_data_obj *r5;
-    bool c, v;
-} call_clearStructBufferPair_result_initPostBattleScene;
-/* register form: generated wrapper: clearStructBufferPair has no typed C interface yet */
-static inline call_clearStructBufferPair_result_initPostBattleScene call_clearStructBufferPair_initPostBattleScene(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(clearStructBufferPair);
-    return (call_clearStructBufferPair_result_initPostBattleScene){R1, R2, G(Rec_copy_init_data_obj, R5), CARRY_FLAG(),
-                                                                   OVERFLOW_FLAG()};
-}
-
-/* Offset of the state byte in the post-battle scene record (scene + 1). */
-#define oPostBattleScene_State 1
+    u32 state_clear_result;
+    u32 conversion_result;
+} PostBattleSceneResult;
 
 /* Scene setup: reset the render and battle state, then lay out the post-battle screen. */
-static void init_post_battle_scene(u32 scene) {
+static PostBattleSceneResult init_post_battle_scene(PostBattleSceneRecord *scene) {
+    PostBattleSceneResult result;
+
     /* Configure LCD control and renderer for the post-battle screen. */
-    call_SetRenderInfoLCDControl_initPostBattleScene(0x1F40);
+    call_SetRenderInfoLCDControl_initPostBattleScene(POST_BATTLE_LCD_CONTROL);
     call_renderInfo_8001788_initPostBattleScene();
     call_renderInfo_80017A0_initPostBattleScene();
-    call_toolkit_applyOverlayPalette_80015FC_initPostBattleScene(0x12);
+    apply_overlay_palette(POST_BATTLE_OVERLAY_PALETTE);
 
     /* Reset battle records, load the scene data, and start the chat box and sprite animations. */
-    call_battle_resetEStructRecords_8046664_initPostBattleScene();
-    scene = (u32)(uintptr_t)call_copyData_8049AAC(G(Rec_copy_init_data_obj, scene)).r5;
-    scene = (u32)(uintptr_t)call_chatbox_8040818_initPostBattleScene().r5;
-    scene = (u32)(uintptr_t)call_battle_runSpriteAnimsAndQueueGfx_803BE30_initPostBattleScene(2).r5;
+    reset_entity_records();
+    init_copy_data();
+    hide_chatbox_visible();
+    queue_sprite_frames_and_gfx(POST_BATTLE_SPRITE_LIST);
     call_storeNextRngSeed_8049D70();
 
-    /* Position four screen regions relative to the scene record. */
-    scene = (u32)(uintptr_t)call_sub_803C1A8_initPostBattleScene(0xF0 + scene, 0x30 + scene, 0x100 + scene,
-                                                                 0x90 + scene, G(Rec_copy_init_data_obj, scene))
-                .r5;
-    call_sub_803C320_initPostBattleScene();
-    scene = (u32)(uintptr_t)call_clearStructBufferPair_initPostBattleScene(scene).r5;
+    /* Convert the two code lists held in the scene record. */
+    result.conversion_result =
+        call_pair_803C1BC((uintptr_t)&scene->unk_F0, (uintptr_t)&scene->unk_30, (uintptr_t)&scene->unk_100,
+                          (uintptr_t)&scene->unk_90, (Rec_pair_803C1BC_entry_r5 *)scene);
+    result.state_clear_result = clear_state_fields_s200A290();
+    clear_struct_buffer_pair((SubMenu *)scene);
 
     /* Mark the scene as initialised. */
-    ST8(scene + oPostBattleScene_State, 4);
+    scene->State = SCENE_STATE_INITIALISED;
+    return result;
 }
 
 /* initPostBattleScene: 08049104-08049158 THUMB inputs: r5 r10 lr. r12 lr. */
 Next initPostBattleScene(void) {
-    init_post_battle_scene(R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    PostBattleSceneResult result = init_post_battle_scene(G(PostBattleSceneRecord, R5));
+    R2 = result.state_clear_result;
+    R3 = result.conversion_result;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6128,10 +5978,10 @@ enum {
 
 /* State handler: set the record's state byte, then run one battle frame.
  * The other arguments are only handed on to the frame step, whose leftover values are returned. */
-static StepFrameRegs set_scene_state_and_step_frame(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c,
-                                                    Rec_set_mode8_and_step_frame_r5 *scene, u32 passthrough_d,
-                                                    u32 passthrough_e, u32 passthrough_f, u32 passthrough_g,
-                                                    u32 passthrough_h, u32 passthrough_i) {
+StepFrameRegs set_scene_state_and_step_frame(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c,
+                                             Rec_set_mode8_and_step_frame_r5 *scene, u32 passthrough_d,
+                                             u32 passthrough_e, u32 passthrough_f, u32 passthrough_g, u32 passthrough_h,
+                                             u32 passthrough_i) {
     scene->unk_01 = SCENE_STATE_STEP_FRAME;
     return battle_stepFrame_body(passthrough_a, passthrough_b, passthrough_c, (uintptr_t)scene, passthrough_d,
                                  passthrough_e, passthrough_f, passthrough_g, passthrough_h, passthrough_i);
@@ -6227,14 +6077,11 @@ static inline call_battle_stepFrame_result_rfu_idMatchAdvanceState call_battle_s
 #define ID_MISMATCH_NEXT_STATE 0x10 /* check failed: fade, run script 0x13, then advance */
 
 /* The callee-saved registers the original restores with its pop. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} SavedRegs_rfu_idMatchAdvanceState;
 
 /* Run one frame of the ID-match state. The register values passed to each call
  * follow what the previous callee left behind, as in the original. */
-static SavedRegs_rfu_idMatchAdvanceState rfu_idMatchAdvanceStateTyped(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
-                                                                      u32 r8, u32 r9, u32 r11, u32 r12) {
+SavedRegs_rfu_idMatchAdvanceState rfu_idMatchAdvanceStateTyped(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
+                                                               u32 r9, u32 r11, u32 r12) {
     SavedRegs_rfu_idMatchAdvanceState saved = {r4, r5, r6, r7}; /* pop restores the entry values */
 
     call_rfu_checkIdMatch_result_rfu_idMatchAdvanceState check = call_rfu_checkIdMatch_rfu_idMatchAdvanceState(r6);
@@ -6268,14 +6115,6 @@ Next rfu_idMatchAdvanceState(void) {
 
 /* ── rfu_initLinkSessionAndStartFade_804918A ── */
 /* The link-session object, layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-    u8 pad_02[0xEE];
-    u8 PeerString[8]; /* source of the peer string */
-    u8 pad_F8[8];
-    u8 PeerValues[11]; /* source bytes stored together with the halfword */
-} LinkSessionRecord;
 
 void init_link_session_state_vars(void);
 void receive_peer_string(u8 *source);
@@ -6298,9 +6137,8 @@ enum {
  * screen, shows the network chatbox message, advances the object's state and runs
  * one battle frame. The remaining arguments are carried through to the chatbox and
  * frame step. */
-static StepFrameRegs link_battle_begin_frame(LinkSessionRecord *session, u32 script_context, u32 step_context_a,
-                                             u32 step_context_b, u32 carried_a, u32 carried_b, u32 carried_c,
-                                             u32 carried_d) {
+StepFrameRegs link_battle_begin_frame(LinkSessionRecord *session, u32 script_context, u32 step_context_a,
+                                      u32 step_context_b, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d) {
     init_link_session_state_vars();
 
     receive_peer_string(session->PeerString);
@@ -6354,8 +6192,8 @@ enum {
 
 /* When no screen fade is running and the chatbox asks for it, start the fade and
  * advance the state. Then run one battle frame. */
-static StepFrameRegs battle_frame_with_fade_check(u32 carried2, u32 carried4, SubMenu *menu, u32 carried6, u32 carried7,
-                                                  u32 carried8, u32 carried9, u32 carried11, u32 carried12) {
+StepFrameRegs battle_frame_with_fade_check(u32 carried2, u32 carried4, SubMenu *menu, u32 carried6, u32 carried7,
+                                           u32 carried8, u32 carried9, u32 carried11, u32 carried12) {
     u32 fade_params = carried2;
     u32 fade_slot_offset = FIRST_FADE_SLOT_OFFSET_battle_stepFrameStartFadeOnFlag8_80491C4;
 
@@ -6396,10 +6234,10 @@ enum {
  * Once the first screen fade is no longer running, move the battle control bytes
  * to the after-fade state (sub-state 0). The battle frame is stepped either way.
  * The carried values are not used here; they are handed on to the frame step. */
-static StepFrameRegs step_battle_frame_after_fade_check(u32 carried_a, u32 carried_b,
-                                                        Rec_step_battle_frame_after_fade_check_r5 *control,
-                                                        u32 carried_c, u32 carried_d, u32 carried_e, u32 carried_f,
-                                                        u32 carried_g, u32 carried_h) {
+StepFrameRegs step_battle_frame_after_fade_check(u32 carried_a, u32 carried_b,
+                                                 Rec_step_battle_frame_after_fade_check_r5 *control, u32 carried_c,
+                                                 u32 carried_d, u32 carried_e, u32 carried_f, u32 carried_g,
+                                                 u32 carried_h) {
     if (screen_fade_active_flag() != SCREEN_FADE_RUNNING) {
         control->unk_00 = BATTLE_STATE_AFTER_FADE;
         control->unk_01 = 0;
@@ -6434,17 +6272,12 @@ enum {
 };
 
 /* The battle mode's state object, layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-} BattleFadeState;
 
 /* battle_runFadeFrame (080491FC): unless the screen fade flag reads 1, reset the state
  * object's state, use counter and net script timer. Then run the normal battle frame step.
  * The values besides the object are handed through to the frame step. */
-static StepFrameRegs run_fade_frame(u32 step_value, u32 high_mask, BattleFadeState *state, u32 state_address,
-                                    u32 color_mask, u32 step_count, u32 table_address, u32 window_address,
-                                    u32 spare_value, u32 color_value) {
+StepFrameRegs run_fade_frame(u32 step_value, u32 high_mask, BattleFadeState *state, u32 state_address, u32 color_mask,
+                             u32 step_count, u32 table_address, u32 window_address, u32 spare_value, u32 color_value) {
     if (screen_fade_active_flag() != 1) {
         /* the clearing routine also supplies a new value for the frame step */
         step_value = clear_state_fields_s200A290();
@@ -6521,10 +6354,6 @@ enum {
 };
 
 /* The object running the net script; layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-} NetScriptTriggerObject;
 
 /* React to the player's input or the script timer while a use counter is being consumed.
  * state_base and script_context are values carried on to the battle frame. */
@@ -6565,9 +6394,9 @@ static void handle_net_script_trigger(NetScriptTriggerObject *object, u32 *state
 }
 
 /* Handle the net script trigger, then run the battle frame. */
-static StepFrameRegs net_script_trigger_step(u32 carried_a, u32 state_base, u32 script_context,
-                                             NetScriptTriggerObject *object, u32 carried_b, u32 carried_c,
-                                             u32 carried_d, u32 carried_e, u32 carried_f, u32 carried_g) {
+StepFrameRegs net_script_trigger_step(u32 carried_a, u32 state_base, u32 script_context, NetScriptTriggerObject *object,
+                                      u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e, u32 carried_f,
+                                      u32 carried_g) {
     handle_net_script_trigger(object, &state_base, &script_context);
     return battle_stepFrame_body(carried_a, state_base, script_context, (uintptr_t)object, carried_b, carried_c,
                                  carried_d, carried_e, carried_f, carried_g);
@@ -6596,10 +6425,9 @@ enum {
 
 /* Chatbox idle check: when the chatbox event flag is clear, reset the state fields
  * of the object. Then always run one battle frame and hand its result to the caller. */
-static StepFrameRegs chatbox_idle_reset_and_step(u32 step_arg_a, u32 step_arg_b, u32 step_arg_c,
-                                                 Rec_chatbox_idle_reset_and_step_r5 *state, u32 step_arg_d,
-                                                 u32 step_arg_e, u32 step_arg_f, u32 step_arg_g, u32 step_arg_h,
-                                                 u32 step_arg_i) {
+StepFrameRegs chatbox_idle_reset_and_step(u32 step_arg_a, u32 step_arg_b, u32 step_arg_c,
+                                          Rec_chatbox_idle_reset_and_step_r5 *state, u32 step_arg_d, u32 step_arg_e,
+                                          u32 step_arg_f, u32 step_arg_g, u32 step_arg_h, u32 step_arg_i) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_BLOCKS_RESET) == 0) {
         state->unk_0E = 0;
         state->unk_0B = 0;
@@ -6766,8 +6594,8 @@ static void call_script_handler(u32 handler_address, u32 table_address) {
 /* Refresh the connection flags. Then either jack in and set up the net script, or
  * run the pending net script if one was selected. Finally draw the connected
  * player list and queue the slot icons. */
-static void run_network_script_step(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8,
-                                    u32 r9, u32 r11, u32 r12) {
+void run_network_script_step(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9,
+                             u32 r11, u32 r12) {
     call_rfu_orFlags_sub_8049290(1);
     call_rfu_testStatusFlags_result_sub_8049290 status = call_rfu_testStatusFlags_sub_8049290(2);
 
@@ -6998,13 +6826,6 @@ static inline void call_submenu_queueSlotIcons_sub_8049360(void) {
 
 /* Registers the connected-player draw routine reads. The chatbox dispatch
  * returns new values for r2-r7, so they are carried in one struct. */
-typedef struct {
-    u32 r2, r3, r4;
-    Rec_NetRegs_r5 *r5;
-    u32 r6;
-    Rec_read_u16_le_at_offset_0B_base *r7;
-    u32 r8, r9, r11, r12;
-} NetRegs;
 
 /* Run a chatbox network script and take back the registers it returns. */
 static void dispatch_network_script(NetRegs *regs, u32 scriptId) {
@@ -7043,7 +6864,7 @@ static bool start_jack_in(NetRegs *regs) {
     }
 }
 
-static void chatbox_network_turn(NetRegs regs) {
+void chatbox_network_turn(NetRegs regs) {
     /* Chatbox flag 8 clear: skip the turn logic and only redraw. */
     if (!call_chatbox_mask_eFlags2009F38_sub_8049360(8)) {
         if (!start_jack_in(&regs)) {
@@ -7160,8 +6981,8 @@ static inline void call_submenu_queueSlotIcons(void) {
  * then draw the connected players and queue the slot icons.
  * menu is the link menu struct (r5); the in_* values are the entry registers
  * that are passed on to the draw call unchanged. */
-static void link_menu_state_step(Rec_link_menu_state_step_menu *menu, u32 in_r2, u32 in_r4, u32 in_r6,
-                                 Rec_read_u16_le_at_offset_0B_base *r7, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
+void link_menu_state_step(Rec_link_menu_state_step_menu *menu, u32 in_r2, u32 in_r4, u32 in_r6,
+                          Rec_read_u16_le_at_offset_0B_base *r7, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
     call_rfu_testStatusFlags_result_rfu_linkMenuStateStep status =
         call_rfu_testStatusFlags_rfu_linkMenuStateStep(RFU_STATUS_40);
     u32 r3 = status.value;
@@ -7262,8 +7083,8 @@ static inline void call_submenu_queueSlotIcons_battle_refreshRfuAndSubmenuIfFlag
  * The original leaves r0-r3 and the flags from submenu_queueSlotIcons, and the wrapper
  * call already leaves them in the machine state. The adapter therefore does not set
  * them, and the typed function returns nothing. */
-static void refresh_rfu_and_submenu_if_flag(u32 r2, u32 r3, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *r5, u32 r6,
-                                            Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+void refresh_rfu_and_submenu_if_flag(u32 r2, u32 r3, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *r5, u32 r6,
+                                     Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* The original branches past the store when Z is clear, so the store runs when Z is set. */
     if (call_chatbox_mask_eFlags2009F38_battle_refreshRfuAndSubmenuIfFlag(0x80)) {
         r5->unk_01 = 0x24;
@@ -7478,14 +7299,10 @@ static inline void call_submenu_queueSlotIcons_rfu_wirelessConnectStep(void) {
 #define CONNECT_NO_LINK_MESSAGE      0xF  /* chatbox network script shown when not connected */
 
 /* The original pops r4-r7 on exit, so the caller sees the entry values of these registers. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} ConnectSavedRegs;
 
 /* Polls the RFU, updates the connect state byte at r5+1, then redraws the player list and slot icons. */
-static ConnectSavedRegs wirelessConnectStep_body(u32 r2, u32 r4, Rec_wirelessConnectStep_body_r5 *r5, u32 r6,
-                                                 Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11,
-                                                 u32 r12) {
+ConnectSavedRegs wirelessConnectStep_body(u32 r2, u32 r4, Rec_wirelessConnectStep_body_r5 *r5, u32 r6,
+                                          Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     ConnectSavedRegs saved = {r4, (u32)(uintptr_t)r5, r6, (u32)(uintptr_t)r7};
     u32 r3;
 
@@ -7779,9 +7596,8 @@ static inline void call_submenu_queueSlotIcons_sub_804946E(void) {
 /* Link-session step for the link menu. r2, r4, r6..r9, r11 and r12 are forwarded unchanged
  * to rfu_checkLinkReadyOrSetState4C_80496B4, which gates the whole setup. link_state is the session object (the original
  * r5). Several callees return a new r5, so link_state is updated after each such call. */
-static void link_session_step_sub_804946E(u32 r2, u32 r4, Rec_link_session_step_sub_804946E_link_state *link_state,
-                                          u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11,
-                                          u32 r12) {
+void link_session_step_sub_804946E(u32 r2, u32 r4, Rec_link_session_step_sub_804946E_link_state *link_state, u32 r6,
+                                   Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 r3;
 
     /* Gate: if rfu_checkLinkReadyOrSetState4C_80496B4 sets Z, skip the session setup and go straight to the draws. */
@@ -7902,9 +7718,9 @@ static inline void call_submenu_queueSlotIcons_rfu_refreshConnectedPlayerDisplay
 /* Redraw the connected-player entries, then refresh the slot icons.
  * Both callees leave their results in the guest registers, so this
  * only forwards the entry registers and computes nothing itself. */
-static void refresh_connected_player_display(u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6,
-                                             Rec_read_u16_le_at_offset_0B_base *arg7, u32 arg8, u32 arg9, u32 arg11,
-                                             u32 arg12) {
+void refresh_connected_player_display(u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6,
+                                      Rec_read_u16_le_at_offset_0B_base *arg7, u32 arg8, u32 arg9, u32 arg11,
+                                      u32 arg12) {
     call_rfu_drawConnectedPlayerEntries_rfu_refreshConnectedPlayerDisplay_80494CA(arg2, arg3, arg4, arg5, arg6, arg7,
                                                                                   arg8, arg9, arg11, arg12);
     call_submenu_queueSlotIcons_rfu_refreshConnectedPlayerDisplay_80494CA();
@@ -7941,7 +7757,7 @@ static inline call_sub_81291D8_result call_sub_81291D8(u32 r2, u32 r3, u32 r4, u
 /* sub_80494D6_callSub81291D8_80494D6: a pass-through to battle_tutorialRunChipSelectionCheck_81291D8. The original saves r4-r7 and lr, calls
  * battle_tutorialRunChipSelectionCheck_81291D8, then restores them and returns. The callee leaves its results in
  * r0-r3, r8-r12 and the flags, and it does not touch r4-r7, so nothing needs copying here. */
-static void forward_to_sub_81291D8(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+void forward_to_sub_81291D8(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* The callee's results stay in the registers and flags after the call. */
     call_sub_81291D8(r2, r3, r4, r6, r7, r8, r9, r11, r12);
 }
@@ -8052,9 +7868,8 @@ static void redraw_connected_players(u32 r2, u32 r3, u32 r4, Rec_refresh_rfu_and
 
 /* Network-script selection for the submenu. menu_ptr is the submenu state struct;
  * its byte at +1 holds the submenu state. */
-static void submenu_select_network_script_body(u32 r2, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *menu_ptr, u32 r6,
-                                               Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11,
-                                               u32 r12) {
+void submenu_select_network_script_body(u32 r2, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *menu_ptr, u32 r6,
+                                        Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_rfu_testStatusFlags_result link_status = call_rfu_testStatusFlags(0x10);
 
     if (!link_status.z) {
@@ -8211,18 +8026,11 @@ static inline void call_submenu_queueSlotIcons_sub_804952C(void) {
 }
 
 /* Guest registers the final draw pass reads: r2-r9, r11, r12 (r10 is the toolkit). */
-typedef struct {
-    u32 r2, r3, r4;
-    Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_804952C_r5 *r5;
-    u32 r6;
-    Rec_read_u16_le_at_offset_0B_base *r7;
-    u32 r8, r9, r11, r12;
-} LinkRegs;
 
 /* Set up the link session when the chat mask flag (bit 8) is clear, then redraw the
  * connected-player list and slot icons. The draw pass receives the register values the
  * original would have left behind on each path. */
-static void link_session_setup(LinkRegs regs) {
+void link_session_setup(LinkRegs regs) {
     LinkRegs out = regs;
     u32 link_state = (u32)(uintptr_t)regs.r5;
 
@@ -8291,8 +8099,8 @@ enum {
 /* Battle frame step: run the RFU connection check. If it returns nonzero, start a screen fade
  * and switch the sub-menu to its post-fade jump offset. Then advance the battle by one frame.
  * The carried values are handed through to the callees. */
-static StepFrameRegs battle_check_fade_and_step(u32 carried2, u32 carried4, SubMenu *menu, u32 carried6, u32 carried7,
-                                                u32 carried8, u32 carried9, u32 carried11, u32 carried12) {
+StepFrameRegs battle_check_fade_and_step(u32 carried2, u32 carried4, SubMenu *menu, u32 carried6, u32 carried7,
+                                         u32 carried8, u32 carried9, u32 carried11, u32 carried12) {
     u32 stepValue2 = carried2;
     u32 stepValue3 = 0; /* not an input of this function */
 
@@ -8334,9 +8142,9 @@ enum {
  * which switches the main mode.
  * The values other than the scratch word are only handed on to the frame step.
  * The scratch word is read again after the graphics copy, which may change it. */
-static StepFrameRegs wait_fade_then_load_graphics(const u32 *scratch_word, u32 carried_first, u32 frame_object,
-                                                  u32 carried_second, u32 carried_third, u32 upper_first,
-                                                  u32 upper_second, u32 upper_third, u32 upper_fourth) {
+StepFrameRegs wait_fade_then_load_graphics(const u32 *scratch_word, u32 carried_first, u32 frame_object,
+                                           u32 carried_second, u32 carried_third, u32 upper_first, u32 upper_second,
+                                           u32 upper_third, u32 upper_fourth) {
     if (screen_fade_active_flag() == FADE_STILL_ACTIVE) {
         return battle_stepFrame_body(*scratch_word, 0, carried_first, frame_object, carried_second, carried_third,
                                      upper_first, upper_second, upper_third, upper_fourth);
@@ -8423,8 +8231,8 @@ call_battle_stepFrame_battle_startFadeAndSetState58_80495B4(u32 r2, u32 r3, u32 
 
 /* rfu_checkLinkReadyOrSetState4C_80496B4 returns Z set when no fade is needed. Otherwise start the screen
  * fade, mark the object in r5 with state 0x58, then run one battle frame. */
-static void start_fade_and_step_frame(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8,
-                                      u32 r9, u32 r11, u32 r12) {
+void start_fade_and_step_frame(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9,
+                               u32 r11, u32 r12) {
     call_sub_80496B4_result ready = call_sub_80496B4(r2, r4, r5, r6, r7, r8, r9, r11, r12);
 
     /* Registers passed on to the frame step; they are overwritten if the fade runs. */
@@ -8476,8 +8284,8 @@ static inline void call_t1_setMainState1cWithArg_sprite_loadTilesDuringFadeOrRun
 /* If the screen fade check returns 1, run one battle frame. Otherwise copy the tile
  * and palette data and switch to the main state that follows the fade.
  * The values taken in are only carried through to the battle frame and back to the caller. */
-static StepFrameRegs load_tiles_or_run_frame(u32 carried_2, u32 carried_4, u32 carried_5, u32 carried_6, u32 carried_7,
-                                             u32 carried_8, u32 carried_9, u32 carried_11, u32 carried_12) {
+StepFrameRegs load_tiles_or_run_frame(u32 carried_2, u32 carried_4, u32 carried_5, u32 carried_6, u32 carried_7,
+                                      u32 carried_8, u32 carried_9, u32 carried_11, u32 carried_12) {
     /* the fade check leaves this value zeroed for whatever follows it */
     const u32 after_fade_check = 0;
 
@@ -8502,97 +8310,60 @@ Next sprite_loadTilesDuringFadeOrRun(void) {
 }
 
 /* ── battle_startFadeAndSetState60_80495EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+conn_step_result connection_state_step(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8,
+                                       u32 r9, u32 r11, u32 r12);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
+    bool succeeded;
 } call_sub_80496B4_result_battle_startFadeAndSetState60_80495EC;
-/* register form: generated wrapper: rfu_checkLinkReadyOrSetState4C_80496B4 has no typed C interface yet */
 static inline call_sub_80496B4_result_battle_startFadeAndSetState60_80495EC
 call_sub_80496B4_battle_startFadeAndSetState60_80495EC(u32 r2, u32 r4, u32 r5, u32 r6,
                                                        Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11,
                                                        u32 r12) {
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = (u32)(uintptr_t)r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_checkLinkReadyOrSetState4C_80496B4);
-    return (call_sub_80496B4_result_battle_startFadeAndSetState60_80495EC){
-        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    conn_step_result res = connection_state_step(r2, r4, r5, r6, r7, r8, r9, r11, r12);
+    return (call_sub_80496B4_result_battle_startFadeAndSetState60_80495EC){res.r0 != 0};
 }
 
-typedef struct {
-    u32 r2, r3;
-    SubMenu *r5;
-    bool c, v;
-} call_SetScreenFade_result_battle_startFadeAndSetState60_80495EC;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_startFadeAndSetState60_80495EC
-call_SetScreenFade_battle_startFadeAndSetState60_80495EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_startFadeAndSetState60_80495EC){R2, R3, G(SubMenu, R5), CARRY_FLAG(),
-                                                                             OVERFLOW_FLAG()};
-}
+enum {
+    LINK_FADE_TYPE = 0x0C,       /* screen fade started once the link check succeeds */
+    LINK_FADE_STEP = 0x10,       /* step value of that fade */
+    SCENE_STATE_LINK_FADE = 0x60 /* scene state while that fade runs */
+};
 
-typedef struct {
-    u32 r0, r1, r2, r3, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_stepFrame_result_battle_startFadeAndSetState60_80495EC;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_battle_startFadeAndSetState60_80495EC
-call_battle_stepFrame_battle_startFadeAndSetState60_80495EC(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
-                                                            u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_battle_startFadeAndSetState60_80495EC){
-        R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* If the link check reports success, fade the screen out and move the scene to the fade state.
+ * Then run one battle frame. The other arguments are only handed on to the callees. */
+static StepFrameRegs battle_startFadeAndSetState60(u32 link_data, u32 high_mask, SubMenu *menu, u32 menu_address,
+                                                   u32 low_mask, Rec_read_u16_le_at_offset_0B_base *record,
+                                                   u32 high_value_a, u32 work_address, u32 high_value_b,
+                                                   u32 high_value_c) {
+    call_sub_80496B4_result_battle_startFadeAndSetState60_80495EC link =
+        call_sub_80496B4_battle_startFadeAndSetState60_80495EC(link_data, high_mask, menu_address, low_mask, record,
+                                                               high_value_a, work_address, high_value_b, high_value_c);
 
-/* battle_startFadeAndSetState60: if rfu_checkLinkReadyOrSetState4C_80496B4 reports Z clear, fade the screen out
- * (SetScreenFade(0xC, 0x10)) and set the state byte at r5+1 to 0x60. Then run one battle frame. */
-static void battle_startFadeAndSetState60(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8,
-                                          u32 r9, u32 r11, u32 r12) {
-    call_sub_80496B4_result_battle_startFadeAndSetState60_80495EC check =
-        call_sub_80496B4_battle_startFadeAndSetState60_80495EC(r2, r4, r5, r6, r7, r8, r9, r11, r12);
+    u32 frame_data = link_data;
+    u32 frame_offset = 0;
 
-    /* Values the next call takes: the callee's results, unless the fade ran. */
-    u32 frame_r2 = check.r2;
-    u32 frame_r3 = check.r3;
-    SubMenu *frame_r5 = G(SubMenu, check.r5);
-
-    if (!check.z) {
-        call_SetScreenFade_result_battle_startFadeAndSetState60_80495EC fade =
-            call_SetScreenFade_battle_startFadeAndSetState60_80495EC(0xC, 0x10);
-        frame_r2 = fade.r2;
-        frame_r3 = fade.r3;
-        frame_r5 = fade.r5;
-        frame_r5->JumpOffset01 = 0x60;
+    if (link.succeeded) {
+        ScreenFadeResult fade = set_screen_fade(LINK_FADE_TYPE, LINK_FADE_STEP, link_data, menu_address, 0);
+        frame_data = fade.fade_params;
+        frame_offset = fade.slot_offset;
+        menu->JumpOffset01 = SCENE_STATE_LINK_FADE;
     }
 
-    call_battle_stepFrame_battle_startFadeAndSetState60_80495EC(frame_r2, frame_r3, check.r4, (u32)(uintptr_t)frame_r5,
-                                                                check.r6, check.r7, check.r8, check.r9, check.r11,
-                                                                check.r12);
+    return battle_stepFrame_body(frame_data, frame_offset, high_mask, menu_address, low_mask, (uintptr_t)record,
+                                 high_value_a, work_address, high_value_b, high_value_c);
 }
 
-/* sub_80495EC: r2 r4 r5 r6 r7 r8 r9 r11 r12 -> (flags and registers left by battle_stepFrame) */
+/* sub_80495EC: r2 r4 r5 r6 r7 r8 r9 r11 r12 -> r2 r3 r8 r9 r11 r12 as left by the battle frame */
 Next battle_startFadeAndSetState60_80495EC(void) {
-    battle_startFadeAndSetState60(R2, R4, R5, R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    StepFrameRegs res = battle_startFadeAndSetState60(R2, R4, G(SubMenu, R5), R5, R6,
+                                                      G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    (R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7);
     RETURN_TO_CALLER();
 }
 
@@ -8608,10 +8379,9 @@ enum {
  * post-fade state and resets the byte after it. Runs one battle frame either way.
  * The carried values are only handed on to the frame step, whose register results
  * are returned to the caller. */
-static StepFrameRegs step_battle_frame_after_fade(u32 carried_a, u32 carried_b,
-                                                  Rec_step_battle_frame_with_fade_sub_8049606_r5 *state, u32 carried_c,
-                                                  u32 carried_d, u32 carried_e, u32 carried_f, u32 carried_g,
-                                                  u32 carried_h) {
+StepFrameRegs step_battle_frame_after_fade(u32 carried_a, u32 carried_b,
+                                           Rec_step_battle_frame_with_fade_sub_8049606_r5 *state, u32 carried_c,
+                                           u32 carried_d, u32 carried_e, u32 carried_f, u32 carried_g, u32 carried_h) {
     if (screen_fade_active_flag() != 1) {
         state->unk_00 = STATE_AFTER_FADE;
         state->unk_01 = 0;
@@ -8695,9 +8465,8 @@ static inline call_battle_stepFrame_result_sub_804961C call_battle_stepFrame_sub
 /* battle_fadeAndSetState68OnSub80496B4_804961C: run rfu_checkLinkReadyOrSetState4C_80496B4 as a check. If its Z flag is clear, start the
  * screen fade (SetScreenFade(12, 16)) and set the fade byte at [r5 + 1] to 0x68.
  * Then advance one battle frame in every case. */
-static void battle_frame_with_fade_check_sub_804961C(u32 r2, u32 r4, u32 r5, u32 r6,
-                                                     Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11,
-                                                     u32 r12) {
+void battle_frame_with_fade_check_sub_804961C(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7,
+                                              u32 r8, u32 r9, u32 r11, u32 r12) {
     call_sub_80496B4_result_sub_804961C check = call_sub_80496B4_sub_804961C(r2, r4, r5, r6, r7, r8, r9, r11, r12);
 
     /* Registers the frame step receives. The fade call overwrites r2, r3 and r5. */
@@ -8738,9 +8507,8 @@ enum {
 /* Frame step gated on the screen fade: once the first fade slot is no longer
  * running, move the state byte pair on to the post-fade state. In both cases
  * run one battle frame. The carried values are only handed on to the frame step. */
-static StepFrameRegs fade_gated_frame_step(Rec_fade_gated_frame_step_r5 *state, u32 carried_a, u32 carried_b,
-                                           u32 carried_c, u32 carried_d, u32 carried_e, u32 carried_f, u32 carried_g,
-                                           u32 carried_h) {
+StepFrameRegs fade_gated_frame_step(Rec_fade_gated_frame_step_r5 *state, u32 carried_a, u32 carried_b, u32 carried_c,
+                                    u32 carried_d, u32 carried_e, u32 carried_f, u32 carried_g, u32 carried_h) {
     if (screen_fade_active_flag() != FADE_SLOT_ACTIVE) {
         state->unk_00 = BATTLE_STATE_FADE_DONE;
         state->unk_01 = BATTLE_SUBSTATE_START;
@@ -8892,7 +8660,7 @@ static void call_dispatch_handler(u32 handler_addr) {
  * failure flag (r1). On success the request's table entry supplies a status
  * byte, written to the request block at +1, and a handler to run. Returns 1 if
  * the request was handled, else 0. In both cases the connection state is ticked. */
-static u32 rfu_dispatch_request(u32 r2, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+u32 rfu_dispatch_request(u32 r2, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_dispatch_803C620_result_rfu_dispatchRequest d =
         call_dispatch_803C620_rfu_dispatchRequest(r2, r4, r5, r6, r8, r9, r11, r12);
 
@@ -8995,11 +8763,6 @@ static inline call_rfu_tickConnectionState_8148224_result_sub_80496B4 call_rfu_t
 #define CONN_STATE_TABLE A_dword_80496EC
 
 /* Result of the step: the return value in r0, plus the preserved r4..r7. */
-typedef struct {
-    u32 r0;
-    u32 r4, r5, r6;
-    Rec_read_u16_le_at_offset_0B_base *r7;
-} conn_step_result;
 
 /* register form: the handler is reached through a code address read from the table
  * (mov lr, pc; bx r0), which no wrapper covers. Sets r0..r4 as the original has them. */
@@ -9028,8 +8791,8 @@ static void run_state1_handler(u32 state, call_dispatch_803C620_result_sub_80496
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static conn_step_result connection_state_step(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7,
-                                              u32 r8, u32 r9, u32 r11, u32 r12) {
+conn_step_result connection_state_step(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8,
+                                       u32 r9, u32 r11, u32 r12) {
     u32 kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R7 = (u32)(uintptr_t)r7;
@@ -12117,6 +11880,9 @@ Next menu_processFrameInput(void) {
 }
 
 /* ── e_giveChipStep ── */
+ChipTraderReward roll_chip_trader_reward(void);
+void start_at_first_index(void);
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void draw_chip_select_name_and_icon_rows(SubMenu *state);
 /* generated wrapper: battle_drawChipSelectNameAndIconRows calls its typed function draw_chip_select_name_and_icon_rows directly (C values, no guest registers) */
@@ -12204,12 +11970,13 @@ static inline void call_req_takeOrderedChips(SubMenu *state) {
 }
 
 typedef struct {
-    u32 r0, r1, r4, r5, r6, r7, r8, r9;
+    u32 chipId;
+    u32 chipCode;
 } call_chipTraderRollReward_result;
-/* register form: generated wrapper: chipTraderRollReward has no typed C interface yet */
+/* wrapper: chipTraderRollReward calls its typed function roll_chip_trader_reward directly (C values, no guest registers) */
 static inline call_chipTraderRollReward_result call_chipTraderRollReward(void) {
-    GUEST_CALL(chipTraderRollReward);
-    return (call_chipTraderRollReward_result){R0, R1, R4, R5, R6, R7, R8, R9};
+    ChipTraderReward result = roll_chip_trader_reward();
+    return (call_chipTraderRollReward_result){result.r0, result.r1};
 }
 
 GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count);
@@ -12224,44 +11991,17 @@ static inline call_GiveChips_result call_GiveChips(u32 chipIdx, u32 codeLetter, 
     return (call_GiveChips_result){result.entryField, result.countField, result.status};
 }
 
-typedef struct {
-    u32 r2, r3, r8, r9;
-    Toolkit *r10;
-    u32 r11, r12;
-    bool c, v;
-} call_sub_803F798_result;
-/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
-static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
-                                                       u32 r9, u32 r11, u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
-    return (call_sub_803F798_result){R2, R3, R8, R9, G(Toolkit, R10), R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Value of the menu state's first byte that selects the chip trader exit
- * (take the ordered chips and hand out the rolled reward). */
-#define GIVE_CHIP_MENU_CHIP_TRADER 0x10
-
-/* Offsets into eS200AC80, from its labels. */
-#define S200AC80_CHIP_ID   (A_word_200AC84 - A_eS200AC80)
-#define S200AC80_CHIP_CODE (S200AC80_CHIP_ID + 2)
-#define S200AC80_DWORD_30  (A_dword_200ACB0 - A_eS200AC80)
+enum {
+    /* menu state's first byte: chip trader exit (take the ordered chips, hand out the reward) */
+    GIVE_CHIP_MENU_CHIP_TRADER = 0x10,
+    /* map entry fade used when returning from the chip trader */
+    CHIP_TRADER_RETURN_FADE_TYPE = 0xC
+};
 
 /* Last step of the "give chip" menu: keep drawing the chip window until the screen
  * fade finishes, then leave the menu. The chip trader path also gives the player
- * the rolled reward chip.
- * r4, r6, r11 and r12 are only handed on to enterLoc803F7A2WithR4Zero_803F798. */
-void give_chip_step(u32 r4, SubMenu *menu, u32 r6, u32 r11, u32 r12) {
+ * the rolled reward chip. */
+static void give_chip_step(SubMenu *menu) {
     call_battle_drawChipSelectNameAndIconRows(menu);
     call_menuCopyBackgroundTiles_804A7C0(menu);
     call_sub_804A9A0(menu);
@@ -12278,9 +12018,9 @@ void give_chip_step(u32 r4, SubMenu *menu, u32 r6, u32 r11, u32 r12) {
 
     if (menu->idx_00 != GIVE_CHIP_MENU_CHIP_TRADER) {
         /* No reward: clear the chip and reset the scenario effect state. */
-        ST32(A_eS200AC80 + S200AC80_DWORD_30, 0);
-        ST16(A_eS200AC80 + S200AC80_CHIP_ID, 0);
-        ST16(A_eS200AC80 + S200AC80_CHIP_CODE, 0);
+        dword_200ACB0 = 0;
+        eS200AC80.unk_04 = 0;
+        eS200AC80.unk_06 = 0;
         call_scenario_initEffectState_8003962();
         call_zeroFill_8003AB2();
         call_scenario_ClearEffectActiveFlag_800399A();
@@ -12291,21 +12031,18 @@ void give_chip_step(u32 r4, SubMenu *menu, u32 r6, u32 r11, u32 r12) {
     /* Chip trader: consume the ordered chips and give one copy of the reward. */
     call_req_takeOrderedChips(menu);
     call_chipTraderRollReward_result reward = call_chipTraderRollReward();
-    ST16(A_eS200AC80 + S200AC80_CHIP_ID, reward.r0);
-    ST16(A_eS200AC80 + S200AC80_CHIP_CODE, reward.r1);
-    call_GiveChips_result given = call_GiveChips(reward.r0, reward.r1, 1);
+    eS200AC80.unk_04 = reward.chipId;
+    eS200AC80.unk_06 = reward.chipCode;
+    call_GiveChips(reward.chipId, reward.chipCode, 1);
+    start_at_first_index();
 
-    call_sub_803F798_result after = call_sub_803F798(given.entryField, given.countField, given.status, r4,
-                                                     (uintptr_t)menu, r6, A_eS200AC80, reward.r8, reward.r9, r11, r12);
-
-    GameState *game_state = after.r10->GameStatePtr;
-    game_state->EnterMapFadeType = 0xC;
+    eToolkit.GameStatePtr->EnterMapFadeType = CHIP_TRADER_RETURN_FADE_TYPE;
 }
 
 /* e_giveChipStep(r5 = menu state); r4-r7 are preserved, r10 and r11 are left as the callees leave them */
 Next e_giveChipStep(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    give_chip_step(saved_r4, G(SubMenu, saved_r5), saved_r6, R11, R12);
+    give_chip_step(G(SubMenu, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -15731,7 +15468,7 @@ CopyTilesResult load_text_window_tiles(void);
  * does not use the guest stack, so that is not reproduced here. */
 
 /* Reload the text window tiles and hand back where the tile copy ended. */
-static CopyTilesResult reload_text_window(void) {
+CopyTilesResult reload_text_window(void) {
     return load_text_window_tiles();
 }
 

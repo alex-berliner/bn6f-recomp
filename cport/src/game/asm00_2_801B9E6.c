@@ -1889,7 +1889,7 @@ static void call_callback(u32 code_address, u32 eStruct, u32 cursor, u32 mask_bi
  * callback at entry i of the table at off_801BF88. The walk stops once the remaining
  * mask is zero. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_flagged_callbacks(u32 entry_r4) {
+void run_flagged_callbacks(u32 entry_r4) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     u32 mask = eStruct2035280.UnkFlags_44;
@@ -4279,144 +4279,77 @@ Next background_drawTileStrips_801CA80(void) {
 }
 
 /* ── battleObject_updateAnimAndState_801CADC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC
-call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return (call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC){R0, R6};
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6, r7;
-} call_battleObject_loadBeastOutFormGfx_801CC34_result;
-/* register form: generated wrapper: battleObject_loadBeastOutFormGfx_801CC34 has no typed C interface yet */
-static inline call_battleObject_loadBeastOutFormGfx_801CC34_result call_battleObject_loadBeastOutFormGfx_801CC34(
-    u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_loadBeastOutFormGfx_801CC34);
-    return (call_battleObject_loadBeastOutFormGfx_801CC34_result){R0, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6, r7;
-} call_battle_updateObjectAnim_801CB38_result;
-/* register form: generated wrapper: battle_updateObjectAnim_801CB38 has no typed C interface yet */
-static inline call_battle_updateObjectAnim_801CB38_result call_battle_updateObjectAnim_801CB38(u32 r4,
-                                                                                               Struct2035280 *r5,
-                                                                                               u32 r6) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(battle_updateObjectAnim_801CB38);
-    return (call_battle_updateObjectAnim_801CB38_result){R0, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_battle_ai_tickPwrAtkPresses_801CC94_result;
-/* register form: generated wrapper: battle_ai_tickPwrAtkPresses_801CC94 has no typed C interface yet */
-static inline call_battle_ai_tickPwrAtkPresses_801CC94_result call_battle_ai_tickPwrAtkPresses_801CC94(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_ai_tickPwrAtkPresses_801CC94);
-    return (call_battle_ai_tickPwrAtkPresses_801CC94_result){R4, R5, R6, R7};
-}
+NaviStatsByte read_navi_stats_byte(u32 alliance, u32 offset);
+u32 load_beast_outform_gfx(u32 form, Rec_load_beast_outform_gfx_r5 *obj);
+void update_object_animation_battle_updateObjectAnim_801CB38(u32 obj);
+void tick_pwr_atk_presses(Rec_tick_pwr_atk_presses_obj *obj);
 
 /* battleObject_updateAnimAndState_801CADC: 0801CADC-0801CB38 THUMB, bn6f asm00_2.s:29480 */
 
-/* Registers the function returns: r4..r7 as left by the final tick call. */
-typedef struct {
-    u32 reg4, reg5, reg6, reg7;
-} ObjectAnimRegs;
+enum {
+    FORM_FROM_NAVI_STATS = 0xFF,   /* requested form: take the one in the player navi's stats */
+    NAVI_STATS_FORM_OFFSET = 0x29, /* NaviStats byte holding the navi's form */
+    SHOWN_FORM_NONE = 0xFF,        /* shown form that never starts a change countdown */
+    FORM_CHANGE_FRAMES = 10,
+    FORM_BLINK_BIT = 2 /* countdown bit that switches to the blink form */
+};
 
-/* Object fields used here:
- *   +0x14 anim countdown (frames until the shown form is refreshed)
- *   +0x15 shown form id
- *   +0x17 requested form id (0xFF = none, use the player navi's stats)
- *   +0x1F beast-out flag */
-static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6) {
-    u32 form_id = LD8(obj + 0x17);
-    u32 anim_countdown;
-    u32 gfx_arg;
-    bool load_beast_gfx;
-    u32 anim_result;
+/* Bytes of the battle display record that Struct2035280 leaves as padding; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x14];
+    u8 FormChangeTimer; /* 0x14: frames left in a change of form */
+    u8 ShownForm;       /* 0x15 */
+    u8 pad_16[0x9];
+    u8 BlinkForm; /* 0x1F: form drawn on part of the change countdown */
+} FormDisplayRecord;
+
+/* Per-frame form graphics update of the battle display record, then the Power Attack press tick. */
+static void battleObject_updateAnimAndState(Struct2035280 *record) {
+    FormDisplayRecord *display = (FormDisplayRecord *)record;
+    u32 form_id = record->NaviStatusGfxIdx;
+    u32 drawn_form;
+    u32 shown_result;
 
     /* No form requested: fall back to the player navi's stats byte. */
-    if (form_id == 0xFF) {
+    if (form_id == FORM_FROM_NAVI_STATS) {
         BattleState *battle_state = eToolkit.BattleStatePtr;
-        call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC nav =
-            call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(battle_state->PlayerSide, 0x29);
-        form_id = nav.r0;
-        reg6 = nav.r6;
+        form_id = read_navi_stats_byte(battle_state->PlayerSide, NAVI_STATS_FORM_OFFSET).value;
     }
 
-    /* Decide between the beast-out gfx loader and the plain animation update. */
-    gfx_arg = form_id;
-    anim_countdown = LD8(obj + 0x14);
-    if (anim_countdown == 0) {
-        /* Idle: when the requested form differs from the shown one, start a 10-frame countdown. */
-        u32 shown_form = LD8(obj + 0x15);
-        if (form_id != shown_form && shown_form != 0xFF) {
-            ST8(obj + 0x14, 0x0A);
+    drawn_form = form_id;
+    if (display->FormChangeTimer == 0) {
+        /* Idle: when the requested form differs from the shown one, start the countdown. */
+        u32 shown_form = display->ShownForm;
+        if (form_id != shown_form && shown_form != SHOWN_FORM_NONE) {
+            display->FormChangeTimer = FORM_CHANGE_FRAMES;
         }
-        load_beast_gfx = (form_id != 0);
     } else {
-        anim_countdown -= 1;
-        ST8(obj + 0x14, anim_countdown);
-        if (anim_countdown == 0) {
+        u32 frames_left = --display->FormChangeTimer;
+        if (frames_left == 0) {
             /* Countdown finished: show the requested form now. */
-            ST8(obj + 0x15, form_id);
-            load_beast_gfx = (form_id != 0);
-        } else if (anim_countdown & 2) {
-            /* Mid-countdown, bit 1 set: the beast-out flag decides. */
-            u32 beast_flag = LD8(obj + 0x1F);
-            gfx_arg = beast_flag;
-            load_beast_gfx = (beast_flag != 0);
-        } else {
-            load_beast_gfx = (form_id != 0);
+            display->ShownForm = form_id;
+        } else if (frames_left & FORM_BLINK_BIT) {
+            drawn_form = display->BlinkForm;
         }
     }
 
-    /* Run the chosen routine and store the r0 it leaves as the shown form. */
-    if (load_beast_gfx) {
-        call_battleObject_loadBeastOutFormGfx_801CC34_result gfx =
-            call_battleObject_loadBeastOutFormGfx_801CC34(gfx_arg, reg4, obj, reg6);
-        anim_result = gfx.r0;
-        reg4 = gfx.r4;
-        obj = gfx.r5;
-        reg6 = gfx.r6;
+    /* A form loads its graphics; form 0 runs the plain animation update. */
+    if (drawn_form != 0) {
+        shown_result = load_beast_outform_gfx(drawn_form, (Rec_load_beast_outform_gfx_r5 *)record);
     } else {
-        call_battle_updateObjectAnim_801CB38_result anim =
-            call_battle_updateObjectAnim_801CB38(reg4, G(Struct2035280, obj), reg6);
-        /* The original keeps its own r0 (0 on this path) across this call;
-         * the wrapper does not set r0, so anim.r0 is not that value. */
-        anim_result = gfx_arg;
-        reg4 = anim.r4;
-        obj = anim.r5;
-        reg6 = anim.r6;
+        update_object_animation_battle_updateObjectAnim_801CB38((uintptr_t)record);
+        shown_result = drawn_form;
     }
-    ST8(obj + 0x15, anim_result);
+    display->ShownForm = shown_result;
 
-    /* Finish with the power-attack press tracking; its registers are the result. */
-    call_battle_ai_tickPwrAtkPresses_801CC94_result tick = call_battle_ai_tickPwrAtkPresses_801CC94(obj);
-    return (ObjectAnimRegs){tick.r4, tick.r5, tick.r6, tick.r7};
+    tick_pwr_atk_presses((Rec_tick_pwr_atk_presses_obj *)record);
 }
 
-/* Thin adapter: registers in, typed function, registers out. */
+/* Thin adapter: registers in, typed function. */
 Next battleObject_updateAnimAndState_801CADC(void) {
-    ObjectAnimRegs out = battleObject_updateAnimAndState(R4, R5, R6);
-    R4 = out.reg4;
-    R5 = out.reg5;
-    R6 = out.reg6;
-    R7 = out.reg7;
+    u32 saved_r5 = R5;
+    battleObject_updateAnimAndState(G(Struct2035280, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -4476,7 +4409,7 @@ static void queue_gfx_transfer_sub_801CB38(u32 src, u32 dest, u32 size) {
  * is set, alternate prev/prev_frame fields are consulted.
  */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_object_animation(u32 obj) {
+void update_object_animation_battle_updateObjectAnim_801CB38(u32 obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = obj;
@@ -4568,7 +4501,7 @@ static void update_object_animation(u32 obj) {
 /* battle_updateObjectAnim_801CB38(obj: r5) -- updates animation state and queues GFX transfers */
 Next battle_updateObjectAnim_801CB38(void) {
     u32 saved_r0 = R0;
-    update_object_animation(R5);
+    update_object_animation_battle_updateObjectAnim_801CB38(R5);
     R0 = saved_r0;
     RETURN_TO_CALLER();
 }

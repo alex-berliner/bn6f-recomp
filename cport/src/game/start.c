@@ -134,24 +134,16 @@ Next start_dead_800025C(void) {
 }
 
 /* ── start_dead_8000268 ── */
-/* Calls start_clearIrqEnableBits through its Thumb entry address, as the original does
- * with `mov lr, pc; bx r1`. The link register is clobbered by the call. */
-static void call_start_clearIrqEnableBits_thumb(
-    void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL(start_clearIrqEnableBits);
-}
+u32 clear_irq_enable_bits(u32 bits);
 
-/* start_dead_8000268: runs the clear-IRQ routine, then returns to the address the
- * caller left in LR (the original's push {lr} ... pop {r0}; bx r0).
- * Returns that saved return address so the adapter can restore LR. */
-static u32 start_dead_return(u32 return_address) {
-    call_start_clearIrqEnableBits_thumb();
-    return return_address;
+/* Trampoline: clears the given interrupt sources in the interrupt enable register. */
+static void clear_irq_bits_trampoline(u32 irq_bits) {
+    clear_irq_enable_bits(irq_bits);
 }
 
 /* start_dead_8000268: inputs r0 lr, no outputs. */
 Next start_dead_8000268(void) {
-    LR = start_dead_return(LR);
+    clear_irq_bits_trampoline(R0);
     RETURN_TO_CALLER();
 }
 

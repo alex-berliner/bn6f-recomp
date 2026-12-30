@@ -31,7 +31,7 @@ Next sprite_loadAnimationData(void) {
  * the same way the original's `mov lr, pc; bx r4` does. Clobbers lr and r4
  * as the original's call does; the caller's lr is saved by the adapter. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void call_sprite_loadAnimationData_by_address(ObjectHeader *object) {
+void call_sprite_loadAnimationData_by_address(ObjectHeader *object) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object;
@@ -1608,17 +1608,16 @@ Next sprite_setAnimation(void) {
 }
 
 /* ── sprite_forceWhitePalette ── */
+#define SPRITE_PALETTE_MASK  0xF0u /* palette bank bits of the sprite's palette/priority field */
+#define SPRITE_PALETTE_WHITE 0xF0u /* palette bank 0xF: the all-white flash palette */
 
-#define SPRITE_PALETTE_MASK 0xF0u
-
-/* Shared body of sprite_setFinalPalette: point the sprite data at this object's
- * sprite block, replace its palette field with palette_bits, and store it back. */
+/* Shared body of sprite_setFinalPalette: find this object's sprite block,
+ * replace the palette bank of its palette/priority field with palette_bits,
+ * and store it back. */
 FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object, u32 palette_bits) {
     FinalPaletteResult res;
-    /* The sprite block offset lives in the high nibble; clearing the low nibble
-     * gives the offset, which is then added to the object pointer. */
-    res.sprite_base = object->TypeAndSpriteOffset & SPRITE_PALETTE_MASK;
-    res.sprite = G(ObjectSprite, res.sprite_base + (uintptr_t)object);
+    res.sprite_base = object_sprite_offset(object);
+    res.sprite = object_sprite(object);
 
     u32 attr = res.sprite->OamPalettePriority;
     attr = (attr & ~SPRITE_PALETTE_MASK) | palette_bits;
@@ -1630,9 +1629,9 @@ FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object
     return res;
 }
 
-/* sprite_forceWhitePalette head: force the palette field to 0xF0 (white), then the shared body. */
+/* sprite_forceWhitePalette head: force the sprite to the white palette, then the shared body. */
 FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object) {
-    return set_final_palette_sprite_setFinalPalette(object, 0xF0u);
+    return set_final_palette_sprite_setFinalPalette(object, SPRITE_PALETTE_WHITE);
 }
 
 /* sprite_forceWhitePalette(r5 = object) -> r0, r1, r2, r3, nz, c, v */
@@ -2071,7 +2070,7 @@ static MosaicRegs clear_mosaic(u32 spriteFlag, ObjectHeader *object) {
 
 /* Turn on mosaic for an object's sprite and set the OBJ mosaic size.
  * A zero size or zero flag turns the sprite's mosaic off instead. */
-static MosaicRegs apply_mosaic(u32 size, u32 spriteFlag, ObjectHeader *object) {
+MosaicRegs apply_mosaic(u32 size, u32 spriteFlag, ObjectHeader *object) {
     if (spriteFlag == 0 || size == 0) {
         return clear_mosaic(spriteFlag, object);
     }

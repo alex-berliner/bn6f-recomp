@@ -285,7 +285,7 @@ Next submenu_drawScreenElement(void) {
 
 /* register form: the callee pops the 20-byte frame that this entry pushes */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static SubMenu *enter_shared_body(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
+SubMenu *enter_shared_body_enterLoc812D532WithR2C6_812D528(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
     /* the guest calls below take these registers from here */
     R7 = r7;
     SP -= 20;
@@ -303,7 +303,7 @@ static SubMenu *enter_shared_body(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
 }
 
 Next enterLoc812D532WithR2C6_812D528(void) {
-    R5 = (u32)(uintptr_t)enter_shared_body(R4, R5, R6, R7, LR);
+    R5 = (u32)(uintptr_t)enter_shared_body_enterLoc812D532WithR2C6_812D528(R4, R5, R6, R7, LR);
     RETURN_TO_CALLER();
 }
 
@@ -317,7 +317,7 @@ enum {
 };
 
 /* Spawn the eStruct record group of the given table from slot 0, unless slot 0 is already in use. */
-static void spawn_slot0_group_if_free(EmotionRecord *record_table, u32 x, u32 leader) {
+void spawn_slot0_group_if_free(EmotionRecord *record_table, u32 x, u32 leader) {
     if (lookup_struct_entry(SPAWN_SLOT).flagByte != 0) {
         return;
     }
@@ -707,10 +707,6 @@ typedef struct {
 } ConfirmCancelWork;
 
 /* What the list cursor handler reports about the list, handed on to the caller. */
-typedef struct {
-    u32 lastRow;
-    u32 wrap;
-} ConfirmCancelListState;
 
 /* Set bit 0 of the row's flag byte. */
 static void set_row_cancel_flag(SubMenu *row) {
@@ -721,7 +717,7 @@ static void set_row_cancel_flag(SubMenu *row) {
  * row:         the row being processed
  * sound_param: passed to the toggle and used for the sound, unless the cursor handler replaces it
  * list:        the list values, returned unchanged when the cursor handler does not run */
-static ConfirmCancelListState submenu_confirmOrCancel(SubMenu *row, u32 sound_param, ConfirmCancelListState list) {
+ConfirmCancelListState submenu_confirmOrCancel(SubMenu *row, u32 sound_param, ConfirmCancelListState list) {
     ConfirmCancelWork *work = (ConfirmCancelWork *)call_submenu_getWork_submenu_processConfirmCancelInput();
     u32 new_state;
 
@@ -1487,7 +1483,7 @@ typedef struct {
 /* The two operands of the comparison the transition ends with. */
 
 /* Save the current submenu state, switch to the text state and open its script. */
-static void enter_text_state(u32 context, SubMenu *menu, u32 heldFadeParams) {
+void enter_text_state(u32 context, SubMenu *menu, u32 heldFadeParams) {
     if (read_screen_fade_bytes().fade_mode == FADE_MODE_TO_REPLACE) {
         set_screen_fade(REPLACEMENT_FADE_TYPE, REPLACEMENT_FADE_STEP, heldFadeParams, (uintptr_t)menu,
                         FIRST_FADE_SLOT_OFFSET);

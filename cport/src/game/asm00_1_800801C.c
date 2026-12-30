@@ -5661,11 +5661,6 @@ call_TestEventFlagFromImmediate_battle_runBattleIntroSpawnStep_80091F0(u32 r0, u
 
 /* r4, r6 and r7 as the caller left them. The original restores them from its push/pop,
  * and the callee wrappers may have changed them. */
-typedef struct {
-    u32 r4;
-    u32 r6;
-    u32 r7;
-} IntroPreservedRegs;
 
 /* Runs one step of the battle intro. Frame 1 spawns the battle objects and starts the intro
  * music. Later frames wait for the intro state, then pick the next battle index.
@@ -5739,8 +5734,8 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
 
 /* Passes the preserved registers through unchanged; the adapter restores them. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static IntroPreservedRegs battle_intro_spawn_step(u32 spawn_r2, u32 spawn_r3, IntroPreservedRegs keep,
-                                                  BattleState *battle, u32 entry_r7) {
+IntroPreservedRegs battle_intro_spawn_step(u32 spawn_r2, u32 spawn_r3, IntroPreservedRegs keep, BattleState *battle,
+                                           u32 entry_r7) {
     u32 kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R2 = spawn_r2;
@@ -6489,16 +6484,12 @@ enum {
 };
 
 /* Values the sub-phase hands back to its caller: what the last callee on the path left behind. */
-typedef struct {
-    u32 data_address; /* fade parameters or object memory entry; else the incoming value */
-    u32 slot;         /* fade slot offset or active object bitfield entry */
-} FadeToResultLeftovers;
 
 /* Battle init sub-phase: while SubPhaseInitFlag is 0, pick a fade style from
  * the opponent-actor check, start the fade, and set the flag to 4. Once the
  * flag is set, wait for the fade to finish, run the music and object
  * teardown, then advance the battle state to 8. */
-static FadeToResultLeftovers battle_initFadeToBattleResult_logic(BattleState *battle_state, u32 incoming_data) {
+FadeToResultLeftovers battle_initFadeToBattleResult_logic(BattleState *battle_state, u32 incoming_data) {
     FadeToResultLeftovers leftovers;
 
     if (battle_state->SubPhaseInitFlag == 0) {
@@ -9376,16 +9367,11 @@ enum {
     STATE_PHASE_AFTER_CROSS_NET_WAIT = 8 /* state phase entered once the cross-net wait is over */
 };
 
-typedef struct {
-    KindEffectResult effect; /* what the kind-effect dispatch leaves behind */
-    u32 carriedValue;        /* takes the dispatch's last argument when the dispatch runs */
-} SubPhaseStepResult;
-
 /* Two-step battle phase handler. First visit: start the kind-0 battle effect, passing the
  * state-4 event count, and mark the sub-phase as initialised. Later visits: wait until the
  * cross-net check returns 0, then move on to the next state phase. */
-static SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 dispatchArg2,
-                                                            u32 dispatchArg3, u32 carriedValue, bool entryOverflow) {
+SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 dispatchArg2, u32 dispatchArg3,
+                                                     u32 carriedValue, bool entryOverflow) {
     /* Without a dispatch, the last argument and the carried value come back unchanged. */
     SubPhaseStepResult result = {{0, dispatchArg3, 0, 0}, carriedValue};
 
@@ -9985,7 +9971,7 @@ static inline void call_sprite_queueOamEntryThunk_802FE28(u32 attr01, u32 attr2,
  * Returns the address of the last record processed, or the table start if none. */
 /* register form: the thunk and its handler run below the original's stack frames,
  * with the remaining count in r6 and the record pointer in r7 */
-static u32 queue_all_oam_records(void) {
+u32 queue_all_oam_records(void) {
     u32 remaining = LD32(A_byte_3000EA8);
     u32 record = A_dword_3002180;
     u32 last_record = record;
@@ -12967,47 +12953,18 @@ Next battle_scanAliveActorsNoWrite_800A86E(void) {
 }
 
 /* ── battle_tickCustomScreenEffect_800A892 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_battle_tickCustomScreenEffect_800A892(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
 BattleResultNibbles get_battle_result_nibbles(void);
-/* generated wrapper: battle_getStateByteNibbles_800A832 calls its typed function get_battle_result_nibbles directly (C values, no guest registers) */
-static inline u32 call_battle_getStateByteNibbles_800A832_battle_tickCustomScreenEffect_800A892(void) {
-    return get_battle_result_nibbles().low;
-}
-
-typedef struct {
-    u32 setup_result0, setup_result1, setup_result2, setup_result3, setup_result4, setup_result5;
-} call_battle_initFullSetup_8005DBE_result;
-/* register form: generated wrapper: battle_initFullSetup_8005DBE has no typed C interface yet */
-static inline call_battle_initFullSetup_8005DBE_result call_battle_initFullSetup_8005DBE(u32 r4, u32 r6, u32 r7, u32 r9,
-                                                                                         u32 r11, u32 r12) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_initFullSetup_8005DBE);
-    return (call_battle_initFullSetup_8005DBE_result){R5, R8, R9, R10, R11, R12};
-}
+void battle_setup_sequence_battle_initFullSetup_8005DBE(void);
 
 /* Custom screen-effect tick: if battle effect bit 0x100 is set and bit 0x8 is clear,
- * and the battle state nibble check returns 2, run the full battle setup.
- * The six init_argN values are the inputs battle_initFullSetup_8005DBE receives;
- * they are passed through unchanged (the game does not name them yet).
- * Nothing is returned; the wrapped callees already leave their outputs in place. */
-#define BATTLE_EFFECT_SCREEN_BIT 0x100 /* literal pool value at off_800A94C */
+ * and the low nibble of the battle state byte is 2, run the full battle setup. */
+#define BATTLE_EFFECT_SCREEN_BIT 0x100
 #define BATTLE_EFFECT_SKIP_BIT   0x8
 #define BATTLE_STATE_TRIGGER     2
 
-void tick_custom_screen_effect(u32 init_arg0, u32 init_arg1, u32 init_arg2, u32 init_arg3, u32 init_arg4,
-                               u32 init_arg5) {
-    u32 effects = call_GetBattleEffects_battle_tickCustomScreenEffect_800A892();
+void tick_custom_screen_effect(void) {
+    u32 effects = get_battle_effects_GetBattleEffects();
 
     if ((effects & BATTLE_EFFECT_SCREEN_BIT) == 0) {
         return;
@@ -13015,16 +12972,16 @@ void tick_custom_screen_effect(u32 init_arg0, u32 init_arg1, u32 init_arg2, u32 
     if ((effects & BATTLE_EFFECT_SKIP_BIT) != 0) {
         return;
     }
-    if (call_battle_getStateByteNibbles_800A832_battle_tickCustomScreenEffect_800A892() != BATTLE_STATE_TRIGGER) {
+    if (get_battle_result_nibbles().low != BATTLE_STATE_TRIGGER) {
         return;
     }
 
-    call_battle_initFullSetup_8005DBE(init_arg0, init_arg1, init_arg2, init_arg3, init_arg4, init_arg5);
+    battle_setup_sequence_battle_initFullSetup_8005DBE();
 }
 
-/* battle_tickCustomScreenEffect_800A892: no results; the callee wrappers leave r5 r8 r9-r12 set. */
+/* battle_tickCustomScreenEffect_800A892: no arguments and no computed results. */
 Next battle_tickCustomScreenEffect_800A892(void) {
-    tick_custom_screen_effect(R4, R6, R7, R9, R11, R12);
+    tick_custom_screen_effect();
     RETURN_TO_CALLER();
 }
 

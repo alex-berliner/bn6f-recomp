@@ -938,7 +938,7 @@ enum {
 
 /* Run three battle-update sub-routines; once the screen fade is no longer active, set the battle
  * object's state phase to BATTLE_PHASE_AFTER_FADE. */
-static void battle_state_update(u32 battle_object, BattleState *battle, u32 range_param) {
+void battle_state_update_battle_updateFrame_8123558(u32 battle_object, BattleState *battle, u32 range_param) {
     apply_ai_data_to_attack_table(battle_object, range_param);
     run_attack_table_apply(battle_object);
     run_ai_turn_phase_8123C00(battle_object);
@@ -952,7 +952,7 @@ static void battle_state_update(u32 battle_object, BattleState *battle, u32 rang
 /* battle_updateFrame_8123558(r5 = battle object, r6 = range parameter) */
 Next battle_updateFrame_8123558(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    battle_state_update(R5, G(BattleState, R5), R6);
+    battle_state_update_battle_updateFrame_8123558(R5, G(BattleState, R5), R6);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -1001,7 +1001,7 @@ enum {
 
 /* Set up the object's AI and attack data, start its animation, and move it on
  * to the next state if no screen fade is still running. */
-static void setup_ai_attack_state(SubMenu *menu, u32 aiData) {
+void setup_ai_attack_state(SubMenu *menu, u32 aiData) {
     u32 object = (uintptr_t)menu;
 
     menu->CursorA = ATTACK_MODE;
@@ -1241,7 +1241,7 @@ static u32 finish_submenu_frame(u32 menu) {
 
 /* Chip-use submenu input: START+B leaves with the exit fade, A confirms the chip,
  * otherwise the cursors move. Returns the menu pointer (r5). */
-static u32 handle_chip_use_submenu_input(SubMenu *menu, u32 entryR2) {
+u32 handle_chip_use_submenu_input(SubMenu *menu, u32 entryR2) {
     /* START+B: fade out and play the exit sound. */
     if (!call_IsButtonPressed(JOYPAD_START | JOYPAD_B)) {
         call_submenu_ConfirmExitAndFade_811FB64_result fade =
@@ -1295,7 +1295,7 @@ enum {
 
 /* While the screen fade check does not report a match, hide the chatbox and
  * restart the submenu's state and jump offsets. */
-static void clear_chatbox_during_fade(SubMenu *submenu) {
+void clear_chatbox_during_fade(SubMenu *submenu) {
     u32 fade_flag;
 
     if (call_query_screen_fade(&fade_flag)) {
@@ -1322,8 +1322,7 @@ enum { MENU_FRAME_WAIT_FOR_SPRITE = 0, MENU_FRAME_PET_NAVI_INPUT = 4 };
 
 /* Pick the menu-frame handler from the menu's state byte and run it. The carried
  * values are not used here; they are handed on to the PET navi menu handler. */
-static void dispatch_menu_frame(u32 carried_a, u32 carried_b, u32 carried_c, SubMenu *menu, u32 carried_d,
-                                u32 carried_e) {
+void dispatch_menu_frame(u32 carried_a, u32 carried_b, u32 carried_c, SubMenu *menu, u32 carried_d, u32 carried_e) {
     switch (menu->JumpOffset03) {
     case MENU_FRAME_WAIT_FOR_SPRITE:
         advance_state_if_sprite_flagged((BattleObject *)menu);
@@ -1647,7 +1646,7 @@ static u32 nz_witness(bool zero, bool negative) {
  * Otherwise moves the chatbox to its hidden state and hides it.
  * Returns a flag witness for the flags the original leaves behind:
  * the flag test's on the early exit, the hide call's otherwise. */
-static u32 hide_when_event_flag8_set(SubMenu *chatbox) {
+u32 hide_when_event_flag8_set(SubMenu *chatbox) {
     call_chatbox_mask_eFlags2009F38_result_chatbox_hideWhenEventFlag8Set_812377C mask =
         call_chatbox_mask_eFlags2009F38_chatbox_hideWhenEventFlag8Set_812377C(HIDE_CHATBOX_EVENT_FLAG_MASK);
 
@@ -1681,7 +1680,7 @@ enum {
 /* Unless the screen fade check reports active, hide the chatbox, copy the
  * submenu state to unk_2037780, start main state 0x4C with the submenu's
  * sub-state byte, then clear the submenu state. */
-static void restore_chatbox(SubMenu *submenu) {
+void restore_chatbox(SubMenu *submenu) {
     if (screen_fade_active_flag() == 1) {
         return;
     }
@@ -2355,7 +2354,7 @@ u32 battleObject_drawIndicatorOrStatusIcon(u32 attr01, u32 objectPos, u32 attr2)
 /* Redraw the character stat block of the PET menu: clear its row, lay out the
  * player's current state value as tiles, then draw the navi's stat icon.
  * Returns the menu state pointer, which the caller keeps using. */
-static SubMenu *draw_character_stat_block(SubMenu *menu) {
+SubMenu *draw_character_stat_block(SubMenu *menu) {
     /* blank the whole row with tile 0 */
     fill_background_rect(STAT_CLEAR_X, STAT_ROW_Y, STAT_BLOCK_BG, 0, STAT_CLEAR_WIDTH, STAT_ROW_HEIGHT);
 
@@ -2942,7 +2941,7 @@ enum {
  * PetSlot selects the Navi whose stats byte picks the icon pair, ExitFlags
  * chooses between the two table sets, and TextParam counts the animation
  * steps, wrapping every ICON_ANIM_STEPS. */
-static void pet_menu_draw_status_icons(SubMenu *menu) {
+void pet_menu_draw_status_icons(SubMenu *menu) {
     u32 frame; /* byte offset of the current icon's entry within a table */
     u32 step;
 
@@ -3265,7 +3264,7 @@ enum {
 
 /* Advance the subchip submenu one frame: tick its OAM and animation, then move on
  * to the next step when the screen fade is no longer running. */
-static void subchip_submenu_tick(SubMenu *state) {
+void subchip_submenu_tick(SubMenu *state) {
     tick_subchip_oam_and_anim(state);
 
     if (screen_fade_active_flag() != 1) {
@@ -3361,7 +3360,7 @@ static inline call_sub_81244EC_result call_sub_81244EC(SubMenu *r5) {
  * toolkit (r10): game toolkit pointer.
  *
  * Handles Start/B (exit), A (jack-in), and Up/Down (cursor movement). */
-static void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in, u32 r6_in, u32 r7_in) {
+void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in, u32 r6_in, u32 r7_in) {
     /* Start or B → confirm exit and fade out */
     if (!call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_START | JOYPAD_B)) {
         call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0 fade =
@@ -3427,7 +3426,7 @@ enum {
 };
 
 /* Restore the subchip menu state once the chatbox closes. */
-static void resume_subchip_menu_if_chatbox_closed(SubMenu *state) {
+void resume_subchip_menu_if_chatbox_closed(SubMenu *state) {
     if (call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(CHATBOX_OPEN_MASK)) {
         state->JumpOffset02 = SUBCHIP_RESUME_OFFSET;
     }
@@ -3486,7 +3485,7 @@ static void run_substate_handler(Rec_submenu_subchip_dispatch_state *state, u32 
 /* Chooses between running the state's handler and moving to state 4 based on
  * the chatbox flags. Returns the state pointer; the handler path returns with
  * r5 = state, as the original does. */
-static u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state, u32 r2) {
+u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state, u32 r2) {
     /* Bit 0 of the flags set: always run the handler. */
     if (state->unk_11 & 1) {
         run_substate_handler(state, r2);
@@ -3660,7 +3659,7 @@ enum {
 
 /* Using the SneakRun sub-chip: sets its event flag, starts the step counter, moves
  * the menu on and runs the chatbox script with the menu's text parameter. */
-static void submenu_subchip_core(SubMenu *menu) {
+void submenu_subchip_core(SubMenu *menu) {
     call_SetEventFlagFromImmediate(SNEAKRUN_EVENT_HIGH, SNEAKRUN_EVENT_LOW);
 
     eToolkit.S2001c04_Ptr->SneakRunStepsLeft = SNEAKRUN_STEPS;
@@ -3824,7 +3823,7 @@ enum {
 /* Sub-chip submenu update. Once the chatbox flag is clear, advance the submenu,
  * take one of the selected sub-chip, refresh the key item table and pull the
  * cursor back if the list shrank below it. The number pair is redrawn either way. */
-static void submenu_subchip_update(SubMenu *menu) {
+void submenu_subchip_update(SubMenu *menu) {
     if (chatbox_mask_eFlags(CHATBOX_HOLD_FLAG) == 0) {
         menu->JumpOffset02 = SUBMENU_STEP_AFTER_USE;
 
@@ -3871,16 +3870,11 @@ enum {
 
 /* What the caller finds besides the memory writes: the values left by the screen fade,
  * or the ones it came in with when nothing was done. */
-typedef struct {
-    u32 fadeParams;
-    bool carry;
-    bool overflow;
-} SubchipExit;
 
 /* Use up one sub-chip, update its count and the key item table, fade the screen
  * and move the submenu to its exit phase. Waits while the chatbox flags are set. */
-static SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress, u32 fadeParams, bool carry,
-                                   bool overflow) {
+SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress, u32 fadeParams, bool carry,
+                            bool overflow) {
     SubchipExit out = {fadeParams, carry, overflow};
     TakeItemResult taken;
     ScreenFadeResult fade;
@@ -3926,7 +3920,7 @@ enum { SUBMENU_SUBCHIP_NEXT_STEP = 8 };
 
 /* Wait for the screen fade to finish, then move the SubChip submenu to its next step.
  * Returns the fade's active flag. */
-static u32 advance_subchip_submenu_after_fade_check(SubMenu *state) {
+u32 advance_subchip_submenu_after_fade_check(SubMenu *state) {
     u32 fade_active = screen_fade_active_flag();
 
     if (fade_active != 1) {
@@ -4750,7 +4744,7 @@ static inline u32 call_test_event_flag_from_immediate(u16 flag) {
 }
 
 /* Redraw the three background strips for the current scene. */
-static void update_background_strips(void) {
+void update_background_strips(void) {
     S2001c04 *state = eToolkit.S2001c04_Ptr;
 
     /* Sneak Run strip: real tiles while steps are left, cleared otherwise. */

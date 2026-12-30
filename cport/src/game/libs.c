@@ -58,44 +58,59 @@ Next link_resetHardwareAndClearLinkBuffers_81440D8(void) {
 }
 
 /* ── link_initAndClear_8144158 ── */
+enum {
+    /* interrupt enable bits */
+    LINK_IRQ_TIMER3 = 0x40,
+    LINK_IRQ_SERIAL = 0x80,
+
+    /* serial control bits */
+    LINK_SIO_BAUD_115200 = 0x0003,
+    LINK_SIO_MULTIPLAYER_MODE = 0x2000,
+    LINK_SIO_IRQ_ENABLE = 0x4000,
+
+    /* the 32-bit serial data words lie directly below the serial control register */
+    SIO_DATA_WORDS = 2,
+
+    /* CpuSet control words: both fill from a fixed source */
+    TIMER_TABLE_FILL_CONTROL = 0x5000266, /* 32-bit units */
+    COMM_BUFFER_FILL_CONTROL = 0x1000002  /* 16-bit units */
+};
+
 /* Reset the GBA link-cable (SIO) hardware and clear all multiplayer communication
- * state.  Saves/restores IME around masked IE writes, puts SIO into general-purpose
- * mode, fires a dummy transfer to reset the state machine, re-enables the SIO
- * interrupt, zeroes the data registers and software communication buffers. */
+ * state.  Turns IME off around the IE writes, resets the serial port into
+ * multiplayer mode with its interrupt requested, re-enables the serial interrupt,
+ * and zeroes the data registers and software communication buffers. */
 void init_sio_and_clear_link_state(void) {
-    u32 ime = A_InterruptMasterEnableRegister;
-    u32 ie = A_InterruptEnableRegister;
+    /* Disable the serial and timer 3 interrupts with IME off */
+    u16 saved_ime = REG_IME;
+    REG_IME = 0;
+    REG_IE &= ~(LINK_IRQ_TIMER3 | LINK_IRQ_SERIAL);
+    REG_IME = saved_ime;
 
-    /* Save IME, mask out bits 6-7 from IE (disable SIO IRQ), restore IME */
-    u16 ime_val = LD16(ime);
-    ST16(ime, 0);
-    ST16(ie, LD16(ie) & 0xFF3F);
-    ST16(ime, ime_val);
-
-    /* SIGMD = 0: general-purpose / multi-player data mode */
+    /* Let the serial control register select the transfer mode */
     REG_RCNT = 0;
 
-    /* SIOCTL: write SCER (0x2000), then start transfer by OR-ing SCST|SCCK|SCDT (0x4003) */
-    u32 sioctl = A_SIOControlRegister;
-    ST16(sioctl, 0x2000);
-    ST16(sioctl, LD16(sioctl) | 0x4003);
+    /* Select multiplayer mode, then set the baud rate and request serial interrupts */
+    REG_SIOCNT = LINK_SIO_MULTIPLAYER_MODE;
+    REG_SIOCNT |= LINK_SIO_IRQ_ENABLE | LINK_SIO_BAUD_115200;
 
-    /* Stash IME in RAM, disable interrupts, re-enable SIO IRQ (bit 7 of IE), restore IME */
-    ime_val = LD16(ime);
-    word_2006DFC = ime_val;
-    ST16(ime, 0);
-    ST16(ie, LD16(ie) | 0x0080);
-    ST16(ime, ime_val);
+    /* Stash IME in RAM and re-enable the serial interrupt with IME off */
+    saved_ime = REG_IME;
+    word_2006DFC = saved_ime;
+    REG_IME = 0;
+    REG_IE |= LINK_IRQ_SERIAL;
+    REG_IME = saved_ime;
 
-    /* Clear SIO data registers */
+    /* Clear the serial data registers (the second word holds the other two players) */
     REG_SIOMLT_SEND = 0;
-    ST32(A_SIOData0_Parent__Multi_PlayerMode_, 0);
-    ST32(A_SIOData0_Parent__Multi_PlayerMode_ + 4, 0);
+    volatile u32 *sio_data = (volatile u32 *)&REG_SIOCNT - SIO_DATA_WORDS;
+    sio_data[0] = 0;
+    sio_data[1] = 0;
 
-    /* Zero-fill timer-enable table (614 32-bit words) and comm halfword buffer (2 halfwords) */
+    /* Zero-fill the timer-enable table and the two-halfword comm buffer */
     const u32 zero = 0;
-    bios_cpu_set(&zero, A_eTimerEnable200F460, 0x5000266);
-    bios_cpu_set(&zero, A_unk_200F44C, 0x1000002);
+    bios_cpu_set(&zero, A_eTimerEnable200F460, TIMER_TABLE_FILL_CONTROL);
+    bios_cpu_set(&zero, A_unk_200F44C, COMM_BUFFER_FILL_CONTROL);
 
     /* Clear per-link software state */
     byte_200F450 = 0;
@@ -108,7 +123,7 @@ void init_sio_and_clear_link_state(void) {
     word_2006E04 = 0;
 }
 
-/* link_initAndClear_8144158() -> () ; no register inputs/outputs beyond preserved callee regs */
+/* link_initAndClear_8144158() -> () */
 Next link_initAndClear_8144158(void) {
     init_sio_and_clear_link_state();
     RETURN_TO_CALLER();
@@ -199,15 +214,9 @@ enum {
 
 enum { LINK_REQUEST_START = 1, LINK_REQUEST_CANCEL = 2 };
 
-typedef struct {
-    u32 status; /* packed link status word */
-    u32 r3;     /* status bit 8, left in r3 */
-    u32 r12;    /* status bit 20, left in r12 */
-} LinkStepResult;
-
 /* Pack the link driver's state bytes into the status word reported to the caller. */
-static LinkStepResult link_packStatus(void) {
-    LinkStepResult result;
+static LinkStepResult_link_stateMachineRunStep_8144250 link_packStatus(void) {
+    LinkStepResult_link_stateMachineRunStep_8144250 result;
     u32 status, bit8, bit9, bit16, bit17, bit18, bit20;
 
     status = LD8(A_byte_200F462) | (LD8(A_byte_200F463) << 2);
@@ -239,7 +248,8 @@ static LinkStepResult link_packStatus(void) {
 
 /* Run one step of the link cable state machine, clear the caller's request byte,
  * and return the packed link status. */
-static LinkStepResult link_runStateMachineStep(u8 *requestAddr, u32 sendArg, u16 *receiveArg) {
+LinkStepResult_link_stateMachineRunStep_8144250 link_runStateMachineStep(u8 *requestAddr, u32 sendArg,
+                                                                         u16 *receiveArg) {
     switch (LD8(A_byte_200F461)) {
     case LINK_STEP_RESET:
         /* the callee preserves the request pointer */
@@ -292,7 +302,7 @@ static LinkStepResult link_runStateMachineStep(u8 *requestAddr, u32 sendArg, u16
 /* link_stateMachineRunStep_8144250(r0 = request byte address, r1, r2) -> r0 = link status */
 Next link_stateMachineRunStep_8144250(void) {
     const u32 saved[5] = {R4, R5, R6, R7, LR};
-    LinkStepResult step = link_runStateMachineStep(G(u8, R0), R1, G(u16, R2));
+    LinkStepResult_link_stateMachineRunStep_8144250 step = link_runStateMachineStep(G(u8, R0), R1, G(u16, R2));
     R4 = saved[0], R5 = saved[1], R6 = saved[2], R7 = saved[3];
     R0 = R2 = step.status;
     R1 = saved[4]; /* the original pops its return address into r1 */
@@ -5803,57 +5813,51 @@ Next rfu_refreshPeerBuffers(void) {
 }
 
 /* ── rfu_findMatchingPeerSlot ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r5, r6, r7;
-} call_rfu_collectActivePeerSlots_814665C_result;
-/* register form: generated wrapper: rfu_collectActivePeerSlots_814665C has no typed C interface yet */
-static inline call_rfu_collectActivePeerSlots_814665C_result call_rfu_collectActivePeerSlots_814665C(void) {
-    GUEST_CALL(rfu_collectActivePeerSlots_814665C);
-    return (call_rfu_collectActivePeerSlots_814665C_result){R2, R3, R5, R6, R7};
-}
-
+u32 collect_active_peer_slots(void);
 u8 *get_slot_field_address(u32 slot_arg);
-/* generated wrapper: rfu_getMappedEntryDataPtr_81466F4 calls its typed function get_slot_field_address directly (C values, no guest registers) */
-static inline u32 call_sub_81466F4_rfu_findMatchingPeerSlot(u32 slot_arg) {
-    return (u32)(uintptr_t)get_slot_field_address(slot_arg);
-}
+CompareBytesResult compare_bytes(u8 *a, u8 *b, u32 len_arg);
+
+enum { PEER_KEY_LENGTH = 13, NO_MATCHING_PEER_SLOT = 4 };
 
 typedef struct {
-    u32 r0, r2, r3, r4, r5;
-} call_t3_compareBytes_result;
-/* register form: generated wrapper: t3_compareBytes has no typed C interface yet */
-static inline call_t3_compareBytes_result call_t3_compareBytes(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(t3_compareBytes);
-    return (call_t3_compareBytes_result){R0, R2, R3, R4, R5};
-}
+    u32 slot;
+    u32 compare_length; /* left by the last compare, or by the peer list scan if nothing was compared */
+    u32 compare_index;  /* likewise */
+} PeerSearchResult;
 
 /* Find the first peer slot whose record matches the key. Returns the slot index,
  * or 4 if no active slot matches. The low byte of key_index selects a 16-byte
  * record in unk_20098B0. Each slot is compared against it over 13 bytes. */
-u32 find_matching_peer_slot(u32 key_index) {
-    u32 record_base = A_unk_20098B0 + ((key_index & 0xFF) << 4);
-    u32 slot = 0;
+static PeerSearchResult find_matching_peer_slot(u32 key_index) {
+    u8 *key_record = &unk_20098B0[(key_index & 0xFF) << 4];
+    PeerSearchResult search;
+    u32 slot;
 
-    /* Refresh the active-peer list. Its register side effects are left for the callers. */
-    call_rfu_collectActivePeerSlots_814665C();
+    /* Refresh the active-peer list. */
+    search.compare_length = collect_active_peer_slots();
+    search.compare_index = A_dword_2010CC0;
 
-    while (slot < (u32)byte_2010288) {
-        u32 slot_key = call_sub_81466F4_rfu_findMatchingPeerSlot(slot);
-        /* compareBytes returns 0 in its low byte when the 13-byte records match. */
-        if ((u8)call_t3_compareBytes(record_base, slot_key, 13).r0 == 0) {
-            return slot;
+    for (slot = 0; slot < byte_2010288; slot++) {
+        u8 *slot_key = get_slot_field_address(slot);
+        CompareBytesResult compare = compare_bytes(key_record, slot_key, PEER_KEY_LENGTH);
+
+        search.compare_length = compare.len;
+        search.compare_index = compare.index;
+        /* the low byte of the result is 0 when the records match */
+        if ((u8)compare.result == 0) {
+            search.slot = slot;
+            return search;
         }
-        slot++;
     }
-    return 4;
+    search.slot = NO_MATCHING_PEER_SLOT;
+    return search;
 }
 
 Next rfu_findMatchingPeerSlot(void) {
-    R0 = find_matching_peer_slot(R0);
+    PeerSearchResult search = find_matching_peer_slot(R0);
+    R0 = search.slot;
+    R2 = search.compare_length;
+    R3 = search.compare_index;
     RETURN_TO_CALLER();
 }
 
@@ -6297,10 +6301,9 @@ Next mem_copyBytesU8Count_8146A48(void) {
 /* Zero an RFU (wireless adapter) slot buffer, then set its first byte to 1. */
 void clear_slot_buffer(u8 *slot_buffer) {
     const u32 zero = 0;
-    /* 12 bytes: the original's two saved registers plus the fill word */
-    bios_cpu_set(&zero, (u32)(uintptr_t)slot_buffer, SLOT_BUFFER_CLEAR_MODE);
+    bios_cpu_set(&zero, (uintptr_t)slot_buffer, SLOT_BUFFER_CLEAR_MODE);
 
-    ST8((u32)(uintptr_t)slot_buffer, 1);
+    slot_buffer[0] = 1; /* mark the buffer active */
 }
 
 /* rfu_clearSlotBuffer(r0 = slot buffer) */
@@ -7629,6 +7632,7 @@ enum {
     LINK_STATE_HALFWORDS = 6, /* the 12 bytes at byte_20101E0 */
     LINK_STATE_BYTES = 12,
     PLAYER_COUNT_MAX = 4,
+    FIRST_SLOT_FLAG = 2, /* slot 0's bit in byte_2010292; later slots use the bits above it */
     CONNECTION_UP = 1
 };
 
@@ -7639,7 +7643,7 @@ void refresh_link_slots(void) {
     bios_cpu_set(&zero, A_byte_20101E0, BIOS_FIXED_SOURCE | LINK_STATE_HALFWORDS);
 
     for (u32 slot = 0; slot < PLAYER_COUNT_MAX; slot++) {
-        bool slot_flagged = (byte_2010292 & (2u << slot)) != 0;
+        bool slot_flagged = (byte_2010292 & (FIRST_SLOT_FLAG << slot)) != 0;
         if (!slot_flagged || uniConnectionState != CONNECTION_UP) {
             continue;
         }
@@ -7829,15 +7833,7 @@ static inline void call_zeroFill_813D960(void) {
     zero_fill_keep_byte();
 }
 
-typedef struct {
-    u32 r4;
-} call_sub_81465FC_result;
-/* register form: generated wrapper: rfu_initRecord81465FC has no typed C interface yet */
-static inline call_sub_81465FC_result call_sub_81465FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_initRecord81465FC);
-    return (call_sub_81465FC_result){R4};
-}
+u32 fill_record(Rec_fill_record_record *record, u32 saved_r4);
 
 RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44);
 /* generated wrapper: rfu_initREQ calls its typed function rfu_init_request directly (C values, no guest registers) */
@@ -7845,50 +7841,63 @@ static inline void call_rfu_initREQ(u32 value40, u32 value44) {
     rfu_init_request(value40, value44);
 }
 
-/* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
-static inline void call_mem_fillZeroSharedStateBlock_8146CFC_rfu_initWirelessLinkState_8147350(void) {
-    GUEST_CALL(mem_fillZeroSharedStateBlock_8146CFC);
-}
+void zero_fill_shared_state_block(void);
+
+enum {
+    WIRELESS_LINK_STATE_VALUE = 4, /* stored in the eLink state block for this use */
+    LINK_BUFFER_HALFWORDS = 0x20,  /* length of the shared buffer to clear */
+    LINK_TIMER_CONTROL = 0x83,     /* timer enabled, 1024-cycle prescaler */
+    LINK_RECORD_INITIAL_VALUE = 1
+};
+
+/* The S200 link record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[5];
+    u8 unk_05;
+    u8 pad_06[2];
+    u16 unk_08;
+} LinkRecord;
 
 /* Reset the RFU wireless link state: clear the link flags and shadow bytes,
- * zero the shared buffer, initialise the RFU request block, and reset the
- * link timer and the S200 link record. */
-static void rfu_init_wireless_link_state(void) {
-    const u32 zero = 0;
-    call_eLinkState_ResetForNewUse_803DE88_rfu_initWirelessLinkState_8147350(4);
+ * zero the shared buffer, initialise the given record and the RFU request
+ * block, and reset the link timer and the S200 link record. */
+static void rfu_init_wireless_link_state(Rec_fill_record_record *record) {
+    const u16 zero = 0;
+    call_eLinkState_ResetForNewUse_803DE88_rfu_initWirelessLinkState_8147350(WIRELESS_LINK_STATE_VALUE);
 
     /* Clear the link-state flags and their shadow bytes. */
-    ST8(A_byte_2010280, 0);
-    ST8(A_byte_201033C, 0);
-    ST8(A_byte_201028C, 0);
-    ST8(A_byte_2010340, 0);
-    ST8(A_byte_2010328, 0);
-    ST8(A_rfuLinkStateChangeFlag, 0);
+    byte_2010280 = 0;
+    byte_201033C = 0;
+    byte_201028C = 0;
+    byte_2010340 = 0;
+    byte_2010328 = 0;
+    rfuLinkStateChangeFlag = 0;
 
     call_zeroFill_813D960();
 
-    bios_cpu_set(&zero, A_byte_2010290, 0x1000020);
+    bios_cpu_set(&zero, A_byte_2010290, BIOS_FIXED_SOURCE | LINK_BUFFER_HALFWORDS);
 
-    call_sub_81465FC(A_unk_2010350);
+    fill_record(record, 0);
 
     call_rfu_initREQ(A_rfu_dispatchLinkEvent + 1, A_rfu_armDataReceive_81475B8 + 1);
 
-    /* The original stores r4 here. r4 was zeroed before the CpuSet call and is 0 at this point. */
-    ST16(A_Timer2Counter_Reload, 0);
-    ST16(A_Timer2Control, 0x83);
+    /* Restart the link timer from zero. */
+    REG_TM2CNT_L = 0;
+    REG_TM2CNT_H = LINK_TIMER_CONTROL;
 
-    /* S200 link record: word_200BC58 (+8) = 1, byte_200BC55 (+5) = 1. */
-    ST16(A_eS200BC50 + 8, 1);
-    ST8(A_eS200BC50 + 5, 1);
+    LinkRecord *link_record = (LinkRecord *)&eS200BC50;
+    link_record->unk_08 = LINK_RECORD_INITIAL_VALUE;
+    link_record->unk_05 = LINK_RECORD_INITIAL_VALUE;
 
-    call_mem_fillZeroSharedStateBlock_8146CFC_rfu_initWirelessLinkState_8147350();
+    zero_fill_shared_state_block();
 }
 
-/* rfu_initWirelessLinkState_8147350: no arguments. The original pops its saved r4
- * back at the end, so the adapter restores the entry value of r4. */
+/* rfu_initWirelessLinkState_8147350: no arguments. The record it initialises is at a
+ * fixed label with no typed global, so the adapter supplies its address. The original
+ * pops its saved r4 back at the end, so the adapter restores the entry value of r4. */
 Next rfu_initWirelessLinkState_8147350(void) {
     u32 saved_r4 = R4;
-    rfu_init_wireless_link_state();
+    rfu_init_wireless_link_state(G(Rec_fill_record_record, A_unk_2010350));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -10750,12 +10759,6 @@ typedef struct {
     u32 r3, r4, r5, r6, r7, r8, r9, r11, r12;
 } LinkCarry;
 
-typedef struct {
-    u32 r0, r1, r2;
-    u32 nzValue; /* value whose N/Z match the final flags */
-    bool carry, overflow;
-} LinkTickResult;
-
 /* A value that yields the given Z and N flags. */
 static u32 link_nz_value_rfu_linkStateMachineTick_8148884(bool z, bool n) {
     if (z) {
@@ -10769,8 +10772,8 @@ static u32 link_nz_value_rfu_linkStateMachineTick_8148884(bool z, bool n) {
 /* register form: rfu_buildAndQueueSlotBlock_8148A80 can leave r3 untouched, and r3 is an output of this function, so
  * r3 must hold the ready flag's address when it is called; its wrapper takes no r3 argument. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
-                                              u32 r11, u32 r12) {
+LinkTickResult link_state_machine_tick(u32 returnAddress, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                       u32 r12) {
     /* the guest calls below take these registers from here */
     R4 = r4;
     R5 = r5;
@@ -15475,41 +15478,66 @@ Next rfu_getMasterSlave(void) {
 
 /* ── rfu_clearAllSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+enum {
+    RFU_SLOT_COUNT_rfu_clearAllSlot = 4,
+    RFU_SLOT_DATA_HALFWORDS = 0x34,
+    RFU_SLOT_LINK_HALFWORDS = 10,
+    RFU_FILL_FIXED_SOURCE = 0x1000000, /* CpuSet mode bit: fill from one source halfword */
+    RFU_SLOT_CLOSED = 0x10,
+    RFU_CLEARED_LINK_TYPE = 0x57
+};
+
+/* RFU link state, layout as this function uses it */
+typedef struct {
+    u8 pad_00[4];
+    u8 unk_04;
+    u8 unk_05;
+    u8 unk_06;
+    u8 pad_07[8];
+    u8 unk_0F;
+    u8 SlotStatus[RFU_SLOT_COUNT_rfu_clearAllSlot];
+} RfuClearLinkState;
+
+/* second RFU record, layout as this function uses it */
+typedef struct {
+    u8 pad_00[2];
+    u8 unk_02;
+} RfuClearStaticRecord;
+
 /* rfu_clearAllSlot: zero all four RFU wireless slot buffers, mark each slot
  * closed, reset the link-state control bytes, and restore the saved
- * interrupt master enable.  Always loops exactly 4 times (slots 0–3).
- * Returns the RFU base pointer, used as the r2 output. */
+ * interrupt master enable.
+ * Returns the RFU link state address. */
 u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
     const u32 zero = 0;
+    RfuSlotState **link_buffers = off_2010CA0;
     /* Save and disable interrupts for the duration of the clear */
-    u32 saved_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_InterruptMasterEnableRegister, 0);
+    u16 saved_ime = REG_IME;
+    REG_IME = 0;
 
-    for (u32 slot = 0; slot < 4; slot++) {
-        /* Zero the slot's received-data buffer (0x34 halfwords) */
-        u32 data_ptr = LD32(A_rfuConnectionSlots + slot * 4);
-        bios_cpu_set(&zero, data_ptr, 0x1000034);
+    for (u32 slot = 0; slot < RFU_SLOT_COUNT_rfu_clearAllSlot; slot++) {
+        /* Zero the slot's received-data buffer */
+        bios_cpu_set(&zero, (uintptr_t)rfuConnectionSlots[slot], RFU_FILL_FIXED_SOURCE | RFU_SLOT_DATA_HALFWORDS);
 
-        /* Zero the slot's link/destination buffer (10 halfwords) */
-        u32 link_ptr = LD32(A_off_2010CA0 + slot * 4);
-        bios_cpu_set(&zero, link_ptr, 0x100000A);
+        /* Zero the slot's link/destination buffer */
+        bios_cpu_set(&zero, (uintptr_t)link_buffers[slot], RFU_FILL_FIXED_SOURCE | RFU_SLOT_LINK_HALFWORDS);
 
-        /* Mark slot closed: status byte at RFU_base+0x10+slot ← 0x10 */
-        ST8(LD32(A_dword_2010CC0) + 0x10 + slot, 0x10);
+        /* Mark the slot closed */
+        ((RfuClearLinkState *)dword_2010CC0)->SlotStatus[slot] = RFU_SLOT_CLOSED;
     }
 
-    /* Reset RFU link-state control bytes */
-    u32 rfu_base = LD32(A_dword_2010CC0);
-    ST8(rfu_base + 0x04, 0);
-    ST8(rfu_base + 0x05, 0);
-    ST8(rfu_base + 0x06, 0);
-    ST8(rfu_base + 0x0F, 0x57); /* link type/status */
-    ST8(LD32(A_dword_2010CC4) + 0x02, 0);
+    /* Reset the RFU link-state control bytes */
+    RfuClearLinkState *link_state = (RfuClearLinkState *)dword_2010CC0;
+    link_state->unk_0F = RFU_CLEARED_LINK_TYPE;
+    ((RfuClearLinkState *)dword_2010CC0)->unk_04 = 0;
+    ((RfuClearLinkState *)dword_2010CC0)->unk_05 = 0;
+    ((RfuClearLinkState *)dword_2010CC0)->unk_06 = 0;
+    ((RfuClearStaticRecord *)dword_2010CC4)->unk_02 = 0;
 
     /* Restore the saved interrupt master enable */
-    ST16(A_InterruptMasterEnableRegister, saved_ime);
+    REG_IME = saved_ime;
 
-    return rfu_base;
+    return (uintptr_t)link_state;
 }
 
 Next rfu_clearAllSlot(void) {
@@ -25453,11 +25481,6 @@ Next sound_main_tickFadesAndStopBank_814F228(void) {
 
 /* Values the caller reads back: the pitch (or the flag byte when pitch is not dirty),
  * the flag byte, and the carry flag. */
-typedef struct {
-    u32 pitch_or_flags;
-    u32 flags;
-    u32 carry; /* 0 or 1; the adapter sets C from it with CMP(carry, 1) */
-} NoteUpdate;
 
 /* Pan from the pan fields, clamped to PAN_MIN..PAN_MAX. */
 static s32 note_pan(Rec_apply_pitch_and_volume_track *track, u8 mode) {
@@ -25493,7 +25516,7 @@ static s32 note_pitch(Rec_apply_pitch_and_volume_track *track, u8 mode) {
     return pitch;
 }
 
-static NoteUpdate apply_pitch_and_volume(Rec_apply_pitch_and_volume_track *track) {
+NoteUpdate apply_pitch_and_volume(Rec_apply_pitch_and_volume_track *track) {
     NoteUpdate out;
     u8 flags = track->unk_00;
     u8 mode = track->unk_18;

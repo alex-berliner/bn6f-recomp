@@ -4616,7 +4616,7 @@ static inline u32 call_is_screen_fade_active_sub_8127B08(int *fade_active_out) {
 }
 
 /* Switch to hiding mode while the screen fade is in progress. */
-static void set_fade_mode_if_active(SubMenu *menu) {
+void set_fade_mode_if_active(SubMenu *menu) {
     int fade_active;
     call_is_screen_fade_active_sub_8127B08(&fade_active);
     if (fade_active) {
@@ -4684,7 +4684,7 @@ static u32 call_sub_811F7F8(u32 a, u32 b, u32 c, u32 d) {
 }
 
 /* Process B/A/Start and the held-input helper for this submenu screen. */
-static void submenu_handle_input_8127B18(SubMenu *state) {
+void submenu_handle_input_8127B18(SubMenu *state) {
     if (is_button_pressed(JOYPAD_B)) {
         confirm_exit_and_fade_811FB64(8);
         return;
@@ -4774,7 +4774,7 @@ typedef struct {
 /* Finishes a cutscene step: swaps the entry's event flags, redraws the NPC rows and
  * background, then runs the follow-up script. Returns the submenu the script runner
  * leaves current, or the given one if the cutscene flag is not set. */
-static SubMenu *chatbox_complete_cutscene_step(SubMenu *chatbox, u32 entry_value6, u32 entry_value7) {
+SubMenu *chatbox_complete_cutscene_step(SubMenu *chatbox, u32 entry_value6, u32 entry_value7) {
     if (call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(CUTSCENE_EVENT_FLAG_MASK)) {
         return chatbox;
     }
@@ -4911,7 +4911,7 @@ static inline void call_sub_812848C(void) {
  * moves the cursor. Then the object's OAM entry is queued and the sprite
  * update runs. r2 is passed through to PlaySoundEffect. r4..r7 are the
  * registers menu_moveCursorUpDown_811FA22 receives. */
-static void submenu_frame(u32 r2, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r8) {
+void submenu_frame(u32 r2, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r8) {
     if (!call_IsButtonPressed_sub_8127BE4(JOYPAD_START | JOYPAD_B)) {
         /* B or Start: leave the submenu */
         r5->JumpOffset02 = 4;
@@ -7931,47 +7931,11 @@ Next subMenu_loadFirstEnemySpriteState_8128DF4(void) {
 }
 
 /* ── subMenu_updateListCursor_8128E2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12;
-    bool c, v;
-} call_menu_adjustCursorOrValue_811F7F8_result_sub_8128E2C;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result_sub_8128E2C
-call_menu_adjustCursorOrValue_811F7F8_sub_8128E2C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result_sub_8128E2C){
-        R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_renderChipSelectNames_result;
-/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
-static inline call_battle_renderChipSelectNames_result call_battle_renderChipSelectNames(u32 r0, u32 r1, SubMenu *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_renderChipSelectNames);
-    return (call_battle_renderChipSelectNames_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_queueBcdDigitTiles_result;
-/* register form: generated wrapper: queueBcdDigitTiles has no typed C interface yet */
-static inline call_queueBcdDigitTiles_result call_queueBcdDigitTiles(u32 r0, u32 r1, SubMenu *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(queueBcdDigitTiles);
-    return (call_queueBcdDigitTiles_result){R4, R5, R6, R7};
-}
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
+void render_chip_select_names(u16 *chip_ids, u32 gfx_buffer, Rec_render_chip_select_names_menu *menu);
+BcdTilesResult draw_bcd_digit_rows(u32 digit_tiles, u16 *entry_list, S20364C0 *menu);
+void draw_chatbox_window_if_pending(const Chatbox *chatbox, SubMenu *chatbox_addr);
+void queue_object_oam_entry(SubMenu *menu);
 
 void refresh_cell(u16 *text_table, SubMenu *menu);
 /* generated wrapper: subMenu_drawSelectedEntryText_81290A4 calls its typed function refresh_cell directly (C values, no guest registers) */
@@ -8016,42 +7980,19 @@ static inline void call_SetScreenFade_sub_8128E2C(u32 fadeIndex, u32 timer) {
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_chatbox_drawWindow_result_sub_8128E2C;
-/* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
-static inline call_chatbox_drawWindow_result_sub_8128E2C call_chatbox_drawWindow_sub_8128E2C(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_drawWindow);
-    return (call_chatbox_drawWindow_result_sub_8128E2C){R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sub_812907C_result_sub_8128E2C;
-/* register form: generated wrapper: sprite_queueFixedOamPieceAtObj_812907C has no typed C interface yet */
-static inline call_sub_812907C_result_sub_8128E2C call_sub_812907C_sub_8128E2C(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_queueFixedOamPieceAtObj_812907C);
-    return (call_sub_812907C_result_sub_8128E2C){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Chip-select cursor state, the struct at r5. Two u16 cursor axes, each
- * with the value from the previous frame stored beside it. */
-#define CS_CURSOR_B      0x24 /* u16: main cursor axis */
-#define CS_CURSOR_B_PREV 0x26 /* u16: CS_CURSOR_B as of last frame */
-#define CS_CURSOR_A      0x20 /* u16: second cursor axis */
-#define CS_CURSOR_A_PREV 0x22 /* u16: CS_CURSOR_A as of last frame */
-#define CS_STATE         0x02 /* u8: screen state */
-#define CS_STATE_CANCEL  8    /* state set when B cancels the screen */
-#define CS_NO_ENTRY      0xFFFF
+enum {
+    CS_VISIBLE_ROWS = 5, /* name rows shown in the chip list */
+    CS_LIST_MODE = 0,    /* cursor mode: no option bits set */
+    CS_CANCEL_FADE_TYPE = 0xC,
+    CS_CANCEL_FADE_STEP = 0x10,
+    CS_STATE_CANCEL = 8, /* state set when B cancels the screen */
+    CS_NO_ENTRY = 0xFFFF /* empty slot in the entry table */
+};
 
 /* Rebuild the display for the entry under the cursor. */
 static void chip_select_refresh_entry(SubMenu *menu) {
-    call_queueBcdDigitTiles(A_eTextScript201BA00, A_byte_201BDB8, menu);
-    call_sub_81290A4(G(u16, A_byte_201BDB8), menu);
+    draw_bcd_digit_rows(A_eTextScript201BA00, byte_201BDB8, (S20364C0 *)menu);
+    call_sub_81290A4(byte_201BDB8, menu);
 
     /* The entry table is a grid of u16 values indexed by both cursor axes. */
     u32 index = menu->CursorB + menu->CursorA;
@@ -8076,7 +8017,7 @@ static void chip_select_on_cursor_moved(SubMenu *menu) {
     }
 
     if (mainMoved) {
-        call_battle_renderChipSelectNames(A_byte_201BDB8, A_eDecompBuffer2013A00, menu);
+        render_chip_select_names(byte_201BDB8, A_eDecompBuffer2013A00, (Rec_render_chip_select_names_menu *)menu);
     }
     chip_select_refresh_entry(menu);
 }
@@ -8086,31 +8027,40 @@ static void chip_select_on_no_input(SubMenu *menu) {
     if (call_IsButtonPressed_sub_8128E2C(JOYPAD_B)) { /* B not pressed */
         return;
     }
-    call_SetScreenFade_sub_8128E2C(0xC, 0x10);
+    call_SetScreenFade_sub_8128E2C(CS_CANCEL_FADE_TYPE, CS_CANCEL_FADE_STEP);
     menu->JumpOffset02 = CS_STATE_CANCEL;
 }
 
-void chip_select_update_sub_8128E2C(SubMenu *menu) {
+/* One frame of the chip-select screen. Returns the index of the list's bottom visible row. */
+static u32 chip_select_step(SubMenu *menu) {
     /* Remember the cursor position from before this frame's input. */
     menu->CursorBPrev = menu->CursorB;
     menu->CursorAPrev = menu->CursorA;
 
     u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
-    u32 moved = call_menu_adjustCursorOrValue_811F7F8_sub_8128E2C(held, 5, 0, 0, (uintptr_t)menu).r0;
-    if (moved != 0) {
+    MenuCursorResult cursor = adjust_menu_cursor(held, CS_VISIBLE_ROWS, CS_LIST_MODE, 0, (u8 *)menu);
+    if (cursor.moved != 0) {
         chip_select_on_cursor_moved(menu);
     } else {
         chip_select_on_no_input(menu);
     }
 
-    call_chatbox_drawWindow_sub_8128E2C(menu);
-    call_sub_812907C_sub_8128E2C(menu); /* its flags are the last ones set on every path */
+    draw_chatbox_window_if_pending((const Chatbox *)menu, menu);
+    queue_object_oam_entry(menu);
+    return cursor.lastRow;
 }
 
-/* subMenu_updateListCursor_8128E2C: chip-select screen update. r5 = screen state.
- * Outputs come from the last callee, so the adapter writes no registers. */
+void chip_select_update_sub_8128E2C(SubMenu *menu) {
+    chip_select_step(menu);
+}
+
+/* subMenu_updateListCursor_8128E2C: chip-select screen update. */
 Next subMenu_updateListCursor_8128E2C(void) {
-    chip_select_update_sub_8128E2C(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R12 = CS_LIST_MODE; /* left by the cursor call; a name redraw may overwrite it */
+    u32 lastRow = chip_select_step(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R9 = lastRow;
     RETURN_TO_CALLER();
 }
 
@@ -8977,151 +8927,32 @@ Next scene_runFadePopTick_8129400(void) {
 }
 
 /* ── menu_yesNoPromptUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_IsScreenFadeActive_menu_yesNoPromptUpdate(void) {
-    u32 result = screen_fade_active_flag();
-    return (u32)result == (u32)1;
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r10;
-} call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
-static inline call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate
-call_menu_moveCursorLeftRight_811FA0C_menu_yesNoPromptUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                                                             u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
-    return (call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate){R0, R2, R3, R4, R5, R6, R7, R10};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r10;
-} call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate
-call_menu_moveCursorUpDown_811FA22_menu_yesNoPromptUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                                                          u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate){R0, R2, R3, R4, R5, R6, R7, R10};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool v;
-} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_yesNoPromptUpdate
-call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_yesNoPromptUpdate(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_yesNoPromptUpdate){
-        R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
-}
-
+CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index);
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
 u32 read_pressed_buttons(void);
-/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
-static inline bool call_IsButtonPressed_menu_yesNoPromptUpdate(u32 r0) {
-    u32 result = read_pressed_buttons();
-    return (r0 & result) == 0;
-}
-
-typedef struct {
-    u32 r2, r3, r4;
-    Rec_yesNo_handleButtons_menu *r5;
-    u32 r6, r7, r10;
-} call_PlaySoundEffect_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_menu_yesNoPromptUpdate call_PlaySoundEffect_menu_yesNoPromptUpdate(u32 r0,
-                                                                                                             u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_menu_yesNoPromptUpdate){R2, R3, R4, G(Rec_yesNo_handleButtons_menu, R5),
-                                                                R6, R7, R10};
-}
-
-typedef struct {
-    u32 r2, r3, r5;
-    bool v;
-} call_SetScreenFade_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_menu_yesNoPromptUpdate call_SetScreenFade_menu_yesNoPromptUpdate(u32 r0,
-                                                                                                         u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_menu_yesNoPromptUpdate){R2, R3, R5, OVERFLOW_FLAG()};
-}
-
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 void zero_fill_keep_byte(void);
-/* generated wrapper: zeroFill_813D960 calls its typed function zero_fill_keep_byte directly (C values, no guest registers) */
-static inline void call_zeroFill_813D960_menu_yesNoPromptUpdate(void) {
-    zero_fill_keep_byte();
-}
-
 void eStruct200BC30_store_jump_offset00(u8 offset);
-/* generated wrapper: eStruct200BC30_setJumpOffset00 calls its typed function eStruct200BC30_store_jump_offset00 directly (C values, no guest registers) */
-static inline void call_eStruct200BC30_setJumpOffset00(u32 offset) {
-    eStruct200BC30_store_jump_offset00((u8)offset);
-}
-
 void run_all_update_handlers(void);
-/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
-static inline void call_entity_runAllUpdateHandlers_80465BC_menu_yesNoPromptUpdate(void) {
-    run_all_update_handlers();
-}
+EStructLastValues update_estruct_sprites(void);
+void position_option_sprite(u8 *submenu, u32 index, u32 entry_r4, u32 entry_r6);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate
-call_battle_updateEStructSprites_80465F8_menu_yesNoPromptUpdate(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate){R2, R3, R4,  R5,  R6, R7,
-                                                                                    R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r5;
-} call_submenu_positionOptionSpriteByIndex_result;
-/* register form: generated wrapper: submenu_positionOptionSpriteByIndex has no typed C interface yet */
-static inline call_submenu_positionOptionSpriteByIndex_result call_submenu_positionOptionSpriteByIndex(u32 r0, u32 r4,
-                                                                                                       u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(submenu_positionOptionSpriteByIndex);
-    return (call_submenu_positionOptionSpriteByIndex_result){R5};
-}
-
-/* Yes/no prompt state block offsets (menu_yesNoPromptUpdate). */
-#define YESNO_PHASE       0x1  /* set to 8 when a yes/no choice closes the prompt */
-#define YESNO_STATE       0x2  /* 0x14 after confirm, 0x18 after cancel, 0 when closing yes/no */
-#define YESNO_FLAG        0x3  /* cleared when a yes/no choice closes the prompt */
-#define YESNO_CURSOR      0xD  /* selected option; 2 = list navigation mode */
-#define YESNO_CURSOR_COPY 0x21 /* copy of the selected option, restored when the index wraps to 0 */
+enum {
+    CURSOR_OPTION_COUNT = 2,       /* entries each cursor direction moves over */
+    CURSOR_OPTIONS_WRAP = 1,       /* option word given to the cursor movers */
+    LIST_CURSOR = 2,               /* selection that skips the left/right step */
+    PHASE_CLOSE_PROMPT = 8,        /* prompt phase after a yes/no choice */
+    STATE_CONFIRMED = 0x14,        /* prompt state after A on a list entry */
+    STATE_CANCELLED = 0x18,        /* prompt state after B */
+    JUMP_OFFSET_FIRST_CHOICE = 4,  /* jump offset when option 0 is confirmed */
+    JUMP_OFFSET_SECOND_CHOICE = 8, /* jump offset when option 1 is confirmed */
+    PROMPT_FADE_TYPE = 0xC,        /* screen fade that closes the prompt */
+    PROMPT_FADE_STEP = 0x10,
+    OPTION_SPRITE_CURSOR_FIELD = 0xD /* work area entry that places the option sprite */
+};
 
 /* Current joypad state: buttons pressed this frame. */
 static u32 yesNo_pressedButtons(void) {
@@ -9129,100 +8960,91 @@ static u32 yesNo_pressedButtons(void) {
 }
 
 /* A confirms the selection, B cancels. Either one closes the prompt with a fade. */
-static void yesNo_handleButtons(u32 r2) {
-    call_PlaySoundEffect_result_menu_yesNoPromptUpdate sound;
-    Rec_yesNo_handleButtons_menu *menu;
-    u32 cursor;
+static void yesNo_handleButtons(SubMenu *menu, u32 soundParam) {
     u32 jumpOffset;
 
-    if (!call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_A)) {
-        sound = call_PlaySoundEffect_menu_yesNoPromptUpdate(SOUND_MENU_SELECT, r2);
-        menu = sound.r5;
-        cursor = menu->unk_0D;
-        if (cursor <= 1) {
+    if (read_pressed_buttons() & JOYPAD_A) {
+        play_sound_effect(SOUND_MENU_SELECT, soundParam);
+        if (menu->YesNoCursor <= 1) {
             /* Yes/No: reset the state bytes and hand off to the jump offset. */
-            call_zeroFill_813D960_menu_yesNoPromptUpdate();
-            jumpOffset = (menu->unk_0D != 0) ? 8 : 4;
-            call_eStruct200BC30_setJumpOffset00(jumpOffset);
-            menu->unk_01 = 8;
-            menu->unk_02 = 0;
-            menu->unk_03 = 0;
+            zero_fill_keep_byte();
+            jumpOffset = (menu->YesNoCursor != 0) ? JUMP_OFFSET_SECOND_CHOICE : JUMP_OFFSET_FIRST_CHOICE;
+            eStruct200BC30_store_jump_offset00(jumpOffset);
+            menu->JumpOffset01 = PHASE_CLOSE_PROMPT;
+            menu->JumpOffset02 = 0;
+            menu->JumpOffset03 = 0;
         } else {
-            menu->unk_02 = 0x14;
+            menu->JumpOffset02 = STATE_CONFIRMED;
         }
-        call_SetScreenFade_menu_yesNoPromptUpdate(0xC, 0x10);
+        set_screen_fade(PROMPT_FADE_TYPE, PROMPT_FADE_STEP, soundParam, (uintptr_t)menu, 0);
         return;
     }
 
-    if (call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_B)) {
+    if (!(read_pressed_buttons() & JOYPAD_B)) {
         return;
     }
-    sound = call_PlaySoundEffect_menu_yesNoPromptUpdate(SOUND_EXIT_SUBMENU, r2);
-    menu = sound.r5;
-    menu->unk_02 = 0x18;
-    call_SetScreenFade_menu_yesNoPromptUpdate(0xC, 0x10);
+    play_sound_effect(SOUND_EXIT_SUBMENU, soundParam);
+    menu->JumpOffset02 = STATE_CANCELLED;
+    set_screen_fade(PROMPT_FADE_TYPE, PROMPT_FADE_STEP, soundParam, (uintptr_t)menu, 0);
 }
 
-/* Up/down list navigation. An unchanged selection falls through to the buttons. */
-static void yesNo_updownOrButtons(SubMenu *menu, u32 r6, u32 r7) {
-    u32 rowIndex;
-    call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate ud;
+/* Up/down list navigation. An unchanged selection falls through to the buttons.
+ * Returns the list row that was selected on entry. */
+static u32 yesNo_updownOrButtons(SubMenu *menu) {
+    u32 rowIndex = menu->YesNoCursor >> 1;
+    CursorMove move = move_cursor_up_down(yesNo_pressedButtons(), CURSOR_OPTION_COUNT, CURSOR_OPTIONS_WRAP, rowIndex);
     u32 index;
 
-    rowIndex = menu->YesNoCursor >> 1;
-    ud = call_menu_moveCursorUpDown_811FA22_menu_yesNoPromptUpdate(yesNo_pressedButtons(), 2, 1, rowIndex, rowIndex,
-                                                                   (uintptr_t)menu, r6, r7);
-    menu = G(SubMenu, ud.r5);
-
-    if (ud.r4 == ud.r0) {
-        yesNo_handleButtons(ud.r2);
-        return;
+    if (rowIndex == move.index) {
+        yesNo_handleButtons(menu, move.wrap_or_sound);
+        return rowIndex;
     }
 
-    index = ud.r0 << 1;
+    index = move.index << 1;
     menu->YesNoCursor = index;
     if (index == 0) {
         /* Index 0 restores the saved copy of the selection. */
         menu->YesNoCursor = menu->YesNoCursorCopy;
     }
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_yesNoPromptUpdate(dword_8129528[index], ud.r4,
-                                                                                (uintptr_t)menu);
+    run_chatbox_text_script(dword_8129528[index], rowIndex, (uintptr_t)menu);
+    return rowIndex;
 }
 
-/* One frame of the yes/no prompt. */
-static void yesNoPrompt_update(SubMenu *menu, u32 r6, u32 r7) {
+/* One frame of the yes/no prompt. The two sprite words are handed on to the option sprite
+ * placement; cursor handling replaces the first with the selection it started from. */
+static void yesNoPrompt_update(SubMenu *menu, u32 spriteWord, u32 spriteExtra) {
     bool moved = false;
-    u32 cursor;
-    call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate lr;
-    call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate sprites;
 
-    if (!call_IsScreenFadeActive_menu_yesNoPromptUpdate()) {
-        /* Cursor 2 is list mode, which skips the left/right step. */
-        if (menu->YesNoCursor != 2) {
-            cursor = menu->YesNoCursor;
-            lr = call_menu_moveCursorLeftRight_811FA0C_menu_yesNoPromptUpdate(yesNo_pressedButtons(), 2, 1, cursor,
-                                                                              cursor, (uintptr_t)menu, r6, r7);
-            menu = G(SubMenu, lr.r5);
-            r6 = lr.r6;
-            r7 = lr.r7;
-            if (lr.r4 != lr.r0) {
-                menu->YesNoCursor = lr.r0;
-                menu->YesNoCursorCopy = lr.r0;
+    if (screen_fade_active_flag() != 1) {
+        /* List mode skips the left/right step. */
+        if (menu->YesNoCursor != LIST_CURSOR) {
+            u32 cursor = menu->YesNoCursor;
+            CursorMove move =
+                move_cursor_left_right(yesNo_pressedButtons(), CURSOR_OPTION_COUNT, CURSOR_OPTIONS_WRAP, cursor);
+            spriteWord = cursor;
+            if (cursor != move.index) {
+                menu->YesNoCursor = move.index;
+                menu->YesNoCursorCopy = move.index;
                 moved = true;
             }
         }
         if (!moved) {
-            yesNo_updownOrButtons(menu, r6, r7);
+            spriteWord = yesNo_updownOrButtons(menu);
         }
     }
 
-    call_entity_runAllUpdateHandlers_80465BC_menu_yesNoPromptUpdate();
-    sprites = call_battle_updateEStructSprites_80465F8_menu_yesNoPromptUpdate();
-    call_submenu_positionOptionSpriteByIndex(0xD, sprites.r4, sprites.r5, sprites.r6);
+    run_all_update_handlers();
+    update_estruct_sprites();
+    position_option_sprite((u8 *)menu, OPTION_SPRITE_CURSOR_FIELD, spriteWord, spriteExtra);
 }
 
 Next menu_yesNoPromptUpdate(void) {
-    yesNoPrompt_update(G(SubMenu, R5), R6, R7);
+    u32 object = R5, saved8 = R8, saved9 = R9, saved12 = R12;
+    yesNoPrompt_update(G(SubMenu, object), R4, R6);
+    R5 = object;
+    R8 = saved8;
+    R9 = saved9;
+    R12 = saved12;
     RETURN_TO_CALLER();
 }
 
@@ -10440,7 +10262,7 @@ static inline call_sprite_setEntityAnimation_result_sub_8129948 call_sprite_setE
  * step reports a nonzero r1, refresh the object too. When the resulting state
  * is 3, mark the object with 4 and switch its sprite to animation 3.
  * Returns the state the original leaves in r4. */
-static u32 chip_anim_step(SubMenu *obj) {
+u32 chip_anim_step(SubMenu *obj) {
     call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948 frames;
     call_sub_812B218_result_sub_8129948 refresh;
     call_sprite_setEntityAnimation_result_sub_8129948 anim;
@@ -10500,11 +10322,8 @@ static inline call_sub_812B3CC_result call_sub_812B3CC(u32 r4, u32 r5) {
  * Returns r4, r5, r6 as left by the function (r6 = loop offset on
  * early exit; 0xC if it went through the second loop and chatbox_runScriptByObjMsgId_812B3CC
  * is called – matching the original register state). */
-typedef struct {
-    u32 r4, r5, r6;
-} TableWalkResult;
 
-static TableWalkResult walk_pointer_table(SubMenu *obj) {
+TableWalkResult walk_pointer_table(SubMenu *obj) {
     const u32 table = A_unk_20251A0;
     const u32 mask = 0x80000000;
 
@@ -10545,56 +10364,11 @@ Next battleObject_releaseChipSlotsIfReady_812996C(void) {
 }
 
 /* ── battleObject_handleSubMenuInput_81299B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 new_index, sound_arg, work_c, previous_index, object, work_a, work_b, toolkit;
-} call_menu_moveCursorUpDown_811FA22_result_sub_81299B0;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result_sub_81299B0 call_menu_moveCursorUpDown_811FA22_sub_81299B0(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result_sub_81299B0){R0, R2, R3, R4, R5, R6, R7, R10};
-}
-
-typedef struct {
-    u32 cursor_index, object, work_a;
-} call_sub_812B3CC_result_sub_81299B0;
-/* register form: generated wrapper: chatbox_runScriptByObjMsgId_812B3CC has no typed C interface yet */
-static inline call_sub_812B3CC_result_sub_81299B0 call_sub_812B3CC_sub_81299B0(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScriptByObjMsgId_812B3CC);
-    return (call_sub_812B3CC_result_sub_81299B0){R4, R5, R6};
-}
-
 u32 read_pressed_buttons(void);
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
 static inline bool call_IsButtonPressed_sub_81299B0(u32 r0) {
     u32 result = read_pressed_buttons();
     return (r0 & result) == 0;
-}
-
-typedef struct {
-    u32 sound_arg, work_c, cursor_index;
-    BattleObject *object;
-    u32 work_a, work_b, toolkit;
-    bool c, v;
-} call_PlaySoundEffect_result_sub_81299B0;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_81299B0 call_PlaySoundEffect_sub_81299B0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_81299B0){R2, R3,  R4,           G(BattleObject, R5), R6,
-                                                     R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -10604,86 +10378,74 @@ static inline bool call_TestEventFlagFromImmediate_sub_81299B0(u32 high, u32 low
     return (result.value & result.mask) == 0;
 }
 
-typedef struct {
-    u32 result, work_d, sound_arg, work_c, cursor_index, object, work_a, work_b;
-    bool z, n, c, v;
-} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result
-call_chatbox_runScript_803FD9C_on_eTextScript201BA20(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 cursor_index, object, work_a;
-} call_sub_812B414_result_sub_81299B0;
-/* register form: generated wrapper: battle_selectTarget_812B414 has no typed C interface yet */
-static inline call_sub_812B414_result_sub_81299B0 call_sub_812B414_sub_81299B0(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_selectTarget_812B414);
-    return (call_sub_812B414_result_sub_81299B0){R4, R5, R6};
-}
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+void run_chatbox_script_from_object(u32 caller_value, SubMenu *object);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+void battle_selectTarget(SubMenu *menu, u32 script_value, u32 menu_addr);
 
 #define JOYPAD_A_sub_81299B0 1
 #define JOYPAD_B_sub_81299B0 2
 #define EVENT_F2             0xF2
 
+enum {
+    SUBMENU_ITEM_COUNT = 3,
+    UNFLAGGED_ITEM_SCRIPT = 5,      /* script for item 1 while event F2 is clear */
+    SUBMENU_STATE_BACKED_OUT = 0x0C /* sub-menu state entered with B */
+};
+
+/* A sub-menu byte that the header struct leaves as padding; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[28];
+    u8 unk_1C;
+} SubMenuBackOutRecord;
+
 /* Handle one frame of input in the battle object's three-item sub-menu:
  * Up/Down moves the cursor, A confirms the item, B backs out.
- * The cursor (message id) is kept in PanelX and the sub-menu state in ListIndex.
- * Returns the cursor value the handler leaves behind for its caller. */
-static u32 menu_cursor_handler(BattleObject *object_addr, u32 work_a, u32 work_b) {
+ * Returns the cursor position from before this frame's input, which the handler leaves behind for its caller. */
+u32 menu_cursor_handler(SubMenu *menu) {
     u32 pressed_keys = eToolkit.JoypadPtr->Pressed;
-    u32 cursor_index = object_addr->PanelX;
+    u32 cursor_index = menu->RowIndex;
 
-    call_menu_moveCursorUpDown_811FA22_result_sub_81299B0 moved = call_menu_moveCursorUpDown_811FA22_sub_81299B0(
-        pressed_keys, 3, 1, cursor_index, cursor_index, (uintptr_t)object_addr, work_a, work_b);
+    CursorMove moved = move_cursor_up_down(pressed_keys, SUBMENU_ITEM_COUNT, 1, cursor_index);
 
-    if (moved.previous_index != moved.new_index) {
+    if (cursor_index != moved.index) {
         /* Cursor moved: store the new item and show its text. */
-        G(BattleObject, moved.object)->PanelX = moved.new_index;
-        return call_sub_812B3CC_sub_81299B0(moved.previous_index, moved.object).cursor_index;
+        menu->RowIndex = moved.index;
+        run_chatbox_script_from_object(cursor_index, menu);
+        return cursor_index;
     }
 
     /* A confirms the highlighted item. */
     if (!call_IsButtonPressed_sub_81299B0(JOYPAD_A_sub_81299B0)) {
-        call_PlaySoundEffect_result_sub_81299B0 sound =
-            call_PlaySoundEffect_sub_81299B0(SOUND_MENU_SELECT, moved.sound_arg);
+        play_sound_effect(SOUND_MENU_SELECT, moved.wrap_or_sound);
 
         /* Item 1 has its own chatbox script while TestEventFlag reports Z for event F2. */
-        if (sound.object->PanelX == 1 && call_TestEventFlagFromImmediate_sub_81299B0(0, EVENT_F2)) {
-            return call_chatbox_runScript_803FD9C_on_eTextScript201BA20(5, sound.cursor_index,
-                                                                        (u32)(uintptr_t)sound.object)
-                .cursor_index;
+        if (menu->RowIndex == 1 && call_TestEventFlagFromImmediate_sub_81299B0(0, EVENT_F2)) {
+            run_chatbox_text_script(UNFLAGGED_ITEM_SCRIPT, cursor_index, (uintptr_t)menu);
+            return cursor_index;
         }
 
-        return call_sub_812B414_sub_81299B0(sound.cursor_index, (u32)(uintptr_t)sound.object).cursor_index;
+        battle_selectTarget(menu, cursor_index, (uintptr_t)menu);
+        return cursor_index;
     }
 
     if (call_IsButtonPressed_sub_81299B0(JOYPAD_B_sub_81299B0)) {
-        return moved.previous_index;
+        return cursor_index;
     }
 
-    /* B backs out: switch to sub-menu state 0x0C and reset its bytes. */
-    call_PlaySoundEffect_result_sub_81299B0 sound =
-        call_PlaySoundEffect_sub_81299B0(SOUND_EXIT_SUBMENU, moved.sound_arg);
-    BattleObject *obj = sound.object;
-    obj->ListIndex = 0x0C;
-    obj->ContactPanelOffsetX = 0;
-    obj->MoveToFuturePanelStepTimer = 0;
-    obj->PanelShiftCounter |= 1;
-    return sound.cursor_index;
+    /* B backs out: switch to the backed-out sub-menu state and reset its bytes. */
+    play_sound_effect(SOUND_EXIT_SUBMENU, moved.wrap_or_sound);
+    menu->JumpOffset03 = SUBMENU_STATE_BACKED_OUT;
+    ((SubMenuBackOutRecord *)menu)->unk_1C = 0;
+    menu->NextIndex = 0;
+    menu->MenuFlags |= 1;
+    return cursor_index;
 }
 
 /* battleObject_handleSubMenuInput_81299B0(r5 r6 r7 r10) -> r4 r5 r6 r10 */
 Next battleObject_handleSubMenuInput_81299B0(void) {
-    R4 = menu_cursor_handler(G(BattleObject, R5), R6, R7);
+    R4 = menu_cursor_handler(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10693,7 +10455,7 @@ void finish_chip_anim_and_reset_state(SubMenu *battleObject);
 
 /* Forwards the battle object to the pose reset after its chip animation.
  * The reset leaves the object unchanged, so the same object is returned. */
-static u32 forward_reset_pose_after_chip_anim(SubMenu *battleObject) {
+u32 forward_reset_pose_after_chip_anim(SubMenu *battleObject) {
     finish_chip_anim_and_reset_state(battleObject);
     return (uintptr_t)battleObject;
 }
@@ -10763,7 +10525,7 @@ enum {
 /* Step the chip-dealing animation during the battle fade-in. When it
  * finishes, move the menu to its next state and start the screen fade.
  * Returns the animation step. */
-static u32 deal_chips_on_fade_in(SubMenu *menu) {
+u32 deal_chips_on_fade_in(SubMenu *menu) {
     u32 anim_arg = menu->AnimArg;
     call_battleObject_advanceChipAnimFrames_812B318_result_battle_dealChipsOnFadeIn anim =
         call_battleObject_advanceChipAnimFrames_812B318_battle_dealChipsOnFadeIn(anim_arg, (uintptr_t)menu);
@@ -10806,14 +10568,10 @@ static inline call_chatbox_runTableScriptFromObj_812B3FC_result call_chatbox_run
 #define OBJECT_SLOTS_SIZE 0xC
 #define SLOT_FLAG         0x80000000u
 
-typedef struct {
-    u32 r4, r6;
-} WaitResult;
-
 /* Cutscene/textbox step: wait until none of the three objects is still busy (byte +7),
  * then clear the flag bit on their slots and start the chatbox script.
  * `overflow` is the V flag on entry, which survives if the first object is busy. */
-static WaitResult wait_objects_done_then_chatbox(SubMenu *state, u32 overflow) {
+WaitResult wait_objects_done_then_chatbox(SubMenu *state, u32 overflow) {
     WaitResult out;
     u32 offset;
 
@@ -11066,7 +10824,7 @@ static inline bool call_IsButtonPressed(u32 r0) {
  * B cancels. Nothing happens while a screen fade is running.
  * cursor_row_out receives the row the cursor was on at the start of the frame;
  * it is left alone during a fade, and the scripts run from here may change it. */
-static void battle_submenu_tick_input(u32 *cursor_row_out, SubMenu *submenu) {
+void battle_submenu_tick_input(u32 *cursor_row_out, SubMenu *submenu) {
     if (call_IsScreenFadeActive_sub_8129B34()) {
         return;
     }
@@ -18107,130 +17865,65 @@ Next link_dispatchSubStateHandler_812BC14(void) {
 }
 
 /* ── submenu_chipLibraryMergeNewFlags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_SetEventFlagFromImmediate_result_submenu_chipLibraryMergeNewFlags;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_submenu_chipLibraryMergeNewFlags
-call_SetEventFlagFromImmediate_submenu_chipLibraryMergeNewFlags(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_submenu_chipLibraryMergeNewFlags){R3};
-}
-
-typedef struct {
-    u32 r3;
-} call_CopyByEightWords_result;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result){R3};
-}
-
-typedef struct {
-    u32 r0, r2;
-} call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){R0, R2};
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n;
-} call_TestEventFlag_result_submenu_chipLibraryMergeNewFlags;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_submenu_chipLibraryMergeNewFlags
-call_TestEventFlag_submenu_chipLibraryMergeNewFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_submenu_chipLibraryMergeNewFlags){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r1, r3;
-} call_ClearEventFlag_result;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag_submenu_chipLibraryMergeNewFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result){R1, R3};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_encryption_80070bc_result;
-/* register form: generated wrapper: encryption_80070bc has no typed C interface yet */
-static inline call_encryption_80070bc_result call_encryption_80070bc(void) {
-    GUEST_CALL(encryption_80070bc);
-    return (call_encryption_80070bc_result){R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_803F798_result_submenu_chipLibraryMergeNewFlags;
-/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
-static inline call_sub_803F798_result_submenu_chipLibraryMergeNewFlags
-call_sub_803F798_submenu_chipLibraryMergeNewFlags(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
-                                                  u32 r9, u32 r11, u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
-    return (call_sub_803F798_result_submenu_chipLibraryMergeNewFlags){
-        R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* submenu_chipLibraryMergeNewFlags: 0812BC38-0812BD34 THUMB, bn6f asm33.s:18719. Merges the "newly
- * seen" chip flags into the library's flag block, then marks the menu state. Tail-calls enterLoc803F7A2WithR4Zero_803F798
- * when a chip was found. */
+ * seen" chip flags into the library's flag block, then marks the menu state. Ends by calling
+ * start_at_first_index when a chip was found. */
 
-/* Result the adapter applies. r4..r7 are restored to their saved values, as the original's pop does. */
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_clear(u32 flag);
+void encrypt_flagged_bytes(void);
+void start_at_first_index(void);
+
+enum {
+    MENU_PARAM_SKIP_MERGE = 0xF,
+    MENU_PARAM_NO_NEW_CHIP = 0x11,
+    MENU_PARAM_NEW_CHIP = 0x12,
+    SUBSTATE_AFTER_MERGE = 8,
+    AFTER_MERGE_FRAMES = 0x96,
+    REGISTERED_CHIP_FLAGS = 0x2220, /* first event flag of the library's "registered" block */
+    CHIP_FLAG_COUNT = 0x200,
+    CHIP_FLAG_BLOCK_BYTES = 0x40, /* one bit per chip */
+    CHIP_IN_LIBRARY = 0x40        /* bit of the chip record's flags: the chip has a library entry */
+};
+
+/* Chip data record, layout as this function uses it. */
 typedef struct {
-    u32 r4, r5, r6, r7;
-} ChipLibraryMergeResult;
+    u8 pad_00[9];
+    u8 Flags;
+} ChipLibraryView;
 
-/* Address of the bit for an event flag: EventFlagsPtr + (flag >> 3). */
-static u32 event_flag_bits(u32 flag) {
-    return (u32)(uintptr_t)eToolkit.EventFlagsPtr + (flag >> 3);
+/* The byte of the event flag array that holds a flag's bit. */
+static u8 *event_flag_bits(u32 flag) {
+    return eToolkit.EventFlagsPtr + (flag >> 3);
 }
 
-/* TestEventFlag leaves Z clear when the flag is set. */
 static bool event_flag_is_set(u32 flag) {
-    return !call_TestEventFlag_submenu_chipLibraryMergeNewFlags(flag).z;
+    EventFlagByte tested = story_flag_test(flag);
+    return (tested.value & tested.mask) != 0;
 }
 
-/* True if some chip 0..0x1FF has ChipData[9] bit 6 set, EVENT_2020 set,
- * and both EVENT_1E20 and 0x2220 clear. */
+static bool chip_has_library_entry(u32 chip_id) {
+    const ChipLibraryView *chip = (const ChipLibraryView *)chip_data_ptr_getChip8021DA8(chip_id).addr;
+    return (chip->Flags & CHIP_IN_LIBRARY) != 0;
+}
+
+/* True if some library chip has its EVENT_2020 flag set and both its EVENT_1E20 and
+ * registered flags clear. */
 static bool find_new_chip(void) {
-    for (u32 chipIdx = 0; chipIdx < 0x200; chipIdx++) {
-        u32 chip = call_getChip8021DA8(chipIdx).r0;
-        if ((LD8(chip + 9) & 0x40) == 0) {
+    for (u32 chip_id = 0; chip_id < CHIP_FLAG_COUNT; chip_id++) {
+        if (!chip_has_library_entry(chip_id)) {
             continue;
         }
-        if (!event_flag_is_set(EVENT_2020 + chipIdx)) {
+        if (!event_flag_is_set(EVENT_2020 + chip_id)) {
             continue;
         }
-        if (event_flag_is_set(EVENT_1E20 + chipIdx)) {
+        if (event_flag_is_set(EVENT_1E20 + chip_id)) {
             continue;
         }
-        if (event_flag_is_set(0x2220 + chipIdx)) {
+        if (event_flag_is_set(REGISTERED_CHIP_FLAGS + chip_id)) {
             continue;
         }
         return true;
@@ -18238,72 +17931,58 @@ static bool find_new_chip(void) {
     return false;
 }
 
-/* Clears EVENT_2020 for every chip 0..0x1FF that lacks the ChipData[9] bit 6. */
-static void clear_unmarked_chip_flags(void) {
-    for (u32 chipIdx = 0; chipIdx < 0x200; chipIdx++) {
-        u32 chip = call_getChip8021DA8(chipIdx).r0;
-        if ((LD8(chip + 9) & 0x40) == 0) {
-            call_ClearEventFlag_submenu_chipLibraryMergeNewFlags(EVENT_2020 + chipIdx);
+/* Clears EVENT_2020 for every chip without a library entry. */
+static void clear_unlisted_chip_flags(void) {
+    for (u32 chip_id = 0; chip_id < CHIP_FLAG_COUNT; chip_id++) {
+        if (!chip_has_library_entry(chip_id)) {
+            story_flag_clear(EVENT_2020 + chip_id);
         }
     }
 }
 
-static ChipLibraryMergeResult merge_new_flags(SubMenu *entry, u32 savedR4, u32 savedR6, u32 savedR7, u32 r8, u32 r9,
-                                              u32 r11, u32 r12) {
-    ChipLibraryMergeResult out;
-    out.r4 = savedR4;
-    out.r5 = (uintptr_t)entry;
-    out.r6 = savedR6;
-    out.r7 = savedR7;
-
-    /* Already finished: mark the entry and return. */
-    if (entry->TextParam == 0xF) {
-        entry->SubStateOffset = 8;
-        entry->PieceXOrCount = 0x96;
-        return out;
+static void merge_new_flags(SubMenu *menu) {
+    /* Nothing to merge: go straight to the next step. */
+    if (menu->TextParam == MENU_PARAM_SKIP_MERGE) {
+        menu->SubStateOffset = SUBSTATE_AFTER_MERGE;
+        menu->PieceXOrCount = AFTER_MERGE_FRAMES;
+        return;
     }
 
-    /* OR the EVENT_2020 block (0x40 bytes) into the 0x2220 block. */
-    u32 srcBits = event_flag_bits(EVENT_2020);
-    u32 dstBits = event_flag_bits(0x2220);
-    for (u32 off = 0; off < 0x40; off += 4) {
-        ST32(dstBits + off, LD32(dstBits + off) | LD32(srcBits + off));
+    /* OR the EVENT_2020 block into the registered block. */
+    const u32 *new_words = (const u32 *)event_flag_bits(EVENT_2020);
+    u32 *registered_words = (u32 *)event_flag_bits(REGISTERED_CHIP_FLAGS);
+    for (u32 word = 0; word < CHIP_FLAG_BLOCK_BYTES / sizeof(u32); word++) {
+        registered_words[word] |= new_words[word];
     }
 
-    /* Set EVENT_2020, then copy the merged block to the library buffer. */
-    call_SetEventFlagFromImmediate_submenu_chipLibraryMergeNewFlags(0x20, 0x20);
-    call_CopyByEightWords(A_unk_2033C00, event_flag_bits(EVENT_2020), 0x40);
+    /* Set EVENT_2020, then copy the saved block at unk_2033C00 over the EVENT_2020 block. */
+    EventFlagByte set_flag = story_flag_set_from_immediate(EVENT_2020 >> 8, EVENT_2020 & 0xFF);
+    copy_by_eight_words_CopyByEightWords(A_unk_2033C00, (uintptr_t)event_flag_bits(EVENT_2020), CHIP_FLAG_BLOCK_BYTES,
+                                         set_flag.address);
 
-    /* State 0x12 if a new chip was found, else 0x11 (the scan ran to the end). */
-    u32 state = find_new_chip() ? 0x12 : 0x11;
+    u8 result = find_new_chip() ? MENU_PARAM_NEW_CHIP : MENU_PARAM_NO_NEW_CHIP;
 
-    entry->SubStateOffset = 8;
-    entry->TextParam = state;
-    entry->PieceXOrCount = 0x96;
+    menu->SubStateOffset = SUBSTATE_AFTER_MERGE;
+    menu->TextParam = result;
+    menu->PieceXOrCount = AFTER_MERGE_FRAMES;
 
-    clear_unmarked_chip_flags();
+    clear_unlisted_chip_flags();
 
-    /* The callee leaves r5 as it finds it, so later accesses use its r5. */
-    call_encryption_80070bc_result enc = call_encryption_80070bc();
-    u32 after = LD8(enc.r5 + 0x10);
+    encrypt_flagged_bytes();
 
-    if (after == 0x11) {
-        return out;
+    if (menu->TextParam != MENU_PARAM_NO_NEW_CHIP) {
+        start_at_first_index();
     }
-
-    /* Tail call. */
-    call_sub_803F798_submenu_chipLibraryMergeNewFlags(enc.r1, enc.r2, enc.r3, enc.r4, enc.r5, enc.r6, enc.r7, r8, r9,
-                                                      r11, r12);
-    return out;
 }
 
 /* submenu_chipLibraryMergeNewFlags: inputs r5 r8 r9 r10 r11 r12 lr; r10 is always A_eToolkit. */
 Next submenu_chipLibraryMergeNewFlags(void) {
-    ChipLibraryMergeResult m = merge_new_flags(G(SubMenu, R5), R4, R6, R7, R8, R9, R11, R12);
-    R4 = m.r4;
-    R5 = m.r5;
-    R6 = m.r6;
-    R7 = m.r7;
+    u32 saved_r4 = R4, saved_menu = R5, saved_r6 = R6, saved_r7 = R7;
+    merge_new_flags(G(SubMenu, R5));
+    R4 = saved_r4;
+    R5 = saved_menu;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

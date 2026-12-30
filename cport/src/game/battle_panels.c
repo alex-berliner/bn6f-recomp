@@ -189,7 +189,8 @@ static bool panel_on_field(u32 column, u32 row) {
     return R0 != 0;
 }
 
-static void update_panels(void) {
+/* register form: battle_erasePanelRow still takes its arguments in registers */
+void update_panels(void) {
     advance_panel_animations();
 
     u32 panel = A_ePanelData;

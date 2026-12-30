@@ -35,33 +35,43 @@ Next scene_resetAllStateAndReturnZero_8088CA0(void) {
 }
 
 /* ── dispatch_8089140 ── */
-/* register form: the routine is called through its code address (mov lr, pc; bx r0), which no
- * typed call expresses. The routine may change r4-r7, so they are saved here and restored
- * before returning, as the original's pop does. */
-static u32 call_guest_routine(u32 target, u32 selector) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = target;
-    R1 = selector;
-    GUEST_CALL_ADDR(target);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return R0;
+/* prototypes of the state handlers */
+MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source, u32 loader_value);
+u32 update_camera_scroll(u32 soundArg, u32 state);
+TargetPlayerPetEffectResult target_player_and_play_pet_effect(void);
+
+/* Byte offsets into the handler table, as held in the state byte. */
+enum { STATE_OPEN_MENU = 0, STATE_SCROLL_CAMERA = 4, STATE_TARGET_PLAYER = 8 };
+
+/* Run the handler selected by the state byte at the start of the cutscene state.
+ * Returns the handler's status. */
+static u32 dispatch_by_state(CutsceneState *cutscene, u32 state_address, u32 sound_arg, u32 loader_value) {
+    /* the state byte lies in the struct's leading gap */
+    u32 selector = *(u8 *)cutscene;
+    u32 status = 0;
+
+    switch (selector) {
+    case STATE_OPEN_MENU:
+        setup_pet_effect_menu(cutscene, selector, loader_value);
+        status = 1; /* this handler always reports 1 */
+        break;
+    case STATE_SCROLL_CAMERA:
+        status = update_camera_scroll(sound_arg, state_address);
+        break;
+    case STATE_TARGET_PLAYER:
+        status = target_player_and_play_pet_effect().status;
+        break;
+    default: /* past the end of the table: out of domain */
+        break;
+    }
+    return status;
 }
 
-/* Read the routine index byte at state_ptr, look up its routine in the table
- * at off_8089154 (byte offset, unscaled as in the original), and call it.
- * Returns the routine's r0. */
-static u32 dispatch_by_state(u8 *state_ptr) {
-    u32 selector = *state_ptr;
-    u32 target = off_8089154[selector / sizeof(*off_8089154)];
-    return call_guest_routine(target, selector);
-}
-
-/* dispatch_8089140: r5 = state pointer, returns the routine's r0 with nz set from it */
+/* dispatch_8089140: r5 = state pointer, returns the handler's status in r0 with nz set from it */
 Next dispatch_8089140(void) {
-    R0 = dispatch_by_state(G(u8, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = dispatch_by_state(G(CutsceneState, R5), R5, R2, R3);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -83,7 +93,7 @@ enum {
  * Runs the camera and PET effect setup for the menu, loads the selected
  * entry's graphics, and advances the state byte at the start of the block.
  * Returns what the graphics load left behind. */
-static MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source, u32 loader_value) {
+MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source, u32 loader_value) {
     Camera *camera = set_camera_shake_and_source(CAMERA_NO_SHAKE, position_source);
 
     /* The PET effect takes the camera's address as its sound argument. */
@@ -182,7 +192,7 @@ enum {
  * stack, whose guest address is passed to sub_80303FC. Also, the callees can
  * leave r1-r4 and r7 as they got them, and those values are visible afterwards,
  * so they are set here as the original has them at each call. */
-static u32 update_camera_scroll(u32 soundArg, u32 state) {
+u32 update_camera_scroll(u32 soundArg, u32 state) {
     u32 savedR4 = R4;
     u32 savedR5 = R5;
     u32 savedR7 = R7;
@@ -265,16 +275,9 @@ Next camera_scrollWithDpadUntilLPress_808917C(void) {
 u32 camera_follow_player(void);
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 
-typedef struct {
-    u32 status;
-    u32 camera_value;
-    bool carry;
-    bool overflow;
-} TargetPlayerPetEffectResult;
-
 /* Make the overworld camera follow the player, then queue PET effect 1, handing it
  * the value the camera call produced. The state handler's status is always 0. */
-static TargetPlayerPetEffectResult target_player_and_play_pet_effect(void) {
+TargetPlayerPetEffectResult target_player_and_play_pet_effect(void) {
     u32 camera_value = camera_follow_player();
     PetEffectFlags flags = do_pet_effect(1, camera_value);
     return (TargetPlayerPetEffectResult){0, camera_value, flags.carry, flags.overflow};

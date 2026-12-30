@@ -439,11 +439,6 @@ static inline call_object_exitAttackState_result_sub_810C544 call_object_exitAtt
 #define PANEL_PARAM_USE_OWN_PANEL_MASK 0x0F880080u
 
 typedef struct {
-    bool write_r1; /* true: the original leaves r1 = dx on this path */
-    u32 r1;
-} AttackStepResult;
-
-typedef struct {
     u32 panel_x; /* r0 returned by the panel-choice callback */
     u32 panel_y; /* r1 returned by the panel-choice callback */
     u32 r6;      /* r6 the callback left; the exit path passes it on */
@@ -459,10 +454,11 @@ static PanelChoice_sub_810C544 call_panel_choose_callback(u32 target_object, u32
 }
 
 /* Object cannot move, or no panel was chosen: clear HasMoved and leave the attack state. */
-static AttackStepResult end_attack_state(u32 obj, u32 r6_value, AIAttackVars *vars) {
+static AttackStepResult_battle_startSlideToChosenPanel_810C544 end_attack_state(u32 obj, u32 r6_value,
+                                                                                AIAttackVars *vars) {
     vars->AttackSucceeded = 0;
     call_object_exitAttackState_sub_810C544(obj, r6_value, (uintptr_t)vars);
-    return (AttackStepResult){false, 0};
+    return (AttackStepResult_battle_startSlideToChosenPanel_810C544){false, 0};
 }
 
 /* Mark the panel the object will move onto, then reserve it. */
@@ -472,8 +468,9 @@ static void reserve_future_panel(BattleObject *obj, u32 panel_x, u32 panel_y) {
     call_object_reservePanel_sub_810C544(panel_x, panel_y, (uintptr_t)obj);
 }
 
-static AttackStepResult attack_choose_and_reserve_panel(u32 sound_arg, BattleObject *obj, u32 entry_r6,
-                                                        AIAttackVars *vars) {
+AttackStepResult_battle_startSlideToChosenPanel_810C544 attack_choose_and_reserve_panel(u32 sound_arg,
+                                                                                        BattleObject *obj, u32 entry_r6,
+                                                                                        AIAttackVars *vars) {
     u32 current_r6 = entry_r6; /* r6 as the callees leave it */
 
     if (call_object_canMove_sub_810C544((uintptr_t)obj).z) {
@@ -531,14 +528,15 @@ static AttackStepResult attack_choose_and_reserve_panel(u32 sound_arg, BattleObj
     u32 speed_quotient = (u32)bios_divide(0x28u << 16, scratch).quotient;
     obj->XVelocity = speed_quotient * dx;
     obj->CurAnim = CUR_ANIM_DESPAWN;
-    return (AttackStepResult){true, dx};
+    return (AttackStepResult_battle_startSlideToChosenPanel_810C544){true, dx};
 }
 
 /* battle_startSlideToChosenPanel_810C544(r2 = sound arg, r5 = object, r6 = entry r6, r7 = attack vars) */
 Next battle_startSlideToChosenPanel_810C544(void) {
     /* The original pushes and pops r4, r6 and r7, so undo any changes the callees made. */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    AttackStepResult step = attack_choose_and_reserve_panel(R2, G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    AttackStepResult_battle_startSlideToChosenPanel_810C544 step =
+        attack_choose_and_reserve_panel(R2, G(BattleObject, R5), R6, G(AIAttackVars, R7));
     /* Only the attack path sets r1 = dx; elsewhere keep the r1 the last callee left. */
     u32 take_dx = 0u - (u32)step.write_r1;
     R1 = (step.r1 & take_dx) | (R1 & ~take_dx);
@@ -572,19 +570,13 @@ enum {
 
 /* The two values a step hands back to its callers. An all-ones keep mask (with a
  * value of 0) leaves what the step's calls left there; 0 replaces it with the value. */
-typedef struct {
-    u32 timing_keep_mask;
-    u32 timing_value; /* charge cycle count */
-    u32 data_keep_mask;
-    u32 data_value;        /* collision data address, or AI data address after the attack ends */
-    ExitAttackResult exit; /* what ending the attack returned; all zero while the move goes on */
-} SlideStepResult;
 
 /* One frame of a panel-to-panel move: slide the object, count the step timer
  * down, and when it runs out, settle the object on its target panel and end
  * the attack state. */
-static SlideStepResult advance_attack_step(BattleObject *obj, AIAttackVars *attack, CollisionPanelsResult *panels) {
-    SlideStepResult result = {0};
+SlideStepResult_sub_810C604 advance_attack_step_sub_810C604(BattleObject *obj, AIAttackVars *attack,
+                                                            CollisionPanelsResult *panels) {
+    SlideStepResult_sub_810C604 result = {0};
     CollisionData *collision_data = obj->CollisionDataPtr;
     u32 step_timer;
     u32 charge_cycles;
@@ -654,7 +646,8 @@ Next sub_810C604(void) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
     u32 return_addr = LR;
     u32 caller_r4 = R4;
-    SlideStepResult result = advance_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), &panels);
+    SlideStepResult_sub_810C604 result =
+        advance_attack_step_sub_810C604(G(BattleObject, R5), G(AIAttackVars, R7), &panels);
     R1 = (R1 & ~panels.done_mask) | panels.delta_y,
     R1 = (R1 & result.timing_keep_mask) | result.timing_value | result.exit.ai_or_collision_data,
     R3 = (R3 & result.data_keep_mask) | result.data_value;
@@ -681,7 +674,7 @@ enum {
  * Updates its collision region, moves it by its X velocity and counts down the step timer.
  * When the timer equals the charge cycle count, it updates the object's panels,
  * plays a sound and reverses the X velocity. */
-static u32 step_sliding_object(BattleObject *object, Rec_step_sliding_object_attackVars *attackVars) {
+u32 step_sliding_object(BattleObject *object, Rec_step_sliding_object_attackVars *attackVars) {
     u32 result;
     CollisionData *collisionData = object->CollisionDataPtr;
 
@@ -1299,7 +1292,7 @@ static ExitAttackResult start_attack(BattleObject *object, AIAttackVars *attackV
 }
 
 /* If the object cannot move, the attack is over: exit the attack state. Otherwise start the attack. */
-static ExitAttackResult run_attack_or_exit(BattleObject *object, AIAttackVars *attackVars) {
+ExitAttackResult run_attack_or_exit(BattleObject *object, AIAttackVars *attackVars) {
     if (!object_can_move(object)) {
         return exit_attack_state_object_exitAttackState(object);
     }
@@ -1351,7 +1344,7 @@ static PanelChoice call_panel_choose(u32 target_object, u32 callback) {
  * its next step; otherwise the object's animation stops and the timer is reset
  * for a retry. The object's busy flag is cleared on every path.
  * Returns the value left in r1 (always the flag mask). */
-static u32 step_target_panel_choose(BattleObject *object, Rec_step_target_panel_choose_attack_vars *attack_vars) {
+u32 step_target_panel_choose(BattleObject *object, Rec_step_target_panel_choose_attack_vars *attack_vars) {
     u32 timer = (u32)attack_vars->StepTimer - 1;
     attack_vars->StepTimer = timer;
 
@@ -1447,7 +1440,7 @@ enum {
  * Returns the visibility bit while counting down, else what the last callee left.
  * step_address receives the effect height or the collision data address on the paths that
  * produce one, and is otherwise left as it is. */
-static u32 ai_attack_step(BattleObject *obj, Rec_ai_attack_step_vars *vars, u32 *step_address) {
+u32 ai_attack_step_sub_810CA8E(BattleObject *obj, Rec_ai_attack_step_vars *vars, u32 *step_address) {
     /* Shortly before the timer runs out: show the effect on the targeted panel */
     if (vars->StepTimer == AI_ATTACK_STEP_TIMER_BRIEF_PAUSE) {
         call_object_getCoordinatesForPanels_result_sub_810CA8E coords =
@@ -1497,7 +1490,7 @@ static u32 ai_attack_step(BattleObject *obj, Rec_ai_attack_step_vars *vars, u32 
 Next sub_810CA8E(void) {
     u32 saved_r4 = R4; /* the original pushes and pops r4 */
     u32 object = R5;   /* spawning the effect can change r5 */
-    R1 = ai_attack_step(G(BattleObject, object), G(Rec_ai_attack_step_vars, R7), &R3);
+    R1 = ai_attack_step_sub_810CA8E(G(BattleObject, object), G(Rec_ai_attack_step_vars, R7), &R3);
     R4 = saved_r4;
     R5 = object;
     RETURN_TO_CALLER();
@@ -1506,7 +1499,8 @@ Next sub_810CA8E(void) {
 /* ── battle_tickStepTimerSetHitElement10_810CB14 ── */
 /* Counts down the attack's step timer. When it reaches zero, sets the hit
  * element to 0x10. Does nothing once the timer has already run out. */
-static void tick_attack_step_timer(Rec_tick_attack_step_timer_attackVars *attackVars) {
+void tick_attack_step_timer_battle_tickStepTimerSetHitElement10_810CB14(
+    Rec_tick_attack_step_timer_attackVars *attackVars) {
     /* The original's cmp #0xA / bne has no effect: both paths reach the same
      * decrement, so it is omitted. The timer is read as a 32-bit value, so
      * decrementing from 0 wraps to a nonzero value and does not reset the element. */
@@ -1520,7 +1514,7 @@ static void tick_attack_step_timer(Rec_tick_attack_step_timer_attackVars *attack
 
 /* battle_tickStepTimerSetHitElement10_810CB14(r7 = attack vars) */
 Next battle_tickStepTimerSetHitElement10_810CB14(void) {
-    tick_attack_step_timer(G(Rec_tick_attack_step_timer_attackVars, R7));
+    tick_attack_step_timer_battle_tickStepTimerSetHitElement10_810CB14(G(Rec_tick_attack_step_timer_attackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -1550,7 +1544,7 @@ enum {
     NEXT_TIMER_HIGH_TIER_EXTRA = 4
 };
 
-static u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *attackVars, u32 soundParam) {
+u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *attackVars, u32 soundParam) {
     u32 timer;
     u32 difficulty;
     struct sprite_frame_params_sprite_getFrameParameters frame;
@@ -1678,10 +1672,6 @@ typedef struct {
 } PanelCoords;
 
 /* The guest r1 and r3 values the original leaves at a return point. */
-typedef struct {
-    u32 r1;
-    u32 r3;
-} LeftoverRegs;
 
 /* Calls the guest routine at fn_addr with r0 = target_object; returns its r0 and r1. */
 static PanelCoords call_scratch_routine(
@@ -1728,8 +1718,7 @@ static void spawn_effect_at_object(u32 object) {
 
 /* One step of the attack's panel movement. regs holds r1/r3 on entry and is
  * returned unchanged on the paths where the original does not touch them. */
-static LeftoverRegs run_attack_panel_step(BattleObject *object, Rec_object_on_target_panel_vars *vars,
-                                          LeftoverRegs regs) {
+LeftoverRegs run_attack_panel_step(BattleObject *object, Rec_object_on_target_panel_vars *vars, LeftoverRegs regs) {
     /* On step 3, pick the target panel first. */
     if (vars->StepTimer == AI_ATTACK_STEP_TIMER_BRIEF_PAUSE) {
         regs = pick_target_panel(object, vars);
@@ -1800,7 +1789,7 @@ static void aiAttack_finish(BattleObject *battleObj, AIAttackVars *attackVars) {
 /* Runs one step of the attack. Returns passedValue unchanged on the early exits,
  * and AI_FRAME_FLAG_BIT once the frame flag has been tested. soundParam is the
  * second argument of the cue sound, unless the region spawn replaces it. */
-static u32 aiAttack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 passedValue, u32 soundParam) {
+u32 aiAttack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 passedValue, u32 soundParam) {
     /* Not started yet: a low attack variant skips the attack entirely. */
     if (attackVars->AttackElement == 0) {
         if (attackVars->AttackVariant <= 1) {
@@ -1917,11 +1906,6 @@ static inline u32 call_object_exitAttackState_sub_810CC54(BattleObject *battle_o
     return exit_attack_state_object_exitAttackState(battle_object).ai_or_collision_data;
 }
 
-typedef struct {
-    u32 r1;
-    u32 r5;
-} PanelMoveStepResult;
-
 /* True while the object's destination panel differs from the panel it stands on. */
 static bool heading_to_other_panel(BattleObject *obj) {
     return obj->FuturePanelX != obj->PanelX || obj->FuturePanelY != obj->PanelY;
@@ -1930,7 +1914,7 @@ static bool heading_to_other_panel(BattleObject *obj) {
 /* Attack step for a panel move. Three steps before landing, a marker is spawned at the destination
  * panel. When the step timer runs out, the object moves onto the destination panel, updates its
  * reservations and collision, and exits the attack state. */
-static PanelMoveStepResult attack_step_move_to_future_panel(BattleObject *obj, AIAttackVars *attack, u32 r1) {
+PanelMoveStepResult attack_step_move_to_future_panel(BattleObject *obj, AIAttackVars *attack, u32 r1) {
     PanelMoveStepResult out = {r1, (uintptr_t)obj};
     u16 timer = attack->StepTimer;
 
@@ -2016,7 +2000,7 @@ enum {
  * the release effect at its panel. Then it hides the object and counts the step timer down.
  * When the timer runs out, it releases the panel reservation, sets the collision region,
  * and starts the next attack phase. */
-static u32 release_panel_and_effect(BattleObject *object, Rec_release_panel_and_effect_attack_vars *attack_vars) {
+u32 release_panel_and_effect(BattleObject *object, Rec_release_panel_and_effect_attack_vars *attack_vars) {
     /* Spawn the release effect above the object's current panel. */
     if (attack_vars->StepTimer == RELEASE_EFFECT_TIMER) {
         PanelPos_object_getCoordinatesForPanels pos = panel_to_screen_coords(object->PanelX, object->PanelY);
@@ -2595,12 +2579,6 @@ enum {
     CHIP_USE_FRAMES_MIN = 0x12C  /* frame counter value that chip needs */
 };
 
-typedef struct {
-    u32 result;   /* 1 if the chip was set up against the target panel, else 0 */
-    u32 detail;   /* the limit that refused the chip, else what the lookup left */
-    u32 has_chip; /* the lookup's selected-chip indicator */
-} TargetPanelAttackSetup;
-
 /* AI attack step: stage the selected chip as the object's attack if its condition holds. */
 TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, u32 attack_vars) {
     ChipSelection_battle_getSelectedChipForUse_800ED90 selection;
@@ -2886,10 +2864,6 @@ typedef struct {
 } panel_choice;
 
 /* Result registers of this routine: the adapter writes r1 and r3 from these. */
-typedef struct {
-    u32 r1;
-    u32 r3;
-} attack_result;
 
 /* register form: calls the AI panel-choice callback through its code address.
  * r0 = target object, r1 = callback address, r2/r3 = alliance parameter words.
@@ -2913,7 +2887,8 @@ static attack_result end_attack_attempt(u32 battleObject, u32 extraArg, AIAttack
 
 /* Tries to start an attack for this battle object. Ends the attempt if the object cannot
  * move or if the AI picks no panel. Otherwise reserves the chosen panel and starts the attack. */
-static attack_result try_start_attack(BattleObject *battleObject, u32 extraArg, AIAttackVars *aiVars) {
+attack_result try_start_attack_battle_attackChooseAndReservePanel_810D280(BattleObject *battleObject, u32 extraArg,
+                                                                          AIAttackVars *aiVars) {
     if (call_object_canMove_sub_810D280((uintptr_t)battleObject).z) {
         return end_attack_attempt((uintptr_t)battleObject, extraArg, aiVars);
     }
@@ -2951,9 +2926,10 @@ static attack_result try_start_attack(BattleObject *battleObject, u32 extraArg, 
     return (attack_result){flags.r1, reserve.r3};
 }
 
-/* battle_attackChooseAndReservePanel_810D280: thin adapter over try_start_attack. */
+/* battle_attackChooseAndReservePanel_810D280: thin adapter over try_start_attack_battle_attackChooseAndReservePanel_810D280. */
 Next battle_attackChooseAndReservePanel_810D280(void) {
-    attack_result result = try_start_attack(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    attack_result result =
+        try_start_attack_battle_attackChooseAndReservePanel_810D280(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     R1 = result.r1;
     R3 = result.r3;
     RETURN_TO_CALLER();
@@ -2989,8 +2965,8 @@ static void spawn_future_panel_effect(BattleObject *obj, u32 *effectXOrCollision
 /* Count down the attack's step timer. When it reaches zero, commit the object's
  * future panel and start its next animation.
  * The two output words are left alone unless an effect is spawned or the move is committed. */
-static void update_attack_step(BattleObject *obj, Rec_update_attack_step_attack_vars *attack_vars,
-                               u32 *effectXOrCollision, u32 *effectZ) {
+void update_attack_step(BattleObject *obj, Rec_update_attack_step_attack_vars *attack_vars, u32 *effectXOrCollision,
+                        u32 *effectZ) {
     if (attack_vars->StepTimer == AI_ATTACK_STEP_TIMER_BRIEF_PAUSE) {
         spawn_future_panel_effect(obj, effectXOrCollision, effectZ);
     }
@@ -3051,8 +3027,8 @@ enum {
  * At the intro wait step it sets the object's counter time. When the timer reaches 0 it
  * switches the object to animation 4, reloads the timer from AttackDuration, and resets the
  * charge cycles, scratch var and hit element. */
-static u32 update_attack_step_timer(BattleObject *battery_object, AIAttackVars *attack_vars, u32 actor_type_or_mask,
-                                    u32 collision_address) {
+u32 update_attack_step_timer_object_updateAttackStepTimer(BattleObject *battery_object, AIAttackVars *attack_vars,
+                                                          u32 actor_type_or_mask, u32 collision_address) {
     u32 result = actor_type_or_mask;
 
     if (attack_vars->StepTimer == AI_ATTACK_STEP_TIMER_INTRO_WAIT) {
@@ -3075,7 +3051,8 @@ static u32 update_attack_step_timer(BattleObject *battery_object, AIAttackVars *
 }
 
 Next object_updateAttackStepTimer(void) {
-    u32 result = update_attack_step_timer(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
+    u32 result =
+        update_attack_step_timer_object_updateAttackStepTimer(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
     R1 = result;
     RETURN_TO_CALLER();
 }
@@ -3109,7 +3086,7 @@ static u32 run_difficulty_handler(u32 handler, u32 table) {
 /* register form: the callees leave stack addresses in output registers (r3), so they
  * must run at the original's stack depth (push {lr}); and PlaySoundEffect leaves r1,
  * an output of this function, holding the sound table address loaded before the call. */
-static void update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *battle_object) {
+void update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *battle_object) {
     SP -= 4;
     ST32(SP, LR);
 
@@ -3341,15 +3318,11 @@ Next battle_aiCallSub810D516AtTimer19_810D44E(void) {
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 /* The two values the caller gets back from ticking the attack step timer. */
-typedef struct {
-    u32 exit_value; /* left by ending the attack (the AI data pointer or a flag-clearing leftover) */
-    u32 ai_data;    /* the AI data pointer, when ending the attack provides it */
-} AttackTimerExitOutputs;
 
 /* Count down the attack step timer in the AI attack vars. When it reaches zero,
  * end the current attack state. While the timer runs, both values stay as passed in. */
-static AttackTimerExitOutputs tick_attack_step_timer_sub_810D466(BattleObject *battle_object, AIAttackVars *attack_vars,
-                                                                 AttackTimerExitOutputs outputs) {
+AttackTimerExitOutputs tick_attack_step_timer_sub_810D466(BattleObject *battle_object, AIAttackVars *attack_vars,
+                                                          AttackTimerExitOutputs outputs) {
     if (--attack_vars->StepTimer == 0) {
         ExitAttackResult exited = exit_attack_state_object_exitAttackState(battle_object);
         outputs.exit_value = exited.ai_or_collision_data;

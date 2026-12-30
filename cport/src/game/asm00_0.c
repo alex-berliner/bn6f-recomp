@@ -2077,15 +2077,15 @@ Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
 #define GAME_TIME_FRAMES_MAX 0x14988F0
 
 typedef struct {
-    u32 frames; /* the new, capped frame count */
-    u32 state;  /* address of the S2001c04 struct holding the counter */
+    u32 frames;      /* the new, capped frame count */
+    S2001c04 *state; /* the struct holding the counter */
     bool carry;
     bool overflow;
 } GameTimeResult;
 
 /* Shared tail (loc_8000E20): write the play-time frame count. */
-static void store_game_time_frames(u32 state, u32 frames) {
-    ST32(state + oS2001c04_GameTimeFrames, frames);
+static void store_game_time_frames(S2001c04 *state, u32 frames) {
+    state->GameTimeFrames = frames;
 }
 
 /* Advance the play-time counter by one frame, stopping at the maximum. */
@@ -2094,8 +2094,8 @@ static GameTimeResult cap_increment_game_time_frames(void) {
     u32 cap = GAME_TIME_FRAMES_MAX;
     u32 next;
 
-    result.state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    next = LD32(result.state + oS2001c04_GameTimeFrames) + 1;
+    result.state = eToolkit.S2001c04_Ptr;
+    next = result.state->GameTimeFrames + 1;
 
     if ((s32)next > (s32)cap) {
         result.frames = cap;
@@ -2117,7 +2117,7 @@ Next CapIncrementGameTimeFrames(void) {
     GameTimeResult r = cap_increment_game_time_frames();
     R0 = r.frames;
     R1 = GAME_TIME_FRAMES_MAX;
-    R3 = r.state;
+    R3 = (u32)(uintptr_t)r.state;
     cpu.c = r.carry;
     cpu.v = r.overflow;
     RETURN_TO_CALLER();
@@ -2125,7 +2125,7 @@ Next CapIncrementGameTimeFrames(void) {
 
 /* loc_8000E20(r0 = frames, r3 = state struct): store only; flags and registers are unchanged. */
 Next loc_8000E20(void) {
-    store_game_time_frames(R3, R0);
+    store_game_time_frames(G(S2001c04, R3), R0);
     RETURN_TO_CALLER();
 }
 
@@ -3172,12 +3172,15 @@ Next getPointInCircle(void) {
 /* ── battle_calcTargetApproach ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
+enum {
+    Z_COORD = 2 /* index of Z in a run of X, Y, Z coordinate words */
+};
+
 /* No horizontal travel: if the target height is below the current one, return
  * the time taken to cover the height difference with zero initial Z velocity.
  * Otherwise return zero frames, with `speed` as the velocity. */
-static void calc_vertical_approach(Rec_calc_target_approach_position *position, u32 targetZ, u32 speed, u32 accel,
-                                   TargetApproach *result) {
-    u32 height = targetZ - position->unk_08;
+static void calc_vertical_approach(const u32 *coords, u32 targetZ, u32 speed, u32 accel, TargetApproach *result) {
+    u32 height = targetZ - coords[Z_COORD];
 
     if ((s32)height >= 0) {
         result->zVelocity = speed;
@@ -3185,7 +3188,7 @@ static void calc_vertical_approach(Rec_calc_target_approach_position *position, 
         return;
     }
 
-    u32 timeSquared = (u32)bios_divide(height, accel >> 8).quotient;
+    u32 timeSquared = bios_divide(height, accel >> 8).quotient;
     u32 time = bios_square_root(timeSquared);
     u32 roundUp = (time & 0xFF) != 0 ? 1 : 0;
 
@@ -3202,7 +3205,7 @@ TargetApproach calc_target_approach(Rec_calc_target_approach_position *position,
     result.currentY = currentY;
 
     if (speed == 0) {
-        calc_vertical_approach(position, targetZ, speed, accel, &result);
+        calc_vertical_approach(&position->unk_00, targetZ, speed, accel, &result);
         return result;
     }
 
@@ -3225,15 +3228,15 @@ TargetApproach calc_target_approach(Rec_calc_target_approach_position *position,
     result.speed = halfSpeed;
 
     if (frames == 0) {
-        /* the original passes the pointer already advanced past X and Y */
-        calc_vertical_approach(G(Rec_calc_target_approach_position, (u32)(uintptr_t)position + 8), targetZ, halfSpeed,
-                               accel, &result);
+        /* the original passes the position already advanced past X and Y, so
+         * the height is read relative to the Z word rather than to X */
+        calc_vertical_approach(&position->unk_08, targetZ, halfSpeed, accel, &result);
         return result;
     }
 
     /* initial Z velocity that lands on the target height after `frames` */
     u32 height = targetZ - position->unk_08;
-    u32 climbVelocity = (u32)bios_divide(height, frames).quotient;
+    u32 climbVelocity = bios_divide(height, frames).quotient;
     u32 accelCompensation = ((0 - accel) * frames) >> 1;
 
     result.zVelocity = climbVelocity + accelCompensation;
@@ -6056,10 +6059,7 @@ static inline void call_zero_fill_byte(u8 *addr, u32 size) {
     zero_fill_bytes_ZeroFillByByte(addr, size);
 }
 
-/* register form: calls copy_8002668 outside this file, which has no typed C interface yet */
-static void copy_8002668_(void) {
-    GUEST_CALL(copy_8002668);
-}
+void copy_chatbox_blocks(void);
 
 InitStructsResult init_ow_player_object_struct(void);
 /* generated wrapper: InitializeOWPlayerObjectStruct calls its typed function init_ow_player_object_struct directly (C values, no guest registers) */
@@ -6085,28 +6085,34 @@ static inline void call_sprite_reset_obj_vars(void) {
     reset_sprite_obj_vars();
 }
 
-/* Typed core: reset overworld state on a new scene load.
- *   - Zeros OAM (0x07000000, 0x400 bytes) and sound RAM (0x06010000, 0x8000 bytes).
- *   - Runs copy_8002668 (loader/main copy hook).
+enum {
+    OAM_ADDR = 0x07000000, /* sprite attribute memory */
+    OAM_BYTES = 0x400,
+    SPRITE_TILE_VRAM_ADDR = 0x06010000, /* sprite tile graphics in VRAM */
+    SPRITE_TILE_VRAM_BYTES = 0x8000,
+    UNK_200F388_BYTES = 7
+};
+
+/* Reset overworld state on a new scene load.
+ *   - Zeros OAM and the sprite tile VRAM.
+ *   - Copies the two fixed ROM blocks of copy_8002668 into RAM.
  *   - Initializes player, NPC, and map object structs.
  *   - Resets sprite variables.
- *   - Clears the 7-byte unk_200F388 RAM buffer. */
+ *   - Clears the small unk_200F388 RAM buffer. */
 void copy_800260C_impl(void) {
-    call_zero_fill_eight_words(0x07000000u, 0x400u);
-    call_zero_fill_eight_words(0x06010000u, 0x8000u);
+    call_zero_fill_eight_words(OAM_ADDR, OAM_BYTES);
+    call_zero_fill_eight_words(SPRITE_TILE_VRAM_ADDR, SPRITE_TILE_VRAM_BYTES);
 
-    copy_8002668_();
+    copy_chatbox_blocks();
     call_init_ow_player_obj();
     call_init_ow_npc_objs();
     call_init_ow_map_objs();
     call_sprite_reset_obj_vars();
 
-    call_zero_fill_byte(unk_200F388, 7u);
+    call_zero_fill_byte(unk_200F388, UNK_200F388_BYTES);
 }
 
-/* Thin adapter: inputs r2/r3/r4/r7 are untouched by the typed function, so they pass through
- * automatically. The original function's only output (besides preserved inputs) is the
- * side effects above; no registers or flags need to be set. */
+/* Thin adapter: the function takes no arguments and produces only memory side effects. */
 Next resetOverworldScene_800260C(void) {
     copy_800260C_impl();
     RETURN_TO_CALLER();
@@ -6159,7 +6165,7 @@ void copy_chatbox_tiles(void) {
 }
 
 /* Copy both blocks. */
-static void copy_chatbox_blocks(void) {
+void copy_chatbox_blocks(void) {
     copy_chatbox_scratch();
     copy_chatbox_tiles();
 }

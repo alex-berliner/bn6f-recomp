@@ -2706,17 +2706,14 @@ Next owPlayer_isJumptableIndex09At0x10_0809DF28(void) {
 }
 
 /* ── owMapObject_checkPlayerFacingFreeze_809DF36 ── */
-/* Shared body: read the facing-freeze byte of the struct at `entry` (loc_809DF3A entry point). */
+/* Shared body: return the facing-freeze byte at `entry`, along with the entry itself. */
 FacingFreezeResult check_facing_freeze_at(u8 *entry) {
-    FacingFreezeResult result;
-    result.r7 = entry;
-    result.r0 = *entry;
-    return result;
+    return (FacingFreezeResult){*entry, entry};
 }
 
-/* Head: point at the player's eStruct200ace0, then run the shared body. */
+/* Read the player's facing-freeze byte: the first byte of eStruct200ace0. */
 FacingFreezeResult check_player_facing_freeze(void) {
-    return check_facing_freeze_at(G(u8, A_eStruct200ace0));
+    return check_facing_freeze_at((u8 *)&eStruct200ace0);
 }
 
 /* Entry at 0x0809DF36: returns to the caller through lr. */

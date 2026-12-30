@@ -1742,7 +1742,7 @@ static u32 call_camera_handler(u32 camera, u32 handler, u32 offset) {
     return R5;
 }
 
-static void camera_update(void) {
+void camera_update(void) {
     Camera *camera = eToolkit.CameraPtr;
 
     /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
@@ -1845,95 +1845,78 @@ Next camera_updateDerivedOffsets_803007C(void) {
 
 /* ── battle_clampCameraToBounds_80300AC ── */
 /* battle_clampCameraToBounds_80300AC: keep the battle camera's X, Y and Z scroll inside the stage
- * bounds. C is bit 15 of the unshifted difference, and V is the signed overflow of that subtraction. */
+ * bounds. */
 
-static void set_carry_overflow_operands(CameraClampResult *out, bool carry, bool overflow) {
-    if (carry && !overflow) {
-        out->flags_cmp_a = 0;
-        out->flags_cmp_b = 0;
-    } else if (!carry && !overflow) {
-        out->flags_cmp_a = 0;
-        out->flags_cmp_b = 1;
-    } else if (carry && overflow) {
-        out->flags_cmp_a = 0x80000000u;
-        out->flags_cmp_b = 1;
-    } else {
-        out->flags_cmp_a = 0x7FFFFFFFu;
-        out->flags_cmp_b = 0xFFFFFFFFu;
-    }
-}
+typedef struct {
+    u32 scrollX;    /* integer part of the clamped X */
+    u32 depth;      /* clamped Z, 16.16 */
+    u32 cameraYInt; /* integer part of (clamped Y - clamped Z) */
+} CameraBoundsResult;
 
-CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *camera) {
-    CameraClampResult out;
+static CameraBoundsResult clamp_camera_position(Camera *camera) {
+    CameraBoundsResult result;
 
-    /* Horizontal: clamp nextX to [MinX16, MaxScrollX], then store the integer part. */
-    s32 scrollX = camera->nextX_3c;
+    /* Horizontal: clamp the next X to [MinX16_16, MaxScrollX], then store its integer part. */
+    s32 x = camera->nextX_3c;
     s32 minX = camera->MinX16_16;
-    if (scrollX < minX) {
-        scrollX = minX;
+    if (x < minX) {
+        x = minX;
     }
     s32 maxX = camera->MaxScrollX;
-    if (scrollX > maxX) {
-        scrollX = maxX;
+    if (x > maxX) {
+        x = maxX;
     }
-    camera->nextX_3c = scrollX;
-    out.r1 = scrollX >> 16;
-    camera->ScrollX = out.r1;
+    camera->nextX_3c = x;
+    result.scrollX = x >> 16;
+    camera->ScrollX = result.scrollX;
 
-    /* Vertical: clamp nextY against bounds that depend on nextZ. */
+    /* Vertical: clamp the next Y against bounds that move with the next Z. */
     u32 nextZ = camera->nextZ_44;
-    u32 nextY = camera->nextY_40;
+    u32 y = camera->nextY_40;
     u32 lowY = camera->MinY + nextZ;
-    if ((s32)nextY < (s32)lowY) {
-        nextY = lowY;
+    if ((s32)y < (s32)lowY) {
+        y = lowY;
     }
     u32 highY = camera->CameraMinZ + nextZ;
-    if ((s32)nextY > (s32)highY) {
-        nextY = highY;
+    if ((s32)y > (s32)highY) {
+        y = highY;
     }
-    camera->nextY_40 = nextY;
-    u32 clampedY = nextY;
+    camera->nextY_40 = y;
 
-    /* Depth: clamp nextZ against bounds that depend on the clamped Y, recording both bounds. */
+    /* Depth: clamp the next Z against bounds that move with the clamped Y, recording both bounds. */
     u32 z = camera->nextZ_44;
-    u32 lowZ = camera->MinY + clampedY;
-    camera->Unk_2c = lowZ;
+    u32 lowZ = camera->MinY + y;
+    camera->MinZ = lowZ;
     if ((s32)z < (s32)lowZ) {
         z = lowZ;
     }
-    u32 highZ = camera->CameraMinZ + clampedY;
-    camera->Unk_28 = highZ;
+    u32 highZ = camera->CameraMinZ + y;
+    camera->MaxZ = highZ;
     if ((s32)z > (s32)highZ) {
         z = highZ;
     }
     camera->nextZ_44 = z;
+    result.depth = z;
 
-    /* Y integer offset: (clampedY - z) >> 16. The subtraction sets the flags. */
-    u32 diff = clampedY - z;
-    out.r6 = (s32)diff >> 16;
-    camera->CameraYInt = out.r6;
+    /* On-screen Y: the integer part of the height relative to the depth. */
+    result.cameraYInt = (s32)(y - z) >> 16;
+    camera->CameraYInt = result.cameraYInt;
 
-    out.r2 = highZ;
-    out.r4 = z;
-
-    bool carry = ((diff >> 15) & 1) != 0; /* ASRS #16 carry-out */
-    bool overflow = (((clampedY ^ z) & (clampedY ^ diff)) >> 31) != 0;
-    set_carry_overflow_operands(&out, carry, overflow);
-    return out;
+    return result;
 }
 
 /* The bare return at the end of the routine. It has no work of its own, so callers that
- * jump here keep the registers and flags they already had. */
+ * jump here keep the state they already had. */
 static void camera_clamp_exit(void) {
     /* nothing left to do: the routine returns here */
 }
 
 /* battle_clampCameraToBounds_80300AC: entry used by the game. r5 = camera object. */
 Next battle_clampCameraToBounds_80300AC(void) {
-    CameraClampResult result = clamp_camera_to_bounds(G(Rec_clamp_camera_to_bounds_camera, R5));
-    R1 = result.r1;
-    R4 = result.r4;
-    R6 = result.r6;
+    CameraBoundsResult result = clamp_camera_position(G(Camera, R5));
+    R1 = result.scrollX;
+    R4 = result.depth;
+    R6 = result.cameraYInt;
     RETURN_TO_CALLER();
 }
 
@@ -3522,7 +3505,7 @@ Next nullsub_61(void) {
 /* ── nullsub_62 ── */
 /* nullsub_62 (0x080309FE): an empty placeholder routine. Callers invoke it
  * for its side effects, and there are none. Nothing to compute or write. */
-static void nullsub_62_body(void) {
+void nullsub_62_body(void) {
 }
 
 /* nullsub_62(r14 = return address): returns immediately, no registers changed. */
@@ -6410,39 +6393,31 @@ Next math_pointCrossHalfPlaneTest_8031594(void) {
 }
 
 /* ── textbox_computeCursorBlinkAdvance_80315B8 ── */
-/* Shared tail of textbox_computeCursorBlinkAdvance_80315B8 (entered at loc_80315CC).
- * r3 = a*r6 and r4 = b*r7 on entry, r5 = cross term. Computes the blink advance
- * sum and reports whether it is positive (r0 = 1) or not (r0 = 0). The caller
- * sets the flags from r5 (cmp r5, #0) and from r0 (mov). */
-
-static CursorBlinkRegs cursor_blink_advance_tail(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    CursorBlinkRegs out;
-    r3 = r3 + r4;
-    r5 = r5 + r3;
-    if ((s32)r5 > 0) {
-        out.above_zero = 1;
-    } else {
-        out.above_zero = 0;
-    }
-    out.r2 = r2;
-    out.r3 = r3;
-    out.r4 = r4;
-    out.r5 = r5;
-    out.r6 = r6;
-    out.r7 = r7;
+/* Shared end of the line-side test (also entered at loc_80315CC): adds the two
+ * point terms to each other and then to the line's cross term, and reports
+ * whether the total is positive as a signed number (1) or not (0). The other
+ * values are handed back unchanged. */
+static CursorBlinkRegs cursor_blink_advance_tail(u32 cross_term, u32 x_term, u32 y_term, u32 base, u32 rise,
+                                                 u32 negated_run) {
+    u32 point_sum = x_term + y_term;
+    u32 side = base + point_sum;
+    /* in member order: result, cross term, point sum, y term, side, rise, negated run */
+    CursorBlinkRegs out = {
+        (s32)side > 0, cross_term, point_sum, y_term, side, rise, negated_run,
+    };
     return out;
 }
 
-/* Head of textbox_computeCursorBlinkAdvance_80315B8: r0 = cursor pointer,
- * r2/r3 = cursor position, r4/r5 = target position. Loads the two cursor
- * deltas from memory and runs the shared tail. */
-CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    u32 r6 = r5 - r4;
-    u32 r7 = r2 - r3;
-    u32 cross = (r3 * r4) - (r2 * r5);
-    u32 a = cursor->unk_00;
-    u32 b = cursor->unk_04;
-    return cursor_blink_advance_tail(cross, a * r6, b * r7, cross, r6, r7);
+/* Tests which side of the line from (start_x, start_y) to (end_x, end_y) the
+ * point lies on. Reads the point's x and y and runs the shared end. */
+CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 start_x, u32 end_x, u32 start_y,
+                                   u32 end_y) {
+    u32 rise = end_y - start_y;
+    u32 negated_run = start_x - end_x;
+    u32 cross_term = (end_x * start_y) - (start_x * end_y);
+    u32 point_x = cursor->unk_00;
+    u32 point_y = cursor->unk_04;
+    return cursor_blink_advance_tail(cross_term, point_x * rise, point_y * negated_run, cross_term, rise, negated_run);
 }
 
 Next textbox_computeCursorBlinkAdvance_80315B8(void) {
@@ -6451,7 +6426,7 @@ Next textbox_computeCursorBlinkAdvance_80315B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* Entry at loc_80315CC: r2..r7 as the caller left them (r3/r4 already products). */
+/* Entry at loc_80315CC: the caller has already computed the point terms. */
 Next loc_80315CC(void) {
     CursorBlinkRegs out = cursor_blink_advance_tail(R2, R3, R4, R5, R6, R7);
     R0 = out.above_zero, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;

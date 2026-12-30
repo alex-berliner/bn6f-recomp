@@ -904,7 +904,7 @@ static void restore_screen_and_fade(SubMenu *menu, u32 r6) {
 }
 
 /* Per-frame handler of the link dialog state. */
-static void update_link_dialog(u32 r3, u32 r4, SubMenu *menu, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+void update_link_dialog(u32 r3, u32 r4, SubMenu *menu, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 mode;
     LinkState *linkState;
     u32 entry, scanValue, step;
@@ -1159,8 +1159,8 @@ static void check_link_cancel(SubMenu *screen, u32 value, u32 progress, u32 comp
  * partially updated registers, while others forward a callee's results.
  * The link-state address and record bounds also live across guest calls
  * in registers omitted from their generated argument lists. */
-static void update_link_exchange(u32 dispatchArg, u32 context, SubMenu *screen, u32 linkArg, u32 arg8, u32 arg9,
-                                 u32 arg11, u32 arg12) {
+void update_link_exchange(u32 dispatchArg, u32 context, SubMenu *screen, u32 linkArg, u32 arg8, u32 arg9, u32 arg11,
+                          u32 arg12) {
     ST8((u32)(uintptr_t)screen + 0x10, 0x13);
 
     call_link_dispatchModeHandler_803EAE4_result_sub_812C5D0 dispatch =
@@ -1406,11 +1406,6 @@ static inline call_npc_runDialog41_result_sub_812C708 call_npc_runDialog41_sub_8
 
 /* Register results, plus the flags described as "CMP cmpLhs, cmpRhs" (gives C and V)
  * followed by a flag-setting result nzValue (gives N and Z). */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 cmpLhs, cmpRhs;
-    u32 nzValue;
-} LinkStepResult;
 
 enum {
     LINK_MODE_DONE = 1,
@@ -1424,14 +1419,16 @@ enum {
 };
 
 /* Result of a path that ends on "CMP lhs, rhs". */
-static LinkStepResult ended_on_compare(u32 r0, u32 r1, u32 r2, u32 r3, u32 lhs, u32 rhs) {
-    LinkStepResult result = {r0, r1, r2, r3, lhs, rhs, lhs - rhs};
+static LinkStepResult_link_stepCheckTwoRecords812C708 ended_on_compare(u32 r0, u32 r1, u32 r2, u32 r3, u32 lhs,
+                                                                       u32 rhs) {
+    LinkStepResult_link_stepCheckTwoRecords812C708 result = {r0, r1, r2, r3, lhs, rhs, lhs - rhs};
     return result;
 }
 
 /* Result of a path that ends in a callee: rebuild the callee's N, Z, C and V. */
-static LinkStepResult ended_on_callee(u32 r0, u32 r1, u32 r2, u32 r3, bool z, bool n, bool c, bool v) {
-    LinkStepResult result;
+static LinkStepResult_link_stepCheckTwoRecords812C708 ended_on_callee(u32 r0, u32 r1, u32 r2, u32 r3, bool z, bool n,
+                                                                      bool c, bool v) {
+    LinkStepResult_link_stepCheckTwoRecords812C708 result;
     result.r0 = r0;
     result.r1 = r1;
     result.r2 = r2;
@@ -1449,7 +1446,8 @@ static LinkStepResult ended_on_callee(u32 r0, u32 r1, u32 r2, u32 r3, bool z, bo
 }
 
 /* One step of the link sequence for the script object at `object`. */
-static LinkStepResult run_link_step(u32 r3, u32 r4, SubMenu *object, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+LinkStepResult_link_stepCheckTwoRecords812C708 run_link_step(u32 r3, u32 r4, SubMenu *object, u32 r6, u32 r8, u32 r9,
+                                                             u32 r11, u32 r12) {
     object->TextParam = 0x13;
 
     call_link_dispatchModeHandler_803EAE4_result_sub_812C708 dispatch =
@@ -1510,8 +1508,8 @@ static LinkStepResult run_link_step(u32 r3, u32 r4, SubMenu *object, u32 r6, u32
     } while ((s32)record <= (s32)lastRecord);
 
     /* C and V come from the loop's final compare, N and Z from what follows it */
-    LinkStepResult result = ended_on_compare(record, LD16(record - LINK_RECORD_SIZE_sub_812C708 + 0xA),
-                                             LINK_RECORD_LIMIT, pending, record, lastRecord);
+    LinkStepResult_link_stepCheckTwoRecords812C708 result = ended_on_compare(
+        record, LD16(record - LINK_RECORD_SIZE_sub_812C708 + 0xA), LINK_RECORD_LIMIT, pending, record, lastRecord);
     result.nzValue = pending;
     if (pending == 0) {
         object->JumpOffset03 = 8;
@@ -1523,7 +1521,7 @@ static LinkStepResult run_link_step(u32 r3, u32 r4, SubMenu *object, u32 r6, u32
 
 Next link_stepCheckTwoRecords812C708(void) {
     u32 savedR4 = R4; /* callees are given their own r4; the caller's is restored */
-    LinkStepResult result = run_link_step(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
+    LinkStepResult_link_stepCheckTwoRecords812C708 result = run_link_step(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.r0, R1 = result.r1;
     R2 = result.r2, R3 = result.r3;
     R4 = savedR4;
@@ -3337,129 +3335,56 @@ Next submenu_dispatchSubState_812CD88(void) {
 }
 
 /* ── chip_takeAndGivePackedChips_812CDAC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r7;
-} call_TakeChips_result;
-/* register form: generated wrapper: TakeChips has no typed C interface yet */
-static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TakeChips);
-    return (call_TakeChips_result){R3, R4, R7};
-}
+struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
+GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
+pack_all_folder_result add_all_folder_chips_to_pack(void);
+void start_at_first_index(void);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_GiveChips_result_sub_812CDAC;
-/* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline call_GiveChips_result_sub_812CDAC call_GiveChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(GiveChips);
-    return (call_GiveChips_result_sub_812CDAC){R3, R4, R5, R6, R7};
-}
+enum {
+    /* A packed chip halfword: chip id in bits 0-8, chip code in bits 9-14. */
+    PACKED_CHIP_ID_MASK = 0x1FF,
+    PACKED_CHIP_CODE_SHIFT = 9,
+    PACKED_CHIP_CODE_MASK = 0x3F,
+    CHIP_NOTICE_TEXT_SCRIPT = 0x3D,
+    SUBMENU_STATE_CHIPS_EXCHANGED = 8
+};
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_pack_addAllFolderChipsToPack_result_sub_812CDAC;
-/* register form: generated wrapper: pack_addAllFolderChipsToPack has no typed C interface yet */
-static inline call_pack_addAllFolderChipsToPack_result_sub_812CDAC call_pack_addAllFolderChipsToPack_sub_812CDAC(void) {
-    GUEST_CALL(pack_addAllFolderChipsToPack);
-    return (call_pack_addAllFolderChipsToPack_result_sub_812CDAC){R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_sub_803F798_result;
-/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
-static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8,
-                                                       u32 r9, u32 r11, u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
-    return (call_sub_803F798_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812CDAC;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812CDAC
-call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812CDAC(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812CDAC){R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4;
-    u8 *r5;
-    u32 r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){R1, R2, R3, R4, G(u8, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Halfword slots in the battle object: bits 0-8 = chip index, bits 9-14 = search item. */
-#define OBJ_TAKE_SLOT_OFFSET 0x2A
-#define OBJ_GIVE_SLOT_OFFSET 0x2C
-#define OBJ_STATE_OFFSET     0x0C
-#define CHIP_SLOT_INDEX(v)   ((v) & 0x1FF)
-#define CHIP_SLOT_SEARCH(v)  (((v) >> 9) & 0x3F)
-#define CHIP_TEXT_SCRIPT     0x3D
-#define CHIP_STATE_DONE      8
-
-/* Take and/or give the chips named in the object's slots, rebuild the folder pack, then play the
- * notice text and sound. */
-static void apply_chip_slots_and_notify(Rec_apply_chip_slots_and_notify_obj *obj, u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* Take chip: slot at +0x2A, only if the chip index is nonzero. */
-    u32 take_slot = obj->unk_2A;
-    if (CHIP_SLOT_INDEX(take_slot) != 0) {
-        call_TakeChips(CHIP_SLOT_INDEX(take_slot), CHIP_SLOT_SEARCH(take_slot), 1);
+/* Take and/or give the chips packed in the submenu, add the folder chips to the pack, then show the
+ * notice text and play its sound. The submenu's ListRow holds the chip to take and PieceY the chip
+ * to give. */
+static void apply_chip_slots_and_notify(SubMenu *menu, u32 menu_addr, u32 script_context, u32 take_status) {
+    /* Take one copy, only if the chip id is nonzero. */
+    u32 take_chip = menu->ListRow;
+    if ((take_chip & PACKED_CHIP_ID_MASK) != 0) {
+        struct TakeChipsResult taken = take_chips(take_chip & PACKED_CHIP_ID_MASK,
+                                                  (take_chip >> PACKED_CHIP_CODE_SHIFT) & PACKED_CHIP_CODE_MASK, 1);
+        take_status = taken.status;
     }
 
-    /* Give chip: slot at +0x2C, read after the take so any change is seen. */
-    u32 give_slot = obj->unk_2C;
-    if (CHIP_SLOT_INDEX(give_slot) != 0) {
-        call_GiveChips(CHIP_SLOT_INDEX(give_slot), CHIP_SLOT_SEARCH(give_slot), 1);
+    /* Give one copy; the slot is read after the take so any change is seen. */
+    u32 give_chip = menu->PieceY;
+    if ((give_chip & PACKED_CHIP_ID_MASK) != 0) {
+        give_chips_keeping_status(give_chip & PACKED_CHIP_ID_MASK,
+                                  (give_chip >> PACKED_CHIP_CODE_SHIFT) & PACKED_CHIP_CODE_MASK, 1, take_status);
     }
 
-    /* Rebuild the pack from the folder, then refresh the list with its results. */
-    call_pack_addAllFolderChipsToPack_result_sub_812CDAC pack = call_pack_addAllFolderChipsToPack_sub_812CDAC();
-    call_sub_803F798_result list =
-        call_sub_803F798(pack.r1, pack.r2, pack.r3, pack.r4, pack.r5, pack.r6, pack.r7, r8, r9, r11, r12);
+    /* Rebuild the pack from the folders, then refresh the list from its first index. */
+    add_all_folder_chips_to_pack();
+    start_at_first_index();
 
-    /* Show the chip notice text, then play its sound. */
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812CDAC text =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812CDAC(CHIP_TEXT_SCRIPT, list.r4, list.r5);
-    call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_UNK_73, text.r2);
+    /* Show the chip notice text, then play its sound. The sound's second argument only shapes the
+     * condition flags, which are not used afterwards. */
+    run_chatbox_text_script(CHIP_NOTICE_TEXT_SCRIPT, script_context, menu_addr);
+    play_sound_effect(SOUND_UNK_73, 0);
 
-    /* Mark the battle object as done. */
-    snd.r5[12] = CHIP_STATE_DONE;
+    menu->SubStateOffset = SUBMENU_STATE_CHIPS_EXCHANGED;
 }
 
-/* chip_takeAndGivePackedChips_812CDAC: r5 = battle object; r8, r9, r11, r12 pass through unchanged. */
+/* chip_takeAndGivePackedChips_812CDAC: r5 = submenu; r4 is handed on to the text script. */
 Next chip_takeAndGivePackedChips_812CDAC(void) {
-    apply_chip_slots_and_notify(G(Rec_apply_chip_slots_and_notify_obj, R5), R8, R9, R11, R12);
+    apply_chip_slots_and_notify(G(SubMenu, R5), R5, R4, R3);
     RETURN_TO_CALLER();
 }
 

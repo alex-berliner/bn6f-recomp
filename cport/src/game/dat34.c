@@ -905,12 +905,6 @@ typedef struct {
     u32 r2;
     FlagOps flags;
 } FadeFlow;
-typedef struct {
-    u32 r2;
-    u32 r4;
-    u32 r5;
-    u32 r6;
-} FadeExit;
 
 static FadeFlow fade_flow_result(u32 r0, u32 r2, FlagOps flags) {
     FadeFlow f;
@@ -1018,7 +1012,7 @@ static FadeFlow fade_flow(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r9, u
     return restore_map_and_fade(r5, (uintptr_t)link);
 }
 
-static FadeExit fade_dispatch(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+FadeExit fade_dispatch(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     FadeFlow f = fade_flow(r3, r4, r5, r6, r8, r9, r11, r12);
     FadeExit e;
     e.r2 = f.r2;
@@ -1191,8 +1185,8 @@ enum { LINK_RECORD_SIZE_sub_812DDE8 = 0x10, LINK_VALUE_LIMIT_sub_812DDE8 = 0x14C
 /* register form: Some exits return a local comparison and record fields,
  * while others inherit all four registers and flags from the last callee.
  * The generated wrappers provide no conditional output or flag restore. */
-static void update_link_menu_sub_812DDE8(u32 dispatchArg, u32 context, SubMenu *menu, u32 linkArg, u32 arg8, u32 arg9,
-                                         u32 arg11, u32 arg12) {
+void update_link_menu_sub_812DDE8(u32 dispatchArg, u32 context, SubMenu *menu, u32 linkArg, u32 arg8, u32 arg9,
+                                  u32 arg11, u32 arg12) {
     ST8((u32)(uintptr_t)menu + 0x10, 0x13);
     u32 mode = call_link_dispatchModeHandler_803EAE4(dispatchArg, context, linkArg, arg8, arg9, arg11, arg12).r0;
 
@@ -1426,10 +1420,6 @@ static inline call_sub_812F000_result_sub_812DF00 call_sub_812F000_sub_812DF00(u
 
 /* Values left in r0-r4 and the flags on return; callers branch on the flags.
  * flagLeft + flagRight is an addition that produces the wanted N, Z, C and V. */
-typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    u32 flagLeft, flagRight;
-} LinkWaitResult_sub_812DF00;
 
 static void set_result_flags(LinkWaitResult_sub_812DF00 *result, bool negative, bool zero, bool carry, bool overflow) {
     u32 left;
@@ -1522,8 +1512,8 @@ static void check_link_entries(SubMenu *state, Rec_check_link_entries_linkState 
 }
 
 /* Link battle wait step: run the link mode handler and react to its status bits. */
-static LinkWaitResult_sub_812DF00 update_link_wait_sub_812DF00(SubMenu *state, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9,
-                                                               u32 r11, u32 r12) {
+LinkWaitResult_sub_812DF00 update_link_wait_sub_812DF00(SubMenu *state, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11,
+                                                        u32 r12) {
     LinkWaitResult_sub_812DF00 result;
     result.r4 = r4; /* returned unchanged on every path */
 
@@ -3440,187 +3430,73 @@ Next dispatchStateByte0C_812E584(void) {
 }
 
 /* ── naviCustTrade_exchangePrograms_812E5A8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    Rec_NaviCustTarget_object *r0;
-} call_battleObject_getByIndex_813B780_result;
-/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
-static inline call_battleObject_getByIndex_813B780_result call_battleObject_getByIndex_813B780(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getByIndex_813B780);
-    return (call_battleObject_getByIndex_813B780_result){G(Rec_NaviCustTarget_object, R0)};
-}
+u8 *battle_object_slot_address(u32 index);
+TakeItemResult remove_program_items(u32 program, u32 variant, u32 count);
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad,
+                              u32 ctx9, u32 ctx11, u32 ctx12);
+void start_at_first_index(void);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_TakeNaviCustPrograms_result;
-/* register form: generated wrapper: TakeNaviCustPrograms has no typed C interface yet */
-static inline call_TakeNaviCustPrograms_result call_TakeNaviCustPrograms(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TakeNaviCustPrograms);
-    return (call_TakeNaviCustPrograms_result){R2, R3, R4, R5, R6, R7};
-}
+enum {
+    PROGRAM_ID_MASK = 0x7FFF, /* the id is the low 15 bits of the menu field */
+    NO_PROGRAM_ID = 0x90,     /* first program id; also means "nothing on this side" */
+    PROGRAM_VARIANTS = 4,     /* consecutive ids per program */
+    TRADE_DONE_TEXT_SCRIPT = 0x3D,
+    MENU_STATE_TRADE_DONE = 8
+};
 
+/* The NaviCust program named by an id:
+ * program: id rounded down to the program's first variant
+ * variant: byte of the variant's row in the program's table entry
+ * rows:    the table entry, one row per variant */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_GiveNaviCustPrograms_result;
-/* register form: generated wrapper: GiveNaviCustPrograms has no typed C interface yet */
-static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9,
-                                                                         u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveNaviCustPrograms);
-    return (call_GiveNaviCustPrograms_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_sub_803F798_result_sub_812E5A8;
-/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
-static inline call_sub_803F798_result_sub_812E5A8 call_sub_803F798_sub_812E5A8(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
-                                                                               u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                                                                               u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
-    return (call_sub_803F798_result_sub_812E5A8){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812E5A8;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812E5A8
-call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812E5A8(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812E5A8){R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4;
-    Rec_PlaySoundEffect_result_sub_812E5A8_r5 *r5;
-    u32 r6, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_sub_812E5A8;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_812E5A8 call_PlaySoundEffect_sub_812E5A8(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_812E5A8){
-        R1, R2, R3, R4, G(Rec_PlaySoundEffect_result_sub_812E5A8_r5, R5), R6, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Register values the original carries from one call to the next. */
-typedef struct {
-    u32 r1, r2, r3, r4;
-    SubMenu *r5;
-    u32 r6, r7, r8, r9, r11, r12;
-} NaviRegs;
-
-/* Object ids are offset by 0x90; an id field equal to this means "no entry". */
-#define ID_BASE 0x90
-
-/* A record's id field (15 significant bits) names a battle object entry.
- * slot:   id rounded down to a multiple of 4 (argument to Take/Give)
- * object: battle object that holds the entry
- * amount: byte at object + 0x10 * (id % 4) + 3 */
-typedef struct {
-    u32 slot;
-    Rec_NaviCustTarget_object *object;
-    u32 amount;
+    u32 program;
+    u32 variant;
+    Rec_NaviCustTarget_object *rows;
 } NaviCustTarget;
 
 static NaviCustTarget resolve_navi_cust_target(u32 id_field) {
     NaviCustTarget target;
-    u32 id = id_field & 0x7FFF;
+    BiosDivision id = bios_divide(id_field & PROGRAM_ID_MASK, PROGRAM_VARIANTS);
 
-    target.slot = (id / 4) * 4;
-    target.object = call_battleObject_getByIndex_813B780(target.slot - ID_BASE).r0;
-    target.amount = target.object[(id % 4)].unk_03;
+    target.program = id.quotient * PROGRAM_VARIANTS;
+    target.rows = (Rec_NaviCustTarget_object *)battle_object_slot_address(target.program - NO_PROGRAM_ID);
+    target.variant = target.rows[id.remainder].unk_03;
     return target;
 }
 
-static u32 transfer_navi_cust_programs(NaviRegs regs) {
-    /* Record id at +0x2A: take programs from its entry, if the id is set. */
-    u32 take_id = regs.r5->ListRow;
-    if ((take_id & 0x7FFF) != ID_BASE) {
+/* Trade NaviCust programs: take the one the menu offers, give the one it asks for,
+ * then show the message, play the sound and mark the trade as done. */
+static void exchange_navi_cust_programs(SubMenu *submenu, u32 script_context, u32 sound_param, u32 ctx9, u32 ctx11,
+                                        u32 ctx12) {
+    /* The program to take is named by the field at ListRow. */
+    u32 take_id = submenu->ListRow;
+    if ((take_id & PROGRAM_ID_MASK) != NO_PROGRAM_ID) {
         NaviCustTarget target = resolve_navi_cust_target(take_id);
-        call_TakeNaviCustPrograms_result taken = call_TakeNaviCustPrograms(target.slot, target.amount, 1);
-        regs.r2 = taken.r2;
-        regs.r3 = taken.r3;
-        regs.r4 = taken.r4;
-        regs.r5 = G(SubMenu, taken.r5);
-        regs.r6 = taken.r6;
-        regs.r7 = taken.r7;
+        remove_program_items(target.program, target.variant, 1);
     }
 
-    /* Record id at +0x2C: give programs to its entry, if the id is set.
-     * The original always leaves the raw id in r1. */
-    u32 give_id = regs.r5->PieceY;
-    regs.r1 = give_id;
-    if ((give_id & 0x7FFF) != ID_BASE) {
+    /* The program to give is named by the field at PieceY. */
+    u32 give_id = submenu->PieceY;
+    if ((give_id & PROGRAM_ID_MASK) != NO_PROGRAM_ID) {
         NaviCustTarget target = resolve_navi_cust_target(give_id);
-        call_GiveNaviCustPrograms_result given = call_GiveNaviCustPrograms(
-            target.slot, target.amount, 1, (uintptr_t)regs.r5, (uintptr_t)target.object, regs.r9, regs.r11, regs.r12);
-        regs.r1 = given.r1;
-        regs.r2 = given.r2;
-        regs.r3 = given.r3;
-        regs.r4 = given.r4;
-        regs.r5 = G(SubMenu, given.r5);
-        regs.r6 = given.r6;
-        regs.r7 = given.r7;
-        regs.r8 = given.r8;
-        regs.r9 = given.r9;
-        regs.r11 = given.r11;
-        regs.r12 = given.r12;
+        give_program_with_context(target.program, target.variant, 1, (uintptr_t)submenu, (uintptr_t)target.rows, ctx9,
+                                  ctx11, ctx12);
     }
 
-    /* Hook call takes the full register set; then show text script 0x3D and play the sound. */
-    call_sub_803F798_result_sub_812E5A8 hook = call_sub_803F798_sub_812E5A8(
-        regs.r1, regs.r2, regs.r3, regs.r4, (uintptr_t)regs.r5, regs.r6, regs.r7, regs.r8, regs.r9, regs.r11, regs.r12);
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812E5A8 text =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812E5A8(0x3D, hook.r4, hook.r5);
-    call_PlaySoundEffect_result_sub_812E5A8 sound = call_PlaySoundEffect_sub_812E5A8(SOUND_UNK_73, text.r2);
+    start_at_first_index();
+    run_chatbox_text_script(TRADE_DONE_TEXT_SCRIPT, script_context, (uintptr_t)submenu);
+    play_sound_effect(SOUND_UNK_73, sound_param);
 
-    /* Mark the record as done (state 8), using the record pointer left by the last call. */
-    sound.r5->unk_0C = 8;
-    return 8;
+    ((Rec_PlaySoundEffect_result_sub_812E5A8_r5 *)submenu)->unk_0C = MENU_STATE_TRADE_DONE;
 }
 
 Next naviCustTrade_exchangePrograms_812E5A8(void) {
+    u32 saved_r4 = R4;
     u32 saved_r7 = R7;
-    NaviRegs regs = {.r2 = R2,
-                     .r3 = R3,
-                     .r4 = R4,
-                     .r5 = G(SubMenu, R5),
-                     .r6 = R6,
-                     .r7 = R7,
-                     .r8 = R8,
-                     .r9 = R9,
-                     .r11 = R11,
-                     .r12 = R12};
-    u32 result = transfer_navi_cust_programs(regs);
+    exchange_navi_cust_programs(G(SubMenu, R5), R4, R2, R9, R11, R12);
+    R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }

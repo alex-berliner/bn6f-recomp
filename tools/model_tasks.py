@@ -1310,9 +1310,24 @@ def cmd_exports(a: argparse.Namespace) -> None:
     warm()
     cs = interfaces()
     offered = {c for n in ns.typed_parts() if n in testable() and dispatched(n) is not None for c in direct_callees(n)}
-    used = {c for c in offered if callable_callee(c) and (cs[c].static or cs[c].types or cs[c].new_name)}
-    plain = [(cs[c].file, cs[c].typed) for c in used if cs[c].static and not cs[c].new_name]
-    unwrap.export(used, cs, unwrap.parts_by_file(cc.GAME), layout.read_game(game_dir=str(cc.GAME)), {}, plain, cc.GAME)
+    handlers = {h for n in ns.typed_parts() if n in testable() for t in dispatched(n) or () for h in t.handlers}     # callable_handler() ones too
+    used = {c for c in offered if (callable_callee(c) or c in handlers) and c in cs and (cs[c].static or cs[c].types or cs[c].new_name)}
+    known = set(re.findall(r"\b[A-Z][A-Z0-9_]+\b", "".join(p.read_text() for p in (ROOT / "cport/include").glob("*.h"))))
+    for c in sorted(used):          # an array sized by a constant of its own file: the shared header does not know it
+        if own := {w for t in re.findall(r"\[([^\]]*)\]", str(cs[c].types)) for w in re.findall(r"\b[A-Z][A-Z0-9_]{2,}\b", t)} - known:
+            print(f"left out: {c}: its result type needs {', '.join(sorted(own))}")
+            used.discard(c)
+    while True:
+        plain = [(cs[c].file, cs[c].typed) for c in used if cs[c].static and not cs[c].new_name]
+        try:
+            unwrap.export(used, cs, unwrap.parts_by_file(cc.GAME), layout.read_game(game_dir=str(cc.GAME)), {}, plain, cc.GAME)
+            break
+        except (SystemExit, Exception) as e:            # one callee whose type cannot move must not keep the others back
+            c = re.match(r"(\w+): the definition of", str(e))
+            if not c or c[1] not in used:
+                raise
+            print(f"left out: {e}")
+            used.discard(c[1])
     print(f"{len(used)} callees exported, {sum(bool(cs[c].types) for c in used)} with a result type, {sum(bool(cs[c].new_name) for c in used)} renamed")
 
 

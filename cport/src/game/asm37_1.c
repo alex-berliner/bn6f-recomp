@@ -4036,7 +4036,7 @@ typedef struct {
 } CrowRecord;
 
 /* Set the crow's delay timer to 30 frames plus a random 0..63. */
-static void set_random_timer(u32 crow_id) {
+void set_random_timer(u32 crow_id) {
     CrowRecord *crow = (CrowRecord *)call_ow_cybercrowGetCrowRecord(crow_id);
     u32 rng = call_GetRNG();
     crow->Timer = CROW_TIMER_MIN_FRAMES + (rng & CROW_TIMER_RANDOM_MASK);

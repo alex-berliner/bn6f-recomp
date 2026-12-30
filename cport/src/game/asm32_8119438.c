@@ -1504,7 +1504,7 @@ static u32 pick_sprite_form_id(void) {
 /* Build the PET-status icon sprite at the object pointed to by `obj` (R5 in
  * the original). Sets up the chosen sprite form, animation, palette and
  * priority, then applies the computed palette. */
-static void build_pet_status_icon(S2008450 *obj) {
+void build_pet_status_icon(S2008450 *obj) {
     u32 form_id = pick_sprite_form_id();
 
     /* The original stores 0x23 to [R5] before any sprite work, tagging the
@@ -1565,7 +1565,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_81
 /* Tail-forwards r5 to sprite_clearScaleCounterAndMakeUnscalable_804668A.
  * The original's push {lr} / pop {pc} returns to the caller once the callee
  * finishes, so the caller's lr is restored before returning. */
-static void forward_clear_scale_counter(S2008450 *sprite_r5) {
+void forward_clear_scale_counter(S2008450 *sprite_r5) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_8119BE0(sprite_r5);
 }
 
@@ -2695,7 +2695,7 @@ Next object_runTypeUpdateThenSpriteUpdate_811A0A4(void) {
  * The target is one of five game functions selected at runtime from a jump table;
  * none has a typed C interface. All registers and flags pass through to/from the
  * callee unchanged. */
-static void dispatch_state_handler(S2008450 *obj) {
+void dispatch_state_handler_stateObj_dispatchByStateByte_811A0CC(S2008450 *obj) {
     switch (LD8((u32)(uintptr_t)obj + 9)) {
     case 0:
         GUEST_CALL(stateObj_cachePendingStateIfChanged_811A0F4);
@@ -2717,7 +2717,7 @@ static void dispatch_state_handler(S2008450 *obj) {
 
 /* stateObj_dispatchByStateByte_811A0CC(r5 = state-object ptr) -> everything the chosen handler returns */
 Next stateObj_dispatchByStateByte_811A0CC(void) {
-    dispatch_state_handler(G(S2008450, R5));
+    dispatch_state_handler_stateObj_dispatchByStateByte_811A0CC(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2892,7 +2892,7 @@ ObjectHeader *update_sprite_state_bits(ObjectHeader *sprite);
 /* Byte offsets into the handler table (off_811A1AC). */
 enum { HANDLER_CHIP_PREVIEW = 0 };
 
-static ObjectHeader *object_runUpdateDispatch(S2008450 *menu) {
+ObjectHeader *object_runUpdateDispatch(S2008450 *menu) {
     /* The same object, seen through its sprite header. */
     ObjectHeader *sprite = (ObjectHeader *)menu;
 
@@ -2966,12 +2966,12 @@ Next submenu_updateChipPreviewSprite_811A1B0(void) {
 /* ── object_noOp_811A1E8 ── */
 /* object_noOp_811A1E8: "push {lr}; pop {pc}" is a bare return to the caller.
  * Nothing is computed and no register is written, so the typed part is empty. */
-static void return_to_caller_only(void) {
+void return_to_caller_only_object_noOp_811A1E8(void) {
 }
 
 /* Thin adapter: the original only returns, leaving every register as it was. */
 Next object_noOp_811A1E8(void) {
-    return_to_caller_only();
+    return_to_caller_only_object_noOp_811A1E8();
     RETURN_TO_CALLER();
 }
 
@@ -3894,30 +3894,27 @@ Next submenu_noOp_811A4FC(void) {
 /* the handlers of off_811A514 (typed functions, called directly) */
 u32 queue_sprite_oam_row(BattleObject *sprite);
 void sprite_updatePositionAndClamp(BattleObject *sprite);
-/* object_dispatchUpdate_811A500: dispatch to the update routine of the object in r5.
+/* object_dispatchUpdate_811A500: run the per-frame update routine for an object.
  *
- * The object's type byte (offset 7) indexes a small jump table at
- * off_811A514 (0 -> sprite_queueOamRow_811A51C, 1 -> sprite_updatePositionAndClamp_811A57C).
- * The original performs `mov lr, pc; bx r0`, so the selected handler runs
- * with every register intact and returns straight to our caller; its
- * r5/r10/r11 are therefore this function's outputs. */
+ * The object's type byte selects one of the two handlers in the jump table
+ * off_811A514. The result is the object pointer that the caller carries on
+ * with: the OAM row handler returns its own, the position handler keeps it. */
 
-/* Selectors of off_811A514 (a byte offset; the ROM words, in order: 0x0811a51d, 0x0811a57d). */
+/* Type bytes, in the order of the handlers in off_811A514. */
 enum {
-    RUN_SPRITE_QUEUE_OAM_ROW_811A51C = 0,
-    RUN_SPRITE_UPDATE_POSITION_AND_CLAMP_811A57C = 4,
+    UPDATE_TYPE_QUEUE_OAM_ROW = 0,
+    UPDATE_TYPE_POSITION_AND_CLAMP = 1,
 };
 
 static u32 update_object_dispatchUpdate_811A500(Rec_sub_811A4DC_5 *object_ptr) {
-    u32 index = LD8((u32)(uintptr_t)object_ptr + 7) << 2;
-    switch (index) {
-    case RUN_SPRITE_QUEUE_OAM_ROW_811A51C:
+    switch (object_ptr->unk_07) {
+    case UPDATE_TYPE_QUEUE_OAM_ROW:
         return queue_sprite_oam_row((BattleObject *)object_ptr);
-    case RUN_SPRITE_UPDATE_POSITION_AND_CLAMP_811A57C:
+    case UPDATE_TYPE_POSITION_AND_CLAMP:
         sprite_updatePositionAndClamp((BattleObject *)object_ptr);
-        return (u32)(uintptr_t)object_ptr;
-    default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2700b5f0) */
-        return (u32)(uintptr_t)object_ptr;
+        return (uintptr_t)object_ptr;
+    default: /* out of domain: the table has only two entries */
+        return (uintptr_t)object_ptr;
     }
 }
 
@@ -5374,7 +5371,7 @@ SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 
 /* Look up the OAM attribute for attrIndex in the table at byte_811A938, apply it to
  * the object selected by structIndex, then return that object's flag byte. */
-static u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex) {
+u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex) {
     StructEntryLookup entry = lookup_struct_entry(structIndex);
     store_script_param((ObjectHeader *)&eStructArr2008450[structIndex], byte_811A938[attrIndex]);
     return entry.offset;
@@ -5911,7 +5908,7 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_sprite_setSubEntry
  * Sets the palette bank of one of the object's sprite sub-entries. The
  * object's first parameter byte picks the bank word from the table at
  * off_811AB28. */
-static void sprite_apply_palette_bank_from_table(S2008450 *entry) {
+void sprite_apply_palette_bank_from_table(S2008450 *entry) {
     /* Param1 is a byte offset into the word table. This assumes it is always
      * word-aligned, as the original loads a whole word from that offset. */
     u32 palette_bank = off_811AB28[entry->Param1 / sizeof(u32)];
@@ -5925,30 +5922,38 @@ Next sprite_setSubEntryPaletteBankFromTable(void) {
 }
 
 /* ── object_runSpriteResource8StateHandler_811AB5C ── */
-/* Sprite resource handler table at off_811AB70. The object's byte at +8 selects
- * the entry as a raw byte offset from the table, as the original does. */
+/* Sprite resource handlers. The object's state byte is a raw byte offset into the
+ * handler table (off_811AB70), so the states step by the size of a table entry. */
+enum { STATE_INIT_object_runSpriteResource8StateHandler_811AB5C = 0, STATE_STEP = 4, STATE_CLEAR_SCALE = 8 };
 
-/* Calls the handler through its code address with the resource index in r1.
- * r5 and the other input registers pass through untouched. */
-static void call_sprite_resource_handler(
-    u32 handler, u32 index) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = index;
-    GUEST_CALL_ADDR(handler);
+void init_sprite_resource8(S2008450 *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+void step_sprite_resource8(S2008450 *object);
+void sprite_clear_scale_and_return(ObjectHeader *scale_counter_addr);
+
+/* Runs the init, step or clear-scale handler chosen by the object's state.
+ * The values after the object are only handed on to the init handler. */
+static void dispatch_sprite_resource(S2008450 *object, u32 init_value_a, u32 init_value_b, u32 init_value_c,
+                                     u32 init_value_d, u32 init_value_e, u32 init_value_f) {
+    switch (object->CurState) {
+    case STATE_INIT_object_runSpriteResource8StateHandler_811AB5C:
+        init_sprite_resource8(object, init_value_a, init_value_b, init_value_c, init_value_d, init_value_e,
+                              init_value_f);
+        break;
+    case STATE_STEP:
+        step_sprite_resource8(object);
+        break;
+    case STATE_CLEAR_SCALE:
+        sprite_clear_scale_and_return((ObjectHeader *)object);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
 }
 
-/* Dispatches to the init/step/alternate handler chosen by the object's resource index.
- * The handler's own results in r0/r1 are left in place for the caller. */
-static void dispatch_sprite_resource(S2008450 *object) {
-    u32 index = object->CurState;
-    u32 handler = off_811AB70[index / sizeof(*off_811AB70)];
-    call_sprite_resource_handler(handler, index);
-}
-
-/* object_runSpriteResource8StateHandler_811AB5C: dispatches through the object's resource handler table.
- * Input r5 is the object; the handler's return values are passed through unchanged. */
+/* object_runSpriteResource8StateHandler_811AB5C: dispatches on the state of the object's
+ * sprite resource. */
 Next object_runSpriteResource8StateHandler_811AB5C(void) {
-    dispatch_sprite_resource(G(S2008450, R5));
+    dispatch_sprite_resource(G(S2008450, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -6083,7 +6088,7 @@ static u32 guest_loc_8002774(u32 a1, u32 a2) {
 
 /* Sets up the sprite resource of the object at obj. The caller's r6..r12 are passed in
  * unchanged because none of the calls below change them. */
-static void init_sprite_resource8(S2008450 *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+void init_sprite_resource8(S2008450 *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     obj->Flags = 0x23; /* object type tag */
     guest_loc_8002774(8, A_unk_2024E8C);
 
@@ -6142,7 +6147,7 @@ static void call_sprite_handler_object_stepSpriteResource8(
 /* Updates the sprite-resource object: sets its state byte, runs the handler
  * selected by the byte at +9 unless the state is DONE, then steps the sprite. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void step_sprite_resource8(S2008450 *object) {
+void step_sprite_resource8(S2008450 *object) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object;
     u8 state = (object->ItemCount == 0x80) ? SPRITE_STATE_DONE : SPRITE_STATE_ACTIVE;
@@ -6326,7 +6331,7 @@ Next sprite_queueHorizontalStrip(void) {
 void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 
 /* Clear the sprite's scale counter and rebuild the sprite as unscalable. */
-static void sprite_clear_scale_and_return(ObjectHeader *scale_counter_addr) {
+void sprite_clear_scale_and_return(ObjectHeader *scale_counter_addr) {
     clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
@@ -6479,25 +6484,47 @@ Next sprite_shrinkStep(void) {
 
 /* ── battle_runObjectStateHandler_811B1EC ── */
 /* battle_runObjectStateHandler_811B1EC: 0811B1EC-0811B20C THUMB, bn6f asm32.s:28170
- * Calls the object's state handler. The byte at object+8 is a byte offset into
- * the 32-bit handler table at off_811B200, not an index, so the entry is read
- * as LD32(table + offset). That code address is called with the object in r5. */
+ * Runs the handler for the object's current state. The state byte is a byte
+ * offset into the three-entry handler table at off_811B200. */
 
-/* Calls guest code at a code address (the original's mov lr, pc; bx rN). */
-static void call_code_address(
-    u32 code_address) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(code_address);
-}
+void setup_object_sprite(S2008450 *obj);
+SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(S2008450 *sprite, u32 entry_r5);
+void clear_sprite_scale_counter(S2008450 *sprite);
 
-/* Looks up the handler for the object's current state and runs it. */
-static void run_object_state_handler(Rec_run_object_state_handler_object *object) {
-    u32 state_offset = object->unk_08;
-    u32 handler = off_811B200[state_offset / sizeof(*off_811B200)];
-    call_code_address(handler);
+/* Object states, as byte offsets into the handler table. */
+enum {
+    STATE_SETUP_SPRITE = 0,
+    STATE_UPDATE_ANIMATION = 4,
+    STATE_CLEAR_SPRITE_SCALE_battle_runObjectStateHandler_811B1EC = 8
+};
+
+/* Looks up the handler for the object's current state and runs it. The palette
+ * record and last sub-frame index are written only by the animation update. */
+static void run_object_state_handler(S2008450 *object, u32 object_address, u32 *palette_record, u32 *last_sub_frame) {
+    switch (object->CurState) {
+    case STATE_SETUP_SPRITE:
+        setup_object_sprite(object);
+        break;
+    case STATE_UPDATE_ANIMATION: {
+        SpriteUpdateResult update =
+            sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(object, object_address);
+        *palette_record = update.palette_record;
+        *last_sub_frame = update.last_sub_frame;
+        break;
+    }
+    case STATE_CLEAR_SPRITE_SCALE_battle_runObjectStateHandler_811B1EC:
+        clear_sprite_scale_counter(object);
+        break;
+    default:
+        /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
 Next battle_runObjectStateHandler_811B1EC(void) {
-    run_object_state_handler(G(Rec_run_object_state_handler_object, R5));
+    u32 object_address = R5;
+    run_object_state_handler(G(S2008450, object_address), object_address, &R2, &R3);
+    R5 = object_address;
     RETURN_TO_CALLER();
 }
 
@@ -6569,7 +6596,7 @@ static void sprite_object_update_animation(void) {
  * sprite resource selected by the object's kind byte, pick the animation,
  * apply the standard palette/priority/slot settings, then run the first
  * animation update. Leaves r0-r3 holding whatever the last callee left. */
-static void setup_object_sprite(S2008450 *obj) {
+void setup_object_sprite(S2008450 *obj) {
     obj->Flags = 0x23; /* obj->state = 0x23 */
 
     u32 kind = obj->Param1;
@@ -6645,7 +6672,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_battle
 /* battle_objectStateClearSpriteScale_811B290 (0x0811B290): clears the sprite's scale
  * counter and makes it unscalable. Nothing else happens here, so this forwards r5 to
  * the callee; the wrapper call leaves r0-r7, nz/c/v and lr as the callee sets them. */
-static void clear_sprite_scale_counter(S2008450 *sprite) {
+void clear_sprite_scale_counter(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_battle_objectStateClearSpriteScale_811B290(sprite);
 }
 
@@ -10554,153 +10581,61 @@ Next struct_setRecordStatusByKind_811BED4(void) {
 }
 
 /* ── sprite_spawnObjectType23 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_sprite_spawnObjectType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult update_sprite_and_pass_results(ObjectHeader *sprite);
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 
-typedef struct {
-    u32 r2, r4, r5;
-} call_sprite_loadAnimationData_result_sprite_spawnObjectType23;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sprite_spawnObjectType23
-call_sprite_loadAnimationData_sprite_spawnObjectType23(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sprite_spawnObjectType23){R2, R4, R5};
-}
+enum {
+    SPAWNED_SPRITE_ID = 0x34,
+    /* assumed: the sprite byte 3 value used by this entry of the sprite initializer is 0 */
+    SPAWNED_SPRITE_BYTE3 = 0,
+    FIRST_SPAWN_ANIMATION = 8,   /* the object's animation is this plus its slot */
+    SPAWN_SLOT_HALFWORD = 0x1F8, /* halfword stored in the object's sprite slot */
+    SPAWN_PALETTE_BANK = 0xB
+};
 
-typedef struct {
-    u32 r1;
-} call_sprite_noShadow_result_sprite_spawnObjectType23;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_sprite_spawnObjectType23 call_sprite_noShadow_sprite_spawnObjectType23(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_sprite_spawnObjectType23){R1};
-}
+/* Spawn a type-0x23 sprite object, place it by its slot and run its first sprite update. */
+static SpriteUpdateResult spawn_object_type23(S2008450 *object, u32 fallbackSprite) {
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(SPAWNED_SPRITE_ID, fallbackSprite, (uintptr_t)object, SPAWNED_SPRITE_BYTE3);
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_sprite_spawnObjectType23(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setSubEntryPaletteBank_800304A_result_sprite_spawnObjectType23;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_sprite_spawnObjectType23
-call_sprite_setSubEntryPaletteBank_800304A_sprite_spawnObjectType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_sprite_spawnObjectType23){R2};
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sprite_spawnObjectType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_sprite_spawnObjectType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setPriority_8002E14_result_sprite_spawnObjectType23;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_sprite_spawnObjectType23
-call_sprite_setPriority_8002E14_sprite_spawnObjectType23(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_sprite_spawnObjectType23){R2};
-}
-
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sprite_spawnObjectType23(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5;
-    bool z, n, c, v;
-} call_sub_811C07C_result;
-/* register form: generated wrapper: sprite_callUpdate_811C07C has no typed C interface yet */
-static inline call_sub_811C07C_result call_sub_811C07C(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_callUpdate_811C07C);
-    return (call_sub_811C07C_result){
-        R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* loc_8002774(a1 = r0, a2 = r1), called through its address. The callee may clobber
- * registers, but the original keeps r4 and r6-r12 across this call, so they are saved
- * on entry and written back before returning. */
-/* register form: raw code-address call; callee-saved guest registers are restored by hand */
-static void guest_loc_8002774_sprite_spawnObjectType23(u32 a1, u32 a2) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
-    u32 saved_r9 = R9, saved_r10 = R10, saved_r11 = R11, saved_r12 = R12;
-
-    R0 = a1;
-    R1 = a2;
-    GUEST_CALL(loc_8002774);
-
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R10 = saved_r10;
-    R11 = saved_r11;
-    R12 = saved_r12;
-}
-
-/* Spawn a type-0x23 object at `object`. `a2` is r1 on entry and is passed through to
- * loc_8002774. The last wrapper call (sprite_callUpdate_811C07C) leaves r0-r5 and the flags as the
- * original does, so nothing is written after it. */
-static void spawn_object_type23(S2008450 *object, u32 a2) {
-    object->Flags = 0x23;
-    guest_loc_8002774_sprite_spawnObjectType23(0x34, a2);
-
-    call_sprite_setAnimation_sprite_spawnObjectType23((u32)object->Param1 + 8, (u32)(uintptr_t)object);
-    call_sprite_loadAnimationData_sprite_spawnObjectType23((u32)(uintptr_t)object);
-    call_sprite_noShadow_sprite_spawnObjectType23((u32)(uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_sprite_spawnObjectType23(0x1F8, object);
-    call_sprite_setSubEntryPaletteBank_800304A_sprite_spawnObjectType23(0xB, (u32)(uintptr_t)object);
-    call_sprite_setPalette_sprite_spawnObjectType23(0, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_sprite_spawnObjectType23(0, (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_sprite_spawnObjectType23(0, object);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)object, object->Param1 + FIRST_SPAWN_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+    set_sprite_no_shadow((ObjectHeader *)object);
+    slot_store_halfword_and_clear_field(SPAWN_SLOT_HALFWORD, object);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(SPAWN_PALETTE_BANK, (ObjectHeader *)object,
+                                                                     (uintptr_t)object);
+    set_sprite_palette(0, (ObjectHeader *)object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)object, 0);
+    set_sprite_priority_sprite_setPriority_8002E14(0, (ObjectHeader *)object);
 
     /* Position comes from a table of (x, y) byte pairs, indexed by the object's slot. */
     {
-        u32 slot = object->Param1;
-        Rec_dword_811C078 *entry = G(Rec_dword_811C078, A_dword_811C078 + slot * 2);
-        call_sprite_setCoordinates_sprite_spawnObjectType23(entry->unk_00, entry->unk_01, (u32)(uintptr_t)object);
+        const Rec_dword_811C078 *position = &dword_811C078 + object->Param1;
+        set_sprite_coordinates(position->unk_00, position->unk_01, (BattleObject *)object);
     }
 
-    object->CurState = 4;
-    call_sub_811C07C(object);
+    object->CurState = CUR_STATE_UPDATE;
+    return update_sprite_and_pass_results((ObjectHeader *)object);
 }
 
-/* sprite_spawnObjectType23: r5 = object, r1 = second argument, passed through to loc_8002774. */
+/* sprite_spawnObjectType23: r5 = object, r1 = second argument, passed on to the sprite initializer. */
 Next sprite_spawnObjectType23(void) {
-    spawn_object_type23(G(S2008450, R5), R1);
+    u32 saved_r5 = R5;
+    SpriteUpdateResult result = spawn_object_type23(G(S2008450, R5), R1);
+    R0 = result.sub_frame_offset;
+    R1 = result.palette_row;
+    R3 = result.last_sub_frame;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

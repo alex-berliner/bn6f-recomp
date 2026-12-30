@@ -4859,37 +4859,28 @@ Next ReadCutsceneCameraScriptWord(void) {
 }
 
 /* ── CutsceneCmd_end_for_map_reload_maybe_8037c64 ── */
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_1741_is_set(void) {
-    R0 = 0x17; /* movflag EVENT_1741: low byte */
-    R1 = 0x41; /* movflag EVENT_1741: high byte */
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG(); /* Z set when the flag is clear */
-}
-
-/* register form: calls reloadCurNaviStatBoosts_813c3ac outside this file, which has no typed C interface yet */
-static void reload_navi_stat_boosts(void) {
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-}
-
-/* register form: calls cutscene_forceEndCurrent_8036EFE outside this file, which has no typed C interface yet */
-static void cutscene_force_end_current(void) {
-    GUEST_CALL(cutscene_forceEndCurrent_8036EFE);
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
+EventFlagByte cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE(void);
 
 /* If event flag 0x1741 is not set, reload the current Navi's stat boosts,
  * then unconditionally force-end the active cutscene. Always returns 0. */
 static u32 end_cutscene_maybe_reload(void) {
-    if (!event_1741_is_set()) {
-        reload_navi_stat_boosts();
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_1741 >> 8, EVENT_1741 & 0xFF);
+
+    if ((flag.value & flag.mask) == 0) {
+        reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
     }
-    cutscene_force_end_current();
+    cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE();
     return 0;
 }
 
 /* CutsceneCmd_end_for_map_reload_maybe_8037c64: 080376C4-080376DC THUMB, map_script_cutscene.s:3857 */
 Next CutsceneCmd_end_for_map_reload_maybe_8037c64(void) {
+    u32 saved_r6 = R6, saved_r7 = R7;
     R0 = end_cutscene_maybe_reload();
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4903,24 +4894,7 @@ static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
     return (result.value & result.mask) == 0;
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_reloadCurNaviStatBoosts_813c3ac_result_CutsceneCmd_end_for_map_reload_maybe_80376dc;
-/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result_CutsceneCmd_end_for_map_reload_maybe_80376dc
-call_reloadCurNaviStatBoosts_813c3ac_CutsceneCmd_end_for_map_reload_maybe_80376dc(u32 r4, u32 r5, u32 r6, u32 r7,
-                                                                                  u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_CutsceneCmd_end_for_map_reload_maybe_80376dc){
-        R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
 
 void end_cutscene(void);
 /* generated wrapper: cutscene_end_8036ED4 calls its typed function end_cutscene directly (C values, no guest registers) */
@@ -4930,20 +4904,22 @@ static inline void call_cutscene_end_8036ED4(void) {
 
 /* CutsceneCmd_end_for_map_reload_maybe_80376dc: if the map-reload event flag is clear,
  * reload the Navi stat boosts, then end the cutscene. */
-static void cutscene_end_for_map_reload(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    /* Event flag 0x1741 is passed as r0 = 0x17, r1 = 0x41. */
-    bool flag = call_TestEventFlagFromImmediate(0x17, 0x41);
+static void cutscene_end_for_map_reload(void) {
+    /* The event flag is passed as its high and low bytes; true means the flag is clear. */
+    bool flag_clear = call_TestEventFlagFromImmediate(EVENT_1741 >> 8, EVENT_1741 & 0xFF);
 
-    /* Z is clear when the flag is set, so reload only when Z is set. */
-    if (flag) {
-        call_reloadCurNaviStatBoosts_813c3ac_CutsceneCmd_end_for_map_reload_maybe_80376dc(r4, r5, r6, r7, r9, r11, r12);
+    if (flag_clear) {
+        reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
     }
     call_cutscene_end_8036ED4();
 }
 
 /* Returns 0 in r0 and sets N/Z from it; C and V come from cutscene_end_8036ED4. */
 Next CutsceneCmd_end_for_map_reload_maybe_80376dc(void) {
-    cutscene_end_for_map_reload(R4, R5, R6, R7, R9, R11, R12);
+    u32 saved_r6 = R6, saved_r7 = R7;
+    cutscene_end_for_map_reload();
+    R6 = saved_r6;
+    R7 = saved_r7;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

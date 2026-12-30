@@ -2207,7 +2207,7 @@ static u32 reqBBS_build_mask(Rec_reqBBS_build_mask_battle_object *battle_object)
 }
 
 /* Give the sprite of the first struct array entry the timer mask of the battle object as its script parameter. */
-static void reqBBS_set_timer_mask(Rec_reqBBS_build_mask_battle_object *battle_object) {
+void reqBBS_set_timer_mask(Rec_reqBBS_build_mask_battle_object *battle_object) {
     call_sprite_setUnk0x2c_reqBBS_813EE58(reqBBS_build_mask(battle_object), (ObjectHeader *)eStructArr2008450);
 }
 
@@ -2799,48 +2799,24 @@ Next ExitReqBBSMenu813F590(void) {
 }
 
 /* ── reqBBS_813F5EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    ReqBBSGui *r5;
-} call_chatbox_reqBBS_80404C0_result;
-/* register form: generated wrapper: chatbox_reqBBS_80404C0 has no typed C interface yet */
-static inline call_chatbox_reqBBS_80404C0_result call_chatbox_reqBBS_80404C0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(chatbox_reqBBS_80404C0);
-    return (call_chatbox_reqBBS_80404C0_result){G(ReqBBSGui, R5)};
-}
+ReqBBSGui *chatbox_request_bbs(u16 *script_array, u32 script_index, u32 row_tiles, ReqBBSGui *caller_gui);
+struct ReqBBSResult reqBBS_8140600_typed(u32 request_number, ReqBBSGui *request_arg_a, u32 request_arg_b);
+void draw_chatbox_tiles(void);
+void render_selected_entry_header(ReqBBSGui *gui);
 
-typedef struct {
-    ReqBBSGui *r5;
-} call_reqBBS_8140600_result_reqBBS_813F5EC;
-/* register form: generated wrapper: reqBBS_8140600 has no typed C interface yet */
-static inline call_reqBBS_8140600_result_reqBBS_813F5EC call_reqBBS_8140600_reqBBS_813F5EC(void) {
-    GUEST_CALL(reqBBS_8140600);
-    return (call_reqBBS_8140600_result_reqBBS_813F5EC){G(ReqBBSGui, R5)};
-}
+enum {
+    BOARD_LCD_CONTROL = 0x5F40,          /* render info LCD control value while the board opens */
+    BLEND_FADE_STEP = 8,                 /* fade progress per frame */
+    WINDOW_OPEN_STEP_reqBBS_813F5EC = 8, /* lines each window edge moves per frame */
+    REQUEST_TEXT_PARAM = 4,              /* first text parameter for the request's script */
+    STATE_SHOWING_REQUEST = 0x10,        /* board state once the request is on screen */
+};
 
+/* The board's text pointers, layout as this function uses it. */
 typedef struct {
-    ReqBBSGui *r5;
-} call_reqBBS_drawChatbox_dup1_result;
-/* register form: generated wrapper: reqBBS_drawChatbox_dup1 has no typed C interface yet */
-static inline call_reqBBS_drawChatbox_dup1_result call_reqBBS_drawChatbox_dup1(void) {
-    GUEST_CALL(reqBBS_drawChatbox_dup1);
-    return (call_reqBBS_drawChatbox_dup1_result){G(ReqBBSGui, R5)};
-}
-
-typedef struct {
-    ReqBBSGui *r5;
-    u32 r10, r11;
-} call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC;
-/* register form: generated wrapper: reqBBS_renderSelectedEntry_HeaderText has no typed C interface yet */
-static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC
-call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F5EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_renderSelectedEntry_HeaderText);
-    return (call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC){G(ReqBBSGui, R5), R10, R11};
-}
+    u8 pad_00[4];
+    u16 *RequestScripts; /* text archive with one script per request */
+} RequestTextArchives;
 
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
 /* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
@@ -2848,57 +2824,57 @@ static inline void call_reqBBS_813F8F0_reqBBS_813F5EC(ReqBBSGui *panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
-/* Shows the request chosen on the request board. Sets the chatbox to mode 4, draws
- * the selected entry's header and text, and marks the entry as finished (state 0x10).
- * Returns the entry pointer as the last callee left it in r5. */
+/* Shows the request chosen on the request board: opens its script in the chatbox,
+ * draws the chatbox tiles and the entry's header, and moves the board to the
+ * showing state. Returns the board. */
 static ReqBBSGui *reqBBS_showSelectedRequest(ReqBBSGui *entry) {
-    Rec_reqBBS_showSelectedRequest_requestEntry *requestEntry;
+    const RequestTextArchives *archives;
     u32 selectedIndex, entryId;
 
-    eToolkit.ChatboxPtr->TextParam1 = 4;
+    eToolkit.ChatboxPtr->TextParam1 = REQUEST_TEXT_PARAM;
 
-    requestEntry = G(Rec_reqBBS_showSelectedRequest_requestEntry, entry->TwoTextRelatedPointers);
-    selectedIndex = (u32)entry->CursorPos + (u32)entry->PagePos;
+    archives = (const RequestTextArchives *)entry->TwoTextRelatedPointers;
+    selectedIndex = entry->CursorPos + entry->PagePos;
     entryId = reqBBS_eRequestEntriesIDs[selectedIndex];
 
-    entry = call_chatbox_reqBBS_80404C0(requestEntry->unk_04, entryId, A_reqBBS_textualShades).r5;
-    entry = call_reqBBS_8140600_reqBBS_813F5EC().r5;
-    entry = call_reqBBS_drawChatbox_dup1().r5;
-    entry = call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F5EC((u32)(uintptr_t)entry).r5;
+    entry = chatbox_request_bbs(archives->RequestScripts, entryId, A_reqBBS_textualShades, entry);
+    /* A no-op stub: it hands its arguments back, and the two numbers are unused. */
+    entry = reqBBS_8140600_typed(0, entry, 0).request_arg_a;
+    draw_chatbox_tiles();
+    render_selected_entry_header(entry);
 
-    entry->SubsystemJumpTableOffset = 0x10;
+    entry->SubsystemJumpTableOffset = STATE_SHOWING_REQUEST;
     return entry;
 }
 
-/* Per-frame step for one request-board entry. Scrolls the two background offsets,
- * counts the entry's display timer down, and when it runs out shows the selected
- * request. Always finishes with the shared board update. */
+/* Per-frame step while the request board opens. Advances the blend fade and widens
+ * the window, counts the display timer down, and when it runs out shows the
+ * selected request. Always finishes by drawing the request panel. */
 static void reqBBS_stepEntry(ReqBBSGui *entry) {
     RenderInfo *renderInfo;
-    S2009740 *scrollA;
-    S200F3A0 *scrollB;
+    S2009740 *fade;
+    S200F3A0 *window;
     s32 timer;
 
-    /* Set the render info mode register to 0x5F40. */
     renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->LCDControl = 0x5F40;
+    renderInfo->LCDControl = BOARD_LCD_CONTROL;
 
-    /* Advance scroll A by 8 units. The coarse copy holds the value divided by 16.
-     * The division uses the unwrapped sum, so it is taken before the byte store. */
-    scrollA = eToolkit.Unk2009740_Ptr;
+    /* The blend level is the fade progress divided by 16, taken from the unwrapped
+     * sum before it is cut to a byte. */
+    fade = eToolkit.Unk2009740_Ptr;
     {
-        u32 offset = (u32)scrollA->Unk_06 + 8;
-        scrollA->Unk_06 = offset;
-        scrollA->BlendFadeLevel = offset >> 4;
+        u32 progress = fade->Unk_06 + BLEND_FADE_STEP;
+        fade->Unk_06 = progress;
+        fade->BlendFadeLevel = progress >> 4;
     }
 
-    /* Move scroll B by 8 units in the opposite direction on its two bytes. */
-    scrollB = eToolkit.Unk200f3a0_Ptr;
-    scrollB->Win1Top = (u32)scrollB->Win1Top - 8;
-    scrollB->Win1Bottom = (u32)scrollB->Win1Bottom + 8;
+    /* Open the window upwards and downwards. */
+    window = eToolkit.Unk200f3a0_Ptr;
+    window->Win1Top -= WINDOW_OPEN_STEP_reqBBS_813F5EC;
+    window->Win1Bottom += WINDOW_OPEN_STEP_reqBBS_813F5EC;
 
-    /* Count the entry's timer down by one. */
-    timer = (s32)entry->AnimationTimer0 - 1;
+    /* Count the display timer down by one. */
+    timer = entry->AnimationTimer0 - 1;
     entry->AnimationTimer0 = timer;
 
     if (timer <= 0) {
@@ -3194,84 +3170,61 @@ Next reqBBS_813F7B0(void) {
 }
 
 /* ── reqBBS_813F80C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4;
-    OverworldNPCObject *r5;
-    u32 r6, r7;
-} call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){R4, G(OverworldNPCObject, R5), R6, R7};
-}
-
-typedef struct {
-    u32 r5, r10, r11;
-} call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C;
-/* register form: generated wrapper: reqBBS_renderSelectedEntry_HeaderText has no typed C interface yet */
-static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C
-call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F80C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_renderSelectedEntry_HeaderText);
-    return (call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C){R5, R10, R11};
-}
-
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
 /* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
 static inline void call_reqBBS_813F8F0_reqBBS_813F80C(ReqBBSGui *panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
-/* Per-frame update of the BBS menu entry at `entry`, with the toolkit at `toolkit`.
- * - Sets the render-info word to 0x5F40.
- * - Advances toolkit animation byte +6 by 8, then sets byte +4 to the new sum >> 4.
- * - Scrolls the other toolkit block: byte +7 down by 8, byte +6 up by 8.
- * - Counts down the entry timer at +8. When it has run out (zero or below), runs the
- *   reqBBS text script (index 1 if the word at +0x1E is zero, else 0), refreshes the
- *   header, and sets the entry state byte to 0x20.
- * - Finally calls reqBBS_813F8F0 on the (possibly updated) entry. */
-static void tick_reqBBS(ReqBBSGui *entry) {
-    S2009740 *anim;
-    S200F3A0 *scroll;
-    u32 sum;
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+void render_selected_entry_header(ReqBBSGui *gui);
+
+enum {
+    REQBBS_LCD_CONTROL = 0x5F40,
+    REQBBS_FADE_COUNTER_STEP = 8,
+    REQBBS_WINDOW_WIDEN_LINES = 8,
+    REQBBS_STATE_OPENED = 0x20
+};
+
+/* Per-frame tick of the request BBS screen's opening.
+ * Sets the LCD control, advances the fade counter (the blend level is the counter / 16)
+ * and widens window 1 at both edges. When the opening timer runs out, runs the BBS text
+ * script (entry 1 if there are no requests, else 0), draws the selected entry's header
+ * and moves the screen to its opened state. The request panel is drawn every frame. */
+static void tick_reqBBS(ReqBBSGui *gui, u16 *text_script) {
+    S2009740 *fade;
+    S200F3A0 *window;
+    u32 counter;
     s32 timer;
-    u32 list_entry;
-    u32 script_index;
 
-    eToolkit.RenderInfoPtr->LCDControl = 0x5F40;
+    eToolkit.RenderInfoPtr->LCDControl = REQBBS_LCD_CONTROL;
 
-    /* Animation counters: the +4 byte follows the unwrapped sum, as the original does. */
-    anim = eToolkit.Unk2009740_Ptr;
-    sum = (u32)anim->Unk_06 + 8;
-    anim->Unk_06 = sum;
-    anim->BlendFadeLevel = sum >> 4;
+    /* The blend level follows the unwrapped sum. */
+    fade = eToolkit.Unk2009740_Ptr;
+    counter = fade->Unk_06 + REQBBS_FADE_COUNTER_STEP;
+    fade->Unk_06 = counter;
+    fade->BlendFadeLevel = counter >> 4;
 
-    /* Scroll bytes of the other toolkit block. */
-    scroll = eToolkit.Unk200f3a0_Ptr;
-    scroll->Win1Top = (u32)scroll->Win1Top - 8;
-    scroll->Win1Bottom = (u32)scroll->Win1Bottom + 8;
+    window = eToolkit.Unk200f3a0_Ptr;
+    window->Win1Top -= REQBBS_WINDOW_WIDEN_LINES;
+    window->Win1Bottom += REQBBS_WINDOW_WIDEN_LINES;
 
-    /* Entry timer: the branch is taken only while the decremented value is positive. */
-    timer = (s32)entry->AnimationTimer0 - 1;
-    entry->AnimationTimer0 = timer;
+    /* Signed: a timer already at zero also counts as run out. */
+    timer = gui->AnimationTimer0 - 1;
+    gui->AnimationTimer0 = timer;
 
-    list_entry = (u32)(uintptr_t)entry;
     if (timer <= 0) {
-        script_index = (entry->NumRequests == 0) ? 1 : 0;
-        list_entry = (u32)(uintptr_t)call_chatbox_runScript(A_reqBBS_eTextScript, script_index).r5;
-        list_entry = call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F80C(list_entry).r5;
-        ST8(list_entry, 0x20);
+        chatbox_runScript_impl(text_script, gui->NumRequests == 0 ? 1 : 0);
+        render_selected_entry_header(gui);
+        gui->SubsystemJumpTableOffset = REQBBS_STATE_OPENED;
     }
-    call_reqBBS_813F8F0_reqBBS_813F80C(G(ReqBBSGui, list_entry));
+    call_reqBBS_813F8F0_reqBBS_813F80C(gui);
 }
 
-/* reqBBS_813F80C(r5 = entry, r10 = toolkit). r10 and r11 come from the final callee call. */
+/* reqBBS_813F80C(r5 = BBS screen state, r10 = toolkit). r10 and r11 come from the callees. */
 Next reqBBS_813F80C(void) {
     u32 kept_r5 = R5, kept_r8 = R8, kept_r9 = R9;
-    tick_reqBBS(G(ReqBBSGui, R5));
+    tick_reqBBS(G(ReqBBSGui, R5), G(u16, A_reqBBS_eTextScript));
     R5 = kept_r5;
     R8 = kept_r8;
     R9 = kept_r9;
@@ -3726,20 +3679,15 @@ Next reqBBS_813FA54(void) {
 }
 
 /* ── reqBBS_813FAB0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5;
-} call_chatbox_reqBBS_80404C0_result_reqBBS_813FAB0;
-/* register form: generated wrapper: chatbox_reqBBS_80404C0 has no typed C interface yet */
-static inline call_chatbox_reqBBS_80404C0_result_reqBBS_813FAB0 call_chatbox_reqBBS_80404C0_reqBBS_813FAB0(u32 r0,
-                                                                                                           u32 r1,
-                                                                                                           u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(chatbox_reqBBS_80404C0);
-    return (call_chatbox_reqBBS_80404C0_result_reqBBS_813FAB0){R5};
-}
+enum {
+    REQBBS_LCD_CONTROL_reqBBS_813FAB0 = 0x5F40, /* display control value while the chatbox opens */
+    BLEND_FADE_STEP_reqBBS_813FAB0 = 8,         /* fade progress added each frame */
+    WINDOW_GROW_STEP = 8,                       /* pixels each window edge moves per frame */
+    SELECT_CHATBOX_TEXT_SCRIPT = 6,             /* script of the request BBS archive shown in the select chatbox */
+    STATE_SELECT_CHATBOX = 0x34                 /* menu state once the select chatbox is open */
+};
+
+ReqBBSGui *chatbox_request_bbs(u16 *script_array, u32 script_index, u32 row_tiles, ReqBBSGui *caller_gui);
 
 u32 draw_select_chatbox(u32 preserved_r5);
 /* generated wrapper: reqBBS_drawSelectChatbox calls its typed function draw_select_chatbox directly (C values, no guest registers) */
@@ -3747,14 +3695,7 @@ static inline void call_reqBBS_drawSelectChatbox(void) {
     draw_select_chatbox(0);
 }
 
-typedef struct {
-    u32 r5, r10, r11;
-} call_reqBBS_changeChatboxHeader_result;
-/* register form: generated wrapper: reqBBS_changeChatboxHeader has no typed C interface yet */
-static inline call_reqBBS_changeChatboxHeader_result call_reqBBS_changeChatboxHeader(void) {
-    GUEST_CALL(reqBBS_changeChatboxHeader);
-    return (call_reqBBS_changeChatboxHeader_result){R5, R10, R11};
-}
+void redraw_chatbox_header(void);
 
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
 /* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
@@ -3762,45 +3703,41 @@ static inline void call_reqBBS_813F8F0_reqBBS_813FAB0(ReqBBSGui *panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
-/* reqBBS_813FAB0 (0813FAB0): per-frame update of the reqBBS screen.
- * Writes the render-info word, nudges two toolkit byte pairs, counts down
- * the request's timer at +8, and opens the chatbox when it runs out.
- * Then calls reqBBS_813F8F0 for the rest of the frame. */
+/* reqBBS_813FAB0 (0813FAB0): per-frame step of the reqBBS screen.
+ * Sets the display control, advances the blend fade, grows window 1,
+ * counts down the screen's animation timer and opens the chatbox when it
+ * runs out. Then draws the request panel. */
 
 /* Opens the reqBBS chatbox and sets up its header. */
-static void reqbbs_open_chatbox(void) {
-    /* Chatbox field +0x50 takes the byte at eReqBBSGui+0xF, zero-extended. */
-    u32 gui_value = eReqBBSGui.SelectedRequestId;
-    eChatbox.TextParam2 = gui_value;
+static void reqbbs_open_chatbox(ReqBBSGui *req, u16 *text_archive) {
+    eChatbox.TextParam2 = eReqBBSGui.SelectedRequestId;
 
-    call_chatbox_reqBBS_80404C0_reqBBS_813FAB0(A_reqBBS_eTextScript, 6, A_reqBBS_textualShades);
+    chatbox_request_bbs(text_archive, SELECT_CHATBOX_TEXT_SCRIPT, A_reqBBS_textualShades, req);
     call_reqBBS_drawSelectChatbox();
-    call_reqBBS_changeChatboxHeader();
+    redraw_chatbox_header();
 }
 
-static void reqbbs_813FAB0_body(ReqBBSGui *req) {
-    /* Render info word is set to 0x5F40. */
+static void reqbbs_813FAB0_body(ReqBBSGui *req, u16 *text_archive) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->LCDControl = 0x5F40;
+    render_info->LCDControl = REQBBS_LCD_CONTROL_reqBBS_813FAB0;
 
-    /* Byte +6 goes up by 8; byte +4 gets the new +6 value divided by 16. */
-    S2009740 *unk2009740 = eToolkit.Unk2009740_Ptr;
-    u32 new_value6 = unk2009740->Unk_06 + 8;
-    unk2009740->Unk_06 = new_value6;
-    unk2009740->BlendFadeLevel = new_value6 >> 4;
+    /* The blend fade level is the fade progress divided by 16. */
+    S2009740 *blend = eToolkit.Unk2009740_Ptr;
+    u32 fade_progress = blend->Unk_06 + BLEND_FADE_STEP_reqBBS_813FAB0;
+    blend->Unk_06 = fade_progress;
+    blend->BlendFadeLevel = fade_progress >> 4;
 
-    /* Byte +7 goes down by 8 and byte +6 goes up by 8. */
-    S200F3A0 *unk200f3a0 = eToolkit.Unk200f3a0_Ptr;
-    unk200f3a0->Win1Top = unk200f3a0->Win1Top - 8;
-    unk200f3a0->Win1Bottom = unk200f3a0->Win1Bottom + 8;
+    /* Window 1 opens upwards and downwards. */
+    S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
+    window->Win1Top -= WINDOW_GROW_STEP;
+    window->Win1Bottom += WINDOW_GROW_STEP;
 
-    /* Count down the request's timer at +8. When it reaches zero or
-     * goes below, open the chatbox and set the state byte to 0x34. */
-    s32 countdown = (s32)req->AnimationTimer0 - 1;
+    /* When the animation timer runs out, open the chatbox and move on. */
+    s32 countdown = req->AnimationTimer0 - 1;
     req->AnimationTimer0 = countdown;
     if (countdown <= 0) {
-        reqbbs_open_chatbox();
-        req->SubsystemJumpTableOffset = 0x34;
+        reqbbs_open_chatbox(req, text_archive);
+        req->SubsystemJumpTableOffset = STATE_SELECT_CHATBOX;
     }
 
     call_reqBBS_813F8F0_reqBBS_813FAB0(req);
@@ -3809,7 +3746,7 @@ static void reqbbs_813FAB0_body(ReqBBSGui *req) {
 /* Thin entry point: r5 is the request object. */
 Next reqBBS_813FAB0(void) {
     u32 kept_r5 = R5, kept_r8 = R8, kept_r9 = R9;
-    reqbbs_813FAB0_body(G(ReqBBSGui, R5));
+    reqbbs_813FAB0_body(G(ReqBBSGui, R5), G(u16, A_reqBBS_eTextScript));
     R5 = kept_r5;
     R8 = kept_r8;
     R9 = kept_r9;
@@ -4977,149 +4914,144 @@ static inline void call_call_sub_3005EBA_reqBBS_81403C0(u32 x, u32 y, u32 backgr
     fill_background_rect(x, y, background, tile, width, height);
 }
 
+void render_selected_entry_header(ReqBBSGui *gui);
+
+enum {
+    SUBSYSTEM_OPENING = 0x18, /* BBS jump table offset: entry opening */
+    WINDOW1_INSIDE_LAYERS_reqBBS_81403C0 = 0x1B,
+    WINDOW_OUTSIDE_LAYERS_reqBBS_81403C0 = 0x36,
+    WINDOW_UNK_02_VALUE = 0xFF,
+    WINDOW1_START_Y_reqBBS_81403C0 = 0x50, /* top == bottom: the window starts closed */
+    OPEN_ANIMATION_FRAMES_reqBBS_81403C0 = 6,
+    CLEAR_BACKGROUND_reqBBS_81403C0 = 3,
+    CLEAR_WIDTH_TILES = 0x1E,
+    CLEAR_HEIGHT_TILES = 0x14,
+    MESSAGE_BOX_RESET_VALUE = 0xF7
+};
+
+/* layout as this function uses it: the toolkit's pointer to the message box */
 typedef struct {
-    Rec_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0_r10 *r10;
-    u32 r11;
-} call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0;
-/* register form: generated wrapper: reqBBS_renderSelectedEntry_HeaderText has no typed C interface yet */
-static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0
-call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_81403C0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_renderSelectedEntry_HeaderText);
-    return (call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0){
-        G(Rec_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0_r10, R10), R11};
-}
+    u8 pad_00[0x20];
+    Rec_reqBBS_open_selection_box *MessageBox;
+} ReqBBSToolkitView;
 
-/* BBS entry-open handler (0x81403C0): stamp the state byte, configure the
- * window-animation slot, play SELECT, launch the easing pass, redraw the
- * header text, then reset the message-box pointer. */
+/* BBS entry-open handler: stamp the state byte, configure the window-animation
+ * slot, play SELECT, clear the background area, redraw the header text, then
+ * reset the message box. */
+void reqBBS_open_selection(ReqBBSGui *gui, u32 sound_param) {
+    gui->SubsystemJumpTableOffset = SUBSYSTEM_OPENING;
 
-ReqBBSSelResult reqBBS_open_selection(ReqBBSGui *r5, Toolkit *r10, u32 r2) {
-    /* State byte 0x18 = "opening" */
-    r5->SubsystemJumpTableOffset = 0x18;
+    /* Window animation settings */
+    S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
+    window->Win1InsideLayers = WINDOW1_INSIDE_LAYERS_reqBBS_81403C0;
+    window->OutsideWindowLayers = WINDOW_OUTSIDE_LAYERS_reqBBS_81403C0;
+    window->Unk_03 = 0;
+    window->Unk_02 = WINDOW_UNK_02_VALUE;
+    window->Win1Top = WINDOW1_START_Y_reqBBS_81403C0;
+    window->Win1Bottom = WINDOW1_START_Y_reqBBS_81403C0;
 
-    /* Window animation struct lives at the toolkit pointer + field offset */
-    S200F3A0 *win = r10->Unk200f3a0_Ptr;
-    win->Win1InsideLayers = 0x1B;
-    win->OutsideWindowLayers = 0x36;
-    win->Unk_03 = 0x00;
-    win->Unk_02 = 0xFF;
-    win->Win1Top = 0x50;
-    win->Win1Bottom = 0x50;
+    call_PlaySoundEffect_reqBBS_81403C0(SOUND_SELECT_67, sound_param);
 
-    /* SELECT sound – PlaySoundEffect touches r5/r10 but the wrapper restores them */
-    (void)call_PlaySoundEffect_reqBBS_81403C0(SOUND_SELECT_67, r2);
+    gui->AnimationTimer0 = OPEN_ANIMATION_FRAMES_reqBBS_81403C0;
 
-    /* Sub-state field 8 = 6 (animation phase) */
-    r5->AnimationTimer0 = 6;
+    /* Fill the whole screen area of the background with tile 0 */
+    call_call_sub_3005EBA_reqBBS_81403C0(0, 0, CLEAR_BACKGROUND_reqBBS_81403C0, 0, CLEAR_WIDTH_TILES,
+                                         CLEAR_HEIGHT_TILES);
 
-    /* Easing / layout pass: 0×0 offset, size 3, 0×0 base, 0x1E×0x14 grid */
-    (void)call_call_sub_3005EBA_reqBBS_81403C0(0, 0, 3, 0, 0x1E, 0x14);
+    render_selected_entry_header(gui);
 
-    /* Render the header text; yields the updated toolkit pointer (r10) and r11 */
-    call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0 hdr =
-        call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_81403C0((uintptr_t)r5);
-
-    /* Message box (toolkit_new + 0x20): mark "ready", clear active-slot bytes */
-    Rec_reqBBS_open_selection_box *box = G(Rec_reqBBS_open_selection_box, hdr.r10->unk_20);
-    box->unk_00 = 0xF7;
-    box->unk_04 = 0x00;
-    box->unk_06 = 0x00;
-
-    return (ReqBBSSelResult){(uintptr_t)hdr.r10, hdr.r11};
+    Rec_reqBBS_open_selection_box *box = ((ReqBBSToolkitView *)&eToolkit)->MessageBox;
+    box->unk_00 = MESSAGE_BOX_RESET_VALUE;
+    box->unk_04 = 0;
+    box->unk_06 = 0;
 }
 
 Next reqBBS_81403C0(void) {
-    ReqBBSSelResult res = reqBBS_open_selection(G(ReqBBSGui, R5), G(Toolkit, R10), R2);
-    R10 = res.r10;
-    R11 = res.r11;
+    u32 gui_address = R5;
+    u32 preserved_r6 = R6;
+    reqBBS_open_selection(G(ReqBBSGui, R5), R2);
+    R5 = gui_address;
+    R6 = preserved_r6;
     RETURN_TO_CALLER();
 }
 
 /* ── reqBBS_8140414 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_reqBBS_8140414(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
-/* generated wrapper: call_sub_3005EBA calls its typed function fill_background_rect directly (C values, no guest registers) */
-static inline void call_call_sub_3005EBA_reqBBS_8140414(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height) {
-    fill_background_rect(x, y, background, tile, width, height);
-}
+void redraw_chatbox_header(void);
 
-typedef struct {
-    u32 r5, r10, r11;
-} call_reqBBS_changeChatboxHeader_result_reqBBS_8140414;
-/* register form: generated wrapper: reqBBS_changeChatboxHeader has no typed C interface yet */
-static inline call_reqBBS_changeChatboxHeader_result_reqBBS_8140414 call_reqBBS_changeChatboxHeader_reqBBS_8140414(
-    void) {
-    GUEST_CALL(reqBBS_changeChatboxHeader);
-    return (call_reqBBS_changeChatboxHeader_result_reqBBS_8140414){R5, R10, R11};
-}
+enum {
+    CHATBOX_SCREEN_JUMP_OFFSET = 0x2C, /* BBS subsystem jump table offset set by this screen change */
 
-#define CHATBOX_CURSOR_OFFSET 0x4C
-#define CHATBOX_SPEED_OFFSET  0x54
-#define STATE_FIELD_A         0xD
-#define STATE_FIELD_B         0xE
+    WINDOW1_INSIDE_LAYERS = 0x1B,
+    WINDOW_OUTSIDE_LAYERS = 0x36,
+    WINDOW_UNK_02_INIT = 0xFF,
+    WINDOW1_START_Y = 0x50, /* top and bottom start on the same line */
 
-/* register form: call_sub_3005EBA takes its 6th argument in r5, so the wrapper
- * overwrites r5 (the state pointer). The original pushes r5 before the call and
- * pops it after, and reqBBS_changeChatboxHeader reads r5 right afterwards, so
- * r5 has to be restored here. */
-static void open_window_keep_r5(void) {
-    u32 savedState = R5;
-    call_call_sub_3005EBA_reqBBS_8140414(0, 0, 3, 0, 0x1E, 0x14);
-    R5 = savedState;
-}
+    OPEN_ANIMATION_FRAMES = 6,
 
-/* Set up the BBS screen state: set the sound/window parameters, open the chatbox
- * and store its two values taken from the state struct. */
-void reqBBS_setup_chatbox(ReqBBSGui *state, u32 r2) {
-    S200F3A0 *unk200f3a0;
+    CLEAR_RECT_X_reqBBS_8140414 = 0,
+    CLEAR_RECT_Y_reqBBS_8140414 = 0,
+    CLEAR_RECT_BACKGROUND_reqBBS_8140414 = 3,
+    CLEAR_RECT_TILE_reqBBS_8140414 = 0,
+    CLEAR_RECT_WIDTH_reqBBS_8140414 = 0x1E,
+    CLEAR_RECT_HEIGHT_reqBBS_8140414 = 0x14,
+
+    SCREEN_BLEND_CONTROL = 0xF7
+};
+
+/* Set up the BBS screen state: set the window parameters, play the select sound,
+ * clear the background, redraw the chatbox header and store the chatbox's two
+ * text values taken from the request state. */
+void reqBBS_setup_chatbox(ReqBBSGui *state, u32 sound_param) {
+    S200F3A0 *window;
     u32 value;
-    u32 index;
-    S2009740 *object;
+    u32 rank;
+    S2009740 *blend;
 
-    state->SubsystemJumpTableOffset = 0x2C;
+    state->SubsystemJumpTableOffset = CHATBOX_SCREEN_JUMP_OFFSET;
 
-    /* Fill in the fields of the toolkit's Unk200f3a0 struct */
-    unk200f3a0 = eToolkit.Unk200f3a0_Ptr;
-    unk200f3a0->Win1InsideLayers = 0x1B;
-    unk200f3a0->OutsideWindowLayers = 0x36;
-    unk200f3a0->Unk_03 = 0;
-    unk200f3a0->Unk_02 = 0xFF;
-    unk200f3a0->Win1Top = 0x50;
-    unk200f3a0->Win1Bottom = 0x50;
+    /* Set up the window */
+    window = eToolkit.Unk200f3a0_Ptr;
+    window->Win1InsideLayers = WINDOW1_INSIDE_LAYERS;
+    window->OutsideWindowLayers = WINDOW_OUTSIDE_LAYERS;
+    window->Unk_03 = 0;
+    window->Unk_02 = WINDOW_UNK_02_INIT;
+    window->Win1Top = WINDOW1_START_Y;
+    window->Win1Bottom = WINDOW1_START_Y;
 
-    call_PlaySoundEffect_reqBBS_8140414(SOUND_SELECT_67, r2);
+    play_sound_effect(SOUND_SELECT_67, sound_param);
 
-    state->AnimationTimer0 = 6;
+    state->AnimationTimer0 = OPEN_ANIMATION_FRAMES;
 
-    open_window_keep_r5();
+    fill_background_rect(CLEAR_RECT_X_reqBBS_8140414, CLEAR_RECT_Y_reqBBS_8140414, CLEAR_RECT_BACKGROUND_reqBBS_8140414,
+                         CLEAR_RECT_TILE_reqBBS_8140414, CLEAR_RECT_WIDTH_reqBBS_8140414,
+                         CLEAR_RECT_HEIGHT_reqBBS_8140414);
 
-    call_reqBBS_changeChatboxHeader_reqBBS_8140414();
+    redraw_chatbox_header();
 
-    /* Copy the selected values into the chatbox */
+    /* Copy the point count and the value for the request rank into the chatbox */
     value = state->NumPoints;
     eChatbox.TextParam1 = value;
 
-    index = state->RequestRank;
-    value = byte_8140494[index];
+    rank = state->RequestRank;
+    value = byte_8140494[rank];
     eChatbox.TextParam3 = value;
 
-    /* Reset the object pointed to by toolkit +0x20 */
-    object = eToolkit.Unk2009740_Ptr;
-    object->BlendControlLow = 0xF7;
-    object->BlendFadeLevel = 0;
-    object->Unk_06 = 0;
+    /* Reset the screen blend settings */
+    blend = eToolkit.Unk2009740_Ptr;
+    blend->BlendControlLow = SCREEN_BLEND_CONTROL;
+    blend->BlendFadeLevel = 0;
+    blend->Unk_06 = 0;
 }
 
-/* reqBBS_8140414(r2, r5 = state pointer) */
+/* reqBBS_8140414(r2 = sound parameter, r5 = state pointer) */
 Next reqBBS_8140414(void) {
-    reqBBS_setup_chatbox(G(ReqBBSGui, R5), R2);
+    u32 state = R5;
+    u32 caller_r6 = R6;
+    reqBBS_setup_chatbox(G(ReqBBSGui, state), R2);
+    R5 = state;
+    R6 = caller_r6;
     RETURN_TO_CALLER();
 }
 
@@ -5246,7 +5178,7 @@ enum {
 
 /* Draws the header text for the currently selected request entry.
  * The entry ID is indexed by page position plus cursor position. */
-static void render_selected_entry_header(ReqBBSGui *gui) {
+void render_selected_entry_header(ReqBBSGui *gui) {
     u16 page_pos = gui->PagePos;
     u16 cursor_pos = gui->CursorPos;
     u32 entry_index = page_pos + cursor_pos;
@@ -5347,7 +5279,7 @@ typedef struct {
 } ChatboxHeaderSaved;
 
 /* Reload the BBS chatbox header graphics and text for the current request-BBS rank. */
-static void redraw_chatbox_header(void) {
+void redraw_chatbox_header(void) {
     u32 rank = call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader();
     u32 header_id = CHATBOX_HEADER_BASE_ID + rank;
 

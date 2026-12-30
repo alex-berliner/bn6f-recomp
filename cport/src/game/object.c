@@ -188,7 +188,7 @@ enum {
 
 /* Spawns a type 0 effect object over row 4, column 5 (index 0) or column 2
  * (index 1), then plays its sound effect. */
-static void play_panel_hit_effect(u32 panel_index) {
+void play_panel_hit_effect(u32 panel_index) {
     u32 column =
         (panel_index ^ 1u) * PANEL_COLUMNS_PER_SIDE_battle_spawnEffectAtColumn2Or5Row4_800B8EE + SIDE_MIDDLE_COLUMN;
     call_object_getCoordinatesForPanels_result_sub_800B8EE coords =
@@ -1533,7 +1533,7 @@ call_writeByteToWorkSlots0And1_800B8AC_battle_queueEffectRequest(u32 r0) {
 /* r1 = 1 (request queued), r3 = the displaced request pointer (0 if none). */
 
 /* Shared body (the code at loc_800BF32). Queues one request in the entry for effect_id. */
-static QueueResult queue_effect_body(u32 effect_id, u32 kind, u32 payload, u32 aux) {
+QueueResult queue_effect_body(u32 effect_id, u32 kind, u32 payload, u32 aux) {
     QueueResult out;
 
     call_writeByteToWorkSlots0And1_800B8AC_battle_queueEffectRequest(effect_id);
@@ -4020,7 +4020,7 @@ Next object_dead_getPanelsTypeCount(void) {
 PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 /* Make the panel at (panelX, panelY) invisible, if it exists. Returns the panel index the lookup checked. */
-static u32 hide_panel(u32 panelX, u32 panelY) {
+u32 hide_panel(u32 panelX, u32 panelY) {
     PanelDataLookup lookup = panel_data_lookup(panelX, panelY);
 
     if (lookup.panelData != NULL) {
@@ -6730,7 +6730,7 @@ static inline call_battle_objectResolveContactOffset_800E468_result call_battle_
 /* battle_resolveContactOffsetWithArg1_800E45E: tail-call wrapper. Calls battle_objectResolveContactOffset_800E468
  * with r0 = 1 and passes its r2/r5 arguments through. The callee's outputs stay
  * in the guest registers after the wrapper returns, so nothing is copied back. */
-static void call_contact_offset_with_flag(u32 r2, u32 r5) {
+void call_contact_offset_with_flag(u32 r2, u32 r5) {
     call_battle_objectResolveContactOffset_800E468(r2, r5);
 }
 

@@ -9,16 +9,7 @@
 #include "runtime.h"
 
 /* ── deliverCutsceneMail_8098BE8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r6, r7;
-} call_addMail_802f238_result;
-/* register form: generated wrapper: addMail_802f238 has no typed C interface yet */
-static inline call_addMail_802f238_result call_addMail_802f238(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(addMail_802f238);
-    return (call_addMail_802f238_result){R1, R2, R3, R4, R6, R7};
-}
+AddMailResult add_mail_entry(u32 raw_id);
 
 EventFlagByte story_flag_clear(u32 flag);
 /* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
@@ -32,39 +23,35 @@ static inline u32 call_SetEventFlag(u32 flag) {
     return story_flag_set(flag).mask;
 }
 
-#define CUTSCENE_MAIL_BASE  0x1CA0 /* first inbox mail slot for cutscene deliveries */
-#define CUTSCENE_CLEAR_BASE 0x1D20 /* "mail not seen" event-flag block base */
-#define CUTSCENE_SET_BASE   0x1DA0 /* "mail delivered" event-flag block base */
+enum {
+    NO_CUTSCENE_MAIL = 0xFF,      /* the cutscene has no mail to deliver */
+    CUTSCENE_MAIL_BASE = 0x1CA0,  /* first inbox mail id for cutscene deliveries */
+    CUTSCENE_CLEAR_BASE = 0x1D20, /* "mail not seen" event-flag block base */
+    CUTSCENE_SET_BASE = 0x1DA0    /* "mail delivered" event-flag block base */
+};
 
-/* Deliver a cutscene mail from a script record (r5 + 6 = mail id, r5 + 7 = completion byte).
- * If mail id is 0xFF, nothing happens; r2 passes through unchanged.
- * Otherwise addMail queues the message; if the completion byte is set the
- * "not seen" flag is cleared and the "delivered" flag is set. */
-static u32 deliver_cutscene_mail(CutsceneState *scriptPtr, u32 initialR2) {
-    u32 result;
-    u32 mailId = scriptPtr->Unk_06;
+/* Deliver the mail named by the cutscene state (mail id in Unk_06, completion byte in Unk_07).
+ * With no mail id nothing happens. Otherwise the message is added to the inbox; if the
+ * completion byte is set, the "not seen" flag is cleared and the "delivered" flag is set. */
+static void deliver_cutscene_mail(CutsceneState *cutscene) {
+    u32 mail_id = cutscene->Unk_06;
 
-    if (mailId == 0xFF) {
-        result = initialR2;
-        return result;
+    if (mail_id == NO_CUTSCENE_MAIL) {
+        return;
     }
 
-    call_addMail_802f238_result addResult = call_addMail_802f238(CUTSCENE_MAIL_BASE + mailId);
-    result = addResult.r2;
+    add_mail_entry(CUTSCENE_MAIL_BASE + mail_id);
 
-    if (scriptPtr->Unk_07 == 0) {
-        return result;
+    if (cutscene->Unk_07 == 0) {
+        return;
     }
 
-    call_ClearEventFlag(CUTSCENE_CLEAR_BASE + mailId);
-    call_SetEventFlag(CUTSCENE_SET_BASE + mailId);
-
-    return result;
+    call_ClearEventFlag(CUTSCENE_CLEAR_BASE + cutscene->Unk_06);
+    call_SetEventFlag(CUTSCENE_SET_BASE + cutscene->Unk_06);
 }
 
 Next deliverCutsceneMail_8098BE8(void) {
-    u32 r = deliver_cutscene_mail(G(CutsceneState, R5), R2);
-    R2 = r;
+    deliver_cutscene_mail(G(CutsceneState, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1035,30 +1022,6 @@ Next ow_bugfragTraderSlideInTick_809A104(void) {
 }
 
 /* ── ow_bugfragTraderCountdownStep_809A138 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3;
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_sub_809A138;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_809A138 call_TestEventFlagFromImmediate_sub_809A138(u32 r0,
-                                                                                                             u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_809A138){R1, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r2, r4, r5, r6, r7;
-} call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138;
-/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
-static inline call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138
-call_gameState_getProtectedBugfrags_803D0F4_sub_809A138(void) {
-    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
-    return (call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138){R0, R2, R4, R5, R6, R7};
-}
-
 void load_two_compressed_assets(void);
 /* generated wrapper: loadTwoCompressedAssets calls its typed function load_two_compressed_assets directly (C values, no guest registers) */
 static inline void call_loadTwoCompressedAssets(void) {
@@ -1071,118 +1034,79 @@ static inline void call_battle_resetEStructRecords_8046664_sub_809A138(void) {
     reset_entity_records();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A138;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A138
-call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A138(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A138){R4, R5, R6, R7};
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
+SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
+IdRangePlacement place_id_range(u32 x, u32 y, u32 firstId, u32 preservedValue, u32 spriteBlock);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_setFieldsInThreeTableEntries_811980C_result_sub_809A138;
-/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
-static inline call_setFieldsInThreeTableEntries_811980C_result_sub_809A138
-call_setFieldsInThreeTableEntries_811980C_sub_809A138(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
-    return (call_setFieldsInThreeTableEntries_811980C_result_sub_809A138){R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-} call_sprite_setPositionForIdRange3_8119854_result_sub_809A138;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A138
-call_sprite_setPositionForIdRange3_8119854_sub_809A138(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A138){R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r3;
-    bool c, v;
-} call_ClearEventFlagFromImmediate_result_sub_809A138;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_sub_809A138 call_ClearEventFlagFromImmediate_sub_809A138(u32 r0,
-                                                                                                               u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_sub_809A138){R1, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r8, r9, r10, r11, r12;
-} call_ow_bugfragTraderDrawScreen_result_sub_809A138;
-/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
-static inline call_ow_bugfragTraderDrawScreen_result_sub_809A138 call_ow_bugfragTraderDrawScreen_sub_809A138(u32 r0,
-                                                                                                             u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ow_bugfragTraderDrawScreen);
-    return (call_ow_bugfragTraderDrawScreen_result_sub_809A138){R1, R2, R3, R8, R9, R10, R11, R12};
-}
-
-/* Fields of the bugfrag trader's work area (r5). */
 enum {
-    TRADER_STATE = 0x04,       /* u8: current menu state */
-    TRADER_TIMER = 0x0C,       /* s32: frames left in the countdown */
-    TRADER_SHOWN_FRAGS = 0x70, /* u32: bugfrag count shown on screen */
-    TRADER_SCREEN_ARG = 0x74,  /* u32: argument for the screen drawing */
-    TRADER_TABLE_VALUE_A = 0x7C,
-    TRADER_TABLE_VALUE_B = 0x80
+    FRAMES_PER_FRAG_TICK = 4,        /* the shown count drops once per this many countdown frames */
+    TRADER_STATE_NEXT_SCREEN = 0x20, /* menu state entered when the countdown is over */
+    TRADER_SPRITES_X = -0x30,
+    TRADER_SPRITES_Y = 0x58,
+    TRADER_FIRST_SPRITE_ID = 0,
+    STEP_SET_UP_SCREEN = 0,
+    STEP_DREW_SCREEN = 1
 };
 
 /* Advance the trader while EVENT_F6 is set: first run the countdown, ticking
  * the shown bugfrag count down every 4th frame; once it has expired, resync the
- * count and, if EVENT_F5 is set, set up the next screen.
- * Returns 0 after that setup, 1 after drawing the trader screen. */
-static u32 update_bugfrag_trader(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
-    if (!call_TestEventFlagFromImmediate_sub_809A138(EVENT_F6 >> 8, EVENT_F6 & 0xFF).z) {
-        s32 timer = trader->unk_0C;
+ * count and, if EVENT_F5 is set, set up the next screen from the record table.
+ * Returns 0 after that setup (also reporting the cleared flag's bit mask and
+ * byte address), 1 after drawing the trader screen. */
+static u32 update_bugfrag_trader(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader,
+                                 EmotionRecord *screen_records, u32 *cleared_flag_mask, u32 *cleared_flag_address) {
+    EventFlagByte countdown_flag = story_flag_test_from_immediate(EVENT_F6 >> 8, EVENT_F6 & 0xFF);
 
-        if (timer > 0) {
-            u32 frames_left = timer - 1;
+    if ((countdown_flag.value & countdown_flag.mask) != 0) {
+        u32 frames_left = trader->unk_0C - 1;
 
+        if ((s32)trader->unk_0C > 0) {
             trader->unk_0C = frames_left;
-            if ((u32)bios_divide(frames_left, 4).remainder == 0) {
-                trader->unk_70 = trader->unk_70 - 1;
+            if (bios_divide(frames_left, FRAMES_PER_FRAG_TICK).remainder == 0) {
+                --trader->unk_70;
             }
         } else {
-            trader->unk_70 = call_gameState_getProtectedBugfrags_803D0F4_sub_809A138().r0;
+            EventFlagByte setup_flag;
 
-            if (!call_TestEventFlagFromImmediate_sub_809A138(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z) {
-                trader->unk_04 = 0x20;
+            trader->unk_70 = get_protected_bugfrags(frames_left, countdown_flag.mask).bugfrags;
+
+            setup_flag = story_flag_test_from_immediate(EVENT_F5 >> 8, EVENT_F5 & 0xFF);
+            if ((setup_flag.value & setup_flag.mask) != 0) {
+                EventFlagByte cleared;
+
+                trader->unk_04 = TRADER_STATE_NEXT_SCREEN;
                 call_loadTwoCompressedAssets();
                 call_battle_resetEStructRecords_8046664_sub_809A138();
-                call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A138(A_byte_8099E90);
-                call_setFieldsInThreeTableEntries_811980C_sub_809A138(trader->unk_7C, trader->unk_80, 0, 0);
-                call_sprite_setPositionForIdRange3_8119854_sub_809A138(0xFFFFFFD0, 0x58, 0);
-                call_ClearEventFlagFromImmediate_sub_809A138(EVENT_F6 >> 8, EVENT_F6 & 0xFF);
-                return 0;
+                /* the table has entries, so the starting offset and parameter are not used */
+                walk_emotion_records(screen_records, 0, 0);
+                set_fields_in_three_entries(trader->unk_7C, trader->unk_80, 0, 0);
+                place_id_range(TRADER_SPRITES_X, TRADER_SPRITES_Y, TRADER_FIRST_SPRITE_ID, (uintptr_t)trader, 0);
+                cleared = story_flag_clear_from_immediate(EVENT_F6 >> 8, EVENT_F6 & 0xFF);
+                *cleared_flag_mask = cleared.mask;
+                *cleared_flag_address = cleared.address;
+                return STEP_SET_UP_SCREEN;
             }
         }
     }
 
-    call_ow_bugfragTraderDrawScreen_sub_809A138(trader->unk_74, (uintptr_t)trader);
-    return 1;
+    draw_bugfrag_trader_screen(trader->unk_74, trader);
+    return STEP_DREW_SCREEN;
 }
 
 /* ow_bugfragTraderCountdownStep_809A138(r5 = trader work area) -> nz */
 Next ow_bugfragTraderCountdownStep_809A138(void) {
-    R0 = update_bugfrag_trader(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = update_bugfrag_trader(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5),
+                               G(EmotionRecord, A_byte_8099E90), &R1, &R3);
     SET_FLAGS_NZ(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4819,15 +4743,7 @@ static inline u32 call_reqBBS_8140974(void) {
     return reqBBS_read_state();
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r6, r7;
-} call_addMail_802f238_result_sub_809C09C;
-/* register form: generated wrapper: addMail_802f238 has no typed C interface yet */
-static inline call_addMail_802f238_result_sub_809C09C call_addMail_802f238_sub_809C09C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(addMail_802f238);
-    return (call_addMail_802f238_result_sub_809C09C){R1, R2, R3, R4, R6, R7};
-}
+AddMailResult add_mail_entry(u32 raw_id);
 
 EventFlagByte story_flag_clear(u32 flag);
 /* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
@@ -4861,31 +4777,19 @@ static u32 bbs_post_id(u32 base, CutsceneState *entry) {
 
 /* Send the mail tied to a BBS post; if byte 7 of the entry is set, also
  * swap the post's flags (clear one, set the other). */
-static u32 send_bbs_post_mail(CutsceneState *entry) {
-    u32 out;
-
-    u32 board_offset = call_reqBBS_8140974();
-    u32 mail_id = BBS_MAIL_BASE + entry->Unk_06 + board_offset;
-    call_addMail_802f238_result_sub_809C09C mail = call_addMail_802f238_sub_809C09C(mail_id);
+static void send_bbs_post_mail(CutsceneState *entry) {
+    add_mail_entry(bbs_post_id(BBS_MAIL_BASE, entry));
 
     if (entry->Unk_07 == 0) {
-        out = mail.r2;
-        return out;
+        return;
     }
 
     call_ClearEventFlag_sub_809C09C(bbs_post_id(BBS_POST_FLAG_CLEAR, entry));
-
-    board_offset = call_reqBBS_8140974();
-    u32 set_id = BBS_POST_FLAG_SET + entry->Unk_06 + board_offset;
-    call_SetEventFlag_sub_809C09C(set_id);
-
-    out = board_offset; /* original leaves the last board offset in r2 */
-    return out;
+    call_SetEventFlag_sub_809C09C(bbs_post_id(BBS_POST_FLAG_SET, entry));
 }
 
 Next bbs_grantPostMailAndMarkRead_809C09C(void) {
-    u32 res = send_bbs_post_mail(G(CutsceneState, R5));
-    R2 = res;
+    send_bbs_post_mail(G(CutsceneState, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
