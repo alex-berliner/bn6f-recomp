@@ -2359,10 +2359,52 @@ def real_inputs(name: str) -> set[str] | None:
     return None if f is None or f.arm or not f.steps else set(names_of(a.live0[name][0]))
 
 
-def indirect_inputs(name: str) -> set[str]:
+_USED: Analysis | None = None
+
+
+def saves_high(fn) -> list[int]:
+    """The `mov r1, r8` of FN that only save a high register over FN's own use of it: a push takes r1 behind the copies, and
+    FN puts r8 back later. The loops that draw the objects do this and load r8 from the stack again (TryUpdateEachOWPlayerObject)."""
+    out = []
+    for i, x in enumerate(fn.ins):
+        ops = operands(x.args) if x.op == "mov" else []
+        if len(ops) != 2 or ops[1] not in ("r8", "r9", "r11", "r12") or is_hi(ops[0]):
+            continue
+        j = next((j for j in range(i + 1, min(i + 7, len(fn.ins))) if fn.ins[j].op != "mov"), None)
+        if j is not None and fn.ins[j].op == "push" and ops[0] in full_reglist(fn.ins[j].args) and any(
+                y.op == "mov" and operands(y.args)[0] == ops[1] for y in fn.ins[j:]):
+            out.append(i)
+    return out
+
+
+def used_analysis() -> Analysis:
+    """input_analysis() without saves_high(): what the code uses, for tools/close_interfaces.py narrow. The test does not ask it."""
+    global _USED
+    if _USED is None:
+        a = Analysis(Program(frames=True, copies=True))
+        for f in a.p.funcs.values():
+            for i in saves_high(f.fn) if not f.arm else ():
+                lo, hi = operands(f.fn.ins[i].args)
+                push = next(j for j in range(i, len(f.fn.ins)) if f.fn.ins[j].op == "push")
+                if push + 1 < len(f.steps) and not a.live0[f.fn.name][push + 1] & BIT[lo]:      # the copy has no other use
+                    f.steps[i].reads &= ~BIT[hi]
+        a._inputs()
+        _USED = a
+    return _USED
+
+
+def used_inputs(name: str) -> set[str] | None:
+    """real_inputs(), without the high registers that the code below only saves on the stack and puts back."""
+    a = used_analysis()
+    f = a.p.funcs.get(name)
+    return None if f is None or f.arm or not f.steps else set(names_of(a.live0[name][0]))
+
+
+def indirect_inputs(name: str, a: Analysis | None = None) -> set[str]:
     """What the functions NAME's indirect calls and jumps reach may read: the handlers of its jump tables, or what any
-    function reached by an address may (open_in). Every register and flag when NAME has no such call."""
-    a = input_analysis()
+    function reached by an address may (open_in). Every register and flag when NAME has no such call.
+    A: used_analysis() for what they use."""
+    a = a or input_analysis()
     f = a.p.funcs.get(name)
     reads = 0 if f is not None and not f.arm else ALL
     at = [i for i, s in enumerate(f.steps) if s.kind in ("icall", "opaque")] if reads == 0 else []

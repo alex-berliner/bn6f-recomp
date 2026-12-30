@@ -186,10 +186,10 @@ u32 set_player_coords(u32 x, u32 y, u32 z);
 GroundmanGridDirection groundman_grid_dir_between(u32 from_cell, u32 to_cell);
 u32 set_ow_player_facing_direction(u8 facing);
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_sub_8092F1E(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -410,7 +410,7 @@ call_groundmanMinigameGetPlayerGridIndex_sub_8092FD2(void) {
 }
 
 typedef struct {
-    u32 r1, r2, r3, r5;
+    u32 r5;
     bool c, v;
 } call_sub_809323A_result_sub_8092FD2;
 /* register form: generated wrapper: sub_809323A has no typed C interface yet */
@@ -424,7 +424,7 @@ static inline call_sub_809323A_result_sub_8092FD2 call_sub_809323A_sub_8092FD2(u
     R5 = r5;
     R7 = r7;
     GUEST_CALL(sub_809323A);
-    return (call_sub_809323A_result_sub_8092FD2){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_sub_809323A_result_sub_8092FD2){R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
@@ -565,10 +565,10 @@ static inline bool call_e_countdownExpired_sub_8093026(Rec_handle_confirm_cancel
     return result.result == 0;
 }
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_sub_8093026(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -652,10 +652,10 @@ PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
 void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
                          Rec_offset_ow_player_coords_params *motion);
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 enum { GROUNDMAN_STEP_DISTANCE_TILES = 1, GROUNDMAN_STEP_DURATION_FRAMES = 10 };
@@ -698,10 +698,10 @@ EventFlagByte story_flag_set(u32 flag);
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_player_coords_params *motion);
 u32 disablePlayerWallCollision(void);
-u32 enable_player_wall_collision(u32 unused);
+u32 enable_player_wall_collision(void);
 u32 groundman_player_grid_index(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
 void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
                          Rec_offset_ow_player_coords_params *motion);
@@ -756,10 +756,10 @@ GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_inp
 
         if (groundman_minigame_flag_clear(work->unk_00) != 0) {
             /* Finished: hold the facing animation and restore wall collision. */
-            u32 facing = get_ow_player_facing_direction(A_eToolkit);
+            u32 facing = get_ow_player_facing_direction();
             set_owPlayer_fixed_animation_select(facing);
             result.last_value = left_by_callee();
-            result.last_address = left_value(enable_player_wall_collision(A_eToolkit));
+            result.last_address = left_value(enable_player_wall_collision());
             state->unk_08 = 0;
             result.keep_going = 0;
             return result;
@@ -794,7 +794,7 @@ GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_inp
         result.last_value = left_value(entry.entry_index);
         result.last_address = left_by_callee();
         if (entry.found == 0) {
-            result.last_address = left_value(enable_player_wall_collision(A_eToolkit));
+            result.last_address = left_value(enable_player_wall_collision());
         }
         return result;
     }
@@ -804,13 +804,13 @@ GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_inp
     MapCoords here = convert_groundman_grid_to_map(here_index);
 
     u32 player_index = groundman_player_grid_index();
-    u32 facing = get_ow_player_facing_direction(A_eToolkit);
+    u32 facing = get_ow_player_facing_direction();
     u32 ahead_index = step_packed_coords(player_index, facing, 1).packed;
     MapCoords ahead = convert_groundman_grid_to_map(ahead_index);
 
     setup_linear_motion(ahead.x, ahead.y, here.x, here.y, LAST_STEP_MOTION_STEPS, (uintptr_t)state, work);
     setMinigameCountdown(state, LAST_STEP_WAIT_FRAMES);
-    result.last_address = left_value(enable_player_wall_collision(A_eToolkit));
+    result.last_address = left_value(enable_player_wall_collision());
     state->unk_00 = PHASE_STEP_ONTO_TILE;
     result.last_value = left_value(ahead.y);
     result.last_param = left_value(here.x);
@@ -849,9 +849,9 @@ enum {
 
 OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
-u32 enable_player_wall_collision(u32 unused);
+u32 enable_player_wall_collision(void);
 
 /* Shifts the overworld player and ticks the countdown. While the countdown runs, reports
  * still running. Once it has expired, fixes the player's animation to the facing direction,
@@ -868,9 +868,9 @@ GroundmanFinishStep finish_groundman_minigame_after_move(CutsceneState *cutscene
         return step;
     }
 
-    u32 facing = get_ow_player_facing_direction(A_eToolkit);
+    u32 facing = get_ow_player_facing_direction();
     set_owPlayer_fixed_animation_select(facing);
-    enable_player_wall_collision(A_eToolkit);
+    enable_player_wall_collision();
 
     ((GroundmanFinishRecord *)cutscene)->unk_08 = 1;
     return step;
@@ -937,10 +937,10 @@ Next minigame_groundmanStartMotionToPlayerCell_809319C(void) {
 }
 
 /* ── ow_player_shiftUntilCountdownExpires_80931CA ── */
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_sub_80931CA(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -951,7 +951,7 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
 
 OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-u32 enable_player_wall_collision(u32 unused);
+u32 enable_player_wall_collision(void);
 
 enum { FIXED_ANIMATION_EVENT_FLAG_MASK = 0x40 };
 
@@ -977,7 +977,7 @@ OWPlayerShiftStep shift_ow_player_until_countdown_expires(CutsceneState *cutscen
 
     u32 facing = call_GetOWPlayerFacingDirection_sub_80931CA();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80931CA(facing);
-    enable_player_wall_collision(A_eToolkit);
+    enable_player_wall_collision();
     ((CutsceneShiftRecord *)cutscene)->unk_08 = 1;
     step.stillShifting = 0;
     return step;

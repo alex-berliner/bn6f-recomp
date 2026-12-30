@@ -473,11 +473,11 @@ typedef struct {
     u32 r2;
     bool z, n;
 } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;
-u32 cutscene_isAtOriginalScriptPos(u32 toolkit);
+u32 cutscene_isAtOriginalScriptPos(void);
 /* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 runs its typed function cutscene_isAtOriginalScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result
 call_cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
-    R2 = cutscene_isAtOriginalScriptPos(R10);
+    R2 = cutscene_isAtOriginalScriptPos();
     SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){R2, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
@@ -515,16 +515,11 @@ static inline call_struct_copy_80840C4_result call_struct_copy_80840C4(u32 r5) {
     return (call_struct_copy_80840C4_result){R1};
 }
 
-typedef struct {
-    u32 r1, r3;
-    bool c, v;
-} call_SetEventFlagFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){R1, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
@@ -535,7 +530,7 @@ static inline void call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachin
 }
 
 typedef struct {
-    u32 r1, r3;
+    u32 r3;
     bool z, n;
 } call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -544,7 +539,7 @@ call_TestEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(u32 r0, u3
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0){R1, R3, ZERO_FLAG(),
+    return (call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0){R3, ZERO_FLAG(),
                                                                                           NEGATIVE_FLAG()};
 }
 
@@ -571,16 +566,12 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r8, r9, r10, r11, r12;
-} call_sub_8083F80_result;
 /* register form: generated wrapper: chatbox_tickRunnerSetupAndCallback_8083F80 has no typed C interface yet */
-static inline call_sub_8083F80_result call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
+static inline void call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
     R0 = r0;
     R5 = r5;
     R7 = r7;
     GUEST_CALL(chatbox_tickRunnerSetupAndCallback_8083F80);
-    return (call_sub_8083F80_result){R2, R3, R4, R5, R8, R9, R10, R11, R12};
 }
 
 void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj);
@@ -589,25 +580,17 @@ static inline void call_load_gfx_anim_8083FC0(Rec_step_gfx_anim_load_gfx_anim_80
     step_staged_gfx_anim(obj);
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5;
-} call_sub_8084214_result;
 u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object);
 /* register form: generated wrapper: ow_placeObjectNextToPlayer_8084214 runs its typed function place_object_next_to_player directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8084214_result call_sub_8084214(u32 r5) {
+static inline void call_sub_8084214(u32 r5) {
     R5 = r5;
     R3 = place_object_next_to_player(G(Rec_place_object_next_to_player_object, R5));
-    return (call_sub_8084214_result){R2, R3, R4, R5};
 }
 
-typedef struct {
-    u32 r2, r3, r5;
-} call_sub_8084080_result;
 /* register form: generated wrapper: sub_8084080 has no typed C interface yet */
-static inline call_sub_8084080_result call_sub_8084080(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *r5) {
+static inline void call_sub_8084080(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sub_8084080);
-    return (call_sub_8084080_result){R2, R3, R5};
 }
 
 void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state);
@@ -820,17 +803,12 @@ Next cutscene_runIntroStateMachine_8083DF0(void) {
 
 /* ── cutscene_resetScenarioStateAndFlags_8083F34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r7, r8, r9, r10, r11, r12;
-} call_run_eStruct200a6a0_Callback_8002484_result;
 /* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
-static inline call_run_eStruct200a6a0_Callback_8002484_result call_run_eStruct200a6a0_Callback_8002484(u32 r4, u32 r6,
-                                                                                                       u32 r7) {
+static inline void call_run_eStruct200a6a0_Callback_8002484(u32 r4, u32 r6, u32 r7) {
     R4 = r4;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(run_eStruct200a6a0_Callback_8002484);
-    return (call_run_eStruct200a6a0_Callback_8002484_result){R4, R5, R7, R8, R9, R10, R11, R12};
 }
 
 void load_two_gfx_anims(void);
@@ -945,17 +923,12 @@ Next chatbox_tickRunnerSetupAndCallback_8083F80(void) {
 
 /* ── chatbox_startDispatchEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-} call_Initialize_eStruct200a6a0_result_chatbox_startDispatchEntry;
 /* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
-static inline call_Initialize_eStruct200a6a0_result_chatbox_startDispatchEntry
-call_Initialize_eStruct200a6a0_chatbox_startDispatchEntry(u32 r0, u32 r1, u32 r2) {
+static inline void call_Initialize_eStruct200a6a0_chatbox_startDispatchEntry(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(Initialize_eStruct200a6a0);
-    return (call_Initialize_eStruct200a6a0_result_chatbox_startDispatchEntry){R1, R2, R3};
 }
 
 /* Set up the eStruct200a6a0 state that starts the chatbox, using the chatbox
@@ -1369,20 +1342,14 @@ static inline call_sub_8084258_result call_sub_8084258(u32 index, Rec_object_off
     return (call_sub_8084258_result){result.x, result.y, object};
 }
 
-typedef struct {
-    u32 out0, out1, out2, out_slot;
-} call_SpawnOverworldMapObject_result_sub_80841F0;
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworldMapObject_sub_80841F0(u32 r0, u32 r1,
-                                                                                                       u32 r2, u32 r3,
-                                                                                                       u32 r4) {
+static inline void call_SpawnOverworldMapObject_sub_80841F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_80841F0){R2, R3, R4, R6};
 }
 
 #define MAP_OBJECT_COUNT 5
@@ -2257,10 +2224,10 @@ Next areaState_resetAndSetStoryFlags_8086E70(void) {
 
 /* ── battle_beastSpUpdateStep_8086EA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u8 ai_get_cur_action_panel_y(u32 toolkit);
+u8 ai_get_cur_action_panel_y(void);
 /* generated wrapper: battle_aiGetCurActionPanelY_8087140 calls its typed function ai_get_cur_action_panel_y directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetCurActionPanelY_8087140(void) {
-    return ai_get_cur_action_panel_y(A_eToolkit);
+    return ai_get_cur_action_panel_y();
 }
 
 void refresh_coord_history(PlayerTrailWork *object);

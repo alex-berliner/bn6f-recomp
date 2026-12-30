@@ -319,7 +319,7 @@ struct ChipCodeQuantity {
 
 ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
-static inline struct ChipCodeQuantity call_find_chip_code_quantity(u32 chip_idx, u32 chip_code, u32 amount) {
+static inline struct ChipCodeQuantity call_find_chip_code_quantity(u32 chip_idx, u32 chip_code) {
     struct ChipCodeQuantity found;
     ChipCodeLookup result = lookup_chip_code_entry(chip_idx, chip_code);
     found.owned_count = result.entry_address;
@@ -332,7 +332,7 @@ static inline struct ChipCodeQuantity call_find_chip_code_quantity(u32 chip_idx,
  * count is left alone. When the count reaches zero, `empty_value` from the
  * lookup is reported instead of the count. */
 struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount) {
-    struct ChipCodeQuantity found = call_find_chip_code_quantity(chip_idx, chip_code, amount);
+    struct ChipCodeQuantity found = call_find_chip_code_quantity(chip_idx, chip_code);
     struct TakeChipsResult result;
     u32 count = *found.owned_count;
     u32 new_count;

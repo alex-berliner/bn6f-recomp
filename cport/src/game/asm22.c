@@ -340,8 +340,7 @@ Next battle_beastSpStartCutscene(void) {
  * Note on the signature: other files call this with one u32 argument, so it is
  * kept, but it is not used. The toolkit is a global and is read directly.
  * Dropping the parameter would require updating those callers too. */
-u8 ai_get_cur_action_panel_y(u32 unused_caller_arg) {
-    (void)unused_caller_arg;
+u8 ai_get_cur_action_panel_y(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     /* The field is named for the overworld player; this lookup treats the
      * object it points to as a battle object. */
@@ -351,7 +350,7 @@ u8 ai_get_cur_action_panel_y(u32 unused_caller_arg) {
 
 /* battle_aiGetCurActionPanelY_8087140() -> panel Y */
 Next battle_aiGetCurActionPanelY_8087140(void) {
-    R0 = ai_get_cur_action_panel_y(A_eToolkit);
+    R0 = ai_get_cur_action_panel_y();
     RETURN_TO_CALLER();
 }
 

@@ -282,18 +282,13 @@ Next e_getField18Ptr(void) {
 /* ── battle_performBeastOutBattleAiTick_81419A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r4, r5, r6, r7;
     bool z, n;
 } call_pet_testIsMapGroupAllowed_8141AA8_result;
 /* register form: generated wrapper: pet_testIsMapGroupAllowed_8141AA8 has no typed C interface yet */
-static inline call_pet_testIsMapGroupAllowed_8141AA8_result call_pet_testIsMapGroupAllowed_8141AA8(u32 r4, u32 r5,
-                                                                                                   u32 r6, u32 r7) {
-    R4 = r4;
+static inline call_pet_testIsMapGroupAllowed_8141AA8_result call_pet_testIsMapGroupAllowed_8141AA8(u32 r5) {
     R5 = r5;
-    R6 = r6;
-    R7 = r7;
     GUEST_CALL(pet_testIsMapGroupAllowed_8141AA8);
-    return (call_pet_testIsMapGroupAllowed_8141AA8_result){R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
+    return (call_pet_testIsMapGroupAllowed_8141AA8_result){ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 work_area_init_result do_work_area_init(void);
@@ -402,10 +397,9 @@ static inline void call_battleObject_tickBeastOutActionCooldown_8141A70(BattleOb
 
 #define A_byte_2001013 0x2001013u /* offset +3 within eStruct2001010 */
 
-static void performBeastOutBattleAiTick(u32 r4, u32 r6, u32 r7, u32 r10) {
+static void performBeastOutBattleAiTick(void) {
     /* Check whether the pet's map group is allowed in battle. */
-    call_pet_testIsMapGroupAllowed_8141AA8_result petOk =
-        call_pet_testIsMapGroupAllowed_8141AA8(r4, A_eStruct2001010, r6, r7);
+    call_pet_testIsMapGroupAllowed_8141AA8_result petOk = call_pet_testIsMapGroupAllowed_8141AA8(A_eStruct2001010);
     if (!petOk.z) {
         return; /* group not allowed → exit */
     }
@@ -470,7 +464,7 @@ Next battle_performBeastOutBattleAiTick_81419A0(void) {
     /* register form: the original saves/restores r4-r7 via push {r4-r7,lr}/pop; the wrappers
      * set r5 and battle_beastSpEvolveStep_8141A10 may change r4, r6 and r7 */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    performBeastOutBattleAiTick(R4, R6, R7, R10);
+    performBeastOutBattleAiTick();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1597,7 +1591,7 @@ Next battle_getBeastOutAvailability_81422BE(void) {
 /* ── soulWeapons_apply_8142510 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r1, r2, r3, r4, r5;
+    u32 r2, r3, r4, r5;
 } call_SetEventFlagRangeFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
@@ -1605,7 +1599,7 @@ static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeF
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SetEventFlagRangeFromImmediate);
-    return (call_SetEventFlagRangeFromImmediate_result){R1, R2, R3, R4, R5};
+    return (call_SetEventFlagRangeFromImmediate_result){R2, R3, R4, R5};
 }
 
 u32 soul_weapon_base_value(void);
@@ -1615,7 +1609,7 @@ static inline u32 call_battle_getSoulWeaponBase_81427CE_soulWeapons_apply_814251
 }
 
 typedef struct {
-    u32 r0, r1, r3;
+    u32 r1, r3;
     bool z, n, c, v;
 } call_TestEventFlag_result_soulWeapons_apply_8142510;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
@@ -1623,7 +1617,7 @@ static inline call_TestEventFlag_result_soulWeapons_apply_8142510 call_TestEvent
     R0 = r0;
     GUEST_CALL(TestEventFlag);
     return (call_TestEventFlag_result_soulWeapons_apply_8142510){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 soul_weapons_map_param(void);
@@ -1633,7 +1627,7 @@ static inline void call_getSoulWeaponsMapParam_soulWeapons_apply_8142510(void) {
 }
 
 typedef struct {
-    u32 r1, r3;
+    u32 r3;
     bool z, n, v;
 } call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -1642,7 +1636,7 @@ call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510){R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(),
+    return (call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510){R3, ZERO_FLAG(), NEGATIVE_FLAG(),
                                                                               OVERFLOW_FLAG()};
 }
 
@@ -1734,18 +1728,11 @@ static inline call_StartCutscene_result_soulWeapons_apply_8142510 call_StartCuts
     return (call_StartCutscene_result_soulWeapons_apply_8142510){R2, R5};
 }
 
-typedef struct {
-    u32 r0, r1, r3;
-    bool z, n, c, v;
-} call_ClearEventFlagFromImmediate_result_soulWeapons_apply_8142510;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_soulWeapons_apply_8142510
-call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(u32 r0, u32 r1) {
+static inline void call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_soulWeapons_apply_8142510){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 #define SOUL_WEAPON_OBJECT_FLAGS 0x1650 /* first of 0x18 event flags, one per target */
@@ -2357,10 +2344,10 @@ static inline u32 call_ow_getPlayerTileMapIndex_8142990(void) {
     return get_player_coords_and_process();
 }
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_selectSoulWeaponCursorDir(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 u32 move_packed_coords_by_dir(u32 packed, u32 dir, u32 scale);
@@ -2542,10 +2529,10 @@ static inline void call_ZeroFillByWord_battleObject_scenarioEffectInitPlayerOffs
     zero_fill_by_word(dest, size);
 }
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 enum {
@@ -4891,16 +4878,11 @@ call_TestEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
                                                                               CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 aux_value, aux_b;
-} call_SetEventFlagFromImmediate_result_ow_groundmanStartCutscene;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_ow_groundmanStartCutscene
-call_SetEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
+static inline void call_SetEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_ow_groundmanStartCutscene){R1, R3};
 }
 
 u32 coord_interaction_allowed(void);
@@ -4953,18 +4935,11 @@ static inline call_StartCutscene_result_ow_groundmanStartCutscene call_StartCuts
     return (call_StartCutscene_result_ow_groundmanStartCutscene){R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct {
-    u32 aux_a, aux_b, aux_c;
-    bool z, n, c, v;
-} call_ClearEventFlagFromImmediate_result_ow_groundmanStartCutscene;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_groundmanStartCutscene
-call_ClearEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
+static inline void call_ClearEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_groundmanStartCutscene){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -5356,18 +5331,13 @@ call_GetGroundmanMinigameMapIndex_ow_switchGroundmanNpcList(void) {
     return (call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList){R0, R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 out_c, out_d, out_e, out_f, out_g, out_h, out_i, out_j, out_k, out_l;
-} call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
 /* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
-static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_freeAllObjectsThenSpawnObjectsFromList(
-    u32 r0, u32 r5, u32 r6, u32 r7) {
+static inline void call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R5 = r5;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(npc_freeAllObjectsThenSpawnObjectsFromList);
-    return (call_npc_freeAllObjectsThenSpawnObjectsFromList_result){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
@@ -5722,10 +5692,10 @@ OWPlayerCoords read_ow_player_coords(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 u32 hypot_fixed12(s32 x, s32 y);
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_sub_8143DEA(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 /* ow_groundmanMinigameGetFacingGridCell_8143DEA: pick the tile next to the player's grid cell that lies closest to the

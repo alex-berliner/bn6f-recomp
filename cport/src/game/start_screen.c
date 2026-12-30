@@ -329,7 +329,7 @@ static inline void call_rfu_REQ_stopMode(u32 arg) {
 }
 
 /* Forward declarations for the subsystem's own functions. */
-static void start_screen_render(StartScreen *unused);
+static void start_screen_render(void);
 static void start_screen_init_gfx(StartScreen *self);
 static void start_screen_second_render(StartScreen *self);
 static void start_screen_render_trigger(StartScreen *self);
@@ -378,8 +378,7 @@ static const MenuStateHandler jt_802F654[5] = {
 };
 
 /* startscreen_render_802F544 */
-static void start_screen_render(StartScreen *unused) {
-    (void)unused;
+static void start_screen_render(void) {
     call_startScreen_AnimatePressStart_803E938();
 
     StartScreen *self = G(StartScreen, A_eStartScreen);
@@ -836,7 +835,7 @@ static void start_screen_copy_obj_attributes_to_iwram(void) {
 
 Next startscreen_render_802F544(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    start_screen_render(0);
+    start_screen_render();
     R4 = r4;
     R5 = r5;
     R6 = r6;

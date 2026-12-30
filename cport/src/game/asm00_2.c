@@ -1092,32 +1092,18 @@ call_battleObject_computeAIStepForwardDeltaX_8018856(u32 r0, u32 r5) {
     return (call_battleObject_computeAIStepForwardDeltaX_8018856_result){R0, R1, R4, R6};
 }
 
-typedef struct {
-    u32 gaugeScratch1, gaugeScratch2, gaugeScratch3, gaugeScratch4, gaugeScratch6, gaugeScratch7;
-    bool carry, overflow;
-} call_battleObject_setCustomGaugeBarAnimate_801DC06_result;
 /* register form: generated wrapper: battleObject_setCustomGaugeBarAnimate_801DC06 has no typed C interface yet */
-static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result
-call_battleObject_setCustomGaugeBarAnimate_801DC06(u32 r0, u32 r1, u32 r5) {
+static inline void call_battleObject_setCustomGaugeBarAnimate_801DC06(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(battleObject_setCustomGaugeBarAnimate_801DC06);
-    return (call_battleObject_setCustomGaugeBarAnimate_801DC06_result){R1, R2, R3,           R4,
-                                                                       R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 armScratch1, armScratch2, armScratch3, armScratch4, armScratch5, armScratch6, armScratch7;
-    bool carry, overflow;
-} call_battleRefreshTrackedObjectArmPos_801DBD4_result;
 /* register form: generated wrapper: battleRefreshTrackedObjectArmPos_801DBD4 has no typed C interface yet */
-static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRefreshTrackedObjectArmPos_801DBD4(
-    u32 r5) {
+static inline void call_battleRefreshTrackedObjectArmPos_801DBD4(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleRefreshTrackedObjectArmPos_801DBD4);
-    return (call_battleRefreshTrackedObjectArmPos_801DBD4_result){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: the original calls the tracked-arm routine with the actor type still
@@ -1347,21 +1333,15 @@ Next battle_dispatchActorAIByTypeAndAIIdx_800F394(void) {
 
 /* ── battleObject_dispatchAiHandler_800F3B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_sub_800F3B0;
 /* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
-static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_sub_800F3B0
-call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
+static inline void call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(u32 r0, u32 r4, u32 r5, u32 r7,
+                                                                                 u32 r8) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     R7 = r7;
     R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
-    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_sub_800F3B0){
-        R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Run this routine's AI handler for the battle object: the dispatcher picks one of the
@@ -1381,20 +1361,13 @@ Next battleObject_dispatchAiHandler_800F3B0(void) {
 
 /* ── battle_dispatchActorAIHandlers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_indexByActorTypeAndAIIdxThenDispatch_800F420_result;
 /* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
-static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result
-call_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 r0, u32 r4, u32 r5, u32 r8) {
+static inline void call_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 r0, u32 r4, u32 r5, u32 r8) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
-    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result){R3, R4,  R5,  R6,  R7,           R8,
-                                                                      R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /*
@@ -2802,11 +2775,9 @@ static inline call_math_getPolarVector_result call_math_getPolarVector(u32 r0, u
 
 /* BIOS Sqrt (SWI 8): returns the integer square root of value.
  * The original leaves r1 and r2 holding the panel-delta terms when it calls the BIOS, so set them too. */
-static u32 bios_sqrt(u32 value, u32 r1_value,
-                     u32 r2_value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
+static u32 bios_sqrt(u32 value, u32 r1_value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
     R0 = value;
     R1 = r1_value;
-    R2 = r2_value;
     swi_call(8);
     return R0;
 }
@@ -2846,7 +2817,7 @@ u32 launch_object_at_panel(u32 panel_a, u32 panel_b, Rec_launch_object_at_panel_
     u32 dx_hi = dx >> 8;
     u32 dy_hi = dy >> 8;
     u32 dist_sq = (dy_hi * dy_hi) + (dx_hi * dx_hi);
-    u32 root = bios_sqrt(dist_sq, dx_hi * dx_hi, dx_hi);
+    u32 root = bios_sqrt(dist_sq, dx_hi * dx_hi);
     s32 quotient = (s32)bios_div_battle_launchObjectAtPanel(root << 8, LAUNCH_SPEED);
 
     if (quotient == 0) {
@@ -3361,7 +3332,7 @@ static inline call_dirOffsetFromAlliance_800F9DE_result_sub_800F998 call_dirOffs
 }
 
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
+    u32 r2, r3, r4, r6, r7;
     bool z, n;
 } call_playerObjectMovingToPanelValidityRelated_800E618_result_sub_800F998;
 /* register form: generated wrapper: playerObjectMovingToPanelValidityRelated_800E618 has no typed C interface yet */
@@ -3372,7 +3343,7 @@ call_playerObjectMovingToPanelValidityRelated_800E618_sub_800F998(u32 r0, u32 r1
     R5 = r5;
     GUEST_CALL(playerObjectMovingToPanelValidityRelated_800E618);
     return (call_playerObjectMovingToPanelValidityRelated_800E618_result_sub_800F998){
-        R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
+        R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* Results of the panel search, in the registers the original leaves them in. */
@@ -3827,7 +3798,7 @@ call_GetBattleNaviStatsByte_AllianceFromBattleObject_playerAI_tryExecuteAttackCh
 }
 
 typedef struct {
-    u32 r0, r4, r5, r6, r7;
+    u32 r0, r4, r5, r6;
 } call_battle_beastPwrAtkHitEnemies_result;
 /* register form: generated wrapper: battle_beastPwrAtkHitEnemies has no typed C interface yet */
 static inline call_battle_beastPwrAtkHitEnemies_result call_battle_beastPwrAtkHitEnemies(u32 r4, u32 r5, u32 r7) {
@@ -3835,11 +3806,11 @@ static inline call_battle_beastPwrAtkHitEnemies_result call_battle_beastPwrAtkHi
     R5 = r5;
     R7 = r7;
     GUEST_CALL(battle_beastPwrAtkHitEnemies);
-    return (call_battle_beastPwrAtkHitEnemies_result){R0, R4, R5, R6, R7};
+    return (call_battle_beastPwrAtkHitEnemies_result){R0, R4, R5, R6};
 }
 
 typedef struct {
-    u32 r0, r3, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r0, r3, r5, r6, r10;
 } call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54;
 /* register form: generated wrapper: useChipRelated_80127C0 has no typed C interface yet */
 static inline call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54
@@ -3854,8 +3825,7 @@ call_useChipRelated_80127C0_playerAI_tryExecuteAttackChip_800FB54(u32 r0, u32 r4
     R11 = r11;
     R12 = r12;
     GUEST_CALL(useChipRelated_80127C0);
-    return (call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54){R0, R3, R5,  R6,  R7,
-                                                                                      R8, R9, R10, R11, R12};
+    return (call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54){R0, R3, R5, R6, R10};
 }
 
 /* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
@@ -4143,10 +4113,7 @@ static struct ai_chip_attack_result ai_tryUseChipAttack_calc(u32 r4, BattleObjec
                                                              u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
-    R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    R8 = r8;
-    R9 = r9;
     struct ai_chip_attack_result closed_result = ai_tryUseChipAttack_calc_inner(r4, r5, r6, r7, r8, r9, r10, r11, r12);
     R4 = kept_r4;
     return closed_result;
@@ -5370,7 +5337,7 @@ Next battle_getPlayerAIData_8010022(void) {
 /* ── battle_pickPaletteIndexForNavi_801002C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r1, r6;
+    u32 r0, r6;
 } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_pickPaletteIndexForNavi_801002C;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_pickPaletteIndexForNavi_801002C
@@ -5378,8 +5345,7 @@ call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForN
     R1 = r1;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_pickPaletteIndexForNavi_801002C){R0, R1,
-                                                                                                                R6};
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_pickPaletteIndexForNavi_801002C){R0, R6};
 }
 
 struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
@@ -5389,14 +5355,14 @@ static inline u32 call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_80100
 }
 
 typedef struct {
-    u32 r0, r1, r2, r5, r6;
+    u32 r0, r1, r2, r6;
 } call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result;
 /* register form: generated wrapper: battle_aiActorKind_getBeastOutCostBase_800FD0A has no typed C interface yet */
 static inline call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result
 call_battle_aiActorKind_getBeastOutCostBase_800FD0A(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_aiActorKind_getBeastOutCostBase_800FD0A);
-    return (call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result){R0, R1, R2, R5, R6};
+    return (call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result){R0, R1, R2, R6};
 }
 
 /* Result of picking a navi palette index.
@@ -7172,13 +7138,9 @@ static inline call_object_setAttack0_result call_object_setAttack0(u32 r0, u32 r
     return (call_object_setAttack0_result){R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_ai_chipAttackDispatch_result;
 /* register form: generated wrapper: ai_chipAttackDispatch has no typed C interface yet */
-static inline call_ai_chipAttackDispatch_result call_ai_chipAttackDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                                                                           u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline void call_ai_chipAttackDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
+                                              u32 r12) {
     R2 = r2;
     R3 = r3;
     R4 = r4;
@@ -7190,40 +7152,10 @@ static inline call_ai_chipAttackDispatch_result call_ai_chipAttackDispatch(u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(ai_chipAttackDispatch);
-    return (call_ai_chipAttackDispatch_result){
-        R0, R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_ai_dispatchChipAttackByElement_result;
 /* register form: generated wrapper: ai_dispatchChipAttackByElement has no typed C interface yet */
-static inline call_ai_dispatchChipAttackByElement_result call_ai_dispatchChipAttackByElement(u32 r2, u32 r3, u32 r4,
-                                                                                             u32 r5, u32 r6, u32 r7,
-                                                                                             u32 r8, u32 r9, u32 r11,
-                                                                                             u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(ai_dispatchChipAttackByElement);
-    return (call_ai_dispatchChipAttackByElement_result){
-        R0, R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_80EED56_result;
-/* register form: generated wrapper: aiAttack_dispatchBurrowStep_80EED56 has no typed C interface yet */
-static inline call_sub_80EED56_result call_sub_80EED56(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
+static inline void call_ai_dispatchChipAttackByElement(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
                                                        u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -7235,9 +7167,22 @@ static inline call_sub_80EED56_result call_sub_80EED56(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
+    GUEST_CALL(ai_dispatchChipAttackByElement);
+}
+
+/* register form: generated wrapper: aiAttack_dispatchBurrowStep_80EED56 has no typed C interface yet */
+static inline void call_sub_80EED56(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(aiAttack_dispatchBurrowStep_80EED56);
-    return (call_sub_80EED56_result){
-        R0, R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* ai_useChipAttack(r0 = chip flags, r1 = chip use delay, r2 = AI difficulty tier,
@@ -8785,14 +8730,14 @@ static inline u32 call_battle_getAllianceList(u32 r5) {
 }
 
 typedef struct {
-    u32 r1, r2, r4, r5, r7;
+    u32 r1, r2, r4, r7;
 } call_sub_800F4B2_result;
 /* register form: generated wrapper: battle_spendAllianceBugfrags_800F4B2 has no typed C interface yet */
 static inline call_sub_800F4B2_result call_sub_800F4B2(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(battle_spendAllianceBugfrags_800F4B2);
-    return (call_sub_800F4B2_result){R1, R2, R4, R5, R7};
+    return (call_sub_800F4B2_result){R1, R2, R4, R7};
 }
 
 #define HANDLER_ID_NONE    0xFF
@@ -8822,18 +8767,11 @@ static u32 call_table_handler(u32 handler, u32 table,
 /* Run the handler for `id` (0..4) on behalf of the battle object, unless the id is 0xFF
  * or the object's alliance list call reports a positive value. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static DispatchResult dispatch_handler_by_id(u32 id, AIData *r4, u32 object, u32 entry_r2, u32 entry_r3, u32 entry_r7,
-                                             u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+static DispatchResult dispatch_handler_by_id(u32 id, AIData *r4, u32 object, u32 entry_r7) {
     /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R3 = entry_r3;
     R4 = (u32)(uintptr_t)r4;
     R5 = object;
     R7 = entry_r7;
-    R8 = entry_r8;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
     DispatchResult result = {DISPATCH_NO_RESULT, r4};
     u32 offset = id * 4;
     u32 handler;
@@ -8855,7 +8793,7 @@ static DispatchResult dispatch_handler_by_id(u32 id, AIData *r4, u32 object, u32
 
 /* dispatchHandlerById_8010D58(r0 = handler id, r5 = battle object) -> r0, r4 */
 Next dispatchHandlerById_8010D58(void) {
-    DispatchResult result = dispatch_handler_by_id(R0, G(AIData, R4), R5, R2, R3, R7, R8, R9, R11, R12);
+    DispatchResult result = dispatch_handler_by_id(R0, G(AIData, R4), R5, R7);
     R0 = result.value;
     R4 = (u32)(uintptr_t)result.r4;
     RETURN_TO_CALLER();
@@ -8906,32 +8844,11 @@ Next battle_callSub800EF02With1E_8010DA2(void) {
 
 /* ── battle_call800EF02With9A_8010DAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_800EF02_result_sub_8010DAC;
 /* register form: generated wrapper: battle_getChipUseParams_800EF02 has no typed C interface yet */
-static inline call_sub_800EF02_result_sub_8010DAC call_sub_800EF02_sub_8010DAC(u32 r0, u32 r5) {
+static inline void call_sub_800EF02_sub_8010DAC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(battle_getChipUseParams_800EF02);
-    return (call_sub_800EF02_result_sub_8010DAC){R0,
-                                                 R1,
-                                                 R2,
-                                                 R3,
-                                                 R4,
-                                                 R5,
-                                                 R6,
-                                                 R7,
-                                                 R8,
-                                                 R9,
-                                                 R10,
-                                                 R11,
-                                                 R12,
-                                                 ZERO_FLAG(),
-                                                 NEGATIVE_FLAG(),
-                                                 CARRY_FLAG(),
-                                                 OVERFLOW_FLAG()};
 }
 
 /* Forwards to battle_getChipUseParams_800EF02 with r0 = 0x9A. The callee leaves its results in the
@@ -8951,32 +8868,11 @@ Next battle_call800EF02With9A_8010DAC(void) {
 
 /* ── battle_getChipUseParamsForChipB1_8010DB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_800EF02_result_sub_8010DB6;
 /* register form: generated wrapper: battle_getChipUseParams_800EF02 has no typed C interface yet */
-static inline call_sub_800EF02_result_sub_8010DB6 call_sub_800EF02_sub_8010DB6(u32 r0, u32 r5) {
+static inline void call_sub_800EF02_sub_8010DB6(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(battle_getChipUseParams_800EF02);
-    return (call_sub_800EF02_result_sub_8010DB6){R0,
-                                                 R1,
-                                                 R2,
-                                                 R3,
-                                                 R4,
-                                                 R5,
-                                                 R6,
-                                                 R7,
-                                                 R8,
-                                                 R9,
-                                                 R10,
-                                                 R11,
-                                                 R12,
-                                                 ZERO_FLAG(),
-                                                 NEGATIVE_FLAG(),
-                                                 CARRY_FLAG(),
-                                                 OVERFLOW_FLAG()};
 }
 
 /* Calls battle_getChipUseParams_800EF02 with r0 = 0xB1 and passes the caller's r5 through.
@@ -10132,7 +10028,7 @@ Next battle_spawnRelatedObject2Variant10_8011362(void) {
 /* ── battle_spawnRelatedObject2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r1, r2, r3, r5, r6, r7;
+    u32 r0, r6, r7;
 } call_spawn_t1_0x47_probablyGeneric_80C468C_result;
 /* register form: generated wrapper: spawn_t1_0x47_probablyGeneric_80C468C has no typed C interface yet */
 static inline call_spawn_t1_0x47_probablyGeneric_80C468C_result call_spawn_t1_0x47_probablyGeneric_80C468C(
@@ -10143,7 +10039,7 @@ static inline call_spawn_t1_0x47_probablyGeneric_80C468C_result call_spawn_t1_0x
     R4 = r4;
     R5 = r5;
     GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
-    return (call_spawn_t1_0x47_probablyGeneric_80C468C_result){R0, R1, R2, R3, R5, R6, R7};
+    return (call_spawn_t1_0x47_probablyGeneric_80C468C_result){R0, R6, R7};
 }
 
 typedef struct {
@@ -10976,7 +10872,7 @@ Next battle_applyPanelDamageToCurrentObject(void) {
 /* ── object_applyDamage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r2, r3, r5, r6, r7, r10;
+    u32 r0, r3, r5, r6, r7, r10;
 } call_basicHandleBattleObjectDamage_801156A_result;
 /* register form: generated wrapper: basicHandleBattleObjectDamage_801156A has no typed C interface yet */
 static inline call_basicHandleBattleObjectDamage_801156A_result call_basicHandleBattleObjectDamage_801156A(
@@ -10985,11 +10881,11 @@ static inline call_basicHandleBattleObjectDamage_801156A_result call_basicHandle
     R2 = r2;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(basicHandleBattleObjectDamage_801156A);
-    return (call_basicHandleBattleObjectDamage_801156A_result){R0, R2, R3, R5, R6, R7, R10};
+    return (call_basicHandleBattleObjectDamage_801156A_result){R0, R3, R5, R6, R7, R10};
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
+    u32 r2, r5, r6, r7;
 } call_spawn_t1_0x0_EffectObject_result;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
@@ -10998,11 +10894,11 @@ static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObje
     R3 = r3;
     R4 = r4;
     GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){R1, R2, R3, R4, R5, R6, R7};
+    return (call_spawn_t1_0x0_EffectObject_result){R2, R5, R6, R7};
 }
 
 typedef struct {
-    u32 r2, r3, r5, r6, r7, r10;
+    u32 r3, r5, r6, r7, r10;
     bool c, v;
 } call_PlaySoundEffect_result_object_applyDamage;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
@@ -11010,7 +10906,7 @@ static inline call_PlaySoundEffect_result_object_applyDamage call_PlaySoundEffec
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_applyDamage){R2, R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_PlaySoundEffect_result_object_applyDamage){R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Compare operands whose CMP leaves the given C and V flags (N and Z are clobbered by the caller anyway). */
@@ -20904,7 +20800,7 @@ static inline call_battle_aiClassifyChipCategory_8012A38_result call_battle_aiCl
 }
 
 typedef struct {
-    u32 r1, r2, r4, r5, r6;
+    u32 r2, r4, r5, r6;
 } call_battle_setPlayerNaviStatsField0E_8015BEC_result;
 /* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
 static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_setPlayerNaviStatsField0E_8015BEC(
@@ -20912,7 +20808,7 @@ static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_s
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
-    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){R1, R2, R4, R5, R6};
+    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){R2, R4, R5, R6};
 }
 
 typedef struct {
@@ -22054,8 +21950,7 @@ static u32 get_chip_data(u32 which_chip) {
  * callers read r2 back afterwards, so the masks have to go into the real
  * register; on paths that never reach the tests r2 keeps the previous guest
  * call's leftover value, which no plain C return value can reproduce */
-static void tst_mask_in_r2(u32 mask) {
-    R2 = mask;
+static void tst_mask_in_r2(void) {
 }
 
 /* Is the navi's current chip a qualifying "power attack" chip with its trigger
@@ -22076,11 +21971,11 @@ static bool pwr_atk_chip_ready_inner(u32 battle_object, u32 force_armed, BattleO
 
     u32 chip = get_chip_data(battle_object);
     u8 traits = LD8(chip + 9); /* trait bits of the chip */
-    tst_mask_in_r2(0x02);
+    tst_mask_in_r2();
     if (!(traits & 0x02)) { /* trait bit 1 must be set ... */
         return false;
     }
-    tst_mask_in_r2(0x01);
+    tst_mask_in_r2();
     if (traits & 0x01) { /* ... and trait bit 0 must be clear */
         return false;
     }

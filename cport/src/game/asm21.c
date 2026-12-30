@@ -45,10 +45,10 @@ static inline void call_SetBGScrollCallbacks(u32 callback0, u32 callback1, u32 h
     set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
 }
 
-u16 get_render_info_lcd_control(u32 toolkit);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -142,10 +142,10 @@ static inline void call_SetBGScrollCallbacks_battle_setupBackgroundAssets(u32 ca
     set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
 }
 
-u16 get_render_info_lcd_control(u32 unused_toolkit);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_battle_setupBackgroundAssets(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);

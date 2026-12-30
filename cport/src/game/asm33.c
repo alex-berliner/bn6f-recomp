@@ -534,16 +534,14 @@ static void folder_menu_state0(u32 state) {
 }
 
 /* register form: calls battleObject_runUpdateHandlerByType_8123514 outside this file, which has no typed C interface yet */
-static void folder_menu_state1(u32 state) {
+static void folder_menu_state1(void) {
     R0 = 0x08123515; /* battleObject_runUpdateHandlerByType_8123514+1 */
-    R1 = state;
     GUEST_CALL(battleObject_runUpdateHandlerByType_8123514);
 }
 
 /* register form: calls pet_menu_runFrame_81237BC outside this file, which has no typed C interface yet */
-static void folder_menu_state2(u32 state) {
+static void folder_menu_state2(void) {
     R0 = 0x081237BD; /* pet_menu_runFrame_81237BC+1 */
-    R1 = state;
     GUEST_CALL(pet_menu_runFrame_81237BC);
 }
 
@@ -569,13 +567,10 @@ static void folder_menu_state4(u32 state) {
  * registers, and the handler's results (r5, r8-r12) are likewise left in the
  * guest registers by GUEST_CALL, so nothing needs to be passed back up here. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void handle_chip_folder_menu(SubMenu *menu, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void handle_chip_folder_menu(SubMenu *menu, u32 entry_r6) {
     /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R4 = entry_r4;
     R5 = (u32)(uintptr_t)menu;
     R6 = entry_r6;
-    R7 = entry_r7;
     u32 state = menu->JumpOffset01;
 
     /* The state byte holds handler_index * 4 (see oFolderMenu_State). */
@@ -584,10 +579,10 @@ void handle_chip_folder_menu(SubMenu *menu, u32 entry_r2, u32 entry_r4, u32 entr
         folder_menu_state0(state);
         break;
     case 1:
-        folder_menu_state1(state);
+        folder_menu_state1();
         break;
     case 2:
-        folder_menu_state2(state);
+        folder_menu_state2();
         break;
     case 3:
         folder_menu_state3(state);
@@ -601,7 +596,7 @@ void handle_chip_folder_menu(SubMenu *menu, u32 entry_r2, u32 entry_r4, u32 entr
 /* HandleChipFolderMenu8123434(r5 = chip-folder menu work area)
  * -> r5, r8-r12, as written by the selected state handler. */
 Next HandleChipFolderMenu8123434(void) {
-    handle_chip_folder_menu(G(SubMenu, R5), R2, R4, R6, R7);
+    handle_chip_folder_menu(G(SubMenu, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -677,13 +672,11 @@ static void call_sub_8123D24(void) {
  * graphics and text engine, register the two on-screen windows at (0x9D, 0x48),
  * then run the screen's own setup routine. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void chip_folder_screen_init(u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+static void chip_folder_screen_init(u32 entry_r1, u32 entry_r5) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R1 = entry_r1;
-    R4 = entry_r4;
     R5 = entry_r5;
-    R6 = entry_r6;
     call_sub_81237E0(1);                          /* enter screen state */
     call_chipFolder_initGfx_812386C();            /* load folder graphics */
     call_sub_8046664();                           /* reset text engine */
@@ -699,7 +692,7 @@ static void chip_folder_screen_init(u32 entry_r1, u32 entry_r4, u32 entry_r5, u3
 
 /* chipFolder_screenInit_812345C() -> r0-r7, lr, nz/c/v all as left by chipFolder_initEntryList */
 Next chipFolder_screenInit_812345C(void) {
-    chip_folder_screen_init(R1, R4, R5, R6);
+    chip_folder_screen_init(R1, R5);
     RETURN_TO_CALLER();
 }
 
@@ -765,13 +758,11 @@ static void call_sub_8123D24_sub_812349C(void) {
  * handler, the panel layout (two sub_8135xxx calls using the window-pane data
  * at unk_201D220), and finalize the screen setup. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void chip_folder_init_gfx(u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+void chip_folder_init_gfx(u32 entry_r1, u32 entry_r5) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R1 = entry_r1;
-    R4 = entry_r4;
     R5 = entry_r5;
-    R6 = entry_r6;
     call_sub_81237E0_sub_812349C();
     call_chipFolder_initGfx_812386C_sub_812349C();
     call_sub_8046664_sub_812349C();
@@ -786,7 +777,7 @@ void chip_folder_init_gfx(u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6
 }
 
 Next chipFolder_init_812349C(void) {
-    chip_folder_init_gfx(R1, R4, R5, R6);
+    chip_folder_init_gfx(R1, R5);
     RETURN_TO_CALLER();
 }
 
@@ -796,15 +787,14 @@ enum {
     SPAWN_DEFAULT_RECORDS = 0             /* selector of the first record table */
 };
 
-void chip_folder_init_gfx(u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6);
+void chip_folder_init_gfx(u32 entry_r1, u32 entry_r5);
 void spawn_records_from_selected_table(u32 selector);
 
 /* Entering the chip folder screen: set up its graphics, spawn the default
  * records, then advance the screen state.
  * The init values are handed on unchanged to the graphics setup. */
-static void chip_folder_on_enter(SubMenu *submenu, u32 init_value_a, u32 init_value_b, u32 submenu_address,
-                                 u32 init_value_c) {
-    chip_folder_init_gfx(init_value_a, init_value_b, submenu_address, init_value_c);
+static void chip_folder_on_enter(SubMenu *submenu, u32 init_value_a, u32 submenu_address) {
+    chip_folder_init_gfx(init_value_a, submenu_address);
     spawn_records_from_selected_table(SPAWN_DEFAULT_RECORDS);
     submenu->JumpOffset02 = CHIP_FOLDER_STATE_AFTER_ENTER;
 }
@@ -812,7 +802,7 @@ static void chip_folder_on_enter(SubMenu *submenu, u32 init_value_a, u32 init_va
 /* 081234DC: chipFolder_onEnter(r1, r4, r5, r6) -> r5 */
 Next chipFolder_onEnter(void) {
     u32 submenu = R5;
-    chip_folder_on_enter(G(SubMenu, submenu), R1, R4, submenu, R6);
+    chip_folder_on_enter(G(SubMenu, submenu), R1, submenu);
     R5 = submenu;
     RETURN_TO_CALLER();
 }
@@ -1315,20 +1305,20 @@ Next chatbox_resetIfFading_8123644(void) {
 
 /* ── sub_812365C ── */
 void advance_state_if_sprite_flagged(BattleObject *object);
-void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 r7, Toolkit *toolkit_ptr);
+void pet_navi_menu_frame(u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 r7, Toolkit *toolkit_ptr);
 
 /* Byte offsets of the menu-frame handlers, as stored in the menu's state byte. */
 enum { MENU_FRAME_WAIT_FOR_SPRITE = 0, MENU_FRAME_PET_NAVI_INPUT = 4 };
 
 /* Pick the menu-frame handler from the menu's state byte and run it. The carried
  * values are not used here; they are handed on to the PET navi menu handler. */
-void dispatch_menu_frame(u32 carried_a, u32 carried_b, u32 carried_c, SubMenu *menu, u32 carried_d, u32 carried_e) {
+void dispatch_menu_frame(u32 carried_b, u32 carried_c, SubMenu *menu, u32 carried_d, u32 carried_e) {
     switch (menu->JumpOffset03) {
     case MENU_FRAME_WAIT_FOR_SPRITE:
         advance_state_if_sprite_flagged((BattleObject *)menu);
         break;
     case MENU_FRAME_PET_NAVI_INPUT:
-        pet_navi_menu_frame(carried_a, carried_b, carried_c, menu, carried_d, carried_e, &eToolkit);
+        pet_navi_menu_frame(carried_b, carried_c, menu, carried_d, carried_e, &eToolkit);
         break;
     default:
         break; /* past the two-entry handler table: out of domain */
@@ -1338,7 +1328,7 @@ void dispatch_menu_frame(u32 carried_a, u32 carried_b, u32 carried_c, SubMenu *m
 /* sub_812365C: run this frame's handler for the menu; the menu pointer is kept. */
 Next sub_812365C(void) {
     u32 menu = R5;
-    dispatch_menu_frame(R2, R3, R4, G(SubMenu, menu), R6, R7);
+    dispatch_menu_frame(R3, R4, G(SubMenu, menu), R6, R7);
     R5 = menu;
     RETURN_TO_CALLER();
 }
@@ -1418,7 +1408,7 @@ static inline bool call_is_button_pressed(u32 button) {
 
 u32 setup_sprite_animation(u32 structKey, u32 animationIndex);
 /* generated wrapper: sprite_startAnimNoShadow_811B314 calls its typed function setup_sprite_animation directly (C values, no guest registers) */
-static inline void call_811B314(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r10) {
+static inline void call_811B314(u32 a0, u32 a1) {
     setup_sprite_animation(a0, a1);
 }
 
@@ -1430,7 +1420,7 @@ static inline void call_play_sound_sub_812368C(u32 sound) {
 
 void update_entry_if_present(u32 entryId);
 /* generated wrapper: struct2008450_setByte8To8IfInUse_8119118 calls its typed function update_entry_if_present directly (C values, no guest registers) */
-static inline void call_8119118(u32 a0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+static inline void call_8119118(u32 a0) {
     update_entry_if_present(a0);
 }
 
@@ -1452,14 +1442,14 @@ static u32 get_navi_mode(u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10, u32 *o
 
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 /* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
-static inline u8 call_get_pet_stat(u32 pet_slot, u32 stat_idx, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+static inline u8 call_get_pet_stat(u32 pet_slot, u32 stat_idx) {
     NaviStatsByteResult result = find_curpet_navi_stats_byte(pet_slot, stat_idx);
     return (u8)result.value;
 }
 
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 /* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
-static inline void call_set_pet_stat(u32 pet_slot, u32 stat_idx, u32 value, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+static inline void call_set_pet_stat(u32 pet_slot, u32 stat_idx, u32 value) {
     store_cur_pet_navi_stats_byte(pet_slot, stat_idx, (u8)value);
 }
 
@@ -1472,7 +1462,7 @@ static inline bool call_8120D10_is_zero(u32 flag, u32 r4, u32 r5, u32 r6, u32 r7
 
 u32 battle_getPlayerCurState(u32 playerIndex);
 /* generated wrapper: battle_getPlayerCurState_8137884 calls its typed function battle_getPlayerCurState directly (C values, no guest registers) */
-static inline u32 call_get_navi_status(u32 navi_idx, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline u32 call_get_navi_status(u32 navi_idx) {
     return battle_getPlayerCurState(navi_idx);
 }
 
@@ -1488,16 +1478,15 @@ static void call_8123A40(u32 dialog_id, u32 r1_val, u32 r6_val, u32 r7, u32 r10,
     *out_r5 = R5;
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
-static inline void call_set_screen_fade_petNaviMenuFrame_812368C(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7,
-                                                                 u32 r10) {
-    set_screen_fade(a0, a1, 0, (u32)(uintptr_t)r5, 0);
+static inline void call_set_screen_fade_petNaviMenuFrame_812368C(u32 a0, u32 a1) {
+    set_screen_fade(a0, a1, 0);
 }
 
 BattleObject *refresh_slot_for_status_index(BattleObject *objectAddr, const u32 *spawnOffsets);
 /* generated wrapper: battleObject_refreshSlotForStatusIndex_8123D70 calls its typed function refresh_slot_for_status_index directly (C values, no guest registers) */
-static inline void call_8123D70(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+static inline void call_8123D70(u32 r5) {
     refresh_slot_for_status_index(G(BattleObject, r5), G(u32, A_byte_8123D90));
 }
 
@@ -1512,14 +1501,14 @@ static inline u16 call_move_menu_cursor(u32 held, u32 step, u32 wrap, u16 cursor
 /* Handle one frame of the PET navi sub-menu.
  * menu_ptr (r5) -> sub-menu state; toolkit_ptr (r10) -> toolkit;
  * r3-r7 carried through to callees as preserved arguments. */
-void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 r7, Toolkit *toolkit_ptr) {
+void pet_navi_menu_frame(u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 r7, Toolkit *toolkit_ptr) {
 
     /* --- B pressed: go back --- */
     if (call_is_button_pressed(JOYPAD_B)) {
         menu_ptr->JumpOffset02 = MSTATE_BACK;
-        call_811B314(1, 0, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+        call_811B314(1, 0);
         call_play_sound_sub_812368C(SOUND_EXIT_SUBMENU);
-        call_8119118(0, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+        call_8119118(0);
         return;
     }
 
@@ -1534,9 +1523,8 @@ void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 
         menu_ptr->JumpOffset02 = state;
 
         if (state != MSTATE_TRANSITION) {
-            call_set_screen_fade_petNaviMenuFrame_812368C(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7,
-                                                          (u32)(uintptr_t)toolkit_ptr);
-            call_8123D70(r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+            call_set_screen_fade_petNaviMenuFrame_812368C(FADE_TYPE, FADE_AMOUNT);
+            call_8123D70((u32)(uintptr_t)menu_ptr);
             return;
         }
 
@@ -1544,31 +1532,28 @@ void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 
         u32 pet_slot = menu_ptr->PetSlot;
         u32 navi_idx = menu_ptr->SubStateOffset;
 
-        u8 saved_stat = call_get_pet_stat(pet_slot, STAT_IDX_TRANSITION, r2, r4, (u32)(uintptr_t)menu_ptr, r6, r7,
-                                          (u32)(uintptr_t)toolkit_ptr);
-        call_set_pet_stat(pet_slot, STAT_IDX_TRANSITION, navi_idx, r4, (u32)(uintptr_t)menu_ptr, r6, r7,
-                          (u32)(uintptr_t)toolkit_ptr);
+        u8 saved_stat = call_get_pet_stat(pet_slot, STAT_IDX_TRANSITION);
+        call_set_pet_stat(pet_slot, STAT_IDX_TRANSITION, navi_idx);
 
         if (call_8120D10_is_zero(1, saved_stat, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr)) {
             /* Rejected: back to previous menu */
             menu_ptr->JumpOffset02 = MSTATE_BACK;
-            call_811B314(1, 0, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+            call_811B314(1, 0);
             call_play_sound_sub_812368C(SOUND_NAVI_REJECT);
-            call_8119118(0, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+            call_8119118(0);
             return;
         }
 
         /* Accepted: restore original stat, show status dialog */
-        call_set_pet_stat(pet_slot, STAT_IDX_TRANSITION, saved_stat, r4, (u32)(uintptr_t)menu_ptr, r6, r7,
-                          (u32)(uintptr_t)toolkit_ptr);
+        call_set_pet_stat(pet_slot, STAT_IDX_TRANSITION, saved_stat);
 
-        u32 status = call_get_navi_status(navi_idx, r2, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7) >> 4;
+        u32 status = call_get_navi_status(navi_idx) >> 4;
         u32 dialog = (status >= 2) ? DIALOG_READY : DIALOG_NOT_READY;
 
         u32 updated_r5;
         call_8123A40(dialog, STAT_IDX_TRANSITION, dialog, r7, (u32)(uintptr_t)toolkit_ptr, &updated_r5);
         ST8(updated_r5 + oMenu_State, MSTATE_CONFIRMED);
-        call_8119118(0, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+        call_8119118(0);
         return;
     }
 
@@ -1584,14 +1569,14 @@ void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 
         call_move_menu_cursor(held, step, 1, cur, step, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
     menu_ptr->CursorA = new_cursor;
 
-    call_8123D70(r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+    call_8123D70((u32)(uintptr_t)menu_ptr);
 }
 
 /* petNaviMenuFrame_812368C: PET navi sub-menu frame handler
  * inputs: r2 r3 r4 r5 r6 r7 r10 lr; preserved: r4 r5 r6 r7 r10 */
 Next petNaviMenuFrame_812368C(void) {
     u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7, sr10 = R10;
-    pet_navi_menu_frame(R2, R3, R4, G(SubMenu, R5), R6, R7, G(Toolkit, R10));
+    pet_navi_menu_frame(R3, R4, G(SubMenu, R5), R6, R7, G(Toolkit, R10));
     R4 = sr4;
     R5 = sr5;
     R6 = sr6;
@@ -1782,10 +1767,10 @@ static inline void call_toolkit_applyOverlayPalette_80015FC(u32 entry_index) {
     apply_overlay_palette(entry_index);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_sub_81237E0(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 enum {
@@ -1874,10 +1859,10 @@ static inline u32 call_resolve_decomp_pointer(u32 source, u32 size) {
     return find_key_entry(source, size, 0, 0, 0, 0).value;
 }
 
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 /* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
 static inline void call_decompress_copy_data(u32 *table) {
-    process_copy_list((u32)(uintptr_t)table, 0, 0);
+    process_copy_list((u32)(uintptr_t)table);
 }
 
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
@@ -2068,14 +2053,14 @@ static u32 get_list_top_entry(const SubMenu *menu) {
 
 void draw_chip_select_names(u32 first_index, ChipFolderEntry *list, u16 *dest, u32 palette, s32 count);
 /* generated wrapper: battle_drawChipSelectFighterNames_81200EC calls its typed function draw_chip_select_names directly (C values, no guest registers) */
-static inline void call_prep_wide(u32 tileset_id, u32 battle_obj) {
+static inline void call_prep_wide(u32 tileset_id) {
     draw_chip_select_names(tileset_id, G(ChipFolderEntry, A_unk_201D220), G(u16, A_unk_201D6E0), 0xB, (s32)5);
 }
 
 void load_folder_chip_gfx(u32 first_entry, ChipFolderEntry *entry_array, FolderChipSlot *dest, u32 template_src,
                           u32 gfx_slots, s32 count);
 /* generated wrapper: battle_loadFolderChipGfx_8120390 calls its typed function load_folder_chip_gfx directly (C values, no guest registers) */
-static inline void call_prep_narrow(u32 tileset_id, u32 battle_obj) {
+static inline void call_prep_narrow(u32 tileset_id) {
     load_folder_chip_gfx(tileset_id, G(ChipFolderEntry, A_unk_201D220), G(FolderChipSlot, A_unk_201D7C0),
                          A_byte_8123394, 0x6007200, (s32)5);
 }
@@ -2083,7 +2068,7 @@ static inline void call_prep_narrow(u32 tileset_id, u32 battle_obj) {
 void build_chip_slot_list(u32 entry_index, ChipFolderEntry *entry_base, ChipTilePair *out_list, u32 slot_base,
                           u32 count);
 /* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
-static inline void call_prep_left_panel(u32 tileset_id, u32 battle_obj) {
+static inline void call_prep_left_panel(u32 tileset_id) {
     build_chip_slot_list(tileset_id, G(ChipFolderEntry, A_unk_201D220), G(ChipTilePair, A_unk_201D7F8),
                          (0xAu << 12) | 0x35Cu, 5);
 }
@@ -2091,14 +2076,14 @@ static inline void call_prep_left_panel(u32 tileset_id, u32 battle_obj) {
 void load_chip_icon_slots(u32 list_pos, const ChipIconListEntry *list, Rec_load_chip_icon_slots_entry *table, s32 count,
                           u32 tile_base);
 /* generated wrapper: battle_loadChipIconSlots_8120458 calls its typed function load_chip_icon_slots directly (C values, no guest registers) */
-static inline void call_prep_mid_strip(u32 tileset_id, u32 battle_obj) {
+static inline void call_prep_mid_strip(u32 tileset_id) {
     load_chip_icon_slots(tileset_id, G(ChipIconListEntry, A_unk_201D220),
                          G(Rec_load_chip_icon_slots_entry, A_unk_201D830), (s32)5, (0xBu << 12) | 0x216u);
 }
 
 void fill_chip_pack_entries(u32 first_index, ChipFolderEntry *records, u32 *entries, u32 pack_arg, s32 count);
 /* generated wrapper: battle_fillChipPackEntries_81204C4 calls its typed function fill_chip_pack_entries directly (C values, no guest registers) */
-static inline void call_prep_right_edge(u32 tileset_id, u32 battle_obj) {
+static inline void call_prep_right_edge(u32 tileset_id) {
     fill_chip_pack_entries(tileset_id, G(ChipFolderEntry, A_unk_201D220), G(u32, A_unk_201D84C), (9u << 12) | 0x34Fu,
                            (s32)5);
 }
@@ -2114,22 +2099,22 @@ static inline void call_copy_tiles(u32 j, u32 i, u32 tile_ids, u32 j_size, u32 i
  * Each region: read the first list entry shown, build that column's tiles into a
  * staging buffer, then copy them into background tile block 2. */
 void draw_battle_background(SubMenu *menu) {
-    call_prep_wide(get_list_top_entry(menu), (uintptr_t)menu);
+    call_prep_wide(get_list_top_entry(menu));
     call_copy_tiles(NAMES_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D6E0, NAMES_WIDTH, LIST_HEIGHT);
 
-    call_prep_narrow(get_list_top_entry(menu), (uintptr_t)menu);
+    call_prep_narrow(get_list_top_entry(menu));
     call_copy_tiles(CHIP_GFX_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D7C0, CHIP_GFX_WIDTH,
                     LIST_HEIGHT);
 
-    call_prep_left_panel(get_list_top_entry(menu), (uintptr_t)menu);
+    call_prep_left_panel(get_list_top_entry(menu));
     call_copy_tiles(CHIP_ICON_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D7F8, CHIP_ICON_WIDTH,
                     LIST_HEIGHT);
 
-    call_prep_mid_strip(get_list_top_entry(menu), (uintptr_t)menu);
+    call_prep_mid_strip(get_list_top_entry(menu));
     call_copy_tiles(ICON_SLOT_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D830, ICON_SLOT_WIDTH,
                     LIST_HEIGHT);
 
-    call_prep_right_edge(get_list_top_entry(menu), (uintptr_t)menu);
+    call_prep_right_edge(get_list_top_entry(menu));
     call_copy_tiles(CHIP_PACK_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D84C, CHIP_PACK_WIDTH,
                     LIST_HEIGHT);
 }
@@ -2581,9 +2566,6 @@ Next battle_callPanelRangeAttackFixedArgs_8123D10(void) {
 
 /* ── chipFolder_initEntryList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 entry_type, slot, saved_value, menu, entry_index, entry_count;
-} call_battle_initEmotionTableEntry_8046670_result;
 
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
 /* generated wrapper: battle_initEmotionTableEntry_8046670 calls its typed function init_emotion_table_entry directly (C values, no guest registers) */
@@ -2996,12 +2978,7 @@ static void call_subchip_handler_DispatchSubChipMenu8123F5C(u32 handler_addr, u3
  * at offset 1 of the state struct, used directly as a byte offset into the
  * jump table (not scaled). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void dispatch_subchip_menu(SubMenu *state, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
-    /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R4 = entry_r4;
-    R6 = entry_r6;
-    R7 = entry_r7;
+void dispatch_subchip_menu(SubMenu *state) {
     u32 table_offset = state->JumpOffset01;
     u32 handler_addr = jt_8123F70[table_offset / sizeof(*jt_8123F70)];
     call_subchip_handler_DispatchSubChipMenu8123F5C(handler_addr, (uintptr_t)state);
@@ -3009,7 +2986,7 @@ void dispatch_subchip_menu(SubMenu *state, u32 entry_r2, u32 entry_r4, u32 entry
 
 /* DispatchSubChipMenu8123F5C(r5 = state) -> void */
 Next DispatchSubChipMenu8123F5C(void) {
-    dispatch_subchip_menu(G(SubMenu, R5), R2, R4, R6, R7);
+    dispatch_subchip_menu(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3064,7 +3041,7 @@ call_battleObject_advanceAnimTableBy0xFF_8120CC8_submenu_subchip_init_8123F7C(u3
                                                                                                   result.byte};
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void reset_entity_records(void);
 void fill_key_item_table(void);
 void subchip_initGfx_init(void);
@@ -3135,7 +3112,7 @@ void submenu_subchip_init(SubMenu *state) {
 
     state->JumpOffset01 = SUBMENU_STEP_AFTER_SETUP;
     state->JumpOffset02 = 0;
-    set_screen_fade(SUBCHIP_FADE_TYPE, SUBCHIP_FADE_STEP, 0, (uintptr_t)state, FIRST_FADE_SLOT_OFFSET);
+    set_screen_fade(SUBCHIP_FADE_TYPE, SUBCHIP_FADE_STEP, FIRST_FADE_SLOT_OFFSET);
 
     reset_entity_records();
     fill_key_item_table();
@@ -3207,14 +3184,10 @@ static inline call_battle_updateEStructSprites_80465F8_result call_battle_update
     return (call_battle_updateEStructSprites_80465F8_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r5, r8, r9, r10, r11, r12;
-} call_sub_812453C_result;
 /* register form: generated wrapper: chatbox_renderNextChar_812453C has no typed C interface yet */
-static inline call_sub_812453C_result call_sub_812453C(u32 r5) {
+static inline void call_sub_812453C(u32 r5) {
     R5 = r5;
     GUEST_CALL(chatbox_renderNextChar_812453C);
-    return (call_sub_812453C_result){R5, R8, R9, R10, R11, R12};
 }
 
 typedef struct {
@@ -3287,20 +3260,19 @@ static inline bool call_IsButtonPressed_submenu_subchip_81240D0(u32 r0) {
 }
 
 typedef struct {
-    u32 r2, r4, r5, r6, r7, r10;
+    u32 r4, r5, r6, r7, r10;
 } call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0;
 /* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
 static inline call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0
-call_submenu_ConfirmExitAndFade_811FB64_submenu_subchip_81240D0(u32 r0, u32 r2, u32 r5) {
+call_submenu_ConfirmExitAndFade_811FB64_submenu_subchip_81240D0(u32 r0, u32 r5) {
     R0 = r0;
-    R2 = r2;
     R5 = r5;
     GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
-    return (call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0){R2, R4, R5, R6, R7, R10};
+    return (call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0){R4, R5, R6, R7, R10};
 }
 
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r10;
+    u32 r3, r4, r5, r6, r7, r10;
     bool c, v;
 } call_PlaySoundEffect_result_submenu_subchip_81240D0;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
@@ -3309,23 +3281,22 @@ static inline call_PlaySoundEffect_result_submenu_subchip_81240D0 call_PlaySound
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_subchip_81240D0){
-        R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_PlaySoundEffect_result_submenu_subchip_81240D0){R3, R4,  R5,           R6,
+                                                                 R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
-    u32 r2, r5, r8, r9, r10, r11, r12;
+    u32 r2, r8, r9, r10, r11, r12;
 } call_sub_81245D4_result;
 /* register form: generated wrapper: mapObj_interactDispatch_81245D4 has no typed C interface yet */
-static inline call_sub_81245D4_result call_sub_81245D4(u32 r4, u32 r5) {
-    R4 = r4;
+static inline call_sub_81245D4_result call_sub_81245D4(u32 r5) {
     R5 = r5;
     GUEST_CALL(mapObj_interactDispatch_81245D4);
-    return (call_sub_81245D4_result){R2, R5, R8, R9, R10, R11, R12};
+    return (call_sub_81245D4_result){R2, R8, R9, R10, R11, R12};
 }
 
 typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r10;
+    u32 r0, r5, r10;
 } call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0;
 /* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
 static inline call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0
@@ -3340,17 +3311,13 @@ call_menu_moveCursorUpDown_811FA22_submenu_subchip_81240D0(u32 r0, u32 r1, u32 r
     R6 = r6;
     R7 = r7;
     GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0){R0, R2, R3, R4, R5, R6, R7, R10};
+    return (call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0){R0, R5, R10};
 }
 
-typedef struct {
-    u32 r5;
-} call_sub_81244EC_result;
 /* register form: generated wrapper: submenu_subchip_tickOamAndAdvanceAnimTable_81244EC has no typed C interface yet */
-static inline call_sub_81244EC_result call_sub_81244EC(SubMenu *r5) {
+static inline void call_sub_81244EC(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(submenu_subchip_tickOamAndAdvanceAnimTable_81244EC);
-    return (call_sub_81244EC_result){R5};
 }
 
 /* Sub-chip submenu handler.
@@ -3364,7 +3331,7 @@ void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in, u32 r6_in, u32
     /* Start or B → confirm exit and fade out */
     if (!call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_START | JOYPAD_B)) {
         call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0 fade =
-            call_submenu_ConfirmExitAndFade_811FB64_submenu_subchip_81240D0(8, r2_in, (u32)(uintptr_t)state);
+            call_submenu_ConfirmExitAndFade_811FB64_submenu_subchip_81240D0(8, (u32)(uintptr_t)state);
         call_sub_81244EC(G(SubMenu, fade.r5));
         return;
     }
@@ -3381,7 +3348,7 @@ void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in, u32 r6_in, u32
             return;
         }
         /* Filled slot – execute jack-in routine and play select sound */
-        call_sub_81245D4_result s5d4 = call_sub_81245D4(r4_in, (u32)(uintptr_t)state);
+        call_sub_81245D4_result s5d4 = call_sub_81245D4((u32)(uintptr_t)state);
         call_PlaySoundEffect_result_submenu_subchip_81240D0 snd =
             call_PlaySoundEffect_submenu_subchip_81240D0(SOUND_MENU_SELECT, s5d4.r2);
         call_sub_81244EC(G(SubMenu, snd.r5));
@@ -3532,11 +3499,11 @@ static inline void call_PlaySoundEffect_submenu_subchip_81241A0(u32 sound_id, u3
     play_sound_effect(sound_id, sound_param);
 }
 
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 /* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
-static inline SubMenu *call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(u32 script_idx, u32 runner_arg_a,
+static inline SubMenu *call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(u32 script_idx,
                                                                                      SubMenu *runner_arg_b) {
-    chatbox_run_text_script(script_idx, runner_arg_a, (u32)(uintptr_t)runner_arg_b);
+    chatbox_run_text_script(script_idx);
     return runner_arg_b;
 }
 
@@ -3609,7 +3576,7 @@ void update_subchip_heal(SubMenu *menu, u32 sound_param) {
     }
 
     if (menu->JumpOffset02 == HEAL_STATE_DONE) {
-        menu = call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(script, step, menu);
+        menu = call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(script, menu);
         menu->ExitFlags &= ~HEAL_FLAG_STARTED;
     }
 
@@ -3641,11 +3608,10 @@ static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_set_from_immediate(high, low);
 }
 
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 /* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
-static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(u32 script_idx, u32 runner_arg_a,
-                                                                                u32 runner_arg_b) {
-    chatbox_run_text_script(script_idx, runner_arg_a, runner_arg_b);
+static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(u32 script_idx, u32 runner_arg_b) {
+    chatbox_run_text_script(script_idx);
     return runner_arg_b;
 }
 
@@ -3669,8 +3635,7 @@ void submenu_subchip_core(SubMenu *menu) {
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = *(u16 *)&menu->TextParam; /* read as a halfword */
 
-    call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(SNEAKRUN_TEXT_SCRIPT, (uintptr_t)chatbox,
-                                                                  (uintptr_t)menu);
+    call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(SNEAKRUN_TEXT_SCRIPT, (uintptr_t)menu);
 }
 
 /* submenu_subchip_8124230(r5 = sub-chip menu, r10 = toolkit) -> r5 (unchanged) */
@@ -3687,11 +3652,10 @@ static inline void call_SetEventFlagFromImmediate_submenu_subchip_812425C(u32 hi
     story_flag_set_from_immediate(high, low);
 }
 
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 /* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
-static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(u32 script_idx, u32 runner_arg_a,
-                                                                                u32 runner_arg_b) {
-    chatbox_run_text_script(script_idx, runner_arg_a, runner_arg_b);
+static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(u32 script_idx, u32 runner_arg_b) {
+    chatbox_run_text_script(script_idx);
     return runner_arg_b;
 }
 
@@ -3712,8 +3676,7 @@ u32 run_subchip_chatbox_script(SubMenu *menu) {
     /* the text parameter is read as a halfword here */
     chatbox->TextParam1 = *(u16 *)&menu->TextParam;
 
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(SUBCHIP_MESSAGE_TEXT_SCRIPT,
-                                                                         (uintptr_t)chatbox, (uintptr_t)menu);
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(SUBCHIP_MESSAGE_TEXT_SCRIPT, (uintptr_t)menu);
 }
 
 /* submenu_subchip_812425C(r5 = submenu) -> r5
@@ -3733,11 +3696,10 @@ static inline void call_SetEventFlagFromImmediate_submenu_subchip_812427C(u32 hi
     story_flag_set_from_immediate(high, low);
 }
 
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 /* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
-static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(u32 script_idx, u32 runner_arg_a,
-                                                                                u32 runner_arg_b) {
-    chatbox_run_text_script(script_idx, runner_arg_a, runner_arg_b);
+static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(u32 script_idx, u32 runner_arg_b) {
+    chatbox_run_text_script(script_idx);
     return runner_arg_b;
 }
 
@@ -3763,8 +3725,7 @@ u32 submenu_subchip_setup(SubMenu *menu) {
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = *(u16 *)&menu->TextParam; /* read as a halfword */
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(SUBCHIP_TEXT_SCRIPT, (uintptr_t)chatbox,
-                                                                         (uintptr_t)menu);
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(SUBCHIP_TEXT_SCRIPT, (uintptr_t)menu);
 }
 
 /* submenu_subchip_812427C: r5 = state -> r5 */
@@ -3779,7 +3740,7 @@ Next submenu_subchip_812427C(void) {
 /* submenu_subchip_81242AC: closes the subchip submenu. Sets event flag 0x1708, moves the submenu to its
  * next step, runs the chatbox script with the submenu's text parameter, then sets the map-enter fade. */
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 
 enum {
     SUBCHIP_STEP_CLOSE_TEXT = 0x14,  /* submenu step set while closing */
@@ -3794,7 +3755,7 @@ void submenu_subchip_close(SubMenu *submenu) {
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = *(u16 *)&submenu->TextParam; /* the text parameter is read as a halfword here */
-    chatbox_run_text_script(SUBCHIP_CLOSE_TEXT_SCRIPT, (uintptr_t)chatbox, (uintptr_t)submenu);
+    chatbox_run_text_script(SUBCHIP_CLOSE_TEXT_SCRIPT);
 
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->EnterMapFadeType = CLOSE_MAP_FADE_TYPE;
@@ -3851,7 +3812,7 @@ Next submenu_subchip_81242D8(void) {
 /* ── submenu_subchip_8124308 ── */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 TakeItemResult take_item(u32 index, u32 amount);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 void fill_key_item_table(void);
 /* generated wrapper: buildKeyItemFlagsTable_8124384 calls its typed function fill_key_item_table directly (C values, no guest registers) */
@@ -3873,8 +3834,7 @@ enum {
 
 /* Use up one sub-chip, update its count and the key item table, fade the screen
  * and move the submenu to its exit phase. Waits while the chatbox flags are set. */
-SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress, u32 fadeParams, bool carry,
-                            bool overflow) {
+SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 fadeParams, bool carry, bool overflow) {
     SubchipExit out = {fadeParams, carry, overflow};
     TakeItemResult taken;
     ScreenFadeResult fade;
@@ -3894,8 +3854,7 @@ SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress, 
         state->unk_14 = count;
     }
 
-    fade = set_screen_fade(SUBCHIP_SCREEN_FADE, SUBCHIP_SCREEN_FADE_TIME, taken.keyItems, stateAddress,
-                           SUBCHIP_FADE_SLOT_OFFSET);
+    fade = set_screen_fade(SUBCHIP_SCREEN_FADE, SUBCHIP_SCREEN_FADE_TIME, SUBCHIP_FADE_SLOT_OFFSET);
     state->unk_11 |= SUBMENU_EXIT_USED_ITEM;
     state->unk_02 = SUBMENU_STATE_EXIT;
 
@@ -3906,7 +3865,7 @@ SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress, 
 }
 
 Next submenu_subchip_8124308(void) {
-    SubchipExit r = submenu_subchip(G(Rec_submenu_subchip_state, R5), R5, R2, CARRY_FLAG(), OVERFLOW_FLAG());
+    SubchipExit r = submenu_subchip(G(Rec_submenu_subchip_state, R5), R2, CARRY_FLAG(), OVERFLOW_FLAG());
     R2 = r.fadeParams;
     cpu.c = r.carry;
     cpu.v = r.overflow;
@@ -4068,7 +4027,7 @@ enum {
 };
 
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
@@ -4088,8 +4047,8 @@ void subchip_initGfx_init(void) {
     eDecompInitRefsBuffer[out] = 0; /* terminate the ref list */
 
     /* the other two arguments only matter for values the loader hands back, unused here */
-    process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
-    process_copy_list(A_byte_8124488, 0, 0);
+    process_copy_list(A_eDecompInitRefsBuffer);
+    process_copy_list(A_byte_8124488);
 
     decompress_navi_graphic(off_8124410, eTextScript201C100, (u32 *)eDecompBuffer2013A00);
 
@@ -4317,7 +4276,7 @@ Next bg_CopyTileBlock2At2_6_8x12_81245BC(void) {
 }
 
 /* ── mapObj_interactDispatch_81245D4 ── */
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 u32 chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 runner_arg_entry);
 u32 run_beast_out_dialog(u32 arg, SubMenu *obj);
 void show_npc_story_text(u8 text_index, SubMenu *npc);
@@ -4352,7 +4311,7 @@ void run_map_group_dialog(u32 context, SubMenu *actor, u32 *chatbox_address) {
 
     if (map_group < FIRST_DIALOG_MAP_GROUP) {
         actor->JumpOffset02 = DIALOG_STATE_DEFAULT;
-        chatbox_run_text_script(DIALOG_SCRIPT_DEFAULT, context, (uintptr_t)actor);
+        chatbox_run_text_script(DIALOG_SCRIPT_DEFAULT);
         return;
     }
 
@@ -4402,7 +4361,7 @@ Next mapObj_interactDispatch_81245D4(void) {
 #define CHATBOX_PAGE_MODE_FIXED  0x80
 #define CHATBOX_FIXED_PAGE_VALUE 0x32
 
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 
 /* Advance the chatbox text to its next page.
  * chatbox          : chatbox state
@@ -4442,7 +4401,7 @@ u32 chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 runner_arg_entry
         script_idx = CHATBOX_SCRIPT_NEXT_PAGE;
     }
 
-    chatbox_run_text_script(script_idx, runner_arg, chatbox_address);
+    chatbox_run_text_script(script_idx);
     return chatbox_address;
 }
 
@@ -4458,7 +4417,7 @@ Next chatbox_textShowNextPage(void) {
 
 /* ── npc_runBeastOutDialog ── */
 /* Runs one chatbox text script (script index in the first argument) in the chatbox. */
-void chatbox_run_text_script(u32 script_idx, u32 chatbox, u32 object);
+void chatbox_run_text_script(u32 script_idx);
 
 /* Object fields written by the beast-out dialog (object passed in as obj). */
 #define BEAST_OUT_OBJ_DIALOG_ARG 0x10 /* byte: dialog argument, copied to the chatbox */
@@ -4499,7 +4458,7 @@ u32 run_beast_out_dialog(u32 arg, SubMenu *obj) {
     }
 
     chatbox->TextParam1 = (u8)arg;
-    chatbox_run_text_script(script, (uintptr_t)chatbox, (uintptr_t)obj);
+    chatbox_run_text_script(script);
     return (uintptr_t)obj;
 }
 
@@ -4525,7 +4484,7 @@ static inline bool call_TestEventFlagFromImmediate_npc_showTextByStoryFlag(u32 h
     return (result.value & result.mask) == 0;
 }
 
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 
 enum {
     /* menu jump offsets stored in the NPC object, depending on the story flag */
@@ -4559,7 +4518,7 @@ void show_npc_story_text(u8 text_index, SubMenu *npc) {
     /* Pass the text index to the chatbox, then start the script */
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = npc->TextParam;
-    chatbox_run_text_script(script_id, (uintptr_t)chatbox, (uintptr_t)npc);
+    chatbox_run_text_script(script_id);
 }
 
 /* npc_showTextByStoryFlag: r0 = text index, r5 = NPC object.
@@ -4572,7 +4531,7 @@ Next npc_showTextByStoryFlag(void) {
 }
 
 /* ── t4_runConditionalChatboxScript ── */
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 
 enum {
     /* Scripts in the eTextScript201C100 archive, named for the branch that runs them. */
@@ -4598,7 +4557,7 @@ void run_conditional_chatbox_script(u32 text_id, SubMenu *box) {
         /* Busy: queue the text on the chatbox and mark the box done. */
         Chatbox *chatbox = eToolkit.ChatboxPtr;
         chatbox->TextParam1 = box->TextParam;
-        chatbox_run_text_script(CHATBOX_SCRIPT_QUEUED, (uintptr_t)chatbox, (uintptr_t)box);
+        chatbox_run_text_script(CHATBOX_SCRIPT_QUEUED);
         box->JumpOffset02 = DONE_JUMP_OFFSET_02;
     } else if (ctrl->LastLockableBattlePtr != 0) {
         /* Pending: set up the box for the primary script and run it.
@@ -4608,11 +4567,11 @@ void run_conditional_chatbox_script(u32 text_id, SubMenu *box) {
         box->JumpOffset03 = PRIMARY_JUMP_OFFSET_03;
         chatbox = eToolkit.ChatboxPtr;
         chatbox->TextParam1 = box->TextParam;
-        chatbox_run_text_script(CHATBOX_SCRIPT_PRIMARY, (uintptr_t)chatbox, (uintptr_t)box);
+        chatbox_run_text_script(CHATBOX_SCRIPT_PRIMARY);
     } else {
         /* Nothing pending: run the fallback script, with the control block
          * as the chatbox argument, then mark the box done. */
-        chatbox_run_text_script(CHATBOX_SCRIPT_FALLBACK, (uintptr_t)ctrl, (uintptr_t)box);
+        chatbox_run_text_script(CHATBOX_SCRIPT_FALLBACK);
         box->JumpOffset02 = DONE_JUMP_OFFSET_02;
     }
 }
@@ -4633,7 +4592,7 @@ static inline u32 call_getMysteryDataId(void) {
     return get_mystery_data_id();
 }
 
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+void chatbox_run_text_script(u32 script_idx);
 
 #define CHAT_SCRIPT_ID_MYSTERY 7
 #define CHAT_SCRIPT_ID_DEFAULT 0x0C
@@ -4662,7 +4621,7 @@ void npc_conditional_chat(u32 value, u32 chatContext, Chatbox *task) {
         scriptId = CHAT_SCRIPT_ID_DEFAULT;
     }
 
-    chatbox_run_text_script(scriptId, chatContext, (uintptr_t)task);
+    chatbox_run_text_script(scriptId);
 }
 
 /* Preserve the caller's saved registers around the script call. */
@@ -4678,12 +4637,8 @@ Next npc_conditionalChat(void) {
 /* ── chatbox_runScript201C100_812474C ── */
 void run_script_from_top(u32 archive, u32 script_index);
 
-/* Start text script script_idx of the eTextScript201C100 archive on the chatbox, from the top.
- * The runner takes only the archive and the script index, so runner_arg_a and runner_arg_b are
- * not used here; they stay in the signature for the callers. */
-void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b) {
-    (void)runner_arg_a;
-    (void)runner_arg_b;
+/* Start text script script_idx of the eTextScript201C100 archive on the chatbox, from the top. */
+void chatbox_run_text_script(u32 script_idx) {
     run_script_from_top(A_eTextScript201C100, script_idx);
 }
 
@@ -4693,7 +4648,7 @@ void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b)
  * clobbers: r4
  * preserved: r6 r7 */
 Next chatbox_runScript201C100_812474C(void) {
-    chatbox_run_text_script(R0, R4, R5);
+    chatbox_run_text_script(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5120,13 +5075,12 @@ Next battle_init_8124B5C(void) {
 /* register form: the target is one of twenty thumb handler addresses read from
  * the jump table; those routines have no typed wrappers and the dispatcher must
  * hand every register and the c/v flags straight through to its caller. */
-static void dispatch_battle_phase(u32 r2, u32 r5, u32 r10) {
+static void dispatch_battle_phase(u32 r5, u32 r10) {
     u32 phase = BATTLE_PHASE_BYTE(r5);
     u32 handler = LD32(A_off_8124C44 + phase);
 
     R0 = handler; /* original: bx r0 with the target still in r0       */
     R1 = phase;   /* original: ldrb r1,[r5,#2] before the table load   */
-    R2 = r2;
     R5 = r5;
     R10 = r10;
     GUEST_CALL_ADDR(handler);
@@ -5135,7 +5089,7 @@ static void dispatch_battle_phase(u32 r2, u32 r5, u32 r10) {
 /* sub_8124C30(r2, r5 = work object, r10) -> r0 = 0.
  * r1, r2, r3, r5, r7–r12, lr and c/v pass through from the phase handler. */
 Next sub_8124C30(void) {
-    dispatch_battle_phase(R2, R5, R10);
+    dispatch_battle_phase(R5, R10);
     R0 = 0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -5385,7 +5339,7 @@ static inline call_submenu_redrawFolderScreen_result call_submenu_redrawFolderSc
 }
 
 typedef struct {
-    u32 r0, r1, r2, r4, r5, r6, r7;
+    u32 r4, r5, r6, r7;
     bool z, n, c, v;
 } call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8;
 /* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
@@ -5396,7 +5350,7 @@ call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124CE8(u32 r0, u32 r1, u32
     R2 = r2;
     GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
     return (call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8){
-        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Battle object fields used by sub_8124CE8 (byte or word offsets from the object base). */
@@ -5529,16 +5483,12 @@ Next battle_objTickTimerAndRefreshSpritePairs_8124D30(void) {
 
 /* ── sprite_initForBattleEntry_8124D78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r6;
-} call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_initForBattleEntry_8124D78;
 /* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
-static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_initForBattleEntry_8124D78
-call_battleObject_initChipSpriteSlotBuffer_8126818_sprite_initForBattleEntry_8124D78(u32 r0, u32 r5) {
+static inline void call_battleObject_initChipSpriteSlotBuffer_8126818_sprite_initForBattleEntry_8124D78(u32 r0,
+                                                                                                        u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_initForBattleEntry_8124D78){R5, R6};
 }
 
 u32 set_field13_with_result(u32 value, u32 id);
@@ -5547,49 +5497,30 @@ static inline u32 call_e_setField13_sprite_initForBattleEntry_8124D78(u32 value,
     return set_field13_with_result(value, id);
 }
 
-typedef struct {
-    u32 r5, r8, r9, r10, r12;
-} call_menu_tickInput_81255F8_result;
 /* register form: generated wrapper: menu_tickInput_81255F8 has no typed C interface yet */
-static inline call_menu_tickInput_81255F8_result call_menu_tickInput_81255F8(u32 r0, u32 r2, u32 r5) {
+static inline void call_menu_tickInput_81255F8(u32 r0, u32 r2, u32 r5) {
     R0 = r0;
     R2 = r2;
     R5 = r5;
     GUEST_CALL(menu_tickInput_81255F8);
-    return (call_menu_tickInput_81255F8_result){R5, R8, R9, R10, R12};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_runTransition_8125444_result_sprite_initForBattleEntry_8124D78;
 /* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
-static inline call_battle_runTransition_8125444_result_sprite_initForBattleEntry_8124D78
-call_battle_runTransition_8125444_sprite_initForBattleEntry_8124D78(SubMenu *r5) {
+static inline void call_battle_runTransition_8125444_sprite_initForBattleEntry_8124D78(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_runTransition_8125444);
-    return (call_battle_runTransition_8125444_result_sprite_initForBattleEntry_8124D78){R3, R4, R5,  R6,  R7,
-                                                                                        R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9;
-} call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78;
 /* register form: generated wrapper: submenu_redrawFolderScreen has no typed C interface yet */
-static inline call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78
-call_submenu_redrawFolderScreen_sprite_initForBattleEntry_8124D78(SubMenu *menu) {
+static inline void call_submenu_redrawFolderScreen_sprite_initForBattleEntry_8124D78(SubMenu *menu) {
     R5 = (u32)(uintptr_t)menu;
     GUEST_CALL(submenu_redrawFolderScreen);
-    return (call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78){R4, R5, R6, R7, R8, R9};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_wrapper_sub8126570_fixedArgs_812650C_result;
 /* register form: generated wrapper: wrapper_sub8126570_fixedArgs_812650C has no typed C interface yet */
-static inline call_wrapper_sub8126570_fixedArgs_812650C_result call_wrapper_sub8126570_fixedArgs_812650C(SubMenu *r5) {
+static inline void call_wrapper_sub8126570_fixedArgs_812650C(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(wrapper_sub8126570_fixedArgs_812650C);
-    return (call_wrapper_sub8126570_fixedArgs_812650C_result){R4, R5, R6, R7};
 }
 
 SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
@@ -5599,29 +5530,16 @@ static inline void call_sprite_setStructHalfwordPairOnThree_8117084(u32 value_a,
     fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_battle_queueIntroRevealOamEntries_812674C_result_sprite_initForBattleEntry_8124D78;
 /* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
-static inline call_battle_queueIntroRevealOamEntries_812674C_result_sprite_initForBattleEntry_8124D78
-call_battle_queueIntroRevealOamEntries_812674C_sprite_initForBattleEntry_8124D78(SubMenu *r5) {
+static inline void call_battle_queueIntroRevealOamEntries_812674C_sprite_initForBattleEntry_8124D78(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
-    return (call_battle_queueIntroRevealOamEntries_812674C_result_sprite_initForBattleEntry_8124D78){R3, R4, R5, R6,
-                                                                                                     R7};
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sprite_queueBattleOamEntry_result_sprite_initForBattleEntry_8124D78;
 /* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
-static inline call_sprite_queueBattleOamEntry_result_sprite_initForBattleEntry_8124D78
-call_sprite_queueBattleOamEntry_sprite_initForBattleEntry_8124D78(SubMenu *r5) {
+static inline void call_sprite_queueBattleOamEntry_sprite_initForBattleEntry_8124D78(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_queueBattleOamEntry);
-    return (call_sprite_queueBattleOamEntry_result_sprite_initForBattleEntry_8124D78){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Prepare a battle sprite: reset animation controller, enable entity tick,
@@ -5834,7 +5752,7 @@ call_bg_drawArenaTiles_8125E78_battle_tickChipFolderScreen(u32 r5) {
 }
 
 typedef struct {
-    u32 r0, r1, r2, r4, r5, r6, r7;
+    u32 r4, r5, r6, r7;
     bool z, n, c, v;
 } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipFolderScreen;
 /* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
@@ -5845,7 +5763,7 @@ call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipFolderScreen(u32
     R2 = r2;
     GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
     return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipFolderScreen){
-        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Chip-folder screen tick. Field offsets are local names for the battle-object
@@ -6012,17 +5930,10 @@ call_sub_812674C_sprite_stage2InitBattleState_8124E7C(u32 r5) {
     return (call_sub_812674C_result_sprite_stage2InitBattleState_8124E7C){R3, R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sprite_queueBattleOamEntry_result_sprite_stage2InitBattleState_8124E7C;
 /* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
-static inline call_sprite_queueBattleOamEntry_result_sprite_stage2InitBattleState_8124E7C
-call_sprite_queueBattleOamEntry_sprite_stage2InitBattleState_8124E7C(u32 r5) {
+static inline void call_sprite_queueBattleOamEntry_sprite_stage2InitBattleState_8124E7C(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_queueBattleOamEntry);
-    return (call_sprite_queueBattleOamEntry_result_sprite_stage2InitBattleState_8124E7C){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* sprite_stage2InitBattleState_8124E7C: 08124E7C-08124ED4 THUMB, bn6f asm33.s:3733
@@ -6126,7 +6037,7 @@ call_battle_redrawChipSelectScrollColumn_battle_updateSceneFrame(u32 r5) {
 }
 
 typedef struct {
-    u32 r0, r1, r2, r4, r5, r6, r7;
+    u32 r4, r5, r6, r7;
     bool z, n, c, v;
 } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateSceneFrame;
 /* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
@@ -6137,7 +6048,7 @@ call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateSceneFrame(u32 r0,
     R2 = r2;
     GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
     return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateSceneFrame){
-        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* battle_updateSceneFrame: 08124ED4-08124F30 THUMB.
@@ -6429,49 +6340,30 @@ Next battle_menuHandlerSetByte0dTo3_8124F8C(void) {
 
 /* ── battle_chipSelectScrollOutTick_8124FE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r6;
-} call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_chipSelectScrollOutTick_8124FE0;
 /* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
-static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_chipSelectScrollOutTick_8124FE0
-call_battleObject_initChipSpriteSlotBuffer_8126818_battle_chipSelectScrollOutTick_8124FE0(u32 r0, u32 r5) {
+static inline void call_battleObject_initChipSpriteSlotBuffer_8126818_battle_chipSelectScrollOutTick_8124FE0(u32 r0,
+                                                                                                             u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_chipSelectScrollOutTick_8124FE0){R5, R6};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_runTransition_8125444_result_battle_chipSelectScrollOutTick_8124FE0;
 /* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
-static inline call_battle_runTransition_8125444_result_battle_chipSelectScrollOutTick_8124FE0
-call_battle_runTransition_8125444_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
+static inline void call_battle_runTransition_8125444_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_runTransition_8125444);
-    return (call_battle_runTransition_8125444_result_battle_chipSelectScrollOutTick_8124FE0){R3, R4, R5,  R6,  R7,
-                                                                                             R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9;
-} call_battle_redrawChipSelectScrollColumn_result;
 /* register form: generated wrapper: battle_redrawChipSelectScrollColumn has no typed C interface yet */
-static inline call_battle_redrawChipSelectScrollColumn_result
-call_battle_redrawChipSelectScrollColumn_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
+static inline void call_battle_redrawChipSelectScrollColumn_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_redrawChipSelectScrollColumn);
-    return (call_battle_redrawChipSelectScrollColumn_result){R3, R4, R5, R6, R7, R8, R9};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9;
-} call_battle_drawChipSlotStripsTick_8126114_result;
 /* register form: generated wrapper: battle_drawChipSlotStripsTick_8126114 has no typed C interface yet */
-static inline call_battle_drawChipSlotStripsTick_8126114_result call_battle_drawChipSlotStripsTick_8126114(u32 r5) {
+static inline void call_battle_drawChipSlotStripsTick_8126114(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
-    return (call_battle_drawChipSlotStripsTick_8126114_result){R3, R4, R5, R6, R7, R8, R9};
 }
 
 SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
@@ -6545,28 +6437,17 @@ Next battle_chipSelectScrollOutTick_8124FE0(void) {
 
 /* ── battle_tickChipSendTransition ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r6;
-} call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_tickChipSendTransition;
 /* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
-static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_tickChipSendTransition
-call_battleObject_initChipSpriteSlotBuffer_8126818_battle_tickChipSendTransition(u32 r0, u32 r5) {
+static inline void call_battleObject_initChipSpriteSlotBuffer_8126818_battle_tickChipSendTransition(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_tickChipSendTransition){R5, R6};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_runTransition_8125444_result_battle_tickChipSendTransition;
 /* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
-static inline call_battle_runTransition_8125444_result_battle_tickChipSendTransition
-call_battle_runTransition_8125444_battle_tickChipSendTransition(SubMenu *r5) {
+static inline void call_battle_runTransition_8125444_battle_tickChipSendTransition(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_runTransition_8125444);
-    return (call_battle_runTransition_8125444_result_battle_tickChipSendTransition){R3, R4, R5,  R6,  R7,
-                                                                                    R8, R9, R10, R11, R12};
 }
 
 /* register form: the r3-r9 left by battle_redrawChipSelectScrollColumn are outputs of this function, so it must run as a guest call */
@@ -6590,17 +6471,10 @@ static inline void call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickC
     fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_battle_queueFixedOverlayOam_result_battle_tickChipSendTransition;
 /* register form: generated wrapper: battle_queueFixedOverlayOam has no typed C interface yet */
-static inline call_battle_queueFixedOverlayOam_result_battle_tickChipSendTransition
-call_battle_queueFixedOverlayOam_battle_tickChipSendTransition(SubMenu *r5) {
+static inline void call_battle_queueFixedOverlayOam_battle_tickChipSendTransition(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_queueFixedOverlayOam);
-    return (call_battle_queueFixedOverlayOam_result_battle_tickChipSendTransition){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Per-object fields used by the chip send transition (battle object at obj). */
@@ -6913,26 +6787,16 @@ Next battle_transitionStepWaitForFade(void) {
 
 /* ── battle_drawIntroScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 scratch3, scratch4, scratch5, scratch6, scratch7;
-} call_battle_queueIntroRevealOamEntries_812674C_result;
 /* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
-static inline call_battle_queueIntroRevealOamEntries_812674C_result call_battle_queueIntroRevealOamEntries_812674C(
-    ObjectHeader *r5) {
+static inline void call_battle_queueIntroRevealOamEntries_812674C(ObjectHeader *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
-    return (call_battle_queueIntroRevealOamEntries_812674C_result){R3, R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 scratch3, scratch4, scratch5, scratch6, scratch7;
-} call_sprite_queueBattleOamEntry_result_battle_drawIntroScene;
 /* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
-static inline call_sprite_queueBattleOamEntry_result_battle_drawIntroScene
-call_sprite_queueBattleOamEntry_battle_drawIntroScene(ObjectHeader *r5) {
+static inline void call_sprite_queueBattleOamEntry_battle_drawIntroScene(ObjectHeader *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_queueBattleOamEntry);
-    return (call_sprite_queueBattleOamEntry_result_battle_drawIntroScene){R3, R4, R5, R6, R7};
 }
 
 typedef struct {
@@ -6946,25 +6810,16 @@ call_battle_runTransition_8125444_battle_drawIntroScene(ObjectHeader *r5) {
     return (call_battle_runTransition_8125444_result_battle_drawIntroScene){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 scratch4, scratch5, scratch6, scratch7, scratch8, scratch9;
-} call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene;
 /* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
-static inline call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene
-call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(ObjectHeader *r5) {
+static inline void call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(ObjectHeader *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(bg_drawArenaTiles_8125E78);
-    return (call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene){R4, R5, R6, R7, R8, R9};
 }
 
-typedef struct {
-    u32 scratch2, scratch4, scratch5, scratch6, scratch7;
-} call_sub_8126524_result_battle_drawIntroScene;
 /* register form: generated wrapper: battle_queueFixedAnimOamEntry28_8126524 has no typed C interface yet */
-static inline call_sub_8126524_result_battle_drawIntroScene call_sub_8126524_battle_drawIntroScene(ObjectHeader *r5) {
+static inline void call_sub_8126524_battle_drawIntroScene(ObjectHeader *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_queueFixedAnimOamEntry28_8126524);
-    return (call_sub_8126524_result_battle_drawIntroScene){R2, R4, R5, R6, R7};
 }
 
 u32 screen_fade_active_flag(void);
@@ -7249,7 +7104,7 @@ static inline call_battle_drawChipSlotStripsAltTick_8126184_result call_battle_d
 }
 
 typedef struct {
-    u32 r1, r2, r4, r5, r6, r7;
+    u32 r4, r5, r6, r7;
     bool c, v;
 } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_runIntroFrame;
 /* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
@@ -7260,19 +7115,13 @@ call_sprite_setStructHalfwordPairOnThree_8117084_battle_runIntroFrame(u32 r0, u3
     R2 = r2;
     GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
     return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_runIntroFrame){
-        R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
+        R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_battle_queueFixedOverlayOam_result;
 /* register form: generated wrapper: battle_queueFixedOverlayOam has no typed C interface yet */
-static inline call_battle_queueFixedOverlayOam_result call_battle_queueFixedOverlayOam(BattleObject *r5) {
+static inline void call_battle_queueFixedOverlayOam(BattleObject *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_queueFixedOverlayOam);
-    return (call_battle_queueFixedOverlayOam_result){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* battle_runIntroFrame: one frame of the battle intro. Advances the intro timer,
@@ -7383,7 +7232,7 @@ Next chatbox_flagResolve_8125254(void) {
 
 /* ── initRefs_buildAndDecompressTable_8125280 ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 
 enum {
     KEY_TABLE_WORDS = 20, /* five rows of four words */
@@ -7413,8 +7262,8 @@ void build_background_table_and_decompress(void) {
     /* Terminate the buffer, then decompress both blocks into place.
      * The loader's other two arguments only feed results that are discarded here. */
     iBackgroundTilemapCopyBuffer[bufferIndex] = 0;
-    process_copy_list(A_iBackgroundTilemapCopyBuffer, 0, 0);
-    process_copy_list(A_byte_8125368, 0, 0);
+    process_copy_list(A_iBackgroundTilemapCopyBuffer);
+    process_copy_list(A_byte_8125368);
 }
 
 /* initRefs_buildAndDecompressTable_8125280: no register inputs; r5 comes back as it went in. */
@@ -8115,8 +7964,6 @@ static battle_input_tick_result battle_input_tick_inner(u32 held, u32 code_param
 battle_input_tick_result battle_input_tick(u32 held, u32 code_param, SubMenu *obj, Toolkit *toolkit, u32 r9_in,
                                            u32 r12_in) {
     u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
     battle_input_tick_result closed_result = battle_input_tick_inner(held, code_param, obj, toolkit, r9_in, r12_in);
     R5 = kept_r5;
     return closed_result;
@@ -8140,10 +7987,10 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_menu_confirmExitAndFade_812580C(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 enum { SUBMENU_EXIT_FADE_KIND = 0xC, SUBMENU_EXIT_FADE_FRAMES = 16 };
@@ -8903,8 +8750,7 @@ void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
 void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color,
                           u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
-void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in,
-                  u32 r6_in, u32 r7_in);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in);
 void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
 void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr);
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
@@ -8937,7 +8783,7 @@ static u32 panel_column(const SubMenu *folder, u32 column) {
 /* battle_drawCustFolderSlots_8125D10: 08125D10-08125D94 THUMB, bn6f asm33.s:5749.
  * Draws the chip list panel of the custom folder screen: row numbers, chip names,
  * chip icons, selection slots and the surrounding tile strips. */
-void draw_cust_folder_slots(SubMenu *folder, u32 carried_value, u32 *icon_vram) {
+void draw_cust_folder_slots(SubMenu *folder, u32 *icon_vram) {
     SubMenu *menu = draw_bcd_rows(list_position(folder), (u16 *)byte_2017A00, folder);
 
     draw_tile_strip_3_wide(panel_column(menu, NAME_STRIP_COLUMN_battle_drawCustFolderSlots_8125D10), PANEL_TOP_ROW,
@@ -8950,8 +8796,7 @@ void draw_cust_folder_slots(SubMenu *folder, u32 carried_value, u32 *icon_vram) 
                           menu);
 
     run_chip_row(list_position(menu), (Rec_run_chip_row_r5 *)unk_201DC20, (Rec_run_chip_row_r2 *)byte_2017A00,
-                 byte_81249A4, icon_vram, CHIP_NAME_LAYOUT_battle_drawCustFolderSlots_8125D10, carried_value,
-                 (uintptr_t)menu);
+                 byte_81249A4, icon_vram);
 
     draw_tile_region_2x14(panel_column(menu, ICON_REGION_COLUMN_battle_drawCustFolderSlots_8125D10), PANEL_TOP_ROW,
                           A_byte_2017A00);
@@ -8966,7 +8811,7 @@ Next battle_drawCustFolderSlots_8125D10(void) {
     /* register form: the original's pop restores r4-r7 and lr saved on entry */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
 
-    draw_cust_folder_slots(G(SubMenu, saved_r5), saved_r6, G(u32, CHIP_ICON_VRAM_battle_drawCustFolderSlots_8125D10));
+    draw_cust_folder_slots(G(SubMenu, saved_r5), G(u32, CHIP_ICON_VRAM_battle_drawCustFolderSlots_8125D10));
 
     /* register form: restore the entry values the original pops */
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = saved_lr;
@@ -8979,8 +8824,7 @@ void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
 void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color,
                           u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
-void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in,
-                  u32 r6_in, u32 r7_in);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in);
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
 
 enum {
@@ -9021,7 +8865,7 @@ static inline void call_packSelectionSlots_8126494_submenu_redrawFolderScreen(u3
 
 /* Redraw the chip-folder select screen for the pending operation.
  * Returns what the last tile copy leaves behind, or `unchanged` if nothing is drawn. */
-u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unchanged) {
+u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 unchanged) {
     u16 *tileBuffer = (u16 *)byte_2017A00;
     ChipListEntry *chipList = (ChipListEntry *)dword_201E420;
     u32 mode = menu->PendingOperation;
@@ -9049,7 +8893,7 @@ u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unch
 
     /* Load and draw the chip icons. */
     run_chip_row(menu->CursorAPrev, (Rec_run_chip_row_r5 *)dword_201E420, (Rec_run_chip_row_r2 *)tileBuffer,
-                 byte_81249DC, icon_vram, nameLayout, kept_value, (uintptr_t)menu);
+                 byte_81249DC, icon_vram);
     call_bg_drawTileRegion2x14_8126484_submenu_redrawFolderScreen(
         menu->FrameTimer - FRAME_TIMER_ORIGIN + ICON_COLUMN + columnOffset, LIST_TOP_ROW, (uintptr_t)tileBuffer);
 
@@ -9061,7 +8905,7 @@ u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unch
 
 Next submenu_redrawFolderScreen(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    redraw_folder_screen(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_submenu_redrawFolderScreen), R6, R3);
+    redraw_folder_screen(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_submenu_redrawFolderScreen), R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -9099,14 +8943,12 @@ void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
 void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color,
                           u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
-void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in,
-                  u32 r6_in, u32 r7_in);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in);
 void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
 void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr);
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
 
-/* carried_value is handed through to the chip icon loader. */
-void draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 carried_value) {
+void draw_arena_tiles(SubMenu *arena, u32 *iconVram) {
     const u32 tiles = A_byte_2017A00;
     u32 mode = arena->HistoryCursor;
 
@@ -9135,7 +8977,7 @@ void draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 carried_value) {
 
     /* Load the chip icons and draw their two-column region. */
     run_chip_row(arena->PieceY, (Rec_run_chip_row_r5 *)dword_201EC20, (Rec_run_chip_row_r2 *)byte_2017A00, byte_8124A14,
-                 iconVram, nameLayout, carried_value, (uintptr_t)arena);
+                 iconVram);
     draw_tile_region_2x14(arena->FrameTimer - SCROLL_ORIGIN + ICON_REGION_COLUMN + columnOffset,
                           LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
 
@@ -9148,7 +8990,7 @@ void draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 carried_value) {
 Next bg_drawArenaTiles_8125E78(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     /* the adapter supplies the fixed VRAM destination as a pointer */
-    draw_arena_tiles(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_bg_drawArenaTiles_8125E78), R6);
+    draw_arena_tiles(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_bg_drawArenaTiles_8125E78));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -9163,7 +9005,7 @@ void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *ti
                           u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
 void run_chip_row(u32 start_index, Rec_run_chip_row_r5 *chip_list, Rec_run_chip_row_r2 *entries_addr,
-                  u32 *entry_template, u32 *icon_buffer, u32 unused_a, u32 unused_b, u32 unused_c);
+                  u32 *entry_template, u32 *icon_buffer);
 void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
 void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr);
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
@@ -9211,7 +9053,7 @@ static void draw_chip_names(SubMenu *scroll) {
 
 static void load_chip_icons(SubMenu *scroll) {
     run_chip_row(scroll_row(scroll), dword_201F420, (Rec_run_chip_row_r2 *)byte_2017A00, byte_8124A4C,
-                 chip_select_column_icons, 0, 0, 0);
+                 chip_select_column_icons);
 }
 
 static void fill_selection_slots(SubMenu *scroll) {

@@ -274,7 +274,7 @@ enum {
     CUR_ACTION_STEP_AFTER_DIM = 4, /* action step: move to the state after the dim */
 };
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 u32 screen_fade_active_flag(void);
 
 /* object_dimScreen: advance an object's screen-dim phase.
@@ -283,7 +283,7 @@ u32 screen_fade_active_flag(void);
 void update_dim_screen(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         /* the last three arguments are only carried through to the unused result */
-        set_screen_fade(SCREEN_DIM_FADE_ID, SCREEN_DIM_FADE_TIMER, 0, 0, 0);
+        set_screen_fade(SCREEN_DIM_FADE_ID, SCREEN_DIM_FADE_TIMER, 0);
         obj->Timer = 0;
         obj->PhaseInitialized = DIM_PHASE_INITIALIZED;
     }
@@ -303,7 +303,7 @@ Next object_dimScreen(void) {
 }
 
 /* ── battle_waitScreenFadeEnd ── */
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum {
     STEP_FADE_ID = 0x78,        /* fade started by this step */
@@ -326,7 +326,7 @@ void wait_screen_fade_end(BattleObject *obj) {
     if (object->PhaseInitialized == 0) {
         /* The fade index is valid, so the incoming values the fade setup would
          * only hand back when it starts nothing are passed as zero. */
-        set_screen_fade(STEP_FADE_ID, STEP_FADE_TIMER, 0, (uintptr_t)obj, 0);
+        set_screen_fade(STEP_FADE_ID, STEP_FADE_TIMER, 0);
         object->Timer = 0;
         object->PhaseInitialized = STEP_PHASE_INITIALIZED;
     }
@@ -547,7 +547,7 @@ static inline u32 call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(u3
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r2, r8, r9, r10, r11, r12;
 } call_battle_dispatchKindEffect_801E792_result;
 /* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
 static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatchKindEffect_801E792(
@@ -561,7 +561,7 @@ static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatch
     R6 = r6;
     R7 = r7;
     GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
+    return (call_battle_dispatchKindEffect_801E792_result){R2, R8, R9, R10, R11, R12};
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -873,7 +873,7 @@ static inline u32 call_battleObject_getIndex_800B892_object_undimScreen(u32 obje
     return battleObject_getIndex(object);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -909,7 +909,7 @@ u32 undim_battle_object(BattleObject *object) {
             return (uintptr_t)object;
         }
 
-        set_screen_fade(UNDIM_SCREEN_FADE, UNDIM_FADE_TIMER, 0, (uintptr_t)object, MAIN_FADE_SLOT_OFFSET);
+        set_screen_fade(UNDIM_SCREEN_FADE, UNDIM_FADE_TIMER, MAIN_FADE_SLOT_OFFSET);
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
@@ -936,7 +936,7 @@ Next object_undimScreen(void) {
 enum { FADE_TRIGGER_KIND_A = 0, FADE_TRIGGER_KIND_B = 5 };
 
 u32 battleObject_getIndex(u32 object);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 u32 screen_fade_active_flag(void);
 
 /* Wait for the end-of-battle screen fade, then move the object to its destroy state.
@@ -953,7 +953,7 @@ void fade_screen_wait_destroy(BattleObject *obj) {
         }
 
         /* The fade's pass-through values and result are not used here. */
-        set_screen_fade(FADE_END_OF_BATTLE_ID, FADE_END_OF_BATTLE_TIMER, 0, 0, 0);
+        set_screen_fade(FADE_END_OF_BATTLE_ID, FADE_END_OF_BATTLE_TIMER, 0);
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
@@ -971,7 +971,7 @@ Next battleObject_fadeScreenWaitDestroy(void) {
 
 /* ── battle_beginScreenFadeTransition_800BCF6 ── */
 u32 battleObject_getIndex(u32 object);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 u32 screen_fade_active_flag(void);
 
 enum {
@@ -994,9 +994,9 @@ static void begin_screen_fade_transition(BattleObject *obj) {
         u32 opponentIndex = battleObject_getIndex(obj->Alliance ^ 1);
 
         if (opponentIndex != SPECIAL_FADE_OPPONENT_INDEX && opponentIndex != 0) {
-            set_screen_fade(NORMAL_FADE_TYPE, NORMAL_FADE_STEP, 0, (uintptr_t)obj, 0);
+            set_screen_fade(NORMAL_FADE_TYPE, NORMAL_FADE_STEP, 0);
         } else {
-            set_screen_fade(SPECIAL_FADE_TYPE, SPECIAL_FADE_STEP, 0, (uintptr_t)obj, 0);
+            set_screen_fade(SPECIAL_FADE_TYPE, SPECIAL_FADE_STEP, 0);
         }
 
         obj->PhaseInitialized = FADE_PHASE_STARTED;
@@ -1266,7 +1266,7 @@ static inline u32 call_battle_networkInvert_battleObject_flipAllianceOnCrossNetS
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r2, r3, r8, r9, r10, r11, r12;
 } call_battle_dispatchKindEffect_801E792_result_battleObject_flipAllianceOnCrossNetSync_800BE2C;
 /* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
 static inline call_battle_dispatchKindEffect_801E792_result_battleObject_flipAllianceOnCrossNetSync_800BE2C
@@ -1283,7 +1283,7 @@ call_battle_dispatchKindEffect_801E792_battleObject_flipAllianceOnCrossNetSync_8
     R7 = r7;
     GUEST_CALL(battle_dispatchKindEffect_801E792);
     return (call_battle_dispatchKindEffect_801E792_result_battleObject_flipAllianceOnCrossNetSync_800BE2C){
-        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
+        R2, R3, R8, R9, R10, R11, R12};
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1636,14 +1636,14 @@ enum {
     PANEL_INDEX_HIGH = 14             /* index of the first slot; the others count down from here */
 };
 
-void build_battle_panels(u32 arg0, u32 col_mask, u32 r2_in, u32 r3_in);
+void build_battle_panels(u32 arg0, u32 col_mask);
 
 /* Calls the panel grid builder, writes the control word, and sets up the
  * six-entry panel table at byte_2036740: each entry's first byte is cleared,
  * then each second byte gets a descending index, starting at PANEL_INDEX_HIGH. */
 void init_player_panel_tables(u32 grid_arg, u32 column_mask) {
     /* The builder's last two arguments are not inputs of this setup. */
-    build_battle_panels(grid_arg, column_mask, 0, 0);
+    build_battle_panels(grid_arg, column_mask);
 
     byte_203CB04 = PANEL_CONTROL_WORD;
 
@@ -1678,7 +1678,7 @@ static inline bool call_battle_isTimeStop(void) {
 
 void process_battle_panels(void);
 
-void panel_object_update(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj);
+void panel_object_update(u32 panelX, u32 panelY, Rec_finish_countdown_obj *obj);
 
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
 /* generated wrapper: object_getPanelParameters calls its typed function find_panel_parameters directly (C values, no guest registers) */
@@ -1698,9 +1698,8 @@ static inline u32 call_object_getPanelParameters_panel_800BFC4(u32 object, u32 e
  * Skipped while the battle is paused or time is stopped. Otherwise runs the
  * global panel update, ticks the shared panel timer (reloading it at zero),
  * then updates every visible panel (rows 1..3, columns 1..6) and refreshes its
- * stored panel parameters (only type-3 panels have any; others get 0).
- * panel_update_value is handed unchanged to each panel's update. */
-void update_battle_panels(u32 panel_update_value) {
+ * stored panel parameters (only type-3 panels have any; others get 0). */
+void update_battle_panels(void) {
     if (call_battle_isPaused() != 0) {
         return;
     }
@@ -1717,7 +1716,7 @@ void update_battle_panels(u32 panel_update_value) {
     PanelData *panel = &ePanelData1_1;
     for (u32 row = FIELD_FIRST_ROW; row <= FIELD_LAST_ROW; row++) {
         for (u32 col = FIELD_FIRST_COL; col <= FIELD_LAST_COL; col++) {
-            panel_object_update(col, row, panel_update_value, (Rec_finish_countdown_obj *)panel);
+            panel_object_update(col, row, (Rec_finish_countdown_obj *)panel);
 
             u32 params = 0;
             if (panel->Type == PANEL_TYPE_PARAMETERIZED) {
@@ -1736,7 +1735,7 @@ void update_battle_panels(u32 panel_update_value) {
  * r4, r5, r6, r7 end as they were on entry. */
 Next panel_800BFC4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    update_battle_panels(R6);
+    update_battle_panels();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1843,7 +1842,7 @@ static void finish_countdown(Rec_finish_countdown_obj *obj, u32 panelX, u32 pane
 }
 
 /* Per-frame update of one battle panel, a state machine on its type. */
-void panel_object_update(u32 panelX, u32 panelY, u32 unused_context, Rec_finish_countdown_obj *obj) {
+void panel_object_update(u32 panelX, u32 panelY, Rec_finish_countdown_obj *obj) {
     PanelData *panel = (PanelData *)obj;
     s32 remaining;
 
@@ -1931,7 +1930,7 @@ void panel_object_update(u32 panelX, u32 panelY, u32 unused_context, Rec_finish_
  * The original pushes/pops r4-r7; callees clobber them, so restore here. */
 Next panelObject_update_800C380(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    panel_object_update(R0, R1, R6, G(Rec_finish_countdown_obj, R7));
+    panel_object_update(R0, R1, G(Rec_finish_countdown_obj, R7));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1972,7 +1971,7 @@ Next battle_panelGridFinalizeOrPickDimension_800C488(void) {
 /* ── battle_buildPlayerPanelGrid_800C4BC ── */
 u32 table12_record_address(u32 index);
 /* generated wrapper: getTable12Record_800D730_800C6D6 calls its typed function table12_record_address directly (C values, no guest registers) */
-static inline u32 *call_get_table12_record(u32 arg0, u32 arg1) {
+static inline u32 *call_get_table12_record(u32 arg0) {
     return G(u32, table12_record_address(arg0));
 }
 
@@ -2002,13 +2001,13 @@ static inline u32 call_is_valid_panel(u32 col, u32 row) {
 
 u32 pick_battle_mode_duration(void);
 /* generated wrapper: battle_panelGridFinalizeOrPickDimension_800C488 calls its typed function pick_battle_mode_duration directly (C values, no guest registers) */
-static inline u32 call_compute_panel_attr(u32 tile_type) {
+static inline u32 call_compute_panel_attr(void) {
     return pick_battle_mode_duration();
 }
 
 void encode_panel_runs(void);
 /* generated wrapper: battle_encodePanelRuns calls its typed function encode_panel_runs directly (C values, no guest registers) */
-static inline void call_finalize_panels(u32 r2_in, u32 r3_in) {
+static inline void call_finalize_panels(void) {
     encode_panel_runs();
 }
 
@@ -2052,9 +2051,9 @@ typedef struct PanelGridEntry {
  * After populating ePanelData, calls battle_encodePanelRuns which finalises the
  * grid state.
  */
-void build_battle_panels(u32 record_index, u32 col_mask, u32 passthrough_a, u32 passthrough_b) {
+void build_battle_panels(u32 record_index, u32 col_mask) {
     /* Retrieve the table12 record that stores per-panel HP nibbles */
-    u32 *record = call_get_table12_record(record_index, col_mask);
+    u32 *record = call_get_table12_record(record_index);
     PanelColumnEntry *columns = (PanelColumnEntry *)unk_2034010;
 
     /* Zero the player panel-entry array, one entry per column */
@@ -2109,20 +2108,20 @@ void build_battle_panels(u32 record_index, u32 col_mask, u32 passthrough_a, u32 
             panel->unk_0B = row;
 
             /* duration picked from the battle mode */
-            entry->ModeDuration = call_compute_panel_attr(byte_800C5B8[cell]);
+            entry->ModeDuration = call_compute_panel_attr();
 
             entry->unk_12 = PANEL_UNK_12_INITIAL;
         }
     }
 
     /* Finalise the grid */
-    call_finalize_panels(passthrough_a, passthrough_b);
+    call_finalize_panels();
 }
 
 /* battle_buildPlayerPanelGrid_800C4BC(r0 = table arg, r1 = column bitmask, r2/r3 = passthrough to battle_encodePanelRuns)
  * -> r2, r3, c, v (from battle_encodePanelRuns) */
 Next battle_buildPlayerPanelGrid_800C4BC(void) {
-    build_battle_panels(R0, R1, R2, R3);
+    build_battle_panels(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -5335,7 +5334,7 @@ static inline call_battle_findAllianceEdgeColumn_result call_battle_findAlliance
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5;
+    u32 r0, r1, r5;
     bool c, v;
 } call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection;
 /* register form: generated wrapper: object_getFirstPanelInDirectionFiltered has no typed C interface yet */
@@ -5348,7 +5347,7 @@ call_object_getFirstPanelInDirectionFiltered_object_getPanelInFlipDirection(u32 
     R4 = r4;
     GUEST_CALL(object_getFirstPanelInDirectionFiltered);
     return (call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection){
-        R0, R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
+        R0, R1, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 PanelOnGrid panel_on_grid(u32 column, u32 row);
@@ -5772,7 +5771,7 @@ static inline call_object_isValidPanel_result_sub_800D668 call_object_isValidPan
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4;
+    u32 r0, r3, r4;
     bool c, v;
 } call_object_checkPanelTypeMatchesValue_800D618_result;
 /* register form: generated wrapper: object_checkPanelTypeMatchesValue_800D618 has no typed C interface yet */
@@ -5782,11 +5781,11 @@ static inline call_object_checkPanelTypeMatchesValue_800D618_result call_object_
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_checkPanelTypeMatchesValue_800D618);
-    return (call_object_checkPanelTypeMatchesValue_800D618_result){R0, R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_object_checkPanelTypeMatchesValue_800D618_result){R0, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6;
+    u32 r0, r2, r3, r4, r5, r6;
     bool c, v;
 } call_battle_checkPanelGroupAlliance_result_sub_800D668;
 /* register form: generated wrapper: battle_checkPanelGroupAlliance has no typed C interface yet */
@@ -5795,8 +5794,8 @@ static inline call_battle_checkPanelGroupAlliance_result_sub_800D668 call_battle
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_checkPanelGroupAlliance);
-    return (call_battle_checkPanelGroupAlliance_result_sub_800D668){
-        R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_battle_checkPanelGroupAlliance_result_sub_800D668){R0, R2, R3,           R4,
+                                                                    R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -6355,8 +6354,6 @@ static inline void call_object_addHP(u32 r0, BattleObject *object) {
 
 typedef struct {
     u32 r2;
-    u32 r3;
-    u32 r4;
 } call_spawn_t1_0x0_EffectObject_result;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
@@ -6365,7 +6362,7 @@ static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObje
     R3 = r3;
     R4 = r4;
     GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){R2, R3, R4};
+    return (call_spawn_t1_0x0_EffectObject_result){R2};
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -6375,9 +6372,7 @@ static inline void call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800
 }
 
 typedef struct {
-    u32 r0;
-    u32 r3;
-    u32 r4;
+    u32 r0, r4;
 } call_sub_80E37D2_result;
 /* register form: generated wrapper: battle_spawnType4Obj2CAtPanel_80E37D2 has no typed C interface yet */
 static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
@@ -6390,22 +6385,17 @@ static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u
     R6 = r6;
     R7 = r7;
     GUEST_CALL(battle_spawnType4Obj2CAtPanel_80E37D2);
-    return (call_sub_80E37D2_result){R0, R3, R4};
+    return (call_sub_80E37D2_result){R0, R4};
 }
 
-typedef struct {
-    u32 r3, r4;
-} call_battle_queueEffectRequest_result;
 /* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
-static inline call_battle_queueEffectRequest_result call_battle_queueEffectRequest(u32 r0, u32 r1, u32 r2, u32 r4,
-                                                                                   u32 r5) {
+static inline void call_battle_queueEffectRequest(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(battle_queueEffectRequest);
-    return (call_battle_queueEffectRequest_result){R3, R4};
 }
 
 void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
@@ -6713,31 +6703,23 @@ Next object_getFlip(void) {
 
 /* ── battle_resolveContactOffsetWithArg1_800E45E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r8, r9, r10, r11, r12;
-    bool v;
-} call_battle_objectResolveContactOffset_800E468_result;
 /* register form: generated wrapper: battle_objectResolveContactOffset_800E468 has no typed C interface yet */
-static inline call_battle_objectResolveContactOffset_800E468_result call_battle_objectResolveContactOffset_800E468(
-    u32 r2, u32 r5) {
-    R2 = r2;
+static inline void call_battle_objectResolveContactOffset_800E468(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_objectResolveContactOffset_800E468);
-    return (call_battle_objectResolveContactOffset_800E468_result){R0, R1, R2,  R3,  R4,  R5,
-                                                                   R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
 }
 
 /* battle_resolveContactOffsetWithArg1_800E45E: tail-call wrapper. Calls battle_objectResolveContactOffset_800E468
  * with r0 = 1 and passes its r2/r5 arguments through. The callee's outputs stay
  * in the guest registers after the wrapper returns, so nothing is copied back. */
-void call_contact_offset_with_flag(u32 r2, u32 r5) {
-    call_battle_objectResolveContactOffset_800E468(r2, r5);
+void call_contact_offset_with_flag(u32 r5) {
+    call_battle_objectResolveContactOffset_800E468(r5);
 }
 
 /* battle_resolveContactOffsetWithArg1_800E45E(r2, r5) -> the callee's r0..r12 are left in place. */
 Next battle_resolveContactOffsetWithArg1_800E45E(void) {
     R0 = 1;
-    call_contact_offset_with_flag(R2, R5);
+    call_contact_offset_with_flag(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6958,7 +6940,7 @@ Next battle_getPanelSlideDelta(void) {
 /* ── battle_getHitModifierOffsets_800E548 ── */
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
 /* generated wrapper: object_getEnemyDirection calls its typed function get_alliance_direction_object_getEnemyDirection directly (C values, no guest registers) */
-static inline u32 call_get_enemy_direction(BattleObject *object_ptr, u32 r4_in, u32 r6_in) {
+static inline u32 call_get_enemy_direction(BattleObject *object_ptr) {
     return get_alliance_direction_object_getEnemyDirection(object_ptr).direction;
 }
 
@@ -6977,7 +6959,7 @@ typedef struct {
 /* Compute knockback from the enemy direction and the object's hit modifier.
  * Each table entry is: direction multiplier (signed), X offset (signed), Y offset (unsigned). */
 static HitModifierResult compute_hit_offsets(BattleObject *object_ptr, const Rec_byte_800E58C *hit_modifier_table) {
-    u32 direction = call_get_enemy_direction(object_ptr, 0, 0);
+    u32 direction = call_get_enemy_direction(object_ptr);
 
     CollisionData *collision_ptr = object_ptr->CollisionDataPtr;
     u8 modifier = collision_ptr->HitModifierFinal;
@@ -7050,7 +7032,7 @@ static inline u32 call_object_getFlag_battle_objectCheckPanelByAlliance_800E5AC(
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5;
+    u32 r3, r4, r5;
     bool z, n, c, v;
 } call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
@@ -7062,7 +7044,7 @@ call_object_checkPanelParameters_battle_objectCheckPanelByAlliance_800E5AC(u32 r
     R3 = r3;
     GUEST_CALL(object_checkPanelParameters);
     return (call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC){
-        R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Operands for SET_FLAGS_ADD(a, b) that leave Z = z, N = n, V = v. */

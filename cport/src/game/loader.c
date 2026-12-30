@@ -950,10 +950,10 @@ Next RobotControlComp_LoadGFXAnims(void) {
 }
 
 /* ── RobotControlComp_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -1203,10 +1203,10 @@ Next AquariumComp_LoadGFXAnims(void) {
 }
 
 /* ── AquariumComp_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -1476,10 +1476,10 @@ Next JudgeTreeComp_LoadGFXAnims(void) {
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
                                        u32 extra_in_b);
 
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -1750,10 +1750,10 @@ Next MrWeatherComp_LoadGFXAnims(void) {
 }
 
 /* ── MrWeatherComp_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused_toolkit);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -2040,10 +2040,10 @@ Next PavilionComp_LoadGFXAnims(void) {
 }
 
 /* ── PavilionComp_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused_toolkit);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -2327,10 +2327,10 @@ BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_HomePages_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 /* Set up the animated background of the current home page map: install its
@@ -2736,10 +2736,10 @@ Next Comps1_LoadGFXAnims(void) {
 }
 
 /* ── Comps1_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Comps1_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -3093,10 +3093,10 @@ Next Comps2_LoadGFXAnims(void) {
 }
 
 /* ── Comps2_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Comps2_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -3436,10 +3436,10 @@ Next CentralArea_LoadGFXAnims(void) {
 }
 
 /* ── CentralArea_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_CentralArea_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -3694,10 +3694,10 @@ Next SeasideArea_LoadGFXAnims(void) {
 }
 
 /* ── SeasideArea_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_SeasideArea_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -3938,10 +3938,10 @@ Next GreenArea_LoadGFXAnims(void) {
 }
 
 /* ── GreenArea_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_GreenArea_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -4189,7 +4189,7 @@ Next Underground_LoadGFXAnims(void) {
 /* ── Underground_LoadBGAnim ── */
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
                                        u32 extra_in_b);
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 incoming_dest,
                                                   u32 incoming_size, u32 incoming_height);
@@ -4204,7 +4204,7 @@ static BGAnimLoadResult setup_underground_background(u32 extra_in_a, u32 extra_i
     BGScrollResult scroll =
         set_bg_scroll_callbacks(bg_entry->unk_00, bg_entry->unk_04, bg_entry->unk_08, extra_in_a, extra_in_b);
 
-    u32 lcd_control = get_render_info_lcd_control(A_eToolkit);
+    u32 lcd_control = get_render_info_lcd_control();
     set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | bg_entry->unk_0C);
 
     u32 map_number = game_state->MapNumber;
@@ -4431,10 +4431,10 @@ Next SkyACDCArea_LoadGFXAnims(void) {
 }
 
 /* ── SkyACDCArea_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,
@@ -4486,10 +4486,10 @@ static inline void call_SetBGScrollCallbacks_sub_807A9FE(u32 callback0, u32 call
     set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
 }
 
-u16 get_render_info_lcd_control(u32 unused_toolkit);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_sub_807A9FE(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -4767,10 +4767,10 @@ BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Undernet_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 /* Set up the animated background of the current Undernet map: install its BG
@@ -5045,10 +5045,10 @@ Next GraveyardImmortalArea_LoadGFXAnims(void) {
 }
 
 /* ── GraveyardImmortalArea_LoadBGAnim ── */
-u16 get_render_info_lcd_control(u32 unused);
+u16 get_render_info_lcd_control(void);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
+    return get_render_info_lcd_control();
 }
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a,

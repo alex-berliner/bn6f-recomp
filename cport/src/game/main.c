@@ -147,23 +147,13 @@ static inline call_entryRomInit_800023C_result call_entryRomInit_800023C(void) {
     return (call_entryRomInit_800023C_result){R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_main_initToolkitAndOtherSubsystems_result;
 /* register form: generated wrapper: main_initToolkitAndOtherSubsystems has no typed C interface yet */
-static inline call_main_initToolkitAndOtherSubsystems_result call_main_initToolkitAndOtherSubsystems(u32 r4, u32 r5,
-                                                                                                     u32 r6, u32 r7,
-                                                                                                     u32 r8, u32 r9,
-                                                                                                     u32 r11) {
+static inline void call_main_initToolkitAndOtherSubsystems(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
     GUEST_CALL(main_initToolkitAndOtherSubsystems);
-    return (call_main_initToolkitAndOtherSubsystems_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 void clear_word_200AD04(void);
@@ -180,7 +170,7 @@ static inline void call_clear_e200AD04(void) {
  * soft-reset cooldown (byte 4 after the main jump table index). Once it has run out,
  * holding A+B+Select+Start with at least one of them newly pressed reinitialises the
  * game and restarts the cooldown. */
-static void check_soft_reset(u32 r8, u32 r9, u32 r11) {
+static void check_soft_reset(void) {
     if (call_IsScreenFadeActive()) {
         return;
     }
@@ -205,7 +195,7 @@ static void check_soft_reset(u32 r8, u32 r9, u32 r11) {
         if ((held & SOFT_RESET_BUTTONS) == SOFT_RESET_BUTTONS && (pressed & SOFT_RESET_BUTTONS) != 0) {
             /* Soft reset: reinitialise the ROM state and every subsystem. */
             call_entryRomInit_800023C_result init = call_entryRomInit_800023C();
-            call_main_initToolkitAndOtherSubsystems(init.r4, init.r5, init.r6, init.r7, r8, r9, r11);
+            call_main_initToolkitAndOtherSubsystems(init.r4, init.r5, init.r6, init.r7);
             call_clear_e200AD04();
             cooldown = SOFT_RESET_COOLDOWN;
         }
@@ -215,7 +205,7 @@ static void check_soft_reset(u32 r8, u32 r9, u32 r11) {
 
 /* main_static_screen_fade_8000454(r10 = toolkit; r8, r9, r11 passed to the reinit) */
 Next main_static_screen_fade_8000454(void) {
-    check_soft_reset(R8, R9, R11);
+    check_soft_reset();
     RETURN_TO_CALLER();
 }
 
@@ -264,17 +254,16 @@ static inline void call_copyMemory_8001850(void) {
 }
 
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r4, r5, r9, r10, r11, r12;
 } call_main_static_8000570_result;
 /* register form: generated wrapper: main_static_8000570 has no typed C interface yet */
-static inline call_main_static_8000570_result call_main_static_8000570(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
+static inline call_main_static_8000570_result call_main_static_8000570(u32 r6, u32 r7, u32 r9, u32 r11) {
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     GUEST_CALL(main_static_8000570);
-    return (call_main_static_8000570_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
+    return (call_main_static_8000570_result){R4, R5, R9, R10, R11, R12};
 }
 
 void clear_shared_block(void);
@@ -356,19 +345,14 @@ static inline void call_cleareMemory_802FF2C(void) {
     clear_work_buffers();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_initNewGameData_8004DF0_result;
 /* register form: generated wrapper: initNewGameData_8004DF0 has no typed C interface yet */
-static inline call_initNewGameData_8004DF0_result call_initNewGameData_8004DF0(u32 r4, u32 r7, u32 r9, u32 r11,
-                                                                               u32 r12) {
+static inline void call_initNewGameData_8004DF0(u32 r4, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R7 = r7;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(initNewGameData_8004DF0);
-    return (call_initNewGameData_8004DF0_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 void reset_state_for_new_location(void);
@@ -502,9 +486,9 @@ static inline void call_init_eStartScreenAnimationControl200B1A0_1(void) {
 
 /* Boot-time setup: toolkit pointers, display, every subsystem's work memory, new game data,
  * then the logo screen.
- * callerR8/R9/R11 are only handed on to callees that expect them.
+ * callerR9 and callerR11 are only handed on to callees that expect them.
  * Returns callerR5, which the original saves and restores around the whole sequence. */
-u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9, u32 callerR11) {
+u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR9, u32 callerR11) {
     /* toolkit and display */
     call_SetPrimaryToolkitPointers();
     call_RandomizeExtraToolkitPointers();
@@ -512,8 +496,7 @@ u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9, u32 ca
     call_main_zeroFill_80017EC();
     call_render_flushDisplayRegisters_800172C_result flushed = call_render_flushDisplayRegisters_800172C();
     call_copyMemory_8001850();
-    call_main_static_8000570_result mainState =
-        call_main_static_8000570(flushed.r6, flushed.r7, callerR8, callerR9, callerR11);
+    call_main_static_8000570_result mainState = call_main_static_8000570(flushed.r6, flushed.r7, callerR9, callerR11);
 
     /* graphics, scene and sprite state */
     call_zeroFill_80007B2();
@@ -563,24 +546,15 @@ u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9, u32 ca
 
 /* main_initToolkitAndOtherSubsystems() */
 Next main_initToolkitAndOtherSubsystems(void) {
-    R5 = init_toolkit_and_subsystems(R5, R8, R9, R11);
+    R5 = init_toolkit_and_subsystems(R5, R9, R11);
     RETURN_TO_CALLER();
 }
 
 /* ── main_static_8000570 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_m4aSoundInit_result;
 /* register form: generated wrapper: m4aSoundInit has no typed C interface yet */
-static inline call_m4aSoundInit_result call_m4aSoundInit(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
+static inline void call_m4aSoundInit(void) {
     GUEST_CALL(m4aSoundInit);
-    return (call_m4aSoundInit_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 M4AControlResult sound_setM4AControl_core(u32 control, u32 r2_in);
@@ -612,7 +586,7 @@ enum {
  * sound routine to the V-count interrupt on scanline 80.
  * The arguments are the caller's registers that m4aSoundInit takes. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 caller_r11) {
+void init_sound(u32 caller_r6, u32 caller_r8, u32 caller_r9, u32 caller_r11) {
     u32 kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R6 = caller_r6;
@@ -621,7 +595,7 @@ void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 
     R11 = caller_r11;
     u32 lcd_status;
 
-    call_m4aSoundInit(caller_r6, caller_r7, caller_r8, caller_r9, caller_r11);
+    call_m4aSoundInit();
     call_sound_setM4AControl_814EE2C(M4A_SOUND_MODE);
     call_SetInterruptCallback(VCOUNT_IRQ_ID, A_sound_vcountCallback + 1);
 
@@ -635,6 +609,6 @@ void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 
 
 /* main_static_8000570(r6, r7, r8, r9, r11); r4-r12 are left as the callees set them */
 Next main_static_8000570(void) {
-    init_sound(R6, R7, R8, R9, R11);
+    init_sound(R6, R8, R9, R11);
     RETURN_TO_CALLER();
 }

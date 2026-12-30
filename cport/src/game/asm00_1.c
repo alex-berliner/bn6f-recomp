@@ -1814,17 +1814,11 @@ Next initScenarioEffect_8003914(void) {
 
 /* ── endScenarioEffectMaybe_8003940 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_ZeroFillByWord_result_endScenarioEffectMaybe_8003940;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_endScenarioEffectMaybe_8003940
-call_ZeroFillByWord_endScenarioEffectMaybe_8003940(u32 r0, u32 r1) {
+static inline void call_ZeroFillByWord_endScenarioEffectMaybe_8003940(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_endScenarioEffectMaybe_8003940){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* endScenarioEffectMaybe_8003940: 08003940-08003962 THUMB, bn6f asm00_1.s:1496 */
@@ -2050,7 +2044,7 @@ Next scenario_ClearEffectActiveFlag_800399A(void) {
 /* Indirect-dispatch helper for scenario_runEffectStateJumptable_80039AA.
  * The original sets r5=eScenarioEffectState, r7=jt-entry, r1=16, r0=handler,
  * then bx r0. The handler may clobber r2-r12; r4-r7 are saved/restored here. */
-static u32 call_effect_handler(u32 handler, u32 status_addr, u32 entry_addr) {
+static void call_effect_handler(u32 handler, u32 status_addr, u32 entry_addr) {
     /* register form: bx through a runtime-computed handler address */
     SP -= 16;
     ST32(SP + 0, R4);
@@ -2070,22 +2064,11 @@ static u32 call_effect_handler(u32 handler, u32 status_addr, u32 entry_addr) {
     R6 = LD32(SP + 8);
     R7 = LD32(SP + 12);
     SP += 16;
-    return R0;
 }
 
 /* If the scenario effect is active and incomplete, call its jump-table handler.
  * The handler's modifications to r2-r12 are the outputs; r4-r7 are preserved. */
-void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9,
-                                                                       u32 r10, u32 r11, u32 r12) {
-    (void)r2;
-    (void)r3;
-    (void)r4;
-    (void)r6;
-    (void)r8;
-    (void)r9;
-    (void)r10;
-    (void)r11;
-    (void)r12;
+void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(void) {
     u32 status = eScenarioEffectState2000780[0];
     if (status == 0 || (status & 0x80)) {
         return;
@@ -2100,7 +2083,7 @@ void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(u32 r2, u
  * Outputs: r2-r12. Preserved: r4-r7. Clobbers: nz c v r0 r1 lr. */
 Next scenario_runEffectStateJumptable_80039AA(void) {
     u32 lr_save = LR;
-    dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(R2, R3, R4, R6, R8, R9, R10, R11, R12);
+    dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
     LR = lr_save;
     RETURN_TO_CALLER();
 }
@@ -2201,16 +2184,11 @@ Next initMinigameEffect_8003a64(void) {
 
 /* ── endMinigameEffectMaybe_8003a90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-} call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90
-call_ZeroFillByWord_endMinigameEffectMaybe_8003a90(u32 r0, u32 r1) {
+static inline void call_ZeroFillByWord_endMinigameEffectMaybe_8003a90(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90){R1, R2, R3};
 }
 
 /* Calls a minigame's custom end handler (guest code at `handler`). The original sets
@@ -2245,18 +2223,11 @@ static Struct2001010 *call_custom_end_handler(u32 handler, u32 state_base, u32 t
 /* Runs the minigame's custom end handler from its table entry (if it has one), then
  * clears the minigame state block. The block pointer is whatever r5 the handler left. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void end_minigame_effect(u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9,
-                         u32 entry_r11, u32 entry_r12) {
+void end_minigame_effect(u32 entry_r4, u32 entry_r6) {
     u32 kept_r4 = R4, kept_r6 = R6;
     /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R3 = entry_r3;
     R4 = entry_r4;
     R6 = entry_r6;
-    R8 = entry_r8;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
     u32 slot = eStruct2001010.Unk_01;
     const Rec_off_80039F8 *table_entry = &off_80039F8[slot];
     u32 end_handler = table_entry->unk_04;
@@ -2274,7 +2245,7 @@ void end_minigame_effect(u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6,
 /* endMinigameEffectMaybe_8003a90: 08003A90-08003AB2 THUMB, bn6f asm00_1.s:1695
  * The original's push/pop of r4-r7 is not reproduced; the helper restores those registers. */
 Next endMinigameEffectMaybe_8003a90(void) {
-    end_minigame_effect(R2, R3, R4, R6, R8, R9, R11, R12);
+    end_minigame_effect(R4, R6);
     RETURN_TO_CALLER();
 }
 
@@ -2702,12 +2673,11 @@ Next FreeOWPlayerObject(void) {
  * All callee-saved registers and the caller's R8/R9/R12 are restored before returning,
  * replicating the original's push {r4-r6} … pop sequence. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9, u32 entry_r11) {
+void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9) {
     u32 kept_r8 = R8, kept_r9 = R9;
     /* the guest calls below take these registers from here */
     R8 = entryR8;
     R9 = entry_r9;
-    R11 = entry_r11;
     R12 = entryR12;
     /* Save the registers that the loop and callees will modify */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
@@ -2765,7 +2735,7 @@ void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9, u32 entry_r1
  * Returns with R8/R9/R12 restored to entry, R4-R7 preserved, R0/R1/R3/LR clobbered,
  * R2/R10/R11 passed through from callees. */
 Next TryUpdateEachOWPlayerObject_8003BA2(void) {
-    try_update_ow_players(R8, R12, R9, R11);
+    try_update_ow_players(R8, R12, R9);
     RETURN_TO_CALLER();
 }
 
@@ -2807,7 +2777,7 @@ static void sprite_queue_frame_pieces(u32 a, u32 b, u32 sprite) {
 
 u32 record_palette_count(u32 slot);
 /* generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 calls its typed function record_palette_count directly (C values, no guest registers) */
-static inline void call_commit_sprite_queue(u32 arg, u32 list_end) {
+static inline void call_commit_sprite_queue(u32 arg) {
     record_palette_count(arg);
 }
 
@@ -2838,7 +2808,7 @@ void update_overworld_player_sprites(void) {
     }
 
     /* object now points just past the walked list, as the original's r5 does here. */
-    call_commit_sprite_queue(0, object);
+    call_commit_sprite_queue(0);
 }
 
 /* owMapObject_renderAll_8003BF4(): no results in registers. r4-r7 and r8/r9/r12 are returned exactly as
@@ -3124,13 +3094,12 @@ static u32 project_and_cull(u32 obj, u32 flags, u32 r3) {
 
 /* Fully draw a visible object: project it, make its graphics resident and queue its
  * frame pieces. Returns r3 as the last callee leaves it. */
-static u32 draw_visible_object(u32 obj, u32 flags) {
+static u32 draw_visible_object(u32 obj) {
     /* register form: called through code addresses, the object is passed in r5 (kept
        across the first two calls) and the final r3 survives to the caller's outputs */
     SavedRegs saved = save_regs();
     R0 = obj + OBJ_SPRITE_OFFSET;
     R1 = A_sprite_projectAndCull + 1;
-    R2 = flags;
     R3 = 2;
     R5 = obj;
     GUEST_CALL(sprite_projectAndCull);
@@ -3160,7 +3129,7 @@ u32 render_object_sprites(u32 r3) {
         u32 flags = obj->unk_00;
 
         if (flags & OBJ_FLAG_VISIBLE) {
-            r3 = draw_visible_object((uintptr_t)obj, flags);
+            r3 = draw_visible_object((uintptr_t)obj);
         } else {
             /* not drawn this frame: drop its queued frame pieces */
             obj->unk_B4 = 0;
@@ -6000,49 +5969,49 @@ static inline void call_evt_set(u16 flag) {
 
 void set_player_can_move_event_flag(void);
 /* generated wrapper: SetPlayerCanMoveEventFlag calls its typed function set_player_can_move_event_flag directly (C values, no guest registers) */
-static inline void call_set_player_can_move(u32 gs) {
+static inline void call_set_player_can_move(void) {
     set_player_can_move_event_flag();
 }
 
 NpcResetResult clear_overworld_npc_active_words(void);
 /* generated wrapper: npc_clearOverworldNpcStateWord_8004702 calls its typed function clear_overworld_npc_active_words directly (C values, no guest registers) */
-static inline void call_sub_8004702(u32 gs) {
+static inline void call_sub_8004702(void) {
     clear_overworld_npc_active_words();
 }
 
 void clear_effect_active_flag(void);
 /* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
-static inline void call_clear_effect_active(u32 gs) {
+static inline void call_clear_effect_active(void) {
     clear_effect_active_flag();
 }
 
 u32 ack_new_flag_byte(void);
 /* generated wrapper: event_ackNewFlagByte_8003AEA calls its typed function ack_new_flag_byte directly (C values, no guest registers) */
-static inline void call_ack_new_flag_byte(u32 gs) {
+static inline void call_ack_new_flag_byte(void) {
     ack_new_flag_byte();
 }
 
 void clear_pet_menu_data(void);
 /* generated wrapper: pet_ClearMenuData_811EC00 calls its typed function clear_pet_menu_data directly (C values, no guest registers) */
-static inline void call_pet_clear_menu(u32 gs) {
+static inline void call_pet_clear_menu(void) {
     clear_pet_menu_data();
 }
 
 void encryption_applyPackList(void);
 /* generated wrapper: encryption_applyPackList_800B110 calls its typed function encryption_applyPackList directly (C values, no guest registers) */
-static inline void call_encryption_apply_pack(u32 gs) {
+static inline void call_encryption_apply_pack(void) {
     encryption_applyPackList();
 }
 
 u32 read_status_byte(void);
 /* generated wrapper: submenu_readResultFlagByte_803C3E0 calls its typed function read_status_byte directly (C values, no guest registers) */
-static inline u32 call_sub_803C3E0(u32 gs) {
+static inline u32 call_sub_803C3E0(void) {
     return read_status_byte();
 }
 
 void shop_copyItemTableToShopData(void);
 /* generated wrapper: shop_copyItemTableToShopData_8048C98 calls its typed function shop_copyItemTableToShopData directly (C values, no guest registers) */
-static inline void call_shop_copy_item_table(u32 gs) {
+static inline void call_shop_copy_item_table(void) {
     shop_copyItemTableToShopData();
 }
 
@@ -6073,10 +6042,10 @@ void reset_state_for_new_location(void) {
     tracking->unk_1C = MAP_TRACKING_SENTINEL;
 
     /* Restore player movement and reset the camera and overworld NPCs. */
-    call_set_player_can_move(0);
+    call_set_player_can_move();
     camera->InteractionFlag = 0;
     eRenderDirtyFlags = 0;
-    call_sub_8004702(0);
+    call_sub_8004702();
 
     /* Clear navigation and interaction flags. */
     call_evt_clear(EVENT_1703);
@@ -6085,19 +6054,19 @@ void reset_state_for_new_location(void) {
     call_evt_clear(EVENT_172D);
 
     /* Reset scenario effects and the PET menu, then reapply encryption packs. */
-    call_clear_effect_active(0);
-    call_ack_new_flag_byte(0);
-    call_pet_clear_menu(0);
-    call_encryption_apply_pack(0);
+    call_clear_effect_active();
+    call_ack_new_flag_byte();
+    call_pet_clear_menu();
+    call_encryption_apply_pack();
 
     /* Keep the transition pending only when the submenu reports a result. */
     call_evt_clear(EVENT_91);
-    if (call_sub_803C3E0(0) != 0) {
+    if (call_sub_803C3E0() != 0) {
         call_evt_set(EVENT_91);
     }
 
     /* Refresh shop inventory from the item table. */
-    call_shop_copy_item_table(0);
+    call_shop_copy_item_table();
 }
 
 Next scenario_prepareEnterMap_8004D48(void) {
@@ -6375,14 +6344,8 @@ static void call_load_indexed_palette(u32 idx) {
 /* ---------- main typed function ---------- */
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void init_new_game_data(u32 entry_r4, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void init_new_game_data(void) {
     u32 kept_r4 = R4, kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R7 = entry_r7;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
     GameState *gs = eToolkit.GameStatePtr;
 
     /* Zero out / set initial GameState fields */
@@ -6560,7 +6523,7 @@ void init_new_game_data(u32 entry_r4, u32 entry_r7, u32 entry_r9, u32 entry_r11,
 
 /* initNewGameData_8004DF0() -> (r2, r4-r12 preserved/callee-side-effects) */
 Next initNewGameData_8004DF0(void) {
-    init_new_game_data(R4, R7, R9, R11, R12);
+    init_new_game_data();
     RETURN_TO_CALLER();
 }
 
@@ -6595,7 +6558,6 @@ static void call_GetRNGSecondary(void) {
  * and R5 the GameState pointer the handlers use as their self. */
 static void call_subsystem_handler(u32 index, u32 game_state) {
     R0 = LD32(A_GameStateJumptable + index);
-    R1 = index;
     R5 = game_state;
     switch (index) {
     case 0x00:
@@ -6868,17 +6830,12 @@ static void set_screen_fade_EnterMap(u32 param1, u32 param2) {
 /* Body of EnterMap. `toolkit` is the r10 toolkit base the caller provides;
  * the game state pointer is read from it. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-struct EnterMapExit enter_map(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9,
-                              u32 entry_r11, u32 entry_r12) {
+struct EnterMapExit enter_map(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11) {
     /* the guest calls below take these registers from here */
-    R4 = entry_r4;
     R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
     R8 = entry_r8;
     R9 = entry_r9;
     R11 = entry_r11;
-    R12 = entry_r12;
     struct EnterMapExit out;
 
     /* While a screen fade is running, leave everything alone: the caller sees
@@ -6987,7 +6944,7 @@ struct EnterMapExit enter_map(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entr
  * r2/r3 and r4–r12 are whatever the last callee left behind, which the guest
  * calls already placed in the registers, so the adapter leaves them alone. */
 Next EnterMap(void) {
-    struct EnterMapExit out = enter_map(R4, R5, R6, R7, R8, R9, R11, R12);
+    struct EnterMapExit out = enter_map(R5, R8, R9, R11);
     R0 = out.r0;
     R1 = out.r1;
     SET_FLAGS_NZ(out.nz_value);
@@ -7129,7 +7086,7 @@ static void call_sub_8005AF4(void) {
  * camera, tile scroll, sprite drawing, events, and battle check. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void map_update_body(GameState *game_state, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9,
-                     u32 entry_r11, u32 entry_r12) {
+                     u32 entry_r11) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R6 = entry_r6;
@@ -7137,7 +7094,6 @@ void map_update_body(GameState *game_state, u32 entry_r4, u32 entry_r6, u32 entr
     R8 = entry_r8;
     R9 = entry_r9;
     R11 = entry_r11;
-    R12 = entry_r12;
     /* Clear any pending cutscene scripting position marker */
     call_clearCutsceneScriptPos();
 
@@ -7206,7 +7162,7 @@ void map_update_body(GameState *game_state, u32 entry_r4, u32 entry_r6, u32 entr
 
 /* gamestate_OnMapUpdate_8005268(r5 = GameState*) */
 Next gamestate_OnMapUpdate_8005268(void) {
-    map_update_body(G(GameState, R5), R4, R6, R7, R8, R9, R11, R12);
+    map_update_body(G(GameState, R5), R4, R6, R7, R8, R9, R11);
     RETURN_TO_CALLER();
 }
 
@@ -7294,18 +7250,12 @@ static void call_sub_800531C(void) {
  * start countdown has finished and the screen fade is still in progress, hands control to the
  * battle main loop (endBattleAndEnterMap_800531C). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void do_battle_init(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11,
-                    u32 entry_r12) {
+void do_battle_init(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
-    R5 = entry_r5;
     R6 = entry_r6;
     R7 = entry_r7;
-    R8 = entry_r8;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
     call_dispatch_80339CC();
     call_sub_80039AA();
     call_sub_8003AFA();
@@ -7328,7 +7278,7 @@ void do_battle_init(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 
 }
 
 Next battle_init_80052D8(void) {
-    do_battle_init(R4, R5, R6, R7, R8, R9, R11, R12);
+    do_battle_init(R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -7382,9 +7332,8 @@ static void call_randomize_extra_toolkit_pointers(void) {
 }
 
 /* register form: calls initBattleStructsAndVram_80071D4 outside this file, which has no typed C interface yet */
-static void init_battle_structs_and_vram(u32 battleData, u32 gameState) {
+static void init_battle_structs_and_vram(u32 battleData) {
     R0 = battleData;
-    R5 = gameState;
     GUEST_CALL(initBattleStructsAndVram_80071D4);
 }
 
@@ -7415,7 +7364,7 @@ void finish_battle_and_enter_map(void) {
     /* queue the enter-map transition */
     gameState->SubsystemIndex = SUBSYSTEM_MAP_ENTRY;
 
-    init_battle_structs_and_vram((uintptr_t)gameState->CurBattleDataPtr, (uintptr_t)gameState);
+    init_battle_structs_and_vram((uintptr_t)gameState->CurBattleDataPtr);
 
     word_fill(A_eLogoScreenState, LOGO_SCREEN_STATE_FILL_WORD, ~0u);
 }
@@ -7891,14 +7840,11 @@ static inline call_pet_prepareMenuOnReturn_811F6C0_result call_pet_prepareMenuOn
     return (call_pet_prepareMenuOnReturn_811F6C0_result){R4, R5};
 }
 
-typedef struct {
-    u32 r3, r5, r8, r9, r10, r11, r12;
-} call_mainState_resetGameAndGoto28_8005524_result_pet_menuUpdateAndHandleExit_8005462;
 u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7);
 /* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 runs its typed function reset_game_and_goto_main_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_mainState_resetGameAndGoto28_8005524_result_pet_menuUpdateAndHandleExit_8005462
-call_mainState_resetGameAndGoto28_8005524_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9,
-                                                                              u32 r11, u32 r12) {
+static inline void call_mainState_resetGameAndGoto28_8005524_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r5, u32 r6,
+                                                                                                 u32 r7, u32 r9,
+                                                                                                 u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -7907,8 +7853,6 @@ call_mainState_resetGameAndGoto28_8005524_pet_menuUpdateAndHandleExit_8005462(u3
     R11 = r11;
     R12 = r12;
     R1 = reset_game_and_goto_main_state(R4, R5, R6, R7);
-    return (call_mainState_resetGameAndGoto28_8005524_result_pet_menuUpdateAndHandleExit_8005462){R3,  R5,  R8, R9,
-                                                                                                  R10, R11, R12};
 }
 
 call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim terminate_gfx_anim(u32 anim_index);
@@ -7942,10 +7886,10 @@ static inline call_ho_811ED1C_result call_ho_811ED1C(u32 r4, u32 r6, u32 r7) {
     return (call_ho_811ED1C_result){G(GameState, R5), R7, R8, R9, R10, R11, R12};
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 void clear_owplayer_state_bytes(void);
@@ -8063,7 +8007,7 @@ Next pet_menuUpdateAndHandleExit_8005462(void) {
 /* ── mainState_resetGameAndGoto28_8005524 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r8, r9, r10, r11, r12;
 } call_FreeAllObjectsOfSpecifiedTypes_result;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
 static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5,
@@ -8074,7 +8018,7 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSp
     R6 = r6;
     R7 = r7;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){R8, R9, R10, R11, R12};
 }
 
 NpcResetResult clear_overworld_npc_active_words(void);
@@ -8214,16 +8158,11 @@ call_scenario_runEffectStateJumptable_80039AA_sub_800555A(void) {
     return (call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_object_dispatchByType_8003AFA_result_sub_800555A;
 /* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
-static inline call_object_dispatchByType_8003AFA_result_sub_800555A call_object_dispatchByType_8003AFA_sub_800555A(
-    u32 r4, u32 r6) {
+static inline void call_object_dispatchByType_8003AFA_sub_800555A(u32 r4, u32 r6) {
     R4 = r4;
     R6 = r6;
     GUEST_CALL(object_dispatchByType_8003AFA);
-    return (call_object_dispatchByType_8003AFA_result_sub_800555A){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 void sprite_set_render_flush_state(void);
@@ -8312,7 +8251,7 @@ static inline call_chatbox_8040818_result_sub_800555A call_chatbox_8040818_sub_8
 }
 
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r8, r9, r10, r11, r12;
 } call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
 static inline call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A call_FreeAllObjectsOfSpecifiedTypes_sub_800555A(
@@ -8323,7 +8262,7 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A call_FreeAl
     R6 = r6;
     R7 = r7;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A){R4, R5, R6, R7, R8, R9, R10, R11, R12};
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A){R8, R9, R10, R11, R12};
 }
 
 NpcResetResult clear_overworld_npc_active_words(void);
@@ -8380,13 +8319,9 @@ static inline call_RandomizeExtraToolkitPointers_result_sub_800555A call_Randomi
                                                                    R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r6, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloadCurNaviStatBoosts_813c3ac_sub_800555A(
-    u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+static inline void call_reloadCurNaviStatBoosts_813c3ac_sub_800555A(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11,
+                                                                    u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -8395,8 +8330,6 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloa
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A){
-        R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Main jumptable state entered once the overworld has been torn down. */
@@ -8497,18 +8430,12 @@ call_scenario_runEffectStateJumptable_80039AA_gamestate_runOverworldSceneStep_80
         R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_object_dispatchByType_8003AFA_result_gamestate_runOverworldSceneStep_80055CE;
 void dispatch_object_by_type(void);
 /* register form: generated wrapper: object_dispatchByType_8003AFA runs its typed function dispatch_object_by_type directly (the adapter's statements, no GUEST_CALL) */
-static inline call_object_dispatchByType_8003AFA_result_gamestate_runOverworldSceneStep_80055CE
-call_object_dispatchByType_8003AFA_gamestate_runOverworldSceneStep_80055CE(u32 r4, u32 r6) {
+static inline void call_object_dispatchByType_8003AFA_gamestate_runOverworldSceneStep_80055CE(u32 r4, u32 r6) {
     R4 = r4;
     R6 = r6;
     dispatch_object_by_type();
-    return (call_object_dispatchByType_8003AFA_result_gamestate_runOverworldSceneStep_80055CE){R4, R5,  R6,  R7, R8,
-                                                                                               R9, R10, R11, R12};
 }
 
 void sprite_set_render_flush_state(void);
@@ -8602,7 +8529,7 @@ call_chatbox_8040818_gamestate_runOverworldSceneStep_80055CE(void) {
 }
 
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r8, r9, r10, r11, r12;
 } call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
 static inline call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE
@@ -8613,8 +8540,7 @@ call_FreeAllObjectsOfSpecifiedTypes_gamestate_runOverworldSceneStep_80055CE(u32 
     R6 = r6;
     R7 = r7;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE){R4, R5,  R6,  R7, R8,
-                                                                                                R9, R10, R11, R12};
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE){R8, R9, R10, R11, R12};
 }
 
 NpcResetResult clear_overworld_npc_active_words(void);
@@ -8938,8 +8864,7 @@ static void call_RandomizeExtraToolkitPointers(void) {
 }
 
 /* register form: calls reloadCurNaviStatBoosts_813c3ac outside this file, which has no typed C interface yet */
-static void reload_cur_navi_stat_boosts_sub_8005642(u32 arg) {
-    R0 = arg;
+static void reload_cur_navi_stat_boosts_sub_8005642(void) {
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
 }
 
@@ -8989,7 +8914,7 @@ static struct ScenarioRestartResult restart_scenario_inner(u32 r5_in, u32 r7_in,
     call_scenario_initEffectState_8003962();
     call_zeroFill_8003AB2();
     call_RandomizeExtraToolkitPointers();
-    reload_cur_navi_stat_boosts_sub_8005642(RESET_OBJECT_TYPES);
+    reload_cur_navi_stat_boosts_sub_8005642();
 
     /* park the game state pointer and step the main jumptable */
     GameState *game_state = eToolkit.GameStatePtr;
@@ -9010,12 +8935,8 @@ struct ScenarioRestartResult restart_scenario(u32 r5_in, u32 r7_in, u32 entry_r4
     u32 kept_r4 = R4, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
-    R5 = r5_in;
     R6 = entry_r6;
     R7 = r7_in;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
     struct ScenarioRestartResult closed_result =
         restart_scenario_inner(r5_in, r7_in, entry_r4, entry_r6, entry_r9, entry_r11, entry_r12);
     R4 = kept_r4;
@@ -9058,18 +8979,12 @@ call_scenario_runEffectStateJumptable_80039AA_gameState_tickFrameAndHandleFadeTr
         R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_object_dispatchByType_8003AFA_result_gameState_tickFrameAndHandleFadeTransition;
 void dispatch_object_by_type(void);
 /* register form: generated wrapper: object_dispatchByType_8003AFA runs its typed function dispatch_object_by_type directly (the adapter's statements, no GUEST_CALL) */
-static inline call_object_dispatchByType_8003AFA_result_gameState_tickFrameAndHandleFadeTransition
-call_object_dispatchByType_8003AFA_gameState_tickFrameAndHandleFadeTransition(u32 r4, u32 r6) {
+static inline void call_object_dispatchByType_8003AFA_gameState_tickFrameAndHandleFadeTransition(u32 r4, u32 r6) {
     R4 = r4;
     R6 = r6;
     dispatch_object_by_type();
-    return (call_object_dispatchByType_8003AFA_result_gameState_tickFrameAndHandleFadeTransition){R4, R5,  R6,  R7, R8,
-                                                                                                  R9, R10, R11, R12};
 }
 
 void sprite_set_render_flush_state(void);
@@ -9163,7 +9078,7 @@ call_chatbox_8040818_gameState_tickFrameAndHandleFadeTransition(void) {
 }
 
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r8, r9, r10, r11, r12;
 } call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
 static inline call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition
@@ -9174,8 +9089,8 @@ call_FreeAllObjectsOfSpecifiedTypes_gameState_tickFrameAndHandleFadeTransition(u
     R6 = r6;
     R7 = r7;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition){R4, R5,  R6,  R7, R8,
-                                                                                                   R9, R10, R11, R12};
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition){R8, R9, R10, R11,
+                                                                                                   R12};
 }
 
 NpcResetResult clear_overworld_npc_active_words(void);
@@ -9353,17 +9268,11 @@ call_scenario_runEffectStateJumptable_80039AA_start_reloadDuringFadeTick(void) {
                                                                                              R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_object_dispatchByType_8003AFA_result_start_reloadDuringFadeTick;
 /* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
-static inline call_object_dispatchByType_8003AFA_result_start_reloadDuringFadeTick
-call_object_dispatchByType_8003AFA_start_reloadDuringFadeTick(u32 r4, u32 r6) {
+static inline void call_object_dispatchByType_8003AFA_start_reloadDuringFadeTick(u32 r4, u32 r6) {
     R4 = r4;
     R6 = r6;
     GUEST_CALL(object_dispatchByType_8003AFA);
-    return (call_object_dispatchByType_8003AFA_result_start_reloadDuringFadeTick){R4, R5,  R6,  R7, R8,
-                                                                                  R9, R10, R11, R12};
 }
 
 void sprite_set_render_flush_state(void);
@@ -9424,18 +9333,12 @@ call_owMapObject_queueSprites_8004934_start_reloadDuringFadeTick(void) {
                                                                                      R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_event_runArmedCallback_80024AE_result_start_reloadDuringFadeTick;
 /* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
-static inline call_event_runArmedCallback_80024AE_result_start_reloadDuringFadeTick
-call_event_runArmedCallback_80024AE_start_reloadDuringFadeTick(u32 r4, u32 r6, u32 r7) {
+static inline void call_event_runArmedCallback_80024AE_start_reloadDuringFadeTick(u32 r4, u32 r6, u32 r7) {
     R4 = r4;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(event_runArmedCallback_80024AE);
-    return (call_event_runArmedCallback_80024AE_result_start_reloadDuringFadeTick){R2, R4, R5,  R6,  R7,
-                                                                                   R8, R9, R10, R11, R12};
 }
 
 u32 screen_fade_active_flag(void);
@@ -9523,14 +9426,9 @@ call_RandomizeExtraToolkitPointers_start_reloadDuringFadeTick(void) {
         R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r6, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_reloadCurNaviStatBoosts_813c3ac_result_start_reloadDuringFadeTick;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result_start_reloadDuringFadeTick
-call_reloadCurNaviStatBoosts_813c3ac_start_reloadDuringFadeTick(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11,
-                                                                u32 r12) {
+static inline void call_reloadCurNaviStatBoosts_813c3ac_start_reloadDuringFadeTick(u32 r4, u32 r5, u32 r6, u32 r7,
+                                                                                   u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -9539,8 +9437,6 @@ call_reloadCurNaviStatBoosts_813c3ac_start_reloadDuringFadeTick(u32 r4, u32 r5, 
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_start_reloadDuringFadeTick){
-        R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Per-frame update during a screen fade. The fade is checked after the scene update.
@@ -9641,17 +9537,11 @@ call_scenario_runEffectStateJumptable_80039AA_pet_tickSceneAndReloadOnFade(void)
                                                                                                R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_object_dispatchByType_8003AFA_result_pet_tickSceneAndReloadOnFade;
 /* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
-static inline call_object_dispatchByType_8003AFA_result_pet_tickSceneAndReloadOnFade
-call_object_dispatchByType_8003AFA_pet_tickSceneAndReloadOnFade(u32 r4, u32 r6) {
+static inline void call_object_dispatchByType_8003AFA_pet_tickSceneAndReloadOnFade(u32 r4, u32 r6) {
     R4 = r4;
     R6 = r6;
     GUEST_CALL(object_dispatchByType_8003AFA);
-    return (call_object_dispatchByType_8003AFA_result_pet_tickSceneAndReloadOnFade){R4, R5,  R6,  R7, R8,
-                                                                                    R9, R10, R11, R12};
 }
 
 void sprite_set_render_flush_state(void);
@@ -9712,18 +9602,12 @@ call_owMapObject_queueSprites_8004934_pet_tickSceneAndReloadOnFade(void) {
                                                                                        R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_event_runArmedCallback_80024AE_result_pet_tickSceneAndReloadOnFade;
 /* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
-static inline call_event_runArmedCallback_80024AE_result_pet_tickSceneAndReloadOnFade
-call_event_runArmedCallback_80024AE_pet_tickSceneAndReloadOnFade(u32 r4, u32 r6, u32 r7) {
+static inline void call_event_runArmedCallback_80024AE_pet_tickSceneAndReloadOnFade(u32 r4, u32 r6, u32 r7) {
     R4 = r4;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(event_runArmedCallback_80024AE);
-    return (call_event_runArmedCallback_80024AE_result_pet_tickSceneAndReloadOnFade){R2, R4, R5,  R6,  R7,
-                                                                                     R8, R9, R10, R11, R12};
 }
 
 u32 screen_fade_active_flag(void);
@@ -9810,14 +9694,9 @@ call_RandomizeExtraToolkitPointers_pet_tickSceneAndReloadOnFade(void) {
         R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r6, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReloadOnFade;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReloadOnFade
-call_reloadCurNaviStatBoosts_813c3ac_pet_tickSceneAndReloadOnFade(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11,
-                                                                  u32 r12) {
+static inline void call_reloadCurNaviStatBoosts_813c3ac_pet_tickSceneAndReloadOnFade(u32 r4, u32 r5, u32 r6, u32 r7,
+                                                                                     u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -9826,8 +9705,6 @@ call_reloadCurNaviStatBoosts_813c3ac_pet_tickSceneAndReloadOnFade(u32 r4, u32 r5
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReloadOnFade){
-        R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Runs one frame of the pet scene. Once the screen fade is in progress,
@@ -10223,17 +10100,11 @@ call_scenario_runEffectStateJumptable_80039AA_pet_perFrameTickWithFadeReset(void
                                                                                                 R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_object_dispatchByType_8003AFA_result_pet_perFrameTickWithFadeReset;
 /* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
-static inline call_object_dispatchByType_8003AFA_result_pet_perFrameTickWithFadeReset
-call_object_dispatchByType_8003AFA_pet_perFrameTickWithFadeReset(u32 r4, u32 r6) {
+static inline void call_object_dispatchByType_8003AFA_pet_perFrameTickWithFadeReset(u32 r4, u32 r6) {
     R4 = r4;
     R6 = r6;
     GUEST_CALL(object_dispatchByType_8003AFA);
-    return (call_object_dispatchByType_8003AFA_result_pet_perFrameTickWithFadeReset){R4, R5,  R6,  R7, R8,
-                                                                                     R9, R10, R11, R12};
 }
 
 void sprite_set_render_flush_state(void);
@@ -10294,18 +10165,12 @@ call_owMapObject_queueSprites_8004934_pet_perFrameTickWithFadeReset(void) {
                                                                                         R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_event_runArmedCallback_80024AE_result_pet_perFrameTickWithFadeReset;
 /* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
-static inline call_event_runArmedCallback_80024AE_result_pet_perFrameTickWithFadeReset
-call_event_runArmedCallback_80024AE_pet_perFrameTickWithFadeReset(u32 r4, u32 r6, u32 r7) {
+static inline void call_event_runArmedCallback_80024AE_pet_perFrameTickWithFadeReset(u32 r4, u32 r6, u32 r7) {
     R4 = r4;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(event_runArmedCallback_80024AE);
-    return (call_event_runArmedCallback_80024AE_result_pet_perFrameTickWithFadeReset){R2, R4, R5,  R6,  R7,
-                                                                                      R8, R9, R10, R11, R12};
 }
 
 u32 screen_fade_active_flag(void);
@@ -10393,14 +10258,9 @@ call_RandomizeExtraToolkitPointers_pet_perFrameTickWithFadeReset(void) {
         R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r6, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_reloadCurNaviStatBoosts_813c3ac_result_pet_perFrameTickWithFadeReset;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result_pet_perFrameTickWithFadeReset
-call_reloadCurNaviStatBoosts_813c3ac_pet_perFrameTickWithFadeReset(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11,
-                                                                   u32 r12) {
+static inline void call_reloadCurNaviStatBoosts_813c3ac_pet_perFrameTickWithFadeReset(u32 r4, u32 r5, u32 r6, u32 r7,
+                                                                                      u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -10409,8 +10269,6 @@ call_reloadCurNaviStatBoosts_813c3ac_pet_perFrameTickWithFadeReset(u32 r4, u32 r
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_pet_perFrameTickWithFadeReset){
-        R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Object-type mask freed when a screen fade resets the scene (FreeAllObjectsOfSpecifiedTypes argument). */
@@ -10663,16 +10521,12 @@ static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_set_from_immediate(high, low);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline ScreenFadeResult call_SetScreenFade(u32 fade_index, u32 timer) {
-    return set_screen_fade(fade_index, timer, 0, 0, 0);
+    return set_screen_fade(fade_index, timer, 0);
 }
 
-typedef struct {
-    u32 remaining_timers, timer_addr, timer_end_addr, timer_step, timer_value;
-    bool carry, overflow;
-} call_timer_tickCountdownTable_8035738_result_gameState_beginEndingSequence_800596C;
 TickResult tick_countdown_table(void);
 /* generated wrapper: timer_tickCountdownTable_8035738 calls its typed function tick_countdown_table directly (C values, no guest registers) */
 static inline void call_timer_tickCountdownTable_8035738_gameState_beginEndingSequence_800596C(void) {
@@ -10712,10 +10566,10 @@ static inline void call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFade
     story_flag_set_from_immediate(high, low);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_gamestate_setEventFlagsAndFadeOut(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 TickResult tick_countdown_table(void);
@@ -10924,16 +10778,11 @@ static inline void call_SetEventFlagFromImmediate_start_setEventsAndFade(u32 hig
     story_flag_set_from_immediate(high, low);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline ScreenFadeResult call_SetScreenFade_start_setEventsAndFade(u32 fade_index, u32 timer) {
-    return set_screen_fade(fade_index, timer, 0, 0, 0);
+    return set_screen_fade(fade_index, timer, 0);
 }
-
-typedef struct {
-    u32 timerValue, timerIndex, gameState, timerTable, timerCount;
-    bool c, v;
-} call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade;
 
 TickResult tick_countdown_table(void);
 /* generated wrapper: timer_tickCountdownTable_8035738 calls its typed function tick_countdown_table directly (C values, no guest registers) */
@@ -10976,10 +10825,10 @@ static inline void call_SetEventFlagFromImmediate_gameState_fadeToOverworldAfter
     story_flag_set_from_immediate(high, low);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline ScreenFadeResult call_SetScreenFade_gameState_fadeToOverworldAfterEvent(u32 fade_index, u32 timer) {
-    return set_screen_fade(fade_index, timer, 0, 0, 0);
+    return set_screen_fade(fade_index, timer, 0);
 }
 
 /* timer_tickCountdownTable_8035738 returns the table registers and flags; this function ignores them. */
@@ -11053,7 +10902,7 @@ u32 chatbox_mask_eFlags(u32 flag_mask);
 EncounterResult try_encounter(u32 entry_r2);
 void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
                               u32 sound_param);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 static bool event_flag_set_checkThenStartBattle_8005A8C(u16 flag) {
     EventFlagByte state = story_flag_test_from_immediate(flag >> 8, flag & 0xFF);
@@ -11109,7 +10958,7 @@ static void check_then_start_battle(void) {
 
     /* Fade out into the battle. The two zero arguments are only handed back
      * when no fade starts, and this fade id always starts one. */
-    set_screen_fade(BATTLE_START_FADE, BATTLE_START_FADE_TIMER, 0, (uintptr_t)game_state, 0);
+    set_screen_fade(BATTLE_START_FADE, BATTLE_START_FADE_TIMER, 0);
 }
 
 /* checkThenStartBattle_8005A8C: checks the field-state guards and, if all pass,

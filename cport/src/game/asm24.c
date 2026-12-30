@@ -230,10 +230,10 @@ static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 p
     set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
-MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value);
+MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index);
 /* generated wrapper: submenu_loadSelectedEntryGfx calls its typed function load_menu_entry_gfx directly (C values, no guest registers) */
 static inline u32 call_submenu_loadSelectedEntryGfx(u32 entry_index) {
-    return load_menu_entry_gfx(entry_index, 0).sound_param;
+    return load_menu_entry_gfx(entry_index).sound_param;
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -581,7 +581,7 @@ Next ow_storyTriggerSpawnJackoutLockScene(void) {
 /* ── pet_tryStartRandomEncounterStep_808CB0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r1, r3;
+    u32 r0, r3;
     bool z, n, c, v;
 } call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -591,7 +591,7 @@ call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, 
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
     return (call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -654,14 +654,10 @@ static inline call_reqBBS_pollTouchTrigger_808CD04_result call_reqBBS_pollTouchT
     return (call_reqBBS_pollTouchTrigger_808CD04_result){R2, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r5, r10;
-} call_pet_randomEncounterRewardStep_808CD24_result;
 /* register form: generated wrapper: pet_randomEncounterRewardStep_808CD24 has no typed C interface yet */
-static inline call_pet_randomEncounterRewardStep_808CD24_result call_pet_randomEncounterRewardStep_808CD24(u32 r2) {
+static inline void call_pet_randomEncounterRewardStep_808CD24(u32 r2) {
     R2 = r2;
     GUEST_CALL(pet_randomEncounterRewardStep_808CD24);
-    return (call_pet_randomEncounterRewardStep_808CD24_result){R2, R5, R10};
 }
 
 typedef struct {
@@ -702,16 +698,11 @@ static inline call_battle_pickBattleStateInitPtr_808CC34_result call_battle_pick
     return (call_battle_pickBattleStateInitPtr_808CC34_result){R0, R1, R2, R3, R8, R10};
 }
 
-typedef struct {
-    u32 r1, r2, r3;
-    bool z, n;
-} call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
+static inline void call_StartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* Overworld step data block (its address is read from dword_808CA44) */
@@ -1089,10 +1080,10 @@ Next object_snapPosToPlayer(void) {
 
 /* ── field_calcFacingTargetTile_808CCAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 OWPlayerCoords read_ow_player_coords(void);
@@ -1608,16 +1599,11 @@ call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8
                                                                                                       NEGATIVE_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C
-call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r2) {
+static inline void call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C){R2, R3, R5, R6, R7, R10};
 }
 
 /* Battle chatbox: set the cursor text from an event flag (bn6f 0808CF8C).

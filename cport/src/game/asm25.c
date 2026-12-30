@@ -48,10 +48,10 @@ call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810(void) {
         R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-u32 enable_player_wall_collision(u32 unused);
+u32 enable_player_wall_collision(void);
 /* generated wrapper: owPlayer_enableWallCollision_809e248 calls its typed function enable_player_wall_collision directly (C values, no guest registers) */
 static inline void call_owPlayer_enableWallCollision_809e248_weatherComp_putPlayerBack_808F810(void) {
-    enable_player_wall_collision(A_eToolkit);
+    enable_player_wall_collision();
 }
 
 void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
@@ -293,12 +293,12 @@ Next weatherComp_spawnPlayerAfterReset_808F8AC(void) {
 /* ── busStation_runBusMoveSequence_controller_808F900 ── */
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
-u32 owPlayer_clearWallCollision(u32 toolkit);
+u32 owPlayer_clearWallCollision(void);
 u32 ow_player_step_toward_target(void);
 u32 zero_ow_player_navi_palette_index(void);
 SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
 seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value);
-u32 enable_player_wall_collision(u32 toolkit);
+u32 enable_player_wall_collision(void);
 void reset_struct2000aa0_state(void);
 void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -346,7 +346,7 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
         story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE4_INDEX);
         story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE5_INDEX);
         state = run_shared_body(PLACEMENT_SET_DEPARTURE, state, (uintptr_t)bus, caller_value, caller_address);
-        owPlayer_clearWallCollision(A_eToolkit);
+        owPlayer_clearWallCollision();
         state++;
         bus->State = state;
     }
@@ -378,7 +378,7 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
         return 1;
     }
 
-    enable_player_wall_collision(A_eToolkit);
+    enable_player_wall_collision();
     bus->State = STEP_BEGIN;
     reset_struct2000aa0_state();
 
@@ -926,10 +926,10 @@ call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer(void) {
     return (call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer){result.x, result.y, result.z};
 }
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
@@ -1160,46 +1160,31 @@ Next ow_setEventFlagForCurrentChapter(void) {
 
 /* ── cutscene_endScenarioEffect_808FCE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h, out_i, out_j, out_k;
-} call_endScenarioEffectMaybe_8003940_result;
 /* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
-static inline call_endScenarioEffectMaybe_8003940_result call_endScenarioEffectMaybe_8003940(u32 arg_a, u32 arg_b,
-                                                                                             u32 arg_c, u32 arg_d,
-                                                                                             u32 arg_e, u32 arg_f,
-                                                                                             u32 arg_g, u32 arg_h) {
-    R2 = arg_a;
-    R3 = arg_b;
-    R4 = arg_c;
-    R6 = arg_d;
-    R8 = arg_e;
-    R9 = arg_f;
-    R11 = arg_g;
-    R12 = arg_h;
+static inline void call_endScenarioEffectMaybe_8003940(void) {
     GUEST_CALL(endScenarioEffectMaybe_8003940);
-    return (call_endScenarioEffectMaybe_8003940_result){R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12};
 }
 
 /* Run endScenarioEffectMaybe_8003940, then report zero (Z set, N clear) to the caller.
  * The original also sets a value of 1 before the call, but the callee does not read it.
  * The values the callee leaves behind stay where it put them. */
-u32 end_scenario_effect(u32 arg_a, u32 arg_b, u32 arg_c, u32 arg_d, u32 arg_e, u32 arg_f, u32 arg_g, u32 arg_h) {
-    call_endScenarioEffectMaybe_8003940(arg_a, arg_b, arg_c, arg_d, arg_e, arg_f, arg_g, arg_h);
+u32 end_scenario_effect(void) {
+    call_endScenarioEffectMaybe_8003940();
     return 0;
 }
 
 Next cutscene_endScenarioEffect_808FCE4(void) {
-    u32 result = end_scenario_effect(R2, R3, R4, R6, R8, R9, R11, R12);
+    u32 result = end_scenario_effect();
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
 /* ── ow_startBeastOutHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1531,7 +1516,7 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base);
+u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr);
 typedef struct {
     Rec_spawn_object_near_player_weather *weather_component;
     bool z;
@@ -1539,7 +1524,7 @@ typedef struct {
 /* generated wrapper: weatherComp_checkRingCapture_809019C calls its typed function check_ring_capture directly (C values, no guest registers) */
 static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(
     Rec_spawn_object_near_player_weather *weather_comp_ptr) {
-    u32 result = check_ring_capture((RingCaptureRecord *)weather_comp_ptr, A_eToolkit);
+    u32 result = check_ring_capture((RingCaptureRecord *)weather_comp_ptr);
     return (call_weatherComp_checkRingCapture_809019C_result){weather_comp_ptr, result == 0};
 }
 
@@ -1569,16 +1554,11 @@ static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickSc
     return (call_weatherComp_pickScript_8090104_result){R0, R1, R2, R3, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 script_slot_a, script_slot_b, script_slot_c;
-    bool z, n;
-} call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
+static inline void call_StartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 /* Per-frame update of the cutscene weather controller.
@@ -1930,7 +1910,7 @@ static inline call_getAreaTableEntry_808FFC0_result call_getAreaTableEntry_808FF
 }
 
 typedef struct {
-    u32 r1, r2, r3, r5, r6;
+    u32 r5, r6;
     bool c, v;
 } call_SpawnOverworldMapObject_result;
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
@@ -1941,7 +1921,7 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
     R3 = r3;
     R4 = r4;
     GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_SpawnOverworldMapObject_result){R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* ow_spawnMapObject1b: spawns overworld map object 0x1B for the area table entry
@@ -2383,7 +2363,7 @@ static inline bool call_checkObjectField20Zero_808FF8C(BattleObject *object_ptr)
 }
 
 typedef struct {
-    u32 r1, r3;
+    u32 r3;
     bool z, n;
 } call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -2392,8 +2372,7 @@ call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104){R1, R3, ZERO_FLAG(),
-                                                                                   NEGATIVE_FLAG()};
+    return (call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 typedef struct {
@@ -2521,7 +2500,7 @@ enum {
  * Each capture sets the tornado's "captured" event flag and counts down the
  * remaining captures, stopping when none are left.
  * Returns 1 if a capture occurred, 0 otherwise. */
-u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base) {
+u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr) {
     EventFlagByte enabled =
         story_flag_test_from_immediate(RING_CAPTURE_ENABLED_FLAG_HIGH, RING_CAPTURE_ENABLED_FLAG_LOW);
     if ((enabled.value & enabled.mask) == 0) {
@@ -2557,7 +2536,7 @@ u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base)
 
 /* weatherComp_checkRingCapture_809019C(r5 = weather comp ptr) -> r5, nz */
 Next weatherComp_checkRingCapture_809019C(void) {
-    u32 found = check_ring_capture(G(RingCaptureRecord, R5), A_eToolkit);
+    u32 found = check_ring_capture(G(RingCaptureRecord, R5));
     SET_FLAGS_NZ(found);
     RETURN_TO_CALLER();
 }
@@ -2766,12 +2745,9 @@ static inline call_e_scenarioEffectStateIdIs_result call_e_scenarioEffectStateId
     return (call_e_scenarioEffectStateIdIs_result){R1, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r7, r8, r9, r10, r11, r12;
-} call_endScenarioEffectMaybe_8003940_result_sub_809032C;
 /* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
-static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endScenarioEffectMaybe_8003940_sub_809032C(
-    u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline void call_endScenarioEffectMaybe_8003940_sub_809032C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9,
+                                                                   u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
     R4 = r4;
@@ -2781,7 +2757,6 @@ static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endSce
     R11 = r11;
     R12 = r12;
     GUEST_CALL(endScenarioEffectMaybe_8003940);
-    return (call_endScenarioEffectMaybe_8003940_result_sub_809032C){R1, R2, R3, R4, R7, R8, R9, R10, R11, R12};
 }
 
 /* If scenario effect state 1 is the current one, end it. The r* parameters are register values that

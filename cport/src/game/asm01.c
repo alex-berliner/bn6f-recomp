@@ -133,9 +133,7 @@ Next battle_clearSubstateFlag_801FE64(void) {
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 u32 get_battle_effects_GetBattleEffects(void);
 TimerEnableRead read_timer_enable_flag(u8 index);
-LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateLinkState_803DEB4(u32 r4, u32 r5, u32 r8,
-                                                                                                 u32 r9, u32 r11,
-                                                                                                 u32 r12);
+LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateLinkState_803DEB4(u32 r4, u32 r5);
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 enum {
@@ -152,8 +150,7 @@ enum {
  * battle effects. `flag_address` receives the address of the tested flag byte, or keeps
  * `entry_flag_address` when no flag is tested. `link` receives the link-state update's result;
  * the copy path leaves the block size in its last member. */
-static void update_gauge_step(u32 game_state, u32 caller_value_a, u32 caller_value_b, u32 caller_value_c,
-                              u32 caller_value_d, u32 entry_flag_address, u32 *flag_address,
+static void update_gauge_step(u32 game_state, u32 entry_flag_address, u32 *flag_address,
                               LinkUpdateResult_battle_updateLinkState_803DEB4 *link) {
     u8 previous_step = eStruct203F7D8.Unk_01;
     eStruct203F7D8.Unk_01 = STEP_DEFAULT;
@@ -177,8 +174,7 @@ static void update_gauge_step(u32 game_state, u32 caller_value_a, u32 caller_val
             eStruct203F7D8.Unk_01 = previous_step;
             (void)eStruct203F7D8.Unk_01;
         } else {
-            *link = update_link_state_battle_updateLinkState_803DEB4(A_eStruct203F7D8, game_state, caller_value_a,
-                                                                     caller_value_b, caller_value_c, caller_value_d);
+            *link = update_link_state_battle_updateLinkState_803DEB4(A_eStruct203F7D8, game_state);
             eStruct203F7D8.Unk_01 = link->status;
         }
         return;
@@ -204,7 +200,7 @@ static void update_gauge_step(u32 game_state, u32 caller_value_a, u32 caller_val
 Next battle_updateCustomGauge_801FE6C(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     LinkUpdateResult_battle_updateLinkState_803DEB4 link = {0, 0, R2};
-    update_gauge_step(R5, R8, R9, R11, R12, R3, &R3, &link);
+    update_gauge_step(R5, R3, &R3, &link);
     R2 = link.r2;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
@@ -389,7 +385,7 @@ Next battle_exchangeLinkPackets_801FF18(void) {
 
 /* ── sub_801FFD6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ModeLookupResult mode_table_lookup(u32 index);
+ModeLookupResult mode_table_lookup(void);
 typedef struct {
     u32 value;
     u32 value2;
@@ -397,8 +393,8 @@ typedef struct {
     bool v;
 } call_link_getSlotState_803F740_result_sub_801FFD6;
 /* generated wrapper: link_getSlotState_803F740 calls its typed function mode_table_lookup directly (C values, no guest registers) */
-static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlotState_803F740_sub_801FFD6(u32 index) {
-    ModeLookupResult result = mode_table_lookup(index);
+static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlotState_803F740_sub_801FFD6(void) {
+    ModeLookupResult result = mode_table_lookup();
     return (call_link_getSlotState_803F740_result_sub_801FFD6){
         result.r0, result.partner_slot_value, (u32)result.entry >= (u32)0xFF,
         ((((u32)result.entry ^ (u32)0xFF) & ((u32)result.entry ^ ((u32)result.entry - (u32)0xFF))) >> 31) != 0};
@@ -490,8 +486,7 @@ static BattleLinkUpdateResult build_link_transfer(S203CBE0 *mode, Struct203F7D8 
     packet->unk_02 = eToolkit.JoypadPtr->Held;
     packet->unk_06 = eToolkit.BattleStatePtr->StateFlags;
 
-    call_link_getSlotState_803F740_result_sub_801FFD6 slot =
-        call_link_getSlotState_803F740_sub_801FFD6(LOCAL_SLOT_QUERY);
+    call_link_getSlotState_803F740_result_sub_801FFD6 slot = call_link_getSlotState_803F740_sub_801FFD6();
     packet->unk_0C = slot.value;
     result.slot = slot.value2;
     result.compareLeft = slot.v ? (slot.c ? OVERFLOW_CARRY_LEFT : OVERFLOW_NO_CARRY_LEFT) : (slot.c ? 1 : 0);
@@ -587,7 +582,7 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminat
 }
 
 typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r2, r4, r5, r6, r8, r9, r10, r11, r12;
     bool v;
 } call_sub_813D66C_result;
 /* register form: generated wrapper: callSub8147B3C_813D66C has no typed C interface yet */
@@ -602,11 +597,11 @@ static inline call_sub_813D66C_result call_sub_813D66C(u32 r4, u32 r5, u32 r6, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(callSub8147B3C_813D66C);
-    return (call_sub_813D66C_result){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
+    return (call_sub_813D66C_result){R2, R4, R5, R6, R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
 }
 
 typedef struct {
-    u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
+    u32 r0, r3, r7, r10;
     bool c, v;
 } call_dispatch_803C620_result;
 /* register form: generated wrapper: dispatch_803C620 has no typed C interface yet */
@@ -621,7 +616,7 @@ static inline call_dispatch_803C620_result call_dispatch_803C620(u32 r2, u32 r4,
     R11 = r11;
     R12 = r12;
     GUEST_CALL(dispatch_803C620);
-    return (call_dispatch_803C620_result){R0, R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_dispatch_803C620_result){R0, R3, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Value eStruct200BC30_getJumpOffset00 reports while the battle is in its terminate state. */

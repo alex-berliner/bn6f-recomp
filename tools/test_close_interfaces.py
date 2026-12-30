@@ -153,3 +153,114 @@ def test_named_makes_no_parameter_of_a_register():
     with pytest.raises(ci.No):
         ci.with_inputs("X", "leave", {"R0", "R5"}, PART, 2, named=True)
     assert "R5 = (u32)(uintptr_t)obj;" in ci.with_inputs("X", "leave", {"R5"}, PART, 2, named=True)
+
+
+HUB = """/* ── X ── */
+static inline u32 call_teardown(u32 r4, u32 r5, u32 r9) {
+    R4 = r4;
+    R5 = r5;
+    R9 = r9;
+    GUEST_CALL(teardown);
+    return R9;
+}
+
+void step_object(Obj *object, u32 r4, u32 carried, u32 mode) {
+    if (object->state == 0 ? mode : 0) {
+        call_teardown(r4, (uintptr_t)object, carried);
+    }
+}
+
+Next X(void) {
+    step_object(G(Obj, R5), R4, R9, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── Y ── */
+void step_object(Obj *object, u32 r4, u32 carried, u32 mode);
+
+static void step_other(Obj *object, u32 kept_a, u32 kept_b) {
+    step_object(object, kept_a, kept_b, 1);
+}
+
+Next Y(void) {
+    step_other(G(Obj, R5), R4, R9);
+    RETURN_TO_CALLER();
+}
+"""
+
+
+@pytest.fixture
+def narrowed(monkeypatch):
+    """narrow()'s steps on one file, for a teardown that uses r5 and saves r9."""
+    import contract_outputs
+    monkeypatch.setattr(unwrap, "contract_inputs", lambda: {"teardown": {"r5", "r9", "lr"}})
+    monkeypatch.setattr(ci, "lifted_inputs", lambda: {"teardown": {"r5", "r9", "lr"}})
+    monkeypatch.setattr(contract_outputs, "used_inputs", lambda n: {"r5"})
+    monkeypatch.setattr(contract_outputs, "all_real_outputs", lambda: {"X": [], "Y": []})
+    monkeypatch.setattr(contract_outputs, "may_change", lambda n: {"r0", "r1", "r4"})
+    monkeypatch.setattr(unwrap, "reads_below", lambda t, by_name: set())
+
+    def run(text):
+        texts = {"a.c": text}
+        texts.update(ci.without_results(ci.Tree(texts))[0])
+        t = ci.Tree(texts)
+        for x, y, _ in sorted(ci.unread_sets(t, ci.Registers(t, {("a.c", n): n for n in t.defs}))["a.c"], reverse=True):
+            texts["a.c"] = texts["a.c"][:x] + texts["a.c"][y:]
+        t = ci.Tree(texts)
+        texts.update(ci.without_params(t, ci.unread_params(t)))
+        return texts["a.c"]
+    return run
+
+
+def test_narrow_takes_carried_registers_out_of_the_whole_chain(narrowed):
+    t = narrowed(HUB)
+    assert "static inline void call_teardown( u32 r5) {" in t and "return R9;" not in t
+    assert t.count("void step_object(Obj *object, u32 mode)") == 2         # the definition and the prototype
+    assert "call_teardown( (uintptr_t)object);" in t and "R5 = r5;" in t   # the one the original uses stays
+    assert "step_object(object, 1);" in t
+    assert "step_other(G(Obj, R5));" in t
+
+
+def test_narrow_keeps_a_value_the_register_does_not_hold(narrowed):
+    t = narrowed(HUB.replace("step_object(object, kept_a, kept_b, 1);", "step_object(object, kept_a, 7, 1);"))
+    assert "R9 = r9;" in t and "u32 carried" in t and "u32 r4" not in t
+
+
+def test_narrow_keeps_what_puts_a_register_back(narrowed, monkeypatch):
+    """r4 is not among what the original changes, and the adapter does not restore it: this set may be what does."""
+    import contract_outputs
+    monkeypatch.setattr(contract_outputs, "may_change", lambda n: {"r0", "r1"})
+    part = HUB.replace("    call_teardown(r4, (uintptr_t)object, carried);\n", "    R4 = 1;\n        call_teardown(r4, (uintptr_t)object, carried);\n")
+    assert "R4 = r4;" in narrowed(part)
+
+
+def test_unread_parameter_in_a_conditional_is_read():
+    t = ci.Tree({"a.c": "static u32 pick(u32 a, u32 b) {\n    return a ? b : 0;\n}\n\nNext X(void) {\n    R0 = pick(R0, R1);\n}\n"})
+    assert ci.unread_params(t) == {}
+
+
+def test_a_copy_to_save_a_high_register_is_no_use():
+    import asmparse
+    import contract_outputs
+    from types import SimpleNamespace as Ins
+    fn = Ins(ins=[Ins(op="mov", args="r1, r8"), Ins(op="push", args="{r1}"), Ins(op="mov", args="r8, r0"), Ins(op="mov", args="r2, r9"), Ins(op="add", args="r2, r1")])
+    assert contract_outputs.saves_high(fn) == [0]
+
+
+def test_narrow_keeps_the_arguments_of_a_callback_behind_a_stub(narrowed, monkeypatch):
+    """`bx r2` reads only r2 itself; the callback it enters may take r0-r3."""
+    text = """/* ── X ── */
+static void call_back(u32 a, u32 callback) {
+    R0 = a;
+    R2 = callback;
+    GUEST_CALL(teardown);
+}
+
+Next X(void) {
+    call_back(7, R1);
+    RETURN_TO_CALLER();
+}
+"""
+    assert "R0 = a;" not in narrowed(text)
+    monkeypatch.setattr(ci, "call_stubs", lambda: {"teardown"})
+    assert "R0 = a;" in narrowed(text)

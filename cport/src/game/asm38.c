@@ -156,8 +156,7 @@ static void run_handler(u32 handler,
 /* The code that directly follows the dispatcher, which it falls through into.
  * r0 still holds the popped return address at that point. */
 static void run_following_routine(
-    u32 return_address) { /* register form: calls main_processDmaRequestAndIncFrameCounter_3005CF0, which has no typed C interface yet (noted by the tool) */
-    R0 = return_address;
+    void) { /* register form: calls main_processDmaRequestAndIncFrameCounter_3005CF0, which has no typed C interface yet (noted by the tool) */
     GUEST_CALL(main_processDmaRequestAndIncFrameCounter_3005CF0);
 }
 
@@ -169,7 +168,7 @@ static u32 dispatch_jump_table(u32 return_address) {
     u32 handler = LD32(IWRAM_ROM(A_iJumpTable3005D10) + offset);
 
     run_handler(handler, offset);
-    run_following_routine(return_address);
+    run_following_routine();
     return return_address;
 }
 
@@ -3247,7 +3246,7 @@ Next getSecondaryElementWeaknessMultipler_30074e2(void) {
 /* ── _object_removeCollisionData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r1, r2, r3;
+    u32 r0, r3;
     bool z, n;
 } call_object_testAndClearCollisionIndexBit_result;
 /* register form: generated wrapper: object_testAndClearCollisionIndexBit has no typed C interface yet */
@@ -3257,15 +3256,11 @@ static inline call_object_testAndClearCollisionIndexBit_result call_object_testA
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_testAndClearCollisionIndexBit);
-    return (call_object_testAndClearCollisionIndexBit_result){R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
+    return (call_object_testAndClearCollisionIndexBit_result){R0, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call__object_updatePanelParameters_result;
 /* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline call__object_updatePanelParameters_result call__object_updatePanelParameters(u32 r0, u32 r1, u32 r4,
-                                                                                           u32 r5, u32 r6, u32 r7) {
+static inline void call__object_updatePanelParameters(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
     R4 = r4;
@@ -3273,7 +3268,6 @@ static inline call__object_updatePanelParameters_result call__object_updatePanel
     R6 = r6;
     R7 = r7;
     GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result){R3, R4, R5, R6, R7};
 }
 
 typedef struct {
@@ -3289,7 +3283,7 @@ static inline call_object_linkCollisionData_result call_object_linkCollisionData
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    u32 r0, r3, r4, r5, r6, r7;
 } call_object_applyElementPanelRules_3007708_result;
 /* register form: generated wrapper: object_applyElementPanelRules_3007708 has no typed C interface yet */
 static inline call_object_applyElementPanelRules_3007708_result call_object_applyElementPanelRules_3007708(u32 r0,
@@ -3299,7 +3293,7 @@ static inline call_object_applyElementPanelRules_3007708_result call_object_appl
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_applyElementPanelRules_3007708);
-    return (call_object_applyElementPanelRules_3007708_result){R0, R1, R2, R3, R4, R5, R6, R7};
+    return (call_object_applyElementPanelRules_3007708_result){R0, R3, R4, R5, R6, R7};
 }
 
 /* Panel offset lists end with the signed byte 0x7F. */
@@ -3711,16 +3705,12 @@ Next object_applyElementPanelRules_3007708(void) {
 
 /* ── object_updateCollisionPanels_300777C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_object_setPanelCollisionBit_result;
 /* register form: generated wrapper: object_setPanelCollisionBit has no typed C interface yet */
-static inline call_object_setPanelCollisionBit_result call_object_setPanelCollisionBit(u32 r0, u32 r1, u32 r2) {
+static inline void call_object_setPanelCollisionBit(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(object_setPanelCollisionBit);
-    return (call_object_setPanelCollisionBit_result){R2};
 }
 
 typedef struct {
@@ -3919,7 +3909,7 @@ typedef struct {
 
 u32 alliance_direction_offset(u32 alliance);
 /* generated wrapper: object_getAllianceDirection calls its typed function alliance_direction_offset directly (C values, no guest registers) */
-static inline u32 call_get_alliance_direction(u32 field4, u32 field5) {
+static inline u32 call_get_alliance_direction(u32 field4) {
     u32 result = alliance_direction_offset(field4);
     return (0u - result);
 }
@@ -3929,7 +3919,7 @@ static inline u32 call_get_alliance_direction(u32 field4, u32 field5) {
  * dx is mirrored by the object's alliance direction (+1 or -1). */
 static void clear_object_collision_area(CollisionData *object) {
     const CollisionPanelOffset *entry = (const CollisionPanelOffset *)PanelOffsetListsPointerTable[object->Region];
-    u32 direction = call_get_alliance_direction(object->Alliance, object->Flip);
+    u32 direction = call_get_alliance_direction(object->Alliance);
 
     for (;;) {
         s32 dx = entry->dx;
@@ -4029,7 +4019,7 @@ Next object_updateAllPanelParameters(void) {
 /* ── _object_updatePanelParameters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r1, r3;
+    u32 r0, r3;
     bool c, v;
 } call__object_getPanelDataOffset_result__object_updatePanelParameters;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
@@ -4038,7 +4028,7 @@ call__object_getPanelDataOffset__object_updatePanelParameters(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result__object_updatePanelParameters){R0, R1, R3, CARRY_FLAG(),
+    return (call__object_getPanelDataOffset_result__object_updatePanelParameters){R0, R3, CARRY_FLAG(),
                                                                                   OVERFLOW_FLAG()};
 }
 
@@ -4234,7 +4224,7 @@ static inline call__object_getPanelDataOffset_result call__object_getPanelDataOf
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r7;
+    u32 r0, r2, r3;
     bool z, n, c, v;
 } call__object_updatePanelParameters_result__object_setPanelType;
 /* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
@@ -4248,7 +4238,7 @@ call__object_updatePanelParameters__object_setPanelType(u32 r0, u32 r1, u32 r4, 
     R7 = r7;
     GUEST_CALL(_object_updatePanelParameters);
     return (call__object_updatePanelParameters_result__object_setPanelType){
-        R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R0, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Panel types FIRST..LAST (inclusive) restart the panel's status flags. */

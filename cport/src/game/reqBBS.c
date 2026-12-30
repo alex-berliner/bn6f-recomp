@@ -170,10 +170,10 @@ static inline u32 call_reqBBS_813EEF4(u32 obj) {
     return obj;
 }
 
-void clear_render_info(u32 unused_toolkit);
+void clear_render_info(void);
 /* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788_reqBBS_static_draw_813E0F8(void) {
-    clear_render_info(A_eToolkit);
+    clear_render_info();
 }
 
 void clear_render_mosaic_size(void);
@@ -551,14 +551,10 @@ static inline void call_reqBBS_813E834(ReqBBSGui *gui) {
     reqBBS_rebuild_request_entries(gui);
 }
 
-typedef struct {
-    u32 r5, r10, r11;
-} call_reqBBS_813E534_result_reqBBS_draw_813E2AC;
 /* register form: generated wrapper: reqBBS_813E534 has no typed C interface yet */
-static inline call_reqBBS_813E534_result_reqBBS_draw_813E2AC call_reqBBS_813E534_reqBBS_draw_813E2AC(ReqBBSGui *r5) {
+static inline void call_reqBBS_813E534_reqBBS_draw_813E2AC(ReqBBSGui *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(reqBBS_813E534);
-    return (call_reqBBS_813E534_result_reqBBS_draw_813E2AC){R5, R10, R11};
 }
 
 void queue_bbs_tile_transfer(void);
@@ -567,14 +563,10 @@ static inline void call_reqBBS_813ED40(void) {
     queue_bbs_tile_transfer();
 }
 
-typedef struct {
-    u32 r5, r7;
-} call_reqBBS_813E890_result;
 /* register form: generated wrapper: reqBBS_813E890 has no typed C interface yet */
-static inline call_reqBBS_813E890_result call_reqBBS_813E890(ReqBBSGui *r5) {
+static inline void call_reqBBS_813E890(ReqBBSGui *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(reqBBS_813E890);
-    return (call_reqBBS_813E890_result){R5, R7};
 }
 
 /* reqBBS_draw_813E2AC: advance the fill gauge, then either show the request entry
@@ -890,7 +882,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E4AC(u32 flag_
 }
 
 u32 hide_chatbox_visible(void);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void reqBBS_update_and_queue(ReqBBSGui *bbs);
 
 enum {
@@ -928,7 +920,7 @@ void reqBBS_draw_step_reqBBS_draw_813E4AC(ReqBbsScreen *req) {
         screen->State = BBS_STATE_CLOSING;
         eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = WIN1_LAYERS_CLOSING;
         screen->Step = BBS_CLOSING_STEP;
-        set_screen_fade(BBS_CLOSE_FADE_TYPE, BBS_CLOSE_FADE_SPEED, 0, (uintptr_t)req, 0);
+        set_screen_fade(BBS_CLOSE_FADE_TYPE, BBS_CLOSE_FADE_SPEED, 0);
     }
 
     reqBBS_update_and_queue((ReqBBSGui *)req);
@@ -954,7 +946,7 @@ enum {
     BBS_STATE_FADING = 8
 };
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void load_bbs_background(ReqBBSGui *object);
 void reqBBS_update_and_queue(ReqBBSGui *bbs);
 
@@ -973,7 +965,7 @@ void reqBBS_draw_frame_reqBBS_draw_813E4F4(ReqBBSGui *obj) {
     bbs->AnimationTimer0 = timer;
     if (timer <= 0) {
         if (bbs->NumRequests == 0) {
-            set_screen_fade(BBS_EXIT_FADE, BBS_EXIT_FADE_STEP, 0, (uintptr_t)obj, 0);
+            set_screen_fade(BBS_EXIT_FADE, BBS_EXIT_FADE_STEP, 0);
             bbs->SubsystemJumpTableOffset = BBS_STATE_FADING;
         } else {
             bbs->SubsystemJumpTableOffset = BBS_STATE_REDRAWN;
@@ -1098,7 +1090,7 @@ Next reqBBS_uncomp_813E5A0(void) {
 
 EventFlagByte story_flag_set(u32 flag);
 /* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
-static inline void call_set_event_flag(u32 flag, u32 value) {
+static inline void call_set_event_flag(u32 flag) {
     story_flag_set(flag);
 }
 
@@ -1109,8 +1101,8 @@ static inline void call_set_event_flag(u32 flag, u32 value) {
 BbsAddResult add_bbs_message(u32 flag) {
     u32 message = flag - BBS_FLAG_FIRST; /* message number over all boards */
 
-    call_set_event_flag(flag, BBS_FLAG_VALUE);
-    call_set_event_flag(BBS_FLAG_SECOND + message, BBS_FLAG_VALUE);
+    call_set_event_flag(flag);
+    call_set_event_flag(BBS_FLAG_SECOND + message);
 
     u32 board = message / BBS_BOARD_CAPACITY;
     u32 number = message % BBS_BOARD_CAPACITY;
@@ -1248,7 +1240,7 @@ static inline void call_ZeroFill_byte_3001960_reqBBS_vram_813E6D0(void) {
     zero_fill_palette_3001960();
 }
 
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 
 void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
@@ -1269,11 +1261,11 @@ void load_bbs_board_vram(Rec_load_bbs_board_vram_board_r5 *board) {
 
     /* Tiles and palettes common to every board. The list is not empty, so its
      * entries replace both starting values of 0. */
-    process_copy_list(A_byte_813E6FC, 0, 0);
+    process_copy_list(A_byte_813E6FC);
 
     /* The board variant selects one of five copy lists, none of them empty. */
     u8 variant = board->unk_04;
-    process_copy_list(off_813E758[variant], 0, 0);
+    process_copy_list(off_813E758[variant]);
 
     call_ZeroFillGFX30025c0_reqBBS_vram_813E6D0();
     call_battle_resetEStructRecords_8046664();
@@ -1644,7 +1636,7 @@ Next reqBBS_static_813EA94(void) {
 }
 
 /* ── reqBBS_static_813EC10 ── */
-void reqbbs_begin_close(ReqBBSGui *menu_state_addr, u32 incoming_fade_params, u32 menu_address);
+void reqbbs_begin_close(ReqBBSGui *menu_state_addr);
 void reqBBS_static_setup(u32 r2, ReqBBSGui *r5);
 MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 
@@ -1666,7 +1658,7 @@ void bbs_request_from_input(u32 fade_params, ReqBBSGui *gui) {
     u32 held;
 
     if (pressed & BBS_KEY_CANCEL) {
-        reqbbs_begin_close(gui, fade_params, (uintptr_t)gui);
+        reqbbs_begin_close(gui);
         return;
     }
 
@@ -1700,13 +1692,12 @@ Next reqBBS_static_813EC10(void) {
 }
 
 /* ── reqBBS_static_813EC54 ── */
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers);
  * returns the address of the started fade's parameters */
-static inline u32 call_SetScreenFade_reqBBS_static_813EC54(u32 fade_index, u32 timer, u32 incoming_fade_params,
-                                                           u32 menu_address) {
+static inline u32 call_SetScreenFade_reqBBS_static_813EC54(u32 fade_index, u32 timer) {
     /* the slot offset is computed by the fade itself for this fade id */
-    return set_screen_fade(fade_index, timer, incoming_fade_params, menu_address, 0).fade_params;
+    return set_screen_fade(fade_index, timer, 0).fade_params;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1719,9 +1710,8 @@ enum { REQBBS_CLOSE_FADE_MODE = 0xC, REQBBS_CLOSE_FADE_SPEED = 0x10, REQBBS_STAT
 
 /* Leave the request BBS: start the closing screen fade, switch the menu to
  * its closing state and play the cancel sound. */
-void reqbbs_begin_close(ReqBBSGui *menu_state_addr, u32 incoming_fade_params, u32 menu_address) {
-    u32 fade_params = call_SetScreenFade_reqBBS_static_813EC54(REQBBS_CLOSE_FADE_MODE, REQBBS_CLOSE_FADE_SPEED,
-                                                               incoming_fade_params, menu_address);
+void reqbbs_begin_close(ReqBBSGui *menu_state_addr) {
+    u32 fade_params = call_SetScreenFade_reqBBS_static_813EC54(REQBBS_CLOSE_FADE_MODE, REQBBS_CLOSE_FADE_SPEED);
 
     menu_state_addr->SubsystemJumpTableOffset = REQBBS_STATE_CLOSING;
 
@@ -1731,7 +1721,7 @@ void reqbbs_begin_close(ReqBBSGui *menu_state_addr, u32 incoming_fade_params, u3
 
 /* reqBBS_static_813EC54(r2, r5 = menu state); r10 is left as PlaySoundEffect leaves it */
 Next reqBBS_static_813EC54(void) {
-    reqbbs_begin_close(G(ReqBBSGui, R5), R2, R5);
+    reqbbs_begin_close(G(ReqBBSGui, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2500,10 +2490,10 @@ static inline call_reqBBS_81405C0_result call_reqBBS_81405C0(void) {
     return (call_reqBBS_81405C0_result){G(ReqBBSGui, R5), R10, R11};
 }
 
-void clear_render_info(u32 unused_toolkit);
+void clear_render_info(void);
 /* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788(void) {
-    clear_render_info(A_eToolkit);
+    clear_render_info();
 }
 
 void clear_render_mosaic_size(void);
@@ -2518,10 +2508,10 @@ static inline void call_toolkit_applyOverlayPalette_80015FC(u32 entry_index) {
     apply_overlay_palette(entry_index);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 typedef struct {
@@ -2535,14 +2525,10 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battl
     return (call_battle_spawnEStructRecordsFromTable_80465A0_result){R2, R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 gui, toolkit, text_state;
-} call_reqBBS_renderSelectedEntry_HeaderText_result;
 /* register form: generated wrapper: reqBBS_renderSelectedEntry_HeaderText has no typed C interface yet */
-static inline call_reqBBS_renderSelectedEntry_HeaderText_result call_reqBBS_renderSelectedEntry_HeaderText(u32 r5) {
+static inline void call_reqBBS_renderSelectedEntry_HeaderText(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_renderSelectedEntry_HeaderText);
-    return (call_reqBBS_renderSelectedEntry_HeaderText_result){R5, R10, R11};
 }
 
 /* Open the Request BBS menu screen.
@@ -2634,9 +2620,8 @@ typedef struct {
     u32 r10, r11;
 } call_reqBBS_8140358_result;
 /* register form: generated wrapper: reqBBS_8140358 has no typed C interface yet */
-static inline call_reqBBS_8140358_result call_reqBBS_8140358(u32 r0, u32 r2, ReqBBSGui *r5) {
+static inline call_reqBBS_8140358_result call_reqBBS_8140358(u32 r0, ReqBBSGui *r5) {
     R0 = r0;
-    R2 = r2;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(reqBBS_8140358);
     return (call_reqBBS_8140358_result){G(ReqBBSGui, R5), R10, R11};
@@ -2668,7 +2653,7 @@ typedef struct {
 /* Per-frame update of the request BBS menu. Steps the animation timer down,
  * mirrors it into a second byte, copies two HUD positions, then runs the menu
  * sub-updates. Returns the r10/r11 left by the last sub-update. */
-static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, ReqBBSGui *menu, Toolkit *toolkit) {
+static ReqBBSMenuResult update_req_bbs_menu(ReqBBSGui *menu, Toolkit *toolkit) {
     S2009740 *anim = toolkit->Unk2009740_Ptr;
 
     /* Count the timer down by 8 while it is non-zero. Byte stores keep the
@@ -2686,7 +2671,7 @@ static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, ReqBBSGui *menu, Toolkit *
 
     /* Unless a screen fade is running, run the menu update with argument 0. */
     if (!call_IsScreenFadeActive_UpdateReqBBSMenu813F550()) {
-        menu = call_reqBBS_8140358(0, arg2, menu).r5;
+        menu = call_reqBBS_8140358(0, menu).r5;
     }
 
     call_reqBBS_813F8F0_result_UpdateReqBBSMenu813F550 after_menu = call_reqBBS_813F8F0_UpdateReqBBSMenu813F550(menu);
@@ -2699,7 +2684,7 @@ static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, ReqBBSGui *menu, Toolkit *
 /* UpdateReqBBSMenu813F550: r2 r5 r10 in; r10 r11 out; r5 preserved. */
 Next UpdateReqBBSMenu813F550(void) {
     call_SetRenderInfoLCDControl(0x1F40);
-    ReqBBSMenuResult res = update_req_bbs_menu(R2, G(ReqBBSGui, R5), G(Toolkit, R10));
+    ReqBBSMenuResult res = update_req_bbs_menu(G(ReqBBSGui, R5), G(Toolkit, R10));
     R10 = res.r10;
     R11 = res.r11;
     RETURN_TO_CALLER();
@@ -3246,10 +3231,10 @@ static inline void call_chatbox_8040818(void) {
     hide_chatbox_visible();
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_reqBBS_813F868(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
@@ -3305,10 +3290,10 @@ Next reqBBS_813F868(void) {
 
 /* ── reqBBS_813F8B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_reqBBS_813F8B0(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4);
@@ -3520,11 +3505,6 @@ void fill_bytes_down(u8 *buffer, u32 count, u8 value);
 static inline void call_ByteFill_reqBBS_initMemory_813F9DA(u8 *buffer, u32 count, u32 value) {
     fill_bytes_down(buffer, count, (u8)value);
 }
-
-typedef struct {
-    u32 fillControl;
-    u32 preservedValue;
-} call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA;
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -4219,7 +4199,7 @@ static inline void call_ZeroFill_byte_3001960(void) {
     zero_fill_palette_3001960();
 }
 
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 struct ReqBBSResult reqBBS_8140600_typed(u32 request_number, ReqBBSGui *request_arg_a, u32 request_arg_b);
 
 void zero_fill_bg_tile_id_blocks(void);
@@ -4250,7 +4230,7 @@ ReqBBSGui *reqBBS_813FDA8_init(ReqBBSGui *gui) {
     call_ZeroFill_byte_3001960();
 
     /* the copy list's pass-through values are not used here */
-    process_copy_list(A_byte_813FDCC, 0, 0);
+    process_copy_list(A_byte_813FDCC);
 
     /* the stub does nothing and returns its arguments; only the GUI matters here */
     gui = reqBBS_8140600_typed(0, gui, 0).request_arg_a;
@@ -4756,7 +4736,7 @@ Next reqBBS_814030C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void reqBBS_run(u8 *menuState);
 /* generated wrapper: reqBBS_81403A8 calls its typed function reqBBS_run directly (C values, no guest registers) */
-static inline void call_reqBBS_81403A8(u32 unused_r2, ReqBBSGui *menuState) {
+static inline void call_reqBBS_81403A8(ReqBBSGui *menuState) {
     reqBBS_run((u8 *)(uintptr_t)menuState);
 }
 
@@ -4805,7 +4785,7 @@ static void reqBBS_8140358_impl_inner(u32 input_r2, ReqBBSGui *input_r5) {
 
     /* R button: open / refresh the BBS screen. */
     if (pressed & 2) {
-        call_reqBBS_81403A8(input_r2, input_r5);
+        call_reqBBS_81403A8(input_r5);
         return;
     }
 
@@ -4838,8 +4818,6 @@ static void reqBBS_8140358_impl_inner(u32 input_r2, ReqBBSGui *input_r5) {
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void reqBBS_8140358_impl(u32 input_r2, ReqBBSGui *input_r5) {
     u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)input_r5;
     reqBBS_8140358_impl_inner(input_r2, input_r5);
     R5 = kept_r5;
 }
@@ -4860,7 +4838,7 @@ Next reqBBS_8140358(void) {
 }
 
 /* ── reqBBS_81403A8 ── */
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 typedef struct {
     u32 fadeParamsAddr;
@@ -4869,7 +4847,7 @@ typedef struct {
  * The fade id used here always starts a fade, so the carried-over arguments
  * (the last three) have no effect on that address. */
 static inline call_SetScreenFade_result_reqBBS_81403A8 call_SetScreenFade_reqBBS_81403A8(u32 fadeIndex, u32 timer) {
-    return (call_SetScreenFade_result_reqBBS_81403A8){set_screen_fade(fadeIndex, timer, 0, 0, 0).fade_params};
+    return (call_SetScreenFade_result_reqBBS_81403A8){set_screen_fade(fadeIndex, timer, 0).fade_params};
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -6273,18 +6251,11 @@ Next reqBBS_81409F4(void) {
 
 /* ── reqBBS_setFlag_e17b0f7_8140A00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 value, scratch;
-    bool carry, overflow;
-} call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00 call_SetEventFlagFromImmediate(
-    u32 r0, u32 r1) {
+static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00){R1, R3, CARRY_FLAG(),
-                                                                                  OVERFLOW_FLAG()};
 }
 
 /* Event entry that holds the BBS request flags. */

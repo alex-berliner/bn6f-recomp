@@ -1519,7 +1519,7 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
 u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
-ReloadNaviResult reload_with_frame(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+ReloadNaviResult reload_with_frame(void);
 void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
 NaviHealResult set_cur_navi_hp_to_full_SetCurNaviHPToFull(void);
 void enable_ghost_navi(void);
@@ -1530,7 +1530,7 @@ void copy_game_progress_byte(u32 save_offset);
 
 /* Reload the current PET navi's base stats for callers that have no frame words for the reload to keep. */
 void reload_cur_navi_base_stats(void) {
-    reload_with_frame(0, 0, 0, 0, 0);
+    reload_with_frame();
 }
 
 /* Heal/clamp the current PET navi's HP after a stat boost reload. */
@@ -1551,7 +1551,7 @@ static bool is_story_flag_set(u32 group, u32 bit) {
  * a few scratch fields in the S2001c04 Navi struct, re-arms Beast Out, resets
  * all navi moods and clears the battle state counter.
  * The frame arguments are the caller's words that the base stat reload keeps. */
-void navi_80340F6_impl(u32 frame_object, u32 frame_word_a, u32 frame_word_b, u32 frame_word_c, u32 frame_word_d) {
+void navi_80340F6_impl(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     if (game_state->GameProgress == GAME_PROGRESS_RELOAD_FROM_SAVE) {
         copy_game_progress_byte(0);
@@ -1560,7 +1560,7 @@ void navi_80340F6_impl(u32 frame_object, u32 frame_word_a, u32 frame_word_b, u32
     if (!is_story_flag_set(EVENT_163_GROUP_endOfSection_NaviSetup_80340F6, EVENT_163_BIT)) {
         write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
         set_cur_pet_navi_SetCurPETNavi(0);
-        reload_with_frame(frame_object, frame_word_a, frame_word_b, frame_word_c, frame_word_d);
+        reload_with_frame();
         reload_cur_navi_stat_boosts();
         write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
     } else {
@@ -1600,7 +1600,7 @@ void navi_80340F6_impl(u32 frame_object, u32 frame_word_a, u32 frame_word_b, u32
 
 Next endOfSection_NaviSetup_80340F6(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    navi_80340F6_impl(R5, R8, R9, R11, R12);
+    navi_80340F6_impl();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1713,10 +1713,10 @@ static inline void call_SetRenderInfoLCDControl_transmission_BeginTransmissionSc
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-void clear_render_info(u32 unused_toolkit);
+void clear_render_info(void);
 /* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788(void) {
-    clear_render_info(A_eToolkit);
+    clear_render_info();
 }
 
 void clear_render_mosaic_size(void);
@@ -1817,7 +1817,7 @@ call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(u32 r4
 }
 
 typedef struct {
-    u32 r0, r2, r8, r9, r10, r11, r12;
+    u32 r0, r2, r8, r10;
 } call_resetPetNaviSetup_8033FDC_result;
 /* register form: generated wrapper: resetPetNaviSetup_8033FDC has no typed C interface yet */
 static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033FDC(u32 r4, u32 r5, u32 r6, u32 r7,
@@ -1830,7 +1830,7 @@ static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033F
     R11 = r11;
     R12 = r12;
     GUEST_CALL(resetPetNaviSetup_8033FDC);
-    return (call_resetPetNaviSetup_8033FDC_result){R0, R2, R8, R9, R10, R11, R12};
+    return (call_resetPetNaviSetup_8033FDC_result){R0, R2, R8, R10};
 }
 
 u32 music_game_state_tick(u32 r0_in, u32 r2_in);
@@ -1908,7 +1908,7 @@ static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 typedef struct {
     u32 map_state, leftover_first, leftover_second, toolkit, leftover_third, leftover_fourth;
@@ -1943,7 +1943,7 @@ typedef struct {
 /* Set up the Jack In animation screen: clear VRAM and graphics, load the
  * animation graphics, set the LCD mode and fade, then run the per-frame
  * setup sub-routine. */
-static call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *state, u32 fade_passthrough) {
+static call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *state) {
     call_toolkit_applyOverlayPalette_80015FC(JACK_IN_OVERLAY_PALETTE);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
@@ -1952,7 +1952,7 @@ static call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *
 
     state->Timer = JACK_IN_INITIAL_TIMER;
     state->unk_08 = 0;
-    set_screen_fade(JACK_IN_FADE_TYPE, JACK_IN_FADE_STEP, fade_passthrough, (uintptr_t)state, FIRST_FADE_SLOT_OFFSET);
+    set_screen_fade(JACK_IN_FADE_TYPE, JACK_IN_FADE_STEP, FIRST_FADE_SLOT_OFFSET);
     state->Step = JACK_IN_INITIAL_STEP;
 
     return call_sub_80343B0((Rec_update_world_map_state *)state);
@@ -1962,7 +1962,7 @@ static call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *
  * are as set by the per-frame setup sub-routine. */
 Next initJackInAnimationScreen(void) {
     u32 state = R5;
-    call_sub_80343B0_result out = init_jack_in_animation_screen(G(JackInScreenState, state), R2);
+    call_sub_80343B0_result out = init_jack_in_animation_screen(G(JackInScreenState, state));
     R11 = out.leftover_third;
     R5 = state;
     RETURN_TO_CALLER();
@@ -1970,7 +1970,7 @@ Next initJackInAnimationScreen(void) {
 
 /* ── fadeTimerTick_80342A4 ── */
 u32 screen_fade_active_flag(void);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
 
 enum {
@@ -1984,14 +1984,13 @@ enum {
  * Unless the first fade slot's flag reads 1, decrement the timer; when it runs out,
  * start the next fade and move to the next phase.  Always finishes with the
  * world-map update, whose results are passed back to the caller. */
-static UpdateWorldResult fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_state, u32 fade_state_address) {
+static UpdateWorldResult fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_state) {
     if (screen_fade_active_flag() != 1) {
         s32 timer = fade_state->unk_04 - 1;
         fade_state->unk_04 = timer;
 
         if (timer <= 0) {
-            set_screen_fade(TIMEOUT_FADE_TYPE, TIMEOUT_FADE_STEP, 0, fade_state_address,
-                            FIRST_FADE_SLOT_OFFSET_fadeTimerTick_80342A4);
+            set_screen_fade(TIMEOUT_FADE_TYPE, TIMEOUT_FADE_STEP, FIRST_FADE_SLOT_OFFSET_fadeTimerTick_80342A4);
             fade_state->unk_01 = PHASE_TIMER_EXPIRED;
         }
     }
@@ -2001,7 +2000,7 @@ static UpdateWorldResult fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_st
 
 /* fadeTimerTick_80342A4 (r5 = fade state ptr) -> r10, r11 as the world-map update leaves them */
 Next fadeTimerTick_80342A4(void) {
-    UpdateWorldResult res = fade_timer_tick(G(Rec_fade_timer_tick_fade_state, R5), R5);
+    UpdateWorldResult res = fade_timer_tick(G(Rec_fade_timer_tick_fade_state, R5));
     R11 = res.r11;
     RETURN_TO_CALLER();
 }
@@ -2104,7 +2103,7 @@ static inline call_map_triggerEnterMapOnWarp_8005C04_result call_map_triggerEnte
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12;
+    u32 r1, r2, r3, r8, r9, r10, r11, r12;
 } call_endOfSection_NaviSetup_80340F6_result;
 /* register form: generated wrapper: endOfSection_NaviSetup_80340F6 has no typed C interface yet */
 static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviSetup_80340F6(u32 r4, u32 r5, u32 r6,
@@ -2119,7 +2118,7 @@ static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviS
     R11 = r11;
     R12 = r12;
     GUEST_CALL(endOfSection_NaviSetup_80340F6);
-    return (call_endOfSection_NaviSetup_80340F6_result){R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12};
+    return (call_endOfSection_NaviSetup_80340F6_result){R1, R2, R3, R8, R9, R10, R11, R12};
 }
 
 /* Mega Man Battle Network 6: begin the enter-map warp, step 4.
@@ -2163,7 +2162,7 @@ Next map_beginEnterMapOnWarpStep4_80342EC(void) {
 }
 
 /* ── decompJackInAnimationGfx_8034314 ── */
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 
 void reset_entity_records(void);
 /* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
@@ -2183,7 +2182,7 @@ static inline void call_sub_80465A0(u32 frameList) {
  * frame list (tile 0x39 entries for tiles 0..E, 0xFF terminator). */
 void jack_in_animation_gfx(Rec_jack_in_animation_gfx_obj *obj) {
     /* the copy list is not empty, so the two carried-through arguments are unused */
-    process_copy_list(A_initRefs_8034338, 0, 0);
+    process_copy_list(A_initRefs_8034338);
 
     obj->unk_03 = 0;
     obj->unk_06 = off_8034400.unk_08;
@@ -2206,14 +2205,8 @@ static inline void call_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size)
     queue_gfx_transfer_QueueWordAlignedGFXTransfer(src, dest, size, 3);
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool v;
-} call_CopyBackgroundTiles_result_sub_80343B0;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sub_80343B0 call_CopyBackgroundTiles_sub_80343B0(u32 r0, u32 r1, u32 r2,
-                                                                                               u16 *r3, u32 r4,
-                                                                                               u32 r5) {
+static inline void call_CopyBackgroundTiles_sub_80343B0(u32 r0, u32 r1, u32 r2, u16 *r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -2221,7 +2214,6 @@ static inline call_CopyBackgroundTiles_result_sub_80343B0 call_CopyBackgroundTil
     R4 = r4;
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_sub_80343B0){R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -2371,7 +2363,7 @@ static inline call_owPlayer_80350a8_result call_owPlayer_80350a8(void) {
 
 void npc_spawn_overworld_npc_objects(void);
 /* generated wrapper: npc_spawnOverworldNPCObjectsForMap calls its typed function npc_spawn_overworld_npc_objects directly (C values, no guest registers) */
-static inline void call_npc_spawnOverworldNPCObjectsForMap(u32 unused_r5, u32 unused_r6, u32 unused_r7) {
+static inline void call_npc_spawnOverworldNPCObjectsForMap(void) {
     npc_spawn_overworld_npc_objects();
 }
 
@@ -2441,7 +2433,7 @@ static void load_map(u32 map_group, u32 map_number, u32 entry_r8, u32 entry_r9, 
     call_playCertainMapMusicBasedOnEventByte_8036e44();
     call_sub_8035028();
     call_owPlayer_80350a8();
-    call_npc_spawnOverworldNPCObjectsForMap(R5, R6, R7);
+    call_npc_spawnOverworldNPCObjectsForMap();
 
     /* map_rearmEvent28ByMapGroup_803537C runs first, then ow_loadEventGfxAnims on the r0/r1 it leaves behind.
      * Both are typed wrappers; their interface already encodes the leftover
@@ -2628,18 +2620,14 @@ static inline call_RunSecondaryContinuousMapScript_result call_RunSecondaryConti
     return (call_RunSecondaryContinuousMapScript_result){R1, R2, R3, R9, R10, R11};
 }
 
-typedef struct {
-    u32 r10, r11;
-} call_RunCutscene_result;
 /* register form: generated wrapper: RunCutscene has no typed C interface yet */
-static inline call_RunCutscene_result call_RunCutscene(u32 r1, u32 r2, u32 r3, u32 r9, u32 r11) {
+static inline void call_RunCutscene(u32 r1, u32 r2, u32 r3, u32 r9, u32 r11) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R9 = r9;
     R11 = r11;
     GUEST_CALL(RunCutscene);
-    return (call_RunCutscene_result){R10, R11};
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -3045,7 +3033,6 @@ static coord_trigger_result check_player_coordinate(u32 x, u32 y, u32 z) {
  * register form: StartCutscene saves and restores r2, so r2 must hold the
  * original's value at the call, and that value is still there afterwards. */
 static u32 start_cutscene_keeping_r2(u32 script, u32 param, u32 r2) {
-    R2 = r2;
     call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(script, param);
     return r2;
 }
@@ -4073,7 +4060,7 @@ void call_spawn_handler(u32 handler, u32 table_offset, u32 game_state) {
 
 /* Spawn objects using the current map group's real-world or internet handler. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void spawn_map_objects_for_map(u32 unused, u32 entry_r5) {
+void spawn_map_objects_for_map(u32 entry_r5) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
@@ -4081,8 +4068,6 @@ void spawn_map_objects_for_map(u32 unused, u32 entry_r5) {
     u32 map_group = game_state->MapGroup;
     const u32 *handlers;
     u32 group_index;
-
-    (void)unused;
 
     if (map_group >= INTERNET_MAP_GROUP_START) {
         handlers = (const u32 *)A_InternetSpawnMapObjectJumptable;
@@ -4099,7 +4084,7 @@ void spawn_map_objects_for_map(u32 unused, u32 entry_r5) {
 }
 
 Next mapObject_spawnMapObjectsForMap(void) {
-    spawn_map_objects_for_map(A_eToolkit, R5);
+    spawn_map_objects_for_map(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4482,7 +4467,7 @@ Next map_rearmEvent28ByMapGroup_803537C(void) {
 /* ── ow_loadEventGfxAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r1, r3;
+    u32 r3;
     bool z, n, c, v;
 } call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -4491,8 +4476,8 @@ call_TestEventFlagFromImmediate_ow_loadEventGfxAnims(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims){
-        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
+                                                                         OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -4629,9 +4614,6 @@ Next battle_spawnObjectListByIndex_8035450(void) {
 
 /* ── testSetClearFlags_803553c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 savedState, savedObject, savedContext, savedData;
-} call_clearSetFlags_80355a8_result;
 u32 reset_story_event_flags(void);
 /* generated wrapper: clearSetFlags_80355a8 calls its typed function reset_story_event_flags directly (C values, no guest registers) */
 static inline void call_clearSetFlags_80355a8(void) {

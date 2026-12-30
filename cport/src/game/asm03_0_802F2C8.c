@@ -131,7 +131,7 @@ static inline call_save_validateInfoBlockFromSram_803FA42_result call_save_valid
 }
 
 typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r2, r4, r5, r6, r10;
     bool z, n;
 } call_toolkit_initAndVerifyWorkArea_0803F838_result;
 /* register form: generated wrapper: toolkit_initAndVerifyWorkArea_0803F838 has no typed C interface yet */
@@ -143,8 +143,7 @@ static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_in
     R11 = r11;
     R12 = r12;
     GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
-    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){R2, R4,  R5,  R6,  R7,          R8,
-                                                                R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
+    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){R2, R4, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 TitleScreenIcons count_title_screen_icons(void);
@@ -319,10 +318,10 @@ Next sub_802F6A4(void) {
 
 /* ── sub_802F6B2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_sub_802F6B2(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 u32 dispatch_cue(u32 cueIndex, u32 r1Arg, u32 r10Value);
@@ -349,8 +348,7 @@ typedef struct {
 } call_menu_onStartPressBeginTransition_802F7E8_result;
 /* register form: generated wrapper: menu_onStartPressBeginTransition_802F7E8 has no typed C interface yet */
 static inline call_menu_onStartPressBeginTransition_802F7E8_result call_menu_onStartPressBeginTransition_802F7E8(
-    u32 r2, u32 r5) {
-    R2 = r2;
+    u32 r5) {
     R5 = r5;
     GUEST_CALL(menu_onStartPressBeginTransition_802F7E8);
     return (call_menu_onStartPressBeginTransition_802F7E8_result){R8, R9, R10, R11, R12};
@@ -362,7 +360,7 @@ static inline void call_sub_802F88E(void) {
     run_periodic_script_list();
 }
 
-static void update_start_screen_countdown(u32 transitionArg, StartScreen *screen) {
+static void update_start_screen_countdown(StartScreen *screen) {
     u16 timer = LD16((u32)(uintptr_t)screen + 4);
 
     /* Advance to the fade state when the countdown expires. */
@@ -390,12 +388,12 @@ static void update_start_screen_countdown(u32 transitionArg, StartScreen *screen
     }
 
     call_sub_802FD54(screen);
-    call_menu_onStartPressBeginTransition_802F7E8(transitionArg, (u32)(uintptr_t)screen);
+    call_menu_onStartPressBeginTransition_802F7E8((u32)(uintptr_t)screen);
     call_sub_802F88E();
 }
 
 Next sub_802F6B2(void) {
-    update_start_screen_countdown(R2, G(StartScreen, R5));
+    update_start_screen_countdown(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -565,10 +563,10 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_sub_802F81C(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
+    set_screen_fade(fadeIndex, timer, 0);
 }
 
 enum {
@@ -1193,14 +1191,14 @@ Next startScreen_runTriggerHandler_802FC9C(void) {
 
 /* ── startScreen_initGfx_802FCC0 ── */
 void zero_fill_vram_zeroFillVRAM(void);
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 void zero_fill_bg_tile_id_blocks(void);
 
 /* Clear VRAM, load the start screen graphics and palettes, then zero the BG tile ID blocks. */
 void init_start_screen_gfx_startScreen_initGfx_802FCC0(void) {
     zero_fill_vram_zeroFillVRAM();
     /* The asset list is not empty, so the two carry-over values are never passed through. */
-    process_copy_list(A_initRefs_802FCD8, 0, 0);
+    process_copy_list(A_initRefs_802FCD8);
     zero_fill_bg_tile_id_blocks();
 }
 
@@ -2686,28 +2684,20 @@ Next sub_80303FC(void) {
 
 /* ── decompAndCopyMapTiles_8030472 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_CopyByEightWords_result;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
+static inline void call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result){R2, R3};
 }
 
-typedef struct {
-    u32 r2, r3;
-} call_CopyWords_result;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
+static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){R2, R3};
 }
 
 /* Decompresses and installs the current overworld map's graphics:
@@ -3327,18 +3317,12 @@ Next chatbox_setBgTile(void) {
 
 /* ── ow_redrawTilemapAtCamera ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_redrawBGTileMapWholeWindow_803086C_result;
 /* register form: generated wrapper: redrawBGTileMapWholeWindow_803086C has no typed C interface yet */
-static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMapWholeWindow_803086C(
-    u32 r0, u32 r1, MapTilesState200be70 *r5) {
+static inline void call_redrawBGTileMapWholeWindow_803086C(u32 r0, u32 r1, MapTilesState200be70 *r5) {
     R0 = r0;
     R1 = r1;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(redrawBGTileMapWholeWindow_803086C);
-    return (call_redrawBGTileMapWholeWindow_803086C_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Redraw the overworld BG tilemap for the whole window, centered on the camera.
@@ -4127,8 +4111,7 @@ Next checkCollision_8030b6a(void) {
 /* ── owObject_lineDraw_8030CAC ── */
 void trail_add_tile(s32 x, s32 y);
 /* generated wrapper: owObject_trailAddTile_8030DA2 calls its typed function trail_add_tile directly (C values, no guest registers) */
-static inline void call_draw_tile(u32 obj, u32 dx_abs, u32 dy_abs, u32 step_x, u32 tile_x, u32 aux, u32 end_pos,
-                                  u32 tile_y) {
+static inline void call_draw_tile(u32 tile_x, u32 tile_y) {
     trail_add_tile((s32)tile_x, (s32)tile_y);
 }
 
@@ -4136,11 +4119,11 @@ static inline void call_draw_tile(u32 obj, u32 dx_abs, u32 dy_abs, u32 step_x, u
 enum { BRESENHAM_ERR_SCALE = 2 };
 
 /* Bresenham line-draw on OWObjectCoords: draws from target to current position. */
-static void ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
+static void ow_line_draw(Rec_ow_line_draw_obj *obj) {
     /* First draw at the "next" position. */
     s32 next_x = obj->NextX;
     s32 next_y = obj->NextY;
-    call_draw_tile((uintptr_t)obj, 0, 0, 0, next_x, ctx, 0, next_y);
+    call_draw_tile(next_x, next_y);
 
     /* Deltas from current (offset 2/6) to target (offset 0xE/0x12). */
     s32 dx = obj->unk_02 - (u32)obj->NextX;
@@ -4168,11 +4151,11 @@ static void ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
                 y += sy;
                 err -= BRESENHAM_ERR_SCALE * adx;
             }
-            call_draw_tile(sy, adx, ady, sx, x, err, end_x, y);
+            call_draw_tile(x, y);
         }
 
         /* Final draw at cur position. */
-        call_draw_tile((uintptr_t)obj, adx, ady, sx, end_x, ctx, end_x, obj->unk_06);
+        call_draw_tile(end_x, obj->unk_06);
         return;
     } else if (adx < ady) {
         /* Y-dominant: step along y, conditionally adjust x. */
@@ -4193,10 +4176,10 @@ static void ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
                 x += sx;
                 err -= BRESENHAM_ERR_SCALE * ady;
             }
-            call_draw_tile(sy, adx, ady, sx, x, err, end_y, y);
+            call_draw_tile(x, y);
         }
 
-        call_draw_tile((uintptr_t)obj, adx, ady, sx, obj->unk_02, ctx, end_y, obj->unk_06);
+        call_draw_tile(obj->unk_02, obj->unk_06);
         return;
     } else if (dx != 0) {
         /* |dx| == |dy|, diagonal: step both axes every iteration. */
@@ -4212,22 +4195,22 @@ static void ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
                 break;
             }
             x += sx;
-            call_draw_tile(sy, adx, ady, sx, x, ctx, end_y, y);
+            call_draw_tile(x, y);
         }
 
-        call_draw_tile((uintptr_t)obj, adx, ady, sx, obj->unk_02, ctx, end_y, obj->unk_06);
+        call_draw_tile(obj->unk_02, obj->unk_06);
         return;
     } else {
         /* Degenerate: dx == 0 and dy == 0, no line to draw. */
         s32 tgt_y = obj->NextY;
-        call_draw_tile((uintptr_t)obj, 0, 0, tgt_y, obj->unk_02, ctx, 0, obj->unk_06);
+        call_draw_tile(obj->unk_02, obj->unk_06);
         return;
     }
 }
 
 /* owObject_lineDraw_8030CAC(obj = OWObjectCoords*, ctx = draw context) -> step direction */
 Next owObject_lineDraw_8030CAC(void) {
-    ow_line_draw(G(Rec_ow_line_draw_obj, R0), R5);
+    ow_line_draw(G(Rec_ow_line_draw_obj, R0));
     RETURN_TO_CALLER();
 }
 
@@ -4420,7 +4403,7 @@ typedef struct {
 } call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C;
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
 static inline call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C
-call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(u32 r2, u32 unused_r3, u32 r6, u32 r7) {
+call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(u32 r2, u32 r6, u32 r7) {
     ProjectRayResult result = project_ray_divide((s32)r6, (s32)r7);
     return (call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C){
         r2, (u32)result.remainder, (u32)result.quotient};
@@ -4472,14 +4455,13 @@ ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b
     /* Project a ray along X, then along Y, and take the hit offsets */
     u32 x_ray_dividend = 0 - (first_x_coeff * dx + cross);
     call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C x_hit =
-        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(cross, x_ray_dividend,
-                                                                                        x_ray_dividend, dy);
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(cross, x_ray_dividend, dy);
     u32 delta_y = x_hit.quotient - bounds->first.yCoeff;
 
     u32 y_ray_dividend = 0 - (bounds->first.yCoeff * dy + x_hit.pass_through);
     call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C y_hit =
-        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(
-            x_hit.pass_through, y_ray_dividend, y_ray_dividend, dx);
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(x_hit.pass_through,
+                                                                                        y_ray_dividend, dx);
     u32 delta_x = y_hit.quotient - bounds->first.xCoeff;
 
     ScrollDelta d = {delta_x, delta_y, delta_x, y_hit.remainder, y_hit.quotient, delta_y, delta_x};
@@ -4575,7 +4557,7 @@ typedef struct {
     u32 value3;
 } call_sub_8031048_result;
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
-static inline call_sub_8031048_result call_sub_8031048(u32 r2, u32 unused_r3, u32 r6, u32 r7) {
+static inline call_sub_8031048_result call_sub_8031048(u32 r2, u32 r6, u32 r7) {
     ProjectRayResult result = project_ray_divide((s32)r6, (s32)r7);
     return (call_sub_8031048_result){r2, (u32)result.remainder, (u32)result.quotient};
 }
@@ -4626,11 +4608,11 @@ LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, 
 
     /* hit: project from edge point 0, first for the Y offset, then for the X offset */
     u32 numeratorY = -(edge0X * dy + cross);
-    call_sub_8031048_result projectionY = call_sub_8031048(cross, numeratorY, numeratorY, dx);
+    call_sub_8031048_result projectionY = call_sub_8031048(cross, numeratorY, dx);
     u32 offsetY = projectionY.value3 - wedge->Edge0Y;
 
     u32 numeratorX = -(wedge->Edge0Y * dx + projectionY.value);
-    call_sub_8031048_result projectionX = call_sub_8031048(projectionY.value, numeratorX, numeratorX, dy);
+    call_sub_8031048_result projectionX = call_sub_8031048(projectionY.value, numeratorX, dy);
     u32 offsetX = projectionX.value3 - wedge->Edge0X;
 
     LineWedgeHit hit = {offsetX, offsetY, offsetX, projectionX.value2, projectionX.value3, offsetY, offsetX};
@@ -5460,7 +5442,7 @@ static inline u32 call_sub_8031122_sub_8031302(Rec_scroll_accumulate_step_srcBlo
 }
 
 typedef struct {
-    u32 r0, r1, r4, r6, r7, r8, r9;
+    u32 r0, r1, r7, r8, r9;
 } call_camera_computeScrollDelta_8030E8C_result_sub_8031302;
 /* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
 static inline call_camera_computeScrollDelta_8030E8C_result_sub_8031302
@@ -5472,7 +5454,7 @@ call_camera_computeScrollDelta_8030E8C_sub_8031302(u32 r0, u32 r2, u32 r3, u32 r
     R5 = r5;
     R6 = r6;
     GUEST_CALL(camera_computeScrollDelta_8030E8C);
-    return (call_camera_computeScrollDelta_8030E8C_result_sub_8031302){R0, R1, R4, R6, R7, R8, R9};
+    return (call_camera_computeScrollDelta_8030E8C_result_sub_8031302){R0, R1, R7, R8, R9};
 }
 
 typedef struct {
@@ -6036,7 +6018,7 @@ static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_sc
 }
 
 typedef struct {
-    u32 r0, r4, r6, r7, r8, r9;
+    u32 r0, r7, r8, r9;
 } call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC;
 /* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
 static inline call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC
@@ -6049,7 +6031,7 @@ call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(u32 r0,
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
-    return (call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC){R0, R4, R6, R7, R8, R9};
+    return (call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC){R0, R7, R8, R9};
 }
 
 typedef struct {
@@ -6074,7 +6056,7 @@ static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollStep_803
 }
 
 typedef struct {
-    u32 r1, r4, r6, r7, r8, r9;
+    u32 r1, r7, r8, r9;
 } call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC;
 /* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
 static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC
@@ -6086,7 +6068,7 @@ call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollStep_80314CC(u32 r0, u
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
-    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC){R1, R4, R6, R7, R8, R9};
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC){R1, R7, R8, R9};
 }
 
 /* battle_scrollStep_80314CC (0x080314CC), with its shared tail entered at loc_803150E. The original

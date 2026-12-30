@@ -956,40 +956,22 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1, BattleObject *entry_r5, u32 entry_r8,
-                                              u32 entry_r9, u32 entry_r12) {
-    /* the guest calls below take these registers from here */
-    R0 = entry_r0;
-    SpriteDecompressResult res;
-    DecompressOutcome done;
+u32 sprite_decompress_temp(u32 category, u32 index) {
     call_sprite_clearSlot_8002BCC_result cleared;
 
     /* register form: sprite_clearSlot_8002BCC reads the shifted key from r0, but its
      * generated wrapper only takes r5, so r0 must be set in the guest register first. */
-    R0 = (entry_r0 << 8) | entry_r1;
+    R0 = (category << 8) | index;
     cleared = call_sprite_clearSlot_8002BCC(G(BattleObject, A_byte_200DCA0));
 
-    done = decompress_new_sprite(cleared.r0, cleared.r5);
-
-    res.loaded = done.loaded;
-    res.cmp_a = done.cmp_a;
-    res.cmp_b = done.cmp_b;
-    res.r5 = entry_r5;
-    res.r1 = entry_r8;
-    res.r2 = entry_r9;
-    res.r3 = entry_r12;
-    return res;
+    return decompress_new_sprite(cleared.r0, cleared.r5).loaded;
 }
 
 /* sprite_decompressTemp: r0 = result, r1..r3 = entry r8, r9, r12, r5 restored, C/V from the last compare. */
 Next sprite_decompressTemp(void) {
-    SpriteDecompressResult res = sprite_decompress_temp(R0, R1, G(BattleObject, R5), R8, R9, R12);
-    R0 = res.loaded;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = (u32)(uintptr_t)res.r5;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    u32 object = R5; /* pushed and popped */
+    R0 = sprite_decompress_temp(R0, R1);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -1143,18 +1125,12 @@ Next sprite_disableObjWindowMode(void) {
 
 /* ── sprite_setAlpha_8002c7a ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r7;
-    bool z, n, c, v;
-} call_sprite_setAlpha_result;
 /* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
-static inline call_sprite_setAlpha_result call_sprite_setAlpha(u32 r0, u32 r2, u32 r5) {
+static inline void call_sprite_setAlpha(u32 r0, u32 r2, u32 r5) {
     R0 = r0;
     R2 = r2;
     R5 = r5;
     GUEST_CALL(sprite_setAlpha);
-    return (call_sprite_setAlpha_result){
-        R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Sprite alpha mode 4 (sprite flag bits 2-3): alpha blending. */
@@ -1325,7 +1301,6 @@ static void longcall_project_and_cull(
     R0 = arg;
     R5 = object;
     GUEST_CALL(sprite_projectAndCull);
-    R5 = object;
 }
 
 /* sprite_projectAndCullLongcall(r0 = argument passed through, r5 = object) */

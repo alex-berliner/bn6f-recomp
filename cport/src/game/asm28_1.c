@@ -35,7 +35,7 @@ Next zeroFill_e2004348(void) {
 /* ── mysteryData_processMapGroups_809F9DC ── */
 void pick_gold_mystery_data(void);
 /* generated wrapper: mysteryData_rollGoldMysteryData_809FD70 calls its typed function pick_gold_mystery_data directly (C values, no guest registers) */
-static inline void call_sub_809FD70(u32 r12_val) {
+static inline void call_sub_809FD70(void) {
     pick_gold_mystery_data();
 }
 
@@ -61,7 +61,7 @@ static inline void call_sub_809FA68(u32 entry_off4, u32 resolved, u32 buf_addr, 
 
 void set_record_byte_pair(u32 key, u32 first, u32 second);
 /* generated wrapper: mysteryData_writeFlagPairAtOffset_809FACE calls its typed function set_record_byte_pair directly (C values, no guest registers) */
-static inline void call_sub_809FACE(u32 r0_val, u32 r1_val, u32 r2_val, u32 r5_val) {
+static inline void call_sub_809FACE(u32 r0_val, u32 r1_val, u32 r2_val) {
     set_record_byte_pair(r0_val, r1_val, r2_val);
 }
 
@@ -81,12 +81,7 @@ static inline u32 call_record_write(u32 group_type, u32 slots, u32 match_count) 
 
 /* register form: calls rollInternetMysteryData_809FDE0 outside this file, which has no typed C interface yet.
    Sets R4/R6/R7/R12 as inputs; restores R4-R7/R12 (original uses pop to preserve them). */
-static void call_sub_809FDE0(u32 r4_in, u32 r6_in, u32 r7_in, u32 r12_in, u32 orig_r4, u32 orig_r5, u32 orig_r6,
-                             u32 orig_r7, u32 orig_r12) {
-    R4 = r4_in;
-    R6 = r6_in;
-    R7 = r7_in;
-    R12 = r12_in;
+static void call_sub_809FDE0(u32 orig_r4, u32 orig_r5, u32 orig_r6, u32 orig_r7, u32 orig_r12) {
     GUEST_CALL(rollInternetMysteryData_809FDE0);
     R4 = orig_r4;
     R5 = orig_r5;
@@ -104,7 +99,7 @@ static void process_mystery_data_map_groups(void) {
     u32 orig_r4 = R4, orig_r5 = R5, orig_r6 = R6, orig_r7 = R7, orig_r12 = R12;
 
     /* mysteryData_rollGoldMysteryData_809FD70 is called with the caller's r12 in r4 (original: mov r4,r12; push r4; bl) */
-    call_sub_809FD70(orig_r12);
+    call_sub_809FD70();
 
     u32 group_ptr = A_InternetMysteryDataMapGroupEntries;
     u32 r6 = 0;         /* group type / list pointer, varies by path */
@@ -116,7 +111,7 @@ static void process_mystery_data_map_groups(void) {
 
         /* type 1 = sentinel: finalize and return */
         if (r6 == 1) {
-            call_sub_809FDE0(group_ptr, r6, r7, r12, orig_r4, orig_r5, orig_r6, orig_r7, orig_r12);
+            call_sub_809FDE0(orig_r4, orig_r5, orig_r6, orig_r7, orig_r12);
             return;
         }
 
@@ -160,7 +155,7 @@ static void process_mystery_data_map_groups(void) {
                     write_pos += 1;
 
                     u32 flag = (u32)LD16(r7 + 2);
-                    call_sub_809FACE(flag, sub_r0, sub_r1, write_pos);
+                    call_sub_809FACE(flag, sub_r0, sub_r1);
 
                     call_clear_event_flag(flag);
 
@@ -639,7 +634,7 @@ static inline Rec_set_record_byte_pair_record *call_pet_resolve_lookup(u32 navi_
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
 /* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
 static inline Rec_extract_gold_output_entry_addr *call_resolve_map_group_entry(
-    u32 type, Rec_extract_gold_output_entry_addr *data_ptr, u32 entry_ptr, u32 special, u32 navi_id, u32 pet_info) {
+    u32 type, Rec_extract_gold_output_entry_addr *data_ptr) {
     Rec_extract_gold_output_entry_addr *outcome =
         G(Rec_extract_gold_output_entry_addr,
           resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(type, (u32)(uintptr_t)data_ptr));
@@ -737,8 +732,7 @@ MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryD
     u32 mystery_type = LD8(entry_addr);
     Rec_extract_gold_output_entry_addr *data_ptr = G(Rec_extract_gold_output_entry_addr, LD32(entry_addr + 8));
 
-    Rec_extract_gold_output_entry_addr *resolved =
-        call_resolve_map_group_entry(mystery_type, data_ptr, entry_addr, special, navi_id, (uintptr_t)pet_info);
+    Rec_extract_gold_output_entry_addr *resolved = call_resolve_map_group_entry(mystery_type, data_ptr);
 
     u32 skip_index = pet_info->unk_01;
 

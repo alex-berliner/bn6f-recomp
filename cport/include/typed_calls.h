@@ -3048,13 +3048,19 @@ typedef struct {
 typedef struct {
     u32 fade_index;
     u32 timer;          /* the timer as stored (0xFF becomes 0x100) */
-    u32 fade_params;          /* address of the fade parameters, if a fade was started */
+    u32 fade_params;          /* address of the fade parameters, 0 when no fade was started (index 0xFF) */
     u32 slot_offset;          /* offset of the fade slot */
-    u32 r5;
     u32 cmpLhs;      /* operands giving the flags the original leaves behind */
     u32 cmpRhs;
     u32 done_mask;   /* all ones; 0 in FADE_NOT_CALLED, where r1 to r3 keep what they held */
 } ScreenFadeResult;
+
+/* For an adapter: what a register holds after a call that sets it on one path only. */
+static inline u32 set_or_kept(bool set, u32 value, u32 before) {
+    return set ? value : before;
+}
+
+#define SCREEN_FADE_NONE 0xFFu /* the fade index that starts no fade */
 
 /* What a step returns that did not call SetScreenFade. */
 #define FADE_NOT_CALLED ((ScreenFadeResult){ .done_mask = 0 })
@@ -5719,11 +5725,8 @@ typedef struct {
     u32 action_phase;
 } release_link_result;
 
-/* battle_resetObjectPhaseCounter_80B8E58 */
-typedef struct {
-    u32 value_out;   /* value handed back as the adapter's second output */
-    u32 flag_source; /* value whose N/Z flags the last flag-setting op produced */
-} PhaseResetResult;
+/* reset_battle_object_phase() stores this: the current phase has not been set up yet */
+#define PHASE_NOT_INITIALIZED 8
 
 /* battle_rosterIconUpdate_811DF94 */
 typedef struct {
@@ -7031,8 +7034,6 @@ typedef struct {
 
 /* decompAndCopyData */
 typedef struct {
-    u32 r1;          /* left in r1 by the last entry */
-    u32 r3;          /* left in r3 by the last entry */
     u32 flag_lhs;    /* operands of the last addition, which decides C and V */
     u32 flag_rhs;
 } CopyListResult;
@@ -10859,12 +10860,6 @@ typedef struct {
     u32 nz_value;             /* final N/Z come from this value */
 } OccupiedPanelResult;
 
-/* object_updateSpritePaused */
-typedef struct {
-    SpriteUpdateResult sprite;     /* what the last step of the update left behind */
-    u32 nz_mask;                   /* N and Z come from the palette row value under this mask */
-} PausedSpriteResult;
-
 /* ow_testCameraInMapRegions_80A5690 */
 struct sub_80A5690_result {
     u32 r0;   /* 1 = found inside a region, 0 = not found */
@@ -12020,11 +12015,6 @@ typedef struct {
     u32 r0;
     u32 r1;
 } EventWaitRegs;
-
-/* battle_stepFrame */
-typedef struct {
-    u32 r0, r1, r2, r3, r8, r9, r11, r12;
-} StepFrameRegs;
 
 /* battle_stepVerticalPanelAttackWindup */
 typedef struct {
@@ -13897,14 +13887,6 @@ typedef struct {
     u32 r0;
     u32 flagValue;
 } SnakearmUpdateResult;
-
-/* sprite_decompressTemp */
-typedef struct {
-    u32 loaded;          /* r0 on exit */
-    u32 cmp_a, cmp_b;    /* operands of the last flag-setting compare */
-    BattleObject *r5;              /* r5 on exit: entry value, restored by the original's pop */
-    u32 r1, r2, r3;      /* r1..r3 on exit: entry r8, r9, r12, restored by the original's pops */
-} SpriteDecompressResult;
 
 /* sprite_setMosaicSize */
 typedef struct {

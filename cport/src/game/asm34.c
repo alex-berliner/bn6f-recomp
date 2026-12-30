@@ -73,26 +73,19 @@ static inline call_buildChipSearchTable_811FE7C_result call_buildChipSearchTable
     return (call_buildChipSearchTable_811FE7C_result){R0, R5, R7};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_fieldLockDispatch_8120018_result_battle_initChipSearchList;
 /* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
-static inline call_battle_fieldLockDispatch_8120018_result_battle_initChipSearchList
-call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
+static inline void call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    R8 = r8;
     GUEST_CALL(battle_fieldLockDispatch_8120018);
-    return (call_battle_fieldLockDispatch_8120018_result_battle_initChipSearchList){R4, R5,  R6,  R7, R8,
-                                                                                    R9, R10, R11, R12};
 }
 
 /* battle_initChipSearchList (0812D3A8): clear the scratch buffer, rebuild the battle
  * chip search list, record its entry count in the search record, then set the
- * toolkit's lock-state bytes. fieldLockArg (r8) is passed through unchanged. */
-void init_battle_chip_search_list(u32 fieldLockArg) {
+ * toolkit's lock-state bytes. */
+void init_battle_chip_search_list(void) {
     /* Clear the scratch buffer and drop folder chips from the pack. */
     call_ZeroFillByEightWords_battle_initChipSearchList(A_word_2023FA0, 0x20);
     call_removeFolderChipsFromPack();
@@ -102,8 +95,7 @@ void init_battle_chip_search_list(u32 fieldLockArg) {
     u32 entryCount = table.r0 + 1;
     ST16(table.r7 + 0x28, entryCount);
 
-    call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(A_battleChipSearchList, entryCount, 5, 4,
-                                                                    fieldLockArg);
+    call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(A_battleChipSearchList, entryCount, 5, 4);
 
     /* Toolkit lock-state block: byte +2 = 5, byte +3 = 4. */
     S2001c04 *lockState = eToolkit.S2001c04_Ptr;
@@ -112,7 +104,7 @@ void init_battle_chip_search_list(u32 fieldLockArg) {
 }
 
 Next battle_initChipSearchList(void) {
-    init_battle_chip_search_list(R8);
+    init_battle_chip_search_list();
     RETURN_TO_CALLER();
 }
 
@@ -909,17 +901,15 @@ static inline call_submenu_toggle_result call_submenu_toggle_submenu_updateCurso
 }
 
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
+    u32 r4, r5, r6, r7, r9, r10, r11, r12;
     bool z, n;
 } call_battle_confirmSelectionEntry_result;
 /* register form: generated wrapper: battle_confirmSelectionEntry has no typed C interface yet */
-static inline call_battle_confirmSelectionEntry_result call_battle_confirmSelectionEntry(u32 r2, u32 r5, u32 r8) {
+static inline call_battle_confirmSelectionEntry_result call_battle_confirmSelectionEntry(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    R8 = r8;
     GUEST_CALL(battle_confirmSelectionEntry);
-    return (call_battle_confirmSelectionEntry_result){
-        R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
+    return (call_battle_confirmSelectionEntry_result){R4, R5, R6, R7, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
@@ -946,7 +936,7 @@ static inline void call_sub_812D668_submenu_updateCursorAndTiles(void) {
  * else happens. Otherwise, when no selection was confirmed, the held D-pad moves
  * the cursor stored at work+0x34. The background tiles are refreshed unless the
  * toggle returned early. */
-void update_submenu_cursor_and_tiles(u32 toggleArg2, SubMenu *toggleArg5, u32 confirmArg8) {
+void update_submenu_cursor_and_tiles(u32 toggleArg2, SubMenu *toggleArg5) {
     u32 work = call_submenu_getWork_submenu_updateCursorAndTiles();
 
     call_submenu_toggle_result toggle = call_submenu_toggle_submenu_updateCursorAndTiles(toggleArg2, toggleArg5);
@@ -954,8 +944,7 @@ void update_submenu_cursor_and_tiles(u32 toggleArg2, SubMenu *toggleArg5, u32 co
         return;
     }
 
-    call_battle_confirmSelectionEntry_result confirm =
-        call_battle_confirmSelectionEntry(toggle.aux, toggle.menu, confirmArg8);
+    call_battle_confirmSelectionEntry_result confirm = call_battle_confirmSelectionEntry(toggle.aux, toggle.menu);
 
     if (confirm.z) {
         /* No selection confirmed: move the cursor up or down from the held D-pad. */
@@ -976,7 +965,7 @@ void update_submenu_cursor_and_tiles(u32 toggleArg2, SubMenu *toggleArg5, u32 co
  * The original pushes and pops r7, so the adapter restores it after the typed call. */
 Next submenu_updateCursorAndTiles(void) {
     u32 savedR7 = R7;
-    update_submenu_cursor_and_tiles(R2, G(SubMenu, R5), R8);
+    update_submenu_cursor_and_tiles(R2, G(SubMenu, R5));
     R7 = savedR7;
     RETURN_TO_CALLER();
 }
@@ -1066,19 +1055,13 @@ static inline void call_PlaySoundEffect_battle_confirmSelectionEntry(u32 sound_i
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_fieldLockDispatch_8120018_result;
 /* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
-static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2,
-                                                                                                 u32 r3, u32 r8) {
+static inline void call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    R8 = r8;
     GUEST_CALL(battle_fieldLockDispatch_8120018);
-    return (call_battle_fieldLockDispatch_8120018_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 void clear_selected_field_elements(void);
@@ -1094,7 +1077,7 @@ static inline void call_submenu_clearSelectedFieldElements(void) {
 /* Confirms the current menu selection when A is pressed: plays the select sound,
  * records the new selection in the toolkit's state, and, if the chip list is not
  * down to a single entry, refreshes the field lock and clears the selected field elements. */
-ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5, u32 savedR6, u32 savedR7, u32 r8) {
+ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5, u32 savedR6, u32 savedR7) {
     ConfirmResult result;
     result.flagValue = 0;
     result.r4 = savedR4;
@@ -1127,7 +1110,7 @@ ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5, u32
 
     u16 chipCount = LD16(work + 0x28);
     if (chipCount != 1) {
-        call_battle_fieldLockDispatch_8120018(A_battleChipSearchList, (u32)chipCount - 1, newSelection, newFlags, r8);
+        call_battle_fieldLockDispatch_8120018(A_battleChipSearchList, (u32)chipCount - 1, newSelection, newFlags);
         call_submenu_clearSelectedFieldElements();
     }
 
@@ -1138,7 +1121,7 @@ ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5, u32
 /* battle_confirmSelectionEntry: r2 = entry selection, r8 = field-lock argument.
  * Outputs: nz from the flag value, r4-r7 restored. */
 Next battle_confirmSelectionEntry(void) {
-    ConfirmResult res = confirm_selection_entry(R2, R4, R5, R6, R7, R8);
+    ConfirmResult res = confirm_selection_entry(R2, R4, R5, R6, R7);
     R4 = res.r4;
     R5 = res.r5;
     R6 = res.r6;
@@ -1455,8 +1438,8 @@ Next submenu_getRotatedEntryHalfword_812D854(void) {
 
 /* ── t4_transitionToTextState1C ── */
 ScreenFadeBytes read_screen_fade_bytes(void);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
-void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+void run_chatbox_text_script(u32 script_idx);
 pack_all_folder_result add_all_folder_chips_to_pack(void);
 
 #define KEEP_ALL_BITS 0xFFFFFFFFu
@@ -1483,10 +1466,9 @@ typedef struct {
 /* The two operands of the comparison the transition ends with. */
 
 /* Save the current submenu state, switch to the text state and open its script. */
-void enter_text_state(u32 context, SubMenu *menu, u32 heldFadeParams) {
+void enter_text_state(SubMenu *menu) {
     if (read_screen_fade_bytes().fade_mode == FADE_MODE_TO_REPLACE) {
-        set_screen_fade(REPLACEMENT_FADE_TYPE, REPLACEMENT_FADE_STEP, heldFadeParams, (uintptr_t)menu,
-                        FIRST_FADE_SLOT_OFFSET);
+        set_screen_fade(REPLACEMENT_FADE_TYPE, REPLACEMENT_FADE_STEP, FIRST_FADE_SLOT_OFFSET);
     }
 
     /* Save the previous state and initialize the text state. */
@@ -1502,7 +1484,7 @@ void enter_text_state(u32 context, SubMenu *menu, u32 heldFadeParams) {
         if (selector->ScriptMode == ALTERNATE_SCRIPT_MODE) {
             script = ALTERNATE_TEXT_SCRIPT;
         }
-        run_chatbox_text_script(script, context, (uintptr_t)menu);
+        run_chatbox_text_script(script);
     }
 
     /* Return folder chips to the pack when leaving a nonzero state. */
@@ -1511,12 +1493,12 @@ void enter_text_state(u32 context, SubMenu *menu, u32 heldFadeParams) {
     }
 }
 
-void t4_enterTextState1C(u32 context, SubMenu *menu) {
-    enter_text_state(context, menu, 0);
+void t4_enterTextState1C(SubMenu *menu) {
+    enter_text_state(menu);
 }
 
 Next t4_transitionToTextState1C(void) {
-    enter_text_state(R4, G(SubMenu, R5), R2);
+    enter_text_state(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1535,7 +1517,7 @@ static inline void call_battle_resetEStructRecords_8046664_t4_restoreBgTilemapAf
 }
 
 typedef struct {
-    u32 r3, r4, r6, r7;
+    u32 r4, r6, r7;
 } call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle
@@ -1547,7 +1529,7 @@ call_CopyBackgroundTiles_t4_restoreBgTilemapAfterBattle(u32 r0, u32 r1, u32 r2, 
     R4 = r4;
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle){R3, R4, R6, R7};
+    return (call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle){R4, R6, R7};
 }
 
 typedef struct {
@@ -1585,14 +1567,14 @@ static inline call_sub_812D934_result call_sub_812D934(u32 r0, u32 r1) {
 }
 
 typedef struct {
-    u32 r3, r4, r5, r7;
+    u32 r3, r4, r7;
 } call_sub_812D954_result;
 /* register form: generated wrapper: submenu_drawTileStrip_812D954 has no typed C interface yet */
 static inline call_sub_812D954_result call_sub_812D954(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(submenu_drawTileStrip_812D954);
-    return (call_sub_812D954_result){R3, R4, R5, R7};
+    return (call_sub_812D954_result){R3, R4, R7};
 }
 
 void spawn_estruct_group_slot3(u32 leader);
@@ -1896,28 +1878,28 @@ enum {
     DIALOG_TIMER_FRAMES = 0xF0
 };
 
-void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+void run_chatbox_text_script(u32 script_idx);
 
 /* Store the caller's dialog parameter, start the NPC's text script and load its dialog timer.
  * Returns the timer value. */
-u32 run_npc_dialog_41(u8 dialogParam, u32 context, u32 npcAddr, T4BattleObject *npc) {
+u32 run_npc_dialog_41(u8 dialogParam, T4BattleObject *npc) {
     npc->AIType = dialogParam;            /* holds the dialog parameter here */
     npc->SpriteOffset = NPC_STATE_DIALOG; /* holds the object's state here */
 
-    run_chatbox_text_script(NPC_DIALOG_SCRIPT, context, npcAddr);
+    run_chatbox_text_script(NPC_DIALOG_SCRIPT);
 
     npc->NameID = DIALOG_TIMER_FRAMES; /* holds the dialog timer here */
     return DIALOG_TIMER_FRAMES;
 }
 
 Next npc_runDialog41(void) {
-    run_npc_dialog_41((u8)R0, R4, R5, G(T4BattleObject, R5));
+    run_npc_dialog_41((u8)R0, G(T4BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_finishCommScreenStep ── */
 ScreenFadeBytes read_screen_fade_bytes(void);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 JumpOffsetResult read_jump_offset00(void);
 void reset_comm_hardware(void);
 u32 init_wait_timer(S200BC50 *self, u32 *status);
@@ -1935,7 +1917,7 @@ enum {
 pack_all_folder_result finish_step_and_return_chips(Rec_finish_comm_screen_step_commScreen *commScreen,
                                                     S200BC50 *battle) {
     if (read_screen_fade_bytes().fade_mode == FADE_MODE_NEEDS_RESTART) {
-        set_screen_fade(RESTART_FADE_ID, RESTART_FADE_TIMER, 0, 0, 0);
+        set_screen_fade(RESTART_FADE_ID, RESTART_FADE_TIMER, 0);
     }
 
     if (read_jump_offset00().offset_byte == 0) {

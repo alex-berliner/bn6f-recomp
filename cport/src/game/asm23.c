@@ -36,7 +36,7 @@ Next scene_resetAllStateAndReturnZero_8088CA0(void) {
 
 /* ── dispatch_8089140 ── */
 /* prototypes of the state handlers */
-MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source, u32 loader_value);
+MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source);
 u32 update_camera_scroll(u32 soundArg, u32 state);
 TargetPlayerPetEffectResult target_player_and_play_pet_effect(void);
 
@@ -45,14 +45,14 @@ enum { STATE_OPEN_MENU = 0, STATE_SCROLL_CAMERA = 4, STATE_TARGET_PLAYER = 8 };
 
 /* Run the handler selected by the state byte at the start of the cutscene state.
  * Returns the handler's status. */
-static u32 dispatch_by_state(CutsceneState *cutscene, u32 state_address, u32 sound_arg, u32 loader_value) {
+static u32 dispatch_by_state(CutsceneState *cutscene, u32 state_address, u32 sound_arg) {
     /* the state byte lies in the struct's leading gap */
     u32 selector = *(u8 *)cutscene;
     u32 status = 0;
 
     switch (selector) {
     case STATE_OPEN_MENU:
-        setup_pet_effect_menu(cutscene, selector, loader_value);
+        setup_pet_effect_menu(cutscene, selector);
         status = 1; /* this handler always reports 1 */
         break;
     case STATE_SCROLL_CAMERA:
@@ -70,7 +70,7 @@ static u32 dispatch_by_state(CutsceneState *cutscene, u32 state_address, u32 sou
 /* dispatch_8089140: r5 = state pointer, returns the handler's status in r0 with nz set from it */
 Next dispatch_8089140(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = dispatch_by_state(G(CutsceneState, R5), R5, R2, R3);
+    R0 = dispatch_by_state(G(CutsceneState, R5), R5, R2);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -79,7 +79,7 @@ Next dispatch_8089140(void) {
 /* ── submenu_callThreeWithZeroSetState4_8089160 ── */
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
-MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value);
+MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index);
 
 enum {
     CAMERA_NO_SHAKE = 0,       /* shake effect index given to the camera */
@@ -93,13 +93,13 @@ enum {
  * Runs the camera and PET effect setup for the menu, loads the selected
  * entry's graphics, and advances the state byte at the start of the block.
  * Returns what the graphics load left behind. */
-MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source, u32 loader_value) {
+MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source) {
     Camera *camera = set_camera_shake_and_source(CAMERA_NO_SHAKE, position_source);
 
     /* The PET effect takes the camera's address as its sound argument. */
     do_pet_effect(PET_EFFECT_INDEX, (u32)camera);
 
-    MenuEntryGfxResult gfx = load_menu_entry_gfx(FIRST_MENU_ENTRY, loader_value);
+    MenuEntryGfxResult gfx = load_menu_entry_gfx(FIRST_MENU_ENTRY);
 
     /* The state byte lies in the header struct's leading padding. */
     *(u8 *)cutscene = STATE_AFTER_MENU_SETUP;
@@ -108,7 +108,7 @@ MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_s
 }
 
 Next submenu_callThreeWithZeroSetState4_8089160(void) {
-    MenuEntryGfxResult result = setup_pet_effect_menu(G(CutsceneState, R5), R1, R3);
+    MenuEntryGfxResult result = setup_pet_effect_menu(G(CutsceneState, R5), R1);
     R0 = 1;
     R2 = result.sound_param;
     RETURN_TO_CALLER();
@@ -294,7 +294,7 @@ Next sub_8089234(void) {
 
 /* ── submenu_loadSelectedEntryGfx ── */
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -307,13 +307,13 @@ enum {
 
 /* Copy the graphics block for the selected menu entry into the decompression
  * work buffer, load the menu graphics, then play the menu cursor-move sound. */
-MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value) {
+MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index) {
     u32 src_block = (entry_index << ENTRY_BLOCK_SHIFT) + A_byte_87DE44C;
 
     copy_words_CopyWords(src_block, A_gfxDecompressWorkBuffer, ENTRY_BLOCK_SIZE);
 
     MenuEntryGfxResult result;
-    result.loaded = process_copy_list(A_byte_8089268, A_gfxDecompressWorkBuffer, loader_value);
+    result.loaded = process_copy_list(A_byte_8089268);
     /* The loader's last copy size is still in place as the sound's parameter. */
     result.sound_param = MENU_GFX_COPY_SIZE;
     result.sound_flags = play_sound_effect(SOUND_MENU_CUR_MOVE, result.sound_param);
@@ -321,7 +321,7 @@ MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value) {
 }
 
 Next submenu_loadSelectedEntryGfx(void) {
-    MenuEntryGfxResult result = load_menu_entry_gfx(R0, R3);
+    MenuEntryGfxResult result = load_menu_entry_gfx(R0);
     R2 = result.sound_param;
     RETURN_TO_CALLER();
 }
@@ -402,7 +402,7 @@ static inline void call_battle_spawnObjectListByIndex_8035450(u32 list_index, u3
 }
 
 u32 free_object_types(u32 type_mask);
-void spawn_map_objects_for_map(u32 unused, u32 entry_r5);
+void spawn_map_objects_for_map(u32 entry_r5);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 void soul_weapons_apply(void);
@@ -433,7 +433,7 @@ static bool is_story_flag_clear(u32 high, u32 low) {
 /* Map entry: respawn the map objects, set the map-entry story flag and apply the SoulWeapons state. */
 static u32 setup_map_objects_and_flags(u32 spawn_context) {
     free_object_types(FREED_OBJECT_TYPES_MASK);
-    spawn_map_objects_for_map(A_eToolkit, spawn_context);
+    spawn_map_objects_for_map(spawn_context);
 
     /* Spawn the extra objects for this map according to event progress. */
     GameState *mapState = eToolkit.GameStatePtr;
@@ -504,10 +504,10 @@ u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry);
 u32 init_beast_sp_ai_chip_queues(CutsceneState *cutscene);
 CameraScriptStartResult start_camera_script(CutsceneState *cutscene);
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -956,7 +956,7 @@ Next battleObject_beastOut_checkOrInit_80897A6(void) {
 /* ── battle_tickChipLockoutAndFade_80897E8 ── */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 tick_chip_lockout(CutsceneState *obj);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum {
     CHATBOX_BLOCK_FLAG = 0x80, /* chatbox flag that holds the lockout countdown */
@@ -966,8 +966,7 @@ enum {
     LOCKOUT_EXPIRED_STATE = 0x24                                      /* state byte written once the lockout runs out */
 };
 
-/* cutscene_addr and fade_params are only handed on to the screen fade. */
-static void tick_lockout_and_fade(CutsceneState *cutscene, u32 cutscene_addr, u32 fade_params) {
+static void tick_lockout_and_fade(CutsceneState *cutscene) {
     /* Pause the chip lockout while the chatbox blocks battle progression. */
     if (chatbox_mask_eFlags(CHATBOX_BLOCK_FLAG) != 0) {
         return;
@@ -978,14 +977,13 @@ static void tick_lockout_and_fade(CutsceneState *cutscene, u32 cutscene_addr, u3
     }
 
     /* Start the fade and advance the state when the lockout expires. */
-    set_screen_fade(LOCKOUT_FADE_TYPE, LOCKOUT_FADE_STEP, fade_params, cutscene_addr,
-                    FIRST_FADE_SLOT_OFFSET_battle_tickChipLockoutAndFade_80897E8);
+    set_screen_fade(LOCKOUT_FADE_TYPE, LOCKOUT_FADE_STEP, FIRST_FADE_SLOT_OFFSET_battle_tickChipLockoutAndFade_80897E8);
     /* The state byte is the first byte of the structure, which the header leaves as padding. */
     *(u8 *)cutscene = LOCKOUT_EXPIRED_STATE;
 }
 
 Next battle_tickChipLockoutAndFade_80897E8(void) {
-    tick_lockout_and_fade(G(CutsceneState, R5), R5, R2);
+    tick_lockout_and_fade(G(CutsceneState, R5));
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -993,7 +991,7 @@ Next battle_tickChipLockoutAndFade_80897E8(void) {
 /* ── battleObject_startFadeIfNoneActive_8089808 ── */
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 u32 screen_fade_active_flag(void);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum {
     START_FADE_ID = 0,            /* fade started when none is running */
@@ -1010,15 +1008,15 @@ typedef struct {
 /* If no screen fade is running, start one, store a value in the AI data and advance the object's state.
  * Always succeeds (returns 1). `fade` receives the values the fade setup leaves for the caller;
  * when a fade is already running, the fade parameters and object address are passed through. */
-static u32 start_fade_if_inactive(CutsceneState *object, u32 objectAddress, u32 fadeParams, ScreenFadeResult *fade) {
+static u32 start_fade_if_inactive(CutsceneState *object, u32 fadeParams, ScreenFadeResult *fade) {
     u32 activeFlag = screen_fade_active_flag();
 
     if (activeFlag == 1) {
-        *fade = (ScreenFadeResult){1, 1, fadeParams, 0, objectAddress, 0, 0};
+        *fade = (ScreenFadeResult){1, 1, fadeParams, 0, 0, 0};
         return 1;
     }
 
-    *fade = set_screen_fade(START_FADE_ID, START_FADE_TIMER, fadeParams, objectAddress, 0);
+    *fade = set_screen_fade(START_FADE_ID, START_FADE_TIMER, 0);
     set_ai_data_unk18(object, START_FADE_AI_VALUE);
     ((FadeObjectState *)object)->State = STATE_AFTER_FADE_START;
     return 1;
@@ -1026,7 +1024,7 @@ static u32 start_fade_if_inactive(CutsceneState *object, u32 objectAddress, u32 
 
 Next battleObject_startFadeIfNoneActive_8089808(void) {
     ScreenFadeResult fade;
-    R0 = start_fade_if_inactive(G(CutsceneState, R5), R5, R2, &fade);
+    R0 = start_fade_if_inactive(G(CutsceneState, R5), R2, &fade);
     R2 = fade.fade_params;
     RETURN_TO_CALLER();
 }
@@ -1343,10 +1341,10 @@ u32 soul_weapon_cursor_dir_by_effect(void);
 u32 set_ow_player_facing_direction(u8 facing);
 void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio);
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_owPlayer_cutsceneTurnAnimStep(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -1415,7 +1413,7 @@ Next owPlayer_cutsceneTurnAnimStep(void) {
 
 /* ── battle_chipLockoutExpire ── */
 u32 tick_chip_lockout(CutsceneState *obj);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum {
     LOCKOUT_EXPIRED_FADE_TYPE = 4,    /* screen fade type started when the lockout expires */
@@ -1456,8 +1454,8 @@ static ChipLockoutResult chip_lockout_expire(CutsceneState *chip, u32 fadeTimer,
         return result;
     }
 
-    ScreenFadeResult fade = set_screen_fade(LOCKOUT_EXPIRED_FADE_TYPE, LOCKOUT_EXPIRED_FADE_STEP, fadeParams,
-                                            (uintptr_t)chip, FIRST_FADE_SLOT_OFFSET);
+    ScreenFadeResult fade =
+        set_screen_fade(LOCKOUT_EXPIRED_FADE_TYPE, LOCKOUT_EXPIRED_FADE_STEP, FIRST_FADE_SLOT_OFFSET);
     ((ChipLockoutStateByte *)chip)->State = STATE_LOCKOUT_EXPIRED;
 
     result.fade = fade;
@@ -1484,7 +1482,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_sub_808997E(u32 value, Cutscen
 }
 
 u32 screen_fade_active_flag(void);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum {
     FADE_ACTIVE = 1,        /* active flag of a running fade slot */
@@ -1505,13 +1503,13 @@ typedef struct {
 
 /* Unless the first fade slot is already running, start fade 0 and advance the
  * cutscene state. Always returns 1. */
-static FinishScreenFadeResult finish_screen_fade(CutsceneState *cutscene, u32 cutsceneAddr, u32 callerParams) {
+static FinishScreenFadeResult finish_screen_fade(CutsceneState *cutscene, u32 callerParams) {
     u32 active = screen_fade_active_flag();
     /* with a running fade, what the activity check leaves behind stays */
-    FinishScreenFadeResult result = {1, {active, FADE_ACTIVE, callerParams, 0, cutsceneAddr, active, FADE_ACTIVE}};
+    FinishScreenFadeResult result = {1, {active, FADE_ACTIVE, callerParams, 0, active, FADE_ACTIVE}};
 
     if (active != FADE_ACTIVE) {
-        result.fade = set_screen_fade(0, FADE_TIMER, callerParams, cutsceneAddr, 0);
+        result.fade = set_screen_fade(0, FADE_TIMER, 0);
         call_ai_setAIDataUnk18_8089CB0_sub_808997E(FADE_WAIT_TIMER, cutscene);
         ((CutsceneStateHead_sub_808997E *)cutscene)->State = STATE_AFTER_FADE;
     }
@@ -1520,7 +1518,7 @@ static FinishScreenFadeResult finish_screen_fade(CutsceneState *cutscene, u32 cu
 
 /* cutscene_startFade0AndSetState50AfterFadeCheck_808997E(r5 = cutscene state) -> r0 = 1 */
 Next cutscene_startFade0AndSetState50AfterFadeCheck_808997E(void) {
-    FinishScreenFadeResult result = finish_screen_fade(G(CutsceneState, R5), R5, R2);
+    FinishScreenFadeResult result = finish_screen_fade(G(CutsceneState, R5), R2);
     R0 = result.value;
     R2 = result.fade.fade_params;
     RETURN_TO_CALLER();
@@ -1887,10 +1885,10 @@ CameraFocus focus_camera_on_player(void);
 
 u32 set_ow_player_facing_direction(u8 facing);
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_battle_handleBeastOutStep_8089AE8(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -2031,10 +2029,10 @@ static inline bool call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawn
 
 u32 set_ow_player_facing_direction(u8 facing);
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -2394,10 +2392,10 @@ static inline void call_ai_setAIDataUnk18_8089CB0(u32 value, CutsceneState *aiDa
     set_ai_data_unk18(aiData, (u16)value);
 }
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 u32 scenario_effect_is_active(void);

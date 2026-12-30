@@ -594,15 +594,10 @@ static inline call_chatbox_8040B8C_result call_chatbox_8040B8C(Chatbox *r5) {
     return (call_chatbox_8040B8C_result){R2, R3, G(Chatbox, R5), R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r5;
-    bool c, v;
-} call_chatbox_804082C_result;
 /* register form: generated wrapper: chatbox_804082C has no typed C interface yet */
-static inline call_chatbox_804082C_result call_chatbox_804082C(u32 r5) {
+static inline void call_chatbox_804082C(u32 r5) {
     R5 = r5;
     GUEST_CALL(chatbox_804082C);
-    return (call_chatbox_804082C_result){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 #define CHATBOX_TEXT_SOUND    0x68 /* halfword: sound played as text prints */
@@ -783,15 +778,10 @@ call_chatbox_maskFlags_3e_chatbox_interpreteAndDrawDialogChar_1(u32 r0, Chatbox 
     return (call_chatbox_maskFlags_3e_result_chatbox_interpreteAndDrawDialogChar_1){R1, ZERO_FLAG(), NEGATIVE_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r5;
-} call_chatbox_CopyBackgroundTiles_8040344_result_chatbox_interpreteAndDrawDialogChar_1;
 /* register form: generated wrapper: chatbox_CopyBackgroundTiles_8040344 has no typed C interface yet */
-static inline call_chatbox_CopyBackgroundTiles_8040344_result_chatbox_interpreteAndDrawDialogChar_1
-call_chatbox_CopyBackgroundTiles_8040344_chatbox_interpreteAndDrawDialogChar_1(Chatbox *r5) {
+static inline void call_chatbox_CopyBackgroundTiles_8040344_chatbox_interpreteAndDrawDialogChar_1(Chatbox *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(chatbox_CopyBackgroundTiles_8040344);
-    return (call_chatbox_CopyBackgroundTiles_8040344_result_chatbox_interpreteAndDrawDialogChar_1){R2, R3, R5};
 }
 
 typedef struct {
@@ -807,40 +797,22 @@ call_chatbox_mask_eFlags2009F38_chatbox_interpreteAndDrawDialogChar_1(u32 r0) {
                                                                                           NEGATIVE_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r5, r8, r9, r10, r12;
-} call_chatbox_emitTextGridOAM_804021C_result_chatbox_interpreteAndDrawDialogChar_1;
 /* register form: generated wrapper: chatbox_emitTextGridOAM_804021C has no typed C interface yet */
-static inline call_chatbox_emitTextGridOAM_804021C_result_chatbox_interpreteAndDrawDialogChar_1
-call_chatbox_emitTextGridOAM_804021C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
+static inline void call_chatbox_emitTextGridOAM_804021C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
     R5 = r5;
     GUEST_CALL(chatbox_emitTextGridOAM_804021C);
-    return (call_chatbox_emitTextGridOAM_804021C_result_chatbox_interpreteAndDrawDialogChar_1){R2, R3,  R5, R8,
-                                                                                               R9, R10, R12};
 }
 
-typedef struct {
-    u32 r2, r3, r5, r8, r9, r10, r11, r12;
-} call_chatbox_8040B8C_result_chatbox_interpreteAndDrawDialogChar_1;
 /* register form: generated wrapper: chatbox_8040B8C has no typed C interface yet */
-static inline call_chatbox_8040B8C_result_chatbox_interpreteAndDrawDialogChar_1
-call_chatbox_8040B8C_chatbox_interpreteAndDrawDialogChar_1(Chatbox *r5) {
+static inline void call_chatbox_8040B8C_chatbox_interpreteAndDrawDialogChar_1(Chatbox *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(chatbox_8040B8C);
-    return (call_chatbox_8040B8C_result_chatbox_interpreteAndDrawDialogChar_1){R2, R3, R5, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r5;
-    bool c, v;
-} call_chatbox_804082C_result_chatbox_interpreteAndDrawDialogChar_1;
 /* register form: generated wrapper: chatbox_804082C has no typed C interface yet */
-static inline call_chatbox_804082C_result_chatbox_interpreteAndDrawDialogChar_1
-call_chatbox_804082C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
+static inline void call_chatbox_804082C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
     R5 = r5;
     GUEST_CALL(chatbox_804082C);
-    return (call_chatbox_804082C_result_chatbox_interpreteAndDrawDialogChar_1){R1, R2,           R3,
-                                                                               R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 #define CHATBOX_UNK_3D   0x3D /* unnamed Chatbox byte, set to 1 before the script runs */
@@ -2198,17 +2170,15 @@ Next chatbox_8040A9A(void) {
 
 void load_mugshot_sprite(u32 mugshot_index, ObjectSprite *sprite_addr, ObjectSprite *sprite);
 /* generated wrapper: spriteLoadMugshot_800275A calls its typed function load_mugshot_sprite directly (C values, no guest registers) */
-static inline void call_loadMugshotGraphics(u32 mugshotId, u32 attr01, ObjectSprite *spriteObj) {
+static inline void call_loadMugshotGraphics(u32 mugshotId, ObjectSprite *spriteObj) {
     load_mugshot_sprite(mugshotId, spriteObj, spriteObj);
 }
 
 /* register form: calls sprite_loadAnimationData_spritePtrProvidedDirectly outside this file, which has no typed C interface yet */
-static u32 loadSpriteAnimationData(u32 spriteId, u32 spriteObj, u32 chatbox) {
-    R0 = spriteId;
+static u32 loadSpriteAnimationData(u32 spriteObj) {
     R1 = 6;    /* r1 still holds the value the original stored at sprite+3 */
     R2 = 0x90; /* r2 still holds the chatbox field offset 0x90 */
     R5 = spriteObj;
-    R7 = chatbox;
     GUEST_CALL(sprite_loadAnimationData_spritePtrProvidedDirectly);
     return R2; /* callers of the original observe r2 as the loader left it */
 }
@@ -2227,7 +2197,7 @@ typedef struct {
 static MugshotShowResult showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
     u32 sprite = (uintptr_t)chatbox + CHATBOX_SPRITE_OFFSET;
 
-    call_loadMugshotGraphics(mugshotId, attr01, G(ObjectSprite, sprite));
+    call_loadMugshotGraphics(mugshotId, G(ObjectSprite, sprite));
 
     ST8(sprite + 0x4, attr01);
     ST16(sprite + 0xA, 3);
@@ -2245,7 +2215,7 @@ static MugshotShowResult showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox
      * resource number that is shifted into a byte offset. */
     u32 spriteId = chatbox->MugshotPaletteBank << 4;
     ST8(sprite + 0x15, spriteId);
-    u32 r2AfterLoad = loadSpriteAnimationData(spriteId, sprite, (uintptr_t)chatbox);
+    u32 r2AfterLoad = loadSpriteAnimationData(sprite);
 
     ST16(sprite + 0x8, 0x3C0); /* fixed tile/attribute base */
     ST16(sprite + 0xC, chatbox->MugshotX);
@@ -2299,15 +2269,14 @@ static bool flag_3e_is_set(u32 mask) {
 }
 
 /* register form: chatbox_clearFlags_3e (no typed C interface), r1 = companion value */
-static void flag_3e_clear(u32 mask, u32 companion) {
+static void flag_3e_clear(u32 mask) {
     R0 = mask;
-    R1 = companion;
     GUEST_CALL(chatbox_clearFlags_3e);
 }
 
 /* register form: sprite_render_sequence chains several sprite helpers that thread register
  * state between calls. Reproduces the original sequence exactly. */
-static void sprite_render_sequence(u32 chatbox, u32 sprite_ptr, u32 adjusted_filter, u32 orig_filter) {
+static void sprite_render_sequence(u32 chatbox, u32 sprite_ptr, u32 orig_filter) {
     /* store palette index into the sprite header */
     ST8(sprite_ptr + SPRITE_PALETTE_SLOT, LD8(chatbox + PALETTE_IDX_OFFSET));
 
@@ -2357,7 +2326,7 @@ static void chatbox_update_mugshot_inner(Chatbox *chatbox) {
         s32 dec = orig_filter - FILTER_DEC;
         if (dec < 0) {
             adjusted = 0;
-            flag_3e_clear(FLAG_UNK_0004, FILTER_DEC);
+            flag_3e_clear(FLAG_UNK_0004);
         } else {
             adjusted = dec;
         }
@@ -2367,14 +2336,14 @@ static void chatbox_update_mugshot_inner(Chatbox *chatbox) {
         adjusted = inc;
         u32 low5 = inc & 0x1F;
         if (low5 >= 6) {
-            flag_3e_clear(FLAG_UNK_0008 | FLAG_MUGSHOT_ACTIVE, 0x1F);
+            flag_3e_clear(FLAG_UNK_0008 | FLAG_MUGSHOT_ACTIVE);
         }
         ST32((u32)(uintptr_t)chatbox + FILTER_OFFSET, adjusted);
     }
 
     Rec_load_anim_frame_tiles_obj *sprite_ptr =
         G(Rec_load_anim_frame_tiles_obj, (u32)(uintptr_t)chatbox + SPRITE_BASE_OFFSET);
-    sprite_render_sequence((u32)(uintptr_t)chatbox, (u32)(uintptr_t)sprite_ptr, adjusted, orig_filter);
+    sprite_render_sequence((u32)(uintptr_t)chatbox, (u32)(uintptr_t)sprite_ptr, orig_filter);
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
@@ -4476,7 +4445,7 @@ Next chatbox_804171C(void) {
 /* ── chatbox_cmdRunScriptByGameProgress_8041748 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r1, r2, r3, r4;
+    u32 r2, r3, r4;
     bool c, v;
 } call_chatbox_config_80408D0_result_chatbox_cmdRunScriptByGameProgress_8041748;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
@@ -4485,8 +4454,8 @@ call_chatbox_config_80408D0_chatbox_cmdRunScriptByGameProgress_8041748(u32 r1, u
     R1 = r1;
     R5 = r5;
     GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_cmdRunScriptByGameProgress_8041748){
-        R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_chatbox_config_80408D0_result_chatbox_cmdRunScriptByGameProgress_8041748){R2, R3, R4, CARRY_FLAG(),
+                                                                                           OVERFLOW_FLAG()};
 }
 
 /* Run the chatbox script chosen by the entry's game-progress window.
@@ -4823,10 +4792,8 @@ static u32 total_chip_count(u32 code) {
 
 /* register form: calls chatbox_config_80408D0 outside this file, which has no typed C interface yet;
  * the callee overwrites R1, R4, and leaves C/V flags that callers observe on return */
-static u32 trigger_script(u32 count_val, u32 script_id, u32 offset, u32 *r4_out, u32 *flag_a_out, u32 *flag_b_out) {
-    R0 = count_val;
+static u32 trigger_script(u32 script_id, u32 *r4_out, u32 *flag_a_out, u32 *flag_b_out) {
     R1 = script_id;
-    R2 = offset;
     GUEST_CALL(chatbox_config_80408D0);
     *r4_out = R4;
     /* Encode callee C,V into (a,b) so that SET_FLAGS_ADD(a,b) reproduces them:
@@ -4898,7 +4865,7 @@ static ChatboxRes eval_chip_script(u8 *ptr) {
 
     if (script_byte != 0xFF) {
         /* Non-terminator: invoke the script handler, which may rewrite r4 */
-        res.r1 = trigger_script(count, script_byte, offset, &res.r4, &res.flag_a, &res.flag_b);
+        res.r1 = trigger_script(script_byte, &res.r4, &res.flag_a, &res.flag_b);
     } else {
         /* Terminator 0xFF: advance record pointer by step (ADDS sets C,V) */
         res.r1 = 0xFF;
@@ -5501,7 +5468,7 @@ static inline call_countEventFlagChips_81207F8_result_chatbox_8041A28 call_count
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4;
+    u32 r2, r3, r4;
     bool c, v;
 } call_chatbox_config_80408D0_result_chatbox_8041A28;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
@@ -5510,7 +5477,7 @@ static inline call_chatbox_config_80408D0_result_chatbox_8041A28 call_chatbox_co
     R1 = r1;
     R5 = r5;
     GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_8041A28){R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_chatbox_config_80408D0_result_chatbox_8041A28){R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Chatbox script slot value meaning "nothing to play". */
@@ -5746,7 +5713,7 @@ Next chatbox_8041ABC(void) {
 /* ── chatbox_F0_jump ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r1, r2, r3, r4;
+    u32 r2, r3, r4;
     bool c, v;
 } call_chatbox_config_80408D0_result_chatbox_F0_jump;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
@@ -5755,7 +5722,7 @@ static inline call_chatbox_config_80408D0_result_chatbox_F0_jump call_chatbox_co
     R1 = r1;
     R5 = r5;
     GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_F0_jump){R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_chatbox_config_80408D0_result_chatbox_F0_jump){R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -6028,10 +5995,6 @@ static inline void call_chatbox_set_eFlags2009F38_chatbox_F3_control(u32 bits) {
     chatbox_or_eFlags2009F38(bits);
 }
 
-typedef struct {
-    u32 flagsAddress, flagsValue;
-} call_chatbox_clear_eFlags2009F38_result_chatbox_F3_control;
-
 u32 clear_eflags_bits(u32 mask);
 /* generated wrapper: chatbox_clear_eFlags2009F38 calls its typed function clear_eflags_bits directly (C values, no guest registers) */
 static inline void call_chatbox_clear_eFlags2009F38_chatbox_F3_control(u32 mask) {
@@ -6105,12 +6068,8 @@ static inline call_PlaySoundEffect_result_chatbox_F4_unk call_PlaySoundEffect_ch
         R2, R3, G(Rec_PlaySoundEffect_result_chatbox_F4_unk_r4, R4), G(Chatbox, R5), R6, R7, R10};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
-} call_GiveItem_result_chatbox_F4_unk;
 /* register form: generated wrapper: GiveItem has no typed C interface yet */
-static inline call_GiveItem_result_chatbox_F4_unk call_GiveItem_chatbox_F4_unk(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9,
-                                                                               u32 r11, u32 r12) {
+static inline void call_GiveItem_chatbox_F4_unk(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
@@ -6119,7 +6078,6 @@ static inline call_GiveItem_result_chatbox_F4_unk call_GiveItem_chatbox_F4_unk(u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(GiveItem);
-    return (call_GiveItem_result_chatbox_F4_unk){R1, R2, R3, R6, R7, R8, R9, R10, R11, R12};
 }
 
 typedef struct {
@@ -6133,23 +6091,13 @@ static inline call_TakeItem_result_chatbox_F4_unk call_TakeItem_chatbox_F4_unk(u
     return (call_TakeItem_result_chatbox_F4_unk){R2, R3, R6, R7};
 }
 
-typedef struct {
-    u32 r2, r3, r6, r7, r8, r9, r10, r11, r12;
-} call_keyItems_RemoveFromInventoryAndGive_803CDF8_result_chatbox_F4_unk;
 /* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
-static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result_chatbox_F4_unk
-call_keyItems_RemoveFromInventoryAndGive_803CDF8_chatbox_F4_unk(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11,
-                                                                u32 r12) {
+static inline void call_keyItems_RemoveFromInventoryAndGive_803CDF8_chatbox_F4_unk(u32 r0, u32 r1, u32 r5, u32 r7) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
     R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
     GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
-    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result_chatbox_F4_unk){R2, R3,  R6,  R7, R8,
-                                                                                    R9, R10, R11, R12};
 }
 
 /* Item ID byte meaning "use the number the script computed in ParamC". */
@@ -6208,7 +6156,7 @@ static ItemCommandState chatbox_item_command(u32 script, u32 chatbox, u32 r2, u3
     } else if (command == ITEM_COMMAND_GIVE_KEY_ITEM) {
         call_PlaySoundEffect_result_chatbox_F4_unk sound = call_PlaySoundEffect_chatbox_F4_unk(SOUND_UNK_73, r2);
         call_keyItems_RemoveFromInventoryAndGive_803CDF8_chatbox_F4_unk(sound.r4->unk_02, sound.r4->unk_03,
-                                                                        (uintptr_t)sound.r5, sound.r7, r9, r11, r12);
+                                                                        (uintptr_t)sound.r5, sound.r7);
     } else {
         call_PlaySoundEffect_result_chatbox_F4_unk sound = call_PlaySoundEffect_chatbox_F4_unk(SOUND_UNK_73, r2);
         u32 item = sound.r4->unk_02;
@@ -6371,18 +6319,12 @@ Next chatbox_F5_mugshot(void) {
 
 /* ── chatbox_F6_textcolor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-} call_CopyByEightWords_result_chatbox_F6_textcolor;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_chatbox_F6_textcolor call_CopyByEightWords_chatbox_F6_textcolor(u32 r0,
-                                                                                                           u32 r1,
-                                                                                                           u32 r2) {
+static inline void call_CopyByEightWords_chatbox_F6_textcolor(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_chatbox_F6_textcolor){R1, R2, R3};
 }
 
 /* Copy one 0x20-byte row of chatbox text colour into the scratch buffer.
@@ -6440,40 +6382,28 @@ static inline call_sub_811FFC0_result call_sub_811FFC0(void) {
     return (call_sub_811FFC0_result){R2, R4, R5, R6, R7};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r6, r7;
-} call_GiveChips_result;
 /* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
+static inline void call_GiveChips(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(GiveChips);
-    return (call_GiveChips_result){R1, R2, R3, R6, R7};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r7;
-} call_TakeChips_result;
 /* register form: generated wrapper: TakeChips has no typed C interface yet */
-static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
+static inline void call_TakeChips(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(TakeChips);
-    return (call_TakeChips_result){R1, R2, R3, R7};
 }
 
-typedef struct {
-    u32 r2, r6, r7;
-} call_pack_setChipQuantity_result;
 /* register form: generated wrapper: pack_setChipQuantity has no typed C interface yet */
-static inline call_pack_setChipQuantity_result call_pack_setChipQuantity(u32 r0, u32 r1, u32 r2) {
+static inline void call_pack_setChipQuantity(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(pack_setChipQuantity);
-    return (call_pack_setChipQuantity_result){R2, R6, R7};
 }
 
 /* Chatbox script command: sub-commands 0x10..0x12 change the player's chips.
@@ -6593,10 +6523,10 @@ static inline u32 call_returnZero_809E228(void) {
     return return_zero_returnZero_809E228();
 }
 
-u32 get_ow_player_facing_direction(u32 unused);
+u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
+    return get_ow_player_facing_direction();
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -7035,7 +6965,7 @@ Next chatbox_8042124(void) {
  * when this level closes.
  */
 
-u32 protected_zenny_or_zero(u32 zenny, u32 arg1);
+u32 protected_zenny_or_zero(void);
 void format_chatbox_number(u32 value, u32 flags, u8 *buf, u32 *out_r3, u32 *out_r6, u32 *out_r8);
 
 enum {
@@ -7062,7 +6992,7 @@ u32 chatbox_push_text_level(const TextLevelCommand *command, Chatbox *chat, u32 
     if (command->TextSlot != 0) {
         number = (&chat->TextParam1)[command->TextSlot - 1];
     } else {
-        number = protected_zenny_or_zero(0, 0); /* the zenny query needs no input */
+        number = protected_zenny_or_zero(); /* the zenny query needs no input */
     }
 
     u32 first, second, third;
@@ -7890,20 +7820,16 @@ static inline call_pickBattleSettingsEntry_80AA5F4_result call_pickBattleSetting
     return (call_pickBattleSettingsEntry_80AA5F4_result){R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r10;
-} call_StartBattle_result_chatbox_804244C;
 /* register form: generated wrapper: StartBattle has no typed C interface yet */
-static inline call_StartBattle_result_chatbox_804244C call_StartBattle_chatbox_804244C(u32 r0, u32 r1, u32 r2) {
+static inline void call_StartBattle_chatbox_804244C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(StartBattle);
-    return (call_StartBattle_result_chatbox_804244C){R2, R4, R5, R6, R7, R10};
 }
 
 typedef struct {
-    u32 r1, r2, r3;
+    u32 r2, r3;
     bool c, v;
 } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
@@ -7911,7 +7837,7 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_SetScreenFade_result){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 static CmpOperands_chatbox_804244C cmp_operands_for_cv_chatbox_804244C(bool c, bool v) {
@@ -7961,7 +7887,7 @@ Rec_get_battle_effects_from_settings_settings *battle_settings_list0_entry(u32 i
 void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
                               u32 sound_param);
 u16 handle_drive_out_events(u32 event);
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum { BATTLE_START_FADE_TYPE = 0x2C, BATTLE_START_FADE_STEP = 0x10, FIRST_FADE_SLOT_OFFSET = 0 };
 
@@ -7984,8 +7910,7 @@ StartBattleCommandResult chatbox_start_battle_command(u32 sound_param, u32 fade_
         ScreenFadeResult fade;
         start_battle_StartBattle(settings_address, 1, sound_param);
         handle_drive_out_events(settings_index);
-        fade = set_screen_fade(BATTLE_START_FADE_TYPE, BATTLE_START_FADE_STEP, sound_param, (uintptr_t)chatbox,
-                               FIRST_FADE_SLOT_OFFSET);
+        fade = set_screen_fade(BATTLE_START_FADE_TYPE, BATTLE_START_FADE_STEP, FIRST_FADE_SLOT_OFFSET);
         result.fade_params = fade.fade_params;
         result.fade_slot_offset = fade.slot_offset;
 
@@ -8043,7 +7968,7 @@ typedef struct {
 
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
 ChipTraderLaunchResult launch_chip_trader(u32 requiredChips);
-BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
+BugfragsCheck get_protected_bugfrags(u32 arg1);
 Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
 /* generated wrapper: chatbox_setflags_3e calls its typed function chatbox_set_flags directly (C values, no guest registers) */
@@ -8084,7 +8009,7 @@ static u32 run_chip_trader_command(ChipTraderCommand **cursor, Chatbox *chatbox,
         fallback_script = (*cursor)->FallbackScript;
     } else {
         /* the getter's second argument only comes back as the state pointer, unused here */
-        BugfragsCheck check = get_protected_bugfrags(trader_type, 0);
+        BugfragsCheck check = get_protected_bugfrags(0);
 
         if ((s32)check.bugfrags >= BUGFRAG_TRADE_COST) {
             fallback_script = NO_FALLBACK_SCRIPT;
@@ -8526,7 +8451,7 @@ Next chatbox_80426A8(void) {
 }
 
 /* ── chatbox_80426C4 ── */
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum {
     CHATBOX_FADE_ID = 0xC,               /* screen fade started by this script step */
@@ -8544,10 +8469,10 @@ typedef struct {
 
 /* Chatbox script step: start a screen fade, move the script cursor past the next
  * script word and report success. */
-static ChatboxFadeStep open_chatbox_and_advance(u32 cursor, u32 entryFadeParams, u32 owner) {
+static ChatboxFadeStep open_chatbox_and_advance(u32 cursor) {
     ChatboxFadeStep step;
 
-    step.fade = set_screen_fade(CHATBOX_FADE_ID, CHATBOX_FADE_TIMER, entryFadeParams, owner, CHATBOX_FADE_SLOT);
+    step.fade = set_screen_fade(CHATBOX_FADE_ID, CHATBOX_FADE_TIMER, CHATBOX_FADE_SLOT);
     step.cursor = cursor + SCRIPT_STEP_SIZE_chatbox_80426C4;
     step.succeeded = 1;
     return step;
@@ -8555,7 +8480,7 @@ static ChatboxFadeStep open_chatbox_and_advance(u32 cursor, u32 entryFadeParams,
 
 /* chatbox_80426C4(r4 = cursor) -> r0 = 1, r4 = advanced cursor. */
 Next chatbox_80426C4(void) {
-    ChatboxFadeStep step = open_chatbox_and_advance(R4, R2, R5);
+    ChatboxFadeStep step = open_chatbox_and_advance(R4);
     R2 = step.fade.fade_params;
     R3 = step.fade.slot_offset;
     R4 = step.cursor;
@@ -9527,7 +9452,7 @@ Next chatbox_addHalfRemainderOffset_80429D8(void) {
 /* ── chatbox_formatBcdNumber_8042A14 ── */
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 /* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
-static inline u32 call_to_bcd(u32 value, u32 flags, u32 buf) {
+static inline u32 call_to_bcd(u32 value, u32 buf) {
     return bcd_convert_memory_bcdConvert(value, buf, 0).packed_digits;
 }
 
@@ -9552,7 +9477,7 @@ enum {
  *   buf    - address the glyphs are written to
  * Also hands back the padding count left over, the fill glyph and the BCD value. */
 void format_chatbox_number(u32 value, u32 flags, u8 *buf, u32 *out_padding, u32 *out_fill, u32 *out_bcd) {
-    u32 bcd = call_to_bcd(value, flags, (uintptr_t)buf);
+    u32 bcd = call_to_bcd(value, (uintptr_t)buf);
     u32 digits = call_hex_digit_count(bcd);
 
     u32 fill = (flags & NUMBER_PAD_WITH_SPACE) ? 1 : 0;
@@ -9619,19 +9544,15 @@ Next chatbox_formatBcdNumber_8042A14(void) {
 /* ── chatbox_8042A9C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    u32 r0, r2, r3, r6, r8, r10;
 } call_GiveItem_result;
 /* register form: generated wrapper: GiveItem has no typed C interface yet */
-static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
     GUEST_CALL(GiveItem);
-    return (call_GiveItem_result){R0, R1, R2, R3, R6, R7, R8, R9, R10, R11, R12};
+    return (call_GiveItem_result){R0, R2, R3, R6, R8, R10};
 }
 
 typedef struct {
@@ -9660,20 +9581,19 @@ static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
 }
 
 typedef struct {
-    u32 r0, r2, r3, r6, r7, r8, r9, r10, r11, r12;
+    u32 r0, r2, r3, r6, r8, r10;
 } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
 /* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
 static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result call_keyItems_RemoveFromInventoryAndGive_803CDF8(
-    u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    u32 r0, u32 r1, u32 r5, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    R7 = r7;
     R9 = r9;
     R11 = r11;
     R12 = r12;
     GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
-    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result){R0, R2, R3, R6, R7, R8, R9, R10, R11, R12};
+    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result){R0, R2, R3, R6, R8, R10};
 }
 
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
@@ -9683,7 +9603,7 @@ static inline u32 call_CheckKeyItem_chatbox_8042A9C(u32 keyIndex) {
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4;
+    u32 r2, r3, r4;
     bool c, v;
 } call_chatbox_config_80408D0_result_chatbox_8042A9C;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
@@ -9692,7 +9612,7 @@ static inline call_chatbox_config_80408D0_result_chatbox_8042A9C call_chatbox_co
     R1 = r1;
     R5 = r5;
     GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_8042A9C){R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_chatbox_config_80408D0_result_chatbox_8042A9C){R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: the original leaves the number of the chosen script entry in r2 for what runs after the command */
@@ -9724,7 +9644,7 @@ static chatbox_cmd_result chatbox_finish(u8 script_id, u32 script, u32 chatbox) 
 /* Run one chatbox script command. The kind byte at +1 selects the command:
  * 10 = give item, 11 = take item, 12 = remove key item and give it,
  * anything else = check key item and pick the next byte by comparison. */
-static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox, u32 r7, u32 r9, u32 r11, u32 r12) {
+static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox, u32 r9, u32 r11, u32 r12) {
     u8 kind = script[1];
 
     if (kind == 10) {
@@ -9733,7 +9653,7 @@ static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox, u32 
             item_id = chatbox->TextParam3; /* item id from chatbox state */
         }
 
-        call_GiveItem_result give = call_GiveItem(item_id, script[3], (uintptr_t)chatbox, r7, r9, r11, r12);
+        call_GiveItem_result give = call_GiveItem(item_id, script[3], (uintptr_t)chatbox);
 
         if (give.r0 != 1) { /* not granted: play the sound effect */
             call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_UNK_73, give.r2);
@@ -9749,8 +9669,8 @@ static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox, u32 
     }
 
     if (kind == 12) {
-        call_keyItems_RemoveFromInventoryAndGive_803CDF8_result key = call_keyItems_RemoveFromInventoryAndGive_803CDF8(
-            script[2], script[3], (uintptr_t)chatbox, r7, r9, r11, r12);
+        call_keyItems_RemoveFromInventoryAndGive_803CDF8_result key =
+            call_keyItems_RemoveFromInventoryAndGive_803CDF8(script[2], script[3], (uintptr_t)chatbox, r9, r11, r12);
         chatbox_cmd_result out;
         if (key.r0 != 1) { /* not granted: play the sound effect */
             call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_UNK_73, key.r2);
@@ -9776,7 +9696,7 @@ static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox, u32 
 
 /* chatbox_8042A9C: r4 = command block, r5 = chatbox state -> r0 = 1, r4 = next script */
 Next chatbox_8042A9C(void) {
-    chatbox_cmd_result step = chatbox_run_command(G(u8, R4), G(Chatbox, R5), R7, R9, R11, R12);
+    chatbox_cmd_result step = chatbox_run_command(G(u8, R4), G(Chatbox, R5), R9, R11, R12);
     R0 = step.r0;
     R4 = step.script;
     RETURN_TO_CALLER();
@@ -9819,7 +9739,7 @@ GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 TakeZennyResult take_zenny(u32 amount, u32 entry_zenny, u32 entry_state_address, u32 entry_status_copy);
 void protect_zenny(u32 zenny);
-u32 protected_zenny_or_zero(u32 zenny, u32 arg1);
+u32 protected_zenny_or_zero(void);
 Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
 /* Little-endian 32-bit value stored in four script bytes. */
@@ -9893,9 +9813,8 @@ static ZennyCommandResult protect_zenny_command(const ZennyScriptCommand *comman
  * amount and pick the next script for equal, more or less. */
 static ZennyCommandResult compare_zenny_command(const ZennyScriptCommand *command, Chatbox *chatbox) {
     u32 amount = read_amount(&command->Amount);
-    u32 byte1_bits = command->Amount.unk_01 << 8;
     u32 byte3_bits = command->Amount.unk_03 << 24;
-    u32 balance = protected_zenny_or_zero(amount, byte1_bits);
+    u32 balance = protected_zenny_or_zero();
 
     u32 outcome;
     if (balance == amount) {
@@ -9943,7 +9862,7 @@ u32 take_bugfrags(u32 amount);
 u32 give_bugfrags(u32 amount);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 void sync_protected_bugfrags(u32 bugfrags);
-BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
+BugfragsCheck get_protected_bugfrags(u32 arg1);
 Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
 /* chatbox_8042C18: 08042C18-08042CF8 THUMB, bn6f chatbox.s:6956.
@@ -10018,7 +9937,7 @@ static u32 chatbox_step_chatbox_8042C18(BugfragsScriptEntry *entry, Chatbox *cha
     }
 
     /* Compare the protected BugFrags with the operand and pick the matching follow-up script. */
-    BugfragsCheck check = get_protected_bugfrags(operand, entry->Operand1 << 8);
+    BugfragsCheck check = get_protected_bugfrags(entry->Operand1 << 8);
     u32 outcome;
     if (check.bugfrags == operand) {
         outcome = COMPARE_EQUAL;
@@ -11046,27 +10965,17 @@ static inline call_chatbox_8040DBC_result_chatbox_804330C call_chatbox_8040DBC_c
     return (call_chatbox_8040DBC_result_chatbox_804330C){R4, R5};
 }
 
-typedef struct {
-    u32 r4, r5, r7;
-} call_chatbox_80409E0_result_chatbox_804330C;
 /* register form: generated wrapper: chatbox_80409E0 has no typed C interface yet */
-static inline call_chatbox_80409E0_result_chatbox_804330C call_chatbox_80409E0_chatbox_804330C(u32 r5) {
+static inline void call_chatbox_80409E0_chatbox_804330C(u32 r5) {
     R5 = r5;
     GUEST_CALL(chatbox_80409E0);
-    return (call_chatbox_80409E0_result_chatbox_804330C){R4, R5, R7};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_chatbox_804330C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_804330C call_PlaySoundEffect_chatbox_804330C(u32 r0, u32 r2) {
+static inline void call_PlaySoundEffect_chatbox_804330C(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_804330C){R1, R2, R3,  R4,           R5,
-                                                         R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -11087,13 +10996,13 @@ static inline void call_chatbox_set_eFlags2009F38_chatbox_804330C(u32 r0) {
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    u32 r0, r1, r2, r3, r4, r6, r7;
 } call_chatbox_8042EC8_result;
 /* register form: generated wrapper: chatbox_8042EC8 has no typed C interface yet */
 static inline call_chatbox_8042EC8_result call_chatbox_8042EC8(u32 r5) {
     R5 = r5;
     GUEST_CALL(chatbox_8042EC8);
-    return (call_chatbox_8042EC8_result){R0, R1, R2, R3, R4, R5, R6, R7};
+    return (call_chatbox_8042EC8_result){R0, R1, R2, R3, R4, R6, R7};
 }
 
 typedef struct {
@@ -11138,12 +11047,11 @@ typedef struct {
 } DialInputResult;
 
 /* register form: calls the IWRAM subtitle renderer through its code address */
-static void render_dial_digit(u32 mode, u32 glyph, u32 index, u32 script, u32 chatbox, u32 tiles, u32 tableOffset) {
+static void render_dial_digit(u32 mode, u32 glyph, u32 index, u32 chatbox, u32 tiles, u32 tableOffset) {
     R0 = mode;
     R1 = glyph;
     R2 = index;
     R3 = A_chatbox_renderLineSubtitleGfx_03007038 + 1;
-    R4 = script;
     R5 = chatbox;
     R6 = tiles;
     R7 = tableOffset;
@@ -11224,7 +11132,7 @@ static DialInputResult update_number_dial(u32 script, u32 chatbox) {
     do {
         glyph = LD8(chatbox + LD8(sprite) + CHATBOX_DIGITS) + 1;
         u32 tiles = (LD32(sprite + 4) << 2) + LD32(A_byte_803FCE4 + 8);
-        render_dial_digit(1, glyph, (u32)remaining, script, chatbox, tiles, tableOffset);
+        render_dial_digit(1, glyph, (u32)remaining, chatbox, tiles, tableOffset);
         sprite += 0xC;
         more = remaining >= 1;
         remaining--;
@@ -11378,29 +11286,19 @@ static inline call_chatbox_clearWorkBuffers_8040DDC_result call_chatbox_clearWor
     return (call_chatbox_clearWorkBuffers_8040DDC_result){R4, R5};
 }
 
-typedef struct {
-    u32 r4, r5, r7;
-} call_chatbox_80409E0_result_chatbox_80434E0;
 /* register form: generated wrapper: chatbox_80409E0 has no typed C interface yet */
-static inline call_chatbox_80409E0_result_chatbox_80434E0 call_chatbox_80409E0_chatbox_80434E0(u32 r4, u32 r5, u32 r6) {
+static inline void call_chatbox_80409E0_chatbox_80434E0(u32 r4, u32 r5, u32 r6) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     GUEST_CALL(chatbox_80409E0);
-    return (call_chatbox_80409E0_result_chatbox_80434E0){R4, R5, R7};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_chatbox_80434E0;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_80434E0 call_PlaySoundEffect_chatbox_80434E0(u32 r0, u32 r2) {
+static inline void call_PlaySoundEffect_chatbox_80434E0(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_80434E0){R1, R2, R3,  R4,           R5,
-                                                         R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -11422,7 +11320,7 @@ static inline void call_chatbox_set_eFlags2009F38_chatbox_80434E0(u32 bits) {
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    u32 r0, r2, r3, r4, r6, r7;
 } call_chatbox_entryMatchesBuffer_8042EE8_result;
 /* register form: generated wrapper: chatbox_entryMatchesBuffer_8042EE8 has no typed C interface yet */
 static inline call_chatbox_entryMatchesBuffer_8042EE8_result call_chatbox_entryMatchesBuffer_8042EE8(u32 r0, u32 r1,
@@ -11431,11 +11329,11 @@ static inline call_chatbox_entryMatchesBuffer_8042EE8_result call_chatbox_entryM
     R1 = r1;
     R5 = r5;
     GUEST_CALL(chatbox_entryMatchesBuffer_8042EE8);
-    return (call_chatbox_entryMatchesBuffer_8042EE8_result){R0, R1, R2, R3, R4, R5, R6, R7};
+    return (call_chatbox_entryMatchesBuffer_8042EE8_result){R0, R2, R3, R4, R6, R7};
 }
 
 typedef struct {
-    u32 r1, r2, r3, r4;
+    u32 r2, r3, r4;
     bool c, v;
 } call_chatbox_config_80408D0_result_chatbox_80434E0;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
@@ -11444,7 +11342,7 @@ static inline call_chatbox_config_80408D0_result_chatbox_80434E0 call_chatbox_co
     R1 = r1;
     R5 = r5;
     GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_80434E0){R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_chatbox_config_80408D0_result_chatbox_80434E0){R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 #define CHOICE_FLAGS_MASK (FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001)
@@ -11825,13 +11723,13 @@ static inline call_PlaySoundEffect_result_chatbox_80438EC call_PlaySoundEffect_c
 }
 
 typedef struct {
-    u32 r2, r4, r5, r6, r7;
+    u32 r2, r4, r6, r7;
 } call_chatbox_8040A9A_result;
 /* register form: generated wrapper: chatbox_8040A9A has no typed C interface yet */
 static inline call_chatbox_8040A9A_result call_chatbox_8040A9A(u32 r5) {
     R5 = r5;
     GUEST_CALL(chatbox_8040A9A);
-    return (call_chatbox_8040A9A_result){R2, R4, R5, R6, R7};
+    return (call_chatbox_8040A9A_result){R2, R4, R6, R7};
 }
 
 typedef struct {

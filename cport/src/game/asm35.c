@@ -601,22 +601,21 @@ static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_sub_812ED58(void) {
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+    u32 r0, r1, r2, r3, r5, r6, r7;
     bool z, n, c, v;
 } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58
-call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(u32 r0, u32 r4, u32 r5) {
+call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(u32 r0, u32 r5) {
     R0 = r0;
-    R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
+ChatboxTransitionResult advance_chatbox_state(SubMenu *state) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)state;
     u32 fade = call_screenFade_80062C8_sub_812ED58();
@@ -644,13 +643,13 @@ ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
     u32 ref = (u32)(uintptr_t)call_eStruct200BC30_getRef_sub_812ED58();
     u32 script = LD8(ref + 0xE) == 2 ? 0x30 : 0x40;
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58 result =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(script, context, (u32)(uintptr_t)state);
+        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(script, (u32)(uintptr_t)state);
 
     return (ChatboxTransitionResult){result.r0, result.r1};
 }
 
 Next submenu_setState1cAndRunScript_812ED58(void) {
-    ChatboxTransitionResult result = advance_chatbox_state(R4, G(SubMenu, R5));
+    ChatboxTransitionResult result = advance_chatbox_state(G(SubMenu, R5));
     R0 = result.value;
     R1 = result.options;
     RETURN_TO_CALLER();
@@ -678,7 +677,7 @@ call_battle_resetEStructRecords_8046664_battle_restoreMapBackground(void) {
 }
 
 typedef struct {
-    u32 r3, r4, r6, r7;
+    u32 r4, r6, r7;
 } call_CopyBackgroundTiles_result_battle_restoreMapBackground;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_battle_restoreMapBackground
@@ -690,7 +689,7 @@ call_CopyBackgroundTiles_battle_restoreMapBackground(u32 r0, u32 r1, u32 r2, u32
     R4 = r4;
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_battle_restoreMapBackground){R3, R4, R6, R7};
+    return (call_CopyBackgroundTiles_result_battle_restoreMapBackground){R4, R6, R7};
 }
 
 typedef struct {
@@ -707,7 +706,7 @@ static inline call_sub_812EB92_result call_sub_812EB92(u32 r4, u32 r5, u32 r6, u
 }
 
 typedef struct {
-    u32 r0, r2, r4, r5;
+    u32 r0, r4, r5;
 } call_battleSetSelectedWindow_result;
 /* register form: generated wrapper: battleSetSelectedWindow has no typed C interface yet */
 static inline call_battleSetSelectedWindow_result call_battleSetSelectedWindow(u32 r0, u32 r1, u32 r2) {
@@ -715,7 +714,7 @@ static inline call_battleSetSelectedWindow_result call_battleSetSelectedWindow(u
     R1 = r1;
     R2 = r2;
     GUEST_CALL(battleSetSelectedWindow);
-    return (call_battleSetSelectedWindow_result){R0, R2, R4, R5};
+    return (call_battleSetSelectedWindow_result){R0, R4, R5};
 }
 
 typedef struct {
@@ -871,12 +870,8 @@ static inline call_call_sub_3005EBA_result_copy_drawEntry8x2 call_call_sub_3005E
     return (call_call_sub_3005EBA_result_copy_drawEntry8x2){R6, R7};
 }
 
-typedef struct {
-    u32 r2, r3;
-} call_CopyBackgroundTiles_result_copy_drawEntry8x2;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_copy_drawEntry8x2 call_CopyBackgroundTiles_copy_drawEntry8x2(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline void call_CopyBackgroundTiles_copy_drawEntry8x2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -884,7 +879,6 @@ static inline call_CopyBackgroundTiles_result_copy_drawEntry8x2 call_CopyBackgro
     R4 = r4;
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_copy_drawEntry8x2){R2, R3};
 }
 
 enum {

@@ -95,11 +95,10 @@ Next entryRomInit_800023C(void) {
 
 /* register form: the routine has no wrapper, so it is reached through its code
  * address (mov lr, pc; bx rN). Arguments go in r0 and r1; returns the routine's r0. */
-static u32 call_set_interrupt_callback_routine(u32 interrupt_idx, u32 callback) {
+static void call_set_interrupt_callback_routine(u32 interrupt_idx, u32 callback) {
     R0 = interrupt_idx;
     R1 = callback;
     GUEST_CALL_ADDR(SET_INTERRUPT_CALLBACK_ROUTINE);
-    return R0;
 }
 
 /* Register the callback for one interrupt index. */

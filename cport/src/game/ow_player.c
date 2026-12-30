@@ -360,22 +360,13 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-typedef struct {
-    u32 r5, r8, r9, r10, r11, r12;
-} call_owPlayer_update_809D348_result;
 /* register form: generated wrapper: owPlayer_update_809D348 has no typed C interface yet */
-static inline call_owPlayer_update_809D348_result call_owPlayer_update_809D348(u32 r3, u32 r4, u32 r5, u32 r6, u32 r8,
-                                                                               u32 r9, u32 r11, u32 r12) {
+static inline void call_owPlayer_update_809D348(u32 r3, u32 r4, u32 r5, u32 r6) {
     R3 = r3;
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
     GUEST_CALL(owPlayer_update_809D348);
-    return (call_owPlayer_update_809D348_result){R5, R8, R9, R10, R11, R12};
 }
 
 /* owPlayer_spawnInit: 0809D270-0809D348
@@ -421,9 +412,8 @@ typedef struct {
     u32 lr;
 } spawn_result;
 
-/* Body of owPlayer_spawnInit. r8, r9, r11 and r12 are passed to the update
- * routine, whose wrapper leaves its results in the guest registers. */
-static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry, u32 lr_entry, u32 r8, u32 r9, u32 r11, u32 r12) {
+/* Body of owPlayer_spawnInit. */
+static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry, u32 lr_entry) {
     u32 anim_id;
     u32 sprite_id;
     call_sprite_load_result loaded;
@@ -484,7 +474,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry, u32 lr_entry,
 
     /* r3 is 0x4E here (last set before the stores above); r4 is the
      * value sprite_load returned. */
-    call_owPlayer_update_809D348(0x4E, loaded.r4, obj, anim_id, r8, r9, r11, r12);
+    call_owPlayer_update_809D348(0x4E, loaded.r4, obj, anim_id);
 
     /* Pop {r4, lr}: restore the saved values from the frame. */
     restored.r4 = LD32(SP);
@@ -494,7 +484,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry, u32 lr_entry,
 }
 
 Next owPlayer_spawnInit(void) {
-    spawn_result result = owPlayer_spawnInit_body(R5, R4, LR, R8, R9, R11, R12);
+    spawn_result result = owPlayer_spawnInit_body(R5, R4, LR);
     R4 = result.r4;
     LR = result.lr;
     RETURN_TO_CALLER();
@@ -1091,7 +1081,7 @@ Next owPlayer_applyCountdownUpdate_809D5C4(void) {
 /* ── owPlayer_runSlipRunOrEngine_0809D61A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r1, r3;
+    u32 r3;
     bool z, n, c, v;
 } call_TestEventFlagFromImmediate_result;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -1099,8 +1089,7 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
     R0 = r0;
     R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){
-        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (call_TestEventFlagFromImmediate_result){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 typedef struct {
@@ -3026,18 +3015,11 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 result, aux, temp;
-    bool is_zero, is_negative, carry, overflow;
-} call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag
-call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(u32 r0, u32 r1) {
+static inline void call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Clear the EVENT_PLAYER_CAN_MOVE event flag, which disables player movement input.
@@ -3215,18 +3197,11 @@ Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
 
 /* ── owPlayer_setS200ace0_fixedAnimationSelect_809e13c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 group_out, bit_out;
-    bool c, v;
-} call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c
-call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
+static inline void call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c){
-        R1, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Event flag EVENT_1719 is set by flag group and bit. */
@@ -3573,7 +3548,7 @@ Next owPlayer_clearInteractionLocked_809e23c(void) {
  * The toolkit is read from its fixed address. The parameter is unused: it remains only because
  * other files call this function with this signature. Removing it requires updating those callers
  * at the same time. */
-u32 enable_player_wall_collision(u32 unused) {
+u32 enable_player_wall_collision(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
     playerObject->wallCollision_0c = TRUE;
@@ -3582,7 +3557,7 @@ u32 enable_player_wall_collision(u32 unused) {
 
 /* owPlayer_enableWallCollision_809e248() -> r3 = player object */
 Next owPlayer_enableWallCollision_809e248(void) {
-    R3 = enable_player_wall_collision(A_eToolkit);
+    R3 = enable_player_wall_collision();
     RETURN_TO_CALLER();
 }
 
@@ -3597,8 +3572,7 @@ u32 disablePlayerWallCollision(void) {
 }
 
 /* Preserve the calling convention used by other files. */
-u32 owPlayer_clearWallCollision(u32 unused) {
-    (void)unused;
+u32 owPlayer_clearWallCollision(void) {
     return disablePlayerWallCollision();
 }
 
@@ -3728,15 +3702,14 @@ Next SetOWPlayerFacingDirection(void) {
 /* Returns the facing direction byte of the overworld player object, found through the global toolkit.
  * The argument is ignored. It remains only because callers in other files still pass one, so removing
  * it (as the toolkit-parameter rule asks) requires updating those callers at the same time. */
-u32 get_ow_player_facing_direction(u32 unused) {
-    (void)unused;
+u32 get_ow_player_facing_direction(void) {
 
     return eToolkit.GameStatePtr->OverworldPlayerObjectPtr->FacingDirection;
 }
 
 /* GetOWPlayerFacingDirection() -> r0 = facing direction */
 Next GetOWPlayerFacingDirection(void) {
-    R0 = get_ow_player_facing_direction(A_eToolkit);
+    R0 = get_ow_player_facing_direction();
     RETURN_TO_CALLER();
 }
 

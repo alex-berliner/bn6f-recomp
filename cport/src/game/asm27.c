@@ -9,19 +9,19 @@
 #include "runtime.h"
 
 /* ── cutscene_loadInitGraphics_80946C4 ── */
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+CopyListResult process_copy_list(u32 entry);
 
 /* Load the cutscene's startup graphics: decompress or copy every block listed in
  * initRefs_80946D4 (three compressed blocks, the first of which goes to VRAM,
  * and one plain copy). The two incoming values are handed to the copy-list
  * loader, whose result carries what its last entry leaves behind. */
-static CopyListResult load_init_graphics_80946C4(u32 incoming_first, u32 incoming_second) {
-    return process_copy_list(A_initRefs_80946D4, incoming_first, incoming_second);
+static CopyListResult load_init_graphics_80946C4(void) {
+    return process_copy_list(A_initRefs_80946D4);
 }
 
 /* cutscene_loadInitGraphics_80946C4() -> nz (always zero) */
 Next cutscene_loadInitGraphics_80946C4(void) {
-    CopyListResult copy = load_init_graphics_80946C4(R1, R3);
+    CopyListResult copy = load_init_graphics_80946C4();
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

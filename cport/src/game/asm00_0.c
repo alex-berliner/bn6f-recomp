@@ -1413,7 +1413,7 @@ Next unused_8000B18(void) {
 /* ── decompAndCopyData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r2, r3;
+    u32 r3;
 } call_CopyBytes_result;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
 static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
@@ -1421,11 +1421,11 @@ static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyBytes);
-    return (call_CopyBytes_result){R2, R3};
+    return (call_CopyBytes_result){R3};
 }
 
 typedef struct {
-    u32 r1, r2, r3;
+    u32 r1, r3;
 } call_CopyHalfwords_result;
 /* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
 static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
@@ -1433,11 +1433,11 @@ static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyHalfwords);
-    return (call_CopyHalfwords_result){R1, R2, R3};
+    return (call_CopyHalfwords_result){R1, R3};
 }
 
 typedef struct {
-    u32 r1, r2, r3;
+    u32 r1, r3;
 } call_CopyWords_result;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
 static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
@@ -1445,11 +1445,11 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){R1, R2, R3};
+    return (call_CopyWords_result){R1, R3};
 }
 
 typedef struct {
-    u32 r1, r2, r3;
+    u32 r1, r3;
 } call_CopyByEightWords_result_decompAndCopyData;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
 static inline call_CopyByEightWords_result_decompAndCopyData call_CopyByEightWords_decompAndCopyData(u32 r0, u32 r1,
@@ -1458,7 +1458,7 @@ static inline call_CopyByEightWords_result_decompAndCopyData call_CopyByEightWor
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_decompAndCopyData){R1, R2, R3};
+    return (call_CopyByEightWords_result_decompAndCopyData){R1, R3};
 }
 
 enum {
@@ -1470,22 +1470,16 @@ enum {
 
 #define COPY_SOURCE_COMPRESSED 0x80000000u /* source word flag: LZ77 data */
 
-/* Copy `size` bytes with the widest routine that the size's alignment allows,
- * recording what is left in r1 and r3. */
-static void copy_block(u32 source, u32 dest, u32 size, CopyListResult *result) {
-    result->r1 = dest;
-
+/* Copy `size` bytes with the widest routine that the size's alignment allows. */
+static void copy_block(u32 source, u32 dest, u32 size) {
     if (size & 1) {
-        result->r3 = call_CopyBytes(source, dest, size).r3;
+        call_CopyBytes(source, dest, size);
     } else if (size & 3) {
-        result->r1 = call_CopyHalfwords(source, dest, size).r1;
-        result->r3 = 3; /* the alignment mask stays in r3 */
+        call_CopyHalfwords(source, dest, size);
     } else if (size & 0x1F) {
-        result->r1 = call_CopyWords(source, dest, size).r1;
-        result->r3 = 0x1F;
+        call_CopyWords(source, dest, size);
     } else {
-        result->r1 = call_CopyByEightWords_decompAndCopyData(source, dest, size).r1;
-        result->r3 = 0x1F;
+        call_CopyByEightWords_decompAndCopyData(source, dest, size);
     }
 }
 
@@ -1493,14 +1487,11 @@ static void copy_block(u32 source, u32 dest, u32 size, CopyListResult *result) {
  *  - Plain entry:      { source, dest, byte count } is copied directly.
  *  - Compressed entry: { source | bit 31, dest, buffer } is LZ77-decompressed into
  *    the buffer; if dest is non-null, the buffer's contents after its first word
- *    are then copied to dest.
- * `r1` and `r3` are returned unchanged if the list is empty. */
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
+ *    are then copied to dest. */
+CopyListResult process_copy_list(u32 entry) {
     CopyListResult result;
     u32 source_word;
 
-    result.r1 = r1;
-    result.r3 = r3;
     result.flag_lhs = entry;
     result.flag_rhs = 0;
 
@@ -1515,15 +1506,12 @@ CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
             if (dest != 0) {
                 /* decompressed size is in bits 8-31 of the word at the buffer start */
                 u32 size = (*buffer >> 8) - 4;
-                copy_block((uintptr_t)buffer + 4, dest, size, &result);
-            } else {
-                result.r1 = 0;
-                result.r3 = 0;
+                copy_block((uintptr_t)buffer + 4, dest, size);
             }
         } else {
             u32 dest = LD32(entry + COPY_ENTRY_DEST);
             u32 size = LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER);
-            copy_block(source, dest, size, &result);
+            copy_block(source, dest, size);
         }
 
         result.flag_lhs = entry;
@@ -1536,9 +1524,7 @@ CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
 
 /* decompAndCopyData(r0 = copy list) -> r1, r3, C, V (r2 is left by the callees) */
 Next decompAndCopyData(void) {
-    CopyListResult result = process_copy_list(R0, R1, R3);
-    R1 = result.r1;
-    R3 = result.r3;
+    CopyListResult result = process_copy_list(R0);
     SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
     RETURN_TO_CALLER();
 }
@@ -2442,13 +2428,9 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
     return (call_SetEventFlagFromImmediate_result){result.mask, result.address};
 }
 
-typedef struct {
-    u32 r2, r3, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_save_writeAndVerifyEWRAMToSRAM_803F79E_result;
 /* register form: generated wrapper: save_writeAndVerifyEWRAMToSRAM_803F79E has no typed C interface yet */
-static inline call_save_writeAndVerifyEWRAMToSRAM_803F79E_result call_save_writeAndVerifyEWRAMToSRAM_803F79E(
-    u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline void call_save_writeAndVerifyEWRAMToSRAM_803F79E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
+                                                               u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
@@ -2461,8 +2443,6 @@ static inline call_save_writeAndVerifyEWRAMToSRAM_803F79E_result call_save_write
     R11 = r11;
     R12 = r12;
     GUEST_CALL(save_writeAndVerifyEWRAMToSRAM_803F79E);
-    return (call_save_writeAndVerifyEWRAMToSRAM_803F79E_result){
-        R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Set up a fresh save: initialise and verify the work area and, if that succeeds
@@ -2853,17 +2833,12 @@ static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u
     return (call_GetCurPETNaviStatsHword_result){R0, R3};
 }
 
-typedef struct {
-    u32 result_a, result_b, result_c;
-    bool carry, overflow;
-} call_SetCurPETNaviStatsHword_result;
 /* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
-static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
+static inline void call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsHword);
-    return (call_SetCurPETNaviStatsHword_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* Navi stat IDs: the clamped stat is written, and its cap is read from the stat beside it. */
@@ -3450,15 +3425,14 @@ Next battle_clearAlliancePermissionFlags(void) {
 /* Returns the alliance permission flags of the current battle state, found through the toolkit.
  * The argument is ignored (the toolkit is always A_eToolkit). It remains only because other
  * files still pass it; drop it once those callers are updated. */
-u32 read_alliance_permission_flags(u32 unused_arg) {
-    (void)unused_arg;
+u32 read_alliance_permission_flags(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     return battle_state->AlliancePermissionFlags;
 }
 
 /* battle_getStateUnk5c_800139A() -> r0 = alliance permission flags */
 Next battle_getStateUnk5c_800139A(void) {
-    R0 = read_alliance_permission_flags(A_eToolkit);
+    R0 = read_alliance_permission_flags();
     RETURN_TO_CALLER();
 }
 
@@ -3939,14 +3913,13 @@ Next SetRenderInfoLCDControl(void) {
 
 /* ── GetRenderInfoLCDControl ── */
 /* Return the LCD control value recorded for the current frame. */
-u16 get_render_info_lcd_control(u32 unused) {
-    (void)unused;
+u16 get_render_info_lcd_control(void) {
     return eToolkit.RenderInfoPtr->LCDControl;
 }
 
 /* GetRenderInfoLCDControl() -> r0 = LCD control. */
 Next GetRenderInfoLCDControl(void) {
-    R0 = get_render_info_lcd_control(A_eToolkit);
+    R0 = get_render_info_lcd_control();
     RETURN_TO_CALLER();
 }
 
@@ -3966,8 +3939,7 @@ void reset_frame_render_info(void) {
 }
 
 /* Retain the argument for existing callers outside this part. */
-void clear_render_info(u32 unused) {
-    (void)unused;
+void clear_render_info(void) {
     reset_frame_render_info();
 }
 
@@ -4167,20 +4139,12 @@ Next ZeroFillGFX30025c0(void) {
 
 /* ── copyMemory_8001850 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 dst_end;
-    u32 ctrl_after;
-    u32 aux_after;
-    bool z, n, c;
-} call_CopyByEightWords_result_copyMemory_8001850;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_copyMemory_8001850 call_CopyByEightWords_copyMemory_8001850(u32 src, u32 dst,
-                                                                                                       u32 size_bytes) {
+static inline void call_CopyByEightWords_copyMemory_8001850(u32 src, u32 dst, u32 size_bytes) {
     R0 = src;
     R1 = dst;
     R2 = size_bytes;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_copyMemory_8001850){R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG()};
 }
 
 /* Load sizes and destinations for the init data blocks. */
@@ -4513,12 +4477,11 @@ Next SetDummyBGScrollCallbacks(void) {
 /* Helper for the original's `mov lr, pc; bx r0`: transfer control to guest
  * code at an address that is only known at run time (it was read from the
  * callback table), with the argument registers the original leaves behind. */
-static u32 call_bg_scroll_handler(
+static void call_bg_scroll_handler(
     u32 handler, u32 tableBase) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = tableBase;
     GUEST_CALL_ADDR(handler);
-    return R0;
 }
 
 /* Typed body: load the slot-0 handler from eBGScrollCallbacks and invoke it. */
@@ -4751,10 +4714,10 @@ Next BGScrollCB_BG3FastLeftScroll(void) {
 
 /* ── BGScrollCB_BG1AccelToVeryFastDownScroll ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_alliance_permission_flags(u32 unused_arg);
+u32 read_alliance_permission_flags(void);
 /* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A(void) {
-    return read_alliance_permission_flags(A_eToolkit);
+    return read_alliance_permission_flags();
 }
 
 /* BG1 accelerating scroll: while battle state bit 0x10 is set, the per-frame scroll
@@ -5491,11 +5454,6 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 sound_id, u32
 #define CMP_HIGH_NEGATIVE     0x80000001u
 #define CMP_ABOVE_ONE         2u
 
-typedef struct {
-    u32 a;
-    u32 b;
-} cmp_operands;
-
 static void play_frame_sound(u32 *param_next_addr, u32 sound_param) {
     s32 sound_id = *param_next_addr;
 
@@ -5822,18 +5780,11 @@ Next Initialize_eStruct200a6a0(void) {
 
 /* ── run_eStruct200a6a0_Callback_8002484 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_ZeroFillByWord_result_run_eStruct200a6a0_Callback_8002484;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_run_eStruct200a6a0_Callback_8002484
-call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484(u32 r0, u32 r1) {
+static inline void call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_run_eStruct200a6a0_Callback_8002484){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 /* run_eStruct200a6a0_Callback_8002484: if the eStruct200a6a0 slot is active and
@@ -5922,10 +5873,9 @@ static void call_armed_callback(u32 callback, u32 record) {
 /* Run the registered event callback, if one is armed.
  * eStruct200a6a0 holds an "armed" byte at +0 and the callback's address at +4. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_armed_event_callback(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void run_armed_event_callback(u32 entry_r6, u32 entry_r7) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
-    R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
     u32 record = A_eStruct200a6a0;
@@ -5940,7 +5890,7 @@ void run_armed_event_callback(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
 }
 
 Next event_runArmedCallback_80024AE(void) {
-    run_armed_event_callback(R4, R6, R7);
+    run_armed_event_callback(R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6141,17 +6091,12 @@ Next copyPalletesToIWRAM_8002650(void) {
 
 /* ── copy_8002668 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-    bool c;
-} call_CopyByEightWords_result_copy_8002668;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_copy_8002668 call_CopyByEightWords_copy_8002668(u32 r0, u32 r1, u32 r2) {
+static inline void call_CopyByEightWords_copy_8002668(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_copy_8002668){R1, R2, R3, CARRY_FLAG()};
 }
 
 /* Copy the chatbox tile-row source into its scratch buffer (32 words). */

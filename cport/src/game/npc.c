@@ -119,14 +119,14 @@ static inline void call_npc_beginChatboxState_809F5FC(u32 r5) {
 }
 
 typedef struct {
-    u32 r2, r5, r10, r11;
+    u32 r5, r10, r11;
 } call_npc_runPrimaryScript_809ebdc_result;
 /* register form: generated wrapper: npc_runPrimaryScript_809ebdc has no typed C interface yet */
 static inline call_npc_runPrimaryScript_809ebdc_result call_npc_runPrimaryScript_809ebdc(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
     GUEST_CALL(npc_runPrimaryScript_809ebdc);
-    return (call_npc_runPrimaryScript_809ebdc_result){R2, R5, R10, R11};
+    return (call_npc_runPrimaryScript_809ebdc_result){R5, R10, R11};
 }
 
 typedef struct {
@@ -396,16 +396,11 @@ Next npc_waitTimer_809e6c8(void) {
 
 /* ── npc_doNonCutsceneMovement_809E6DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r10, r11;
-} call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_doNonCutsceneMovement_809E6DC;
 /* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_doNonCutsceneMovement_809E6DC
-call_npc_runSecondaryScriptMaybe_809ebf8_npc_doNonCutsceneMovement_809E6DC(u32 r2, u32 r5) {
+static inline void call_npc_runSecondaryScriptMaybe_809ebf8_npc_doNonCutsceneMovement_809E6DC(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    return (call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_doNonCutsceneMovement_809E6DC){R5, R10, R11};
 }
 
 /* The r2 and r5 a movement step leaves behind; the secondary script takes them. */
@@ -541,15 +536,10 @@ call_checkZCoordModifiers_8031612_npc_nonCutsceneMovementUpdate_809E7D8(u32 r0) 
         R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r5;
-} call_npc_rebuildInteractionArea_809F5B0_result_npc_nonCutsceneMovementUpdate_809E7D8;
 /* register form: generated wrapper: npc_rebuildInteractionArea_809F5B0 has no typed C interface yet */
-static inline call_npc_rebuildInteractionArea_809F5B0_result_npc_nonCutsceneMovementUpdate_809E7D8
-call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8(u32 r5) {
+static inline void call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8(u32 r5) {
     R5 = r5;
     GUEST_CALL(npc_rebuildInteractionArea_809F5B0);
-    return (call_npc_rebuildInteractionArea_809F5B0_result_npc_nonCutsceneMovementUpdate_809E7D8){R2, R5};
 }
 
 /* The assembly builds this mask as OW_NPC_UNK_FLAGS_60_0x20 << 4. NPCs with it set keep their Z. */
@@ -1034,16 +1024,12 @@ Next npc_waitAnimFrame_809ea3c(void) {
 
 /* ── npc_runNativeCallback_809ea74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r10, r11;
-} call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74;
 /* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74
-call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(u32 r2, OverworldNPCObject *r5) {
+static inline void call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(u32 r2,
+                                                                                          OverworldNPCObject *r5) {
     R2 = r2;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    return (call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74){R5, R10, R11};
 }
 
 /* Run an overworld NPC's native (C/ASM) callback, then its secondary script.
@@ -1195,27 +1181,17 @@ Next npc_waitMysteryDataTaken_809eaa0(void) {
 /* the handlers of off_809EAFC (typed functions, called directly) */
 void npc_inChatbox_run_current_action(OverworldNPCObject *npc);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5;
-    bool c, v;
-} call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result call_sprite_update(OverworldNPCObject *r5) {
+static inline void call_sprite_update(OverworldNPCObject *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_update);
-    return (call_sprite_update_result){R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2, r3, r5, r10, r11;
-} call_npc_createInteractionAreas_809F526_result;
 /* register form: generated wrapper: npc_createInteractionAreas_809F526 has no typed C interface yet */
-static inline call_npc_createInteractionAreas_809F526_result call_npc_createInteractionAreas_809F526(
-    u32 r3, OverworldNPCObject *r5) {
+static inline void call_npc_createInteractionAreas_809F526(u32 r3, OverworldNPCObject *r5) {
     R3 = r3;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_createInteractionAreas_809F526);
-    return (call_npc_createInteractionAreas_809F526_result){R2, R3, R5, R10, R11};
 }
 
 typedef struct {
