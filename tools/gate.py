@@ -34,6 +34,8 @@ Checks, each only when the commit touches what it checks:
   layout   tools/layout.py: cport/src/game is laid out (each function converted on its own in the
            file of its bn6f source, parts self-contained: laying out the tree gives back the same
            tree), and every symbols/db `readable_c:` names the file that holds its function
+  dispatch tools/dispatch_check.py: a switch that replaced a jump table has a case for every entry of the table in
+           the ROM, and each case calls the function at that address (the function tests see only the cases a call selects)
   wf       the tools/wf tests, when tools/wf changes
   snapshots tools/snapshot_names.py --check, when symbols/db or bn6f changes (a rename): a renamed
            function's captured calls are linked under its new name, or the captured-call difftest
@@ -256,6 +258,20 @@ def check_format(hook: bool, changed: list[str]) -> Result:
                             + (" and stage the result" if hook else ""))
     else:
         res.notes.append(f"{len(texts)} files formatted")
+    return res
+
+
+# ── dispatch ──
+
+DISPATCH = "tools/dispatch_check.py"
+
+
+def check_dispatch(hook: bool) -> Result:
+    import dispatch_check
+    res = Result("dispatch")
+    paths = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
+    good, res.failures = dispatch_check.tree_check([git("show", f":{p}") for p in paths] if hook else None)
+    res.notes.append(f"{good} cases call the function of their table entry")
     return res
 
 
@@ -512,6 +528,8 @@ def main() -> int:
         jobs.append(("lint", lambda: check_lint(hook, changed)))
     if touches(GAME, FORMAT_TOOL):
         jobs.append(("format", lambda: check_format(hook, changed)))
+    if touches(GAME, "bn6f", DISPATCH):
+        jobs.append(("dispatch", lambda: check_dispatch(hook)))
     if touches(GAME, LEFTOVERS, "tools/abi/lint.py"):
         jobs.append(("leftovers", lambda: check_leftovers(hook, changed)))
     if touches(GAME, PRESERVES, PRESERVES_TESTS, STALE, STALE_TESTS, ASM_SIM, LEFTOVERS, "tools/abi/lint.py"):

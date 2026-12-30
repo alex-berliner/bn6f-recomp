@@ -2068,7 +2068,7 @@ call_submenu_readResultFlagByte_803C3E0_init_textScene(void) {
 
 /* init_textScene: 080395E4-08039630 THUMB, bn6f asm03_1_1.s:1463. Brings up the text scene: runs the
  * setup calls, then writes a two-byte mode record to the pointer left in r5 by the music call. */
-static u32 init_text_scene(void) {
+u32 init_text_scene(void) {
     call_save_validateInfoBlockFromSram_803FA42();
     call_chatbox_8040818_init_textScene();
 
@@ -2165,7 +2165,7 @@ enum {
 /* Reset the video systems: clear VRAM and the GFX buffer, copy the default
  * memory tables, set up the chatbox and start screen, then blank the display
  * through the LCD control value. Does nothing while a screen fade is running. */
-static void reset_video_systems(void) {
+void reset_video_systems(void) {
     if (call_IsScreenFadeActive_init_videoSystemsReset()) { /* a fade is still running: skip the reset */
         return;
     }
@@ -2211,12 +2211,11 @@ enum {
 /* Run the current battle mode's handler, then the per-frame entity and
  * E-structure sprite updates. The handlers each view the same state record
  * through their own layout. */
-static void run_battle_mode_and_updates(Rec_run_battle_mode_and_updates_battle_state *battle_state,
-                                        Rec_reset_gfx_and_branch_state_state *reset_state,
-                                        NetworkScriptState *script_state,
-                                        Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr *submenu_state,
-                                        Rec_run_object_state_handler_object_5 *object_state, u32 menu_step_value,
-                                        u32 script_context, u32 state_address) {
+void run_battle_mode_and_updates(Rec_run_battle_mode_and_updates_battle_state *battle_state,
+                                 Rec_reset_gfx_and_branch_state_state *reset_state, NetworkScriptState *script_state,
+                                 Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr *submenu_state,
+                                 Rec_run_object_state_handler_object_5 *object_state, u32 menu_step_value,
+                                 u32 script_context, u32 state_address) {
     switch (battle_state->unk_01) {
     case MODE_RESET_GFX:
         reset_gfx_and_branch_state(reset_state, script_context);
@@ -3260,7 +3259,7 @@ static void call_state_handler_sub_80399CE(u32 handler, u32 state_index) {
     R7 = saved_r7;
 }
 
-static void step_object_state(Rec_step_object_state_object *object) {
+void step_object_state(Rec_step_object_state_object *object) {
     u32 state_index = object->unk_01;
     u32 handler = off_80399E8[state_index / sizeof(*off_80399E8)];
 
@@ -7644,7 +7643,7 @@ TimerTransitionStep step_timer_transition(Rec_draw_split_strip_scroll_obj *objec
     object->unk_1A = timer;
 
     if (timer <= 0) {
-        load_gfx_anim((Rec_load_gfx_anim_script *)byte_80392D8);
+        load_gfx_anim(byte_80392D8);
         play_sound_effect(TRANSITION_SOUND, sound_param);
         object->unk_02 = STATE_TIMER_EXPIRED;
     }
@@ -8459,7 +8458,7 @@ static void call_guest_handler(
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_scene_handler(Rec_dispatch_scene_handler_state *state) {
+void dispatch_scene_handler(Rec_dispatch_scene_handler_state *state) {
     u8 selector = state->unk_01;
     u32 handler = off_803A6A4[selector / sizeof(*off_803A6A4)];
     call_guest_handler(handler, selector);
@@ -11212,7 +11211,8 @@ enum {
 
 /* Battle phase dispatcher: runs the handler selected by byte 1 of the battle object.
  * chatbox_arg is handed through unchanged to the chatbox flag handler. */
-static void run_battle_phase_handler(Rec_run_battle_phase_handler_battle_obj *battle_obj, u32 chatbox_arg) {
+void run_battle_phase_handler_battle_dispatchSubstate_803B160(Rec_run_battle_phase_handler_battle_obj *battle_obj,
+                                                              u32 chatbox_arg) {
     switch (battle_obj->unk_01) {
     case PHASE_LOAD_AND_FADE_IN:
         battle_phaseLoadAndFadeIn();
@@ -11237,7 +11237,7 @@ Next battle_dispatchSubstate_803B160(void) {
     u32 return_addr = LR;
     u32 entry_r4 = R4;
     u32 entry_r5 = R5;
-    run_battle_phase_handler(G(Rec_run_battle_phase_handler_battle_obj, R5), R2);
+    run_battle_phase_handler_battle_dispatchSubstate_803B160(G(Rec_run_battle_phase_handler_battle_obj, R5), R2);
     LR = return_addr;
     R4 = entry_r4;
     R5 = entry_r5;
@@ -16258,27 +16258,40 @@ Next t1_setMainState1cWithArg(void) {
 }
 
 /* ── cb_803CBA6 ── */
-/* The screen handlers take their shared state in r5. */
-/* register form: indirect guest call with a nonstandard r5 argument. */
-static void call_screen_handler(u32 handler, u32 stateOffset, u32 screen) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
 
-    R0 = handler;
-    R1 = stateOffset;
-    R5 = screen;
-    GUEST_CALL_ADDR(handler);
+/* the handlers of off_803CBC0 (typed functions, called directly) */
+void init_scene(u8 *scene_state);
+void wait_fade_then_show_comm_error(u32 screen_address, u8 *screen_state);
+void advance_chatbox_fade(u8 *state);
+void screen_fade_blank_and_dispatch(Rec_screen_fade_blank_and_dispatch_state *state);
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-}
+/* Selectors of off_803CBC0 (a byte offset; the ROM words, in order: 0x0803cbd1, 0x0803cc15, 0x0803cc29, 0x0803cc41). */
+enum {
+    RUN_SCREEN_RESET_GRAPHICS_AND_START_FADE_STATE_803CBD0 = 0,
+    RUN_SCREEN_WAIT_FADE_THEN_SHOW_COMM_ERROR_803CC14 = 4,
+    RUN_SCREEN_START_FADE_ON_FLAG_803CC28 = 8,
+    RUN_T1_SCREEN_FADE_BLANK_AND_DISPATCH = 12,
+};
 
 static void update_comm_error_screen(void) {
     /* The screen state is a byte offset into the handler table. */
     u8 stateOffset = byte_2008978;
-    u32 handler = off_803CBC0[stateOffset / sizeof(*off_803CBC0)];
-    call_screen_handler(handler, stateOffset, A_byte_2008978);
+    switch (stateOffset) {
+    case RUN_SCREEN_RESET_GRAPHICS_AND_START_FADE_STATE_803CBD0:
+        init_scene(&byte_2008978);
+        break;
+    case RUN_SCREEN_WAIT_FADE_THEN_SHOW_COMM_ERROR_803CC14:
+        wait_fade_then_show_comm_error(A_byte_2008978, &byte_2008978);
+        break;
+    case RUN_SCREEN_START_FADE_ON_FLAG_803CC28:
+        advance_chatbox_fade(&byte_2008978);
+        break;
+    case RUN_T1_SCREEN_FADE_BLANK_AND_DISPATCH:
+        screen_fade_blank_and_dispatch((Rec_screen_fade_blank_and_dispatch_state *)&byte_2008978);
+        break;
+    default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf003b5f0) */
+        break;
+    }
 }
 
 Next cb_803CBA6(void) {
@@ -16356,7 +16369,7 @@ enum {
 };
 
 /* Set up the display, load the graphics, and start the music and screen fade. */
-static void init_scene(u8 *scene_state) {
+void init_scene(u8 *scene_state) {
     call_chatbox_8040818_sub_803CBD0();
     call_toolkit_applyOverlayPalette_80015FC_sub_803CBD0(SCENE_OVERLAY_PALETTE);
     call_SetRenderInfoLCDControl_sub_803CBD0(SCENE_LCD_CONTROL);
@@ -16403,7 +16416,7 @@ enum {
 };
 
 /* Once the screen fade has finished, show the communication error and advance the screen state. */
-static void wait_fade_then_show_comm_error(u32 screen_address, u8 *screen_state) {
+void wait_fade_then_show_comm_error(u32 screen_address, u8 *screen_state) {
     if (call_IsScreenFadeActive_screen_waitFadeThenShowCommError_803CC14()) {
         return;
     }
@@ -16438,7 +16451,7 @@ enum {
 };
 
 /* Start the screen fade and advance the state when the chatbox flag is set. */
-static void advance_chatbox_fade(u8 *state) {
+void advance_chatbox_fade(u8 *state) {
     if (!call_chatbox_mask_eFlags2009F38_sub_803CC28(CHATBOX_FLAG_START_FADE)) {
         /* the state address is only handed through to the fade's result, which is not used */
         set_screen_fade(CHATBOX_SCREEN_FADE, CHATBOX_FADE_TIMER, 0);
@@ -16494,7 +16507,7 @@ static void call_screen_fade_handler(
 }
 
 /* Blank the display and dispatch the next handler once the fade check passes. */
-static void screen_fade_blank_and_dispatch(Rec_screen_fade_blank_and_dispatch_state *state) {
+void screen_fade_blank_and_dispatch(Rec_screen_fade_blank_and_dispatch_state *state) {
     if (call_IsScreenFadeActive_t1_screenFadeBlankAndDispatch().z) {
         return;
     }
@@ -16615,29 +16628,37 @@ Next battle_resetStateAndSetMainJump_803CCC0(void) {
 }
 
 /* ── cb_803CCD6 ── */
-/* register form: The indirect handler takes the battle scene context in r5.
- * Preserve the caller's r4-r7 across the dispatch. */
-static void call_battle_scene_handler(u32 handler, u32 context, u8 state) {
-    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
 
-    R0 = handler;
-    R1 = state;
-    R5 = context;
-    GUEST_CALL_ADDR(handler);
+/* the handlers of off_803CCF0 (typed functions, called directly) */
+void init_battle_scene_start_initBattleScene(u8 *scene);
+void try_show_comm_error_and_set_state(u8 *state);
+void noop_803CD54(void);
 
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
-}
+/* Selectors of off_803CCF0 (a byte offset; the ROM words, in order: 0x0803ccfd, 0x0803cd41, 0x0803cd55). */
+enum {
+    RUN_START_INIT_BATTLE_SCENE = 0,
+    RUN_TRY_SHOW_COMM_ERROR_AND_SET_STATE = 4,
+    RUN_CB803CCD6_EMPTY_HANDLER_803CD54 = 8,
+};
 
 static void update_battle_scene(void) {
     u8 *context = byte_2009790;
     u8 state = *context;
 
     /* The scene state is a byte offset into the handler table. */
-    u32 handler = off_803CCF0[state / sizeof(*off_803CCF0)];
-    call_battle_scene_handler(handler, (u32)(uintptr_t)context, state);
+    switch (state) {
+    case RUN_START_INIT_BATTLE_SCENE:
+        init_battle_scene_start_initBattleScene(context);
+        break;
+    case RUN_TRY_SHOW_COMM_ERROR_AND_SET_STATE:
+        try_show_comm_error_and_set_state(context);
+        break;
+    case RUN_CB803CCD6_EMPTY_HANDLER_803CD54:
+        noop_803CD54();
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf003b5f0) */
+        break;
+    }
 }
 
 Next cb_803CCD6(void) {
@@ -17759,7 +17780,7 @@ BugfragGrant grant_bugfrags(u32 amount, u32 previous_state_address, u32 previous
     encryption_bugfrags();
 
     grant.outcome = status;
-    grant.game_state_address = (u32)(uintptr_t)game_state;
+    grant.game_state_address = (uintptr_t)game_state;
     grant.grant_status = status;
     return grant;
 }

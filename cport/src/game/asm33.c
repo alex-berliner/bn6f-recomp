@@ -2836,27 +2836,45 @@ Next pet_menu_drawStatusIcons_8123E58(void) {
 }
 
 /* ── DispatchSubChipMenu8123F5C ── */
-/* Call a sub-chip menu handler at a code address. The handler takes its state
- * pointer in r5, which a C parameter cannot express, so r5 is set directly. */
-/* register form: the handler reads its state pointer from r5, not from a C argument */
-static void call_subchip_handler_DispatchSubChipMenu8123F5C(u32 handler_addr, u32 state) {
-    R5 = state;
-    GUEST_CALL_ADDR(handler_addr);
-}
+/* the handlers of jt_8123F70 (typed functions, called directly) */
+void submenu_subchip_init(SubMenu *state);
+void submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(SubMenu *state_a5);
+void submenu_subchip_frame(SubMenu *state);
+/* Selectors of jt_8123F70 (a byte offset; the ROM words, in order: 0x08123f7d, 0x0812407d, 0x08124351). */
+enum {
+    RUN_SUBMENU_SUBCHIP_INIT_8123F7C = 0,
+    RUN_SUBMENU_SUBCHIP_DISPATCH_812407C = 4,
+    RUN_SUBMENU_SUBCHIP_8124350 = 8,
+};
 
 /* Run the handler for the menu's current sub-state. The sub-state is a raw byte
  * at offset 1 of the state struct, used directly as a byte offset into the
  * jump table (not scaled). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void dispatch_subchip_menu(SubMenu *state) {
     u32 table_offset = state->JumpOffset01;
-    u32 handler_addr = jt_8123F70[table_offset / sizeof(*jt_8123F70)];
-    call_subchip_handler_DispatchSubChipMenu8123F5C(handler_addr, (uintptr_t)state);
+    switch (table_offset) {
+    case RUN_SUBMENU_SUBCHIP_INIT_8123F7C:
+        submenu_subchip_init(state);
+        break;
+    case RUN_SUBMENU_SUBCHIP_DISPATCH_812407C:
+        submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(state);
+        break;
+    case RUN_SUBMENU_SUBCHIP_8124350:
+        submenu_subchip_frame(state);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf6ddb5f0) */
+        break;
+    }
 }
 
 /* DispatchSubChipMenu8123F5C(r5 = state) -> void */
 Next DispatchSubChipMenu8123F5C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     dispatch_subchip_menu(G(SubMenu, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

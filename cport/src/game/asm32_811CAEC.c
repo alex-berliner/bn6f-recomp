@@ -1382,7 +1382,7 @@ FlagOperands_object_advanceOnTimerExpired step_expiry_timer(S2008450 *object, u3
     }
 
     u32 spriteOffset = set_color_shader(COLOR_SHADER_EXPIRED, (ObjectHeader *)object);
-    *spriteBlock = (u32)(uintptr_t)object + spriteOffset;
+    *spriteBlock = (uintptr_t)object + spriteOffset;
     object->ChipIndex = EXPIRED_CHIP_INDEX;
     *stateValue = EXPIRED_FLAGS;
     object->Flags = *stateValue;
@@ -1684,7 +1684,7 @@ SpriteCountdownResult tick_sprite_countdown(u32 fallbackSprite, S2008450 *sprite
         return result;
     }
 
-    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_ID, fallbackSprite, (u32)(uintptr_t)sprite,
+    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_ID, fallbackSprite, (uintptr_t)sprite,
                                           GUI_SPRITE_BYTE3_object_delayThenInitGuiSprite_811D0EC);
     call_sprite_setAnimation_sub_811D0EC(0, (ObjectHeader *)sprite);
     load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)sprite);
@@ -1694,7 +1694,7 @@ SpriteCountdownResult tick_sprite_countdown(u32 fallbackSprite, S2008450 *sprite
                               .priorityMask;
     result.subRecordAddress =
         set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)sprite, GUI_SPRITE_SUB_RECORD_A) +
-        (u32)(uintptr_t)sprite;
+        (uintptr_t)sprite;
 
     sprite->Animation = COUNTDOWN_RELOAD_FRAMES;
     sprite->CurAction = COUNTDOWN_END_STATE;
@@ -5239,7 +5239,7 @@ HomeSpriteRefresh refresh_home_sprite(ObjectHeader *object, AIData *ai) {
     set_sprite_coordinates(SPRITE_HOME_X, SPRITE_HOME_Y, (BattleObject *)unit);
     SpriteUpdateResult update = sprite_update_frame(unit);
 
-    return (HomeSpriteRefresh){(u32)(uintptr_t)unit, update.palette_record, update.last_sub_frame};
+    return (HomeSpriteRefresh){(uintptr_t)unit, update.palette_record, update.last_sub_frame};
 }
 
 /* Refresh the object's sprite at the home position; returns the object the sprite calls used. */
@@ -5658,30 +5658,55 @@ Next battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(void) {
 }
 
 /* ── battleObject_dispatchCurStateAction_811E360 ── */
-/* Call the guest handler at `target` (a Thumb address from the table, bit 0 set).
- * The original passes the target in r0 and branches with lr set to the return point.
- * The handler reads the battle object from r5, which this call leaves untouched. */
-static void call_state_handler(u32 target,
-                               u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = target;
-    R1 = state;
-    R6 = A_eScenarioEffectState2000780; /* the handlers find their state through r6 */
-    GUEST_CALL_ADDR(target);
-}
+
+/* the handlers of off_811E374 (typed functions, called directly) */
+SpriteUpdateResult init_cutscene_sprite(u32 fallback_sprite, BattleObject *object,
+                                        Rec_set_object_coords_from_cutscene_owner *owner, u8 sprite_byte3);
+SpriteUpdateResult set_object_coords_from_cutscene(ObjectHeader *object,
+                                                   Rec_set_object_coords_from_cutscene_owner *owner);
+void clear_scenario_effect_scale(ObjectHeader *sprite);
+
+/* Selectors of off_811E374 (a byte offset; the ROM words, in order: 0x0811e385, 0x0811e3cd, 0x0811e40d). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_CUTSCENE_SPRITE_811E384 = 0,
+    RUN_BATTLE_OBJECT_SET_COORDS_FROM_CUTSCENE_SCRIPT_811E3CC = 4,
+    RUN_SPRITE_CLEAR_SCENARIO_EFFECT_SCALE = 8,
+};
 
 /* Look up the handler for the object's current state and run it.
  * The state is a byte at offset 8. It is used directly as a byte offset into a
  * table of 32-bit handler addresses, so each entry is 4 bytes apart. */
-static void dispatch_cur_state_action(Rec_dispatch_cur_state_action_battleObject *battleObject) {
+static void dispatch_cur_state_action(Rec_dispatch_cur_state_action_battleObject *battleObject, u32 *last_param,
+                                      u32 *last_address) {
     u8 state = battleObject->unk_08;
-    u32 handler = off_811E374[state / sizeof(*off_811E374)];
-    call_state_handler(handler, state);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_CUTSCENE_SPRITE_811E384: {
+        SpriteUpdateResult placed = init_cutscene_sprite(
+            state, (BattleObject *)battleObject,
+            (Rec_set_object_coords_from_cutscene_owner *)eScenarioEffectState2000780, A_eScenarioEffectState2000780);
+        *last_param = placed.palette_record;
+        *last_address = placed.last_sub_frame;
+        break;
+    }
+    case RUN_BATTLE_OBJECT_SET_COORDS_FROM_CUTSCENE_SCRIPT_811E3CC: {
+        SpriteUpdateResult update = set_object_coords_from_cutscene(
+            (ObjectHeader *)battleObject, (Rec_set_object_coords_from_cutscene_owner *)eScenarioEffectState2000780);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_SPRITE_CLEAR_SCENARIO_EFFECT_SCALE:
+        clear_scenario_effect_scale((ObjectHeader *)battleObject);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x02000780) */
+        break;
+    }
 }
 
 /* battleObject_dispatchCurStateAction_811E360: takes the battle object in r5.
  * Outputs (r2 r3 r5 r10 r11) are whatever the handler leaves behind. */
 Next battleObject_dispatchCurStateAction_811E360(void) {
-    dispatch_cur_state_action(G(Rec_dispatch_cur_state_action_battleObject, R5));
+    dispatch_cur_state_action(G(Rec_dispatch_cur_state_action_battleObject, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -6826,25 +6851,44 @@ Next sprite_buildGaugeTiles(void) {
  * The handler gets r0 = its table entry, r1 = the index, r6 = eStruct2001010,
  * and r5 = the object. Whatever the handler leaves in r5/r2/r3/r10/r11 stays there. */
 
-/* Calls the guest routine at `handler`, with r0 = handler, r1 = index, r6 = struct base. */
-static void call_sprite_handler(
-    u32 handler, u32 index,
-    u32 struct_base) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = index;
-    R6 = struct_base;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_811E7E8 (typed functions, called directly) */
+SpriteUpdateResult init_type23_centered_sprite(BattleObject *object, u32 fallback_sprite);
+SpriteUpdateResult update_sprite_at_center(BattleObject *object);
+void clear_sprite_scale_mode(ObjectHeader *sprite);
 
-static void dispatch_sprite_update(S2008450 *object) {
+/* Selectors of off_811E7E8 (a byte offset; the ROM words, in order: 0x0811e7f9, 0x0811e841, 0x0811e851). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_TYPE23_CENTERED_SPRITE_811E7F8 = 0,
+    RUN_SPRITE_UPDATE_AT_CENTER = 4,
+    RUN_SPRITE_CLEAR_SCALE_MODE_STEP_811E850 = 8,
+};
+
+static void dispatch_sprite_update(S2008450 *object, u32 *last_param, u32 *last_address) {
     /* The byte at +8 selects one of three handlers in the table. */
     u32 index = object->CurState;
-    u32 handler = off_811E7E8[index / sizeof(*off_811E7E8)];
-    call_sprite_handler(handler, index, A_eStruct2001010);
+    switch (index) {
+    case RUN_BATTLE_OBJECT_INIT_TYPE23_CENTERED_SPRITE_811E7F8: {
+        SpriteUpdateResult update = init_type23_centered_sprite((BattleObject *)object, index);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_SPRITE_UPDATE_AT_CENTER: {
+        SpriteUpdateResult update = update_sprite_at_center((BattleObject *)object);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_SPRITE_CLEAR_SCALE_MODE_STEP_811E850:
+        clear_sprite_scale_mode((ObjectHeader *)object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x02001010) */
+        break;
+    }
 }
 
 Next sprite_dispatchUpdate(void) {
-    dispatch_sprite_update(G(S2008450, R5));
+    dispatch_sprite_update(G(S2008450, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -7205,30 +7249,46 @@ Next sound_applyBiasWithSpriteFade(void) {
 /* ── object_initKind23Variant ── */
 /* object_initKind23Variant: 0811E914-0811E938 THUMB, bn6f asm32.s:35672 */
 
-/* One-call helper: calls a variant handler through its code address.
- * Passes r0 = handler, r1 = variant index, r6 = eStruct2001010. */
-void call_variant_handler(u32 handler, u32 variant,
-                          u32 struct_ptr) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = variant;
-    R6 = struct_ptr;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_811E928 (typed functions, called directly) */
+void init_kind23_entity(u32 entity, u32 a2);
+SpriteUpdateResult place_countdown_marker(BattleObject *marker);
+void sprite_forward_clear_scale(ObjectHeader *r5_arg);
+
+/* Selectors of off_811E928 (a byte offset; the ROM words, in order: 0x0811e939, 0x0811e981, 0x0811e999). */
+enum {
+    RUN_OBJECT_INIT_KIND23_ENTITY = 0,
+    RUN_GROUNDMAN_MINIGAME_PLACE_COUNTDOWN_MARKER_811E980 = 4,
+    RUN_SPRITE_INIT_KIND23_CLEAR_SCALE_811E998 = 8,
+};
 
 /* Pick the handler for the object's variant byte and run it.
  * The table is indexed by the raw byte, not scaled by the entry size. */
-static void init_kind23_variant(BattleObject *object) {
+static void init_kind23_variant(BattleObject *object, u32 *last_param, u32 *last_address) {
     u32 variant = object->CurState;
     /* Variant handler table in ROM, indexed by the raw variant byte */
-    u32 handler = off_811E928[variant / sizeof(*off_811E928)];
-    call_variant_handler(handler, variant, A_eStruct2001010);
+    switch (variant) {
+    case RUN_OBJECT_INIT_KIND23_ENTITY:
+        init_kind23_entity((uintptr_t)object, variant);
+        break;
+    case RUN_GROUNDMAN_MINIGAME_PLACE_COUNTDOWN_MARKER_811E980: {
+        SpriteUpdateResult update = place_countdown_marker(object);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_SPRITE_INIT_KIND23_CLEAR_SCALE_811E998:
+        sprite_forward_clear_scale((ObjectHeader *)object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x02001010) */
+        break;
+    }
 }
 
 /* Thin adapter. The handler call overwrites LR, so save the caller's return
  * address first and restore it before returning (the original's pop {pc}). */
 Next object_initKind23Variant(void) {
     u32 return_addr = LR;
-    init_kind23_variant(G(BattleObject, R5));
+    init_kind23_variant(G(BattleObject, R5), &R2, &R3);
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -7410,24 +7470,42 @@ Next sprite_initKind23ClearScale_811E998(void) {
 }
 
 /* ── object_dispatchKind23Sprite67_811E9A0 ── */
-/* Call a handler whose code address was read from the dispatch table.
- * The original's bx r0 passes the handler address in r0 and the table index
- * in r1, with r6 = eStruct2001010. Register form: the target is a run-time
- * table entry, so the call goes through GUEST_CALL_ADDR with the guest
- * registers set here. */
-static void call_handler_at(u32 handler, u32 index) {
-    R0 = handler;
-    R1 = index;
-    R6 = A_eStruct2001010;
-    GUEST_CALL_ADDR(handler);
-}
+
+/* the handlers of off_811E9B4 (typed functions, called directly) */
+SpriteUpdateResult init_type23_object(ObjectHeader *object, u32 object_address, u32 fallback_sprite);
+SpriteUpdateResult update_digit_mask_at_fixed_pos(u32 initial_flag_value, ObjectHeader *object);
+void clear_sprite_scale_step(ObjectHeader *sprite_r5);
+
+/* Selectors of off_811E9B4 (a byte offset; the ROM words, in order: 0x0811e9c5, 0x0811ea0d, 0x0811ea21). */
+enum {
+    RUN_OBJECT_INIT_TYPE23 = 0,
+    RUN_SPRITE_UPDATE_DIGIT_MASK_AT_FIXED_POS_811EA0C = 4,
+    RUN_OBJECT_CLEAR_SPRITE_SCALE_STEP_811EA20 = 8,
+};
 
 /* The byte at +8 of the object selects an entry of the handler table.
  * The index is a raw byte offset (ldr r0, [r0, r1]), not a word index. */
-static void dispatch_object_kind23(Rec_dispatch_object_kind23_object *object) {
+static void dispatch_object_kind23(Rec_dispatch_object_kind23_object *object, u32 *last_param, u32 *last_address) {
     u32 index = object->unk_08;
-    u32 handler = off_811E9B4[index / sizeof(*off_811E9B4)];
-    call_handler_at(handler, index);
+    switch (index) {
+    case RUN_OBJECT_INIT_TYPE23: {
+        SpriteUpdateResult update = init_type23_object((ObjectHeader *)object, (uintptr_t)object, index);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_SPRITE_UPDATE_DIGIT_MASK_AT_FIXED_POS_811EA0C: {
+        SpriteUpdateResult update = update_digit_mask_at_fixed_pos(*last_address, (ObjectHeader *)object);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_OBJECT_CLEAR_SPRITE_SCALE_STEP_811EA20:
+        clear_sprite_scale_step((ObjectHeader *)object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x02001010) */
+        break;
+    }
 }
 
 /* object_dispatchKind23Sprite67_811E9A0 (0811E9A0): r5 = object.
@@ -7436,7 +7514,7 @@ static void dispatch_object_kind23(Rec_dispatch_object_kind23_object *object) {
  * before the handler runs and restored for the return. */
 Next object_dispatchKind23Sprite67_811E9A0(void) {
     u32 return_address = LR;
-    dispatch_object_kind23(G(Rec_dispatch_object_kind23_object, R5));
+    dispatch_object_kind23(G(Rec_dispatch_object_kind23_object, R5), &R2, &R3);
     LR = return_address;
     RETURN_TO_CALLER();
 }

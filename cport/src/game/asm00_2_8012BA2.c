@@ -18053,7 +18053,7 @@ SlotReleaseResult reset_defeated_object_with_checked_battle_flag(BattleObject *o
     *checked_battle_flag = 0;
     clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(object);
     battle_resetCollisionState(object);
-    SlotReleaseResult release = release_slot_by_value((u32)(uintptr_t)object);
+    SlotReleaseResult release = release_slot_by_value((uintptr_t)object);
 
     /* No chips held, no chip selected, no related object. */
     object->ChipsHeld = 0;
@@ -18067,7 +18067,7 @@ SlotReleaseResult reset_defeated_object_with_checked_battle_flag(BattleObject *o
         remove_actor_from_battle(object);
     }
 
-    dispatch_destroy_events_with_checked_battle_flag((u32)(uintptr_t)object, checked_battle_flag);
+    dispatch_destroy_events_with_checked_battle_flag((uintptr_t)object, checked_battle_flag);
 
     object->HP = 0;
     object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;

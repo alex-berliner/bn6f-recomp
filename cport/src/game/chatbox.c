@@ -10545,17 +10545,17 @@ ChatboxPushResult_chatbox_80430A0 push_text_script(Rec_chatbox_push_text_script_
 
     /* Advance the slot counter, then record the cursors. */
     chatbox->TextScriptTimer++;
-    chatbox->TextScriptCursorPtr = (u32)(uintptr_t)slot;
+    chatbox->TextScriptCursorPtr = (uintptr_t)slot;
     const u8 *returnScript = (const u8 *)scriptPtr + SCRIPT_COMMAND_BYTES;
-    chatbox->ReturnScriptPtr = (u32)(uintptr_t)returnScript;
+    chatbox->ReturnScriptPtr = (uintptr_t)returnScript;
 
     /* Store the return cursor in the per-depth stack. */
     res.depthBytes = (chatbox->TextScriptDepth - 1) * sizeof(u32);
     res.depthSlotOffset = offsetof(ChatboxReturnStack_chatbox_80430A0, ReturnScript) + res.depthBytes;
     ((ChatboxReturnStack_chatbox_80430A0 *)chatbox)->ReturnScript[chatbox->TextScriptDepth - 1] =
-        (u32)(uintptr_t)returnScript;
+        (uintptr_t)returnScript;
 
-    res.dest = (u32)(uintptr_t)slot;
+    res.dest = (uintptr_t)slot;
     return res;
 }
 

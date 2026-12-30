@@ -6,6 +6,13 @@
 #ifndef TYPED_CALLS_H
 #define TYPED_CALLS_H
 
+/* A battle object's AI data with the two blocks that AI code takes pointers to. AIData (bn6f_structs.h) has them as raw bytes. */
+typedef struct {
+    u8 pad_00[0x80];
+    AIState State;           /* 0x80 */
+    AIAttackVars AttackVars; /* 0xA0 */
+} AIDataBlocks;
+
 /* A world position followed, at +0xC, by the position it is compared against */
 typedef struct {
     s32 WorldX;
@@ -3353,8 +3360,8 @@ typedef struct {
 
 /* aiAttack_spawnTempObjectThenCountdown_80ED9CC */
 typedef struct {
-    u32 r1;
-    u32 r4;
+    u32 last_value;
+    u32 kept_first;
     u32 attack_vars;
 } spawn_countdown_result;
 
@@ -3638,9 +3645,9 @@ typedef struct {
 
 /* ai_barrageSpawnStep */
 typedef struct {
-    u32 r1;
-    u32 r4;
-    u32 r6;
+    u32 last_value;
+    u32 kept_first;
+    u32 kept_second;
     u32 attack_vars;
 } BarrageStepResult;
 
@@ -3677,10 +3684,10 @@ typedef struct {
 
 /* ai_chargeShotUpdate */
 typedef struct {
-    u32 r1;
-    u32 r4;
-    u32 r6;
-    u32 r7;
+    u32 last_value;
+    u32 kept_first;
+    u32 kept_second;
+    u32 kept_third;
 } ai_charge_result;
 
 /* ai_chargeThenSpawnLinkedObject_80EE060 */
@@ -3935,8 +3942,8 @@ typedef struct {
 
 /* ai_releaseAttackObject */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 last_value;
+    u32 last_address;
 } ai_release_result;
 
 /* ai_resetAttackTimerAheadPanel */
@@ -4171,8 +4178,8 @@ typedef struct {
 
 /* ai_strikeTwoFrontPanels */
 typedef struct {
-    u32 r0;          /* new StepTimer, or 4 once the countdown has run out */
-    u32 r1;          /* r1 at exit */
+    u32 result;          /* new StepTimer, or 4 once the countdown has run out */
+    u32 last_value;          /* r1 at exit */
     u32 step_timer;  /* StepTimer before this step's decrement (sets the carry flag) */
 } StrikeStepResult_ai_strikeTwoFrontPanels;
 
@@ -4241,7 +4248,7 @@ typedef struct {
 
 /* ai_walkSlashAttackStep */
 typedef struct {
-    u32 r1, r3;
+    u32 last_value, last_address;
 } WalkSlashRegs;
 
 /* background_drawPresetTileBlock_801C9C8 */
@@ -4901,7 +4908,7 @@ typedef struct {
 /* battle_aiBusterShotSequence */
 typedef struct {
     u32 timer_or_next_step;        /* final r0 */
-    u32 r1;        /* final r1 */
+    u32 last_value;        /* final r1 */
     u32 compared;  /* value of the last "subtract 1", for the C and V flags */
 } BusterShotResult;
 
@@ -11171,8 +11178,8 @@ typedef struct {
 
 /* aiAttack_bouncePanelTick_80ECF8E */
 typedef struct {
-    u32 r1;   /* value the original leaves in r1 */
-    u32 r5;   /* attack object */
+    u32 last_value;   /* value the original leaves in r1 */
+    u32 object_address;   /* attack object */
 } AttackStepResult_aiAttack_bouncePanelTick_80ECF8E;
 
 /* aiAttack_chargeAndArmStrike_80FCA4E */
@@ -11184,8 +11191,8 @@ typedef struct {
 
 /* aiAttack_chargeAndFireStep_80EC8A0 */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 last_value;
+    u32 last_address;
 } AIAttackRegs_aiAttack_chargeAndFireStep_80EC8A0;
 
 /* aiAttack_checkTargetPanelFrontOrBack_8113B20 */
@@ -11385,8 +11392,8 @@ typedef struct {
 
 /* ai_attackTickDelayTimer_80EC90E */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 last_value;
+    u32 last_address;
 } AttackTickResult_ai_attackTickDelayTimer_80EC90E;
 
 /* ai_attackTimedStep */
@@ -11431,8 +11438,8 @@ typedef struct {
 
 /* ai_dashAttackStep */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 last_value;
+    u32 last_address;
     u32 object;
 } DashStepRegs;
 
@@ -13563,8 +13570,8 @@ typedef struct {
 
 /* ai_stepTargetPanelRepeatAttack */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 last_value;
+    u32 last_address;
 } TargetPanelRepeatResult;
 
 /* ai_windupTimerTick */
@@ -16204,8 +16211,8 @@ typedef struct {
 
 /* ai_dashAttackInit */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 last_value;
+    u32 last_address;
 } DashAttackInitResult;
 
 /* ai_decideAttackPattern */
@@ -16247,8 +16254,8 @@ typedef struct {
 
 /* ai_pickAttackChip */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 result;
+    u32 last_value;
     u32 r2_mask;   /* all ones: r2 = CHIP_ID_READY_CHK; zero: r2 keeps the callee's value */
     u32 flags_lhs; /* N, Z, C, V are those of CMP(flags_lhs, flags_rhs) */
     u32 flags_rhs;
@@ -16273,8 +16280,8 @@ struct ai_attack_prep_result {
 
 /* ai_stepPanelAttack */
 typedef struct {
-    u32 r1, r5;
-    u32 r4, r6, r7;
+    u32 last_value, object_address;
+    u32 kept_first, kept_second, kept_third;
 } PanelAttackResult;
 
 /* ai_tryUseSelectedChip */
@@ -16395,8 +16402,8 @@ typedef struct {
 
 /* battle_attackChooseAndReservePanel_810D280 */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 last_value;
+    u32 last_address;
 } attack_result;
 
 /* battle_customScreenChipUseAnimStep */
@@ -17379,5 +17386,94 @@ typedef struct {
     u32 lastRow; /* index of the bottom visible row */
     u32 wrap;    /* list mode without the mute bit */
 } SubmenuListRows;
+
+/* aiAttack_highlightFrontPanelsWhileCharging_80F6A5C */
+typedef struct {
+    u32 sound_param; /* left by the highlight, else as passed in */
+    bool carry;
+    bool overflow;
+} ChargeFrontPanelsResult;
+
+/* ai_attackStateVanish */
+typedef struct {
+    bool carry;
+    bool overflow;
+} VanishResult;
+
+/* ai_attackStepWindupFire */
+typedef struct {
+    u32 value;             /* what the step last computed: the timer, or 0 after the attack */
+    u32 selfDamage;        /* left over from the self-damage setup; kept while winding up */
+    u32 hitModifier;       /* likewise */
+    ExitAttackResult exit; /* what leaving the attack state hands back */
+    bool carry;
+    bool overflow;
+} WindupFireResult;
+
+/* link_checkRecordsAndOpenFolderScreen_812F920 */
+typedef struct {
+    u32 value;
+    u32 field;
+    u32 expected;
+    u32 remaining;
+    u32 compareLeft;
+    u32 compareRight;
+    u32 flagValue;
+} LinkSceneResult;
+
+/* link_checkRecordsOnFolderScreen_812FA0C */
+typedef struct {
+    u32 r0, r1, r2, r3;
+} LinkChoiceResult;
+
+/* battle_beastOutInit_80A5AF8 */
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+} BeastOutInitRegs;
+
+/* battle_render_startBlurEffect_804C43C */
+typedef struct {
+    u32 r2, r8, r9;
+} call_battle_render_setBlurAndAnimUpdate_804C478_result;
+
+/* initPostBattleScene */
+typedef struct {
+    u8 unk_00;
+    u8 State; /* 0x01 */
+    u8 pad_02[0x2E];
+    u8 unk_30; /* 0x30: first code-list conversion */
+    u8 pad_31[0x5F];
+    u8 unk_90; /* 0x90: second code-list conversion */
+    u8 pad_91[0x5F];
+    u8 unk_F0; /* 0xF0: first code-list conversion */
+    u8 pad_F1[0x0F];
+    u8 unk_100; /* 0x100: second code-list conversion */
+} PostBattleSceneRecord;
+
+/* initPostBattleScene */
+typedef struct {
+    u32 state_clear_result;
+    u32 conversion_result;
+} PostBattleSceneResult;
+
+/* link_handleAbPress_812BD60 */
+typedef struct {
+    ScreenFadeResult fade; /* all zero unless has_fade */
+    bool has_fade;         /* the fade's leftover values are handed to the caller */
+    u32 menu_addr;
+    u32 nz_value_link_handleAbPress_812BD60;
+    bool keep_nz;
+    bool carry;
+    bool overflow;
+    bool keep_carry_overflow;
+} LinkAbPressResult;
+
+/* link_stepCommState */
+typedef struct {
+    u32 r0;
+    u32 cmpLhs, cmpRhs;
+} CommStepResult_link_stepCommState;
 
 #endif

@@ -469,15 +469,15 @@ u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_wor
     const SpriteAnimSource *source = (const SpriteAnimSource *)obj->unk_1C;
     const SpriteAnimFrame *frame = (const SpriteAnimFrame *)(source->data + obj->unk_18);
 
-    if ((u32)(uintptr_t)frame == obj->unk_24) {
+    if ((uintptr_t)frame == obj->unk_24) {
         return queue_word;
     }
 
-    obj->unk_24 = (u32)(uintptr_t)frame; /* remember the uploaded frame */
+    obj->unk_24 = (uintptr_t)frame; /* remember the uploaded frame */
 
     u32 tile_bytes = frame->tile_bytes;
-    u32 tile_src = (u32)(uintptr_t)frame->tiles;
-    u32 vram_dest = OBJ_TILE_VRAM_BASE + ((u32)obj->unk_08 << 5); /* the object's tile slot */
+    u32 tile_src = (uintptr_t)frame->tiles;
+    u32 vram_dest = OBJ_TILE_VRAM_BASE + (obj->unk_08 << 5); /* the object's tile slot */
 
     return queue_eight_word_transfer(tile_src, vram_dest, tile_bytes).count_address_or_queue_word;
 }

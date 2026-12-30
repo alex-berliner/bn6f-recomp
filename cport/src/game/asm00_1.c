@@ -1289,7 +1289,7 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
             u32 z = entry->unk_0C;
             u32 params = entry->unk_10;
 
-            object = (u32)(uintptr_t)spawn_ow_player_object(index, x, y, z, params, false);
+            object = (uintptr_t)spawn_ow_player_object(index, x, y, z, params, false);
             result.last_y_or_neighbor = y;
             result.last_z_or_pool_end = z;
             break;
@@ -1298,7 +1298,7 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
             SpawnedBattleObject spawned =
                 spawn_type1(entry->unk_01, entry->unk_04, entry->unk_08, entry->unk_0C, entry->unk_10);
 
-            object = (u32)(uintptr_t)spawned.object;
+            object = (uintptr_t)spawned.object;
             result.last_y_or_neighbor = spawned.neighbor_or_slot_mask;
             result.last_z_or_pool_end = spawned.z_or_pool_end;
             break;
@@ -1310,7 +1310,7 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
             u32 z = entry->unk_0C;
             u32 movement = entry->unk_10;
 
-            object = (u32)(uintptr_t)spawn_overworld_npc(index, x, y, z, movement);
+            object = (uintptr_t)spawn_overworld_npc(index, x, y, z, movement);
             result.last_y_or_neighbor = y;
             result.last_z_or_pool_end = z;
             break;
@@ -1319,7 +1319,7 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
             SpawnedBattleObject spawned =
                 spawn_type3(entry->unk_01, entry->unk_04, entry->unk_08, entry->unk_0C, entry->unk_10);
 
-            object = (u32)(uintptr_t)spawned.object;
+            object = (uintptr_t)spawned.object;
             result.last_y_or_neighbor = spawned.neighbor_or_slot_mask;
             result.last_z_or_pool_end = spawned.z_or_pool_end;
             break;
@@ -1328,7 +1328,7 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
             SpawnedBattleObject spawned =
                 spawn_type4(entry->unk_01, entry->unk_04, entry->unk_08, entry->unk_0C, entry->unk_10);
 
-            object = (u32)(uintptr_t)spawned.object;
+            object = (uintptr_t)spawned.object;
             result.last_y_or_neighbor = spawned.neighbor_or_slot_mask;
             result.last_z_or_pool_end = spawned.z_or_pool_end;
             break;
@@ -1342,7 +1342,7 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
             /* the end-of-list compare leaves no signed overflow */
             MapObjectSpawn spawned = spawn_overworld_map_object(index, x, y, z, object_id, 0);
 
-            object = (u32)(uintptr_t)spawned.object;
+            object = (uintptr_t)spawned.object;
             result.last_y_or_neighbor = y;
             result.last_z_or_pool_end = z;
             break;

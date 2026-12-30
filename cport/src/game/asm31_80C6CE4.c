@@ -4896,27 +4896,41 @@ Next battle_spawnObj1E(void) {
  * touches nothing in between and leaves those registers exactly as the
  * handler set them. */
 
-/* register form: the handler address is read at runtime from the object's
- * state table, so the call has to go through a guest code address with
- * r0/r1 set by hand -- C cannot express either. */
-static void call_object_state_handler(u32 handler, u32 state) {
-    R0 = state;   /* handlers take the current state in r0 */
-    R1 = handler; /* the original happens to leave the table entry in r1 */
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80C80AC (typed functions, called directly) */
+void battleObject_initActionPhase(BattleObject *object);
+CollisionStepResult collision_step(BattleObject *object, u32 arg4, u32 arg7, u32 arg8);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+
+/* Selectors of off_80C80AC (a byte offset; the ROM words, in order: 0x080c80b9, 0x080c8101, 0x08016c8b). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_ACTION_PHASE_80C80B8 = 0,
+    RUN_BATTLE_OBJECT_UPDATE_COLLISION_PER_FRAME_80C8100 = 4,
+    RUN_OBJECT_GENERIC_DESTROY = 8,
+};
 
 /* Run the handler selected by the object's current state.  No result value:
  * the handler's effects are the guest register/memory state it leaves
  * behind (r5, r8-r12 and its memory writes), which the guest call has
  * already put in place. */
-static void dispatch_object_state_t3_0x1f_80C8098(BattleObject *object) {
+static void dispatch_object_state_t3_0x1f_80C8098(BattleObject *object, u32 arg4, u32 arg7, u32 arg8) {
     u32 state = object->CurState;
-    u32 handler = off_80C80AC[state / sizeof(*off_80C80AC)];
-    call_object_state_handler(handler, state);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_ACTION_PHASE_80C80B8:
+        battleObject_initActionPhase(object);
+        break;
+    case RUN_BATTLE_OBJECT_UPDATE_COLLISION_PER_FRAME_80C8100:
+        collision_step(object, arg4, arg7, arg8);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY:
+        destroy_and_report_slot_release(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf746b510) */
+        break;
+    }
 }
 
 Next t3_0x1f_80C8098(void) {
-    dispatch_object_state_t3_0x1f_80C8098(G(BattleObject, R5));
+    dispatch_object_state_t3_0x1f_80C8098(G(BattleObject, R5), R4, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -10916,11 +10930,16 @@ Next battle_highlightSweepPanels(void) {
 }
 
 /* ── battle_BDT_main_80c93cc ── */
+/* the handlers of off_80C93E4 (typed functions, called directly) */
+void init_bdt_object(BattleObject *obj);
+void battle_BDT_update(BattleObject *object);
+void battle_BDT_destroy(BattleObject *object);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline void call_object_updateSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
+ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
+                                              u32 carry_overflow);
+/* generated wrapper: object_updateSprite calls its typed function update_object_sprite_frame directly (C values, no guest registers) */
+static inline void call_object_updateSprite(u32 obj) {
+    update_object_sprite_frame(G(BattleObject, obj), 0, 0, ((u32) false << 31) | ((u32)(false != false) << 30));
 }
 
 /* battle_BDT_main_80c93cc — one step of the "battle BDT" object's state machine.
@@ -10929,30 +10948,42 @@ static inline void call_object_updateSprite(u32 r5) {
  * from the table right after the function body, calls it, and then calls
  * object_updateSprite on the same object to refresh its sprites. */
 
-/* register form: the state handler is reached through the state table with
- * `mov lr, pc; bx r1`, which no generated wrapper covers. The helper performs
- * that one indirect call, entering it exactly as the original does:
- * r0 = state byte, r1 = handler address from the table. */
-static void call_battle_BDT_state_handler(u32 state, u32 handler) {
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_80C93E4 (a byte offset; the ROM words, in order: 0x080c940d, 0x080c94bd, 0x080c93f1). */
+enum {
+    RUN_BATTLE_BDT_INIT_80C940C = 0,
+    RUN_BATTLE_BDT_UPDATE_80C94BC = 4,
+    RUN_BATTLE_BDT_DESTROY_80C93F0 = 8,
+};
 
 /* The state handler leaves the object intact; the object is then handed to
  * object_updateSprite. */
 static void battle_BDT_main_step(BattleObject *object) {
     u32 state = object->CurState;
     /* State handler table, indexed by the state byte */
-    u32 handler = off_80C93E4[state / sizeof(*off_80C93E4)];
 
-    call_battle_BDT_state_handler(state, handler);
+    switch (state) {
+    case RUN_BATTLE_BDT_INIT_80C940C:
+        init_bdt_object(object);
+        break;
+    case RUN_BATTLE_BDT_UPDATE_80C94BC:
+        battle_BDT_update(object);
+        break;
+    case RUN_BATTLE_BDT_DESTROY_80C93F0:
+        battle_BDT_destroy(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf739b500) */
+        break;
+    }
     call_object_updateSprite((uintptr_t)object);
 }
 
 /* battle_BDT_main_80c93cc(r5 = battle object) -> r5 r8 r9 r10 r11 r12 */
 Next battle_BDT_main_80c93cc(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     battle_BDT_main_step(G(BattleObject, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -16106,28 +16137,45 @@ Next battle_spawnObject0x33SetFlag0x10_80CA69C(void) {
 }
 
 /* ── t3_0x34_80CA6B8 ── */
-/* Call a state handler by its code address. The handler is entered with
- * r0 = state offset and r1 = its own address, as in the original. */
-static void call_state_handler_t3_0x34_80CA6B8(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80CA6CC (typed functions, called directly) */
+void init_travelling_object(BattleObject *self);
+void update_panel_object_battle_panelObjectUpdate(BattleObject *object);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+/* Selectors of off_80CA6CC (a byte offset; the ROM words, in order: 0x080ca6d9, 0x080ca7ad, 0x08016c8b). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_TRAVELLING_ATTACK_80CA6D8 = 0,
+    RUN_BATTLE_PANEL_OBJECT_UPDATE = 4,
+    RUN_OBJECT_GENERIC_DESTROY_OFF_80CA6CC = 8,
+};
 
 /* Per-frame update of battle object type 3 #0x34: run the handler for its
  * current state (init, panel object update, or generic destroy).
  * CurState is a byte offset into the handler table (0, 4, 8). */
 static void run_object_state(BattleObject *object) {
     u32 state = object->CurState;
-    u32 handler = off_80CA6CC[state / sizeof(*off_80CA6CC)];
 
-    call_state_handler_t3_0x34_80CA6B8(state, handler);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_TRAVELLING_ATTACK_80CA6D8:
+        init_travelling_object(object);
+        break;
+    case RUN_BATTLE_PANEL_OBJECT_UPDATE:
+        update_panel_object_battle_panelObjectUpdate(object);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_OFF_80CA6CC:
+        destroy_and_report_slot_release(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf743b510) */
+        break;
+    }
 }
 
 /* t3_0x34_80CA6B8(r5 = battle object); registers and flags are left as the handler leaves them */
 Next t3_0x34_80CA6B8(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     run_object_state(G(BattleObject, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -20250,30 +20298,45 @@ static inline void call_object_updateSprite_t3_0x3b_80CB49C(u32 r5) {
     GUEST_CALL(object_updateSprite);
 }
 
-/* Run one state handler from the jump table. The handler works on the current
- * battle object; the first argument register holds the state offset and the second
- * the handler address, as in the original dispatch. */
-static void run_state_handler_t3_0x3b_80CB49C(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80CB4B4 (typed functions, called directly) */
+u32 init_moving_attack(BattleObject *self, u32 caller_r7, u32 r8);
+void tick_active_object(BattleObject *self, u32 *stepLookupValue);
+void destroy_object_and_related_if_param_low(BattleObject *obj);
+
+/* Selectors of off_80CB4B4 (a byte offset; the ROM words, in order: 0x080cb4d5, 0x080cb5b5, 0x080cb4c1). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_MOVING_ATTACK_80CB4D4 = 0,
+    RUN_BATTLE_OBJ_STATE_ACTIVE_TICK = 4,
+    RUN_OBJECT_DESTROY_CLEAR_RELATED_IF_PARAM_LOW = 8,
+};
 
 /* Per-frame update of battle object type 3, index 0x3b: run the handler for the
  * object's current state (init, active, destroy), then advance its sprite.
  * The result registers and flags are those left by object_updateSprite. */
-static void update_type3_object_0x3b(BattleObject *object) {
-    u32 state = object->CurState;                            /* byte offset into the table */
-    u32 handler = off_80CB4B4[state / sizeof(*off_80CB4B4)]; /* State handler jump table */
+static void update_type3_object_0x3b(BattleObject *object, u32 caller_r7, u32 r8, u32 stepLookupValue) {
+    u32 state = object->CurState; /* byte offset into the table */
 
-    run_state_handler_t3_0x3b_80CB49C(state, handler);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_MOVING_ATTACK_80CB4D4:
+        init_moving_attack(object, caller_r7, r8);
+        break;
+    case RUN_BATTLE_OBJ_STATE_ACTIVE_TICK: {
+        u32 stepLookupValue_out = stepLookupValue;
+        tick_active_object(object, &stepLookupValue_out);
+        break;
+    }
+    case RUN_OBJECT_DESTROY_CLEAR_RELATED_IF_PARAM_LOW:
+        destroy_object_and_related_if_param_low(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7928b500) */
+        break;
+    }
     call_object_updateSprite_t3_0x3b_80CB49C((uintptr_t)object);
 }
 
 /* t3_0x3b_80CB49C(r5 = battle object) */
 Next t3_0x3b_80CB49C(void) {
-    update_type3_object_0x3b(G(BattleObject, R5));
+    update_type3_object_0x3b(G(BattleObject, R5), R7, R8, R2);
     RETURN_TO_CALLER();
 }
 
@@ -26122,29 +26185,46 @@ Next battle_spawnSpecies41ObjectAtPanelWithAlliance(void) {
 }
 
 /* ── t3_0x42_80CC5A8 ── */
-/* Call the state handler for the given state through its code address.
- * The handler address comes from the state handler table, indexed by the state
- * (a byte offset). The original leaves the state in r0 and the handler address
- * in r1 when it makes the call. */
-static void call_state_handler_t3_0x42_80CC5A8(
-    u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 handler = LD32(A_off_80CC5BC + state); /* no struct: state handler address table */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+
+/* the handlers of off_80CC5BC (typed functions, called directly) */
+void init_drift_spawn(BattleObject *object, u32 update_context, u32 game_state_address, u32 frame_base, u32 frame_flag,
+                      u32 frame_bits);
+CollisionHitObjectResult update_collision_hit_object(u32 r4, BattleObject *obj, u32 collision_input, u32 entry_r6,
+                                                     u32 entry_r9, u32 entry_r11, u32 entry_r12);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+
+/* Selectors of off_80CC5BC (a byte offset; the ROM words, in order: 0x080cc5c9, 0x080cc669, 0x08016c8b). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_DRIFT_SPAWN = 0,
+    RUN_BATTLE_OBJECT_UPDATE_DRIFT_OBJECT_80CC668 = 4,
+    RUN_OBJECT_GENERIC_DESTROY_80CC5A8 = 8,
+};
 
 /* Per-frame update of battle object type 3, index 0x42: run the handler for its
  * current state (drift spawn init, update, or generic destroy). */
-static void drift_spawn_object_update(BattleObject *obj) {
+static void drift_spawn_object_update(BattleObject *obj, u32 update_context, u32 game_state_address, u32 frame_base,
+                                      u32 frame_flag, u32 frame_bits, u32 collision_input) {
     u32 state = obj->CurState; /* byte offset into the table */
 
-    call_state_handler_t3_0x42_80CC5A8(state);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_DRIFT_SPAWN:
+        init_drift_spawn(obj, update_context, game_state_address, frame_base, frame_flag, frame_bits);
+        break;
+    case RUN_BATTLE_OBJECT_UPDATE_DRIFT_OBJECT_80CC668:
+        update_collision_hit_object(update_context, obj, collision_input, game_state_address, frame_base, frame_flag,
+                                    frame_bits);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_80CC5A8:
+        destroy_and_report_slot_release(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf741b510) */
+        break;
+    }
 }
 
 /* t3_0x42_80CC5A8(r5 = battle object) */
 Next t3_0x42_80CC5A8(void) {
-    drift_spawn_object_update(G(BattleObject, R5));
+    drift_spawn_object_update(G(BattleObject, R5), R4, R6, R9, R11, R12, R8);
     RETURN_TO_CALLER();
 }
 
@@ -33103,7 +33183,7 @@ static inline void hold_collision_pointer_in_r7(u32 collision) {
 /* Initialise this object: sprite, stats, a random panel and its collision data, then run
  * its first update. If no panel or no collision data is available, the object frees itself.
  * Returns the value the original leaves in r7. */
-static u32 init_object_on_random_panel(BattleObject *obj, u32 r8) {
+u32 init_object_on_random_panel(BattleObject *obj, u32 r8) {
     obj->Flags = obj->Flags | 3;
 
     /* load the sprite and start animation 0 */
@@ -33236,7 +33316,7 @@ static ActionHandlerResult_object_tick run_action_handler_object_tick(u32 table_
 
 /* Per-frame update of a battle object: reset its palette effect, resolve hit reactions,
  * run the handler for its current action, then show collision results and update the sprite. */
-static void tick_object(u32 r4, BattleObject *object) {
+void tick_object_object_tick(u32 r4, BattleObject *object) {
     call_sprite_clearFinalPalette_object_tick((u32)(uintptr_t)object);
     object = call_object_finishCollisionHitReaction_801AD12_object_tick(r4, (u32)(uintptr_t)object).r5;
 
@@ -33250,7 +33330,7 @@ static void tick_object(u32 r4, BattleObject *object) {
 
 /* object_tick(r4, r5 = battle object); output registers and flags are left by the callees */
 Next object_tick(void) {
-    tick_object(R4, G(BattleObject, R5));
+    tick_object_object_tick(R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -33431,7 +33511,7 @@ UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* Blow up a battle object: play the bomb sound, spawn an explosion where the
  * object stands, then release its collision data and its object slot.
  * soundArg is passed on to PlaySoundEffect as its second argument. */
-static void explode_and_free_object(BattleObject *object, u32 soundArg) {
+void explode_and_free_object(BattleObject *object, u32 soundArg) {
     u32 x, y, z;
 
     call_PlaySoundEffect_object_explodeAndFree(SOUND_HIT_BOMB_1, soundArg);
@@ -35680,28 +35760,44 @@ Next battleObject_placeType51FromCaller_80CE7EE(void) {
 }
 
 /* ── t3_0x52_80CE81C ── */
-/* Run one state handler through its code address. The handler works on the
- * object in r5; r0/r1 hold the state offset and handler address, as in the original.
- * The handler address is read from the state handler table here (no struct describes it). */
-static void call_state_handler_t3_0x52_80CE81C(
-    u32 state_offset) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 handler = LD32(A_off_80CE830 + state_offset);
-    R0 = state_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80CE830 (typed functions, called directly) */
+void spawn_forward_dash(BattleObject *object);
+void tick_battle_object_battle_objectFrameTick(BattleObject *object, u32 object_address);
+void unlink_extra_list_and_free(BattleObject *object);
+/* Selectors of off_80CE830 (a byte offset; the ROM words, in order: 0x080ce83d, 0x080ce87d, 0x080cea89). */
+enum {
+    RUN_BATTLE_OBJECT_SPAWN_FORWARD_DASH = 0,
+    RUN_BATTLE_OBJECT_FRAME_TICK = 4,
+    RUN_OBJECT_UNLINK_EXTRA_LIST_AND_FREE = 8,
+};
 
 /* Per-frame update of the forward-dash battle object. CurState is a byte offset
  * into the handler table: spawn the dash, tick its frames, then unlink and free it. */
 static void update_forward_dash(BattleObject *obj) {
     u32 state = obj->CurState;
 
-    call_state_handler_t3_0x52_80CE81C(state);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_SPAWN_FORWARD_DASH:
+        spawn_forward_dash(obj);
+        break;
+    case RUN_BATTLE_OBJECT_FRAME_TICK:
+        tick_battle_object_battle_objectFrameTick(obj, (uintptr_t)obj);
+        break;
+    case RUN_OBJECT_UNLINK_EXTRA_LIST_AND_FREE:
+        unlink_extra_list_and_free(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b500) */
+        break;
+    }
 }
 
 /* t3_0x52_80CE81C(r5 = battle object) */
 Next t3_0x52_80CE81C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     update_forward_dash(G(BattleObject, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -38364,17 +38460,16 @@ Next spawnFieldBattleObject55(void) {
 }
 
 /* ── t3_0x56_80CF3BE ── */
-/* Call the state handler for the given state through its code address. The
- * handler table is a bare table of code addresses with no struct, so it is
- * read here, next to the call. The original leaves the state offset in the
- * first argument register and the handler address in the second at the call. */
-static void call_state_handler_t3_0x56_80CF3BE(
-    u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 handler = LD32(A_off_80CF3D0 + state); /* no struct: state handler table */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80CF3D0 (typed functions, called directly) */
+SpawnInitResult_sub_80CF3DC init_launched_object_sub_80CF3DC(BattleObject *self, u32 savedR7);
+void run_object_frame_update(BattleObject *object);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+/* Selectors of off_80CF3D0 (a byte offset; the ROM words, in order: 0x080cf3dd, 0x080cf489, 0x08016c8b). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_SPAWN_AND_LAUNCH_80CF3DC = 0,
+    RUN_OBJECT_RUN_FRAME_UPDATE = 4,
+    RUN_OBJECT_GENERIC_DESTROY_OFF_80CF3D0 = 8,
+};
 
 /* Per-frame update of battle object type 3, index 0x56: run the handler for
  * its current state (init, frame update or destroy). CurState is already a
@@ -38382,7 +38477,19 @@ static void call_state_handler_t3_0x56_80CF3BE(
 static void update_t3_object_0x56(BattleObject *object) {
     u32 state = object->CurState;
 
-    call_state_handler_t3_0x56_80CF3BE(state);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_SPAWN_AND_LAUNCH_80CF3DC:
+        init_launched_object_sub_80CF3DC(object, 0);
+        break;
+    case RUN_OBJECT_RUN_FRAME_UPDATE:
+        run_object_frame_update(object);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_OFF_80CF3D0:
+        destroy_and_report_slot_release(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b580) */
+        break;
+    }
 }
 
 /* t3_0x56_80CF3BE(r5 = battle object); outputs are whatever the handler leaves */
@@ -52781,6 +52888,10 @@ Next battle_spawnMirrorTriplet_80D2596(void) {
 }
 
 /* ── t3_0x70_80D25D4 ── */
+/* the handlers of off_80D25EC (typed functions, called directly) */
+void init_parent_linked_enemy(BattleObject *self);
+void tick_handle_damage_and_dispatch(BattleObject *object);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 scratch0, scratch1, scratch2, scratch3, scratch4, object;
@@ -52795,14 +52906,12 @@ static inline call_object_updateSpritePaused_result_t3_0x70_80D25D4 call_object_
         R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* Run one state handler from the jump table. The state offset and the handler
- * address are handed over as at the original call; the object stays in place. */
-static void call_state_handler_t3_0x70_80D25D4(
-    u32 state_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_80D25EC (a byte offset; the ROM words, in order: 0x080d25f9, 0x080d2685, 0x08016c8b). */
+enum {
+    RUN_BATTLE_INIT_PARENT_LINKED_ENEMY = 0,
+    RUN_OBJECT_TICK_HANDLE_DAMAGE_AND_DISPATCH = 4,
+    RUN_OBJECT_GENERIC_DESTROY_OFF_80D25EC = 8,
+};
 
 /* Per-frame update of the object: run its current state (init, tick/damage or
  * destroy), then update its sprite. Returns the object address as the sprite
@@ -52812,7 +52921,19 @@ static u32 update_stateful_object(BattleObject *object) {
     u32 state_offset = object->CurState;
 
     /* Table of state handler pointers */
-    call_state_handler_t3_0x70_80D25D4(state_offset, off_80D25EC[state_offset / sizeof(*off_80D25EC)]);
+    switch (state_offset) {
+    case RUN_BATTLE_INIT_PARENT_LINKED_ENEMY:
+        init_parent_linked_enemy(object);
+        break;
+    case RUN_OBJECT_TICK_HANDLE_DAMAGE_AND_DISPATCH:
+        tick_handle_damage_and_dispatch(object);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_OFF_80D25EC:
+        destroy_and_report_slot_release(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf73bb500) */
+        break;
+    }
     return call_object_updateSpritePaused_t3_0x70_80D25D4(object).object;
 }
 
@@ -56030,7 +56151,7 @@ u32 risky_honey_follow_and_tick(BattleObject *obj);
 u32 find_target_and_follow(BattleObject *obj) {
     PanelActorSearch found = find_actor_with_collision_on_panel(obj->PanelX, obj->PanelY, obj->Alliance);
 
-    obj->ExtraWord68 = (u32)(uintptr_t)found.actor;
+    obj->ExtraWord68 = (uintptr_t)found.actor;
     obj->Timer2 = BATTLE_OBJ_TIMER2_CHECK_STEP;
     /* phase 4, with its "initialized" byte cleared */
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
@@ -61596,28 +61717,49 @@ Next battle_spawnThunderboltsAroundPanel(void) {
 }
 
 /* ── t3_0x78_80D4088 ── */
-/* Call a state handler through its code address. The handler is entered with
- * r0 = state offset and r1 = its own address, as the jump-table dispatch leaves them. */
-static void call_state_handler_t3_0x78_80D4088(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+
+/* the handlers of off_80D409C (typed functions, called directly) */
+u32 init_param_variant_object(BattleObject *obj, u32 collision_data, const u32 *handler_arg_a, u32 handler_arg_b,
+                              u32 handler_arg_c, u32 handler_arg_d);
+u32 tick_battle_object_battle_objectPerFrameTick(u32 collision_data, ObjectHeader *object_addr, ObjectHeader *object,
+                                                 u32 handler_arg_a, u32 handler_arg_b, u32 handler_arg_c,
+                                                 u32 handler_arg_d);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+
+/* Selectors of off_80D409C (a byte offset; the ROM words, in order: 0x080d40a9, 0x080d4145, 0x08016c8b). */
+enum {
+    RUN_OBJECT_INIT_PARAM_VARIANT = 0,
+    RUN_BATTLE_OBJECT_PER_FRAME_TICK = 4,
+    RUN_OBJECT_GENERIC_DESTROY_80D4088 = 8,
+};
 
 /* Run one frame of this battle object by its current state.
  * CurState is a byte offset into the table: init, per-frame tick, destroy. */
-static void update_battle_object_t3_0x78_80D4088(BattleObject *obj) {
+static void update_battle_object_t3_0x78_80D4088(BattleObject *obj, u32 collision_data, u32 handler_arg_a,
+                                                 u32 handler_arg_b, u32 handler_arg_c, u32 handler_arg_d) {
     u32 state = obj->CurState;
-    u32 handler =
-        off_80D409C[state / sizeof(*off_80D409C)]; /* State handler jump table, bn6f has no typed member for it */
 
-    call_state_handler_t3_0x78_80D4088(state, handler);
+    switch (state) {
+    case RUN_OBJECT_INIT_PARAM_VARIANT: {
+        u32 handler_arg_a_out = handler_arg_a;
+        init_param_variant_object(obj, collision_data, &handler_arg_a_out, handler_arg_b, handler_arg_c, handler_arg_d);
+        break;
+    }
+    case RUN_BATTLE_OBJECT_PER_FRAME_TICK:
+        tick_battle_object_battle_objectPerFrameTick(collision_data, (ObjectHeader *)obj, (ObjectHeader *)obj,
+                                                     handler_arg_a, handler_arg_b, handler_arg_c, handler_arg_d);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_80D4088:
+        destroy_and_report_slot_release(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b500) */
+        break;
+    }
 }
 
 /* t3_0x78_80D4088(r5 = battle object) */
 Next t3_0x78_80D4088(void) {
-    update_battle_object_t3_0x78_80D4088(G(BattleObject, R5));
+    update_battle_object_t3_0x78_80D4088(G(BattleObject, R5), R4, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -68154,10 +68296,10 @@ Next battle_objectUpdateFlight(void) {
 
 /* ── object_landingImpactState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_landingImpactSpawnRegion has no typed C interface yet */
-static inline void call_object_landingImpactSpawnRegion(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_landingImpactSpawnRegion);
+void spawn_landing_impact_region(BattleObject *object);
+/* generated wrapper: object_landingImpactSpawnRegion calls its typed function spawn_landing_impact_region directly (C values, no guest registers) */
+static inline void call_object_landingImpactSpawnRegion(u32 object) {
+    spawn_landing_impact_region(G(BattleObject, object));
 }
 
 u32 check_current_panel_solid(BattleObject *obj);
@@ -68733,13 +68875,10 @@ Next t3_0x85_80D5C48(void) {
 
 /* ── object_initIdleHidden ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
 static inline void call_sprite_load_object_initIdleHidden(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
+    load_object_sprite_sprite_load(r0, r1, r2, (ObjectHeader *)(G(ObjectHeader, ((u32)(uintptr_t)r5))));
 }
 
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
@@ -74824,27 +74963,43 @@ Next battle_spawnObjectId91(void) {
 }
 
 /* ── t3_0x92_80D7400 ── */
-/* Call a state handler through its code address. The original leaves the state
- * offset in the first argument register and the handler address in the second on entry to the handler. */
-static void call_state_handler_t3_0x92_80D7400(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80D7414 (typed functions, called directly) */
+void init_projectile_attack(BattleObject *self, u32 update_context, u32 collision_context);
+void update_with_hit_shake(BattleObject *obj, u32 r4, u32 r8);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+/* Selectors of off_80D7414 (a byte offset; the ROM words, in order: 0x080d7421, 0x080d74dd, 0x08016c8b). */
+enum {
+    RUN_BATTLE_INIT_PROJECTILE_ATTACK = 0,
+    RUN_OBJECT_UPDATE_WITH_HIT_SHAKE = 4,
+    RUN_OBJECT_GENERIC_DESTROY_OFF_80D7414 = 8,
+};
 
 /* Run one frame of a projectile attack object. CurState is a byte offset into
  * the handler table: init, update (with hit shake), destroy. */
-static void run_projectile_attack(BattleObject *obj) {
+static void run_projectile_attack(BattleObject *obj, u32 collision_context) {
     u32 state = obj->CurState;
-    u32 handler = off_80D7414[state / sizeof(*off_80D7414)]; /* State handler table in ROM */
 
-    call_state_handler_t3_0x92_80D7400(state, handler);
+    switch (state) {
+    case RUN_BATTLE_INIT_PROJECTILE_ATTACK:
+        init_projectile_attack(obj, 0, collision_context);
+        break;
+    case RUN_OBJECT_UPDATE_WITH_HIT_SHAKE:
+        update_with_hit_shake(obj, 0, collision_context);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_OFF_80D7414:
+        destroy_and_report_slot_release(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf736b510) */
+        break;
+    }
 }
 
 /* t3_0x92_80D7400(r5 = battle object) */
 Next t3_0x92_80D7400(void) {
-    run_projectile_attack(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5;
+    run_projectile_attack(G(BattleObject, R5), R8);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -96067,14 +96222,16 @@ Next battle_registerFieldObject(void) {
 }
 
 /* ── t3_0xae_80DB304 ── */
-/* Call a state handler through its code address (the state offset and the handler, as the
- * original leaves them at the call). The battle object stays in its register. */
-static void call_state_handler_t3_0xae_80DB304(
-    u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = stateOffset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80DB318 (typed functions, called directly) */
+void init_launched_object(BattleObject *obj);
+void update_bomb_object(BattleObject *bomb);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+/* Selectors of off_80DB318 (a byte offset; the ROM words, in order: 0x080db325, 0x080db377, 0x08016c8b). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_LAUNCHED_STATE = 0,
+    RUN_BATTLE_OBJECT_RUN_LAUNCHED_FRAME_UPDATE_80DB376 = 4,
+    RUN_OBJECT_GENERIC_DESTROY_OFF_80DB318 = 8,
+};
 
 /* Run this battle object's handler for its current state:
  * initialize as launched, update, or destroy. */
@@ -96082,14 +96239,28 @@ static void run_object_state_t3_0xae_80DB304(BattleObject *obj) {
     /* CurState is already a byte offset into the pointer table (0, 4, 8) */
     u32 stateOffset = obj->CurState;
     /* State handler pointer table */
-    u32 handler = off_80DB318[stateOffset / sizeof(*off_80DB318)];
 
-    call_state_handler_t3_0xae_80DB304(stateOffset, handler);
+    switch (stateOffset) {
+    case RUN_BATTLE_OBJECT_INIT_LAUNCHED_STATE:
+        init_launched_object(obj);
+        break;
+    case RUN_BATTLE_OBJECT_RUN_LAUNCHED_FRAME_UPDATE_80DB376:
+        update_bomb_object(obj);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_OFF_80DB318:
+        destroy_and_report_slot_release(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b580) */
+        break;
+    }
 }
 
 /* t3_0xae_80DB304(battle object in r5); registers and flags are left as the handler sets them */
 Next t3_0xae_80DB304(void) {
+    u32 saved_r5 = R5, saved_r7 = R7;
     run_object_state_t3_0xae_80DB304(G(BattleObject, R5));
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -99224,29 +99395,43 @@ Next battle_spawnObjectElementRegion(void) {
 }
 
 /* ── t3_0xb5_80DBEE6 ── */
-/* Call one of the object's state handlers through its code address.
- * The original also leaves the state offset in r0 and the handler address in r1
- * on entry to the handler; r5 still points to the object. */
-static void call_state_handler_t3_0xb5_80DBEE6(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80DBEF8 (typed functions, called directly) */
+InitResult_sub_80DBF04 init_lobbed_object(BattleObject *obj, u32 caller_r7);
+void run_object_frame(BattleObject *object);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
+/* Selectors of off_80DBEF8 (a byte offset; the ROM words, in order: 0x080dbf05, 0x080dbfc1, 0x08016c8b). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_LAUNCH_TO_TARGET_PANEL_80DBF04 = 0,
+    RUN_OBJECT_RUN_FRAME = 4,
+    RUN_OBJECT_GENERIC_DESTROY_OFF_80DBEF8 = 8,
+};
 
 /* Per-frame entry of this battle object: run the handler for its current state
  * (battleObject_initLaunchToTargetPanel_80DBF04, object_runFrame or object_genericDestroy).
  * CurState is a byte offset into the handler table (0, 4, 8). */
 static void run_object_state_t3_0xb5_80DBEE6(BattleObject *object) {
     u32 state = object->CurState;
-    u32 handler = off_80DBEF8[state / sizeof(*off_80DBEF8)]; /* State handler table in ROM */
 
-    call_state_handler_t3_0xb5_80DBEE6(state, handler);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_LAUNCH_TO_TARGET_PANEL_80DBF04:
+        init_lobbed_object(object, 0);
+        break;
+    case RUN_OBJECT_RUN_FRAME:
+        run_object_frame(object);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_OFF_80DBEF8:
+        destroy_and_report_slot_release(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b580) */
+        break;
+    }
 }
 
 /* t3_0xb5_80DBEE6(r5 = battle object); output registers and flags are whatever the handler leaves */
 Next t3_0xb5_80DBEE6(void) {
+    u32 saved_r5 = R5;
     run_object_state_t3_0xb5_80DBEE6(G(BattleObject, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -117033,43 +117218,51 @@ Next object_spawnJitteredEffectAboveSelf(void) {
 }
 
 /* ── t3_0xd1_80DF90C ── */
+/* the handlers of off_80DF924 (typed functions, called directly) */
+void init_flying_object(BattleObject *obj, u32 hit_context, u32 list_node, u32 collision_ref);
+void update_collision_state_basic(u32 r4, BattleObject *object, u32 r7, u32 r8);
+UnscalableResult destroy_and_report_slot_release(BattleObject *object);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 scratch0, scratch1, scratch2, scratch3, scratch4, object_addr;
-    bool z, n, c, v;
-} call_object_updateSpritePaused_result_t3_0xd1_80DF90C;
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result_t3_0xd1_80DF90C call_object_updateSpritePaused_t3_0xd1_80DF90C(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result_t3_0xd1_80DF90C){
-        R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+void step_paused_sprite(BattleObject *obj);
+/* generated wrapper: object_updateSpritePaused calls its typed function step_paused_sprite directly (C values, no guest registers) */
+static inline u32 call_object_updateSpritePaused_t3_0xd1_80DF90C(u32 obj) {
+    step_paused_sprite(G(BattleObject, obj));
+    return obj;
 }
 
-/* Call a battle object's state handler through its code address. */
-static void call_state_handler_t3_0xd1_80DF90C(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_80DF924 (a byte offset; the ROM words, in order: 0x080df931, 0x080dfa59, 0x08016c8b). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_FLYING_FROM_PANEL_X7_80DF930 = 0,
+    RUN_OBJECT_UPDATE_COLLISION_STATE_BASIC = 4,
+    RUN_OBJECT_GENERIC_DESTROY_OFF_80DF924 = 8,
+};
 
 /* Per-frame update of battle object type 3, index 0xD1: run the handler for its
  * current state (battleObject_initFlyingFromPanelX7_80DF930, collision-state update or destroy), then update
  * its sprite. Returns the object address as the sprite update leaves it. */
-static u32 update_object_t3_d1(BattleObject *obj) {
+static u32 update_object_t3_d1(BattleObject *obj, u32 collision_ref) {
     /* CurState is already a byte offset into the handler table. */
     u32 state = obj->CurState;
-    u32 handler = off_80DF924[state / sizeof(*off_80DF924)]; /* State handler table */
 
-    call_state_handler_t3_0xd1_80DF90C(state, handler); /* the handlers keep the object in place */
-    return call_object_updateSpritePaused_t3_0xd1_80DF90C((uintptr_t)obj).object_addr;
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_FLYING_FROM_PANEL_X7_80DF930:
+        init_flying_object(obj, 0, 0, collision_ref);
+        break;
+    case RUN_OBJECT_UPDATE_COLLISION_STATE_BASIC:
+        update_collision_state_basic(0, obj, 0, collision_ref);
+        break;
+    case RUN_OBJECT_GENERIC_DESTROY_OFF_80DF924:
+        destroy_and_report_slot_release(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b500) */
+        break;
+    } /* the handlers keep the object in place */
+    return call_object_updateSpritePaused_t3_0xd1_80DF90C((uintptr_t)obj);
 }
 
 /* t3_0xd1_80DF90C(r5 = battle object) -> r5 */
 Next t3_0xd1_80DF90C(void) {
-    R5 = update_object_t3_d1(G(BattleObject, R5));
+    R5 = update_object_t3_d1(G(BattleObject, R5), R8);
     RETURN_TO_CALLER();
 }
 
@@ -122764,18 +122957,21 @@ static void follow_related_object(BattleObject *obj, Rec_follow_related_object_r
     obj->Z16 = obj->Z16 - 2;
 }
 
-/* Jump-table call of the handler for the current action. */
-static void run_action_handler_battle_updateTypeSpriteObject_80E0B8C(
-    u32 action, u32 handler, u32 z) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = action;
-    R1 = handler;
-    R2 = z;
-    GUEST_CALL_ADDR(handler);
-}
-
 /* register form: r4 (related object) and r6 (flip sign) are live guest registers here.
  * enemy_getArmPosition and the action handler can pass r4 through or change it, and the
  * handler is entered with both set. */
+/* the handlers of off_80E0C68 (typed functions, called directly) */
+void process_barrier_on_hit(BattleObject *barrier);
+void update_hit_effect(BattleObject *object, u32 sound_param);
+void slide_and_free(BattleObject *obj);
+
+/* Selectors of off_80E0C68 (a byte offset; the ROM words, in order: 0x080e0c75, 0x080e0cab, 0x080e0d39). */
+enum {
+    RUN_BATTLE_PROCESS_BARRIER_ON_HIT = 0,
+    RUN_BATTLE_HIT_EFFECT_UPDATE = 4,
+    RUN_OBJECT_SLIDE_AND_FREE = 8,
+};
+
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void update_type_sprite(BattleObject *obj) {
     /* the guest calls below take these registers from here */
@@ -122818,7 +123014,19 @@ void update_type_sprite(BattleObject *obj) {
     ST32((u32)(uintptr_t)obj + oBattleObject_Z, z);
 
     u32 action = LD8((u32)(uintptr_t)obj + oBattleObject_CurAction);
-    run_action_handler_battle_updateTypeSpriteObject_80E0B8C(action, LD32(A_off_80E0C68 + action), z);
+    switch (action) {
+    case RUN_BATTLE_PROCESS_BARRIER_ON_HIT:
+        process_barrier_on_hit(obj);
+        break;
+    case RUN_BATTLE_HIT_EFFECT_UPDATE:
+        update_hit_effect(obj, z);
+        break;
+    case RUN_OBJECT_SLIDE_AND_FREE:
+        slide_and_free(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x6e68b500) */
+        break;
+    }
     related = R4; /* the original keeps using whatever r4 holds now */
 
     /* Re-check visibility after the action. */

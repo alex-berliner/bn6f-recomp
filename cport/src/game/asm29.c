@@ -719,17 +719,20 @@ Next ow_freeOverworldMapObject_80A4C5C(void) {
 }
 
 /* ── npc_stateDispatchStep_80A51C4 ── */
-/* Calls a state's update handler at handler_addr with the registers the handlers expect:
- * r0 = handler address, r1 = state index, r7 = the NPC's state-table entry.
- * The handler is looked up at run time, so it can only be reached through its address. */
-static void call_state_handler_npc_stateDispatchStep_80A51C4(
-    u32 handler_addr, u32 state,
-    u32 state_entry) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler_addr;
-    R1 = state;
-    R7 = state_entry;
-    GUEST_CALL_ADDR(handler_addr);
-}
+/* the handlers of off_80A51E0 (typed functions, called directly) */
+void update_entry(OverworldMapObject *object, Rec_update_entry_entry_addr *entry);
+void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 entry_r2);
+SpriteUpdateResult update_sprite_frame(OverworldMapObject *sprite, Rec_update_sprite_frame_record *record);
+SpriteUpdateResult beast_roar_cutscene_tick(OverworldMapObject *obj, Rec_beast_roar_cutscene_tick_params *params);
+void call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object);
+/* Selectors of off_80A51E0 (a byte offset; the ROM words, in order: 0x080a51f9, 0x080a5269, 0x080a52e5, 0x080a5305, 0x080a5351). */
+enum {
+    RUN_MAP_ENTRY_UPDATE_80A51F8 = 0,
+    RUN_MAP_ENTRY_ON_UPDATE_80A5268 = 4,
+    RUN_NPC_SIGNAL_EVENT_AT_ANIM_END_80A52E4 = 8,
+    RUN_OBJECT_BEAST_ROAR_CUTSCENE_TICK = 12,
+    RUN_OVERWORLD_FREE_MAP_OBJECT_WRAPPER_80A5350 = 16,
+};
 
 /* Runs the current state's update handler for one NPC.
  * npc+4 is the NPC kind, which selects a 16-byte entry in the state table.
@@ -738,8 +741,25 @@ static void npc_dispatch_state_step(OverworldMapObject *npc) {
     u32 kind = npc->Param1;
     u32 state = npc->CurState;
     u32 state_entry = A_byte_80A4C64 + 0x10 * kind;
-    u32 handler_addr = off_80A51E0[state / sizeof(*off_80A51E0)];
-    call_state_handler_npc_stateDispatchStep_80A51C4(handler_addr, state, state_entry);
+    switch (state) {
+    case RUN_MAP_ENTRY_UPDATE_80A51F8:
+        update_entry(npc, (Rec_update_entry_entry_addr *)state_entry);
+        break;
+    case RUN_MAP_ENTRY_ON_UPDATE_80A5268:
+        sub_80A5268_impl((Rec_sub_80A5268_impl_r7 *)state_entry, npc, 0);
+        break;
+    case RUN_NPC_SIGNAL_EVENT_AT_ANIM_END_80A52E4:
+        update_sprite_frame(npc, (Rec_update_sprite_frame_record *)state_entry);
+        break;
+    case RUN_OBJECT_BEAST_ROAR_CUTSCENE_TICK:
+        beast_roar_cutscene_tick(npc, (Rec_beast_roar_cutscene_tick_params *)state_entry);
+        break;
+    case RUN_OVERWORLD_FREE_MAP_OBJECT_WRAPPER_80A5350:
+        call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(npc);
+        break;
+    default: /* out of domain: byte offset 20 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x080a4c64) */
+        break;
+    }
 }
 
 /* Entry point. The original pushes lr on entry and pops it as its return address,
@@ -2904,18 +2924,12 @@ static inline void call_battle_beastOutTick_80A5B70(u32 r5, u32 r6) {
 
 /* Registers battle_beastOutInit hands back. The original pops r4-r6 from its
  * stack frame, so the caller sees their entry values again. */
-typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
-} BeastOutInitRegs;
 
 /* Sets up the beast-out object at beastOut with the form parameter arg6.
  * savedR4 is the caller's r4, returned unchanged.
  * r4 holds the map entry pointer across the callees (they preserve it), so the
  * port tracks it in mapEntry instead of reading the r4 that a wrapper returns. */
-static BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut,
-                                     Rec_load_beast_out_form_params_dest *arg6) {
+BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, Rec_load_beast_out_form_params_dest *arg6) {
     BeastOutInitRegs regs = {savedR4, (uintptr_t)beastOut, (u32)(uintptr_t)arg6};
     Rec_beastOutInit_mapEntry *mapEntry;
     OverworldMapObject *obj = beastOut;                /* object pointer, follows the r5 the callees leave */
@@ -3224,7 +3238,7 @@ Next battle_beastOutTick_80A5B70(void) {
 UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 
 /* Free an overworld map object and pass on the release result. */
-static UnscalableResult free_overworld_map_object_sub_80A5C6C(OverworldMapObject *map_object) {
+UnscalableResult free_overworld_map_object_sub_80A5C6C(OverworldMapObject *map_object) {
     return free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)map_object);
 }
 

@@ -2834,25 +2834,40 @@ Next link_waitBothRecordsThenAdvancePuzzle_812F858(void) {
 }
 
 /* ── dispatchByByte3Offset_812F904 ── */
+/* the handlers of off_812F918 (typed functions, called directly) */
+LinkSceneResult update_link_folder_scene(u32 modeArg, u32 scene);
+LinkChoiceResult update_link_choice(SubMenu *menu);
 /* Calls one entry of the battle sub-state handler table at off_812F918.
  * The entry is selected by the byte at offset 3 of the object in r5.
  * The table base is A_off_812F918 and each entry is a 32-bit code address. */
 
-/* Register form: the handler reads r1 (the selected index) on entry, and the
- * call must go through a code address, so the call is made with GUEST_CALL_ADDR. */
-static void call_substate_handler(u32 handler_addr, u32 index) {
-    GUEST_CALL_ADDR(handler_addr);
-}
+/* Selectors of off_812F918 (a byte offset; the ROM words, in order: 0x0812f921, 0x0812fa0d). */
+enum {
+    RUN_LINK_CHECK_RECORDS_AND_OPEN_FOLDER_SCREEN_812F920 = 0,
+    RUN_LINK_CHECK_RECORDS_ON_FOLDER_SCREEN_812FA0C = 4,
+};
 
 static void dispatch_battle_substate(Rec_dispatch_battle_substate_object *object) {
-    u32 index = object->unk_03;                                   /* sub-state index stored in the object */
-    u32 handler_addr = off_812F918[index / sizeof(*off_812F918)]; /* table entry for that index */
-    call_substate_handler(handler_addr, index);
+    u32 index = object->unk_03; /* sub-state index stored in the object */
+    switch (index) {
+    case RUN_LINK_CHECK_RECORDS_AND_OPEN_FOLDER_SCREEN_812F920:
+        update_link_folder_scene(0, (uintptr_t)object);
+        break;
+    case RUN_LINK_CHECK_RECORDS_ON_FOLDER_SCREEN_812FA0C:
+        update_link_choice((SubMenu *)object);
+        break;
+    default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2013b5f0) */
+        break;
+    }
 }
 
 /* dispatchByByte3Offset_812F904: r5 = battle object. The handler's results and flags are left in place. */
 Next dispatchByByte3Offset_812F904(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     dispatch_battle_substate(G(Rec_dispatch_battle_substate_object, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -3025,16 +3040,6 @@ static inline call_npc_startDialogScript_result_sub_812F920 call_npc_startDialog
         R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 value;
-    u32 field;
-    u32 expected;
-    u32 remaining;
-    u32 compareLeft;
-    u32 compareRight;
-    u32 flagValue;
-} LinkSceneResult;
-
 /* Keep the comparison operands so the caller sees the same condition flags. */
 static LinkSceneResult link_scene_comparison(u32 value, u32 field, u32 expected, u32 remaining, u32 left, u32 right) {
     return (LinkSceneResult){value, field, expected, remaining, left, right, left - right};
@@ -3050,7 +3055,7 @@ static LinkSceneResult link_scene_flags(u32 value, u32 field, u32 expected, u32 
     return (LinkSceneResult){value, field, expected, remaining, left, right, flagValue};
 }
 
-static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 scene) {
+LinkSceneResult update_link_folder_scene(u32 modeArg, u32 scene) {
     enum { RECORD_SIZE = 0x10, UNSET_MARKER = 0xFEDB, FOLDER_MARKER = 0xFEDC };
 
     ST8(scene + 0x10, 0x13);
@@ -3264,13 +3269,9 @@ static inline call_npc_startDialogScript_result_sub_812FA0C call_npc_startDialog
 
 enum { LINK_RECORD_SIZE = 0x10, LINK_CHOICE_READY = 0xFEDB, LINK_CHOICE_CANCEL = 0xFEDC };
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-} LinkChoiceResult;
-
 /* register form: Different exits retain callee flags, change only N/Z,
  * or return all four flags from a comparison. */
-static LinkChoiceResult update_link_choice(SubMenu *menu) {
+LinkChoiceResult update_link_choice(SubMenu *menu) {
     call_object_queueChoiceOam();
     call_t4_drawPlayerBox_result box = call_t4_drawPlayerBox();
     ST8((u32)(uintptr_t)menu + 0x10, 0x13);

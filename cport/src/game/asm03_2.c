@@ -5866,26 +5866,9 @@ enum {
 };
 
 /* Post-battle scene record, layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 State; /* 0x01 */
-    u8 pad_02[0x2E];
-    u8 unk_30; /* 0x30: first code-list conversion */
-    u8 pad_31[0x5F];
-    u8 unk_90; /* 0x90: second code-list conversion */
-    u8 pad_91[0x5F];
-    u8 unk_F0; /* 0xF0: first code-list conversion */
-    u8 pad_F1[0x0F];
-    u8 unk_100; /* 0x100: second code-list conversion */
-} PostBattleSceneRecord;
-
-typedef struct {
-    u32 state_clear_result;
-    u32 conversion_result;
-} PostBattleSceneResult;
 
 /* Scene setup: reset the render and battle state, then lay out the post-battle screen. */
-static PostBattleSceneResult init_post_battle_scene(PostBattleSceneRecord *scene) {
+PostBattleSceneResult init_post_battle_scene(PostBattleSceneRecord *scene) {
     PostBattleSceneResult result;
 
     /* Configure LCD control and renderer for the post-battle screen. */
@@ -8141,9 +8124,9 @@ enum {
 
 /* If the link check reports success, fade the screen out and move the scene to the fade state.
  * Then run one battle frame. The other arguments are only handed on to the callees. */
-static void battle_startFadeAndSetState60(u32 link_data, u32 high_mask, SubMenu *menu, u32 menu_address, u32 low_mask,
-                                          Rec_read_u16_le_at_offset_0B_base *record, u32 high_value_a, u32 work_address,
-                                          u32 high_value_b, u32 high_value_c) {
+void battle_startFadeAndSetState60(u32 link_data, u32 high_mask, SubMenu *menu, u32 menu_address, u32 low_mask,
+                                   Rec_read_u16_le_at_offset_0B_base *record, u32 high_value_a, u32 work_address,
+                                   u32 high_value_b, u32 high_value_c) {
     call_sub_80496B4_result_battle_startFadeAndSetState60_80495EC link =
         call_sub_80496B4_battle_startFadeAndSetState60_80495EC(link_data, high_mask, menu_address, low_mask, record,
                                                                high_value_a, work_address, high_value_b, high_value_c);
@@ -15295,9 +15278,6 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
     return (call_QueueEightWordAlignedGFXTransfer_result){R5, R6, R7};
 }
 
-typedef struct {
-    u32 r2, r8, r9;
-} call_battle_render_setBlurAndAnimUpdate_804C478_result;
 /* register form: generated wrapper: battle_render_setBlurAndAnimUpdate_804C478 has no typed C interface yet */
 static inline call_battle_render_setBlurAndAnimUpdate_804C478_result call_battle_render_setBlurAndAnimUpdate_804C478(
     u32 r5, u32 r7) {
@@ -15318,7 +15298,7 @@ static inline call_battle_render_setBlurAndAnimUpdate_804C478_result call_battle
 /* Does all of the work; r10 (toolkit pointer) is the only input the original
  * actually reads -- r5/r7 are only pushed/popped, never used before being
  * overwritten by the GFX queuer's results. */
-static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(void) {
+call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(void) {
     /* Queue an 8-word-aligned tile transfer: the effect's GFX at BlurEffectGFX
      * is sent to VRAM at 0x600CB00, 0x4C0 bytes. The queuer leaves the affected
      * object pointer in r5 (and r7) behind, which the rest of the code uses. */
@@ -15383,7 +15363,7 @@ static void draw_sprite_packet(
  * sprite   (r7)  – x/y/z at +0/+4/+8, palette at +0xC, layer +0x10, priority +0x11
  * toolkit  (r10) – toolkit, render-info pointer at oToolkit_RenderInfoPtr
  */
-static void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite) {
+void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite) {
     u16 *render_info;
     u32 x, y, z;
     u32 palette, layer, priority;

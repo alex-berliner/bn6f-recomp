@@ -6183,7 +6183,7 @@ CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 blo
  * Returns where the copy stopped (last cell offset and tile id pointer); with
  * no request, these are the tile block and tile id pointer passed in. */
 CopyTilesResult copy_requested_bg_tiles(u32 column, u32 line, u32 tile_block, u16 *tile_ids, u32 width, u32 height) {
-    CopyTilesResult copy = {.offset = tile_block, .tile_ptr = (u32)(uintptr_t)tile_ids};
+    CopyTilesResult copy = {.offset = tile_block, .tile_ptr = (uintptr_t)tile_ids};
 
     if (byte_2036667 != 0) {
         copy = copy_background_tile_block(column, line, tile_block, tile_ids, width, height);

@@ -247,7 +247,7 @@ def link_saves(tree: Path, suite: Path, main: Path) -> list[str]:
 
 class Landing:
     def __init__(self, tree: Path, job: Job) -> None:
-        self.tree, self.job, self.opt = tree, job, job.options
+        self.tree, self.job, self.opt = tree, job, DEFAULTS | job.options      # a resumed job may be older than an option
         self.main, self.suite = trees.main_checkout(tree), Path(self.opt["suite_tree"])
 
     def tool(self, step: str, *cmd: str, timeout: float, **kw: Any) -> str:

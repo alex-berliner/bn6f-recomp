@@ -10676,7 +10676,7 @@ CustGaugeReport report_cust_gauge(u32 battleStateAddress) {
     }
 
     BattleOverResult over = check_battle_over();
-    u32 overBattleState = (u32)(uintptr_t)over.battleState;
+    u32 overBattleState = (uintptr_t)over.battleState;
     if (over.result != 0) { /* the battle-over check reports true: not full */
         return (CustGaugeReport){{0, over.lastByte}, overBattleState};
     }
@@ -11887,7 +11887,7 @@ ChipUseFrameStep step_chip_use_frame_counter(u32 frame_limit, u32 battle_state_a
     }
 
     BattleOverResult over_check = check_battle_over();
-    step.battle_state_address = (u32)(uintptr_t)over_check.battleState;
+    step.battle_state_address = (uintptr_t)over_check.battleState;
     if (over_check.lastByte != 0) {
         return step;
     }

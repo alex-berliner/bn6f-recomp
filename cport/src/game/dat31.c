@@ -2759,7 +2759,7 @@ SpawnedBattleObject spawn_type41_helper_and_wait(u32 helperZ, AIData *aiData, Ba
     u32 variant = aiData->Version_16 & 1;
     SpawnedBattleObject spawned = spawn_linked_type41_object(helperZ, variant, object);
 
-    object->ExtraWord60 = (u32)(uintptr_t)spawned.object;
+    object->ExtraWord60 = (uintptr_t)spawned.object;
     aiState->ScriptId = AI_SCRIPT_WAIT;
     /* one halfword store: clears the sub-state and the attack decision flag after it */
     *(u16 *)&aiState->SubState = 0;
@@ -2795,35 +2795,71 @@ Next aiScript_emptyStateHandler_810D168(void) {
 }
 
 /* ── aiAttack_dispatchHitElementHandler_810D258 ── */
-/* Calls the attack handler at code address `handler` with r0 = hit element and
- * r1 = handler address, as the original sets them. The handler may clobber r6 and
- * lr, so both are pushed on the guest stack around the call and popped afterwards
- * (r6 for the caller, lr for the return); the handler sees the same SP as in the original. */
-/* register form: calls through a code address (mov lr, pc; bx r1) with r6 and lr pushed on the guest stack */
-static void call_attack_handler_sub_810D258(u32 handler, u32 hit_element) {
-    SP -= 8;
-    ST32(SP, R6);
-    ST32(SP + 4, LR);
-    R0 = hit_element;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    R6 = LD32(SP);
-    LR = LD32(SP + 4);
-    SP += 8;
-}
+
+/* the handlers of off_810D26C (typed functions, called directly) */
+attack_result try_start_attack_battle_attackChooseAndReservePanel_810D280(BattleObject *battleObject, u32 extraArg,
+                                                                          AIAttackVars *aiVars);
+void update_attack_step(BattleObject *obj, Rec_update_attack_step_attack_vars *attack_vars, u32 *effectXOrCollision,
+                        u32 *effectZ);
+u32 update_attack_step_timer_object_updateAttackStepTimer(BattleObject *battery_object, AIAttackVars *attack_vars,
+                                                          u32 actor_type_or_mask, u32 collision_address);
+void update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *battle_object);
+AttackTimerExitOutputs tick_attack_step_timer_sub_810D466(BattleObject *battle_object, AIAttackVars *attack_vars,
+                                                          AttackTimerExitOutputs outputs);
+
+/* Selectors of off_810D26C (a byte offset; the ROM words, in order: 0x0810d281, 0x0810d2e5, 0x0810d34d, 0x0810d379, 0x0810d467). */
+enum {
+    RUN_BATTLE_ATTACK_CHOOSE_AND_RESERVE_PANEL_810D280 = 0,
+    RUN_BATTLE_ATTACK_WARP_TO_RESERVED_PANEL_810D2E4 = 4,
+    RUN_OBJECT_UPDATE_ATTACK_STEP_TIMER = 8,
+    RUN_BATTLE_ATTACK_RUN_TIER_HANDLER_WITH_SFX_810D378 = 12,
+    RUN_BATTLE_TICK_STEP_TIMER_AND_EXIT_ATTACK_810D466 = 16,
+};
 
 /* Picks the attack handler by the attack's hit element and runs it.
  * The table is indexed by the raw byte value, as the original does. */
-static void run_attack_hit_handler(AIAttackVars *attack_vars) {
+static void run_attack_hit_handler(AIAttackVars *attack_vars, BattleObject *object, u32 extraArg, u32 effectZ,
+                                   u32 *last_value) {
     u32 hit_element = attack_vars->HitElement;
-    u32 handler = off_810D26C[hit_element / sizeof(*off_810D26C)];
-    call_attack_handler_sub_810D258(handler, hit_element);
+    *last_value =
+        off_810D26C[hit_element / sizeof(*off_810D26C)]; /* the original enters the handler with this in the register */
+    switch (hit_element) {
+    case RUN_BATTLE_ATTACK_CHOOSE_AND_RESERVE_PANEL_810D280: {
+        attack_result result =
+            try_start_attack_battle_attackChooseAndReservePanel_810D280(object, extraArg, attack_vars);
+        *last_value = result.last_value;
+        break;
+    }
+    case RUN_BATTLE_ATTACK_WARP_TO_RESERVED_PANEL_810D2E4: {
+        u32 effectZ_out = effectZ;
+        update_attack_step(object, (Rec_update_attack_step_attack_vars *)attack_vars, last_value, &effectZ_out);
+        break;
+    }
+    case RUN_OBJECT_UPDATE_ATTACK_STEP_TIMER: {
+        u32 result = update_attack_step_timer_object_updateAttackStepTimer(object, attack_vars, *last_value, effectZ);
+        *last_value = result;
+        break;
+    }
+    case RUN_BATTLE_ATTACK_RUN_TIER_HANDLER_WITH_SFX_810D378:
+        update_difficulty_attack(attack_vars, object);
+        break;
+    case RUN_BATTLE_TICK_STEP_TIMER_AND_EXIT_ATTACK_810D466: {
+        AttackTimerExitOutputs result =
+            tick_attack_step_timer_sub_810D466(object, attack_vars, (AttackTimerExitOutputs){*last_value, effectZ});
+        *last_value = result.exit_value;
+        break;
+    }
+    default: /* out of domain: byte offset 20 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf701b500) */
+        break;
+    }
 }
 
 /* aiAttack_dispatchHitElementHandler_810D258(r7 = attack vars): runs the handler for the attack's hit element.
  * The handler's results stay in the registers; r6 and lr are kept for the return. */
 Next aiAttack_dispatchHitElementHandler_810D258(void) {
-    run_attack_hit_handler(G(AIAttackVars, R7));
+    u32 saved_r6 = R6;
+    run_attack_hit_handler(G(AIAttackVars, R7), G(BattleObject, R5), R6, R3, &R1);
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -2954,8 +2990,8 @@ attack_result try_start_attack_battle_attackChooseAndReservePanel_810D280(Battle
 Next battle_attackChooseAndReservePanel_810D280(void) {
     attack_result result =
         try_start_attack_battle_attackChooseAndReservePanel_810D280(G(BattleObject, R5), R6, G(AIAttackVars, R7));
-    R1 = result.r1;
-    R3 = result.r3;
+    R1 = result.last_value;
+    R3 = result.last_address;
     RETURN_TO_CALLER();
 }
 

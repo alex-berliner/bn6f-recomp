@@ -1323,24 +1323,46 @@ Next copyBgTilesFromTable(void) {
 }
 
 /* ── sub_8119ACC ── */
-/* Calls the sprite handler at `handler`. R1 carries the table index, as the original
- * leaves it at the indirect call. R5 and R10 pass through to the handler untouched. */
-void call_sprite_handler(u32 handler,
-                         u32 index) { /* register form: calls through a guest code address (noted by the tool) */
-    R1 = index;
-    GUEST_CALL_ADDR(handler);
-}
+
+/* the handlers of off_8119AE0 (typed functions, called directly) */
+SpriteUpdateResult build_pet_status_icon(S2008450 *obj, u32 object_addr);
+SpriteUpdateResult apply_computed_palette_and_update(ObjectHeader *header);
+void forward_clear_scale_counter(S2008450 *sprite_r5);
+
+/* Selectors of off_8119AE0 (a byte offset; the ROM words, in order: 0x08119aed, 0x08119bd1, 0x08119be1). */
+enum {
+    RUN_BUILD_PET_STATUS_ICON_SPRITE_8119AEC = 0,
+    RUN_SPRITE_APPLY_COMPUTED_PALETTE_AND_UPDATE_8119BD0 = 4,
+    RUN_SPRITE_CLEAR_SCALE_COUNTER_AND_MAKE_UNSCALABLE_THUNK_8119BE0 = 8,
+};
 
 /* Picks a handler from the table by the object's current state byte and runs it.
  * The table is indexed by the raw state value, not scaled by 4. */
-static void run_pet_status_handler(BattleObject *obj) {
+static void run_pet_status_handler(BattleObject *obj, u32 *last_param, u32 *last_address) {
     u32 state = obj->CurState;
-    u32 handler = off_8119AE0[state / sizeof(*off_8119AE0)]; /* Handler table indexed by raw state byte */
-    call_sprite_handler(handler, state);
+    switch (state) {
+    case RUN_BUILD_PET_STATUS_ICON_SPRITE_8119AEC: {
+        SpriteUpdateResult update = build_pet_status_icon((S2008450 *)obj, (uintptr_t)obj);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_SPRITE_APPLY_COMPUTED_PALETTE_AND_UPDATE_8119BD0: {
+        SpriteUpdateResult update = apply_computed_palette_and_update((ObjectHeader *)obj);
+        *last_param = update.palette_record;
+        *last_address = update.last_sub_frame;
+        break;
+    }
+    case RUN_SPRITE_CLEAR_SCALE_COUNTER_AND_MAKE_UNSCALABLE_THUNK_8119BE0:
+        forward_clear_scale_counter((S2008450 *)obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2423b510) */
+        break;
+    }
 }
 
 Next sub_8119ACC(void) {
-    run_pet_status_handler(G(BattleObject, R5));
+    run_pet_status_handler(G(BattleObject, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -1403,7 +1425,7 @@ static u32 pick_sprite_form_id(void) {
 }
 
 /* Build the PET-status icon sprite of the object, then apply its computed palette. */
-static SpriteUpdateResult build_pet_status_icon(S2008450 *obj, u32 object_addr) {
+SpriteUpdateResult build_pet_status_icon(S2008450 *obj, u32 object_addr) {
     ObjectHeader *header = (ObjectHeader *)obj;
 
     obj->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);

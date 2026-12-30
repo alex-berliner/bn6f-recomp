@@ -168,3 +168,10 @@ def test_a_route_runs_again_only_when_something_it_depends_on_changed(at):
     at.bad_route.unlink()
     dry("six")                                           # the failure is no pass, the other route's is
     assert ran() == ["r1"]
+
+
+def test_a_job_older_than_an_option_goes_on(at):
+    x = landing(at, dry=True)
+    del x.job.options["all_routes"]
+    land.Landing(at.tree, x.job).run()
+    assert "suite" in x.job.done

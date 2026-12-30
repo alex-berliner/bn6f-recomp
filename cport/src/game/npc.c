@@ -1223,13 +1223,16 @@ Next npc_inChatbox_809EADA(void) {
 }
 
 /* ── npc_inChatbox_curAction_809EB04 ── */
-/* Call a guest function through a code address.
- * register form: the callee reads r3, r5, r10 and leaves results in r5, r10, r11,
- * so those registers must stay as they are across the call. */
-void call_action_handler(u32 handler) {
-    R7 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+
+/* the handlers of off_809EB14 (typed functions, called directly) */
+void chatbox_cur_action_init(OverworldNPCObject *npc);
+void npc_wait_close(OverworldNPCObject *npc);
+
+/* Selectors of off_809EB14 (a byte offset; the ROM words, in order: 0x0809eb21, 0x0809ebbd). */
+enum {
+    RUN_NPC_IN_CHATBOX_CUR_ACTION_INIT_809EB20 = 0,
+    RUN_NPC_IN_CHATBOX_CUR_ACTION_WAIT_CLOSE_809EBBC = 4,
+};
 
 /* Run the current chatbox action of an overworld NPC.
  * The NPC's movement flag (0 or 4) indexes a two-entry table:
@@ -1237,8 +1240,16 @@ void call_action_handler(u32 handler) {
 void npc_inChatbox_run_current_action(OverworldNPCObject *npc) {
     u32 flag = npc->ActionStep;
     /* Table of chatbox action handlers, indexed by the movement flag */
-    u32 handler = off_809EB14[flag / sizeof(*off_809EB14)];
-    call_action_handler(handler);
+    switch (flag) {
+    case RUN_NPC_IN_CHATBOX_CUR_ACTION_INIT_809EB20:
+        chatbox_cur_action_init(npc);
+        break;
+    case RUN_NPC_IN_CHATBOX_CUR_ACTION_WAIT_CLOSE_809EBBC:
+        npc_wait_close(npc);
+        break;
+    default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x0809eb14) */
+        break;
+    }
 }
 
 /* npc_inChatbox_curAction_809EB04(r3, r5 = NPC object, r10) -> r5, r10, r11 */
@@ -1270,9 +1281,12 @@ enum {
 };
 
 /* Select the NPC's facing animation, run the matching text script and enter the wait-close step. */
-void chatbox_cur_action_init(OverworldNPCObject *npc, u32 reward_type) {
+void chatbox_cur_action_init(OverworldNPCObject *npc) {
     u32 flags = npc->UnkFlags_60;
-    u32 reward_value = flags; /* what the HP memory check sees if nothing below replaces it */
+    /* what the HP memory check sees if nothing below replaces it: the flags, which are never the HP memory's value there
+     * (bit 0x400 is set), so the type it starts with does not matter */
+    u32 reward_value = flags;
+    u32 reward_type = 0;
 
     /* face the player */
     if (!(flags & OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED)) {
@@ -1333,10 +1347,10 @@ void chatbox_cur_action_init(OverworldNPCObject *npc, u32 reward_type) {
     npc_wait_close(npc);
 }
 
-/* npc_inChatbox_curAction_init_809EB20(r5 = NPC ptr, r10 = toolkit ptr, r3 = reward type) */
+/* npc_inChatbox_curAction_init_809EB20(r5 = NPC ptr, r10 = toolkit ptr) */
 Next npc_inChatbox_curAction_init_809EB20(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    chatbox_cur_action_init(G(OverworldNPCObject, R5), R3);
+    chatbox_cur_action_init(G(OverworldNPCObject, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

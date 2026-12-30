@@ -667,36 +667,48 @@ Next submenu_linkSelectionStep_812C3BC(void) {
 }
 
 /* ── submenu_runStateHandler_812C4E8 ── */
-/* register form: the handler is reached through a jump table, and the original
- * saves r4-r7 around it, so whatever a handler does to them must be undone. */
-static void call_state_handler(u32 handler, u32 state_offset) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
 
-    R0 = handler;
-    R1 = state_offset;
-    GUEST_CALL_ADDR(handler);
+/* the handlers of off_812C4FC (typed functions, called directly) */
+void update_link_dialog(u32 r4, SubMenu *menu, u32 r6);
+void update_link_exchange(SubMenu *screen);
+LinkStepResult_link_stepCheckTwoRecords812C708 run_link_step(u32 r3, u32 r4, SubMenu *object);
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
+/* Selectors of off_812C4FC (a byte offset; the ROM words, in order: 0x0812c50d, 0x0812c50d, 0x0812c5d1, 0x0812c709). */
+enum {
+    RUN_SUBMENU_UPDATE_LINK_FADE_STATE_812C50C_AT_0 = 0,
+    RUN_SUBMENU_UPDATE_LINK_FADE_STATE_812C50C_AT_4 = 4,
+    RUN_LINK_CHECK_RECORD_CODES_OR_CANCEL_STEP_812C5D0 = 8,
+    RUN_LINK_STEP_CHECK_TWO_RECORDS812C708 = 12,
+};
 
 /* Run the handler for the object's current state.
  * The state byte at +3 is a byte offset into the handler table (0, 4, 8, 12). */
-static void dispatch_state_handler(Rec_dispatch_state_handler_object_2 *object) {
+static void dispatch_state_handler(Rec_dispatch_state_handler_object_2 *object, u32 r4, u32 r6, u32 r3) {
     u32 state_offset = object->unk_03;
-    u32 handler = off_812C4FC[state_offset / sizeof(*off_812C4FC)];
 
-    call_state_handler(handler, state_offset);
+    switch (state_offset) {
+    case RUN_SUBMENU_UPDATE_LINK_FADE_STATE_812C50C_AT_0:
+    case RUN_SUBMENU_UPDATE_LINK_FADE_STATE_812C50C_AT_4:
+        update_link_dialog(r4, (SubMenu *)object, r6);
+        break;
+    case RUN_LINK_CHECK_RECORD_CODES_OR_CANCEL_STEP_812C5D0:
+        update_link_exchange((SubMenu *)object);
+        break;
+    case RUN_LINK_STEP_CHECK_TWO_RECORDS812C708:
+        run_link_step(r3, r4, (SubMenu *)object);
+        break;
+    default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2013b5f0) */
+        break;
+    }
 }
 
 /* submenu_runStateHandler_812C4E8(r5 = object); registers and flags are returned as the handler leaves them */
 Next submenu_runStateHandler_812C4E8(void) {
-    dispatch_state_handler(G(Rec_dispatch_state_handler_object_2, R5));
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    dispatch_state_handler(G(Rec_dispatch_state_handler_object_2, R5), R4, R6, R3);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

@@ -4667,7 +4667,7 @@ CounterResult reset_counter_time(BattleObject *object, u32 previous_collision_ad
  * have no previous collision data address to hand on. */
 DefaultCounterResult set_object_default_counter_time(BattleObject *object) {
     CounterResult set = reset_counter_time(object, 0);
-    return (DefaultCounterResult){DEFAULT_COUNTER_TIME_FRAMES, set.actor_type_or_mask, (u32)(uintptr_t)set.ai_data,
+    return (DefaultCounterResult){DEFAULT_COUNTER_TIME_FRAMES, set.actor_type_or_mask, (uintptr_t)set.ai_data,
                                   set.collision_address};
 }
 
@@ -20340,7 +20340,7 @@ BeastDamageCap evaluate_beast_damage_cap(BattleObject *battle_object) {
     /* Both stat reads happen before the table lookup. */
     u32 navi_index = get_alliance_navi_stats_byte(battle_object, offsetof(NaviStats, NaviIndex));
     u32 base_stat = get_alliance_navi_stats_byte(battle_object, 1); /* navi stat byte at offset 1 */
-    u32 damage_cap = base_stat + (u32)byte_80126A4[navi_index];
+    u32 damage_cap = base_stat + byte_80126A4[navi_index];
 
     BattleEmotion battle_emotion = forward_battle_emotion(battle_object->Alliance);
 
@@ -20352,7 +20352,7 @@ BeastDamageCap evaluate_beast_damage_cap(BattleObject *battle_object) {
     }
 
     /* Signed compare: only the upper bound is clamped. */
-    if ((s32)damage_cap > BEAST_DAMAGE_CAP_MAX) {
+    if (damage_cap > BEAST_DAMAGE_CAP_MAX) {
         damage_cap = BEAST_DAMAGE_CAP_MAX;
     }
     return (BeastDamageCap){damage_cap, battle_emotion.beastOutCounter};

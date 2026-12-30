@@ -23905,6 +23905,15 @@ _Static_assert(sizeof(Rec_byte_80E5400) == 8, "Rec_byte_80E5400");
 _Static_assert(offsetof(Rec_byte_80E5400, unk_00) == 0x0, "Rec_byte_80E5400.unk_00");
 _Static_assert(offsetof(Rec_byte_80E5400, unk_04) == 0x4, "Rec_byte_80E5400.unk_04");
 
+/* 0x080E5B58 byte_80E5B58: a table of records, stride 2, 2 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_80E5B58) */
+typedef struct Rec_byte_80E5B58 {
+    s8 unk_00;   /* 0x00 */
+    s8 unk_01;   /* 0x01 */
+} Rec_byte_80E5B58;
+_Static_assert(sizeof(Rec_byte_80E5B58) == 2, "Rec_byte_80E5B58");
+_Static_assert(offsetof(Rec_byte_80E5B58, unk_00) == 0x0, "Rec_byte_80E5B58.unk_00");
+_Static_assert(offsetof(Rec_byte_80E5B58, unk_01) == 0x1, "Rec_byte_80E5B58.unk_01");
+
 /* 0x080E5C28 dword_80E5C28: a table of records, stride 2, 2 bytes; field names are offsets, not meanings (python3 tools/data_types.py show dword_80E5C28) */
 typedef struct Rec_dword_80E5C28 {
     u8 unk_00;   /* 0x00 */
