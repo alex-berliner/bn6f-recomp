@@ -9240,7 +9240,7 @@ static inline void call_chatbox_clear_eFlags2009F38(u32 mask) {
 /* Clears the chatbox fade-wait flag and moves the chatbox to its advance sub-state
  * when no screen fade is in progress. Z set from IsScreenFadeActive means the
  * fade is still running, so nothing is done. */
-static void clear_chatbox_after_fade(Chatbox *chatbox) {
+void clear_chatbox_after_fade(Chatbox *chatbox) {
     if (call_IsScreenFadeActive_sub_812968C()) {
         return;
     }
@@ -9278,7 +9278,7 @@ static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
  * path: MODE_A is written to SubState and the table script runs; otherwise,
  * if MODE_B and EXTRA are both set, MODE_B is written to CurrLine and the
  * screen fades. */
-static void update_chatbox_mode(u32 text_context, Chatbox *chatbox) {
+void update_chatbox_mode(u32 text_context, Chatbox *chatbox) {
     if (!call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_A)) {
         chatbox->SubState = CHATBOX_FLAG_MODE_A;
         run_table_script(text_context, chatbox);
@@ -9330,7 +9330,7 @@ enum {
 };
 
 /* Handle cursor movement and A/B button presses on a menu sub-page. */
-static void submenu_cursor_and_buttons(SubMenu *menu) {
+void submenu_cursor_and_buttons(SubMenu *menu) {
     u32 pressed = eToolkit.JoypadPtr->Pressed;
     u32 cursor = menu->PaletteStep;
 
@@ -9386,7 +9386,7 @@ static inline u32 call_battleObject_advanceChipAnimFrames_812B318(u32 slot_count
  * While the animation is still running, do nothing. Otherwise set the state to
  * the animation-done state, copy the table value for the object's element into
  * its type field, and clear its list index. */
-static void battle_object_advance_state3_if_anim_done(BattleObject *battleObject) {
+void battle_object_advance_state3_if_anim_done(BattleObject *battleObject) {
     u32 still_running = call_battleObject_advanceChipAnimFrames_812B318(CHIP_SELECT_ENTRY_SLOTS, battleObject);
 
     if (still_running != 0) {
@@ -9437,7 +9437,7 @@ static inline void call_sprite_setEntityAnimation_sub_8129758(u32 animation, u32
  * final step, move the object to its next state and switch the sprite to
  * animation 0. object_addr is the same object's guest address, which the
  * callees take as their argument. Returns the animation step. */
-static u32 update_chip_anim(BattleObject *object, u32 object_addr) {
+u32 update_chip_anim(BattleObject *object, u32 object_addr) {
     call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758 anim =
         call_battleObject_advanceChipAnimFrames_812B318_sub_8129758(object->ContactOffsetY, object_addr);
     u32 step = anim.Out2;
@@ -9475,7 +9475,7 @@ enum {
  * then run the submenu's table script.
  * Returns the byte offset in the slot table where the busy check stopped
  * (the table size if no slot was busy). */
-static u32 release_chip_slots_if_idle(SubMenu *obj) {
+u32 release_chip_slots_if_idle(SubMenu *obj) {
     u32 slot;
 
     for (slot = 0; slot < CHIP_SLOT_COUNT; slot++) {
@@ -9531,7 +9531,7 @@ enum {
 
 /* Run the entity update handlers and the eStruct sprite update. Once the screen
  * fade is no longer running, advance the submenu and reset its next-level jump offset. */
-static void battle_runSubsystemSlice(SubMenu *submenu) {
+void battle_runSubsystemSlice(SubMenu *submenu) {
     call_entity_runAllUpdateHandlers_80465BC_battle_runSubsystemSlice_81297C0();
     update_estruct_sprites();
 

@@ -1,0 +1,19 @@
+# the ending of a complete save; docs/workflows/scenario.md, kind `story`
+base = "beastsp_r11"
+kind = "story"
+from = 85180
+to = 93000
+note = "the game's own ending (cutscenescript_8097594 from frame 85108, SELECT skips its last picture) with the event flags of a completed save: the library flags of every chip GetTitleScreenIconCount counts (standard, mega, giga, Program Advances, secret chips) and EVENT_E00, EVENT_370, EVENT_340. title_checkIconsAndAdvanceState_8038A9C then starts main subsystem 0x0C, the complete-save picture, instead of the logo. A state a finished save reaches; no route has one"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 7820
+script = ["A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "SELECT"]
+tail = "A"
+tail_every = 60
+
+[[pokes]]
+frame = 85200
+landed = 85200
+writes = "0x2001cf0=0x9c/1,0x2001cf6=0x80/1,0x2001e48=0xff/1,0x2002068=0xff/1,0x2002069=0xff/1,0x200206a=0xff/1,0x200206c=0xff/1,0x200206d=0xff/1,0x2002074=0xff/1,0x2002075=0xff/1,0x2002076=0xff/1,0x2002077=0xfc/1"

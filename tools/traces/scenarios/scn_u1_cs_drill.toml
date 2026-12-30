@@ -1,0 +1,14 @@
+# docs/workflows/scenario.md, kind menu: input only
+base = "beastsp_r2b"
+kind = "menu"
+from = 179760
+to = 181760
+note = "cutscenescript_8092940 (GroundMan's drill scene, map objects 0x2C) starts at frame 179777 and the speedrun skips it with SELECT: A only from there, so it plays to its end. No pokes: a state and input of the real game"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 2000
+script = []
+tail = "A"
+tail_every = 30

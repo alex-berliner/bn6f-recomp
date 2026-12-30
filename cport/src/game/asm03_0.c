@@ -1306,16 +1306,10 @@ enum {
     ACTOR_STATE_AFFINE_STARTED = 4 /* state the actor moves to once its transform is set up */
 };
 
-typedef struct {
-    u32 status;      /* always 0 */
-    u32 table_index; /* left over from the affine setup */
-    u32 scale_y;     /* second scale of the affine setup */
-} AffineActorInit;
-
 /* Set up a freshly spawned actor for affine sprite drawing: allocate an actor
  * index, store it in the actor record, start the affine transform for that
  * index, then advance the actor's state. The status is always 0. */
-static AffineActorInit init_affine_actor(S20364C0 *actor) {
+AffineActorInit init_affine_actor(S20364C0 *actor) {
     u32 actor_index = allocate_actor_index().slot;
 
     actor->ActorIndex = actor_index;
@@ -1343,15 +1337,10 @@ ClearFlagBitResult clear_flag_word_bit(u32 bit_index);
 void play_transformation_sounds(void);
 u32 dispatch_pending_event(void);
 
-typedef struct {
-    u8 state;           /* the object's byte at 0x04 */
-    u32 dispatch_value; /* what the pending-event dispatch hands back */
-} FrameUpdateResult;
-
 /* Per-frame update for a battle object: runs the custom gauge end-turn step,
  * clears the object's flag bit, resets the second screen-fade slot, plays the
  * transformation sounds, then dispatches pending battle events. */
-static FrameUpdateResult battle_object_frame_update(S20364C0 *object) {
+FrameUpdateResult battle_object_frame_update(S20364C0 *object) {
     FrameUpdateResult result;
 
     custom_gauge_end_turn();
@@ -1483,15 +1472,10 @@ static void run_menu_update(u32 self) {
     GUEST_CALL(custMenu_dispatchState_802A2B0);
 }
 
-typedef struct CustMenuStepResult {
-    u32 result;    /* value for r0: always 0 */
-    u32 caller_r5; /* value for r5: the original pushes/pops r5 around the dispatch */
-} CustMenuStepResult;
-
 /* Advance the custom menu state machine one frame: run the handler for the
  * current state, then the shared per-frame update. r0 comes back 0 (the
  * original's `movs r0,#0`, which sets Z set / N clear and leaves C/V alone). */
-static CustMenuStepResult cust_menu_main_step(u32 caller_r5) {
+CustMenuStepResult cust_menu_main_step(u32 caller_r5) {
     /* fixed work area 0x020364C0 */
     u32 state_offset = eS20364C0.CustMenuState;
 
@@ -5739,119 +5723,48 @@ Next screenFadeWaitStep(void) {
 
 /* ── battle_customScreenConfirmSelectedChip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3;
-} call_IsScreenFadeActive_result_battle_customScreenConfirmSelectedChip;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_customScreenConfirmSelectedChip
-call_IsScreenFadeActive_battle_customScreenConfirmSelectedChip(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_customScreenConfirmSelectedChip){R0, R1, R3};
+static inline void call_sub_802A088(u32 gfx_variant, u32 picker_mode, S20364C0 *screen, u32 picker_tag) {
+    KeptRegs_sub_802A088 load_emotion_status_gfx(u32 gfx_variant, KeptRegs_sub_802A088);
+    load_emotion_status_gfx(gfx_variant, (KeptRegs_sub_802A088){picker_mode, (u32)(uintptr_t)screen, picker_tag});
 }
 
-typedef struct {
-    u32 r2, r3, r5;
-} call_SetScreenFade_result_battle_customScreenConfirmSelectedChip;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_customScreenConfirmSelectedChip
-call_SetScreenFade_battle_customScreenConfirmSelectedChip(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_customScreenConfirmSelectedChip){R2, R3, R5};
-}
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+void init_bg_tilemap(void);
+S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
+void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 r4, r5, r6;
-} call_sub_802A088_result;
-/* register form: generated wrapper: battle_loadPlayerEmotionStatusGfx_802A088 has no typed C interface yet */
-static inline call_sub_802A088_result call_sub_802A088(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadPlayerEmotionStatusGfx_802A088);
-    return (call_sub_802A088_result){R4, R5, R6};
-}
-
-typedef struct {
-    u32 r4, r5, r6;
-} call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip;
-/* register form: generated wrapper: initBackgroundTilemap has no typed C interface yet */
-static inline call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip
-call_initBackgroundTilemap_battle_customScreenConfirmSelectedChip(void) {
-    GUEST_CALL(initBackgroundTilemap);
-    return (call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip){R4, R5, R6};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12;
-} call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip;
-/* register form: generated wrapper: battle_customScreen_clearSelection_80279C8 has no typed C interface yet */
-static inline call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip
-call_battle_customScreen_clearSelection_80279C8_battle_customScreenConfirmSelectedChip(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_customScreen_clearSelection_80279C8);
-    return (call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip){
-        R2, R3, R4, R5, R6, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r5, r7, r8, r9, r10, r11, r12;
-} call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip;
-/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
-static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip
-call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_customScreenConfirmSelectedChip(u32 r2, u32 r3, u32 r4,
-                                                                                                 u32 r5, u32 r6) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
-    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip){
-        R2, R5, R7, R8, R9, R10, R11, R12};
-}
-
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline void call_PlaySoundEffect_battle_customScreenConfirmSelectedChip(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-}
-
-#define SOUND_CUSTOM_CONFIRM_CHIP     0x92
-#define CUSTOM_SCREEN_STATE_CONFIRMED 0x0C
+enum { CONFIRM_FADE_STEP = 0x20, SOUND_CUSTOM_CONFIRM_CHIP = 0x92, CUSTOM_SCREEN_STATE_CONFIRMED = 0x0C };
 
 /* Confirm the chip selection on the custom screen.
- * customScreen is the custom-screen state struct (r5 on entry).
- * Each callee takes the r2..r6 left by the previous one, as in the original. */
-void confirm_selected_chip(S20364C0 *customScreen) {
+ * pickerMode and pickerTag are handed on to the graphics reload and the chip picker effect. */
+static void confirm_selected_chip(S20364C0 *customScreen, u32 pickerMode, u32 pickerTag) {
     /* Do nothing while a screen fade is still running. */
-    if (call_IsScreenFadeActive_battle_customScreenConfirmSelectedChip().r0 != 0) {
+    if (screen_fade_active_flag() != 0) {
         return;
     }
 
-    call_SetScreenFade_battle_customScreenConfirmSelectedChip(0, 0x20);
-    call_sub_802A088(customScreen->EmotionSpriteVariant);
-    call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip tilemap =
-        call_initBackgroundTilemap_battle_customScreenConfirmSelectedChip();
+    set_screen_fade(0, CONFIRM_FADE_STEP, 0);
+    call_sub_802A088(customScreen->EmotionSpriteVariant, pickerMode, customScreen, pickerTag);
+    init_bg_tilemap();
 
-    call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip cleared =
-        call_battle_customScreen_clearSelection_80279C8_battle_customScreenConfirmSelectedChip(tilemap.r5);
+    S20364C0 *screen = clear_chip_selection(customScreen, customScreen);
 
-    call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip picked =
-        call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_customScreenConfirmSelectedChip(
-            cleared.r2, cleared.r3, cleared.r4, cleared.r5, cleared.r6);
+    run_active_chip(screen, 0, 0, pickerMode, pickerTag);
 
-    call_PlaySoundEffect_battle_customScreenConfirmSelectedChip(SOUND_CUSTOM_CONFIRM_CHIP, picked.r2);
+    play_sound_effect(SOUND_CUSTOM_CONFIRM_CHIP, 0);
 
     /* Move the custom screen on to its "confirmed" state. */
-    ST16(picked.r5 + 2, CUSTOM_SCREEN_STATE_CONFIRMED);
+    screen->StateHandledAndCustMenuStep = CUSTOM_SCREEN_STATE_CONFIRMED;
 }
 
 /* battle_customScreenConfirmSelectedChip(r5 = custom screen); r4/r6 restored by the original's pop */
 Next battle_customScreenConfirmSelectedChip(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    confirm_selected_chip(G(S20364C0, R5));
+    R3 = 0; /* what the fade check leaves when the function only waits */
+    confirm_selected_chip(G(S20364C0, R5), saved_r4, saved_r6);
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();

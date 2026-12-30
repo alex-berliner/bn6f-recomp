@@ -393,7 +393,9 @@ FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
                                  ("Rec_tick_phase_timer_sub_80CDB50_extra_vars", "PhaseTimerParams"),
                                  ("Rec_byte_80CF0C0", "EnemyInitParams"),
                                  ("Rec_collect_shuffled_matching_panels_extra_vars", "PanelFilterParams"),
-                                 ("DestroyBurstParams", "BurstParams"), ("PanelDestroyParams", "PanelDestroy"), ("DestroySequenceParams", "DestroySequence")],
+                                 ("DestroyBurstParams", "BurstParams"), ("PanelDestroyParams", "PanelDestroy"), ("DestroySequenceParams", "DestroySequence"),
+                                 ("PanelChangeParams", "PanelChange"), ("HopParams", "Hop"), ("Rec_byte_80DBEE0", "LaunchParams")],
+    "GameState.Unk_64": [("u8", "MapTable")],         # the table that the map loader picks by map number
     "BattleObject.ExtraWord64": [("BattleObject", "ExtraObject64"), ("u8", "ExtraBytes64"), ("u16", "ExtraHalfwords64"), ("u32", "ExtraWords64")],
     "BattleObject.ExtraWord68": [("BattleObject", "ExtraObject68"), ("u8", "ExtraBytes68"), ("u32", "ExtraWords68")],
     "BattleObject.ExtraWord6c": [("BattleObject", "ExtraObject6c"), ("u32", "ExtraWords6c"), ("BattleObject *", "ExtraObjects6c")],
@@ -421,6 +423,7 @@ FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
     "Toolkit.Unk2004348_Ptr": [("u8", "Unk2004348Bytes")],
     "S200ace0.AnimTableOverride": [("Rec_set_player_anim_by_direction_entry", "AnimOverride")],
     "S2008450.FlagsPtr": [("u8", "FlagBytes")],
+    "S2008450.AnimationWord": [("Rec_update_battle_object_state_record", "StateRecord")],         # battleObject_runStateMachineTick_811CA94
 }
 
 

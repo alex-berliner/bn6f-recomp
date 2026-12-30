@@ -17308,4 +17308,76 @@ typedef struct {
     u32 order;           /* sprite pair's order; unchanged by a skipped slot */
 } SlotIconValues;
 
+/* ai_prepareTargetedAttack */
+typedef struct {
+    u32 value;      /* picked row, or what the first attack step hands back */
+    u32 value_mask; /* all-ones: value is valid; zero: keep what the last call left */
+    u32 object;     /* address of the battle object after the turn */
+} TargetedAttackResult;
+
+/* battle_allocActorAndStartAffine_8026A50 */
+typedef struct {
+    u32 status;      /* always 0 */
+    u32 table_index; /* left over from the affine setup */
+    u32 scale_y;     /* second scale of the affine setup */
+} AffineActorInit;
+
+/* custMenuMainMaybe_8026A88 */
+typedef struct CustMenuStepResult {
+    u32 result;    /* value for r0: always 0 */
+    u32 caller_r5; /* value for r5: the original pushes/pops r5 around the dispatch */
+} CustMenuStepResult;
+
+/* object_runFrameUpdate_8026A6C */
+typedef struct {
+    u8 state;           /* the object's byte at 0x04 */
+    u32 dispatch_value; /* what the pending-event dispatch hands back */
+} FrameUpdateResult;
+
+/* rfu_waitREQComplete */
+typedef struct {
+    RfuWaitResult wait;
+    CommandEndPoll poll;
+} RfuWaitOutcome;
+
+/* init_objBg2DisplayMode: the object it sets up, as far as it is used */
+typedef struct {
+    u8 pad_00[2];
+    u8 State;
+    u8 pad_03[0x14];
+    u8 unk_17;
+    u8 pad_18[0x14];
+    u32 Data; /* address of the object's ROM data */
+} ObjBg2Object;
+
+/* STWI_send_GameConfigREQ: the serial number, then 13 bytes of the game's name and the checksum */
+typedef struct {
+    u16 SerialNumber;
+    u8 GameName[14];
+} GameNameBlock;
+
+/* battleObject_initPanelSpriteAndCollision_80D0FB0 */
+typedef struct {
+    u32 status;      /* the update state, or the first value of the memory release */
+    u32 tableOrMask; /* the HP table address, or the second value of the memory release */
+} PanelObjectInit;
+
+/* copyTwoDigitNumberTiles_8117B94 */
+typedef struct {
+    u32 dest;           /* just past the two digit slots */
+    u32 last_copy_size; /* size as the ones tile copy hands it back */
+} DigitTilesCopy;
+
+/* submenu_chatboxInputHandler */
+typedef struct {
+    u32 lastVisibleRow;
+    u32 wrapMode;
+} ChatboxCursorRows;
+
+/* submenu_handleConfirmOrExitInput */
+typedef struct {
+    u32 lastRow; /* index of the bottom visible row */
+    u32 wrap;    /* list mode without the mute bit */
+} SubmenuListRows;
+
 #endif

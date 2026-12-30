@@ -94,14 +94,15 @@ def label_addresses() -> dict[str, int]:
 
 
 def elf_symbols() -> tuple[dict[str, int], list[int]]:
-    """(name -> address, the sorted addresses of every symbol at 0x02000000 and up) of bn6f/bn6f.elf."""
+    """(name -> address, the sorted addresses of every symbol at 0x02000000 and up) of bn6f/bn6f.elf. A local label
+    (`FUNCTION.label`) has the name C knows it by, `FUNCTION_label`, as in bn6f_syms.h."""
     if "elf" not in _CACHE:
         out = subprocess.run(["arm-none-eabi-nm", str(ELF)], capture_output=True, text=True, check=True, timeout=120).stdout
         names: dict[str, int] = {}
         for line in out.splitlines():
             p = line.split()
             if len(p) == 3 and not p[2].startswith("$") and int(p[0], 16) >= 0x02000000:
-                names[p[2]] = int(p[0], 16)      # nm shows a Thumb function without its low bit; an odd address is data
+                names[p[2].replace(".", "_")] = int(p[0], 16)      # nm shows a Thumb function without its low bit; an odd address is data
         _CACHE["elf"] = (names, sorted(set(names.values())))
     return _CACHE["elf"]
 

@@ -28,7 +28,7 @@ dropped in October; its leftovers were deleted from the disk (plan step 7); the 
 | What | Detail |
 |---|---|
 | Goal | Since 2026-12-07 (the assessment, adopted by the user): typed C for every function a route or scenario executes; named lifted C for the rest, with the reason it can't be tested. Conversion comes before check tooling, which is frozen unless a conversion batch needs it. |
-| Git | Public on GitHub (alex-berliner/bn6f-recomp). Commit on master; push only when the user says "push". Commits go through the gate, without `--no-verify`. Never commit ROMs, BIOS, keys, `.sav` files or memory dumps; the exception (2026-12-07) is a route's start and end saves in tools/traces (`NAME.sav`, `NAME.end.sav`), which `tools/common.sh` and `tools/verify/check_recording.sh` read. |
+| Git | Public on GitHub (alex-berliner/bn6f-recomp). Commit on master; land with `tools/land.py`, which pushes too (`tools/push.py`; user, 2026-12-29). Commits go through the gate, without `--no-verify`. Never commit ROMs, BIOS, keys, `.sav` files or memory dumps; the exception (2026-12-07) is a route's start and end saves in tools/traces (`NAME.sav`, `NAME.end.sav`), which `tools/common.sh` and `tools/verify/check_recording.sh` read. |
 | BIOS | Use the real GBA BIOS (`roms/gba_bios.bin`, `GBA_BIOS` in `tools/paths.env`) for both ports and all tests. |
 | Disassembly | Fix bn6f defects on its local branch `recomp-fixes`; the built ROM must stay byte-identical (bn6f's `make` checks `bn6f.sha1`). |
 | Evidence | Wants a reliable test method, not "does the title screen boot" (the verify workflow). |
@@ -40,7 +40,7 @@ dropped in October; its leftovers were deleted from the disk (plan step 7); the 
 | C semantics | Models move each function out of its registers-as-arguments origin: typed C functions with real parameters and results, `Next NAME(void)` only as a thin register adapter. Where C cannot work they say so in a `/* register form: why */` comment, which review and symbols/db carry forward (future work: `docs/C_CALLING_CONVENTION.md`). |
 | Workflows | The process lives in small typed Burr graphs (pydantic models, NewTypes, readable step names), observable in the Burr UI on the LAN; not in prose. |
 | Model cost | Cost per converted function is the most important factor; measure it in Claude quota points and tokens per function. |
-| Heavy runs | Suites, intervene runs and other long jobs run on the spare Linux box (`ssh alex@10.67.1.167`, repo `~/recomp`), not on the main machine. |
+| Heavy runs | All work runs on the spare PC (hostname `3070`, user, 2026-12-22): main checkout `~/Code/recomp`, suite tree `~/recomp-mt`. |
 | Flash cart | Paused ("done with flash cart stuff for now"); speed is to be looked at holistically later (section 8). |
 | Secrets | Never print API keys. |
 
@@ -1120,7 +1120,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     `python3 tools/dispatch_direct.py stats`. The difftest leaves out a filled-in call whose selector is past the jump table
     (`cport/host/jump_tables.h`, rewritten by `python3 tools/abi/jump_tables.py`).
   Refused: a callee that reads a register around its typed function (`reads_around`), and a register or flag that
-  reaches a caller who reads it. After a landing rebuild the host difftest (`make -C cport/host BUILD=../build-wf-host`):
+  reaches a caller who reads it. After a landing rebuild the host difftest (`python3 tools/model_tasks.py program`):
   farm.py's candidates link against the exported functions.
 - **Model tasks** (2026-12-23; `tools/model_tasks.py`): idiomatic rewrites the scheduler never offers. Its candidates must be executed
   by a route and have no blocker "a model cannot clear"; most typed parts fail one of the two. Two tasks, both with Sonnet 5.6
@@ -1130,6 +1130,16 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     already has is refused.
   - `call`: the part still calls typed functions through guest registers. The prompt gives each callee's prototype, adapter,
     result type and changed registers, and the entries of a ROM jump table (which becomes a `switch`).
+  Guards (2026-12-30; `tools/run_guard.py`, `tools/joint_test.py`; audit problems 1, 3, 4, 8, 12):
+  - `run` refuses to start when a callee does not link or the host program is older than the tree, and names the repair.
+  - It stops after 20 parts when none passed or a pass costs over 80,000 tokens; later when two checks in a row are that bad.
+  - `held [TASK]` lists every open part that is not offered, with the reason, and ranks the types, fields and callees that block most.
+    Work on those before another round: a model may not change them.
+  - A result that passes alone is tested with its typed callers in one library; one that breaks a caller does not count as passed, and
+    `install` refuses one that was never tested so (`joint` tests stored results).
+  - `report LOG|STORE` prints passes, tokens per pass and the reasons for failure. Quote it; do not count by hand.
+  - Before a round that will cost over 2M tokens an agent that did not plan it reads the plan and the last `report`.
+  - Each big goal starts in a new session with a handoff note: a long one rereads its whole history every turn.
   Order: `exports` (the callees' functions become callable from every file), `run TASK --stop N` (reads the meter before every 40
   parts; the file `build-claude-convert/_blockers/stop` changes N while it runs, `--wait` waits for the next window), `coverage`, `install`, `settle`.
   - `coverage`: a result waits while no call takes some branch of it, unless the compiled code is the same as before the
@@ -1147,13 +1157,27 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   - Refused too: a copy of a ROM table in a const array of the part, unless its index is bounded there. `read_ai_tier_byte` reads past
     its table when the AI version is above the last tier. Such tables are `const u8 NAME[]` in `bn6f_structs.h` (`ROM_BYTE_TABLES` in
     `tools/abi/gen_structs.py`), at the game's address.
+  - All of this in one command: `tools/batch.py run NAME --from STORE` (see "Batches and landings" below).
   - `settle` skips a register violation that HEAD has too, and takes out only the result that causes a new one. `verify` must
     pass for every installed result. When a route of the suite fails, `take-out NAME --why REASON` puts the part before the rewrite back.
-  - A part taken out at a landing goes to `_blockers/refused.tsv` and `run` offers it only by name: rewritten again it fails again. After the
-    commit move the records of the installed parts out of `_blockers` and empty `build/model-tasks-installed.txt`: `recheck` would offer
-    them once more and `install` put their older text back.
+  - A part taken out goes to STORE/refused.tsv with a digest of its text, and `run` offers it only by name: rewritten again it fails again.
+    `tools/batch.py` and `tools/land.py` refuse the same text (also those of `tools/known_bad.tsv`, taken out by hand before that).
   - An address that exists only as a number in a header field (`ExtraWord60`) cannot be typed by a rewrite of the part: such
     parts are not offered. `addresses` lists the sources, most parts first: the next work for the headers.
+- **Batches and landings** (2026-12-30; audit problems 7, 11, 14, 15). No step needs a script outside the repository:
+  1. `tools/tree.py sync` brings a work tree to master and builds its test program. It refuses a tree with work that master never had;
+     `--keep` or `--replace` says what to do with it. `tools/tree.py list` shows what each work tree and copy holds only there.
+  2. `tools/batch.py run NAME --from STORE...` takes the passed results of model runs to installed, settled C and ends with one screen:
+     how many wait, fail, went in, and the share taken out after the joint test (goal: under 10%).
+  3. `tools/land.py --subject ... --text ... [--experiment ...] [--new FILE...]` checks the tree, tests it (retest, gate, clean build and
+     every route in the suite tree), writes the log rows, commits through the gate, fast-forwards master and pushes. `--check` only checks;
+     `--dry` stops before the commit.
+  4. Beside a long job, in the background: `tools/watch.py --pid PID --log FILE`. It ends with an alarm after 2 hours without a pass, install or
+     landing while quota is free, or when the log stands still for 45 minutes.
+  A step that failed is repeated with `tools/batch.py resume NAME` or `tools/land.py --resume TAG`; the logs and times are in `build/batch/NAME/`
+  and `build/land/TAG/`. After a landing `--recheck STORE` tests the stored results that no longer fit. Old test runs:
+  `tools/old_checks.py ~/recomp/check` packs and compares those older than 5 days, and removes them only with `--remove`.
+  Tests: `python3 -m pytest -q tools/test_tree.py tools/test_land.py tools/test_batch.py tools/test_watch.py tools/test_old_checks.py`.
 - **Toolkit pass** (2026-12-23; `tools/toolkit_pass.py stats|apply|test`, no model): takes the `Toolkit *` parameter out of a typed
   function and all its callers at once; the body reads `eToolkit`. A rewrite of one part cannot do it. After `apply` build the
   host difftest again before `test`: candidates link against the changed signatures. Parts that write R10 stay as they are.
@@ -1295,7 +1319,9 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   them directly on their recorded and filled-in calls. A new failure (not in `tools/retest_known.tsv`, or more calls
   than there) is taken out; when an unwrap is the cause, only the calls that break the part go back to the register form
   (`unwrap.narrow()`, `build-claude-convert/_unwrap/refused.json`) and the part stays. A clean program becomes the one
-  farm.test uses. By hand: `python3 tools/retest.py --all`. Tests: `python3 -m pytest tools/test_retest.py -q`.
+  farm.test uses. A function of which no call was compared fails as kind `nothing`
+  (2026-12-30): `ok` needs at least one call, here, in farm.test and for the callers in `tools/joint_test.py`. Those that have none are in
+  the known list with the reason, nearly all of them dead code. By hand: `python3 tools/retest.py --all`. Tests: `python3 -m pytest tools/test_retest.py -q`.
 - **farm.test and the preserves check** (2026-12-08): `farm.test` now also runs `tools/abi/preserves.py` on the
   candidate (`farm.preserves_problems`, the section "leaves a register or flag changed"): a result that may leave
   r4-r7, a register the original never writes, or the v flag changed fails with the register, the line and the

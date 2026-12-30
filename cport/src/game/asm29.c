@@ -5685,7 +5685,7 @@ static u32 battleObject_animTail(OverworldMapObject *obj) {
 }
 
 /* Animation step for one battle object. */
-static u32 battleObject_stepAnimation(OverworldMapObject *obj, Rec_battleObject_updateAnimationBody_record *record) {
+u32 battleObject_stepAnimation(OverworldMapObject *obj, Rec_battleObject_updateAnimationBody_record *record) {
     /* Skip the animation step while a cutscene script or the chatbox is active. */
     if (cutscene_isAtOriginalScriptPos() != 0) {
         return battleObject_animTail(obj);
@@ -9156,36 +9156,53 @@ Next battleObject_freeOverworldMapObject_80A7E0C(void) {
 }
 
 /* ── battleObject_beastSP_battlerUpdate_80A7E14 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_sprite_update_result_battleObject_beastSP_battlerUpdate_80A7E14;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_beastSP_battlerUpdate_80A7E14
-call_sprite_update_battleObject_beastSP_battlerUpdate_80A7E14(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battleObject_beastSP_battlerUpdate_80A7E14){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+void battleObject_clearActionPhaseUnk09(OverworldMapObject *objAddr);
+struct AIActionOut ai_dispatch_by_kind(OverworldMapObject *object, u32 arg7, u32 arg10);
+void update_beast_out_stage(OverworldMapObject *object, ObjectHeader *anim_owner,
+                            Rec_finish_object_event_and_free_slot *slot);
+void dispatch_beast_sp_sub_state(OverworldMapObject *obj, Rec_beginBeastSpTargetAnim_src *target_src,
+                                 Rec_count_animation_repeats_state *repeat_state);
+void return_preserving_registers(void);
+u32 restart_animation(ObjectHeader *sprite, Rec_restart_animation_anim *anim);
 
-static void call_beast_sp_phase(u32 handler, u32 phaseOffset, u32 battler,
-                                u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = phaseOffset;
-    R5 = battler;
-    R7 = state;
-    GUEST_CALL_ADDR(handler);
-}
+/* Byte offsets of the Beast-SP battler's phase handlers. */
+enum {
+    PHASE_CLEAR_ACTION = 0x0,
+    PHASE_AI_ACTION = 0x4,
+    PHASE_BEAST_OUT_STAGE = 0x8,
+    PHASE_BEAST_SP_SUB_STATE = 0xC,
+    PHASE_IDLE = 0x10,
+    PHASE_RESTART_ANIMATION = 0x14
+};
 
+/* Run the handler of the Beast-SP battler's current phase, then advance its sprite. */
 void update_beast_sp_battler(OverworldMapObject *battler, Rec_apply_form_palette_work *state) {
-    /* The action phase is a byte offset into the handler table. */
-    u32 phaseOffset = state->unk_06;
-    u32 handler = off_80A7E2C[phaseOffset / sizeof(*off_80A7E2C)];
-
-    call_beast_sp_phase(handler, phaseOffset, (u32)(uintptr_t)battler, (uintptr_t)state);
-    call_sprite_update_battleObject_beastSP_battlerUpdate_80A7E14(battler);
+    switch (state->unk_06) {
+    case PHASE_CLEAR_ACTION:
+        battleObject_clearActionPhaseUnk09(battler);
+        break;
+    case PHASE_AI_ACTION:
+        ai_dispatch_by_kind(battler, (uintptr_t)state, A_eToolkit);
+        break;
+    case PHASE_BEAST_OUT_STAGE:
+        update_beast_out_stage(battler, (ObjectHeader *)state, (Rec_finish_object_event_and_free_slot *)state);
+        break;
+    case PHASE_BEAST_SP_SUB_STATE:
+        dispatch_beast_sp_sub_state(battler, (Rec_beginBeastSpTargetAnim_src *)state,
+                                    (Rec_count_animation_repeats_state *)state);
+        break;
+    case PHASE_IDLE:
+        return_preserving_registers();
+        break;
+    case PHASE_RESTART_ANIMATION:
+        restart_animation((ObjectHeader *)battler, (Rec_restart_animation_anim *)state);
+        break;
+    default:
+        /* the game only stores the phases listed above */
+        break;
+    }
+    sprite_update_frame((ObjectHeader *)battler);
 }
 
 Next battleObject_beastSP_battlerUpdate_80A7E14(void) {

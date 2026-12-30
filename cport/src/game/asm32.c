@@ -9596,56 +9596,56 @@ Next ai_hoverFlightUpdate(void) {
 }
 
 /* ── ai_lungeAttackInit ── */
-/* Lunge-attack layout fields with no oBattleObject_ macro. */
-#define LUNGE_TARGET_X 0x7a /* destination panel X */
-#define LUNGE_TARGET_Y 0x7b /* destination panel Y */
-#define LUNGE_STEP_X   0x7c /* per-frame sub-pixel X increment (s16) */
-#define LUNGE_STEP_Y   0x7e /* per-frame sub-pixel Y increment (s16) */
+/* The two halfwords of the object's extra word at 0x7C: per-frame lunge steps. */
+enum {
+    LUNGE_STEP_X = 0,
+    LUNGE_STEP_Y = 1,
+};
 
-/* Fixed-point scale factors for the DIV-based step calculation. */
-#define LUNGE_X_SCALE 0x280000
-#define LUNGE_Y_SCALE 0x180000
+/* Fixed-point panel dimensions, divided by the lunge speed to get the steps. */
+#define LUNGE_PANEL_WIDTH_FIXED  0x280000
+#define LUNGE_PANEL_HEIGHT_FIXED 0x180000
 
 /* Initialise a lunge attack: set velocity from the AI-version speed table,
  * orient it toward the target panel, and compute per-frame sub-pixel steps
  * via BIOS signed division. */
 void ai_lunge_attack_init(AIData *ai_data, BattleObject *battle_obj) {
-    /* Clear the two step accumulators. */
-    ST16((u32)(uintptr_t)battle_obj + LUNGE_STEP_X, 0);
-    ST16((u32)(uintptr_t)battle_obj + LUNGE_STEP_Y, 0);
+    s16 *step = (s16 *)&battle_obj->ExtraWord7c;
 
-    /* Lunge speed indexed by the AI version nibble (×4 for u32 array). */
+    /* Clear both per-frame steps. */
+    step[LUNGE_STEP_X] = 0;
+    step[LUNGE_STEP_Y] = 0;
+
+    /* Lunge speed for this AI version, used on both axes. */
     u32 speed = byte_8110E0C[ai_data->Version_16];
     battle_obj->XVelocity = speed;
     battle_obj->YVelocity = speed;
 
-    /* --- X axis --- */
-    u8 cur_x = battle_obj->PanelX;
-    u8 tgt_x = battle_obj->ExtraByte7a;
-    s32 dx = tgt_x - cur_x;
+    /* X axis: the target panel column is in ExtraByte7a. */
+    u8 panel_x = battle_obj->PanelX;
+    u8 target_x = battle_obj->ExtraByte7a;
+    s32 distance_x = target_x - panel_x;
 
-    s32 xv = battle_obj->XVelocity;
-    if (dx < 0) {
-        xv = -xv;
+    s32 velocity_x = battle_obj->XVelocity;
+    if (distance_x < 0) {
+        velocity_x = -velocity_x;
     }
-    battle_obj->XVelocity = xv;
+    battle_obj->XVelocity = velocity_x;
 
-    u32 step_x = (u32)bios_divide(dx * LUNGE_X_SCALE, xv).quotient;
-    ST16((u32)(uintptr_t)battle_obj + LUNGE_STEP_X, step_x);
+    step[LUNGE_STEP_X] = bios_divide(distance_x * LUNGE_PANEL_WIDTH_FIXED, velocity_x).quotient;
 
-    /* --- Y axis --- */
-    u8 cur_y = battle_obj->PanelY;
-    u8 tgt_y = battle_obj->ExtraByte7b;
-    s32 dy = tgt_y - cur_y;
+    /* Y axis: the target panel row is in ExtraByte7b. */
+    u8 panel_y = battle_obj->PanelY;
+    u8 target_y = battle_obj->ExtraByte7b;
+    s32 distance_y = target_y - panel_y;
 
-    s32 yv = battle_obj->YVelocity;
-    if (dy < 0) {
-        yv = -yv;
+    s32 velocity_y = battle_obj->YVelocity;
+    if (distance_y < 0) {
+        velocity_y = -velocity_y;
     }
-    battle_obj->YVelocity = yv;
+    battle_obj->YVelocity = velocity_y;
 
-    u32 step_y = (u32)bios_divide(dy * LUNGE_Y_SCALE, yv).quotient;
-    ST16((u32)(uintptr_t)battle_obj + LUNGE_STEP_Y, step_y);
+    step[LUNGE_STEP_Y] = bios_divide(distance_y * LUNGE_PANEL_HEIGHT_FIXED, velocity_y).quotient;
 }
 
 /* ai_lungeAttackInit(r4 = ai_data, r5 = battle_obj) → preserved r4-r7, clobbers r0-r3, nzcv. */
@@ -13993,19 +13993,13 @@ enum {
     AI_TARGETED_ATTACK_ACTION = 0x0C /* action state the object enters to attack */
 };
 
-typedef struct {
-    u32 value;      /* picked row, or what the first attack step hands back */
-    u32 value_mask; /* all-ones: value is valid; zero: keep what the last call left */
-    u32 object;     /* address of the battle object after the turn */
-} TargetedAttackResult;
-
 /* Prepare a targeted attack for the battle object's AI turn.
  * Counts down the turn counter, picks a target panel, classifies the direction to it,
  * sets the panel params and attack action, then runs the first attack step.
  * If the counter was already zero or there is no target, the AI script ID is cleared. */
-static TargetedAttackResult prepare_targeted_attack(AIData *ai_data, BattleObject *object, AIState *ai_state,
-                                                    AIAttackVars *attack_vars, const u32 *panel_params,
-                                                    const s8 *const *preferred_lists, const s8 *const *shared_lists) {
+TargetedAttackResult prepare_targeted_attack(AIData *ai_data, BattleObject *object, AIState *ai_state,
+                                             AIAttackVars *attack_vars, const u32 *panel_params,
+                                             const s8 *const *preferred_lists, const s8 *const *shared_lists) {
     u32 object_address = (uintptr_t)object;
 
     /* Abort if no turns were left. */
@@ -26170,34 +26164,40 @@ Next spawn_effectOnFacingPanel(void) {
 }
 
 /* ── ai_dispatchScriptIdTick_8115E4C ── */
-/* Call one script handler through its code address.
- * register form: the handler is reached through a jump table, and r4/r6 (the caller's
- * values, r6 = AI state) must survive it even if the handler changes them.
- * The handler address is read from the jump table here because the table has no struct. */
-static void call_script_handler_sub_8115E4C(u32 script_id) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 handler = LD32(A_off_8115E60 + script_id); /* no struct: script handler jump table */
+u32 tick_ai_substate(AIData *aiData, BattleObject *object, AIState *aiState, u32 soundArg);
+void ai_startAttack0_if_no_actors_have_params(BattleObject *battleObj);
+void start_sweep_attack_sub_8115F74(AIData *ai_data, BattleObject *battle_object, AIState *ai_state,
+                                    AIAttackVars *attack_vars);
 
-    R0 = script_id;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-
-    R4 = saved_r4;
-    R6 = saved_r6;
-}
+/* AIState.ScriptId is a byte offset into the table of script handlers. */
+enum { SCRIPT_SUBSTATE_TICK = 0, SCRIPT_START_ATTACK = 4, SCRIPT_START_SWEEP_ATTACK = 8 };
 
 /* Run the current step of this AI's attack script.
- * ScriptId is a byte offset into the handler table (0, 4 or 8). */
-static void run_ai_script_step(AIState *ai_state) {
-    u32 script_id = ai_state->ScriptId;
-
-    call_script_handler_sub_8115E4C(script_id);
+ * Only the sub-state tick produces a result; the other steps leave *substate_result alone. */
+static void run_ai_script_step(AIData *ai_data, BattleObject *object, AIState *ai_state, u32 sound_arg,
+                               AIAttackVars *attack_vars, u32 *substate_result) {
+    switch (ai_state->ScriptId) {
+    case SCRIPT_SUBSTATE_TICK:
+        *substate_result = tick_ai_substate(ai_data, object, ai_state, sound_arg);
+        break;
+    case SCRIPT_START_ATTACK:
+        ai_startAttack0_if_no_actors_have_params(object);
+        break;
+    case SCRIPT_START_SWEEP_ATTACK:
+        start_sweep_attack_sub_8115F74(ai_data, object, ai_state, attack_vars);
+        break;
+    default:
+        break; /* past the three-entry table: out of domain */
+    }
 }
 
-/* ai_dispatchScriptIdTick_8115E4C(r6 = AI state); the other registers pass through to and from the handler */
+/* ai_dispatchScriptIdTick_8115E4C(r2 = sound argument, r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars) */
 Next ai_dispatchScriptIdTick_8115E4C(void) {
-    run_ai_script_step(G(AIState, R6));
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    run_ai_script_step(G(AIData, R4), G(BattleObject, R5), G(AIState, R6), R2, G(AIAttackVars, R7), &R1);
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -31529,10 +31529,12 @@ Next gfx_buildFourEntryColoursAndTiles_8117AB4(void) {
 /* ── gfx_drawKeyItemCountIfNonzero_8117B38 ── */
 /* The digit copy stays a generated wrapper (its typed function is not declared in this part).
  * It returns the advanced destination position. */
-u32 copy_two_digit_tiles(u32 number, u32 dest);
+DigitTilesCopy copy_digit_pair(u32 number, u32 dest);
 /* generated wrapper: copyTwoDigitNumberTiles_8117B94 calls its typed function copy_two_digit_tiles directly (C values, no guest registers) */
-static inline u32 call_copyTwoDigitNumberTiles_8117B94(u32 number, u32 dest) {
-    return copy_two_digit_tiles(number, dest);
+static inline u32 call_copyTwoDigitNumberTiles_8117B94(u32 number, u32 dest, u32 *last_copy_size) {
+    DigitTilesCopy tiles_copy = copy_digit_pair(number, dest);
+    *last_copy_size = tiles_copy.last_copy_size;
+    return tiles_copy.dest;
 }
 
 sub_803D138_out do_key_item_sequence(u32 alliance, u32 search_arg);
@@ -31542,19 +31544,26 @@ sub_803D138_out do_key_item_sequence(u32 alliance, u32 search_arg);
 
 /* If the entry is enabled, look up key item (index + 0x90) and draw the
  * resulting number as two digit tiles. Returns the destination position:
- * advanced past the digits when drawn, else unchanged. */
-u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 destBuffer) {
+ * advanced past the digits when drawn, else unchanged.
+ * last_copy_size is set from the last copy_two_digit_tiles call; it stays as it is when there is none. */
+u32 draw_key_item_count_with_last_copy_size(u32 itemIndex, u32 enabled, u32 destBuffer, u32 *last_copy_size) {
     if (enabled == 0) {
         return destBuffer;
     }
 
     sub_803D138_out item = do_key_item_sequence(itemIndex + KEY_ITEM_ID_BASE, enabled);
-    return call_copyTwoDigitNumberTiles_8117B94(item.owned_flag, destBuffer);
+    return call_copyTwoDigitNumberTiles_8117B94(item.owned_flag, destBuffer, last_copy_size);
+}
+
+/* The same for callers that do not need last_copy_size. */
+u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 destBuffer) {
+    u32 last_copy_size = 0;
+    return draw_key_item_count_with_last_copy_size(itemIndex, enabled, destBuffer, &last_copy_size);
 }
 
 /* gfx_drawKeyItemCountIfNonzero_8117B38(r0 = item index, r1 = enabled flag, r6 = destination buffer) -> r6 */
 Next gfx_drawKeyItemCountIfNonzero_8117B38(void) {
-    R6 = draw_key_item_count(R0, R1, R6);
+    R6 = draw_key_item_count_with_last_copy_size(R0, R1, R6, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -31595,42 +31604,47 @@ Next gfx_writeHalfwordPairTwice_8117B5C(void) {
 }
 
 /* ── copyTwoDigitNumberTiles_8117B94 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-}
-
 /* Each digit tile is DIGIT_TILE_BYTES long in the table at A_unk_2031204. The tens
  * tile is skipped when it is zero, and both digit slots advance dest by one tile.
- * The original's BIOS Div (SWI 6) is signed and truncates toward zero, matching C's
- * / and % on s32, so the digits are computed directly.
- * Returns the advanced destination pointer. */
+ * The split into digits is the BIOS signed division by ten. */
 enum {
     DECIMAL_BASE = 10,
     DIGIT_TILE_BYTES = 0x20,
     DIGIT_TILE_SHIFT = 5,
 };
 
-u32 copy_two_digit_tiles(u32 number, u32 dest) {
-    s32 tens = (s32)number / DECIMAL_BASE;
-    s32 ones = (s32)number % DECIMAL_BASE;
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+
+DigitTilesCopy copy_digit_pair(u32 number, u32 dest) {
+    BiosDivision digits = bios_divide(number, DECIMAL_BASE);
+    s32 tens = digits.quotient;
+    s32 ones = digits.remainder;
 
     if (tens != 0) {
-        call_CopyByEightWords(A_unk_2031204 + (tens << DIGIT_TILE_SHIFT), dest, DIGIT_TILE_BYTES);
+        copy_by_eight_words_CopyByEightWords(A_unk_2031204 + (tens << DIGIT_TILE_SHIFT), dest, DIGIT_TILE_BYTES,
+                                             digits.magnitude);
     }
     dest += DIGIT_TILE_BYTES;
 
-    call_CopyByEightWords(A_unk_2031204 + (ones << DIGIT_TILE_SHIFT), dest, DIGIT_TILE_BYTES);
-    return dest + DIGIT_TILE_BYTES;
+    CopyByEightWordsResult ones_copy = copy_by_eight_words_CopyByEightWords(A_unk_2031204 + (ones << DIGIT_TILE_SHIFT),
+                                                                            dest, DIGIT_TILE_BYTES, digits.magnitude);
+
+    DigitTilesCopy result;
+    result.dest = dest + DIGIT_TILE_BYTES;
+    result.last_copy_size = ones_copy.size;
+    return result;
 }
 
-/* copyTwoDigitNumberTiles_8117B94(r0 = number, r6 = dest) -> r6 */
+/* Draw a number from 0 to 99 as two digit tiles; returns the advanced destination. */
+u32 copy_two_digit_tiles(u32 number, u32 dest) {
+    return copy_digit_pair(number, dest).dest;
+}
+
+/* copyTwoDigitNumberTiles_8117B94(r0 = number, r6 = dest) -> r2, r6 */
 Next copyTwoDigitNumberTiles_8117B94(void) {
-    R6 = copy_two_digit_tiles(R0, R6);
+    DigitTilesCopy copy = copy_digit_pair(R0, R6);
+    R2 = copy.last_copy_size;
+    R6 = copy.dest;
     RETURN_TO_CALLER();
 }
 
@@ -31651,94 +31665,59 @@ Next object_dispatchStateHandlerByByte8_8117BC8(void) {
 }
 
 /* ── sprite_initGuiSlotA_8117BE8 ── */
-/* register form: calls initGuiSprite_8002770 outside this file, which has no typed C interface yet */
-static void call_initGuiSprite_sub_8117BE8(int a1, int a2) {
-    R0 = a1;
-    R1 = a2;
-    GUEST_CALL(initGuiSprite_8002770);
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult run_sub_state_and_update(S2008450 *sprite);
 
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void call_sprite_setAnimation_sub_8117BE8(u8 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
+enum {
+    GUI_SPRITE_ENTRY = 0xA,                              /* entry of the GUI sprite pointer table */
+    GUI_SPRITE_BYTE3_sprite_initGuiSlotA_8117BE8 = 0x80, /* value for byte 3 of the new sprite */
+    GUI_SPRITE_PALETTE_BANK = 9,
+    GUI_SPRITE_PALETTE = 0,
+    GUI_SPRITE_PRIORITY = 2,
+    GUI_SPRITE_ATTR2 = 0x170, /* halfword stored in the sprite's slot */
+    GUI_SPRITE_X = 0xD4,
+    GUI_SPRITE_Y = 0xC
+};
 
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void call_sprite_loadAnimationData_sub_8117BE8(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
+/* Set up the GUI sprite of this record at its fixed screen position, put the
+ * record in its update state and run its first update. */
+static SpriteUpdateResult initGuiSpriteRecord(S2008450 *recordPtr, u32 recordAddr) {
+    ObjectHeader *header = (ObjectHeader *)recordPtr;
 
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void call_sprite_noShadow_sub_8117BE8(void) {
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void call_sprite_setSubEntryPaletteBank_sub_8117BE8(int bank) {
-    R0 = bank;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-}
-
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void call_sprite_setPalette_sub_8117BE8(int pal) {
-    R0 = pal;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void call_sprite_setPriority_sub_8117BE8(int prio) {
-    R0 = prio;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void call_slotList_storeHalfword_sub_8117BE8(int value) {
-    R0 = value;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void call_sprite_setSubRecordFieldA_sub_8117BE8(int value) {
-    R0 = value;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: calls sprite_setCoordinates outside this file, which has no typed C interface yet */
-static void call_sprite_setCoordinates_sub_8117BE8(int x, int y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-/* register form: calls sprite_runSubStateHandlerAndUpdate_8117C4C outside this file, which has no typed C interface yet */
-/* leftover unused: sprite_runSubStateHandlerAndUpdate_8117C4C's r0 (sprite_initGuiSlotA_8117BE8's callers read neither r0 nor the flags) */
-static u32 call_postInit(void) {
-    R0 = 0;
-    GUEST_CALL(sprite_runSubStateHandlerAndUpdate_8117C4C);
-    return R0;
-}
-
-static void initGuiSpriteRecord(S2008450 *recordPtr) {
-    recordPtr->Flags = 0x23;                            /* sprite ID */
-    call_initGuiSprite_sub_8117BE8(0xa, A_unk_2034B6C); /* bind to GUI slot + data */
-    recordPtr->Animation = 0;                           /* reset animation tick */
-    call_sprite_setAnimation_sub_8117BE8(0);            /* start at animation 0 */
-    call_sprite_loadAnimationData_sub_8117BE8();        /* load frame set */
-    call_sprite_noShadow_sub_8117BE8();                 /* disable drop shadow */
-    call_sprite_setSubEntryPaletteBank_sub_8117BE8(9);  /* palette bank 9 */
-    call_sprite_setPalette_sub_8117BE8(0);              /* palette index 0 */
-    call_sprite_setPriority_sub_8117BE8(2);             /* mid-layer priority */
-    call_slotList_storeHalfword_sub_8117BE8(0x170);     /* OAM attr2 (tile+flip) */
-    call_sprite_setSubRecordFieldA_sub_8117BE8(0);      /* clear sub-record field A */
-    call_sprite_setCoordinates_sub_8117BE8(0xD4, 0xC);  /* screen position (0xD4,0x0C) */
-    recordPtr->CurState = 4;                            /* state byte */
-    recordPtr->CurAction = 0;                           /* sub-state byte */
-    call_postInit();
+    recordPtr->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_ENTRY, A_unk_2034B6C, recordAddr,
+                                          GUI_SPRITE_BYTE3_sprite_initGuiSlotA_8117BE8);
+    recordPtr->Animation = 0;
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(GUI_SPRITE_PALETTE_BANK, header, recordAddr);
+    set_sprite_palette(GUI_SPRITE_PALETTE, header);
+    set_sprite_priority_sprite_setPriority_8002E14(GUI_SPRITE_PRIORITY, header);
+    slot_store_halfword_and_clear_field(GUI_SPRITE_ATTR2, recordPtr);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
+    set_sprite_coordinates(GUI_SPRITE_X, GUI_SPRITE_Y, (BattleObject *)recordPtr);
+    recordPtr->CurState = CUR_STATE_UPDATE;
+    recordPtr->CurAction = 0;
+    return run_sub_state_and_update(recordPtr);
 }
 
 Next sprite_initGuiSlotA_8117BE8(void) {
-    initGuiSpriteRecord(G(S2008450, R5));
+    u32 record = R5;
+    SpriteUpdateResult updated = initGuiSpriteRecord(G(S2008450, record), record);
+    R2 = updated.palette_record;
+    R3 = updated.last_sub_frame;
+    R5 = record;
     RETURN_TO_CALLER();
 }
 

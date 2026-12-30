@@ -1673,9 +1673,9 @@ def cmd_report(args: argparse.Namespace) -> None:
             by_model.setdefault(a["model"], []).append(a)
     for model, calls in sorted(by_model.items()):
         print(f"{model}: {len(calls)} calls, {sum(a['tokens'] for a in calls)} tokens "
-              f"(in {sum(a['input'] + a['cache_write'] for a in calls)}, out {sum(a['output'] for a in calls)}, "
-              f"cache reads {sum(a['cache_read'] for a in calls)}), passed {sum(a['passed'] for a in calls)}, "
-              f"${sum(a['cost_usd'] or 0 for a in calls):.2f} at list price")
+              f"(in {sum(a.get('input', 0) + a.get('cache_write', 0) for a in calls)}, out {sum(a.get('output', 0) for a in calls)}, "
+              f"cache reads {sum(a.get('cache_read', 0) for a in calls)}), passed {sum(a['passed'] for a in calls)}, "
+              f"${sum(a.get('cost_usd') or 0 for a in calls):.2f} at list price")
     print("by size band (all calls of a function): functions, passed, mean tokens")
     for lo, hi, label in BANDS:
         group = [r for r in rows if lo <= size.get(r["name"], -1) <= hi]
@@ -1722,7 +1722,7 @@ def model_table(rows: list[dict[str, Any]], size: dict[str, int]) -> None:
             tried = [r for r in group if r["attempts"] and r["attempts"][0]["model"] == m]
             first_pass = sum(1 for r in tried if any(a["passed"] for a in r["attempts"] if a["model"] == m))
             calls = [a for r in group for a in r["attempts"] if a["model"] == m]
-            cost = sum(a["cost_usd"] or 0 for a in calls)
+            cost = sum(a.get("cost_usd") or 0 for a in calls)
             passes = sum(a["passed"] for a in calls)
             won = [r for r in group if r.get("winner") and r["winner"][0] == m]   # a taken-out result keeps its winner
             f: dict[str, int] = {}
@@ -1731,7 +1731,7 @@ def model_table(rows: list[dict[str, Any]], size: dict[str, int]) -> None:
             out = f.get("preserves", 0) + f.get("gate", 0) + f.get("suite", 0)
             inst = f.get("installed", 0)
             # decided results only: a stock result's cost has no outcome yet and would inflate the figure
-            won_cost = sum(a["cost_usd"] or 0 for r in won if fate(r) not in ("stock", "open") for a in r["attempts"])
+            won_cost = sum(a.get("cost_usd") or 0 for r in won if fate(r) not in ("stock", "open") for a in r["attempts"])
             surv = f"{100 * inst / (inst + out):.0f}%" if inst + out else "-"
             per_inst = f"${won_cost / inst:.3f}" if inst else "-"
             print(f"  {label:<9} {m:<6} tried {len(tried):>5}, first-model pass "

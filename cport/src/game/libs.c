@@ -12004,19 +12004,21 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_PARENT_resumeRetransmitAndCh
     stwi_set_callback(callback);
 }
 
-void send_resume_retransmit_and_change_req(void);
+u32 request_resume_retransmit_and_change(u32 sending_flag, u32 callback_value_a, u32 callback_value_b,
+                                         u32 callback_value_c, u32 callback_value_d, u32 callback_value_e);
 
 /* Parent side of the RFU link: point the STWI callback at the STC REQ handler
  * (the +1 sets the Thumb bit), then send ResumeRetransmitAndChange REQ.
- * The carried values are not used here; they are handed on to the send routine. */
-void send_resume_retransmit_and_change(void) {
+ * The carried values are not used here; they are handed on to the send routine.
+ * sending_flag is set from the last send_resume_retransmit_and_change_req call; it stays as it is when there is none. */
+void send_resume_retransmit_and_change(u32 *sending_flag) {
     call_STWI_set_Callback_M_rfu_REQ_PARENT_resumeRetransmitAndChange(A_rfu_STC_REQ_callback + 1);
-    send_resume_retransmit_and_change_req();
+    *sending_flag = request_resume_retransmit_and_change(*sending_flag, 0, 0, 0, 0, 0);
 }
 
 /* rfu_REQ_PARENT_resumeRetransmitAndChange (0x081493E4): no flags or outputs to set. */
 Next rfu_REQ_PARENT_resumeRetransmitAndChange(void) {
-    send_resume_retransmit_and_change();
+    send_resume_retransmit_and_change(&R3);
     RETURN_TO_CALLER();
 }
 
@@ -12362,12 +12364,8 @@ typedef struct {
 } RfuStateBlock;
 
 /* The wait's result, plus what the final command poll saw. */
-typedef struct {
-    RfuWaitResult wait;
-    CommandEndPoll poll;
-} RfuWaitOutcome;
 
-static RfuWaitOutcome wait_for_request(u32 return_addr) {
+RfuWaitOutcome wait_for_request(u32 return_addr) {
     RfuWaitOutcome outcome;
 
     outcome.poll = poll_command_end(); /* wait for the RFU command to end */
@@ -12858,69 +12856,69 @@ Next rfu_REQ_configSystem(void) {
 }
 
 /* ── rfu_REQ_configGameData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+enum {
+    GAME_NAME_LENGTH_rfu_REQ_configGameData = 13, /* game name bytes copied into the block */
+    CHECKSUM_LENGTH = 8,                          /* leading bytes of each name that are summed */
+    SERIAL_NO_HIGH_SHIFT = 8,                     /* position of the serial number's high byte */
+    SERIAL_NO_MBOOT_FLAG = 0x80                   /* set in the high byte for a multiboot game */
+};
+
+/* The 16-byte game configuration block; layout as this function uses it. */
+typedef struct {
+    u8 serialNoLow;
+    u8 serialNoHigh;
+    u8 gameName[GAME_NAME_LENGTH_rfu_REQ_configGameData];
+    u8 checksum;
+} GameNameBlock_rfu_REQ_configGameData;
+
 void stwi_set_callback(u32 callback);
-/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
-static inline void call_STWI_set_Callback_M_rfu_REQ_configGameData(u32 callback) {
-    stwi_set_callback(callback);
-}
+void send_game_config_req(GameNameBlock *game, u8 *userName, u32 callbackContextA, u32 callbackContextB,
+                          u32 callbackContextC, u32 callbackContextD, u32 callbackContextE, u32 callback);
 
-/* register form: generated wrapper: STWI_send_GameConfigREQ has no typed C interface yet */
-static inline void call_STWI_send_GameConfigREQ(u32 r0, u32 r1, u32 r7, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R7 = r7;
-    R12 = r12;
-    GUEST_CALL(STWI_send_GameConfigREQ);
-}
-
-/* Game-config request: a 16-byte packet built in the guest stack buffer at buf,
- * then sent with STWI_send_GameConfigREQ.
- *   byte 0      : low byte of header
- *   byte 1      : high byte of header, bit 7 set when flagged
- *   bytes 2..14 : payload[0..12]
- *   byte 14     : cleared when flagged (overwrites payload[12])
- *   byte 15     : ~checksum, where checksum is the 8-bit running sum
- *                 of key[i] + payload[i] for i = 0..7
- * The callback address stays in r12 across STWI_set_Callback_M (assumed leaf),
- * so the send call gets the same value the original passed to set_Callback_M. */
-static void send_game_config_request(u32 buf, u8 flag_byte, u16 header, u8 *payload, u8 *key) {
-    u32 callback = A_rfu_CB_configGameData + 1; /* Thumb entry of the callback */
-    bool flagged = flag_byte != 0;
-    u8 high = (header >> 8) & 0xFF;
+/* Game-config request: build the block, register the reply callback and send it.
+ * The checksum is the inverted 8-bit sum of the first bytes of the user name and
+ * the game name. A multiboot game gets its flag bit set and the last byte of the
+ * game name cleared. */
+static void send_game_config_request(GameNameBlock_rfu_REQ_configGameData *block, u8 mbootFlag, u16 serialNo,
+                                     u8 *gameName, u8 *userName, u32 callbackContextC, u32 callbackContextD,
+                                     u32 callbackContextE, u32 callback) {
+    u8 serialNoHigh = serialNo >> SERIAL_NO_HIGH_SHIFT;
     u8 checksum = 0;
     u32 i;
 
-    ST8(buf + 0, header & 0xFF);
-    if (flagged) {
-        high |= 0x80;
+    block->serialNoLow = serialNo;
+    if (mbootFlag != 0) {
+        serialNoHigh |= SERIAL_NO_MBOOT_FLAG;
     }
-    ST8(buf + 1, high);
+    block->serialNoHigh = serialNoHigh;
 
-    for (i = 0; i < 13; i++) {
-        ST8(buf + 2 + i, payload[i]);
-    }
-
-    for (i = 0; i < 8; i++) {
-        checksum = (u8)(checksum + (u32)key[i]);
-        checksum = (u8)(checksum + (u32)payload[i]);
-    }
-    ST8(buf + 15, (u8)~checksum);
-    if (flagged) {
-        ST8(buf + 14, 0);
+    for (i = 0; i < GAME_NAME_LENGTH_rfu_REQ_configGameData; i++) {
+        block->gameName[i] = gameName[i];
     }
 
-    call_STWI_set_Callback_M_rfu_REQ_configGameData(callback);
-    call_STWI_send_GameConfigREQ(buf, (u32)(uintptr_t)key, (u32)(uintptr_t)key, callback);
+    for (i = 0; i < CHECKSUM_LENGTH; i++) {
+        checksum += userName[i];
+        checksum += gameName[i];
+    }
+    block->checksum = ~checksum;
+    if (mbootFlag != 0) {
+        block->gameName[GAME_NAME_LENGTH_rfu_REQ_configGameData - 1] = 0;
+    }
+
+    stwi_set_callback(callback);
+    send_game_config_req((GameNameBlock *)block, userName, checksum, (uintptr_t)userName, callbackContextC,
+                         callbackContextD, callbackContextE, callback);
 }
 
-/* rfu_REQ_configGameData(r0 = flag, r1 = header, r2 = payload, r3 = key) */
+/* rfu_REQ_configGameData(r0 = flag, r1 = serial number, r2 = game name, r3 = user name) */
 Next rfu_REQ_configGameData(void) {
-    u32 saved_r7 = R7; /* the original pops r7 back from its frame on return */
-    SP = SP - 0x10;    /* request buffer lives at SP; the callee reads it from guest memory */
-    send_game_config_request(SP, (u8)R0, (u16)R1, G(u8, R2), G(u8, R3));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    SP = SP - 0x10;                    /* request block lives at SP; the callee reads it from guest memory */
+    R12 = A_rfu_CB_configGameData + 1; /* Thumb entry of the callback, left in r12 */
+    send_game_config_request(G(GameNameBlock_rfu_REQ_configGameData, SP), (u8)R0, (u16)R1, G(u8, R2), G(u8, R3), R8, R9,
+                             R11, R12);
     SP = SP + 0x10;
-    R7 = saved_r7;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }
 
@@ -13054,16 +13052,33 @@ static inline void call_rfu_clearAllSlot(void) {
 /* CpuSet control word: fill, 16-bit units, 0x40 halfwords (0x80 bytes). */
 #define CLEAR_LINK_CPUSET_MODE 0x1000040
 
+enum { RFU_SLOT_COUNT_rfu_STC_clearLinkStatus = 4, RFU_PARTNER_DATA_SIZE = 0x80 };
+
+/* Wireless link status, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 connCount;
+    u8 connSlotFlag;
+    u8 linkLossSlotFlag;
+    u8 pad_04[3];
+    u8 getNameFlag;
+    u8 findParentCount;
+    u8 pad_09[1];
+    u8 strength[RFU_SLOT_COUNT_rfu_STC_clearLinkStatus];
+    u8 pad_0E[6];
+    u8 partnerData[RFU_PARTNER_DATA_SIZE];
+} ClearLinkStatusRecord;
+
 /* Values the original leaves in r2 and r3 for its callers. */
 
-/* Zero-fill the 0x80 bytes at status + 0x14. */
+/* Zero-fill the partner data block of the link status. */
 static void clear_link_status_block(void) {
     const u32 zero = 0;
-    bios_cpu_set(&zero, LD32(A_dword_2010CC0) + 0x14, CLEAR_LINK_CPUSET_MODE);
+    bios_cpu_set(&zero, (uintptr_t)((ClearLinkStatusRecord *)dword_2010CC0)->partnerData, CLEAR_LINK_CPUSET_MODE);
 }
 
 /* Clear all RFU slots and reset the link status counters and per-slot flags.
- * With full_clear set, also wipe the status data block and the byte at +8. */
+ * With full_clear set, also wipe the partner data block and the found parent count. */
 ClearLinkStatusResult clear_link_status(u8 full_clear) {
     ClearLinkStatusResult result = {A_dword_2010CC0, 0};
     u8 slot;
@@ -13072,17 +13087,17 @@ ClearLinkStatusResult clear_link_status(u8 full_clear) {
 
     if (full_clear != 0) {
         clear_link_status_block();
-        ST8((u32)(uintptr_t)dword_2010CC0 + 8, 0);
+        ((ClearLinkStatusRecord *)dword_2010CC0)->findParentCount = 0;
     }
 
-    for (slot = 0; slot <= 3; slot++) {
-        ST8((u32)(uintptr_t)dword_2010CC0 + 0xA + slot, 0);
+    for (slot = 0; slot < RFU_SLOT_COUNT_rfu_STC_clearLinkStatus; slot++) {
+        ((ClearLinkStatusRecord *)dword_2010CC0)->strength[slot] = 0;
     }
 
-    ST8((u32)(uintptr_t)dword_2010CC0 + 1, 0);
-    ST8((u32)(uintptr_t)dword_2010CC0 + 2, 0);
-    ST8((u32)(uintptr_t)dword_2010CC0 + 3, 0);
-    ST8((u32)(uintptr_t)dword_2010CC0 + 7, 0);
+    (dword_2010CC0)->connCount = 0;
+    ((ClearLinkStatusRecord *)dword_2010CC0)->connSlotFlag = 0;
+    ((ClearLinkStatusRecord *)dword_2010CC0)->linkLossSlotFlag = 0;
+    ((ClearLinkStatusRecord *)dword_2010CC0)->getNameFlag = 0;
 
     return result;
 }
@@ -15806,8 +15821,9 @@ static inline u32 call_rfu_STC_releaseFrame_rfu_changeSendTarget(u32 slot_arg, u
     return release_frame(slot_arg, suppress_arg, frame);
 }
 
-/* Kind 0x20 works on rfuConnectionSlots, kind 0x10 on the link table at off_2010CA0. Returns 0 on
- * success, else an RFU error code. */
+/* Changes which peers a wireless connection sends to. Kind 0x20 works on rfuConnectionSlots,
+ * kind 0x10 on the link table at off_2010CA0. A bad index, kind, state or a conflicting peer
+ * leaves everything unchanged. */
 
 #define RFU_CONN_COUNT          4
 #define RFU_KIND_SLOT           0x20
@@ -15815,44 +15831,40 @@ static inline u32 call_rfu_STC_releaseFrame_rfu_changeSendTarget(u32 slot_arg, u
 #define RFU_STATUS_SLOT_MASK    0x8020
 #define RFU_STATUS_LINK         0x8024
 #define RFU_CONN_STATE_RELEASED 0x27 /* state written after releasing the frame */
-#define RFU_ERR_BAD_INDEX       0x400
-#define RFU_ERR_BAD_KIND        0x600
-#define RFU_ERR_NOT_READY       0x403
-#define RFU_ERR_TARGET_CONFLICT 0x404
+#define REPLACE_ALL_BITS_MASK   0xFFFFFFFFu
 
-/* connection struct field offsets */
-#define OFF_CONN_STATUS      0x00
-#define OFF_CONN_CLEAR_HALF  0x02 /* halfword zeroed when a target is dropped */
-#define OFF_CONN_LINK_MASK   0x03 /* byte: target bits owned by this link */
-#define OFF_CONN_SEND_TARGET 0x1A /* byte: current send-target bitmask */
+/* One connection entry of either table; layout as this function uses it. */
+typedef struct {
+    u16 Status; /* 0x00 */
+    union {
+        u16 unk_02; /* 0x02: zeroed when a send target is dropped */
+        struct {
+            u8 pad_02[1];
+            u8 LinkTargets; /* 0x03: target bits owned by this link */
+        };
+    };
+    u8 pad_04[22];
+    u8 SendTargets; /* 0x1A: current send-target bitmask */
+} RfuConnection;
 
-/* shared RFU state (pointed to by dword_2010CC0) field offsets */
-#define OFF_SHARED_TARGETS_04 0x04
-#define OFF_SHARED_TARGETS_06 0x06
-
-/* r12 is left as it is (entry value, or whatever a callee left). */
-static SendTargetExit exit_keep_r12(u32 r2) {
-    SendTargetExit e = {r2, 0, 0};
+/* The caller's table address is left as it was. */
+static SendTargetExit exit_keep_table(u32 targets_or_status) {
+    SendTargetExit e = {targets_or_status, 0, 0};
     return e;
 }
 
-/* r12 has been set to rfuConnectionSlots. */
-static SendTargetExit exit_slot_base(u32 r2) {
-    SendTargetExit e = {r2, A_rfuConnectionSlots, 0xFFFFFFFFu};
+/* The exit also hands back the address of rfuConnectionSlots. */
+static SendTargetExit exit_slot_table(u32 targets_or_status) {
+    SendTargetExit e = {targets_or_status, A_rfuConnectionSlots, REPLACE_ALL_BITS_MASK};
     return e;
-}
-
-/* Pointer to entry `index` of a 4-byte-per-entry pointer table. */
-static u32 slot_at(u32 *table, u32 index) {
-    return table[index];
 }
 
 /* Target bits used by the other links in the table (not `index`). */
-static u32 other_links_mask(u32 *table, u32 index) {
+static u32 other_links_mask(RfuConnection **table, u32 index) {
     u32 mask = 0;
     for (u32 i = 0; i < RFU_CONN_COUNT; i++) {
         if (i != index) {
-            mask |= LD8(slot_at(table, i) + OFF_CONN_LINK_MASK);
+            mask |= table[i]->LinkTargets;
         }
     }
     return mask;
@@ -15860,10 +15872,10 @@ static u32 other_links_mask(u32 *table, u32 index) {
 
 /* Kind 0x20: change the send target of a connection in rfuConnectionSlots. */
 static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
-    u32 *table = (u32 *)rfuConnectionSlots;
-    u32 slot = slot_at(table, index);
-    u32 status = LD16(slot + OFF_CONN_STATUS);
-    u32 oldTargets = LD8(slot + OFF_CONN_SEND_TARGET);
+    RfuConnection **table = (RfuConnection **)rfuConnectionSlots;
+    RfuConnection *slot = table[index];
+    u32 status = slot->Status;
+    u32 oldTargets = slot->SendTargets;
     u32 changed = newTargets ^ oldTargets; /* bits that differ */
     u32 added = changed & newTargets;      /* bits that would be newly set */
     u32 savedIme;
@@ -15872,13 +15884,13 @@ static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
     SendTargetExit result;
 
     if ((status & RFU_STATUS_SLOT_MASK) != RFU_STATUS_SLOT_MASK) {
-        return exit_slot_base(status);
+        return exit_slot_table(status);
     }
     if (added != 0) {
-        return exit_slot_base(added);
+        return exit_slot_table(added);
     }
     if (changed == 0) {
-        return exit_slot_base(added);
+        return exit_slot_table(added);
     }
 
     /* Only dropped bits remain in `changed`. Clear them with interrupts off. */
@@ -15887,7 +15899,7 @@ static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
 
     for (u32 i = 0; i < RFU_CONN_COUNT; i++) {
         if ((changed >> i) & 1) {
-            ST16(slot_at(table, i) + OFF_CONN_CLEAR_HALF, 0);
+            table[i]->unk_02 = 0;
         }
     }
 
@@ -15895,15 +15907,15 @@ static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
     sharedRemaining = shared->unk_04 & ~changed;
     shared->unk_04 = sharedRemaining;
 
-    ST8(slot + OFF_CONN_SEND_TARGET, newTargets);
+    slot->SendTargets = newTargets;
 
-    result = exit_slot_base(sharedRemaining);
+    result = exit_slot_table(sharedRemaining);
     if (newTargets == 0) {
         /* No targets left: release the connection frame. The original then
          * writes the state through the same slot pointer. */
-        u32 rel = call_rfu_STC_releaseFrame_rfu_changeSendTarget(index, 0, G(Rec_set_recv_buffer_conn, slot));
-        ST16(slot + OFF_CONN_STATUS, RFU_CONN_STATE_RELEASED);
-        result = exit_slot_base(rel);
+        u32 released = call_rfu_STC_releaseFrame_rfu_changeSendTarget(index, 0, (Rec_set_recv_buffer_conn *)slot);
+        slot->Status = RFU_CONN_STATE_RELEASED;
+        result = exit_slot_table(released);
     }
 
     REG_IME = savedIme;
@@ -15912,20 +15924,20 @@ static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
 
 /* Kind 0x10: change the target bits of a link in off_2010CA0. */
 static SendTargetExit change_link_targets(u32 index, u32 newTargets) {
-    u32 *table = (u32 *)off_2010CA0;
-    u32 link = slot_at(table, index);
-    u32 status = LD16(link + OFF_CONN_STATUS);
+    RfuConnection **table = (RfuConnection **)off_2010CA0;
+    RfuConnection *link = table[index];
+    u32 status = link->Status;
     u32 others;
     u32 savedIme;
     Rec_change_link_targets_shared *shared;
 
     if (status != RFU_STATUS_LINK) {
-        return exit_keep_r12(status);
+        return exit_keep_table(status);
     }
 
     others = other_links_mask(table, index);
     if ((newTargets & others) != 0) {
-        return exit_keep_r12(newTargets & others);
+        return exit_keep_table(newTargets & others);
     }
 
     savedIme = REG_IME;
@@ -15933,21 +15945,21 @@ static SendTargetExit change_link_targets(u32 index, u32 newTargets) {
 
     /* Drop this link's old bits from the shared mask, then add the new ones. */
     shared = (Rec_change_link_targets_shared *)dword_2010CC0;
-    shared->unk_06 = shared->unk_06 & ~LD8(link + OFF_CONN_LINK_MASK);
+    shared->unk_06 = shared->unk_06 & ~link->LinkTargets;
 
     shared = (Rec_change_link_targets_shared *)dword_2010CC0;
     shared->unk_06 = shared->unk_06 | newTargets;
 
-    ST8(link + OFF_CONN_LINK_MASK, newTargets);
+    link->LinkTargets = newTargets;
 
     REG_IME = savedIme;
-    return exit_keep_r12(savedIme);
+    return exit_keep_table(savedIme);
 }
 
 SendTargetExit change_send_target(u32 kind, u32 index, u32 newTargets) {
-    /* On these error exits r2 still holds the new targets shifted to the top byte. */
+    /* The error exits hand back the new targets shifted to the top byte. */
     if (index >= RFU_CONN_COUNT) {
-        return exit_keep_r12(newTargets << 24);
+        return exit_keep_table(newTargets << 24);
     }
     if (kind == RFU_KIND_SLOT) {
         return change_slot_targets(index, newTargets);
@@ -15955,7 +15967,7 @@ SendTargetExit change_send_target(u32 kind, u32 index, u32 newTargets) {
     if (kind == RFU_KIND_LINK) {
         return change_link_targets(index, newTargets);
     }
-    return exit_keep_r12(newTargets << 24);
+    return exit_keep_table(newTargets << 24);
 }
 
 Next rfu_changeSendTarget(void) {
@@ -18609,12 +18621,6 @@ enum {
     USER_NAME_LENGTH = 8
 };
 
-/* The caller's game data: layout as this function uses it. */
-typedef struct {
-    u16 SerialNumber;
-    u8 GameName[GAME_NAME_LENGTH];
-} GameNameBlock;
-
 /* Outgoing GameConfigREQ packet: layout as this function uses it. */
 typedef struct {
     u8 pad_00[4];
@@ -19518,47 +19524,43 @@ Next STWI_send_DisconnectedAndChangeREQ(void) {
 }
 
 /* ── STWI_send_ResumeRetransmitAndChangeREQ ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r10;
-} call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ;
-/* register form: generated wrapper: STWI_init has no typed C interface yet */
-static inline call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ
-call_STWI_init_STWI_send_ResumeRetransmitAndChangeREQ(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(STWI_init);
-    return (call_STWI_init_result_STWI_send_ResumeRetransmitAndChangeREQ){R0, R3, R4, R5, R6, R10};
-}
+StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+StwiStartResult stwi_start_command(void);
 
-typedef struct {
-    u32 r3, r4, r5;
-} call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ;
-/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
-static inline call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ
-call_STWI_start_Command_STWI_send_ResumeRetransmitAndChangeREQ(void) {
-    GUEST_CALL(STWI_start_Command);
-    return (call_STWI_start_Command_result_STWI_send_ResumeRetransmitAndChangeREQ){R3, R4, R5};
-}
+enum {
+    STWI_REQUEST_RESUME_RETRANSMIT_AND_CHANGE = 0x37,
+};
 
-/* STWI_send_ResumeRetransmitAndChangeREQ, 0x0814C7D4 (bn6f). Sends command 0x37
- * through STWI_init. If the low halfword of its result is zero, clears the byte
- * at offset +4 of the STWI work struct and starts the command. */
-void send_resume_retransmit_and_change_req(void) {
-    u16 status = (u16)call_STWI_init_STWI_send_ResumeRetransmitAndChangeREQ(0x37).r0;
-    if (status != 0) {
-        return;
+/* Ask the wireless adapter to resume retransmission and apply a change: if STWI_init
+ * accepts the request, clear the byte at +4 of the STWI work block and start sending.
+ * The arguments after the request are handed on to STWI_init.
+ * Returns STWI_init's sending flag or callback if refused, else the interrupt master
+ * enable value saved by the command start. */
+u32 request_resume_retransmit_and_change(u32 sending_flag, u32 callback_value_a, u32 callback_value_b,
+                                         u32 callback_value_c, u32 callback_value_d, u32 callback_value_e) {
+    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_RESUME_RETRANSMIT_AND_CHANGE, sending_flag, callback_value_a,
+                                              callback_value_b, callback_value_c, callback_value_d, callback_value_e);
+    if (init.failed != 0) {
+        return init.sending_or_callback;
     }
 
     Rec_send_resume_retransmit_and_change_req_stwi_work *stwi_work =
         (Rec_send_resume_retransmit_and_change_req_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
-    call_STWI_start_Command_STWI_send_ResumeRetransmitAndChangeREQ();
+    return stwi_start_command().old_ime;
 }
 
-/* STWI_send_ResumeRetransmitAndChangeREQ: no result registers; the callee wrappers
- * leave r3-r12 and lr as the original does. */
+/* STWI_send_ResumeRetransmitAndChangeREQ, 0x0814C7D4 (bn6f), for C callers, which
+ * have no values to hand on to STWI_init beyond the request. */
+void send_resume_retransmit_and_change_req(void) {
+    request_resume_retransmit_and_change(0, 0, 0, 0, 0, 0);
+}
+
+/* STWI_send_ResumeRetransmitAndChangeREQ() -> r3 */
 Next STWI_send_ResumeRetransmitAndChangeREQ(void) {
-    send_resume_retransmit_and_change_req();
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    R3 = request_resume_retransmit_and_change(R3, R7, R8, R9, R11, R12);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6;
     RETURN_TO_CALLER();
 }
 

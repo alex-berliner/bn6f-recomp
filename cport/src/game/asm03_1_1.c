@@ -2823,26 +2823,55 @@ Next battle_submenuWaitFadeSetMode4_8039830(void) {
 }
 
 /* ── dispatchByStateByte2_8039846 ── */
-/* Object state handler table: entries at A_off_8039858 are thumb addresses,
- * indexed by a byte offset taken from object + 2 (the object's current state). */
+/* Object state handler dispatch: the object's state byte is a byte offset into
+ * the three-entry handler table. */
 
-/* register form: the target is picked at run time from a table, so the call
- * must go through the address in r0 (mov lr, pc; bx r0). */
-static void call_state_handler_sub_8039846(u32 handler) {
-    R0 = handler;
-    GUEST_CALL_ADDR(handler);
+void init_obj_bg2_display_mode(ObjBg2Object *obj, BattleObject *obj_address);
+SelectFadeResult select_fade_to_state8(u32 eventSoundArg, SelectFadeObject *object);
+void reset_battle_display(u32 scriptContext, DisplaySetupRecord *record);
+
+enum {
+    STATE_INIT_DISPLAY = 0,
+    STATE_WAIT_SELECT_FADE = 4,
+    STATE_RESET_DISPLAY = 8,
+};
+
+/* Values handed to the handlers when the dispatcher is called from C. */
+#define DEFAULT_SELECT_SOUND_ARG 0
+#define DEFAULT_SCRIPT_CONTEXT   0xFFFF0000
+
+/* Run the handler for the object's current state. */
+static void dispatch_object_state(Rec_run_object_state_handler_object_5 *object, u32 select_sound_arg,
+                                  u32 script_context) {
+    switch (object->unk_02) {
+    case STATE_INIT_DISPLAY:
+        init_obj_bg2_display_mode((ObjBg2Object *)object, (BattleObject *)object);
+        break;
+    case STATE_WAIT_SELECT_FADE:
+        select_fade_to_state8(select_sound_arg, (SelectFadeObject *)object);
+        break;
+    case STATE_RESET_DISPLAY:
+        reset_battle_display(script_context, (DisplaySetupRecord *)object);
+        break;
+    default: /* past the handler table: not a valid state */
+        break;
+    }
 }
 
 /* Look up the state handler for the object at 'object' and run it. */
 void run_object_state_handler_dispatchByStateByte2_8039846(Rec_run_object_state_handler_object_5 *object) {
-    u32 state_offset = object->unk_02;
-    u32 handler = off_8039858[state_offset / sizeof(*off_8039858)];
-    call_state_handler_sub_8039846(handler);
+    dispatch_object_state(object, DEFAULT_SELECT_SOUND_ARG, DEFAULT_SCRIPT_CONTEXT);
 }
 
-/* dispatchByStateByte2_8039846(r5 = object) -> no results; clobbers nz r0 r1 */
+/* dispatchByStateByte2_8039846(r5 = object) -> no results; r4-r7 are preserved */
 Next dispatchByStateByte2_8039846(void) {
-    run_object_state_handler_dispatchByStateByte2_8039846(G(Rec_run_object_state_handler_object_5, R5));
+    u32 script_context = R4, object = R5, saved_r6 = R6, saved_r7 = R7, return_address = LR;
+    dispatch_object_state(G(Rec_run_object_state_handler_object_5, object), R2, script_context);
+    R4 = script_context;
+    R5 = object;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -2861,15 +2890,6 @@ static inline void call_battleObject_setUseCounter_803BB7C_init_objBg2DisplayMod
 }
 
 /* layout as this function uses it */
-typedef struct {
-    u8 pad_00[2];
-    u8 State;
-    u8 pad_03[0x14];
-    u8 unk_17;
-    u8 pad_18[0x14];
-    u32 Data; /* address of the object's ROM data */
-} ObjBg2Object;
-
 enum {
     LCD_CONTROL_OBJ_BG1_1D = 0x1240, /* OBJ and BG1 shown, 1D object tile mapping */
     OBJ_BG2_INITIAL_STATE = 4
@@ -6342,7 +6362,7 @@ Next battle_waitSubStateFadeOutStep_803A03A(void) {
 
 /* ── battle_waitFadeLoadGfxStep_803A054 ── */
 u32 screen_fade_active_flag(void);
-void copy_init_data_blocks(void);
+u32 load_init_data_blocks(u32 stack_word);
 u32 battle_resetStateAndSetMainJump(void);
 void battle_stepFrame_body(u32 menu_address);
 
@@ -6352,14 +6372,15 @@ enum { FADE_STILL_ACTIVE_battle_waitFadeLoadGfxStep_803A054 = 1 };
  * finished, load the graphics blocks, then reset the battle state and switch the
  * main mode.
  * The carried values are handed to the battle frame step, and what it leaves behind
- * is returned; they are not otherwise interpreted here. */
-static void battle_waitFadeLoadGfxStep(u32 passedB) {
+ * is returned; they are not otherwise interpreted here.
+ * init_data_blocks is set from the last copy_init_data_blocks call; it stays as it is when there is none. */
+static void battle_waitFadeLoadGfxStep(u32 passedB, u32 *init_data_blocks) {
     if (screen_fade_active_flag() == FADE_STILL_ACTIVE_battle_waitFadeLoadGfxStep_803A054) {
         battle_stepFrame_body(passedB);
         return;
     }
 
-    copy_init_data_blocks();
+    *init_data_blocks = load_init_data_blocks(0);
     battle_resetStateAndSetMainJump();
 }
 
@@ -6367,7 +6388,7 @@ static void battle_waitFadeLoadGfxStep(u32 passedB) {
 Next battle_waitFadeLoadGfxStep_803A054(void) {
     u32 entry_r6 = R6;
     R3 = 0;
-    battle_waitFadeLoadGfxStep(R5);
+    battle_waitFadeLoadGfxStep(R5, &R2);
     R6 = entry_r6;
     RETURN_TO_CALLER();
 }
@@ -8775,105 +8796,59 @@ Next submenu_updateFadeWaitState_803A79A(void) {
 }
 
 /* ── sub_803A7B8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
-/* generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
-static inline u32 call_sub_803BA64_sub_803A7B8(u8 *r5_in) {
-    return copy_chatbox_script_standard_frame(r5_in).r5;
-}
-
 u32 copy_chatbox_script_end_markers(u8 *chatbox_buffer);
-typedef struct {
-    u32 value;
-    u32 value2;
-    u32 chatbox_buffer;
-} call_sub_803BA74_result_sub_803A7B8;
-/* generated wrapper: chatbox_copyScriptExpandEndMarkersSet90_803BA74 calls its typed function copy_chatbox_script_end_markers directly (C values, no guest registers) */
-static inline call_sub_803BA74_result_sub_803A7B8 call_sub_803BA74_sub_803A7B8(u8 *chatbox_buffer) {
-    copy_chatbox_script_end_markers(chatbox_buffer);
-    return (call_sub_803BA74_result_sub_803A7B8){0x20, 0x11, (u32)(uintptr_t)chatbox_buffer};
-}
-
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
-typedef struct {
-    u32 result;
-    BattleObject *obj_addr;
-} call_sub_803BAE2_result;
-/* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
-static inline call_sub_803BAE2_result call_sub_803BAE2(u32 table_index, BattleObject *obj_addr) {
-    u32 result = sub_803BAE2_logic(table_index, obj_addr);
-    return (call_sub_803BAE2_result){result, obj_addr};
-}
-
-typedef struct {
-    u32 r4, r5, r8, r9, r10, r11, r12;
-} call_sub_803B522_result_sub_803A7B8;
-/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
-static inline call_sub_803B522_result_sub_803A7B8 call_sub_803B522_sub_803A7B8(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sub_803B522);
-    return (call_sub_803B522_result_sub_803A7B8){R4, R5, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5;
-} call_sub_803B674_result_sub_803A7B8;
-/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
-static inline call_sub_803B674_result_sub_803A7B8 call_sub_803B674_sub_803A7B8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
-    return (call_sub_803B674_result_sub_803A7B8){R1, R2, R3, R4, R5};
-}
-
+void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8);
+CopyTilesResult build_and_copy_background_tile_block(u32 index);
 u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
-/* generated wrapper: battleObject_stepAndDrawTileBlockAtRow_803A8B4 calls its typed function draw_object_tiles directly (C values, no guest registers) */
-static inline u32 call_sub_803A8B4_sub_803A7B8(u32 row_offset, u32 object) {
-    draw_object_tiles(row_offset, G(Rec_draw_object_tiles_sub_803A8E2_obj, object));
-    return object;
-}
-
 CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_obj *obj);
-/* generated wrapper: sub_803A8E2 calls its typed function draw_object_tiles_sub_803A8E2 directly (C values, no guest registers) */
-static inline void call_sub_803A8E2_sub_803A7B8(u32 obj) {
-    draw_object_tiles_sub_803A8E2(G(Rec_draw_object_tiles_sub_803A8E2_obj, obj));
+
+enum {
+    /* the arguments copy_chatbox_script_end_markers leaves for the first script entry */
+    END_MARKERS_SCRIPT_ARG2 = 0x20,
+    END_MARKERS_SCRIPT_ARG3 = 0x11,
+    /* script table entries run while setting up the scene */
+    SCENE_SCRIPT_ENTRY_FIRST = 0xA,
+    SCENE_SCRIPT_ENTRY_SECOND = 0xB,
+    /* background tile blocks of the scene */
+    SCENE_TILE_BLOCK_FIRST = 0x26,
+    SCENE_TILE_BLOCK_SECOND = 0x27,
+};
+
+/* Set up the scene's background: copy the chatbox scripts, run two script entries, load the two
+ * background tile blocks and draw the object's tile block. */
+static void battle_setup_sequence(u8 *chatbox_buffer, u32 script_param) {
+    copy_chatbox_script_standard_frame(chatbox_buffer);
+    copy_chatbox_script_end_markers(chatbox_buffer);
+
+    u32 phase_result = sub_803BAE2_logic(0, (BattleObject *)chatbox_buffer);
+
+    run_script_entry(SCENE_SCRIPT_ENTRY_FIRST, phase_result, END_MARKERS_SCRIPT_ARG2, END_MARKERS_SCRIPT_ARG3,
+                     script_param);
+
+    CopyTilesResult first_block = build_and_copy_background_tile_block(SCENE_TILE_BLOCK_FIRST);
+
+    /* the second script entry takes its arguments from where the first tile copy ended */
+    run_script_entry(SCENE_SCRIPT_ENTRY_SECOND, first_block.row, first_block.offset, first_block.tile_ptr,
+                     script_param);
+
+    build_and_copy_background_tile_block(SCENE_TILE_BLOCK_SECOND);
+
+    Rec_draw_object_tiles_sub_803A8E2_obj *tile_object = (Rec_draw_object_tiles_sub_803A8E2_obj *)chatbox_buffer;
+    draw_object_tiles(0, tile_object);
+    draw_object_tiles_sub_803A8E2(tile_object);
 }
 
-/* Setup sequence: BA64, BA74, BAE2, then B522/B674 pairs for slots 0x0A/0x26 and 0x0B/0x27,
- * then B8B4 and E2. Each call's result registers feed the next call's arguments. r10 is
- * threaded through the wrappers from guest state. The last callees leave r5 and r8-r12 set. */
-static void battle_setup_sequence(BattleObject *r5) {
-    call_sub_803BA74_result_sub_803A7B8 s74;
-    call_sub_803BAE2_result sAe2;
-    call_sub_803B674_result_sub_803A7B8 s674a, s674b;
-
-    r5 = G(BattleObject, call_sub_803BA64_sub_803A7B8((u8 *)r5));
-
-    s74 = call_sub_803BA74_sub_803A7B8((u8 *)r5);
-    r5 = G(BattleObject, s74.chatbox_buffer);
-
-    sAe2 = call_sub_803BAE2(0, r5);
-    r5 = sAe2.obj_addr;
-
-    call_sub_803B522_sub_803A7B8(0xA, sAe2.result, s74.value, s74.value2);
-
-    s674a = call_sub_803B674_sub_803A7B8(0x26);
-    r5 = G(BattleObject, s674a.r5);
-
-    call_sub_803B522_sub_803A7B8(0xB, s674a.r1, s674a.r2, s674a.r3);
-
-    s674b = call_sub_803B674_sub_803A7B8(0x27);
-    r5 = G(BattleObject, s674b.r5);
-
-    r5 = G(BattleObject, call_sub_803A8B4_sub_803A7B8(0, (uintptr_t)r5));
-    call_sub_803A8E2_sub_803A7B8((uintptr_t)r5);
-}
-
-/* sub_803A7B8(r5 = arg) -> none; r5 and r8-r12 are left as the last callees set them. */
+/* sub_803A7B8(r5 = chatbox buffer) -> none; r4-r8 are kept, r9-r12 are left as the callees set them. */
 Next sub_803A7B8(void) {
-    battle_setup_sequence(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
+    battle_setup_sequence(G(u8, R5), saved_r8);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
@@ -18289,30 +18264,40 @@ static inline void call_music_80005F2(u8 bg_music_indicator) {
     set_bg_music(bg_music_indicator, 0);
 }
 
-/* Initialise the logo/title screen: configure LCD control, fade in, reset graphics, load logo tiles,
- * start BGM, and advance the state machine to index 4. */
-void logoScreen_init(LogoScreenState *state) {
-    call_sub_80015FC(0xe);
+enum {
+    LOGO_OVERLAY_PALETTE_ENTRY = 0xE,
+    LOGO_FADE_MODE = 0xC,
+    LOGO_ALT_FADE_MODE = 4,
+    LOGO_LCD_CONTROL = 0x40,
+    LOGO_ALT_LCD_CONTROL = 0xC0,
+    LOGO_FADE_STEP = 0xFF,
+    LOGO_BGM_ID = 0x63,
+    LOGO_STATE_AFTER_INIT = 4
+};
 
-    /* offset 5 flag selects fade mode and LCD bits */
-    u8 transition_flag = state->AltFadeFlag;
-    u32 fade_mode = (transition_flag != 0) ? 4 : 0xC;
-    u16 lcd_control = (transition_flag != 0) ? 0xC0 : 0x40;
+/* Initialise the logo/title screen: configure LCD control, fade in, reset graphics, load logo tiles,
+ * start BGM, and advance the state machine. */
+void logoScreen_init(LogoScreenState *state) {
+    call_sub_80015FC(LOGO_OVERLAY_PALETTE_ENTRY);
+
+    /* the alternate-fade flag selects both the fade mode and the LCD bits */
+    bool use_alt_fade = state->AltFadeFlag != 0;
+    u32 fade_mode = use_alt_fade ? LOGO_ALT_FADE_MODE : LOGO_FADE_MODE;
+    u16 lcd_control = use_alt_fade ? LOGO_ALT_LCD_CONTROL : LOGO_LCD_CONTROL;
 
     call_SetRenderInfoLCDControl(lcd_control);
     call_renderInfo_8001788();
     call_renderInfo_80017A0();
-    call_SetScreenFade(fade_mode, 0xFF);
+    call_SetScreenFade(fade_mode, LOGO_FADE_STEP);
     call_resetAllGraphicsState_8005F40(fade_mode);
     call_runSetupStepAndClearWorkArea_8005F6C();
     call_sub_80027C4();
     call_logoScreen_loadLogoTiles_803D2B8();
 
-    /* Logo-screen BGM (indicator 0x63) */
-    call_music_80005F2(0x63);
+    call_music_80005F2(LOGO_BGM_ID);
 
-    /* Advance state to index 4 so logoScreen_dispatch_803D1CA triggers the next step */
-    state->StateIndex = 4;
+    /* advance so logoScreen_dispatch_803D1CA runs the next step */
+    state->StateIndex = LOGO_STATE_AFTER_INIT;
 }
 
 Next logoScreen_init_803D1FC(void) {

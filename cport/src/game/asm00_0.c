@@ -2293,11 +2293,40 @@ Next compactHalfwordArraySkipFFFF(void) {
 }
 
 /* ── GetTitleScreenIconCount ── */
-/* Title-screen icon bitmask thresholds */
-#define TITLE_ICON_E00 0x0E00
-#define TITLE_ICON_370 0x0370
-#define TITLE_ICON_340 0x0340
-#define TITLE_ICON_3BD 0x03BD
+/* Title-screen reward icons: the flags and chip counts that earn them, and their bits in the mask */
+enum {
+    /* story flags */
+    SIDE_STORY_EVENT_FLAG = 0x0E00,
+    COMPLETED_EVENT_A_FLAG = 0x0370,
+    COMPLETED_EVENT_B_FLAG = 0x0340,
+    STORY_CLEAR_FIRST_FLAG = 0x03BD,
+    STORY_CLEAR_FLAG_COUNT = 5,
+
+    /* chip categories passed to the chip counter */
+    CHIP_CATEGORY_A = 0,
+    CHIP_CATEGORY_B = 1,
+    CHIP_CATEGORY_C = 2,
+    CHIP_CATEGORY_D = 5,
+    CHIP_CATEGORY_E = 4,
+
+    /* chips needed in each category to earn its icon */
+    CHIP_CATEGORY_A_GOAL = 200,
+    CHIP_CATEGORY_B_GOAL = 39,
+    CHIP_CATEGORY_C_GOAL = 5,
+    CHIP_CATEGORY_D_GOAL = 15,
+    CHIP_CATEGORY_E_GOAL = 29,
+
+    /* bits of the earned-icon mask */
+    ICON_SIDE_STORY = 0x80,
+    ICON_CHIPS_A = 0x40,
+    ICON_CHIPS_B = 0x20,
+    ICON_CHIPS_C = 0x10,
+    ICON_CHIPS_D = 0x08,
+    ICON_CHIPS_E = 0x04,
+    ICON_COMPLETED_EVENT_A = 0x02,
+    ICON_COMPLETED_EVENT_B = 0x100,
+    ICON_STORY_CLEAR = 0x200
+};
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
@@ -2325,58 +2354,53 @@ TitleScreenIcons count_title_screen_icons(void) {
     u32 count = 0;
     u32 mask = 0;
 
-    /* Flag E00: special side-story event */
-    if (call_event_flag_set(TITLE_ICON_E00)) {
+    /* special side-story event */
+    if (call_event_flag_set(SIDE_STORY_EVENT_FLAG)) {
         count++;
-        mask |= 0x80;
+        mask |= ICON_SIDE_STORY;
     }
 
-    /* Nav progress stat 0 >= 200 (full map explored) */
-    if (call_get_progress_stat(0) >= 200) {
+    /* one icon for each chip category that has reached its goal */
+    if (call_get_progress_stat(CHIP_CATEGORY_A) >= CHIP_CATEGORY_A_GOAL) {
         count++;
-        mask |= 0x40;
+        mask |= ICON_CHIPS_A;
     }
 
-    /* Nav progress stat 1 >= 39 (PET level threshold) */
-    if (call_get_progress_stat(1) >= 39) {
+    if (call_get_progress_stat(CHIP_CATEGORY_B) >= CHIP_CATEGORY_B_GOAL) {
         count++;
-        mask |= 0x20;
+        mask |= ICON_CHIPS_B;
     }
 
-    /* Nav progress stat 2 >= 5 (chip count threshold) */
-    if (call_get_progress_stat(2) >= 5) {
+    if (call_get_progress_stat(CHIP_CATEGORY_C) >= CHIP_CATEGORY_C_GOAL) {
         count++;
-        mask |= 0x10;
+        mask |= ICON_CHIPS_C;
     }
 
-    /* Nav progress stat 5 >= 15 (CP count threshold) */
-    if (call_get_progress_stat(5) >= 15) {
+    if (call_get_progress_stat(CHIP_CATEGORY_D) >= CHIP_CATEGORY_D_GOAL) {
         count++;
-        mask |= 0x08;
+        mask |= ICON_CHIPS_D;
     }
 
-    /* Nav progress stat 4 >= 29 (PET level threshold) */
-    if (call_get_progress_stat(4) >= 29) {
+    if (call_get_progress_stat(CHIP_CATEGORY_E) >= CHIP_CATEGORY_E_GOAL) {
         count++;
-        mask |= 0x04;
+        mask |= ICON_CHIPS_E;
     }
 
-    /* Flag 370: completed event (icon bit 1) */
-    if (call_event_flag_set(TITLE_ICON_370)) {
+    /* completed events */
+    if (call_event_flag_set(COMPLETED_EVENT_A_FLAG)) {
         count++;
-        mask |= 0x02;
+        mask |= ICON_COMPLETED_EVENT_A;
     }
 
-    /* Flag 340: completed event (icon bit 8) */
-    if (call_event_flag_set(TITLE_ICON_340)) {
+    if (call_event_flag_set(COMPLETED_EVENT_B_FLAG)) {
         count++;
-        mask |= 0x100;
+        mask |= ICON_COMPLETED_EVENT_B;
     }
 
-    /* Flag range 3BD, 5 events: all story flags cleared (icon bit 9) */
-    if (call_event_flag_range_set(TITLE_ICON_3BD, 5)) {
+    /* the whole run of story-clear flags is set */
+    if (call_event_flag_range_set(STORY_CLEAR_FIRST_FLAG, STORY_CLEAR_FLAG_COUNT)) {
         count++;
-        mask |= 0x200;
+        mask |= ICON_STORY_CLEAR;
     }
 
     TitleScreenIcons result = {count, mask};
@@ -4018,31 +4042,20 @@ Next main_zeroFill_80017EC(void) {
 }
 
 /* ── copyPalletesToIWRAM_8001808 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_CopyByEightWords_result_copyPalletesToIWRAM_8001808;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_copyPalletesToIWRAM_8001808
-call_CopyByEightWords_copyPalletesToIWRAM_8001808(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_copyPalletesToIWRAM_8001808){R3};
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
-/* copyPalletesToIWRAM_8001808 copies a 0x200-byte palette buffer into palette RAM at 0x05000000.
+/* copyPalletesToIWRAM_8001808 copies the game's palette buffer into BG palette RAM.
  * The name says IWRAM, but the destination is the GBA palette RAM. */
 #define PALETTE_RAM_ADDR   0x5000000u
-#define PALETTE_COPY_BYTES (0x20u << 4) /* 0x200 bytes: 16 palettes of 16 colours? (32 bytes * 16) */
+#define PALETTE_COPY_BYTES (0x20u << 4) /* 0x200 bytes: 16 palettes of 16 two-byte colours */
 
-static void copy_palettes_to_palette_ram(void) {
-    call_CopyByEightWords_copyPalletesToIWRAM_8001808(A_iPalette3001B60, PALETTE_RAM_ADDR, PALETTE_COPY_BYTES);
+/* stack_word is the value CopyByEightWords saves and restores around its copy. */
+static void copy_palettes_to_palette_ram(u32 stack_word) {
+    copy_by_eight_words_CopyByEightWords(A_iPalette3001B60, PALETTE_RAM_ADDR, PALETTE_COPY_BYTES, stack_word);
 }
 
 Next copyPalletesToIWRAM_8001808(void) {
-    copy_palettes_to_palette_ram();
+    copy_palettes_to_palette_ram(R3);
     RETURN_TO_CALLER();
 }
 
@@ -4111,14 +4124,7 @@ Next ZeroFillGFX30025c0(void) {
 }
 
 /* ── copyMemory_8001850 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords_copyMemory_8001850(u32 src, u32 dst, u32 size_bytes) {
-    R0 = src;
-    R1 = dst;
-    R2 = size_bytes;
-    GUEST_CALL(CopyByEightWords);
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
 /* Load sizes and destinations for the init data blocks. */
 enum {
@@ -4127,19 +4133,29 @@ enum {
     CHATBOX_PALETTE_BYTES = 0x20       /* size of the chatbox palette: 16 colors of 2 bytes */
 };
 
-/* copyMemory_8001850: copies two data blocks during init.
+/* Copies two data blocks during init.
  * First, a large block from ROM (initCommonBgTileGfx_86A5520) into VRAM at COMMON_BG_TILES_VRAM.
- * Second, a small block from ROM (chatboxPalette_86BEC80) into IWRAM buffer unk_3001B40. */
-void copy_init_data_blocks(void) {
-    call_CopyByEightWords_copyMemory_8001850(A_initCommonBgTileGfx_86A5520, COMMON_BG_TILES_VRAM,
-                                             COMMON_BG_TILES_BYTES);
-    call_CopyByEightWords_copyMemory_8001850(A_chatboxPalette_86BEC80, A_unk_3001B40, CHATBOX_PALETTE_BYTES);
+ * Second, a small block from ROM (chatboxPalette_86BEC80) into IWRAM buffer unk_3001B40.
+ * stack_word is the word CopyByEightWords saves and restores around its copy.
+ * Returns the size CopyByEightWords hands back after the palette copy. */
+u32 load_init_data_blocks(u32 stack_word) {
+    CopyByEightWordsResult palette_copy;
+
+    copy_by_eight_words_CopyByEightWords(A_initCommonBgTileGfx_86A5520, COMMON_BG_TILES_VRAM, COMMON_BG_TILES_BYTES,
+                                         stack_word);
+    palette_copy = copy_by_eight_words_CopyByEightWords(A_chatboxPalette_86BEC80, A_unk_3001B40, CHATBOX_PALETTE_BYTES,
+                                                        stack_word);
+    return palette_copy.size;
 }
 
-/* copyMemory_8001850(): no register arguments, no results of its own.
- * The callee wrappers leave r2/r3 as the original does. */
+/* Loads the common BG tiles and the chatbox palette. */
+void copy_init_data_blocks(void) {
+    load_init_data_blocks(0);
+}
+
+/* copyMemory_8001850() -> r2 = size left by the last copy, r3 unchanged */
 Next copyMemory_8001850(void) {
-    copy_init_data_blocks();
+    R2 = load_init_data_blocks(R3);
     RETURN_TO_CALLER();
 }
 

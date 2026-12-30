@@ -265,54 +265,43 @@ Next subsystem_launchReqBBS(void) {
 }
 
 /* ── subsystem_launchShop ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_reqBBS_initRequestWorkArea_8046CC8_result;
-/* register form: generated wrapper: reqBBS_initRequestWorkArea_8046CC8 has no typed C interface yet */
-static inline call_reqBBS_initRequestWorkArea_8046CC8_result call_reqBBS_initRequestWorkArea_8046CC8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_initRequestWorkArea_8046CC8);
-    return (call_reqBBS_initRequestWorkArea_8046CC8_result){R2};
-}
+enum {
+    SHOP_FADE_TYPE = 0xC,       /* screen fade used to leave the map for the shop */
+    SHOP_FADE_STEP = 0x10,      /* step value of that fade */
+    SHOP_SUBSYSTEM_INDEX = 0x20 /* triggers scenario_finalizeFrameOrRestart_8005642 */
+};
 
+u32 init_request_work_area(u32 request_index);
 void copy_overworld_player_to_game_state(void);
-/* generated wrapper: updatePlayerGameState_800107A calls its typed function copy_overworld_player_to_game_state directly (C values, no guest registers) */
-static inline void call_updatePlayerGameState_800107A(void) {
-    copy_overworld_player_to_game_state();
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
-typedef struct {
-    u32 r2, r3, r5;
-    bool c, v;
-} call_SetScreenFade_result_subsystem_launchShop;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_subsystem_launchShop(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_subsystem_launchShop){R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Switch to the shop subsystem. Remember the map group being left, fade the
- * screen out, and set the subsystem index so the scenario loop picks up the shop. */
-void launch_shop(u32 request_arg) {
-    call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
+/* Switch to the shop subsystem. Remember the map being left, fade the screen
+ * out, and set the subsystem index so the scenario loop picks up the shop.
+ * Returns the state of the started fade. */
+ScreenFadeResult fade_out_to_shop(u32 request_arg) {
+    init_request_work_area(request_arg);
 
     GameState *game_state = eToolkit.GameStatePtr;
-    u16 map_group = game_state->MapId;
-    ST16((uintptr_t)game_state + oGameState_LastMapGroup, map_group);
+    /* map group and number are remembered together in one halfword */
+    *(u16 *)&game_state->LastMapGroup = game_state->MapId;
 
-    call_updatePlayerGameState_800107A();
-    call_SetScreenFade_subsystem_launchShop(0xC, 0x10);
+    copy_overworld_player_to_game_state();
+    ScreenFadeResult fade = set_screen_fade(SHOP_FADE_TYPE, SHOP_FADE_STEP, 0);
 
-    /* 0x20: subsystem index that triggers scenario_finalizeFrameOrRestart_8005642 */
-    game_state->SubsystemIndex = 0x20;
+    game_state->SubsystemIndex = SHOP_SUBSYSTEM_INDEX;
+    return fade;
 }
 
-/* subsystem_launchShop: r0 = request argument, r10 = toolkit pointer. No results. */
+void launch_shop(u32 request_arg) {
+    fade_out_to_shop(request_arg);
+}
+
+/* subsystem_launchShop: r0 = request argument, r10 = toolkit pointer.
+ * r2 and r3 are left as the screen fade sets them. */
 Next subsystem_launchShop(void) {
-    launch_shop(R0);
+    ScreenFadeResult fade = fade_out_to_shop(R0);
+    R2 = fade.fade_params;
+    R3 = fade.slot_offset;
     RETURN_TO_CALLER();
 }
 
@@ -1152,35 +1141,25 @@ Next startMapTransition(void) {
 }
 
 /* ── subsystem_launchMail ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void flag_submenu_after_pet_prepare(u32 mark_pending);
-/* generated wrapper: pet_markSubmenuPendingOnReturn_8127990 calls its typed function flag_submenu_after_pet_prepare directly (C values, no guest registers) */
-static inline void call_sub_8127990(u32 r0) {
-    flag_submenu_after_pet_prepare(r0);
-}
-
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline void call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 /* Local names for this hand-off, taken from what the function does with each value */
 enum {
-    MAIL_SUBSYSTEM_INDEX = 0x34, /* GameState subsystem that runs the mail scene */
-    MAIL_OPEN_FADE_ID = 0xC,     /* which screen fade to start when opening mail */
-    MAIL_OPEN_FADE_SPEED = 0x10  /* second argument of SetScreenFade for that fade */
+    MAIL_SUBSYSTEM_INDEX = 0x34,                    /* GameState subsystem that runs the mail scene */
+    MAIL_OPEN_FADE_ID = 0xC,                        /* which screen fade to start when opening mail */
+    MAIL_OPEN_FADE_SPEED = 0x10,                    /* timer step of that fade */
+    FIRST_FADE_SLOT_OFFSET_subsystem_launchMail = 0 /* the fade runs in the first fade slot */
 };
 
-/* subsystem_launchMail (0x08005EC0): copies the overworld player's position and
- * facing into the game state, requests the mail subsystem, and starts a fade.
- * The redraw request is passed through to the PET menu preparation. */
-void launch_mail(u32 redraw_request) {
+/* Copies the overworld player's position and facing into the game state, requests
+ * the mail subsystem, and starts a fade. The redraw request is passed through to
+ * the PET menu preparation. Returns what starting the fade produced. */
+ScreenFadeResult hand_off_to_mail(u32 redraw_request) {
     GameState *game_state;
     OWPlayerObject *player;
 
-    call_sub_8127990(redraw_request);
+    flag_submenu_after_pet_prepare(redraw_request);
 
     game_state = eToolkit.GameStatePtr;
     player = game_state->OverworldPlayerObjectPtr;
@@ -1194,13 +1173,19 @@ void launch_mail(u32 redraw_request) {
     /* Select the mail subsystem (handled by mainState_runFrame_8005814 via cbGameState_80050EC) */
     game_state->SubsystemIndex = MAIL_SUBSYSTEM_INDEX;
 
-    /* Start the screen fade; the return values are not needed here */
-    call_SetScreenFade(MAIL_OPEN_FADE_ID, MAIL_OPEN_FADE_SPEED);
+    return set_screen_fade(MAIL_OPEN_FADE_ID, MAIL_OPEN_FADE_SPEED, FIRST_FADE_SLOT_OFFSET_subsystem_launchMail);
 }
 
-/* Outputs: none computed here. */
+/* subsystem_launchMail (0x08005EC0): hand off to the mail subsystem. */
+void launch_mail(u32 redraw_request) {
+    hand_off_to_mail(redraw_request);
+}
+
+/* Outputs: the fade parameters address and fade slot offset left by the screen fade. */
 Next subsystem_launchMail(void) {
-    launch_mail(R0);
+    ScreenFadeResult fade = hand_off_to_mail(R0);
+    R2 = fade.fade_params;
+    R3 = fade.slot_offset;
     RETURN_TO_CALLER();
 }
 

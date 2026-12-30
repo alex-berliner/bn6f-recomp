@@ -85,7 +85,7 @@ class Scenario(BaseModel):
     model_config = ConfigDict(frozen=True, populate_by_name=True)
     name: ScenarioName
     base: str                                   # a route of routes.tsv (not itself a scenario)
-    kind: Literal["virus", "boss", "menu", "battle", "enemy_hp", "navicust"]
+    kind: Literal["virus", "boss", "menu", "battle", "enemy_hp", "navicust", "script", "story"]
     from_frame: FrameCount = Field(alias="from")   # the handoff game frame, a few frames before the first poke
     to: FrameCount                              # the last game frame
     pokes: tuple[Poke, ...] = ()                # a menu or battle scenario has none
@@ -126,6 +126,16 @@ class Scenario(BaseModel):
             if stray:
                 raise ValueError(f"{self.name}: navicust allows the NaviCust board and slots, eBattleFolder, chip ownership and "
                                  f"the encounter pointer writes only, not {', '.join(stray)}")
+        for kind, own, what in (("script", script_address, "a script in unused RAM and the secondary map script pointer"),
+                                ("story", story_address, "event flags")):
+            if self.kind == kind:
+                addresses = [address for poke in self.pokes for address in write_addresses(poke.writes)]
+                if not any(own(address) for address in addresses):
+                    raise ValueError(f"{self.name}: a {kind} scenario writes {what}")
+                stray = [hex(address) for address in addresses if not (own(address) or boss_or_virus_address(address))]
+                if stray:
+                    raise ValueError(f"{self.name}: {kind} allows {what}, eBattleFolder, chip ownership and the encounter "
+                                     f"pointer writes only, not {', '.join(stray)}")
         return self
 
 
@@ -173,6 +183,20 @@ def boss_or_virus_address(address: int) -> bool:
     """The writes the boss and virus kinds make: eBattleFolder, a chip ownership byte, the encounter pointer."""
     return (BATTLE_FOLDER <= address < BATTLE_FOLDER + 60 or CHIP_OWNED <= address < CHIP_OWNED + CHIP_IDS
             or address == CUR_BATTLE_DATA)
+
+
+SCRIPT_RAM = range(0x0203F900, 0x02040000)     # EWRAM no symbol covers and no dump shows in use; tools/script_scenarios.py
+SECONDARY_MAP_SCRIPT = 0x02011E70              # eMapScriptState.SecondaryContinuousMapScriptPtr
+EVENT_FLAGS = range(0x02001C88, 0x02001C88 + 0x480)   # eEventFlags: flag n is bit 7 - n % 8 of byte n / 8
+
+
+def script_address(address: int) -> bool:
+    """A byte of a map or cutscene script in the unused RAM, or the pointer that makes the game run it."""
+    return address in SCRIPT_RAM or address == SECONDARY_MAP_SCRIPT
+
+
+def story_address(address: int) -> bool:
+    return address in EVENT_FLAGS
 
 
 def load_scenario(path: Path) -> Scenario:

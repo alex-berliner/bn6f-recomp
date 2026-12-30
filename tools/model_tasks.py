@@ -3,13 +3,21 @@
 
   tools/model_tasks.py pick TASK [--group G] [--limit N] [--json]   the parts a task would take, best first
   tools/model_tasks.py run TASK [NAME...] [--limit N] [-j 6] [--model sonnet] [--stop 72]
-                                              run them: model, tests, one repair round; results in STORE/NAME
+                                              run them: model, tests, one repair round; results in STORE/NAME. It refuses to start when a callee cannot
+                                              be called or the test program is old (refusal()), leaves out what a model cannot finish (`held`), stops
+                                              a run that does not pay (tools/run_guard.py) and prints its report at the end
+  tools/model_tasks.py held [TASK]            every open part that is not offered, with the reason, and the types, fields, symbols and callees outside
+                                              the parts by how many parts each blocks
+  tools/model_tasks.py report LOG|STORE       what came of a run: passes, failures by kind, tokens per pass, what stopped it
+  tools/model_tasks.py program                lift, and build the test program from the tree as it is
   tools/model_tasks.py stats [TASK]           pass rate, levels and tokens per level of the stored results
   tools/model_tasks.py install [NAME...] [--dry]   put stored results into cport/src/game of this checkout; a result whose
                                               part, contract or callee interface changed since is refused, with the reason
   tools/model_tasks.py recheck [NAME...]      results whose part changed since: the full test on the tree as it is now; what passes can be
                                               installed, what fails is open for a new run
   tools/model_tasks.py retest [NAME...]       the stored attempts that failed the behaviour test, again, after a repair of the test program
+  tools/model_tasks.py joint [NAME...]        test stored results that pass alone together with their typed callers (tools/joint_test.py). `run` does this
+                                              itself; do it again when a caller changed since. `install` takes only results tested like this
   tools/model_tasks.py coverage [NAME...]     do the test calls take every branch of each passed result? More calls are made for the branches left;
                                               a result with a branch no call takes waits, unless the machine code is the one from before the rewrite
   tools/model_tasks.py addresses [--least N]  the addresses that exist only as numbers, by the header field, table or callee they come from
@@ -43,7 +51,9 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as futures
 import contextlib
+import dataclasses
 import functools
+import glob
 import hashlib
 import json
 import multiprocessing
@@ -66,9 +76,12 @@ for sub in ("tools/convert", "tools/verify", "tools/abi", "tools"):
 import cformat  # noqa: E402
 import claude_convert as cc  # noqa: E402
 import farm  # noqa: E402
+import joint_test  # noqa: E402
 import layout  # noqa: E402
 import models as backends  # noqa: E402
 import north_star as ns  # noqa: E402
+import run_guard  # noqa: E402
+import tree  # noqa: E402
 
 STORE = Path(os.environ.get("MODEL_TASKS_STORE") or ROOT / "build-claude-convert" / "_blockers")
 
@@ -77,11 +90,12 @@ def rdir(name: str) -> Path:
     return STORE / name
 
 
+LEFT_OUT = ROOT / "build" / "exports-left-out.json"      # callees that cmd_exports could not export -> why
 INSTALLED = ROOT / "build" / "model-tasks-installed.txt"      # per checkout: several trees share a STORE
 
 
 def refused_parts() -> set[str]:
-    """Parts whose rewrite passed alone and was taken out at a landing (STORE/refused.tsv: part TAB reason). A new rewrite of the same
+    """Parts whose rewrite passed alone and was taken out at a landing (STORE/refused.tsv: part TAB reason TAB digest of the text). A new rewrite of the same
     text fails there again, so `run` offers them only by name."""
     f = STORE / "refused.tsv"
     return {line.split("\t")[0] for line in f.read_text().splitlines()} if f.exists() else set()
@@ -154,9 +168,13 @@ def closing(text: str, at: int) -> int:
 
 @functools.lru_cache(None)
 def number_addresses(name: str) -> tuple[tuple[str, str], ...]:
-    """(where the number comes from, type) of every address NAME's typed functions make of a number, G(T, x): a header field, a table, the
-    result of a callee, a RAM word, a parameter. Locals are followed to what they were set to."""
-    text = ns.part_text(name)
+    """(where the number comes from, type) of every address NAME's typed functions make of a number."""
+    return tuple((kind, t) for kind, t, _ in address_sources(name, ns.part_text(name)))
+
+
+def address_sources(name: str, text: str) -> list[tuple[str, str, str]]:
+    """(where the number comes from, type, the function it is in) of every G(T, x) in TEXT, a part of NAME with its comments blanked: a header
+    field, a table, the result of a callee, a RAM word, a parameter. Locals are followed to what they were set to."""
     out = []
     for fn, body in functions(text):
         if fn.startswith("call_") or re.search(rf"^Next\s+{fn}\b", body.strip()):
@@ -195,8 +213,8 @@ def number_addresses(name: str) -> tuple[tuple[str, str], ...]:
                 kind = "register"
             else:
                 kind = "other"
-            out.append((kind, m[1]))
-    return tuple(out)
+            out.append((kind, m[1], fn))
+    return out
 
 
 @functools.lru_cache(None)
@@ -233,6 +251,262 @@ def pick_own() -> list[str]:
     out = [n for n in ns.typed_parts() if n in testable() and ns.part_failures(n)
            and not ns.untyped_callees(n) and not ns.guest_state(n)]
     return sorted(out, key=lambda n: (group(n).endswith("hard"), len(ns.part_text(n)), n))
+
+
+# ── parts a model cannot finish ─────────────────────────────────────────────────────────────────────────────
+
+INTEGER = r"(?:u32|s32|u16|s16|u8|s8|int|bool)"
+
+
+@functools.lru_cache(None)
+def object_types() -> dict[str, str]:
+    """Data symbol -> the type of its elements, for the symbols the headers give one (cport/include/bn6f_data.h, bn6f_structs.h)."""
+    text = "\n".join((ROOT / "cport/include" / f).read_text() for f in ("bn6f_data.h", "bn6f_structs.h"))
+    return {m[1]: m[2].strip() for m in re.finditer(r"^#define (\w+) \(+\*?\(?((?:const |struct )*\w+ \**?) ?\*\)", text, re.M)}
+
+
+def open_symbol(symbol: str) -> bool:
+    """A data symbol whose elements are only numbers for the headers, or that they do not know."""
+    return re.fullmatch(INTEGER, object_types().get(symbol, "u32")) is not None and re.search(r"_?[0-9A-F]{7}$|^[a-z]\w*[A-Z]|^p[A-Z]", symbol) is not None
+
+
+def open_result(callee: str, member: str) -> bool:
+    """Does the typed function of CALLEE (a register entry or a typed name) give this value as a number?"""
+    c = interfaces().get(callee) or next((x for x in interfaces().values() if callee in (x.typed, x.new_name)), None)
+    if c is None:
+        return False
+    head = c.prototype[:c.prototype.index("(")]
+    if not member:
+        return "*" not in head and re.match(rf"{INTEGER}\b", head) is not None
+    kind = " ".join(head.split()[:-1])
+    body = shared_result_types().get(kind) or next((b for n, b in shared_result_types().items() if n.split()[-1] == kind.split()[-1]), "")
+    return re.search(rf"\b{INTEGER} {member};", body) is not None
+
+
+def cast_causes(name: str, text: str, exported: set[str]) -> tuple[list[str], int]:
+    """(what outside the part NAME gives an address as a number, how many casts have their reason inside) of the G(T, x) in TEXT."""
+    own = {fn for fn, _ in functions(text)}
+    out, inside = [], 0
+    for kind, _, fn in address_sources(name, text):
+        what, _, which = kind.partition(" ")
+        cause = ""
+        if what == "field" and (f := which.split(".")[1]) not in pointer_members() and not re.search(rf"\b\w+ {f}(?:\[\w*\])?;", text):
+            cause = f"field {which}"
+        elif what in ("label", "table") and open_symbol(which) or what == "RAM" and open_symbol(which := which.split()[-1]):
+            cause = f"symbol {which}"
+        elif what == "result" and (parts := which.split("."))[0] not in own and open_result(parts[0], "".join(parts[1:])):
+            cause = f"callee {which}"
+        elif kind == "parameter (u32)" and fn in exported:
+            cause = f"callers of {name} ({fn} takes a number)"
+        if cause:
+            out.append(cause)
+        else:
+            inside += 1
+    return list(dict.fromkeys(out)), inside
+
+
+def member_owner(var: str, text: str) -> str:
+    """The type of VAR when it is a struct that a header or a callee declares, not the part."""
+    t = re.search(rf"\b([A-Z]\w+) \**{var}\b\s*[=;,)]", text)
+    return t[1] if t and not re.search(rf"\}}\s*{t[1]};|\bstruct {t[1]}\s*\{{", text) else ""
+
+
+def report_causes(name: str, code: str, report: str, exported: set[str]) -> list[str]:
+    """What outside the part keeps an attempt that behaves right from level 3, when every line of its REPORT comes from there; else nothing.
+    The headers and callees are those of the tree now: a cause that was repaired since does not count."""
+    import lint
+    text = lint.strip(cformat.flat(code, keep_lines=True))[0]
+    casts, inside = cast_causes(name, text, exported)
+    out: list[str] = []
+    for line in re.findall(r"^- (.*)", report, re.M):
+        shown = (re.findall(r"`([^`]*)`", line) or [""])[-1]
+        if "guest address cast" in line:
+            found = [] if inside else casts
+        elif "register-named value" in line:
+            uses = list(ns.REGISTER_NAME.finditer(shown))
+            owners = [member_owner(m[1], text) if (m := re.search(r"(\w+)(?:\.|->)$", shown[:u.start()])) else "" for u in uses]
+            found = [f"type {t}" for t in owners] if owners and all(owners) else []
+        elif m := re.match(r"(\w+) is still called through GUEST_CALL", line):
+            found = [f"callee {m[1]}"] if farm.find_lifted(m[1])[0] and not callable_callee(m[1]) else []
+        elif "LD/ST memory macro" in line or "address arithmetic" in line:
+            used = re.findall(r"\bA_(\w+)", shown)
+            found = [f"symbol {s}" for s in used] if used and all(open_symbol(s) for s in used) else []
+        else:
+            found = []
+        if not found:
+            return []
+        out += found
+    return list(dict.fromkeys(out))
+
+
+@functools.lru_cache(None)
+def stores() -> list[Path]:
+    """Every store of model results: this checkout's and those of the main checkout's work trees (MODEL_TASKS_HISTORY: other globs)."""
+    main = next((p.parent for p in ROOT.parents if p.name == "build-wf-worktrees"), ROOT)
+    globs = os.environ.get("MODEL_TASKS_HISTORY", f"{main}/build-claude-convert/_* {main}/build-wf-worktrees/*/build-claude-convert/_*").split()
+    return sorted({Path(d) for g in globs for d in glob.glob(g)} | {STORE})
+
+
+@functools.lru_cache(None)
+def last_attempt(name: str) -> tuple[str, str, str]:
+    """(the time, code, report) of the last model attempt on NAME that is stored anywhere, when it behaved right and was not idiomatic."""
+    best: tuple[str, dict[str, Any], Path] = ("", {}, STORE)
+    for s in stores():
+        f = s / name / "result.json"
+        try:
+            r = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if r.get("attempts") and r.get("time", "") > best[0]:
+            best = (r["time"], r, f.parent)
+    when, r, d = best
+    if not r or r.get("passed") or r["attempts"][-1].get("failure") != "not idiomatic":
+        return when, "", ""
+    k = r["attempts"][-1].get("round")
+    code, report = d / f"attempt{k}.c", d / f"report{k}.txt"
+    return (when, code.read_text(), report.read_text()) if code.exists() and report.exists() else (when, "", "")
+
+
+def outside(name: str) -> tuple[str, list[str]]:
+    """(why no rewrite of NAME's part alone can finish it, the causes outside it), by facts of the tree and by its last attempt."""
+    callees = [c for c in ns.untyped_callees(name) if c != "(code address)"]
+    if bad := [c for c in callees if not callable_callee(c)]:
+        return "a callee has no interface that can be called", [f"callee {c}" for c in bad]
+    if dispatched(name) is None:
+        return "it calls through a table that is not known, too long, or has a handler that cannot be called", []
+    left = json.loads(LEFT_OUT.read_text()) if LEFT_OUT.exists() else {}
+    if bad := [c for c in direct_callees(name) if c in left]:
+        return "a callee cannot be exported", [f"callee {c}" for c in bad]
+    if (callees or ns.guest_state(name)) and passed_toolkit(name):
+        return "callers in other parts pass it the toolkit (tools/toolkit_pass.py)", []
+    if unreachable(name):
+        kinds = {k for k, _ in number_addresses(name)}
+        return "a field or a RAM word holds an address as a number", sorted(
+            k.replace("RAM word", "symbol") for k in kinds if k.startswith("RAM word ") or k.startswith("field ") and k.split(".")[1] not in pointer_members())
+    when, code, report = last_attempt(name)
+    if code and (causes := report_causes(name, code, report, set(exports_of(name)))):
+        return f"the attempt of {when[:10]} behaves right and fails only on what is outside the part", causes
+    return "", []
+
+
+@functools.lru_cache(None)
+def left_alone() -> tuple[set[str], set[str]]:
+    return ns.dead_code(), ns.out_of_scope()
+
+
+def untestable(name: str) -> str:
+    """Why testable() leaves NAME out."""
+    dead, wireless = left_alone()
+    if name in dead:
+        return "dead code"
+    if name in wireless:
+        return "out of scope (wireless)"
+    if name not in cc.typed_file_parts():
+        return "its part holds several functions that are not entries of one unit"
+    if not (cc.SNAPSHOTS / name).is_dir():
+        return "no captured or synthetic calls to test it on"
+    if not farm.find_lifted(name)[0]:
+        return "no lifted original to test it against"
+    return "another entry of it has no captured calls" if cc.blocked_entries(name) else ""
+
+
+def not_offered(name: str, busy: set[str] = frozenset()) -> tuple[str, list[str]]:
+    """(why `run` does not offer the open part NAME, the causes outside it). BUSY: in the batch loop now."""
+    if why := untestable(name):
+        return why, []
+    why, causes = outside(name)
+    if why:
+        return why, causes
+    if name in busy:
+        return "the batch loop converts it now", []
+    if name in refused_parts():
+        return "its rewrite was taken out at a landing (refused.tsv)", []
+    if r := record(name):
+        if r["installed"]:
+            return "installed here, not settled", []
+        if r["passed"]:
+            return "passed, waits for `install`", []
+        if digest_of(r["old"], rdir(name) / "old_part.c") == digest(cc.typed_file_parts()[name][1].text):
+            return f"tried in this store on the same text: {r['attempts'][-1]['failure'] if r['attempts'] else r.get('why', 'failed')}", []
+    return "", []
+
+
+def task_of(name: str) -> str:
+    return "call" if ns.untyped_callees(name) or ns.guest_state(name) else "own"
+
+
+def cmd_held(a: argparse.Namespace) -> None:
+    """Every typed part that is not at level 3 yet; one that only has redundant casts left is tools/cast_pass.py's and not counted."""
+    warm()
+    names = [n for n in sorted(ns.typed_parts()) if not ns.idiomatic_without_casts(n) and a.task in ("", task_of(n))]
+    prepare(names)
+    offered = {n for t in TASKS if a.task in ("", t) for n in open_parts(t)}
+    why = {n: not_offered(n, in_batch()) for n in names if n not in offered}
+    blocked: dict[str, set[str]] = defaultdict(set)
+    for n, (reason, causes) in why.items():
+        print(f"{n}\t{task_of(n)}\t{reason or 'NO REASON'}\t{', '.join(causes)}")
+        for c in causes:
+            blocked[c].add(n)
+    print("\nreasons:")
+    for reason, k in Counter(re.sub(r"\d{4}-\d\d-\d\d", "its last run", r) or "NO REASON" for r, _ in why.values()).most_common():
+        print(f"{k:6} {reason}")
+    print("\noutside causes: parts blocked, those it blocks alone, cause")
+    for c, parts in sorted(blocked.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:a.top]:
+        print(f"{len(parts):6} {sum(len(why[n][1]) == 1 for n in parts):6} {c}")
+    print(f"\n{len(names)} open typed parts = {len(offered)} offered + {len(why)} held; {sum(not r for r, _ in why.values())} without a reason, "
+          f"{len(offered - set(names))} offered that are not open")
+
+
+# ── before a run ────────────────────────────────────────────────────────────────────────────────────────────
+
+def old_program() -> str:
+    """Why the test program is not the tree's, or nothing."""
+    program = Path(farm.DIFFTEST)
+    if not program.exists():
+        return f"{program} is not built"
+    built = program.stat().st_mtime
+    port = ROOT / "cport"
+    new = [f for g in ("src/**/*.c", "include/**/*.h", "host/*.[ch]") for f in port.glob(g) if f.stat().st_mtime > built]
+    return f"{len(new)} files are newer than the test program ({new[0].relative_to(ROOT)})" if new else ""
+
+
+def program_symbols() -> set[str]:
+    out = subprocess.run(["nm", farm.DIFFTEST], capture_output=True, text=True, timeout=120).stdout
+    return {f[2] for line in out.splitlines() if len(f := line.split()) == 3 and f[1] == "T"}
+
+
+def unlinked(name: str, have: set[str]) -> list[str]:
+    """The callees NAME's rewrite would call that a candidate cannot link with (HAVE: the program's functions)."""
+    cs, out = interfaces(), []
+    for c in direct_callees(name):
+        i = cs.get(c)
+        if i is None or i.static or i.types or i.new_name or i.typed not in have:
+            out.append(c)
+    return out
+
+
+def refusal(names: list[str]) -> str:
+    """Why a run on NAMES must not start, with the command that repairs it. No model, no tokens."""
+    if why := old_program():
+        return f"{why}\n  repair: python3 tools/model_tasks.py program"
+    have = program_symbols()
+    if bad := {n: u for n in names if (u := unlinked(n, have))}:
+        callees = Counter(c for u in bad.values() for c in u)
+        return (f"{len(bad)} of {len(names)} parts would call {len(callees)} functions that a candidate cannot link with: "
+                + ", ".join(c for c, _ in callees.most_common(5)) + "\n  repair: python3 tools/model_tasks.py exports && python3 tools/model_tasks.py program")
+    return ""
+
+
+def cmd_program(a: argparse.Namespace) -> None:
+    """The host test program of the tree as it is: lift around the C, then make."""
+    import contract_outputs
+    port = ROOT / "cport"
+    subprocess.run([sys.executable, str(ROOT / "tools/lifter/lift.py"), "--bn6f", str(ROOT / "bn6f"), "--out", str(port / "src/lifted"),
+                    "--inc", str(port / "include"), "--overrides", str(port / "src/game")], check=True, timeout=900, stdout=subprocess.DEVNULL)
+    contract_outputs.narrow_pairs(str(port / "include/difftest_pairs.h"))
+    subprocess.run(["make", "-s", "-C", str(port / "host"), f"-j{a.jobs}", "BUILD=../build-wf-host"], check=True, timeout=1800)
+    os.utime(farm.DIFFTEST)                 # make leaves it alone when nothing in it changed
+    print(f"built {farm.DIFFTEST}")
 
 
 # ── the prompt ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -495,9 +769,16 @@ def call_prompt(name: str) -> str:
 
 
 @functools.lru_cache(None)
+@functools.lru_cache(None)
 def carry_tree() -> Any:
+    """The installed parts, for the callers' questions; nothing here changes it (a repair makes its own)."""
     import carry_up
     return carry_up.Tree(cc.GAME, interfaces())
+
+
+def has_callers(name: str) -> bool:
+    import carry_up
+    return bool(carry_up.typed_callers(carry_tree(), name))
 
 
 def caller_needs(name: str) -> dict[str, list[str]]:
@@ -892,6 +1173,80 @@ def check(name: str, code: str, old: str, task: str = "own") -> tuple[bool, str]
     return ok, report
 
 
+# ── with the callers ────────────────────────────────────────────────────────────────────────────────────────
+
+def joint_record(name: str, code: str) -> dict[str, Any]:
+    """The joint test of CODE, which passes alone, for its result: the callers tested, each with the text it had, and what breaks.
+    `carried`: tools/carry_up.py can hand the caller the registers at `settle`."""
+    callers, breaks, untested = joint_test.test(carry_tree(), name, code)
+    rows = []
+    for b in breaks:
+        lost = uncarried(name, b.registers, code, b.caller) if b.registers else ["something else than a register differs"]
+        rows.append({"caller": b.caller, "text": b.text(), "calls": b.calls, "report": b.report[:600], "carried": not lost, "why": "; ".join(lost)[:300]})
+    return {"code": digest(code), "callers": caller_texts(callers), "breaks": rows, "untested": untested}
+
+
+def caller_texts(callers: Iterable[str]) -> dict[str, str]:
+    tree = carry_tree()
+    return {c: hashlib.sha1(squash(tree.text[tree.owner.get(c, c)]).encode()).hexdigest() for c in callers}
+
+
+BREAKS = "breaks a caller"          # an attempt's failure kind
+
+
+def broken_callers(joint: dict[str, Any]) -> str:
+    """For the repair round: the callers that differ and cannot get what they need from this rewrite, or nothing."""
+    bad = [b for b in joint["breaks"] if not b["carried"]]
+    if not bad:
+        return ""
+    return ("the function itself is right, but typed functions that call it directly now differ from the original. They do not see what the adapter "
+            "writes, so the typed function has to return it (see the callers' section of the task):\n"
+            + "\n".join(f"- {b['text']}: {b['why']}\n{b['report']}" for b in bad[:5]))
+
+
+def not_joint(r: dict[str, Any]) -> str:
+    """Why `install` does not take the result R for the callers' sake, or nothing."""
+    joint, name = r.get("joint"), r["name"]
+    code = rdir(name) / "code.c"
+    if not joint or joint["code"] != digest(code.read_text()) or caller_texts(joint_test.reached(carry_tree(), name)) != joint["callers"] and not joint["untested"]:
+        return "not tested with its callers as they are now (model_tasks.py joint)"
+    if joint["untested"]:
+        return "cannot be tested with its callers: " + joint["untested"][:200]
+    return "breaks " + "; ".join(f"{b['text']} ({b['why']})" for b in joint["breaks"] if not b["carried"]) if broken_callers(joint) else ""
+
+
+def joint_one(name: str) -> tuple[str, dict[str, Any]]:
+    """The joint test of a stored result; one that failed only there passes when it breaks nothing now."""
+    d, r = rdir(name), record(name)
+    assert r is not None
+    code = (d / "code.c").read_text()
+    joint = joint_record(name, code)
+    bad = bool(broken_callers(joint))
+    attempts = r["attempts"]
+    if attempts and (bad or attempts[-1].get("failure") == BREAKS):
+        attempts[-1].update(passed=not bad, failure=BREAKS if bad else None)
+    save(name, {**r, "passed": not bad, "joint": joint})
+    return name, joint
+
+
+def cmd_joint(a: argparse.Namespace) -> None:
+    warm(test=True)
+    names = [n for n in a.names or sorted(f.parent.name for f in STORE.glob("*/result.json")) if (r := record(n)) and not r["installed"]
+             and (rdir(n) / "code.c").exists() and n in cc.typed_file_parts() and not stale(n)
+             and (r["passed"] and (a.names or not_joint(r).startswith("not tested")) or r["attempts"] and r["attempts"][-1].get("failure") == BREAKS)]
+    rows = []
+    carry_tree()
+    with pool(a.jobs) as ex:
+        for n, joint in ex.map(joint_one, names):
+            rows.append(joint)
+            if joint["breaks"] or joint["untested"]:
+                print(f"{n}: " + (f"not tested: {joint['untested'][:200]}" if joint["untested"] else "passes alone, breaks "
+                      + "; ".join(b["text"] + (" (settle carries it)" if b["carried"] else "") for b in joint["breaks"][:6])), flush=True)
+    print(f"{len(rows)} results with {sum(len(j['callers']) for j in rows)} callers: {sum(not j['breaks'] and not j['untested'] for j in rows)} break nothing, "
+          f"{sum(bool(j['breaks']) and not broken_callers(j) for j in rows)} need `settle` to carry registers, {sum(bool(broken_callers(j)) for j in rows)} "
+          f"break a caller, {sum(bool(j['untested']) for j in rows)} cannot be tested")
+
+
 # ── running ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 TASKS = {"own": (pick_own, own_prompt), "call": (pick_call, call_prompt)}
@@ -929,15 +1284,28 @@ def convert(task: str, name: str, model: str, rounds: int = 2) -> dict[str, Any]
     (d / "old_part.c").write_text(old + "\n")
     (d / "deps.json").write_text(json.dumps(interface(name), indent=1) + "\n")
     attempts, code, report, ok = [], "", "", False
+    joint: dict[str, Any] | None = None
+
+    def tested(text: str) -> tuple[bool, str, str | None]:
+        """(passed, report, kind of failure) of TEXT, alone and then with the functions that call it."""
+        nonlocal joint
+        joint = None
+        fine, said = check(name, text, body, task)
+        if not fine:
+            return False, said, cc.failure_kind(said)
+        (d / "code.c").write_text(text + "\n")
+        with TEST_SLOTS or contextlib.nullcontext():
+            joint = joint_record(name, text)
+        broken = broken_callers(joint)
+        return not broken, broken or said, BREAKS if broken else None
+
     if name in RESUME:
         code = RESUME[name].read_text().rstrip("\n")
         (d / "attempt0.c").write_text(code + "\n")
-        ok, report = check(name, code, body, task)
+        ok, report, failure = tested(code)
         (d / "report0.txt").write_text(report + "\n")
-        attempts.append({"model": "resume", "round": 0, "tokens": 0, "passed": ok, "failure": None if ok else cc.failure_kind(report)})
-        if ok:
-            (d / "code.c").write_text(code + "\n")
-        if ok or attempts[0]["failure"] != "not idiomatic" or model == "check":
+        attempts.append({"model": "resume", "round": 0, "tokens": 0, "passed": ok, "failure": failure})
+        if ok or failure not in ("not idiomatic", BREAKS) or model == "check":
             rounds = 0
     for number in range(1, rounds + 1):
         blocks = cc.repair_blocks(first, report, code) if code else [first]
@@ -946,19 +1314,21 @@ def convert(task: str, name: str, model: str, rounds: int = 2) -> dict[str, Any]
         row = {"model": model, "round": number, **reply.usage, "tokens": cc.tokens(reply.usage)}
         if got is None:
             ok, report = False, "no ```c code block in the reply"
+            failure = cc.failure_kind(report)
         else:
             code = got
             (d / f"attempt{number}.c").write_text(code + "\n")
-            ok, report = check(name, code, body, task)
+            ok, report, failure = tested(code)
         (d / f"report{number}.txt").write_text(report + "\n")
-        row.update(passed=ok, failure=None if ok else cc.failure_kind(report))
+        row.update(passed=ok, failure=failure)
         attempts.append(row)
         if ok:
-            (d / "code.c").write_text(code + "\n")
             break
     r = {"name": name, "task": task, "group": group(name), "passed": ok, "installed": False, "attempts": attempts, "size": len(old),
          "failures": ns.part_failures(name), "tokens": sum(a["tokens"] for a in attempts), "time": time.strftime("%Y-%m-%d %H:%M"),
-         "old": digest(old)}
+         "old": digest(old), "has_callers": has_callers(name)}
+    if joint is not None:
+        r["joint"] = joint
     save(name, r)
     return r
 
@@ -1023,22 +1393,25 @@ def in_batch() -> set[str]:
     return {n for k in ("convert_retype", "convert_new", "convert_idiomatic") for n in pending.get(k) or ()}
 
 
-def open_parts(task: str, which: str = "", retry: bool = False) -> list[str]:
-    names = TASKS[task][0]()
+def prepare(names: Iterable[str]) -> None:
+    """The layout of the texts that not_offered() compares, in one go."""
     cformat.prepare([cc.typed_file_parts()[n][1].text for n in names if n in cc.typed_file_parts()]
                     + [f.read_text() for n in names if (f := rdir(n) / "old_part.c").exists()])
-    busy = in_batch() | (set() if retry else refused_parts())
-    out = []
-    for n in names:
-        if n in busy or unreachable(n):
-            continue
-        r = record(n)
-        if r and not retry and (r["installed"] or r["passed"] or digest_of(r["old"], rdir(n) / "old_part.c") == digest(cc.typed_file_parts()[n][1].text)):
-            continue
-        if which and not re.fullmatch(which, group(n)):
-            continue
-        out.append(n)
-    return out
+
+
+def open_parts(task: str, which: str = "") -> list[str]:
+    """The parts `run` offers, best first: `held` lists the others with not_offered()'s reasons."""
+    names, busy = TASKS[task][0](), in_batch()
+    prepare(names)
+    return [n for n in names if not not_offered(n, busy)[0] and (not which or re.fullmatch(which, group(n)))]
+
+
+def without_held(names: list[str]) -> list[str]:
+    """NAMES, given by hand or by --resume, without those that no rewrite of their part can finish; each of these is printed."""
+    held = {n: w for n in names if (w := outside(n))[0]}
+    for n, (why, causes) in held.items():
+        print(f"held back {n}: {why}" + (f": {', '.join(causes)}" if causes else ""))
+    return [n for n in names if n not in held]
 
 
 def cmd_run(a: argparse.Namespace) -> None:
@@ -1049,13 +1422,19 @@ def cmd_run(a: argparse.Namespace) -> None:
     if a.sample:
         import random
         random.Random(a.sample).shuffle(todo)
+    if not a.held and (a.names or a.resume):
+        todo = without_held(todo)
     if a.limit:
         todo = todo[:a.limit]
+    if why := refusal(todo):
+        raise SystemExit(f"not started, no tokens used: {why}")
+    limits = run_guard.Limits(first=a.first, tokens=a.pass_cost, strikes=a.strikes)
+    carry_tree()                            # the workers inherit it
     print(f"{len(todo)} parts, model {a.model}, results in {STORE}", flush=True)
     global TEST_SLOTS
     TEST_SLOTS = multiprocessing.get_context("fork").Semaphore(a.tests)
     done: list[dict[str, Any]] = []
-    sent, stopped = 0, False
+    sent, stopped = 0, ""
     jobs: dict[Any, str] = {}
     with pool(a.jobs) as ex:
         while jobs or (sent < len(todo) and not stopped):
@@ -1073,8 +1452,8 @@ def cmd_run(a: argparse.Namespace) -> None:
                     print(f"{time.strftime('%H:%M')} window {used:.0f}%: passed {n} of {len(done)}, "
                           f"{sum(r['tokens'] for r in done) / max(n, 1) / 1e3:.1f}k tokens per pass", flush=True)
                     if used >= a.stop:
-                        print(f"stopped: the 5-hour window is at {used:.0f}% (limit {a.stop}%), {len(todo) - sent} parts left", flush=True)
-                        stopped = True
+                        stopped = f"the 5-hour window is at {used:.0f}% (limit {a.stop}%), {len(todo) - sent} parts left"
+                        print(f"stopped: {stopped}", flush=True)
                         break
                 jobs[ex.submit(convert, a.task, todo[sent], a.model)] = todo[sent]
                 sent += 1
@@ -1086,10 +1465,22 @@ def cmd_run(a: argparse.Namespace) -> None:
                     print(f"{name}: ERROR {str(e)[:200]}", flush=True)
                     continue
                 done.append(r)
-                print(f"{r['name']} ({r['group']}): " + (f"round {len(r['attempts'])}" if r["passed"] else "FAIL " + str(r["attempts"][-1]["failure"]))
-                      + f", {r['tokens']} tokens", flush=True)
-    n = sum(r["passed"] for r in done)
-    print(f"{time.strftime('%H:%M')} end: passed {n} of {len(done)}, {sum(r['tokens'] for r in done) / max(n, 1) / 1e3:.1f}k tokens per pass", flush=True)
+                print(run_guard.line_of(r, r["group"]), flush=True)
+                if not stopped and (why := run_guard.stop_reason(map(run_guard.row_of, done), limits)):
+                    stopped = f"{why}; {len(todo) - sent} parts left"         # for good: those that are out come back, no new one goes
+                    print(f"stopped: {stopped}", flush=True)
+    print(f"{time.strftime('%H:%M')} end\n" + "\n".join(run_guard.report([run_guard.row_of(r) for r in done], stopped)), flush=True)
+
+
+def cmd_report(a: argparse.Namespace) -> None:
+    """Rows from before the runner recorded it get their callers from the tree as it is now."""
+    import carry_up
+    path = Path(a.source)
+    rows = run_guard.rows_of(path)
+    if any(r.callers is None for r in rows):
+        tree = carry_up.Tree(cc.GAME, {})
+        rows = [dataclasses.replace(r, callers=bool(carry_up.typed_callers(tree, r.name))) if r.callers is None and r.name in tree.text else r for r in rows]
+    print("\n".join(run_guard.report(rows, "" if path.is_dir() else run_guard.stopped_in(path.read_text(errors="replace")))))
 
 
 PROTOTYPE = re.compile(r"^(?!static |typedef |return )((?:const |struct )*\w+ \*?(\w+)\([^;{}()]*\));", re.M)
@@ -1143,6 +1534,8 @@ def recheck_one(name: str) -> tuple[str, bool, str]:
         (d / "old_part.c").write_text(old + "\n")
         (d / "deps.json").write_text(json.dumps(interface(name), indent=1) + "\n")
         save(name, {**r, "old": digest(old), "rechecked": time.strftime("%Y-%m-%d %H:%M")})
+        if broken := broken_callers(joint_one(name)[1]):
+            return name, False, broken
     return name, ok, report
 
 
@@ -1184,7 +1577,8 @@ def cmd_recheck(a: argparse.Namespace) -> None:
             if not ok:
                 r = record(n)
                 assert r is not None
-                save(n, {**r, "passed": False, "old": "", "why": "does not fit the changed tree"})      # open for a new run
+                if not r["attempts"] or r["attempts"][-1].get("failure") != BREAKS:       # that one stays for `joint`
+                    save(n, {**r, "passed": False, "old": "", "why": "does not fit the changed tree"})      # open for a new run
                 print(f"{n}: {squash(report)[:250]}")
     print(f"{good} of {len(names)} stale results pass on this tree")
 
@@ -1368,10 +1762,12 @@ def cmd_exports(a: argparse.Namespace) -> None:
     offered = {c for n in ns.typed_parts() if n in testable() and dispatched(n) is not None for c in direct_callees(n)}
     handlers = {h for n in ns.typed_parts() if n in testable() for t in dispatched(n) or () for h in t.handlers}     # callable_handler() ones too
     used = {c for c in offered if (callable_callee(c) or c in handlers) and c in cs and (cs[c].static or cs[c].types or cs[c].new_name)}
+    left: dict[str, str] = {}
     known = set(re.findall(r"\b[A-Z][A-Z0-9_]+\b", "".join(p.read_text() for p in (ROOT / "cport/include").glob("*.h"))))
     for c in sorted(used):          # an array sized by a constant of its own file: the shared header does not know it
         if own := {w for t in re.findall(r"\[([^\]]*)\]", str(cs[c].types)) for w in re.findall(r"\b[A-Z][A-Z0-9_]{2,}\b", t)} - known:
-            print(f"left out: {c}: its result type needs {', '.join(sorted(own))}")
+            left[c] = f"its result type needs {', '.join(sorted(own))}"
+            print(f"left out: {c}: {left[c]}")
             used.discard(c)
     while True:
         plain = [(cs[c].file, cs[c].typed) for c in used if cs[c].static and not cs[c].new_name]
@@ -1382,8 +1778,16 @@ def cmd_exports(a: argparse.Namespace) -> None:
             c = re.match(r"(\w+): the definition of", str(e))
             if not c or c[1] not in used:
                 raise
+            left[c[1]] = str(e).split(": ", 1)[1]
             print(f"left out: {e}")
             used.discard(c[1])
+    now = unwrap.callees(cc.GAME)
+    for c in sorted(used):                  # what another export would not change either: `held` says so, or refusal() would name it for ever
+        if c in now and (now[c].static or now[c].types or now[c].new_name):
+            left[c] = f"{now[c].typed} is still not callable from other files after its export"
+            print(f"left out: {c}: {left[c]}")
+    LEFT_OUT.parent.mkdir(exist_ok=True)
+    LEFT_OUT.write_text(json.dumps(left, indent=1) + "\n")
     print(f"{len(used)} callees exported, {sum(bool(cs[c].types) for c in used)} with a result type, {sum(bool(cs[c].new_name) for c in used)} renamed")
 
 
@@ -1420,12 +1824,14 @@ def place(names: list[str], home: dict[str, str], code: dict[str, str], files: d
     return files, placed, refused
 
 
-def uncarried(name: str, regs: Iterable[str]) -> list[str]:
-    """Why the callers of NAME cannot get REGS (`r3`) from its stored rewrite: what tools/carry_up.py would say, before the install."""
+def uncarried(name: str, regs: Iterable[str], code: str = "", caller: str = "") -> list[str]:
+    """Why the callers of NAME (or CALLER alone) cannot get REGS (`r3`) from its rewrite CODE (the stored one): what tools/carry_up.py would
+    say, before the install."""
     import carry_up
-    code = cformat.reading(farm.finished(name, (rdir(name) / "code.c").read_text().rstrip()))
+    code = cformat.reading(farm.finished(name, (code or (rdir(name) / "code.c").read_text()).rstrip()))
     tree = carry_tree().with_part(name, code)
-    called = {c for cs in carry_up.typed_callers(tree, name).values() for c in cs}
+    by_caller = carry_up.typed_callers(tree, name)
+    called = by_caller.get(caller) or {c for cs in by_caller.values() for c in cs}
     out = []
     for f in sorted(called):
         for r in sorted(regs):
@@ -1445,7 +1851,7 @@ def cmd_install(a: argparse.Namespace) -> None:
         r = record(n)
         if not r or not r["passed"] or r["installed"]:
             continue
-        if why := stale(n) or waits(r):
+        if why := stale(n) or waits(r) or not_joint(r):
             print(f"not installed {n}: {why}")
         else:
             todo.append(n)
@@ -1494,14 +1900,16 @@ def take_out(names: dict[str, str]) -> None:
         raise SystemExit(f"never installed from this store: {', '.join(missing)}")
     if back := carry_up.undo(set(names)):
         print(f"their callers as they were before tools/carry_up.py: {', '.join(back)}", flush=True)
-    for file, text in old_parts(layout.read_game(game_dir=str(cc.GAME)), names).items():
+    files = layout.read_game(game_dir=str(cc.GAME))
+    texts = {p.owner: p.text.split("\n", 1)[1] for file, text in files.items() for p in layout.parts_of(file, text)[1] if p.owner in names}
+    for file, text in old_parts(files, names).items():
         cformat.write(cc.GAME / file, text)
     for n, why in names.items():
         r = record(n)
         assert r is not None
         save(n, {**r, "installed": False, "passed": False, "old": "", "why": why})
         with (STORE / "refused.tsv").open("a") as f:
-            f.write(f"{n}\t{squash(why)[:300]}\n")
+            f.write(f"{n}\t{squash(why)[:300]}\t{tree.plain(texts.get(n, ''))}\n")        # tools/land.py refuses this text from now on
         print(f"taken out {n}: {why[:200]}", flush=True)
 
 
@@ -1629,7 +2037,7 @@ CARRY_ROUNDS = 5
 
 
 def clear_caches() -> None:
-    for f in (ns.typed_parts, ns.part_text, cc.typed_file_parts):
+    for f in (ns.typed_parts, ns.part_text, cc.typed_file_parts, carry_tree):
         if hasattr(f, "cache_clear"):
             f.cache_clear()
 
@@ -1693,6 +2101,18 @@ def main() -> None:
             p.add_argument("--stop", type=float, default=72)
             p.add_argument("--wait", action="store_true", help="at the limit wait for the next window (or a new limit in STORE/stop)")
             p.add_argument("--tests", type=int, default=4, help="function tests at a time")
+            p.add_argument("--held", action="store_true", help="also parts of NAME or --resume that `held` says a rewrite alone cannot finish")
+            p.add_argument("--first", type=int, default=run_guard.Limits.first, help="stop after this many parts when they did not pay")
+            p.add_argument("--pass-cost", type=int, default=run_guard.Limits.tokens, help="the most tokens a pass may cost (tools/run_guard.py)")
+            p.add_argument("--strikes", type=int, default=run_guard.Limits.strikes, help="bad checks in a row after the first that end the run")
+    p = sub.add_parser("held")
+    p.add_argument("task", nargs="?", default="", choices=["", *TASKS])
+    p.add_argument("--top", type=int, default=40, help="outside causes shown")
+    sub.add_parser("report").add_argument("source", help="the log of a run, or a store")
+    sub.add_parser("program").add_argument("-j", "--jobs", type=int, default=6)
+    p = sub.add_parser("joint")
+    p.add_argument("names", nargs="*")
+    p.add_argument("-j", "--jobs", type=int, default=4)
     sub.add_parser("stats").add_argument("task", nargs="?", default="")
     sub.add_parser("exports")
     p = sub.add_parser("install")
@@ -1724,7 +2144,7 @@ def main() -> None:
         print(len(names), dict(Counter(map(group, names))))
         print("\n".join(names[:a.limit or 20]))
     else:
-        {"run": cmd_run, "stats": cmd_stats, "install": cmd_install, "exports": cmd_exports, "recheck": cmd_recheck, "retest": cmd_retest, "settle": cmd_settle, "take-out": cmd_take_out, "coverage": cmd_coverage, "addresses": cmd_addresses, "verify": cmd_verify}[a.cmd](a)
+        {"run": cmd_run, "held": cmd_held, "report": cmd_report, "program": cmd_program, "joint": cmd_joint, "stats": cmd_stats, "install": cmd_install, "exports": cmd_exports, "recheck": cmd_recheck, "retest": cmd_retest, "settle": cmd_settle, "take-out": cmd_take_out, "coverage": cmd_coverage, "addresses": cmd_addresses, "verify": cmd_verify}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,8 @@ installed function in it, and runs each function against its lifted original on 
 the filled-in ones (tools/synth_calls.py fill), with farm.py's rules: the contract's registers and flags, what a called
 handler is handed, the toolkit in r10. A failure counts when it fails twice. tools/retest_known.tsv lists the known ones
 (function, kind of call, how many calls fail, why): a function fails anew when it is not in the list, or fails more often.
+A function of which no call was compared (it has none, or the original takes none of them) fails too, as kind `nothing`: an `ok` that
+stands on no call is no result.
 Exit 1 when something fails anew. tools/claude_batch.py settle() runs it after the gate and takes out what fails anew.
 """
 from __future__ import annotations
@@ -44,6 +46,7 @@ WORK = ROOT / "build-retest"
 PROGRAM = WORK / "cport" / "build-host" / "difftest"
 KNOWN = ROOT / "tools" / "retest_known.tsv"
 CALLS = {"captured": ROOT / "build-snapshots", "filled": ROOT / "build-snapshots-fill" / "calls"}
+NOTHING = "nothing"      # the kind of a function of which no call was compared
 CRASH = 10 ** 6          # the count of a run that crashed, hung or compared nothing it could count
 TIMEOUT = 120
 Counts = dict[tuple[str, str], int]     # (function, kind of call) -> failing calls
@@ -163,6 +166,18 @@ def failures(output: str, code: int) -> int:
     return int(m[1]) if m and int(m[1]) else CRASH
 
 
+def compare_args(name: str) -> tuple[list[str], list[str]]:
+    """The registers and flags to compare. An entry inside another function (loc_8000ACA) has no lifted text of its own: nothing here, and
+    the program compares what its own table of contracts says."""
+    lifted, _ = farm.find_lifted(name)
+    return farm.compare_args(farm.contract_of(lifted)) if lifted else ([], [])
+
+
+def compared(output: str) -> int:
+    """How many calls the difftest compared, from its output."""
+    return sum(map(farm.compared, output.splitlines()))
+
+
 def test(names: Iterable[str], jobs: int = 14) -> tuple[Counts, dict[tuple[str, str], str]]:
     """The failing calls of NAMES by kind, and each failure's report. What fails runs a second time and the smaller count
     stands (a busy machine can time a run out)."""
@@ -170,39 +185,46 @@ def test(names: Iterable[str], jobs: int = 14) -> tuple[Counts, dict[tuple[str, 
     handlers = farm.handler_inputs()
     counts: Counts = {}
     reports: dict[tuple[str, str], str] = {}
+    ran: collections.Counter[str] = collections.Counter()       # calls compared
     with tempfile.TemporaryDirectory() as tmp:
         work = []
         for n in sorted(set(names)):
-            lifted, _ = farm.find_lifted(n)
-            if lifted is None:
-                continue
-            regs, flags = farm.compare_args(farm.contract_of(lifted))
+            ran[n] = 0
+            regs, flags = compare_args(n)
             env = dict(os.environ, BN6F_ROM=gamepaths.ORIG_ROM, DIFFTEST_HANDLERS=handlers)
             if re.search(r"\b(?:A_)?eToolkit\b", text.get(n, "")):
                 (Path(tmp) / n).mkdir()
                 env["DIFFTEST_CFG"] = farm.pinned_cfg(n, str(Path(tmp) / n))
-            cmd = [str(PROGRAM), "-R", ",".join(regs)] + (["-F", ",".join(flags)] if flags else [])
+            cmd = [str(PROGRAM), *(["-R", ",".join(regs)] if regs else []), *(["-F", ",".join(flags)] if flags else [])]
             work += [(n, k, [*cmd, "-S", str(d / n), n], env) for k, d in CALLS.items() if (d / n).is_dir()]
 
-        def one(job: tuple[str, str, list[str], dict[str, str]]) -> tuple[str, str, int, str]:
+        def one(job: tuple[str, str, list[str], dict[str, str]]) -> tuple[str, str, int, str, int]:
             n, kind, cmd, env = job
-            best, report = CRASH + 1, ""
+            best, report, calls = CRASH + 1, "", 0
             for _ in range(2):
                 try:
                     r = subprocess.run(cmd, capture_output=True, text=True, cwd=farm.HOST, env=env, timeout=TIMEOUT, errors="replace")
                     count, said = failures(r.stdout, r.returncode), "\n".join(r.stderr.splitlines()[:4])
+                    calls = max(calls, compared(r.stdout))
                 except subprocess.TimeoutExpired:
                     count, said = CRASH, f"no answer in {TIMEOUT} s"
                 if count < best:
                     best, report = count, said
                 if not best:
                     break
-            return n, kind, best, report
+            return n, kind, best, report, calls
 
         with cf.ThreadPoolExecutor(jobs) as pool:
-            for n, kind, count, report in pool.map(one, work):
+            for n, kind, count, report, calls in pool.map(one, work):
+                ran[n] += calls
                 if count:
                     counts[n, kind], reports[n, kind] = count, report
+    failed = {n for n, _ in counts}
+    has = {n for n, *_ in work}
+    for n in sorted(ran):
+        if not ran[n] and n not in failed:
+            counts[n, NOTHING] = 1
+            reports[n, NOTHING] = ("the original takes none of its calls (all out of domain)" if n in has else "it has no calls")
     return counts, reports
 
 
@@ -274,8 +296,10 @@ def main() -> int:
     old = known()
     new = anew(now, old)
     for k in sorted(new):
-        print(*k, "crash or hang" if new[k] == CRASH else f"{new[k]} calls fail", f"(known: {old.get(k, 0)})")
+        print(*k, "was compared" if k[1] == NOTHING else "crash or hang" if new[k] == CRASH else f"{new[k]} calls fail", f"(known: {old.get(k, 0)})")
         print("   ", "\n    ".join(reports[k].splitlines()))
+    if empty := [k[0] for k in now if k[1] == NOTHING and k not in new]:
+        print(f"{len(empty)} functions of which nothing was compared, listed with their reasons in {KNOWN.relative_to(ROOT)}")
     gone = [k for k in old if k[0] in names and k not in now]
     if gone:
         print("known failures that pass now:", ", ".join(f"{n} ({k})" for n, k in sorted(gone)))

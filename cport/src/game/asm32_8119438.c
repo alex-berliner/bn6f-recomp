@@ -1345,165 +1345,87 @@ Next sub_8119ACC(void) {
 }
 
 /* ── buildPetStatusIconSprite_8119AEC ── */
-/* buildPetStatusIconSprite_8119AEC: build the PET-status icon sprite.
- *
- * The original takes the object pointer in R5 and runs through a small state
- * machine: pick which sprite form to display, initialise the sprite, load its
- * animation, hide the shadow, lay out companion sprites, then apply palette /
- * priority / sub-record settings. */
+/* buildPetStatusIconSprite_8119AEC: build the PET-status icon sprite of the current PET Navi:
+ * pick the sprite form, initialise the sprite and its animation without a shadow, then apply
+ * palette, priority and sub-entry settings. */
 
-/* Register-form helpers for game functions that have no typed C interface yet.
- * Each sets the input registers, performs GUEST_CALL, and returns whatever the
- * original leaves behind (R0, or a condition flag read with ZERO_FLAG()). */
+CurPETNaviInfo read_cur_pet_navi(void);
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+u32 read_event_byte_200AD04(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 pet_status_icon_index(void);
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteUpdateResult apply_computed_palette_and_update(ObjectHeader *header);
 
-/* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
-static u8 get_cur_pet_navi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (u8)R0;
-}
+enum {
+    NAVI_STATS_ICON_FORM = 0x17,  /* NaviStats byte that selects the icon form */
+    FORM_INDEX_FROM_STATS = 0x0C, /* first table entry used for the stats byte */
+    FORM_BLOCK_FLAG_HIGH = 0x01,  /* event flag 0x163, as its two bytes */
+    FORM_BLOCK_FLAG_LOW = 0x63,
+    ICON_GUI_SPRITE_BYTE3 = 0x80,
+    ICON_PRIORITY = 2,
+    ICON_SUB_RECORD_FIELD_A = 3
+};
 
-/* register form: calls GetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static u8 get_cur_pet_navi_stats_byte(u32 a1, u32 a2) {
-    R0 = a1;
-    R1 = a2;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (u8)R0;
-}
-
-/* register form: calls notZero_eByte200AD04 outside this file, which has no typed C interface yet */
-static bool byte_200ad04_nonzero(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool test_event_flag_163(void) {
-    R0 = 1;
-    R1 = 0x63; /* EVENT_163 */
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls pet_getStatusIconIndex outside this file, which has no typed C interface yet.
- * Returns the R0 the callee leaves behind (passed straight to sprite_setPalette). */
-static u32 setup_companion_sprites(void) {
-    GUEST_CALL(pet_getStatusIconIndex);
-    return R0;
-}
-
-/* register form: calls initGuiSprite_8002770 outside this file, which has no typed C interface yet */
-static void init_gui_sprite_sub_8119AEC(s32 a1, s32 a2) {
-    R0 = (u32)a1;
-    R1 = (u32)a2;
-    GUEST_CALL(initGuiSprite_8002770);
-}
-
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void sprite_set_anim_sub_8119AEC(u8 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void sprite_load_anim_data_sub_8119AEC(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void sprite_no_shadow_sub_8119AEC(void) {
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void sprite_set_palette_sub_8119AEC(s32 palette) {
-    R0 = (u32)palette;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void sprite_set_priority_sub_8119AEC(s32 priority) {
-    R0 = (u32)priority;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void slot_store_halfword(u32 value) {
-    R0 = value;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void sprite_set_sub_palette_bank(s32 bank) {
-    R0 = (u32)bank;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-}
-
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void sprite_set_sub_record_field_a_sub_8119AEC(s32 value) {
-    R0 = (u32)value;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: calls sprite_applyComputedPaletteAndUpdate_8119BD0 outside this file, which has no typed C interface yet */
-static void sprite_apply_palette(void) {
-    GUEST_CALL(sprite_applyComputedPaletteAndUpdate_8119BD0);
-}
-
-/* Static table mirroring the 32-bit words at byte_8119B74 in the original ROM.
- * Each entry is a sprite-form ID; index by the chosen form index. */
+/* Sprite-form IDs, the words of byte_8119B74. */
 static const u32 kSpriteFormTable[] = {0x1B, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x62,
                                        0x5F, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D};
 
 /* Pick the sprite-form ID the icon should display.
  *
- *  - If a real PET Navi is currently out, use its ID directly as the table index.
- *  - Otherwise read stats byte 0x17. When the "style" flag at 0x200AD04 is set
- *    AND event 163 is clear, offset the index by 0x0C; in every other case the
- *    base index is 0. */
+ *  - If a PET Navi is out, its ID is the table index.
+ *  - Otherwise, when the byte at 0x200AD04 is set and event flag 0x163 is clear, the index
+ *    comes from the Navi's stats byte; in every other case it is 0. */
 static u32 pick_sprite_form_id(void) {
-    u8 navi = get_cur_pet_navi();
+    u8 navi = read_cur_pet_navi().navi;
     if (navi != 0) {
         return kSpriteFormTable[navi];
     }
 
-    u8 stats = get_cur_pet_navi_stats_byte(0, 0x17);
-    u32 index;
-    if (byte_200ad04_nonzero() && !test_event_flag_163()) {
-        index = 0x0Cu + stats;
-    } else {
-        index = 0;
+    u32 stats_form = find_curpet_navi_stats_byte(0, NAVI_STATS_ICON_FORM).value;
+    u32 index = 0;
+    if (read_event_byte_200AD04() != 0) {
+        EventFlagByte block_flag = story_flag_test_from_immediate(FORM_BLOCK_FLAG_HIGH, FORM_BLOCK_FLAG_LOW);
+        if ((block_flag.value & block_flag.mask) == 0) {
+            index = FORM_INDEX_FROM_STATS + stats_form;
+        }
     }
     return kSpriteFormTable[index];
 }
 
-/* Build the PET-status icon sprite at the object pointed to by `obj` (R5 in
- * the original). Sets up the chosen sprite form, animation, palette and
- * priority, then applies the computed palette. */
-void build_pet_status_icon(S2008450 *obj) {
+/* Build the PET-status icon sprite of the object, then apply its computed palette. */
+static SpriteUpdateResult build_pet_status_icon(S2008450 *obj, u32 object_addr) {
+    ObjectHeader *header = (ObjectHeader *)obj;
+
+    obj->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
+
     u32 form_id = pick_sprite_form_id();
-
-    /* The original stores 0x23 to [R5] before any sprite work, tagging the
-     * object so the sprite system knows what it is dealing with. */
-    obj->Flags = 0x23;
-
-    init_gui_sprite_sub_8119AEC(form_id, 0);
-    sprite_set_anim_sub_8119AEC(0);
-    sprite_load_anim_data_sub_8119AEC();
-    sprite_no_shadow_sub_8119AEC();
-    /* pet_getStatusIconIndex returns an R0 that the original passes unchanged to
-     * sprite_setPalette. */
-    u32 palette = setup_companion_sprites();
-    sprite_set_palette_sub_8119AEC(palette);
-    sprite_set_priority_sub_8119AEC(2);
-    slot_store_halfword(0); /* dword_8119B6C == 0 */
-    sprite_set_sub_palette_bank(0);
-    sprite_set_sub_record_field_a_sub_8119AEC(3);
-    obj->CurState = 4;
-    sprite_apply_palette();
+    init_gui_sprite_initGuiSprite_8002770(form_id, A_byte_8119B74, object_addr, ICON_GUI_SPRITE_BYTE3);
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(pet_status_icon_index(), header);
+    set_sprite_priority_sprite_setPriority_8002E14(ICON_PRIORITY, header);
+    slot_store_halfword_and_clear_field(0, obj);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(0, header, object_addr);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, ICON_SUB_RECORD_FIELD_A);
+    obj->CurState = CUR_STATE_UPDATE;
+    return apply_computed_palette_and_update(header);
 }
 
 Next buildPetStatusIconSprite_8119AEC(void) {
-    build_pet_status_icon(G(S2008450, R5));
+    SpriteUpdateResult update = build_pet_status_icon(G(S2008450, R5), R5);
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -7263,105 +7185,61 @@ Next object_dispatchFrameUpdate_811B3F4(void) {
 }
 
 /* ── gui_initSprite0x2C_811B414 ── */
-/* Register-form helpers for external game functions called during GUI sprite setup. */
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+PetNaviStatus look_up_pet_navi_status(u32 lookup_key);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteUpdateResult sprite_update_wrapper(ObjectHeader *header);
 
-/* register form: calls initGuiSprite_8002770 outside this file, which has no typed C interface yet */
-static void call_initGuiSprite_sub_811B414(u32 sprite_id, u32 a2) {
-    R0 = sprite_id;
-    R1 = a2;
-    GUEST_CALL(initGuiSprite_8002770);
+enum {
+    NAVI_PANEL_GUI_SPRITE = 0x2C,    /* GUI sprite id of the Navi panel element */
+    NAVI_PANEL_SPRITE_BYTE_3 = 0x80, /* stored in byte 3 of the sprite at setup */
+    NAVI_PANEL_SPRITE_PRIORITY = 2,
+    NAVI_PANEL_SLOT_HALFWORD = 0xC0, /* written into the sprite's slot-list entry */
+    NAVI_PANEL_PALETTE_BANK = 6,
+    NAVI_PANEL_SUB_RECORD_FIELD_A = 4
+};
+
+/* Set up the Navi panel GUI sprite: mark the object active, create the sprite with the
+ * PET Navi's animation, configure how it is drawn, then update it once. */
+static SpriteUpdateResult init_guisprite_2c(u32 fallback_sprite, S2008450 *object, u32 object_addr) {
+    ObjectHeader *header = (ObjectHeader *)object;
+
+    object->Flags = OBJECT_FLAG_ACTIVE;
+
+    init_gui_sprite_initGuiSprite_8002770(NAVI_PANEL_GUI_SPRITE, fallback_sprite, object_addr,
+                                          NAVI_PANEL_SPRITE_BYTE_3);
+    /* the lookup key does not change which Navi status is returned */
+    PetNaviStatus status = look_up_pet_navi_status(fallback_sprite);
+    set_sprite_animation_sprite_setAnimation(header, status.navi);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(NAVI_PANEL_SPRITE_PRIORITY, header);
+
+    slot_store_halfword_and_clear_field(NAVI_PANEL_SLOT_HALFWORD, object);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(NAVI_PANEL_PALETTE_BANK, header, object_addr);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, NAVI_PANEL_SUB_RECORD_FIELD_A);
+
+    object->CurState = CUR_STATE_UPDATE;
+
+    return sprite_update_wrapper(header);
 }
 
-/* register form: calls getPetNaviStatus_80101F8 outside this file, which has no typed C interface yet */
-static u32 call_getAnimationId(void) {
-    GUEST_CALL(getPetNaviStatus_80101F8);
-    return R0;
-}
-
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void call_setAnimation_sub_811B414(u32 anim_id) {
-    R0 = anim_id;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void call_loadAnimationData_sub_811B414(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void call_noShadow_sub_811B414(void) {
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void call_setPalette_sub_811B414(u32 pal) {
-    R0 = pal;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void call_setPriority_sub_811B414(u32 pri) {
-    R0 = pri;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void call_slotList_storeHalfword_sub_811B414(u32 value) {
-    R0 = value;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void call_setSubEntryPaletteBank(u32 bank) {
-    R0 = bank;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-}
-
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void call_setSubRecordFieldA_sub_811B414(u32 value) {
-    R0 = value;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: calls sprite_updateWrapper_811B45C outside this file, which has no typed C interface yet */
-static void call_updateWrapper(void) {
-    GUEST_CALL(sprite_updateWrapper_811B45C);
-}
-
-/* Initialize GUI sprite #0x2c (Navi panel element):
- * set active flag, create sprite, load animation, configure palette/priority,
- * write slot-list halfword, set sub-entry attributes, then update the wrapper. */
-static void init_guisprite_2c(u32 gui_arg, S2008450 *state_ptr) {
-    /* Mark the slot active */
-    state_ptr->Flags = 1;
-
-    /* Create and configure the sprite */
-    call_initGuiSprite_sub_811B414(0x2c, gui_arg);
-    u32 anim = call_getAnimationId();
-    call_setAnimation_sub_811B414(anim);
-    call_loadAnimationData_sub_811B414();
-    call_noShadow_sub_811B414();
-    call_setPalette_sub_811B414(0);
-    call_setPriority_sub_811B414(2);
-
-    /* Store 0xc0 halfword in the OAM slot list */
-    call_slotList_storeHalfword_sub_811B414(0xc0);
-
-    /* Sub-entry palette bank = 6, record field = 4 */
-    call_setSubEntryPaletteBank(6);
-    call_setSubRecordFieldA_sub_811B414(4);
-
-    /* Mark sub-slot type in the state structure */
-    state_ptr->CurState = 4;
-
-    /* Final sprite wrapper update (leaves r0 and flags in emulated regs) */
-    call_updateWrapper();
-}
-
-/* gui_initSprite0x2C_811B414(r1 = gui_arg, r5 = state_ptr, r4/r6 preserved) -> r0 (from wrapper update), nzcv from callee */
+/* gui_initSprite0x2C_811B414(r1 = fallback sprite, r5 = object) -> r2, r3 (from the sprite update) */
 Next gui_initSprite0x2C_811B414(void) {
-    init_guisprite_2c(R1, G(S2008450, R5));
+    u32 object = R5;
+    SpriteUpdateResult result = init_guisprite_2c(R1, G(S2008450, object), object);
+    R2 = result.palette_record;
+    R3 = result.last_sub_frame;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

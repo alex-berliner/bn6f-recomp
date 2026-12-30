@@ -1025,242 +1025,112 @@ static inline bool call_IsButtonPressed(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r10;
-} call_submenu_ConfirmExitAndFade_811FB64_result;
-/* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
-static inline call_submenu_ConfirmExitAndFade_811FB64_result call_submenu_ConfirmExitAndFade_811FB64(u32 r0, u32 r2,
-                                                                                                     u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
-    return (call_submenu_ConfirmExitAndFade_811FB64_result){R2, R4, R5, R6, R7, R10};
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_battle_handleChipUseSubmenuInput_81235A4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_handleChipUseSubmenuInput_81235A4
-call_PlaySoundEffect_battle_handleChipUseSubmenuInput_81235A4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_handleChipUseSubmenuInput_81235A4){R3, R4, R5, R6, R7, R10};
-}
-
+void submenu_confirm_exit_and_fade(u8 selection, SubMenu *menu, u32 sound_param);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 object_slot_flag_set(BattleObject *object);
-/* generated wrapper: battle_isObjectSlotFlag20Set_8123E08 calls its typed function object_slot_flag_set directly (C values, no guest registers) */
-static inline u32 call_sub_8123E08(BattleObject *object) {
-    return object_slot_flag_set(object);
-}
-
-typedef struct {
-    u32 r2, r5, r6;
-} call_sub_8123D54_result;
 void spawn_records_from_selected_table(u32 selector);
-/* register form: generated wrapper: battle_spawnEStructVariantRecords_8123D54 runs its typed function spawn_records_from_selected_table directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8123D54_result call_sub_8123D54(u32 r0) {
-    R0 = r0;
-    spawn_records_from_selected_table(R0);
-    return (call_sub_8123D54_result){R2, R5, R6};
-}
-
-typedef struct {
-    u32 r5;
-} call_sub_811B314_result;
-/* register form: generated wrapper: sprite_startAnimNoShadow_811B314 has no typed C interface yet */
-static inline call_sub_811B314_result call_sub_811B314(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_startAnimNoShadow_811B314);
-    return (call_sub_811B314_result){R5};
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r12;
-} call_submenu_moveGridCursor_result;
-/* register form: generated wrapper: submenu_moveGridCursor has no typed C interface yet */
-static inline call_submenu_moveGridCursor_result call_submenu_moveGridCursor(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                             SubMenu *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_moveGridCursor);
-    return (call_submenu_moveGridCursor_result){R0, R4, R5, R6, R7, R8, R9, R10, R12};
-}
-
-typedef struct {
-    u32 r0, r4;
-    SubMenu *r5;
-    u32 r6, r7, r10;
-} call_menu_moveCursorLeftRight_811FA0C_result;
+u32 setup_sprite_animation(u32 structKey, u32 animationIndex);
+GridCursorMove move_grid_cursor(u32 keys, u32 window_rows, u32 wrap_enabled, SubMenu *base, u32 offset);
 CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index);
-/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C runs its typed function move_cursor_left_right directly (the adapter's statements, no GUEST_CALL) */
-static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorLeftRight_811FA0C(u32 r0, u32 r1, u32 r2,
-                                                                                                 u32 r3, u32 r4,
-                                                                                                 SubMenu *r5, u32 r6,
-                                                                                                 u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    R0 = move_cursor_left_right(R0, R1, R2, R3).index;
-    return (call_menu_moveCursorLeftRight_811FA0C_result){R0, R4, G(SubMenu, R5), R6, R7, R10};
-}
-
-typedef struct {
-    SubMenu *r5;
-    u32 r6, r7;
-} call_refreshChipUseStats_8123A80_result;
 void refresh_chip_stats(SubMenu *me_addr);
-/* register form: generated wrapper: refreshChipUseStats_8123A80 runs its typed function refresh_chip_stats directly (the adapter's statements, no GUEST_CALL) */
-static inline call_refreshChipUseStats_8123A80_result call_refreshChipUseStats_8123A80(u32 r4, SubMenu *r5, u32 r6,
-                                                                                       u32 r7) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    refresh_chip_stats(G(SubMenu, R5));
-    return (call_refreshChipUseStats_8123A80_result){G(SubMenu, R5), R6, R7};
-}
-
-typedef struct {
-    BattleObject *r5;
-    u32 r6, r7;
-} call_drawBattleBackground_8123AB8_result;
 void draw_battle_background(SubMenu *battle_obj);
-/* register form: generated wrapper: drawBattleBackground_8123AB8 runs its typed function draw_battle_background directly (the adapter's statements, no GUEST_CALL) */
-static inline call_drawBattleBackground_8123AB8_result call_drawBattleBackground_8123AB8(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    draw_battle_background(G(SubMenu, R5));
-    return (call_drawBattleBackground_8123AB8_result){G(BattleObject, R5), R6, R7};
-}
-
-typedef struct {
-    u32 r5;
-} call_battleObject_applyAIDataToAttackTable_8123BC0_result;
 u32 apply_ai_data_to_attack_table(u32 battle_object, u32 range_param);
-/* generated wrapper: battleObject_applyAIDataToAttackTable_8123BC0 calls its typed function apply_ai_data_to_attack_table directly (C values, no guest registers) */
-static inline call_battleObject_applyAIDataToAttackTable_8123BC0_result
-call_battleObject_applyAIDataToAttackTable_8123BC0(BattleObject *r5, u32 r6) {
-    u32 result = apply_ai_data_to_attack_table((u32)(uintptr_t)r5, r6);
-    return (call_battleObject_applyAIDataToAttackTable_8123BC0_result){result};
-}
-
-typedef struct {
-    u32 r5;
-} call_battleObject_runAttackTableApply_8123BE0_result;
 u32 run_attack_table_apply(u32 object);
-/* generated wrapper: battleObject_runAttackTableApply_8123BE0 calls its typed function run_attack_table_apply directly (C values, no guest registers) */
-static inline call_battleObject_runAttackTableApply_8123BE0_result call_battleObject_runAttackTableApply_8123BE0(
-    BattleObject *r5) {
-    u32 result = run_attack_table_apply((u32)(uintptr_t)r5);
-    return (call_battleObject_runAttackTableApply_8123BE0_result){result};
-}
+u32 run_ai_turn_phase_8123C00(u32 battleObject);
+
+enum {
+    GRID_ENTRY_COUNT = 0x1A,         /* entry count given to each of the three grid lists */
+    EXIT_FADE_SELECTION = 8,         /* submenu selection confirmed when leaving */
+    CHIP_CONFIRM_ANIMATION = 3,      /* sprite animation started on confirming a chip */
+    MENU_STATE_CHIP_CONFIRMED = 0x0C /* menu state entered after A */
+};
+
+/* layout as this function uses it: the number of positions of the left/right cursor */
+typedef struct {
+    u8 pad_00[5];
+    u8 TabCount;
+} ChipUseTabInfo;
 
 typedef struct {
-    u32 r5;
-} call_battleObject_runAITurnPhase_8123C00_result;
-u32 run_ai_turn_phase_8123C00(u32 battleObject);
-/* generated wrapper: battleObject_runAITurnPhase_8123C00 calls its typed function run_ai_turn_phase_8123C00 directly (C values, no guest registers) */
-static inline call_battleObject_runAITurnPhase_8123C00_result call_battleObject_runAITurnPhase_8123C00(
-    BattleObject *r5) {
-    u32 result = run_ai_turn_phase_8123C00((u32)(uintptr_t)r5);
-    return (call_battleObject_runAITurnPhase_8123C00_result){result};
-}
-
-/* Table at dword_8123640: per-cursor-row parameter for the grid move. */
+    u32 menu;         /* the menu object after the frame's battle-object updates */
+    u32 visible_last; /* last visible grid row, as the grid cursor move reports it */
+    u32 wrap_flag;    /* grid wrap setting, as the grid cursor move reports it */
+} ChipUseInputResult;
 
 /* Runs when A is not pressed: moves the grid cursor, then the left/right list cursor.
- * Returns the menu pointer (r5) as the original leaves it. */
-static u32 handle_chip_use_cursor(u32 menu) {
-    /* Three timer fields are set to 0x1A. */
-    ST16(menu + 0x1E, 0x1A);
-    ST16(menu + 0x28, 0x1A);
-    ST16(menu + 0x32, 0x1A);
+ * Returns the menu. */
+static SubMenu *handle_chip_use_cursor(SubMenu *menu, ChipUseInputResult *result) {
+    menu->EntryCount = GRID_ENTRY_COUNT;
+    menu->PieceXOrCount = GRID_ENTRY_COUNT;
+    menu->PageScrollPrev = GRID_ENTRY_COUNT;
 
     /* Grid cursor, moved with the held D-pad state. */
     u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
-    u32 cursorRow = LD8(menu + 0xC);
-    u32 gridStep = dword_8123640[cursorRow];
-    call_submenu_moveGridCursor_result grid = call_submenu_moveGridCursor(held, 1, 0, gridStep, G(SubMenu, menu));
-    if (grid.r0 != 0) {
-        return grid.r5; /* grid handled the input: skip the list cursor */
+    u32 gridOffset = dword_8123640[menu->SubStateOffset];
+    GridCursorMove grid = move_grid_cursor(held, 1, 0, menu, gridOffset);
+    result->visible_last = grid.visible_last;
+    result->wrap_flag = grid.wrap_flag;
+    menu = grid.base;
+    if (grid.result != 0) {
+        return menu; /* grid handled the input: skip the list cursor */
     }
 
     /* List cursor (left/right), reading its inputs fresh from memory. */
-    menu = grid.r5;
-    u32 aux4 = grid.r4; /* values the list-cursor callees pass along */
-    u32 aux6 = grid.r6;
-    u32 aux7 = grid.r7;
-
     u32 heldNow = eToolkit.JoypadPtr->LowSensitivityHeld;
-    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
-    u32 listParam = LD8((uintptr_t)s2001c04 + 5);
-    call_menu_moveCursorLeftRight_811FA0C_result move = call_menu_moveCursorLeftRight_811FA0C(
-        heldNow, listParam, 0, LD8(menu + 0xC), aux4, G(SubMenu, menu), aux6, aux7);
-    menu = (u32)(uintptr_t)move.r5;
-    aux4 = move.r4;
-    aux6 = move.r6;
-    aux7 = move.r7;
-
-    u32 newCursor = move.r0;
-    if (newCursor != LD8(menu + 0xC)) {
-        ST8(menu + 0xC, newCursor); /* cursor moved: refresh the chip-use stats */
-        menu = (u32)(uintptr_t)call_refreshChipUseStats_8123A80(aux4, G(SubMenu, menu), aux6, aux7).r5;
+    u32 tabCount = ((ChipUseTabInfo *)eToolkit.S2001c04_Ptr)->TabCount;
+    u32 newCursor = move_cursor_left_right(heldNow, tabCount, 0, menu->SubStateOffset).index;
+    if (newCursor != menu->SubStateOffset) {
+        menu->SubStateOffset = newCursor; /* cursor moved: refresh the chip-use stats */
+        refresh_chip_stats(menu);
     }
     return menu;
 }
 
 /* Draws the battle background and runs the battle-object AI and attack-table updates
- * that end every frame of this submenu. Returns the menu pointer (r5). */
-static u32 finish_submenu_frame(u32 menu) {
-    call_drawBattleBackground_8123AB8_result bg = call_drawBattleBackground_8123AB8(G(BattleObject, menu));
-    BattleObject *current = G(BattleObject, call_battleObject_applyAIDataToAttackTable_8123BC0(bg.r5, bg.r6).r5);
-    current = G(BattleObject, call_battleObject_runAttackTableApply_8123BE0(current).r5);
-    return call_battleObject_runAITurnPhase_8123C00(current).r5;
+ * that end every frame of this submenu. Returns the menu object. */
+static u32 finish_submenu_frame(SubMenu *menu, u32 rangeParam) {
+    draw_battle_background(menu);
+    u32 current = apply_ai_data_to_attack_table((uintptr_t)menu, rangeParam);
+    current = run_attack_table_apply(current);
+    return run_ai_turn_phase_8123C00(current);
 }
 
 /* Chip-use submenu input: START+B leaves with the exit fade, A confirms the chip,
- * otherwise the cursors move. Returns the menu pointer (r5). */
-u32 handle_chip_use_submenu_input(SubMenu *menu, u32 entryR2) {
-    /* START+B: fade out and play the exit sound. */
+ * otherwise the cursors move. */
+static ChipUseInputResult handle_chip_use_submenu_input(SubMenu *menu, u32 soundParam, u32 rangeParam, u32 visibleLast,
+                                                        u32 wrapFlag) {
+    ChipUseInputResult result;
+    result.visible_last = visibleLast;
+    result.wrap_flag = wrapFlag;
+
     if (!call_IsButtonPressed(JOYPAD_START | JOYPAD_B)) {
-        call_submenu_ConfirmExitAndFade_811FB64_result fade =
-            call_submenu_ConfirmExitAndFade_811FB64(8, entryR2, (u32)(uintptr_t)menu);
-        menu =
-            G(SubMenu, call_PlaySoundEffect_battle_handleChipUseSubmenuInput_81235A4(SOUND_EXIT_SUBMENU, fade.r2).r5);
-        return finish_submenu_frame((u32)(uintptr_t)menu);
+        /* START+B: fade out and play the exit sound. */
+        submenu_confirm_exit_and_fade(EXIT_FADE_SELECTION, menu, soundParam);
+        play_sound_effect(SOUND_EXIT_SUBMENU, soundParam);
+    } else if (call_IsButtonPressed(JOYPAD_A)) {
+        /* No A press: move the cursors. */
+        menu = handle_chip_use_cursor(menu, &result);
+    } else {
+        /* A: confirm the selection and reset the menu state. */
+        u32 slotFlag = object_slot_flag_set((BattleObject *)menu);
+        spawn_records_from_selected_table(slotFlag);
+        play_sound_effect(SOUND_MENU_SELECT, soundParam);
+        setup_sprite_animation(1, CHIP_CONFIRM_ANIMATION);
+        menu->JumpOffset02 = MENU_STATE_CHIP_CONFIRMED;
+        menu->JumpOffset03 = 0;
+        menu->CursorA = 0;
     }
 
-    /* No A press: move the cursors. */
-    if (call_IsButtonPressed(JOYPAD_A)) {
-        return finish_submenu_frame(handle_chip_use_cursor((u32)(uintptr_t)menu));
-    }
-
-    /* A: confirm the selection and reset the menu state. */
-    u32 e08 = call_sub_8123E08(G(BattleObject, menu));
-    call_sub_8123D54_result d54 = call_sub_8123D54(e08);
-    menu = G(SubMenu, d54.r5);
-    menu = G(SubMenu, call_PlaySoundEffect_battle_handleChipUseSubmenuInput_81235A4(SOUND_MENU_SELECT, d54.r2).r5);
-    menu = G(SubMenu, call_sub_811B314(1, 3).r5);
-    menu->JumpOffset02 = 0x0C;
-    menu->JumpOffset03 = 0;
-    menu->CursorA = 0;
-    return finish_submenu_frame((u32)(uintptr_t)menu);
+    result.menu = finish_submenu_frame(menu, rangeParam);
+    return result;
 }
 
-/* sub_81235A4(r2 = entry r2, r5 = menu, r10 = toolkit) -> r5 */
+/* sub_81235A4(r2 = sound parameter, r5 = menu, r6 = range parameter) -> r5, r9, r12 */
 Next battle_handleChipUseSubmenuInput_81235A4(void) {
-    R5 = handle_chip_use_submenu_input(G(SubMenu, R5), R2);
+    ChipUseInputResult result = handle_chip_use_submenu_input(G(SubMenu, R5), R2, R6, R9, R12);
+    R5 = result.menu;
+    R9 = result.visible_last;
+    R12 = result.wrap_flag;
     RETURN_TO_CALLER();
 }
 
@@ -6063,33 +5933,6 @@ Next battle_menuHandlerSetByte0dTo3_8124F8C(void) {
 }
 
 /* ── battle_chipSelectScrollOutTick_8124FE0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
-static inline void call_battleObject_initChipSpriteSlotBuffer_8126818_battle_chipSelectScrollOutTick_8124FE0(u32 r0,
-                                                                                                             u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-}
-
-/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
-static inline void call_battle_runTransition_8125444_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_runTransition_8125444);
-}
-
-/* register form: generated wrapper: battle_redrawChipSelectScrollColumn has no typed C interface yet */
-static inline void call_battle_redrawChipSelectScrollColumn_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_redrawChipSelectScrollColumn);
-}
-
-/* register form: generated wrapper: battle_drawChipSlotStripsTick_8126114 has no typed C interface yet */
-static inline void call_battle_drawChipSlotStripsTick_8126114(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
-}
-
 SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
 /* generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 calls its typed function fill_halfword_pairs directly (C values, no guest registers) */
 static inline void call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(u32 value_a,
@@ -6099,92 +5942,93 @@ static inline void call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipS
     fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
-/* Field offsets used by the chip-select scroll-out tick (battle object struct). */
-#define oChipScroll_Pos      0x74 /* scroll position, counts down by 2 per tick */
-#define oChipScroll_Latch70  0x70 /* set to 0xFF every tick */
-#define oChipScroll_Byte2    0x02 /* byte set to 0x30 when the scroll finishes */
-#define oChipScroll_State    0x60 /* state/mode, 5 selects the value at 0x26 */
-#define oChipScroll_Value26  0x26 /* halfword used when state == 5 */
-#define oChipScroll_Cursor68 0x68 /* cursor id, 0x1D selects the halfword at 0x3A */
-#define oChipScroll_Value3A  0x3A /* halfword used when cursor == 0x1D */
-#define oChipScroll_Slot64   0x64 /* slot id, 0xF selects the halfword at 0x30 */
-#define oChipScroll_Value30  0x30 /* halfword used when slot == 0xF */
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+void redraw_chip_select_scroll_column(SubMenu *scroll);
+u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result);
 
-#define CHIP_SCROLL_OUT_END_POS   0x58 /* scroll position where the slide-out stops */
-#define CHIP_SCROLL_OUT_HOLD_BYTE 0x30
-#define CHIP_SCROLL_OUT_LIMIT     0x60 /* scroll position at which the sprites switch */
+enum {
+    SCROLL_STEP = 2,                  /* scroll position drop per frame */
+    SCROLL_OUT_END_POS = 0x58,        /* scroll position where the slide-out stops */
+    SCROLL_OUT_DONE_PHASE = 0x30,     /* phase set once the slide-out has stopped */
+    TRANSITION_REDRAW_REQUEST = 0xFF, /* makes the transition reload the scene tilemaps */
+    SPRITE_SWITCH_POS = 0x60,         /* at or below this position the first sprites follow the spawn state */
+    HISTORY_CURSOR_WITH_VALUE_battle_chipSelectScrollOutTick_8124FE0 =
+        5,                         /* history cursor whose sprites take the previous cursor value */
+    SPAWN_STATE_WITH_VALUE = 0x1D, /* spawn state whose sprites take the high tile index */
+    ALT_FLAG_WITH_VALUE = 0xF,     /* alternate flag value whose sprites take the page scroll */
+    FIRST_PAIR_SPRITE = 4,         /* first pool index of the first group of three sprites */
+    SECOND_PAIR_SPRITE = 7         /* first pool index of the second group of three sprites */
+};
 
-/* One frame of the chip-select scroll-out animation for battle object `obj`. */
-static void chip_select_scroll_out_tick(u32 obj) {
+/* What the battle transition reports back from its redraw. */
+typedef struct {
+    u32 tile_end_col;
+    u32 last_object;
+} ChipScrollOutResult;
+
+/* One frame of the chip-select scroll-out animation. */
+static ChipScrollOutResult chip_select_scroll_out_tick(SubMenu *menu, u32 tile_end_col, u32 last_object) {
     /* Reset the chip slot sprite buffer for this frame. */
-    call_battleObject_initChipSpriteSlotBuffer_8126818_battle_chipSelectScrollOutTick_8124FE0(0, obj);
+    init_chip_sprite_slot_buffer(0, menu, 0);
 
-    /* Slide the scroll position toward its end; stop and mark the object at the end. */
-    s32 scrollPos = (s32)LD32(obj + oChipScroll_Pos) - 2;
-    ST32(obj + oChipScroll_Pos, (u32)scrollPos);
-    if (scrollPos <= CHIP_SCROLL_OUT_END_POS) {
-        ST32(obj + oChipScroll_Pos, CHIP_SCROLL_OUT_END_POS);
-        ST8(obj + oChipScroll_Byte2, CHIP_SCROLL_OUT_HOLD_BYTE);
+    /* Slide the scroll position toward its end; stop and mark the menu at the end. */
+    s32 scroll_pos = menu->FrameTimer - SCROLL_STEP;
+    menu->FrameTimer = scroll_pos;
+    if (scroll_pos <= SCROLL_OUT_END_POS) {
+        menu->FrameTimer = SCROLL_OUT_END_POS;
+        menu->JumpOffset02 = SCROLL_OUT_DONE_PHASE;
     }
 
-    ST32(obj + oChipScroll_Latch70, 0xFF);
+    menu->CursorMoved = TRANSITION_REDRAW_REQUEST;
 
     /* Advance the transition and redraw the chip select visuals. */
-    call_battle_runTransition_8125444_battle_chipSelectScrollOutTick_8124FE0(obj);
-    call_battle_redrawChipSelectScrollColumn_battle_chipSelectScrollOutTick_8124FE0(obj);
-    call_battle_drawChipSlotStripsTick_8126114(obj);
+    BattleTransitionResult transition =
+        run_battle_transition_battle_runTransition_8125444(menu, tile_end_col, last_object);
+    redraw_chip_select_scroll_column(menu);
+    draw_chip_slot_strips(menu, 0);
 
-    /* First sprite update: its arguments depend on the state and scroll position
-     * read after the calls above. */
-    u32 state = LD32(obj + oChipScroll_State);
-    scrollPos = (s32)LD32(obj + oChipScroll_Pos);
-    u32 spriteArg0 = state;
-    u32 spriteValue = (state == 5) ? LD16(obj + oChipScroll_Value26) : 0;
-    if (scrollPos <= CHIP_SCROLL_OUT_LIMIT) {
-        u32 cursor = LD32(obj + oChipScroll_Cursor68);
-        spriteArg0 = cursor;
-        spriteValue = (cursor == 0x1D) ? LD16(obj + oChipScroll_Value3A) : 0;
+    /* First sprite update: its arguments depend on the history cursor and scroll
+     * position read after the calls above. */
+    u32 sprite_key = menu->HistoryCursor;
+    u32 sprite_value =
+        (sprite_key == HISTORY_CURSOR_WITH_VALUE_battle_chipSelectScrollOutTick_8124FE0) ? menu->CursorBPrev : 0;
+    if ((s32)menu->FrameTimer <= SPRITE_SWITCH_POS) {
+        sprite_key = menu->SpawnState;
+        sprite_value = (sprite_key == SPAWN_STATE_WITH_VALUE) ? menu->TileIndexHigh : 0;
     }
-    call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(spriteArg0, spriteValue, 4);
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(sprite_key, sprite_value,
+                                                                                            FIRST_PAIR_SPRITE);
 
-    /* Second sprite update, keyed by the slot id. */
-    u32 slot = LD32(obj + oChipScroll_Slot64);
-    u32 slotValue = (slot == 0xF) ? LD16(obj + oChipScroll_Value30) : 0;
-    call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(slot, slotValue, 7);
+    /* Second sprite update, keyed by the alternate flag. */
+    u32 alt_flag = menu->AltFlag;
+    u32 alt_value = (alt_flag == ALT_FLAG_WITH_VALUE) ? menu->PageScroll : 0;
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(alt_flag, alt_value,
+                                                                                            SECOND_PAIR_SPRITE);
+
+    ChipScrollOutResult result = {transition.tile_end_col, transition.last_object};
+    return result;
 }
 
-/* battle_chipSelectScrollOutTick_8124FE0(r5 = battle object) */
+/* battle_chipSelectScrollOutTick_8124FE0(r5 = battle submenu) */
 Next battle_chipSelectScrollOutTick_8124FE0(void) {
-    chip_select_scroll_out_tick(R5);
+    u32 entry_r5 = R5, entry_r6 = R6, entry_r8 = R8, entry_r9 = R9, entry_r12 = R12;
+    ChipScrollOutResult result = chip_select_scroll_out_tick(G(SubMenu, R5), R4, R7);
+    R4 = result.tile_end_col;
+    R7 = result.last_object;
+    R5 = entry_r5, R6 = entry_r6;
+    R8 = entry_r8, R9 = entry_r9, R12 = entry_r12;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_tickChipSendTransition ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
-static inline void call_battleObject_initChipSpriteSlotBuffer_8126818_battle_tickChipSendTransition(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-}
-
-/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
-static inline void call_battle_runTransition_8125444_battle_tickChipSendTransition(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_runTransition_8125444);
-}
-
-/* register form: the r3-r9 left by battle_redrawChipSelectScrollColumn are outputs of this function, so it must run as a guest call */
-static inline void call_battle_redrawChipSelectScrollColumn_battle_tickChipSendTransition(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_redrawChipSelectScrollColumn);
-}
-
-/* register form: the r3-r9 left by battle_drawChipSlotStripsTick_8126114 are outputs of this function, so it must run as a guest call */
-static inline void call_battle_drawChipSlotStripsTick_8126114_battle_tickChipSendTransition(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
-}
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+void redraw_chip_select_scroll_column(SubMenu *scroll);
+u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result);
+void queue_fixed_overlay_oam(BattleObject *obj, u32 object_addr, u16 *anim_state);
 
 SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
 /* generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 calls its typed function fill_halfword_pairs directly (C values, no guest registers) */
@@ -6195,68 +6039,76 @@ static inline void call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickC
     fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
-/* register form: generated wrapper: battle_queueFixedOverlayOam has no typed C interface yet */
-static inline void call_battle_queueFixedOverlayOam_battle_tickChipSendTransition(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_queueFixedOverlayOam);
-}
+enum {
+    SLOT_BUFFER_TARGET = 1, /* argument of the window-effect setup */
+    SEND_PHASE_STEP = 2,    /* phase advance per tick */
+    SEND_PHASE_LATE = 0x60, /* from this phase on, the first sprite pair uses the late source */
+    SEND_PHASE_END = 0x6A,  /* phase at which the send is finished */
+    SEND_DONE_STATE = 0x24, /* state written when the send finishes */
+    TILEMAP_RELOAD_REQUEST_battle_tickChipSendTransition = 0xFF, /* makes the battle transition reload the tilemaps */
+    EARLY_PAIR_SPAWN_STATE = 0x1D, /* spawn state in which the early first pair has a value */
+    LATE_PAIR_HISTORY_CURSOR = 5,  /* history cursor at which the late first pair has a value */
+    SECOND_PAIR_ALT_FLAG = 0xF,    /* alt flag at which the second pair has a value */
+    FIRST_PAIR_SPRITE_INDEX = 4,   /* first sprite struct of the first pair */
+    SECOND_PAIR_SPRITE_INDEX = 7   /* first sprite struct of the second pair */
+};
 
-/* Per-object fields used by the chip send transition (battle object at obj). */
-#define SEND_PHASE_OFF   0x74 /* u32 phase counter, +2 per tick, clamped at SEND_PHASE_END */
-#define SEND_STATE_OFF   0x02 /* u8 object state, set to SEND_DONE_STATE when the send ends */
-#define SEND_OVERLAY_OFF 0x70 /* u32 overlay id, forced to 0xFF every tick */
-#define SEND_PHASE_END   0x6A /* phase value at which the send is finished */
-#define SEND_PHASE_LATE  0x60 /* from this phase on, sprite 1 uses the late-phase source */
-#define SEND_DONE_STATE  0x24 /* object state written when the send finishes */
-
-/* Advance the chip send transition of one battle object by one tick. */
-static void tick_chip_send_transition(SubMenu *obj) {
+/* Advance the chip send transition of one battle submenu by one tick. */
+static BattleTransitionResult tick_chip_send_transition(SubMenu *menu, u32 tile_end_col, u32 last_object,
+                                                        u16 *overlay_anim_state) {
+    BattleTransitionResult transition;
     u32 phase;
-    u32 arg0;
-    u32 arg1;
+    u32 gate;
+    u32 value;
 
-    /* Set up the chip sprite slot buffer (argument 1). */
-    call_battleObject_initChipSpriteSlotBuffer_8126818_battle_tickChipSendTransition(1, (u32)(uintptr_t)obj);
+    /* Set up the chip sprite slot buffer. */
+    init_chip_sprite_slot_buffer(SLOT_BUFFER_TARGET, menu, 0);
 
-    /* Advance the phase by 2. When it reaches the end, clamp it and mark the send as done. */
-    phase = obj->FrameTimer + 2;
-    obj->FrameTimer = phase;
+    /* Advance the phase. When it reaches the end, clamp it and mark the send as done. */
+    phase = menu->FrameTimer + SEND_PHASE_STEP;
+    menu->FrameTimer = phase;
     if ((s32)phase >= SEND_PHASE_END) {
-        phase = SEND_PHASE_END;
-        obj->FrameTimer = phase;
-        obj->JumpOffset02 = SEND_DONE_STATE;
+        menu->FrameTimer = SEND_PHASE_END;
+        menu->JumpOffset02 = SEND_DONE_STATE;
     }
-    obj->CursorMoved = 0xFF;
+    menu->CursorMoved = TILEMAP_RELOAD_REQUEST_battle_tickChipSendTransition;
 
     /* Run the transition, the chip select scroll column and the chip slot strips. */
-    call_battle_runTransition_8125444_battle_tickChipSendTransition(obj);
-    call_battle_redrawChipSelectScrollColumn_battle_tickChipSendTransition((u32)(uintptr_t)obj);
-    call_battle_drawChipSlotStripsTick_8126114_battle_tickChipSendTransition((u32)(uintptr_t)obj);
+    transition = run_battle_transition_battle_runTransition_8125444(menu, tile_end_col, last_object);
+    redraw_chip_select_scroll_column(menu);
+    draw_chip_slot_strips(menu, 0);
 
-    /* First sprite argument pair. Early phases key on field 0x68 (== 0x1D, halfword 0x3A);
-     * late phases key on field 0x60 (== 5, halfword 0x26). */
-    phase = obj->FrameTimer;
-    if ((s32)phase < (s32)SEND_PHASE_LATE) {
-        arg0 = obj->SpawnState;
-        arg1 = (arg0 == 0x1D) ? obj->TileIndexHigh : 0;
+    /* First sprite value pair: early phases key on the spawn state, late phases on the history cursor. */
+    phase = menu->FrameTimer;
+    if ((s32)phase < SEND_PHASE_LATE) {
+        gate = menu->SpawnState;
+        value = (gate == EARLY_PAIR_SPAWN_STATE) ? menu->TileIndexHigh : 0;
     } else {
-        arg0 = obj->HistoryCursor;
-        arg1 = (arg0 == 5) ? obj->CursorBPrev : 0;
+        gate = menu->HistoryCursor;
+        value = (gate == LATE_PAIR_HISTORY_CURSOR) ? menu->CursorBPrev : 0;
     }
-    call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipSendTransition(arg0, arg1, 4);
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipSendTransition(gate, value,
+                                                                                   FIRST_PAIR_SPRITE_INDEX);
 
-    /* Second sprite argument pair: field 0x64 (== 0xF) selects halfword 0x30. */
-    arg0 = obj->AltFlag;
-    arg1 = (arg0 == 0xF) ? obj->PageScroll : 0;
-    call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipSendTransition(arg0, arg1, 7);
+    /* Second sprite value pair: keyed on the alt flag. */
+    gate = menu->AltFlag;
+    value = (gate == SECOND_PAIR_ALT_FLAG) ? menu->PageScroll : 0;
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipSendTransition(gate, value,
+                                                                                   SECOND_PAIR_SPRITE_INDEX);
 
     /* Queue the fixed overlay OAM entries. */
-    call_battle_queueFixedOverlayOam_battle_tickChipSendTransition(obj);
+    queue_fixed_overlay_oam((BattleObject *)menu, (uintptr_t)menu, overlay_anim_state);
+
+    return transition;
 }
 
-/* battle_tickChipSendTransition: r5 = battle object. Returns nothing. */
+/* battle_tickChipSendTransition: r5 = battle submenu. r4 and r7 end as the battle transition leaves them. */
 Next battle_tickChipSendTransition(void) {
-    tick_chip_send_transition(G(SubMenu, R5));
+    u32 object = R5, saved_r6 = R6, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    BattleTransitionResult result = tick_chip_send_transition(G(SubMenu, R5), R4, R7, G(u16, A_byte_8124A98));
+    R4 = result.tile_end_col;
+    R7 = result.last_object;
+    R5 = object, R6 = saved_r6, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -6630,69 +6482,50 @@ Next battle_transitionAnimUpdate(void) {
 }
 
 /* ── battle_transitionTick_8125170 ── */
-/* register form: calls battle_queueIntroRevealOamEntries_812674C outside this file, which has no typed C interface yet */
-static void call_812674C(void) {
-    GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
-}
+OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result);
+void queue_battle_animated_oam(SubMenu *anim_element);
+void queue_fixed_overlay_oam(BattleObject *obj, u32 object_addr, u16 *anim_state);
+u32 screen_fade_active_flag(void);
 
-/* register form: calls sprite_queueBattleOamEntry outside this file, which has no typed C interface yet */
-static void call_81267A8(void) {
-    GUEST_CALL(sprite_queueBattleOamEntry);
-}
+enum {
+    PHASE_AFTER_TRANSITION = 8, /* phase byte written once the fade check passes */
+};
 
-/* register form: calls battle_runTransition_8125444 outside this file, which has no typed C interface yet */
-static void call_8125444(void) {
-    GUEST_CALL(battle_runTransition_8125444);
-}
+/* Run one tick of the battle visual-transition sequence: six draw/update
+ * stages, then move the submenu to its next phase unless the first screen
+ * fade slot's flag reads 1. Returns the address of the object last redrawn by
+ * the transition stage (the incoming value if no redraw ran). */
+static u32 battle_transition_tick(SubMenu *menu, BattleObject *overlay_obj, u32 menu_addr, u32 tile_end_col,
+                                  u32 oam_attr_bits, u32 last_object, u16 *overlay_anim_state) {
+    queue_status_oam_entries(tile_end_col, menu_addr, oam_attr_bits, last_object);
+    queue_battle_oam_entry(menu, 0);
+    BattleTransitionResult transition =
+        run_battle_transition_battle_runTransition_8125444(menu, tile_end_col, last_object);
+    draw_chip_slot_strips(menu, 0);
+    queue_battle_animated_oam(menu);
+    queue_fixed_overlay_oam(overlay_obj, menu_addr, overlay_anim_state);
 
-/* register form: calls battle_drawChipSlotStripsTick_8126114 outside this file, which has no typed C interface yet */
-static void call_8126114(void) {
-    GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
-}
-
-/* register form: calls battle_queueFixedAnimOamEntry3C_8126554 outside this file, which has no typed C interface yet */
-static void call_8126554(void) {
-    GUEST_CALL(battle_queueFixedAnimOamEntry3C_8126554);
-}
-
-/* register form: calls battle_queueFixedOverlayOam outside this file, which has no typed C interface yet */
-static void call_81267F0(void) {
-    GUEST_CALL(battle_queueFixedOverlayOam);
-}
-
-/* register form: IsScreenFadeActive's condition flags must reach the caller
- * verbatim when Z is set (fade inactive → beq taken), but must be partially
- * overwritten by MOV R0,#8's N/Z when Z is clear (fade active → store path).
- * A single SET_FLAGS call in the adapter cannot express both paths, and the
- * C/V flags always originate from IsScreenFadeActive regardless of branch. */
-static u32 fade_check_and_store(SubMenu *battle_obj) {
-    GUEST_CALL(IsScreenFadeActive);
-    if (ZERO_FLAG()) {
-        return R0; /* fade inactive: beq, flags already correct */
+    if (screen_fade_active_flag() != 1) {
+        menu->JumpOffset01 = PHASE_AFTER_TRANSITION;
     }
-    R0 = 8;
-    ST8((u32)(uintptr_t)battle_obj + 1, 8); /* advance phase byte */
-    SET_FLAGS_NZ(R0);                       /* mov r0, #8 → N=0, Z=0; C,V unchanged */
-    return 8;
+
+    return transition.last_object;
 }
 
-/* Run one tick of the battle visual-transition sequence.
- * Calls six stage-update routines, then checks whether the screen-fade
- * animation is still playing. If it is, writes phase byte 8 into the
- * battle object at [r5+1]. Returns the resulting R0. */
-static u32 battle_transition_tick(SubMenu *battle_obj) {
-    call_812674C();
-    call_81267A8();
-    call_8125444();
-    call_8126114();
-    call_8126554();
-    call_81267F0();
-    return fade_check_and_store(battle_obj);
-}
-
-/* battle_transitionTick_8125170(r5 = battle-object pointer) -> r0; flags from IsScreenFadeActive path */
+/* battle_transitionTick_8125170(r5 = battle submenu) */
 Next battle_transitionTick_8125170(void) {
-    R0 = battle_transition_tick(G(SubMenu, R5));
+    u32 menu_addr = R5, oam_attr_bits = R6, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    R7 = battle_transition_tick(G(SubMenu, menu_addr), G(BattleObject, menu_addr), menu_addr, R4, oam_attr_bits, R7,
+                                G(u16, A_byte_8124A98));
+    R5 = menu_addr;
+    R6 = oam_attr_bits;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

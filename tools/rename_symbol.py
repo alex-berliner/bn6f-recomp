@@ -44,7 +44,8 @@ RECOMP_FILES = ["cport/host/difftest.cfg", "cport/host/difftest_gen.c", "tools/l
                 # tools that look labels up by name
                 "tools/confirm_data.py", "tools/data_walk.py", "tools/verify/byte_offsets.tsv",
                 # functions they name: ARM_CALLS (an old name there stops every contract analysis, 2026-12-26) and the wireless roots
-                "tools/contract_outputs.py", "tools/wireless_reach.py", "cport/include/typed_calls.h"]
+                "tools/contract_outputs.py", "tools/wireless_reach.py", "cport/include/typed_calls.h",
+                "tools/convert/farm.py"]                # BELOW_SP_REVIEWED
 
 
 def word(name, prefixes=("",)):

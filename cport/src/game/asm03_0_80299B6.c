@@ -9463,25 +9463,29 @@ Next battle_spawnKindEffect40AtObjectPos(void) {
  * start the timer, roll the random digit pair, then show the pair. */
 
 void set_object_fields(Rec_set_object_fields_obj *obj);
-u32 update_random_offsets(RandomPairObject *obj, u32 r4);
-void update_timed_effect_sub_802CC50(TimedDigitsRecord *obj);
+u32 update_random_offsets_with_shared_field_with_capped_pair_bcd_value(RandomPairObject *obj, u32 carried_value,
+                                                                       u32 *shared_field_with_capped_pair_bcd_value,
+                                                                       u32 *capped_pair_bcd_value_out);
+void update_timed_effect_sub_802CC50_with_shared_field(TimedDigitsRecord *obj, u32 *shared_field,
+                                                       u32 *capped_pair_bcd_value);
 
 /* Byte offsets of the handlers in the table. */
 enum { STATE_START_TIMER = 0, STATE_ROLL_DIGITS = 4, STATE_SHOW_DIGITS = 8 };
 
 /* Runs the handler selected by the object's state byte. Only the digit-rolling
- * handler updates the carried value; the other states return it unchanged. */
+ * handler updates the carried value; both digit handlers hand back the two values they show. */
 u32 dispatch_state_handler_sub_802CBF2(Rec_dispatch_state_handler_obj *obj, RandomPairObject *object_addr,
-                                       u32 carried_value) {
+                                       u32 carried_value, u32 *shared_field, u32 *pair_bcd_value) {
     switch (obj->unk_02) {
     case STATE_START_TIMER:
         set_object_fields((Rec_set_object_fields_obj *)obj);
         break;
     case STATE_ROLL_DIGITS:
-        carried_value = update_random_offsets(object_addr, carried_value);
+        carried_value = update_random_offsets_with_shared_field_with_capped_pair_bcd_value(
+            object_addr, carried_value, shared_field, pair_bcd_value);
         break;
     case STATE_SHOW_DIGITS:
-        update_timed_effect_sub_802CC50((TimedDigitsRecord *)obj);
+        update_timed_effect_sub_802CC50_with_shared_field((TimedDigitsRecord *)obj, shared_field, pair_bcd_value);
         break;
     default:
         /* past the end of the table: out of domain */
@@ -9491,7 +9495,7 @@ u32 dispatch_state_handler_sub_802CBF2(Rec_dispatch_state_handler_obj *obj, Rand
 }
 
 Next battle_dispatchByStateByte2_802CBF2(void) {
-    dispatch_state_handler_sub_802CBF2(G(Rec_dispatch_state_handler_obj, R5), G(RandomPairObject, R5), R4);
+    dispatch_state_handler_sub_802CBF2(G(Rec_dispatch_state_handler_obj, R5), G(RandomPairObject, R5), R4, &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -22118,83 +22122,68 @@ Next battle_setEntryField44_802EFF8(void) {
 }
 
 /* ── battle_pickMoreFrontObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    BattleObject *r0;
-    u32 r1, r2, r4, r6;
-} call_battle_findPlayer_result;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result call_battle_findPlayer_battle_pickMoreFrontObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result){G(BattleObject, R0), R1, R2, R4, R6};
-}
-
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
 /* generated wrapper: object_getEnemyDirection calls its typed function get_alliance_direction_object_getEnemyDirection directly (C values, no guest registers) */
 static inline u32 call_object_getEnemyDirection(BattleObject *object) {
     return get_alliance_direction_object_getEnemyDirection(object).direction;
 }
 
-/* The chosen object, plus the value the original leaves in r2. */
+FindPlayerResult find_player_actor(u32 alliance);
 
 /* Of two battle objects, pick the one further to the front, as seen from the
  * player opposing `self`:
  *  1. compare their columns, counted from the panel just ahead of that player;
  *  2. if tied, take the one whose row is closer to the player's row;
  *  3. if still tied, take the one with the smaller row (objectB if equal).
- * objectA is also the answer when there is no opposing player. */
+ * objectA is also the answer when there is no opposing player.
+ * The result's second value is the last player attribute used to decide
+ * (alliance for columns, row for rows), and 0 when there is no player. */
 FrontPick pick_more_front_object(Rec_pick_more_front_object_objectA *objectA,
                                  Rec_pick_more_front_object_objectB *objectB, BattleObject *self) {
     u32 opposingAlliance = self->Alliance ^ 1;
-    call_battle_findPlayer_result found = call_battle_findPlayer_battle_pickMoreFrontObject(opposingAlliance);
-    BattleObject *player = found.r0;
-    FrontPick pick;
+    BattleObject *player = find_player_actor(opposingAlliance).actor;
+    u32 chosen = (uintptr_t)objectA;
 
-    pick.object = (u32)(uintptr_t)objectA;
-    pick.r2 = found.r2;
-    if (player == 0) {
-        return pick;
+    if (player == NULL) {
+        return (FrontPick){chosen, 0};
     }
 
     u32 direction = call_object_getEnemyDirection(player);
-    u32 frontX = (u32)player->PanelX + direction;
-    u32 depthA = (u32)objectA->PanelX - frontX;
-    u32 depthB = (u32)objectB->PanelX - frontX;
+    u32 frontX = player->PanelX + direction;
+    u32 depthA = objectA->PanelX - frontX;
+    u32 depthB = objectB->PanelX - frontX;
     u32 playerAlliance = player->Alliance;
     if (playerAlliance != 0) {
-        depthA = 0 - depthA;
-        depthB = 0 - depthB;
+        depthA = -depthA;
+        depthB = -depthB;
     }
 
-    pick.r2 = playerAlliance;
     if (depthA != depthB) {
         /* unsigned: a column behind the front panel wraps to a large depth */
         if (depthA > depthB) {
-            pick.object = (u32)(uintptr_t)objectB;
+            chosen = (uintptr_t)objectB;
         }
-        return pick;
+        return (FrontPick){chosen, playerAlliance};
     }
 
     u32 playerY = player->PanelY;
-    s32 rowDistanceA = (s32)((u32)objectA->PanelY - playerY);
+    s32 rowDistanceA = objectA->PanelY - playerY;
     if (rowDistanceA < 0) {
         rowDistanceA = -rowDistanceA;
     }
-    s32 rowDistanceB = (s32)((u32)objectB->PanelY - playerY);
+    s32 rowDistanceB = objectB->PanelY - playerY;
     if (rowDistanceB < 0) {
         rowDistanceB = -rowDistanceB;
     }
 
-    pick.r2 = playerY;
     if (rowDistanceA != rowDistanceB) {
         if (rowDistanceA > rowDistanceB) {
-            pick.object = (u32)(uintptr_t)objectB;
+            chosen = (uintptr_t)objectB;
         }
-    } else if ((u32)objectA->PanelY >= (u32)objectB->PanelY) {
-        pick.object = (u32)(uintptr_t)objectB;
+    } else if (objectA->PanelY >= objectB->PanelY) {
+        chosen = (uintptr_t)objectB;
     }
-    return pick;
+    return (FrontPick){chosen, playerY};
 }
 
 /* battle_pickMoreFrontObject(r0 = objectA, r1 = objectB, r5 = self) -> r0; r4 and r5 are kept */
@@ -22228,7 +22217,7 @@ typedef struct {
 
 /* Counts down the timer of the battle object's alliance entry. When the timer
  * runs out (or was already zero), the alliance entry is reset. */
-static void tick_alliance_entry_timer(BattleObject *battle_object) {
+void tick_alliance_entry_timer(BattleObject *battle_object) {
     AllianceEntry_battle_tickAllianceEntryTimer_802F068 *entry =
         (AllianceEntry_battle_tickAllianceEntryTimer_802F068 *)entry_slot_address(battle_object->Alliance,
                                                                                   (u8 *)&unk_2036120)

@@ -977,6 +977,28 @@ def site(tree: Tree, edit: Edit, text: str, t: str, nodes: list[Node], at: int, 
 
 # ── the whole tree ──────────────────────────────────────────────────────────────────────────────────────────
 
+PLAIN = re.compile(r"\s+(?!REG_)(\*?[\w.>-]+) = ([^;=]+);$")
+
+
+def once(text: str) -> str:
+    """The text without a run of plain assignments that stands directly after itself (each repair of a call used to add its own). Writes to hardware registers stay."""
+    lines, k = text.split("\n"), 0
+    while k < len(lines):
+        for n in range(1, 5):
+            block = lines[k:k + n]
+            found = [PLAIN.fullmatch(x) for x in block]
+            if len(block) < n or not all(found) or lines[k + n:k + 2 * n] != block:
+                continue
+            values = " ".join(m[2] for m in found)
+            if re.search(r"\w\(|\+\+|--", values) or any(re.search(rf"(?<![\w.>]){re.escape(m[1].lstrip('*'))}\b", values) for m in found):
+                continue
+            del lines[k + n:k + 2 * n]
+            break
+        else:
+            k += 1
+    return "\n".join(lines)
+
+
 def save(tree: Tree, done: list[Done]) -> dict[str, str]:
     """Write the changed parts and export the full functions they call. {part: why} for the parts that did not fit in their file."""
     import claude_convert as cc
@@ -985,7 +1007,7 @@ def save(tree: Tree, done: list[Done]) -> dict[str, str]:
     import unwrap
     used = {u for d in done for u in d.used}
     cs = {n: c for n, c in tree.callees.items() if n in used}
-    texts = {n: tree.text[n] for n in tree.changed}
+    texts = {n: once(tree.text[n]) for n in tree.changed}
     # first the exports, on the tree as it is on disk; then the changed parts, those of exported callees with the export's edits
     unwrap.export({n for n in cs if cs[n].static or cs[n].types or cs[n].new_name}, cs, unwrap.parts_by_file(tree.game),
                   layout.read_game(game_dir=str(tree.game)), {}, [(c.file, c.typed) for c in cs.values() if c.static and not c.new_name], tree.game)

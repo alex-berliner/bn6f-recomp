@@ -1,0 +1,14 @@
+# docs/workflows/scenario.md, kind menu: input only
+base = "beastsp_r2a"
+kind = "menu"
+from = 182540
+to = 187600
+note = "cutscenescript_808ECBC (story explosions, map objects 0x1F) starts at frame 182546 and the speedrun skips it with SELECT: A only from there, so it plays to its end. No pokes: a state and input of the real game"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 5060
+script = []
+tail = "A"
+tail_every = 30

@@ -7951,7 +7951,7 @@ Next battle_fadeAndSetState50OnSub8049704_8049582(void) {
 
 /* ── battle_waitFadeThenLoadGraphics_804959C ── */
 u32 screen_fade_active_flag(void);
-void copy_init_data_blocks(void);
+u32 load_init_data_blocks(u32 stack_word);
 u32 battle_resetStateAndSetMainJump(void);
 void battle_stepFrame_body(u32 menu_address);
 
@@ -7963,14 +7963,15 @@ enum {
  * Once it is over, load the fixed graphics blocks and reset the battle state,
  * which switches the main mode.
  * The values other than the scratch word are only handed on to the frame step.
- * The scratch word is read again after the graphics copy, which may change it. */
-void wait_fade_then_load_graphics(u32 frame_object) {
+ * The scratch word is read again after the graphics copy, which may change it.
+ * init_data_blocks is set from the last copy_init_data_blocks call; it stays as it is when there is none. */
+void wait_fade_then_load_graphics(u32 frame_object, u32 *init_data_blocks) {
     if (screen_fade_active_flag() == FADE_STILL_ACTIVE) {
         battle_stepFrame_body(frame_object);
         return;
     }
 
-    copy_init_data_blocks();
+    *init_data_blocks = load_init_data_blocks(0);
     battle_resetStateAndSetMainJump();
 }
 
@@ -7978,7 +7979,7 @@ void wait_fade_then_load_graphics(u32 frame_object) {
 Next battle_waitFadeThenLoadGraphics_804959C(void) {
     u32 entry_r6 = R6;
     R3 = 0;
-    wait_fade_then_load_graphics(R5);
+    wait_fade_then_load_graphics(R5, &R2);
     R6 = entry_r6;
     RETURN_TO_CALLER();
 }

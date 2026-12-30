@@ -10131,30 +10131,56 @@ Next loc_8011368(void) {
 }
 
 /* ── battle_dispatchDetachRelatedObject_8011384 ── */
-/* Battle-object "detach related object" dispatch: the type index in r0 selects one
- * of the handlers in the table at off_8011398 (27 entries), which is then called
- * with the caller's context still in place (notably r5, the object). */
+/* Battle-object "detach related object" dispatch: the object's type index picks how
+ * its related object 2 is detached or released, following the game's handler table. */
 
-/* register form: the handler is entered through a runtime address (mov lr, pc / bx r0)
- * and leaves its results in r4-r12, which no typed wrapper exposes; those registers
- * must reach this function's caller exactly as the handler left them, which cannot
- * be expressed as a typed return value. */
-static void enter_detach_handler(u32 handler, BattleObject *object) {
-    R0 = handler;       /* the original enters the handler with r0 = handler address */
-    R1 = A_off_8011398; /* ...and r1 = the dispatch table base */
-    R5 = (u32)(uintptr_t)object;
-    GUEST_CALL_ADDR(handler);
-}
+u32 battle_object_detach_related_object2(BattleObject *object, u32 passthrough);
+u32 release_related_object2_sub_80113FC(BattleObject *obj, u32 prev_value);
+void nullsub_43_body(void);
+release_link_result release_related_object_sub_801140E(BattleObject *self, u32 action_phase);
 
-/* Dispatch on the object type. There is no bounds check: entries past the end of
- * the table read whatever bytes follow it, exactly as the original does. */
+/* Object type indices, grouped by the handler they share. */
+enum {
+    TYPE_DETACH = 0,        /* run the removal routine of the related object */
+    TYPE_RELEASE_FIRST = 1, /* release the related object */
+    TYPE_RELEASE_LAST = 10,
+    TYPE_NO_LINK_A = 11,      /* nothing to do */
+    TYPE_RELEASE_LINK_A = 12, /* release through the second release routine */
+    TYPE_NO_LINK_B_FIRST = 13,
+    TYPE_NO_LINK_B_LAST = 17,
+    TYPE_RELEASE_LINK_B_FIRST = 18,
+    TYPE_RELEASE_LINK_B_LAST = 22,
+    TYPE_NO_LINK_C = 23,
+    TYPE_RELEASE_LINK_C = 24
+};
+
+/* Dispatch on the object type. Every handler is handed the address of the
+ * handler table as its second value, as the game does. */
 void detach_related_object_dispatch(u32 type_index, BattleObject *object) {
-    u32 handler = off_8011398[type_index];
-    enter_detach_handler(handler, object);
+    switch (type_index) {
+    case TYPE_DETACH:
+        battle_object_detach_related_object2(object, A_off_8011398);
+        break;
+    case TYPE_RELEASE_FIRST ... TYPE_RELEASE_LAST:
+        release_related_object2_sub_80113FC(object, A_off_8011398);
+        break;
+    case TYPE_NO_LINK_A:
+    case TYPE_NO_LINK_B_FIRST ... TYPE_NO_LINK_B_LAST:
+    case TYPE_NO_LINK_C:
+        nullsub_43_body();
+        break;
+    case TYPE_RELEASE_LINK_A:
+    case TYPE_RELEASE_LINK_B_FIRST ... TYPE_RELEASE_LINK_B_LAST:
+    case TYPE_RELEASE_LINK_C:
+        release_related_object_sub_801140E(object, A_off_8011398);
+        break;
+    default:
+        /* past the end of the table: out of domain */
+        break;
+    }
 }
 
-/* battle_dispatchDetachRelatedObject_8011384(r0 = type index, r5 = object): calls the selected handler and
- * propagates whatever it leaves in r4-r12 back to the caller. */
+/* battle_dispatchDetachRelatedObject_8011384(r0 = type index, r5 = object) */
 Next battle_dispatchDetachRelatedObject_8011384(void) {
     detach_related_object_dispatch(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();

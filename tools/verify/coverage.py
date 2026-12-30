@@ -74,6 +74,7 @@ def route_names() -> list[str]:
 def load_maps(directory: str) -> dict[str, set[int]]:
     """{route: executed PCs (THUMB bit cleared)} for the complete maps of routes in routes.tsv."""
     maps = {}
+    missing = []
     for route in route_names():
         # a section of a route cut at a game frame (NAME.trace a symlink to ROUTE.trace) runs part of ROUTE: its
         # sections together run all of it, so they count as ROUTE's map, once
@@ -84,7 +85,7 @@ def load_maps(directory: str) -> dict[str, set[int]]:
                 continue
         path = os.path.join(directory, f"{route}.json")
         if not os.path.exists(path):
-            print(f"coverage: no map for {route}", file=sys.stderr)
+            missing.append(route)
             continue
         data = json.load(open(path))
         if int(data["covered"]) < len(data["segments"]) - 1:
@@ -92,13 +93,16 @@ def load_maps(directory: str) -> dict[str, set[int]]:
                   "segments, left out", file=sys.stderr)
             continue
         maps[route] = {int(pc) & ~1 for pc in data["first"]}
-    maps.update(load_link_maps(directory))
+    maps.update(load_link_maps(directory, missing))
+    if missing:
+        print(f"coverage: no map in {directory} for {len(missing)} of {len(missing) + len(maps)} routes and link sessions "
+              f"({', '.join(missing[:3])}{' ...' if len(missing) > 3 else ''})", file=sys.stderr)
     return maps
 
 
-def load_link_maps(directory: str) -> dict[str, set[int]]:
+def load_link_maps(directory: str, missing: list[str]) -> dict[str, set[int]]:
     """{NAME.a / NAME.b: executed PCs} for the two machines of every link session in tools/traces/links.tsv
-    (tools/verify/link_session.py map writes the maps)."""
+    (tools/verify/link_session.py map writes the maps). MISSING gets the sessions without a map."""
     maps = {}
     links = os.path.join(os.path.dirname(ROUTES_TSV), "links.tsv")
     if not os.path.exists(links):
@@ -110,7 +114,7 @@ def load_link_maps(directory: str) -> dict[str, set[int]]:
             key = f"{line.split(chr(9))[0]}.{side}"
             path = os.path.join(directory, f"{key}.json")
             if not os.path.exists(path):
-                print(f"coverage: no map for link session {key}", file=sys.stderr)
+                missing.append(key)
                 continue
             maps[key] = {int(pc) & ~1 for pc in json.load(open(path))["first"]}
     return maps

@@ -14454,69 +14454,42 @@ Next battle_objectCheckPanelSideAndMark_80E3D1A(void) {
 void setup_battle_object_sprite(BattleObject *object, u32 r6_entry);
 RunStateCarry run_object_state_battle_objectRunState(BattleObject *object, u32 follow_arg);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 sprite_result, scratch1, scratch2, scratch3, scratch4, object_addr;
-    bool z, n, c, v;
-} call_object_updateSprite_result_t4_0x31_80E3D68;
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline call_object_updateSprite_result_t4_0x31_80E3D68 call_object_updateSprite_t4_0x31_80E3D68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
-    return (call_object_updateSprite_result_t4_0x31_80E3D68){
-        R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
+                                              u32 carry_overflow);
 
-/* Sets the flags of `lsrs r0, hp, #1`: N/Z from hp >> 1, C = HP bit 0, V unchanged. */
-static void set_hp_parity_flags_t4_0x31_80E3D68(u32 hp) {
-    /* register form: the flags are an output on the odd-HP path and an input of
-     * object_updateSprite on the even one. The compare picks C and keeps the current V;
-     * SET_FLAGS_NZ then sets N/Z and leaves C and V alone. */
-    u32 carry = hp & 1;
-    bool overflow = OVERFLOW_FLAG();
-    u32 lhs = overflow ? (carry ? 0x80000000u : 0x7FFFFFFFu) : 0u;
-    u32 rhs = overflow ? (carry ? 1u : 0xFFFFFFFFu) : (carry ? 0u : 1u);
-    SET_FLAGS_CMP(lhs, rhs);
-    SET_FLAGS_NZ(hp >> 1);
-}
-
-/* Selectors of off_80E3D84 (a byte offset; the ROM words, in order: 0x080e3d91, 0x080e3de1, 0x08003459). */
+/* CurState values: byte offsets into the handler table off_80E3D84. */
 enum {
-    RUN_BATTLE_OBJECT_INIT_SPRITE_AND_UPDATE_STATE_80E3D90 = 0,
-    RUN_BATTLE_OBJECT_RUN_STATE = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E3D84 = 8,
+    STATE_INITIALIZE_t4_0x31_80E3D68 = 0,
+    STATE_RUN_t4_0x31_80E3D68 = 4,
+    STATE_FREE_t4_0x31_80E3D68 = 8,
 };
 
-/* Runs the object's state handler, then refreshes its sprite unless HP is odd. Returns HP >> 1 when HP
- * is odd (the carry-set path), else the sprite update's result. The flags are left as the original
- * leaves them: from the HP shift when HP is odd, else from the sprite update. */
-static u32 run_object_state_t4_0x31_80E3D68(BattleObject *obj, u32 object_addr) {
-    u32 state = obj->CurState;
-    switch (state) {
-    case RUN_BATTLE_OBJECT_INIT_SPRITE_AND_UPDATE_STATE_80E3D90:
-        setup_battle_object_sprite(obj, 0);
+/* Runs the object's state handler, then advances its sprite animation unless bit 0 of its HP is set. */
+static void run_object_state_t4_0x31_80E3D68(BattleObject *obj, u32 setup_value, u32 palette_record, u32 frame_data) {
+    switch (obj->CurState) {
+    case STATE_INITIALIZE_t4_0x31_80E3D68:
+        setup_battle_object_sprite(obj, setup_value);
         break;
-    case RUN_BATTLE_OBJECT_RUN_STATE:
+    case STATE_RUN_t4_0x31_80E3D68:
         run_object_state_battle_objectRunState(obj, 0);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E3D84:
+    case STATE_FREE_t4_0x31_80E3D68:
         release_battle_object_memory(obj);
         break;
-    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7928b580) */
+    default: /* out of domain: not an entry of the handler table */
         break;
     }
 
-    u32 hp = obj->HP;
-    set_hp_parity_flags_t4_0x31_80E3D68(hp);
-    if (hp & 1) { /* carry set: skip the sprite update */
-        return hp >> 1;
+    if ((obj->HP & 1) == 0) {
+        update_object_sprite_frame(obj, palette_record, frame_data, 0);
     }
-    return call_object_updateSprite_t4_0x31_80E3D68(object_addr).sprite_result;
 }
 
 /* Thin adapter. */
 Next t4_0x31_80E3D68(void) {
-    R0 = run_object_state_t4_0x31_80E3D68(G(BattleObject, R5), R5);
+    u32 object = R5;
+    run_object_state_t4_0x31_80E3D68(G(BattleObject, R5), R6, R2, R3);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -39192,7 +39165,7 @@ enum {
 
 /* On the object's first run, spawn its child on the object's panel and mark the phase initialized.
  * Then, if Param2 is zero, move the object to the wait-timer action and clear its phase. */
-static void battle_object_run_init_phase_or_advance(BattleObject *battleObject, u32 spawnParams) {
+void battle_object_run_init_phase_or_advance(BattleObject *battleObject, u32 spawnParams) {
     if (battleObject->PhaseInitialized == 0) {
         u32 panelX = battleObject->PanelX;
         u32 panelY = battleObject->PanelY;
@@ -39524,7 +39497,7 @@ enum {
 /* Spawns the Double Hero object once per battle object (PhaseInitialized gates it),
  * from this object's panel, element and height, with the related object as the spawner.
  * Once Param2 is clear, the object moves to the wait-timer action with its phase reset. */
-static void run_dblHeroSpawnPhase(BattleObject *obj) {
+void run_dblHeroSpawnPhase(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         spawn_dbl_hero(obj->PanelX, obj->PanelY, obj->Element, obj->Z16Save, 0, /* no spawn params */
                        obj->RelatedObject1Ptr, obj->DamageAndStaminaDamageCounterDisabler + obj->Z16Save, &obj->Param2);
@@ -57976,8 +57949,8 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 FrontDirection front_direction_of(BattleObject *obj);
 SpawnedBattleObject spawn_linked_object_battle_spawnLinkedObject(u32 x, u32 y, u32 z, u32 params, BattleObject *related,
                                                                  u32 damage_disabler);
-u32 spawn_object93_ahead(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 caller_params, BattleObject *object,
-                         u32 damage);
+u32 spawn_object93_ahead_with_spare_value(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 caller_params,
+                                          BattleObject *object, u32 damage, u32 *spare_value);
 u32 sub_80CD886_body(u32 extraVar, u32 spawnX, u32 spawnY, u32 spawnZ, BattleObject *object, u32 damage);
 void spawn_damage_at_panel(u32 x, u32 y, u32 z, BattleObject *object, u32 damage);
 SpawnAllianceResult spawn_type7_at_object(BattleObject *object, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3,
@@ -58033,11 +58006,11 @@ static SpawnAllianceResult launch_tiered_attack(u32 variant, BattleObject *objec
         break;
 
     case VARIANT_OBJECT93_AHEAD:
-        spawn_object93_ahead(x, y, z, boostSteps, object, damage);
+        spawn_object93_ahead_with_spare_value(x, y, z, boostSteps, object, damage, zLeft);
         break;
 
     case VARIANT_THREE_PANELS_AHEAD:
-        sub_80CD886_body(boost, x, y, z, object, damage);
+        *zLeft = sub_80CD886_body(boost, x, y, z, object, damage);
         break;
 
     case VARIANT_DAMAGE_AHEAD:
@@ -58074,21 +58047,6 @@ SpawnAllianceResult tiered_attack_step(BattleObject *object, AIAttackVars *attac
         /* Start the windup and create the temporary attack object. */
         set_object_animation_object_setAnimation(object, TIERED_ATTACK_ANIMATION);
         CounterResult counter_result = reset_counter_time(object, *zLeft);
-        *zLeft = counter_result.collision_address;
-        *yLeft = (uintptr_t)counter_result.ai_data;
-        *dataAddress = counter_result.actor_type_or_mask;
-        *zLeft = counter_result.collision_address;
-        *yLeft = (uintptr_t)counter_result.ai_data;
-        *dataAddress = counter_result.actor_type_or_mask;
-        *zLeft = counter_result.collision_address;
-        *yLeft = (uintptr_t)counter_result.ai_data;
-        *dataAddress = counter_result.actor_type_or_mask;
-        *zLeft = counter_result.collision_address;
-        *yLeft = (uintptr_t)counter_result.ai_data;
-        *dataAddress = counter_result.actor_type_or_mask;
-        *zLeft = counter_result.collision_address;
-        *yLeft = (uintptr_t)counter_result.ai_data;
-        *dataAddress = counter_result.actor_type_or_mask;
         *zLeft = counter_result.collision_address;
         *yLeft = (uintptr_t)counter_result.ai_data;
         *dataAddress = counter_result.actor_type_or_mask;

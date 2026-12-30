@@ -1,0 +1,26 @@
+# written by tools/script_scenarios.py write scn_u1_ground; docs/workflows/scenario.md, kind `script`
+base = "beastsp_r11"
+kind = "script"
+from = 54900
+to = 60900
+note = "beastsp_r11 on an Internet map: a cutscene script in unused RAM (tools/script_scenarios.py) makes the player GroundMan (change_navi 9) and starts one of the map's random battles (start_random_battle); eBattleFolder replaced after the fill by 30 of GroundMan's navi chip 0x198 plus its ownership byte; chip_use with B holds and B+LEFT. The story gives GroundMan to the player, but on other maps"
+
+[inputs]
+generator = "chip_use"
+seed = 9
+length = 5984
+start = 54916
+bmix = true
+bleft = true
+chips = [[408], [408], [408], [408], [408], [408]]
+turns = [55098, 55910, 56751, 57609, 58410, 59266, 60063, 60564]
+
+[[pokes]]
+frame = 54915
+landed = 54915
+writes = "0x203f900=0xc26013a/4,0x203f904=0x203f9/4,0x203f908=0x0/4,0x203f90c=0xff02096a/4,0x203f910=0xff025602/4,0x203f914=0x1/4,0x2011e70=0x203f900/4"
+
+[[pokes]]
+frame = 55002
+landed = 55002
+writes = "0x203cdb0=0xd98/2,0x203cdb2=0xd98/2,0x203cdb4=0xd98/2,0x203cdb6=0xd98/2,0x203cdb8=0xd98/2,0x203cdba=0xd98/2,0x203cdbc=0xd98/2,0x203cdbe=0xd98/2,0x203cdc0=0xd98/2,0x203cdc2=0xd98/2,0x203cdc4=0xd98/2,0x203cdc6=0xd98/2,0x203cdc8=0xd98/2,0x203cdca=0xd98/2,0x203cdcc=0xd98/2,0x203cdce=0xd98/2,0x203cdd0=0xd98/2,0x203cdd2=0xd98/2,0x203cdd4=0xd98/2,0x203cdd6=0xd98/2,0x203cdd8=0xd98/2,0x203cdda=0xd98/2,0x203cddc=0xd98/2,0x203cdde=0xd98/2,0x203cde0=0xd98/2,0x203cde2=0xd98/2,0x203cde4=0xd98/2,0x203cde6=0xd98/2,0x203cde8=0xd98/2,0x203cdea=0xd98/2,0x2004db8=*0x2000a38^0x81/1"

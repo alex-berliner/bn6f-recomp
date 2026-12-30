@@ -5,10 +5,9 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
 2026-12-07). Numbers: `tools/project_stats.py`.
 
 ## Goal
-- Typed C for every function a route or scenario executes; named lifted C for the rest, with the reason
-  it can't be tested.
-- Conversion comes first. Check tooling (routes, scenarios, sections, handoff) is frozen unless a
-  conversion batch needs coverage it lacks.
+- Finish the port (user, 2026-12-30), in this order: the audit's problems (`docs/reviews/2026-12-30-audit.md`), conversion until a full
+  day adds under about 0.3 points of `tools/north_star.py`, plan steps 11 to 13, the final cleanup, then battle speed.
+- New routes and scenarios only for plan step 11, sound coverage, or coverage that a conversion batch lacks.
 
 ## Models and quota
 - Two subscriptions in use: Claude and Codex (user, 2026-12-16). OpenCode Go is disabled (user, 2026-12-20,
@@ -29,15 +28,15 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   `python3 tools/models.py usage`.
 
 ## Machines
-- Heavy runs (suites, intervene, captures) go to the spare box: `ssh alex@10.67.1.167`, repo `~/recomp`,
-  synced with rsync; run with `export ROOT=$HOME/recomp PATH=$HOME/arm13/usr/bin:$PATH WF_REPO=$HOME/recomp`.
+- Everything runs on the spare PC (hostname `3070`; user, 2026-12-22): the main checkout is `~/Code/recomp` there, the suite tree
+  `~/recomp-mt`. Run nothing for this project on `il`.
 - Every shell command gets a timeout. Kill by PID; never `pkill -f`.
 
 ## Git
 - Commit on master through the gate (`tools/gate.py`); never `--no-verify`. Stage only the work's files.
 - `python3 tools/symdb.py check` stays at 0 problems.
-- Never push unless the user says "push"; then
-  `git -c credential.helper='!gh auth git-credential' push origin master`.
+- Push after each landing without asking (user, 2026-12-29), always with `python3 tools/push.py`: it redraws the README picture,
+  checks what goes out, and pushes bn6f `recomp-fixes`, then master. Fast-forward only, no other branches, never force.
 - The bn6f submodule takes fixes only on its `recomp-fixes` branch; its ROM must stay byte-identical.
 - Never commit ROMs, BIOS dumps, keys, `.sav` files or memory dumps. Never print keys.
   Exception (user, 2026-12-07): a route's start save `tools/traces/NAME.sav` and end save

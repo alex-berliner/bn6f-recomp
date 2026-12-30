@@ -522,3 +522,32 @@ records 0x080af6f0 / 0x080af700 plus enemy_hp). Suite on the spare: `tools/verif
 Open groups: docs/reviews/never-run-roots.md, "Single-player battle groups, fourth pass".
 
 Last updated: 2026-12-06 12:20 EST
+
+## Unrun-code pilot: skipped cutscenes, a complete save, link navis, written scripts (scn_u1_, 2026-12-30)
+
+Pilot of plan step 11 (docs/reviews/2026-12-07-project-assessment.md §6). Two new kinds in `wf scenario`:
+
+- `story`: writes event flags (eEventFlags, 0x02001C88) that a save can hold.
+- `script`: writes a map or cutscene script into unused RAM (0x0203F900 up) and sets
+  eMapScriptState.SecondaryContinuousMapScriptPtr (0x02011E70), so the game's own interpreters run it.
+  `tools/script_scenarios.py` holds the scripts and writes the TOMLs.
+
+"new" counts live functions that no route or session entered (2,292 before), greedily in this order.
+
+| scenario | what | state | new |
+|---|---|---|---|
+| scn_u1_ending | the ending (beastsp_r11, frame 85108) with the library flags full: main subsystem 0x0C, the complete-save picture | a finished save | 98 |
+| scn_u1_script | the map, cutscene, camera and NPC script commands no route runs, once each | synthetic: almost no ROM script uses them | 88 |
+| scn_u1_ground, scn_u1_tengu | `change_navi`, then one of the map's random battles, with 30 of the navi's chip, B holds and B+LEFT | the story gives both navis, on other maps | 23, 18 |
+| scn_u1_cs_ecbc, scn_u1_cs_drill | cutscenes the speedrun skips with SELECT, played to their end; no poke | real | 7, 7 |
+
+Together 241. Not entered: owMapObject_storyExplosionFree_80A9A04 (state 8 of map object 0x1F, which its own handlers never set).
+
+A script started while the PET menu is open waits until it closes, so the poke must land while the player walks (frame 54915 here).
+Dropped with 0 new: cutscenescript_808E930 (beastsp_r2a, 166311). CutsceneScriptStory19 (beastsp_r1, 23567) added only
+write_byte, which scn_u1_script also runs.
+
+Suite: `tools/verify/suite.sh -j 3 --routes scn_u1_ending,scn_u1_script,scn_u1_ground,scn_u1_tengu,scn_u1_cs_ecbc,scn_u1_cs_drill
+cport/build/bn6f_lifted.gba`: 0 of 6 failed, 0 mismatches.
+
+Last updated: 2026-12-30 09:00 EST

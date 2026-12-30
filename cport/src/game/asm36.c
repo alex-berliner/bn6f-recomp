@@ -10659,7 +10659,7 @@ Next beastsp_handleInputAndScripts(void) {
 }
 
 /* ── battle_dispatchModeHandler_8133540 ── */
-void submenu_confirm_or_exit(SubMenu *r5);
+SubmenuListRows handle_confirm_or_exit(SubMenu *submenu, u32 lastRow, u32 wrap);
 u32 spawn_panel_and_return(u32 picked_panel, SubMenu *object);
 void battle_waitChatFlagThenReset(void);
 void update_chatbox_state_fields(BattleObject *obj);
@@ -10672,11 +10672,16 @@ enum {
     MODE_UPDATE_CHATBOX_STATE = 12
 };
 
-/* Run the handler for the object's current mode. */
-void dispatch_mode_handler_battle_dispatchModeHandler_8133540(SubMenu *object, u32 picked_panel) {
+/* Run the handler for the object's current mode.
+ * wrap is set from the last submenu_confirm_or_exit call; it stays as it is when there is none.
+ * last_row is set from the last handle_confirm_or_exit call; it stays as it is when there is none. */
+void dispatch_mode_handler_battle_dispatchModeHandler_8133540(SubMenu *object, u32 picked_panel, u32 *wrap,
+                                                              u32 *last_row) {
     switch (object->SpawnState) {
     case MODE_CONFIRM_OR_EXIT:
-        submenu_confirm_or_exit(object);
+        SubmenuListRows list_rows = handle_confirm_or_exit(object, *last_row, *wrap);
+        *last_row = list_rows.lastRow;
+        *wrap = list_rows.wrap;
         break;
     case MODE_CONFIRM_SPAWN_PANEL:
         spawn_panel_and_return(picked_panel, object);
@@ -10695,7 +10700,7 @@ void dispatch_mode_handler_battle_dispatchModeHandler_8133540(SubMenu *object, u
 /* battle_dispatchModeHandler_8133540: dispatch on the object's mode; whatever the chosen
  * handler leaves behind is this function's result. */
 Next battle_dispatchModeHandler_8133540(void) {
-    dispatch_mode_handler_battle_dispatchModeHandler_8133540(G(SubMenu, R5), R4);
+    dispatch_mode_handler_battle_dispatchModeHandler_8133540(G(SubMenu, R5), R4, &R12, &R9);
     RETURN_TO_CALLER();
 }
 
@@ -10708,22 +10713,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitIn
     return result == 0;
 }
 
-typedef struct {
-    u32 r0, r2, r4, r6, r7, r8, r9, r10, r12;
-    bool c, v;
-} call_menu_adjustCursorOrValue_811F7F8_result_submenu_handleConfirmOrExitInput;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result_submenu_handleConfirmOrExitInput
-call_menu_adjustCursorOrValue_811F7F8_submenu_handleConfirmOrExitInput(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result_submenu_handleConfirmOrExitInput){
-        R0, R2, R4, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 
 u32 read_pressed_buttons(void);
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
@@ -10745,77 +10735,83 @@ static inline bool call_submenu_isOpen_81355D8_submenu_handleConfirmOrExitInput(
     return result == 0;
 }
 
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline void call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_handleConfirmOrExitInput(u32 r0, u32 r4,
-                                                                                                         u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-}
+void run_eTextScript2028A20_script(u32 scriptIdx);
+
+enum {
+    CHATBOX_FLAG_BLOCKS_SUBMENU_INPUT = 0x80,
+    SUBMENU_LIST_OPTIONS = 7,
+    SUBMENU_STATE_CONFIRMED = 4,
+    CLOSE_SCRIPT_NO_SUBMENU = 0x0A,
+    CLOSE_SCRIPT_SUBMENU_OPEN = 0x1B
+};
+
+/* The list values the menu cursor handler reports; kept as passed in when it does not run. */
 
 /* Handle A/B input on an open submenu.
  *
- *  If chatbox flag 0x80 is active, nothing happens (bne -> return).
- *  Otherwise feed the low-sensitivity held mask to the cursor/value adjuster;
- *  if it signals a pending adjustment (non-zero r0), also return.
- *  A pressed: store 4 at state+0x68 (defer to main loop), return.
- *  B pressed: play exit sound, choose script (0x1B if submenu is open, else 0x0A),
- *  run the chatbox script, clear state+3 (u8) and state+0x68 (u32).
+ *  While the blocking chatbox flag is set, nothing happens.
+ *  Otherwise the low-sensitivity held buttons go to the list cursor; if the cursor
+ *  or scroll position moved, that is all for this frame.
+ *  A pressed: mark the submenu as confirmed (handled by the main loop).
+ *  B pressed: play the exit sound, run the closing chatbox script that fits whether
+ *  a submenu is open, and clear the submenu's input state.
  */
-void submenu_confirm_or_exit(SubMenu *r5) {
-    /* bne after chatbox_mask: Z clear means flag present -> return */
-    if (!call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(0x80)) {
-        return;
+SubmenuListRows handle_confirm_or_exit(SubMenu *submenu, u32 lastRow, u32 wrap) {
+    SubmenuListRows rows = {lastRow, wrap};
+
+    if (!call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(CHATBOX_FLAG_BLOCKS_SUBMENU_INPUT)) {
+        return rows;
     }
 
-    /* Read the low-sensitivity held-button mask from the toolkit's joypad struct */
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 held = joypad->LowSensitivityHeld;
 
-    /* Let the menu adjuster process held keys against this submenu */
-    call_menu_adjustCursorOrValue_811F7F8_result_submenu_handleConfirmOrExitInput cursor =
-        call_menu_adjustCursorOrValue_811F7F8_submenu_handleConfirmOrExitInput(held, 7, 0, 0, (uintptr_t)r5);
-    if (cursor.r0 != 0) {
-        return;
+    MenuCursorResult list = adjust_menu_cursor(held, SUBMENU_LIST_OPTIONS, 0, 0, (u8 *)submenu);
+    rows.lastRow = list.lastRow;
+    rows.wrap = list.wrap;
+    if (list.moved != 0) {
+        return rows;
     }
 
-    /* A pressed? (Z clear means pressed) */
     if (!call_IsButtonPressed_submenu_handleConfirmOrExitInput(JOYPAD_A)) {
-        r5->SpawnState = 4;
-        return;
+        submenu->SpawnState = SUBMENU_STATE_CONFIRMED;
+        return rows;
     }
 
-    /* B pressed?  beq -> Z set means not pressed, return */
     if (call_IsButtonPressed_submenu_handleConfirmOrExitInput(JOYPAD_B)) {
-        return;
+        return rows;
     }
 
-    /* B held: exit the submenu */
-    call_PlaySoundEffect_submenu_handleConfirmOrExitInput(SOUND_EXIT_SUBMENU, cursor.r2);
+    /* B pressed: exit the submenu */
+    call_PlaySoundEffect_submenu_handleConfirmOrExitInput(SOUND_EXIT_SUBMENU, list.cursor);
 
-    /* Pick the closing script: 0x0A if submenu closed, 0x1B if still open */
-    u32 script = 0xA;
+    u32 script = CLOSE_SCRIPT_NO_SUBMENU;
     if (!call_submenu_isOpen_81355D8_submenu_handleConfirmOrExitInput()) {
-        script = 0x1B;
+        script = CLOSE_SCRIPT_SUBMENU_OPEN;
     }
 
-    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_handleConfirmOrExitInput(script, script,
-                                                                                          (uintptr_t)r5);
+    run_eTextScript2028A20_script(script);
 
-    /* Clear the "input pending" byte and the deferred-action word */
-    r5->JumpOffset03 = 0;
-    r5->SpawnState = 0;
+    /* Clear the submenu's input state */
+    submenu->JumpOffset03 = 0;
+    submenu->SpawnState = 0;
+    return rows;
+}
+
+void submenu_confirm_or_exit(SubMenu *submenu) {
+    handle_confirm_or_exit(submenu, 0, 0);
 }
 
 /* submenu_handleConfirmOrExitInput(r5 = submenu state ptr, r10 = toolkit) */
 Next submenu_handleConfirmOrExitInput(void) {
-    /* r4 comes back as it was: the original pushes and pops it, and
-     * chatbox_runScript_803FD9C_on_eTextScript2028A20 gets the script number in r4 as well as
-     * r0 */
+    /* the script runner can change these two; the original keeps them */
     u32 saved_r4 = R4;
-    submenu_confirm_or_exit(G(SubMenu, R5));
+    u32 object = R5;
+    SubmenuListRows rows = handle_confirm_or_exit(G(SubMenu, object), R9, R12);
     R4 = saved_r4;
+    R5 = object;
+    R9 = rows.lastRow;
+    R12 = rows.wrap;
     RETURN_TO_CALLER();
 }
 
@@ -10900,7 +10896,7 @@ Next battle_setBytes2And3IfFlag80Clear_81335D8(void) {
 u32 handle_jack_in_result(SubMenu *chatAddress);
 u32 react_to_jack_in_check(SubMenu *battleObj);
 void run_script_12_once(SubMenu *chatbox);
-u32 submenu_chatbox_input(SubMenu *obj);
+ChatboxCursorRows handle_chatbox_input(SubMenu *obj, u32 lastVisibleRow, u32 wrapMode);
 void step_run_script_12_if_flag_80_clear(SubMenu *submenu);
 void checkFlagAndAdvanceState(SubMenu *submenu);
 
@@ -10915,8 +10911,11 @@ enum {
 };
 
 /* Runs the handler for the submenu's current state. Handlers that select a new
- * active submenu store it in active_submenu; the others leave it alone. */
-void run_object_state_handler_object_dispatchState(SubMenu *submenu, u32 *active_submenu) {
+ * active submenu store it in active_submenu; the others leave it alone.
+ * wrap_mode is set from the last submenu_chatbox_input call; it stays as it is when there is none.
+ * last_visible_row is set from the last handle_chatbox_input call; it stays as it is when there is none. */
+void run_object_state_handler_object_dispatchState(SubMenu *submenu, u32 *active_submenu, u32 *wrap_mode,
+                                                   u32 *last_visible_row) {
     switch (submenu->SpawnState) {
     case STATE_JACK_IN_RESULT:
         *active_submenu = handle_jack_in_result(submenu);
@@ -10928,7 +10927,10 @@ void run_object_state_handler_object_dispatchState(SubMenu *submenu, u32 *active
         run_script_12_once(submenu);
         break;
     case STATE_CHATBOX_INPUT:
-        *active_submenu = submenu_chatbox_input(submenu);
+        ChatboxCursorRows cursor_rows = handle_chatbox_input(submenu, *last_visible_row, *wrap_mode);
+        *last_visible_row = cursor_rows.lastVisibleRow;
+        *wrap_mode = cursor_rows.wrapMode;
+        *active_submenu = (uintptr_t)submenu;
         break;
     case STATE_STEP_RUN_SCRIPT:
         step_run_script_12_if_flag_80_clear(submenu);
@@ -10946,7 +10948,7 @@ void run_object_state_handler_object_dispatchState(SubMenu *submenu, u32 *active
  * address. */
 Next object_dispatchState(void) {
     u32 returnAddress = LR;
-    run_object_state_handler_object_dispatchState(G(SubMenu, R5), &R5);
+    run_object_state_handler_object_dispatchState(G(SubMenu, R5), &R5, &R12, &R9);
     LR = returnAddress;
     RETURN_TO_CALLER();
 }
@@ -11184,22 +11186,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(u
     return result == 0;
 }
 
-typedef struct {
-    u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r12;
-    bool c, v;
-} call_menu_adjustCursorOrValue_811F7F8_result_submenu_chatboxInputHandler;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result_submenu_chatboxInputHandler
-call_menu_adjustCursorOrValue_811F7F8_submenu_chatboxInputHandler(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result_submenu_chatboxInputHandler){
-        R0, R2, R4, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 
 u32 read_pressed_buttons(void);
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
@@ -11208,32 +11195,9 @@ static inline bool call_IsButtonPressed_submenu_chatboxInputHandler(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_submenu_chatboxInputHandler;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_chatboxInputHandler call_PlaySoundEffect_submenu_chatboxInputHandler(
-    u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_chatboxInputHandler){R3, R4, R5, R6, R7, R10};
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 r1, r2, r3, r5, r6, r7;
-    bool c, v;
-} call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler
-call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_chatboxInputHandler(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler){
-        R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void run_eTextScript2028A20_script(u32 scriptIdx);
 
 u32 reset_battle_object_slots(SubMenu *obj);
 /* generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 calls its typed function reset_battle_object_slots directly (C values, no guest registers) */
@@ -11248,77 +11212,94 @@ static inline bool call_submenu_isOpen_81355D8_submenu_chatboxInputHandler(void)
     return result == 0;
 }
 
-/* submenu_chatboxInputHandler(r5 = menu object) -> r5
- * Handles A (confirm) and B (cancel) for the chatbox submenu. Returns the menu
- * object, which the callees may have updated. */
-u32 submenu_chatbox_input(SubMenu *obj) {
-    /* Chatbox is busy (flag 0x80 set): do nothing. */
-    if (!call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(0x80)) {
-        return (uintptr_t)obj;
+enum {
+    CHATBOX_BUSY_FLAG_submenu_chatboxInputHandler = 0x80,
+    CHATBOX_MENU_OPTIONS = 7,
+    NO_PENDING_OPERATION = 0xFFFF,
+    STATE_START = 0,
+    STATE_CONFIRMED = 4,
+    STATE_EXIT = 8,
+    CANCEL_TEXT_SCRIPT_MAIN_MENU = 0x0A,
+    CANCEL_TEXT_SCRIPT_IN_SUBMENU = 0x1B,
+    EXIT_PENDING_TEXT_SCRIPT = 0x0D
+};
+
+/* Values the menu cursor reports, which the handler's caller also receives. */
+
+/* Handles the cursor, A (confirm) and B (cancel) for the chatbox submenu.
+ * The row values passed in are returned unchanged if the cursor is not run. */
+ChatboxCursorRows handle_chatbox_input(SubMenu *obj, u32 lastVisibleRow, u32 wrapMode) {
+    ChatboxCursorRows rows = {lastVisibleRow, wrapMode};
+
+    /* Chatbox is busy: do nothing. */
+    if (!call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(CHATBOX_BUSY_FLAG_submenu_chatboxInputHandler)) {
+        return rows;
     }
 
     /* Read the held d-pad/buttons and move the cursor. Stop if it reports a change. */
     u32 joy_held = eToolkit.JoypadPtr->LowSensitivityHeld;
-    call_menu_adjustCursorOrValue_811F7F8_result_submenu_chatboxInputHandler cursor =
-        call_menu_adjustCursorOrValue_811F7F8_submenu_chatboxInputHandler(joy_held, 7, 0, 0, (uintptr_t)obj);
-    obj = G(SubMenu, cursor.r5);
-    if (cursor.r0 != 0) {
-        return (uintptr_t)obj;
+    MenuCursorResult cursor = adjust_menu_cursor(joy_held, CHATBOX_MENU_OPTIONS, 0, 0, (u8 *)obj);
+    rows.lastVisibleRow = cursor.lastRow;
+    rows.wrapMode = cursor.wrap;
+    if (cursor.moved != 0) {
+        return rows;
     }
 
-    /* A pressed: store 0 if the state is the 0xFFFF sentinel, otherwise 4. */
+    /* A pressed: restart if no operation is pending, otherwise confirm it. */
     if (!call_IsButtonPressed_submenu_chatboxInputHandler(JOYPAD_A)) {
         u32 state;
-        if (obj->PendingOperation == 0xFFFF) { /* 0x5C: sentinel check field */
-            state = 0;
+        if (obj->PendingOperation == NO_PENDING_OPERATION) {
+            state = STATE_START;
         } else {
-            state = 4;
+            state = STATE_CONFIRMED;
         }
         obj->SpawnState = state;
-        return (uintptr_t)obj;
+        return rows;
     }
 
     /* Neither A nor B pressed: nothing to do. */
     if (call_IsButtonPressed_submenu_chatboxInputHandler(JOYPAD_B)) {
-        return (uintptr_t)obj;
+        return rows;
     }
 
     /* B pressed: play the exit sound and close the submenu. */
-    call_PlaySoundEffect_result_submenu_chatboxInputHandler sound =
-        call_PlaySoundEffect_submenu_chatboxInputHandler(SOUND_EXIT_SUBMENU, cursor.r2);
-    obj = G(SubMenu, sound.r5);
+    play_sound_effect(SOUND_EXIT_SUBMENU, cursor.cursor);
 
-    if (obj->PendingOperation == 0xFFFF) {
-        /* Sentinel state: show the text for open/closed, then clear the menu state. */
-        u32 text = 0x0A;
+    if (obj->PendingOperation == NO_PENDING_OPERATION) {
+        /* Nothing pending: show the text for where we are, then clear the menu state. */
+        u32 text = CANCEL_TEXT_SCRIPT_MAIN_MENU;
         if (!call_submenu_isOpen_81355D8_submenu_chatboxInputHandler()) {
-            text = 0x1B;
+            text = CANCEL_TEXT_SCRIPT_IN_SUBMENU;
         }
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler script =
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_chatboxInputHandler(text, text,
-                                                                                             (uintptr_t)obj);
-        obj = G(SubMenu, script.r5);
+        run_eTextScript2028A20_script(text);
         obj->JumpOffset03 = 0;
-        obj->SpawnState = 0;
-        return (uintptr_t)obj;
+        obj->SpawnState = STATE_START;
+        return rows;
     }
 
-    /* Normal state: run the exit script, reset the slot, and move to state 8. */
-    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler exit_script =
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_chatboxInputHandler(0x0D, sound.r4,
-                                                                                         (uintptr_t)obj);
-    obj = G(SubMenu, exit_script.r5);
+    /* Operation pending: run the exit script, reset the slots, and move to the exit state. */
+    run_eTextScript2028A20_script(EXIT_PENDING_TEXT_SCRIPT);
     call_battleObject_resetSlotFieldsAndFlags_8134FE0(obj);
-    obj->SpawnState = 8;
+    obj->SpawnState = STATE_EXIT;
+    return rows;
+}
+
+/* submenu_chatboxInputHandler(menu object) -> the same menu object */
+u32 submenu_chatbox_input(SubMenu *obj) {
+    handle_chatbox_input(obj, 0, 0);
     return (uintptr_t)obj;
 }
 
-/* Thin adapter: r5 in, r5 out. The callees may change r4, but the original
- * preserves it (push/pop), so restore its entry value before returning. */
+/* Thin adapter. The callees may change r4 and r5, but the original keeps them,
+ * so restore their entry values before returning. */
 Next submenu_chatboxInputHandler(void) {
-    u32 entry_r4 = R4;
-    R5 = submenu_chatbox_input(G(SubMenu, R5));
-    R4 = entry_r4;
+    u32 saved_r4 = R4;
+    u32 object = R5;
+    ChatboxCursorRows rows = handle_chatbox_input(G(SubMenu, R5), R9, R12);
+    R4 = saved_r4;
+    R5 = object;
+    R9 = rows.lastVisibleRow;
+    R12 = rows.wrapMode;
     RETURN_TO_CALLER();
 }
 
@@ -14783,7 +14764,7 @@ static const Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base *
 /* A-button confirm in the AI selection menu. Remembers which table entries the menu's indices point at,
  * plays the select sound, records the chosen row, runs the field-lock dispatch, then finds the remembered
  * entries again and updates the indices. Returns whether A was pressed. */
-static bool confirm_ai_selection(u32 sound_param, SubMenu *menu, u32 dispatch_context) {
+bool confirm_ai_selection(u32 sound_param, SubMenu *menu, u32 dispatch_context) {
     u32 cursor_entry = 0;
     u32 pending_entry = 0;
     u32 history_entry = 0;
@@ -18776,7 +18757,7 @@ enum {
  * program's label text. Of the result, only the text drawer's return value and
  * the toolkit address are filled; the other fields are zero. */
 call_sub_8135F34_result navicust_program_for_cell(Rec_navicust_program_for_cell_cell *cell) {
-    u32 table_offset = ((u32)cell->unk_20 + (u32)cell->unk_24) << 2;
+    u32 table_offset = (cell->unk_20 + cell->unk_24) << 2;
     u32 item = word_201DA80[table_offset / sizeof(*word_201DA80)];
     u32 program_id = (item - FIRST_PROGRAM_ITEM) >> 2;
     u32 text_result = draw_navi_customizer_text(program_id);
@@ -22243,7 +22224,7 @@ static void accept_navicust_placement(NaviCustPlacement *placement, SubMenu *men
 
 /* Checks whether the held piece can go on the NaviCust board, and either
  * records the placement or shows the matching rejection dialog. */
-static void confirm_navicust_piece_placement(NaviCustPlacement *placement, SubMenu *menu) {
+void confirm_navicust_piece_placement(NaviCustPlacement *placement, SubMenu *menu) {
     NaviCustDialogResult dialog;
 
     update_joypad_state_battle_copyMaskedJoypadState_8137670(PLACEMENT_BUTTON_MASK, (JoypadInputBlock *)placement);
@@ -24101,21 +24082,29 @@ Next RunTextScriptNaviCustDialog(void) {
 }
 
 /* ── setUnkFieldOfChipCodeInChipPack_81376b8 ── */
-/* Chip-pack update: the counter at byte_20065B4 is a 16-bit value. Its current
- * value is written to the slot at (base + index + 4), and then the counter is
- * decremented. Returns the doubled index (the original leaves it in r1) and the
- * counter's address (left in r2). */
+/* Layout as this function uses it: a halfword 4 bytes into the chip's entry. */
+typedef struct {
+    u8 pad_00[4];
+    u16 SelectionNumber;
+} ChipStampRecord;
+
+/* Chip-pack update: stamp the chip's entry (shifted by the code index in bytes) with the
+ * current selection-tray counter, then decrement the counter. Returns the doubled code
+ * index and the counter's address, both of which the original leaves behind. */
 
 ChipPackUpdate store_chip_slot_and_decrement(u8 *base, u32 index) {
-    u16 *counter_addr = &byte_20065B4;
-    u32 count = *counter_addr;
+    u32 count = byte_20065B4;
+    u8 *entry = base + index;
 
-    ST16((u32)(uintptr_t)base + index + 4, count);
-    *counter_addr = count - 1;
+    /* the halfword store ignores the lowest address bit */
+    entry -= (uintptr_t)entry & 1;
+
+    ((ChipStampRecord *)entry)->SelectionNumber = count;
+    byte_20065B4 = count - 1;
 
     ChipPackUpdate result;
     result.doubled_index = index << 1;
-    result.counter_addr = (uintptr_t)counter_addr;
+    result.counter_addr = (uintptr_t)&byte_20065B4;
     return result;
 }
 
@@ -27215,34 +27204,37 @@ Next game_sequenceOpNop_8138580(void) {
 }
 
 /* ── scriptCmdFadeScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline void call_SetScreenFade_scriptCmdFadeScreen(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
-/* Offset in the script state (r5) of the pointer to the next script command */
-#define SCRIPT_CMD_PTR 0x18
+enum {
+    SCRIPT_FADE_TYPE_scriptCmdFadeScreen = 0xC, /* fade type every use of this script command starts */
+    FADE_COMMAND_SIZE = 2                       /* bytes: opcode, fade speed */
+};
 
-/* Script command: start a screen fade.
- * Format: [opcode][fade speed], 2 bytes. The fade type is always 0xC.
- * Returns 0. */
-u32 run_fade_screen_command(Rec_run_fade_screen_command_script_state *script_state,
-                            Rec_run_fade_screen_command_cmd *cmd) {
+/* Start the screen fade of a fade script command.
+ * Format: [opcode][fade speed]. */
+static ScreenFadeResult start_script_fade_scriptCmdFadeScreen(Rec_run_fade_screen_command_script_state *script_state,
+                                                              Rec_run_fade_screen_command_cmd *cmd) {
     u32 fade_speed = cmd->unk_01;
 
     /* advance past this command before starting the fade */
-    script_state->unk_18 = (uintptr_t)cmd + 2;
-    call_SetScreenFade_scriptCmdFadeScreen(0xC, fade_speed);
+    script_state->unk_18 = (uintptr_t)cmd + FADE_COMMAND_SIZE;
+    return set_screen_fade(SCRIPT_FADE_TYPE_scriptCmdFadeScreen, fade_speed, 0);
+}
+
+/* Script command: start a screen fade. Returns 0. */
+u32 run_fade_screen_command(Rec_run_fade_screen_command_script_state *script_state,
+                            Rec_run_fade_screen_command_cmd *cmd) {
+    start_script_fade_scriptCmdFadeScreen(script_state, cmd);
     return 0;
 }
 
-/* scriptCmdFadeScreen(r5 = script state, r3 = current command) -> r0 = 0 */
+/* scriptCmdFadeScreen(r5 = script state, r3 = current command) -> r0 = 0, r2 = fade parameters */
 Next scriptCmdFadeScreen(void) {
-    R0 = run_fade_screen_command(G(Rec_run_fade_screen_command_script_state, R5),
-                                 G(Rec_run_fade_screen_command_cmd, R3));
+    ScreenFadeResult fade = start_script_fade_scriptCmdFadeScreen(G(Rec_run_fade_screen_command_script_state, R5),
+                                                                  G(Rec_run_fade_screen_command_cmd, R3));
+    R0 = 0;
+    R2 = fade.fade_params;
     RETURN_TO_CALLER();
 }
 

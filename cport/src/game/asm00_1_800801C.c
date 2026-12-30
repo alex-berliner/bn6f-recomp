@@ -7832,73 +7832,68 @@ Next battle_stepNaviDisplayThenChipSelect(void) {
 }
 
 /* ── battle_fadeOutAndFreeObjectsStep_800993A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline void call_SetScreenFade_sub_800993A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+u32 screen_fade_active_flag(void);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
+u32 free_object_types(u32 type_mask);
 
+enum {
+    EXIT_FADE_TYPE = 0xC,
+    EXIT_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET_battle_fadeOutAndFreeObjectsStep_800993A = 0,
+    FADE_STILL_ACTIVE = 1,
+    BATTLE_EXIT_OBJECT_TYPES = 0x1A, /* mask of the object types to free */
+    BATTLE_STATE_AFTER_FADE_OUT_battle_fadeOutAndFreeObjectsStep_800993A = 8
+};
+
+/* Addresses and offsets that the step's last callee leaves for the caller */
 typedef struct {
-    u32 r0, r1, r3;
-    bool z, n, c, v;
-} call_IsScreenFadeActive_result_sub_800993A;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_800993A call_IsScreenFadeActive_sub_800993A(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_800993A){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r10;
-    bool c, v;
-} call_musicGameState_8000784_result_sub_800993A;
-/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
-static inline call_musicGameState_8000784_result_sub_800993A call_musicGameState_8000784_sub_800993A(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(musicGameState_8000784);
-    return (call_musicGameState_8000784_result_sub_800993A){R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline void call_FreeAllObjectsOfSpecifiedTypes_sub_800993A(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-}
+    u32 lookupAddress;
+    u32 lookupCursor;
+} BattleFadeOutResult;
 
 /* Battle exit step: fade the screen out, then free the battle objects and
  * move the battle state machine on to state 8. */
-static void update_battle_fade_out(BattleState *battleState, u32 r2) {
+static BattleFadeOutResult update_battle_fade_out(BattleState *battleState, u32 lookupAddress) {
+    BattleFadeOutResult result;
+
     /* First frame: start the fade */
     if (battleState->SubPhaseInitFlag == 0) {
-        call_SetScreenFade_sub_800993A(0xC, 0x10);
+        ScreenFadeResult started = set_screen_fade(EXIT_FADE_TYPE, EXIT_FADE_STEP,
+                                                   FIRST_FADE_SLOT_OFFSET_battle_fadeOutAndFreeObjectsStep_800993A);
         battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-        return;
+        result.lookupAddress = started.fade_params;
+        result.lookupCursor = started.slot_offset;
+        return result;
     }
 
-    /* Wait for the fade (Z set while it is still running) */
-    call_IsScreenFadeActive_result_sub_800993A fade = call_IsScreenFadeActive_sub_800993A();
-    if (fade.z) {
-        return;
+    /* Wait for the fade */
+    u32 fadeActive = screen_fade_active_flag();
+    if (fadeActive == FADE_STILL_ACTIVE) {
+        result.lookupAddress = lookupAddress;
+        result.lookupCursor = 0;
+        return result;
     }
 
-    call_musicGameState_8000784_result_sub_800993A music = call_musicGameState_8000784_sub_800993A(fade.r0, r2);
-    call_FreeAllObjectsOfSpecifiedTypes_sub_800993A(0x1A, music.r4, music.r5, music.r6, music.r7);
+    music_game_state_tick(fadeActive, lookupAddress);
+    u32 objectTypeSlot = free_object_types(BATTLE_EXIT_OBJECT_TYPES);
 
-    /* Hands over to battle_dispatchStateHandler_8007B80 via battle_main_8007800 */
-    ST32(battleState + oBattleState_StateIndex, 8);
+    /* Hands over to battle_dispatchStateHandler_8007B80 via battle_main_8007800.
+     * A word store: it also clears the three bytes after the state index. */
+    *(u32 *)&battleState->StateIndex = BATTLE_STATE_AFTER_FADE_OUT_battle_fadeOutAndFreeObjectsStep_800993A;
+
+    result.lookupAddress = A_ObjectMemoryPointers + objectTypeSlot;
+    result.lookupCursor = A_ActiveObjectBitfieldPointers + objectTypeSlot;
+    return result;
 }
 
 /* battle_fadeOutAndFreeObjectsStep_800993A(r5 = battle state */
 Next battle_fadeOutAndFreeObjectsStep_800993A(void) {
-    update_battle_fade_out(G(BattleState, R5), R2);
+    u32 return_address = LR;
+    BattleFadeOutResult result = update_battle_fade_out(G(BattleState, R5), R2);
+    R2 = result.lookupAddress;
+    R3 = result.lookupCursor;
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -9122,24 +9117,47 @@ Next battle_transitionFrameStep(void) {
 }
 
 /* ── battle_runStatePhaseHandler_8009D78 ── */
-/* register form: calls a phase handler through its code address */
-static void call_phase_handler_sub_8009D78(u32 phase, u32 handler) {
-    R0 = phase;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+enum {
+    /* byte offsets of the phase handlers */
+    PHASE_STATE4_WAIT = 0,
+    PHASE_DISPATCH_THEN_WAIT_CROSS_NET = 4,
+    PHASE_COUNTDOWN_THEN_ADVANCE = 8,
+};
 
-static void run_battle_state_phase(BattleState *battle_state, const u32 *phase_handlers) {
-    /* StatePhase is a byte offset into the phase handler table. */
-    u32 phase = battle_state->StatePhase;
-    u32 handler = phase_handlers[phase / sizeof(*phase_handlers)];
+void update_state4_wait(BattleState *battle_state);
+SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 dispatchArg2, u32 dispatchArg3,
+                                                     u32 carriedValue, bool entryOverflow);
+u32 battle_wait_then_advance(BattleState *battle_state);
 
-    call_phase_handler_sub_8009D78(phase, handler);
+/* Run the handler for the battle state's current phase. Only the dispatch-then-wait phase
+ * replaces the step result; the other phases leave it as it was passed in. */
+static void run_battle_state_phase(BattleState *battle_state, u32 dispatch_arg2, u32 dispatch_arg3,
+                                   u32 last_dispatch_arg, bool entry_overflow, SubPhaseStepResult *step) {
+    switch (battle_state->StatePhase) {
+    case PHASE_STATE4_WAIT:
+        update_state4_wait(battle_state);
+        break;
+    case PHASE_DISPATCH_THEN_WAIT_CROSS_NET:
+        *step = battle_sub_phase_step_sub_8009DC8(battle_state, dispatch_arg2, dispatch_arg3, last_dispatch_arg,
+                                                  entry_overflow);
+        break;
+    case PHASE_COUNTDOWN_THEN_ADVANCE:
+        battle_wait_then_advance(battle_state);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
 }
 
 /* battle_runStatePhaseHandler_8009D78(r5 = battle state) */
 Next battle_runStatePhaseHandler_8009D78(void) {
-    run_battle_state_phase(G(BattleState, R5), G(u32, A_off_8009D8C));
+    u32 saved5 = R5, saved6 = R6;
+    SubPhaseStepResult step = {.effect.effect_arg3 = R3, .carriedValue = R4};
+    run_battle_state_phase(G(BattleState, R5), R2, R3, R4, OVERFLOW_FLAG(), &step);
+    R3 = step.effect.effect_arg3;
+    R4 = step.carriedValue;
+    R5 = saved5;
+    R6 = saved6;
     RETURN_TO_CALLER();
 }
 
@@ -12896,7 +12914,7 @@ typedef struct {
 void init_id_list_struct(IdListStruct *structAddr) {
     IdListLayout *list = (IdListLayout *)structAddr;
 
-    zero_fill_by_word((u32)(uintptr_t)structAddr, ID_LIST_STRUCT_SIZE);
+    zero_fill_by_word((uintptr_t)structAddr, ID_LIST_STRUCT_SIZE);
     fill_bytes_down(list->ids, ID_LIST_CAPACITY, ID_LIST_EMPTY_ENTRY);
 }
 

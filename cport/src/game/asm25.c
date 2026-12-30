@@ -16,19 +16,7 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_thunk_tailLoc808FA90_r0eq0_808FA7C_result;
-/* register form: generated wrapper: thunk_tailLoc808FA90_r0eq0_808FA7C has no typed C interface yet */
-static inline call_thunk_tailLoc808FA90_r0eq0_808FA7C_result call_thunk_tailLoc808FA90_r0eq0_808FA7C(u32 r4, u32 r5,
-                                                                                                     u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(thunk_tailLoc808FA90_r0eq0_808FA7C);
-    return (call_thunk_tailLoc808FA90_r0eq0_808FA7C_result){R4, R5, R6, R7};
-}
+void tail_call_loc_808FA90(void);
 
 u32 disablePlayerWallCollision(void);
 /* generated wrapper: owPlayer_disableWallCollision_809e254 calls its typed function disablePlayerWallCollision directly (C values, no guest registers) */
@@ -36,17 +24,7 @@ static inline void call_owPlayer_disableWallCollision_809e254_weatherComp_putPla
     disablePlayerWallCollision();
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool z, n;
-} call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810;
-/* register form: generated wrapper: owPlayer_stepTowardTarget has no typed C interface yet */
-static inline call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810
-call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810(void) {
-    GUEST_CALL(owPlayer_stepTowardTarget);
-    return (call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810){
-        R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 step_player_toward_target(void);
 
 u32 enable_player_wall_collision(void);
 /* generated wrapper: owPlayer_enableWallCollision_809e248 calls its typed function enable_player_wall_collision directly (C values, no guest registers) */
@@ -75,15 +53,7 @@ static inline void call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808
     set_ow_player_facing_direction((u8)facing);
 }
 
-typedef struct {
-    u32 r2;
-} call_weatherComp_spawnPlayerAfterReset_808F8AC_result;
-/* register form: generated wrapper: weatherComp_spawnPlayerAfterReset_808F8AC has no typed C interface yet */
-static inline call_weatherComp_spawnPlayerAfterReset_808F8AC_result call_weatherComp_spawnPlayerAfterReset_808F8AC(
-    void) {
-    GUEST_CALL(weatherComp_spawnPlayerAfterReset_808F8AC);
-    return (call_weatherComp_spawnPlayerAfterReset_808F8AC_result){R2};
-}
+u32 spawn_player_after_reset(void);
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 /* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
@@ -91,18 +61,7 @@ static inline void call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F
     story_flag_set_from_immediate(high, low);
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_sub_808FA8C_result;
-/* register form: generated wrapper: ow_player_loadPlacementFromTable2_808FA8C has no typed C interface yet */
-static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ow_player_loadPlacementFromTable2_808FA8C);
-    return (call_sub_808FA8C_result){R4, R5, R6, R7};
-}
+void load_player_frame_data(u32 table_select);
 
 void request_map_params(void);
 /* generated wrapper: weather_requestMapParams_808FD64 calls its typed function request_map_params directly (C values, no guest registers) */
@@ -110,121 +69,92 @@ static inline void call_weather_requestMapParams_808FD64(void) {
     request_map_params();
 }
 
-/* Weather-component state block, reached through the pointer stored at A_owPlayerStatePtr_808F5D4. */
-#define PUTBACK_PHASE    (A_byte_2000312 - 0x2000310)  /* step counter of the put-back sequence */
-#define PUTBACK_MARKER   (A_byte_2000321 - 0x2000310)  /* set to 0xFF when the sequence starts */
-#define PUTBACK_TARGET_X (A_word_2000322 - 0x2000310)  /* saved target X (16-bit, shown in 16.16) */
-#define PUTBACK_TARGET_Y (A_dword_2000324 - 0x2000310) /* saved target Y (16-bit, shown in 16.16) */
-#define PUTBACK_ANIM     (A_byte_200031F - 0x2000310)  /* fixed animation index */
-#define PUTBACK_FACING   (A_byte_2000320 - 0x2000310)  /* facing direction for the player */
-
-/* The original pops r4, r5 and r7 on exit, so they return to their entry values. */
+/* Weather-component state block, layout as this function uses it. */
 typedef struct {
-    u32 result;     /* becomes r0: 0 = finished, 1 = still running */
-    u32 r4, r5, r7; /* entry values, restored on exit */
-} PutBackExit;
+    u8 pad_00[2];
+    u8 Phase; /* step of the put-back sequence */
+    u8 pad_03[12];
+    u8 Animation; /* fixed animation index for the player */
+    u8 Facing;    /* facing direction for the player */
+    u8 Marker;    /* set when the sequence starts */
+    u16 TargetX;  /* saved target position, whole units */
+    u16 TargetY;
+} WeatherCompState_weatherComp_putPlayerBack_808F810;
+
+enum {
+    PHASE_BEGIN = 0,
+    PHASE_FIRST_WALK = 1,
+    PHASE_LOAD_PLACEMENT = 2,
+    SEQUENCE_STARTED_MARKER = 0xFF,
+    TARGET_Z = 0x40 << 16,
+    /* event flag 0xBE4, raised after the respawn, as its two bytes */
+    RESPAWNED_EVENT_FLAG_HIGH = 0xB,
+    RESPAWNED_EVENT_FLAG_LOW = 0xE4,
+    /* table select of the second placement table */
+    PLACEMENT_SELECT_SECOND_TABLE_weatherComp_putPlayerBack_808F810 = 4
+};
 
 /* Move the player onto the saved target, then set its animation and facing. */
-static void weatherComp_putPlayerBack_placeOnTarget(u32 state) {
+static void weatherComp_putPlayerBack_placeOnTarget(const WeatherCompState_weatherComp_putPlayerBack_808F810 *state) {
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(
-        LD16(state + PUTBACK_TARGET_X) << 16, LD16(state + PUTBACK_TARGET_Y) << 16, 0x40u << 16);
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_ANIM));
-    call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_FACING));
+        state->TargetX << 16, state->TargetY << 16, TARGET_Z);
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(state->Animation);
+    call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(state->Facing);
 }
 
 /* One frame of the put-back sequence. Returns 0 when finished, 1 while still running. */
-static u32 weatherComp_putPlayerBack_run(u32 aux6, u32 aux7) {
-    u32 state = LD32(A_owPlayerStatePtr_808F5D4);
+static u32 weatherComp_putPlayerBack(WeatherCompState_weatherComp_putPlayerBack_808F810 *state) {
     u32 phase;
 
     call_reqBBS_setFlag_e17b0f7_8140A00();
-    phase = LD8(state + PUTBACK_PHASE);
+    phase = state->Phase;
 
-    /* Phase 0: mark the sequence, run the thunk, release wall collision, advance. */
-    if ((s32)phase <= 0) {
-        call_thunk_tailLoc808FA90_r0eq0_808FA7C_result thunk;
-        ST8(state + PUTBACK_MARKER, 0xFF);
-        R0 = 0xFF; /* register form: the original passes r0 = 0xFF to the thunk, and the wrapper has no r0 parameter */
-        thunk = call_thunk_tailLoc808FA90_r0eq0_808FA7C(phase, state, aux6, aux7);
-        phase = thunk.r4;
-        state = thunk.r5;
-        aux6 = thunk.r6;
-        aux7 = thunk.r7;
+    /* Mark the sequence, load the placement, release wall collision, advance. */
+    if (phase == PHASE_BEGIN) {
+        state->Marker = SEQUENCE_STARTED_MARKER;
+        tail_call_loc_808FA90();
         call_owPlayer_disableWallCollision_809e254_weatherComp_putPlayerBack_808F810();
-        phase += 1;
-        ST8(state + PUTBACK_PHASE, phase);
+        state->Phase = ++phase;
     }
 
-    /* Phase 1: wait until the player has stepped to the target, then place it. */
-    if ((s32)phase <= 1) {
-        call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 step;
-        R4 = phase; /* register form: stepTowardTarget reads r4 (phase) and r5 (state) as the original left them */
-        R5 = state;
-        step = call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810();
-        phase = step.r4;
-        state = step.r5;
-        aux6 = step.r6;
-        aux7 = step.r7;
-        if (!step.z) {
+    /* Wait until the player has stepped to the target, then place and respawn it. */
+    if (phase <= PHASE_FIRST_WALK) {
+        if (step_player_toward_target() != 0) {
             return 1;
         }
         call_owPlayer_enableWallCollision_809e248_weatherComp_putPlayerBack_808F810();
-        phase += 1;
-        ST8(state + PUTBACK_PHASE, phase);
+        state->Phase = ++phase;
         weatherComp_putPlayerBack_placeOnTarget(state);
-        call_weatherComp_spawnPlayerAfterReset_808F8AC();
-        call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(0xB, 0xE4); /* movflag EVENT_BE4 */
+        spawn_player_after_reset();
+        call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(RESPAWNED_EVENT_FLAG_HIGH,
+                                                                         RESPAWNED_EVENT_FLAG_LOW);
         return 1;
     }
 
-    /* Phase 2: run the helper once and advance. */
-    if ((s32)phase <= 2) {
-        call_sub_808FA8C_result sub;
-        sub = call_sub_808FA8C(phase, state, aux6, aux7);
-        phase = sub.r4;
-        state = sub.r5;
-        aux6 = sub.r6;
-        aux7 = sub.r7;
-        phase += 1;
-        ST8(state + PUTBACK_PHASE, phase);
+    /* Load the next placement once and advance. */
+    if (phase <= PHASE_LOAD_PLACEMENT) {
+        load_player_frame_data(PLACEMENT_SELECT_SECOND_TABLE_weatherComp_putPlayerBack_808F810);
+        state->Phase = ++phase;
     }
 
-    /* Phase 3: wait for the step to finish, then place the player and request map params. */
-    {
-        call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 step;
-        R4 = phase; /* register form: see the note on the phase 1 call */
-        R5 = state;
-        step = call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810();
-        state = step.r5;
-        aux6 = step.r6;
-        aux7 = step.r7;
-        if (!step.z) {
-            return 1;
-        }
+    /* Wait for the walk to finish, then place the player and request map params. */
+    if (step_player_toward_target() != 0) {
+        return 1;
     }
-    ST8(state + PUTBACK_PHASE, 0);
+    state->Phase = PHASE_BEGIN;
     weatherComp_putPlayerBack_placeOnTarget(state);
     call_weather_requestMapParams_808FD64();
     return 0;
 }
 
-/* Typed entry: r4, r5 and r7 are passed in and returned unchanged, as the original pops them. */
-static PutBackExit weatherComp_putPlayerBack(u32 entry_r4, u32 entry_r5, u32 aux6, u32 aux7) {
-    PutBackExit out;
-    out.r7 = aux7;
-    out.result = weatherComp_putPlayerBack_run(aux6, aux7);
-    out.r4 = entry_r4;
-    out.r5 = entry_r5;
-    return out;
-}
-
 /* weatherComp_putPlayerBack_808F810: r6 r7 r10 lr -> r0 (nz) r1 r2 r3 r4 r5 r7 */
 Next weatherComp_putPlayerBack_808F810(void) {
-    PutBackExit out = weatherComp_putPlayerBack(R4, R5, R6, R7);
-    R0 = out.result;
-    R4 = out.r4;
-    R5 = out.r5;
-    R7 = out.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = weatherComp_putPlayerBack(G(WeatherCompState_weatherComp_putPlayerBack_808F810, owPlayerStatePtr_808F5D4));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

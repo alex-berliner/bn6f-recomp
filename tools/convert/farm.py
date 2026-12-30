@@ -532,6 +532,13 @@ def first_failure(report):
 _CALLS = re.compile(r"\((\d+) snapshots, (\d+) runs, (\d+) failures, (\d+) out-of-domain\)")
 
 
+def compared(line):
+    """How many calls the difftest's result LINE compared (runs that were not out of domain); 0 for a line that gives no counts.
+    `ok` with 0 is no result: no call, or none the original takes."""
+    m = _CALLS.search(line)
+    return int(m[2]) - int(m[4]) if m else 0
+
+
 def _calls(text):
     """(runs compared, failures) over the captured and the filled-in calls of a behaviour section."""
     rows = _CALLS.findall(text)
@@ -689,8 +696,7 @@ def _difftest(name, snaps, contract, workdir, code=""):
         if r.returncode != 0 or " ok " not in f" {line} ":
             ok = False
             break
-        m = _CALLS.search(line)
-        if m and not k and int(m.group(2)) == int(m.group(4)):
+        if not k and not compared(line):
             ok = False
             reports.append("every captured call was out of domain: nothing was compared")
             break
@@ -822,7 +828,7 @@ def port_iwram():
 
 
 BELOW_SP = re.compile(r"\b(?:SP|\w*sp|stack(?:_?ptr|_top)?)\s*-\s*\w+")
-BELOW_SP_REVIEWED = {"sub_80DCA38": "only reads a word its original reads uninitialized"}
+BELOW_SP_REVIEWED = {"object_getNextPanelCoordsTowardDiagonalPlayer_80DCA38": "only reads a word its original reads uninitialized"}
 
 
 def uses_memory_below_sp(name, bare):

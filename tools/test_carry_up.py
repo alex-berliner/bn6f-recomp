@@ -209,3 +209,10 @@ def test_failing_reads_the_registers_of_a_report():
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
+
+
+def test_once_drops_a_repeated_run_of_plain_assignments_only():
+    pair = "    *a = r.x;\n    b = (u32)r.y;\n"
+    assert cu.once("{\n" + pair * 3 + "    c = 1;\n}") == "{\n" + pair + "    c = 1;\n}"
+    for kept in ("    a = a + 1;\n" * 2, "    a = next();\n" * 2, "    REG_IME = 0;\n" * 2, "    a = b;\n    b = a;\n" * 2):
+        assert cu.once(kept) == kept

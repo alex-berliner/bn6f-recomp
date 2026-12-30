@@ -2004,29 +2004,6 @@ Next menu_tickBugFragTraderStep_809A520(void) {
 }
 
 /* ── init_stepCountdownAndSceneSetup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_init_stepCountdownAndSceneSetup;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_init_stepCountdownAndSceneSetup
-call_TestEventFlagFromImmediate_init_stepCountdownAndSceneSetup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_init_stepCountdownAndSceneSetup){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r0;
-} call_bugFrag_getStoredValue_802D15E_result;
-/* register form: generated wrapper: bugFrag_getStoredValue_802D15E has no typed C interface yet */
-static inline call_bugFrag_getStoredValue_802D15E_result call_bugFrag_getStoredValue_802D15E(void) {
-    GUEST_CALL(bugFrag_getStoredValue_802D15E);
-    return (call_bugFrag_getStoredValue_802D15E_result){R0};
-}
-
 void load_two_compressed_assets(void);
 /* generated wrapper: loadTwoCompressedAssets calls its typed function load_two_compressed_assets directly (C values, no guest registers) */
 static inline void call_loadTwoCompressedAssets_init_stepCountdownAndSceneSetup(void) {
@@ -2039,110 +2016,93 @@ static inline void call_battle_resetEStructRecords_8046664_init_stepCountdownAnd
     reset_entity_records();
 }
 
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+StoredValueResult read_stored_value(void);
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
+SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
+IdRangePlacement place_id_range(u32 x, u32 y, u32 firstId, u32 preservedValue, u32 spriteBlock);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
+
+enum {
+    SCENE_PARAM_SET_UP = 0x20,
+    SPRITE_GROUP_X_init_stepCountdownAndSceneSetup = -0x30,
+    SPRITE_GROUP_Y_init_stepCountdownAndSceneSetup = 0x58,
+};
+
+/* The chip trader's fields in the scene object that CutsceneState does not describe,
+ * layout as this function uses it. */
 typedef struct {
-    u32 r4, r5, r6, r7;
-} call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result
-call_battle_spawnEStructRecordsFromTable_80465A0_init_stepCountdownAndSceneSetup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){R4, R5, R6, R7};
-}
+    u8 pad_00[0xC];
+    u16 Countdown; /* 0x0C */
+    u8 pad_0E[0x62];
+    u32 ShownBugFrags; /* 0x70 */
+    u32 TileColumn;    /* 0x74 */
+    u8 pad_78[0x4];
+    u32 EntryFieldA; /* 0x7C */
+    u32 EntryFieldB; /* 0x80 */
+} TraderCountdownFields;
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_setFieldsInThreeTableEntries_811980C_result_init_stepCountdownAndSceneSetup;
-/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
-static inline call_setFieldsInThreeTableEntries_811980C_result_init_stepCountdownAndSceneSetup
-call_setFieldsInThreeTableEntries_811980C_init_stepCountdownAndSceneSetup(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
-    return (call_setFieldsInThreeTableEntries_811980C_result_init_stepCountdownAndSceneSetup){R4, R5, R6, R7};
-}
-
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline void call_sprite_setPositionForIdRange3_8119854_init_stepCountdownAndSceneSetup(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_init_stepCountdownAndSceneSetup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct {
-    u32 r1, r2, r3, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_menu_drawTraderTilesAndText_809A80C_result;
-/* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
-static inline call_menu_drawTraderTilesAndText_809A80C_result call_menu_drawTraderTilesAndText_809A80C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(menu_drawTraderTilesAndText_809A80C);
-    return (call_menu_drawTraderTilesAndText_809A80C_result){R1,  R2,  R3,  R8,           R9,
-                                                             R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
+/* Draws the trader tiles and text for this scene. */
+static void draw_trader_screen(CutsceneState *scene, u16 *text_archive) {
+    TraderCountdownFields *trader = (TraderCountdownFields *)scene;
+    draw_trader_tiles_and_text(trader->TileColumn, (Rec_chip_trader_menu_step_traderObj *)scene, text_archive);
 }
 
 /* init_stepCountdownAndSceneSetup (0809A630): once the countdown event flag F6 is set,
- * tick a 16-bit countdown and drain the value at +0x70 each step. When the countdown
+ * tick a countdown and drain the shown BugFrag count each step. When the countdown
  * runs out, set up the scene and clear F6. Otherwise, draw the trader tiles and text.
  * Returns 0 after the scene setup, 1 when only drawing.
- * The adapter sets N/Z from the result. C/V are left as the last callee set them,
- * which matches the original (its final flag-setting instruction is the MOV of r0). */
+ * The scene setup also reports the mask and byte address of the cleared flag. */
+static u32 step_countdown_and_scene_setup(CutsceneState *scene, u16 *text_archive, EmotionRecord *emotion_table,
+                                          u32 *flag_mask, u32 *flag_address) {
+    TraderCountdownFields *trader = (TraderCountdownFields *)scene;
 
-/* Draws the trader tiles and text for this object. */
-static void draw_trader_screen(u32 obj) {
-    call_menu_drawTraderTilesAndText_809A80C(LD32(obj + 0x74), obj);
-}
-
-static u32 step_countdown_and_scene_setup(u32 obj) {
     /* Nothing to step unless event flag F6 is set. */
-    if (call_TestEventFlagFromImmediate_init_stepCountdownAndSceneSetup(0, EVENT_F6).z) {
-        draw_trader_screen(obj);
+    EventFlagByte countdown_flag = story_flag_test_from_immediate(0, EVENT_F6);
+    if ((countdown_flag.value & countdown_flag.mask) == 0) {
+        draw_trader_screen(scene, text_archive);
         return 1;
     }
 
-    u16 countdown = LD16(obj + 0xC);
-    if (countdown != 0) {
-        /* Still counting down: tick the timer and drain the value at +0x70. */
-        ST16(obj + 0xC, (u16)(countdown - 1));
-        ST32(obj + 0x70, LD32(obj + 0x70) - LD8(obj + 0xF));
-        draw_trader_screen(obj);
+    if (trader->Countdown != 0) {
+        /* Still counting down: tick the timer and drain the shown count. */
+        trader->Countdown--;
+        trader->ShownBugFrags -= scene->CutsceneScript4PauseTimer;
+        draw_trader_screen(scene, text_archive);
         return 1;
     }
 
-    /* Countdown finished: load the stored value and check flag F5. */
-    ST32(obj + 0x70, call_bugFrag_getStoredValue_802D15E().r0);
-    if (call_TestEventFlagFromImmediate_init_stepCountdownAndSceneSetup(0, EVENT_F5).z) {
-        draw_trader_screen(obj);
+    /* Countdown finished: show the stored count and check flag F5. */
+    trader->ShownBugFrags = read_stored_value().value;
+    EventFlagByte setup_flag = story_flag_test_from_immediate(0, EVENT_F5);
+    if ((setup_flag.value & setup_flag.mask) == 0) {
+        draw_trader_screen(scene, text_archive);
         return 1;
     }
 
-    /* Set up the scene: assets, E-struct records, sprite table and position. */
-    ST8(obj + 4, 0x20);
+    /* Set up the scene: assets, E-struct records, table entries and sprite position. */
+    scene->CutsceneParam32 = SCENE_PARAM_SET_UP;
     call_loadTwoCompressedAssets_init_stepCountdownAndSceneSetup();
     call_battle_resetEStructRecords_8046664_init_stepCountdownAndSceneSetup();
-    call_battle_spawnEStructRecordsFromTable_80465A0_init_stepCountdownAndSceneSetup(A_byte_8099E90);
-    call_setFieldsInThreeTableEntries_811980C_init_stepCountdownAndSceneSetup(LD32(obj + 0x7C), LD32(obj + 0x80), 0, 0);
-    call_sprite_setPositionForIdRange3_8119854_init_stepCountdownAndSceneSetup(0xFFFFFFD0, 0x58, 0);
+    walk_emotion_records(emotion_table, 0, 0);
+    set_fields_in_three_entries(trader->EntryFieldA, trader->EntryFieldB, 0, 0);
+    place_id_range(SPRITE_GROUP_X_init_stepCountdownAndSceneSetup, SPRITE_GROUP_Y_init_stepCountdownAndSceneSetup, 0,
+                   (uintptr_t)scene, 0);
 
     /* The scene is set up, so clear F6. */
-    call_ClearEventFlagFromImmediate_init_stepCountdownAndSceneSetup(0, EVENT_F6);
+    EventFlagByte cleared_flag = story_flag_clear_from_immediate(0, EVENT_F6);
+    *flag_mask = cleared_flag.mask;
+    *flag_address = cleared_flag.address;
     return 0;
 }
 
 /* Thin adapter: the object pointer comes in r5, the result goes to r0. */
 Next init_stepCountdownAndSceneSetup(void) {
-    R0 = step_countdown_and_scene_setup(R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = step_countdown_and_scene_setup(G(CutsceneState, R5), G(u16, A_eTextScript2033404),
+                                        G(EmotionRecord, A_byte_8099E90), &R1, &R3);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

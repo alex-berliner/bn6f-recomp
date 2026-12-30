@@ -6311,41 +6311,44 @@ Next chatbox_F5_mugshot(void) {
 }
 
 /* ── chatbox_F6_textcolor ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords_chatbox_F6_textcolor(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
-/* Copy one 0x20-byte row of chatbox text colour into the scratch buffer.
- * entry: chatbox text-entry pointer. colour_base: chatbox base pointer.
- * Entry byte +1 selects the source: zero uses the text palette table indexed by
- * byte +2 (32-byte stride); nonzero uses a pointer table at colour_base + 0x4C
- * indexed by byte +2 (4-byte stride). Returns the advanced entry pointer (entry + 3). */
-static u32 chatbox_textcolor_copy(Rec_chatbox_textcolor_copy_entry *entry, u32 *colour_base) {
+enum { TEXT_PALETTE_BYTES = 0x20 };
+
+typedef struct {
+    u32 next_command;
+    CopyByEightWordsResult copy;
+} ChatboxTextColorResult;
+
+/* Script command: copy one text palette into the chatbox tile row scratch buffer.
+ * A zero source flag (command byte +1) picks a row of the chatbox text palettes by the index
+ * (command byte +2); otherwise the source address comes from the chatbox's text parameters,
+ * at the same index. Returns the address of the next script command and the copy's result. */
+static ChatboxTextColorResult chatbox_textcolor_copy(const Rec_chatbox_textcolor_copy_entry *entry,
+                                                     const Chatbox *chatbox, u32 saved_word) {
+    ChatboxTextColorResult result;
     u32 palette_index = entry->unk_02;
+    u32 source;
 
     if (entry->unk_01 == 0) {
-        u32 palette_row = A_chatboxTextPalettes_86B7AA0 + (palette_index << 5);
-        call_CopyByEightWords_chatbox_F6_textcolor(palette_row, A_chatboxTileRowScratchBuf, 0x20);
+        source = A_chatboxTextPalettes_86B7AA0 + (palette_index << 5);
     } else {
-        u32 row_ptr = colour_base[palette_index + 19];
-        call_CopyByEightWords_chatbox_F6_textcolor(row_ptr, A_chatboxTileRowScratchBuf, 0x20);
+        source = (&chatbox->TextParam1)[palette_index];
     }
 
-    return (u32)(uintptr_t)entry + 3;
+    result.copy =
+        copy_by_eight_words_CopyByEightWords(source, A_chatboxTileRowScratchBuf, TEXT_PALETTE_BYTES, saved_word);
+    result.next_command = (uintptr_t)(entry + 1);
+    return result;
 }
 
-/* chatbox_F6_textcolor: 08041DBC-08041DF4 THUMB, bn6f chatbox.s:4929 inputs: r4 (entry), r5 (colour
- * base) outputs: r0 = 1 (sets NZ), r4 advanced by 3. Those sums are small and positive, so they leave
- * N=Z=C=V=0, and the copy routine passes that V through to the flags it returns. The flag setup below
- * reproduces that entry state before the copy call. */
+/* chatbox_F6_textcolor(r4 = script command, r5 = chatbox) -> r0 = 1, r4 = next command;
+ * r2 as the copy leaves it, r3 unchanged */
 Next chatbox_F6_textcolor(void) {
-    R4 = chatbox_textcolor_copy(G(Rec_chatbox_textcolor_copy_entry, R4), G(u32, R5));
+    ChatboxTextColorResult r = chatbox_textcolor_copy(G(Rec_chatbox_textcolor_copy_entry, R4), G(Chatbox, R5), R3);
     R0 = 1;
+    R2 = r.copy.size;
+    R4 = r.next_command;
     RETURN_TO_CALLER();
 }
 
@@ -7806,73 +7809,51 @@ static inline void call_chatbox_setflags_3e_chatbox_804244C(u32 bits, Chatbox *c
     chatbox_set_flags(bits, chatbox);
 }
 
-typedef struct {
-    u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_pickBattleSettingsEntry_80AA5F4_result;
-/* register form: generated wrapper: pickBattleSettingsEntry_80AA5F4 has no typed C interface yet */
-static inline call_pickBattleSettingsEntry_80AA5F4_result call_pickBattleSettingsEntry_80AA5F4(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(pickBattleSettingsEntry_80AA5F4);
-    return (call_pickBattleSettingsEntry_80AA5F4_result){R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+PickResult_pickBattleSettingsEntry_80AA5F4 pick_battle_settings_entry(u32 filter, u32 r4, u32 r5, u32 r6, u32 r7);
+void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
+                              u32 sound_param);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
-/* register form: generated wrapper: StartBattle has no typed C interface yet */
-static inline void call_StartBattle_chatbox_804244C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(StartBattle);
-}
+enum {
+    ENCOUNTER_FILTER = 0x1F,         /* bitmask for the random battle-settings pick */
+    CHATBOX_BATTLE_FADE_TYPE = 0x2C, /* screen fade that leads into the battle */
+    CHATBOX_BATTLE_FADE_STEP = 0x10,
+};
 
 typedef struct {
-    u32 r2, r3;
-    bool c, v;
-} call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u32 fade_params; /* address of the fade parameters */
+    u32 slot_offset; /* offset of the fade slot */
+} ChatboxBattleFade;
 
-static CmpOperands_chatbox_804244C cmp_operands_for_cv_chatbox_804244C(bool c, bool v) {
-    CmpOperands_chatbox_804244C ops;
-    if (c) {
-        ops.a = v ? 0x80000000u : 1u;
-        ops.b = v ? 1u : 0u;
-    } else {
-        ops.a = v ? 0x7FFFFFFFu : 0u;
-        ops.b = v ? 0xFFFFFFFFu : 1u;
-    }
-    return ops;
-}
-
-/* If the chatbox script is idle, start a battle and fade the screen, then mark the script as done. */
-CmpOperands_chatbox_804244C start_battle_from_chatbox(Chatbox *chatbox) {
+/* Once per text script: start a random battle and fade the screen.
+ * If it already fired, the fade values are returned as they were passed in. */
+ChatboxBattleFade start_battle_from_chatbox(Chatbox *chatbox, u32 fade_params, u32 slot_offset) {
     call_chatbox_setflags_3e_chatbox_804244C(FLAGS_3E_UNK_0001, chatbox);
 
-    u32 script_state = chatbox->CommandState;
-    if (script_state != 0) {
-        /* Original: cmp r0, #0 with r0 = state. C is set and V is clear. */
-        CmpOperands_chatbox_804244C ops = {script_state, 0};
-        return ops;
+    if (chatbox->CommandState != 0) {
+        return (ChatboxBattleFade){fade_params, slot_offset};
     }
 
-    /* Pick battle entry 0x1F, start it, then fade with the original arguments. */
-    call_pickBattleSettingsEntry_80AA5F4_result pick = call_pickBattleSettingsEntry_80AA5F4(0x1F);
-    call_StartBattle_chatbox_804244C(pick.r0, 1, pick.r2);
+    /* The picker only hands its last four arguments back, and they are not needed here. */
+    PickResult_pickBattleSettingsEntry_80AA5F4 pick = pick_battle_settings_entry(ENCOUNTER_FILTER, 0, 0, 0, 0);
 
-    call_SetScreenFade_result fade = call_SetScreenFade(0x2C, 0x10);
+    /* The sound parameter is the encounter filter value, as in the original. */
+    start_battle_StartBattle((Rec_get_battle_effects_from_settings_settings *)pick.entry, 1, ENCOUNTER_FILTER);
+
+    ScreenFadeResult fade = set_screen_fade(CHATBOX_BATTLE_FADE_TYPE, CHATBOX_BATTLE_FADE_STEP, 0);
     chatbox->CommandState = 1;
 
-    return cmp_operands_for_cv_chatbox_804244C(fade.c, fade.v);
+    return (ChatboxBattleFade){fade.fade_params, fade.slot_offset};
 }
 
-/* chatbox_804244C: r5 = chatbox -> r0 = 0. */
+/* chatbox_804244C: r5 = chatbox -> r0 = 0, r2/r3 = fade parameters and slot offset. */
 Next chatbox_804244C(void) {
-    CmpOperands_chatbox_804244C ops = start_battle_from_chatbox(G(Chatbox, R5));
+    u32 saved_r7 = R7; /* a callee's register code can change it; the original keeps it */
+    ChatboxBattleFade fade = start_battle_from_chatbox(G(Chatbox, R5), R2, R3);
     R0 = 0;
+    R2 = fade.fade_params;
+    R3 = fade.slot_offset;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7931,25 +7912,30 @@ Next chatbox_804247C(void) {
 /* ── chatbox_textScriptAction_openShop_80424BC ── */
 /* generated declarations of the game functions it calls (tools/abi/gen.py); called directly, no register wrappers */
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
-void launch_shop(u32 request_arg);
+ScreenFadeResult fade_out_to_shop(u32 request_arg);
 
 /* chatbox_textScriptAction_openShop_80424BC: open the shop once per text script.
  * script_ctx: byte +2 is the shop id. chatbox: the chatbox whose flags are set.
  * Both pointers come back unchanged in r4 and r5, so the adapter does not write them.
- * r0 always comes back as 0. chatbox_set_flags' result (r1) is clobbered, so it is discarded. */
-void chatbox_open_shop_once(Rec_chatbox_open_shop_once_script_ctx *script_ctx, Chatbox *chatbox) {
+ * r0 always comes back as 0. chatbox_set_flags' result (r1) is clobbered, so it is discarded.
+ * fade_params is set from the last launch_shop call; it stays as it is when there is none.
+ * slot_offset is set from the last fade_out_to_shop call; it stays as it is when there is none. */
+void chatbox_open_shop_once(Rec_chatbox_open_shop_once_script_ctx *script_ctx, Chatbox *chatbox, u32 *fade_params,
+                            u32 *slot_offset) {
     chatbox_set_flags(FLAGS_3E_UNK_0001, chatbox);
 
     /* Only open the shop the first time this text script action runs. */
     if (chatbox->CommandState == 0) {
         u32 shop_id = script_ctx->unk_02;
-        launch_shop(shop_id);
+        ScreenFadeResult fade_result = fade_out_to_shop(shop_id);
+        *slot_offset = fade_result.slot_offset;
+        *fade_params = fade_result.fade_params;
         chatbox->CommandState = 1;
     }
 }
 
 Next chatbox_textScriptAction_openShop_80424BC(void) {
-    chatbox_open_shop_once(G(Rec_chatbox_open_shop_once_script_ctx, R4), G(Chatbox, R5));
+    chatbox_open_shop_once(G(Rec_chatbox_open_shop_once_script_ctx, R4), G(Chatbox, R5), &R2, &R3);
     R0 = 0;
     RETURN_TO_CALLER();
 }
@@ -8273,26 +8259,31 @@ Next chatbox_80425E0(void) {
 
 /* ── chatbox_launchMailOption_80425F0 ── */
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
-void launch_mail(u32 redraw_request);
+ScreenFadeResult hand_off_to_mail(u32 redraw_request);
 
 enum { MAIL_OPTION_DONE = 1 };
 
 /* Mail menu option: on first use, set the chatbox mask and send the mail.
- * The option is marked done only on the send path, so later calls do nothing. */
-void chatbox_launchMailOption(Chatbox *chatbox, Rec_chatbox_launchMailOption_optionPtr *optionPtr) {
+ * The option is marked done only on the send path, so later calls do nothing.
+ * fade_params is set from the last launch_mail call; it stays as it is when there is none.
+ * slot_offset is set from the last hand_off_to_mail call; it stays as it is when there is none. */
+void chatbox_launchMailOption(Chatbox *chatbox, Rec_chatbox_launchMailOption_optionPtr *optionPtr, u32 *fade_params,
+                              u32 *slot_offset) {
     chatbox_set_flags(FLAGS_3E_UNK_0001, chatbox);
 
     if (chatbox->CommandState != 0) {
         return;
     }
 
-    launch_mail(optionPtr->unk_02);
+    ScreenFadeResult fade_result = hand_off_to_mail(optionPtr->unk_02);
+    *slot_offset = fade_result.slot_offset;
+    *fade_params = fade_result.fade_params;
     chatbox->CommandState = MAIL_OPTION_DONE;
 }
 
 /* chatbox_launchMailOption_80425F0: r4 = option pointer, r5 = chatbox. Always returns r0 = 0. */
 Next chatbox_launchMailOption_80425F0(void) {
-    chatbox_launchMailOption(G(Chatbox, R5), G(Rec_chatbox_launchMailOption_optionPtr, R4));
+    chatbox_launchMailOption(G(Chatbox, R5), G(Rec_chatbox_launchMailOption_optionPtr, R4), &R2, &R3);
     R0 = 0;
     RETURN_TO_CALLER();
 }
@@ -9545,59 +9536,13 @@ Next chatbox_formatBcdNumber_8042A14(void) {
 }
 
 /* ── chatbox_8042A9C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r6, r8, r10;
-} call_GiveItem_result;
-/* register form: generated wrapper: GiveItem has no typed C interface yet */
-static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(GiveItem);
-    return (call_GiveItem_result){R0, R2, R3, R6, R8, R10};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    u8 *r4;
-    Chatbox *r5;
-    u32 r6, r7, r10;
-} call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){R1, R2, R3, G(u8, R4), G(Chatbox, R5), R6, R7, R10};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r6, r7;
-} call_TakeItem_result;
-/* register form: generated wrapper: TakeItem has no typed C interface yet */
-static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TakeItem);
-    return (call_TakeItem_result){R0, R2, R3, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r6, r8, r10;
-} call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
-/* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
-static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result call_keyItems_RemoveFromInventoryAndGive_803CDF8(
-    u32 r0, u32 r1, u32 r5, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
-    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result){R0, R2, R3, R6, R8, R10};
-}
+u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
+                       u32 entry_r12);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+TakeItemResult take_item(u32 index, u32 amount);
+u32 clear_key_item_slot_and_give(u32 item_index, u32 quantity, u32 caller_object, u32 caller_input, u32 caller_context,
+                                 u32 caller_state, u32 caller_data);
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
@@ -9605,103 +9550,107 @@ static inline u32 call_CheckKeyItem_chatbox_8042A9C(u32 keyIndex) {
     return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
-typedef struct {
-    u32 r2, r3, r4;
-    bool c, v;
-} call_chatbox_config_80408D0_result_chatbox_8042A9C;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_8042A9C call_chatbox_config_80408D0_chatbox_8042A9C(u32 r1,
-                                                                                                             u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_8042A9C){R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    CMD_GIVE_ITEM = 10,
+    CMD_TAKE_ITEM = 11,
+    CMD_GIVE_KEY_ITEM = 12,           /* every other subtype checks a key item */
+    ITEM_FROM_TEXT_PARAM = 0xFF,      /* give the item named by the chatbox's text parameter */
+    NO_SCRIPT_chatbox_8042A9C = 0xFF, /* close without applying a text script */
+    DEFAULT_SOUND_PARAM = 0,          /* second argument of the sound request */
+    ENTRY_TABLE_OFFSET = 4,           /* where the per-outcome script ids start in the command */
+    ENTRY_COUNT = 3,
+    CHECK_EQUAL = 0,
+    CHECK_ABOVE = 1,
+    CHECK_BELOW = 2
+};
 
-/* register form: the original leaves the number of the chosen script entry in r2 for what runs after the command */
-static inline void leave_entry_number(u32 entry) {
-    R2 = entry;
-}
+/* Item command of a chatbox script; layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Subtype;
+    u8 ItemIdx;
+    u8 Amount;
+    u8 EntryScripts[ENTRY_COUNT]; /* one script id per outcome */
+} ItemCommand;
 
 /* Result of running one chatbox script command. */
 typedef struct {
-    u32 r0;     /* always 1: command handled */
-    u32 script; /* script pointer to continue from (r4) */
+    u32 handled;     /* always 1: command handled */
+    u8 *next_script; /* script pointer to continue from */
 } chatbox_cmd_result;
 
-/* Finish a command. 0xFF closes the chatbox and skips the 7-byte block;
+/* Finish a command. NO_SCRIPT_chatbox_8042A9C skips the whole command block;
  * any other byte is a chatbox config id to apply. */
-static chatbox_cmd_result chatbox_finish(u8 script_id, u32 script, u32 chatbox) {
+static chatbox_cmd_result chatbox_finish(u8 script_id, ItemCommand *command, Chatbox *chatbox) {
     chatbox_cmd_result out;
-    out.r0 = 1;
-    if (script_id == 0xFF) {
-        out.script = script + 7;
+    out.handled = 1;
+    if (script_id == NO_SCRIPT_chatbox_8042A9C) {
+        out.next_script = command->EntryScripts + ENTRY_COUNT;
     } else {
-        call_chatbox_config_80408D0_result_chatbox_8042A9C cfg =
-            call_chatbox_config_80408D0_chatbox_8042A9C(script_id, chatbox);
-        out.script = cfg.r4;
+        u32 config_value;
+        out.next_script = (u8 *)chatbox_config(chatbox, script_id, &config_value);
     }
     return out;
 }
 
-/* Run one chatbox script command. The kind byte at +1 selects the command:
- * 10 = give item, 11 = take item, 12 = remove key item and give it,
- * anything else = check key item and pick the next byte by comparison. */
-static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox, u32 r9, u32 r11, u32 r12) {
-    u8 kind = script[1];
+/* Run one chatbox script command: give an item, take an item, remove a key item and give it,
+ * or check a key item and pick the script by comparison.
+ * lookup_value and take_status are only written by the paths that produce them. */
+static chatbox_cmd_result chatbox_run_command(ItemCommand *command, Chatbox *chatbox, u32 joypad, u32 context,
+                                              u32 state, u32 data, u32 *lookup_value, u32 *take_status) {
+    u8 subtype = command->Subtype;
 
-    if (kind == 10) {
-        u32 item_id = script[2];
-        if (item_id == 0xFF) {
-            item_id = chatbox->TextParam3; /* item id from chatbox state */
+    if (subtype == CMD_GIVE_ITEM) {
+        u32 item_id = command->ItemIdx;
+        if (item_id == ITEM_FROM_TEXT_PARAM) {
+            item_id = chatbox->TextParam3;
         }
 
-        call_GiveItem_result give = call_GiveItem(item_id, script[3], (uintptr_t)chatbox);
+        u32 outcome = give_item_GiveItem(item_id, command->Amount, (uintptr_t)chatbox, joypad, context, state, data);
 
-        if (give.r0 != 1) { /* not granted: play the sound effect */
-            call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_UNK_73, give.r2);
-            script = snd.r4; /* the sound call leaves r4/r5 changed */
-            chatbox = snd.r5;
+        if (outcome != 1) { /* play the sound effect */
+            play_sound_effect(SOUND_UNK_73, DEFAULT_SOUND_PARAM);
         }
-        return chatbox_finish(script[give.r0 + 4], (uintptr_t)script, (uintptr_t)chatbox);
+        return chatbox_finish(command->EntryScripts[outcome], command, chatbox);
     }
 
-    if (kind == 11) {
-        call_TakeItem_result take = call_TakeItem(script[2], script[3]);
-        return chatbox_finish(script[take.r0 + 4], (uintptr_t)script, (uintptr_t)chatbox);
+    if (subtype == CMD_TAKE_ITEM) {
+        TakeItemResult take = take_item(command->ItemIdx, command->Amount);
+        *take_status = take.result;
+        *lookup_value = take.keyItems;
+        return chatbox_finish(command->EntryScripts[take.result], command, chatbox);
     }
 
-    if (kind == 12) {
-        call_keyItems_RemoveFromInventoryAndGive_803CDF8_result key =
-            call_keyItems_RemoveFromInventoryAndGive_803CDF8(script[2], script[3], (uintptr_t)chatbox, r9, r11, r12);
+    if (subtype == CMD_GIVE_KEY_ITEM) {
+        u32 outcome = clear_key_item_slot_and_give(command->ItemIdx, command->Amount, (uintptr_t)chatbox, joypad,
+                                                   context, state, data);
         chatbox_cmd_result out;
-        if (key.r0 != 1) { /* not granted: play the sound effect */
-            call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_UNK_73, key.r2);
-            script = snd.r4;
+        if (outcome != 1) { /* play the sound effect */
+            play_sound_effect(SOUND_UNK_73, DEFAULT_SOUND_PARAM);
         }
-        out.r0 = 1;
-        out.script = (uintptr_t)script + 4;
+        out.handled = 1;
+        out.next_script = command->EntryScripts; /* this command has no script table */
         return out;
     }
 
     {
-        /* Check key item: 0 if equal, 1 if above the target, 2 if below. */
-        u32 check = call_CheckKeyItem_chatbox_8042A9C(script[2]);
-        u32 target = script[3];
-        u32 slot = 0;
-        if (check != target) {
-            slot = ((s32)check > (s32)target) ? 1 : 2;
+        /* Check key item: pick the script for equal, above or below the target. */
+        s32 owned = call_CheckKeyItem_chatbox_8042A9C(command->ItemIdx);
+        s32 target = command->Amount;
+        u32 choice = CHECK_EQUAL;
+        if (owned != target) {
+            choice = (owned > target) ? CHECK_ABOVE : CHECK_BELOW;
         }
-        leave_entry_number(slot + 4);
-        return chatbox_finish(script[slot + 4], (uintptr_t)script, (uintptr_t)chatbox);
+        *lookup_value = ENTRY_TABLE_OFFSET + choice;
+        return chatbox_finish(command->EntryScripts[choice], command, chatbox);
     }
 }
 
 /* chatbox_8042A9C: r4 = command block, r5 = chatbox state -> r0 = 1, r4 = next script */
 Next chatbox_8042A9C(void) {
-    chatbox_cmd_result step = chatbox_run_command(G(u8, R4), G(Chatbox, R5), R9, R11, R12);
-    R0 = step.r0;
-    R4 = step.script;
+    chatbox_cmd_result step = chatbox_run_command(G(ItemCommand, R4), G(Chatbox, R5), R7, R9, R11, R12, &R2, &R3);
+    R0 = step.handled;
+    R4 = (u32)(uintptr_t)step.next_script;
     RETURN_TO_CALLER();
 }
 

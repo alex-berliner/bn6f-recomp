@@ -1,10 +1,13 @@
 """tools/model_tasks.py: the refusals it adds to the idiomatic check, and the texts it compares."""
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pytest
 import model_tasks as mt  # noqa: E402
+import joint_test  # noqa: E402
+import run_guard  # noqa: E402
 
 OLD = """static u32 read_it(u32 address) {
     return LD32(address);
@@ -241,3 +244,198 @@ def test_a_name_without_an_old_part_stops_a_take_out_before_anything_changes(mon
     monkeypatch.setattr(carry_up, "undo", lambda gone: pytest.fail("it changed the callers"))
     with pytest.raises(SystemExit, match="never installed"):
         mt.take_out({"callee": "a test"})
+
+
+# ── the guards around a run ─────────────────────────────────────────────────────────────────────────────────
+
+def rows(*groups: tuple[int, int, int]) -> list[run_guard.Row]:
+    """(parts, passes among them, tokens each): one row per part, the passes first."""
+    return [run_guard.Row(f"f{i}", i < good, cost, "" if i < good else "not idiomatic") for n, good, cost in groups for i in range(n)]
+
+
+def test_run_stops_when_the_first_parts_do_not_pay():
+    assert run_guard.stop_reason(rows((19, 0, 9000))) == ""                 # too early to say
+    assert "none of 20 passed" in run_guard.stop_reason(rows((20, 0, 9000)))
+    assert "limit 80k" in run_guard.stop_reason(rows((20, 2, 9000)))        # 90k tokens per pass
+    assert run_guard.stop_reason(rows((20, 3, 9000))) == ""
+    assert run_guard.stop_reason(rows((20, 2, 9000)), run_guard.Limits(tokens=100_000)) == ""
+
+
+def test_later_a_run_stops_after_two_bad_checks_in_a_row():
+    good, bad = (20, 15, 10_000), (20, 0, 10_000)
+    assert run_guard.stop_reason(rows(good, bad)) == ""                     # 15 of the last 40
+    assert run_guard.stop_reason(rows(good, bad, bad)) == ""                # one bad check
+    assert "2 bad checks" in run_guard.stop_reason(rows(good, bad, bad, bad))
+    assert run_guard.stop_reason(rows(good, bad, bad, good)) == ""
+    assert "none of 40" in run_guard.stop_reason(rows(good, bad, bad), run_guard.Limits(strikes=1))
+
+
+def test_parts_without_a_model_call_do_not_count():
+    assert run_guard.stop_reason(rows((60, 0, 0))) == ""                    # --model check
+    assert run_guard.stop_reason(rows((60, 0, 0), (20, 0, 5000)))
+
+
+def test_report_of_a_log_new_and_old():
+    log = ("10:00 window 1%: passed 0 of 0, 0.0k tokens per pass\nab (exec-soft): round 1, 1000 tokens\n"
+           "cd (syn-hard): FAIL not idiomatic, 3000 tokens\nef (syn-hard): PASS round 2 [callers], 2000 tokens\n"
+           "gh (syn-hard): FAIL breaks a caller [callers], 6000 tokens; passes alone, breaks x on r2\nstopped: the week is over\n")
+    got = run_guard.rows_of_log(log)
+    assert [(r.name, r.passed, r.tokens, r.failure, r.callers) for r in got] == [
+        ("ab", True, 1000, "", None), ("cd", False, 3000, "not idiomatic", None), ("ef", True, 2000, "", True), ("gh", False, 6000, "breaks a caller", True)]
+    text = "\n".join(run_guard.report(got, run_guard.stopped_in(log)))
+    assert "PASSED: 2 of 4 passed (50%), 6.0k tokens per pass" in text
+    assert "with direct typed callers: 1 of 2 passed" in text and "1 not idiomatic" in text and "STOPPED: the week is over" in text
+
+
+def result(ok: bool, joint: dict | None = None) -> dict:
+    return {"name": "f", "passed": ok, "tokens": 5000, "attempts": [{"passed": ok, "failure": None if ok else mt.BREAKS}]} | ({"joint": joint, "has_callers": True} if joint else {})
+
+
+BROKEN = {"caller": "x", "text": "x on r2", "calls": 3, "report": "r2: lifted 1 hand 0", "carried": False, "why": "the adapter does not write it"}
+
+
+def test_the_line_of_a_part_says_pass_or_fail_and_reads_back():
+    for r, want in ((result(True), True), (result(False, {"callers": {"x": "1"}, "breaks": [BROKEN]}), False)):
+        line = run_guard.line_of(r, "exec-soft")
+        assert (" PASS " in line, " FAIL " in line) == (want, not want)
+        assert run_guard.rows_of_log(line) == [run_guard.row_of(r)]
+    assert "passes alone, breaks x on r2" in line
+
+
+# ── the joint test ──────────────────────────────────────────────────────────────────────────────────────────
+
+def test_failures_of_a_loaded_library():
+    assert joint_test.failures("f  ok    (8 snapshots, 8 runs, 0 failures, 0 out-of-domain)", 0) == 0
+    assert joint_test.failures("f  FAIL  (8 snapshots, 8 runs, 3 failures, 0 out-of-domain)", 1) == 3
+    assert joint_test.failures("", -11) == joint_test.failures("(8 runs, 0 failures)", -11) == joint_test.retest.CRASH
+
+
+def test_only_what_the_candidate_makes_worse_is_a_break():
+    said = "  x snap 0: register differs\n    r3: lifted 0x30 hand 0x1\n    r2: lifted 0x1 hand 0x2"
+    new = {"x": {"captured": (4, said), "filled": (0, "")}, "y": {"captured": (2, said)}}
+    (b,) = joint_test.compare(new, {"y": {"captured": (2, said)}})
+    assert (b.caller, b.registers, b.calls, b.text()) == ("x", ("r2", "r3"), 4, "x on r2, r3")
+
+
+def test_the_repair_round_gets_the_break_and_not_what_settle_carries():
+    assert "x on r2: the adapter does not write it" in mt.broken_callers({"breaks": [BROKEN]})
+    assert mt.broken_callers({"breaks": [BROKEN | {"carried": True}]}) == ""
+
+
+def test_install_takes_only_results_tested_with_their_callers(tmp_path, monkeypatch):
+    (tmp_path / "f").mkdir()
+    (tmp_path / "f/code.c").write_text("u32 f(void) {\n    return 0;\n}\n")
+    monkeypatch.setattr(mt, "STORE", tmp_path)
+    monkeypatch.setattr(mt, "carry_tree", lambda: None)
+    monkeypatch.setattr(joint_test, "reached", lambda tree, name: ["x"])
+    monkeypatch.setattr(mt, "caller_texts", lambda names: {n: "now" for n in names})
+    good = {"code": mt.digest((tmp_path / "f/code.c").read_text()), "callers": {"x": "now"}, "breaks": [], "untested": ""}
+    assert mt.not_joint(result(True, good)) == ""
+    assert "not tested" in mt.not_joint(result(True))
+    assert "not tested" in mt.not_joint(result(True, good | {"callers": {"x": "before"}}))
+    assert "not tested" in mt.not_joint(result(True, good | {"code": "other"}))
+    assert "cannot be tested" in mt.not_joint(result(True, good | {"untested": "x: error"}))
+    assert mt.not_joint(result(True, good | {"breaks": [BROKEN]})).startswith("breaks x on r2")
+    assert mt.not_joint(result(True, good | {"breaks": [BROKEN | {"carried": True}]})) == ""
+
+
+# ── before a run ────────────────────────────────────────────────────────────────────────────────────────────
+
+def test_old_program(tmp_path, monkeypatch):
+    source, program = tmp_path / "cport/src/game/a.c", tmp_path / "difftest"
+    source.parent.mkdir(parents=True)
+    source.write_text("")
+    monkeypatch.setattr(mt, "ROOT", tmp_path)
+    monkeypatch.setattr(mt.farm, "DIFFTEST", str(program))
+    assert "not built" in mt.old_program()
+    program.write_text("")
+    mt.os.utime(source, (1000, 1000))
+    mt.os.utime(program, (2000, 2000))
+    assert mt.old_program() == ""
+    mt.os.utime(source, (3000, 3000))
+    assert "cport/src/game/a.c" in mt.old_program()
+
+
+def test_a_run_is_refused_with_the_command_that_repairs_it(monkeypatch):
+    callee = SimpleNamespace(static=False, types=(), new_name="", typed="get_it")
+    monkeypatch.setattr(mt, "old_program", lambda: "")
+    monkeypatch.setattr(mt, "interfaces", lambda: {"GetIt": callee})
+    monkeypatch.setattr(mt, "direct_callees", lambda n: ["GetIt"])
+    monkeypatch.setattr(mt, "program_symbols", lambda: {"get_it"})
+    assert mt.refusal(["f"]) == ""
+    callee.static = True
+    assert "1 of 1 parts" in mt.refusal(["f"]) and "model_tasks.py exports" in mt.refusal(["f"])
+    callee.static = False
+    monkeypatch.setattr(mt, "program_symbols", set)
+    assert "GetIt" in mt.refusal(["f"])
+    monkeypatch.setattr(mt, "old_program", lambda: "a.c is newer")
+    assert "model_tasks.py program" in mt.refusal(["f"])
+
+
+# ── what a model cannot finish ──────────────────────────────────────────────────────────────────────────────
+
+CAST = "guest address cast G(T, x) (a struct pointer is a real C pointer)"
+
+
+@pytest.fixture
+def headers(monkeypatch):
+    monkeypatch.setattr(mt, "pointer_members", lambda: {"AIDataPtr"})
+    monkeypatch.setattr(mt, "object_types", lambda: {"unk_20251A0": "u32", "byte_2019A00": "Rec_byte_2019A00"})
+    monkeypatch.setattr(mt, "interfaces", lambda: {"Find": SimpleNamespace(prototype="u32 find_it(u32 a)", typed="find_it", new_name="")})
+    monkeypatch.setattr(mt, "shared_result_types", dict)
+
+
+def causes(line: str, params: str = "BattleObject *object") -> list[str]:
+    code = f"static void run_it({params}) {{\n    {line}\n}}\n\nNext f(void) {{\n    run_it(G(BattleObject, R5));\n    RETURN_TO_CALLER();\n}}\n"
+    return mt.report_causes("f", code, f"- run_it: {CAST}: `{line}` (line 2)", {"run_it"})
+
+
+def test_causes_outside_the_part(headers):
+    assert causes("use(G(Work, object->ExtraWord60));") == ["field BattleObject.ExtraWord60"]
+    assert causes("use(G(Work, unk_20251A0[i]));") == ["symbol unk_20251A0"]
+    assert causes("use(G(Work, find_it(3)));") == ["callee find_it"]
+    assert causes("use(G(Work, address));", "u32 address") == ["callers of f (run_it takes a number)"]
+
+
+def test_causes_that_the_tree_repaired_or_the_part_can_repair(headers):
+    assert causes("use(G(Work, object->AIDataPtr));") == []                 # a pointer in the header now
+    assert causes("use(G(Work, byte_2019A00[i]));") == []
+    assert causes("use(G(Work, object->ExtraWord60 + own_sum(2)), G(Work, own_sum(2)));") == []      # one of two casts is its own
+
+
+def test_a_register_name_from_a_type_outside(headers):
+    code = "static u32 f_it(u32 a) {\n    SpawnResult made = spawn(a);\n    return made.r5;\n}\n"
+    report = "- f_it: register-named value: `return made.r5;` (line 3)"
+    assert mt.report_causes("f", code, report, set()) == ["type SpawnResult"]
+    assert mt.report_causes("f", "typedef struct {\n    u32 r5;\n} SpawnResult;\n\n" + code, report, set()) == []
+    assert mt.report_causes("f", code, report + "\n- f_it: magic number (name it): `7` (line 3)", set()) == []
+
+
+def test_every_open_part_has_a_reason_or_is_offered(monkeypatch, capsys):
+    """`held` adds up: open parts = offered + held, none without a reason."""
+    parts = {"offered": "", "dead": "dead code", "stuck": ""}
+    monkeypatch.setattr(mt, "warm", lambda: None)
+    monkeypatch.setattr(mt, "prepare", lambda names: None)
+    monkeypatch.setattr(mt, "in_batch", set)
+    monkeypatch.setattr(mt.ns, "typed_parts", lambda: dict.fromkeys(parts, []))
+    monkeypatch.setattr(mt.ns, "idiomatic_without_casts", lambda n: False)
+    monkeypatch.setattr(mt.ns, "untyped_callees", lambda n: [])
+    monkeypatch.setattr(mt.ns, "guest_state", lambda n: [])
+    monkeypatch.setattr(mt.ns, "part_failures", lambda n: ["goto"])
+    monkeypatch.setattr(mt, "untestable", parts.get)
+    monkeypatch.setattr(mt, "outside", lambda n: ("a field holds a number", ["field A.b"]) if n == "stuck" else ("", []))
+    monkeypatch.setattr(mt, "record", lambda n: None)
+    monkeypatch.setattr(mt, "refused_parts", set)
+    monkeypatch.setattr(mt, "TASKS", {"own": (lambda: ["offered", "stuck"], None)})
+    mt.cmd_held(SimpleNamespace(task="", top=10))
+    out = capsys.readouterr().out
+    assert "3 open typed parts = 1 offered + 2 held; 0 without a reason, 0 offered that are not open" in out
+    assert "     1      1 field A.b" in out
+
+
+def test_missing_maps_are_one_line(tmp_path, monkeypatch, capsys):
+    import coverage
+    (tmp_path / "routes.tsv").write_text("name\tx\n" + "".join(f"route{i}\tx\n" for i in range(50)))
+    monkeypatch.setattr(coverage, "ROUTES_TSV", str(tmp_path / "routes.tsv"))
+    assert coverage.load_maps(str(tmp_path)) == {}
+    assert len(capsys.readouterr().err.splitlines()) == 1

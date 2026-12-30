@@ -4364,12 +4364,12 @@ Next CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec(void) {
 u32 read_cutscene_camera_script_byte(u8 *script_base, u32 offset);
 typedef struct {
     u32 result;
-    u32 script_base;
+    u8 *script_base;
 } call_ReadCutsceneCameraScriptByte_result;
 /* generated wrapper: ReadCutsceneCameraScriptByte calls its typed function read_cutscene_camera_script_byte directly (C values, no guest registers) */
 static inline call_ReadCutsceneCameraScriptByte_result
-call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_run_text_script(u32 offset, u32 script_base) {
-    u32 result = read_cutscene_camera_script_byte((u8 *)(uintptr_t)script_base, offset);
+call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_run_text_script(u32 offset, u8 *script_base) {
+    u32 result = read_cutscene_camera_script_byte(script_base, offset);
     return (call_ReadCutsceneCameraScriptByte_result){result, script_base};
 }
 
@@ -4385,18 +4385,21 @@ static inline void call_chatbox_runScript_CutsceneCameraCmd_run_text_script(u32 
     chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
+/* Layout of the run-text-script camera command: where its operands are and how long it is. */
+enum { SCRIPT_INDEX_OFFSET = 1, ARCHIVE_POINTER_OFFSET = 2, RUN_TEXT_SCRIPT_COMMAND_LENGTH = 6 };
+
 /* Camera-script command: run a text script in the chatbox.
  * Reads a script index byte and an archive pointer word from the camera script,
- * runs that script, and returns the script position past this 6-byte command. */
-static u32 cutscene_run_text_script_CutsceneCameraCmd_run_text_script(u32 script_pos) {
+ * runs that script, and returns the script position past this command. */
+static u8 *cutscene_run_text_script_CutsceneCameraCmd_run_text_script(u8 *script_pos) {
     call_ReadCutsceneCameraScriptByte_result script_idx_read =
-        call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_run_text_script(1, script_pos);
+        call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_run_text_script(SCRIPT_INDEX_OFFSET, script_pos);
     u32 script_idx = script_idx_read.result;
-    u32 archive = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(
-        2, G(const u8, script_idx_read.script_base));
+    u32 archive = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(ARCHIVE_POINTER_OFFSET,
+                                                                                      script_idx_read.script_base);
 
     call_chatbox_runScript_CutsceneCameraCmd_run_text_script(archive, script_idx);
-    return script_pos + 6;
+    return script_pos + RUN_TEXT_SCRIPT_COMMAND_LENGTH;
 }
 
 /* CutsceneCameraCmd_run_text_script: r1 = script position in, r1 = position past the command out,
@@ -4404,7 +4407,7 @@ static u32 cutscene_run_text_script_CutsceneCameraCmd_run_text_script(u32 script
 Next CutsceneCameraCmd_run_text_script(void) {
     u32 return_addr = LR;
 
-    R1 = cutscene_run_text_script_CutsceneCameraCmd_run_text_script(R1);
+    R1 = (u32)(uintptr_t)cutscene_run_text_script_CutsceneCameraCmd_run_text_script(G(u8, R1));
     R0 = 1;
     LR = return_addr;
     RETURN_TO_CALLER();
@@ -7719,6 +7722,17 @@ Next CutsceneCmd_spawn_free_ow_map_object_specials(void) {
  * spawns an overworld map object and records it in one of the cutscene state's
  * 16 owMapObjectPtrs slots. */
 
+/* Layout of the script command: byte offsets of its operands and its size. */
+enum {
+    SPAWN_TYPE_OPERAND = 2,
+    SPAWN_X_OPERAND = 3,
+    SPAWN_Y_OPERAND = 5,
+    SPAWN_Z_OPERAND = 7,
+    SPAWN_PARAM_OPERAND = 9,
+    SPAWN_COMMAND_SIZE = 13,
+    OBJECT_SLOT_MASK = 0xF /* selects one of the 16 object slots */
+};
+
 u8 read_map_script_byte(u8 *base, u32 offset);
 /* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
 static inline u32 call_read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(u8 *command, u32 byte_offset) {
@@ -7747,36 +7761,34 @@ static inline u32 call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_o
     return ((u32)(uintptr_t)result.object);
 }
 
-/* What the subcommand leaves for the script interpreter: r4 = the command's
- * word parameter, r5 = the cutscene state pointer (unchanged), r7 = the script
- * pointer past this 13-byte command.  r1/r2 are not carried here: the original
- * just leaves whatever SpawnOverworldMapObject last put in them. */
-
 /* Handle the "spawn overworld map object" subcommand.
- * cutscene_state (r5) is the running cutscene state, slot (r4) is the slot
- * number taken from the script (only the low 4 bits count, selecting one of
- * the 16 owMapObjectPtrs entries), command (r7) points at the current script
- * command, laid out as:
+ * cutscene_state is the running cutscene state, slot is the slot number taken
+ * from the script (only the low 4 bits count, selecting one of the 16
+ * owMapObjectPtrs entries), command points at the current script command,
+ * laid out as:
  *   +2        byte      object type
- *   +3,+5,+7  halfword  parameters handed to the spawn, packed up top
- *   +9        word      extra parameter */
+ *   +3,+5,+7  halfword  x, y, z of the spawn, packed up top
+ *   +9        word      extra parameter
+ * Returns the word parameter, the unchanged cutscene state and the script
+ * position past this command. */
 OwMapObjectSpawnResult spawn_ow_map_object_from_script(CutsceneState *cutscene_state, u32 slot, u8 *command) {
-    u32 *slot_address = G(u32, (u32)(uintptr_t)cutscene_state + oCutsceneState_owMapObjectPtrs_44 + (slot & 0xF) * 4);
+    /* the slots are words and run past the member's declared size */
+    u32 *object_slots = (u32 *)cutscene_state->owMapObjectPtrs_44;
 
-    u32 type = call_read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(command, 2);
-    u32 halfword_3 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 3);
-    u32 halfword_5 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 5);
-    u32 halfword_7 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 7);
-    u32 word_9 = call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, 9);
+    u32 type = call_read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(command, SPAWN_TYPE_OPERAND);
+    u32 x = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, SPAWN_X_OPERAND);
+    u32 y = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, SPAWN_Y_OPERAND);
+    u32 z = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, SPAWN_Z_OPERAND);
+    u32 object_param =
+        call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, SPAWN_PARAM_OPERAND);
 
-    u32 object = call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(type, halfword_3, halfword_5,
-                                                                                     halfword_7, word_9);
-    *slot_address = object; /* the slot now owns the spawned object */
+    u32 object = call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(type, x, y, z, object_param);
+    object_slots[slot & OBJECT_SLOT_MASK] = object; /* the slot now owns the spawned object */
 
     OwMapObjectSpawnResult result;
-    result.word_param = word_9;                             /* r4: word parameter passed on to the interpreter */
-    result.cutscene_state = (u32)(uintptr_t)cutscene_state; /* r5: the original preserves it */
-    result.next_command = (uintptr_t)command + 13;          /* r7: skip the 13-byte command */
+    result.word_param = object_param; /* passed on to the interpreter */
+    result.cutscene_state = (uintptr_t)cutscene_state;
+    result.next_command = (uintptr_t)command + SPAWN_COMMAND_SIZE;
     return result;
 }
 
@@ -7948,49 +7960,63 @@ static inline u32 call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_o
 /* Typed implementation                                               */
 /* ------------------------------------------------------------------ */
 
-/* Values the command leaves behind for its caller besides r0 = 1. */
+enum {
+    /* byte positions of the command's operands in the map script */
+    OPERAND_NPC_INDEX = 2,
+    OPERAND_OBJECT_KIND = 3,
+    OPERAND_X_OFFSET = 4,
+    OPERAND_Y_OFFSET = 6,
+    OPERAND_Z_OFFSET = 8,
+    OPERAND_SPAWN_ARG = 0xA,
+
+    /* the low bits of the selector pick the pointer slot */
+    SLOT_SELECT_MASK = 0xF
+};
 
 /* Map script sub-command 0x?? (14 bytes): spawn an overworld map object at an
  * overworld NPC's position plus fixed-point offsets, and remember the new
  * object in one of the cutscene state's ow-map-object pointer slots.
  *   byte 2      index of the NPC to spawn relative to
- *   byte 3      object kind (r0 of the spawner)
+ *   byte 3      object kind
  *   halfword 4  x offset (fixed point, added shifted left by 16)
  *   halfword 6  y offset
  *   halfword 8  z offset
- *   word   0xA  extra argument passed to the spawner in r4 */
+ *   word   0xA  extra argument passed to the spawner */
 SpawnRelativeResult spawn_map_object_relative_to_npc(u32 slot_sel, CutsceneState *cutscene_state_addr,
                                                      u8 *script_cursor) {
-    CutsceneState *cutscene_state = cutscene_state_addr;
-    /* low nibble of the selector picks one of 16 pointer slots in the state */
-    u32 *slot_addr =
-        G(u32, (u32)(uintptr_t)cutscene_state_addr + oCutsceneState_owMapObjectPtrs_44 + (slot_sel & 0xF) * 4);
+    u32 *object_slots = (u32 *)cutscene_state_addr->owMapObjectPtrs_44;
+    u32 *slot_addr = &object_slots[slot_sel & SLOT_SELECT_MASK];
 
-    u32 npc_index = call_read_script_byte(2, script_cursor);
-    OverworldNPCObject *npc = G(OverworldNPCObject, A_eOverworldNPCObjects + npc_index * sizeof(OverworldNPCObject));
-    u32 npc_x = LD32((uintptr_t)npc + oOverworldNPCObject_X);
-    u32 npc_y = LD32((uintptr_t)npc + oOverworldNPCObject_Y);
-    u32 npc_z = LD32((uintptr_t)npc + oOverworldNPCObject_Z);
+    u32 npc_index = call_read_script_byte(OPERAND_NPC_INDEX, script_cursor);
+    OverworldNPCObject *npc =
+        (OverworldNPCObject *)&eOverworldNPCObjects[npc_index * (sizeof(OverworldNPCObject) / sizeof(u32))];
+    /* each coordinate is read as a whole fixed-point word */
+    u32 npc_x = *(u32 *)&npc->X;
+    u32 npc_y = *(u32 *)&npc->Y;
+    u32 npc_z = *(u32 *)&npc->Z;
 
-    u32 off_x = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(4, script_cursor)
+    u32 off_x = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(OPERAND_X_OFFSET,
+                                                                                                 script_cursor)
                 << 16;
-    u32 off_y = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(6, script_cursor)
+    u32 off_y = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(OPERAND_Y_OFFSET,
+                                                                                                 script_cursor)
                 << 16;
-    u32 off_z = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(8, script_cursor)
+    u32 off_z = call_read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(OPERAND_Z_OFFSET,
+                                                                                                 script_cursor)
                 << 16;
 
     u32 new_x = npc_x + off_x;
     u32 new_y = npc_y + off_y;
     u32 new_z = npc_z + off_z;
 
-    u32 kind = call_read_script_byte(3, script_cursor);
-    u32 arg_word = call_read_script_word(0xA, (u32)(uintptr_t)script_cursor);
+    u32 kind = call_read_script_byte(OPERAND_OBJECT_KIND, script_cursor);
+    u32 arg_word = call_read_script_word(OPERAND_SPAWN_ARG, (uintptr_t)script_cursor);
 
     u32 spawned = call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(
         kind, new_x, new_y, new_z, arg_word);
     *slot_addr = spawned; /* cutscene state keeps the new object's pointer */
 
-    SpawnRelativeResult out = {new_x, new_y, new_z, arg_word, (u32)(uintptr_t)slot_addr};
+    SpawnRelativeResult out = {new_x, new_y, new_z, arg_word, (uintptr_t)slot_addr};
     return out;
 }
 

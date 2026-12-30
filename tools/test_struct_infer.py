@@ -1,7 +1,7 @@
 """Tests of tools/struct_infer.py: python3 -m pytest tools/test_struct_infer.py -q
 
 Each test writes a small game directory, infers, and reads types.json's entries. The header model is the real
-cport/include/bn6f_structs.h (RenderInfo: LCDControl u16 at 0, DisplayControlBits u16 at 0xA; Toolkit.RenderInfoPtr -> RenderInfo)."""
+cport/include/bn6f_structs.h (RenderInfo: LCDControl u16 at 0, BG3Control u16 at 0xA; Toolkit.RenderInfoPtr -> RenderInfo)."""
 import sys
 from pathlib import Path
 
@@ -156,7 +156,7 @@ def test_the_pass_uses_the_inferred_type(tmp_path):
         out, rep = sp.rewrite_part("/* ── reader ── */\nstatic u32 reader(u32 info) {\n    return LD16(info + 0xA);\n}\n")
     finally:
         sp.INFER.clear()
-    assert "info->DisplayControlBits" in out and "RenderInfo *info = G(RenderInfo, info_addr);" in out
+    assert "info->BG3Control" in out and "RenderInfo *info = G(RenderInfo, info_addr);" in out
     assert rep.n_converted() == 1
 
 
