@@ -1,11 +1,11 @@
 # BN6 Falzar Recomp
 
 <!-- progress: written by tools/progress_map.py --readme -->
-![84.2% of 13,600 functions are idiomatic C](docs/progress.svg)
+![84.3% of 13,600 functions are idiomatic C](docs/progress.svg)
 
 **Idiomatic C** reads like hand-written code. **Typed C** still passes some values the way the assembly did.
 **Register form** works on CPU registers, and **lifted only** is the automatic translation. Wireless-adapter code and
-the data labels are not in the picture. The 1,150 functions that nothing calls count as idiomatic once their interface
+the data labels are not in the picture. The 1,303 functions that nothing calls count as idiomatic once their interface
 is typed. The overall number averages C code and documented symbols
 (`python3 tools/north_star.py`).
 <!-- /progress -->
