@@ -2658,7 +2658,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
 /* generated wrapper: FreeOverworldMapObject calls its typed function free_overworld_map_object_FreeOverworldMapObject directly (C values, no guest registers) */
 static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(OverworldMapObject *r5) {
     UnscalableResult result = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)r5);
-    return (call_FreeOverworldMapObject_result){result.mask_or_addr, result.pass_or_after, result.offset_or_mask};
+    return (call_FreeOverworldMapObject_result){result.mask_or_addr, result.flag_word, result.offset_or_mask};
 }
 
 enum { MAP_OBJECT_TRIO_SLOTS = 3 };

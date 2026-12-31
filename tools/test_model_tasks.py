@@ -1,6 +1,8 @@
 """tools/model_tasks.py: the refusals it adds to the idiomatic check, and the texts it compares."""
+import ast
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -447,6 +449,17 @@ def test_missing_maps_are_one_line(tmp_path, monkeypatch, capsys):
 
 
 def test_only_a_proven_place_counts_as_unreachable() -> None:
-    places = mt.unreachable()
+    places = mt.unreachable_places()
     assert "jump 0x8012efc" in places and "next 0x8012efc" not in places
     assert all(re.fullmatch(r"(?:(?:jump|next) )?0x[0-9a-f]+", x) for x in places)
+
+
+def test_no_tool_defines_a_name_twice() -> None:
+    """A second top-level function of the same name replaces the first without a word."""
+    twice = []
+    for path in sorted(Path(__file__).parent.rglob("*.py")):
+        if any(part.startswith(".") for part in path.parts):
+            continue
+        names = Counter(n.name for n in ast.parse(path.read_text()).body if isinstance(n, (ast.FunctionDef, ast.ClassDef)))
+        twice += [f"{path.name}: {name}" for name, count in names.items() if count > 1]
+    assert not twice, twice

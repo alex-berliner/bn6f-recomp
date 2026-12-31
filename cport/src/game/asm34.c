@@ -62,49 +62,44 @@ static inline void call_removeFolderChipsFromPack(void) {
     remove_folder_chips_from_pack();
 }
 
-typedef struct {
-    u32 r0, r5, r7;
-} call_buildChipSearchTable_811FE7C_result;
-/* register form: generated wrapper: buildChipSearchTable_811FE7C has no typed C interface yet */
-static inline call_buildChipSearchTable_811FE7C_result call_buildChipSearchTable_811FE7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(buildChipSearchTable_811FE7C);
-    return (call_buildChipSearchTable_811FE7C_result){R0, R5, R7};
-}
+u32 build_chip_search_table(u32 dest, u32 mode);
+FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
 
-/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
-static inline void call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_fieldLockDispatch_8120018);
-}
+enum { SEARCH_BUFFER_BYTES = 0x20, CHIP_LIST_WIDTH = 5, CHIP_LIST_HEIGHT = 4 };
+
+/* Start of the toolkit's S2001c04 block; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u8 ListWidth;
+    u8 ListHeight;
+} ChipListSizeState;
 
 /* battle_initChipSearchList (0812D3A8): clear the scratch buffer, rebuild the battle
  * chip search list, record its entry count in the search record, then set the
- * toolkit's lock-state bytes. */
-void init_battle_chip_search_list(void) {
+ * list's 5x4 size. fieldLockArg is passed through to the field lock dispatch.
+ * Returns the row that the dispatch ends on. */
+u32 init_battle_chip_search_list(T4BattleObject *record, u32 fieldLockArg) {
     /* Clear the scratch buffer and drop folder chips from the pack. */
-    call_ZeroFillByEightWords_battle_initChipSearchList(A_word_2023FA0, 0x20);
+    call_ZeroFillByEightWords_battle_initChipSearchList(A_word_2023FA0, SEARCH_BUFFER_BYTES);
     call_removeFolderChipsFromPack();
 
-    /* Build the search table. Its r7 result is the search record the count is stored in. */
-    call_buildChipSearchTable_811FE7C_result table = call_buildChipSearchTable_811FE7C(A_battleChipSearchList, 1);
-    u32 entryCount = table.r0 + 1;
-    ST16(table.r7 + 0x28, entryCount);
+    /* Build the search table and keep its entry count in the search record
+     * (the halfword the object struct calls NameID). */
+    u32 entryCount = build_chip_search_table(A_battleChipSearchList, 1) + 1;
+    record->NameID = entryCount;
 
-    call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(A_battleChipSearchList, entryCount, 5, 4);
+    FieldLockResult lock =
+        field_lock_dispatch(A_battleChipSearchList, entryCount, CHIP_LIST_WIDTH, CHIP_LIST_HEIGHT, fieldLockArg);
 
-    /* Toolkit lock-state block: byte +2 = 5, byte +3 = 4. */
-    S2001c04 *lockState = eToolkit.S2001c04_Ptr;
-    ST8((uintptr_t)lockState + 2, 5);
-    ST8((uintptr_t)lockState + 3, 4);
+    ChipListSizeState *listSize = (ChipListSizeState *)eToolkit.S2001c04_Ptr;
+    listSize->ListWidth = CHIP_LIST_WIDTH;
+    listSize->ListHeight = CHIP_LIST_HEIGHT;
+
+    return lock.row;
 }
 
 Next battle_initChipSearchList(void) {
-    init_battle_chip_search_list();
+    R7 = init_battle_chip_search_list(G(T4BattleObject, R7), R8);
     RETURN_TO_CALLER();
 }
 

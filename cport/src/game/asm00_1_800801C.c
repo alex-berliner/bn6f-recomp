@@ -49,47 +49,10 @@ Next battle_runMainStep_800801C(void) {
 }
 
 /* ── battle_runPerFrameStoryStep_8008064 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064;
-/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
-static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064
-call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
-    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064){R1, R2, R3, R4,
-                                                                                               R5, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r3;
-} call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064;
-/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
-static inline call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064
-call_battle_IsBattleEnding_800A97A_battle_runPerFrameStoryStep_8008064(void) {
-    GUEST_CALL(battle_IsBattleEnding_800A97A);
-    return (call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064){R0, R3};
-}
-
 u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_runPerFrameStoryStep_8008064(void) {
     return get_battle_effects_GetBattleEffects();
-}
-
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline void call_battle_dispatchKindEffect_801E792_battle_runPerFrameStoryStep_8008064(u32 r0, u32 r1, u32 r2,
-                                                                                              u32 r3, u32 r4, u32 r6,
-                                                                                              u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
 }
 
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
@@ -98,77 +61,96 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameS
     return check_cross_net_battle_ready(false).status;
 }
 
-typedef struct {
-    u32 r2, r5;
-} call_naviStatus_SetGfxAndStatus_801E724_result;
-/* register form: generated wrapper: naviStatus_SetGfxAndStatus_801E724 has no typed C interface yet */
-static inline call_naviStatus_SetGfxAndStatus_801E724_result call_naviStatus_SetGfxAndStatus_801E724(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(naviStatus_SetGfxAndStatus_801E724);
-    return (call_naviStatus_SetGfxAndStatus_801E724_result){R2, R5};
-}
-
 void set_struct2035280_field26(u16 value);
 /* generated wrapper: setStruct2035280Field26_801E0C8 calls its typed function set_struct2035280_field26 directly (C values, no guest registers) */
 static inline void call_setStruct2035280Field26_801E0C8(u32 value) {
     set_struct2035280_field26((u16)value);
 }
 
-/* Note on the last check: all 40 captured calls were out of domain, so nothing was compared.
- * That is not evidence of a match or of a mismatch. The report names no difference, and
- * rechecking against the assembly found none, so the logic is unchanged. This function still
- * needs a run on snapshots that are in domain (or a look at why the harness rejects these). */
+JoypadResult update_navi_ai_joypad(u32 alliance);
+BattleEndingCheck check_battle_ending(u32 carried_value);
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
+u8 set_navi_gfx_and_status(u8 gfx_idx, u8 status);
 
-/* Fields of the per-frame story step's state block (r5) */
-#define STEP_STATE      0x0 /* u32: state word of this step */
-#define STEP_STARTED    0x3 /* u8: nonzero once the battle effect has been dispatched */
-#define STEP_TIMER      0x8 /* u16 */
-#define STEP_ENDING_ARG 0xA /* u16: set only when the battle is already ending */
+enum {
+    STEP_TIMER_FRAMES = 30,
+    STEP_STARTED_MARK = 4,
+    STEP_STATE_NEXT = 8,
+    BATTLE_ENDING_STEP_ARG = 0x293,
+    KIND_EFFECT_NONE = 0,
+    KIND_EFFECT_PHASE = 0xC,
+    KIND_EFFECT_BATTLE_ENDING = 0x10,
+    PHASE_EFFECT_BATTLE_FLAG = 0x8,
+    NAVI_STATUS_NO_GFX = 0xFF,
+    NAVI_STATUS_CLEARED = 0,
+    STRUCT2035280_FIELD26_NONE = 0xFFFF
+};
 
-#define BATTLE_EFFECT_FLAG_8_battle_runPerFrameStoryStep_8008064 0x8
+/* Parts of the step's block that NaviStats does not describe, layout as this function uses it. */
+typedef struct {
+    u32 State; /* state word of this step */
+    u8 pad_04[4];
+    u16 Timer;
+    u16 EndingArg; /* set only when the battle is already ending */
+} StoryStepState;
+
+typedef struct {
+    KindEffectResult effect; /* the dispatch's result; holds the second navi's buttons if none ran */
+    u32 alliance;
+} StoryStepResult;
 
 /* Run one frame of this story step: update both navis' AI input, dispatch the
- * battle effect on the first frame, then advance once the cross-net battle is ready. */
-static void run_per_frame_story_step(Rec_winner_countdown_obj *state) {
-    call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(0);
-    call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064 joypad =
-        call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(1);
+ * battle effect on the first frame, then advance once the cross-net check returns 0.
+ * The block's Charge byte is nonzero once the effect has been dispatched.
+ * buttons_or_status receives the second navi's previous held buttons, and later the recorded
+ * status graphics value if the step advances. The effect dispatch may replace it in between,
+ * so it is stored as soon as it is known. */
+static StoryStepResult run_per_frame_story_step(NaviStats *stats, u32 *buttons_or_status) {
+    StoryStepState *step = (StoryStepState *)stats;
 
-    if (LD8((u32)(uintptr_t)state + STEP_STARTED) == 0) {
-        ST16((u32)(uintptr_t)state + STEP_TIMER, 30);
-        ST8((u32)(uintptr_t)state + STEP_STARTED, 4);
+    update_navi_ai_joypad(0);
+    JoypadResult joypad = update_navi_ai_joypad(1);
+    *buttons_or_status = joypad.previousHeld;
+    StoryStepResult result = {{0, joypad.buttonsOrState}, joypad.alliance};
 
-        call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064 ending =
-            call_battle_IsBattleEnding_800A97A_battle_runPerFrameStoryStep_8008064();
+    if (stats->Charge == 0) {
+        step->Timer = STEP_TIMER_FRAMES;
+        stats->Charge = STEP_STARTED_MARK;
 
-        u32 effectKind = 0;
+        BattleEndingCheck ending = check_battle_ending(joypad.buttonsOrState);
+
+        u32 effectKind = KIND_EFFECT_NONE;
         u32 effectArg = 0;
-        if (ending.r0 != 0) {
-            ST16((u32)(uintptr_t)state + STEP_ENDING_ARG, 0x293);
-            effectKind = 0x10;
-        } else if (call_GetBattleEffects_battle_runPerFrameStoryStep_8008064() &
-                   BATTLE_EFFECT_FLAG_8_battle_runPerFrameStoryStep_8008064) {
+        if (ending.is_ending != 0) {
+            step->EndingArg = BATTLE_ENDING_STEP_ARG;
+            effectKind = KIND_EFFECT_BATTLE_ENDING;
+        } else if (call_GetBattleEffects_battle_runPerFrameStoryStep_8008064() & PHASE_EFFECT_BATTLE_FLAG) {
             BattleState *battleState = eToolkit.BattleStatePtr;
-            effectKind = 0xC;
+            effectKind = KIND_EFFECT_PHASE;
             effectArg = battleState->BattlePhase;
         }
 
-        /* r2-r7 are passed on as the calls above left them */
-        call_battle_dispatchKindEffect_801E792_battle_runPerFrameStoryStep_8008064(
-            effectKind, effectArg, joypad.r2, ending.r3, joypad.r4, joypad.r6, joypad.r7);
+        /* the incoming overflow only shapes the flags of the dispatch, which are discarded here */
+        result.effect = dispatch_kind_effect(effectKind, effectArg, joypad.previousHeld, ending.state_address, false);
     }
 
     if (call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064() == 0) {
-        call_naviStatus_SetGfxAndStatus_801E724(0xFF, 0);
-        call_setStruct2035280Field26_801E0C8(0xFFFF);
-        ST32((u32)(uintptr_t)state + STEP_STATE, 8);
+        *buttons_or_status = set_navi_gfx_and_status(NAVI_STATUS_NO_GFX, NAVI_STATUS_CLEARED);
+        call_setStruct2035280Field26_801E0C8(STRUCT2035280_FIELD26_NONE);
+        step->State = STEP_STATE_NEXT;
     }
+
+    return result;
 }
 
 /* battle_runPerFrameStoryStep_8008064(r5 = step state) */
 Next battle_runPerFrameStoryStep_8008064(void) {
-    run_per_frame_story_step(G(Rec_winner_countdown_obj, R5));
+    u32 stepAddress = R5, savedValue = R6;
+    StoryStepResult result = run_per_frame_story_step(G(NaviStats, R5), &R2);
+    R3 = result.effect.effect_arg3;
+    R5 = stepAddress;
+    R6 = savedValue;
+    R7 = result.alliance;
     RETURN_TO_CALLER();
 }
 
@@ -5489,14 +5471,18 @@ typedef struct {
     BattleState *r5;
     u32 r8, r9, r10, r11, r12;
 } call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0;
-void spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in);
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in);
 /* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 runs its typed function spawn_enemy_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0
-call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(u32 r4, BattleState *r5, u32 r7) {
+call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(u32 r4, BattleState *r5, u32 r7,
+                                                                             u32 *seed_or_ai_offset,
+                                                                             u32 *sign_or_version_offset) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     R7 = r7;
-    spawn_enemy_objects(G(BattleState, R5), R4, R7);
+    HeldChipRollResult roll_result = spawn_enemy_objects(G(BattleState, R5), R4, R7);
+    *sign_or_version_offset = roll_result.sign_or_version_offset;
+    *seed_or_ai_offset = roll_result.seed_or_ai_offset;
     return (call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0){
         R2, R3, G(BattleState, R5), R8, R9, R10, R11, R12};
 }
@@ -5603,7 +5589,8 @@ call_TestEventFlagFromImmediate_battle_runBattleIntroSpawnStep_80091F0(u32 r0, u
 /* Runs one step of the battle intro. Frame 1 spawns the battle objects and starts the intro
  * music. Later frames wait for the intro state, then pick the next battle index.
  * Callee results (r2 r3 r5 r8..r12) are left in the registers by the wrappers. */
-static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, BattleState *battle) {
+static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, BattleState *battle,
+                                    u32 *seed_or_ai_offset, u32 *sign_or_version_offset) {
     if (battle->SubPhaseInitFlag != 0) {
         /* Later frames: wait for the intro state, then move on. */
         if (battle->StatePhase == 0) {
@@ -5648,8 +5635,8 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
             spawn_type_arg, spawn_r2, spawn_r3, spawn_r4);
 
     call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0 enemies =
-        call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(spawned.r4, spawned.r5,
-                                                                                     spawned.r7);
+        call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(
+            spawned.r4, spawned.r5, spawned.r7, seed_or_ai_offset, sign_or_version_offset);
     battle = enemies.r5;
 
     call_PauseBattle_battle_runBattleIntroSpawnStep_80091F0();
@@ -5671,16 +5658,18 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
 }
 
 /* Passes the preserved registers through unchanged; the adapter restores them. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py)
+ * seed_or_ai_offset is set from the last spawn_enemy_objects call; it stays as it is when there is none.
+ * sign_or_version_offset is set from the last spawn_enemy_objects call; it stays as it is when there is none. */
 IntroPreservedRegs battle_intro_spawn_step(u32 spawn_r2, u32 spawn_r3, IntroPreservedRegs keep, BattleState *battle,
-                                           u32 entry_r7) {
+                                           u32 entry_r7, u32 *seed_or_ai_offset, u32 *sign_or_version_offset) {
     u32 kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R2 = spawn_r2;
     R3 = spawn_r3;
     R5 = (u32)(uintptr_t)battle;
     R7 = entry_r7;
-    battle_intro_spawn_body(spawn_r2, spawn_r3, keep.r4, battle);
+    battle_intro_spawn_body(spawn_r2, spawn_r3, keep.r4, battle, seed_or_ai_offset, sign_or_version_offset);
     IntroPreservedRegs closed_result = keep;
     R7 = kept_r7;
     return closed_result;
@@ -5689,7 +5678,7 @@ IntroPreservedRegs battle_intro_spawn_step(u32 spawn_r2, u32 spawn_r3, IntroPres
 /* Entry point: r2 r3 r4 r5 are the arguments. r4, r6 and r7 are restored to their entry values. */
 Next battle_runBattleIntroSpawnStep_80091F0(void) {
     IntroPreservedRegs keep = {R4, R6, R7};
-    keep = battle_intro_spawn_step(R2, R3, keep, G(BattleState, R5), R7);
+    keep = battle_intro_spawn_step(R2, R3, keep, G(BattleState, R5), R7, &R2, &R3);
     R4 = keep.r4;
     R6 = keep.r6;
     R7 = keep.r7;
@@ -6261,10 +6250,13 @@ static inline void call_battle_resetLinkSyncFlags_800B460(void) {
     battle_resetLinkSyncFlags();
 }
 
-void copy_link_packets_and_sync_effects(void);
+EffectSlotSync restore_records_and_sync_slot(u32 class_count, u32 *source_address, u32 *dest_address, bool overflow_in);
 /* generated wrapper: battle_restoreLinkResultRecords_800B444 calls its typed function copy_link_packets_and_sync_effects directly (C values, no guest registers) */
-static inline void call_sub_800B444(void) {
-    copy_link_packets_and_sync_effects();
+static inline void call_sub_800B444(u32 *restore_records_and_sync_slot_value) {
+    u32 source_address = 0;
+    u32 dest_address = 0;
+    *restore_records_and_sync_slot_value =
+        restore_records_and_sync_slot(0, &source_address, &dest_address, false).picker.r2;
 }
 
 /* Battle link-sync wait step. The first pass prepares the sync and resets the
@@ -6276,7 +6268,8 @@ static inline void call_sub_800B444(void) {
 #define BATTLE_PHASE_LINK_DONE   4
 #define BATTLE_STATE_RUN_FRAME   0xC
 
-static void battle_waitLinkSyncStep(BattleState *battle) {
+/* restore_records_and_sync_slot_value is set from the last copy_link_packets_and_sync_effects call; it stays as it is when there is none. */
+static void battle_waitLinkSyncStep(BattleState *battle, u32 *restore_records_and_sync_slot_value) {
     if (battle->SubPhaseInitFlag == 0) {
         /* First entry: prepare the link and reset the countdown. */
         call_sub_800B428();
@@ -6288,7 +6281,7 @@ static void battle_waitLinkSyncStep(BattleState *battle) {
     if (call_battle_doBothTrackedIdsMatch_800B46C(LINK_SYNC_TOKEN).is_match != 0) {
         /* Both sides agree: clear the link flags and advance the phase. */
         call_battle_resetLinkSyncFlags_800B460();
-        call_sub_800B444();
+        call_sub_800B444(restore_records_and_sync_slot_value);
         battle->StatePhaseAndInitFlag = BATTLE_PHASE_LINK_DONE;
         return;
     }
@@ -6306,7 +6299,7 @@ static void battle_waitLinkSyncStep(BattleState *battle) {
 
 /* battle_waitLinkSync_8009478(battle state) */
 Next battle_waitLinkSync_8009478(void) {
-    battle_waitLinkSyncStep(G(BattleState, R5));
+    battle_waitLinkSyncStep(G(BattleState, R5), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -8017,7 +8010,7 @@ static inline u32 call_battle_getStateUnk5c_800139A(void) {
 }
 
 void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
-void spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index);
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index);
 play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 void pause_intro_resume(void);
 void run_selected_routines(u32 mask);
@@ -8051,8 +8044,10 @@ typedef struct {
     u8 EventCount;
 } PauseIntroSettings;
 
-/* First pass: spawn the intro objects, then start the intro music. */
-static void pause_intro_init(u32 spawn_y, u32 spawn_z, u32 spawn_params, u32 spawn_index, BattleState *state) {
+/* First pass: spawn the intro objects, then start the intro music.
+ * Returns the result of the held chip roll that ends the enemy spawn. */
+static HeldChipRollResult pause_intro_init(u32 spawn_y, u32 spawn_z, u32 spawn_params, u32 spawn_index,
+                                           BattleState *state) {
     u32 effects = call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0();
     u32 event_count;
 
@@ -8065,7 +8060,7 @@ static void pause_intro_init(u32 spawn_y, u32 spawn_z, u32 spawn_params, u32 spa
     state->State4EventCount = event_count;
 
     spawn_type4_with_active_flag(event_count, spawn_y, spawn_z, spawn_params);
-    spawn_enemy_objects(state, spawn_params, spawn_index);
+    HeldChipRollResult chip_roll = spawn_enemy_objects(state, spawn_params, spawn_index);
 
     call_PauseBattle();
     call_battle_applyNaviStatTableEntry_8014178();
@@ -8079,10 +8074,11 @@ static void pause_intro_init(u32 spawn_y, u32 spawn_z, u32 spawn_params, u32 spa
     }
 
     if (song != SONG_NONE) {
-        play_music_PlayMusic(song, spawn_y, 0, 0, 0);
+        play_music_PlayMusic(song, chip_roll.seed_or_ai_offset, 0, 0, 0);
     }
 
     state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+    return chip_roll;
 }
 
 /* Later passes: once the pause has resumed, set the next battle index.
@@ -8117,11 +8113,13 @@ static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(BattleS
 }
 
 static void advance_index_from_pause_intro(u32 spawn_y, u32 spawn_z, u32 spawn_params, u32 spawn_index,
-                                           BattleState *state, u32 *request_word, u32 *flag_address) {
+                                           BattleState *state, u32 *seed_or_request, u32 *offset_or_flag_address) {
     if (state->SubPhaseInitFlag == 0) {
-        pause_intro_init(spawn_y, spawn_z, spawn_params, spawn_index, state);
+        HeldChipRollResult chip_roll = pause_intro_init(spawn_y, spawn_z, spawn_params, spawn_index, state);
+        *seed_or_request = chip_roll.seed_or_ai_offset;
+        *offset_or_flag_address = chip_roll.sign_or_version_offset;
     } else {
-        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state, request_word, flag_address);
+        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state, seed_or_request, offset_or_flag_address);
     }
 }
 
@@ -8831,7 +8829,7 @@ static inline u32 call_battle_getStateUnk5c_800139A_battle_initBattlePhase(void)
 }
 
 void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
-void spawn_enemy_objects(BattleState *battle_state, u32 spawn_params, u32 enemy_setup_word);
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_params, u32 enemy_setup_word);
 play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 void run_transition_frame(void);
 void run_selected_routines(u32 mask);
@@ -8856,7 +8854,8 @@ enum {
 };
 
 /* First frame: set up the battlefield, spawn the objects, pause and start the music.
- * y_or_request and z_or_flags start as the spawner's y and z and are handed back to the caller. */
+ * y_or_request and z_or_flags start as the spawner's y and z; the held chip roll replaces both, and they are
+ * handed back to the caller. */
 static void set_up_battle(BattleState *state, u32 *y_or_request, u32 *z_or_flags, u32 spawn_params,
                           u32 enemy_setup_word) {
     u32 event_count;
@@ -8869,7 +8868,9 @@ static void set_up_battle(BattleState *state, u32 *y_or_request, u32 *z_or_flags
     state->State4EventCount = event_count;
 
     spawn_type4_with_active_flag(event_count, *y_or_request, *z_or_flags, spawn_params);
-    spawn_enemy_objects(state, spawn_params, enemy_setup_word);
+    HeldChipRollResult chip_roll = spawn_enemy_objects(state, spawn_params, enemy_setup_word);
+    *y_or_request = chip_roll.seed_or_ai_offset;
+    *z_or_flags = chip_roll.sign_or_version_offset;
 
     call_PauseBattle_battle_initBattlePhase();
     call_battle_applyNaviStatTableEntry_8014178_battle_initBattlePhase();
@@ -12806,7 +12807,7 @@ BattleEndingCheck check_battle_ending(u32 carried_value) {
     if ((effects & BATTLE_EFFECT_BATTLE_ENDING) == 0) {
         out.is_ending = 0;
         out.flag_or_phase = BATTLE_EFFECT_BATTLE_ENDING;
-        out.state_or_passthrough = carried_value;
+        out.state_address = carried_value;
         return out;
     }
 
@@ -12814,7 +12815,7 @@ BattleEndingCheck check_battle_ending(u32 carried_value) {
     BattleState *state = eToolkit.BattleStatePtr;
     u32 phase = state->BattlePhase;
     out.flag_or_phase = phase;
-    out.state_or_passthrough = (uintptr_t)state;
+    out.state_address = (uintptr_t)state;
     if (phase < BATTLE_PHASE_ENDING) {
         out.is_ending = 0;
     } else {
@@ -12826,7 +12827,7 @@ BattleEndingCheck check_battle_ending(u32 carried_value) {
 Next battle_IsBattleEnding_800A97A(void) {
     BattleEndingCheck ending = check_battle_ending(R3);
     R0 = ending.is_ending;
-    R3 = ending.state_or_passthrough;
+    R3 = ending.state_address;
     RETURN_TO_CALLER();
 }
 
@@ -14985,42 +14986,39 @@ Next sub_800B428(void) {
 }
 
 /* ── battle_restoreLinkResultRecords_800B444 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+EffectSlotSync sync_effect_slot(u32 leftover_a, u32 leftover_b, u32 *source_address, u32 *dest_address, bool carry_in,
+                                bool overflow_in);
 
 /* Size of one link result record in bytes; CopyWords takes a byte count. */
 enum { LINK_RECORD_BYTES = 12 };
 
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords_battle_restoreLinkResultRecords_800B444(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
+/* Restores both battle result records from the received link payloads, then
+ * syncs the effect slot between the two buffers. class_count and the
+ * two addresses come back unchanged when the sync has nothing to do. */
+EffectSlotSync restore_records_and_sync_slot(u32 class_count, u32 *source_address, u32 *dest_address,
+                                             bool overflow_in) {
+    copy_words_CopyWords(A_byte_203F4A4, A_unk_2035260, LINK_RECORD_BYTES);
+    CopyWordsFlags enemy_copy = copy_words_CopyWords(A_eBattleLinkPacketEnemy, A_unk_203526C, LINK_RECORD_BYTES);
+    return sync_effect_slot(LINK_RECORD_BYTES, class_count, source_address, dest_address, enemy_copy.carry,
+                            overflow_in);
 }
 
-typedef struct {
-    u32 result1, result2, result3, result4, result5, result6, result7;
-    bool carry, overflow;
-} call_battle_syncEffectSlotBetweenBuffers_802C9EA_result;
-/* register form: generated wrapper: battle_syncEffectSlotBetweenBuffers_802C9EA has no typed C interface yet */
-static inline call_battle_syncEffectSlotBetweenBuffers_802C9EA_result call_battle_syncEffectSlotBetweenBuffers_802C9EA(
-    void) {
-    GUEST_CALL(battle_syncEffectSlotBetweenBuffers_802C9EA);
-    return (call_battle_syncEffectSlotBetweenBuffers_802C9EA_result){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Copies the two link-packet staging buffers into their send slots, then syncs
- * the effect slots between buffers. The sync call supplies r1-r7 and c/v. */
+/* Restores the link result records and syncs the effect slot, for callers that
+ * use none of the sync's results. */
 void copy_link_packets_and_sync_effects(void) {
-    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_byte_203F4A4, A_unk_2035260, LINK_RECORD_BYTES);
-    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_eBattleLinkPacketEnemy, A_unk_203526C, LINK_RECORD_BYTES);
-    call_battle_syncEffectSlotBetweenBuffers_802C9EA();
+    u32 source_address = 0;
+    u32 dest_address = 0;
+    restore_records_and_sync_slot(0, &source_address, &dest_address, false);
 }
 
 /* battle_restoreLinkResultRecords_800B444(lr = return address) -> the sync call's registers and flags */
 Next battle_restoreLinkResultRecords_800B444(void) {
-    copy_link_packets_and_sync_effects();
+    EffectSlotSync res = restore_records_and_sync_slot(R3, &R6, &R7, OVERFLOW_FLAG());
+    R2 = res.picker.r2;
+    R3 = res.picker.r3;
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 

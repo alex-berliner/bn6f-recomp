@@ -2157,80 +2157,87 @@ Next chatbox_8040A9A(void) {
 }
 
 /* ── chatbox_loadMugshotPortrait_8040B3A ── */
-/* The chatbox object (r5 on entry) keeps the sprite it displays in a
- * sub-structure this far into the object. */
-#define CHATBOX_SPRITE_OFFSET 0x1F8
+/* Fixed values of the chatbox's mugshot sprite. */
+enum {
+    CHATBOX_SPRITE_OFFSET = 0x1F8, /* where the sprite sits inside the chatbox object */
+    MUGSHOT_SPRITE_EXTRA = 3,
+    MUGSHOT_SPRITE_FLAGS2 = 6,
+    MUGSHOT_TILE_ATTRIBUTES = 0x3C0, /* fixed tile/attribute base */
+    CHOICE_COUNT_COPIED_TO_STATE = 3 /* this choice count is copied into the sprite */
+};
+
+/* The chatbox's mugshot sprite, layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 pad_01[2];
+    u8 SpriteFlags2;
+    u8 unk_04;
+    u8 pad_05[3];
+    u16 TileAttributes;
+    u16 SpriteExtraBytes;
+    u16 X;
+    u8 Y;
+    u8 pad_0F[5];
+    union {
+        u16 unk_14;
+        struct {
+            u8 pad_14[1];
+            u8 OamPalettePriority;
+        };
+    };
+} MugshotSprite;
+
+/* The chatbox object seen as the holder of its mugshot sprite. */
+typedef struct {
+    u8 pad_000[CHATBOX_SPRITE_OFFSET];
+    MugshotSprite Sprite;
+} ChatboxMugshot;
 
 void load_mugshot_sprite(u32 mugshot_index, ObjectSprite *sprite_addr, ObjectSprite *sprite);
+void call_sprite_loadAnimationData_by_address(ObjectHeader *object);
 /* generated wrapper: spriteLoadMugshot_800275A calls its typed function load_mugshot_sprite directly (C values, no guest registers) */
-static inline void call_loadMugshotGraphics(u32 mugshotId, ObjectSprite *spriteObj) {
+static inline void call_loadMugshotGraphics(u32 mugshotId, u32 attr01, ObjectSprite *spriteObj) {
     load_mugshot_sprite(mugshotId, spriteObj, spriteObj);
 }
-
-/* register form: calls sprite_loadAnimationData_spritePtrProvidedDirectly outside this file, which has no typed C interface yet */
-static u32 loadSpriteAnimationData(u32 spriteObj) {
-    R1 = 6;    /* r1 still holds the value the original stored at sprite+3 */
-    R2 = 0x90; /* r2 still holds the chatbox field offset 0x90 */
-    R5 = spriteObj;
-    GUEST_CALL(sprite_loadAnimationData_spritePtrProvidedDirectly);
-    return R2; /* callers of the original observe r2 as the loader left it */
-}
-
-/* Values callers of the original observe in r1/r2 on return
- * (r3 is whatever the animation loader left in it, reproduced by the
- * guest call itself; r4/r5 pass through unchanged). */
-typedef struct {
-    u32 r1; /* ends up holding chatbox field 0x88, the value stored at sprite+0xE */
-    u32 r2; /* whatever sprite_loadAnimationData left in r2 */
-} MugshotShowResult;
 
 /* Set up the chatbox's sprite to show a character mugshot: load the portrait
  * graphics, reset the sprite's state fields and point it at the mugshot's
  * animation data. */
-static MugshotShowResult showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
-    u32 sprite = (uintptr_t)chatbox + CHATBOX_SPRITE_OFFSET;
+static void showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
+    MugshotSprite *sprite = &((ChatboxMugshot *)chatbox)->Sprite;
 
-    call_loadMugshotGraphics(mugshotId, G(ObjectSprite, sprite));
+    call_loadMugshotGraphics(mugshotId, attr01, (ObjectSprite *)sprite);
 
-    ST8(sprite + 0x4, attr01);
-    ST16(sprite + 0xA, 3);
-    ST8(sprite + 0x0, 0); /* sprite state: idle */
-    ST8(sprite + 0x3, 6);
-    ST16(sprite + 0x14, 0);
+    sprite->unk_04 = attr01;
+    sprite->SpriteExtraBytes = MUGSHOT_SPRITE_EXTRA;
+    sprite->State = 0; /* sprite state: idle */
+    sprite->SpriteFlags2 = MUGSHOT_SPRITE_FLAGS2;
+    sprite->unk_14 = 0;
 
-    /* If the chatbox was already in state 3, carry that state over. */
-    u8 chatboxState = chatbox->ChoiceNumOptions;
-    if (chatboxState == 3) {
-        ST8(sprite + 0x0, chatboxState);
+    /* If the chatbox already has this choice count, carry it over. */
+    u8 choiceCount = chatbox->ChoiceNumOptions;
+    if (choiceCount == CHOICE_COUNT_COPIED_TO_STATE) {
+        sprite->State = choiceCount;
     }
 
-    /* Point the sprite at the mugshot's graphics: chatbox field 0x90 holds a
-     * resource number that is shifted into a byte offset. */
-    u32 spriteId = chatbox->MugshotPaletteBank << 4;
-    ST8(sprite + 0x15, spriteId);
-    u32 r2AfterLoad = loadSpriteAnimationData(sprite);
+    /* The mugshot's palette bank goes in the upper bits of the palette byte. */
+    sprite->OamPalettePriority = chatbox->MugshotPaletteBank << 4;
+    call_sprite_loadAnimationData_by_address((ObjectHeader *)sprite);
 
-    ST16(sprite + 0x8, 0x3C0); /* fixed tile/attribute base */
-    ST16(sprite + 0xC, chatbox->MugshotX);
-    u32 field88 = chatbox->MugshotY;
-    ST8(sprite + 0xE, field88);
-
-    MugshotShowResult out;
-    out.r1 = field88;
-    out.r2 = r2AfterLoad;
-    return out;
+    sprite->TileAttributes = MUGSHOT_TILE_ATTRIBUTES;
+    sprite->X = chatbox->MugshotX;
+    sprite->Y = chatbox->MugshotY;
 }
 
 /* chatbox_loadMugshotPortrait_8040B3A(r0 = mugshotId, r1 = attr01, r4 = unused, r5 = chatbox)
- * -> r1 r2 r3 r7 (r4/r5 preserved) */
+ * -> r2 r3 (as the animation loader leaves them) r7 (r4/r5 preserved) */
 Next chatbox_loadMugshotPortrait_8040B3A(void) {
-    u32 chatbox = R5;
-    /* r4 is never touched by the original, so it passes through unchanged. */
-    MugshotShowResult out = showMugshotInChatbox(R0, R1, G(Chatbox, chatbox));
-    R1 = out.r1;
-    R2 = out.r2;
-    R5 = chatbox; /* the original restores r5; r7 ends up pointing at the chatbox */
-    R7 = chatbox;
+    u32 return_address = LR;
+    u32 chatbox_address = R5;
+    showMugshotInChatbox(R0, R1, G(Chatbox, chatbox_address));
+    R5 = chatbox_address; /* the original restores r5; r7 ends up pointing at the chatbox */
+    R7 = chatbox_address;
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 

@@ -690,7 +690,7 @@ typedef struct {
 
 /* battle_checkPanelGroupAlliance */
 typedef struct {
-    u32 matched, r1, r2, lookup_position;     /* output registers */
+    u32 matched, last_compared, lookup_value, lookup_position;     /* output registers */
     u32 cmp_lhs, cmp_rhs;   /* SUBS operands that set C and V on exit */
     u32 nz_result;          /* value whose N and Z are set on exit */
 } PanelGroupCheck;
@@ -2364,7 +2364,7 @@ typedef struct {
 /* sub_811DC00 */
 typedef struct {
     u32 position;   /* r1 */
-    u32 scratch;    /* r2 */
+    u32 table_or_offset;    /* r2: the offset that was added, else the address of the offset table */
 } NudgeResult;
 
 /* sub_812D310 */
@@ -2673,7 +2673,7 @@ typedef struct {
 typedef struct {
     u32 value;          /* first output: sprite flags (unscaled) or bit index (scaled) */
     u32 mask_or_addr;   /* second output: scale mask (unscaled) or flag word address (scaled) */
-    u32 pass_or_after;  /* third output: pass-through value (unscaled) or flag word after the clear */
+    u32 flag_word;      /* third output: flag word after the clear (scaled), else the one passed in */
     u32 offset_or_mask; /* fourth output: sprite offset (unscaled) or flag bit mask (scaled) */
     u32 flags_a, flags_b;  /* ADDS operands that give the N/Z/C/V the original leaves */
 } UnscalableResult;
@@ -4561,7 +4561,7 @@ typedef struct {
 } HitboxScanResult;
 
 /* battleObject_scanPanelsAhead_80C832E */
-typedef struct { u32 carried_value; BattleObject *object; } panel_sweep_result;
+typedef struct { u32 z_or_pool_end; BattleObject *object; } panel_sweep_result;
 
 /* battleObject_segmentHitTestOffset_8030E14 */
 typedef struct {
@@ -4827,7 +4827,7 @@ typedef struct {
     u32 keptArgA;     /* passed through: restored on every path */
     u32 keptArgB;     /* passed through: restored on every path */
     Struct2035280 *object;       /* the battle object as the callees left it */
-    u32 leftoverR1;   /* r1 on exit: the minimum state if it was compared, else the callee's value */
+    u32 compared_state; /* r1 on exit: the minimum state if it was compared, else the callee's value */
 } TryUseResult;
 
 /* battleObject_turnAroundPhaseTick_80BEC84 */
@@ -5108,7 +5108,6 @@ struct scan_result {
 
 /* battle_checkPlayerActorStoryFlag_808CC10 */
 typedef struct {
-    u32 r4, r5, r6;   /* passed through untouched */
     bool flag_set;    /* true only on the turn where we set EVENT_9D8 */
 } story_flag_check;
 
@@ -6043,7 +6042,7 @@ typedef struct {
     BattleObject *object;        /* spawned object, or 0 if there was no free slot */
     u32 init_result;   /* left by the initializer, or arg0 if nothing was spawned */
     u32 arg1;
-    u32 arg2;
+    u32 spawn_arg2;
     u32 parent;        /* the parent object, handed back unchanged */
 } SpawnObject58Result;
 
@@ -10305,7 +10304,7 @@ typedef struct { u32 result_bits; u32 picked_y; } SnakeArmPanelPick;
 typedef struct {
     FreeMapObjectsResult loop;
     u32 mask_or_addr;
-    u32 pass_or_after;
+    u32 flag_word;
     u32 offset_or_mask;
 } FreeMapObjectsLeftovers;
 
@@ -11665,7 +11664,7 @@ typedef struct {
 typedef struct {
     u32 is_ending;               /* 1 when the battle is ending, else 0 */
     u32 flag_or_phase;           /* flag mask when not ending, battle phase when checked */
-    u32 state_or_passthrough;    /* battle state address when checked, else the caller's value */
+    u32 state_address;           /* battle state address when checked, else the caller's value */
 } BattleEndingCheck;
 
 /* battle_advanceInputSequenceMatch_8012792 */
@@ -14410,7 +14409,7 @@ typedef struct {
 /* battle_tryUpdateObjectSprite */
 typedef struct {
     u32 updated;
-    u32 leftover;              /* whatever the last check or the sprite update left behind */
+    u32 flags_or_palette_row;  /* what the last check looked at, or the palette row after the update */
     BattleObject *related_obj;
     u32 palette_record;        /* address of the sprite's palette record, if the update set it */
     u32 last_value;            /* last working value of the sprite update, else the related object's address */
@@ -17687,5 +17686,77 @@ typedef struct {
     u32 remainder;
     u32 quotient_magnitude;
 } RowPick;
+
+/* rfu_buildConnectedIdBitmap */
+typedef struct {
+    u8 bitmap;         /* one bit per connected slot */
+    u32 last_id;       /* last value read from the connected-ID list */
+    u32 slots_scanned; /* number of slots walked */
+} ConnectedSlotScan;
+
+/* activateCrossHappensHere_8014944 */
+typedef struct {
+    u32 flag_copy;       /* last flag check result, or the entry value */
+    u32 ai_data_address; /* AI data of the last object handled, or the entry value */
+} AIFlagCheckValues;
+
+/* ai_attackHoldTimeoutUpdate */
+typedef struct {
+    u32 handler_or_ai_data; /* passed through while holding; else what leaving the attack state yields */
+    u32 ai_data;            /* passed through while holding or if the attack's flags stay; else the AI data or 0 */
+} AttackHoldTimeoutResult;
+
+/* ai_attackTimeoutExit */
+typedef struct {
+    u32 timer;             /* the new countdown value, or 0 after leaving the attack state */
+    u32 aiOrCollisionData; /* data address reported by leaving the attack state */
+    u32 aiData;            /* AI data address reported by leaving the attack state */
+} AttackTimeoutTick;
+
+/* ai_updateChargeAttack */
+typedef struct {
+    u32 panel_x;
+    u32 element_or_flip;
+    u32 spawn_params;
+    u32 damage;
+} ChargeSpawnValues;
+
+/* battle_rollRandomItemDrops_80AA88C */
+typedef struct {
+    u32 slots_checked;
+    u32 seed_or_ai_offset;      /* left by the RNG step, or by the last table lookup */
+    u32 sign_or_version_offset; /* likewise */
+} HeldChipRollResult;
+
+/* riskyHoneyAttack_exit_80EDDFC */
+typedef struct {
+    u32 data;    /* replaced by the honey spawn or by leaving the attack state */
+    u32 ai_data; /* replaced likewise */
+} HoneyExitValues;
+
+/* sprite_advanceAnimFrame */
+typedef struct {
+    u32 status;      /* always 0 */
+    u32 stripResult; /* what the tileset strip copy returned */
+} AdvanceAnimFrameResult;
+
+/* sprite_dispatchObjectUpdate_811BDCC */
+typedef struct {
+    u32 object_address;
+    u32 data_address;        /* status table, or the palette record after a sprite update */
+    u32 offset_or_sub_frame; /* state handler's result, or the last sub-frame index after a sprite update */
+} ObjectUpdateResult;
+
+/* sprite_initGuiVariantFromTables_811D6F4 */
+typedef struct {
+    bool early_exit;     /* the kind has no sprite */
+    u32 last_value;      /* color shader, or the disabled marker */
+    u32 y_or_flags;      /* adjusted Y position, or the initial flags */
+    u32 table_or_offset; /* Y adjustment or its table, or the sprite id table */
+    u32 sprite_block;    /* sprite block the shader was written to */
+    u32 nz_value;        /* value the N and Z flags reflect */
+    bool carry;
+    bool overflow;
+} GuiSpriteRegisters;
 
 #endif

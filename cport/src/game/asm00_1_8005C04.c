@@ -1787,14 +1787,15 @@ enum {
 };
 
 void screen_fade_update(Rec_screen_fade_update_fade *fade);
-u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4);
+u32 advance_gray_fade(Rec_step_gray_fade_fade *fade);
 FadeTickResult fade_tick(Rec_fade_tick_state *state);
 void update_fade_down(ScreenFade *fade);
 
 /* Advance every active screen fade/transition by running the handler for its
  * current state. The result describes what the last handler run leaves as the
- * palette-fill leftover: either its own, or the palette tick's replacement. */
-static FadeTickResult update_screen_fades(void) {
+ * palette-fill leftover: either its own, or the palette tick's replacement.
+ * slot_kept_mask_value is set by the last of these calls: step_gray_fade, fade_tick; it stays as it is when there is none. */
+static FadeTickResult update_screen_fades(u32 *slot_kept_mask_value) {
     FadeTickResult result = {0, KEEP_WHOLE_SLOT, 0};
 
     for (u32 i = 0; i < SCREEN_FADE_SLOTS; i++) {
@@ -1844,10 +1845,12 @@ static FadeTickResult update_screen_fades(void) {
         case STATE_GRAY_STEP_14:
         case STATE_GRAY_STEP_15:
         case STATE_GRAY_STEP_16:
-            step_gray_fade((Rec_step_gray_fade_fade *)slot, i);
+            *slot_kept_mask_value = advance_gray_fade((Rec_step_gray_fade_fade *)slot);
             break;
         case STATE_PALETTE_TICK:
-            result = fade_tick((Rec_fade_tick_state *)slot);
+            FadeTickResult tick_result = fade_tick((Rec_fade_tick_state *)slot);
+            *slot_kept_mask_value = ((*slot_kept_mask_value) & tick_result.slot_kept_mask) | tick_result.slot_value;
+            result = tick_result;
             break;
         case STATE_GRAY_COUNTDOWN:
             update_fade_down(&eScreenFade + i);
@@ -1862,7 +1865,7 @@ static FadeTickResult update_screen_fades(void) {
 /* subsystem_triggerTransition_800630A() */
 Next subsystem_triggerTransition_800630A(void) {
     u32 r4 = R4, r6 = R6, r7 = R7;
-    FadeTickResult result = update_screen_fades();
+    FadeTickResult result = update_screen_fades(&R3);
     R3 = (R3 & result.slot_kept_mask) | result.slot_value;
     R4 = r4;
     R6 = r6;
@@ -2024,7 +2027,8 @@ Next screenFade_advanceAndRepaint_8006366(void) {
 /* ── screenFade_tickGreyCountdown_80063C0 ── */
 u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr);
 void load_sprite_palettes(ScreenFade *sprite, u32 paletteArg);
-void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr, u32 callerValue);
+void screenFade_startOrLoadPalettes_with_advance_gray_fade_value(u32 paletteIndex, ScreenFade *fadeAddr,
+                                                                 u32 callerValue, u32 *advance_gray_fade_value);
 
 /* start of the fade state block, layout as this function uses it */
 typedef struct {
@@ -2055,8 +2059,9 @@ enum {
 
 /* Advance a downward fade by one update. While the level is above the end level,
  * fill the two software palette slots with a gray of that brightness and reload
- * the sprite palettes; otherwise hand off to the screen fade routine. */
-void update_fade_down(ScreenFade *fade) {
+ * the sprite palettes; otherwise hand off to the screen fade routine.
+ * advance_gray_fade_value is set by the last of these calls: screenFade_startOrLoadPalettes, set_palette_slot; it stays as it is when there is none. */
+void update_fade_down_with_advance_gray_fade_value(ScreenFade *fade, u32 *advance_gray_fade_value) {
     GreyCountdownHeader *header = (GreyCountdownHeader *)fade->pad_00;
     GreyCountdownState *state = (GreyCountdownState *)fade->pad_04;
     s32 level = state->Level;
@@ -2075,7 +2080,7 @@ void update_fade_down(ScreenFade *fade) {
     state->Level = level;
 
     if (level <= state->EndLevel) {
-        screenFade_startOrLoadPalettes(level, fade, 1);
+        screenFade_startOrLoadPalettes_with_advance_gray_fade_value(level, fade, 1, advance_gray_fade_value);
         return;
     }
 
@@ -2087,15 +2092,21 @@ void update_fade_down(ScreenFade *fade) {
 
     set_palette_slot(&slots[state->PaletteSlot + FILL_A_SLOT_OFFSET], state->FillPriority, gray, state->ColorCountA,
                      state->PaletteA);
-    set_palette_slot(&slots[state->PaletteSlot + FILL_B_SLOT_OFFSET], state->FillPriority, gray, state->ColorCountB,
-                     state->PaletteB);
+    *advance_gray_fade_value = set_palette_slot(&slots[state->PaletteSlot + FILL_B_SLOT_OFFSET], state->FillPriority,
+                                                gray, state->ColorCountB, state->PaletteB);
     load_sprite_palettes(fade, gray);
+}
+
+/* The same for callers that do not need advance_gray_fade_value. */
+void update_fade_down(ScreenFade *fade) {
+    u32 advance_gray_fade_value = 0;
+    update_fade_down_with_advance_gray_fade_value(fade, &advance_gray_fade_value);
 }
 
 /* screenFade_tickGreyCountdown_80063C0(r5 = fade state); r0-r3 and flags are left as the last callee set them */
 Next screenFade_tickGreyCountdown_80063C0(void) {
     u32 saved_r4 = R4, saved_r6 = R6; /* the callees can leave these changed */
-    update_fade_down(G(ScreenFade, R5));
+    update_fade_down_with_advance_gray_fade_value(G(ScreenFade, R5), &R3);
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -2152,19 +2163,21 @@ enum {
 void load_sprite_palettes(ScreenFade *sprite, u32 paletteArg);
 ScreenFade *init_screen_fade_block(u32 fadeOffset, ScreenFade *callerFade);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4);
+u32 advance_gray_fade(Rec_step_gray_fade_fade *fade);
 
 /* Palette/fade dispatcher.
  * A palette index below the limit (signed compare) starts a screen fade: reset the
  * caller's fade block, start the gray fade, then step its two-slot gray shade.
  * Otherwise pack index/16 into all three 5-bit channels of a grey colour and load
- * the palettes with it. */
-void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr, u32 callerValue) {
+ * the palettes with it.
+ * advance_gray_fade_value is set from the last step_gray_fade call; it stays as it is when there is none. */
+void screenFade_startOrLoadPalettes_with_advance_gray_fade_value(u32 paletteIndex, ScreenFade *fadeAddr,
+                                                                 u32 callerValue, u32 *advance_gray_fade_value) {
     if ((s32)paletteIndex < FIRST_PALETTE_LOAD_INDEX) {
         ScreenFade *fade = init_screen_fade_block((uintptr_t)fadeAddr - A_eScreenFade, fadeAddr);
         /* The last two arguments are only handed back when no fade is started. */
         set_screen_fade(GRAY_FADE_ID, GRAY_FADE_TIMER, 0);
-        step_gray_fade((Rec_step_gray_fade_fade *)fade, callerValue);
+        *advance_gray_fade_value = advance_gray_fade((Rec_step_gray_fade_fade *)fade);
         return;
     }
 
@@ -2173,51 +2186,40 @@ void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr, u32 
     load_sprite_palettes(fadeAddr, greyColor);
 }
 
+/* The same for callers that do not need advance_gray_fade_value. */
+void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr, u32 callerValue) {
+    u32 advance_gray_fade_value = 0;
+    screenFade_startOrLoadPalettes_with_advance_gray_fade_value(paletteIndex, fadeAddr, callerValue,
+                                                                &advance_gray_fade_value);
+}
+
 /* screenFade_startOrLoadPalettes_8006444: r1 = palette index, r5 = fade address.
  * r4 and r6 are preserved across the callees. */
 Next screenFade_startOrLoadPalettes_8006444(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    screenFade_startOrLoadPalettes(R1, G(ScreenFade, R5), R4);
+    screenFade_startOrLoadPalettes_with_advance_gray_fade_value(R1, G(ScreenFade, R5), R4, &R3);
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
 }
 
 /* ── screenFade_stepGrayTwoSlots_800647C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
-static inline void call_sub_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(palette_fillSoftwareSlot_8002378);
-}
+u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr);
 
-/* Fields of the fade state that r5 points to */
 enum {
-    FADE_ACTIVE = 0x03,    /* u8: cleared once the level reaches its limit */
-    FADE_STEP = 0x04,      /* u16: added to the level on each update */
-    FADE_LEVEL = 0x06,     /* u16: current level, in 1/16ths of a color step */
-    FADE_ARG0 = 0x08,      /* u16: first argument of both palette_fillSoftwareSlot_8002378 calls */
-    FADE_LIMIT = 0x0A,     /* u16: level at which the fade ends */
-    FADE_SLOT = 0x0C,      /* u8: base of the two slot numbers */
-    FADE_FIRST_R4 = 0x10,  /* u32 */
-    FADE_SECOND_R4 = 0x14, /* u32 */
-    FADE_FIRST_R2 = 0x18,  /* u16 */
-    FADE_SECOND_R2 = 0x1C  /* u16 */
+    FIRST_FADE_PALETTE_SLOT = 0x12, /* added to the fade's slot base */
+    SECOND_FADE_PALETTE_SLOT = 0x13
 };
 
-/* Advance the fade by one step (stopping at its limit), then pass the matching
- * gray color to palette_fillSoftwareSlot_8002378 for the two slots at FADE_SLOT + 0x12 and + 0x13.
- * Returns saved_r4 unchanged, since the calls overwrite r4 and the original restores it. */
-u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4) {
-    u32 level = fade->unk_06 + (u32)fade->unk_04;
+/* Advance the fade by one step (stopping at its limit, which ends it), then fill two
+ * software palette slots with the matching gray color.
+ * Returns what the second slot fill returns. */
+u32 advance_gray_fade(Rec_step_gray_fade_fade *fade) {
+    u32 level = fade->unk_06 + fade->unk_04;
     u32 limit = fade->unk_0A;
 
-    if ((s32)level >= (s32)limit) {
+    if (level >= limit) {
         fade->unk_03 = 0;
         level = limit;
     }
@@ -2227,15 +2229,22 @@ u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4) {
     u32 intensity = level >> 4;
     u32 gray = intensity | (intensity << 5) | (intensity << 10);
 
-    call_sub_8002378(fade->unk_08, gray, fade->unk_18, fade->unk_0C + 0x12, fade->unk_10);
-    call_sub_8002378(fade->unk_08, gray, fade->unk_1C, fade->unk_0C + 0x13, fade->unk_14);
+    Palette20097a0 *slots = (Palette20097a0 *)ePalette20097a0;
 
+    set_palette_slot(&slots[fade->unk_0C + FIRST_FADE_PALETTE_SLOT], fade->unk_08, gray, fade->unk_18, fade->unk_10);
+    return set_palette_slot(&slots[fade->unk_0C + SECOND_FADE_PALETTE_SLOT], fade->unk_08, gray, fade->unk_1C,
+                            fade->unk_14);
+}
+
+/* One gray fade step for callers in C; hands their value back unchanged. */
+u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4) {
+    advance_gray_fade(fade);
     return saved_r4;
 }
 
-/* screenFade_stepGrayTwoSlots_800647C(r5 = fade state); r0-r3 and the flags are left as the last call leaves them */
+/* screenFade_stepGrayTwoSlots_800647C(r5 = fade state) -> r3 = result of the second slot fill */
 Next screenFade_stepGrayTwoSlots_800647C(void) {
-    R4 = step_gray_fade(G(Rec_step_gray_fade_fade, R5), R4);
+    R3 = advance_gray_fade(G(Rec_step_gray_fade_fade, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4682,24 +4691,27 @@ Next camera_resetToOrigin_8007338(void) {
 
 /* ── battle_SpawnEnemyObjects_8007358 ── */
 void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, u32 entry_r4, u32 entry_r7);
-u32 roll_random_drop(void);
+HeldChipRollResult roll_held_chip_drop(void);
 
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
  * enemy setup array, then rolls the random item drops. The two spawn values are
- * only passed through to the object spawner. */
-void spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index) {
+ * only passed through to the object spawner.
+ * Returns the result of roll_held_chip_drop(). */
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index) {
     /* the word at this offset of the battle settings is the enemy setup array */
     const Rec_spawn_enemy_objects_battle_settings *battle_settings =
         (const Rec_spawn_enemy_objects_battle_settings *)battle_state->BattleSettings;
     u32 enemy_setup_list = battle_settings->unk_0C;
 
     spawn_battle_objects_from_config(enemy_setup_list, battle_state, spawn_value, spawn_index);
-    roll_random_drop();
+    return roll_held_chip_drop();
 }
 
 /* battle_SpawnEnemyObjects_8007358: no flags or results of its own to set. */
 Next battle_SpawnEnemyObjects_8007358(void) {
-    spawn_enemy_objects(G(BattleState, R5), R4, R7);
+    HeldChipRollResult roll_result = spawn_enemy_objects(G(BattleState, R5), R4, R7);
+    R2 = roll_result.seed_or_ai_offset;
+    R3 = roll_result.sign_or_version_offset;
     RETURN_TO_CALLER();
 }
 

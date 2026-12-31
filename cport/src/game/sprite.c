@@ -1509,7 +1509,7 @@ UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_throu
         AddOperands ops = add_operands_for_nzc(true, false, false);
         out.value = sprite_flags;
         out.mask_or_addr = SPRITE_SCALE_MODE_MASK;
-        out.pass_or_after = pass_through;
+        out.flag_word = pass_through;
         out.offset_or_mask = sprite_offset;
         out.flags_a = ops.a;
         out.flags_b = ops.b;
@@ -1529,7 +1529,7 @@ UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_throu
 
     out.value = bit_index;
     out.mask_or_addr = cleared.flag_word_addr;
-    out.pass_or_after = cleared.flag_word_after;
+    out.flag_word = cleared.flag_word_after;
     out.offset_or_mask = cleared.flag_bit_mask;
     out.flags_a = ops.a;
     out.flags_b = ops.b;
@@ -1542,7 +1542,7 @@ Next sprite_makeUnscalable(void) {
     UnscalableResult res = sprite_makeUnscalable_body(G(ObjectHeader, R5), R2);
     R0 = res.value;
     R1 = res.mask_or_addr;
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();

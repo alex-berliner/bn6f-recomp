@@ -18306,7 +18306,7 @@ call_object_freeMemory_result_object_spawnEffect0AndFreeSelf spawn_effect_and_fr
 
     return (call_object_freeMemory_result_object_spawnEffect0AndFreeSelf){released.value,
                                                                           released.mask_or_addr,
-                                                                          released.pass_or_after,
+                                                                          released.flag_word,
                                                                           released.offset_or_mask,
                                                                           (uintptr_t)object,
                                                                           zero,
@@ -37281,7 +37281,7 @@ static void run_state_and_update_sprite(BattleObject *clone, u32 palette_record,
         break;
     case STATE_FREE_t4_0x64_80E7ACC: {
         UnscalableResult released = release_battle_object_memory(clone);
-        palette_record = released.pass_or_after;
+        palette_record = released.flag_word;
         last_value = released.offset_or_mask;
         break;
     }

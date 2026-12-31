@@ -7597,7 +7597,7 @@ u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_add
 SpawnRelativeResult spawn_map_object_relative_to_npc(u32 slot_sel, CutsceneState *cutscene_state_addr,
                                                      u8 *script_cursor);
 FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, u32 script_pos, u32 pass, u32 offset);
-FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_pos, u32 mask_or_addr, u32 pass_or_after,
+FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_pos, u32 mask_or_addr, u32 flag_word,
                                               u32 offset_or_mask);
 
 /* The high nibble of the script byte selects the map object sub-command. */
@@ -7670,7 +7670,7 @@ static void run_cutscene_special(u8 *script, CutsceneState *state, u32 *selected
         FreeMapObjectsLeftovers freed =
             free_map_object_slots(state, (uintptr_t)command, nibble_bits, table_offset, handler);
         *selected_nibble = freed.mask_or_addr;
-        *selected_offset = freed.pass_or_after;
+        *selected_offset = freed.flag_word;
         *selected_handler = freed.offset_or_mask;
         *map_param = freed.loop.end_offset;
         *script_pos = freed.loop.script_pos;
@@ -8040,7 +8040,7 @@ FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, 
 
         UnscalableResult freed = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)object);
         result.free_mask = freed.mask_or_addr;
-        result.free_pass = freed.pass_or_after;
+        result.free_pass = freed.flag_word;
         result.free_offset = freed.offset_or_mask;
     }
     return result;
@@ -8068,7 +8068,7 @@ enum { SCRIPT_SUBCMD_BYTES = 2 };
 /* Free every overworld map object pointer in the cutscene state. Each slot from
  * owMapObjectPtrs_44 to the end of the array is cleared and its object freed if non-null.
  * The three values from the last free are returned unchanged if no slot was in use. */
-FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_pos, u32 mask_or_addr, u32 pass_or_after,
+FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_pos, u32 mask_or_addr, u32 flag_word,
                                               u32 offset_or_mask) {
     FreeMapObjectsLeftovers res;
     ObjectHeader **slots = (ObjectHeader **)state->owMapObjectPtrs_44;
@@ -8083,7 +8083,7 @@ FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_p
             slots[i] = 0;
             freed = free_overworld_map_object_FreeOverworldMapObject(object);
             mask_or_addr = freed.mask_or_addr;
-            pass_or_after = freed.pass_or_after;
+            flag_word = freed.flag_word;
             offset_or_mask = freed.offset_or_mask;
         }
     }
@@ -8092,7 +8092,7 @@ FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_p
     res.loop.end_offset = offsetof(CutsceneState, owMapObjectPtrs_44) + sizeof(state->owMapObjectPtrs_44);
     res.loop.script_pos = script_pos + SCRIPT_SUBCMD_BYTES;
     res.mask_or_addr = mask_or_addr;
-    res.pass_or_after = pass_or_after;
+    res.flag_word = flag_word;
     res.offset_or_mask = offset_or_mask;
     return res;
 }
@@ -8101,7 +8101,7 @@ FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_p
  * Returns with r0 = 1 and N/Z from that value (N=0, Z=0). */
 Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
     FreeMapObjectsLeftovers res = free_map_object_slots(G(CutsceneState, R5), R7, R1, R2, R3);
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R4 = res.loop.end_offset;
     R7 = res.loop.script_pos;
     SET_FLAGS_NZ(R0 = 1);

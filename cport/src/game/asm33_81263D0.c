@@ -14294,54 +14294,47 @@ Next submenu_positionOptionSpriteByIndex(void) {
 }
 
 /* ── submenu_positionOptionSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5;
-} call_sprite_setPositionById_811C23C_result;
-/* register form: generated wrapper: sprite_setPositionById_811C23C has no typed C interface yet */
-static inline call_sprite_setPositionById_811C23C_result call_sprite_setPositionById_811C23C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionById_811C23C);
-    return (call_sprite_setPositionById_811C23C_result){R5};
-}
+u32 set_sprite_position_by_id(u32 x, u32 y, u32 id, u32 callerSprite);
 
 /* submenu_positionOptionSprite: 0812B29C-0812B2C4 THUMB, bn6f asm33.s:17301
  * Entries: submenu_positionOptionSprite (0812B29C) and loc_812B2AC (0812B2AC).
  * Positions the option sprite for one submenu entry, unless the submenu's hidden bit is set. */
 
-#define SUBMENU_FLAGS_OFFSET_submenu_positionOptionSprite 0x1B /* byte in the submenu object */
-#define SUBMENU_FLAG_HIDDEN                               0x01 /* bit 0: submenu is hidden, leave sprites alone */
-#define OPTION_SPRITE_ARG                                 0x78 /* first argument to sprite_setPositionById */
-#define OPTION_SPRITE_STRIDE                              0x20 /* screen offset per option index */
-#define OPTION_SPRITE_BASE                                0x28 /* screen offset of option 0 */
-#define OPTION_SPRITE_LAYER                               2    /* third argument to sprite_setPositionById */
+enum {
+    SUBMENU_FLAG_HIDDEN = 0x01,  /* bit 0 of MenuFlags: submenu is hidden, leave sprites alone */
+    OPTION_SPRITE_X = 0x78,      /* x coordinate of the option sprite */
+    OPTION_SPRITE_Y_STEP = 0x20, /* vertical distance between options */
+    OPTION_SPRITE_Y_BASE = 0x28, /* y coordinate of option 0 */
+    OPTION_SPRITE_ID = 2         /* id of the sprite to move */
+};
 
-/* Moves the sprite to the position of option_index and returns the sprite call's r5. */
-static u32 place_option_sprite(u32 sprite_arg, u32 option_index) {
-    u32 position = option_index * OPTION_SPRITE_STRIDE + OPTION_SPRITE_BASE;
-    return call_sprite_setPositionById_811C23C(sprite_arg, position, OPTION_SPRITE_LAYER).r5;
+/* Moves the option sprite to the slot of option_index and returns what the sprite call leaves
+ * as the caller's sprite (the submenu address is passed in for it). */
+static u32 place_option_sprite(u32 x, u32 option_index, u32 submenu_address) {
+    u32 y = option_index * OPTION_SPRITE_Y_STEP + OPTION_SPRITE_Y_BASE;
+    return set_sprite_position_by_id(x, y, OPTION_SPRITE_ID, submenu_address);
 }
 
-/* Returns the submenu pointer unchanged when the submenu is hidden (the original leaves r5 alone). */
+/* Returns the submenu address unchanged when the submenu is hidden. */
 u32 position_option_sprite_submenu_positionOptionSprite(u8 *submenu, u32 option_offset) {
-    if (submenu[27] & SUBMENU_FLAG_HIDDEN) {
+    const SubMenu *menu = (const SubMenu *)submenu;
+
+    if (menu->MenuFlags & SUBMENU_FLAG_HIDDEN) {
         return (uintptr_t)submenu;
     }
-    return place_option_sprite(OPTION_SPRITE_ARG, submenu[option_offset]);
+    return place_option_sprite(OPTION_SPRITE_X, submenu[option_offset], (uintptr_t)submenu);
 }
 
-/* submenu_positionOptionSprite(r0 = option offset, r5 = submenu) -> r5 */
+/* submenu_positionOptionSprite(r0 = option offset, r5 = submenu); the submenu stays in place */
 Next submenu_positionOptionSprite(void) {
-    R5 = position_option_sprite_submenu_positionOptionSprite(G(u8, R5), R0);
+    position_option_sprite_submenu_positionOptionSprite(G(u8, R5), R0);
     RETURN_TO_CALLER();
 }
 
-/* loc_812B2AC(r0 = sprite arg, r1 = option index, r5 = submenu) -> r5.
+/* loc_812B2AC(r0 = sprite x, r1 = option index, r5 = submenu); the submenu stays in place.
  * The caller's push {r4,r6,lr} is still on the guest stack, so pop it on return. */
 Next loc_812B2AC(void) {
-    R5 = place_option_sprite(R0, R1);
+    place_option_sprite(R0, R1, R5);
     RETURN_POP_FRAME(1u << 4 | 1u << 6);
 }
 

@@ -16598,7 +16598,7 @@ SpriteUpdateAttempt_battle_tryUpdateObjectSprite attempt_sprite_update(BattleObj
 
     if (get_battle_mode() != BATTLE_MODE_IGNORES_PAUSE) {
         BattlePauseQuery pause = query_battle_paused();
-        attempt.leftover = (uintptr_t)pause.game_state;
+        attempt.flags_or_palette_row = (uintptr_t)pause.game_state;
         if (pause.paused != 0) {
             return attempt;
         }
@@ -16612,20 +16612,20 @@ SpriteUpdateAttempt_battle_tryUpdateObjectSprite attempt_sprite_update(BattleObj
 
     CollisionData *collision = attempt.related_obj->CollisionDataPtr;
     u32 flags = collision->ObjectFlags1;
-    attempt.leftover = SPRITE_UPDATE_BLOCKING_FLAGS_battle_tryUpdateObjectSprite;
+    attempt.flags_or_palette_row = SPRITE_UPDATE_BLOCKING_FLAGS_battle_tryUpdateObjectSprite;
     if (flags & SPRITE_UPDATE_BLOCKING_FLAGS_battle_tryUpdateObjectSprite) {
         return attempt;
     }
 
     u32 time_stop = battle_time_stop_flag();
-    attempt.leftover = TIME_STOP_BATTLE_FLAG_battle_tryUpdateObjectSprite;
+    attempt.flags_or_palette_row = TIME_STOP_BATTLE_FLAG_battle_tryUpdateObjectSprite;
     if (time_stop != 0) {
         return attempt;
     }
 
     call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite sprite =
         call_UpdateBattleObjectSprite_battle_tryUpdateObjectSprite(object, attempt.palette_record, attempt.last_value);
-    attempt.leftover = sprite.palette_row;
+    attempt.flags_or_palette_row = sprite.palette_row;
     attempt.palette_record = sprite.palette_record;
     attempt.last_value = sprite.last_value;
     attempt.updated = 1;
@@ -16637,7 +16637,7 @@ SpriteUpdateAttempt_battle_tryUpdateObjectSprite attempt_sprite_update(BattleObj
 TryUpdateSpriteResult try_update_object_sprite(BattleObject *object, u32 leftover, BattleObject *related_obj) {
     SpriteUpdateAttempt_battle_tryUpdateObjectSprite attempt = attempt_sprite_update(object, leftover, related_obj, 0);
 
-    return (TryUpdateSpriteResult){attempt.updated, attempt.leftover, attempt.related_obj};
+    return (TryUpdateSpriteResult){attempt.updated, attempt.flags_or_palette_row, attempt.related_obj};
 }
 
 /* battle_tryUpdateObjectSprite(r5 = battle object) -> r0 = 1 if updated; r1-r3, r5 leftovers */
@@ -16645,7 +16645,7 @@ Next battle_tryUpdateObjectSprite(void) {
     SpriteUpdateAttempt_battle_tryUpdateObjectSprite attempt =
         attempt_sprite_update(G(BattleObject, R5), R1, G(BattleObject, R3), R2);
     R0 = attempt.updated;
-    R1 = attempt.leftover;
+    R1 = attempt.flags_or_palette_row;
     R2 = attempt.palette_record;
     R3 = attempt.last_value;
     RETURN_TO_CALLER();
@@ -51836,114 +51836,59 @@ static inline u32 call_sprite_getPalette_battleObject_syncSpriteWithRelatedObjec
     return sprite_palette_of_object(object);
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
 u16 get_sprite_color_shader(BattleObject *object);
 /* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
 static inline u32 call_sprite_getColorShader_battleObject_syncSpriteWithRelatedObject_80C43C4(BattleObject *object) {
     return get_sprite_color_shader(object);
 }
 
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline void call_sprite_setColorShader_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-}
-
-typedef struct {
-    u32 r1;
-} call_sprite_getFinalPalette_result_battleObject_syncSpriteWithRelatedObject_80C43C4;
-/* register form: generated wrapper: sprite_getFinalPalette has no typed C interface yet */
-static inline call_sprite_getFinalPalette_result_battleObject_syncSpriteWithRelatedObject_80C43C4
-call_sprite_getFinalPalette_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getFinalPalette);
-    return (call_sprite_getFinalPalette_result_battleObject_syncSpriteWithRelatedObject_80C43C4){R1};
-}
-
-typedef struct {
-    u32 r0, r2;
-} call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_syncSpriteWithRelatedObject_80C43C4;
-/* register form: generated wrapper: obj_getSpriteFlag10AndRenderInfoHigh_8002F3E has no typed C interface yet */
-static inline call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_syncSpriteWithRelatedObject_80C43C4
-call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(obj_getSpriteFlag10AndRenderInfoHigh_8002F3E);
-    return (call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_syncSpriteWithRelatedObject_80C43C4){
-        R0, R2};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFlip_result_battleObject_syncSpriteWithRelatedObject_80C43C4;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_battleObject_syncSpriteWithRelatedObject_80C43C4
-call_object_getFlip_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_battleObject_syncSpriteWithRelatedObject_80C43C4){R0};
-}
-
-typedef struct {
-    u32 r2, r3;
-    bool z, n, c, v;
-} call_sprite_setFlip_result_battleObject_syncSpriteWithRelatedObject_80C43C4;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result_battleObject_syncSpriteWithRelatedObject_80C43C4
-call_sprite_setFlip_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result_battleObject_syncSpriteWithRelatedObject_80C43C4){
-        R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
+u32 sprite_palette_of(ObjectHeader *object);
+FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object, u32 palette_bits);
+SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(ObjectHeader *object);
+MosaicRegs apply_mosaic(u32 size, u32 spriteFlag, ObjectHeader *object);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+void update_battle_object_sprite_battleObject_updateSprite_80C4484(BattleObject *obj);
 
 /* battleObject_syncSpriteWithRelatedObject_80C43C4: 080C43C4-080C4484 THUMB, bn6f asm31.s:28298 */
 
-#define RELATED_BLOCK_OFFSET 0x34    /* 12-byte block copied from the related object */
-#define FIXED_POINT_ONE      0x10000 /* one unit in 16.16 fixed point, added to Y and Z */
-#define HEADER_SYNC_FLAG     0x02    /* header flag bit copied from the related object */
-
-/* The object this one follows. */
-static BattleObject *related_of(BattleObject *object) {
-    return object->RelatedObject1Ptr;
-}
+enum {
+    FIXED_POINT_ONE = 0x10000,  /* one unit in 16.16 fixed point, added to Y and Z */
+    HEADER_VISIBLE_FLAG = 0x02, /* header flag bit copied from the related object */
+    ACTION_UPDATE_SPRITE_battleObject_syncSpriteWithRelatedObject_80C43C4 =
+        0 /* byte offset of the only action handler */
+};
 
 /* Advance the animation by this object's Param4, using the related object's CurAnim. */
 static void advance_animation(BattleObject *object, BattleObject *related) {
-    u32 anim = (u32)related->CurAnim + (u32)object->Param4;
-    object->CurAnim = anim;
+    object->CurAnim = related->CurAnim + object->Param4;
 }
 
-/* Copy the 12-byte block at +0x34 from the related object. All three words are read before any is written. */
-static void copy_related_block(BattleObject *object, BattleObject *related) {
-    u32 word0 = related->XCoord;
-    u32 word1 = related->YCoord;
-    u32 word2 = related->ZCoord;
-    object->XCoord = word0;
-    object->YCoord = word1;
-    object->ZCoord = word2;
+/* Copy the position from the related object. All three coordinates are read before any is written. */
+static void copy_related_position(BattleObject *object, BattleObject *related) {
+    u32 x = related->XCoord;
+    u32 y = related->YCoord;
+    u32 z = related->ZCoord;
+    object->XCoord = x;
+    object->YCoord = y;
+    object->ZCoord = z;
 }
 
-/* Set the Y and Z heights. With extra vars, rise one unit. Otherwise, use the collision
+/* Set the Y and Z heights. With extra vars, rise one unit. Otherwise, look up the byte
  * table at (CurAnim - Param4): if that entry is 0, drop one unit, else copy both heights
  * from the related object. */
 static void update_height(BattleObject *object, BattleObject *related) {
     if (object->ExtraWord60 != 0) {
-        object->ZCoord = object->ZCoord + FIXED_POINT_ONE;
-        object->YCoord = object->YCoord + FIXED_POINT_ONE;
+        object->ZCoord += FIXED_POINT_ONE;
+        object->YCoord += FIXED_POINT_ONE;
     } else {
-        u32 index = (u32)object->CurAnim - (u32)object->Param4;
-        u8 collision = LD8((uintptr_t)object->CollisionDataPtr + index);
-        if (collision == 0) {
-            object->ZCoord = object->ZCoord - FIXED_POINT_ONE;
-            object->YCoord = object->YCoord - FIXED_POINT_ONE;
+        s32 parent_anim = object->CurAnim - object->Param4;
+        const u8 *offset_table = (const u8 *)object->CollisionDataPtr;
+        if (offset_table[parent_anim] == 0) {
+            object->ZCoord -= FIXED_POINT_ONE;
+            object->YCoord -= FIXED_POINT_ONE;
         } else {
             object->ZCoord = related->ZCoord;
             object->YCoord = related->YCoord;
@@ -51951,99 +51896,68 @@ static void update_height(BattleObject *object, BattleObject *related) {
     }
 }
 
-/* While the phase is not initialised, copy the sync flag bit from the related object
+/* While the phase is not initialised, copy the visibility flag from the related object
  * into this object's header flags. */
-static void sync_header_flag(BattleObject *object, ObjectHeader *related) {
+static void sync_visibility(BattleObject *object, BattleObject *related) {
     if (object->PhaseInitialized == 0) {
-        u32 own_flags = object->Flags & ~HEADER_SYNC_FLAG;
-        u32 related_flag = related->Flags & HEADER_SYNC_FLAG;
+        u32 own_flags = object->Flags & ~HEADER_VISIBLE_FLAG;
+        u32 related_flag = related->Flags & HEADER_VISIBLE_FLAG;
         object->Flags = own_flags | related_flag;
     }
 }
 
-/* register form: the original keeps the related object in r4 for the whole function,
- * so the callees and the action handler see it there */
-static void set_r4(u32 value) {
-    R4 = value;
-}
-
-/* register form: sprite_setFinalPalette has no typed wrapper; it reads the palette in r1
- * and the object in r5, and r0 is left as the previous call returned it */
-static void set_final_palette_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 palette, u32 object) {
-    R1 = palette;
-    R5 = object;
-    GUEST_CALL(sprite_setFinalPalette);
-}
-
-/* register form: loc_8002F02 has no typed wrapper; it reads r0 and r2 from the render query */
-static void apply_render_info_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r0_value, u32 r2_value) {
-    R0 = r0_value;
-    R2 = r2_value;
-    GUEST_CALL(loc_8002F02);
-}
-
-/* the handlers of off_80C4480 (typed functions, called directly) */
-void update_battle_object_sprite_battleObject_updateSprite_80C4484(BattleObject *obj);
-
-/* Selectors of off_80C4480 (a byte offset; the ROM words, in order: 0x080c4485). */
-enum {
-    RUN_BATTLE_OBJECT_UPDATE_SPRITE_80C4484 = 0,
-};
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* Keep an attached sprite object in step with the object it follows, then run its action handler.
+ * The last two parameters are unused here; other files pass them. */
 void sync_sprite_with_related_battleObject_syncSpriteWithRelatedObject_80C43C4(BattleObject *object) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
-    BattleObject *related = related_of(object);
-    set_r4((u32)(uintptr_t)related);
+
+    BattleObject *related = object->RelatedObject1Ptr;
 
     advance_animation(object, related);
-    copy_related_block(object, related);
+    copy_related_position(object, related);
     update_height(object, related);
-    sync_header_flag(object, ((ObjectHeader *)related));
+    sync_visibility(object, related);
 
     /* Copy the palette unless Param2 is set. */
     if (object->Param2 == 0) {
         u32 palette = call_sprite_getPalette_battleObject_syncSpriteWithRelatedObject_80C43C4(
-            ((ObjectHeader *)related_of(object)));
-        call_sprite_setPalette_battleObject_syncSpriteWithRelatedObject_80C43C4(palette, (u32)(uintptr_t)object);
+            (ObjectHeader *)object->RelatedObject1Ptr);
+        set_sprite_palette(palette, (ObjectHeader *)object);
     }
 
     /* Copy the colour shader and the final palette. */
-    u32 shader = call_sprite_getColorShader_battleObject_syncSpriteWithRelatedObject_80C43C4(related_of(object));
-    call_sprite_setColorShader_battleObject_syncSpriteWithRelatedObject_80C43C4(shader, (u32)(uintptr_t)object);
+    u32 shader = call_sprite_getColorShader_battleObject_syncSpriteWithRelatedObject_80C43C4(object->RelatedObject1Ptr);
+    set_color_shader(shader, (ObjectHeader *)object);
 
-    u32 final_palette =
-        call_sprite_getFinalPalette_battleObject_syncSpriteWithRelatedObject_80C43C4((u32)(uintptr_t)related_of(object))
-            .r1;
-    set_final_palette_battleObject_syncSpriteWithRelatedObject_80C43C4(final_palette, (u32)(uintptr_t)object);
+    u32 final_palette = sprite_palette_of((ObjectHeader *)object->RelatedObject1Ptr);
+    set_final_palette_sprite_setFinalPalette((ObjectHeader *)object, final_palette);
 
-    /* Sprite render info, then the direction flip. */
-    call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_syncSpriteWithRelatedObject_80C43C4 render =
-        call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_battleObject_syncSpriteWithRelatedObject_80C43C4(
-            (u32)(uintptr_t)related_of(object));
-    apply_render_info_battleObject_syncSpriteWithRelatedObject_80C43C4(render.r0, render.r2);
+    /* Sprite mosaic, then the direction flip. */
+    SpriteFlagMosaic render = read_sprite_flag10_and_mosaic_high((ObjectHeader *)object->RelatedObject1Ptr);
+    apply_mosaic(render.mosaic_high, render.sprite_flag10, (ObjectHeader *)object);
 
-    object->DirectionFlip = related_of(object)->DirectionFlip;
+    object->DirectionFlip = object->RelatedObject1Ptr->DirectionFlip;
 
-    u32 flip = call_object_getFlip_battleObject_syncSpriteWithRelatedObject_80C43C4((u32)(uintptr_t)object).r0;
-    call_sprite_setFlip_battleObject_syncSpriteWithRelatedObject_80C43C4(flip, (u32)(uintptr_t)object);
+    u32 flipped = read_object_flip(object).flipped;
+    set_sprite_flip_sprite_setFlip(flipped, (uintptr_t)object);
 
-    /* Run the handler for the current action from the jump table. */
-    u32 action = object->CurAction;
-    switch (action) {
-    case RUN_BATTLE_OBJECT_UPDATE_SPRITE_80C4484:
+    /* Run the handler for the current action. */
+    switch (object->CurAction) {
+    case ACTION_UPDATE_SPRITE_battleObject_syncSpriteWithRelatedObject_80C43C4:
         update_battle_object_sprite_battleObject_updateSprite_80C4484(object);
         break;
-    default: /* out of domain: byte offset 4 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x6ce8b500) */
+    default: /* outside the jump table: not a valid action */
         break;
     }
 }
 
 Next battleObject_syncSpriteWithRelatedObject_80C43C4(void) {
-    u32 saved_r4 = R4;
+    u32 entry_r4 = R4;
+    u32 object = R5;
+    u32 return_address = LR;
     sync_sprite_with_related_battleObject_syncSpriteWithRelatedObject_80C43C4(G(BattleObject, R5));
-    R4 = saved_r4;
+    R4 = entry_r4;
+    R5 = object;
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 

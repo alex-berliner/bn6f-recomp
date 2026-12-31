@@ -9203,23 +9203,29 @@ Next battle_stepSlotsAndCheckBeastGate_801486C(void) {
 
 /* ── battle_dispatchBeastOutEvent_80148CC ── */
 void update_battle_screen_fade(Rec_update_battle_screen_fade_battle *battle);
-void activate_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl,
-                                 Rec_activate_cross_happens_here_slot_a *slot_a,
-                                 Rec_activate_cross_happens_here_slot_b *slot_b);
+AIFlagCheckValues run_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl,
+                                         Rec_activate_cross_happens_here_slot_a *slot_a,
+                                         Rec_activate_cross_happens_here_slot_b *slot_b, u32 entry_flag_copy,
+                                         u32 entry_ai_address, AIData *entry_ai_data);
 void run_battle_intro_battle_runBeastOutIntro_801498E(Rec_run_battle_intro_obj *obj);
 
 /* Beast Out stages; the actor's index is a byte offset (one word per stage). */
 enum { STAGE_SCREEN_FADE = 0, STAGE_ACTIVATE_CROSS = 4, STAGE_BEAST_OUT_INTRO = 8 };
 
-/* Runs the current Beast Out stage of the actor. */
+/* Runs the current Beast Out stage of the actor.
+ * ai_data_address is set from the last activate_cross_happens_here call; it stays as it is when there is none.
+ * flag_copy is set from the last run_cross_happens_here call; it stays as it is when there is none. */
 void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_here_slot_a *slot_a,
-                              Rec_activate_cross_happens_here_slot_b *slot_b) {
+                              Rec_activate_cross_happens_here_slot_b *slot_b, u32 *ai_data_address, u32 *flag_copy) {
     switch (actor->header.Index) {
     case STAGE_SCREEN_FADE:
         update_battle_screen_fade(&actor->screen_fade);
         break;
     case STAGE_ACTIVATE_CROSS:
-        activate_cross_happens_here(&actor->activate_cross, slot_a, slot_b);
+        AIFlagCheckValues check_values =
+            run_cross_happens_here(&actor->activate_cross, slot_a, slot_b, *flag_copy, *ai_data_address, NULL);
+        *flag_copy = check_values.flag_copy;
+        *ai_data_address = check_values.ai_data_address;
         break;
     case STAGE_BEAST_OUT_INTRO:
         run_battle_intro_battle_runBeastOutIntro_801498E(&actor->intro);
@@ -9231,7 +9237,7 @@ void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_h
 
 Next battle_dispatchBeastOutEvent_80148CC(void) {
     dispatch_beast_out_stage(G(BeastOutActor, R5), G(Rec_activate_cross_happens_here_slot_a, R6),
-                             G(Rec_activate_cross_happens_here_slot_b, R7));
+                             G(Rec_activate_cross_happens_here_slot_b, R7), &R3, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -9331,74 +9337,74 @@ Next battle_toggleBattleScreenFadeOrSomething_80148EC(void) {
 }
 
 /* ── activateCrossHappensHere_8014944 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-    Rec_activate_cross_happens_here_ctrl *r5;
-} call_battle_clearAIFlag4000_801596E_result;
-/* register form: generated wrapper: battle_clearAIFlag4000_801596E has no typed C interface yet */
-static inline call_battle_clearAIFlag4000_801596E_result call_battle_clearAIFlag4000_801596E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearAIFlag4000_801596E);
-    return (call_battle_clearAIFlag4000_801596E_result){R3, G(Rec_activate_cross_happens_here_ctrl, R5)};
+u32 clear_ai_flag(BattleObject *object, u32 ai_data);
+AIUnk0x48FlagCheck check_ai_unk0x48_flag0x80(BattleObject *battle_object, u32 entry_flag_copy, AIData *entry_ai_data);
+
+enum {
+    SLOT_EMPTY_activateCrossHappensHere_8014944 = 0xFF,
+    STEP_CLEAR_AI_FLAGS = 0,
+    STEP_AWAIT_AI_FLAGS = 4,
+    CONTROLLER_STATE_SLOTS_DONE = 8,
+};
+
+/* Values the AI flag helpers hand back, which this function's caller also receives. */
+
+/* Two-step controller for a pair of slots: clear the AI flag on each live slot's object,
+ * then wait until neither object carries the AI wait flag and empty both slots. */
+AIFlagCheckValues run_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl,
+                                         Rec_activate_cross_happens_here_slot_a *slot_a,
+                                         Rec_activate_cross_happens_here_slot_b *slot_b, u32 entry_flag_copy,
+                                         u32 entry_ai_address, AIData *entry_ai_data) {
+    AIFlagCheckValues last_check = {entry_flag_copy, entry_ai_address};
+
+    if (ctrl->unk_03 == STEP_CLEAR_AI_FLAGS) {
+        if (slot_a->unk_00 != SLOT_EMPTY_activateCrossHappensHere_8014944) {
+            last_check.ai_data_address = clear_ai_flag(slot_a->unk_08, last_check.ai_data_address);
+        }
+        if (slot_b->unk_00 != SLOT_EMPTY_activateCrossHappensHere_8014944) {
+            last_check.ai_data_address = clear_ai_flag(slot_b->unk_08, last_check.ai_data_address);
+        }
+        ctrl->unk_03 = STEP_AWAIT_AI_FLAGS;
+        return last_check;
+    }
+
+    AIUnk0x48FlagCheck check = check_ai_unk0x48_flag0x80(slot_a->unk_08, entry_flag_copy, entry_ai_data);
+    last_check.flag_copy = check.flag_copy;
+    last_check.ai_data_address = (uintptr_t)check.ai_data;
+    if (check.value != 0) {
+        return last_check;
+    }
+
+    check = check_ai_unk0x48_flag0x80(slot_b->unk_08, check.flag_copy, check.ai_data);
+    last_check.flag_copy = check.flag_copy;
+    last_check.ai_data_address = (uintptr_t)check.ai_data;
+    if (check.value != 0) {
+        return last_check;
+    }
+
+    slot_a->unk_00 = SLOT_EMPTY_activateCrossHappensHere_8014944;
+    slot_b->unk_00 = SLOT_EMPTY_activateCrossHappensHere_8014944;
+    ctrl->unk_01 = CONTROLLER_STATE_SLOTS_DONE;
+    ctrl->unk_02 = 0;
+    return last_check;
 }
 
-typedef struct {
-    u32 r0, r2, r3;
-    Rec_activate_cross_happens_here_ctrl *r5;
-} call_battleObject_checkAIUnk0x48Flag0x80_801597C_result;
-/* register form: generated wrapper: battleObject_checkAIUnk0x48Flag0x80_801597C has no typed C interface yet */
-static inline call_battleObject_checkAIUnk0x48Flag0x80_801597C_result call_battleObject_checkAIUnk0x48Flag0x80_801597C(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_checkAIUnk0x48Flag0x80_801597C);
-    return (call_battleObject_checkAIUnk0x48Flag0x80_801597C_result){R0, R2, R3,
-                                                                     G(Rec_activate_cross_happens_here_ctrl, R5)};
-}
-
-/* activateCrossHappensHere_8014944: the callees return r5 (the controller block) in
- * their results, so ctrl is refreshed after each call. */
+/* Entry for C callers, which use none of the helpers' handed-back values. */
 void activate_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl,
                                  Rec_activate_cross_happens_here_slot_a *slot_a,
                                  Rec_activate_cross_happens_here_slot_b *slot_b) {
-    if (ctrl->unk_03 == 0) {
-        /* Phase 0: clear the AI flag on each live slot's object, then advance to phase 4. */
-        if (slot_a->unk_00 != 0xFF) {
-            ctrl = call_battle_clearAIFlag4000_801596E((u32)(uintptr_t)slot_a->unk_08).r5;
-        }
-        if (slot_b->unk_00 != 0xFF) {
-            ctrl = call_battle_clearAIFlag4000_801596E((u32)(uintptr_t)slot_b->unk_08).r5;
-        }
-        ctrl->unk_03 = 4;
-        return;
-    }
-
-    /* Phase 1: wait until neither object still carries the AI flag, then reset both slots. */
-    call_battleObject_checkAIUnk0x48Flag0x80_801597C_result res;
-
-    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C((u32)(uintptr_t)slot_a->unk_08);
-    ctrl = res.r5;
-    if (res.r0 != 0) {
-        return;
-    }
-
-    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C((u32)(uintptr_t)slot_b->unk_08);
-    ctrl = res.r5;
-    if (res.r0 != 0) {
-        return;
-    }
-
-    slot_a->unk_00 = 0xFF; /* 0xFF marks the slot empty */
-    slot_b->unk_00 = 0xFF;
-    ctrl->unk_01 = 8;
-    ctrl->unk_02 = 0;
+    run_cross_happens_here(ctrl, slot_a, slot_b, 0, 0, NULL);
 }
 
 /* activateCrossHappensHere_8014944: r5 = controller, r6/r7 = slot records */
 Next activateCrossHappensHere_8014944(void) {
-    activate_cross_happens_here(G(Rec_activate_cross_happens_here_ctrl, R5),
-                                G(Rec_activate_cross_happens_here_slot_a, R6),
-                                G(Rec_activate_cross_happens_here_slot_b, R7));
+    u32 controller = R5;
+    AIFlagCheckValues last_check = run_cross_happens_here(
+        G(Rec_activate_cross_happens_here_ctrl, R5), G(Rec_activate_cross_happens_here_slot_a, R6),
+        G(Rec_activate_cross_happens_here_slot_b, R7), R2, R3, G(AIData, R3));
+    R2 = last_check.flag_copy;
+    R3 = last_check.ai_data_address;
+    R5 = controller;
     RETURN_TO_CALLER();
 }
 
@@ -18825,127 +18831,48 @@ call_battle_isTimeStop_battle_whiteFlashVanishHandler(void) {
     return (call_battle_isTimeStop_result_battle_whiteFlashVanishHandler){4, result == 0};
 }
 
-typedef struct {
-    u32 r1, r2, r3;
-    BattleObject *r5;
-    u32 r6;
-    bool c, v;
-} call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler;
-/* register form: generated wrapper: battle_spawnLinkedObject_80E1A6A has no typed C interface yet */
-static inline call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler
-call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_spawnLinkedObject_80E1A6A);
-    return (call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler){
-        R1, R2, R3, G(BattleObject, R5), R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    BattleObject *r0;
-    u32 r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-} call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler
-call_spawn_t1_0x0_EffectObject_battle_whiteFlashVanishHandler(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler){G(BattleObject, R0), R2, R3, R4,
-                                                                                  G(BattleObject, R5), R6, R7};
-}
-
-/* register form: generated wrapper: battle_ClearAllianceTargetSlotIfSelf_802CDD0 has no typed C interface yet */
-static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_whiteFlashVanishHandler(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_ClearAllianceTargetSlotIfSelf_802CDD0);
-}
-
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline void call_object_removePanelReserve_battle_whiteFlashVanishHandler(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-}
-
-/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
-static inline void call_sub_80E1A86_battle_whiteFlashVanishHandler(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
-}
-
-typedef struct {
-    BattleObject *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_battle_getObjectNameID_8011020_result_battle_whiteFlashVanishHandler;
-/* register form: generated wrapper: battle_getObjectNameID_8011020 has no typed C interface yet */
-static inline call_battle_getObjectNameID_8011020_result_battle_whiteFlashVanishHandler
-call_battle_getObjectNameID_8011020_battle_whiteFlashVanishHandler(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_getObjectNameID_8011020);
-    return (call_battle_getObjectNameID_8011020_result_battle_whiteFlashVanishHandler){
-        G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12};
-}
-
 RemoveActorScan remove_alive_actor(u32 actor_id);
 /* generated wrapper: RemoveGivenAliveBattleActorFromList calls its typed function remove_alive_actor directly (C values, no guest registers) */
 static inline void call_RemoveGivenAliveBattleActorFromList_battle_whiteFlashVanishHandler(u32 actor_id) {
     remove_alive_actor(actor_id);
 }
 
-typedef struct {
-    u32 r1, r2, r3, r5;
-} call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){R1, R2, R3, R5};
-}
+SpawnedBattleObject spawn_and_link_object_battle_spawnLinkedObject_80E1A6A(u32 x, u32 y, u32 z, u32 params,
+                                                                           BattleObject *parent, u32 *slot_addr);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+void clear_alliance_target_slot_if_self(BattleObject *battle_object);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+u32 notify_spawner_if_present(BattleObject *spawner, u32 unchanged_value);
+void battle_getObjectNameID(BattleObject *battleObject);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler;
-/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
-static inline call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler
-call_sprite_forceWhitePalette_battle_whiteFlashVanishHandler(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_forceWhitePalette);
-    return (call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Frames between the vanish starting and the object being removed. */
-#define VANISH_FRAMES 0x5A
-
-/* NameIDs in this range keep their current animation while vanishing. */
-#define KEEP_ANIM_NAME_FIRST 0x173
-#define KEEP_ANIM_NAME_LAST  0x17E
+enum {
+    VANISH_FRAMES = 0x5A,         /* frames between the vanish starting and the object being removed */
+    KEEP_ANIM_NAME_FIRST = 0x173, /* NameIDs in this range keep their current animation */
+    KEEP_ANIM_NAME_LAST = 0x17E,
+    VANISH_EFFECT_HEIGHT = 0x200000, /* added to the object's Z coordinate for the effect */
+    VANISH_EFFECT_PARAMS = 3,
+    WHITE_BLINK_TIMER_BIT = 2, /* white on 2 frames out of every 4 */
+    VANISH_FADE_TYPE = 4,
+    VANISH_FADE_STEP = 4
+};
 
 /* Vanish an object behind a white flash. First frame (once time is not stopped): freeze its pose,
  * spawn the effects and start the timer. Every frame after: blink the sprite white. When the timer
  * runs out, release the object's target slot, panel reservation and actor list entry, fade the screen
- * and advance the phase. self is the battle object. */
-VanishRegs white_flash_vanish(BattleObject *self, u32 r1, u32 r3) {
-    VanishRegs regs = {r1, r3};
+ * and advance the phase. self is the battle object. previous_value and spawn_z are handed back, updated
+ * by the steps that leave something in them. */
+VanishRegs white_flash_vanish(BattleObject *self, u32 previous_value, u32 spawn_z) {
+    u32 left_value = previous_value;
+    u32 left_z = spawn_z;
 
     if (self->PhaseInitialized == 0) {
         call_battle_isTimeStop_result_battle_whiteFlashVanishHandler time_stop =
             call_battle_isTimeStop_battle_whiteFlashVanishHandler();
-        regs.r1 = time_stop.value;
+        left_value = time_stop.value;
         if (!time_stop.z) {
-            return regs;
+            return (VanishRegs){left_value, left_z};
         }
 
         self->PreventAnim = 0;
@@ -18964,64 +18891,57 @@ VanishRegs white_flash_vanish(BattleObject *self, u32 r1, u32 r3) {
             self->CurAnim = CUR_ANIM_SETTLE;
         }
 
-        call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler linked =
-            call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(
-                name_bound, (u32)(uintptr_t)ai_data, regs.r3, 1, (u32)(uintptr_t)self,
-                (u32 *)&self->AIDataPtr->SpawnedSourceObjectPtr);
-        self = linked.r5;
+        spawn_and_link_object_battle_spawnLinkedObject_80E1A6A(name_bound, (uintptr_t)ai_data, left_z, 1, self,
+                                                               (u32 *)&self->AIDataPtr->SpawnedSourceObjectPtr);
 
-        /* Effect at the object's position (three words from +0x34), with the third raised by 0x200000. */
-        Rec_white_flash_vanish_position *position = G(Rec_white_flash_vanish_position, (u32)(uintptr_t)self + 0x34);
+        /* Effect above the object's position. */
+        Rec_white_flash_vanish_position *position = (Rec_white_flash_vanish_position *)&self->XCoord;
         u32 x = position->unk_00;
         u32 y = position->unk_04;
-        u32 z = position->unk_08 + 0x200000;
-        call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler effect =
-            call_spawn_t1_0x0_EffectObject_battle_whiteFlashVanishHandler(x, y, z, 3);
-        self = effect.r5;
-        regs.r1 = VANISH_FRAMES;
-        regs.r3 = effect.r3;
+        u32 z = position->unk_08 + VANISH_EFFECT_HEIGHT;
+        BattleObject *effect = spawn_effect_object_0(x, y, z, VANISH_EFFECT_PARAMS);
+        left_value = VANISH_FRAMES;
+        left_z = z;
 
-        effect.r0->Timer = VANISH_FRAMES;
+        effect->Timer = VANISH_FRAMES;
         self->Timer = VANISH_FRAMES;
         self->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    s32 timer = (u32)self->Timer - 1;
+    s32 timer = self->Timer - 1;
     self->Timer = timer;
 
     if (timer >= 0) {
-        /* White on 2 frames out of every 4. */
-        if (timer & 2) {
-            call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler palette =
-                call_sprite_forceWhitePalette_battle_whiteFlashVanishHandler((u32)(uintptr_t)self);
-            regs.r1 = palette.r1;
-            regs.r3 = palette.r3;
+        if (timer & WHITE_BLINK_TIMER_BIT) {
+            FinalPaletteResult palette = force_white_palette_sprite_forceWhitePalette((ObjectHeader *)self);
+            left_value = palette.palette;
+            left_z = (uintptr_t)palette.sprite;
         }
-        return regs;
+        return (VanishRegs){left_value, left_z};
     }
 
-    call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_whiteFlashVanishHandler((u32)(uintptr_t)self);
+    clear_alliance_target_slot_if_self(self);
 
     u32 panel_x = self->FuturePanelX;
     u32 panel_y = self->FuturePanelY;
-    call_object_removePanelReserve_battle_whiteFlashVanishHandler(panel_x, panel_y, (u32)(uintptr_t)self);
+    RemovePanelReserveResult reserve = remove_panel_reserve(panel_x, panel_y, (uintptr_t)self);
 
     AIData *ai_data = self->AIDataPtr;
-    call_sub_80E1A86_battle_whiteFlashVanishHandler((uintptr_t)ai_data->SpawnedSourceObjectPtr);
+    notify_spawner_if_present(ai_data->SpawnedSourceObjectPtr, reserve.panel_flags_or_owner);
 
-    self = call_battle_getObjectNameID_8011020_battle_whiteFlashVanishHandler(self).r5;
-    call_RemoveGivenAliveBattleActorFromList_battle_whiteFlashVanishHandler((u32)(uintptr_t)self);
+    battle_getObjectNameID(self);
+    call_RemoveGivenAliveBattleActorFromList_battle_whiteFlashVanishHandler((uintptr_t)self);
 
-    call_SetScreenFade_result fade = call_SetScreenFade(4, 4);
+    ScreenFadeResult fade = set_screen_fade(VANISH_FADE_TYPE, VANISH_FADE_STEP, 0);
 
-    call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler linked =
-        call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(
-            fade.r1, fade.r2, fade.r3, 1, (u32)(uintptr_t)self, (u32 *)&self->AIDataPtr->SpawnedSourceObjectPtr);
-    regs.r1 = linked.r1;
-    regs.r3 = linked.r3;
+    /* The second linked object takes what the fade setup left behind as its coordinates. */
+    SpawnedBattleObject linked = spawn_and_link_object_battle_spawnLinkedObject_80E1A6A(
+        fade.timer, fade.fade_params, fade.slot_offset, 1, self, (u32 *)&self->AIDataPtr->SpawnedSourceObjectPtr);
+    left_value = linked.list_head_or_slot_map;
+    left_z = linked.z_or_pool_end;
 
-    linked.r5->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
-    return regs;
+    self->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
+    return (VanishRegs){left_value, left_z};
 }
 
 Next battle_whiteFlashVanishHandler(void) {

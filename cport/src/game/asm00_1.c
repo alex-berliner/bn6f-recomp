@@ -1063,7 +1063,7 @@ Next object_freeMemory(void) {
     UnscalableResult res = release_battle_object_memory(G(BattleObject, R5));
     R0 = res.value;
     R1 = res.mask_or_addr;
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
@@ -4144,7 +4144,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
 
 Next FreeOverworldMapObject(void) {
     UnscalableResult res = free_overworld_map_object_FreeOverworldMapObject(G(ObjectHeader, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }

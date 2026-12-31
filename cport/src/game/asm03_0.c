@@ -11831,75 +11831,72 @@ Next custMenu_80298F4(void) {
 }
 
 /* ── battleTutorialCheckCustomScreen ── */
-/* Result of the tutorial custom-screen check: r0 = screen code, r2 = r2 as the original leaves it. */
+enum {
+    TUTORIAL_PHASE_CUSTOM_SCREEN = 0x0A, /* the only phase this check applies to */
 
-static TutorialScreenResult screen_result(u32 r0, u32 r2) {
-    TutorialScreenResult res = {r0, r2};
-    return res;
-}
+    SCREEN_NONE = 0, /* nothing to show */
+    SCREEN_SECOND_STEP_PROMPT = 0x0B,
+    SCREEN_FIRST_STEP_PROMPT = 0x0C,
+    SCREEN_WRONG_PICK_NAG = 0x17,
 
-/* Shared tail (loc_80299B2): no tutorial screen; r0 = 0, r2 passed through. */
-static TutorialScreenResult tutorial_screen_none(u32 r2) {
-    return screen_result(0, r2);
+    ALLOWED_PICK_LOW = 0, /* the two picks the tutorial accepts */
+    ALLOWED_PICK_HIGH = 2
+};
+
+/* Shared tail: no tutorial screen. */
+static u32 tutorial_screen_none(void) {
+    return SCREEN_NONE;
 }
 
 /* Picks the tutorial screen code from the battle object's tutorial bytes. */
-TutorialScreenResult tutorial_check_custom_screen(Rec_tutorial_check_custom_screen_battle_obj *battle_obj, u32 r2) {
-    u32 state, flag8, first, second, low, high, r2_out;
+u32 tutorial_check_custom_screen(Rec_tutorial_check_custom_screen_battle_obj *battle_obj) {
+    u32 phase, step, first_pick, second_pick, low_pick, high_pick;
 
-    /* Only applies when the tutorial state byte is 0x0A. */
-    state = battle_obj->unk_07;
-    if (state != 0xA) {
-        return tutorial_screen_none(r2);
+    phase = battle_obj->unk_07;
+    if (phase != TUTORIAL_PHASE_CUSTOM_SCREEN) {
+        return SCREEN_NONE;
     }
 
-    flag8 = battle_obj->unk_08;
-    if (flag8 == 0) {
-        return screen_result(0xC, r2);
+    step = battle_obj->unk_08;
+    if (step == 0) {
+        return SCREEN_FIRST_STEP_PROMPT;
     }
 
-    if (flag8 == 1) {
-        /* Single-entry case: byte at +0x48 must be 0 or 2 to show screen 0xB. */
-        u32 mode = battle_obj->unk_48;
-        if (mode == 0 || mode == 2) {
-            return screen_result(0xB, r2);
+    if (step == 1) {
+        /* Single-pick step: the pick must be one of the two accepted ones. */
+        u32 pick = battle_obj->unk_48;
+        if (pick == ALLOWED_PICK_LOW || pick == ALLOWED_PICK_HIGH) {
+            return SCREEN_SECOND_STEP_PROMPT;
         }
-        return screen_result(0x17, r2);
+        return SCREEN_WRONG_PICK_NAG;
     }
 
-    /* Two-entry case: sort the bytes at +0x48 and +0x49 so low <= high.
-     * The original also stores the first byte into r2 on this path. */
-    first = battle_obj->unk_48;
-    second = battle_obj->unk_49;
-    r2_out = r2;
-    if (first >= second) {
-        r2_out = first;
-        low = second;
-        high = first;
+    /* Two-pick step: sort the picks so the order they were made in does not matter. */
+    first_pick = battle_obj->unk_48;
+    second_pick = battle_obj->unk_49;
+    if (first_pick >= second_pick) {
+        low_pick = second_pick;
+        high_pick = first_pick;
     } else {
-        low = first;
-        high = second;
+        low_pick = first_pick;
+        high_pick = second_pick;
     }
 
-    /* Screen is ready only when the pair is exactly (0, 2). */
-    if (low == 0 && high == 2) {
-        return tutorial_screen_none(r2_out);
+    /* No screen only when both accepted picks were made. */
+    if (low_pick == ALLOWED_PICK_LOW && high_pick == ALLOWED_PICK_HIGH) {
+        return SCREEN_NONE;
     }
-    return screen_result(0x17, r2_out);
+    return SCREEN_WRONG_PICK_NAG;
 }
 
-/* battleTutorialCheckCustomScreen(r5 = battle object) -> r0, r2 */
+/* battleTutorialCheckCustomScreen(r5 = battle object) -> r0 */
 Next battleTutorialCheckCustomScreen(void) {
-    TutorialScreenResult res = tutorial_check_custom_screen(G(Rec_tutorial_check_custom_screen_battle_obj, R5), R2);
-    R0 = res.r0;
-    R2 = res.r2;
+    R0 = tutorial_check_custom_screen(G(Rec_tutorial_check_custom_screen_battle_obj, R5));
     RETURN_TO_CALLER();
 }
 
 /* Entry at loc_80299B2: the caller already pushed lr, so pop the frame on return. */
 Next loc_80299B2(void) {
-    TutorialScreenResult res = tutorial_screen_none(R2);
-    R0 = res.r0;
-    R2 = res.r2;
+    R0 = tutorial_screen_none();
     RETURN_POP_FRAME(0);
 }

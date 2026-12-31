@@ -1232,30 +1232,28 @@ Next battle_initEmotionTableEntry_8046670(void) {
 }
 
 /* ── sprite_clearScaleCounterAndMakeUnscalable_804668A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_sprite_makeUnscalable_result_sprite_clearScaleCounterAndMakeUnscalable_804668A;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result_sprite_clearScaleCounterAndMakeUnscalable_804668A
-call_sprite_makeUnscalable_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result_sprite_clearScaleCounterAndMakeUnscalable_804668A){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 flag_word);
+
+/* Clear the sprite's scale counter (the first header byte), then make the sprite unscalable.
+ * Returns what sprite_makeUnscalable produces; flag_word only feeds its third result. */
+UnscalableResult clear_counter_and_unscale(ObjectHeader *sprite, u32 flag_word) {
+    sprite->Flags = 0;
+    return sprite_makeUnscalable_body(sprite, flag_word);
 }
 
-/* Clear the scale counter byte at scale_counter_addr, then make the sprite unscalable.
- * sprite_makeUnscalable leaves its own r0-r3 and flags in place, which this function returns. */
+/* The same for C callers, which get none of the sprite_makeUnscalable results. */
 void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr) {
-    ST8((u32)(uintptr_t)scale_counter_addr, 0);
-    call_sprite_makeUnscalable_sprite_clearScaleCounterAndMakeUnscalable_804668A((u32)(uintptr_t)scale_counter_addr);
+    clear_counter_and_unscale(scale_counter_addr, 0);
 }
 
 /* sprite_clearScaleCounterAndMakeUnscalable_804668A: r5 = scale counter address -> r0-r3, flags from callee */
 Next sprite_clearScaleCounterAndMakeUnscalable_804668A(void) {
-    clear_scale_counter_and_make_unscalable(G(ObjectHeader, R5));
+    UnscalableResult res = clear_counter_and_unscale(G(ObjectHeader, R5), R2);
+    R0 = res.value;
+    R1 = res.mask_or_addr;
+    R2 = res.flag_word;
+    R3 = res.offset_or_mask;
+    SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
@@ -1275,16 +1273,17 @@ UnscalableResult clear_sprite_slot_scale(u32 index, u32 pass_through) {
 
 Next sprite_clearSlotByte0AndMakeUnscalable_8046696(void) {
     UnscalableResult res = clear_sprite_slot_scale(R0, R2);
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     RETURN_TO_CALLER();
 }
 
 /* ── e_clearAllEntitySpriteScales ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
+UnscalableResult clear_counter_and_unscale(ObjectHeader *sprite, u32 flag_word);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(Rec_eStructArr2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(Rec_eStructArr2008450 *scale_counter_addr,
+                                                                          u32 *flag_word) {
+    *flag_word = clear_counter_and_unscale((ObjectHeader *)scale_counter_addr, *flag_word).flag_word;
 }
 
 #define SPRITE_SLOT_COUNT 15
@@ -1292,13 +1291,14 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(Rec_eS
 
 /* Clear the scale counter and disable scaling on every active entry of
  * eStructArr2008450. The first byte of an entry is nonzero while it is in use.
- * r2/r3 are left as the last per-entry call leaves them. */
-void clear_all_entity_sprite_scales(void) {
+ * r2/r3 are left as the last per-entry call leaves them.
+ * flag_word is set from the last clear_scale_counter_and_make_unscalable call; it stays as it is when there is none. */
+void clear_all_entity_sprite_scales(u32 *flag_word) {
     for (s32 slot = 0; slot < SPRITE_SLOT_COUNT; slot++) {
         Rec_eStructArr2008450 *entry = &eStructArr2008450[slot];
 
         if (entry->unk_00 != 0) {
-            call_sprite_clearScaleCounterAndMakeUnscalable_804668A(entry);
+            call_sprite_clearScaleCounterAndMakeUnscalable_804668A(entry, flag_word);
         }
     }
 }
@@ -1308,7 +1308,7 @@ void clear_all_entity_sprite_scales(void) {
  * overwrites, while this function must preserve the caller's r5. */
 Next e_clearAllEntitySpriteScales(void) {
     u32 caller_r5 = R5;
-    clear_all_entity_sprite_scales();
+    clear_all_entity_sprite_scales(&R2);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -1723,16 +1723,23 @@ Next battleObject_updateSpriteGfxForAll_8046854(void) {
 }
 
 /* ── initWorkArea5_80468BA ── */
-void clear_scale_of_active_slots(void);
+void clear_scale_of_active_slots_with_offset_or_mask(u32 *offset_or_mask);
 u32 init_work_area5_entries(void);
 
 /* Initialize work area 5: clear the scaling of every active sprite slot, then
  * zero the work area and give each of its entries its default state and index.
  * Only the entry initializer's value is carried in the result; the other result
- * members are zero. */
-work_area_init_result do_work_area_init(void) {
-    clear_scale_of_active_slots();
+ * members are zero.
+ * offset_or_mask is set from the last clear_scale_of_active_slots call; it stays as it is when there is none. */
+work_area_init_result do_work_area_init_with_offset_or_mask(u32 *offset_or_mask) {
+    clear_scale_of_active_slots_with_offset_or_mask(offset_or_mask);
     return (work_area_init_result){init_work_area5_entries()};
+}
+
+/* The same for callers that do not need offset_or_mask. */
+work_area_init_result do_work_area_init(void) {
+    u32 offset_or_mask = 0;
+    return do_work_area_init_with_offset_or_mask(&offset_or_mask);
 }
 
 /* initWorkArea5_80468BA: runs the two initializers.
@@ -1741,7 +1748,7 @@ work_area_init_result do_work_area_init(void) {
  * get this restore. */
 Next initWorkArea5_80468BA(void) {
     u32 caller_r5 = R5;
-    do_work_area_init();
+    do_work_area_init_with_offset_or_mask(&R3);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -1774,31 +1781,29 @@ Next battleObject_initAIChipQueueSlot_80468C6(void) {
 }
 
 /* ── sprite_clearScaleAndMakeUnscalable_80468E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_sprite_makeUnscalable_result_sub_80468E0;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result_sub_80468E0 call_sprite_makeUnscalable_sub_80468E0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result_sub_80468E0){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 flag_word);
 
-/* Clear the byte at the given sprite pointer (some "scalable" flag/state byte)
- * and then let sprite_makeUnscalable do its work on the same object.
- * Everything the caller sees afterwards — r0-r3, the NZCV flags and lr — is
- * exactly what sprite_makeUnscalable leaves behind; r4-r7 are untouched. */
-void clear_byte_and_make_unscalable(u8 *ptr) {
+/* Clear the byte at the head of the sprite object, then strip the sprite's scalable
+ * state. Returns what sprite_makeUnscalable produces. */
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word) {
     *ptr = 0;
-    call_sprite_makeUnscalable_sub_80468E0((uintptr_t)ptr);
+    return sprite_makeUnscalable_body((ObjectHeader *)ptr, flag_word);
 }
 
-/* sprite_clearScaleAndMakeUnscalable_80468E0(r5 = sprite pointer) -> r0 r1 r2 r3 nz c v (from sprite_makeUnscalable) */
+/* Entry for callers that only need the memory effects. The flag word only
+ * shows up in the result, which is discarded here. */
+void clear_byte_and_make_unscalable(u8 *ptr) {
+    clear_head_byte_and_unscale(ptr, 0);
+}
+
+/* sprite_clearScaleAndMakeUnscalable_80468E0(r5 = sprite object, r2 = flag word) -> r0 r1 r2 r3 nz c v (from sprite_makeUnscalable) */
 Next sprite_clearScaleAndMakeUnscalable_80468E0(void) {
-    clear_byte_and_make_unscalable(G(u8, R5));
+    UnscalableResult res = clear_head_byte_and_unscale(G(u8, R5), R2);
+    R0 = res.value;
+    R1 = res.mask_or_addr;
+    R2 = res.flag_word;
+    R3 = res.offset_or_mask;
+    SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
@@ -1827,37 +1832,44 @@ CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *saved_v
 
 Next battle_clearEntryFlagAndMakeUnscalable_80468EC(void) {
     UnscalableResult res = clear_entry_flag_and_unscale(R0, R2);
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_clearScaleOfActiveSlots_8046900 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0(u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 enum { SCALED_SLOT_COUNT = 5, SCALED_SLOT_SIZE = 0x58 };
 
 /* Clear the sprite scaling of every active slot in the table at byte_2011860.
  * A slot is active when its first byte is non-zero.
- * The walk covers all the slots, past the length declared for byte_2011860. */
-void clear_scale_of_active_slots(void) {
+ * The walk covers all the slots, past the length declared for byte_2011860.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call; it stays as it is when there is none. */
+void clear_scale_of_active_slots_with_offset_or_mask(u32 *offset_or_mask) {
     for (s32 i = 0; i < SCALED_SLOT_COUNT; i++) {
         u8 *slot = &byte_2011860[i * SCALED_SLOT_SIZE];
 
         if (*slot != 0) {
-            call_sprite_clearScaleAndMakeUnscalable_80468E0(slot);
+            call_sprite_clearScaleAndMakeUnscalable_80468E0(slot, offset_or_mask);
         }
     }
+}
+
+/* The same for callers that do not need offset_or_mask. */
+void clear_scale_of_active_slots(void) {
+    u32 offset_or_mask = 0;
+    clear_scale_of_active_slots_with_offset_or_mask(&offset_or_mask);
 }
 
 /* sprite_clearScaleOfActiveSlots_8046900() -> r2, r3 as left by the last callee (unchanged if no slot is active) */
 Next sprite_clearScaleOfActiveSlots_8046900(void) {
     u32 caller_r5 = R5;
-    clear_scale_of_active_slots();
+    clear_scale_of_active_slots_with_offset_or_mask(&R3);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -3945,7 +3957,7 @@ enum { CHAPTER_SLOT_COUNT = 4 };
  * returned to the caller. */
 u32 init_chapter_state_slots(u32 pass_through) {
     for (u32 slot = 0; slot < CHAPTER_SLOT_COUNT; slot++) {
-        pass_through = clear_sprite_slot_scale(slot, pass_through).pass_or_after;
+        pass_through = clear_sprite_slot_scale(slot, pass_through).flag_word;
     }
 
     return pass_through;

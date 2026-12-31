@@ -1,49 +1,50 @@
 # Rewrites that passed the function test and were taken out at a landing: part, why, digest of the text (tools/tree.py plain(); empty:
 # the text is not known, so any new text of the part is refused). tools/land.py and tools/batch.py do not take such a text again.
-QueueGFXTransfersInList	taken out by hand at a landing	8c78539d70de89f3c8fa1bef18b60dd9f67df513
 QueueGFXTransfersInList	taken out by hand at a landing	0935212f476e0a5a48ea45f85f6bda30502e72df
+QueueGFXTransfersInList	taken out by hand at a landing	8c78539d70de89f3c8fa1bef18b60dd9f67df513
 ai_attackDispatchHitElementStep_81120E4	a route of the suite fails: scn_battles1_virus4	91cb671ab7640253f92770b628464ae561147771
-ai_attackDispatchHitElementStep_81120E4	a route of the suite fails: scn_battles1_virus4	f15ef03e11def030f0686075f5565639d628d663
 ai_attackDispatchHitElementStep_81120E4	a route of the suite fails: scn_battles1_virus4	d2e435813c1b7554a1a0797ef370f43dac0a62d4
-ai_bossInitAttack2_8100614	a caller differs in the finished program	e32f7fbe503c27cdaa117b31150e11fe4efb5ce1
+ai_attackDispatchHitElementStep_81120E4	a route of the suite fails: scn_battles1_virus4	f15ef03e11def030f0686075f5565639d628d663
 ai_bossInitAttack2_8100614	a caller differs in the finished program	226dab61cefe626ad17bb5618c34f44d57e373a4
-ai_bossInitAttack2_8100614	a caller differs in the finished program	a7511a263b99cb00e714097a3d8ad5feb90c1099
 ai_bossInitAttack2_8100614	a caller differs in the finished program	3d51cee95d7bde79905516a093b024d09481e9cc
 ai_bossInitAttack2_8100614	a caller differs in the finished program	8b6e6dab965e3557435e04dd169c80b4bceb6289
-applyLayerEffectToOWObject_8035694	tools/abi/preserves.py: sprite_initBeastSp may leave a register changed	e789ecb81d82624aa9b5e051121a8aa91f097d77
+ai_bossInitAttack2_8100614	a caller differs in the finished program	a7511a263b99cb00e714097a3d8ad5feb90c1099
+ai_bossInitAttack2_8100614	a caller differs in the finished program	e32f7fbe503c27cdaa117b31150e11fe4efb5ce1
 applyLayerEffectToOWObject_8035694	tools/abi/preserves.py: sprite_initBeastSp may leave a register changed	84fe12eba6e490eaad55c88a775f07261531a654
 applyLayerEffectToOWObject_8035694	tools/abi/preserves.py: sprite_initBeastSp may leave a register changed	9be7a01e19430c7fa125d43a34cf7fdd7cdd9055
-battle_dispatchNextPhase	taken out by hand at a landing	2492ddd5d6b3b4fc891e26ef873cd3910afa6f20
+applyLayerEffectToOWObject_8035694	tools/abi/preserves.py: sprite_initBeastSp may leave a register changed	e789ecb81d82624aa9b5e051121a8aa91f097d77
 battle_dispatchNextPhase	taken out by hand at a landing	08687c3b34b1d97d158df6359cdf836754cc2d67
-battle_dispatchNextPhase	taken out by hand at a landing	5922a8768e4e2df68cc942bd8eae62ff1b56f746
+battle_dispatchNextPhase	taken out by hand at a landing	2492ddd5d6b3b4fc891e26ef873cd3910afa6f20
 battle_dispatchNextPhase	taken out by hand at a landing	518544e4420d013e729a69283b8fc32ef8a15430
-battle_objectCheckRelatedDefeatThenRefresh_80C1094	taken out by hand at a landing	da6d40783b00eeeb9f2df28af870c34ec2732760
+battle_dispatchNextPhase	taken out by hand at a landing	5922a8768e4e2df68cc942bd8eae62ff1b56f746
 battle_objectCheckRelatedDefeatThenRefresh_80C1094	taken out by hand at a landing	59ad1e348e2cac6be80ba45fe61bec1169a21c3f
-battle_objectCheckRelatedDefeatThenRefresh_80C1094	taken out by hand at a landing	cf877dab0d1f90ff0a9b1469b44a4a5fda0e770a
 battle_objectCheckRelatedDefeatThenRefresh_80C1094	taken out by hand at a landing	65ec299d2909f1b8df220220dc1b1dd81ad8d222
+battle_objectCheckRelatedDefeatThenRefresh_80C1094	taken out by hand at a landing	cf877dab0d1f90ff0a9b1469b44a4a5fda0e770a
+battle_objectCheckRelatedDefeatThenRefresh_80C1094	taken out by hand at a landing	da6d40783b00eeeb9f2df28af870c34ec2732760
 battle_queueScoreAndTiles_801E838	taken out by hand at a landing	ae54a573992d149215cdd04ec597bc70e1814bc6
 battle_resetEStructRecords_8046664	taken out by hand at a landing	164d000a0d4e9bd3dd4d1f055564e44c15dd7821
-battle_state4WaitLinkReady	taken out by hand at a landing	a811bd2b3d46e6ba756f82ab96a722ad3586b1ed
-battle_state4WaitLinkReady	taken out by hand at a landing	a36634195f4cd6e21556d3ca943b6688a24f9219
-battle_state4WaitLinkReady	taken out by hand at a landing	c7b0fdd096be6ded5a334350ed28c870feb39aa0
 battle_state4WaitLinkReady	taken out by hand at a landing	3d8fff9c4a67e2aad8412a9c4e294a1f9b41b9e5
+battle_state4WaitLinkReady	taken out by hand at a landing	a36634195f4cd6e21556d3ca943b6688a24f9219
+battle_state4WaitLinkReady	taken out by hand at a landing	a811bd2b3d46e6ba756f82ab96a722ad3586b1ed
+battle_state4WaitLinkReady	taken out by hand at a landing	c7b0fdd096be6ded5a334350ed28c870feb39aa0
+chatbox_runVariantScript_8127ED4	5 routes differ in the sprite list (menus3, story1, story8, beastsp_r6a, beastsp_r2c)	a01799466619f88cae2e08dd55455aa5a11a15cc
+copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	05be5d3734f40ff958d964fc57ac3a33a40b51ee
 copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	452323c100523a434619325edf3f7cafbd47d63e
 copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	f239cb8ea89b72471aa28f8bebf0228922a83e31
 copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	f60b5c94d3bf30ae7bb055eca721f5bf2f66c8f3
-copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	05be5d3734f40ff958d964fc57ac3a33a40b51ee
+load_gfx_anim_8083FC0	tools/retest.py: cutscene_runIntroStateMachine_8083DF0, which calls it, differs in the finished program	2c77705909db98aaf402cd787576172b84767f56
+load_gfx_anim_8083FC0	tools/retest.py: cutscene_runIntroStateMachine_8083DF0, which calls it, differs in the finished program	b06e9bdf08c118e685e0e3078a2db74b4459b07d
 load_gfx_anim_8083FC0	tools/retest.py: cutscene_runIntroStateMachine_8083DF0, which calls it, differs in the finished program	b778b9547cdf483239639cd15a49d74697a6ad93
 load_gfx_anim_8083FC0	tools/retest.py: cutscene_runIntroStateMachine_8083DF0, which calls it, differs in the finished program	d0c27dc232162d9a1b715ab81c01c92a8e11bd45
-load_gfx_anim_8083FC0	tools/retest.py: cutscene_runIntroStateMachine_8083DF0, which calls it, differs in the finished program	b06e9bdf08c118e685e0e3078a2db74b4459b07d
-load_gfx_anim_8083FC0	tools/retest.py: cutscene_runIntroStateMachine_8083DF0, which calls it, differs in the finished program	2c77705909db98aaf402cd787576172b84767f56
-navicust_call8001048WithTableWord_81375F4	tools/abi/preserves.py: navicust_call8001048WithTableWord_81375F4 may leave a register changed	cf77801eab2cda6755421a9ad8ad3032e329ddf3
 navicust_call8001048WithTableWord_81375F4	tools/abi/preserves.py: navicust_call8001048WithTableWord_81375F4 may leave a register changed	3e2ad7bf9d0795a9f53ce33f6a464bd1d6574f8c
+navicust_call8001048WithTableWord_81375F4	tools/abi/preserves.py: navicust_call8001048WithTableWord_81375F4 may leave a register changed	cf77801eab2cda6755421a9ad8ad3032e329ddf3
 navicust_call8001048WithTableWord_81375F4	tools/abi/preserves.py: navicust_call8001048WithTableWord_81375F4 may leave a register changed	f061e003080375ec2d55cfc9e33de2271e8eaf59
 npc_checkKeyItemTrampoline_803D138	returns a made-up 0 that reaches the sound queue	70b7c1a5d9356c41178cceef461b9ec9f287a3d9
 npc_checkKeyItemTrampoline_803D138	returns a made-up 0 that reaches the sound queue	af23b753d022c9106c26657417aa96b3a9091ece
-owMapObject_weatherTornado_isBlocked_80A90CC	tools/abi/preserves.py: owMapObject_weatherTornado_moveOrPause_80A8F48 may leave a register changed	b41e75221683925ad471035a987104be1ff93924
-owMapObject_weatherTornado_isBlocked_80A90CC	tools/abi/preserves.py: owMapObject_weatherTornado_moveOrPause_80A8F48 may leave a register changed	fec733c9de57d4a9fa9a84a88b207b52bce044a1
 owMapObject_weatherTornado_isBlocked_80A90CC	tools/abi/preserves.py: owMapObject_weatherTornado_moveOrPause_80A8F48 may leave a register changed	017236bedf700af44965c71e5d772a9541bd2913
 owMapObject_weatherTornado_isBlocked_80A90CC	tools/abi/preserves.py: owMapObject_weatherTornado_moveOrPause_80A8F48 may leave a register changed	5efcfa5626c5927609cfdb4c13733e6ff9e9398a
+owMapObject_weatherTornado_isBlocked_80A90CC	tools/abi/preserves.py: owMapObject_weatherTornado_moveOrPause_80A8F48 may leave a register changed	b41e75221683925ad471035a987104be1ff93924
+owMapObject_weatherTornado_isBlocked_80A90CC	tools/abi/preserves.py: owMapObject_weatherTornado_moveOrPause_80A8F48 may leave a register changed	fec733c9de57d4a9fa9a84a88b207b52bce044a1
 snakearmAI_attack0xa_81144B4	passes a constant NULL as the AI data: 4 routes differ	853cff99d9b1e98dcd2d5583fa60fada9dabcd2b
 snakearmAI_attack0xa_81144B4	passes a constant NULL as the AI data: 4 routes differ	a9d3591a717cc4a6dd25c34b39dd256b629a41b9
 submenu_initScreen_812E9AC	taken out by hand at a landing	2c03f5e66c170aec6dc10865098d8c3931aec2e2

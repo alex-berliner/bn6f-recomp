@@ -26813,97 +26813,54 @@ Next game_dispatchSequenceOpcodes_813842C(void) {
 }
 
 /* ── sprite_advanceAnimFrame ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} call_sub_8045FC6_result;
-/* register form: generated wrapper: sub_8045FC6 has no typed C interface yet */
-static inline call_sub_8045FC6_result call_sub_8045FC6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sub_8045FC6);
-    return (call_sub_8045FC6_result){R8, R9, R10, R11, R12};
-}
+enum {
+    FRAME_RENDER_LENGTH = 0xC, /* length setting for the frame graphics renderer */
+    FRAME_COUNTER_MASK = 0xF,  /* the sprite's frame counter is 4 bits wide */
+    ANIM_ENTRY_STRIDE = 4      /* bytes from one animation entry to the next */
+};
 
-typedef struct {
-    Rec_bg_copyTilesetStrip_impl_strip *r3;
-    u32 r4;
-    Rec_bg_copyTilesetStrip_impl_tileset *r5;
-    u32 r6, r7;
-} call_sprite_queueSheetGfxUpload_result;
-/* register form: generated wrapper: sprite_queueSheetGfxUpload has no typed C interface yet */
-static inline call_sprite_queueSheetGfxUpload_result call_sprite_queueSheetGfxUpload(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_queueSheetGfxUpload);
-    return (call_sprite_queueSheetGfxUpload_result){G(Rec_bg_copyTilesetStrip_impl_strip, R3), R4,
-                                                    G(Rec_bg_copyTilesetStrip_impl_tileset, R5), R6, R7};
-}
-
-typedef struct {
-    u32 r2, r3, r4;
-    Rec_bg_copyTilesetStrip_impl_tileset *r5;
-    u32 r6, r7;
-} call_bg_copyTilesetStrip_result;
-/* register form: generated wrapper: bg_copyTilesetStrip has no typed C interface yet */
-static inline call_bg_copyTilesetStrip_result call_bg_copyTilesetStrip(Rec_bg_copyTilesetStrip_impl_strip *r3,
-                                                                       Rec_bg_copyTilesetStrip_impl_tileset *r5) {
-    R3 = (u32)(uintptr_t)r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(bg_copyTilesetStrip);
-    return (call_bg_copyTilesetStrip_result){R2, R3, R4, G(Rec_bg_copyTilesetStrip_impl_tileset, R5), R6, R7};
-}
-
-/* register form: the original's `pop {r0-r7}` puts the entry values of r0-r7 back after
- * sub_8045FC6 has used them as arguments; C cannot express writing guest registers. */
-static void restore_entry_regs(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-}
+void enter_shared_body_variant_1(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
+                                 u32 entry_r6, u32 entry_r7);
+void queue_sheet_gfx_upload(Rec_publish_and_advance_anim_object *sheet);
+u32 bg_copyTilesetStrip_impl(Rec_bg_copyTilesetStrip_impl_strip *strip, Rec_bg_copyTilesetStrip_impl_tileset *tileset);
 
 /* Decompress the current animation frame's graphics, queue the sprite sheet upload and
  * copy the tileset strip, then advance the sprite's frame counter (wraps at 16) and
- * point it at the next animation entry (current entry + 4).
- * Always returns 0 (r0). */
-u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4,
-                              Rec_bg_copyTilesetStrip_impl_tileset *sprite, u32 r6, u32 r7) {
+ * point it at the next animation entry. */
+AdvanceAnimFrameResult advance_anim_frame(Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                                          Rec_bg_copyTilesetStrip_impl_tileset *sprite) {
     /* Decompress the frame (frame index = second byte of the animation entry). */
-    call_sub_8045FC6(A_byte_2017A00, animEntry->unk_01, A_eDecompBuffer2013A00, A_eDecompBuffer2014A00, 0xC, 1,
-                     A_chatboxFontGlyphTiles_86ACD60, A_unk_2014000);
-
-    /* The original pops r0-r7 here, restoring the entry values. */
-    restore_entry_regs(r0, r1, r2, (uintptr_t)animEntry, r4, (u32)(uintptr_t)sprite, r6, r7);
+    enter_shared_body_variant_1(A_byte_2017A00, animEntry->unk_01, A_eDecompBuffer2013A00, A_eDecompBuffer2014A00,
+                                FRAME_RENDER_LENGTH, 1, A_chatboxFontGlyphTiles_86ACD60, A_unk_2014000);
 
     /* Queue the sheet's graphics upload, then copy the tileset strip. */
-    call_sprite_queueSheetGfxUpload_result queued = call_sprite_queueSheetGfxUpload((u32)(uintptr_t)sprite);
-    call_bg_copyTilesetStrip_result strip = call_bg_copyTilesetStrip(queued.r3, queued.r5);
+    queue_sheet_gfx_upload((Rec_publish_and_advance_anim_object *)sprite);
+    u32 stripResult = bg_copyTilesetStrip_impl((Rec_bg_copyTilesetStrip_impl_strip *)animEntry, sprite);
 
-    Rec_bg_copyTilesetStrip_impl_tileset *obj = strip.r5;
-
-    /* Advance the frame counter, wrapping at 16. */
-    obj->unk_0D = (obj->unk_0D + 1) & 0xF;
+    /* Advance the frame counter. */
+    sprite->unk_0D = (sprite->unk_0D + 1) & FRAME_COUNTER_MASK;
 
     /* Point the sprite at the next animation entry. */
-    obj->unk_18 = strip.r3 + 4;
+    sprite->unk_18 = (uintptr_t)animEntry + ANIM_ENTRY_STRIDE;
 
-    return 0;
+    return (AdvanceAnimFrameResult){0, stripResult};
 }
 
-/* sprite_advanceAnimFrame(r3 = animation entry, r5 = sprite) -> r0 = 0 */
+/* Entry point for other C code: only the animation entry and the sprite matter.
+ * Returns the status (always 0); the strip copy's result is not passed on. */
+u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4,
+                              Rec_bg_copyTilesetStrip_impl_tileset *sprite, u32 r6, u32 r7) {
+    return advance_anim_frame(animEntry, sprite).status;
+}
+
+/* sprite_advanceAnimFrame(r3 = animation entry, r5 = sprite) -> r0 = 0, r2 = strip copy result */
 Next sprite_advanceAnimFrame(void) {
-    R0 = sprite_advance_anim_frame(R0, R1, R2, G(Rec_sprite_advance_anim_frame_animEntry, R3), R4,
-                                   G(Rec_bg_copyTilesetStrip_impl_tileset, R5), R6, R7);
+    u32 held_r4 = R4, held_r5 = R5, held_r6 = R6, held_r7 = R7;
+    AdvanceAnimFrameResult result =
+        advance_anim_frame(G(Rec_sprite_advance_anim_frame_animEntry, R3), G(Rec_bg_copyTilesetStrip_impl_tileset, R5));
+    R0 = result.status;
+    R2 = result.stripResult;
+    R4 = held_r4, R5 = held_r5, R6 = held_r6, R7 = held_r7;
     RETURN_TO_CALLER();
 }
 
@@ -27076,16 +27033,18 @@ Next game_sequenceOpCopyBgTileBand_8138528(void) {
 }
 
 /* ── sprite_loadFrameParamsAndAdvance_813853C ── */
-u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4,
-                              Rec_bg_copyTilesetStrip_impl_tileset *sprite, u32 r6, u32 r7);
+AdvanceAnimFrameResult advance_anim_frame(Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                                          Rec_bg_copyTilesetStrip_impl_tileset *sprite);
 
 /* Publish the object's bytes at +0xA and +0xB as two words in the toolkit's
  * unk200a220 block, then step the sprite animation by one frame.
  * The other arguments are only forwarded to the animation step, whose result
- * is returned. */
-u32 publish_params_and_animate(u32 forwardedAddress, Rec_sprite_advance_anim_frame_animEntry *animEntry,
-                               Rec_publish_and_advance_anim_object *object, u32 forwardedValueA, u32 forwardedValueB,
-                               u32 forwardedValueC) {
+ * is returned.
+ * strip_result is set from the last sprite_advance_anim_frame call. */
+u32 publish_params_and_animate_with_strip_result(u32 forwardedAddress,
+                                                 Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                                                 Rec_publish_and_advance_anim_object *object, u32 forwardedValueA,
+                                                 u32 forwardedValueB, u32 forwardedValueC, u32 *strip_result) {
     S200A220 *block = eToolkit.Unk200a220_Ptr;
     u32 first = object->unk_0A;
     u32 second;
@@ -27095,93 +27054,141 @@ u32 publish_params_and_animate(u32 forwardedAddress, Rec_sprite_advance_anim_fra
     block->Unk_0c = second;
 
     /* the second byte and the block address are also handed on to the animation step */
-    return sprite_advance_anim_frame(second, forwardedAddress, (uintptr_t)block, animEntry, forwardedValueA,
-                                     (Rec_bg_copyTilesetStrip_impl_tileset *)object, forwardedValueB, forwardedValueC);
+    AdvanceAnimFrameResult frame_result = advance_anim_frame(animEntry, (Rec_bg_copyTilesetStrip_impl_tileset *)object);
+    *strip_result = frame_result.stripResult;
+    return frame_result.status;
+}
+
+/* The same for callers that do not need strip_result. */
+u32 publish_params_and_animate(u32 forwardedAddress, Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                               Rec_publish_and_advance_anim_object *object, u32 forwardedValueA, u32 forwardedValueB,
+                               u32 forwardedValueC) {
+    u32 strip_result = 0;
+    return publish_params_and_animate_with_strip_result(forwardedAddress, animEntry, object, forwardedValueA,
+                                                        forwardedValueB, forwardedValueC, &strip_result);
 }
 
 /* sprite_loadFrameParamsAndAdvance_813853C(r1, r3, r5 = object) -> r0; r2 = unk200a220 block unless the animation step changes it */
 Next sprite_loadFrameParamsAndAdvance_813853C(void) {
     R2 = (u32)(uintptr_t)eToolkit.Unk200a220_Ptr;
-    R0 = publish_params_and_animate(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
-                                    G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7);
+    R0 = publish_params_and_animate_with_strip_result(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
+                                                      G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7, &R2);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_copyHalfwordAndAdvanceAnim_8138550 ── */
-u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4,
-                              Rec_bg_copyTilesetStrip_impl_tileset *sprite, u32 r6, u32 r7);
+AdvanceAnimFrameResult advance_anim_frame(Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                                          Rec_bg_copyTilesetStrip_impl_tileset *sprite);
 
 /* Publish the object's halfword at +0xE to word 8 of the toolkit's 0x200A220 block,
  * then advance the object's sprite animation by one frame.
  * The published value and the block address are also handed to the animation routine;
- * the other arguments are passed through from the caller. Returns the routine's result. */
-u32 publish_value_and_advance_anim(Rec_publish_and_advance_anim_object *object, u32 passthrough_a,
-                                   Rec_sprite_advance_anim_frame_animEntry *anim_entry, u32 passthrough_b,
-                                   u32 passthrough_c, u32 passthrough_d) {
+ * the other arguments are passed through from the caller. Returns the routine's result.
+ * strip_result is set from the last sprite_advance_anim_frame call. */
+u32 publish_value_and_advance_anim_with_strip_result(Rec_publish_and_advance_anim_object *object, u32 passthrough_a,
+                                                     Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                                                     u32 passthrough_b, u32 passthrough_c, u32 passthrough_d,
+                                                     u32 *strip_result) {
     S200A220 *block = eToolkit.Unk200a220_Ptr;
     u32 value = object->unk_0E;
 
     block->Unk_08 = value;
-    return sprite_advance_anim_frame(value, passthrough_a, (uintptr_t)block, anim_entry, passthrough_b,
-                                     (Rec_bg_copyTilesetStrip_impl_tileset *)object, passthrough_c, passthrough_d);
+    AdvanceAnimFrameResult frame_result =
+        advance_anim_frame(anim_entry, (Rec_bg_copyTilesetStrip_impl_tileset *)object);
+    *strip_result = frame_result.stripResult;
+    return frame_result.status;
+}
+
+/* The same for callers that do not need strip_result. */
+u32 publish_value_and_advance_anim(Rec_publish_and_advance_anim_object *object, u32 passthrough_a,
+                                   Rec_sprite_advance_anim_frame_animEntry *anim_entry, u32 passthrough_b,
+                                   u32 passthrough_c, u32 passthrough_d) {
+    u32 strip_result = 0;
+    return publish_value_and_advance_anim_with_strip_result(object, passthrough_a, anim_entry, passthrough_b,
+                                                            passthrough_c, passthrough_d, &strip_result);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138550(r5 = object; r1, r3, r4, r6, r7 passed through to the animation routine)
  * r0 is the animation routine's result. */
 Next sprite_copyHalfwordAndAdvanceAnim_8138550(void) {
-    R0 = publish_value_and_advance_anim(G(Rec_publish_and_advance_anim_object, R5), R1,
-                                        G(Rec_sprite_advance_anim_frame_animEntry, R3), R4, R6, R7);
+    R0 = publish_value_and_advance_anim_with_strip_result(G(Rec_publish_and_advance_anim_object, R5), R1,
+                                                          G(Rec_sprite_advance_anim_frame_animEntry, R3), R4, R6, R7,
+                                                          &R2);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_copyHalfwordAndAdvanceAnim_8138560 ── */
-u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4,
-                              Rec_bg_copyTilesetStrip_impl_tileset *sprite, u32 r6, u32 r7);
+AdvanceAnimFrameResult advance_anim_frame(Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                                          Rec_bg_copyTilesetStrip_impl_tileset *sprite);
 
 /* Publish the object's current animation halfword (object +0x10) to the
  * Unk200a220 work area (+8), then advance its sprite animation by one frame.
  * Returns what the animation advance returns. The other arguments are only
- * passed on to it. */
-u32 record_anim_and_advance_sprite(u32 frame_arg, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
-                                   Rec_publish_and_advance_anim_object *object, u32 passed_value4, u32 passed_value6,
-                                   u32 passed_value7) {
+ * passed on to it.
+ * strip_result is set from the last sprite_advance_anim_frame call. */
+u32 record_anim_and_advance_sprite_with_strip_result(u32 frame_arg, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                                                     Rec_publish_and_advance_anim_object *object, u32 passed_value4,
+                                                     u32 passed_value6, u32 passed_value7, u32 *strip_result) {
     S200A220 *work = eToolkit.Unk200a220_Ptr;
     u32 anim = object->unk_10;
 
     work->Unk_08 = anim;
-    return sprite_advance_anim_frame(anim, frame_arg, (uintptr_t)work, anim_entry, passed_value4,
-                                     (Rec_bg_copyTilesetStrip_impl_tileset *)object, passed_value6, passed_value7);
+    AdvanceAnimFrameResult frame_result =
+        advance_anim_frame(anim_entry, (Rec_bg_copyTilesetStrip_impl_tileset *)object);
+    *strip_result = frame_result.stripResult;
+    return frame_result.status;
+}
+
+/* The same for callers that do not need strip_result. */
+u32 record_anim_and_advance_sprite(u32 frame_arg, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                                   Rec_publish_and_advance_anim_object *object, u32 passed_value4, u32 passed_value6,
+                                   u32 passed_value7) {
+    u32 strip_result = 0;
+    return record_anim_and_advance_sprite_with_strip_result(frame_arg, anim_entry, object, passed_value4, passed_value6,
+                                                            passed_value7, &strip_result);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138560(r5 = object; r1, r3, r4, r6, r7 passed on to sprite_advanceAnimFrame) -> r0 */
 Next sprite_copyHalfwordAndAdvanceAnim_8138560(void) {
-    R0 = record_anim_and_advance_sprite(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
-                                        G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7);
+    R0 = record_anim_and_advance_sprite_with_strip_result(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
+                                                          G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7, &R2);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_copyHalfwordAndAdvanceAnim_8138570 ── */
-u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4,
-                              Rec_bg_copyTilesetStrip_impl_tileset *sprite, u32 r6, u32 r7);
+AdvanceAnimFrameResult advance_anim_frame(Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                                          Rec_bg_copyTilesetStrip_impl_tileset *sprite);
 
 /* Copy the object's halfword at +0x12 into word 8 of the toolkit's
  * Unk200a220 block, then advance the object's sprite animation by one frame.
- * The other arguments are only handed on to the frame advance, whose result is returned. */
-u32 publish_and_advance_anim(u32 anim_data, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
-                             Rec_publish_and_advance_anim_object *object, u32 carried_first, u32 carried_second,
-                             u32 carried_third) {
+ * The other arguments are only handed on to the frame advance, whose result is returned.
+ * strip_result is set from the last sprite_advance_anim_frame call. */
+u32 publish_and_advance_anim_with_strip_result(u32 anim_data, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                                               Rec_publish_and_advance_anim_object *object, u32 carried_first,
+                                               u32 carried_second, u32 carried_third, u32 *strip_result) {
     S200A220 *unk_block = eToolkit.Unk200a220_Ptr;
     u32 value = object->unk_12;
 
     unk_block->Unk_08 = value;
-    return sprite_advance_anim_frame(value, anim_data, (uintptr_t)unk_block, anim_entry, carried_first,
-                                     (Rec_bg_copyTilesetStrip_impl_tileset *)object, carried_second, carried_third);
+    AdvanceAnimFrameResult frame_result =
+        advance_anim_frame(anim_entry, (Rec_bg_copyTilesetStrip_impl_tileset *)object);
+    *strip_result = frame_result.stripResult;
+    return frame_result.status;
+}
+
+/* The same for callers that do not need strip_result. */
+u32 publish_and_advance_anim(u32 anim_data, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                             Rec_publish_and_advance_anim_object *object, u32 carried_first, u32 carried_second,
+                             u32 carried_third) {
+    u32 strip_result = 0;
+    return publish_and_advance_anim_with_strip_result(anim_data, anim_entry, object, carried_first, carried_second,
+                                                      carried_third, &strip_result);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138570(r1, r3, r5 = object) -> r0 */
 Next sprite_copyHalfwordAndAdvanceAnim_8138570(void) {
-    R0 = publish_and_advance_anim(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
-                                  G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7);
+    R0 = publish_and_advance_anim_with_strip_result(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
+                                                    G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7, &R2);
     RETURN_TO_CALLER();
 }
 

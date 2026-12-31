@@ -880,79 +880,61 @@ Next overworld_leaveArea_808CBD8(void) {
 }
 
 /* ── battle_checkPlayerActorStoryFlag_808CC10 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10
-call_TestEventFlagFromImmediate_battle_checkPlayerActorStoryFlag_808CC10(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_checkPlayerActorStoryFlag_808CC10){R3, ZERO_FLAG(),
-                                                                                             NEGATIVE_FLAG()};
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-typedef struct {
-    u32 r3;
-} call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){R3};
-}
-
-/* EVENT_9D8, split the way TestEventFlagFromImmediate/SetEventFlagFromImmediate take it:
- * r0 = flag bank, r1 = flag index within the bank. */
+/* EVENT_9D8, split into the two bytes the event flag functions take. */
 #define EVENT_9D8_BANK  9
 #define EVENT_9D8_INDEX 0xD8
 
-/* Battle actor header field: the player actor's story/state byte lives at +4. */
-#define ACTOR_STATE_BYTE 4
+enum {
+    STORY_STATE_LATCHES_EVENT = 2 /* actor story state that sets EVENT_9D8 */
+};
 
-/* Check the player actor's story state: if it is in state 2 and story flag EVENT_9D8
- * is not yet set, set the flag and report that we just did.
- * r4/r5/r6 are only carried through unchanged (the original pops them back). */
+/* If the player actor is in the triggering story state and event flag EVENT_9D8 is not
+ * yet set, set it and report that it was just latched. flag_address receives the address
+ * of the event flag's byte when the flag is looked up, and is left alone otherwise.
+ * The two carried values are passed through unchanged. */
+story_flag_check latch_player_actor_story_flag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *actor,
+                                               u32 *flag_address) {
+    story_flag_check res = {false};
 
-story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5,
-                                               u32 r6) {
-    story_flag_check res = {r4, (uintptr_t)r5, r6, false};
-
-    /* Only the actor in story state 2 triggers the flag. */
-    if (r5->unk_04 != 2) {
+    if (actor->unk_04 != STORY_STATE_LATCHES_EVENT) {
         return res;
     }
 
-    /* Already set? (TestEventFlagFromImmediate leaves Z clear when the flag is set.) */
-    if (!call_TestEventFlagFromImmediate_battle_checkPlayerActorStoryFlag_808CC10(EVENT_9D8_BANK, EVENT_9D8_INDEX).z) {
+    EventFlagByte tested = story_flag_test_from_immediate(EVENT_9D8_BANK, EVENT_9D8_INDEX);
+    *flag_address = tested.address;
+    if ((tested.value & tested.mask) != 0) {
         return res;
     }
 
     /* First time here: latch the flag and remember it. */
-    call_SetEventFlagFromImmediate(EVENT_9D8_BANK, EVENT_9D8_INDEX);
+    EventFlagByte latched = story_flag_set_from_immediate(EVENT_9D8_BANK, EVENT_9D8_INDEX);
+    *flag_address = latched.address;
     res.flag_set = true;
     return res;
 }
 
+/* Same check for callers that only need the story flag result. */
+story_flag_check check_player_actor_story_flag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *actor) {
+    u32 flag_address = 0;
+    return latch_player_actor_story_flag(actor, &flag_address);
+}
+
 /* battle_checkPlayerActorStoryFlag_808CC10(r5 = player actor, r10 = flag context) -> nz r3 r4 r5 r6 */
 Next battle_checkPlayerActorStoryFlag_808CC10(void) {
+    u32 flag_address = R3;
     story_flag_check res =
-        check_player_actor_story_flag(R4, G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), R6);
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    /* r3 is left behind by the TestEventFlagFromImmediate wrapper itself when it runs. */
+        latch_player_actor_story_flag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), &flag_address);
+    R3 = flag_address;
     SET_FLAGS_NZ((u32)res.flag_set);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_pickBattleStateInitPtr_808CC34 ── */
-story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5,
-                                               u32 r6);
+story_flag_check latch_player_actor_story_flag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *actor,
+                                               u32 *flag_address);
 u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource);
 u32 get_ai_mode_for_map_group(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -978,7 +960,7 @@ static BattleStateInitPick pick_battle_state_init_ptr(
 
     if ((flag.value & flag.mask) != 0) {
         pick.init_ptr = A_byte_808C930;
-    } else if (check_player_actor_story_flag(0, text_source, 0).flag_set) {
+    } else if (latch_player_actor_story_flag(text_source, last_flag_address).flag_set) {
         pick.init_ptr = A_byte_808CA48;
     } else if (battle_chatbox_setCursorTextFromEventFlag(text_source) != 0) {
         pick.init_ptr = A_byte_808C428;

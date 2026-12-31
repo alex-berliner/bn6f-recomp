@@ -4508,8 +4508,7 @@ SpriteOffsetSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry,
     finalCamera->spriteOffset = SPRITE_OFFSET_A;
 
     /* This path reports the flags of comparing zero with zero. */
-    return (SpriteOffsetSyncResult){
-        (uintptr_t)finalCamera, SPRITE_OFFSET_A, slot.pass_or_after, slot.offset_or_mask, 0, 0};
+    return (SpriteOffsetSyncResult){(uintptr_t)finalCamera, SPRITE_OFFSET_A, slot.flag_word, slot.offset_or_mask, 0, 0};
 }
 
 Next storeHalfwordPairAndSetState_812FFA0(void) {

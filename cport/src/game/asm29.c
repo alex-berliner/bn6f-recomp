@@ -41,7 +41,7 @@ static void dispatch_map_object(OverworldMapObject *map_object, MapObjectDataRec
         *event_value = event_result.phase;
         break;
     case MAP_OBJECT_STATE_FREE:
-        *data_value = free_overworld_map_object_tail(map_object).pass_or_after;
+        *data_value = free_overworld_map_object_tail(map_object).flag_word;
         break;
     default: /* past the handler table: not a valid state */
         break;
@@ -381,7 +381,7 @@ UnscalableResult free_overworld_map_object_tail(OverworldMapObject *object) {
 /* ow_freeMapObjectTailcall: r5 = map object -> (tail call to FreeOverworldMapObject) */
 Next ow_freeMapObjectTailcall(void) {
     UnscalableResult res = free_overworld_map_object_tail(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -405,7 +405,7 @@ static void dispatch_battle_state(OverworldMapObject *obj, u32 *pass_value) {
         tick_spawner((Rec_pick_spawn_position_obj *)obj);
         break;
     case STATE_FREE_OBJECT:
-        *pass_value = free_overworld_object(obj).pass_or_after;
+        *pass_value = free_overworld_object(obj).flag_word;
         break;
     default:
         /* outside the handler table */
@@ -577,7 +577,7 @@ UnscalableResult free_overworld_object(OverworldMapObject *objectPtr) {
 /* ow_freeObject(r5 = object) -> returns to lr */
 Next ow_freeObject(void) {
     UnscalableResult res = free_overworld_object(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -708,7 +708,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
  * the pass-through value (unscaled) or the flag word after the clear (scaled). */
 u32 free_overworld_map_object_ow_freeOverworldMapObject_80A4C5C(OverworldMapObject *mapObject) {
     UnscalableResult freed = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)mapObject);
-    return freed.pass_or_after;
+    return freed.flag_word;
 }
 
 Next ow_freeOverworldMapObject_80A4C5C(void) {
@@ -1266,7 +1266,7 @@ UnscalableResult release_overworld_map_object(OverworldMapObject *object) {
 
 Next ow_releaseOverworldMapObject_80A549C(void) {
     UnscalableResult res = release_overworld_map_object(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -1606,7 +1606,7 @@ Next owMapObject_bbsObjectUpdate_80A5588(void) {
 /* ── freeMapObject_80A55CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 value, mask_or_addr, pass_or_after, offset_or_mask, object;
+    u32 value, mask_or_addr, flag_word, offset_or_mask, object;
     bool z, n, c, v;
 } call_FreeOverworldMapObject_result;
 UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
@@ -1616,7 +1616,7 @@ static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject_sub
     return (call_FreeOverworldMapObject_result){
         result.value,
         result.mask_or_addr,
-        result.pass_or_after,
+        result.flag_word,
         result.offset_or_mask,
         ((u32)(uintptr_t)r5),
         ((u32)result.flags_a + (u32)result.flags_b == 0),
@@ -1632,7 +1632,7 @@ static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject_sub
 
 FreeMapObjectResult free_map_object(OverworldMapObject *object) {
     call_FreeOverworldMapObject_result freed = call_FreeOverworldMapObject_sub_80A55CC(object);
-    return (FreeMapObjectResult){freed.pass_or_after, freed.object};
+    return (FreeMapObjectResult){freed.flag_word, freed.object};
 }
 
 Next freeMapObject_80A55CC(void) {
@@ -2245,7 +2245,7 @@ UnscalableResult release_map_object_on_custom_op(OverworldMapObject *map_object)
 
 Next ow_releaseMapObjectOnCustomOp_80A5888(void) {
     UnscalableResult released = release_map_object_on_custom_op(G(OverworldMapObject, R5));
-    R2 = released.pass_or_after;
+    R2 = released.flag_word;
     R3 = released.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -3210,7 +3210,7 @@ UnscalableResult free_overworld_map_object_sub_80A5C6C(OverworldMapObject *map_o
 
 Next overworldMapObject_freeWrapper_80A5C6C(void) {
     UnscalableResult res = free_overworld_map_object_sub_80A5C6C(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -4148,7 +4148,7 @@ static void battleObject_runActionByState(BattleObject *obj, u32 *freed_value) {
         battleObject_runActionSubroutineDispatch((uintptr_t)obj);
         break;
     case STATE_FREE_OBJECT_battleObject_dispatchRunActionByState_80A6A16:
-        *freed_value = free_map_object_and_return((ObjectHeader *)obj).pass_or_after;
+        *freed_value = free_map_object_and_return((ObjectHeader *)obj).flag_word;
         break;
     default:
         break; /* past the handler table: never happens */
@@ -4383,7 +4383,7 @@ UnscalableResult free_map_object_and_return(ObjectHeader *map_object) {
 
 Next battleObject_freeMapObject_80A6B08(void) {
     UnscalableResult result = free_map_object_and_return(G(ObjectHeader, R5));
-    R2 = result.pass_or_after;
+    R2 = result.flag_word;
     R3 = result.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -5707,7 +5707,7 @@ void release_map_object_slot(OverworldMapObject *object_slot) {
 Next battleObject_releaseMapObjectSlot_80A6F70(void) {
     u32 return_addr = LR;
     UnscalableResult freed = free_map_object_slot(G(OverworldMapObject, R5));
-    R2 = freed.pass_or_after;
+    R2 = freed.flag_word;
     R3 = freed.offset_or_mask;
     LR = return_addr;
     RETURN_TO_CALLER();
@@ -6304,7 +6304,7 @@ static void battleObject_dispatchAIData(OverworldMapObject *battleObject, u32 *f
         break;
     case AI_STATE_RELEASE: {
         UnscalableResult released = release_map_object_sub_80A7398(battleObject);
-        *flag_word_after = released.pass_or_after;
+        *flag_word_after = released.flag_word;
         break;
     }
     default: /* past the handler table: out of domain */
@@ -6521,7 +6521,7 @@ void free_overworld_map_object_sub_80A7398(OverworldMapObject *map_object) {
 
 Next overworld_freeMapObjectWrapper_80A7398(void) {
     UnscalableResult released = release_map_object_sub_80A7398(G(OverworldMapObject, R5));
-    R2 = released.pass_or_after;
+    R2 = released.flag_word;
     R3 = released.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -7520,7 +7520,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
  * the pass-through value that the release leaves for the caller. */
 u32 free_overworld_map_object_ow_freeMapObject(OverworldMapObject *map_object) {
     UnscalableResult released = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)map_object);
-    return released.pass_or_after;
+    return released.flag_word;
 }
 
 /* ow_freeMapObject(r5 = map object) -> r2 as left by FreeOverworldMapObject, r5 unchanged */
@@ -7687,7 +7687,7 @@ UnscalableResult free_map_object_handler(OverworldMapObject *map_object) {
 /* battleObject_freeMapObjectHandler_80A78AE: 080A78AE-080A78B8 THUMB inputs: r5 lr */
 Next battleObject_freeMapObjectHandler_80A78AE(void) {
     UnscalableResult res = free_map_object_handler(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -8006,7 +8006,7 @@ UnscalableResult free_overworld_map_object_ow_freeObjectWrapper(ObjectHeader *ob
 /* ow_freeObjectWrapper: 080A79D4-080A79DC, bn6f asm29.s:5350 Forwards to FreeOverworldMapObject. */
 Next ow_freeObjectWrapper(void) {
     UnscalableResult res = free_overworld_map_object_ow_freeObjectWrapper(G(ObjectHeader, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -8675,7 +8675,7 @@ static u32 dispatch_cur_action(OverworldMapObject *object) {
         /* the address of the palette record */
         return update_beast_sp_encounter(object).palette_record;
     case ACTION_RELEASE_OBJECT:
-        return release_map_object_ow_releaseMapObjectCallback(object).pass_or_after;
+        return release_map_object_ow_releaseMapObjectCallback(object).flag_word;
     default:
         break; /* past the end of the handler table: out of domain */
     }
@@ -8814,7 +8814,7 @@ UnscalableResult release_map_object_ow_releaseMapObjectCallback(OverworldMapObje
 /* ow_releaseMapObjectCallback(r5 = map object). */
 Next ow_releaseMapObjectCallback(void) {
     UnscalableResult res = release_map_object_ow_releaseMapObjectCallback(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -9106,7 +9106,7 @@ UnscalableResult free_overworld_map_object(ObjectHeader *object) {
 
 Next battleObject_freeOverworldMapObject_80A7E0C(void) {
     UnscalableResult res = free_overworld_map_object(G(ObjectHeader, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -9497,7 +9497,7 @@ call_FreeOverworldMapObject_ow_objectFinishEventAndFree(OverworldMapObject *r5) 
     return (call_FreeOverworldMapObject_result_ow_objectFinishEventAndFree){
         result.value,
         result.mask_or_addr,
-        result.pass_or_after,
+        result.flag_word,
         result.offset_or_mask,
         ((u32)result.flags_a + (u32)result.flags_b == 0),
         ((s32)((u32)result.flags_a + (u32)result.flags_b) < 0),
@@ -10119,7 +10119,7 @@ UnscalableResult free_overworld_map_object_deleteOverworldMapObject(OverworldMap
 
 Next deleteOverworldMapObject(void) {
     UnscalableResult res = free_overworld_map_object_deleteOverworldMapObject(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -10718,7 +10718,7 @@ static u32 run_npc_cutscene_cleanup(OverworldMapObject *npc) {
     call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(NPC_SCENE_FLAG_HIGH, NPC_SCENE_THIRD_FLAG_LOW);
 
     call_reqBBS_clearFlag_8140A0C();
-    return free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)npc).pass_or_after;
+    return free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)npc).flag_word;
 }
 
 /* npc: the overworld map object being cleaned up */
@@ -11175,7 +11175,7 @@ static BeastSpDispatchResult dispatch_cur_action_battleObject_dispatchUpdateByCu
         result.ranBeastSpHandler = true;
         break;
     case STATE_FREE_OBJECT_battleObject_dispatchUpdateByCurAction_80A8654:
-        result.soundParam = forward_to_FreeOverworldMapObject((OverworldMapObject *)obj).pass_or_after;
+        result.soundParam = forward_to_FreeOverworldMapObject((OverworldMapObject *)obj).flag_word;
         break;
     default: /* no other state has a handler in the table */
         break;
@@ -11284,7 +11284,7 @@ UnscalableResult forward_to_FreeOverworldMapObject(OverworldMapObject *object) {
 
 Next battleObject_freeOverworldMapObject_80A86AC(void) {
     UnscalableResult res = forward_to_FreeOverworldMapObject(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -11555,7 +11555,7 @@ Next sprite_applyFrameAttrMode8(void) {
 /* ── ow_freeMapObjectThunk ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 value, mask_or_address, pass_or_after, offset_or_mask;
+    u32 value, mask_or_address, flag_word, offset_or_mask;
     bool z, n, c, v;
 } call_FreeOverworldMapObject_result_ow_freeMapObjectThunk;
 UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
@@ -11566,7 +11566,7 @@ call_FreeOverworldMapObject_ow_freeMapObjectThunk(OverworldMapObject *r5) {
     return (call_FreeOverworldMapObject_result_ow_freeMapObjectThunk){
         result.value,
         result.mask_or_addr,
-        result.pass_or_after,
+        result.flag_word,
         result.offset_or_mask,
         ((u32)result.flags_a + (u32)result.flags_b == 0),
         ((s32)((u32)result.flags_a + (u32)result.flags_b) < 0),
@@ -11579,7 +11579,7 @@ call_FreeOverworldMapObject_ow_freeMapObjectThunk(OverworldMapObject *r5) {
 /* Frees an overworld map object. Passes on the one value the release leaves
  * behind for the caller; its other results are not used. */
 u32 free_map_object_ow_freeMapObjectThunk(OverworldMapObject *object) {
-    return call_FreeOverworldMapObject_ow_freeMapObjectThunk(object).pass_or_after;
+    return call_FreeOverworldMapObject_ow_freeMapObjectThunk(object).flag_word;
 }
 
 /* ow_freeMapObjectThunk: r5 = object -> r2 = value left by the release */
@@ -11708,7 +11708,7 @@ UnscalableResult clear_event_flag_and_free_object(OverworldMapObject *object) {
 
 Next ow_clearEventFlagAndFreeObject(void) {
     UnscalableResult freed = clear_event_flag_and_free_object(G(OverworldMapObject, R5));
-    R2 = freed.pass_or_after;
+    R2 = freed.flag_word;
     R3 = freed.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -11935,7 +11935,7 @@ void release_map_object_slot_ow_npcReleaseMapObjectSlot_80A8980(OverworldMapObje
 /* ow_npcReleaseMapObjectSlot_80A8980 (0x080A8980) */
 Next ow_npcReleaseMapObjectSlot_80A8980(void) {
     UnscalableResult freed = free_slot_map_object(G(OverworldMapObject, R5));
-    R2 = freed.pass_or_after;
+    R2 = freed.flag_word;
     R3 = freed.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -12188,7 +12188,7 @@ void free_moving_object_state(OverworldMapObject *obj) {
 /* ow_freeMovingObjectState_80A8A74 (080A8A74): r5 -> FreeOverworldMapObject; returns to caller. */
 Next ow_freeMovingObjectState_80A8A74(void) {
     UnscalableResult res = release_moving_object(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -13829,7 +13829,7 @@ call_FreeOverworldMapObject_owMapObject_weatherTornado_free_80A8FFC(OverworldMap
     return (call_FreeOverworldMapObject_result_owMapObject_weatherTornado_free_80A8FFC){
         result.value,
         result.mask_or_addr,
-        result.pass_or_after,
+        result.flag_word,
         result.offset_or_mask,
         ((u32)result.flags_a + (u32)result.flags_b == 0),
         ((s32)((u32)result.flags_a + (u32)result.flags_b) < 0),
@@ -14720,7 +14720,7 @@ static inline call_FreeOverworldMapObject_result_sub_80A93D0 call_FreeOverworldM
     return (call_FreeOverworldMapObject_result_sub_80A93D0){
         result.value,
         result.mask_or_addr,
-        result.pass_or_after,
+        result.flag_word,
         result.offset_or_mask,
         r5,
         ((u32)result.flags_a + (u32)result.flags_b == 0),
@@ -15196,7 +15196,7 @@ void free_overworld_map_object_owMapObject_freeThunk(OverworldMapObject *object)
 
 Next owMapObject_freeThunk(void) {
     UnscalableResult res = free_map_object_owMapObject_freeThunk(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -15598,7 +15598,7 @@ static FreedMapObjectLeftovers free_and_clear_flags(OverworldMapObject *obj) {
     clear_event_flag(EVENT_PET_DISABLED);
     EventFlagByte last_cleared = clear_event_flag(EVENT_1739);
 
-    return (FreedMapObjectLeftovers){freed.pass_or_after, last_cleared.address};
+    return (FreedMapObjectLeftovers){freed.flag_word, last_cleared.address};
 }
 
 void free_map_object_and_clear_flags(OverworldMapObject *obj) {
@@ -15863,7 +15863,7 @@ static void update_story_explosion_sub_80A9824(Rec_update_story_explosion_sub_80
         UnscalableResult freed = free_overworld_map_object_and_return((OverworldMapObject *)object);
 
         *maskOrAddrOut = freed.mask_or_addr;
-        *passOrAfterOut = freed.pass_or_after;
+        *passOrAfterOut = freed.flag_word;
         *offsetOrMaskOut = freed.offset_or_mask;
         break;
     }
@@ -16054,7 +16054,7 @@ UnscalableResult free_overworld_map_object_and_return(OverworldMapObject *object
 /* owMapObject_storyExplosionFree_80A98CC(r5 = map object) -> results of FreeOverworldMapObject */
 Next owMapObject_storyExplosionFree_80A98CC(void) {
     UnscalableResult res = free_overworld_map_object_and_return(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -16069,8 +16069,8 @@ enum { STATE_INIT_object_storyExplosionUpdate = 0, STATE_EMIT = 4, STATE_FREE_ob
 
 /* Runs the handler for the explosion's current state.
  * state_or_mask receives the state before the handler runs; freeing the object
- * then replaces it and also fills pass_or_after and offset_or_mask. */
-static void update_story_explosion(Rec_update_story_explosion_object *object, u32 *state_or_mask, u32 *pass_or_after,
+ * then replaces it and also fills flag_word and offset_or_mask. */
+static void update_story_explosion(Rec_update_story_explosion_object *object, u32 *state_or_mask, u32 *flag_word,
                                    u32 *offset_or_mask) {
     u8 state = object->unk_08;
     *state_or_mask = state;
@@ -16085,7 +16085,7 @@ static void update_story_explosion(Rec_update_story_explosion_object *object, u3
     case STATE_FREE_object_storyExplosionUpdate: {
         UnscalableResult freed = forward_free_overworld_map_object((OverworldMapObject *)object);
         *state_or_mask = freed.mask_or_addr;
-        *pass_or_after = freed.pass_or_after;
+        *flag_word = freed.flag_word;
         *offset_or_mask = freed.offset_or_mask;
         break;
     }
@@ -16234,7 +16234,7 @@ UnscalableResult forward_free_overworld_map_object(OverworldMapObject *map_objec
 
 Next owMapObject_storyExplosionFree_80A9A04(void) {
     UnscalableResult res = forward_free_overworld_map_object(G(OverworldMapObject, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -16271,7 +16271,7 @@ static u32 dispatch_anim_state_handler(OverworldMapObject *object, u32 update_va
         UnscalableResult unscalable_result = free_overworld_map_object_sub_80A9A96(object);
         *offset_or_mask_value = unscalable_result.offset_or_mask;
         freed = unscalable_result;
-        *left = (HandlerLeftovers){freed.mask_or_addr, freed.pass_or_after, freed.offset_or_mask,
+        *left = (HandlerLeftovers){freed.mask_or_addr, freed.flag_word, freed.offset_or_mask,
                                    REPLACE_ALL_BITS_sprite_dispatchAnimStateHandler};
         break;
     default:
@@ -16471,7 +16471,7 @@ UnscalableResult free_overworld_map_object_sub_80A9A96(OverworldMapObject *map_o
 /* owMapObject_stateFree_80A9A96(r5 = map object) -> r0-r3, r5, flags as FreeOverworldMapObject left them */
 Next owMapObject_stateFree_80A9A96(void) {
     UnscalableResult result = free_overworld_map_object_sub_80A9A96(G(OverworldMapObject, R5));
-    R2 = result.pass_or_after;
+    R2 = result.flag_word;
     R3 = result.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -16734,7 +16734,7 @@ UnscalableResult free_overworld_map_object_for_battle_object(ObjectHeader *mapOb
 /* battleObject_freeOverworldMapObject_80A9CA6(r5 = overworld map object) */
 Next battleObject_freeOverworldMapObject_80A9CA6(void) {
     UnscalableResult res = free_overworld_map_object_for_battle_object(G(ObjectHeader, R5));
-    R2 = res.pass_or_after;
+    R2 = res.flag_word;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -16983,7 +16983,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
 static inline call_FreeOverworldMapObject_result_ow_stateFreeMapObject_80A9DB8
 call_FreeOverworldMapObject_ow_stateFreeMapObject_80A9DB8(OverworldMapObject *r5) {
     UnscalableResult result = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)r5);
-    return (call_FreeOverworldMapObject_result_ow_stateFreeMapObject_80A9DB8){result.mask_or_addr, result.pass_or_after,
+    return (call_FreeOverworldMapObject_result_ow_stateFreeMapObject_80A9DB8){result.mask_or_addr, result.flag_word,
                                                                               result.offset_or_mask};
 }
 
@@ -17410,7 +17410,7 @@ static inline call_FreeOverworldMapObject_result_ow_releaseMapObject call_FreeOv
     return (call_FreeOverworldMapObject_result_ow_releaseMapObject){
         result.value,
         result.mask_or_addr,
-        result.pass_or_after,
+        result.flag_word,
         result.offset_or_mask,
         ((u32)result.flags_a + (u32)result.flags_b == 0),
         ((s32)((u32)result.flags_a + (u32)result.flags_b) < 0),
@@ -17451,7 +17451,7 @@ enum {
 
 /* Run the current overworld state. Freeing the object leaves the approach step unchanged. */
 static void run_object_state_handler_ow_runObjectStateHandler(OverworldMapObject *object, ObjectHeader *header,
-                                                              ApproachStepResult *approach, u32 *pass_or_after,
+                                                              ApproachStepResult *approach, u32 *flag_word,
                                                               u32 *mask_or_addr, u32 *offset_or_mask) {
     switch (object->CurState) {
     case RUN_OW_INIT_OBJECT_SPRITE:
@@ -17465,7 +17465,7 @@ static void run_object_state_handler_ow_runObjectStateHandler(OverworldMapObject
     case RUN_OW_STATE_FREE_MAP_OBJECT_80A9FFC: {
         UnscalableResult freed = free_overworld_map_object_ow_stateFreeMapObject_80A9FFC(object);
         *mask_or_addr = freed.mask_or_addr;
-        *pass_or_after = freed.pass_or_after;
+        *flag_word = freed.flag_word;
         *offset_or_mask = freed.offset_or_mask;
         break;
     }
@@ -17624,7 +17624,7 @@ UnscalableResult free_overworld_map_object_ow_stateFreeMapObject_80A9FFC(Overwor
 
 Next ow_stateFreeMapObject_80A9FFC(void) {
     UnscalableResult result = free_overworld_map_object_ow_stateFreeMapObject_80A9FFC(G(OverworldMapObject, R5));
-    R2 = result.pass_or_after;
+    R2 = result.flag_word;
     R3 = result.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -17860,7 +17860,7 @@ void free_overworld_map_object_ow_stateFreeMapObject_80AA0FC(OverworldMapObject 
 /* ow_stateFreeMapObject_80AA0FC(r5 = map object) -> returns to the caller */
 Next ow_stateFreeMapObject_80AA0FC(void) {
     UnscalableResult released = release_map_object_ow_stateFreeMapObject_80AA0FC(G(OverworldMapObject, R5));
-    R2 = released.pass_or_after;
+    R2 = released.flag_word;
     R3 = released.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -18534,7 +18534,7 @@ UnscalableResult free_map_object_ow_deleteMapObject(OverworldMapObject *mapObjec
 
 Next ow_deleteMapObject(void) {
     UnscalableResult freed = free_map_object_ow_deleteMapObject(G(OverworldMapObject, R5));
-    R2 = freed.pass_or_after;
+    R2 = freed.flag_word;
     R3 = freed.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -18571,7 +18571,7 @@ static void dispatch_record_handler(BattleObject *obj, OverworldMapObject *state
         break;
     case RUN_NPC_RELEASE_OVERWORLD_OBJECT_80AA4B8:
         freed = release_overworld_object(state);
-        *left = (HandlerLeftovers){freed.mask_or_addr, freed.pass_or_after, freed.offset_or_mask, REPLACE_ALL_BITS};
+        *left = (HandlerLeftovers){freed.mask_or_addr, freed.flag_word, freed.offset_or_mask, REPLACE_ALL_BITS};
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2003b5f0) */
         break;
@@ -18758,7 +18758,7 @@ UnscalableResult release_overworld_object(OverworldMapObject *objectId) {
 /* npc_releaseOverworldObject_80AA4B8(r5 = object id); returns to the caller. */
 Next npc_releaseOverworldObject_80AA4B8(void) {
     UnscalableResult result = release_overworld_object(G(OverworldMapObject, R5));
-    R2 = result.pass_or_after;
+    R2 = result.flag_word;
     R3 = result.offset_or_mask;
     RETURN_TO_CALLER();
 }
@@ -19676,64 +19676,80 @@ Next nullsub_80AA86E(void) {
 }
 
 /* ── battle_rollRandomItemDrops_80AA88C ── */
-/* register form: calls GetPositiveSignedRNG outside this file, which has no typed C interface yet */
-static u32 get_positive_rng(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return R0;
-}
+PositiveRngResult step_positive_rng(void);
+EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex);
 
-/* register form: calls resolveEnemyAiRecord_80AED50 outside this file, which has no typed C interface yet */
-static u32 item_table_for(u32 kind) {
-    R0 = kind;
-    GUEST_CALL(resolveEnemyAiRecord_80AED50);
-    return R0;
-}
+enum {
+    OPPONENT_SLOTS = 4,
+    CHIP_OFFSET_MASK = 0x1E, /* byte offset of one of 16 halfword table entries */
+    NO_HELD_CHIP = 0xFFFF
+};
+
+/* Battle state, layout as this function uses it: the list of opponent objects. */
+typedef struct {
+    u8 pad_00[0x90];
+    BattleObject *opponents[OPPONENT_SLOTS];
+} BattleOpponentList;
 
 /*
- * Pick a random item drop for one of the four battle-state slots at
- * battle+0x90: for each non-empty slot, look up its item table, roll an
- * entry with the RNG, and remember the last slot that yielded a real item
- * (0xFFFF = none). The chosen slot then receives the item id and a
- * "item waiting" flag. Returns the final loop counter (4), since the
- * callers only see the flags of the loop's terminating comparison.
+ * Give at most one enemy a held chip: each opponent draws an entry from its
+ * held-chip table with bits of one RNG value, and the last one that draws a
+ * real chip receives it.
  */
-u32 roll_random_drop(void) {
-    u32 rng = get_positive_rng();
-    u32 chosen_state = 0;
-    u32 chosen_item = 0;
+HeldChipRollResult roll_held_chip_drop(void) {
+    PositiveRngResult random = step_positive_rng();
+    u32 rng = random.value;
+    BattleObject *chosen_enemy = NULL;
+    u32 chosen_chip = 0;
+    BattleOpponentList *list = (BattleOpponentList *)eToolkit.BattleStatePtr;
+    HeldChipRollResult result;
+    u32 slot;
 
-    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + 0x90;
+    result.seed_or_ai_offset = random.seed_shl1;
+    result.sign_or_version_offset = random.seed_sign;
 
-    u32 i;
-    for (i = 0; i < 4; i++) {
-        BattleState *state = G(BattleState, LD32(slot));
-        if (state != 0) {
-            u32 table = item_table_for(state->CountdownTimer);
+    for (slot = 0; slot < OPPONENT_SLOTS; slot++) {
+        BattleObject *enemy = list->opponents[slot];
+        if (enemy != NULL) {
+            EnemyAiRecordResult table = resolve_enemy_ai_record(enemy->NameID);
+            u32 entry;
+            u32 chip;
+
+            result.seed_or_ai_offset = table.aiOffset;
+            result.sign_or_version_offset = table.versionOffset;
 
             rng >>= 4;
-            u32 index = rng & 0x1E; /* halfword-aligned table offset */
+            entry = (rng & CHIP_OFFSET_MASK) >> 1;
             rng >>= 5;
 
-            u32 item = LD16(table + index);
-            if (item != 0xFFFF) {
-                chosen_state = (uintptr_t)state;
-                chosen_item = item;
+            chip = table.record[entry];
+            if (chip != NO_HELD_CHIP) {
+                chosen_enemy = enemy;
+                chosen_chip = chip;
             }
         }
-        slot += 4;
     }
 
-    if (chosen_state != 0) {
-        ST16(chosen_state + 0x2A, chosen_item); /* Unk_2A: rolled item id */
-        ST8(chosen_state + 0x1A, 1);            /* Unk_1A: drop pending */
+    if (chosen_enemy != NULL) {
+        chosen_enemy->Chip = chosen_chip;
+        chosen_enemy->ChipsHeld = 1;
     }
 
-    return i;
+    result.slots_checked = slot;
+    return result;
+}
+
+/* Roll the held chip at enemy spawn; returns the number of opponent slots checked. */
+u32 roll_random_drop(void) {
+    return roll_held_chip_drop().slots_checked;
 }
 
 /* battle_rollRandomItemDrops_80AA88C(r10 = toolkit) -> flags c/v from the loop exit compare */
 Next battle_rollRandomItemDrops_80AA88C(void) {
-    SET_FLAGS_CMP(roll_random_drop(), 4);
+    HeldChipRollResult result = roll_held_chip_drop();
+    R2 = result.seed_or_ai_offset;
+    R3 = result.sign_or_version_offset;
+    SET_FLAGS_CMP(result.slots_checked, OPPONENT_SLOTS);
     RETURN_TO_CALLER();
 }
 

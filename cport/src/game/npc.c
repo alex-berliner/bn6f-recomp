@@ -2777,7 +2777,7 @@ static RemoveTransformResult npc_cmd_remove_transform(ObjectHeader *npc, u32 scr
     RemoveTransformResult result;
 
     result.script = script + 1;
-    result.sprite_leftover = sprite.pass_or_after;
+    result.sprite_leftover = sprite.flag_word;
     return result;
 }
 

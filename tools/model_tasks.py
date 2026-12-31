@@ -1696,7 +1696,7 @@ def shared_blocks(missing: dict[str, list[str]], rows: dict[str, dict[str, Any] 
 
 
 @functools.cache
-def unreachable() -> frozenset[str]:
+def unreachable_places() -> frozenset[str]:
     """What tools/branch_unreachable.tsv proves that no call takes; an address belongs to one function."""
     rows = (x.split("\t") for x in (ROOT / "tools/branch_unreachable.tsv").read_text().splitlines() if x and not x.startswith("#"))
     return frozenset(where for _, places, proof in rows if proof.strip() for where in places.split("; "))
@@ -1710,7 +1710,7 @@ def coverage_one(name: str) -> tuple[str, dict[str, Any]]:
     rows = {n: refill(n) for n in entries}
     missing = {n: row["missing"] if row and not row.get("why") else [(row or {}).get("why", "no record")]
                for n, row in rows.items() if not row or row.get("why") or row["covered"] < row["blocks"]}
-    missing = {n: left for n, m in shared_blocks(missing, rows).items() if (left := [x for x in m if x not in unreachable()])}
+    missing = {n: left for n, m in shared_blocks(missing, rows).items() if (left := [x for x in m if x not in unreachable_places()])}
     out: dict[str, Any] = {"goals": sum((row or {}).get("blocks", 0) for row in rows.values()), "covered": sum((row or {}).get("covered", 0) for row in rows.values()),
                            "missing": missing, "code": digest((d / "code.c").read_text())}
     if missing:

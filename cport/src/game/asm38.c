@@ -2013,10 +2013,10 @@ Next sub_3006CA8(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
 typedef struct {
-    u32 value;
-    u32 value2;
-    u32 value3;
-    u32 result;
+    u32 nextDst;
+    u32 nextCursor;
+    u32 nextSlot;
+    u32 lastRowWord;
 } call_chatbox_addOffsetToRow_result;
 /* generated wrapper: chatbox_addOffsetToRow calls its typed function chatbox_add_offset_to_row directly (C values, no guest registers) */
 static inline call_chatbox_addOffsetToRow_result call_chatbox_addOffsetToRow(u32 r1, u32 dstRow, u32 r4, u32 r5,
@@ -2028,16 +2028,32 @@ static inline call_chatbox_addOffsetToRow_result call_chatbox_addOffsetToRow(u32
 /* chatbox_printNumber: prints a BCD-converted number into the chat box, one
  * character per chatbox_addOffsetToRow call, with optional padding. */
 
+enum {
+    VALUE_IS_HALFWORD_FLAG = 0x80, /* value id: read a halfword through the pointer table */
+    VALUE_TABLE_INDEX_MASK = 0x7F,
+    PAD_BEFORE_DIGITS_FLAG = 0x80, /* width byte: padding goes before the digits */
+    PAD_WITH_ONE_FLAG = 0x40,      /* width byte: pad with character 1 instead of 0 */
+    DIGIT_BITS = 4,                /* one BCD digit */
+    DIGIT_MASK = 0xF,
+    SHIFT_LIMIT_chatbox_printNumber = 32 /* shifting a word this far or further gives 0 */
+};
+
+/* Text engine parameters, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u32 Values[]; /* words a text script can print */
+} TextValueParams;
+
 /* Cursor state carried between chat-box calls. */
 typedef struct {
-    u32 r2, r4, r5; /* chat-box cursor arguments; each call hands back new values */
-    u32 r6;         /* constant across the calls */
-    u32 r7;         /* r7 as the last trailing-pad call left it */
-    u32 printed;    /* r9: characters printed so far */
+    u32 dst, cursor, slot;  /* chat-box cursor arguments; each call hands back new values */
+    u32 glyphTable;         /* constant across the calls */
+    u32 count_or_last_word; /* count of printed characters, or what the last trailing-pad call left */
+    u32 printed;            /* characters printed so far */
 } PrintState;
 
 typedef struct {
-    u32 r0, r2, r4, r5, r7, r8, r9;
+    u32 nextScript, dst, cursor, slot, count_or_last_word, digits, printed;
 } PrintNumberResult;
 
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
@@ -2052,64 +2068,71 @@ static inline u32 call_count_hex_digits_guest(u32 bcd) {
     return count_hex_digits_countHexDigits_8000C5C(bcd);
 }
 
-/* ARM LSR by register: only the low byte of the amount counts; 32 or more gives 0. */
+/* Logical shift right by a variable amount: only the low byte of the amount
+ * counts; a whole word or more gives 0. */
 static u32 lsr_by_reg(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32) {
+    if (amount >= SHIFT_LIMIT_chatbox_printNumber) {
         return 0;
     }
     return value >> amount;
 }
 
 /* Draws one character. Updates the cursor state the callee hands back and
- * returns the callee's r7. The callee's r0 is not used: the original does not
- * reload it, so the digit mask and pad character stay as they were. */
+ * returns the callee's count_or_last_word value. The digit mask and pad character are
+ * not affected by the call. */
 static u32 print_char(PrintState *st, u32 offset) {
-    call_chatbox_addOffsetToRow_result res = call_chatbox_addOffsetToRow(offset, st->r2, st->r4, st->r5, st->r6);
-    st->r2 = res.value;
-    st->r4 = res.value2;
-    st->r5 = res.value3;
-    return res.result;
+    call_chatbox_addOffsetToRow_result res =
+        call_chatbox_addOffsetToRow(offset, st->dst, st->cursor, st->slot, st->glyphTable);
+    st->dst = res.nextDst;
+    st->cursor = res.nextCursor;
+    st->slot = res.nextSlot;
+    return res.lastRowWord;
 }
 
-/* A digit or leading pad character: counted in r9, and r7 becomes the new count. */
+/* A digit or leading pad character: counted, and the count_or_last_word value becomes the new count. */
 static void print_counted_char(PrintState *st, u32 offset) {
     print_char(st, offset);
     st->printed += 1;
-    st->r7 = st->printed;
+    st->count_or_last_word = st->printed;
 }
 
-static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 r2, u32 r4, u32 r5,
-                                              u32 r6, u32 r9) {
-    PrintState st = {.r2 = r2, .r4 = r4, .r5 = r5, .r6 = r6, .r7 = 0, .printed = r9};
+static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 dst, u32 cursor,
+                                              u32 slot, u32 glyphTable, u32 printed) {
+    PrintState st = {.dst = dst,
+                     .cursor = cursor,
+                     .slot = slot,
+                     .glyphTable = glyphTable,
+                     .count_or_last_word = 0,
+                     .printed = printed};
 
-    /* Fetch the value. Flag bit 0x80 selects a 16-bit value through a table;
-     * otherwise a 32-bit value comes from the toolkit's table at +0x38. */
-    u32 flags = descriptor->unk_01;
+    /* Fetch the value. The high bit of the id selects a 16-bit value through a
+     * table; otherwise it is a 32-bit word of the text engine's parameters. */
+    u32 value_id = descriptor->unk_01;
     u32 value;
-    if (flags & 0x80) {
-        u16 *entry = off_8043C8C[(flags & 0x7F)];
+    if (value_id & VALUE_IS_HALFWORD_FLAG) {
+        u16 *entry = off_8043C8C[(value_id & VALUE_TABLE_INDEX_MASK)];
         value = *entry;
     } else {
-        S200A220 *battle_table = eToolkit.Unk200a220_Ptr;
-        value = LD32((uintptr_t)battle_table + (flags << 2) + 8);
+        TextValueParams *params = (TextValueParams *)eToolkit.Unk200a220_Ptr;
+        value = params->Values[value_id];
     }
 
     u32 bcd = call_bcd_convert_guest(value);
     s32 digit_count = call_count_hex_digits_guest(bcd);
 
     /* Padding: the descriptor's second byte is the field width. Its high bit
-     * puts the padding before the digits; 0x40 on the remainder selects the
-     * pad character 1 instead of 0. */
+     * puts the padding before the digits; the next bit of the remainder selects
+     * the pad character 1 instead of 0. */
     u32 width_byte = descriptor->unk_02;
-    bool pad_before = width_byte >= 0x80;
-    s32 pad = (s32)width_byte - digit_count;
+    bool pad_before = width_byte >= PAD_BEFORE_DIGITS_FLAG;
+    s32 pad = width_byte - digit_count;
     if (pad_before) {
-        pad -= 0x80;
+        pad -= PAD_BEFORE_DIGITS_FLAG;
     }
     u32 pad_char = 0;
-    if (pad >= 0x40) {
-        pad -= 0x40;
+    if (pad >= PAD_WITH_ONE_FLAG) {
+        pad -= PAD_WITH_ONE_FLAG;
         pad_char = 1;
     }
 
@@ -2122,36 +2145,37 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descripto
     }
 
     /* Digits, most significant first, one 4-bit nibble each. */
-    s32 shift = 4 * (digit_count - 1);
+    s32 shift = DIGIT_BITS * (digit_count - 1);
     do {
-        u32 nibble = lsr_by_reg(bcd, shift) & 0xF;
+        u32 nibble = lsr_by_reg(bcd, shift) & DIGIT_MASK;
         print_counted_char(&st, nibble + 1);
-        shift -= 4;
+        shift -= DIGIT_BITS;
     } while (shift >= 0);
 
-    /* Trailing padding (default variant). Not counted in r9. */
+    /* Trailing padding (default variant). Not counted as printed. */
     if (!pad_before) {
         while (pad > 0) {
             pad -= 1;
-            st.r7 = print_char(&st, pad_char);
+            st.count_or_last_word = print_char(&st, pad_char);
         }
     }
 
     PrintNumberResult out = {
-        .r0 = (u32)(uintptr_t)descriptor + 3,
-        .r2 = st.r2,
-        .r4 = st.r4,
-        .r5 = st.r5,
-        .r7 = st.r7,
-        .r8 = bcd,
-        .r9 = st.printed,
+        .nextScript = (uintptr_t)(descriptor + 1), /* past this script command */
+        .dst = st.dst,
+        .cursor = st.cursor,
+        .slot = st.slot,
+        .count_or_last_word = st.count_or_last_word,
+        .digits = bcd,
+        .printed = st.printed,
     };
     return out;
 }
 
 Next chatbox_printNumber(void) {
     PrintNumberResult out = chatbox_print_number(G(Rec_chatbox_print_number_descriptor, R0), R2, R4, R5, R6, R9);
-    R0 = out.r0, R2 = out.r2, R4 = out.r4, R5 = out.r5, R7 = out.r7, R8 = out.r8, R9 = out.r9;
+    R0 = out.nextScript, R2 = out.dst, R4 = out.cursor, R5 = out.slot, R7 = out.count_or_last_word, R8 = out.digits,
+    R9 = out.printed;
     RETURN_TO_CALLER();
 }
 

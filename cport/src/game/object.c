@@ -5347,22 +5347,23 @@ Next object_getLinkedOrOwnBytes12And13_800D4AC(void) {
 }
 
 /* ── object_getEdgePanelMatchingRow ── */
-FlipPanel get_panel_in_flip_direction(u32 alliance, u32 flip, u32 row);
+FlipPanel search_panel_in_flip_direction(u32 alliance, u32 flip, u32 row, u32 *searchForbiddenFlags);
 
 /* Find the edge panel in the object's current row, with the side chosen by its
- * alliance and facing flip. Returns the panel the flip-direction scan reaches. */
-FlipPanel get_edge_panel_matching_row(BattleObject *object) {
+ * alliance and facing flip. Returns the panel the flip-direction scan reaches.
+ * searchForbiddenFlags is set from the last get_panel_in_flip_direction call; it stays as it is when there is none. */
+FlipPanel get_edge_panel_matching_row(BattleObject *object, u32 *searchForbiddenFlags) {
     u32 alliance = object->Alliance;
     u32 direction_flip = object->DirectionFlip;
     u32 panel_y = object->PanelY;
 
-    return get_panel_in_flip_direction(alliance, direction_flip, panel_y);
+    return search_panel_in_flip_direction(alliance, direction_flip, panel_y, searchForbiddenFlags);
 }
 
 /* object_getEdgePanelMatchingRow(battle object) -> panel column, row, nz (from the callee) */
 Next object_getEdgePanelMatchingRow(void) {
     u32 savedR4 = R4;
-    FlipPanel panel = get_edge_panel_matching_row(G(BattleObject, R5));
+    FlipPanel panel = get_edge_panel_matching_row(G(BattleObject, R5), &R3);
     R0 = panel.column;
     R1 = panel.row;
     R4 = savedR4;
@@ -5390,22 +5391,9 @@ static inline call_battle_findAllianceEdgeColumn_result call_battle_findAlliance
     return (call_battle_findAllianceEdgeColumn_result){result.column, result.r1};
 }
 
-typedef struct {
-    u32 r0, r1, r5;
-    bool c, v;
-} call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection;
-/* register form: generated wrapper: object_getFirstPanelInDirectionFiltered has no typed C interface yet */
-static inline call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection
-call_object_getFirstPanelInDirectionFiltered_object_getPanelInFlipDirection(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_getFirstPanelInDirectionFiltered);
-    return (call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection){
-        R0, R1, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+PanelSearch_object_getFirstPanelInDirectionFiltered find_first_panel_in_direction(u32 panelX, u32 panelY,
+                                                                                  u32 requiredFlags, u32 forbiddenFlags,
+                                                                                  u32 stepX);
 
 PanelOnGrid panel_on_grid(u32 column, u32 row);
 /* generated wrapper: object_isValidPanel calls its typed function panel_on_grid directly (C values, no guest registers) */
@@ -5417,8 +5405,10 @@ static inline u32 call_object_isValidPanel_object_getPanelInFlipDirection(u32 co
 
 /* In the given row, start at the alliance's edge column and scan against the flip
  * direction for the first panel passing the alliance's panel filter. The result is
- * the panel one step in the flip direction from that one. */
-FlipPanel get_panel_in_flip_direction(u32 alliance, u32 flip, u32 row) {
+ * the panel one step in the flip direction from that one.
+ * searchForbiddenFlags receives the forbidden-flags word of the filter if the row
+ * is searched, and is left unchanged otherwise. */
+FlipPanel search_panel_in_flip_direction(u32 alliance, u32 flip, u32 row, u32 *searchForbiddenFlags) {
     FlipPanel result;
 
     u32 scanDirection = 0 - call_object_getFlipDirection_object_getPanelInFlipDirection(alliance, flip);
@@ -5436,31 +5426,37 @@ FlipPanel get_panel_in_flip_direction(u32 alliance, u32 flip, u32 row) {
     u32 requiredFlags = filter->unk_00;
     u32 forbiddenFlags = filter->unk_04;
 
-    call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection found =
-        call_object_getFirstPanelInDirectionFiltered_object_getPanelInFlipDirection(edge.column, row, requiredFlags,
-                                                                                    forbiddenFlags, scanDirection);
-    if (found.r0 == 0) {
+    PanelSearch_object_getFirstPanelInDirectionFiltered found =
+        find_first_panel_in_direction(edge.column, row, requiredFlags, forbiddenFlags, scanDirection);
+    *searchForbiddenFlags = found.forbiddenFlags;
+    if (found.panelX == 0) {
         result.column = 0;
-        result.row = found.r1;
+        result.row = found.panelY;
         result.flagValue = 0;
         return result;
     }
 
     /* step back one panel, in the flip direction */
-    result.column = call_object_getFlipDirection_object_getPanelInFlipDirection(alliance, flip) + found.r0;
+    result.column = call_object_getFlipDirection_object_getPanelInFlipDirection(alliance, flip) + found.panelX;
     result.row = row;
     result.flagValue = call_object_isValidPanel_object_getPanelInFlipDirection(result.column, row);
     return result;
 }
 
+FlipPanel get_panel_in_flip_direction(u32 alliance, u32 flip, u32 row) {
+    u32 forbiddenFlags = 0;
+    return search_panel_in_flip_direction(alliance, flip, row, &forbiddenFlags);
+}
+
 /* object_getPanelInFlipDirection(r0 = alliance, r1 = flip, r2 = row)
- * -> r0 = column, r1 = row, Z set if there is no valid panel */
+ * -> r0 = column, r1 = row, r3 = forbidden panel flags if the row was searched,
+ * Z set if there is no valid panel */
 Next object_getPanelInFlipDirection(void) {
-    u32 savedR4 = R4; /* r4 carries the scan direction into a callee */
-    FlipPanel panel = get_panel_in_flip_direction(R0, R1, R2);
+    u32 forbiddenFlags = R3;
+    FlipPanel panel = search_panel_in_flip_direction(R0, R1, R2, &forbiddenFlags);
     R0 = panel.column;
     R1 = panel.row;
-    R4 = savedR4;
+    R3 = forbiddenFlags;
     SET_FLAGS_NZ(panel.flagValue);
     RETURN_TO_CALLER();
 }
@@ -5813,135 +5809,99 @@ Next battle_checkPanelGroupNeighborhoodAlliance(void) {
 }
 
 /* ── sub_800D668 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelOnGrid panel_on_grid(u32 column, u32 row);
+PanelTypeCheck check_panel_type_matches_value(u32 panelX, u32 panelY, u32 wantedType);
+PanelGroupCheck check_panel_group_alliance(u32 group, u32 alliance);
+
+/* One 8-byte entry per panel column in unk_2034010, layout as this function uses it. */
 typedef struct {
-    u32 valid;
-    bool c;
-    bool v;
-} call_object_isValidPanel_result_sub_800D668;
-/* generated wrapper: object_isValidPanel calls its typed function panel_on_grid directly (C values, no guest registers) */
-static inline call_object_isValidPanel_result_sub_800D668 call_object_isValidPanel_sub_800D668(u32 column, u32 row) {
-    PanelOnGrid result = panel_on_grid(column, row);
-    return (call_object_isValidPanel_result_sub_800D668){
-        result.valid, (u32)result.compared >= (u32)result.limit,
-        ((((u32)result.compared ^ (u32)result.limit) &
-          ((u32)result.compared ^ ((u32)result.compared - (u32)result.limit))) >>
-         31) != 0};
-}
+    u8 alliance;
+    u8 pad_01[7];
+} PanelColumnRecord_sub_800D668;
 
+/* The search's answer, plus the values the last check left behind for the caller. */
 typedef struct {
-    u32 r0, r3, r4;
-    bool c, v;
-} call_object_checkPanelTypeMatchesValue_800D618_result;
-/* register form: generated wrapper: object_checkPanelTypeMatchesValue_800D618 has no typed C interface yet */
-static inline call_object_checkPanelTypeMatchesValue_800D618_result call_object_checkPanelTypeMatchesValue_800D618(
-    u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_checkPanelTypeMatchesValue_800D618);
-    return (call_object_checkPanelTypeMatchesValue_800D618_result){R0, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u32 found;
+    u32 detail;
+    u32 alliance;
+    u32 lookup_position;
+    u32 compareLeft, compareRight;
+} RowScan_sub_800D668;
 
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6;
-    bool c, v;
-} call_battle_checkPanelGroupAlliance_result_sub_800D668;
-/* register form: generated wrapper: battle_checkPanelGroupAlliance has no typed C interface yet */
-static inline call_battle_checkPanelGroupAlliance_result_sub_800D668 call_battle_checkPanelGroupAlliance_sub_800D668(
-    u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_checkPanelGroupAlliance);
-    return (call_battle_checkPanelGroupAlliance_result_sub_800D668){R0, R2, R3,           R4,
-                                                                    R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 a;
-    u32 b;
-} CmpOperands_sub_800D668;
-
-static CmpOperands_sub_800D668 cmp_operands_for_flags_sub_800D668(bool carry, bool overflow) {
-    CmpOperands_sub_800D668 ops;
-    if (carry) {
-        ops.a = overflow ? 0x80000000u : 1u;
-        ops.b = 1u;
-    } else {
-        ops.a = overflow ? 0x7FFFFFFFu : 0u;
-        ops.b = overflow ? 0xFFFFFFFFu : 1u;
-    }
-    return ops;
-}
-
-static PanelScanResult_sub_800D668 panel_scan_result(u32 result, u32 r3, CmpOperands_sub_800D668 flags) {
-    PanelScanResult_sub_800D668 res;
-    res.result = result;
-    res.r3 = r3;
-    res.flag_a = flags.a;
-    res.flag_b = flags.b;
-    return res;
-}
-
-/* Searches along the row from `start`: first in one direction, then the other.
- * If the panel at `start` does not have the wanted type, returns 1 at once.
- * Each step checks that the panel is valid, then that its type matches `wanted`
- * (which ends that sweep), then the alliance check (which returns 1).
- * Returns 0 when both sweeps end without the alliance check firing. */
-PanelScanResult_sub_800D668 search_row_for_panel(u32 start, u32 context, u32 wanted) {
-    u32 entry_byte = LD8(A_unk_2034010 + 8u * start);
-    u32 r3 = entry_byte; /* holds the panel byte until a callee overwrites it */
-    CmpOperands_sub_800D668 flags = {entry_byte, wanted};
-    u32 step = 1; /* first sweep is +1, then -1 */
+/* Searches the row on both sides of `column`: first to the right, then to the left.
+ * If the record of the starting column does not hold `alliance`, returns found = 1 at once.
+ * Each step checks that the panel is on the grid, then that its type matches `alliance`
+ * (either failing or matching respectively ends that sweep), then the column's three panels
+ * (all matching returns found = 1).
+ * Returns found = 0 when both sweeps end without that. */
+static RowScan_sub_800D668 scan_row_for_alliance(u32 column, u32 row, u32 alliance) {
+    const PanelColumnRecord_sub_800D668 *records = (const PanelColumnRecord_sub_800D668 *)unk_2034010;
+    u32 columnAlliance = records[column].alliance;
+    RowScan_sub_800D668 scan = {1, row, alliance, columnAlliance, columnAlliance, alliance};
+    u32 step = 1;
     bool reversed = false;
 
-    if (entry_byte != wanted) {
-        return panel_scan_result(1, r3, flags);
+    if (columnAlliance != alliance) {
+        return scan;
     }
 
     for (;;) {
-        u32 pos = start;
+        u32 pos = column;
         for (;;) {
             pos += step;
 
-            call_object_isValidPanel_result_sub_800D668 valid = call_object_isValidPanel_sub_800D668(pos, context);
-            flags = cmp_operands_for_flags_sub_800D668(valid.c, valid.v);
-            if (valid.valid == 0) {
-                break; /* no valid panel here: end this sweep */
+            PanelOnGrid onGrid = panel_on_grid(pos, row);
+            scan.detail = onGrid.row;
+            scan.compareLeft = onGrid.compared;
+            scan.compareRight = onGrid.limit;
+            if (!onGrid.valid) {
+                break;
             }
 
-            call_object_checkPanelTypeMatchesValue_800D618_result typed =
-                call_object_checkPanelTypeMatchesValue_800D618(pos, context, wanted);
-            r3 = typed.r3;
-            flags = cmp_operands_for_flags_sub_800D668(typed.c, typed.v);
-            if (typed.r0 != 0) {
-                break; /* type matches: end this sweep */
+            PanelTypeCheck typed = check_panel_type_matches_value(pos, row, alliance);
+            scan.detail = typed.statusOrVariant;
+            scan.alliance = typed.alliance;
+            scan.compareLeft = typed.compareLeft;
+            scan.compareRight = typed.compareRight;
+            if (typed.matches) {
+                break;
             }
 
-            call_battle_checkPanelGroupAlliance_result_sub_800D668 group =
-                call_battle_checkPanelGroupAlliance_sub_800D668(pos, wanted);
-            r3 = group.r3;
-            flags = cmp_operands_for_flags_sub_800D668(group.c, group.v);
-            if (group.r0 != 0) {
-                return panel_scan_result(1, r3, flags);
+            PanelGroupCheck group;
+            group = check_panel_group_alliance(pos, alliance);
+            scan.detail = group.last_compared;
+            scan.alliance = group.lookup_value;
+            scan.lookup_position = group.lookup_position;
+            scan.compareLeft = group.cmp_lhs;
+            scan.compareRight = group.cmp_rhs;
+            if (group.matched) {
+                return scan;
             }
         }
 
         if (reversed) {
-            return panel_scan_result(0, r3, flags);
+            scan.found = 0;
+            return scan;
         }
 
-        step = 0u - step; /* reverse direction for the second sweep */
+        step = -step; /* second sweep goes the other way */
         reversed = true;
     }
 }
 
-/* sub_800D668(r0 = start, r1 = context, r2 = wanted) -> r0 */
+PanelScanResult_sub_800D668 search_row_for_panel(u32 start, u32 context, u32 wanted) {
+    RowScan_sub_800D668 scan = scan_row_for_alliance(start, context, wanted);
+    return (PanelScanResult_sub_800D668){scan.found, scan.lookup_position, scan.compareLeft, scan.compareRight};
+}
+
+/* sub_800D668(r0 = column, r1 = row, r2 = alliance) -> r0 */
 Next sub_800D668(void) {
-    PanelScanResult_sub_800D668 scan = search_row_for_panel(R0, R1, R2);
-    R0 = scan.result;
-    R3 = scan.r3;
+    RowScan_sub_800D668 scan = scan_row_for_alliance(R0, R1, R2);
+    R0 = scan.found;
+    R1 = scan.detail;
+    R2 = scan.alliance;
+    R3 = scan.lookup_position;
+    SET_FLAGS_CMP(scan.compareLeft, scan.compareRight);
     RETURN_TO_CALLER();
 }
 
@@ -6029,7 +5989,7 @@ PanelGroupCheck check_panel_group_alliance(u32 group, u32 alliance) {
 Next battle_checkPanelGroupAlliance(void) {
     PanelGroupCheck out = check_panel_group_alliance(R0, R1);
     R0 = out.matched;
-    R2 = out.r2;
+    R2 = out.lookup_value;
     R3 = out.lookup_position;
     RETURN_TO_CALLER();
 }

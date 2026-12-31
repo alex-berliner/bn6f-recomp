@@ -4589,18 +4589,12 @@ enum {
     SLOT_BITMAP_BITS = 8  /* the connected-slot mask is one byte */
 };
 
-typedef struct {
-    u8 bitmap;         /* one bit per connected slot */
-    u32 last_id;       /* last value read from the connected-ID list */
-    u32 slots_scanned; /* number of slots walked */
-} ConnectedSlotScan;
-
 /* Build an 8-bit mask of the link slots that are connected. For each slot below
  * the slot count, walk the connected-ID list (0xFFFF-terminated) and set the
  * slot's bit when its peer ID appears in the list. The last ID read and the
  * number of slots walked are returned too, since callers read them; with no
  * slots they stay as passed in. */
-static ConnectedSlotScan scan_connected_slots(u32 last_id, u32 slots_scanned) {
+ConnectedSlotScan scan_connected_slots(u32 last_id, u32 slots_scanned) {
     ConnectedSlotScan out;
     Rec_scan_connected_ids_slot_base *slot_base =
         (Rec_scan_connected_ids_slot_base *)dword_2010CC0; /* slot record array, 32 bytes each */

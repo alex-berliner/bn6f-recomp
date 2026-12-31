@@ -21329,75 +21329,86 @@ Next battleConvertPanelIfFormMatches(void) {
 }
 
 /* ── battle_checkKeyComboBuffer ── */
-/* Result of battle_checkKeyComboBuffer: r0..r3 as the original leaves them. */
+enum {
+    KEY_COMBO_BUTTONS = 0x22,      /* both buttons that must appear within the window */
+    KEY_COMBO_TIMEOUT_FRAMES = 12, /* the window closes after this many frames */
+    KEY_HISTORY_SLOTS = 3,         /* size of the sliding key history */
+    KEY_COMBO_FINISHED = 1,        /* state: matched or timed out, waiting for reset */
+    FRAME_COUNT_ENTRY = 1,         /* buffer entry that holds the frame counter */
+    KEY_HISTORY_ENTRY = 2          /* first buffer entry of the key history */
+};
 
-/* Shared tail (the original's loc_8012998): no combo this time.
- * Returns 0 in r0. r1, r2 and r3 are passed through unchanged. */
-static ComboResult combo_not_matched(u32 r1, u32 r2, u32 r3) {
-    ComboResult res = {0, r1, r2, r3};
-    return res;
+/* Outcome of one combo check. */
+typedef struct {
+    u32 matched;       /* 1 when the combo was completed this frame */
+    u32 keys;          /* the key value, or the combo buttons found in the history */
+    u32 latch_or_slot; /* state or ring index that the original also leaves behind */
+} KeyComboResult;
+
+/* Shared tail: no combo this time. */
+static KeyComboResult combo_not_matched(u32 keys, u32 latch_or_slot) {
+    KeyComboResult result = {0, keys, latch_or_slot};
+    return result;
 }
 
-/* Key-combo buffer at 'buffer':
- *   [0]    state: 0 = idle/recording, nonzero = done or waiting for reset
- *   [1]    ring index of the next key slot (0..2)
- *   [2]    frame counter since the last key; the buffer resets after 12 frames
- *   [4..8] three 16-bit key-state words, OR-ed together to test for the combo
- * 'key' is the key value to record; 'r2_in' is the r2 the original keeps on paths that do not set it. */
-ComboResult check_key_combo_buffer(Rec_check_key_combo_buffer_buffer *buffer, u32 key, u32 r2_in) {
+/* Record this frame's key value and report whether both combo buttons
+ * appear in the recent key history.
+ * The buffer's first entry holds the state and the ring index of the next history slot. */
+static KeyComboResult check_key_combo_buffer(Rec_check_key_combo_buffer_buffer *buffer, u32 key) {
     /* Already finished or reset pending: report no combo. */
     u32 state = buffer->unk_00_u8;
     if (state != 0) {
-        return combo_not_matched(key, r2_in, state);
+        return combo_not_matched(key, state);
     }
 
-    /* Advance the frame counter; too long without input resets the buffer. */
-    u32 frame_count = (u32)buffer[1].unk_00_u8 + 1;
-    buffer[1].unk_00_u8 = frame_count;
-    if (frame_count > 0xC) {
-        buffer->unk_00_u8 = 1;
-        return combo_not_matched(key, r2_in, 1);
+    /* Advance the frame counter; running past the window finishes the buffer. */
+    u32 frame_count = buffer[FRAME_COUNT_ENTRY].unk_00_u8 + 1;
+    buffer[FRAME_COUNT_ENTRY].unk_00_u8 = frame_count;
+    if (frame_count > KEY_COMBO_TIMEOUT_FRAMES) {
+        buffer->unk_00_u8 = KEY_COMBO_FINISHED;
+        return combo_not_matched(key, KEY_COMBO_FINISHED);
     }
 
-    /* Store this frame's key in the ring of three slots and advance the ring index. */
+    /* Store this frame's key in the ring and advance the ring index. */
     u32 slot = buffer->unk_01;
     u32 next_slot = slot + 1;
-    if (next_slot >= 3) {
+    if (next_slot >= KEY_HISTORY_SLOTS) {
         next_slot = 0;
     }
     buffer->unk_01 = next_slot;
-    buffer[slot + 2].unk_00 = key;
+    buffer[KEY_HISTORY_ENTRY + slot].unk_00 = key;
 
-    /* Check whether the combo bits (0x22) are all held. */
-    u32 held = buffer[2].unk_00 | buffer[3].unk_00 | buffer[4].unk_00;
-    u32 combo = held & 0x22;
-    if (combo != 0x22) {
-        return combo_not_matched(combo, 0x22, next_slot);
+    /* Check whether all combo buttons appear somewhere in the history. */
+    u32 held = 0;
+    for (u32 i = 0; i < KEY_HISTORY_SLOTS; i++) {
+        held |= buffer[KEY_HISTORY_ENTRY + i].unk_00;
+    }
+    u32 combo = held & KEY_COMBO_BUTTONS;
+    if (combo != KEY_COMBO_BUTTONS) {
+        return combo_not_matched(combo, next_slot);
     }
 
-    /* Combo completed: mark the buffer as done and report success in r0. */
-    buffer->unk_00_u8 = 1;
-    ComboResult matched = {1, 0x22, 0x22, 1};
-    return matched;
+    /* Combo completed: finish the buffer and report success. */
+    buffer->unk_00_u8 = KEY_COMBO_FINISHED;
+    KeyComboResult result = {1, KEY_COMBO_BUTTONS, 1};
+    return result;
 }
 
-/* battle_checkKeyComboBuffer(r0 = buffer, r1 = key) -> r0..r3 */
+/* battle_checkKeyComboBuffer(r0 = buffer, r1 = key) -> r0, r1, r3 */
 Next battle_checkKeyComboBuffer(void) {
-    ComboResult res = check_key_combo_buffer(G(Rec_check_key_combo_buffer_buffer, R0), R1, R2);
+    KeyComboResult res = check_key_combo_buffer(G(Rec_check_key_combo_buffer_buffer, R0), R1);
     R0 = res.matched;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R1 = res.keys;
+    R3 = res.latch_or_slot;
     RETURN_TO_CALLER();
 }
 
 /* Entry at loc_8012998: returns 0 with r1..r3 as they are. */
 Next loc_8012998(void) {
-    ComboResult res = combo_not_matched(R1, R2, R3);
+    KeyComboResult res = combo_not_matched(R1, R3);
     R0 = res.matched;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R1 = res.keys;
+    R3 = res.latch_or_slot;
     RETURN_TO_CALLER();
 }
 

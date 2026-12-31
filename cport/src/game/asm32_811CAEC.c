@@ -441,7 +441,7 @@ Next battleObject_getUnk_0cPtr_811CC68(void) {
 /* ── object_dispatchByStateByte08_811CC74 ── */
 void init_variant_object_object_initVariant(S2008450 *object);
 u32 run_object_state_object_runStateHandler(S2008450 *object);
-void clear_scale_counter_and_unscalable(ObjectHeader *sprite_addr);
+u32 clear_scale_counter_and_unscalable(ObjectHeader *sprite_addr);
 
 /* Byte offsets into the handler table, as held in the object's state byte. */
 enum { STATE_INIT_VARIANT = 0, STATE_RUN_HANDLER = 4, STATE_CLEAR_SPRITE_SCALE = 8 };
@@ -688,7 +688,7 @@ enum {
 
 u32 countdown_step(S2008450 *obj, u32 object_address, u32 sound_param, u32 unchanged);
 void timer_sfx_tick(Rec_timer_sfx_tick_obj *obj, BattleObject *objectRef, u32 soundParam);
-bool update_emotion(S2008450 *state);
+bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value, u32 *sprite_block);
 void timer_beep_tick(S2008450 *object, u32 sound_r2);
 CycleAnimationLeftovers cycle_animation_timer(S2008450 *obj, u32 palette_table, u32 sprite_block);
 AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2);
@@ -713,13 +713,12 @@ SubStateLeftovers run_sub_state_handler_object_runSubStateHandler_811CD94(S20084
     case SUB_STATE_TIMER_SFX:
         timer_sfx_tick((Rec_timer_sfx_tick_obj *)object, object_address, sound_param);
         break;
-    case SUB_STATE_EMOTION_UPDATE: {
-        bool setup_skipped = update_emotion(object);
-        /* only a skipped setup replaces the sound parameter */
-        leftovers.sound_param = A_byte_811D7B0;
-        leftovers.sound_param_mask = 0u - setup_skipped;
+    case SUB_STATE_EMOTION_UPDATE:
+        /* both values stay as they are while the emotion timer runs */
+        update_emotion_with_early_exit_value(object, &leftovers.sound_param, &leftovers.sprite_block);
+        leftovers.sound_param_mask = WRITE_BACK;
+        leftovers.sprite_block_mask = WRITE_BACK;
         break;
-    }
     case SUB_STATE_TIMER_BEEP:
         timer_beep_tick(object, sound_param);
         break;
@@ -856,7 +855,7 @@ Next object_timerSfxTick(void) {
 }
 
 /* ── battle_emotionUpdate ── */
-GuiSpriteSetup init_gui_sprite_sub_811D6F4(S2008450 *obj);
+GuiSpriteRegisters set_up_gui_sprite(S2008450 *obj, u32 obj_addr, u32 sprite_block, bool carry, bool overflow);
 u32 add_emotion_change_entry(S2008450 *block);
 
 enum {
@@ -869,8 +868,9 @@ enum {
 /* Tick the emotion timer; when it runs out, restart it and advance the emotion state,
  * either recording an emotion change or setting up the GUI sprite.
  * Returns true if the sprite setup ran and exited early.
- * early_exit_value is set by the last of these calls: init_gui_sprite_sub_811D6F4, record_emotion_change; it stays as it is when there is none. */
-bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value) {
+ * early_exit_value is set by the last of these calls: init_gui_sprite_sub_811D6F4, record_emotion_change; it stays as it is when there is none.
+ * sprite_block is set from the last set_up_gui_sprite call; it stays as it is when there is none. */
+bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value, u32 *sprite_block) {
     if (--state->Animation != 0) { /* Animation: the emotion timer */
         return false;
     }
@@ -879,7 +879,11 @@ bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value
 
     if (state->Param1 != EMOTION_KIND_RECORD) {
         state->CurAction = EMOTION_STEP_DEFAULT;
-        GuiSpriteSetup sprite_setup = init_gui_sprite_sub_811D6F4(state);
+        GuiSpriteRegisters sprite_registers =
+            set_up_gui_sprite(state, (u32)(uintptr_t)state, *sprite_block, false, false);
+        *sprite_block = sprite_registers.sprite_block;
+        *early_exit_value = sprite_registers.table_or_offset;
+        GuiSpriteSetup sprite_setup = (GuiSpriteSetup){sprite_registers.early_exit, sprite_registers.nz_value};
         *early_exit_value =
             ((*early_exit_value) & ~(0u - sprite_setup.early_exit)) | (A_byte_811D7B0 & (0u - sprite_setup.early_exit));
         return sprite_setup.early_exit;
@@ -894,13 +898,14 @@ bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value
 
 /* The same for callers that do not need early_exit_value. */
 bool update_emotion(S2008450 *state) {
+    u32 sprite_block = 0;
     u32 early_exit_value = 0;
-    return update_emotion_with_early_exit_value(state, &early_exit_value);
+    return update_emotion_with_early_exit_value(state, &early_exit_value, &sprite_block);
 }
 
 /* battle_emotionUpdate(r5 = emotion state) */
 Next battle_emotionUpdate(void) {
-    bool setupSkipped = update_emotion_with_early_exit_value(G(S2008450, R5), &R2);
+    bool setupSkipped = update_emotion_with_early_exit_value(G(S2008450, R5), &R2, &R3);
     u32 skippedMask = 0u - setupSkipped;
     /* an early exit of the sprite setup leaves its table address behind */
     R2 = (R2 & ~skippedMask) | (A_byte_811D7B0 & skippedMask);
@@ -2185,17 +2190,18 @@ Next object_waitTimerGotoState23(void) {
 }
 
 /* ── sprite_clearScaleAndMakeUnscalable_811D2E0 ── */
-void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
+UnscalableResult clear_counter_and_unscale(ObjectHeader *sprite, u32 flag_word);
 
-/* Zero the sprite's scale counter and rebuild the sprite as unscalable. */
-void clear_scale_counter_and_unscalable(ObjectHeader *sprite_addr) {
-    clear_scale_counter_and_make_unscalable(sprite_addr);
+/* Zero the sprite's scale counter and rebuild the sprite as unscalable.
+ * Returns offset_or_mask, from clear_counter_and_unscale(). */
+u32 clear_scale_counter_and_unscalable(ObjectHeader *sprite_addr) {
+    return clear_counter_and_unscale(sprite_addr, 0).offset_or_mask;
 }
 
 /* sprite_clearScaleAndMakeUnscalable_811D2E0(r5 = sprite, lr = return address) */
 Next sprite_clearScaleAndMakeUnscalable_811D2E0(void) {
     u32 return_addr = LR; /* keep the caller's return address across the call */
-    clear_scale_counter_and_unscalable(G(ObjectHeader, R5));
+    R3 = clear_scale_counter_and_unscalable(G(ObjectHeader, R5));
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -2443,7 +2449,7 @@ Next sprite_initGuiSprite8E_811D410(void) {
     GuiSpriteInitResult_sprite_initGuiSprite8E_811D410 result = init_sprite_object(G(S2008450, R5));
     R0 = result.scale;
     R1 = result.nudge.position;
-    R2 = result.nudge.scratch;
+    R2 = result.nudge.table_or_offset;
     R3 = result.spriteBlock;
     RETURN_TO_CALLER();
 }
@@ -2533,7 +2539,7 @@ static SpriteVariantResult init_sprite_variant(S2008450 *spr, u32 spr_addr) {
 
     result.color_shader = COLOR_SHADER_WHITE;
     result.sprite_offset = set_color_shader(result.color_shader, header);
-    result.nudge_scratch = nudge.scratch;
+    result.nudge_scratch = nudge.table_or_offset;
     result.object_addr = spr_addr;
     return result;
 }
@@ -2669,76 +2675,61 @@ static inline void call_sprite_setAnimation_object_spawnCenteredSprite(u32 anima
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct {
-    u32 r2, r4, r5;
-} call_sprite_loadAnimationData_result_object_spawnCenteredSprite;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_spawnCenteredSprite
-call_sprite_loadAnimationData_object_spawnCenteredSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_spawnCenteredSprite){R2, R4, R5};
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+NudgeResult nudge_position_for_state(u32 position);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_object_spawnCenteredSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
+enum {
+    CENTERED_GUI_SPRITE_ID = 0x8F,  /* GUI sprite set up by this function */
+    SPRITE_ARCHIVE_DATA_OFFSET = 4, /* sprite data follows the unpacked buffer's header */
+    FIRST_ANIMATION = 0,
+    CENTERED_SPRITE_X = 0x80,
+    CENTERED_SPRITE_Y = 0x80 /* before the state-dependent nudge */
+};
 
 typedef struct {
-    u32 r1, r2, r4;
-} call_sub_811DC00_result_object_spawnCenteredSprite;
-/* register form: generated wrapper: sprite_addStateOffsetToY_811DC00 has no typed C interface yet */
-static inline call_sub_811DC00_result_object_spawnCenteredSprite call_sub_811DC00_object_spawnCenteredSprite(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(sprite_addStateOffsetToY_811DC00);
-    return (call_sub_811DC00_result_object_spawnCenteredSprite){R1, R2, R4};
-}
+    u32 nudgeTableOrOffset; /* offset the nudge added, or its table */
+    u32 spriteBlock;        /* address of the sprite sub-entry that was positioned */
+} CenteredSpriteResult;
 
-typedef struct {
-    u32 r3;
-} call_sprite_setCoordinates_result_object_spawnCenteredSprite;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_object_spawnCenteredSprite
-call_sprite_setCoordinates_object_spawnCenteredSprite(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_object_spawnCenteredSprite){R3};
-}
-
-/* object_spawnCenteredSprite (0x0811D5F8): decompresses the sprite graphics into
- * unk_201AA00, initialises the GUI sprite in slot 0x8F, plays animation 0, and
- * places the sprite at (0x80, 0x80). The object to spawn into arrives in r5. */
-void spawn_centered_sprite(BattleObject *obj) {
+/* Decompresses the sprite graphics into unk_201AA00, initialises the GUI sprite,
+ * plays its first animation without a shadow and places it on screen. */
+static CenteredSpriteResult place_centered_sprite(BattleObject *obj) {
     const u32 spriteBuffer = A_unk_201AA00;
+    CenteredSpriteResult result;
 
     /* Decompress the sprite graphics into the buffer. */
     bios_lz77_unpack((const void *)(uintptr_t)A_comp_82FCA14, spriteBuffer);
 
-    /* Set up the GUI sprite, keeping the object handle it returns. */
-    obj = G(BattleObject,
-            call_initGuiSprite_8002770_object_spawnCenteredSprite(0x8F, spriteBuffer + 4, (u32)(uintptr_t)obj));
+    /* Set up the GUI sprite. */
+    call_initGuiSprite_8002770_object_spawnCenteredSprite(CENTERED_GUI_SPRITE_ID,
+                                                          spriteBuffer + SPRITE_ARCHIVE_DATA_OFFSET, (uintptr_t)obj);
 
-    /* Select animation 0 and load its frame data. */
-    call_sprite_setAnimation_object_spawnCenteredSprite(0, ((ObjectHeader *)obj));
-    obj = G(BattleObject, call_sprite_loadAnimationData_object_spawnCenteredSprite((u32)(uintptr_t)obj).r5);
+    /* Select the first animation and load its frame data. */
+    call_sprite_setAnimation_object_spawnCenteredSprite(FIRST_ANIMATION, (ObjectHeader *)obj);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
 
     /* No shadow for this sprite. */
-    call_sprite_noShadow_object_spawnCenteredSprite((u32)(uintptr_t)obj);
+    set_sprite_no_shadow((ObjectHeader *)obj);
 
-    /* Place the sprite at the screen centre (0x80, 0x80). The original's r0 is
-     * still 0x80 when sprite_setCoordinates is called, so it is passed unchanged. */
-    {
-        u32 centreY = call_sub_811DC00_object_spawnCenteredSprite(0x80).r1;
-        call_sprite_setCoordinates_object_spawnCenteredSprite(0x80, centreY, (u32)(uintptr_t)obj);
-    }
+    /* Place the sprite, with its height adjusted for the current state. */
+    NudgeResult nudged = nudge_position_for_state(CENTERED_SPRITE_Y);
+    SpriteBlock block = set_sprite_coordinates(CENTERED_SPRITE_X, nudged.position, obj);
+
+    result.nudgeTableOrOffset = nudged.table_or_offset;
+    result.spriteBlock = block.block;
+    return result;
+}
+
+void spawn_centered_sprite(BattleObject *obj) {
+    place_centered_sprite(obj);
 }
 
 Next object_spawnCenteredSprite(void) {
-    spawn_centered_sprite(G(BattleObject, R5));
+    CenteredSpriteResult result = place_centered_sprite(G(BattleObject, R5));
+    R2 = result.nudgeTableOrOffset;
+    R3 = result.spriteBlock;
     RETURN_TO_CALLER();
 }
 
@@ -2952,7 +2943,6 @@ Next object_syncSpritePosition(void) {
 }
 
 /* ── sprite_initGuiVariantFromTables_811D6F4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 /* generated wrapper: initGuiSprite_8002770 calls its typed function init_gui_sprite_initGuiSprite_8002770 directly (C values, no guest registers) */
 static inline void call_initGuiSprite_8002770_sub_811D6F4(u32 spriteId, u32 fallbackSprite, u32 object) {
@@ -2965,161 +2955,110 @@ static inline void call_sprite_setAnimation_sub_811D6F4(u32 animationIndex, Obje
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_sub_811D6F4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_sub_811D6F4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D6F4;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D6F4
-call_sprite_setSubEntryPaletteBank_800304A_sub_811D6F4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D6F4){R2};
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sub_811D6F4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D6F4(u32 value, S2008450 *slot) {
     slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
-typedef struct {
-    u32 r2;
-} call_sprite_setPriority_8002E14_result_sub_811D6F4;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_sub_811D6F4 call_sprite_setPriority_8002E14_sub_811D6F4(
-    u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_sub_811D6F4){R2};
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+NudgeResult nudge_position_for_state(u32 position);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_sub_811D6F4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
+enum {
+    GUI_SPRITE_PALETTE_BANK_sprite_initGuiVariantFromTables_811D6F4 = 4,
+    GUI_SPRITE_SLOT_VALUE_sprite_initGuiVariantFromTables_811D6F4 = 0x1A0, /* halfword stored in the sprite's slot */
+    GUI_SPRITE_PRIORITY_sprite_initGuiVariantFromTables_811D6F4 = 2,       /* OAM priority */
+    GUI_SPRITE_BASE_X = 0x78, /* screen position before the per-kind offset */
+    GUI_SPRITE_BASE_Y = 0x80,
+    GUI_SPRITE_DEPTH = 0x10, /* draw depth, stored at +0xC */
+    GUI_SPRITE_COLOR_SHADER = 0x7FFF
+};
 
-/* register form: called through its entry so the guest registers end up as the original leaves them */
-static inline u32 call_sub_811DC00_sub_811D6F4(u32 position) {
-    R1 = position;
-    GUEST_CALL(sprite_addStateOffsetToY_811DC00);
-    return R1;
-}
+/* What the setup leaves behind for its caller. */
 
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sub_811D6F4(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
+/* Set up the GUI sprite for the variant (Param2) of the object. A variant with
+ * sprite id 0 is only marked as disabled. */
+GuiSpriteRegisters set_up_gui_sprite(S2008450 *obj, u32 obj_addr, u32 sprite_block, bool carry, bool overflow) {
+    obj->Flags = OBJECT_FLAG_ACTIVE;
 
-typedef struct {
-    u32 r3;
-    bool z, n, c, v;
-} call_sprite_setColorShader_result_sub_811D6F4;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result_sub_811D6F4 call_sprite_setColorShader_sub_811D6F4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result_sub_811D6F4){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
-                                                           OVERFLOW_FLAG()};
-}
-
-/* Field offsets of the GUI sprite object this routine initializes. */
-#define oGuiSprite_Mode     0x00 /* set to 0x23 once the sprite is live */
-#define oGuiSprite_Kind     0x05 /* index into the per-kind tables */
-#define oGuiSprite_Disabled 0x07 /* set to 1 when the kind's enable entry is 0 */
-#define oGuiSprite_Depth    0x0C /* draw depth, set to 0x10 */
-
-static u32 nz_from_flags(bool z, bool n) {
-    if (z) {
-        return 0;
-    }
-    if (n) {
-        return 0x80000000u;
-    }
-    return 1;
-}
-
-static u8 kind_of(S2008450 *obj) {
-    return (u8)obj->Param2;
-}
-
-/* Set up the GUI sprite for the object at obj. Returns whether it exited early,
- * and the flag source the adapter needs (see nz_from_flags). */
-GuiSpriteSetup init_gui_sprite_sub_811D6F4(S2008450 *obj) {
-    GuiSpriteSetup out = {false, 0};
-
-    obj->Flags = 1;
-
-    u32 enabled = byte_811D7B0[kind_of(obj)];
-    if (enabled == 0) {
+    u32 sprite_id = byte_811D7B0[obj->Param2];
+    if (sprite_id == 0) {
         obj->Param4 = 1;
-        out.early_exit = true;
-        out.nz_result = 1; /* MOV r0,#1 leaves N=0, Z=0 */
-        return out;
+        return (GuiSpriteRegisters){
+            .early_exit = true,
+            .last_value = 1,
+            .y_or_flags = OBJECT_FLAG_ACTIVE,
+            .table_or_offset = A_byte_811D7B0,
+            .sprite_block = sprite_block,
+            .nz_value = 1,
+            .carry = carry,
+            .overflow = overflow,
+        };
     }
 
-    call_initGuiSprite_8002770_sub_811D6F4(enabled, 1, (u32)(uintptr_t)obj);
-    obj->Flags = 0x23;
+    call_initGuiSprite_8002770_sub_811D6F4(sprite_id, 1, obj_addr);
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
 
-    call_sprite_setAnimation_sub_811D6F4(0, ((ObjectHeader *)obj));
-    call_sprite_loadAnimationData_sub_811D6F4((u32)(uintptr_t)obj);
-    call_sprite_noShadow_sub_811D6F4((u32)(uintptr_t)obj);
-    call_sprite_setSubEntryPaletteBank_800304A_sub_811D6F4(4, (u32)(uintptr_t)obj);
-    call_sprite_setPalette_sub_811D6F4(byte_811D7C4[kind_of(obj)], (u32)(uintptr_t)obj);
-    call_slotList_storeHalfwordAndClearField_800306C_sub_811D6F4(0x1A0, obj);
-    call_sprite_setPriority_8002E14_sub_811D6F4(2, obj);
-    call_sprite_setSubRecordFieldA_8003060_sub_811D6F4(byte_811D7BA[kind_of(obj)], (u32)(uintptr_t)obj);
+    ObjectHeader *header = (ObjectHeader *)obj;
+    call_sprite_setAnimation_sub_811D6F4(0, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(
+        GUI_SPRITE_PALETTE_BANK_sprite_initGuiVariantFromTables_811D6F4, header, obj_addr);
+    set_sprite_palette(byte_811D7C4[obj->Param2], header);
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811D6F4(
+        GUI_SPRITE_SLOT_VALUE_sprite_initGuiVariantFromTables_811D6F4, obj);
+    set_sprite_priority_sprite_setPriority_8002E14(GUI_SPRITE_PRIORITY_sprite_initGuiVariantFromTables_811D6F4, header);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, byte_811D7BA[obj->Param2]);
 
     /* Screen position for this kind, from a table of signed halfword pairs. */
-    u32 offset = (u32)kind_of(obj) << 2;
-    s32 x = (u32)byte_811D788[offset / sizeof(*byte_811D788)] + 0x78;
-    s32 y = (u32)byte_811D788[offset / sizeof(*byte_811D788) + 1] + 0x80;
-    u32 adjusted = call_sub_811DC00_sub_811D6F4((u32)y);
-    call_sprite_setCoordinates_sub_811D6F4((u32)x, adjusted, (u32)(uintptr_t)obj);
+    u32 offset = obj->Param2 << 2;
+    s32 x = byte_811D788[offset / sizeof(*byte_811D788)] + GUI_SPRITE_BASE_X;
+    s32 y = byte_811D788[offset / sizeof(*byte_811D788) + 1] + GUI_SPRITE_BASE_Y;
+    NudgeResult nudge = nudge_position_for_state(y);
+    set_sprite_coordinates(x, nudge.position, (BattleObject *)obj);
 
-    obj->Animation = 0x10;
+    obj->Animation = GUI_SPRITE_DEPTH;
 
-    call_sprite_setColorShader_result_sub_811D6F4 shade =
-        call_sprite_setColorShader_sub_811D6F4(0x7FFF, (u32)(uintptr_t)obj);
-    out.nz_result = nz_from_flags(shade.z, shade.n);
-    return out;
+    u32 shader_offset = set_color_shader(GUI_SPRITE_COLOR_SHADER, header);
+
+    /* The flags are those of adding the block offset to the object's address. */
+    u32 block = shader_offset + obj_addr;
+    return (GuiSpriteRegisters){
+        .early_exit = false,
+        .last_value = GUI_SPRITE_COLOR_SHADER,
+        .y_or_flags = nudge.position,
+        .table_or_offset = nudge.table_or_offset,
+        .sprite_block = block,
+        .nz_value = block,
+        .carry = block < shader_offset,
+        .overflow = ((~(shader_offset ^ obj_addr) & (shader_offset ^ block)) >> 31) != 0,
+    };
 }
 
-/* Adapter: on the early exit, the original leaves r0=1, r1=1, r2=&byte_811D7B0;
- * on the normal path those are left by the callees, so they are only written
- * when the early exit ran. */
+/* Set up the GUI sprite for the object. Returns whether it exited early and
+ * the value the N and Z flags reflect. */
+GuiSpriteSetup init_gui_sprite_sub_811D6F4(S2008450 *obj) {
+    GuiSpriteRegisters result = set_up_gui_sprite(obj, (uintptr_t)obj, 0, false, false);
+    return (GuiSpriteSetup){result.early_exit, result.nz_value};
+}
+
 Next sprite_initGuiVariantFromTables_811D6F4(void) {
-    GuiSpriteSetup setup = init_gui_sprite_sub_811D6F4(G(S2008450, R5));
-    u32 early = 0u - (u32)setup.early_exit; /* all ones when the early exit ran */
-    R0 = (R0 & ~early) | (1u & early);
-    R1 = (R1 & ~early) | (1u & early);
-    R2 = (R2 & ~early) | (A_byte_811D7B0 & early);
+    GuiSpriteRegisters result = set_up_gui_sprite(G(S2008450, R5), R5, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.last_value;
+    R1 = result.y_or_flags;
+    R2 = result.table_or_offset;
+    R3 = result.sprite_block;
+    SET_FLAGS_NZ(result.nz_value);
+    cpu.c = result.carry, cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -3858,13 +3797,13 @@ NudgeResult nudge_position_for_state(u32 position) {
     u8 stateCode = byte_2011E42;
 
     out.position = position;
-    out.scratch = (uintptr_t)table;
+    out.table_or_offset = (uintptr_t)table;
 
     if (stateCode == NUDGE_STATE_FIRST || stateCode == NUDGE_STATE_SECOND || stateCode == NUDGE_STATE_THIRD) {
         /* The table holds signed halfword offsets. */
         u32 index = byte_2011E46;
         s32 delta = table[index];
-        out.scratch = delta;
+        out.table_or_offset = delta;
         out.position = position + delta;
     }
     return out;
@@ -3873,7 +3812,7 @@ NudgeResult nudge_position_for_state(u32 position) {
 Next sprite_addStateOffsetToY_811DC00(void) {
     NudgeResult result = nudge_position_for_state(R1);
     R1 = result.position;
-    R2 = result.scratch;
+    R2 = result.table_or_offset;
     RETURN_TO_CALLER();
 }
 
@@ -3982,23 +3921,32 @@ Next sprite_updateIfFlagSet(void) {
 
 /* ── sprite_clearScaleState_811DC80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
+UnscalableResult clear_counter_and_unscale(ObjectHeader *sprite, u32 flag_word);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(S2008450 *scale_counter_addr,
+                                                                                      u32 *offset_or_mask) {
+    *offset_or_mask = clear_counter_and_unscale((ObjectHeader *)scale_counter_addr, 0).offset_or_mask;
 }
 
 /* Tail-style forwarder: clears the sprite's scale counter and makes it unscalable.
- * The callee leaves its results in r0-r7 and the flags, so nothing else is needed here. */
+ * The callee leaves its results in r0-r7 and the flags, so nothing else is needed here.
+ * offset_or_mask is set from the last clear_scale_counter_and_make_unscalable call. */
+void tail_clear_scale_counter_and_make_unscalable_sub_811DC80_with_offset_or_mask(S2008450 *sprite_arg,
+                                                                                  u32 *offset_or_mask) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(sprite_arg, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void tail_clear_scale_counter_and_make_unscalable_sub_811DC80(S2008450 *sprite_arg) {
-    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(sprite_arg);
+    u32 offset_or_mask = 0;
+    tail_clear_scale_counter_and_make_unscalable_sub_811DC80_with_offset_or_mask(sprite_arg, &offset_or_mask);
 }
 
 /* sprite_clearScaleState_811DC80(r5 = sprite) -> r0-r7, flags. The original saves lr, calls the helper and
  * returns to the saved lr, so lr comes back unchanged. */
 Next sprite_clearScaleState_811DC80(void) {
     u32 return_addr = LR;
-    tail_clear_scale_counter_and_make_unscalable_sub_811DC80(G(S2008450, R5));
+    tail_clear_scale_counter_and_make_unscalable_sub_811DC80_with_offset_or_mask(G(S2008450, R5), &R3);
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -4430,23 +4378,31 @@ Next battle_rosterIconUpdate_811DF94(void) {
 
 /* ── battle_weatherCompMakeSpriteUnscalable_811DFCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_weatherCompMakeSpriteUnscalable_811DFCC(
-    u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* Clear the sprite's scale and make it unscalable. The original is a bare tail
  * call: it pushes lr, calls the routine, and pops straight back to the caller, so
- * the callee's results and flags reach the caller unchanged. */
+ * the callee's results and flags reach the caller unchanged.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void clear_sprite_scale_and_make_unscalable_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_weatherCompMakeSpriteUnscalable_811DFCC((u8 *)sprite,
+                                                                                                   offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void clear_sprite_scale_and_make_unscalable(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_weatherCompMakeSpriteUnscalable_811DFCC((u8 *)sprite);
+    u32 offset_or_mask = 0;
+    clear_sprite_scale_and_make_unscalable_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
 /* battle_weatherCompMakeSpriteUnscalable_811DFCC(r5 = sprite) -> r0..r7, nz c v, lr */
 Next battle_weatherCompMakeSpriteUnscalable_811DFCC(void) {
-    clear_sprite_scale_and_make_unscalable(G(ObjectHeader, R5));
+    clear_sprite_scale_and_make_unscalable_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4557,14 +4513,15 @@ Next sprite_playAltAnimationOnce(void) {
 /* ── battle_dispatchObjectState_811E024 ── */
 void beast_out_init_sprite(u32 gui_arg, u32 obj, Struct2001010 *aux);
 void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
-void battle_object_clear_scale_unscalable(ObjectHeader *object_r5);
+void battle_object_clear_scale_unscalable_with_offset_or_mask(ObjectHeader *object_r5, u32 *offset_or_mask);
 
 /* The object's state byte is a byte offset into the handler table. */
 enum { STATE_INIT_SPRITE = 0, STATE_UPDATE_SPRITE = 4, STATE_CLEAR_SCALE = 8 };
 
 /* Runs the Beast-out sprite handler for the object's current state:
- * initialise the sprite, update it each frame, or clear its scaling. */
-static void dispatch_object_state(Rec_dispatch_object_state_object *object) {
+ * initialise the sprite, update it each frame, or clear its scaling.
+ * offset_or_mask is set from the last battle_object_clear_scale_unscalable call; it stays as it is when there is none. */
+static void dispatch_object_state(Rec_dispatch_object_state_object *object, u32 *offset_or_mask) {
     u32 state = object->unk_08;
 
     switch (state) {
@@ -4575,7 +4532,7 @@ static void dispatch_object_state(Rec_dispatch_object_state_object *object) {
         update_sprite_flag_and_place((ObjectHeader *)object, (BattleObject *)&eStruct2001010);
         break;
     case STATE_CLEAR_SCALE:
-        battle_object_clear_scale_unscalable((ObjectHeader *)object);
+        battle_object_clear_scale_unscalable_with_offset_or_mask((ObjectHeader *)object, offset_or_mask);
         break;
     default:
         break; /* past the three-entry table: out of domain */
@@ -4586,7 +4543,7 @@ static void dispatch_object_state(Rec_dispatch_object_state_object *object) {
 Next battle_dispatchObjectState_811E024(void) {
     u32 caller_lr = LR;
     R6 = A_eStruct2001010; /* code below the handlers still finds the shared struct here */
-    dispatch_object_state(G(Rec_dispatch_object_state_object, R5));
+    dispatch_object_state(G(Rec_dispatch_object_state_object, R5), &R3);
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -4767,23 +4724,31 @@ Next battle_beastOutUpdateSprite_811E090(void) {
 
 /* ── battle_objectStateClearScaleUnscalable_811E0B2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_objectStateClearScaleUnscalable_811E0B2(
-    u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* Object state handler: clears the sprite's scale and makes it unscalable.
- * The sprite routine leaves its results in the guest registers, so nothing is returned here. */
+ * The sprite routine leaves its results in the guest registers, so nothing is returned here.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void battle_object_clear_scale_unscalable_with_offset_or_mask(ObjectHeader *object_r5, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_objectStateClearScaleUnscalable_811E0B2((u8 *)object_r5,
+                                                                                                   offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void battle_object_clear_scale_unscalable(ObjectHeader *object_r5) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_objectStateClearScaleUnscalable_811E0B2((u8 *)object_r5);
+    u32 offset_or_mask = 0;
+    battle_object_clear_scale_unscalable_with_offset_or_mask(object_r5, &offset_or_mask);
 }
 
 /* battle_objectStateClearScaleUnscalable_811E0B2: tail-forwards to the sprite routine, then returns to the saved caller LR. */
 Next battle_objectStateClearScaleUnscalable_811E0B2(void) {
     u32 caller_lr = LR;
-    battle_object_clear_scale_unscalable(G(ObjectHeader, R5));
+    battle_object_clear_scale_unscalable_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -4930,7 +4895,7 @@ Next battle_gfx_renderLatticeOrSpinner_811E0BA(void) {
 void init_beast_sp_object_with_palette_record(u32 r1, BattleObject *r5, Struct2001010 *r6, u32 *palette_record,
                                               u32 *last_sub_frame);
 HomeSpriteRefresh refresh_home_sprite(ObjectHeader *object, AIData *ai);
-void clear_scale_step(ObjectHeader *spriteSlot);
+void clear_scale_step_with_offset_or_mask(ObjectHeader *spriteSlot, u32 *offset_or_mask);
 
 /* AI states are byte offsets into the original table of handlers. */
 enum { AI_STATE_INIT = 0, AI_STATE_UPDATE_SPRITE = 4, AI_STATE_CLEAR_SCALE = 8 };
@@ -4953,7 +4918,7 @@ static u32 dispatch_ai_state(Rec_dispatch_ai_state_obj *obj, BattleObject *objec
         *palette_record = sprite_refresh.palette_record;
         return sprite_refresh.unit;
     case AI_STATE_CLEAR_SCALE:
-        clear_scale_step((ObjectHeader *)obj);
+        clear_scale_step_with_offset_or_mask((ObjectHeader *)obj, last_sub_frame);
         break;
     default:
         break; /* past the end of the handler table: out of domain */
@@ -5168,23 +5133,32 @@ Next battleObject_setCoordsAndUpdateSprite_811E1D4(void) {
 
 /* ── battle_aiStateClearScaleStep_811E1FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_aiStateClearScaleStep_811E1FA(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_aiStateClearScaleStep_811E1FA(
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* battle_aiStateClearScaleStep_811E1FA: 0811E1FA-0811E202 THUMB.
  * Tail-call style wrapper: clears the sprite's scale and makes it unscalable,
  * then returns to the caller. The callee leaves r0-r7 and the flags set, so
- * nothing is written here. */
+ * nothing is written here.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void clear_scale_step_with_offset_or_mask(ObjectHeader *spriteSlot, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_aiStateClearScaleStep_811E1FA((u8 *)spriteSlot,
+                                                                                         offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void clear_scale_step(ObjectHeader *spriteSlot) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_aiStateClearScaleStep_811E1FA((u8 *)spriteSlot);
+    u32 offset_or_mask = 0;
+    clear_scale_step_with_offset_or_mask(spriteSlot, &offset_or_mask);
 }
 
 /* battle_aiStateClearScaleStep_811E1FA(r5 = sprite slot) */
 Next battle_aiStateClearScaleStep_811E1FA(void) {
-    clear_scale_step(G(ObjectHeader, R5));
+    clear_scale_step_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -5483,23 +5457,25 @@ Next battleObject_beastSp_update_811E2B4(void) {
 
 /* ── battle_scenarioEffectClearScaleStep_811E30C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_scenarioEffectClearScaleStep_811E30C(
-    u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* Forwards the scenario effect's sprite to the helper that clears its scale and makes it
  * unscalable. The callee leaves its results in the registers and flags, so nothing is
- * written here. */
-static void scenario_effect_clear_scale_step(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_scenarioEffectClearScaleStep_811E30C((u8 *)sprite);
+ * written here.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+static void scenario_effect_clear_scale_step(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_scenarioEffectClearScaleStep_811E30C((u8 *)sprite,
+                                                                                                offset_or_mask);
 }
 
 /* battle_scenarioEffectClearScaleStep_811E30C: r5 = sprite; returns to the caller. */
 Next battle_scenarioEffectClearScaleStep_811E30C(void) {
-    scenario_effect_clear_scale_step(G(ObjectHeader, R5));
+    scenario_effect_clear_scale_step(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -5568,13 +5544,12 @@ Next battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(void) {
 }
 
 /* ── battleObject_dispatchCurStateAction_811E360 ── */
-
 /* the handlers of off_811E374 (typed functions, called directly) */
 SpriteUpdateResult init_cutscene_sprite(u32 fallback_sprite, BattleObject *object,
                                         Rec_set_object_coords_from_cutscene_owner *owner, u8 sprite_byte3);
 SpriteUpdateResult set_object_coords_from_cutscene(ObjectHeader *object,
                                                    Rec_set_object_coords_from_cutscene_owner *owner);
-void clear_scenario_effect_scale(ObjectHeader *sprite);
+void clear_scenario_effect_scale_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask);
 
 /* Selectors of off_811E374 (a byte offset; the ROM words, in order: 0x0811e385, 0x0811e3cd, 0x0811e40d). */
 enum {
@@ -5606,7 +5581,7 @@ static void dispatch_cur_state_action(Rec_dispatch_cur_state_action_battleObject
         break;
     }
     case RUN_SPRITE_CLEAR_SCENARIO_EFFECT_SCALE:
-        clear_scenario_effect_scale((ObjectHeader *)battleObject);
+        clear_scenario_effect_scale_with_offset_or_mask((ObjectHeader *)battleObject, last_address);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x02000780) */
         break;
@@ -5734,22 +5709,30 @@ Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
 
 /* ── sprite_clearScenarioEffectScale ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScenarioEffectScale(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScenarioEffectScale(
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* sprite_clearScenarioEffectScale: 0811E40C-0811E418
  * Forwards the sprite (in r5) to sprite_clearScaleAndMakeUnscalable_80468E0.
- * The callee's results (r0-r7 and flags) stay in the guest registers, so nothing is returned here. */
+ * The callee's results (r0-r7 and flags) stay in the guest registers, so nothing is returned here.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void clear_scenario_effect_scale_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScenarioEffectScale((u8 *)sprite, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void clear_scenario_effect_scale(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScenarioEffectScale((u8 *)sprite);
+    u32 offset_or_mask = 0;
+    clear_scenario_effect_scale_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
 /* sprite_clearScenarioEffectScale(r5 = sprite) -> r0-r7, flags as left by the callee */
 Next sprite_clearScenarioEffectScale(void) {
-    clear_scenario_effect_scale(G(ObjectHeader, R5));
+    clear_scenario_effect_scale_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -6301,21 +6284,28 @@ Next gui_tickTopRightSprite_811E5EC(void) {
 
 /* ── battleObject_makeGuiSpriteUnscalable_811E5F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0(u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* Make a GUI sprite unscalable: clears its scale. The callee's results and flags
- * are left in place for the caller, so nothing is returned here. */
+ * are left in place for the caller, so nothing is returned here.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void make_gui_sprite_unscalable_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0((u8 *)sprite, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void make_gui_sprite_unscalable(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0((u8 *)sprite);
+    u32 offset_or_mask = 0;
+    make_gui_sprite_unscalable_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
 /* battleObject_makeGuiSpriteUnscalable_811E5F8(r5 = sprite) -> returns to lr */
 Next battleObject_makeGuiSpriteUnscalable_811E5F8(void) {
-    make_gui_sprite_unscalable(G(ObjectHeader, R5));
+    make_gui_sprite_unscalable_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -6503,22 +6493,29 @@ Next object_initSpriteType23Tail(void) {
 
 /* ── sprite_clearScaleAndMakeUnscalableThunk_811E698 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E698(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E698(u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* sprite_clearScaleAndMakeUnscalable_80468E0 does the work. This function only
- * forwards the sprite argument to it; the callee's r0-r7 and flags are kept. */
+ * forwards the sprite argument to it; the callee's r0-r7 and flags are kept.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void forward_clear_scale_and_unscalable_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E698((u8 *)sprite, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void forward_clear_scale_and_unscalable(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E698((u8 *)sprite);
+    u32 offset_or_mask = 0;
+    forward_clear_scale_and_unscalable_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
 /* sprite_clearScaleAndMakeUnscalableThunk_811E698(r5 = sprite) -> r0-r7, flags (tail call to sprite_clearScaleAndMakeUnscalable_80468E0) */
 Next sprite_clearScaleAndMakeUnscalableThunk_811E698(void) {
     u32 return_lr = LR;
-    forward_clear_scale_and_unscalable(G(ObjectHeader, R5));
+    forward_clear_scale_and_unscalable_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     LR = return_lr;
     RETURN_TO_CALLER();
 }
@@ -6653,23 +6650,30 @@ Next sprite_resetToCenter(void) {
 
 /* ── sprite_clearScale ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScale(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScale(u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* sprite_clearScale (0811E73C): clear a sprite's scale by calling
  * sprite_clearScaleAndMakeUnscalable_80468E0. The original is a plain tail
  * call (push lr / bl / pop pc), so the callee's registers and flags are
- * returned as it leaves them. */
+ * returned as it leaves them.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void clear_sprite_scale_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScale((u8 *)sprite, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void clear_sprite_scale(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScale((u8 *)sprite);
+    u32 offset_or_mask = 0;
+    clear_sprite_scale_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
 /* sprite_clearScale(r5 = sprite) -> r0-r7, lr, nz c v as left by the callee */
 Next sprite_clearScale(void) {
-    clear_sprite_scale(G(ObjectHeader, R5));
+    clear_sprite_scale_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -6877,21 +6881,29 @@ Next sprite_updateAtCenter(void) {
 
 /* ── sprite_clearScaleModeStep_811E850 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E850(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E850(
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* Clears the scale mode of a sprite and makes it unscalable. Only the callee's
- * registers and flags are the result, so this just forwards the call. */
+ * registers and flags are the result, so this just forwards the call.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void clear_sprite_scale_mode_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E850((u8 *)sprite, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void clear_sprite_scale_mode(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E850((u8 *)sprite);
+    u32 offset_or_mask = 0;
+    clear_sprite_scale_mode_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
 /* sprite_clearScaleModeStep_811E850(r5 = sprite) -> r0..r7, nz, c, v, lr as the callee leaves them */
 Next sprite_clearScaleModeStep_811E850(void) {
-    clear_sprite_scale_mode(G(ObjectHeader, R5));
+    clear_sprite_scale_mode_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -7107,10 +7119,11 @@ Next sprite_stepSetPos22462(void) {
 
 /* ── sprite_clearScaleModeStep_811E8D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E8D8(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E8D8(
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* sprite_clearScaleModeStep_811E8D8: 0811E8D8-0811E8E0 THUMB, bn6f asm32.s:36043
@@ -7121,12 +7134,19 @@ static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearS
  * the callee's wrapper call, so the adapter only passes r5 and returns to the saved address.
  */
 
+/* offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void clear_scale_mode_step_with_offset_or_mask(ObjectHeader *sprite, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E8D8((u8 *)sprite, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void clear_scale_mode_step(ObjectHeader *sprite) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScaleModeStep_811E8D8((u8 *)sprite);
+    u32 offset_or_mask = 0;
+    clear_scale_mode_step_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
 Next sprite_clearScaleModeStep_811E8D8(void) {
-    clear_scale_mode_step(G(ObjectHeader, R5));
+    clear_scale_mode_step_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -7361,21 +7381,28 @@ Next groundmanMinigame_placeCountdownMarker_811E980(void) {
 
 /* ── sprite_initKind23ClearScale_811E998 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E998(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E998(u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* Forwards to the sprite scale-clear routine. Its results (r0-r7 and the flags)
- * are exactly what the callee leaves behind, so nothing is rewritten here. */
+ * are exactly what the callee leaves behind, so nothing is rewritten here.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void sprite_forward_clear_scale_with_offset_or_mask(ObjectHeader *r5_arg, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E998((u8 *)r5_arg, offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void sprite_forward_clear_scale(ObjectHeader *r5_arg) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E998((u8 *)r5_arg);
+    u32 offset_or_mask = 0;
+    sprite_forward_clear_scale_with_offset_or_mask(r5_arg, &offset_or_mask);
 }
 
 /* sprite_initKind23ClearScale_811E998(r5 = sprite, lr = return) -> whatever the callee leaves in r0-r7 and the flags */
 Next sprite_initKind23ClearScale_811E998(void) {
-    sprite_forward_clear_scale(G(ObjectHeader, R5));
+    sprite_forward_clear_scale_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -7507,21 +7534,30 @@ Next sprite_updateDigitMaskAtFixedPos_811EA0C(void) {
 
 /* ── object_clearSpriteScaleStep_811EA20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_byte_and_make_unscalable(u8 *ptr);
+UnscalableResult clear_head_byte_and_unscale(u8 *ptr, u32 flag_word);
 /* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
-static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_object_clearSpriteScaleStep_811EA20(u8 *ptr) {
-    clear_byte_and_make_unscalable(ptr);
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_object_clearSpriteScaleStep_811EA20(
+    u8 *ptr, u32 *offset_or_mask) {
+    *offset_or_mask = clear_head_byte_and_unscale(ptr, 0).offset_or_mask;
 }
 
 /* object_clearSpriteScaleStep_811EA20: clears the scale of a sprite and makes it unscalable.
- * The wrapper leaves r0-r7 and the flags as the callee sets them, so nothing is returned here. */
+ * The wrapper leaves r0-r7 and the flags as the callee sets them, so nothing is returned here.
+ * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
+void clear_sprite_scale_step_with_offset_or_mask(ObjectHeader *sprite_r5, u32 *offset_or_mask) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_object_clearSpriteScaleStep_811EA20((u8 *)sprite_r5,
+                                                                                        offset_or_mask);
+}
+
+/* The same for callers that do not need offset_or_mask. */
 void clear_sprite_scale_step(ObjectHeader *sprite_r5) {
-    call_sprite_clearScaleAndMakeUnscalable_80468E0_object_clearSpriteScaleStep_811EA20((u8 *)sprite_r5);
+    u32 offset_or_mask = 0;
+    clear_sprite_scale_step_with_offset_or_mask(sprite_r5, &offset_or_mask);
 }
 
 /* object_clearSpriteScaleStep_811EA20(r5 = sprite) -> r0-r7, nz, c, v as left by the callee */
 Next object_clearSpriteScaleStep_811EA20(void) {
-    clear_sprite_scale_step(G(ObjectHeader, R5));
+    clear_sprite_scale_step_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
 }
 
