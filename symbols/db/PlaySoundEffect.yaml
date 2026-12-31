@@ -58,6 +58,10 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^080005cc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: "Only r0 has a meaning. m4a_800061E overwrites r1 and passes m4a_SongNumStart in r3 to sound_8000808, and m4a_SongNumStart writes r1, r2 and r3 before it reads them. A caller's r1 and r2 have no effect on the sound."
+  reproduce: 'grep -A10 "^m4a_800061E:" bn6f/asm/*.s; grep -A20 "^m4a_SongNumStart:" bn6f/asm/*.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

@@ -1887,6 +1887,8 @@ static inline void call_battleObject_setupCustomChipCursorState_803C59C(u32 r0, 
 /* Calls a battle state handler through its jump-table address (mov lr, pc; bx r0).
  * register form: the handler address is a code address, not a wrapper-covered function. */
 static void call_guest_handler_battle_updateFrame(u32 handler, u32 handler_index) {
+    R0 = handler;
+    R1 = handler_index;
     GUEST_CALL_ADDR(handler);
 }
 
@@ -10327,8 +10329,7 @@ enum {
     CHATBOX_FLAG_CONFIRM_READY = 0x20,  /* clear: A does nothing yet */
     SUBMENU_STEP_CLOSE_LIST = 4,
     EXIT_CONFIRM_SELECTION = 8,
-    /* The original passes on a leftover of the table resolve, which the typed
-     * resolve call does not return. */
+    /* Second argument of the sound calls, only queued: the queued m4a_SongNumStart never reads it. */
     EXIT_SOUND_PARAM = 0
 };
 
@@ -16386,9 +16387,8 @@ enum {
     SCRIPT_FLAGGED_OTHER_KIND = 7,
     SCRIPT_OWN_KIND_UNFLAGGED = 8,
     SCRIPT_OWN_KIND_FLAGGED = 9,
-    /* Second argument of the sound call: the value the script starter leaves
-     * behind. Its prototype does not return it, so it is assumed to be fixed. */
-    SCRIPT_STARTER_SOUND_PARAM = 8,
+    /* Second argument of the sound call, only queued: the queued m4a_SongNumStart never reads it. */
+    SCRIPT_STARTER_SOUND_PARAM = 0,
     SUBMENU_STATE_REJECTED = 8
 };
 

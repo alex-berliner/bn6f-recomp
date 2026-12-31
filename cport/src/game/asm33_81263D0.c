@@ -6203,6 +6203,8 @@ Next battle_fieldLockApply(void) {
  * r0 = handler address (with the Thumb bit set), r1 = table byte offset. */
 /* register form: indirect call through a code address read from a table */
 static void call_key_item_handler(u32 handler_address, u32 table_offset) {
+    R0 = handler_address;
+    R1 = table_offset;
     GUEST_CALL_ADDR(handler_address);
 }
 
@@ -13915,8 +13917,7 @@ Next decomp_buildInitRefTable_812AF3C(void) {
 CopyListResult process_copy_list(u32 entry);
 
 /* Load the assets listed in the init-refs table at off_812B0E8 (decompressed or
- * copied to their destinations). The two extra arguments of the copy-list walk only
- * feed its leftover results, which nothing here uses, so they are passed as 0. */
+ * copied to their destinations). */
 void load_decompressed_asset(void) {
     process_copy_list(A_off_812B0E8);
 }

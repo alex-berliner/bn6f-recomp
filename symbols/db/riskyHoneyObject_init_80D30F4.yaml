@@ -46,9 +46,15 @@ evidence:
   - when: calls(object_freeMemory) == 0 and result(object_getFrontDirection,0) == 1
     then: signed(after(BattleObject(r5).XVelocity),32) > 0
     round: 1
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: After `mul r0, r1` r0 holds the signed velocity and r1 still the speed from the table, and svc 6 divides
+    0x280000 (40 pixels in 16.16 fixed point) by r1. So Timer2 is the number of frames that the flight of 40 pixels
+    takes, and it is positive in both facing directions.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The timer is set by a division (svc 6) of 0x280000 by the table speed value, so the units of Timer2 are unclear.
-  The meaning of the table values and of the effect type spawned on failure is also unknown.
+- The meaning of the other table values and of the effect type spawned on failure is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:

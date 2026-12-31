@@ -10,10 +10,10 @@
 
 /* ── battle_runMainStep_800801C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void run_ai_script_if_flagged_with_shuffle_value(u32 *shuffle_value);
+void run_ai_script_if_flagged_with_shuffle_value(u32 *shuffle_value, u32 *unmet_cost);
 /* generated wrapper: battleObject_runAIScript_802DE5C calls its typed function run_ai_script_if_flagged directly (C values, no guest registers) */
-static inline void call_sub_802DE5C(u32 *shuffle_value) {
-    run_ai_script_if_flagged_with_shuffle_value(shuffle_value);
+static inline void call_sub_802DE5C(u32 *shuffle_value, u32 *unmet_cost) {
+    run_ai_script_if_flagged_with_shuffle_value(shuffle_value, unmet_cost);
 }
 
 /* Battle-object state dispatcher: reads the current state byte from the object's
@@ -23,8 +23,9 @@ static inline void call_sub_802DE5C(u32 *shuffle_value) {
 /* register form: dispatches through the jump table at off_8008038 whose byte-
  * scaled index comes from the object's state byte; the handler expects R0 and R5
  * set up before entry, other caller registers pass through.
- * shuffle_value is set from the last run_ai_script_if_flagged call; it stays as it is when there is none. */
-static u32 dispatch_battle_object_state(u32 *shuffle_value) {
+ * shuffle_value is set from the last run_ai_script_if_flagged call; it stays as it is when there is none.
+ * unmet_cost receives the cost of a chip that the gauge does not reach; else it is left alone. */
+static u32 dispatch_battle_object_state(u32 *shuffle_value, u32 *unmet_cost) {
     u32 state_base = A_dword_203CA70;
     u32 state_byte = LD8(state_base);
     u32 handler_addr = LD32(A_off_8008038 + state_byte);
@@ -33,7 +34,7 @@ static u32 dispatch_battle_object_state(u32 *shuffle_value) {
     R5 = state_base;
     GUEST_CALL_ADDR(handler_addr);
 
-    call_sub_802DE5C(shuffle_value);
+    call_sub_802DE5C(shuffle_value, unmet_cost);
 
     /* Result byte at object offset +4 (byte_203CA74 – dword_203CA70). */
     return LD8(state_base + (A_byte_203CA74 - 0x203CA70));
@@ -42,7 +43,7 @@ static u32 dispatch_battle_object_state(u32 *shuffle_value) {
 /* battle_runMainStep_800801C: r2 r3 r4 r6 r7 r10 lr (pass-through) -> r0 r2..r12 */
 Next battle_runMainStep_800801C(void) {
     u32 caller_r5 = R5; /* preserved via push/pop in the original */
-    R0 = dispatch_battle_object_state(&R3);
+    R0 = dispatch_battle_object_state(&R3, &R2);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -5950,28 +5951,27 @@ static inline void call_battle_stateGotoPhase14_800AABC(void) {
     battle_state_goto_phase14();
 }
 
-FindPlayerResult find_player_actor(u32 alliance);
-/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline BattleObject *call_battle_findPlayer_sub_8009338(u32 alliance) {
-    return find_player_actor(alliance).actor;
-}
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 
 /* Sub-phase step of the battle state machine.
  * First call: raise unk11, mark the sub-phase as initialised, and set up the custom screen.
  * Every call: run the sub-phase update. A result of 0 means keep waiting, 2 jumps to phase 14,
  * and anything else locks out beast-out for both sides and advances the battle state. */
 
-/* Lock out beast-out for the first battle object of this alliance, if one exists. */
-static void lock_beast_out(u32 alliance) {
-    BattleObject *player = call_battle_findPlayer_sub_8009338(alliance);
+/* Lock out beast-out for the first battle object of this alliance, if one exists.
+ * actor_version receives the version of the last actor looked at; left alone when the side has none. */
+static void lock_beast_out(u32 alliance, u32 *actor_version) {
+    PlayerSearch search = search_player_actor(alliance, *actor_version);
+    BattleObject *player = search.found.actor;
+    *actor_version = search.version;
     if (player != 0) {
         AIData *aiData = G(AIData, G(BattleObject, player)->AIDataPtr);
         aiData->BeastOutLockoutTimer = 1;
     }
 }
 
-/* r2, r4, r6, r7 are the values the sub-phase update reads from the caller. */
-void battle_sub_phase_step(BattleState *state, u32 r2, u32 r4, u32 r6, u32 r7) {
+/* r2, r4, r6, r7 are the values the sub-phase update reads from the caller. actor_version: see lock_beast_out. */
+void battle_sub_phase_step(BattleState *state, u32 r2, u32 r4, u32 r6, u32 r7, u32 *actor_version) {
     if (state->SubPhaseInitFlag == 0) {
         call_setBattleStateUnk11Flag_800A9CA(4);
         state->SubPhaseInitFlag = 1;
@@ -5994,15 +5994,15 @@ void battle_sub_phase_step(BattleState *state, u32 r2, u32 r4, u32 r6, u32 r7) {
         return;
     }
 
-    lock_beast_out(0);
-    lock_beast_out(1);
+    lock_beast_out(0, actor_version);
+    lock_beast_out(1, actor_version);
     state->PhaseIndex = 0xC;
     state->StatePhaseAndInitFlag = 0;
 }
 
 /* battle_endSequenceTickAndAdvance_8009338: r5 = battle state; r2 r4 r6 r7 passed through to the sub-phase update. */
 Next battle_endSequenceTickAndAdvance_8009338(void) {
-    battle_sub_phase_step(G(BattleState, R5), R2, R4, R6, R7);
+    battle_sub_phase_step(G(BattleState, R5), R2, R4, R6, R7, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -6066,11 +6066,7 @@ static inline void call_eStruct200A008_setUnk00(u32 value) {
     set_ow_player_object_end((u8)value);
 }
 
-u32 scan_battle_event_table(void);
-/* generated wrapper: battle_scanPendingEventFlags_800B6F2 calls its typed function scan_battle_event_table directly (C values, no guest registers) */
-static inline void call_sub_800B6F2(void) {
-    scan_battle_event_table();
-}
+u32 scan_pending_event_flags(u32 *flag_address);
 
 u32 get_battle_mode(void);
 /* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
@@ -6125,9 +6121,10 @@ static void record_busting_level(BattleState *state, u32 outcome, u32 r4, u32 r6
     call_eStruct200A008_setUnk00(category);
 }
 
-/* Outcome 1: pick the next state index from the battle mode and effects. */
-static u32 next_index_outcome1(void) {
-    call_sub_800B6F2();
+/* Outcome 1: pick the next state index from the battle mode and effects.
+ * flag_address receives the address of the last pending event flag raised; left alone when there is none. */
+static u32 next_index_outcome1(u32 *flag_address) {
+    scan_pending_event_flags(flag_address);
     u32 mode = call_GetBattleMode_battle_stepRunAndDecideResult_800938A();
     if (mode == 4) {
         return BATTLE_INDEX_MODE_4_RESULT;
@@ -6156,8 +6153,8 @@ static u32 next_index_outcome2(void) {
 /* Run one main battle step and, once the chip-hand validation reports an
  * outcome, decide the next battle state. Returns the final r2: the chosen
  * state index, or what the validation left in r2 when nothing was decided
- * here (outcome 0 or 6). */
-u32 step_run_and_decide_result(BattleState *state, u32 r2, u32 r3) {
+ * here (outcome 0 or 6). flag_address: see next_index_outcome1. */
+u32 step_run_and_decide_result(BattleState *state, u32 r2, u32 r3, u32 *flag_address) {
     if (state->SubPhaseInitFlag == 0) {
         call_clearDword_203CA70Record_80084C0_result cleared = call_clearDword_203CA70Record_80084C0();
         r2 = cleared.r2;
@@ -6183,7 +6180,7 @@ u32 step_run_and_decide_result(BattleState *state, u32 r2, u32 r3) {
     u32 next_index;
     if (outcome == 1) {
         record_busting_level(state, 1, chip.r4, chip.r6, chip.r7);
-        next_index = next_index_outcome1();
+        next_index = next_index_outcome1(flag_address);
     } else if (outcome == 2) {
         record_busting_level(state, 2, chip.r4, chip.r6, chip.r7);
         next_index = next_index_outcome2();
@@ -6198,7 +6195,7 @@ u32 step_run_and_decide_result(BattleState *state, u32 r2, u32 r3) {
 /* battle_stepRunAndDecideResult_800938A(r5 = battle state, r2 r3 r4 r6 r7 passed on) -> r2 */
 Next battle_stepRunAndDecideResult_800938A(void) {
     u32 saved_r4 = R4; /* the original pushes/pops r4 around its calls */
-    R2 = step_run_and_decide_result(G(BattleState, R5), R2, R3);
+    R2 = step_run_and_decide_result(G(BattleState, R5), R2, R3, &R3);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -16162,7 +16159,7 @@ typedef struct {
  * battle effect suppresses it. flag_address receives the byte address of each flag set and is
  * left alone if none is set. Returns SCAN_SKIPPED when suppressed, else the entry counter as it
  * was before its last decrement. */
-static u32 scan_pending_event_flags(u32 *flag_address) {
+u32 scan_pending_event_flags(u32 *flag_address) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 effects = call_GetBattleEffects_sub_800B6F2();
 

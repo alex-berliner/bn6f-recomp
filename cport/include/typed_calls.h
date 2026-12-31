@@ -6072,7 +6072,7 @@ typedef struct {
 
 /* battle_spawnBasicObjectKind0x16_80C6CE4 */
 typedef struct {
-    u32 r1;
+    u32 panel_x_or_init_result;
     u32 spawn_y;
 } SpawnKind16Result;
 

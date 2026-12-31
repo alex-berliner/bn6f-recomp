@@ -12,12 +12,14 @@
 /* Calls the text renderer at textGfx_renderScriptToBuffer_3006B94 (Thumb) with r0 = entry pointer and returns r0.
  * The original preserves r8/r9 through its push/pop sequence and leaves r1 equal to the
  * entry value of r8, so the same is reproduced here. */
-static RenderedText call_text_renderer_raw(u32 entry_ptr, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
-                                           u32 glyph_tiles, u32 palette_offset) {
+static RenderedText call_text_renderer_raw(u32 text_base, u32 entry_offset, u32 work_buffer, u32 vram_dest, u32 width,
+                                           u32 lines, u32 glyph_tiles, u32 palette_offset) {
     /* register form: calls through a code address; the renderer keeps none of r4-r9, which are put back here, and
-     * r1 is the entry r8 as the original's pop sequence leaves it */
+     * r1 is the entry r8 as the original's pop sequence leaves it; the renderer is entered with the flags of the
+     * addition that makes the entry's address */
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, saved_r8 = R8, saved_r9 = R9;
-    R0 = entry_ptr;
+    SET_FLAGS_ADD(text_base, entry_offset);
+    R0 = text_base + entry_offset;
     R2 = work_buffer;
     R3 = vram_dest;
     R4 = width;
@@ -45,8 +47,8 @@ RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer,
     text_buffer->TextArchivePtr = text_base;
 
     u32 entry_offset = text_base[entry_index];
-    return call_text_renderer_raw((uintptr_t)text_base + entry_offset, work_buffer, vram_dest, width, lines,
-                                  glyph_tiles, palette_offset);
+    return call_text_renderer_raw((uintptr_t)text_base, entry_offset, work_buffer, vram_dest, width, lines, glyph_tiles,
+                                  palette_offset);
 }
 
 /* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r2 = work buffer, r3 = VRAM address or 0, r4 = width, r5 = lines,
@@ -13360,9 +13362,8 @@ enum {
 
     STATE_JACK_IN_DENIED = 8,
 
-    /* The sound call's second argument is whatever starting the script leaves behind.
-     * It is taken to be 8 here, since the script start's typed interface does not return it. */
-    SOUND_PARAM_AFTER_SCRIPT = 8
+    /* The sound call's second argument is only queued: the queued m4a_SongNumStart never reads it. */
+    SOUND_PARAM_AFTER_SCRIPT = 0
 };
 
 /* Script for a denied jack-in shown without the chatbox value. */

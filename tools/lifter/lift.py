@@ -27,7 +27,7 @@ if __package__ in (None, ""):
 from . import abi_export, elfinfo  # noqa: E402
 from .analysis import (ALL, ALLF, ALLR, NZ, C, V, RB, CodeCopy, Program, Unit, build,  # noqa: E402
                        flag_effects, mask_names, reg_effects, writes_pc)
-from .emit import Ctx, UnitEmitter, cname, h  # noqa: E402
+from .emit import Ctx, UnitEmitter, cname, h, jump_labels  # noqa: E402
 from .srcnames import SourceNames  # noqa: E402
 
 COPIES = [
@@ -976,6 +976,7 @@ def main():
                 d_next = 0                  # SWI(): SAVE, BIOS call, LOAD of every local
             else:
                 d_next = d | w
+            reach: list[tuple[int, int]] = []
             for x in eff[a]:
                 kx = x[0]
                 if kx == "call":
@@ -984,8 +985,14 @@ def main():
                     v = ((d & ~save) | (clob & ~load)) & ~load & ~RB(14)   # LR is reloaded
                 elif kx in ("fall", "local"):
                     nxt, v = x[1], d_next
+                elif kx == "jump":
+                    # the local switch of a jump table enters its labels with the locals as they are, not from `cpu`
+                    reach += [(t, d_next) for t in jump_labels(p, u)]
+                    continue
                 else:
                     continue
+                reach.append((nxt, v))
+            for nxt, v in reach:
                 if nxt not in u.insns:
                     continue
                 if nxt not in din:

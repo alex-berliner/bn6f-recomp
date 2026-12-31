@@ -6050,9 +6050,10 @@ static inline call_reqBBS_81407D8_result call_reqBBS_81407D8(void) {
 }
 
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline void call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(u32 r0, u32 r1) {
+static inline void call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
+    R2 = r2;
     GUEST_CALL(StartCutscene);
 }
 
@@ -6065,9 +6066,11 @@ void try_start_bbs_gui_cutscene(void) {
         return;
     }
 
-    /* Convert the one-based BBS selection to a cutscene parameter. */
+    /* Convert the one-based BBS selection to a cutscene parameter. The original still has the
+     * offset it read the selection at in r2 when it starts the script. */
     u32 selection = eReqBBSGui.RequestRank;
-    call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(A_byte_809CEB4, 0x32 + (selection - 1));
+    call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(A_byte_809CEB4, 0x32 + (selection - 1),
+                                                      offsetof(ReqBBSGui, RequestRank));
 }
 
 Next tryStartBbsGuiCutscene_809CF2C(void) {

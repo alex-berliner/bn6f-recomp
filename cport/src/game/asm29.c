@@ -4295,6 +4295,8 @@ static inline void call_sprite_update_battleObject_runActionSubroutineDispatch_8
  * Returns the Z flag the handler leaves, which decides whether the list walk continues. */
 static bool call_action_handler_battleObject_runActionSubroutineDispatch_80A6A62(
     u32 r0, u32 r1) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL_ADDR(r0);
     return ZERO_FLAG();
 }

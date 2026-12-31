@@ -83,6 +83,11 @@ class Ctx:
         self.used_addr_syms.add(nm)
 
 
+def jump_labels(p, u) -> list[int]:
+    """The labels of unit U that a jump to an unknown address may reach without leaving U's code."""
+    return sorted(t for t in u.labels if t in p.data_refs and t in u.insns)
+
+
 class UnitEmitter:
     def __init__(self, ctx: Ctx, u: Unit, live_out: dict[int, int]):
         self.ctx = ctx
@@ -426,7 +431,7 @@ class UnitEmitter:
 
     def jump_indirect(self, ins: Insn, expr: str, lines: list[str]):
         """Unknown-target jump: local switch over data-referenced labels."""
-        cands = sorted(t for t in self.u.labels if t in self.p.data_refs and t in self.u.insns)
+        cands = jump_labels(self.p, self.u)
         if cands:
             lines.append(f"switch ({expr} & ~1u) {{")
             for t in cands:

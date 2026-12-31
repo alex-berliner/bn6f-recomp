@@ -8528,6 +8528,7 @@ static void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value) {
     /* Build the chatbox text tables, load the two record lists and set up slots 4 to 9. */
     build_text_records();
     refresh_record_lists((ListRecord *)scene);
+    /* the scripts of slots 4 to 9 are plain glyphs and never read these three text parameters */
     call_sub_803A740(0, 0, 0);
 
     /* Load background tiles and queue the two sprite animation passes. */
@@ -8775,9 +8776,10 @@ u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *obj
 CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_obj *obj);
 
 enum {
-    /* the arguments copy_chatbox_script_end_markers leaves for the first script entry */
-    END_MARKERS_SCRIPT_ARG2 = 0x20,
-    END_MARKERS_SCRIPT_ARG3 = 0x11,
+    /* copy_chatbox_script_end_markers copies the script at this offset; its byte copy runs backwards and leaves
+     * the used-up count and the first byte as arguments of the first script entry */
+    END_MARKERS_SCRIPT_OFFSET = 0x90,
+    COPY_COUNT_LEFT = 0,
     /* script table entries run while setting up the scene */
     SCENE_SCRIPT_ENTRY_FIRST = 0xA,
     SCENE_SCRIPT_ENTRY_SECOND = 0xB,
@@ -8792,10 +8794,10 @@ static void battle_setup_sequence(u8 *chatbox_buffer, u32 script_param) {
     copy_chatbox_script_standard_frame(chatbox_buffer);
     copy_chatbox_script_end_markers(chatbox_buffer);
 
+    u32 first_byte = chatbox_buffer[END_MARKERS_SCRIPT_OFFSET];
     u32 phase_result = sub_803BAE2_logic(0, (BattleObject *)chatbox_buffer);
 
-    run_script_entry(SCENE_SCRIPT_ENTRY_FIRST, phase_result, END_MARKERS_SCRIPT_ARG2, END_MARKERS_SCRIPT_ARG3,
-                     script_param);
+    run_script_entry(SCENE_SCRIPT_ENTRY_FIRST, phase_result, COPY_COUNT_LEFT, first_byte, script_param);
 
     CopyTilesResult first_block = build_and_copy_background_tile_block(SCENE_TILE_BLOCK_FIRST);
 
@@ -8831,9 +8833,10 @@ enum {
     TILE_BLOCK_FIRST = 0x26,
     TILE_BLOCK_SECOND = 0x27,
     SPRITE_RECORD_INDEX = 1,
-    /* values the second chatbox script copy leaves as arguments of the first script entry */
-    END_MARKERS_ARG_X = 0x20,
-    END_MARKERS_ARG_Y = 0x11,
+    /* copy_chatbox_script_end_markers copies the script at this offset; its byte copy runs backwards and leaves
+     * the used-up count and the first byte as arguments of the first script entry */
+    END_MARKERS_SOURCE_OFFSET = 0x90,
+    END_MARKERS_COUNT_LEFT = 0,
 };
 
 sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
@@ -8853,8 +8856,9 @@ static void run_sub_803A7EC(u8 *chatbox_buffer, BattleObject *obj, Rec_draw_obje
     copy_chatbox_script_standard_frame(chatbox_buffer);
     copy_chatbox_script_end_markers(chatbox_buffer);
 
+    u32 first_byte = chatbox_buffer[END_MARKERS_SOURCE_OFFSET];
     u32 anim_phase = sub_803BAE2_logic(SPRITE_RECORD_INDEX, obj);
-    run_script_entry(SCRIPT_ENTRY_FIRST, anim_phase, END_MARKERS_ARG_X, END_MARKERS_ARG_Y, script_extra_arg);
+    run_script_entry(SCRIPT_ENTRY_FIRST, anim_phase, END_MARKERS_COUNT_LEFT, first_byte, script_extra_arg);
 
     CopyTilesResult first_block = build_and_copy_background_tile_block(TILE_BLOCK_FIRST);
     run_script_entry(SCRIPT_ENTRY_SECOND, first_block.row, first_block.offset, first_block.tile_ptr, script_extra_arg);
@@ -10223,6 +10227,10 @@ static inline void call_submenu_drawOverlayFrameTiles_803BC7C_submenu_guestLibra
 static void call_chip_select_handler_submenu_guestLibraryFrameUpdate(
     u32 handler, u32 table_base, u32 r2,
     u32 r3) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = table_base;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL_ADDR(handler);
 }
 

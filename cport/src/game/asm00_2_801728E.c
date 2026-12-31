@@ -5813,9 +5813,9 @@ static inline u32 call_object_getFlag_object_tickIcePanelFreeze_801A36A(BattleOb
 }
 
 PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
-void start_player_contact(BattleObject *object);
+u32 enter_contact_if_unblocked(BattleObject *object, u32 untouched_value);
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-void check_object_contact(BattleObject *object);
+u32 mark_object_contact(BattleObject *object, u32 flags2);
 
 /* Ice-panel freeze constants (bn6f object_tickIcePanelFreeze_801A36A). */
 #define ICE_FREEZE_BLOCK_FLAGS  0x100040u  /* object flags that stop the panel check */
@@ -5826,8 +5826,9 @@ void check_object_contact(BattleObject *object);
 
 /* Ticks the ice-panel freeze on an object standing on a panel: counts the freeze
  * timer down, handles player contact, and releases the freeze when it ends.
- * Returns the address of the panel lookup routine if a lookup ran (the original
- * leaves it behind for its caller), else the value passed in. */
+ * Returns what the original leaves behind for its caller: the object's new flags2
+ * word if a contact started, else the address of the panel lookup routine if a
+ * lookup ran, else the value passed in. */
 static u32 tick_ice_panel_freeze(BattleObject *object, u32 lookupAddress) {
     CollisionData *collision = object->CollisionDataPtr;
     bool release = false; /* the freeze countdown ran out this tick */
@@ -5856,8 +5857,7 @@ static u32 tick_ice_panel_freeze(BattleObject *object, u32 lookupAddress) {
         lookupAddress = A__object_getPanelDataOffset + 1;
         u8 panelType = panel->Type;
         if (panelType >= PANEL_TYPE_CONTACT_MIN && panelType <= PANEL_TYPE_CONTACT_MAX) {
-            start_player_contact(object);
-            return lookupAddress;
+            return enter_contact_if_unblocked(object, lookupAddress);
         }
 
         /* Otherwise the freeze only ends here if the release flag is set. */
@@ -5873,7 +5873,7 @@ static u32 tick_ice_panel_freeze(BattleObject *object, u32 lookupAddress) {
     PanelData *panel = panel_data_lookup(panelX, panelY).panelData;
     lookupAddress = A__object_getPanelDataOffset + 1;
     if (panel != NULL && panel->Type == PANEL_TYPE_ICE) {
-        check_object_contact(object);
+        return mark_object_contact(object, lookupAddress);
     }
     return lookupAddress;
 }
@@ -5912,7 +5912,7 @@ enum {
  * bit in the object's "flags 2" word and set its contact state.
  * Returns the new "flags 2" word when the object is marked, else flags2
  * unchanged. */
-static u32 mark_object_contact(BattleObject *object, u32 flags2) {
+u32 mark_object_contact(BattleObject *object, u32 flags2) {
     CollisionData *collision = object->CollisionDataPtr;
     u8 primary_element = collision->PrimaryElement;
 
@@ -5969,7 +5969,7 @@ ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleOb
  * timer is still running or one of its flags blocks contact.
  * Returns the object's updated flags2 word if contact started, else
  * untouched_value. */
-static u32 enter_contact_if_unblocked(BattleObject *object, u32 untouched_value) {
+u32 enter_contact_if_unblocked(BattleObject *object, u32 untouched_value) {
     AIData *ai_data = object->AIDataPtr;
 
     if (ai_data->CollisionFreezeTimer != 0) {
@@ -10529,9 +10529,10 @@ static void hold_battle_pointers(u32 collision, u32 ai) {
     R7 = ai;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject *object, u32 arg8, u32 arg9,
-                            u32 arg11, u32 arg12) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py).
+ * Returns what the last callee left in r1: some callers hand it to present_collision_data(). */
+u32 dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject *object, u32 arg8, u32 arg9, u32 arg11,
+                           u32 arg12) {
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
     /* the guest calls below take these registers from here */
@@ -10597,7 +10598,7 @@ void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObjec
                     arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg8, arg9, arg11, arg12);
                 R6 = saved_r6;
                 R7 = saved_r7;
-                return;
+                return R1;
             }
 
             bool stepAnim =
@@ -10612,7 +10613,7 @@ void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObjec
                     arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg8, arg9, arg11, arg12);
                 R6 = saved_r6;
                 R7 = saved_r7;
-                return;
+                return R1;
             }
 
             if (!call_battle_isTimeStop_battleObject_dispatchActionHandler_801B394().z) {
@@ -10620,7 +10621,7 @@ void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObjec
                     call_battle_shakeRenderCoords_battleObject_dispatchActionHandler_801B394((uintptr_t)object);
                     R6 = saved_r6;
                     R7 = saved_r7;
-                    return;
+                    return R1;
                 }
             } else {
                 object->PreventAnim = 0;
@@ -10656,12 +10657,13 @@ void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObjec
     call_battle_action(handler, table, offset, visibility.r6, (uintptr_t)ai);
     R6 = saved_r6;
     R7 = saved_r7;
+    return R1;
 }
 
 Next battleObject_dispatchActionHandler_801B394(void) {
     u32 savedCollision = R6;
     u32 savedAI = R7;
-    dispatch_battle_action(R0, R2, R3, R4, G(BattleObject, R5), R8, R9, R11, R12);
+    R1 = dispatch_battle_action(R0, R2, R3, R4, G(BattleObject, R5), R8, R9, R11, R12);
     R6 = savedCollision;
     R7 = savedAI;
     RETURN_TO_CALLER();
@@ -11477,6 +11479,10 @@ static void update_battle_object_inner(u32 *table_base, BattleObject *obj, u32 r
     u32 damage = coll->FinalDamage;
     bool set_flag2;
     u32 flags1, flags2;
+
+    /* The action handlers find the collision data in r6 and the AI data in r7. */
+    R6 = (uintptr_t)coll;
+    R7 = ai;
 
     /* Damage taken this frame: flash white, play the sound, subtract HP.
      * The callees return the registers they leave behind, which the

@@ -1577,8 +1577,10 @@ static void queue_eight_word_aligned_transfer(u32 src, u32 dest, u32 size) {
  *
  * Unpacked data begins with a word whose top 24 bits give its total size in
  * bytes, counting that header word itself.
+ *
+ * repeat_count is set to what the unpacking leaves of its count of bytes to repeat: 0.
  */
-void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
+static void queue_gfx_transfers_with_repeat_count(u32 *list, u32 *repeat_count) {
     for (u32 entry = (uintptr_t)list;; entry += GFX_TRANSFER_ENTRY_SIZE) {
         u32 source = LD32(entry);
         if (source == 0) {
@@ -1591,6 +1593,7 @@ void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
             /* Unpack the compressed graphics into the scratch buffer. */
             u32 *buffer = G(u32, LD32(entry + 8));
             bios_lz77_unpack((const void *)(uintptr_t)(source & ~GFX_SOURCE_PACKED), (uintptr_t)buffer);
+            *repeat_count = 0;
 
             dest = LD32(entry + 4);
             if (dest == 0) {
@@ -1619,11 +1622,17 @@ void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
     }
 }
 
+/* The same for callers that do not need repeat_count. */
+void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
+    u32 repeat_count;
+    queue_gfx_transfers_with_repeat_count(list, &repeat_count);
+}
+
 /* QueueGFXTransfersInList(r0 = transfer list) */
-/* r1-r3 keep whatever the last queued transfer left in them and r4-r7 are
- * popped back unchanged, so this adapter writes no output registers. */
+/* r1-r3 keep whatever the last queued transfer or unpacking left in them and r4-r7 are
+ * popped back unchanged. */
 Next QueueGFXTransfersInList(void) {
-    queue_gfx_transfers_in_list_QueueGFXTransfersInList(G(u32, R0));
+    queue_gfx_transfers_with_repeat_count(G(u32, R0), &R3);
     RETURN_TO_CALLER();
 }
 

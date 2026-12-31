@@ -324,8 +324,7 @@ void wait_screen_fade_end(BattleObject *obj) {
     BattleObject *object = obj;
 
     if (object->PhaseInitialized == 0) {
-        /* The fade index is valid, so the incoming values the fade setup would
-         * only hand back when it starts nothing are passed as zero. */
+        /* Offset 0 is the first fade slot, as in SetScreenFade itself. */
         set_screen_fade(STEP_FADE_ID, STEP_FADE_TIMER, 0);
         object->Timer = 0;
         object->PhaseInitialized = STEP_PHASE_INITIALIZED;
@@ -822,9 +821,8 @@ static void chip_use_start(BattleObject *obj) {
     }
 
     dispatch_kind_effect(effectKind, damage, savedZ, shownChipId, false);
-    /* The original passes on whatever the effect left as the second sound argument;
-     * the effect does not report it, so the saved Z value is passed. */
-    call_PlaySoundEffect_battle_chipUseStep(CHIP_USE_SOUND, savedZ);
+    /* The second argument is only queued: the queued m4a_SongNumStart never reads it. */
+    call_PlaySoundEffect_battle_chipUseStep(CHIP_USE_SOUND, 0);
 
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 }

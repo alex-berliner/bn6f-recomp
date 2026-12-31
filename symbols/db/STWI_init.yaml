@@ -26,6 +26,10 @@ evidence:
     suggests init is the shared setup step before a request packet is sent.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_init' bn6f | grep -v '// symdb:'
   result: '32 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: 'On the three refusal paths the callback at pSTWIWork+0x18 is called with r0 = the request argument (low byte) and r1 = the state just stored (6, 2 or 4). The first two call it through r2 (rfu_callFuncByPtr_814DA68, bx r2), the third loads it into r3. No path calls it when the pointer is 0.'
+  reproduce: 'grep -A75 "^STWI_init:" bn6f/asm/libs.s'
 open_questions:
 - The meaning of the argument saved at +6, the flag at +0x2c, and the 0x5003 and 0x0100 register values is not confirmed.
   The state numbers 1 to 6 are not named. Only 8 of the 30 callers were shown.

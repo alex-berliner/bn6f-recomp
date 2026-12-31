@@ -2291,6 +2291,7 @@ LinkWatchdogResult poll_link_watchdog(u32 watch_arg, u32 r9, u32 r11, u32 r12) {
                 /* give the lost slots some time to come back */
                 start_slot_timers(lost_addr);
                 r9 = LINK_SLOT_TIMERS;
+                R12 = A_eStruct200FE00; /* the original's loop keeps the struct's address there */
                 {
                     call_rfu_fireConnCallbackAndClearState_result_rfu_pollLinkWatchdog fired =
                         call_rfu_fireConnCallbackAndClearState_rfu_pollLinkWatchdog(0x31, 1);
@@ -3072,9 +3073,20 @@ RfuStepFlags rfu_step_connection(u32 scrollArg, RfuCarried regs, u32 *r1Out, u32
     return (RfuStepFlags){value, targets.c, targets.v};
 }
 
+/* register form: the callees leave addresses of their own frames in r2, so they run below the original's saved r4 and
+ * lr on the guest stack; C has no such frame */
+static RfuStepFlags step_below_saved_registers(u32 scrollArg, u32 savedR4, u32 returnAddress) {
+    SP -= 8;
+    ST32(SP, savedR4);
+    ST32(SP + 4, returnAddress);
+    RfuStepFlags flags = rfu_step_connection(scrollArg, (RfuCarried){R6, R7, R8, R9, R11, R12}, &R1, &R2, &R3);
+    SP += 8;
+    return flags;
+}
+
 Next rfu_stepConnectionStateMachine_81453F0(void) {
     u32 returnAddress = LR, savedR4 = R4;
-    RfuStepFlags flags = rfu_step_connection(R0, (RfuCarried){R6, R7, R8, R9, R11, R12}, &R1, &R2, &R3);
+    RfuStepFlags flags = step_below_saved_registers(R0, savedR4, returnAddress);
     R4 = savedR4;
     cpu.c = flags.carry;
     cpu.v = flags.overflow;
@@ -11552,7 +11564,7 @@ static void cmp_operands_for(Nzcv want, u32 *a_out, u32 *b_out) {
 
 /* One step of the RFU connection state machine (rfu_tickLinkStepStates_8148FC0 body).
  * Steps the state machine, then acts on the connection state stored at
- * eS200BC50 + 0x8: states 0x09, 0x0B, 0x30 and 0x32 have handlers and any
+ * eS200BC50 + 0x8: states 0x09, 0x0B, 0x32 and 0x34 have handlers and any
  * other state does nothing. */
 ConnStepResult connection_state_step_sub_8148FC0(u32 return_address, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
                                                  u32 r11, u32 r12) {
@@ -11591,7 +11603,7 @@ ConnStepResult connection_state_step_sub_8148FC0(u32 return_address, u32 r4, u32
         out.r1 = A_eS200BC50;
         break;
     }
-    case 0x30: {
+    case 0x32: {
         /* Reset the link: clear slots, soft-reset, set state to 0, clear the connection flag. */
         call_rfu_clearAllSlot_result_sub_8148FC0 cleared = call_rfu_clearAllSlot_sub_8148FC0();
         call_rfu_softResetLinkState_result reset = call_rfu_softResetLinkState(cleared.r6);
@@ -11604,7 +11616,7 @@ ConnStepResult connection_state_step_sub_8148FC0(u32 return_address, u32 r4, u32
         out.r1 = conn.result;
         break;
     }
-    case 0x32: {
+    case 0x34: {
         /* Clear slots and the connection flag; state is unchanged. */
         call_rfu_clearAllSlot_result_sub_8148FC0 cleared = call_rfu_clearAllSlot_sub_8148FC0();
         call_rfu_clearConnFlag_result_sub_8148FC0 conn = call_rfu_clearConnFlag_sub_8148FC0();
@@ -16260,6 +16272,7 @@ typedef struct {
 /* register form: generated wrapper: rfufunc_tailCallStub_814DA64 has no typed C interface yet */
 static inline call_rfufunc_tailCallStub_814DA64_result_rfu_REQ_sendData
 call_rfufunc_tailCallStub_814DA64_rfu_REQ_sendData(u32 r0, u32 r1, u32 r4) {
+    SET_FLAGS_CMP(r1, 0); /* the callback is entered with the flags of the test for it */
     R0 = r0;
     R1 = r1;
     R4 = r4;
@@ -18904,7 +18917,7 @@ static inline void call_STWI_start_Command_STWI_send_SP_PollingREQ(void) {
  * starts the command. The carried values are handed through to STWI_init. */
 void send_sp_polling_request(u32 carried_first, u32 carried_second, u32 carried_third, u32 carried_fourth,
                              u32 carried_fifth) {
-    /* This function receives no value for STWI_init's second argument, so it passes 0. */
+    /* STWI_init's second argument reaches only a refusal callback, and none of those registered reads it. */
     StwiInitResult init = stwi_init_STWI_init(STWI_CMD_SP_POLLING_REQ, 0, carried_first, carried_second, carried_third,
                                               carried_fourth, carried_fifth);
     if (init.failed != 0) {
@@ -18940,7 +18953,7 @@ static inline void call_STWI_start_Command_STWI_send_SP_EndREQ(void) {
 
 void send_sp_end_request(u32 caller_value_a, u32 caller_value_b, u32 caller_value_c, u32 caller_value_d,
                          u32 caller_value_e) {
-    /* this function receives no value for STWI_init's second argument, so it passes 0 */
+    /* STWI_init's second argument reaches only a refusal callback, and none of those registered reads it. */
     StwiInitResult init = stwi_init_STWI_init(STWI_SP_END_REQ_INIT_MODE, 0, caller_value_a, caller_value_b,
                                               caller_value_c, caller_value_d, caller_value_e);
     u16 status = init.failed;
@@ -19679,7 +19692,7 @@ typedef struct {
  * The passThrough values are only handed on to STWI_init. */
 void send_cpr_start_req(u32 peerId, u32 ownId, u32 slotMask, u32 passThrough7, u32 passThrough8, u32 passThrough9,
                         u32 passThrough11, u32 passThrough12) {
-    /* This function has no value for STWI_init's second argument, so it passes 0. */
+    /* STWI_init's second argument reaches only a refusal callback, and none of those registered reads it. */
     StwiInitResult init = stwi_init_STWI_init(CPR_START_REQUEST, 0, passThrough7, passThrough8, passThrough9,
                                               passThrough11, passThrough12);
 
@@ -20138,9 +20151,12 @@ typedef struct {
     u32 r2, r3, r7, r8, r9, r10, r11, r12;
 } call_rfu_callFuncByPtr_814DA68_result_STWI_init;
 /* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
-static inline call_rfu_callFuncByPtr_814DA68_result_STWI_init call_rfu_callFuncByPtr_814DA68_STWI_init(u32 r1, u32 r2) {
+static inline call_rfu_callFuncByPtr_814DA68_result_STWI_init call_rfu_callFuncByPtr_814DA68_STWI_init(u32 r0, u32 r1,
+                                                                                                       u32 r2, u32 r3) {
+    R0 = r0;
     R1 = r1;
     R2 = r2;
+    R3 = r3;
     GUEST_CALL(rfu_callFuncByPtr_814DA68);
     return (call_rfu_callFuncByPtr_814DA68_result_STWI_init){R2, R3, R7, R8, R9, R10, R11, R12};
 }
@@ -20216,7 +20232,7 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
         result.sending_or_callback = r3;
         if (callback != 0) {
             call_rfu_callFuncByPtr_814DA68_result_STWI_init called =
-                call_rfu_callFuncByPtr_814DA68_STWI_init(LD16(work + STWI_WORK_ERROR), callback);
+                call_rfu_callFuncByPtr_814DA68_STWI_init(command, LD16(work + STWI_WORK_ERROR), callback, r3);
             result.callback_or_sio_control = called.r2;
             result.sending_or_callback = called.r3;
         }
@@ -20235,7 +20251,7 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
         result.sending_or_callback = sending;
         if (callback != 0) {
             call_rfu_callFuncByPtr_814DA68_result_STWI_init called =
-                call_rfu_callFuncByPtr_814DA68_STWI_init(LD16(work + STWI_WORK_ERROR), callback);
+                call_rfu_callFuncByPtr_814DA68_STWI_init(command, LD16(work + STWI_WORK_ERROR), callback, sending);
             result.callback_or_sio_control = called.r2;
             result.sending_or_callback = called.r3;
         }

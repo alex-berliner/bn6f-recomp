@@ -3316,19 +3316,21 @@ static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C
 #define SUBMENU_NEXT_STATE    0x02 /* byte: next state, set to 4 */
 #define SUBMENU_FLAGS         0x11 /* byte: bit 0 selects the handler path */
 
-/* Register form: jumps to a handler through its code address. The parameters
- * set the argument registers: r0 = handler address, r1 = table index,
- * r2 = caller's r2, r3/r4 = 0 (not read by the handler), r5 = state pointer. */
-static void call_substate_handler(u32 handler, u32 table_index, u32 r2, u32 r3, u32 r4, u32 state) {
+/* Register form: jumps to a handler through its code address, with r0 = handler address,
+ * r1 = table index and r5 = state pointer. */
+static void call_substate_handler(u32 handler, u32 table_index, u32 state) {
+    R0 = handler;
+    R1 = table_index;
+    R5 = state;
     GUEST_CALL_ADDR(handler);
 }
 
 /* Looks up the handler for the state's handler index and calls it with
  * r5 = state. The table index is the raw byte, not scaled, as in the original. */
-static void run_substate_handler(Rec_submenu_subchip_dispatch_state *state, u32 r2) {
+static void run_substate_handler(Rec_submenu_subchip_dispatch_state *state) {
     u32 table_index = state->unk_03;
     u32 handler = jt_8124188[table_index / sizeof(*jt_8124188)];
-    call_substate_handler(handler, table_index, r2, 0, 0, (uintptr_t)state);
+    call_substate_handler(handler, table_index, (uintptr_t)state);
 }
 
 /* Chooses between running the state's handler and moving to state 4 based on
@@ -3337,7 +3339,7 @@ static void run_substate_handler(Rec_submenu_subchip_dispatch_state *state, u32 
 u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state, u32 r2) {
     /* Bit 0 of the flags set: always run the handler. */
     if (state->unk_11 & 1) {
-        run_substate_handler(state, r2);
+        run_substate_handler(state);
         return (uintptr_t)state;
     }
 
@@ -3359,7 +3361,7 @@ u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state, u32 r2) 
 
     /* Chatbox state clear: run the handler. Otherwise move to state 4. */
     if (call_chatbox_GetState_8045F4C().r0 == 0) {
-        run_substate_handler(state, r2);
+        run_substate_handler(state);
         return (uintptr_t)state;
     }
 

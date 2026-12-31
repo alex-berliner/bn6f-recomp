@@ -7603,9 +7603,9 @@ enum {
 };
 
 /* leftoverValue receives the value this step leaves for its caller: the collision
- * data address on the first frame, or the row offset of the latest panel attack.
+ * data address on the first frame, or what the latest panel attack's spawn handed back.
  * It is left alone when neither happens.
- * collision_address is set by the last of these calls: spawn_panel_attack_object_ai_spawnPanelAttackObject, set_object_default_counter_time; it stays as it is when there is none. */
+ * collision_address is set by the last of these calls: spawn_attack_object_at_panel_offset, set_object_default_counter_time; it stays as it is when there is none. */
 void ai_attack_step_sub_80ED668_with_collision_address(u32 soundParam, BattleObject *object, AIAttackVars *attackVars,
                                                        u32 *leftoverValue, u32 *collision_address) {
     /* First frame of the attack: start the animation and sound, arm the
@@ -7624,14 +7624,13 @@ void ai_attack_step_sub_80ED668_with_collision_address(u32 soundParam, BattleObj
      * also spawn one to each side. */
     if (attackVars->StepTimer == ATTACK_TRIGGER_STEP) {
         u32 facing = front_direction_of(object).facing_multiplier;
-        *leftoverValue = 0;
-        *collision_address = spawn_attack_object_at_panel_offset(facing, 0, object, attackVars).spawn_y;
+        SpawnKind16Result spawned = spawn_attack_object_at_panel_offset(facing, 0, object, attackVars);
         if (attackVars->AttackVariant == DIFFICULTY_TIER_SPREAD) {
-            *leftoverValue = -1;
             spawn_panel_attack_object_ai_spawnPanelAttackObject(0, -1, object, attackVars);
-            *leftoverValue = 1;
-            *collision_address = spawn_attack_object_at_panel_offset(0, 1, object, attackVars).spawn_y;
+            spawned = spawn_attack_object_at_panel_offset(0, 1, object, attackVars);
         }
+        *leftoverValue = spawned.panel_x_or_init_result;
+        *collision_address = spawned.spawn_y;
     }
 
     /* Count the step timer down; once it runs out, restart it and reset HitElement. */
@@ -7689,7 +7688,7 @@ Next ai_spawnPanelAttackObject(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     SpawnKind16Result r = spawn_attack_object_at_panel_offset(R0, R1, G(BattleObject, R5), G(AIAttackVars, R7));
-    R1 = r.r1;
+    R1 = r.panel_x_or_init_result;
     R3 = r.spawn_y;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -24995,11 +24994,11 @@ static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattle
 typedef struct {
     u32 r2, r3;
 } call_battleObject_tickAITimerFlags_802E4E4_result;
-void handle_ai_data_flag_triggers(BattleObject *object);
-/* register form: generated wrapper: battleObject_tickAITimerFlags_802E4E4 runs its typed function handle_ai_data_flag_triggers directly (the adapter's statements, no GUEST_CALL) */
+void consume_ai_timer_flags(BattleObject *object, u32 *last_cleared_offset);
+/* register form: generated wrapper: battleObject_tickAITimerFlags_802E4E4 runs its typed function consume_ai_timer_flags directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_tickAITimerFlags_802E4E4_result call_battleObject_tickAITimerFlags_802E4E4(u32 r5) {
     R5 = r5;
-    handle_ai_data_flag_triggers(G(BattleObject, R5));
+    consume_ai_timer_flags(G(BattleObject, R5), &R2);
     return (call_battleObject_tickAITimerFlags_802E4E4_result){R2, R3};
 }
 
@@ -72783,8 +72782,8 @@ static MoveToFuturePanelLeftovers startMoveToFuturePanel_aiAttack_moveToFuturePa
 
     attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     object->CurAnim = CUR_ANIM_ANIM_WAIT;
-    /* The value the clear helper hands back is not used here, so pass 0. */
 
+    /* The second argument only comes back as the result, which nothing reads here. */
     clear_word_if_non_null(attackVars->ScratchWords, 0);
 
     /* Release the reservation on the current panel. */

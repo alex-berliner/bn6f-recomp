@@ -1,5 +1,5 @@
-# what tools/lifter writes for these inputs (tools/lifter/golden.py update, 2026-12-28)
-# bn6f	1f9f7d487ca0	881b59d7380944831d29acd07e5f9f8d479db0c5
+# what tools/lifter writes for these inputs (tools/lifter/golden.py update, 2026-12-30)
+# bn6f	pre-workflow-graphs-2128-gdb7f8f1fab75-dirty	881b59d7380944831d29acd07e5f9f8d479db0c5
 # edges	17 files 10d84c9b17c0c41b
 # overrides	13661	golden/overrides.txt
 # sha1	lines	path
@@ -52,11 +52,11 @@ b3cd0dd50254f6a24f617aedaf6f6ad165b4b7fe	128	src/lifted/asm38.c
 81bcfb171907823abb031e1887406cbf559aabda	345	src/lifted/dat35.c
 dd6ed603abe099cf49094839c5d243a685c880e9	117737	src/lifted/difftest_lifted_00.c
 a2f4539a71871852f437e5e4aefea7685e59a699	138853	src/lifted/difftest_lifted_01.c
-29b2aae826fec8a594c8e4879a5a7ef7fc04a341	707286	src/lifted/difftest_lifted_02.c
+c42cb37292b9fabf6de43cf50c19cdde43cf5e6b	707286	src/lifted/difftest_lifted_02.c
 91743b82c4458c1582d0a31687c004308440e438	13892	src/lifted/dispatch_table.c
-c971db85222238f0bf145a50add15d8eb28e08b1	601	src/lifted/libs_00.c
+d905098bec5972ced83430b802e28a6c0d3f3830	601	src/lifted/libs_00.c
 0afca13973f021106bffff35602ffefc796e6d50	3268	src/lifted/libs_01.c
-5d046d5e82458eb12777d37589a026efa750c8bd	366	src/lifted/libs_02.c
+bd829af4cd502712572ab615a10da010c9ac886d	366	src/lifted/libs_02.c
 da1fd5680654b5998b40f1ae9f68e55f5abbe283	103	src/lifted/main.c
 8bfba1ef348ee4f57d340dec4694a441edad8427	109	src/lifted/object.c
 6c66816e6e118299b2ad4e583070458bd19b88f4	2292	src/lifted/ram_copies.c

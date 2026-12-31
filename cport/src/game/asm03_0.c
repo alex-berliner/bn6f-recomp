@@ -2642,7 +2642,9 @@ static inline call_GetRNGSecondary_result call_GetRNGSecondary(void) {
     return (call_GetRNGSecondary_result){R0, R3, R7};
 }
 
-static void tick_player_chip_cursor(u32 switch_arg, S20364C0 *cursor, u32 *roll_mask) {
+/* roll_mask receives the mask of the random roll and threshold_size the size of the computed threshold; each is left
+ * alone when its step does not run. */
+static void tick_player_chip_cursor(u32 switch_arg, S20364C0 *cursor, u32 *roll_mask, u32 *threshold_size) {
     if (call_chatbox_mask_eFlags2009F38_battle_custMenuTickPlayerChipCursor_8026F1A(0x80) != 0) {
         if (call_battleObject_computePuppeteerSwitchElement_802A220_battle_custMenuTickPlayerChipCursor_8026F1A(
                 switch_arg, (u32)(uintptr_t)cursor)
@@ -2658,7 +2660,9 @@ static void tick_player_chip_cursor(u32 switch_arg, S20364C0 *cursor, u32 *roll_
         BattleState *battle = eToolkit.BattleStatePtr;
         u32 player = battle->PlayerSide;
         u32 stat = call_GetBattleNaviStatsHword(player, 0x3E);
-        u32 threshold = (u32)bios_divide(stat + 4, 5).quotient;
+        BiosDivision division = bios_divide(stat + 4, 5);
+        u32 threshold = (u32)division.quotient;
+        *threshold_size = division.magnitude;
 
         bool set_mode = (s32)threshold > setting;
         if (!set_mode) {
@@ -2699,7 +2703,7 @@ static void tick_player_chip_cursor(u32 switch_arg, S20364C0 *cursor, u32 *roll_
 
 Next battle_custMenuTickPlayerChipCursor_8026F1A(void) {
     u32 saved_r4 = R4;
-    tick_player_chip_cursor(R2, G(S20364C0, R5), &R2);
+    tick_player_chip_cursor(R2, G(S20364C0, R5), &R2, &R3);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }

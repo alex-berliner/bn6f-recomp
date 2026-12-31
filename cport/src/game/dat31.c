@@ -2004,14 +2004,17 @@ PanelMoveStepResult attack_step_move_to_future_panel(BattleObject *obj, AIAttack
     u16 timer = attack->StepTimer;
 
     /* Three steps before landing: show the marker at the destination, if it differs */
-    if (timer == AI_ATTACK_STEP_TIMER_BRIEF_PAUSE && heading_to_other_panel(obj)) {
+    if (timer == AI_ATTACK_STEP_TIMER_BRIEF_PAUSE) {
         u32 targetX = obj->FuturePanelX;
         u32 targetY = obj->FuturePanelY;
-        call_object_getCoordinatesForPanels_result_sub_810CC54 pos =
-            call_object_getCoordinatesForPanels_sub_810CC54(targetX, targetY);
-        call_spawn_t1_0x0_EffectObject_result_sub_810CC54 marker =
-            call_spawn_t1_0x0_EffectObject_sub_810CC54(pos.x, pos.y, 0x10u << 16, 0x15);
-        out.step_value = marker.r1;
+        out.step_value = targetY;
+        if (heading_to_other_panel(obj)) {
+            call_object_getCoordinatesForPanels_result_sub_810CC54 pos =
+                call_object_getCoordinatesForPanels_sub_810CC54(targetX, targetY);
+            call_spawn_t1_0x0_EffectObject_result_sub_810CC54 marker =
+                call_spawn_t1_0x0_EffectObject_sub_810CC54(pos.x, pos.y, 0x10u << 16, 0x15);
+            out.step_value = marker.r1;
+        }
     }
 
     /* Count the step down; keep waiting while the timer is still running */

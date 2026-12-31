@@ -2308,6 +2308,8 @@ Next link_state16TwoChoiceInput_812E08C(void) {
 /* register form: calls a guest code address (mov lr, pc; bx rN) with R0 = entry and R1 = index,
  * matching the original's register state at the bx. */
 static void call_code_address(u32 entry, u32 index) {
+    R0 = entry;
+    R1 = index;
     GUEST_CALL_ADDR(entry);
 }
 

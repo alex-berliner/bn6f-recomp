@@ -1679,8 +1679,9 @@ static inline call_sub_8120B54_result call_sub_8120B54(u32 r2) {
 /* Chooses the element for a puppeteer-style switch, or returns NO_ELEMENT.
  * query:       passed to the chip override lookup unchanged.
  * second_out:  receives the secondary value left by the last helper that produced one;
- *              the caller of this routine gets it back alongside the element. */
-u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
+ *              the caller of this routine gets it back alongside the element.
+ * element_bit: receives the element's bit when it is tested against the mask; else left alone. */
+u32 compute_puppeteer_switch_element_with_bit(u32 query, u32 *second_out, u32 *element_bit) {
     u32 player_side, navi_stat, effects, mode;
     u32 element, shift, bit;
     call_TestEventFlagFromImmediate_result event_flag;
@@ -1736,6 +1737,7 @@ u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
     /* Bit (element & 0xFF) of the state block's 16-bit element mask; shifts of 32+ give 0. */
     shift = element & 0xFF;
     bit = (shift < 32) ? (1u << shift) : 0u;
+    *element_bit = bit;
     if (word_20349AE[0] & bit) {
         return NO_ELEMENT;
     }
@@ -1754,10 +1756,16 @@ u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
     return NO_ELEMENT;
 }
 
-/* battleObject_computePuppeteerSwitchElement_802A220: r2 = query -> r0 = chosen element, or 0xFF. */
+/* The same for callers that do not need the element's bit. */
+u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
+    u32 element_bit;
+    return compute_puppeteer_switch_element_with_bit(query, second_out, &element_bit);
+}
+
+/* battleObject_computePuppeteerSwitchElement_802A220: r2 = query -> r0 = chosen element, or 0xFF; r2 = its bit if tested. */
 Next battleObject_computePuppeteerSwitchElement_802A220(void) {
     u32 second_value;
-    R0 = compute_puppeteer_switch_element(R2, &second_value);
+    R0 = compute_puppeteer_switch_element_with_bit(R2, &second_value, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -4509,8 +4517,6 @@ CopyListResult process_copy_list(u32 entry);
  * background and sprite tiles, two 0x20-byte palettes and a text script.
  * Each entry is (source, destination, work buffer or size). */
 void load_screen_assets_decomp_802B060(void) {
-    /* The list is not empty, so its entries replace the two carried-in values;
-     * nothing here uses what the copy leaves behind, so 0 is passed for both. */
     process_copy_list(A_initRefs_802B070);
 }
 
@@ -14875,30 +14881,32 @@ static inline bool call_TestBattleFlag_0x40_battleObject_runAIScript_802DE5C(voi
     return result.masked == 0;
 }
 
-void process_selected_chip_with_shuffle_value(u32 side, u32 *shuffle_value);
+void process_selected_chip_with_shuffle_value(u32 side, u32 *shuffle_value, u32 *unmet_cost);
 
 /* battleObject_runAIScript_802DE5C: 0802DE5C-0802DE74 THUMB, bn6f asm03_0.s:17233.
  * If battle flag 0x40 is set, process the selected chip of side 0 and then of
  * side 1. Otherwise do nothing.
- * shuffle_value is set from the last process_selected_chip call; it stays as it is when there is none. */
-void run_ai_script_if_flagged_with_shuffle_value(u32 *shuffle_value) {
+ * shuffle_value is set from the last process_selected_chip call; it stays as it is when there is none.
+ * unmet_cost receives the cost of a chip that the gauge does not reach; else it is left alone. */
+void run_ai_script_if_flagged_with_shuffle_value(u32 *shuffle_value, u32 *unmet_cost) {
     if (call_TestBattleFlag_0x40_battleObject_runAIScript_802DE5C()) { /* flag not set: nothing to do */
         return;
     }
-    process_selected_chip_with_shuffle_value(0, shuffle_value);
-    process_selected_chip_with_shuffle_value(1, shuffle_value);
+    process_selected_chip_with_shuffle_value(0, shuffle_value, unmet_cost);
+    process_selected_chip_with_shuffle_value(1, shuffle_value, unmet_cost);
 }
 
-/* The same for callers that do not need shuffle_value. */
+/* The same for callers that do not need shuffle_value and unmet_cost. */
 void run_ai_script_if_flagged(void) {
     u32 shuffle_value = 0;
-    run_ai_script_if_flagged_with_shuffle_value(&shuffle_value);
+    u32 unmet_cost = 0;
+    run_ai_script_if_flagged_with_shuffle_value(&shuffle_value, &unmet_cost);
 }
 
 /* inputs: r10 lr; outputs: r2-r12 (r4-r7 preserved, the rest as left by the callee); clobbers: nz c v r0 r1 lr */
 Next battleObject_runAIScript_802DE5C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_ai_script_if_flagged_with_shuffle_value(&R3);
+    run_ai_script_if_flagged_with_shuffle_value(&R3, &R2);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -17089,14 +17097,16 @@ static void select_network_chip(u32 side, Rec_commit_network_chip_entry *entry, 
     commit_network_chip(side, entry, (uintptr_t)chip_ptr, reserved);
 }
 
-/* Normal chips: the gauge must reach the cost from the table indexed by the chip's type. */
+/* Normal chips: the gauge must reach the cost from the table indexed by the chip's type.
+ * unmet_cost receives the cost when the gauge is below it; else it is left alone. */
 static void select_standard_chip(u32 side, Rec_commit_network_chip_entry *entry, u32 chip,
-                                 Rec_select_standard_chip_chip_ptr *chip_ptr, u32 reserved) {
+                                 Rec_select_standard_chip_chip_ptr *chip_ptr, u32 reserved, u32 *unmet_cost) {
     u32 cost_index = (chip_ptr->unk_09 & 0x20) ? 1 : chip_ptr->unk_07;
     u32 required = byte_802E430[cost_index];
     u32 r2_left = required;
 
     if (entry->unk_28 < required) {
+        *unmet_cost = required;
         show_cant_jack_in(side, r2_left);
         return;
     }
@@ -17117,8 +17127,9 @@ static void select_standard_chip(u32 side, Rec_commit_network_chip_entry *entry,
 }
 
 /* Handles the selected chip for one side. Every early return corresponds to a path that
- * skips the rest of the update; the caller stores the last selection afterwards. */
-static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
+ * skips the rest of the update; the caller stores the last selection afterwards.
+ * unmet_cost: see select_standard_chip. */
+static void select_chip(u32 side, Rec_commit_network_chip_entry *entry, u32 *unmet_cost) {
     call_sub_802E558_result sel = call_sub_802E558(side, (uintptr_t)entry);
     u32 chip = sel.value & 0x1FF;
     /* Second result of battle_getValidChipIdAtR7_802E558, kept in a stack slot in the original.
@@ -17152,32 +17163,33 @@ static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
     if (network) {
         select_network_chip(side, entry, chip, G(BattleObject, chip_ptr), reserved, chip_info.r2);
     } else {
-        select_standard_chip(side, entry, chip, G(Rec_select_standard_chip_chip_ptr, chip_ptr), reserved);
+        select_standard_chip(side, entry, chip, G(Rec_select_standard_chip_chip_ptr, chip_ptr), reserved, unmet_cost);
     }
 }
 
 /* Per-side update: runs the chip selection when the entry is active, then the
  * common epilogue (last-selection bookkeeping and battle_tickRecordListShuffle_802E790).
- * shuffle_value is set from the last update_entry_countdown call. */
-void process_selected_chip_with_shuffle_value(u32 side, u32 *shuffle_value) {
+ * shuffle_value is set from the last update_entry_countdown call; unmet_cost: see select_standard_chip. */
+void process_selected_chip_with_shuffle_value(u32 side, u32 *shuffle_value, u32 *unmet_cost) {
     u32 entry = (uintptr_t)call_getEntryPtr_2036120_1D0_802E070_battle_processSelectedChip(side).r0;
     if (LD8(entry) != 0) {
-        select_chip(side, G(Rec_commit_network_chip_entry, entry));
+        select_chip(side, G(Rec_commit_network_chip_entry, entry), unmet_cost);
         ST16(entry + 0x26, LD16(entry + 0x24)); /* remember the last selection */
     }
     call_sub_802E790(side, shuffle_value);
 }
 
-/* The same for callers that do not need shuffle_value. */
+/* The same for callers that do not need shuffle_value and unmet_cost. */
 void process_selected_chip(u32 side) {
     u32 shuffle_value = 0;
-    process_selected_chip_with_shuffle_value(side, &shuffle_value);
+    u32 unmet_cost = 0;
+    process_selected_chip_with_shuffle_value(side, &shuffle_value, &unmet_cost);
 }
 
 /* battle_processSelectedChip(r0 = side); r10 is always A_eToolkit. */
 Next battle_processSelectedChip(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    process_selected_chip_with_shuffle_value(R0, &R3);
+    process_selected_chip_with_shuffle_value(R0, &R3, &R2);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -17698,7 +17710,7 @@ u32 clear_ai_state_block(BattleObject *object);
  * indefinitely and clear its AI state block. Both bits are checked even if the first one already
  * fired. last_cleared_offset receives the offset reported by each alliance state reset, before any
  * later call. */
-static void consume_ai_timer_flags(BattleObject *object, u32 *last_cleared_offset) {
+void consume_ai_timer_flags(BattleObject *object, u32 *last_cleared_offset) {
     EntrySlotAddr slot = entry_slot_address(object->Alliance, (u8 *)&unk_2036120);
     /* the entry table has no typed global: the entry's address is a number */
     BattleAllianceEntry *entry = slot.sum;

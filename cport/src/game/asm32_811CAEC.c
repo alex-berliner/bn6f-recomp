@@ -7889,8 +7889,10 @@ static u32 pet_state_handler(u32 state) {
 }
 
 /* register form: the handler is entered through a code address, with the
- * state byte in r1 and the ePETMenuData pointer in r5, as the original sets them */
+ * state byte in r1 (its own address in r0) and the ePETMenuData pointer in r5, as the original sets them */
 static void run_pet_state_handler(u32 handler, u32 state, u32 menu_data) {
+    R0 = handler;
+    R1 = state;
     R5 = menu_data;
     GUEST_CALL_ADDR(handler);
 }

@@ -9565,11 +9565,8 @@ enum {
     PHASE_AFTER_PANEL_MARK = 4,
     /* Sound effect played when panels are marked. */
     PANELS_MARKED_SOUND = 0x91,
-    /* UNVERIFIED ASSUMPTION: the original passes on whatever the panel marking
-     * leaves as the sound call's second argument. The typed interface of the
-     * marking function does not return it; 1 is assumed for every marked case.
-     * Confirm against battleObject_markMatchingPanelsWithTimer_80E2D98. */
-    PANELS_MARKED_SOUND_PARAM = 1,
+    /* Only queued: the queued m4a_SongNumStart never reads it. */
+    PANELS_MARKED_SOUND_PARAM = 0,
 };
 
 /* Mark matching panels for this battle object and advance its state. */
@@ -19497,9 +19494,9 @@ u32 run_dim_attack_phase(BattleObject *obj, u32 object_value, u32 navi_arg_y, u3
         chip_name_dispatch(obj);
         break;
     case PHASE_WAIT_RELATED_NAVI:
-        /* The original's second argument here is the handler's own code address, left over
-         * from the table dispatch. No constant names that address, so 0 is passed. */
-        init_related_navi_and_check_param2(obj, 0, navi_arg_y, navi_arg_z);
+        /* The X of the linked object is this handler's own address, which the table dispatch leaves in r1. */
+        init_related_navi_and_check_param2(obj, off_80E4944[PHASE_WAIT_RELATED_NAVI / sizeof(*off_80E4944)], navi_arg_y,
+                                           navi_arg_z);
         break;
     case PHASE_UNDIM_SCREEN:
         return undim_battle_object(obj);
@@ -30175,7 +30172,7 @@ void init_object_on_player_panel(BattleObject *obj, u32 unused_arg_a, u32 unused
     load_object_sprite_sprite_load(PANEL_OBJECT_SPRITE_FLAGS_battle_initObjectOnPlayerPanel,
                                    PANEL_OBJECT_SPRITE_CATEGORY_battle_initObjectOnPlayerPanel,
                                    PANEL_OBJECT_SPRITE_INDEX_battle_initObjectOnPlayerPanel, header);
-    AnimLoadResult anim = load_sprite_animation_data_sprite_loadAnimationData(header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
     set_sprite_no_shadow(header);
 
     obj->CurAnim = 1;
@@ -30201,12 +30198,13 @@ void init_object_on_player_panel(BattleObject *obj, u32 unused_arg_a, u32 unused
     set_coordinates_from_panels(obj);
 
     /* Play the sound effect and switch to the update state. */
-    play_sound_effect(PANEL_OBJECT_PLACED_SOUND, anim.sum);
+    /* The second argument is only queued: the queued m4a_SongNumStart never reads it. */
+    play_sound_effect(PANEL_OBJECT_PLACED_SOUND, 0);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    /* Run the object's first action. This function has no value of its own for the second
-     * steal argument, so it passes 0. */
-    dispatch_by_action(obj, anim.sum, 0);
+    /* Run the object's first action, the panel steal. Its first extra argument only reaches PlaySoundEffect:
+     * the queued m4a_SongNumStart never reads it. The second one is not read by the panel claim. */
+    dispatch_by_action(obj, 0, 0);
 }
 
 Next battle_initObjectOnPlayerPanel(void) {

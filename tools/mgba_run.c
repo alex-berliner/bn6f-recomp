@@ -132,10 +132,16 @@ static void (*g_cstore32)(struct ARMCore *, uint32_t, int32_t, int *);
 static void (*g_cstore16)(struct ARMCore *, uint32_t, int16_t, int *);
 static void (*g_cstore8)(struct ARMCore *, uint32_t, int8_t, int *);
 static void traced_store32(struct ARMCore *cpu, uint32_t a, int32_t v, int *cycles) {
+#ifdef CALL_KEEP_IME                             /* mgba_call only: mgba_run stays the same program */
+    if (g_watch_bus && (a & 3)) bus_note("misaligned word store at %08x", a);
+#endif
     if (g_watch_bus) trace_store(a);
     g_cstore32(cpu, a, v, cycles);
 }
 static void traced_store16(struct ARMCore *cpu, uint32_t a, int16_t v, int *cycles) {
+#ifdef CALL_KEEP_IME
+    if (g_watch_bus && (a & 1)) bus_note("misaligned halfword store at %08x", a);
+#endif
     if (g_watch_bus) trace_store(a);
     g_cstore16(cpu, a, v, cycles);
 }

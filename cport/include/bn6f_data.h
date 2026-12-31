@@ -2402,6 +2402,7 @@
 #define off_80E4668 ((const u32 *)(uintptr_t)A_off_80E4668)   /* 0x080E4668 jump table, 4 entries */
 #define off_80E46E8 ((const u32 *)(uintptr_t)A_off_80E46E8)   /* 0x080E46E8 jump table, 3 entries */
 #define off_80E4924 ((const u32 *)(uintptr_t)A_off_80E4924)   /* 0x080E4924 jump table, 3 entries */
+#define off_80E4944 ((const u32 *)(uintptr_t)A_off_80E4944)   /* 0x080E4944 jump table, 4 entries */
 #define off_80E4A40 ((const u32 *)(uintptr_t)A_off_80E4A40)   /* 0x080E4A40 jump table, 3 entries */
 #define off_80E4BB8 ((const u32 *)(uintptr_t)A_off_80E4BB8)   /* 0x080E4BB8 jump table, 2 entries */
 #define off_80E4DC4 ((const u32 *)(uintptr_t)A_off_80E4DC4)   /* 0x080E4DC4 jump table, 3 entries */

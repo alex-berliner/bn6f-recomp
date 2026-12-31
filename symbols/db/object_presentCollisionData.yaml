@@ -53,6 +53,10 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^0801a018 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: "r1 is stored into CollisionFlagsAccumulator at once. battle_isTimeStop only returns battle_getFlags() & 4; when it is nonzero the store that clears the accumulator is skipped, so the caller's r1 stays there during a time stop. The merged flags in r0 and r2 are not read by battle_isTimeStop. A caller must therefore pass its real r1, also when it only hands on a leftover."
+  reproduce: 'grep -A34 "^object_presentCollisionData:" bn6f/asm/*.s; grep -A6 "^battle_isTimeStop:" bn6f/asm/*.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_24.c

@@ -23,7 +23,7 @@ A never-run function gets entry states made from real ones; the original game's 
             there is no other seed (`run --neighbours`): the weakest guess, marked in the results
 Then a small fuzzer changes what the function itself loads (and its scalar input registers) to constants from its own
 code, to reach the blocks the seeds do not. A call counts only when the original returns to its caller, makes no
-misaligned or open-bus load and no store outside RAM and video memory, and no input register points into the free
+misaligned access, no open-bus load and no store outside RAM and video memory, and no input register points into the free
 stack. Per function the calls that reach every block reached are kept, up to KEEP.
 
 `fill` starts from a function's own calls and keeps only states that add something: a block or an outcome of a branch none of them reaches, or a
@@ -270,7 +270,7 @@ MISALIGNED = {             # functions whose own code reads a word at a halfword
 
 
 def bus_notes(d: str, k: int) -> frozenset[str]:
-    """The misaligned and open-bus loads of state K's call, as mgba_run words them."""
+    """The misaligned accesses and open-bus loads of state K's call, as mgba_run words them."""
     bus = os.path.join(d, f"snap_{k}.bus")
     return frozenset(l for l in open(bus).read().split("\n") if l and not l.endswith("in all")) if os.path.exists(bus) else frozenset()
 
