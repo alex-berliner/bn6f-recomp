@@ -4523,7 +4523,6 @@ u32 screen_fade_active_flag(void);
 #define LARGEST_SIGNED_WORD 0x7FFFFFFFu
 
 enum {
-    SCREEN_FADE_SLOT = 0,    /* the first screen fade slot, the one that is checked */
     SCREEN_FADE_RUNNING = 1, /* the slot's active flag while the fade runs */
 };
 
@@ -7730,8 +7729,7 @@ OwMapObjectSpawnResult spawn_ow_map_object_from_script(CutsceneState *cutscene_s
     return result;
 }
 
-/* MapScriptSubCmd_spawn_ow_map_object(r4 = slot, r5 = cutscene state, r7 = script command)
- * -> nz r1 r2 r4 r5 r7 */
+/* MapScriptSubCmd_spawn_ow_map_object(r4 = slot, r5 = cutscene state, r7 = script command) -> nz, r4, r5, r7 */
 Next MapScriptSubCmd_spawn_ow_map_object(void) {
     OwMapObjectSpawnResult r = spawn_ow_map_object_from_script(G(CutsceneState, R5), R4, G(u8, R7));
     R4 = r.word_param;
@@ -8896,7 +8894,7 @@ static u32 run_cutscene_cmd(u32 callback_param, u32 callback_data, u32 *script_c
     return 1;
 }
 
-/* MapScriptCutsceneCmd_run_eStruct200a6a0_callback -> nz r2..r5, r7..r12 */
+/* MapScriptCutsceneCmd_run_eStruct200a6a0_callback -> nz, r2, r3, r5, r7..r12 */
 Next MapScriptCutsceneCmd_run_eStruct200a6a0_callback(void) {
     u32 kept_r5 = R5;
     u32 script_counter = R7;
@@ -9048,7 +9046,7 @@ static u32 terminate_bg_scroll_effect(u32 script_pos) {
     return result;
 }
 
-/* CutsceneCmd_terminate_bg_scroll_effect(R7 = script position) -> R0, R1, R7 */
+/* CutsceneCmd_terminate_bg_scroll_effect(R7 = script position) -> R0, R7 */
 Next CutsceneCmd_terminate_bg_scroll_effect(void) {
     u32 result = terminate_bg_scroll_effect(R7);
     R7 = result;
@@ -9945,7 +9943,7 @@ static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word, u32
     return step;
 }
 
-/* sub_80384A8: r7 = script cursor. */
+/* MapScriptCutsceneCmd_rush_food_cmd_80384A8: r7 = script cursor. */
 Next MapScriptCutsceneCmd_rush_food_cmd_80384A8(void) {
     RushFoodStep step = rush_food_cutscene_step(R7, R4, &R1);
     R1 = step.test_value;

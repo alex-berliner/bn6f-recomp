@@ -150,7 +150,7 @@ SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
     return result;
 }
 
-/* sprite_noShadow(r5 = object) -> r0 (new flags), r1 (1), r3 (sprite pointer), nz c v. */
+/* sprite_noShadow(r5 = object) -> r0 (new flags), r1 (1), r3 (sprite pointer). */
 Next sprite_noShadow(void) {
     SpriteNoShadowResult res = set_sprite_no_shadow(G(ObjectHeader, R5));
     R3 = (u32)res.sprite; /* guest address of the sprite block */
@@ -172,7 +172,7 @@ SpriteSlot store_script_param(ObjectHeader *header, u32 script_param) {
     return (SpriteSlot){sprite_addr, sprite_offset};
 }
 
-/* sprite_setUnk0x2c(r0 = script param, r5 = object) -> r3, flags from the add */
+/* sprite_setUnk0x2c(r0 = script param, r5 = object) -> r3 */
 Next sprite_setUnk0x2c(void) {
     SpriteSlot slot = store_script_param(G(ObjectHeader, R5), R0);
     R3 = slot.sprite_addr;
@@ -438,7 +438,7 @@ u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, 
     return spriteOffset;
 }
 
-/* sprite_setSubRecordFieldA_8003060(r0 = value, r5 = object) -> r3 = sprite block address, C/V from the add */
+/* sprite_setSubRecordFieldA_8003060(r0 = value, r5 = object) -> r3 = sprite block address */
 Next sprite_setSubRecordFieldA_8003060(void) {
     u32 spriteOffset = set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, R5), (u8)R0);
     R3 = spriteOffset + R5;

@@ -46,7 +46,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-28'
-  detail: dispatch_hit_element_sub_810C524 reads off_810C538[element / sizeof(*off_810C538)] as a handler
+  detail: dispatch_attack_step_sub_810C524 reads off_810C538[element / sizeof(*off_810C538)] as a handler
     address.
   refs:
   - bn6f/data/dat31.s

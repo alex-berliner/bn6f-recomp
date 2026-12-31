@@ -23,3 +23,5 @@ To repair, with candidates found by text search (not verified one by one):
 5. The nine false names and comments of the sample itself: `notes.md`.
 
 2 to 4 go into the style rules of plan step 13.
+
+Done 2026-12-31: 1 to 5, by `tools/style_rules.py` and by hand (step 13 of `../2026-12-07-project-assessment.md` has the counts and what is left).

@@ -197,7 +197,7 @@ void queue_sfx_with_volume(u32 sfx_id, u32 request_arg) {
     push_sfx_request(sfx_id, request_arg);
 }
 
-/* sound_queueSfxWithVolume(r0 = sound effect id, r2 = request argument) -> c, v */
+/* sound_queueSfxWithVolume(r0 = sound effect id, r2 = request argument) */
 Next sound_queueSfxWithVolume(void) {
     SoundQueueFlags flags = push_sfx_request(R0, R2);
     RETURN_TO_CALLER();
@@ -229,7 +229,7 @@ SoundQueueFlags sound_dispatchTask(u32 song, u32 request_arg) {
     return sound_queue_push(song, A_eToolkit, request_arg, A_sound_tickAllMusicPlayers_814EA58 + 1);
 }
 
-/* sound_dispatchTask_8000630(r0 = song, r2 = request_arg) -> nz c v (as the queue push leaves them) */
+/* sound_dispatchTask_8000630(r0 = song, r2 = request_arg) */
 Next sound_dispatchTask_8000630(void) {
     SoundQueueFlags flags = sound_dispatchTask(R0, R2);
     RETURN_TO_CALLER();
@@ -1131,8 +1131,7 @@ Next ProcessGFXTransferQueue(void) {
 }
 
 /* ── QueueUnk00GFXTransfer ── */
-#define GFX_QUEUE_CAPACITY_QueueUnk00GFXTransfer   0x60 /* max pending GFX DMA requests */
-#define GFX_QUEUE_ENTRY_SIZE_QueueUnk00GFXTransfer 0x14 /* bytes per queued request (five words) */
+#define GFX_QUEUE_CAPACITY_QueueUnk00GFXTransfer 0x60 /* max pending GFX DMA requests */
 
 /* Append one GFX DMA request to the global transfer ring.
  * The request is dropped when the queue is full (count >= 0x60, signed).
@@ -1164,9 +1163,8 @@ Next QueueUnk00GFXTransfer(void) {
 }
 
 /* ── QueueByteAlignedGFXTransfer ── */
-#define GFX_QUEUE_CAPACITY_QueueByteAlignedGFXTransfer   0x60 /* max pending GFX transfers (signed compare in original) */
-#define GFX_QUEUE_ENTRY_SIZE_QueueByteAlignedGFXTransfer 0x14 /* bytes per queue entry */
-#define GFX_COPY_TYPE_BYTE                               1    /* byte-aligned copy type, preset by the entry stub */
+#define GFX_QUEUE_CAPACITY_QueueByteAlignedGFXTransfer 0x60 /* max pending GFX transfers (signed compare in original) */
+#define GFX_COPY_TYPE_BYTE                             1    /* byte-aligned copy type, preset by the entry stub */
 
 /* Queue a GFX DMA copy (src, dest, size, copy type) into the global GFX transfer ring.
  * Returns the value the original leaves in r3: the table entry for copy_type when the
@@ -1201,13 +1199,7 @@ Next QueueByteAlignedGFXTransfer(void) {
 
 /* ── QueueHwordAlignedGFXTransfer ── */
 /* Pending GFX DMA transfer ring buffer, shared by the copy-type queue helpers. */
-#define GFX_QUEUE_MAX                                     0x60
-#define GFX_QUEUE_ENTRY_SIZE_QueueHwordAlignedGFXTransfer 0x14
-#define GFX_QUEUE_OFF_SRC                                 0x00
-#define GFX_QUEUE_OFF_DEST                                0x04
-#define GFX_QUEUE_OFF_SIZE                                0x08
-#define GFX_QUEUE_OFF_DMA_CTRL                            0x0C
-#define GFX_QUEUE_OFF_TYPE                                0x10
+#define GFX_QUEUE_MAX 0x60
 
 #define GFX_COPY_TYPE_HWORD 2
 
@@ -1283,12 +1275,6 @@ Next QueueWordAlignedGFXTransfer(void) {
  * The original leaves r3 as the table word when queued, or as the count address when full. */
 
 #define GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer 0x60
-#define GFX_QUEUE_ENTRY_SIZE                                0x14
-#define GFX_ENTRY_SRC                                       0x00
-#define GFX_ENTRY_DEST                                      0x04
-#define GFX_ENTRY_SIZE                                      0x08
-#define GFX_ENTRY_TABLE_WORD                                0x0C
-#define GFX_ENTRY_COPY_TYPE                                 0x10
 #define GFX_COPY_TYPE_EIGHT_WORD                            4
 
 /* Operands for ADDS(a, b) that give the flags the original leaves:
@@ -2120,8 +2106,6 @@ Next loc_8000E20(void) {
 }
 
 /* ── toolkit_getS2001c04Word18_8000E28 ── */
-/* The meaning of the field at +0x18 of the S2001c04 struct isn't shown by this function. */
-#define S2001C04_FIELD_18 0x18
 
 /* Read the word at +0x18 of the struct the toolkit's S2001c04 pointer refers to. */
 S2001c04Read read_s2001c04_field_18(void) {
@@ -2938,7 +2922,6 @@ void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 enum {
     SPRITE_ENTRY_WORDS = 2, /* words per list entry */
-    SPRITE_ENTRY_BYTES = SPRITE_ENTRY_WORDS * sizeof(u32)
 };
 
 typedef struct {
@@ -3534,7 +3517,7 @@ u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_ab
     return copy_words_forward(src, dst, size);
 }
 
-/* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged, flags from the last size - 4 */
+/* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged */
 Next copyWords_80014EC(void) {
     u32 before = copy_words_copyWords_80014EC(G(u32, R0), G(u32, R1), R2, (s32)R0 < (s32)R1);
     RETURN_TO_CALLER();
@@ -5445,12 +5428,6 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 sound_id, u32
  * ParamNext (offset 0) holds a sound id; a negative value means this frame has no sound.
  * The loaded id is the result on both paths. The flags come from comparing the id with 0
  * when there is no sound, or from PlaySoundEffect when there is one. */
-
-/* Compare operands chosen to produce particular flag combinations. */
-#define CMP_LARGEST_POSITIVE  0x7FFFFFFFu
-#define CMP_SMALLEST_NEGATIVE 0x80000000u
-#define CMP_HIGH_NEGATIVE     0x80000001u
-#define CMP_ABOVE_ONE         2u
 
 static void play_frame_sound(u32 *param_next_addr, u32 sound_param) {
     s32 sound_id = *param_next_addr;

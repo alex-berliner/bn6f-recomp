@@ -1086,7 +1086,6 @@ Next reqBBS_uncomp_813E5A0(void) {
  * used by reqBBS_addBBSMessage. */
 #define BBS_FLAG_FIRST     0x17A0             /* event-flag id of BBS message 0 */
 #define BBS_FLAG_SECOND    0x19A0             /* second flag range also marked when adding */
-#define BBS_FLAG_VALUE     2                  /* value both flags are set to */
 #define BBS_BOARD_CAPACITY 64                 /* message numbers logged per board */
 #define BBS_MESSAGE_LOG    byte_2001400       /* per board: 64 logged message numbers */
 #define BBS_WRITE_INDEX    A_BBSMessageCounts /* per board: u32 index of the next free log slot */
@@ -1686,7 +1685,7 @@ void bbs_request_from_input(u32 fade_params, ReqBBSGui *gui) {
     gui->UnkState_0B = (uintptr_t)joypad;
 }
 
-/* reqBBS_static_813EC10(r2, r5, r10, r11) -> r5, r10, r11
+/* reqBBS_static_813EC10(r2, r5, r10, r11) -> r10, r11
  * r4 and r7 are restored on return, as the original's push/pop does. */
 Next reqBBS_static_813EC10(void) {
     u32 saved_r4 = R4, saved_r7 = R7;
@@ -2226,10 +2225,9 @@ static inline void call_renderTextGfx_8045F8C_reqBBS_813EEF4(u32 text_base, u32 
 
 /* Draw the text line for the object in r5 (its line index is at +4).
  * Each line id comes from a 5-entry table, read by index. */
-#define BBS_TEXT_OBJ_INDEX_OFFSET 4
-#define BBS_TEXT_VRAM_DEST        0x6003C00u
-#define BBS_TEXT_WIDTH_CODE       0xCu
-#define BBS_TEXT_LAYER            1u
+#define BBS_TEXT_VRAM_DEST  0x6003C00u
+#define BBS_TEXT_WIDTH_CODE 0xCu
+#define BBS_TEXT_LAYER      1u
 
 void request_bbs_text(Rec_request_bbs_text_obj *obj) {
     u32 line_index = obj->unk_04;
@@ -2298,13 +2296,8 @@ static inline void call_ZeroFillByWord_reqBBS_init_s_2005780(u32 dest, u32 size)
 }
 
 /* Request-BBS GUI layout, from the reqBBS_GUI offsets used in the disassembly. */
-#define REQ_BBS_GUI_SIZE               0x2C /* bytes zero-filled at the start of reqBBS_GUI */
-#define REQ_BBS_GUI_UNK_04             0x04 /* holds the entry index */
-#define REQ_BBS_GUI_NUM_POINTS         0x0D
-#define REQ_BBS_GUI_TOTAL_POINTS_INDEX 0x0E
-#define REQ_BBS_GUI_UNK_0F             0x0F
-#define REQ_BBS_GUI_TEXTUAL_POINTERS   0x28 /* pointer to the current entry's text */
-#define REQ_BBS_TEXTUAL_ENTRY_SIZE     0x2C /* bytes per reqBBS_textualPointers entry */
+#define REQ_BBS_GUI_SIZE           0x2C /* bytes zero-filled at the start of reqBBS_GUI */
+#define REQ_BBS_TEXTUAL_ENTRY_SIZE 0x2C /* bytes per reqBBS_textualPointers entry */
 
 /* Resets the request-BBS GUI for text entry `index`. The point-count bytes
  * survive the reset; everything else in the GUI block is cleared, then the
@@ -4827,7 +4820,7 @@ void reqBBS_run(u8 *menuState) {
     call_PlaySoundEffect_reqBBS_81403A8(SOUND_UNSELECT_68, fade.fadeParamsAddr);
 }
 
-/* reqBBS_81403A8(r5 = menu state byte pointer) -> r10 (as PlaySoundEffect leaves it) */
+/* reqBBS_81403A8(r5 = menu state byte pointer) */
 Next reqBBS_81403A8(void) {
     reqBBS_run(G(u8, R5));
     RETURN_TO_CALLER();
@@ -5437,12 +5430,9 @@ Next reqBBS_8140604(void) {
  * Up (0x40): step the column back if it is nonzero, else step the row back if it is nonzero.
  * Down (0x80): step the column forward unless it is at the limit or at 7, else step the row
  * forward unless col+row already equals the limit. */
-#define KEY_UP_MASK        0x40
-#define KEY_DOWN_MASK      0x80
-#define CURSOR_MAX_COLUMN  7
-#define OBJ_LAST_INDEX_OFF 0x1E
-#define OBJ_COLUMN_OFF     0x20
-#define OBJ_ROW_OFF        0x24
+#define KEY_UP_MASK       0x40
+#define KEY_DOWN_MASK     0x80
+#define CURSOR_MAX_COLUMN 7
 
 static void move_cursor_by_dpad(Rec_move_cursor_by_dpad_obj *obj) {
     /* Values are kept as u32 so the wrap-around of "last_index - 1" matches the 32-bit registers. */
@@ -5697,8 +5687,6 @@ Next reqBBS_getRequestBBSRank(void) {
 }
 
 /* ── reqBBS_81407A8 ── */
-/* Offset of the BBS request byte inside the eReqBBSGui block. */
-#define oReqBBSGui_Request 0xE
 
 /* reqBBS_81407A8 (r0 = value): store the low byte of value as the BBS GUI request. */
 static void store_bbs_gui_request(u8 value) {
@@ -5712,10 +5700,6 @@ Next reqBBS_81407A8(void) {
 }
 
 /* ── reqBBS_81407B8 ── */
-/* reqBBS_81407B8: 081407B8-081407C8 THUMB, bn6f reqBBS.s:4673.
- * Returns the byte at eReqBBSGui + 0xD (the original loads it into r0).
- * Clobbers r0, r1; preserves r4-r7. */
-#define REQ_BBS_GUI_FLAG_OFFSET 0xD
 
 static u8 read_req_bbs_gui_flag(void) {
     return eReqBBSGui.NumPoints;

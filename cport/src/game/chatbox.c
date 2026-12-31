@@ -594,7 +594,6 @@ static inline void call_chatbox_804082C(u32 r5) {
 }
 
 #define CHATBOX_TEXT_SOUND    0x68 /* halfword: sound played as text prints */
-#define CHATBOX_BOX_DRAW_MODE 0x3D /* byte: 2 = don't redraw the box tiles */
 #define GLYPH_TWO_BYTE_PREFIX 0xE4
 
 typedef struct {
@@ -808,7 +807,6 @@ static inline void call_chatbox_804082C_chatbox_interpreteAndDrawDialogChar_1(u3
     GUEST_CALL(chatbox_804082C);
 }
 
-#define CHATBOX_UNK_3D   0x3D /* unnamed Chatbox byte, set to 1 before the script runs */
 #define SCRIPT_FIRST_CMD 0xE5 /* script bytes from here up are commands */
 #define SCRIPT_EXT_GLYPH 0xE4 /* prefix: the next byte selects a glyph past 0xE3 */
 
@@ -1157,8 +1155,6 @@ Next chatbox_runTrainScript(void) {
 #define FLAGS_3E_HIDE_CHATBOX_chatbox_runScript 0x100
 #define GFX_TRANSFER_SIZE                       0x160
 #define TILE_COPY_SIZE                          0x20
-#define CHATBOX_PAGE_STATE_IDX                  0x9C
-#define CHATBOX_COPY_CHAR_OFFSET                0x94
 #define CHATBOX_TILE_GEOM_OFFSET                0x68
 
 /* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
@@ -2037,7 +2033,6 @@ enum {
     CURSOR_RIGHT_X_OFFSET_LAST = 0x12, /* same, on the last choice */
     CURSOR_OAM_LAYER = 0,
     CURSOR_OAM_ORDER = 1,
-    CURSOR_WRAP_COMPARE = 0x100 /* compares against the terminator like the wrap path's flags */
 };
 
 static u32 last_choice_index(Chatbox *chatbox) {
@@ -2720,7 +2715,7 @@ static u32 chatbox_e6_end_impl(Chatbox *self) {
     return 0;
 }
 
-/* chatbox_E6_end(r5 = self) -> r0, nz/c/v/r1/r2/r3/r4/lr */
+/* chatbox_E6_end(r5 = self) -> r0, nz, c/v, r1, r2, r3, r4 */
 Next chatbox_E6_end(void) {
     R0 = chatbox_e6_end_impl(G(Chatbox, R5));
     SET_FLAGS_NZ(R0);
@@ -3248,7 +3243,7 @@ ChatboxFlagStep toggle_entry_flag_and_advance(u32 entry_flag_bitfield, u32 entry
     return (ChatboxFlagStep){entry_ptr + CHATBOX_ENTRY_SIZE_chatbox_80411C8, toggled.mask, toggled.address};
 }
 
-/* chatbox_80411C8(r0 = entry flag bitfield, r4 = entry pointer) -> r4, nz/c/v from the add */
+/* chatbox_80411C8(r0 = entry flag bitfield, r4 = entry pointer) -> r4 */
 Next chatbox_80411C8(void) {
     ChatboxFlagStep step = toggle_entry_flag_and_advance(R0, R4);
     R3 = step.flag_address;
@@ -7731,8 +7726,7 @@ ChatboxGiveZennyResult chatbox_give_zenny(u32 sound_param, GiveZennyScript *scri
     return result;
 }
 
-/* chatbox_80423DC(r2 = passed to PlaySoundEffect, r3 = passed to GiveZenny, r4 = script, r5 = chatbox)
- * -> r0 = 1, r1-r3 = left by GiveZenny, r4 = next script position, flags */
+/* chatbox_80423DC(r2 = passed to PlaySoundEffect, r3 = passed to GiveZenny, r4 = script, r5 = chatbox) -> r0 = 1, r1-r3 = left by GiveZenny, r4 = next script position */
 Next chatbox_80423DC(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     ChatboxGiveZennyResult result =
@@ -9897,8 +9891,6 @@ Next chatbox_8042C18(void) {
 }
 
 /* ── chatbox_FE_numberinput ── */
-/* Mode byte of the chatbox object: the handler index is stored at object+1. */
-#define NUMBERINPUT_MODE_OFFSET 1
 
 /* Call a mode handler through its code address. The handler runs with
  * r0 = its address and r1 = mode * 4, the values the original's `bx r0` sees,
@@ -10408,7 +10400,6 @@ enum {
     COPYTEXT_DONE = 1,
     COPYTEXT_WORD_SIZE = 4,
     COPYTEXT_CHATBOX_CURSOR_OFFSET = 0x64,
-    COPYTEXT_DEPTH_SLOT_BASE = 0x140
 };
 
 /* The 0xFF text script command: the byte after the command selects the handler.
@@ -11656,13 +11647,12 @@ static inline call_chatbox_set_eFlags2009F38_result_chatbox_80438EC call_chatbox
     return (call_chatbox_set_eFlags2009F38_result_chatbox_80438EC){R1, R2};
 }
 
-#define CHATBOX_CHOICE_VALUES          0x4C /* per-slot value (0..3) picked by each choice */
-#define CHATBOX_CURSOR_SFX             0x6C
-#define CHATBOX_CONFIRM_SFX            0x6E
-#define CHATBOX_UNK_3D_chatbox_80438EC 0x3D
-#define CHATBOX_CHOICE_TABLE           0xA0  /* 0x10 bytes per cursor position */
-#define CHATBOX_SUBTITLES              0x154 /* 0xC bytes per subtitle entry */
-#define CHATBOX_SUBTITLE_COUNT         0x1CC
+#define CHATBOX_CHOICE_VALUES  0x4C /* per-slot value (0..3) picked by each choice */
+#define CHATBOX_CURSOR_SFX     0x6C
+#define CHATBOX_CONFIRM_SFX    0x6E
+#define CHATBOX_CHOICE_TABLE   0xA0  /* 0x10 bytes per cursor position */
+#define CHATBOX_SUBTITLES      0x154 /* 0xC bytes per subtitle entry */
+#define CHATBOX_SUBTITLE_COUNT 0x1CC
 
 /* Values left for the caller. The C/V flags are those of flagA + flagB. */
 typedef struct {
@@ -12072,7 +12062,7 @@ u32 clear_eflags_bits(u32 mask) {
     return remaining;
 }
 
-/* chatbox_clear_eFlags2009F38(mask = bits to clear) -> flags set from the result; r1/r2 preserved */
+/* chatbox_clear_eFlags2009F38(mask = bits to clear); r1/r2 preserved */
 Next chatbox_clear_eFlags2009F38(void) {
     u32 remaining = clear_eflags_bits(R0);
     RETURN_TO_CALLER();

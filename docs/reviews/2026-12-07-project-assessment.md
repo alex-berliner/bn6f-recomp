@@ -374,5 +374,22 @@ report is `2026-12-07-second-opinion.md`.
     length and unused code in the gate, beside `tools/abi/lint.py` (register-level code) and with a baseline like
     its own, so that only new violations fail. After step 12, also reject a local enum that repeats a shared one.
     On 2026-12-26, 39,119 lines are over 120 characters (`git grep -hE '.{121,}' -- 'cport/src/game/*.c' | wc -l`).
+    **Done 2026-12-31.** The layout: `python3 tools/cformat.py check`. The rules: `tools/style_rules.py` (`report`, `apply`, `check`, `--test`),
+    in the gate with `tools/style_rules_baseline.tsv`, so only new violations fail. Repaired on 2026-12-31 (`python3 tools/style_rules.py apply`):
 
-Last updated: 2026-12-31 04:10 EST
+    | Rule | Repaired | Left (`report`) |
+    |---|---|---|
+    | a comment claims a result that the adapter does not set | 559 | 233 |
+    | a constant that nothing uses (a complete set of a field's values stays) | 819 | 0 |
+    | a comment names a function by an old name | 99 | 1 |
+    | a comment says that an address is passed as a number, and it is not | 28 | 0 |
+    | "hit element" or "attack element" for the attack step or its flag | 559 | 518 |
+    | a constant or type that starts with a small letter | 0 | 42 |
+    | a function of more than 128 lines (a warning for new ones) | 0 | 30 |
+
+    The 233 are claims where the original changes the register and the caller analysis says that a caller may read it. They may be
+    defects of the code, so the comments stay (`python3 tools/style_rules.py report claim`). No rule for function names and none for locals and
+    parameters: they would only make noise (see the docstring). The ROM is the same before and after
+    (`make -C cport BUILD=DIR && sha1sum DIR/bn6f_lifted.gba`: 1ae95c6f5e8bcf8891f5d86f3ee188b9c4659a77).
+
+Last updated: 2026-12-31 05:57 EST

@@ -744,9 +744,6 @@ static inline call_battle_spawnSceneEStructRecords_812EDE4_result call_battle_sp
     return (call_battle_spawnSceneEStructRecords_812EDE4_result){R2};
 }
 
-/* Offset in the r5 battle structure of the value given to the first selected window. */
-#define STATE_WINDOW_VALUE 0x2A
-
 /* loc_812EE38 has no generated wrapper (r0 = its argument). */
 static void call_loc_812ee38(
     u32 arg) { /* register form: calls loc_812EE38, which has no typed C interface yet (noted by the tool) */

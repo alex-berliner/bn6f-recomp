@@ -114,6 +114,10 @@ changes:
   what: the C member is called AttackStep (was HitElement); bn6f keeps the old name for now
   where: recomp
   tool: tools/abi/gen_structs.py C_NAMES
+- date: '2026-12-31'
+  what: the C's comments, constants and helper functions that called this byte the hit element say attack step now
+  where: recomp
+  tool: python3 tools/style_rules.py apply step
 open_questions:
 - 'bn6f still has the old name: rename the field to AttackStep there (tools/rename_fields.py), then take
   the line out of C_NAMES in tools/abi/gen_structs.py.'

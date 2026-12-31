@@ -155,8 +155,6 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_timerCountdown_step_811C
  * data (via battleObject_getUnk_0cPtr_811CC68). Each step decrements the count. When it
  * runs out, the flag and count are cleared and the counter is advanced by 4.
  * Returns 1 when the timer has expired this step, else 0. */
-#define TIMER_ACTIVE_OFFSET         9
-#define TIMER_COUNT_OFFSET          0x10
 #define TIMER_EXPIRE_COUNTER_AMOUNT 4
 
 u32 timer_countdown_step(S2008450 *obj) {
@@ -354,7 +352,7 @@ u32 set_status_bit1_and_add_counter(BattleObject *object, S2008450 *objectAddr) 
     return (uintptr_t)objectAddr;
 }
 
-/* battleObject_setVisibleAndAdd2ToCounter0C_811CC26(r5 = object) -> r5 = object, r0 = 1, flags from that result */
+/* battleObject_setVisibleAndAdd2ToCounter0C_811CC26(r5 = object) -> r5 = object, flags from that result */
 Next battleObject_setVisibleAndAdd2ToCounter0C_811CC26(void) {
     R5 = set_status_bit1_and_add_counter(G(BattleObject, R5), G(S2008450, R5));
     SET_FLAGS_NZ(1);
@@ -424,9 +422,6 @@ Next counter_addU32_r5Plus0C_811CC60(void) {
 }
 
 /* ── battleObject_getUnk_0cPtr_811CC68 ── */
-/* Read the pointer stored at offset 0x0C of a battle object.
- * Returns the loaded value unchanged, so the caller gets it in r0. */
-#define BATTLE_OBJECT_UNK_0C_PTR 0xC /* field offset: no oBattleObject_* name exists yet */
 
 Rec_update_battle_object_state_record *battleObject_getUnk0cPtr(S2008450 *battleObject) {
     return battleObject->StateRecord;
@@ -505,11 +500,6 @@ static inline void call_object_runStateHandler(u32 r2, u32 r3, u32 r4, u32 r5, u
 }
 
 enum {
-    VARIANT_OBJ_FLAGS = 0x00,
-    VARIANT_OBJ_INDEX = 0x04, /* selects the variant's init routine */
-    VARIANT_OBJ_STATE = 0x08,
-    VARIANT_OBJ_STATE_0C = 0x0C,
-    VARIANT_OBJ_STATE_12 = 0x12,
 
     VARIANT_OBJ_ACTIVE = 1,
     VARIANT_STATE_INIT = 4,
@@ -1151,8 +1141,6 @@ Next object_tickAnimSound(void) {
 /* ── object_tickByteCThenSetByte8To8_811CF44 ── */
 /* Battle object countdown: decrement the byte at +0xC. When it reaches zero, reload the byte at +8
  * with 8. */
-#define OBJ_COUNTDOWN    0xC
-#define OBJ_RELOAD_FIELD 0x8
 #define COUNTDOWN_RELOAD 8
 
 void countdown_tick_sub_811CF44(Rec_countdown_tick_obj *obj) {
@@ -1740,8 +1728,6 @@ u32 reset_object_state_sub_811D148(Rec_reset_object_state_obj *obj);
 SpriteTimerTick sprite_timer_tick(S2008450 *sprite_addr);
 TimerTickResult_sub_811D19C tick_countdown_timer_sub_811D19C(Rec_tick_countdown_timer_obj_2 *obj, u32 r1_in);
 void return_without_effect_sub_811D1B4(void);
-/* Offset in the object (r5) of the current sub-state: a byte offset into the handler table. */
-#define SUB_811D124_STATE_OFFSET 9
 
 /* Selectors of off_811D138 (a byte offset; the ROM words, in order: 0x0811d149, 0x0811d15d, 0x0811d19d, 0x0811d1b5). */
 enum {
@@ -2781,7 +2767,7 @@ void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_m
     *offset_or_move = move_result;
 }
 
-/* sub_811D634(r2 = object index) -> r0 r1 r2 (r3 as the sprite sync leaves it); r5 is preserved */
+/* object_updatePosition(r2 = object index) -> r0 r1 r2 (r3 as the sprite sync leaves it); r5 is preserved */
 Next object_updatePosition(void) {
     u32 caller_value = R5;
     update_object_by_index(R2, &R0, &R1, &R2);
@@ -2832,7 +2818,7 @@ ScaleStoreResult scale_and_store_value(s32 value, u32 index) {
     return (ScaleStoreResult){stored, negate ? -1 : remainder};
 }
 
-/* object_setSignedHalfword14ByIndex_811D66C(r0 = value, r1 = key) -> r0, r1, r3 */
+/* object_setSignedHalfword14ByIndex_811D66C(r0 = value, r1 = key) -> r0, r1 */
 Next object_setSignedHalfword14ByIndex_811D66C(void) {
     ScaleStoreResult res = scale_and_store_value((s32)R0, R1);
     R0 = res.r0;
@@ -3455,10 +3441,6 @@ static inline call_sprite_setCoordinates_result call_sprite_setCoordinates_battl
     return (call_sprite_setCoordinates_result){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* Object fields used here (offsets from the object in r5). */
-#define GUI_OBJ_FLAGS   0x00
-#define GUI_OBJ_VARIANT 0x05 /* selects the row in the per-variant tables */
-
 #define GUI_OBJ_ACTIVE       0x01
 #define GUI_OBJ_SPRITE_FLAGS 0x23 /* flags once the GUI sprite has been set up */
 
@@ -3631,7 +3613,7 @@ static SpawnEffectResult spawn_effect(u32 fallbackSprite, S2008450 *record) {
     return result;
 }
 
-/* sprite_spawnEffect(r1 = fallback sprite, r5 = sprite record) -> r0, r1, r2, r3, r5, flags */
+/* sprite_spawnEffect(r1 = fallback sprite, r5 = sprite record) -> r0, r1, r2, r3, r5 */
 Next sprite_spawnEffect(void) {
     SpawnEffectResult res = spawn_effect(R1, G(S2008450, R5));
     R0 = res.x;
@@ -3942,7 +3924,7 @@ void tail_clear_scale_counter_and_make_unscalable_sub_811DC80(S2008450 *sprite_a
     tail_clear_scale_counter_and_make_unscalable_sub_811DC80_with_offset_or_mask(sprite_arg, &offset_or_mask);
 }
 
-/* sprite_clearScaleState_811DC80(r5 = sprite) -> r0-r7, flags. The original saves lr, calls the helper and
+/* sprite_clearScaleState_811DC80(r5 = sprite) -> r2, r3. The original saves lr, calls the helper and
  * returns to the saved lr, so lr comes back unchanged. */
 Next sprite_clearScaleState_811DC80(void) {
     u32 return_addr = LR;
@@ -4400,7 +4382,7 @@ void clear_sprite_scale_and_make_unscalable(ObjectHeader *sprite) {
     clear_sprite_scale_and_make_unscalable_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
-/* battle_weatherCompMakeSpriteUnscalable_811DFCC(r5 = sprite) -> r0..r7, nz c v, lr */
+/* battle_weatherCompMakeSpriteUnscalable_811DFCC(r5 = sprite) -> r2, r3 */
 Next battle_weatherCompMakeSpriteUnscalable_811DFCC(void) {
     clear_sprite_scale_and_make_unscalable_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
@@ -4885,7 +4867,7 @@ void render_lattice_or_spinner(void) {
                                                                                     STAGING_BUFFER_BYTES);
 }
 
-/* battle_gfx_renderLatticeOrSpinner_811E0BA(r4 r5 r6 r7 -> r4 r5 r6 r7) */
+/* battle_gfx_renderLatticeOrSpinner_811E0BA(r4 r5 r6 r7) */
 Next battle_gfx_renderLatticeOrSpinner_811E0BA(void) {
     render_lattice_or_spinner();
     RETURN_TO_CALLER();
@@ -5730,7 +5712,7 @@ void clear_scenario_effect_scale(ObjectHeader *sprite) {
     clear_scenario_effect_scale_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
-/* sprite_clearScenarioEffectScale(r5 = sprite) -> r0-r7, flags as left by the callee */
+/* sprite_clearScenarioEffectScale(r5 = sprite) -> r2, r3 */
 Next sprite_clearScenarioEffectScale(void) {
     clear_scenario_effect_scale_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
@@ -6274,7 +6256,7 @@ SpriteUpdateResult tick_top_right_sprite(ObjectHeader *spriteState) {
     return call_sprite_update_gui_tickTopRightSprite_811E5EC(spriteState);
 }
 
-/* gui_tickTopRightSprite_811E5EC(r5 = sprite state) -> r5 */
+/* gui_tickTopRightSprite_811E5EC(r5 = sprite state) */
 Next gui_tickTopRightSprite_811E5EC(void) {
     SpriteUpdateResult result = tick_top_right_sprite(G(ObjectHeader, R5));
     R2 = result.palette_record;
@@ -6512,7 +6494,7 @@ void forward_clear_scale_and_unscalable(ObjectHeader *sprite) {
     forward_clear_scale_and_unscalable_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
-/* sprite_clearScaleAndMakeUnscalableThunk_811E698(r5 = sprite) -> r0-r7, flags (tail call to sprite_clearScaleAndMakeUnscalable_80468E0) */
+/* sprite_clearScaleAndMakeUnscalableThunk_811E698(r5 = sprite) -> r2, r3 */
 Next sprite_clearScaleAndMakeUnscalableThunk_811E698(void) {
     u32 return_lr = LR;
     forward_clear_scale_and_unscalable_with_offset_or_mask(G(ObjectHeader, R5), &R3);
@@ -6619,7 +6601,7 @@ SpriteUpdateResult init_object_sprite_type_35(ObjectHeader *object, u32 object_a
     return reset_sprite_to_center((BattleObject *)object);
 }
 
-/* initObjectSpriteType35(r1 = fallback sprite, r5 = object sprite) -> r2, r3, r5 */
+/* initObjectSpriteType35(r1 = fallback sprite, r5 = object sprite) -> r2, r3 */
 Next initObjectSpriteType35(void) {
     SpriteUpdateResult update = init_object_sprite_type_35(G(ObjectHeader, R5), R5, R1);
     R2 = update.palette_record;
@@ -6671,7 +6653,7 @@ void clear_sprite_scale(ObjectHeader *sprite) {
     clear_sprite_scale_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
-/* sprite_clearScale(r5 = sprite) -> r0-r7, lr, nz c v as left by the callee */
+/* sprite_clearScale(r5 = sprite) -> r2, r3 */
 Next sprite_clearScale(void) {
     clear_sprite_scale_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
@@ -6901,7 +6883,7 @@ void clear_sprite_scale_mode(ObjectHeader *sprite) {
     clear_sprite_scale_mode_with_offset_or_mask(sprite, &offset_or_mask);
 }
 
-/* sprite_clearScaleModeStep_811E850(r5 = sprite) -> r0..r7, nz, c, v, lr as the callee leaves them */
+/* sprite_clearScaleModeStep_811E850(r5 = sprite) -> r2, r3 */
 Next sprite_clearScaleModeStep_811E850(void) {
     clear_sprite_scale_mode_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
@@ -7555,7 +7537,7 @@ void clear_sprite_scale_step(ObjectHeader *sprite_r5) {
     clear_sprite_scale_step_with_offset_or_mask(sprite_r5, &offset_or_mask);
 }
 
-/* object_clearSpriteScaleStep_811EA20(r5 = sprite) -> r0-r7, nz, c, v as left by the callee */
+/* object_clearSpriteScaleStep_811EA20(r5 = sprite) -> r2, r3 */
 Next object_clearSpriteScaleStep_811EA20(void) {
     clear_sprite_scale_step_with_offset_or_mask(G(ObjectHeader, R5), &R3);
     RETURN_TO_CALLER();
@@ -10735,14 +10717,13 @@ static inline void call_GiveChips_sub_811FFC0(u32 r0, u32 r1, u32 r2) {
 /* Chip-table scan: for each chip id 1..0x13F, if the chip is flagged (see
  * chip_is_flagged), give every non-empty item slot of its chip data to the player
  * via GiveChips with argument 0x5A. */
-#define CHIP_ID_FIRST                 1
-#define CHIP_ID_END                   0x140
-#define CHIP_ID_MAX_FLAGGED           0x136 /* ids above this are never flagged */
-#define CHIP_FLAGS_OFFSET_sub_811FFC0 9     /* byte offset of the flags field in ChipData */
-#define CHIP_FLAG_MASK                0x60
-#define CHIP_SLOT_COUNT               4 /* item slots at ChipData[0..3] */
-#define CHIP_SLOT_EMPTY               0xFF
-#define GIVE_CHIPS_ARG                0x5A
+#define CHIP_ID_FIRST       1
+#define CHIP_ID_END         0x140
+#define CHIP_ID_MAX_FLAGGED 0x136 /* ids above this are never flagged */
+#define CHIP_FLAG_MASK      0x60
+#define CHIP_SLOT_COUNT     4 /* item slots at ChipData[0..3] */
+#define CHIP_SLOT_EMPTY     0xFF
+#define GIVE_CHIPS_ARG      0x5A
 
 /* Ids 0x137 and 0x138 are above CHIP_ID_MAX_FLAGGED, so they are never flagged. */
 static bool chip_is_flagged(Rec_chip_is_flagged_chip *chip, u32 chip_id) {
@@ -11679,7 +11660,7 @@ void write_battle_pack_entry(u32 *entry, s32 value, u32 base) {
     entry[1] = (second_label_slot << 16) | first_label_slot;
 }
 
-/* sub_8120504(r0 = value, r1 = entry address, r2 = base) -> writes two words, preserves r4-r7 */
+/* battle_packChipIntoBattlePackEntry_8120504(r0 = value, r1 = entry address, r2 = base) -> writes two words, preserves r4-r7 */
 Next battle_packChipIntoBattlePackEntry_8120504(void) {
     write_battle_pack_entry(G(u32, R1), (s32)R0, R2);
     RETURN_TO_CALLER();

@@ -2226,7 +2226,6 @@ static inline void call_SetEventFlagFromImmediate_weatherComp_spawnObject1DNearP
 enum {
     NEARBY_OBJECT_TYPE = 0x1D,   /* overworld map object spawned by this routine */
     NEARBY_OBJECT_OFFSET = 0x20, /* distance from the player on each axis */
-    OFFSET_SPAWN_COUNT = 6       /* u16 in the weather component: objects spawned so far */
 };
 
 static void set_event_flag(u32 flag) {
@@ -2359,7 +2358,7 @@ static u32 pick_script(WeatherComponent *component, u32 *mask_or_palette, u32 *f
     return A_byte_808F788;
 }
 
-/* sub_8090104 entry: r5 = weather component -> r0 = script address.
+/* weatherComp_pickScript_8090104 entry: r5 = weather component -> r0 = script address.
  * The original starts with r4 = 0 and restores r4/r5 on return (push/pop). */
 Next weatherComp_pickScript_8090104(void) {
     u32 saved_r4 = R4;
@@ -2421,7 +2420,7 @@ u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr) {
     return found;
 }
 
-/* weatherComp_checkRingCapture_809019C(r5 = weather comp ptr) -> r5, nz */
+/* weatherComp_checkRingCapture_809019C(r5 = weather comp ptr) -> nz */
 Next weatherComp_checkRingCapture_809019C(void) {
     u32 found = check_ring_capture(G(RingCaptureRecord, R5));
     SET_FLAGS_NZ(found);

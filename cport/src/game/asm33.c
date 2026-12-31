@@ -690,7 +690,7 @@ static void chip_folder_screen_init(u32 entry_r1, u32 entry_r5) {
     R6 = kept_r6;
 }
 
-/* chipFolder_screenInit_812345C() -> r0-r7, lr, nz/c/v all as left by chipFolder_initEntryList */
+/* chipFolder_screenInit_812345C() -> r0-r7, nz, c, v all as left by chipFolder_initEntryList */
 Next chipFolder_screenInit_812345C(void) {
     chip_folder_screen_init(R1, R5);
     RETURN_TO_CALLER();
@@ -1119,7 +1119,7 @@ ChipUseInputResult handle_chip_use_submenu_input(SubMenu *menu, u32 soundParam, 
     return result;
 }
 
-/* sub_81235A4(r2 = sound parameter, r5 = menu, r6 = range parameter) -> r5, r9, r12 */
+/* battle_handleChipUseSubmenuInput_81235A4(r2 = sound parameter, r5 = menu, r6 = range parameter) -> r5, r9, r12 */
 Next battle_handleChipUseSubmenuInput_81235A4(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     ChipUseInputResult result = handle_chip_use_submenu_input(G(SubMenu, R5), R2, R6, R9, R12);
@@ -1239,10 +1239,7 @@ Next battleObject_advanceStateIfSpriteFlagged_8123678(void) {
 
 /* ── petNaviMenuFrame_812368C ── */
 /* Sub-menu struct offsets (r5 points to this structure) */
-#define oMenu_State     2
-#define oMenu_NaviIndex 0xC
-#define oMenu_PetSlot   0x14
-#define oMenu_Cursor    0x20
+#define oMenu_State 2
 
 /* PET navi stat byte index for the "send-to-PET" transition flag */
 #define STAT_IDX_TRANSITION 0x2D
@@ -1512,7 +1509,7 @@ u32 hide_when_event_flag8_set(SubMenu *chatbox) {
     return nz_witness(hidden.z, hidden.n);
 }
 
-/* chatbox_hideWhenEventFlag8Set_812377C: r5 -> r0 r1 r2 r5 nz lr */
+/* chatbox_hideWhenEventFlag8Set_812377C: r5 -> nz */
 Next chatbox_hideWhenEventFlag8Set_812377C(void) {
     SET_FLAGS_NZ(hide_when_event_flag8_set(G(SubMenu, R5)));
     RETURN_TO_CALLER();
@@ -3315,11 +3312,6 @@ static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C
     return (call_chatbox_GetState_8045F4C_result){R0, R1};
 }
 
-/* UnkSubMenu field offsets used by this function. */
-#define SUBMENU_HANDLER_INDEX 0x03 /* byte: offset into the handler table */
-#define SUBMENU_NEXT_STATE    0x02 /* byte: next state, set to 4 */
-#define SUBMENU_FLAGS         0x11 /* byte: bit 0 selects the handler path */
-
 /* Register form: jumps to a handler through its code address, with r0 = handler address,
  * r1 = table index and r5 = state pointer. */
 static void call_substate_handler(u32 handler, u32 table_index, u32 state) {
@@ -4307,17 +4299,6 @@ Next chatbox_textShowNextPage(void) {
 /* Runs one chatbox text script (script index in the first argument) in the chatbox. */
 void chatbox_run_text_script(u32 script_idx);
 
-/* Object fields written by the beast-out dialog (object passed in as obj). */
-#define BEAST_OUT_OBJ_DIALOG_ARG 0x10 /* byte: dialog argument, copied to the chatbox */
-#define BEAST_OUT_OBJ_STATE      0x02 /* byte: dialog state */
-#define BEAST_OUT_OBJ_SUBSTATE   0x03 /* byte: dialog sub-state (set on the first path only) */
-
-/* Chatbox field that receives the dialog argument. */
-#define BEAST_OUT_CHATBOX_ARG 0x4C
-
-/* Field in the S2001c04 block: nonzero selects the already-running branch. */
-#define BEAST_OUT_S2001C04_FLAG 0x24
-
 /* Script IDs and object state values used by the dialog. */
 #define BEAST_OUT_SCRIPT_FIRST    0x07
 #define BEAST_OUT_SCRIPT_CONTINUE 0x0B
@@ -4624,7 +4605,7 @@ void update_background_strips(void) {
     }
 }
 
-/* background_updateSceneStrips_812475C(r4, r5, r6, r7, r10) -> nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+/* background_updateSceneStrips_812475C(r4, r5, r6, r7, r10) -> r4, r5, r6, r7
  * r4-r7 are saved and restored around the calls, exactly like the original's
  * push/pop; r0-r3 and the flags are left as the last callee left them. */
 Next background_updateSceneStrips_812475C(void) {

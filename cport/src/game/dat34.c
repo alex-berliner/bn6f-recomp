@@ -3285,9 +3285,6 @@ Next link_countdownAndCrossSlideSprites_812E440(void) {
 }
 
 /* ── dispatchStateByte0C_812E584 ── */
-/* Object state byte at +0xC selects one of four handlers. The table is indexed
- * by the raw byte value, so each entry is read at offset `state`, not `state * 4`. */
-#define OBJECT_STATE_OFFSET 0xC
 
 static void call_state_handler(
     u32 handler, u32 state_index) { /* register form: calls through a guest code address (noted by the tool) */
@@ -3974,16 +3971,6 @@ static inline call_sub_812ED58_result_sub_812E7F4 call_sub_812ED58_sub_812E7F4(S
     return (call_sub_812ED58_result_sub_812E7F4){
         R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
-
-/* Fields of the screen/menu state block passed in r5 */
-enum {
-    MENU_STATE = 0x02,
-    MENU_SUBSTATE = 0x03,
-    MENU_LINK_MODE = 0x10,
-    MENU_FLAG_14 = 0x14,
-    MENU_CAMERA_X = 0x26,
-    MENU_CAMERA_Y = 0x2A
-};
 
 /* Final r0-r3 and flags. The flags are described as an ADDS pair (C and V)
  * followed by a value that gives N and Z. */

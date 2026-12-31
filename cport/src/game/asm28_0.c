@@ -622,7 +622,7 @@ static u32 gather_mystery_data_for_navi(CutsceneState *cutscene) {
 }
 
 /* mysteryData_gatherForNavi(r5 = cutscene state) -> r0 = 0
- * r1-r3, r12, C and V are left as the content lookup returns them. */
+ * r1-r3, C and V are left as the content lookup returns them. */
 Next mysteryData_gatherForNavi(void) {
     u32 saved_r7 = R7; /* getMysteryDataId returns its record in r7 */
     R0 = gather_mystery_data_for_navi(G(CutsceneState, R5));
@@ -3307,8 +3307,7 @@ static void clear_beast_out_state(u32 effect_arg) {
     ack_new_flag_byte();
 }
 
-/* clearBeastOutState(effect_arg = R2) -> R1 = acked flag byte, R3 = cleared flag's byte address,
- * R0 = 0, flags from R0 */
+/* clearBeastOutState(effect_arg = R2) -> R0 = 0, flags from R0 */
 Next clearBeastOutState(void) {
     clear_beast_out_state(R2);
     R0 = 0;
@@ -4438,15 +4437,8 @@ Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
 
 /* ── ow_loadEnterMapEntry ── */
 /* Table of enter-map entries at byte_809BF24, 0x1C bytes each. */
-#define ENTER_MAP_ENTRY_SIZE          0x1C
 #define ENTER_MAP_NO_FADE             0xFF
 #define ENTER_MAP_DEFAULT_FADE_PARAM2 0x10
-
-/* Table entry fields (the table entry has no named struct). */
-#define ENTER_MAP_ENTRY_MAP_NUMBER    0x13 /* map number to enter */
-#define ENTER_MAP_ENTRY_GAME_PROGRESS 0x10 /* game progress value */
-#define ENTER_MAP_ENTRY_MAP_SUB_AREA  0x11 /* map sub-area */
-#define ENTER_MAP_ENTRY_FADE_PARAM1   0x12 /* fade byte, or ENTER_MAP_NO_FADE */
 
 /* lastFadeValue: the fade byte if there is no fade, else the default fade param 2.
  * gameState: the game-state pointer. */
@@ -4716,7 +4708,7 @@ static void setFixedAnimationFromLookup(Rec_setFixedAnimationFromLookup_player *
     set_owPlayer_fixed_animation_select(dword_809C82C[pose_index]);
 }
 
-/* owPlayer_setFixedAnimationFromLookup(r5 = player, r10 = context) -> nz r1 r3 r4 r5 r7 */
+/* owPlayer_setFixedAnimationFromLookup(r5 = player, r10 = context) -> nz, r4, r5, r7 */
 Next owPlayer_setFixedAnimationFromLookup(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     setFixedAnimationFromLookup(G(Rec_setFixedAnimationFromLookup_player, R5));
@@ -5513,14 +5505,6 @@ static inline void call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confir
     reset_comm_hardware();
 }
 
-/* Battle object and toolkit fields used by the navi confirm step. */
-#define PETCONFIRM_CURSOR   0x74 /* battle object: menu cursor value */
-#define PETCONFIRM_NAVI_ID  0x78 /* battle object: navi id chosen by the cursor */
-#define PETCONFIRM_DONE     0x08 /* battle object: byte set when the step has finished */
-#define PETCONFIRM_TK_MENU  0x40 /* toolkit: menu state pointer */
-#define PETCONFIRM_TK_PET   0x2C /* toolkit: PET state pointer */
-#define PETCONFIRM_TK_INPUT 0x04 /* toolkit: input state pointer (key bits at +2) */
-
 #define PETCONFIRM_RANGE_COUNT 7              /* cursor ranges, one word each */
 #define PETCONFIRM_RANGE_SPAN  0xF            /* each range covers 15 cursor values */
 #define PETCONFIRM_RANGE_TABLE A_byte_809CCF8 /* range start values */
@@ -5949,8 +5933,7 @@ static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F7
  * code, the link check and the slot-4 state query all succeed, stores that slot
  * state into the camera record at +0x74 and returns 0. Otherwise returns the
  * r4 value the original would have left in r0 (flags come from it). */
-#define CAMERA_RECORD_SLOT_STATE 0x74u
-#define PARTNER_CAMERA_SLOT      4u
+#define PARTNER_CAMERA_SLOT 4u
 
 u32 check_link_partner_camera(u32 camera, u32 r12) {
     /* The callee's r5 is not used here: the original stores through r5 as

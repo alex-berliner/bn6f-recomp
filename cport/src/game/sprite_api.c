@@ -11,9 +11,6 @@
 #include "runtime.h"
 
 /* ── sprite_setPalette ── */
-enum {
-    OBJ_TYPE_AND_SPRITE_OFFSET = 0x02
-}; /* bn6f include/structs/ObjectHeader.inc: high nibble = sprite struct offset / 16 */
 
 /* sprite_setFlip(r0 = flip mode, r5 = object header): Applies the requested flip mode to an object's
  * sprite. The sprite block lives at header + (sprite-offset byte at header+0x02, rounded down to a

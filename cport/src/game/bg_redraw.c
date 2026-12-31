@@ -27,20 +27,6 @@
 #include "runtime.h"
 
 /* ── copyTilemapLayerRowsToWindow_8030892 ── */
-enum { /* bn6f include/structs/MapTilesState200be70.inc, not in the shared header */
-       TILES_MAP_WIDTH = 0x00,
-       TILES_MAP_HEIGHT = 0x01,
-       TILES_WINDOW_X = 0x04,
-       TILES_WINDOW_Y = 0x06, /* Unk_04/06: the camera tile the window was drawn for */
-};
-enum { /* bn6f include/structs/Camera.inc */
-       CAMERA_X = 0x04,
-       CAMERA_Y = 0x06, /* Unk_04/06: position in pixels */
-};
-enum { /* the decompressed tilemap's layer table (as in bg_scroll.c) */
-       TILEMAP_LAYER_1 = 0x04,
-       TILEMAP_LAYER_2 = 0x08,
-};
 
 #define WINDOW_TILES 32 /* the BG tile-id blocks are 32x32 */
 

@@ -33,6 +33,9 @@ Checks, each only when the commit touches what it checks:
            typed function overwrote it, and no adapter hands one back that the original keeps
   shared enums tools/shared_enums.py check (about 9 s): no local constant for a value that a shared enum
            (cport/include/battle_object_enums.h) names for the same struct field
+  style    tools/style_rules.py check (about 15 s): no new false result list above an adapter, unused constant, stale function name,
+           "attack element" for the attack step or odd constant name beyond tools/style_rules_baseline.tsv, and that
+           list may only shrink (a deliberate increase needs GATE_ALLOW_STYLE_UP='why'); a very long new function is a warning
   golden   tools/lifter/golden.py check (about 40 s), when tools/lifter changes: the lifter still
            writes the recorded output, or the commit re-records it (`golden.py update`)
   layout   tools/layout.py: cport/src/game is laid out (each function converted on its own in the
@@ -71,6 +74,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cformat  # noqa: E402  (here, not in the check: two threads that import at once can see half a module)
 GAME = "cport/src/game/"
 BASELINE = "tools/abi/lint_baseline.json"
+STYLE_RULES = "tools/style_rules.py"
+STYLE_BASELINE = "tools/style_rules_baseline.tsv"
 RETYPE_QUEUE = "tools/abi/retype_queue.tsv"   # tools/wf/wf/tools/retype.py writes it
 LINT = "tools/abi/lint.py"
 LEFTOVERS = "tools/abi/leftovers.py"
@@ -423,6 +428,34 @@ def check_shared_enums(hook: bool) -> Result:
     return res
 
 
+# ── style ──
+
+def check_style(hook: bool, changed: list[str]) -> Result:
+    """The style rules. A constant or a renamed function in one file can matter in another: all files."""
+    res = Result("style")
+    work = tempfile.mkdtemp(prefix="gate-style-")
+    try:
+        where = []
+        if hook:
+            game = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
+            git("checkout-index", f"--prefix={work}/", "--", *game)
+            where = ["--game", f"{work}/{GAME}"]
+        done = subprocess.run([sys.executable, os.path.join(ROOT, STYLE_RULES), "check", *where], capture_output=True, text=True)
+        for line in done.stdout.splitlines():
+            (res.warnings if line.startswith("warning: ") else res.failures).append(line.removeprefix("warning: "))
+        if done.returncode != 0 and not res.failures:
+            res.failures.append(f"{STYLE_RULES} did not run: {done.stderr.strip()[-400:]}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if hook and STYLE_BASELINE in changed:
+        def total(text: str) -> int:
+            return sum(int(line.split("\t")[3]) for line in text.splitlines() if line and not line.startswith("#"))
+        old, new = git("show", f"HEAD:{STYLE_BASELINE}", check=False), git("show", f":{STYLE_BASELINE}", check=False)
+        if old and total(new) > total(old) and not os.environ.get("GATE_ALLOW_STYLE_UP"):
+            res.failures.append(f"{STYLE_BASELINE} grows from {total(old)} to {total(new)}: repair the C, or GATE_ALLOW_STYLE_UP='why'")
+    return res
+
+
 # ── golden ──
 
 def check_golden(hook: bool) -> Result:
@@ -602,6 +635,8 @@ def main() -> int:
         jobs.append(("handed back", lambda: check_handed_back(hook)))
     if touches(GAME, "bn6f", SHARED_ENUMS, SHARED_ENUMS_HEADER):
         jobs.append(("shared enums", lambda: check_shared_enums(hook)))
+    if touches(GAME, "cport/include/", STYLE_RULES, STYLE_BASELINE):
+        jobs.append(("style", lambda: check_style(hook, changed)))
     if touches(LIFTER):
         jobs.append(("golden", lambda: check_golden(hook)))
     if touches("symbols/db/", GAME, "bn6f", "tools/lifter/", "tools/symdb.py", "tools/stamps.py"):

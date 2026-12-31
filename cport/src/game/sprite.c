@@ -1679,7 +1679,6 @@ Next sprite_getFinalPalette(void) {
  * (type_nibble << 4); its OAM attribute byte is masked to the low nibble only. */
 
 #define SPRITE_PALETTE_LOW_NIBBLE_MASK 0x0F /* keeps the palette index, drops the high nibble */
-#define FINAL_PALETTE_HIGH_NIBBLE      0xF0 /* the nibble cleared from the final palette */
 
 SpritePaletteInfo clear_final_palette(ObjectHeader *header) {
     u8 shifted = object_sprite_offset(header);
@@ -1700,10 +1699,11 @@ Next sprite_clearFinalPalette(void) {
 
 /* ── sprite_getFrameParameters ── */
 /* Result of sprite_getFrameParameters: the attribute byte (cleared of the
- * flip bits when the frame has a duration), the animation index, the sprite
+ * animation-end bits, 0x80 and 0x40, while the frame has time left), the animation index, the sprite
  * block pointer, and the frame duration that the original's CMP tested. */
 
-/* Bits cleared from the attribute byte when the frame duration is non-zero. */
+/* Bits cleared from the attribute byte when the frame duration is non-zero. The callers of battle objects test 0x80
+ * as the end of the animation. */
 #define FRAME_ATTR_CLEAR_MASK 0xC0u
 
 /* Locate an object's sprite block (stored in the high nibble of its type byte,

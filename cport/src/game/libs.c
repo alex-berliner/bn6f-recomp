@@ -158,7 +158,7 @@ void link_init_and_reset(void) {
     call_link_resetHardwareAndClearLinkBuffers_81440D8();
 }
 
-/* link_initAndReset_8144240: - -> r4 r5 r6 r7 (left by the callees) */
+/* link_initAndReset_8144240: - */
 Next link_initAndReset_8144240(void) {
     link_init_and_reset();
     RETURN_TO_CALLER();
@@ -616,10 +616,6 @@ Next libSIOControlPoll_81445F8(void) {
 /* ── libSIO814469C ── */
 bool stop_and_reload_timer3(void);
 u32 sio_control_set_start_bit(void);
-
-enum {
-    SIO_TRANSFER_START_MASK = 0x80 /* start bit of the SIO control register */
-};
 
 typedef struct {
     bool carry;
@@ -1136,7 +1132,7 @@ bool stop_and_reload_timer3(void) {
     return true;
 }
 
-/* libStopAndReloadTimer3If_eTimerEnable200F460() -> c, v */
+/* libStopAndReloadTimer3If_eTimerEnable200F460() */
 Next libStopAndReloadTimer3If_eTimerEnable200F460(void) {
     u32 was_enabled = stop_and_reload_timer3();
     /* C is set only when the timer flag was off; V is always clear. */
@@ -5613,7 +5609,7 @@ Next getByte0xA_8146738(void) {
 /* ── populateLookupEntriesFromStaging ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 *get_slot_field_address(u32 slot_arg);
-/* generated wrapper: sub_81466F4 calls its typed function get_slot_field_address directly (C values, no guest registers) */
+/* generated wrapper: rfu_getMappedEntryDataPtr_81466F4 calls its typed function get_slot_field_address directly (C values, no guest registers) */
 static inline u8 *call_sub_81466F4(u32 slot_arg) {
     return get_slot_field_address(slot_arg);
 }
@@ -6474,11 +6470,6 @@ static inline call_rfu_NI_setSendData_result_sub_8146C60 call_rfu_NI_setSendData
     return (call_rfu_NI_setSendData_result_sub_8146C60){R0, R4, R5, R6, R10, R12};
 }
 
-#define oRfuSend_State    0x00 /* u8: send progress */
-#define oRfuSend_DataSize 0x10 /* u32: bytes to send */
-
-#define RFU_NI_SEND_RETURN_ADDRESS 0x08146C7F
-
 enum { RFU_SEND_STATE_STARTED = 2, RFU_SEND_STATE_FAILED = 4 };
 
 /* Start an NI (guaranteed delivery) send of the buffer at byte_200DD10 to the
@@ -7255,7 +7246,6 @@ static inline call_t1StepSequence_result call_t1StepSequence(u32 r0, u32 r2, u32
 }
 
 #define RFU_SLOT_COUNT_sub_814713C 4
-#define RFU_SLOT_STATE_OFFSET      0x34
 #define SLOT_STATE_MASK_RESET      0x46 /* clear the slot and count it in the reset mask */
 #define SLOT_STATE_FLAG_RESET      0x47 /* clear the slot and report 2 in the connection byte */
 #define SLOT_STATE_FLAG_RESET2     0x48 /* same handling as 0x47 */
@@ -9289,9 +9279,8 @@ static inline call_t1StepSequence_result_sub_8147DE0 call_t1StepSequence_sub_814
     return (call_t1StepSequence_result_sub_8147DE0){R1, R2, R7, R10};
 }
 
-#define RFU_SLOT_COMMAND_OFFSET 0x34 /* halfword in the connection slot's data */
-#define RFU_CLEAR_SLOT_FLAGS    8
-#define CLEAR_SLOT_RETURN_R1    0x08147E2Du
+#define RFU_CLEAR_SLOT_FLAGS 8
+#define CLEAR_SLOT_RETURN_R1 0x08147E2Du
 
 /* While the link step (state[1]) is still 0, react to the command held by the current wireless
  * connection slot: 0x46 - clear the slot, move to step 1 and run the step sequence; 0x47 / 0x48 -
@@ -12888,8 +12877,7 @@ static inline void call_rfu_STC_REQ_callback_rfu_CB_configGameData(u32 r0, u32 r
 /* Offsets inside the received config packet (pointed to by pSTWIWork + 0x24). */
 #define PACKET_STATUS_LO 4
 #define PACKET_STATUS_HI 5
-#define PACKET_BLOCK_A   6  /* 13 bytes */
-#define PACKET_BLOCK_B   20 /* 8 bytes, after one unused byte */
+#define PACKET_BLOCK_A   6 /* 13 bytes */
 
 /* Copy the game-data fields of the received config packet into the RFU state.
  * The packet's bit-15 flag moves into its own byte, and the status word is
@@ -14041,16 +14029,11 @@ static inline call_rfu_STC_removeLinkData_result call_rfu_STC_removeLinkData(u32
 
 /* Per-VBlank RFU link sync. Returns 1 when link data was removed, else 0. */
 
-#define RFU_CTRL_IDLE                 0xFF /* ctrl+0: idle marker */
-#define RFU_CTRL_MASK_LO              2    /* ctrl+2: slot bitmask, low byte */
-#define RFU_CTRL_MASK_HI              3    /* ctrl+3: slot bitmask, high byte */
-#define RFU_LINK_FLAGS_rfu_syncVBlank 0    /* link+0: flag byte */
-#define RFU_LINK_COUNTDOWN            6    /* link+6: countdown byte */
-#define RFU_LINK_TIMER                0x20 /* link+0x20: halfword timer */
-#define RFU_FLAG_A                    0x02
-#define RFU_FLAG_B                    0x04
-#define RFU_TIMER_RESET               0x168 /* (0xB4 << 1) */
-#define RFU_LINK_SLOTS                4
+#define RFU_CTRL_IDLE   0xFF /* ctrl+0: idle marker */
+#define RFU_FLAG_A      0x02
+#define RFU_FLAG_B      0x04
+#define RFU_TIMER_RESET 0x168 /* (0xB4 << 1) */
+#define RFU_LINK_SLOTS  4
 
 u32 rfu_sync_vblank_body(void) {
     Rec_rfu_sync_vblank_body_ctrl *ctrl;
@@ -16922,13 +16905,9 @@ enum {
     /* gRfuLinkStatus (dword_2010CC0) */
     RFU_LINK_PARENT_CHILD = 0x00,
     RFU_LINK_RECV_SLOT_NI_FLAGS = 0x05,
-    RFU_LINK_GET_NAME_FLAGS = 0x07,
 
     /* per-slot NI status: the receive NIComm and its fields */
     RFU_SLOT_RECV = 0x34,
-    NICOMM_STATE = 0x00,
-    NICOMM_BM_SLOT = 0x1A,
-    NICOMM_DATA_TYPE = 0x2D,
 
     NI_STATE_RECEIVING = 0x8043,
     NI_STATE_RECV_SUCCESS = 0x46,
@@ -17549,12 +17528,6 @@ enum {
     NI_RECV_READY = 0x8041,
     NI_RECV_ACTIVE = 0x8042,
     NI_RECV_ENDING = 0x8043,
-
-    /* received packet header */
-    PACKET_STATE = 0x02,
-    PACKET_PHASE = 0x04,
-    PACKET_SEQ = 0x05,
-    PACKET_SIZE = 0x06,
 
     /* the NI receive slot inside a connection slot */
     CONN_RECV = 0x34,
@@ -19079,7 +19052,6 @@ static inline call_STWI_start_Command_result_STWI_send_DataTxREQ call_STWI_start
 
 #define ID_DATA_TX_REQ   0x24 /* RFU command: send data */
 #define STWI_WORK_LENGTH 0x04 /* u8: payload length in words */
-#define STWI_WORK_TX     0x24 /* pointer to the TX packet */
 #define TX_PACKET_DATA   4    /* payload follows the 32-bit command header */
 #define CPUSET_32BIT     0x04000000
 
@@ -20374,11 +20346,6 @@ call_rfu_callFuncByPtr_814DA68_STWI_restart_Command(u32 r1, u32 r2) {
 }
 
 enum {
-    STWI_reqActiveCommand = 0x06, /* u8: command being processed */
-    STWI_error = 0x12,            /* u16 */
-    STWI_recoveryCount = 0x15,    /* u8: retries so far */
-    STWI_callbackM = 0x18,        /* request-end callback, may be null */
-    STWI_sending = 0x2C,          /* u8: a transfer is in progress */
 
     STWI_MAX_RETRIES = 2,
     STWI_ERR_REQ_FAILED = 1,
@@ -21193,7 +21160,7 @@ static callback_epilogue_regs run_callback_from_stack_copy(u16 *buffer, u32 arg0
     return regs;
 }
 
-/* save_runCompareRoutineFromStack_814D9C4(r0, r1, r2, r7-r12, lr) -> r0-r12, lr, flags */
+/* save_runCompareRoutineFromStack_814D9C4(r0, r1, r2, r7-r12, lr) -> r0-r12, flags */
 Next save_runCompareRoutineFromStack_814D9C4(void) {
     SP -= 0xD0; /* 0x10 saved-register area (not written) + 0xC0 stack buffer */
     callback_epilogue_regs regs = run_callback_from_stack_copy(G(u16, SP), R0, R1, R2, R4, R5, R6, LR);
@@ -21679,12 +21646,6 @@ Next SoundMainBTM(void) {
  *   clobbers: nz c v r1 r2 r3
  *   preserved: r0 */
 
-/* Chain node field offsets (node = the entry being removed). */
-#define NODE_OWNER_OFF 0x2C /* container this node belongs to; 0 = not in a chain */
-#define NODE_PREV_OFF  0x30 /* previous node in the chain */
-#define NODE_NEXT_OFF  0x34 /* next node in the chain */
-#define OWNER_HEAD_OFF 0x20 /* container field holding the chain head */
-
 /* Unlink a node from its chain and mark it as not in any chain. */
 void clear_chain_link(Rec_clear_chain_link_node *node) {
     Rec_clear_chain_link_owner *owner = node->unk_2C;
@@ -21897,13 +21858,13 @@ void read_next_script_byte(BattleObject *object) {
     read_script_byte(object, object->XVelocity);
 }
 
-/* battleObject_runUpdateRoutineAndAdvancePC_814E0D0(r1 = object) -> r0, r2, r3, flags */
+/* battleObject_runUpdateRoutineAndAdvancePC_814E0D0(r1 = object) -> r3, flags */
 Next battleObject_runUpdateRoutineAndAdvancePC_814E0D0(void) {
     read_next_script_byte(G(BattleObject, R1));
     RETURN_TO_CALLER();
 }
 
-/* loc_814E0D2(r1 = object, r2 = script cursor) -> r0, r2, r3, flags */
+/* loc_814E0D2(r1 = object, r2 = script cursor) -> r3, flags */
 Next loc_814E0D2(void) {
     read_script_byte(G(BattleObject, R1), R2);
     RETURN_TO_CALLER();
@@ -22482,12 +22443,6 @@ static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result call_m4a_mplay_trac
 #define TRACK_FLAG_EXISTS 0x80
 #define CHANNEL_TYPE_CGB  0x07 /* nonzero: a Game Boy (PSG) channel */
 
-#define oTrack_Flags         0x00
-#define oTrack_ChannelList   0x20
-#define oChannel_Status      0x00
-#define oChannel_Type        0x01
-#define oChannel_Track       0x2C
-#define oChannel_Next        0x34
 #define oSoundInfo_CgbOscOff 0x2C
 
 StopTrackResult stop_track_channels(Rec_stop_track_channels_track *track, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9,
@@ -22916,16 +22871,6 @@ Next ply_note(void) {
 /* Stream-control constant: a script byte >= 0x80 means "use stored pitch". */
 #define STREAM_HALT 0x80
 
-/* Channel-structure offsets (r1 on entry). */
-#define oChan_StreamPtr 0x40 /* script read pointer */
-#define oChan_StoredKey 5    /* last non-halt pitch byte */
-#define oChan_NoteList  0x20 /* head of the active note linked list */
-
-/* Note-entry offsets. */
-#define oNote_Flags 0x00 /* dispatch status bits */
-#define oNote_Key   0x11 /* pitch byte of this note */
-#define oNote_Next  0x34 /* next node in the list (self-referencing = end) */
-
 /* Read the next pitch from the channel's script stream.
  * If the byte is < 0x80, consume it (advance the pointer) and save it at
  * chan+5; otherwise the stream is halted and we return the previously
@@ -23182,10 +23127,8 @@ Next audio_interpSample_814E7F4(void) {
  * recognized by the magic "Smsh" at +0x34; when it matches, bit 31 of the word
  * at +0x04 is cleared. Nothing is returned, and the caller's return address is
  * left to RETURN_TO_CALLER. */
-#define MPLAY_STATUS_OFFSET 0x04
-#define MPLAY_MAGIC_OFFSET  0x34
-#define MPLAY_MAGIC         0x68736D53 /* "Smsh" */
-#define MPLAY_TOP_BIT_MASK  0x7FFFFFFF
+#define MPLAY_MAGIC        0x68736D53 /* "Smsh" */
+#define MPLAY_TOP_BIT_MASK 0x7FFFFFFF
 
 void mplay_continue(Rec_mplay_continue_player *player) {
     if (player->unk_34 != MPLAY_MAGIC) {
@@ -23368,7 +23311,6 @@ static inline void call_sound_814F104(u32 r0, u32 r1) {
     GUEST_CALL(sound_814F104);
 }
 
-#define SONG_ENTRY_SIZE   8  /* sound_MusicTable: song header pointer, player index */
 #define PLAYER_ENTRY_SIZE 12 /* gMPlayTable: first word is the player's info struct */
 
 /* register form: sound_814F104 can return early without writing r2/r3, and both are outputs
@@ -24331,8 +24273,6 @@ call_rfufunc_tailCallStub_814DA64_rfu_disconnectAllSlots(u32 r0, u32 r1, u32 r4)
 
 /* This is the m4a engine's SoundClear, despite the rfu_ label. */
 #define SOUND_INFO_ID      0x68736D53 /* "Smsh": sound info is valid and unlocked */
-#define SOUND_CGB_CHANS    0x1C       /* pointer to the CGB channel array */
-#define SOUND_CGB_OSC_OFF  0x2C       /* callback: silence one CGB oscillator */
 #define SOUND_DIRECT_CHANS 0x50       /* direct-sound channel array */
 #define SOUND_CHANNEL_SIZE 0x40
 
@@ -24689,14 +24629,6 @@ static inline call_sound_setM4AControl_814EE2C_result call_sound_setM4AControl_8
  * that path. Assumes the callees preserve r4-r6 and r8, as the original's own loop relies on. */
 
 #define SND_STATE_MAGIC        0x68736D53u /* channel is initialised; bumped while working */
-#define SND_CH_ROM_PTR         0x00        /* word */
-#define SND_CH_HOLD            0x04        /* word; halfword at +4 is also tested */
-#define SND_CH_CHANNEL_COUNT   0x08        /* byte: number of slots to process */
-#define SND_CH_PRIORITY        0x09        /* byte */
-#define SND_CH_ACTIVE          0x0B        /* byte */
-#define SND_CH_SLOTS           0x2C        /* word: pointer to the slot array */
-#define SND_CH_TABLE           0x30        /* word */
-#define SND_CH_STATE           0x34        /* word: SND_STATE_MAGIC when initialised */
 #define SND_SLOT_STATUS        0x00        /* byte */
 #define SND_SLOT_ARG           0x20        /* word */
 #define SND_SLOT_DATA          0x40        /* word */
@@ -24848,13 +24780,9 @@ call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(u3
         R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-#define MUSIC_PLAYER_ID        0x68736D53u /* "Smsh": the player is valid and not locked */
-#define MUSIC_PLAYER_STATUS    0x04
-#define MUSIC_PLAYER_TRACKS    0x08 /* number of tracks */
-#define MUSIC_PLAYER_TRACK_PTR 0x2C
-#define MUSIC_PLAYER_IDENT     0x34
-#define MUSIC_PLAYER_STOPPED   0x80000000u
-#define MUSIC_TRACK_SIZE       0x50
+#define MUSIC_PLAYER_ID      0x68736D53u /* "Smsh": the player is valid and not locked */
+#define MUSIC_PLAYER_STOPPED 0x80000000u
+#define MUSIC_TRACK_SIZE     0x50
 
 /* Stop a music player: flag it as stopped and silence the channels of every track. The player is
  * locked (ident + 1) while this runs; nothing happens if it is already locked or not initialised.
@@ -25402,7 +25330,6 @@ static inline void call_soundStartChannel_814F44C(u32 channel) {
  * wave-RAM, and writes the emulated hardware registers. */
 
 /* Channel state offsets (r4-relative; channels are 0x40 apart) */
-#define CH_CTRL        0x00 /* control/status byte */
 #define CH_STEP_FLAGS  0x01 /* step 1/2 flags (bit3 = env enable for ch1-3) */
 #define CH_LENGTH      0x04 /* length counter */
 #define CH_LEN_RELOAD  0x05 /* length reload value */
@@ -25768,12 +25695,6 @@ Next CgbSound(void) {
  *                   loaded there). The other outputs are clobbered.
  */
 
-/* Battle object field offsets used here. */
-#define OBJ_KIND         0x34 /* kind word, compared against the magic */
-#define OBJ_SMASH_VALUE  0x1E /* receives the raw input value */
-#define OBJ_SMASH_RATE   0x1C /* multiplier read back from the object */
-#define OBJ_SMASH_RESULT 0x20 /* receives value * rate >> 8 */
-
 /* Kind word 'Smsh' marking smash-sensitive objects. */
 #define SMASH_MAGIC 0x68736D53u
 
@@ -26021,11 +25942,6 @@ Next sub_814FA88(void) {
 }
 
 /* ── setEntryStateFromFlag ── */
-/* Object offsets used by setEntryStateFromFlag. */
-#define ENTRY_STATE_BITS 0x00 /* state byte: mode mask is OR-ed into it */
-#define ENTRY_FIELD_16   0x16 /* cleared on entry */
-#define ENTRY_MODE_FLAG  0x18 /* zero selects the first mode mask */
-#define ENTRY_FIELD_1A   0x1A /* cleared on entry */
 
 #define MODE_MASK_FLAG_CLEAR 0x0C
 #define MODE_MASK_FLAG_SET   0x03
@@ -26501,7 +26417,6 @@ Next sound_mplayCmdReadByteToTrack26_814FE4C(void) {
 /* Read the byte at the object's cursor pointer (obj+0x40), store it to obj+0x27,
  * then advance the cursor by one byte. Returns the cursor value before the advance. */
 #define OBJ_LAST_BYTE_OFS 0x27
-#define OBJ_CURSOR_OFS    0x40
 
 static u32 read_byte_and_advance_cursor(Rec_read_byte_and_advance_cursor_obj *obj) {
     u8 *cursor = obj->unk_40;

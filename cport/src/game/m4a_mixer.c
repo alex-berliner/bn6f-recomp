@@ -19,11 +19,9 @@
 /* ── layouts (offsets as used by this game's m4a build) ─────────────── */
 enum {
     SI_IDENT = 0x00,
-    SI_DMA_COUNTER = 0x04,
     SI_REVERB = 0x05,
     SI_MAX_CHANS = 0x06,
     SI_MASTER_VOL = 0x07,
-    SI_MAX_LINES = 0x0C,
     SI_DIV_FREQ = 0x18,
     SI_CHANNELS = 0x50,
     SI_PCM_BUFFER = 0x350,

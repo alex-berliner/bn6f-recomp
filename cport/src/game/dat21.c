@@ -635,19 +635,6 @@ enum {
     INTRO_FLAG_1739 = 0x39
 };
 
-/* Fields of the intro scene's state block. */
-enum {
-    INTRO_STATE = 0x00, /* u8: current step */
-    INTRO_BYTE_01 = 0x01,
-    INTRO_BYTE_02 = 0x02,
-    INTRO_BYTE_03 = 0x03,
-    INTRO_BYTE_07 = 0x07,
-    INTRO_BYTE_08 = 0x08,
-    INTRO_TIMER_12 = 0x12, /* u16 */
-    INTRO_TIMER_14 = 0x14, /* u16 */
-    INTRO_TIMER_16 = 0x16  /* u16 */
-};
-
 /* Count a halfword timer down by one; returns nonzero while it has not reached zero. */
 static u32 tick_intro_timer(u16 *timer_addr) {
     u32 time_left = *timer_addr - 1;
@@ -848,14 +835,6 @@ static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clear
 #define EVENT_4FB_HI          0x04
 #define EVENT_4FB_LO          0xFB
 
-/* Byte fields of the state struct pointed to by scenarioStateBlockPtr_8083C38 */
-#define STATE_MODE    0 /* main state */
-#define STATE_SUBMODE 1
-#define STATE_FIELD_2 2
-#define STATE_FIELD_3 3
-#define STATE_FIELD_7 7
-#define STATE_FIELD_8 8
-
 /* Reset the state struct after running its callback and reloading graphics,
  * then clear the PET-disabled and related event flags and the BBS request flag. */
 static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
@@ -970,9 +949,6 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
 }
 
 /* Object fields used by this animation routine (byte offsets into the object at r5). */
-#define ANIM_INIT_DONE  0x02 /* 0 until the one-time setup has run */
-#define ANIM_STAGE      0x07 /* index into the two animation tables (0..5) */
-#define ANIM_TIMER      0x10 /* frames left until the next stage loads */
 #define ANIM_LAST_STAGE 5
 
 /* Per-frame step of a staged graphics animation.
@@ -1327,8 +1303,6 @@ Next ow_pickNonRepeatingRandomChoice_8084180(void) {
 }
 
 /* ── ow_getTableByteByMapNumber_80841B0 ── */
-/* Byte of the overworld object used to index the chosen table (no known struct field name). */
-#define OBJECT_TABLE_INDEX 4
 
 /* Return the table entry for this object. The table is ow_avoidedChoiceTableMap0_80841D8 when the
  * current map number is 0, byte_80841DE when it is 1, and ow_objectByteTableOtherMaps_80841E7 otherwise. */

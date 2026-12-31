@@ -777,7 +777,6 @@ enum { PANEL_Y_SHIFT_battle_pickRandomAlliancePanel_8012DB8 = 4 };
 u32 query_alliance_panels(BattleObject *object) {
     call_GetAllianceDependentPanelParamArgs_result params =
         call_GetAllianceDependentPanelParamArgs(byte_8012DD4, object);
-    /* callers pass the battle object as a u32 */
     PanelPick_sub_8015C94 picked = pick_random_other_panel_sub_8015C94(params.param_word, params.args_ptr, object);
 
     if (picked.panel_x == 0) {
@@ -1137,8 +1136,6 @@ AIDataFlagCheck check_ai_data_flags(BattleObject *battle_object) {
     return (AIDataFlagCheck){1, second.ai_data};
 }
 
-/* The exported interface takes the battle object's address as a number, because
- * callers in other files pass it that way; it is converted to a pointer here. */
 u32 ai_data_flags_are_set(BattleObject *battle_object_address) {
     return check_ai_data_flags(battle_object_address).is_set;
 }
@@ -2182,7 +2179,6 @@ enum {
 void init_chip_select_state(ChipSelectState *state) {
     call_ZeroFillByWord_battle_initChipSelectState((uintptr_t)state, CHIP_SELECT_STATE_SIZE);
 
-    /* The callers pass the block's address as a number. */
     ChipSelectState *select = state;
 
     select->unk_04 = INITIAL_UNK_04;
@@ -2776,8 +2772,7 @@ u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset) {
     return LD8(naviStats + statOffset);
 }
 
-/* GetBattleNaviStatsByte_AllianceFromBattleObject(r5 = *BattleObject, r1 = statOffset) -> r0
- * r1, c and v are left as GetBattleNaviStatsAddr leaves them. */
+/* GetBattleNaviStatsByte_AllianceFromBattleObject(r5 = *BattleObject, r1 = statOffset) -> r0, r1 and v are left as GetBattleNaviStatsAddr leaves them. */
 Next GetBattleNaviStatsByte_AllianceFromBattleObject(void) {
     R0 = get_alliance_navi_stats_byte(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
@@ -6430,7 +6425,7 @@ SelfDamageResult apply_self_damage_from_battle_effect(BattleObject *battleObject
                               .flagResult = SELF_DAMAGE_AMOUNT};
 }
 
-/* battle_applySelfDamageFromBattleEffect_80142C2(r5 = battle object) -> r0, r1, nz */
+/* battle_applySelfDamageFromBattleEffect_80142C2(r5 = battle object) -> r0, r1 */
 Next battle_applySelfDamageFromBattleEffect_80142C2(void) {
     SelfDamageResult result = apply_self_damage_from_battle_effect(G(BattleObject, R5));
     R0 = result.effectsOrDamage;
@@ -9271,15 +9266,6 @@ static inline bool call_TestBattleFlag_0x40_battle_toggleBattleScreenFadeOrSomet
     return result.masked == 0;
 }
 
-/* Battle screen-fade step for the battle object in r5.
- * Phase 1 (fade start byte == 0): pick a fade style from the battle mode, start the
- * screen fade, dispatch the start flags, and mark the phase as started.
- * Phase 2 (after the fade has finished): pick the display flags from the battle mode
- * and the battle flag 0x40, dispatch them, and reset the display timer. */
-#define FADE_START_OFFSET    3 /* byte in the battle object: 0 until the fade starts */
-#define DISPLAY_STATE_OFFSET 1 /* byte in the battle object, set once the display is dispatched */
-#define DISPLAY_TIMER_OFFSET 2 /* halfword in the battle object, cleared with the display state */
-
 #define BATTLE_MODE_NORMAL   1 /* GetBattleMode value that selects the battle-mode variants */
 #define FADE_STYLE_BATTLE    0x70
 #define FADE_STYLE_OTHER     0x44
@@ -9651,7 +9637,7 @@ void beast_transformation_ai_step(BattleObject *battle_obj, AIAttackVars *attack
         table_base = A_off_8014AB4;
     }
 
-    /* Index the table by hit element and call the selected handler */
+    /* Index the table by attack step and call the selected handler */
     u32 hit_elem = attack_vars->AttackStep;
     u32 target = LD32(table_base + hit_elem);
     call_ai_table_handler(target, hit_elem, (u32)(uintptr_t)battle_obj, (u32)(uintptr_t)attack_vars);
@@ -9801,7 +9787,7 @@ static void commit_move_landing(BattleObject *obj, AIAttackVars *attack_vars) {
     attack_vars->StepAndInitFlag = ATTACK_STEP_AFTER_LANDING_battleObject_commitMoveLanding_8014B18;
 }
 
-/* battleObject_commitMoveLanding_8014B18(r5 = battle object, r7 = attack vars) -> r5 */
+/* battleObject_commitMoveLanding_8014B18(r5 = battle object, r7 = attack vars) */
 Next battleObject_commitMoveLanding_8014B18(void) {
     u32 saved_r4 = R4; /* callees change r4; the original saves and restores it */
     commit_move_landing(G(BattleObject, R5), G(AIAttackVars, R7));
@@ -12032,7 +12018,6 @@ enum {
     INTRO_STEP_DELTA_PAIR = 3,
     NAVI_APPEAR_SOUND = 0x8D,
     PLAYER_STATS_0E_AFTER_NAVI_INTRO = 0x80,
-    ACTOR_RECORD_SIZE_UNUSED_BY_WRAPPER = 0
 };
 
 FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
@@ -12275,10 +12260,10 @@ enum {
     RUN_AI_ATTACK_EMERGE_AT_TARGET_PANEL = 0,
 };
 
-/* Run the attack AI routine selected by the attack's hit element.
+/* Run the attack AI routine selected by the attack's attack step.
  * AttackStep is used directly as a byte offset into the handler table
  * (the table's first entry is ai_attackEmergeAtTargetPanel). */
-static u32 dispatch_hit_element_handler(AIAttackVars *attack_vars, BattleObject *self) {
+static u32 dispatch_attack_step_handler(AIAttackVars *attack_vars, BattleObject *self) {
     u32 element = attack_vars->AttackStep;
 
     switch (element) {
@@ -12292,7 +12277,7 @@ static u32 dispatch_hit_element_handler(AIAttackVars *attack_vars, BattleObject 
 /* ai_dispatchHitElementHandler(r7 = AI attack vars); r5, r6 and r10 pass through to the handler */
 Next ai_dispatchHitElementHandler(void) {
     u32 saved_r4 = R4;
-    R5 = dispatch_hit_element_handler(G(AIAttackVars, R7), G(BattleObject, R5));
+    R5 = dispatch_attack_step_handler(G(AIAttackVars, R7), G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }

@@ -1430,9 +1430,6 @@ ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void run_chatbox_text_script(u32 script_idx);
 pack_all_folder_result add_all_folder_chips_to_pack(void);
 
-#define KEEP_ALL_BITS 0xFFFFFFFFu
-#define KEEP_NO_BITS  0u
-
 enum {
     FADE_MODE_TO_REPLACE = 0x0C, /* a fade in this mode is restarted before the text opens */
     REPLACEMENT_FADE_TYPE = 8,
@@ -1901,7 +1898,6 @@ pack_all_folder_result finish_step_and_return_chips(Rec_finish_comm_screen_step_
         reset_comm_hardware();
     } else {
         u32 waitStatus;
-        /* the callers pass the timer object's address as a number */
         init_wait_timer(battle, &waitStatus);
     }
 

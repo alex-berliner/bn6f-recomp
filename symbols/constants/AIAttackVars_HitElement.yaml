@@ -63,7 +63,7 @@ constants:
   - ai_choose_attack_panel
   - count_down_attack
   - ai_attack_step_sub_80F8014
-  - set_hit_element_if_scratch_clear
+  - set_attack_step_if_scratch_clear
 - name: AI_ATTACK_STEP_PANEL_MOVE
   value: 28
   status: hypothesis

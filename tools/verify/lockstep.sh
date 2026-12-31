@@ -91,7 +91,13 @@ OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
 run() {
   "$MGBA" "$1" $RUN_ARGS --bios "$BIOS" --input "$TRACE" --until-game-frame "$N" \
-      --digest-every "$EVERY" --dump-save "$2.sav" $(poke_args "$1" "$TRACE") | grep digest > "$2"
+      --digest-every "$EVERY" --dump-save "$2.sav" ${3:+--dump-ram "$3"} $(poke_args "$1" "$TRACE") | grep digest > "$2"
+}
+stack_room() {   # the least free stack of the port's replay, one line in the log (no verdict); tools/stack_room.py --suite sums up
+  if [ -f "${ROM%.gba}.elf" ] && [ -f "$OUT/end.iwram.bin" ]; then
+    python3 "$ROOT/tools/stack_room.py" "$ROM" "$OUT/end.iwram.bin" || true
+  fi
+  rm -f "$OUT"/end.*.bin
 }
 if [ -n "$SECTION_FROM" ]; then
   # Section mode: replay the original up to a section end and dump its state
@@ -143,7 +149,8 @@ if [ -n "$SECTION_FROM" ]; then
   HANDOFF_AT=${LOCKSTEP_HANDOFF_AT:-30}
   [ "$HANDOFF_AT" != off ] || HANDOFF_AT=
   echo "port: cold boot, --handoff at $SECTION_FROM (orig state)${HANDOFF_AT:+ applied after its hardware frame $HANDOFF_AT}, replay to $SEC_TO"
-  "$MGBA" "$ROM" $RUN_ARGS --bios "$BIOS" --input "$TRACE" --until-game-frame "$((SEC_TO + 1))" --digest-every "$EVERY" --dump-save "$OUT/port.txt.sav" --handoff "$OUT" "$SECTION_FROM" ${HANDOFF_AT:+--handoff-at "$HANDOFF_AT"} $(poke_args "$ROM" "$TRACE") | grep digest > "$OUT/port.txt"
+  "$MGBA" "$ROM" $RUN_ARGS --bios "$BIOS" --input "$TRACE" --until-game-frame "$((SEC_TO + 1))" --digest-every "$EVERY" --dump-save "$OUT/port.txt.sav" --handoff "$OUT" "$SECTION_FROM" ${HANDOFF_AT:+--handoff-at "$HANDOFF_AT"} --dump-ram "$OUT/end" $(poke_args "$ROM" "$TRACE") | grep digest > "$OUT/port.txt"
+  stack_room
   # Filter/comparison: only the [SECTION_FROM, SEC_TO] window.
   STATUS=0
   export LS_HW="$HW" LS_ORIG="$ORIG" LS_MGBA="$MGBA" LS_BIOS="$BIOS" LS_FRAME_ADDR="$GAME_FRAME_ADDR" LS_ROM="$ROM" LS_TRACE="$TRACE"
@@ -199,11 +206,11 @@ ENTRY=$([ -n "$CACHE" ] && orig_entry || true)
 if [ -n "$ENTRY" ] && [ -f "$ENTRY/orig.txt" ] && [ -f "$ENTRY/orig.txt.sav" ]; then
   cp "$ENTRY/orig.txt" "$ENTRY/orig.txt.sav" "$OUT/"
   echo "original: cached replay ($ENTRY)"
-  run "$ROM" "$OUT/test.txt"
+  run "$ROM" "$OUT/test.txt" "$OUT/end"
 else
   run "$ORIG" "$OUT/orig.txt" &
   orig_pid=$!
-  run "$ROM" "$OUT/test.txt"
+  run "$ROM" "$OUT/test.txt" "$OUT/end"
   # only a complete replay of the original is kept
   if wait "$orig_pid" && [ -n "$ENTRY" ] && [ -s "$OUT/orig.txt" ] && [ -f "$OUT/orig.txt.sav" ]; then
     mkdir -p "$CACHE" "$ENTRY.part.$$"
@@ -211,6 +218,7 @@ else
     mv -T "$ENTRY.part.$$" "$ENTRY" 2>/dev/null || rm -rf "$ENTRY.part.$$"   # another run stored it first
   fi
 fi
+stack_room
 status=0
 export LS_HW="$HW" LS_ORIG="$ORIG" LS_MGBA="$MGBA" LS_BIOS="$BIOS" LS_FRAME_ADDR="$GAME_FRAME_ADDR" LS_ROM="$ROM" LS_TRACE="$TRACE"
 export LS_DIGEST="$DIGEST"

@@ -924,7 +924,7 @@ story_flag_check check_player_actor_story_flag(Rec_battle_chatbox_setCursorTextF
     return latch_player_actor_story_flag(actor, &flag_address);
 }
 
-/* battle_checkPlayerActorStoryFlag_808CC10(r5 = player actor, r10 = flag context) -> nz r3 r4 r5 r6 */
+/* battle_checkPlayerActorStoryFlag_808CC10(r5 = player actor, r10 = flag context) -> nz, r3 */
 Next battle_checkPlayerActorStoryFlag_808CC10(void) {
     u32 flag_address = R3;
     story_flag_check res =
@@ -1423,7 +1423,7 @@ u32 clear_beast_sp_event_flags(void) {
     return FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable;
 }
 
-/* init_clearBeastSpEventFlagTable(r10, lr) -> r2 r7
+/* init_clearBeastSpEventFlagTable(r10, lr) -> r2
  * r4-r8 are preserved via push/pop (not reproduced here);
  * r2 receives the AI-mode limit. */
 Next init_clearBeastSpEventFlagTable(void) {

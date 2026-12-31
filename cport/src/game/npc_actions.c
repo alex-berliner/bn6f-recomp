@@ -21,12 +21,8 @@ enum {                               /* bn6f include/structs/OverworldNPCObject.
        NPC_MOVEMENT_DISTANCE = 0x05, /* walking: steps left; vertical/diagonal moves: 0 up, else down */
        NPC_MOVE_PARAM_06 = 0x06,     /* vertical: Z step per frame; diagonal: axis/direction index */
        NPC_MOVE_PARAM_07 = 0x07,     /* diagonal: horizontal speed */
-       NPC_X16 = 0x26,
-       NPC_Y16 = 0x2A,
 };
-#define NPC_FLAGS_60_KEEP_Z 0x200       /* OW_NPC_UNK_FLAGS_60_0x20 << 4: do not follow the ground height */
-#define NPC_STEP_TABLE      0x0809E6F0u /* jt_809E6F0: walk init, walk update, vertical, diagonal */
-#define DIAGONAL_AXES       0x0809E8C4u /* byte_809E8C4: {field offset, 0 add / 1 subtract} x 4 */
+#define DIAGONAL_AXES 0x0809E8C4u /* byte_809E8C4: {field offset, 0 add / 1 subtract} x 4 */
 
 /* Vertical move: for MovementSpeed frames, raise (MovementDistance = 0) or
  * lower Z16 by NPC_MOVE_PARAM_06 per frame; then let the script continue. */

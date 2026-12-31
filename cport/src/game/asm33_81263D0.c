@@ -295,7 +295,7 @@ queue_fixed_oam_result queue_fixed_animated_oam(u32 element_buffer, u32 extra_ar
     return out;
 }
 
-/* battle_queueFixedAnimatedOam_81264F4(r5, r7, r4, r6) -> r2, r5, r7; r4 and r6 are preserved */
+/* battle_queueFixedAnimatedOam_81264F4(r5, r7, r4, r6) -> r7; r4 and r6 are preserved */
 Next battle_queueFixedAnimatedOam_81264F4(void) {
     /* The original pops r4, r6 and r7 back from its stack save, so keep their entry values. */
     u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
@@ -424,7 +424,7 @@ void queue_battle_animated_oam(SubMenu *anim_element) {
                              (uintptr_t)anim_element, FIXED_ANIM_FLAG_WORD, (u8 *)(uintptr_t)A_dword_8124A94);
 }
 
-/* battle_queueFixedAnimOamEntry3C_8126554(r5, r10, lr) -> r5 r7 */
+/* battle_queueFixedAnimOamEntry3C_8126554(r5, r10, lr) */
 Next battle_queueFixedAnimOamEntry3C_8126554(void) {
     queue_battle_animated_oam(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -507,7 +507,7 @@ AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offse
 
 /* battle_queueAnimatedOamEntry: r0 = attr01, r1 = attr1 base, r2 = row offset,
  * r3 = slot offset, r4 = extra_a, r5 = table, r6 = extra_b,
- * r7 = animation table -> r0 r1 r2 r3 r5, N Z C V */
+ * r7 = animation table -> r0, N, Z, C, V */
 Next battle_queueAnimatedOamEntry(void) {
     /* register form: the generated call overwrites r4 with its extra_b argument;
      * the original pops the caller's r4 back, so the entry value is restored below. */
@@ -1714,14 +1714,6 @@ static inline void call_pet_drawBattleChipCursorOam_8127374(u32 r5) {
     GUEST_CALL(pet_drawBattleChipCursorOam_8127374);
 }
 
-#define oPetMenu_StateOffset 0x02 /* byte offset into the state handler table */
-#define oPetMenu_Cursor      0x0D /* signed */
-#define oPetMenu_PrevCursor  0x0E
-#define oPetMenu_CurHP       0x34
-#define oPetMenu_MaxHP       0x36
-#define oPetMenu_CursorBaseX 0x40
-#define oPetMenu_SpriteY     0x44
-
 #define HP_TILE_ATTR_NORMAL 0x81E0
 #define HP_TILE_ATTR_LOW    0x91E0
 
@@ -1982,7 +1974,7 @@ static void mark_suspend_during_fade(SubMenu *menu) {
     dispatch_next_cmd((BattleObject *)menu);
 }
 
-/* battle_markSuspendDuringFade(r5 = object) -> r5 */
+/* battle_markSuspendDuringFade(r5 = object) */
 Next battle_markSuspendDuringFade(void) {
     mark_suspend_during_fade(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -2583,7 +2575,7 @@ u32 battle_menu_open_fade(SubMenu *menu) {
     return 1;
 }
 
-/* sub_8127264(r5 = status pointer) -> r0 = result, nz from r0 */
+/* battle_menuOpenScreenFade(r5 = status pointer) -> r0 = result, nz from r0 */
 Next battle_menuOpenScreenFade(void) {
     R0 = battle_menu_open_fade(G(SubMenu, R5));
     SET_FLAGS_NZ(R0); /* r4-r7 are restored by the original's pop, so they are left alone */
@@ -4122,7 +4114,7 @@ void flag_submenu_after_pet_prepare(u32 mark_pending) {
     }
 }
 
-/* pet_markSubmenuPendingOnReturn_8127990(r0, r10) -> r2 (r2 is left as the callee set it) */
+/* pet_markSubmenuPendingOnReturn_8127990(r0, r10) */
 Next pet_markSubmenuPendingOnReturn_8127990(void) {
     flag_submenu_after_pet_prepare(R0);
     RETURN_TO_CALLER();
@@ -4768,9 +4760,6 @@ void draw_tile_block_2028590(void);
 static inline void call_sub_812848C(void) {
     draw_tile_block_2028590();
 }
-
-/* Submenu cursor index: u16 at +0x2A of the battle object (r5). */
-#define OBJ_CURSOR_OFS 0x2A
 
 /* One frame of the submenu. B or Start leaves it. A selects the highlighted
  * entry and refreshes the field lock and background. Otherwise the d-pad
@@ -5489,7 +5478,7 @@ u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset) {
     return copy.offset;
 }
 
-/* sub_81281C0(r5 = object) -> r2 r4 r5 r6 r7 */
+/* bg_ReloadBackgroundRegion_5_3_81281C0(r5 = object) -> r2, r4, r5 */
 Next bg_ReloadBackgroundRegion_5_3_81281C0(void) {
     u32 entry_r4 = R4;
     u32 object = R5;
@@ -7335,7 +7324,7 @@ void queue_hp_update(BattleObject *object) {
                                                 HP_BAR_LAYER, HP_BAR_FLAGS);
 }
 
-/* battle_queueHpUpdate_8128C20(r5 = battle object) -> r5 */
+/* battle_queueHpUpdate_8128C20(r5 = battle object) */
 Next battle_queueHpUpdate_8128C20(void) {
     u32 caller_palette = R4;
     u32 caller_layer = R6;
@@ -7358,8 +7347,6 @@ Next battle_queueHpUpdate_8128C20(void) {
 void init_event_scene_state(SubMenu *scene);
 void battle_tickStateAndEntities_impl(const BattleState *battle, BattleObject *obj, SubMenu *menu, Chatbox *box,
                                       u32 boxAddress);
-/* Byte at +1 of the object in r5: current state, stored as a byte offset into the handler table. */
-#define SCENE_STATE_OFFSET 0x01
 
 /* Selectors of off_8128CD0 (a byte offset; the ROM words, in order: 0x08128cd9, 0x08128dcd). */
 enum {
@@ -7547,16 +7534,6 @@ call_battle_updateEStructSprites_80465F8_init_eventSceneState(void) {
  * domain, so nothing was compared. I rechecked this code against the assembly and found
  * no difference to fix, so the logic is unchanged. It is still unverified by the test:
  * it needs an in-domain snapshot, or a look at why the harness rejects this one. */
-
-/* Fields of the event scene state block (r5). */
-enum {
-    SCENE_STEP = 0x01,
-    SCENE_ANIM_VALUE_0 = 0x0C,
-    SCENE_ANIM_VALUE_1 = 0x0D,
-    SCENE_BYTE_0F = 0x0F,
-    SCENE_BYTE_10 = 0x10,
-    SCENE_FLAG_LIST_RESULT = 0x1E
-};
 
 /* One-time setup of the event scene: reset graphics, load the scene's tiles and
  * sprite records, draw the event flag list if it has any entries, then fade in
@@ -9274,7 +9251,7 @@ void submenu_cursor_and_buttons(SubMenu *menu) {
     /* Neither A nor B: nothing to do. */
 }
 
-/* menu_submenuHandleCursorAndButtons_81296D8(r5=menu, r10=toolkit) -> r4 r5 r6 r10; r4 r6 r7 r10 preserved */
+/* menu_submenuHandleCursorAndButtons_81296D8(r5=menu, r10=toolkit) -> r4, r5; r4 r6 r7 r10 preserved */
 Next menu_submenuHandleCursorAndButtons_81296D8(void) {
     u32 saved_r4 = R4;
     submenu_cursor_and_buttons(G(SubMenu, R5));
@@ -9700,7 +9677,7 @@ static void menu_vpad_handler(SubMenu *menu, u32 *previous_row_out) {
     }
 }
 
-/* menu_verticalListTickInput_8129870(r5 = menu state ptr, r6, r7, r10 = toolkit ptr) -> r4 r5 r6 r10 */
+/* menu_verticalListTickInput_8129870(r5 = menu state ptr, r6, r7, r10 = toolkit ptr) -> r4, r5 */
 Next menu_verticalListTickInput_8129870(void) {
     menu_vpad_handler(G(SubMenu, R5), &R4);
     RETURN_TO_CALLER();
@@ -10046,14 +10023,14 @@ u32 menu_cursor_handler(SubMenu *menu) {
     return cursor_index;
 }
 
-/* battleObject_handleSubMenuInput_81299B0(r5 r6 r7 r10) -> r4 r5 r6 r10 */
+/* battleObject_handleSubMenuInput_81299B0(r5 r6 r7 r10) -> r4, r5 */
 Next battleObject_handleSubMenuInput_81299B0(void) {
     R4 = menu_cursor_handler(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_callSub81298F8_8129A20 ── */
-/* Typed function for battle_setStateBytesIf812B318Zero_81298F8 (battleObject_resetPoseAfterChipAnim_81298F8). */
+/* Typed function for battle_setStateBytesIf812B318Zero_81298F8 (battle_setStateBytesIf812B318Zero_81298F8). */
 void finish_chip_anim_and_reset_state(SubMenu *battleObject);
 
 /* Forwards the battle object to the pose reset after its chip animation.
@@ -10063,7 +10040,7 @@ u32 forward_reset_pose_after_chip_anim(SubMenu *battleObject) {
     return (uintptr_t)battleObject;
 }
 
-/* battleObject_forwardSetAttackPose_8129A20: takes the battle object, returns it
+/* battle_callSub81298F8_8129A20: takes the battle object, returns it
  * in the same register. The callee's other outputs are left as they were on entry. */
 Next battle_callSub81298F8_8129A20(void) {
     R5 = forward_reset_pose_after_chip_anim(G(SubMenu, R5));
@@ -10831,7 +10808,7 @@ u32 menu_handle_list_input(SubMenu *menu) {
     return old_cursor;
 }
 
-/* menu_handleListInput_8129D00(r5 = list base, r6 r7 r10 preserved) -> r4 r5 r6 r10 */
+/* menu_handleListInput_8129D00(r5 = list base, r6 r7 r10 preserved) -> r4, r5, r6 */
 Next menu_handleListInput_8129D00(void) {
     u32 kept_r6 = R6;
     R4 = menu_handle_list_input(G(SubMenu, R5));
@@ -11666,12 +11643,6 @@ static inline call_rfu_checkIdMatch_result call_rfu_checkIdMatch(u32 r6) {
  * checked only by reading it against the assembly. The one change is that the
  * final stores now use the r5 returned by rfu_checkIdMatch, as the original
  * does. That change is not expected to fix the out-of-domain result. */
-
-/* Byte offsets into the object in r5 */
-#define TIMER_DIALOGUE_STATE    0x01
-#define TIMER_DIALOGUE_SUBSTATE 0x02
-#define TIMER_DIALOGUE_FIELD_10 0x10
-#define TIMER_DIALOGUE_TIMER    0x28 /* u16 frame countdown */
 
 #define TIMER_DIALOGUE_SCRIPT 0x5E /* script run when the timer expires */
 
@@ -13333,9 +13304,6 @@ call_sprite_drawIfFlagSet_812B504_commMenu_runStateHandlerAndDraw_812ADFC(u32 r5
         R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* Byte at +2 of the menu struct: current state, as a byte offset into the handler table. */
-#define COMM_MENU_STATE_OFFSET 2
-/* eStruct200BC30 jump offset at which battle_stepFrameWithS200A290_803C612 also runs (once the menu has left state 0). */
 #define JUMP_OFFSET_8 8
 
 /* r5 and r6 as the state handler leaves them. */
@@ -14208,7 +14176,6 @@ Next battle_stepWaitForStateRunUpdate(void) {
 
 /* ── submenu_positionOptionSpriteByIndex ── */
 /* Bit 0 of this submenu state byte suppresses positioning the option sprite. */
-#define SUBMENU_FLAGS_OFFSET     0x1B
 #define SUBMENU_SKIP_SPRITE_FLAG 1
 
 /* r0 value handed to the shared positioning code (likely a screen coordinate). */
@@ -14706,11 +14673,10 @@ u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 ex
 /* sprite_drawIfFlagSet: if the menu's "draw sprite" flag is set, queue its OAM
  * table row with fixed arguments. Otherwise nothing is drawn. */
 
-#define MENU_FLAG_DRAW_SPRITE 0x10        /* bit: draw this menu's sprite */
-#define OAM_DRAW_ATTR01       0xC80008    /* fixed attribute pair 0/1 for the draw row */
-#define OAM_DRAW_ATTR2        0x20004     /* fixed attribute 2 for the draw row */
-#define OAM_DRAW_EXTRA        0x80004000  /* fixed extra argument for the draw row */
-#define NZ_SOURCE_NEGATIVE    0x80000000u /* value with the sign bit set: N = 1, Z = 0 */
+#define MENU_FLAG_DRAW_SPRITE 0x10       /* bit: draw this menu's sprite */
+#define OAM_DRAW_ATTR01       0xC80008   /* fixed attribute pair 0/1 for the draw row */
+#define OAM_DRAW_ATTR2        0x20004    /* fixed attribute 2 for the draw row */
+#define OAM_DRAW_EXTRA        0x80004000 /* fixed extra argument for the draw row */
 
 /* Carry and overflow as the caller finds them. */
 
@@ -15642,8 +15608,6 @@ call_battleObject_setupCustomChipCursorState_803C59C_sub_812B80C(u32 r0, u32 r1)
 
 /* Battle object sub-state frame (link_runCommMenuFrame_812B80C). */
 
-#define BATTLE_OBJ_STATE     2 /* byte +2: state id, also indexes the handler table */
-#define BATTLE_OBJ_SUBSTATE  3 /* byte +3: substate, 4 = parked */
 #define STATE_ID_CURSOR      0x14
 #define SUBSTATE_PARKED      4
 #define JUMP_OFFSET_DRAW_BAR 8
@@ -17130,9 +17094,6 @@ Next link_handleAbPress_812BD60(void) {
 }
 
 /* ── battle_dispatchSubStateHandler_812BDC0 ── */
-/* Byte at this offset in the r5 work struct: the current sub-state, stored as a
- * byte offset into the handler table (0, 4, 8, 12). */
-#define SUB_STATE_OFFSET 0xC
 
 /* Run a sub-state handler. The handler also receives its own address in r0 and
  * the table offset in r1, and whatever it leaves in the registers and flags is
@@ -17197,10 +17158,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
 #define COUNTER_COUNT_BYTES   0x28 /* 20 halfword counters, stepped by 2 */
 #define COUNTER_STATE_STABLE  0x11 /* no flag was raised */
 #define COUNTER_STATE_UPDATED 0x12 /* at least one flag was raised */
-#define OBJ_STATE_OFFSET      0x10
-#define OBJ_FIELD_C_OFFSET    0x0C
 #define OBJ_FIELD_C_VALUE     8
-#define OBJ_DELAY_OFFSET      0x28
 #define OBJ_DELAY_FRAMES      0x96
 
 CounterCheckResult check_counters_set_flags(SubMenu *obj, u32 r2_in, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
@@ -17849,7 +17807,7 @@ void camera_dispatchEndStateStep(SubMenu *camera_state) {
     }
 }
 
-/* sub_812C0CC(r5 = camera state) -> returns to caller with the callee's results */
+/* camera_dispatchEndStateStep_812C0CC(r5 = camera state) -> returns to caller with the callee's results */
 Next camera_dispatchEndStateStep_812C0CC(void) {
     camera_dispatchEndStateStep(G(SubMenu, R5));
     RETURN_TO_CALLER();

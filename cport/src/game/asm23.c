@@ -1112,7 +1112,7 @@ static void battle_initBeastOutAiTurn(CutsceneState *turnState, Rec_battle_initB
     ((BeastOutAiTurnRecord *)turnState)->TurnState = BEAST_OUT_TURN_STATE;
 }
 
-/* sub_808983A(r5 = turn state addr, r7 = AI struct addr) -> r0 = 1 */
+/* battle_initBeastOutAiTurn_808983A(r5 = turn state addr, r7 = AI struct addr) -> r0 = 1 */
 Next battle_initBeastOutAiTurn_808983A(void) {
     u32 turnState = R5;
     battle_initBeastOutAiTurn(G(CutsceneState, R5), G(Rec_battle_initBeastOutAiTurn_aiStructAddr, R7));
@@ -1908,14 +1908,11 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089
 }
 
 enum {
-    BEAST_OUT_WAIT_CHATBOX_MASK = 0x80,   /* chatbox/cutscene flag that holds the step back */
-    BEAST_OUT_FACING = 4,                 /* direction the player is turned to */
-    BEAST_OUT_WAIT_FRAMES = 30,           /* timer set before the waiting state */
-    STATE_AFTER_WAIT = 0x6C,              /* next state when a wait is needed */
-    STATE_NO_WAIT = 0x70,                 /* next state when no wait is needed */
-    ANIMATION_SELECT_EVENT_FLAG = 0x1719, /* event flag raised by fixing the player's animation */
-    EVENT_FLAG_FIRST_BIT = 0x80,          /* mask of the first flag in an event flag byte */
-    EVENT_FLAG_BIT_INDEX_MASK = 7         /* position of a flag inside its byte */
+    BEAST_OUT_WAIT_CHATBOX_MASK = 0x80, /* chatbox/cutscene flag that holds the step back */
+    BEAST_OUT_FACING = 4,               /* direction the player is turned to */
+    BEAST_OUT_WAIT_FRAMES = 30,         /* timer set before the waiting state */
+    STATE_AFTER_WAIT = 0x6C,            /* next state when a wait is needed */
+    STATE_NO_WAIT = 0x70,               /* next state when no wait is needed */
 };
 
 /* layout as this function uses it: the state byte at the start of the cutscene state */

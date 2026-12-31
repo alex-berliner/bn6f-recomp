@@ -3393,9 +3393,6 @@ Next link_checkRecordsOnFolderScreen_812FA0C(void) {
 }
 
 /* ── subMenu_dispatchSubState_812FC2C ── */
-/* Byte at this object offset selects the handler. It is already a byte offset
- * into the table of code pointers (0, 4, 8 or 12). */
-#define OBJECT_SUBTYPE_OFFSET 0x0C
 
 /* register form: the handler is called through a code address. It is entered with
  * r0 = its own address and r1 = the sub-type offset, as the original leaves them.
@@ -3537,8 +3534,6 @@ call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FC50(u32 r0, u32 r4,
 }
 
 /* Constants for subMenu_fillFolderSlot26_812FC50 (folder slot lists, the chip request, and the state byte). */
-#define OBJ_CHIP_REQUEST     0x2C /* halfword on the request object; only the low 15 bits matter */
-#define OBJ_STATE_BYTE       0x0C /* state byte, set to OBJ_STATE_DONE when the update finishes */
 #define OBJ_STATE_DONE       8
 #define FOLDER_SLOT_QUERY    0x22 /* argument to isFolderSlotInUse */
 #define FOLDER_SLOT_FALLBACK 3    /* no fixed slot: use the toolkit's next-slot counter */

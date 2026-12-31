@@ -2432,7 +2432,7 @@ void render_hp_digits(Rec_render_hp_digits_r4 *source, u32 *readout) {
     }
 }
 
-/* renderHpDigits_801C296(r3, r4=source object, r6, r7=destination readout) -> r3 r4 r6 r7 */
+/* renderHpDigits_801C296(r3, r4=source object, r6, r7=destination readout) */
 Next renderHpDigits_801C296(void) {
     render_hp_digits(G(Rec_render_hp_digits_r4, R4), G(u32, R7));
     RETURN_TO_CALLER();
@@ -5398,7 +5398,7 @@ Next battle_noopFlaggedUpdate_801D2A0(void) {
 /*
  * copy_updateAnimatedStrip: Loads context via [caller_r5+0x48]; copies a 28x2 tile strip from byte_801D9B4 into
  * BG block 0 at (0,0x12), then uploads three tilemap chunks (0,0x280→0x200,0x500→0x400) bracketed by
- * sub_802E440/44A/454 calls. Increments a frame counter and every 32 frames redraws a 9x2 segment at y=0x12
+ * bg_getParam0/44A/454 calls. Increments a frame counter and every 32 frames redraws a 9x2 segment at y=0x12
  * using segment index (state-1)*10+1.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -7146,10 +7146,6 @@ Next battle_applyNaviStatsXYOffset(void) {
 }
 
 /* ── battle_stepOpponentHpReadout_801D71A ── */
-enum {
-    HP_READOUT_COLOR = 0x52, /* u8:  colour of the number */
-    HP_READOUT_HOLD = 0x54   /* u8:  frames left before the colour settles */
-};
 
 enum {
     HP_COLOR_NORMAL = 0,
@@ -7436,9 +7432,6 @@ Next battle_sceneFrameSetup_801DA24(void) {
 /* Size of the dispatcher's stack frame (r5-r7 and lr). */
 #define DISPATCH_FRAME_SIZE 16
 
-/* Size of one entry (a code address) in the routine table. */
-#define ROUTINE_TABLE_ENTRY_SIZE 4
-
 /* Run one routine from the table. Each routine expects eStruct2035280 in r5. */
 /* register form: the routines take their context in r5 (with the table cursor and
  * remaining mask live in r6/r7), and the dispatcher must leave r5-r7 as it found them.
@@ -7579,7 +7572,7 @@ static u32 set_unk_flag_bit0_eStruct2035280(void) {
     return set_status_bits_flagSetBits_eStruct2035280_801BEB8(STORY_BATTLE_UNK_FLAG_BIT0);
 }
 
-/* battle_setUnkFlagBit0_eStruct2035280_801DB60: lr -> r0 r1 r2 lr */
+/* battle_setUnkFlagBit0_eStruct2035280_801DB60: lr -> r0, r1, r2 */
 Next battle_setUnkFlagBit0_eStruct2035280_801DB60(void) {
     R2 = set_unk_flag_bit0_eStruct2035280();
     R0 = STORY_BATTLE_UNK_FLAG_BIT0;
@@ -7737,7 +7730,6 @@ static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPos
  * If found, recomputes the arm position for that slot. If not, leaves the slot table alone.
  */
 #define ARM_TRACK_SLOT_COUNT 6
-#define ARM_TRACK_SLOT_SIZE  8
 
 ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in) {
     ArmRefreshResult res;
@@ -7824,7 +7816,7 @@ GaugeAnimResult set_gauge_anim_for_key(u32 param_a, u32 param_b, u32 key) {
     return (GaugeAnimResult){param_b, in_use, 0, 1, 1};
 }
 
-/* sub_801DC06(r0 = param A, r1 = param B, r5 = key) -> r1, r2, r3, C, V
+/* battleObject_setCustomGaugeBarAnimate_801DC06(r0 = param A, r1 = param B, r5 = key) -> r1, r2, r3
  * r0 is clobbered and r4, r6, r7 are restored by the original's pop. */
 Next battleObject_setCustomGaugeBarAnimate_801DC06(void) {
     GaugeAnimResult res = set_gauge_anim_for_key(R0, R1, R5);
@@ -8023,11 +8015,6 @@ Next battle_statusListClaimSlot_801DC7C(void) {
 /* ── battle_setOwnedSlotValues_801DCCC ── */
 /* Table of 4 records at byte_203EB50, 0x14 bytes each. */
 #define OWNED_SLOT_COUNT  4
-#define OWNED_SLOT_SIZE   0x14
-#define oOwnedSlot_Flags  0x00
-#define oOwnedSlot_Value4 0x04
-#define oOwnedSlot_Value5 0x05
-#define oOwnedSlot_Owner  0x0C
 #define OWNED_SLOT_ACTIVE 1
 
 /* Set the two value bytes of the active slot belonging to `owner`. */
@@ -11260,7 +11247,7 @@ CrossNetCheck check_cross_net_battle_ready(bool overflow_in) {
     return result;
 }
 
-/* comm_checkCrossNetBattleReady_801E754() -> r0 = status, C/V */
+/* comm_checkCrossNetBattleReady_801E754() -> r0 = status */
 Next comm_checkCrossNetBattleReady_801E754(void) {
     CrossNetCheck result = check_cross_net_battle_ready(OVERFLOW_FLAG());
     R0 = result.status;
@@ -11875,11 +11862,10 @@ static inline void call_QueueEightWordAlignedGFXTransfer_sub_801EA34(u32 src, u3
     queue_eight_word_transfer(src, dest, size);
 }
 
-#define DIGIT_COUNT            4    /* nibbles taken from the packed value */
-#define DIGIT_NIBBLE_MASK      0xF  /* one digit per nibble */
-#define GLYPH_TABLE_ENTRY_SIZE 4    /* each table entry is a 32-bit glyph graphics pointer */
-#define TILE_BYTES             0x20 /* one 8x8 4bpp tile */
-#define TILE_ROW_BYTES         0x80 /* VRAM offset from a digit's top tile to its bottom tile */
+#define DIGIT_COUNT       4    /* nibbles taken from the packed value */
+#define DIGIT_NIBBLE_MASK 0xF  /* one digit per nibble */
+#define TILE_BYTES        0x20 /* one 8x8 4bpp tile */
+#define TILE_ROW_BYTES    0x80 /* VRAM offset from a digit's top tile to its bottom tile */
 
 /* Queue the graphics for a four-digit number packed one digit per nibble.
  * Each digit is two tiles (top and bottom). The lowest digit goes at `dest`,

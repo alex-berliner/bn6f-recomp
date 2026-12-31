@@ -26,7 +26,7 @@ void reset_palette_scratch(void) {
     dword_2001140.unk_00 = 0;
 }
 
-/* resetPaletteScratch_802F2C8() -> c/v left by ByteFill */
+/* resetPaletteScratch_802F2C8() */
 Next resetPaletteScratch_802F2C8(void) {
     reset_palette_scratch();
     RETURN_TO_CALLER();
@@ -1015,7 +1015,7 @@ enum { START_SCREEN_FLAG_FADE_OUT = 0x40 };
 
 /* Run the start screen fade-out script when its fade-out flag is set. */
 void update_start_screen_fade_out(StartScreen *startScreen) {
-    /* The exported interface takes the start screen as a u32 address, so it is converted here;
+    /*
      * a StartScreen * parameter requires changing the callers too. */
     const StartScreen *screen = startScreen;
 
@@ -3693,7 +3693,7 @@ npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_sc
     return caller_values;
 }
 
-/* sub_8030A8C(r1 = which script, r2 = animation script, r3, r4 passed through) */
+/* npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(r1 = which script, r2 = animation script, r3, r4 passed through) */
 Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
     u32 r0 = R0, r1 = R1, r2 = R2; /* the original pushes and pops them */
     spawn_npc_with_anim_script(r0, r1, r2, R3, R4);
@@ -3947,13 +3947,6 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
  * written back on exit, as the original's pops do. */
 
 #define COLL_BASE_ADDR       A_dword_2011D10 /* collision state block */
-#define COLL_OFF_DATA        0x00            /* u32: pointer to the record data */
-#define COLL_OFF_PASS_HALF   0x06            /* u16: zeroed at the start of each pass */
-#define COLL_OFF_PASS_BYTE   0x0A            /* u8: zeroed at the start of each pass */
-#define COLL_OFF_HIT_TOTAL   0x0B            /* u8: running total of handler results */
-#define COLL_OFF_FLAG_BYTE   0x0C            /* u8: flag byte of the last matched record */
-#define COLL_OFF_CURSOR      0x10            /* u32: scan position in the id list */
-#define COLL_OFF_SCAN_END    0x14            /* u32: end of the id list */
 #define COLL_OFF_SCAN_START  0x18            /* u32: first id-list entry */
 #define COLL_CURSOR_STEP     0x10            /* size of one id-list entry */
 #define COLL_RECORD_STEP     4               /* size of one record: u16 id, u16 data offset */
@@ -6205,7 +6198,7 @@ static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_
     return result;
 }
 
-/* battle_scrollAdvanceByPanelStep_8031520(r0, r5, r12) -> r0 r1 r2 r3 r5 r12 */
+/* battle_scrollAdvanceByPanelStep_8031520(r0, r5, r12) -> r3, r5, r12 */
 Next battle_scrollAdvanceByPanelStep_8031520(void) {
     u32 owner = R5;
     ScrollStepResult res =
@@ -7067,11 +7060,6 @@ enum {
     SPAN_BIAS = 8,         /* subtracted (scaled) from the sum of the header counts */
     STEP_BASE = 2          /* scaled by the header shift and returned with the distance */
 };
-
-#define OVERFLOW_CARRY_SET_A   0x80000000u
-#define OVERFLOW_CARRY_SET_B   1u
-#define OVERFLOW_CARRY_CLEAR_A 0x7FFFFFFFu
-#define OVERFLOW_CARRY_CLEAR_B 0xFFFFFFFFu
 
 /* Thumb shift-by-register uses the low byte of the shift register, and shifts
  * of 32 or more saturate (ASR fills with the sign bit, LSR yields zero). */
@@ -8002,7 +7990,6 @@ call_TestEventFlag_checkCoordinateTrigger_8031a7a(u32 r0) {
     return left;
 }
 
-#define TRIGGER_X_OFFSET     0xA    /* s16 coordinate in the caller's position data that is range-checked */
 #define TRIGGER_LAST_FLAGGED 0xE    /* results up to this one also need their event flag set */
 #define TRIGGER_FLAG_BASE    0x16EF /* event flag of result N is TRIGGER_FLAG_BASE + N */
 

@@ -342,8 +342,7 @@ void set_interrupt_callback__SetInterruptCallback(u32 interrupt_idx, u32 callbac
     REG_IME = saved_ime;
 }
 
-/* _SetInterruptCallback(r0 = interrupt_idx, r1 = callback) -> r2 = table base,
- * r3 = IME register address, flags from the last MOV (result 0). r4 is preserved. */
+/* _SetInterruptCallback(r0 = interrupt_idx, r1 = callback) -> r2 = table base, r3 = IME register address. r4 is preserved. */
 Next _SetInterruptCallback(void) {
     set_interrupt_callback__SetInterruptCallback(R0, R1);
     R2 = A_iInterruptCallbackTable;
@@ -1171,7 +1170,6 @@ Next sprite_isAtOrAboveByte20098A8_3006428(void) {
 #define TRANSFORM_SIDE_BIT  (0x20u << 24) /* added when the object is on side 1 */
 
 enum {
-    PIECE_ENTRY_SIZE = 12,          /* bytes per rotation/scale entry */
     PIECE_TABLE_COLUMNS = 4,        /* bytes per row of the piece correction tables */
     PIECE_TABLE_ROW_MASK = 0xF,     /* table row bits of piece byte 4 */
     PIECE_TABLE_COLUMN_MASK = 0xF,  /* table column bits of piece byte 3 */
@@ -1378,7 +1376,7 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     return res;
 }
 
-/* _sprite_loadAnimationData: r5 = sprite -> r0..r3, nz, c, v. */
+/* _sprite_loadAnimationData: r5 = sprite -> r0..r3. */
 Next _sprite_loadAnimationData(void) {
     AnimLoadResult res = load_animation_frame(G(ObjectSprite, R5));
     R0 = res.palette_offset;
@@ -1676,15 +1674,6 @@ call_chatbox_addOffsetToRow_textGfx_renderScriptToBuffer_3006B94(u32 r1, u32 r2,
 #define SCRIPT_CHAR_EXTENDED 0xE4 /* two-byte character: 0xE4, n -> glyph 0xE4 + n */
 #define SCRIPT_FIRST_COMMAND 0xE5 /* bytes from here up are script commands */
 
-#define TOOLKIT_TEXT_RENDER_PTR 0x38
-
-/* fields of the text render work area */
-#define TEXT_RENDER_WIDTH  0x00
-#define TEXT_RENDER_AREA   0x01
-#define TEXT_RENDER_UNK_30 0x30
-#define TEXT_RENDER_UNK_34 0x34
-#define TEXT_RENDER_FONT   0x38
-
 /* Interpreter state shared with the script command handlers. */
 typedef struct {
     u32 script;  /* r0: next script byte */
@@ -1901,7 +1890,7 @@ static TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, 
     return out;
 }
 
-/* chatbox_takePendingValueOrPadRows_3006C3C(r0, r2, r5, r6, r10 = toolkit, lr) -> r0 r2 r3 r4 r5 r6 r7 r8 */
+/* chatbox_takePendingValueOrPadRows_3006C3C(r0, r2, r5, r6, r10 = toolkit, lr) -> r0, r2, r3, r4, r5, r7, r8 */
 Next chatbox_takePendingValueOrPadRows_3006C3C(void) {
     TakeOrPadResult res = chatbox_take_pending_or_pad_rows(R0, G(u32, R2), R3, (s32)R5, G(u32, R6), R7, R8);
     R0 = res.value, R2 = (uintptr_t)res.dstRow;
@@ -1946,7 +1935,7 @@ static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, 
     return (ChatboxSkipResult){scriptCursor + 1, dstAdvance, 0, rowCounter, lastRowValue, rowCount};
 }
 
-/* chatbox_skipRows(r0, r2, r4, r5, r6, r7 unchanged on no-call path) -> r0 r2 r4 r5 r6 r7 r8 */
+/* chatbox_skipRows(r0, r2, r4, r5, r6, r7 unchanged on no-call path) -> r0, r2, r4, r5, r7, r8 */
 Next chatbox_skipRows(void) {
     ChatboxSkipResult res = chatbox_skip_rows(R0, G(u32, R6), G(u32, R2), R4, R5, R7);
     R0 = res.scriptCursor;
@@ -2317,8 +2306,6 @@ Next chatbox_applyRowOffsets(void) {
  * as the callee returns them, including r1, which still holds the handler's
  * code address unless the callee changes it. r3 and r7 are restored to their
  * entry values, as the original's pop does. */
-
-#define SPRITE_ANIM_TYPE_OFFSET 1 /* byte at sprite+1 selects the handler */
 
 /* Call a guest handler through its code address with r0 = sprite.
  * The original leaves the handler address in r1 for its bx, so r1 is set
@@ -3205,10 +3192,9 @@ Next applyElecOnBubbleMultipler_30074a2(void) {
 
 /* ── battleObject_endHitStateAndClearParent ── */
 /* Hit-state flag bits (values from the literal pool and tst masks). */
-#define COLLISION_FLAG_HIT_STATE  0x10000u /* ObjectFlags1: hit state is active */
-#define COLLISION_FLAG_COLLIDED   0x2u     /* FlagsFromCollision: collision landed this frame */
-#define OTHER_OBJECT_STATE_OFFSET 0x19u    /* byte in the other object; 0x10 means "in hit state" */
-#define OTHER_OBJECT_STATE_HIT    0x10u
+#define COLLISION_FLAG_HIT_STATE 0x10000u /* ObjectFlags1: hit state is active */
+#define COLLISION_FLAG_COLLIDED  0x2u     /* FlagsFromCollision: collision landed this frame */
+#define OTHER_OBJECT_STATE_HIT   0x10u
 
 u32 clear_hit_flags(BattleObject *object);
 /* generated wrapper: battleObject_clearHitFlags_801A29A calls its typed function clear_hit_flags directly (C values, no guest registers) */

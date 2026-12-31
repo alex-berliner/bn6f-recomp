@@ -750,7 +750,7 @@ MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryD
     return extract_gold_output(target, mystery_type);
 }
 
-/* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3, c, v */
+/* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3 */
 Next mysteryData_lookupForNavi_809FC96(void) {
     MysteryDataResult_mysteryData_lookupForNavi_809FC96 res = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(R0);
     R0 = res.first_text_param;

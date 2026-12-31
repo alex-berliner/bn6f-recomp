@@ -36,8 +36,6 @@
 enum {
     PANEL_ACTIVE = 0x00,  /* 0: the slot holds no panel */
     PANEL_FLASH = 0x01,   /* one-shot: draw overlay (value - 1) over the panel */
-    PANEL_UNK_02 = 0x02,  /* not read here */
-    PANEL_UNK_03 = 0x03,  /* not read here */
     PANEL_ART = 0x06,     /* tile-set family the panel is drawn with */
     PANEL_SIDE = 0x07,    /* side variant of that family (player / enemy) */
     PANEL_NEW_ART = 0x08, /* one-shot redraw: family drawn while +0xD is set */

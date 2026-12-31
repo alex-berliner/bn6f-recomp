@@ -2823,7 +2823,7 @@ static void run_8006910_saving_registers(void) {
     call_8006910_preserving_r4_r7();
 }
 
-/* sys_setByte20081B0To80SavingRegs_8006A5C() -> r0, r1, nz as left by sys_setByte20081B0To80_8006910 */
+/* sys_setByte20081B0To80SavingRegs_8006A5C() */
 Next sys_setByte20081B0To80SavingRegs_8006A5C(void) {
     run_8006910_saving_registers();
     RETURN_TO_CALLER();
@@ -2992,7 +2992,7 @@ s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge) {
     return offset;
 }
 
-/* win_buildDiagonalEdgeTable(r0 = table, r1 = size in bytes, r2 = edge) -> v */
+/* win_buildDiagonalEdgeTable(r0 = table, r1 = size in bytes, r2 = edge) */
 Next win_buildDiagonalEdgeTable(void) {
     s32 end = build_diagonal_edge_table(G(u32, R0), R1, R2);
     RETURN_TO_CALLER();
@@ -3312,7 +3312,7 @@ void encryption_xor_buffer(u8 *buffer, u32 length) {
     eUnusedExtraToolkitPtrsOffset.unk_04 = key;
 }
 
-/* sub_8006DF6(r0 = buffer, r1 = length) -> no results, no flags */
+/* encryption_xorBufferWithKey_8006df6(r0 = buffer, r1 = length) -> no results, no flags */
 Next encryption_xorBufferWithKey_8006df6(void) {
     encryption_xor_buffer(G(u8, R0), R1);
     RETURN_TO_CALLER();
@@ -5673,7 +5673,7 @@ static InitTablesResult init_toolkit_display_tables(void) {
     return result;
 }
 
-/* battle_initDisplayTables_8007628(r10 = toolkit base) -> r0-r3, nzcv */
+/* battle_initDisplayTables_8007628(r10 = toolkit base) -> r0, r1, r3 */
 Next battle_initDisplayTables_8007628(void) {
     InitTablesResult result = init_toolkit_display_tables();
     R0 = (u32)(uintptr_t)result.base_ptr;
@@ -6040,7 +6040,7 @@ RemoveActorScan remove_alive_actor(u32 actor_id) {
     return scan;
 }
 
-/* RemoveGivenAliveBattleActorFromList(r0 = actor ID) -> r1, r2, r3, flags */
+/* RemoveGivenAliveBattleActorFromList(r0 = actor ID) -> r1, r2, r3 */
 Next RemoveGivenAliveBattleActorFromList(void) {
     RemoveActorScan scan = remove_alive_actor(R0);
     R1 = scan.end_ptr;
@@ -7690,9 +7690,7 @@ static u32 run_phase_check(BattleState *state, S200BC50 *wait_arg, u32 scratch) 
     return scratch;
 }
 
-/* The phase step for C callers, which use nothing from the returned struct.
- * The shared interface passes the battle state as a u32 address, so it has to be
- * converted to a pointer here. */
+/* The phase step for C callers, which use nothing from the returned struct. */
 phase_check_result battle_phase_check(BattleState *battle_state, S200BC50 *wait_arg) {
     phase_check_result unused = {0};
 
@@ -8352,7 +8350,7 @@ u32 fade_when_chatbox_idle(BattleState *state, u32 *fadeTimer, u32 *fadeParams, 
     return PHASE_AFTER_FADE_START;
 }
 
-/* battle_startFadeWhenChatFlag80Clear_8007F14(r5 = battle state) -> r0..r3, r5, nz, c, v */
+/* battle_startFadeWhenChatFlag80Clear_8007F14(r5 = battle state) -> r0..r3, nz, c, v */
 Next battle_startFadeWhenChatFlag80Clear_8007F14(void) {
     ChatFadeConditions conditions = {CARRY_FLAG(), OVERFLOW_FLAG()};
     R0 = fade_when_chatbox_idle(G(BattleState, R5), &R1, &R2, &R3, &conditions);

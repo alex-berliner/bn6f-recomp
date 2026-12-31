@@ -434,8 +434,6 @@ static u32 push_player_position(PlayerTrailWork *work) {
 }
 
 void refresh_coord_history(PlayerTrailWork *object) {
-    /* The shared interface passes the work area as a number, so it is converted here:
-     * the parameter needs the pointer type, together with its caller. */
     push_player_position(object);
 }
 

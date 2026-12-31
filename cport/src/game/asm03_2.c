@@ -638,7 +638,7 @@ static inline call_sub_8046356_result call_sub_8046356(u32 incoming_value) {
     return (call_sub_8046356_result){result.incoming_plus_one, result.step_counter, result.bit_offset};
 }
 
-/* sprite_advanceColumnRevealStep_804634C: advances the column-reveal bitmap effect one step
+/* bitmapRevealStepZeroR3_804634C: advances the column-reveal bitmap effect one step
  * through bitmapRevealStep_8046356 and returns its result and two outputs, with cleared_zero set to 0.
  * The original's push/pop of lr is replaced by the adapter's RETURN_TO_CALLER(). */
 typedef struct {
@@ -1089,7 +1089,6 @@ call_sprite_queueFramePiecesViaSub_8002694_battle_updateEStructSprites_80465F8(u
 }
 
 #define ESTRUCT_COUNT  15
-#define ESTRUCT_SIZE   0x58
 #define ESTRUCT_SPRITE 0x20 /* offset of the embedded sprite object */
 
 #define ESTRUCT_ACTIVE       0x02 /* slot is drawn this frame */
@@ -1287,7 +1286,6 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(Rec_eS
 }
 
 #define SPRITE_SLOT_COUNT 15
-#define SPRITE_SLOT_SIZE  0x58
 
 /* Clear the scale counter and disable scaling on every active entry of
  * eStructArr2008450. The first byte of an entry is nonzero while it is in use.
@@ -1545,7 +1543,6 @@ Next battle_initAIChipQueueList(void) {
 
 /* ── battle_callAIDispatch_8046818 ── */
 #define AI_SLOT_COUNT  5
-#define AI_SLOT_SIZE   0x58
 #define AI_SLOT_ACTIVE 1
 
 typedef struct {
@@ -1659,7 +1656,6 @@ static inline void call_sprite_queueFramePiecesViaSub_8002694(u32 r0, u32 r1, u3
  *   preserved: r4 r5 r6 r7 r8 r9 r12 */
 
 #define BOBJ_COUNT         5
-#define BOBJ_STRIDE        0x58
 #define BOBJ_SPRITE_OFFSET 0x20 /* sprite sub-struct inside each battle object */
 
 enum {
@@ -3747,7 +3743,7 @@ Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox_upload_window_tile_gfx(
     return chatbox;
 }
 
-/* sub_804754C(r5 = chatbox, r10 = toolkit) -> r5; r10 and r11 pass through the wrappers */
+/* chatbox_uploadWindowTileGfx_804754C(r5 = chatbox, r10 = toolkit) -> r5; r10 and r11 pass through the wrappers */
 Next chatbox_uploadWindowTileGfx_804754C(void) {
     R5 = (u32)(uintptr_t)chatbox_upload_window_tile_gfx(G(Rec_chatbox_upload_window_tile_gfx_chatbox, R5));
     RETURN_TO_CALLER();
@@ -3756,9 +3752,7 @@ Next chatbox_uploadWindowTileGfx_804754C(void) {
 /* ── mail_redrawSelectedEntry_804758C ── */
 void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry);
 
-/* Redraw the currently highlighted mail entry: its icon tiles, name strip and mail reader text.
- * Other files pass the entry's address as a u32, so this interface cannot take a typed pointer
- * until those callers change too; the G() conversion has to stay until then. */
+/* Redraw the currently highlighted mail entry: its icon tiles, name strip and mail reader text. */
 void redraw_selected_entry(Rec_draw_highlighted_mail_entry_entry *entry_index) {
     draw_highlighted_mail_entry(entry_index);
 }
@@ -3785,12 +3779,11 @@ static inline void call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u3
                       palette_offset);
 }
 
-#define CHIP_ROW_GFX_SIZE           0x400 /* tile bytes per chip list row */
-#define CHIP_NAME_LENGTH            8     /* characters drawn for the chip name */
-#define CHIP_NAME_VRAM              0x6008400
-#define CHIP_SUFFIX_VRAM            0x6008600 /* directly after the name's 8 characters */
-#define CHIP_SUFFIX_ENTRY           0x10      /* script entry drawn after the name */
-#define oListState_SuffixTextScript 0x24
+#define CHIP_ROW_GFX_SIZE 0x400 /* tile bytes per chip list row */
+#define CHIP_NAME_LENGTH  8     /* characters drawn for the chip name */
+#define CHIP_NAME_VRAM    0x6008400
+#define CHIP_SUFFIX_VRAM  0x6008600 /* directly after the name's 8 characters */
+#define CHIP_SUFFIX_ENTRY 0x10      /* script entry drawn after the name */
 
 /* Render the text tiles for one row of the chip list: the chip's name, then the
  * single character that follows it (presumably the chip code).
@@ -4112,12 +4105,10 @@ static inline call_battleMenu_showChipInfo_result call_battleMenu_showChipInfo(u
 
 #define oBattleMenu_PanelOpen     0x05 /* u8: info panel toggle */
 #define oBattleMenu_Dirty         0x0D /* u8: 0xFF requests a redraw */
-#define oBattleMenu_ItemCount     0x12 /* u16: number of entries */
 #define oBattleMenu_Cursor        0x14 /* u16: highlighted row in the window */
 #define oBattleMenu_CursorPrev    0x16 /* u16: cursor as it was on entry */
 #define oBattleMenu_Scroll        0x18 /* u16: index of the top visible entry */
 #define oBattleMenu_ScrollPrev    0x1A /* u16: scroll as it was on entry */
-#define oBattleMenu_ModePtr       0x1C /* u32*: points at the menu mode word */
 #define oBattleMenu_ScriptArchive 0x24 /* u32: text archive for the panel */
 
 #define MENU_KEY_A    0x001
@@ -5996,7 +5987,7 @@ void step_battle_frame_after_fade_check(Rec_step_battle_frame_after_fade_check_r
     battle_stepFrame_body((uintptr_t)control);
 }
 
-/* battle_stepFrameSetState4AfterFade_80491E6(r2, r4..r9, r11, r12 as inputs) -> r0..r3, r8, r9, r11, r12
+/* battle_stepFrameSetState4AfterFade_80491E6(r2, r4..r9, r11, r12 as inputs) -> r2, r3, r8, r9, r11, r12
  * The outputs are those of the battle frame step. */
 Next battle_stepFrameSetState4AfterFade_80491E6(void) {
     u32 entry_r6 = R6, saved_r5 = R5;
@@ -8256,7 +8247,6 @@ u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 u32 count_entries_to_end_marker(const u8 *entry);
 
 enum {
-    LIST_COUNT = 2,
     FIRST = 0,
     SECOND = 1,
     LIST_BYTES = 0x20,        /* size of each copied list */
@@ -8287,7 +8277,6 @@ static u32 copy_lists_and_count(ListBlock *block) {
 }
 
 void fill_block_status(ListBlock *block) {
-    /* the callers pass the block's address as a number */
     copy_lists_and_count(block);
 }
 
@@ -11766,9 +11755,6 @@ Next submenu_incrementMatchingEntryHits_804AD60(void) {
 }
 
 /* ── stepTwoPhaseCountdown ── */
-/* Timer offsets in the object pointed to by r5. */
-#define PHASE_TIMER_A 0x2A
-#define PHASE_TIMER_B 0x2E
 
 /* Counts down the two-phase timers of an object. Timer A runs first. Once it
  * reaches zero, timer B counts down. Each timer stops at zero, and only one
@@ -11794,10 +11780,6 @@ Next stepTwoPhaseCountdown(void) {
 }
 
 /* ── submenu_clampListScrollWindow_804ADB0 ── */
-/* List fields of the menu state in r5 (names inferred from their use here). */
-#define LIST_ENTRY_COUNT 0x28 /* u16: number of entries in the list */
-#define LIST_CURSOR_ROW  0x2A /* u16: cursor row within the visible window */
-#define LIST_SCROLL_POS  0x2E /* u16: index of the top visible entry */
 
 #define LIST_VISIBLE_ROWS 7
 
@@ -12442,7 +12424,6 @@ static inline call_chipTraderGetRewardFromRedraw_804BF94_result call_chipTraderG
 /* Chip trader work area (eS200AC80) */
 #define CHIP_TRADER_STATE  A_eS200AC80
 #define CHIP_TRADER_BUFFER (A_eS200AC80 + 0x34) /* scratch list of candidate chips */
-#define CHIP_DATA_RARITY   5                    /* rarity byte in ChipData */
 
 /* Pick the chip the chip trader hands out. */
 ChipTraderReward roll_chip_trader_reward(void) {
@@ -12586,9 +12567,6 @@ static inline Rec_getChip8021DA8_sub_804BDB4_result *call_getChip8021DA8_sub_804
 enum {
     CHIP_FLAG_BASE = 0x1E20, /* event flag for chip N is CHIP_FLAG_BASE + N */
     FOUND_BUFFER_BYTES = 0x1000,
-    CHIP_LIST_PADDING_BYTES = 4,
-    RARITY_COUNT = 8,
-    RARITY_COUNTER_WORDS = 2
 };
 
 /* Walk a zero-terminated chip list and gather the chips whose event flag is set
@@ -12846,7 +12824,6 @@ u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset);
 enum {
     TRADER_ENTRY_FIRST_CODE = 2, /* byte offset of the first code in a table entry */
     TRADER_ENTRY_LAST_CODE = 5,
-    TRADER_ENTRY_CODE_COUNT = TRADER_ENTRY_LAST_CODE - TRADER_ENTRY_FIRST_CODE + 1,
     TRADER_CODE_LIST_END = 0xFF,
 
     /* offsets of the two candidate lists in the work buffer */
@@ -15465,13 +15442,6 @@ void init_beastsp_bg_layer3(Rec_init_beastsp_background_state *context);
  * out of domain, and it gave no reason. This version reproduces the original's stack
  * frame and return address handling, but that may not change the out-of-domain result. */
 
-/* Battle object field: byte offset into the animation handler table
- * (0 = Beast Out/SP background init, 4 = its BG layer 3 render setup). */
-#define OBJECT_CUR_ANIM_OFFSET 0x10
-
-/* r4-r7 and the return address */
-#define HANDLER_FRAME_SIZE 20
-
 /* Selectors of off_804CD34 (a byte offset; the ROM words, in order: 0x0804cd5d, 0x0804cdcd). */
 enum {
     RUN_BATTLE_INIT_BEASTSP_BACKGROUND = 0,
@@ -15689,18 +15659,6 @@ Next battle_renderBgLayer3TilesAndHandleEvent_804CDD4(void) {
 }
 
 /* ── battle_addDriftToBg3Scroll_804CE0C ── */
-/* NOTE FOR REVIEW: the last check compared nothing (all 40 calls "out of domain"), so this
- * function is still unverified. The likely cause is in the original itself: it reads address 9,
- * in protected BIOS memory, on every call. The check does not report that reason, so this is
- * an inference. The read is kept, because replacing it with a constant would mean guessing the
- * value the BIOS bus returns. It needs a harness that can model this read, or a porter's
- * decision on what value the port should use. */
-enum {
-    DRIFT_STATE_TOTAL_X = 0x13, /* accumulated X drift (byte) in the r5 struct */
-    DRIFT_STATE_TOTAL_Y = 0x14, /* accumulated Y drift (byte) in the r5 struct */
-    RENDER_INFO_BG3_X = 0x18,   /* BG3 horizontal scroll (halfword) */
-    RENDER_INFO_BG3_Y = 0x1A    /* BG3 vertical scroll (halfword) */
-};
 
 /* Grow the running drift on each axis and add it to the BG3 scroll position,
  * so the background's scroll speed changes every call as the byte totals grow and wrap. */

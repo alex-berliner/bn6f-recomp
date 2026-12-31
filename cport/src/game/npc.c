@@ -502,8 +502,7 @@ void start_npc_walk_step(OverworldNPCObject *npc) {
     begin_walk_step(npc, 0);
 }
 
-/* npc_nonCutsceneMovementInit_809E704(r5 = NPC object) -> r2, r5 as left by
- * npc_rebuildInteractionArea_809F5B0 */
+/* npc_nonCutsceneMovementInit_809E704(r5 = NPC object) -> r2 */
 Next npc_nonCutsceneMovementInit_809E704(void) {
     R2 = begin_walk_step(G(OverworldNPCObject, R5), R2);
     RETURN_TO_CALLER();
@@ -1139,7 +1138,7 @@ static ScriptResult mystery_data_taken_logic(OverworldNPCObject *npc) {
     return run_secondary_script_maybe();
 }
 
-/* npc_waitMysteryDataTaken_809eaa0(r5 = NPC object ptr) -> r5 lr; r4/r7 end as they
+/* npc_waitMysteryDataTaken_809eaa0(r5 = NPC object ptr) -> r5; r4/r7 end as they
  * started (the original pushes and pops them; npc_runSecondaryScriptMaybe_809ebf8
  * enters each script command's handler with it in r7) */
 Next npc_waitMysteryDataTaken_809eaa0(void) {
@@ -2966,7 +2965,6 @@ void npc_terminate_script_19(OverworldNPCObject *npc);
 enum {
     CALLBACK_POINTER_OFFSET = 5,  /* native function pointer within the command */
     NATIVE_CALL_COMMAND_SIZE = 9, /* command byte, four movement bytes, one word */
-    SCRIPT_DISABLED_RESULT = 1    /* left behind by suspending the script */
 };
 
 /* Sets up an NPC's native-callback command: stores the return script pointer, the movement
@@ -4377,8 +4375,6 @@ Next npc_clearAllBusyFlags_809F68C(void) {
 }
 
 /* ── sub_809F904 ── */
-/* Byte at +0x19 of the current NPC object */
-#define NPC_BYTE_19 0x19
 
 /* Clear the NPC's byte at +0x19. */
 u32 clear_npc_byte_19(OverworldNPCObject *npc) {

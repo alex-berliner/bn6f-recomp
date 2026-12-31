@@ -3045,7 +3045,7 @@ u32 lock_player_for_non_npc_dialogue(void) {
     return clear_can_move_flag_byte();
 }
 
-/* owPlayer_lockPlayerForNonNPCDialogue_809E0B0(-> r3 lr) */
+/* owPlayer_lockPlayerForNonNPCDialogue_809E0B0( -> r3) */
 Next owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
     R3 = lock_player_for_non_npc_dialogue();
     RETURN_TO_CALLER();
@@ -4375,7 +4375,7 @@ call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *r5) {
                                                                            result.last_sub_frame};
 }
 
-/* owPlayer_toggleUsingCopybot_809E4BC (0809E4BC): toggle the COPYBOT event flag,
+/* owPlayer_toggleUsingCopybot_809e4bc (0809E4BC): toggle the COPYBOT event flag,
  * then reload the overworld player sprite with the variant that matches it. */
 
 /* the two halves of the EVENT_COPYBOT_ACTIVE flag number */

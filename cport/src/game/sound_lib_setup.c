@@ -28,12 +28,6 @@
 /* m4a's SoundInfo layout (bn6f libs.s), not one of the game's structs. */
 enum {
     SOUND_INFO_IDENT = 0x00,
-    SOUND_INFO_PCM_DMA_COUNTER = 0x04, /* u8 */
-    SOUND_INFO_FREQ = 0x08,            /* the rate index, 1-12 */
-    SOUND_INFO_PCM_DMA_PERIOD = 0x0B,  /* u8 */
-    SOUND_INFO_PCM_SAMPLES_PER_VBLANK = 0x10,
-    SOUND_INFO_PCM_FREQ = 0x14,
-    SOUND_INFO_DIV_FREQ = 0x18,
     SOUND_INFO_PCM_BUFFER = 0x350,
 };
 
@@ -43,20 +37,10 @@ enum {
 #define ID_STEP        ((u32)10)         /* how far the ident moves off and back on */
 #define ID_TEST_ADDEND ((u32)0x978C92AD) /* -ID_NUMBER: the tag test sums this in */
 
-#define PCM_RATE_TABLE         A_pcmSamplesPerVBlankTable /* m4a's pcmSamplesPerVBlank table */
-#define PCM_DMA_BUF_SIZE       ((u32)1584)                /* the bytes one PCM buffer holds */
-#define PCM_FREQ_NUMERATOR     ((u32)597275)              /* 0x91D1B; with the two below this is */
-#define PCM_FREQ_ROUNDING      ((u32)5000)                /* 0x1388  pcmFreq = (597275 * samples */
-#define PCM_FREQ_DIVISOR       ((u32)10000)               /* 0x2710      + 5000) / 10000 */
-#define TIMER_CLOCK            ((u32)16777216)            /* 0x1000000: the timers' 16.78 MHz clock */
-#define TIMER_RELOAD_NUMERATOR ((u32)280896)              /* 0x44940: m4a's reload numerator */
-#define VCOUNT_START_LINE      ((u8)159)                  /* where Timer 0 is restarted */
-
 /* the DMA words m4a writes while taking its two PCM DMAs down and back up */
-#define DMA_ACTIVE_BIT      ((u32)0x02000000)
-#define DMA_PAUSE_WORD      ((u32)0x84400004)
-#define DMA_32BIT_CONTROL   ((u16)0x0400)
-#define DMA_RESTART_CONTROL ((u16)0xB600)
+#define DMA_ACTIVE_BIT    ((u32)0x02000000)
+#define DMA_PAUSE_WORD    ((u32)0x84400004)
+#define DMA_32BIT_CONTROL ((u16)0x0400)
 
 #define SWI_CPU_SET    0x0B             /* CpuSet, used here as CpuFill32 */
 #define CPU_FILL_32BIT ((u32)0x5000318) /* mode: 32-bit, source fixed, 0x318 words */

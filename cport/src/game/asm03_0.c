@@ -2078,8 +2078,6 @@ static inline call_sub_802B734_result call_sub_802B734(u32 r2, u32 r4, u32 r6) {
 }
 
 enum {
-    OBJ_STATE_OFFSET = 1,    /* u8: current state of the object at r5 */
-    OBJ_SUBSTATE_OFFSET = 2, /* u16: progress within that state, reset on entry */
     OBJ_STATE_14 = 0x14,
 };
 
@@ -2301,9 +2299,6 @@ enum {
     CHIP_SELECT_SOUND = 0x9E,
     CHIP_SELECT_NEXT_STATE = 0x54,
 
-    /* byte offsets in the chip select object */
-    CHIP_SELECT_STATE = 1,
-    CHIP_SELECT_STATE_DATA = 2,
 };
 
 /* Per-frame chip select update: while the chatbox flag is clear, play a sound
@@ -2765,8 +2760,6 @@ static inline void call_sub_80298D8_sub_80270D0(S20364C0 *object) {
 
 /* Per-object cycle timer: after the shared update, count the object's timer up
  * and, on reaching 16, restart it and set the object's state field to 8. */
-#define OBJ_CYCLE_TIMER   0x40 /* u32 frame counter in the object */
-#define OBJ_STATE_FIELD   2    /* u16 state field in the object */
 #define CYCLE_LENGTH      0x10
 #define CYCLE_STATE_VALUE 8
 
@@ -3238,11 +3231,6 @@ Next customScreen_shuffleAnimationTick(void) {
 }
 
 /* ── chatbox_dispatchStateHandler_802728C ── */
-/* Battle chat window object (S20364C0): fields used by the state dispatcher. */
-#define oChatbox_State                                                                                                 \
-    2                      /* u8: state byte, used as a raw BYTE offset into the
-                              * handler table below, so live states are 0,4,8,12,16 */
-#define oChatbox_Work 0x40 /* word handed to every state handler in r4 */
 
 /* State-handler table.  The original picks the target with an unscaled
  * "ldr r1,[r1,r0]": the state byte indexes the table in bytes, one word slot
@@ -4053,10 +4041,6 @@ static inline void call_SetScreenFade_startFadeStep(u32 fade_index, u32 timer, S
     *fade = set_screen_fade(fade_index, timer, 0);
 }
 
-/* Fade object field offsets (fade object pointer is in r5). */
-#define oFadeObj_StepCounter 0x40 /* word: frames elapsed in the current fade step */
-#define oFadeObj_State       0x02 /* halfword: state the fade object moves to when the step completes */
-
 #define FADE_STEP_FRAMES     0x10 /* frames per fade step */
 #define FADE_STATE_STEP_DONE 0x08 /* state value written when a step completes */
 #define FADE_TYPE_SCREEN     0x04 /* SetScreenFade type argument */
@@ -4789,7 +4773,7 @@ ScreenFadeResult leave_custom_screen(S20364C0 *battleObj) {
     return fade;
 }
 
-/* battle_customScreenExitRotateChips_8027796(r5 = battle object, r10 = ...) -> r2 r3 r4 r5 r6 r8 r9 r10 r11 r12 */
+/* battle_customScreenExitRotateChips_8027796(r5 = battle object, r10 = ...) -> r2, r3, r4, r6, r8, r9, r10, r11, r12 */
 Next battle_customScreenExitRotateChips_8027796(void) {
     u32 savedFirst = R4;
     u32 savedSecond = R6;
@@ -4912,13 +4896,6 @@ static inline void call_battle_customScreen_clearSelection_80279C8_sub_8027834(u
     R5 = r5;
     GUEST_CALL(battle_customScreen_clearSelection_80279C8);
 }
-
-/* Fields of the custom screen object (r5) used by this animation */
-#define CS_STATE       0x01
-#define CS_SUBSTATE    0x02
-#define CS_FRAME_INDEX 0x18 /* picks the final picture (1-based) */
-#define CS_TIMER       0x40
-#define CS_ANIM_STEP   0x44
 
 #define ANIM_LAST_TICK      0x14
 #define ANIM_TICKS_PER_STEP 3
@@ -6049,8 +6026,6 @@ enum {
 /* Offsets into a battle-record slot (12 slots, 0xC bytes each). */
 #define SLOT_SIZE               0xC
 #define SLOT_COUNT_sub_8027E90  12
-#define PANEL_MODE_OFFSET       0x84
-#define PANEL_FLAG_OFFSET       0x8B
 #define PANEL_MODE_VALUE_SINGLE 3
 #define PANEL_MODE_VALUE_OTHER  2
 
@@ -6373,7 +6348,6 @@ enum { SPECIAL_CHIP_KIND_FIRST = 0x0A, SPECIAL_CHIP_KIND_SECOND = 0x0B };
 /* battle_findFirstRegularChipSlot: starting at a slot-list pointer, skip slots whose
  * active chip is of a special kind, and return the first slot value that isn't. */
 u32 find_first_regular_chip_slot(u8 *slot_addr) {
-    /* the callers pass the slot list position as a u32 address */
     const u8 *slot = slot_addr;
 
     for (;;) {
@@ -6679,8 +6653,6 @@ static inline Rec_get_chip_element_data_chip_data *call_getChip8021DA8_battle_ge
 
 /* Mask of the chip id bits; the masked value 0x1FF is a sentinel meaning "no chip". */
 #define CHIP_ID_MASK 0x1FF
-/* Offset of the element field inside a ChipData record. */
-#define CHIP_DATA_ELEMENT_OFFSET 0x20
 
 /* Returns the element data for a chip id. The sentinel id maps to the static
  * default entry; any other id is looked up and its element field is read. */
@@ -6773,7 +6745,7 @@ void queue_indexed_tile_block(u32 src_index, u32 dest_index) {
     call_QueueEightWordAlignedGFXTransfer_sprite_queueIndexedTileBlock(src, dest, TILE_BLOCK_BYTES);
 }
 
-/* sprite_queueIndexedTileBlock(r0 = src index, r1 = dest index) -> r5 r6 r7 (left by the transfer queue).
+/* sprite_queueIndexedTileBlock(r0 = src index, r1 = dest index).
  * The original pushes and pops r1-r3, so they are restored to their entry values here. */
 Next sprite_queueIndexedTileBlock(void) {
     u32 saved_r1 = R1;
@@ -7048,7 +7020,7 @@ ChipIconQueueRegs queue_entry_icon_gfx(u32 dest, Rec_entry_chip_id_entry *entry)
     return (ChipIconQueueRegs){tail_dest + CHIP_ICON_TAIL_CHUNK_BYTES, 0, (uintptr_t)entry, 0};
 }
 
-/* chipSelect_QueueEntryIconGfx_8028284(r1, r4 = entry) -> r1 r3 r4 r7 */
+/* chipSelect_QueueEntryIconGfx_8028284(r1, r4 = entry) -> r1, r3, r4 */
 Next chipSelect_QueueEntryIconGfx_8028284(void) {
     u32 saved_r2 = R2, saved_r3 = R3, saved_r4 = R4, saved_r6 = R6;
     R1 = queue_entry_icon_gfx(R1, G(Rec_entry_chip_id_entry, R4)).r1;
@@ -7413,13 +7385,6 @@ Next recolorActiveChipIcons_80283C8(void) {
  * active-chip record; the record's first byte (the entry kind) picks the
  * handler.  That kind byte is also loaded into r1 before the dispatch, so it is
  * this function's r1 output whenever no handler runs (unknown kinds). */
-
-/* Battle object byte at +7: the side (alliance) whose active chips to look up. */
-#define BATTLEOBJ_SIDE 7
-
-/* Offsets inside the active-chip record returned by getLocOfActiveChips. */
-#define ACTIVE_REC_KIND    0 /* u8:  kind of active entry (dispatch below)      */
-#define ACTIVE_REC_ID_DATA 8 /* u32*: record whose first u16 is a raw chip id */
 
 /* register form: calls getLocOfActiveChips_8027E1C outside this file, which has no typed C
  * interface yet, then performs the original's follow-up "ldrb r1,[r0]": the kind byte is
@@ -7967,7 +7932,7 @@ u32 beastout_loadSelectionScreenChipUseGfx_typed(void) {
     return CHIP_ICON_SIZE_beastout_loadSelectionScreenChipUseGfx;
 }
 
-/* beastout_loadSelectionScreenChipUseGfx: - -> r2 r3 r4 r5 r6 r7 */
+/* beastout_loadSelectionScreenChipUseGfx: - -> r2, r3 */
 Next beastout_loadSelectionScreenChipUseGfx(void) {
     R2 = beastout_loadSelectionScreenChipUseGfx_typed();
     R3 = SELECTION_SHEET_3_ROW_COUNT_beastout_loadSelectionScreenChipUseGfx; /* what the call leaves there */
@@ -8456,7 +8421,7 @@ static void push_sprite_strip(S20364C0 *state) {
     }
 }
 
-/* sprite_pushStrip_80289E4(r5 = object state ptr) -> r2 r3 r4 r5 r6
+/* sprite_pushStrip_80289E4(r5 = object state ptr) -> r2, r3
  * r4-r6 are preserved via push/pop; only r2=1, r3=0 are real outputs. */
 Next sprite_pushStrip_80289E4(void) {
     push_sprite_strip(G(S20364C0, R5));
@@ -9120,7 +9085,7 @@ u32 confirm_chip_select(u32 sound_param, Rec_confirm_chip_select_r4 *cursor_chip
     return 0;
 }
 
-/* customScreen_confirmChipSelect(r2, r4, r5, r10) -> r0, r5, r6, r10 */
+/* customScreen_confirmChipSelect(r2, r4, r5, r10) -> r0 */
 Next customScreen_confirmChipSelect(void) {
     R0 = confirm_chip_select(R2, G(Rec_confirm_chip_select_r4, R4), G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -9420,16 +9385,12 @@ static inline bool call_is_chip_13f(u32 id) {
     return res;
 }
 
-#define SLOT_SIZE          12
-#define MAX_ACTIVE_SLOTS   10
-#define STAR_CODE          0x1A
-#define SPECIAL_CODE_LO    0x1B
-#define SPECIAL_CODE_HI    0x1C
-#define ACTIVE_CHIP_OFF    0x20
-#define SELECTED_COUNT_OFF 8
-#define MONOCODE_OFF       9
-#define ACTIVE_CODE_OFF    0x0A
-#define SELECTED_FLAG_OFF  7
+#define SLOT_SIZE         12
+#define MAX_ACTIVE_SLOTS  10
+#define STAR_CODE         0x1A
+#define SPECIAL_CODE_LO   0x1B
+#define SPECIAL_CODE_HI   0x1C
+#define SELECTED_FLAG_OFF 7
 
 /* Mark each of the 10 active-chip slots as selectable (0) or unselectable (1). state: custom-screen
  * control block. */
@@ -9861,9 +9822,8 @@ Next battle_updateActiveChipEntry8And9Byte7_8028FC0(void) {
 }
 
 /* ── customScreen_ExitAction_8029032 ── */
-#define TILE_VRAM_SLOT   0x1FF
-#define SOUND_CONFIRM    0x1D2 /* 0xd3 + 0xff */
-#define CHIP_ATTR_OFFSET 0x55  /* base offset for pending-jack-in attribute */
+#define TILE_VRAM_SLOT 0x1FF
+#define SOUND_CONFIRM  0x1D2 /* 0xd3 + 0xff */
 
 /* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
 static void play_sound_sub_8029032(u32 sound_id) {
@@ -10111,14 +10071,6 @@ enum {
     CHIP_SLOTS = 6,
     CONFIRM_STEP_FRAMES = 0x14,
     CHIP_BUFFER_SIZE = 0x48,
-
-    /* offsets into CHIP_BUFFER (one halfword per slot) */
-    BUF_CHIP_ID = 0x00,
-    BUF_EFFECT = 0x0C,
-    BUF_THIRD = 0x18,
-    BUF_CHIP_DATA_BYTE = 0x24,
-    BUF_CODE = 0x30,
-    BUF_TYPE0_VALUE = 0x3C,
 
     MENU_SELECTED_SLOTS = 0x48, /* cust menu: indices of the picked entries */
     OUTPUT_FULL_CHIPS = 0x32,   /* SELECTED_OUTPUT: id-and-code halfwords */
@@ -11171,10 +11123,9 @@ Next loc_802952A(void) {
  * Returns the recipe's resulting chip and the start position, or 0 on failure. */
 
 enum {
-    RECIPE_RESULT_CHIP = 1, /* recipe entry: chip produced by the combination */
-    RECIPE_FIRST_CHIP = 2,  /* recipe entry: chip ID every slot must match */
-    CODE_GAP_SLOTS = 4,     /* entries from the end of the matched IDs to the last code */
-    CODE_GAP_BYTES = CODE_GAP_SLOTS * sizeof(u16),
+    RECIPE_RESULT_CHIP = 1,   /* recipe entry: chip produced by the combination */
+    RECIPE_FIRST_CHIP = 2,    /* recipe entry: chip ID every slot must match */
+    CODE_GAP_SLOTS = 4,       /* entries from the end of the matched IDs to the last code */
     CHIP_CODE_ASTERISK = 26,  /* wildcard chip code */
     PREV_CODE_TO_EXPECTED = 2 /* from the preceding code to one above the wildcard's value */
 };
@@ -11232,7 +11183,7 @@ SeqScanResult scan_chip_sequence(u32 count, const u16 *recipe, const u16 *chip_i
     return (SeqScanResult){result_chip, offset};
 }
 
-/* battle_scanChipSeq_80295C8(r2 = count, r3 = data_ptr, r6 = buffer_offset, r7 = buffer_base) -> r0 r1 nzcv */
+/* battle_scanChipSeq_80295C8(r2 = count, r3 = data_ptr, r6 = buffer_offset, r7 = buffer_base) -> r0, r1 */
 Next battle_scanChipSeq_80295C8(void) {
     SeqScanResult res = scan_chip_sequence(R2, G(u16, R3), G(u16, R7 + R6), R6);
     R0 = res.result_chip;

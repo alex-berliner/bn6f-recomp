@@ -172,10 +172,7 @@ Next groundmanMinigame_startCenterOnCell_8092EC4(void) {
 
 /* ── groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E ── */
 enum {
-    STEP_STATE_PLAYER_FACED = 8,         /* value of the state's first byte once the player is placed and turned */
-    FIXED_ANIMATION_EVENT_FLAG = 0x1719, /* event flag raised by the fixed animation setter */
-    EVENT_FLAGS_PER_BYTE = 8,
-    EVENT_FLAG_FIRST_BIT = 0x80 /* flags are numbered from the high bit of each byte */
+    STEP_STATE_PLAYER_FACED = 8, /* value of the state's first byte once the player is placed and turned */
 };
 
 OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
@@ -842,11 +839,6 @@ typedef struct {
  * to the caller. They come from the player position shift; once the countdown expires, the
  * first is replaced by the event flag's bit mask and the last by the wall-collision result. */
 
-enum {
-    /* bit of event flag 1719 within its flag byte, left over from raising that flag */
-    FIXED_ANIMATION_EVENT_MASK = 0x40
-};
-
 OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 u32 get_ow_player_facing_direction(void);
@@ -953,8 +945,6 @@ OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 u32 enable_player_wall_collision(void);
 
-enum { FIXED_ANIMATION_EVENT_FLAG_MASK = 0x40 };
-
 /* Cutscene state, layout as this function uses it (a gap of CutsceneState). */
 typedef struct {
     u8 pad_00[0x8];
@@ -1017,8 +1007,6 @@ Next chatbox_runScriptByGlobalIndex(void) {
  * Head (minigame_setCountdown_80931FA): store r0 as a halfword into the minigame state at +0x18 and return r0 unchanged.
  * Entry minigameCountdownExpired_80931FE: load that halfword and return it.
  * This code only reads and writes the counter. It does not decrement it. */
-
-#define COUNTDOWN_OFFSET_sub_80931FA 0x18
 
 /* Save a new countdown value in the minigame state. Returns the value unchanged,
  * as the original leaves r0 alone. */

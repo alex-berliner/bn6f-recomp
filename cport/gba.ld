@@ -59,7 +59,7 @@ SECTIONS {
      * peak (1372 bytes in the battle trace); the minimum below is 1.3x that. */
     __irq_stack_top = 0x030079D0;
     __sys_stack_top = 0x03007970;          /* 96 bytes of IRQ-mode stack: the BIOS frame plus flashcart IRQ hooks */
-    __sys_stack_limit = __sys_stack_top - 0x700;
+    __sys_stack_limit = __sys_stack_top - 0xA00;  /* a replay used 1,876 bytes (tools/stack_room.py); this reserves 2,560 */
     ASSERT(__bss_end <= __sys_stack_limit, "IWRAM code + runtime .bss leave the host stack too small")
     ASSERT(SIZEOF(.data) == 0, "initialized .data is not supported; use const or .bss")
 

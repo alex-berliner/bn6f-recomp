@@ -1520,13 +1520,9 @@ call_writeByteToWorkSlots0And1_800B8AC_battle_queueEffectRequest(u32 r0) {
 }
 
 /* Entry-record layout used by battle_queueEffectRequest. */
-#define QUEUE_ENTRY_STATE  0x1 /* set to 1 when a request is pending */
-#define QUEUE_ENTRY_KIND   0x2 /* request kind byte */
-#define QUEUE_ENTRY_EFFECT 0x3 /* effect id byte, mirrored into slots 0 and 1 */
-#define QUEUE_ENTRY_LINK   0x8 /* previous request pointer, replaced by the payload */
-#define QUEUE_ENTRY_AUX    0xC /* auxiliary word */
-#define QUEUE_PREV_MARK    0x8 /* value written to a displaced request's +8 field */
-#define QUEUE_PREV_STATE   0x4 /* value written to a displaced request's +0xB field */
+#define QUEUE_ENTRY_LINK 0x8 /* previous request pointer, replaced by the payload */
+#define QUEUE_PREV_MARK  0x8 /* value written to a displaced request's +8 field */
+#define QUEUE_PREV_STATE 0x4 /* value written to a displaced request's +0xB field */
 
 /* r1 = 1 (request queued), r3 = the displaced request pointer (0 if none). */
 
@@ -2116,8 +2112,7 @@ void build_battle_panels(u32 record_index, u32 col_mask) {
     call_finalize_panels();
 }
 
-/* battle_buildPlayerPanelGrid_800C4BC(r0 = table arg, r1 = column bitmask, r2/r3 = passthrough to battle_encodePanelRuns)
- * -> r2, r3, c, v (from battle_encodePanelRuns) */
+/* battle_buildPlayerPanelGrid_800C4BC(r0 = table arg, r1 = column bitmask, r2/r3 = passthrough to battle_encodePanelRuns) */
 Next battle_buildPlayerPanelGrid_800C4BC(void) {
     build_battle_panels(R0, R1);
     RETURN_TO_CALLER();
@@ -2137,12 +2132,7 @@ static inline call_countMatchingRun_800C84A_result call_countMatchingRun_800C84A
 }
 
 /* Layout of one entry in battlePanelRuns */
-#define PANEL_RUN_FAR_END   0 /* last column covered by the run */
-#define PANEL_RUN_BACK_STEP 1 /* step from the far end back toward the start */
-#define PANEL_RUN_LENGTH    2
-#define PANEL_RUN_VALUE     3 /* second result of countMatchingRun */
-#define PANEL_RUN_SIZE      4
-#define PANEL_RUN_LIST_END  0xFF
+#define PANEL_RUN_LIST_END 0xFF
 
 #define FIRST_PANEL_COLUMN 1
 #define LAST_PANEL_COLUMN  6
@@ -2626,7 +2616,7 @@ void init_refresh_panel_params(u32 entry_r6, u32 entry_r7) {
     update_all_panel_parameters_via_address();
 }
 
-/* battle_initRefreshPanelParams_800C8F0(r6 = state pointer, r7 = argument, r10 = context) -> r5 r6 r7 */
+/* battle_initRefreshPanelParams_800C8F0(r6 = state pointer, r7 = argument, r10 = context) */
 Next battle_initRefreshPanelParams_800C8F0(void) {
     init_refresh_panel_params(R6, R7);
     RETURN_TO_CALLER();
@@ -3383,7 +3373,7 @@ highlight_result highlight_panel(u32 column, u32 row) {
     return highlight_panel_with_lookup(column, row, 0, 0).highlight;
 }
 
-/* object_highlightPanel(r0 = column, r1 = row) -> r1, r2, r3, flags */
+/* object_highlightPanel(r0 = column, r1 = row) -> r1, r2, r3 */
 Next object_highlightPanel(void) {
     PanelHighlight res = highlight_panel_with_lookup(R0, R1, R2, R3);
     R1 = res.highlight.highlighted;
@@ -3509,9 +3499,7 @@ Next object_setPanelAlliance(void) {
 
 /* ── object_setPanelAllianceTimerLong ── */
 /* Panel alliance timer table: 8-byte entries, with the long timer as a halfword at +6. */
-#define PANEL_TIMER_ENTRY_SIZE  8
-#define PANEL_TIMER_LONG_OFFSET 6
-#define PANEL_TIMER_LONG_VALUE  0x708
+#define PANEL_TIMER_LONG_VALUE 0x708
 
 /* Writes the long timer for one panel entry and returns that entry's address. */
 u32 set_panel_alliance_timer_long(u32 panel) {
@@ -3528,9 +3516,7 @@ Next object_setPanelAllianceTimerLong(void) {
 
 /* ── object_setPanelAllianceTimerShort ── */
 /* unk_2034010 holds one 8-byte record per alliance; the halfword at +6 is its panel timer. */
-#define ALLIANCE_PANEL_RECORD_SIZE  8
-#define ALLIANCE_PANEL_TIMER_OFFSET 6
-#define SHORT_PANEL_ALLIANCE_TIMER  1
+#define SHORT_PANEL_ALLIANCE_TIMER 1
 
 /* Cut the given alliance's panel timer down to a single tick.
  * Returns the address of that alliance's record. */
@@ -3675,9 +3661,6 @@ Next object_checkPanelParameters(void) {
 /* ── object_isCurrentPanelSolid ── */
 u32 object_panelSolidBits(u32 object, u32 position);
 
-/* Mask of the solid bit in a panel's flags. */
-#define CURRENT_PANEL_SOLID_BIT 0x10
-
 /* The solid bit of the panel the battle object stands on, or 0. */
 u32 check_current_panel_solid(BattleObject *obj) {
     return object_panelSolidBits(obj->PanelX, obj->PanelY);
@@ -3722,10 +3705,6 @@ Next object_isPanelSolid(void) {
 
 /* ── object_highlightCurrentCollisionPanels ── */
 HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shape, u32 flipArgs);
-
-enum {
-    PANEL_REGION_LIST_END = 0x7F /* terminator of a panel region's offset list */
-};
 
 /* Highlights the panel region that the object's collision data describes, around
  * the collision's panel. The object's direction flip is XORed into its alliance
@@ -4006,7 +3985,6 @@ enum {
     LAST_PANEL_COLUMN_object_dead_getPanelsTypeCount = 6,
     FIRST_PANEL_ROW_object_dead_getPanelsTypeCount = 1,
     LAST_PANEL_ROW_object_dead_getPanelsTypeCount = 3,
-    PANEL_DATA_TYPE_OFFSET = 2
 };
 
 /* Count the panels on the field whose type byte equals panel_type. */
@@ -4932,7 +4910,7 @@ static u32 find_extreme_matching_row(u32 mode, u32 filter_arg_a, u32 filter_arg_
     return best;
 }
 
-/* sub_800D190 (object_findExtremeMatchingRow): r0 = mode, r2, r3 = search filters, r5 = object -> r0 */
+/* object_findExtremeMatchingRow (object_findExtremeMatchingRow): r0 = mode, r2, r3 = search filters, r5 = object -> r0 */
 Next object_findExtremeMatchingRow(void) {
     R0 = find_extreme_matching_row(R0, R2, R3, G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -7126,7 +7104,7 @@ PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_allian
     return (PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC){checked_row, flag_a, flag_b};
 }
 
-/* battle_objectCheckPanelByAlliance_800E5AC(r0 = panel_x, r1 = panel_y, r3, r5 = object) -> r1 r3 r5, flags */
+/* battle_objectCheckPanelByAlliance_800E5AC(r0 = panel_x, r1 = panel_y, r3, r5 = object) -> r3, flags */
 Next battle_objectCheckPanelByAlliance_800E5AC(void) {
     PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC res =
         check_panel_by_alliance(R0, R1, R3, G(BattleObject, R5));
@@ -8099,9 +8077,7 @@ static inline void call_object_setFlag1_sub_800EB18(u32 flagBits, BattleObject *
 
 /* object_setHalf22AndFlag4000_800EB18: stores the low halfword of its argument into the sub-struct
  * pointed to by object+0x54, then sets flag 0x4000 on the object. */
-#define OBJ_SUBSTRUCT_PTR_OFF 0x54
-#define SUBSTRUCT_VALUE_OFF   0x22
-#define OBJECT_FLAG_SET_4000  0x4000
+#define OBJECT_FLAG_SET_4000 0x4000
 
 static void store_value_and_set_flag(u32 value, BattleObject *object) {
     CollisionData *substruct = object->CollisionDataPtr;

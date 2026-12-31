@@ -123,10 +123,6 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
 /* ACDC Town: one spawn list per map number (byte_804CFBC, byte_804CFD4, dword_804D08C, ...). */
 #define ACDC_TOWN_SPAWN_LISTS off_804CF9C
 
-enum {
-    ACDC_SPAWN_LIST_TERMINATOR = 0xFF /* type byte that ends a spawn list */
-};
-
 /* Spawn the map objects of the current ACDC Town map.
  * The object is handed on to the spawn handlers.
  * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
@@ -260,10 +256,6 @@ Next CentralTown_LoadGFXAnims(void) {
 /* ── CentralTown_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
-enum {
-    CENTRAL_TOWN_SPAWN_LIST_END = 0xFF, /* type byte that ends a spawn list */
-};
-
 /* Spawn the overworld map objects of the current Central Town area map
  * (town, Lan's house, Lan's room, bathroom, AsterLand), using the per-map
  * spawn list table. */
@@ -375,10 +367,6 @@ Next CyberAcademy_LoadGFXAnims(void) {
 SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
                                      u32 last_z_or_pool_end);
 
-enum {
-    SPAWN_LIST_END = 0xFF /* type byte that ends a map object spawn list */
-};
-
 /* Pick the spawn list of the current Cyber Academy map (GameState.MapNumber
  * indexes the table of per-map lists) and spawn every object on it.
  * Returns how many objects spawned.
@@ -487,10 +475,6 @@ Next SeasideTown_LoadGFXAnims(void) {
 /* ── SeasideTown_SpawnMapObjectsForMap ── */
 SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
                                      u32 last_z_or_pool_end);
-
-enum {
-    SPAWN_LIST_END_TYPE = 0xFF /* type byte that ends a spawn data list */
-};
 
 /* Spawn the map objects of the current Seaside Town map.
  * The map number indexes a table of spawn-data lists.
@@ -605,10 +589,6 @@ Next GreenTown_LoadGFXAnims(void) {
 /* ── GreenTown_SpawnMapObjectsForMap ── */
 SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
                                      u32 last_z_or_pool_end);
-
-enum {
-    SPAWN_LIST_END_TYPE_GreenTown_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
-};
 
 /* GreenTown spawn lists, indexed by the current map number (5 maps). */
 #define GREEN_TOWN_SPAWN_LIST_TABLE pt_805E008
@@ -858,10 +838,6 @@ Next ExpoSite_LoadGFXAnims(void) {
 SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
                                      u32 last_z_or_pool_end);
 
-enum {
-    SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap = 0xFF /* type byte that ends an object spawn list */
-};
-
 /* Per-map object spawn lists for the Expo Site area, indexed by map number. */
 #define EXPO_SITE_SPAWN_LIST_TABLE pt_8062BE4
 
@@ -1096,9 +1072,6 @@ Next nullsub_30(void) {
 }
 
 /* ── RobotControlComp_SpawnMapObjectsForMap ── */
-enum {
-    OBJECT_LIST_END = 0xFF, /* type byte that ends an object spawn list */
-};
 
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
@@ -1372,10 +1345,6 @@ Next nullsub_66(void) {
 /* ── AquariumComp_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
-enum {
-    SPAWN_LIST_TERMINATOR_AquariumComp_SpawnMapObjectsForMap = 0xFF /* type byte that ends an object spawn list */
-};
-
 /* Spawn the map objects of the current Aquarium Comp map, picked by map number
  * from the table of spawn lists. */
 void spawn_aquarium_comp_objects(u32 caller_object) {
@@ -1644,10 +1613,6 @@ Next nullsub_33(void) {
 
 /* ── JudgeTreeComp_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-enum {
-    SPAWN_LIST_TERMINATOR_JudgeTreeComp_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
-};
 
 /* Spawn the map objects listed for the current map number
  * (off_8069218 holds one spawn-list pointer per map). The object is handed
@@ -1920,9 +1885,6 @@ Next nullsub_69(void) {
 
 /* ── MrWeatherComp_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-/* The type byte that ends a spawn list; spawning a list leaves it behind for the caller. */
-enum { SPAWN_LIST_TERMINATOR_MrWeatherComp_SpawnMapObjectsForMap = 0xFF };
 
 /* Spawn the map objects of the current map, using the per-map spawn list table
  * (indexed by map number). */
@@ -2242,10 +2204,6 @@ Next pavilionComp_mapHookNoop_806ACFC(void) {
 
 /* ── PavilionComp_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-enum {
-    PAVILION_SPAWN_LIST_END = 0xFF /* type byte that ends an object spawn list */
-};
 
 /* Spawn the map objects of the current Pavilion comp map: the map number picks
  * one of the object spawn lists in the table. */
@@ -2675,7 +2633,6 @@ void spawn_home_page_map_objects(u32 object_context) {
 
 /* HomePages_SpawnMapObjectsForMap(r5 = object context) */
 Next HomePages_SpawnMapObjectsForMap(void) {
-    enum { HOME_PAGE_SPAWN_LIST_END = 0xFF };
 
     spawn_home_page_map_objects(R5);
     RETURN_TO_CALLER();
@@ -2979,10 +2936,6 @@ u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Comps1 area: table of MapObjectSpawnData lists, one per map number. */
 #define COMPS1_SPAWN_LIST_TABLE pt_806DCEC
-
-enum {
-    SPAWN_LIST_TERMINATOR = 0xFF /* type byte that ends a spawn list */
-};
 
 /* Spawn the map objects for the current Comps1 map.
  * Looks up the spawn list for GameState.MapNumber and hands it to
@@ -3354,10 +3307,6 @@ Next story_swapFlag8EFor8F_806FFBC(void) {
 /* ── Comps2_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
-enum {
-    SPAWN_LIST_TERMINATOR_Comps2_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a map object spawn list */
-};
-
 /* Spawn the map objects listed for the current map number.
  * The table is indexed by map number only, not by map group. */
 void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 object) {
@@ -3598,9 +3547,6 @@ Next nullsub_73(void) {
 
 /* ── CentralArea_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-/* Type byte that ends a spawn list; the list walk leaves it behind. */
-enum { SPAWN_LIST_END_TYPE_CentralArea_SpawnMapObjectsForMap = 0xFF };
 
 /* Spawn the map objects belonging to the current Central Area map.
  * off_8071D08 holds one MapObjectSpawnData list pointer per map number. */
@@ -3855,11 +3801,6 @@ u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 /* Per-map spawn lists for the Seaside area, indexed by map number. */
 #define SEASIDE_AREA_MAP_SPAWN_LISTS off_8075608
 
-enum {
-    SPAWN_LIST_TERMINATOR_SeasideArea_SpawnMapObjectsForMap =
-        0xFF, /* type byte that ends a spawn list; the spawner leaves it behind */
-};
-
 /* Spawn the map objects for the current Seaside map. The pointer table is read with
  * the raw map number, as the original does (no bounds check). */
 void seaside_area_spawn_map_objects(u32 object) {
@@ -4087,11 +4028,6 @@ Next nullsub_78(void) {
 
 /* ── GreenArea_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-enum {
-    /* type byte that ends a map object spawn list */
-    SPAWN_LIST_END_TYPE_GreenArea_SpawnMapObjectsForMap = 0xFF
-};
 
 /* Spawn the map objects of the current Green Area map, using the spawn list
  * that pt_8077E9C holds for this map number. The object is handed on to the spawner. */
@@ -4325,10 +4261,6 @@ Next nullsub_80(void) {
 
 /* ── Underground_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-enum {
-    SPAWN_LIST_TERMINATOR_Underground_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
-};
 
 /* Spawn the overworld map objects listed for the current map of the Underground area.
  * The per-map pointer table holds one spawn list for each map number.
@@ -4650,9 +4582,6 @@ Next nullsub_83(void) {
 /* ── SkyACDCArea_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
-/* Type byte that ends a spawn list; the spawner leaves it behind for the caller. */
-enum { SKY_ACDC_SPAWN_LIST_END = 0xFF };
-
 /* Spawn lists of the Sky/ACDC area, one per map number. */
 #define SKY_ACDC_SPAWN_LISTS pt_807AAF0
 
@@ -4856,8 +4785,6 @@ void do_nothing_nullsub_84(void);
 void do_nothing_85(void);
 void do_nothing_nullsub_86(void);
 void do_nothing_nullsub_87(void);
-/* Number of per-map handlers in the Undernet table at off_807CFE4. */
-#define UNDERNET_MAP_HANDLER_COUNT 4
 
 /* Selectors of off_807CFE4 (an index; the ROM words, in order: 0x0807cff5, 0x0807cff7, 0x0807cff9, 0x0807cffb). */
 enum {
@@ -4945,11 +4872,6 @@ Next nullsub_87(void) {
 
 /* ── Undernet_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-enum {
-    /* type byte that ends a spawn list; the list walk leaves it behind for the caller */
-    UNDERNET_SPAWN_LIST_END = 0xFF
-};
 
 /* Table of per-map spawn lists for the Undernet maps (one pointer per map number). */
 #define UNDERNET_SPAWN_LIST_TABLE pt_807D014
@@ -5210,9 +5132,6 @@ Next nullsub_90(void) {
 
 /* ── GraveyardImmortalArea_SpawnMapObjectsForMap ── */
 u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
-
-/* The type byte that ends a spawn list; the spawner leaves it behind when it returns. */
-enum { SPAWN_LIST_END_TYPE_GraveyardImmortalArea_SpawnMapObjectsForMap = 0xFF };
 
 /* Spawn the map objects for the current Graveyard / Immortal Area map.
  * pt_807EEAC holds one MapObjectSpawnData list per map number. */

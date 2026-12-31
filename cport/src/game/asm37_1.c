@@ -2521,9 +2521,7 @@ static inline u32 call_getField0x18OfScenarioEffectState2000780_81421e0(void) {
 
 /* Scenario slot table: 20 entries of 8 bytes at byte_2006670; each entry's
  * scenario ID is a halfword at +4, and 0 marks an empty slot. */
-#define SCENARIO_SLOT_COUNT      0x14
-#define SCENARIO_SLOT_SIZE       8
-#define SCENARIO_ENTRY_ID_OFFSET 4
+#define SCENARIO_SLOT_COUNT 0x14
 
 /* Returns 1 if the scenario effect currently being played is in the slot table
  * (a non-empty slot whose ID matches), else 0. */
@@ -2920,9 +2918,6 @@ Next loc_8142BFE(void) {
 
 /* ── battle_countAliveActorsOnTeam_8142C20 ── */
 #define ACTOR_ENTRY_COUNT 20
-#define ACTOR_ENTRY_SIZE  8
-#define ACTOR_ENTRY_HP    4 /* halfword: zero means no living actor in this slot */
-#define ACTOR_ENTRY_TEAM  6 /* byte: which team the actor belongs to */
 
 /* Count the living actors in the battle actor table that are on the given team. */
 u32 count_alive_actors_on_team(u32 team) {
@@ -6124,7 +6119,7 @@ LevelLookup lookup_level_threshold(void) {
     return found;
 }
 
-/* groundmanMinigame_getGaugeLevel_8144010(-> r0 = level, r1 = index, r2 = threshold table, r3 = threshold).
+/* groundmanMinigame_getGaugeLevel_8144010( -> r0 = level, r1 = index, r2 = threshold table).
  * The saved register is restored by the original's pop, so it is not written here. */
 Next groundmanMinigame_getGaugeLevel_8144010(void) {
     LevelLookup found = lookup_level_threshold();

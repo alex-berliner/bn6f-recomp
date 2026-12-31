@@ -139,20 +139,8 @@ static inline call_event_80A4A08_result call_event_80A4A08(OverworldMapObject *r
     return (call_event_80A4A08_result){R2};
 }
 
-/* Configuration block layout (r7), byte offsets for readability: */
-#define CFG_SPRITE_ID     0 /* u8: first sprite resource argument */
-#define CFG_SPRITE_ARG    1 /* u8: second sprite resource argument */
-#define CFG_ANIM_INDEX    2 /* u8: initial animation frame         */
-#define CFG_Z_MOD_FLAG    3 /* u8: 0xFF → apply Z modifiers       */
-#define CFG_UNK0x2C       4 /* u32: value for sprite_setUnk0x2c    */
-#define CFG_PALETTE_INDEX 8 /* u8: sprite palette slot             */
-
 /* Object (r5) field offsets used by this function: */
-#define OBJ_Z_COORD     0x14 /* u32: Z position / height           */
 #define OBJ_Z_SUBSTRUCT 0x0C /* start of substruct for Z/layer calcs */
-#define OBJ_LAYER       8    /* u8: draw layer                      */
-#define OBJ_SHADOW      7    /* u8: shadow flag                     */
-#define OBJ_FLAGS       6    /* u8: misc flags                      */
 
 /* Initialize a field/battle sprite from the config block at `cfg`:
  * load the sprite resource, set animation and palette, optionally
@@ -696,7 +684,7 @@ SpriteUpdateResult sprite_tick_with_flag_reset(ObjectHeader *header, OverworldMa
     return sprite_update_frame(header);
 }
 
-/* sprite_tickWithFlagReset_80A4C46(r5 = object) -> r2 r4 r5 (r2 left by the sprite update) */
+/* sprite_tickWithFlagReset_80A4C46(r5 = object) -> r2 */
 Next sprite_tickWithFlagReset_80A4C46(void) {
     SpriteUpdateResult update = sprite_tick_with_flag_reset(G(ObjectHeader, R5), G(OverworldMapObject, R5));
     R2 = update.palette_record;
@@ -1346,7 +1334,7 @@ static void panel_snapshot_dispatch(BattleObject *obj) {
     panel_snapshot_call_handler(handler);
 }
 
-/* sub_80A54F0(r5 = object, r10, lr) -> r2 r4 r5 r6 r10 r11 (set by callee) */
+/* battleObject_panelSnapshotBufferInit_80A54F0(r5 = object, r10, lr) -> r2 r4 r5 r6 r10 r11 (set by callee) */
 Next battleObject_panelSnapshotBufferInit_80A54F0(void) {
     R6 = A_unk_2013960; /* handler expects the snapshot buffer address set before the call */
     panel_snapshot_dispatch(G(BattleObject, R5));
@@ -2183,7 +2171,7 @@ void set_player_direction_and_anim_from_ai_state(OverworldMapObject *player_obj,
     set_direction_anim_from_player_offset(player_obj);
 }
 
-/* battle_setPlayerDirectionAndAnimFromAIState_80A5890: r4 r5 r6 r10 lr -> r4 r5 */
+/* battle_setPlayerDirectionAndAnimFromAIState_80A5890: r4 r5 r6 r10 lr */
 Next battle_setPlayerDirectionAndAnimFromAIState_80A5890(void) {
     set_player_direction_and_anim_from_ai_state(G(OverworldMapObject, R5), G(Rec_copy_position_offset_player, R6));
     RETURN_TO_CALLER();
@@ -2226,7 +2214,7 @@ void pan_camera_to_beast_out_target(OverworldMapObject *object, Rec_copy_positio
     object->Z = offset.c;
 }
 
-/* battleObject_panCameraToBeastOutTarget_80A58AC: r4 r5 r6 r7 -> r5 r10 r11 */
+/* battleObject_panCameraToBeastOutTarget_80A58AC: r4 r5 r6 r7 -> r10, r11 */
 Next battleObject_panCameraToBeastOutTarget_80A58AC(void) {
     pan_camera_to_beast_out_target(G(OverworldMapObject, R5), G(Rec_copy_position_offset_player, R6), R4);
     RETURN_TO_CALLER();
@@ -2405,14 +2393,6 @@ Next loc_80A58FA(void) {
 }
 
 /* ── owPlayer_copyPositionOffset ── */
-/* Offsets: the source vector lives in the owPlayer object (r6) at 0x7C..0x84,
- * and is copied to the destination object (r5) at 0x24..0x2C. */
-#define OWPLAYER_OFFSET_VEC_A 0x7C
-#define OWPLAYER_OFFSET_VEC_B 0x80
-#define OWPLAYER_OFFSET_VEC_C 0x84
-#define DEST_OFFSET_VEC_A     0x24
-#define DEST_OFFSET_VEC_B     0x28
-#define DEST_OFFSET_VEC_C     0x2C
 
 /* Copy the three position-offset words from the player to the destination.
  * All three reads happen before any write, as in the original. Returns the
@@ -3500,15 +3480,6 @@ Next sprite_stepXYTowardTarget_80A5D80(void) {
 }
 
 /* ── sprite_setAnimTargetFromObject ── */
-/* Object field offsets: the three target words the object keeps at 0x7C, 0x80 and 0x84. */
-#define OBJECT_ANIM_TARGET_0 0x7C
-#define OBJECT_ANIM_TARGET_1 0x80
-#define OBJECT_ANIM_TARGET_2 0x84
-
-/* Sprite field offsets: the animation target block that the three words are copied into. */
-#define SPRITE_ANIM_TARGET_0 0x28
-#define SPRITE_ANIM_TARGET_1 0x2C
-#define SPRITE_ANIM_TARGET_2 0x30
 
 /* Copy the animation target (three words) from the object into the sprite. */
 void copy_anim_target_from_object(Rec_copy_anim_target_from_object_sprite *sprite,
@@ -3862,9 +3833,8 @@ Next battle_beastOutLogoutAnimStep_80A5EC8(void) {
 /* Map groups equal to MAP_GROUP_SPECIAL take their variant index from the game state
  * at offset 5; every other group uses the fixed slot 3, which is the table's final
  * entry. The index selects a byte from the variant table at A_byte_80A5F64. */
-#define MAP_GROUP_SPECIAL         0x81
-#define GAME_STATE_VARIANT_OFFSET 5
-#define VARIANT_SLOT_DEFAULT      3
+#define MAP_GROUP_SPECIAL    0x81
+#define VARIANT_SLOT_DEFAULT 3
 
 static u8 get_map_group_variant(void) {
     GameState *game_state = eToolkit.GameStatePtr;
@@ -3911,7 +3881,7 @@ LogoutSpawnResult spawn_logout_object(u32 object_id, Rec_spawn_logout_object_r5 
     return result;
 }
 
-/* ow_spawnLogoutObject: r4 r5 -> r4 r5 r6 r10 */
+/* ow_spawnLogoutObject: r4 r5 -> r4, r5 */
 Next ow_spawnLogoutObject(void) {
     LogoutSpawnResult result = spawn_logout_object(R4, G(Rec_spawn_logout_object_r5, R5));
     R4 = result.r4;
@@ -4123,7 +4093,7 @@ void battleObject_loadSprite(OverworldMapObject *obj) {
     battleObject_runActionSubroutineDispatch((uintptr_t)obj);
 }
 
-/* sub_80A6A34(r5 = battle object) */
+/* battleObject_subactionLoadSprite(r5 = battle object) */
 Next battleObject_subactionLoadSprite(void) {
     MapObjectSpriteSetup setup = battleObject_setUpSprite(G(OverworldMapObject, R5));
     R0 = setup.spriteFlags; /* the script handlers read what the setup leaves behind */
@@ -6095,7 +6065,6 @@ static inline void call_PlaySoundEffect_object_timerCountdownPlaySfx(u32 sound_i
     play_sound_effect(sound_id, sound_param);
 }
 
-#define OBJECT_SFX_TIMER 0x38 /* frames left on the object's sound timer; 0 = off */
 #define OBJECT_TIMER_SFX 0xE2 /* sound effect played when the timer runs out */
 
 /* Tick the object's sound timer, if it is running. On its last frame, play the sound.
@@ -6986,12 +6955,6 @@ static inline void call_SetEventFlagFromImmediate_owMapObject_event5F1Trigger_80
 #define EVENT_5F1_HI                                         5
 #define EVENT_5F1_LO                                         0xF1
 #define TRIGGER_BOX_SIZE_owMapObject_event5F1Trigger_80A75DC 0x120000
-#define OBJ_POS_X                                            0xC
-#define OBJ_POS_Y                                            0x10
-#define OBJ_TRIGGERED                                        0x24
-#define STATE_ACTIVE_FLAG                                    0x84
-#define STATE_AREA_X                                         0x7C
-#define STATE_AREA_Y                                         0x80
 
 /* Sets event 5F1 and marks the map object as triggered. */
 static void fire_event_5F1(OverworldMapObject *obj) {
@@ -7355,7 +7318,7 @@ static void sub_80A77A8_dispatch(OverworldMapObject *object) {
     }
 }
 
-/* ow_dispatchObjectHandler_80A77A8(r5 = object) -> r2 r3 r4 r5 r8 r9 r10 r11 r12 from the callee */
+/* ow_dispatchObjectHandler_80A77A8(r5 = object) -> r3, r4, r5, r8, r9, r10, r11, r12 from the callee */
 Next ow_dispatchObjectHandler_80A77A8(void) {
     sub_80A77A8_dispatch(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
@@ -9085,8 +9048,6 @@ Next battleObject_beastSP_battlerUpdate_80A7E14(void) {
 }
 
 /* ── battleObject_clearActionPhaseUnk09_80A7E44 ── */
-/* Byte offset of the unk09 field inside a battle object (unnamed in the disassembly). */
-#define BATTLE_OBJECT_ACTION_PHASE_UNK09 9
 
 /* Clears the unk09 byte of the battle object at objAddr. */
 void battleObject_clearActionPhaseUnk09(OverworldMapObject *objAddr) {
@@ -10350,13 +10311,7 @@ static inline void call_npc_updateGuarded(OverworldMapObject *r5, Rec_get_dir_sc
 #define FLAG_BEAST_SPAWN_OFFSET 0xD7
 
 /* Layout offsets within the overworld NPC/actor struct */
-#define oActor_State     0
-#define oActor_AnimId    4
-#define oActor_Active    8
-#define oActor_Spawned   9
 #define oActor_PositionX 0xc
-#define oActor_PositionY 0x10
-#define oActor_VelAccum  0x14
 
 /* Field offsets in the tilemap / spawn descriptor pointed to by r6 */
 #define oSpawn_TilemapX 0x16
@@ -10644,7 +10599,7 @@ void cleanup_npc_after_cutscene(OverworldMapObject *npc) {
     run_npc_cutscene_cleanup(npc);
 }
 
-/* ow_cleanupNpcAfterCutscene(r5 = map object, r10 = context) -> r2 r4 r5 */
+/* ow_cleanupNpcAfterCutscene(r5 = map object, r10 = context) -> r2 */
 Next ow_cleanupNpcAfterCutscene(void) {
     R2 = run_npc_cutscene_cleanup(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
@@ -10744,10 +10699,6 @@ static inline u32 call_battle_calcAngleOctant_800118A_battle_getDirTowardPoint(u
  * exactly at the object's reference position (octant 0), returns the object's
  * fallback direction byte; otherwise maps the octant through a lookup table. */
 
-#define DIR_OBJ_REF_X    0xC  /* object word: reference X, 16.16 fixed */
-#define DIR_OBJ_REF_Y    0x10 /* object word: reference Y, 16.16 fixed */
-#define DIR_OBJ_FALLBACK 0x4  /* object byte: direction when on target */
-
 u32 dir_toward_point(u32 point_x, u32 point_y, OverworldMapObject *obj) {
     /* Offset from the object's reference position to the point, 16.16 fixed. */
     u32 dx = (point_x << 16) - obj->X;
@@ -10791,13 +10742,6 @@ SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 static inline void call_sprite_noShadow_sprite_setAnimFromArgs(ObjectHeader *object) {
     set_sprite_no_shadow(object);
 }
-
-/* Offsets in the argument block (r6): the point the object should face. */
-#define ARGS_TARGET_X 0x1A
-#define ARGS_TARGET_Y 0x1C
-
-/* Offset in the object (r5): the animation currently set on its sprite. */
-#define OBJECT_CUR_ANIM 0x04
 
 /* Turn the object's sprite toward the target point in `args`.
  * The direction is used as the animation number, and the animation is only
@@ -11781,7 +11725,7 @@ void update_removable_object(u32 removal_sound_arg, OverworldMapObject *object) 
     refresh_removable_object(removal_sound_arg, object);
 }
 
-/* ow_updateRemovableObject_80A88E2(r2, r5 = overworld object) -> r2, r10 */
+/* ow_updateRemovableObject_80A88E2(r2, r5 = overworld object) -> r2 */
 Next ow_updateRemovableObject_80A88E2(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -11894,12 +11838,6 @@ void add_byte_saturating_at_5(u32 addend);
 static inline void call_e_addByteSaturatingAt5(u32 addend) {
     add_byte_saturating_at_5(addend);
 }
-
-/* Fields of the overworld map object (r5). */
-#define OBJ_EVENT_FLAG_INDEX      0x04 /* index passed to ow_getEventFlagIds */
-#define OBJ_REMOVAL_KIND          0x05 /* zero or non-zero: which way it is removed */
-#define OBJ_STATE_ow_removeObject 0x08
-#define OBJ_FLAGS_ow_removeObject 0x28
 
 #define OBJ_FLAG_REMOVABLE   0x10000
 #define OBJ_STATE_REMOVED    8
@@ -12079,7 +12017,6 @@ static SpriteUpdateResult advance_moving_object(OverworldMapObject *object) {
     return sprite_update_frame((ObjectHeader *)object);
 }
 
-/* Per-frame step of a moving overworld object, for callers that hold its address as a number. */
 void step_moving_object(OverworldMapObject *object) {
     advance_moving_object(object);
 }
@@ -12116,7 +12053,6 @@ Next ow_freeMovingObjectState_80A8A74(void) {
  * Param1 is the heading angle, Param2 the speed, and the halfword at Param3
  * the number of movement frames remaining. X and Y are fixed-point. */
 void update_movement_angle(OverworldMapObject *object) {
-    /* the shared interface passes the object's address as a number */
     OverworldMapObject *mover = object;
     s32 sine = (s16)math_sinTable[mover->Param1];
     s32 cosine = math_cosTable[mover->Param1];
@@ -12944,15 +12880,6 @@ static inline u32 call_calcAngle_800117C_ow_stepAngleTowardTarget(u32 first, u32
     return calc_angle(first, second).angle;
 }
 
-/* Overworld object fields: world position on the ground plane (fixed point). */
-enum {
-    OW_OBJECT_X = 0x1C, /* player object */
-    OW_OBJECT_Y = 0x20,
-    OW_MOVER_X = 0x0C, /* the object doing the turning (r5) */
-    OW_MOVER_Y = 0x10,
-    OW_MOVER_STATE_ANGLE = 0x04 /* u16 heading in the state block (r7), 8.8 fixed point */
-};
-
 /* Turn the object's heading toward the angle defined by its offset from the
  * overworld player, moving by at most maxStep per call. */
 AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mover *mover,
@@ -13049,9 +12976,6 @@ static inline void call_createOWObjectInteractionArea_80037ac(u32 x, u32 y, u32 
 }
 
 /* Overworld object fields used here */
-#define OBJECT_X_OFFSET          0x0C
-#define OBJECT_Y_OFFSET          0x10
-#define OBJECT_Z_OFFSET          0x14
 #define OBJECT_AREA_VALUE_OFFSET 0x24
 
 /* The area sits 20.0 (16.16 fixed point) below the object's Z */
@@ -13592,7 +13516,7 @@ void tornado_active_logic(OverworldMapObject *obj, u8 *data) {
     R6 = kept_r6;
 }
 
-/* owMapObject_weatherTornado_active_80A8F08(r5 = obj, r6 = data, r10 = ambient) -> r2 r3 r11 */
+/* owMapObject_weatherTornado_active_80A8F08(r5 = obj, r6 = data, r10 = ambient) -> r3, r11 */
 Next owMapObject_weatherTornado_active_80A8F08(void) {
     tornado_active_logic(G(OverworldMapObject, R5), G(u8, R6));
     RETURN_TO_CALLER();
@@ -14320,8 +14244,6 @@ Next owMapObject_weatherTornado_saveState_80A9218(void) {
 }
 
 /* ── owMapObject_weatherTornado_restoreState_80A9268 ── */
-/* Weather tornado saves keep one entry per tornado in each array. */
-enum { TORNADO_COUNT = 3 };
 
 /* Reload a weather tornado's state and position from its saved slot. */
 void restore_tornado_state(TornadoMapObject *object, TornadoSaveState *save) {
@@ -14602,12 +14524,10 @@ static inline void call_SetEventFlagFromImmediate_sub_80A937C(u32 high, u32 low)
  * so each entry is held for two calls. Past the end of the ramp (0xFF), the object is
  * despawned and EVENT_BE7 is set. Returns the object pointer, which the freed-object
  * trampoline may change. */
-#define FADE_COUNTER_OFFSET           0x24
-#define FADE_STATE_OFFSET_sub_80A937C 8
-#define FADE_STATE_DESPAWN            0x0C
-#define FADE_RAMP_END                 0xFF
-#define EVENT_BE7_GROUP               0x0B
-#define EVENT_BE7_INDEX               0xE7
+#define FADE_STATE_DESPAWN 0x0C
+#define FADE_RAMP_END      0xFF
+#define EVENT_BE7_GROUP    0x0B
+#define EVENT_BE7_INDEX    0xE7
 
 u32 advance_grey_fade(OverworldMapObject *object) {
     u32 ramp_index = object->Timer >> 1;
@@ -14697,11 +14617,8 @@ Next sprite_setUnk2cToE000000_80A93D8(void) {
 }
 
 /* ── battle_animOscillatePos_80A93E8 ── */
-#define oBattleObject_AnimPhase    6
-#define oBattleObject_AnimCounter  7
-#define oBattleObject_AnimPosition 0x14
-#define ANIM_PHASE_COUNT           0x18
-#define ANIM_STEP                  (1 << 14)
+#define ANIM_PHASE_COUNT 0x18
+#define ANIM_STEP        (1 << 14)
 
 /* Oscillate a fixed-point position back and forth over 24 steps per phase.
  * Phase byte toggles 0→1→0 each time the counter wraps at 24. */
@@ -15055,11 +14972,6 @@ static inline call_sprite_update_result_object_fadeSpriteToWhiteStep call_sprite
 
 #define FADE_COMPLETE_MARKER 0xFF
 
-/* Object step counter at +0x24 (frames 0..N, divided by 2 for table index) */
-#define oSprite_fadeStep 0x24
-/* Object Y position (fixed-point) at +0x14; delta is added in the upper halfword */
-#define oSprite_Y 0x14
-
 /* EVENT_BFC = 0x0B, sub-flag = 0xFC (the fade trigger flag for this sprite) */
 #define FADE_EVENT_BANK 0x0B
 #define FADE_EVENT_FLAG 0xFC
@@ -15093,7 +15005,7 @@ call_sprite_update_result_object_fadeSpriteToWhiteStep fade_to_white_step(Overwo
     return call_sprite_update_object_fadeSpriteToWhiteStep(obj);
 }
 
-/* object_fadeSpriteToWhiteStep(r5 = sprite obj, r10 = event bank) -> r2 r3 r4 r5 */
+/* object_fadeSpriteToWhiteStep(r5 = sprite obj, r10 = event bank) -> r2, r3 */
 Next object_fadeSpriteToWhiteStep(void) {
     call_sprite_update_result_object_fadeSpriteToWhiteStep res = fade_to_white_step(G(OverworldMapObject, R5));
     R2 = res.r2;
@@ -15459,7 +15371,6 @@ static SpriteUpdateResult step_orb_and_update_sprite(OverworldMapObject *mapObje
 }
 
 void weather_orb_step_fade_out_when_due(OverworldMapObject *mapObject, Rec_check_ring_closed_state *context) {
-    /* the callers hand the state's address over as a number */
     step_orb_and_update_sprite(mapObject, context);
 }
 
@@ -16072,12 +15983,8 @@ static inline void call_SpawnOverworldMapObject_sub_80A9908(u32 r0, u32 r1, u32 
  * timer runs out it reloads, spawns one object at a jittered point near the emitter,
  * and ticks the second timer. */
 
-#define oEmitter_TableSelect       0x04 /* byte: spawn table (0 or 4) */
 #define oEmitter_SpawnTimerReload  0x05 /* byte: reload value for the spawn timer */
 #define oEmitter_RepeatTimerReload 0x06 /* byte: reload value for the repeat timer */
-#define oEmitter_BaseX             0x0C /* word: position added to every spawn */
-#define oEmitter_BaseY             0x10 /* word */
-#define oEmitter_BaseZ             0x14 /* word */
 #define oEmitter_SpawnTimer        0x24 /* word: ticks every call, spawns when it runs out */
 #define oEmitter_RepeatTimer       0x28 /* word: ticks only on spawn calls */
 
@@ -16291,14 +16198,7 @@ static inline void call_sprite_animateCheckAttributeFlag(u32 r5) {
 }
 
 /* Fields of the overworld object sprite struct (guest r5) */
-#define OWSPR_FLAGS      0x00
-#define OWSPR_ANIMATION  0x04
-#define OWSPR_PALETTE    0x05
-#define OWSPR_CATEGORY   0x06
-#define OWSPR_INDEX      0x07
-#define OWSPR_ANIM_STATE 0x08
-#define OWSPR_COORDS     0x0C
-#define OWSPR_Z          0x14
+#define OWSPR_COORDS 0x0C
 
 /* Load and set up the sprite of an overworld object, then run its first animation frame.
  * Returns the object's Z coordinate (the original leaves it in r6). */
@@ -16391,7 +16291,7 @@ UnscalableResult free_overworld_map_object_sub_80A9A96(OverworldMapObject *map_o
     return call_FreeOverworldMapObject_sub_80A9A96(map_object);
 }
 
-/* owMapObject_stateFree_80A9A96(r5 = map object) -> r0-r3, r5, flags as FreeOverworldMapObject left them */
+/* owMapObject_stateFree_80A9A96(r5 = map object) -> r2, r3 */
 Next owMapObject_stateFree_80A9A96(void) {
     UnscalableResult result = free_overworld_map_object_sub_80A9A96(G(OverworldMapObject, R5));
     R2 = result.flag_word;
@@ -17149,7 +17049,7 @@ void decel_rise_update(OverworldMapObject *obj) {
     obj->CurAction = RISE_STATE_LANDED;
 }
 
-/* e_decelRiseUpdate(r5 = object pointer, r10 = state) -> r5, r10 */
+/* e_decelRiseUpdate(r5 = object pointer, r10 = state) */
 Next e_decelRiseUpdate(void) {
     decel_rise_update(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
@@ -17488,8 +17388,6 @@ static inline SpriteUpdateResult call_sprite_update_ow_updateApproachObject(Over
 #define APPROACH_ARRIVED_FLAG_LO 0x40
 
 enum {
-    APPROACH_OBJECT_KIND = 0x04,                    /* selects the approach target */
-    APPROACH_OBJECT_POS = 0x14,                     /* 16.16 fixed-point coordinate */
     APPROACH_KIND_FLAGGED = 8,                      /* the kind that reports through the event flag */
     APPROACH_FLAGGED_COORD = 0x20,                  /* whole-pixel coordinate at which the flag stays set */
     APPROACH_STEP_ow_updateApproachObject = 0x10000 /* one pixel per update */
@@ -17722,12 +17620,6 @@ static inline SpriteUpdateResult call_sprite_update_object_stepApproachTarget(Ov
     return sprite_update_frame(((ObjectHeader *)r5));
 }
 
-/* Object fields */
-enum {
-    OBJECT_APPROACH_STATE = 0x04,   /* byte: selects the target; 0 also drives the event flag */
-    OBJECT_APPROACH_POSITION = 0x14 /* 16.16 fixed-point coordinate */
-};
-
 /* The two argument bytes of `movflag EVENT_1640` */
 enum { APPROACH_FLAG_HI = 0x16, APPROACH_FLAG_LO = 0x40 };
 
@@ -17835,9 +17727,6 @@ Next object_readPaletteWorkByteShifted_80AA134(void) {
 void init_ow_object_sprite(OverworldMapObject *object);
 void reveal_object_on_flag(ObjectHeader *obj);
 void update_object_free_on_frame_flag(ObjectHeader *object);
-/* Byte at +8 of the object: current state, stored as a byte offset into the handler table
- * (0 = ow_initRevealObjectSprite_80AA160, 4 = object_revealOnFlag, 8 = object_updateFreeOnFrameFlag). */
-#define REVEAL_OBJECT_STATE 8
 
 /* Selectors of off_80AA154 (a byte offset; the ROM words, in order: 0x080aa161, 0x080aa195, 0x080aa1c9). */
 enum {
@@ -20787,7 +20676,7 @@ u32 scan_marked_chips(void) {
     return 1;
 }
 
-/* chip_hasNoMarkedFlag8Chip_80AAE36(lr) -> r0, c, v r0 = 0 or 1 as above. */
+/* chip_hasNoMarkedFlag8Chip_80AAE36(lr) -> r0, r0 = 0 or 1 as above. */
 Next chip_hasNoMarkedFlag8Chip_80AAE36(void) {
     u32 result = scan_marked_chips();
     R0 = result;

@@ -100,7 +100,7 @@ void attack_windup_tick(u32 *panel_y, u32 *windup_state, u32 buster_arg, u32 bus
         return;
     }
 
-    /* Time is up: set the hit element and fire the buster attack. The original
+    /* Time is up: set the attack step and fire the buster attack. The original
      * stores the step start as one 16-bit value covering AttackStep (low byte)
      * and StepInitialized (high byte); write those two bytes in the same order. */
     attack->AttackStep = AI_ATTACK_STEP_START & 0xFF;
@@ -159,14 +159,6 @@ static void spawn_temp_attack_object(u32 template_id, u32 template_r4, u32 targe
     R4 = saved_r4;
     R7 = saved_r7;
 }
-
-/* Offsets within the AI attack-vars struct that game.h does not name:
- *   +0x00 = state (u16, oAIAttackVars_HitElement)
- *   +0x01 = charge-phase byte (oAIAttackVars_AttackElement)
- *   +0x08 = damage (u16, oAIAttackVars_Damage)       */
-#define AIATTACK_STATE_OFFSET  0u
-#define AIATTACK_PHASE_OFFSET  1u
-#define AIATTACK_DAMAGE_OFFSET 8u
 
 /* One tick of the AI buster attack state machine for the oAIAttackVars struct at `atk`.
  * On the warm-up tick it starts the charge animation; on tick 1 it fires the buster
@@ -771,7 +763,7 @@ static inline call_battle_spawnType1BStrike_result call_battle_spawnType1BStrike
  * (StepInitialized == 0) it plays the animation, spawns the step-strike helper,
  * and creates the strike object for the tile in front. It then arms the step
  * timer and marks the attack as started. Every frame, if the battle object has
- * no related strike object, it sets the hit element. */
+ * no related strike object, it sets the attack step. */
 void ai_enemy_front_step_strike(BattleObject *battleObj, AIAttackVars *attackVars, u32 *collision_address) {
     /* register form: the wrappers below still take the collision address from r3 and leave it there */
     R3 = *collision_address;
@@ -812,7 +804,7 @@ void ai_enemy_front_step_strike(BattleObject *battleObj, AIAttackVars *attackVar
         attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
-    /* If no strike object is attached, flag the hit element. */
+    /* If no strike object is attached, flag the attack step. */
     if (battleObj->RelatedObject1Ptr == 0) {
         attackVars->StepAndInitFlag = AI_ATTACK_STEP_START;
     }
@@ -935,7 +927,7 @@ Next battle_aiRunMultishotAttackStep_80EC0E6(void) {
 
 /* ── battle_aiSetAttackCharge ── */
 /* Element value stored for the charge attack. */
-#define CHARGE_HIT_ELEMENT_battle_aiSetAttackCharge 4
+#define CHARGE_ATTACK_STEP_battle_aiSetAttackCharge 4
 
 /* Set up an AI attack's charge: the number of charge cycles depends on the AI's difficulty tier (table
  * of one byte per tier). */
@@ -945,9 +937,9 @@ void set_attack_charge(AIAttackVars *attack_vars) {
     u32 charge_cycles = off_80EC118[tier];
 
     attack_vars->ChargeCycles = charge_cycles;
-    /* The original stores one halfword at offset 0: hit element in the low byte,
+    /* The original stores one halfword at offset 0: attack step in the low byte,
      * zero in the attack element byte. */
-    attack_vars->AttackStep = CHARGE_HIT_ELEMENT_battle_aiSetAttackCharge;
+    attack_vars->AttackStep = CHARGE_ATTACK_STEP_battle_aiSetAttackCharge;
     attack_vars->StepInitialized = 0;
 }
 
@@ -1247,11 +1239,10 @@ enum {
     RUN_AI_ATTACK_LAND = 8,
 };
 
-/* Run the current step of an attack according to its hit element:
+/* Run the current step of an attack according to its attack step:
  * dash attack, accelerating X movement, or landing.
  * AttackStep is stored as a byte offset into a ROM table of code pointers. */
-static void attack_element_step_dispatch(AIAttackVars *attackVars, BattleObject *object, u32 *last_value,
-                                         u32 *last_address) {
+static void attack_step_dispatch(AIAttackVars *attackVars, BattleObject *object, u32 *last_value, u32 *last_address) {
     u32 elementOffset = attackVars->AttackStep;
     /* ROM table of per-element step code pointers */
 
@@ -1284,7 +1275,7 @@ static void attack_element_step_dispatch(AIAttackVars *attackVars, BattleObject 
 /* ai_attackElementStepDispatch(AI attack vars in r7); output registers are those left by the step */
 Next ai_attackElementStepDispatch(void) {
     u32 saved_r4 = R4;
-    attack_element_step_dispatch(G(AIAttackVars, R7), G(BattleObject, R5), &R1, &R3);
+    attack_step_dispatch(G(AIAttackVars, R7), G(BattleObject, R5), &R1, &R3);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -3131,7 +3122,7 @@ static void thunder_attack_step(BattleObject *object, AIAttackVars *vars, u32 *c
     s32 stepTimer = vars->StepTimer + 1;
     vars->StepTimer = stepTimer;
     if (stepTimer > THUNDER_LAST_STEP) {
-        /* Mark the hit and clear the attack element together. */
+        /* Mark the hit and clear the step-initialized flag together. */
         vars->AttackStep = AI_ATTACK_STEP_START;
         vars->StepInitialized = 0;
     }
@@ -3252,7 +3243,7 @@ enum {
 };
 
 /* battle_aiAttackStateDispatch_80EC884: pick the attack-state handler for the
- * current hit element and run it. The table is indexed by the raw element byte,
+ * current attack step and run it. The table is indexed by the raw element byte,
  * as the original does (no scaling). */
 static void dispatch_attack_state(AIAttackVars *attack_vars, BattleObject *object, u32 *last_value, u32 *last_address) {
     u8 hit_element = attack_vars->AttackStep;
@@ -3723,7 +3714,7 @@ ExitAttackResult tick_attack_step_aiAttack_waitTimerThenExit_80ECAA4(BattleObjec
 /* Byte offsets into the handler table, as held in the AttackStep byte. */
 enum { HANDLER_BUSTER_SHOT = 0, HANDLER_WAIT_THEN_EXIT = 4 };
 
-/* Dispatch on the attack's hit element: the byte is used as a byte offset into a
+/* Dispatch on the attack's attack step: the byte is used as a byte offset into a
  * two-entry handler table, and that handler runs. The loaded handler address is
  * the starting value of the spawn result, which the handler may keep or replace. */
 static void dispatch_hit_element(u32 *spawn_result, u32 *spawn_unused, u32 *shot_params, u32 *shot_damage,
@@ -3776,8 +3767,6 @@ enum {
     BUSTER_SHOT_ANIMATION_aiAttack_runBusterShot_80ECA50 = 0xE, /* animation the attacker plays while firing */
     BUSTER_SHOT_LAST_TICK = 4                                   /* the attack is over once the timer passes this */
 };
-
-enum { DEFAULT_COUNTER_TIME_FRAMES_aiAttack_runBusterShot_80ECA50 = 0x10 };
 
 /* The out-parameters are written only on the firing tick. The parameters, the damage and the
  * unused spawn argument must be stored before the spawn, which takes the damage from there. */
@@ -3834,7 +3823,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 /* keep_mask value of a result that leaves the caller's values as they were */
 #define KEEP_ALL_BITS 0xFFFFFFFF
 
-/* Per-frame step of an AI attack. Once the attack element is set up, count the
+/* Per-frame step of an AI attack. Once the step-initialized flag is set up, count the
  * step timer down. When it runs out, detach the attack from the object and
  * leave the attack state, returning what the exit produced. While still
  * waiting, the incoming value is handed back and everything else is kept. */
@@ -3877,7 +3866,7 @@ void attack_release_wait(BattleObject *object, AIAttackVars *attackVars);
 /* Byte offsets into the element handler table */
 enum { ELEMENT_STEP_DELAYED_UPDATE = 0, ELEMENT_STEP_FRONT_PANEL_STRIKE = 4, ELEMENT_STEP_RELEASE_WAIT = 8 };
 
-/* Dispatch the current attack step according to its hit element.
+/* Dispatch the current attack step according to its attack step.
  * AttackStep is already a byte offset into the handler table
  * (delayed element update, front panel strike, release wait).
  * The chosen handler's code address is published before it runs. The first two
@@ -3976,9 +3965,9 @@ call_object_setFlag1_ai_attackDelayedElementUpdate(u32 r0, u32 r5) {
  * compare that sets the flags (see the adapter). */
 
 /* Delayed-element step of an attack AI. object is r5, attackVars is r7 on entry.
- * While the attack element is unset, start the attack: play animation 0xA, arm the
+ * While the step-initialized flag is unset, start the attack: play animation 0xA, arm the
  * 15-frame step timer, spawn the attack object, flag the object, and set the element
- * to 4. Otherwise count the timer down, and when it runs out set the hit element to 4. */
+ * to 4. Otherwise count the timer down, and when it runs out set the attack step to 4. */
 AttackDelayResult attack_delayed_element_update(BattleObject *object, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
         call_object_setAnimation_ai_attackDelayedElementUpdate(0xA, (uintptr_t)object);
@@ -4177,7 +4166,7 @@ enum { FOLLOW_UP_FRONT_STRIKE = 0, FOLLOW_UP_HOLD_TIMEOUT = 4 };
  * is the value it carries in; the result holds what it hands back and the
  * attacking object (unchanged unless the strike step replaces it).
  * ai_data is set from the last attackHoldTimeoutUpdate call; it stays as it is when there is none. */
-static FrontStrikeResult dispatch_hit_element_handler(BattleObject *attacker, u32 attacker_value,
+static FrontStrikeResult dispatch_attack_step_handler(BattleObject *attacker, u32 attacker_value,
                                                       AIAttackVars *attack_vars, u32 sound_arg, u32 hold_arg,
                                                       u32 *ai_data) {
     u32 element = attack_vars->AttackStep;
@@ -4203,7 +4192,7 @@ static FrontStrikeResult dispatch_hit_element_handler(BattleObject *attacker, u3
 }
 
 Next bubbleShotAttack_80ECBB0(void) {
-    FrontStrikeResult result = dispatch_hit_element_handler(G(BattleObject, R5), R5, G(AIAttackVars, R7), R2, R6, &R3);
+    FrontStrikeResult result = dispatch_attack_step_handler(G(BattleObject, R5), R5, G(AIAttackVars, R7), R2, R6, &R3);
     R1 = result.carried_value;
     R5 = result.battle_obj;
     RETURN_TO_CALLER();
@@ -4345,7 +4334,7 @@ FrontStrikeResult front_strike_step(BattleObject *attacker, AIAttackVars *vars, 
     u32 spawn_value =
         call_spawn_t3_0x12_80C6ADA(target_x, panel_y, init_flag, speed, boost2, (uintptr_t)attacker, damage).leftover_a;
 
-    /* one halfword store: sets the hit element and clears the attack element */
+    /* one halfword store: sets the hit element and clears the step-initialized flag */
     *(u16 *)&vars->AttackStep = ELEMENT_FRONT;
 
     return (FrontStrikeResult){.carried_value = spawn_value, .battle_obj = (uintptr_t)attacker};
@@ -4440,7 +4429,7 @@ typedef struct {
     ExitAttackResult tick;
 } ElementStepOutcome;
 
-/* Run this frame's step of the attack, chosen by the attack's hit element:
+/* Run this frame's step of the attack, chosen by the attack's attack step:
  * either the periodic spawn step or the timer that exits when done.
  * AttackStep is used directly as a byte offset into the handler table.
  * The step values are, in order: the handler's address, the carried value and
@@ -4559,23 +4548,23 @@ ElementTimerTickResult tick_element_timer(BattleObject *object, AIAttackVars *at
                                           u32 ai_data_address);
 
 /* AttackStep is a byte offset into the two-entry handler table. */
-enum { HIT_ELEMENT_SPAWN_ATTACK = 0, HIT_ELEMENT_TIMER_THEN_EXIT = 4 };
+enum { ATTACK_STEP_SPAWN_ATTACK = 0, ATTACK_STEP_TIMER_THEN_EXIT = 4 };
 
 /* Table entry of the timer handler: its code address with the Thumb bit set. */
 enum { TIMER_HANDLER_ENTRY = 0x080ECDD7 };
 
-/* Dispatch to the handler for the attack's hit element.
+/* Dispatch to the handler for the attack's attack step.
  * The spawn step stores its result in handler_value; the timer step leaves it alone.
  * ai_data is set from the last tick_element_timer call; it stays as it is when there is none. */
-static void dispatch_hit_element_battle_hitElementDispatch(BattleObject *object, AIAttackVars *attack_vars,
+static void dispatch_attack_step_battle_hitElementDispatch(BattleObject *object, AIAttackVars *attack_vars,
                                                            u32 spawn_param, u32 timer_param, u32 *handler_value,
                                                            u32 *ai_data) {
     switch (attack_vars->AttackStep) {
-    case HIT_ELEMENT_SPAWN_ATTACK:
+    case ATTACK_STEP_SPAWN_ATTACK:
         u32 temp_attack_y = 0;
         *handler_value = spawn_attacks_and_wait(object, attack_vars, spawn_param, &temp_attack_y, ai_data);
         break;
-    case HIT_ELEMENT_TIMER_THEN_EXIT:
+    case ATTACK_STEP_TIMER_THEN_EXIT:
         ElementTimerTickResult tick_result = tick_element_timer(object, attack_vars, *handler_value, *ai_data);
         *ai_data = tick_result.ai_data;
         *handler_value = tick_result.ai_or_collision_data;
@@ -4590,7 +4579,7 @@ static void dispatch_hit_element_battle_hitElementDispatch(BattleObject *object,
 Next battle_hitElementDispatch(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R1 = TIMER_HANDLER_ENTRY;
-    dispatch_hit_element_battle_hitElementDispatch(G(BattleObject, R5), G(AIAttackVars, R7), R2, R6, &R1, &R3);
+    dispatch_attack_step_battle_hitElementDispatch(G(BattleObject, R5), G(AIAttackVars, R7), R2, R6, &R1, &R3);
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -5163,7 +5152,7 @@ Next ai_spawnAttackHitboxAtPanel(void) {
 }
 
 /* ── aiAttack_dispatchStateHandler_80ECF2E ── */
-/* AiAttack_dispatchStateHandler_80ECF2E: AI attack-state dispatcher. Reads the current attack-state
+/* aiAttack_dispatchStateHandler_80ECF2E: AI attack-state dispatcher. Reads the current attack-state
  * byte from the AI attack variable block and calls the matching handler through the table at
  * off_80ECF40. The state is a byte offset into that table of code addresses: state 0 ->
  * aiAttack_startTempObjectAttack_80ECF48 state 4 -> aiAttack_bouncePanelTick_80ECF8E The handler is
@@ -5259,7 +5248,7 @@ enum {
     ATTACK_TARGET_ROW = 3,
     TEMP_ATTACK_KIND = 0x1D,
     ATTACK_NEXT_SUBSTEP = 9,
-    ATTACK_HIT_ELEMENT = 4,
+    ATTACK_STEP_aiAttack_startTempObjectAttack_80ECF48 = 4,
     AI_DATA_SPAWN_ARG = 0x68 /* offset into AI data handed to the spawned object */
 };
 
@@ -5291,7 +5280,7 @@ AttackSavedRegs start_temp_object_attack(BattleObject *object, AIAttackVars *att
 
     attack_vars->SubStepIndex = ATTACK_NEXT_SUBSTEP;
     attack_vars->ScratchVarWord = 0xFFFFFFFFu;
-    attack_vars->StepAndInitFlag = ATTACK_HIT_ELEMENT;
+    attack_vars->StepAndInitFlag = ATTACK_STEP_aiAttack_startTempObjectAttack_80ECF48;
 
     AttackSavedRegs saved = {caller_r4, caller_r6, (uintptr_t)attack_vars};
     return saved;
@@ -5604,11 +5593,11 @@ StrikeStepResult_ai_stepDelayedAttackStrike strike_step(BattleObject *battleObj,
                                                         u32 r2, u32 r3, u32 savedR4, u32 savedR6);
 u32 tick_attack_timer_battle_aiAttackTimedElementSwitch(BattleObject *battleObj, AIAttackVars *attackVars);
 
-/* Byte offsets into the strike handler table, as stored in the attack's hit element. */
+/* Byte offsets into the strike handler table, as stored in the attack's attack step. */
 enum { STRIKE_HANDLER_STEP = 0, STRIKE_HANDLER_ELEMENT_SWITCH = 4 };
 
 /* Run this frame of a delayed attack strike, choosing the handler by the attack's
- * hit element (stored as a byte offset into the handler table). */
+ * attack step (stored as a byte offset into the handler table). */
 static StrikeStepResult_ai_stepDelayedAttackStrike dispatch_delayed_attack_strike(BattleObject *battle_obj,
                                                                                   AIAttackVars *attack_vars,
                                                                                   u32 step_input, u32 scratch,
@@ -6509,9 +6498,9 @@ Next battle_elementHitDispatcher(void) {
 /* AI attack step handler. Each tick it counts the attack's step timer down.
  * On the very first tick (attack element still 0) it seeds the timer with
  * the intro wait and arms the element. When the countdown expires it stores
- * the hit element and hands control to the attack's launch routine. */
+ * the attack step and hands control to the attack's launch routine. */
 enum {
-    EXPIRED_HIT_ELEMENT_aiAttackStepTick_80ED394 = 4 /* hit element armed when the step timer runs out */
+    EXPIRED_ATTACK_STEP_aiAttackStepTick_80ED394 = 4 /* attack step armed when the step timer runs out */
 };
 
 AttackRestore update_ai_attack(AIAttackVars *attack_vars, BattleObject *battle_object, u32 entry_r3, u32 entry_r4);
@@ -6532,10 +6521,10 @@ static void ai_attack_step_tick_aiAttackStepTick_80ED394(AIAttackVars *attack, B
         return;
     }
 
-    /* Timer expired: record the hit element and run the attack.
-     * The original stores the hit element as 16 bits, so the attack element
+    /* Timer expired: record the attack step and run the attack.
+     * The original stores the attack step as 16 bits, so the attack element
      * byte that follows it is cleared. */
-    attack->AttackStep = EXPIRED_HIT_ELEMENT_aiAttackStepTick_80ED394;
+    attack->AttackStep = EXPIRED_ATTACK_STEP_aiAttackStepTick_80ED394;
     attack->StepInitialized = 0;
     update_ai_attack(attack, attacker, launch_context, caller_value);
 }
@@ -7253,23 +7242,23 @@ void ai_attack_step_sub_80ED668_with_collision_address(u32 soundParam, BattleObj
 ExitAttackResult aiAttack_tickTimerAndExitWhenDone(BattleObject *object, AIAttackVars *attack);
 
 /* Byte offsets into the handler table, as stored in AttackStep. */
-enum { HIT_ELEMENT_SPAWN_PANEL_OBJECTS = 0, HIT_ELEMENT_TICK_TIMER = 4 };
+enum { ATTACK_STEP_SPAWN_PANEL_OBJECTS = 0, ATTACK_STEP_TICK_TIMER = 4 };
 
 /* What the chosen attack step leaves behind for the caller, besides its leftover value. */
 typedef struct {
     u32 keep_mask;       /* bits of the step's working value that survive */
     u32 ai_data;         /* AI data address handed back by the timer step, or 0 */
     u32 spawn_step_mask; /* all ones when the panel object spawn step ran, else 0 */
-} HitElementResult_aiAttack_dispatchHitElement;
+} AttackStepResult_aiAttack_dispatchHitElement;
 
-/* Run the attack's behaviour for its hit element. AttackStep is used directly as
+/* Run the attack's behaviour for its attack step. AttackStep is used directly as
  * a byte offset into the handler table. The leftover value starts as the handler
  * address; the step and the functions it calls may replace it at any point.
  * keep_mask_value is set by the last of these calls: ai_attack_step_sub_80ED668, aiAttack_tickTimerAndExitWhenDone; it stays as it is when there is none. */
-static HitElementResult_aiAttack_dispatchHitElement dispatch_hit_element_aiAttack_dispatchHitElement(
+static AttackStepResult_aiAttack_dispatchHitElement dispatch_attack_step_aiAttack_dispatchHitElement(
     u32 sound_param, BattleObject *object, AIAttackVars *attack_vars, u32 *leftover_value, u32 *keep_mask_value) {
     u32 element_offset = attack_vars->AttackStep;
-    HitElementResult_aiAttack_dispatchHitElement result;
+    AttackStepResult_aiAttack_dispatchHitElement result;
 
     *leftover_value = off_80ED660[element_offset / sizeof(*off_80ED660)];
     result.keep_mask = -1;
@@ -7277,12 +7266,12 @@ static HitElementResult_aiAttack_dispatchHitElement dispatch_hit_element_aiAttac
     result.spawn_step_mask = 0;
 
     switch (element_offset) {
-    case HIT_ELEMENT_SPAWN_PANEL_OBJECTS:
+    case ATTACK_STEP_SPAWN_PANEL_OBJECTS:
         ai_attack_step_sub_80ED668_with_collision_address(sound_param, object, attack_vars, leftover_value,
                                                           keep_mask_value);
         result.spawn_step_mask = -1;
         break;
-    case HIT_ELEMENT_TICK_TIMER: {
+    case ATTACK_STEP_TICK_TIMER: {
         ExitAttackResult exit_result = aiAttack_tickTimerAndExitWhenDone(object, attack_vars);
         *keep_mask_value = ((*keep_mask_value) & exit_result.keep_mask) | exit_result.ai_data;
 
@@ -7303,8 +7292,8 @@ static HitElementResult_aiAttack_dispatchHitElement dispatch_hit_element_aiAttac
 Next aiAttack_dispatchHitElement(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    HitElementResult_aiAttack_dispatchHitElement result =
-        dispatch_hit_element_aiAttack_dispatchHitElement(R2, G(BattleObject, R5), G(AIAttackVars, R7), &R1, &R3);
+    AttackStepResult_aiAttack_dispatchHitElement result =
+        dispatch_attack_step_aiAttack_dispatchHitElement(R2, G(BattleObject, R5), G(AIAttackVars, R7), &R1, &R3);
     R3 = (R3 & result.keep_mask) | result.ai_data;
     R4 = saved_r4;
     R6 = (saved_r6 & result.spawn_step_mask) | (R6 & ~result.spawn_step_mask);
@@ -7340,9 +7329,8 @@ enum {
     ATTACK_SOUND_ID = 0xD8,
     ATTACK_STEP_TIMER_START_sub_80ED668 = 0xF,
     ATTACK_TRIGGER_STEP = 0xD,
-    ATTACK_HIT_ELEMENT_RESET = 4,
+    ATTACK_STEP_RESET = 4,
     DIFFICULTY_TIER_SPREAD = 1,
-    DEFAULT_COUNTER_TIME_FRAMES_ai_attackSpawnPanelObjectsStep_80ED668 = 0x10
 };
 
 /* leftoverValue receives the value this step leaves for its caller: the collision
@@ -7380,7 +7368,7 @@ void ai_attack_step_sub_80ED668_with_collision_address(u32 soundParam, BattleObj
     if (attackVars->StepTimer-- == 0) {
         attackVars->StepTimer = ATTACK_STEP_TIMER_START_sub_80ED668;
         /* Halfword store at AttackStep. */
-        attackVars->StepAndInitFlag = ATTACK_HIT_ELEMENT_RESET;
+        attackVars->StepAndInitFlag = ATTACK_STEP_RESET;
     }
 }
 
@@ -7457,7 +7445,7 @@ typedef struct {
     u32 dataSet;
 } AttackTickResult_ai_attackTickDispatchByHitElement;
 
-/* Looks up the tick handler for this attack's hit element and runs it. */
+/* Looks up the tick handler for this attack's attack step and runs it. */
 static AttackTickResult_ai_attackTickDispatchByHitElement dispatch_attack_tick(u32 battleStateAddress,
                                                                                u32 objectAddress, BattleObject *object,
                                                                                AIAttackVars *attackVars) {
@@ -7604,10 +7592,10 @@ void walk_forward_then_attack(BattleObject *object, u32 attack, AIAttackVars *va
 
 enum { HANDLER_TELEGRAPH_STEP = 0, HANDLER_WALK_FORWARD_THEN_ATTACK = 4 };
 
-/* Read the hit element and run the matching handler. The chosen handler's code
+/* Read the attack step and run the matching handler. The chosen handler's code
  * address is reported through handlerAddress before the handler runs; the telegraph
  * step's result is reported through actorAddress. */
-static void dispatch_by_hit_element(AIAttackVars *aiVars, BattleObject *actor, u32 soundParam, u32 attack,
+static void dispatch_by_attack_step(AIAttackVars *aiVars, BattleObject *actor, u32 soundParam, u32 attack,
                                     u32 *handlerAddress, u32 *actorAddress) {
     u32 element = aiVars->AttackStep;
 
@@ -7625,7 +7613,7 @@ static void dispatch_by_hit_element(AIAttackVars *aiVars, BattleObject *actor, u
 }
 
 Next aiAttack_dispatchByHitElement(void) {
-    dispatch_by_hit_element(G(AIAttackVars, R7), G(BattleObject, R5), R2, R6, &R1, &R5);
+    dispatch_by_attack_step(G(AIAttackVars, R7), G(BattleObject, R5), R2, R6, &R1, &R5);
     RETURN_TO_CALLER();
 }
 
@@ -7648,7 +7636,7 @@ enum {
  * the object's "charging attack" flag, reset the step timer and mark the
  * attack as telegraphing (StepInitialized = 4). Every frame afterwards the
  * step timer ticks; the charge sound plays on its first tick, and once more
- * than 4 ticks have elapsed the hit element is armed so the next step can
+ * than 4 ticks have elapsed the attack step is armed so the next step can
  * fire the attack. The actor is returned unchanged.
  *
  * When the wind-up starts, collisionDataAddress receives the address of the
@@ -7671,7 +7659,7 @@ u32 telegraph_step(AIAttackVars *vars, BattleObject *actor, u32 soundParam, u32 
     timer += 1;
     vars->StepTimer = timer;
     if (timer > AI_ATTACK_STEP_TIMER_TELEGRAPH) {
-        /* the hit element is armed with a 16-bit store, which also clears StepInitialized */
+        /* the attack step is armed with a 16-bit store, which also clears StepInitialized */
         vars->AttackStep = AI_ATTACK_STEP_START;
         vars->StepInitialized = 0;
     }
@@ -8123,7 +8111,7 @@ Next ai_attackTimeoutExit(void) {
 /* ── greatfirePossiblyOthersAiAttack_80ED8C4 ── */
 /*
  * greatfirePossiblyOthersAiAttack_80ED8C4: Attack-phase dispatcher for an AI attack keyed by hit element. It
- * reads the element byte from the attack vars and jumps to either the wood attack handler or sub_80ED924.
+ * reads the element byte from the attack vars and jumps to either the wood attack handler or aiAttack_chargeCycleTickAndExit_80ED924.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (080ED8C4-080ED8E0
@@ -8923,7 +8911,7 @@ static inline u32 call_object_setFlag1_aiAttack_spawnTempObjectThenCountdown_80E
 
 /* aiAttack_spawnTempObjectThenCountdown_80ED9CC
  * On the first run (StepInitialized == 0), spawn the temp attack object and arm the step timer.
- * Then count the step timer down; when it runs out, set charge cycles to 2 and hit element to 4.
+ * Then count the step timer down; when it runs out, set charge cycles to 2 and attack step to 4.
  */
 
 /* Everything the adapter writes back to guest registers. */
@@ -9193,7 +9181,7 @@ Next battle_aiAttackWaitThenExitStep(void) {
  * element, then, if the object's AI flags have any of the follow-up bits, fire a chip attack. */
 
 enum {
-    /* the hit element is a byte offset into the handler table */
+    /* the attack step is a byte offset into the handler table */
     HANDLER_CHARGED_FOLLOWUP = 0,
     HANDLER_FRONT_PILLAR = 4,
     HANDLER_ATTACK_CLEANUP = 8,
@@ -9222,7 +9210,7 @@ typedef struct {
 static HitReactResult dispatch_hit_reaction(AIAttackVars *attack_vars, BattleObject *obj, u32 pillar_arg2,
                                             u32 pillar_arg3, u32 behavior_value, u32 cleanup_value, u32 value8,
                                             u32 value9, u32 value11, u32 value12) {
-    /* Look up the handler for this attack's hit element and run it. */
+    /* Look up the handler for this attack's attack step and run it. */
     u32 element = attack_vars->AttackStep;
     u32 handler = off_80EDB08[element / sizeof(*off_80EDB08)];
 
@@ -9237,7 +9225,7 @@ static HitReactResult dispatch_hit_reaction(AIAttackVars *attack_vars, BattleObj
         attack_cleanup_body(obj, attack_vars);
         break;
     }
-    default: /* past the end of the table: not a valid hit element */
+    default: /* past the end of the table: not a valid attack step */
         break;
     }
 
@@ -9385,9 +9373,9 @@ ChargedFollowupResult charged_attack_followup(u32 entryR4, BattleObject *battleO
     res.r5 = (uintptr_t)battleObj;
     res.r7 = (uintptr_t)attackVars;
 
-    u8 attackElement = attackVars->StepInitialized;
+    u8 attackStep = attackVars->StepInitialized;
 
-    if (attackElement == 0) {
+    if (attackStep == 0) {
         /* Start the attack: flag, animate, spawn the temp attack object, play the cue. */
         call_object_setFlag1_ai_chargedAttackSpawnFollowup(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, battleObj);
         call_object_setAnimation_ai_chargedAttackSpawnFollowup(0xA, battleObj);
@@ -9571,7 +9559,7 @@ void attack_cleanup_body(BattleObject *battle_object, AIAttackVars *attack_vars)
     exit_attack_state_object_exitAttackState(battle_object);
 }
 
-/* sub_80EDC78(r5 = battle object, r7 = attack vars) */
+/* ai_attackObjectWaitAndCleanup(r5 = battle object, r7 = attack vars) */
 Next ai_attackObjectWaitAndCleanup(void) {
     attack_cleanup_body(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -9901,7 +9889,7 @@ call_SetAIDataUnk0x48Flag_riskyHoneyAttack_init_80EDDA0(u32 r0, u32 r5) {
 
 /* riskyHoneyAttack_init_80EDDA0 (080EDDA0): step the risky honey attack.
  * On its first step (StepInitialized == 0) it starts the attack, then counts
- * StepTimer down. When the timer runs out it arms the hit element. */
+ * StepTimer down. When the timer runs out it arms the attack step. */
 
 /* First step of the attack: play the animation, spawn the honey projectile,
  * raise its flag, and mark the attack as started. */
@@ -9938,7 +9926,7 @@ u32 risky_honey_attack_step(u32 r2, u32 r3, BattleObject *r5, AIAttackVars *r7) 
         return res;
     }
 
-    /* Timer ran out: arm the hit element and return 4. */
+    /* Timer ran out: arm the attack step and return 4. */
     r7->StepAndInitFlag = AI_ATTACK_STEP_START;
     return res;
 }
@@ -10183,7 +10171,7 @@ Spawn76Result spawn_object_76(u32 panelX, u32 panelY, u32 element, u32 spawnArg3
                               u32 damage);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Object attack AI. The attack element is 0 until the attack starts. Starting an
+/* Object attack AI. The step-initialized flag is 0 until the attack starts. Starting an
  * attack sets the animation and flags, then arms a 7-tick step timer. While the
  * timer counts down, nothing happens. When it expires, the attack resolves at the
  * object's facing panel, plays two sound effects, and re-arms the timer.
@@ -10817,7 +10805,7 @@ Next ai_chargeTickStep(void) {
 /*
  * ai_strikeFacingPanels: AI attack step that iterates a facing-offset panel list (entry at +0x68 of
  * PanelOffsetListsPointerTable, terminated by 0x7F dx), applying each (dx,dy) relative to the object's
- * facing-adjusted position and calling sub_80D07A0 with InitFlag, 0, 0x95A01, and Damage for every in-bounds
+ * facing-adjusted position and calling ai_spawnPanelAttackHit_80D07A0 with InitFlag, 0, 0x95A01, and Damage for every in-bounds
  * panel (1..6 x 1..3).
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
@@ -11025,14 +11013,14 @@ typedef struct {
     u32 extra;         /* bits the handler sets in the second result */
     u32 extraKeptBits; /* bits of the second result that stay as they were */
     u32 entryKeptMask; /* all ones when the caller's working values must be put back */
-} HitElementDispatch;
+} AttackStepDispatch;
 
-/* Dispatch the current attack's on-hit behaviour by its hit element. */
-static HitElementDispatch dispatch_attack_on_hit_element(BattleObject *obj, AIAttackVars *attack_vars,
+/* Dispatch the current attack's on-hit behaviour by its attack step. */
+static AttackStepDispatch dispatch_attack_on_attack_step(BattleObject *obj, AIAttackVars *attack_vars,
                                                          u32 *element_or_facing) {
     u32 element_offset = attack_vars->AttackStep;
     u32 handler = off_80EE058[element_offset / sizeof(*off_80EE058)]; /* ROM table of handler pointers */
-    HitElementDispatch result = {
+    AttackStepDispatch result = {
         .word = handler, .extra = 0, .extraKeptBits = KEEP_ALL_BITS_ai_attackDispatchOnHitElement, .entryKeptMask = 0};
 
     switch (element_offset) {
@@ -11065,7 +11053,7 @@ static HitElementDispatch dispatch_attack_on_hit_element(BattleObject *obj, AIAt
 /* ai_attackDispatchOnHitElement(r5 = BattleObject, r7 = AIAttackVars); results are the handler's */
 Next ai_attackDispatchOnHitElement(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    HitElementDispatch result = dispatch_attack_on_hit_element(G(BattleObject, R5), G(AIAttackVars, R7), &R3);
+    AttackStepDispatch result = dispatch_attack_on_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), &R3);
     R1 = result.word;
     R3 = (R3 & result.extraKeptBits) | result.extra;
     R4 = savedR4, R5 = savedR5;
@@ -11286,7 +11274,7 @@ call_object_setFlag1_dollThunderAttack_init_80EE0DC(u32 r0, u32 r5) {
 
 /* dollThunderAttack_init_80EE0DC: set up the Doll Thunder attack. Starts the object's animation, sets
  * its counter time, spawns the attack object (the spawn parameter depends on the sub-step), arms the
- * flag, and resets the step timer and hit element. */
+ * flag, and resets the step timer and attack step. */
 void doll_thunder_attack_init(BattleObject *battleObject, AIAttackVars *attackVars, u32 *collision_address,
                               u32 *collision_data, u32 *spawn_params) {
     /* register form: the wrappers below still take the collision address from r3 and leave it there */
@@ -12116,7 +12104,7 @@ Next aiAttack_dispatchIllusionOrChargeStep_80EE34A(void) {
 
 /* ── ai_spawnIllusionOnPanel ── */
 /*
- * ai_spawnIllusionOnPanel: AI attack step: stores AttackStep=4, gates on sub_800E5FC and AttackBoost2, reserves
+ * ai_spawnIllusionOnPanel: AI attack step: stores AttackStep=4, gates on object_isFlagMask1040Clear and AttackBoost2, reserves
  * a panel, and on success spawns an illusion via spawnIllusionObject_80E33FA then moves the actor onto that
  * illusion's panel; on failure it plays animation 4 and overwrites AttackStep with 0xC.
  *
@@ -13475,9 +13463,9 @@ Next aiAttack_runElementStateHandler_80EE634(void) {
 
 /* ── ai_initAttackAnim14 ── */
 /* Start attack animation 14 on the object: set the animation, reset the attack
- * variables, raise the attack-active flag and set the hit element to 4. */
+ * variables, raise the attack-active flag and set the attack step to 4. */
 
-enum { ATTACK_14_ANIMATION = 0xE, ATTACK_14_HIT_ELEMENT = 4 };
+enum { ATTACK_14_ANIMATION = 0xE, ATTACK_14_ATTACK_STEP = 4 };
 
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
 void clear_attack_var(BattleObject *actor);
@@ -13492,9 +13480,9 @@ CollisionData *init_attack_anim_14(BattleObject *object, AIAttackVars *attackVar
 
     flagged = object_set_flag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, object);
 
-    /* The original stores the hit element as one halfword, which also clears
+    /* The original stores the attack step as one halfword, which also clears
      * the byte after it (StepInitialized). */
-    attackVars->AttackStep = ATTACK_14_HIT_ELEMENT;
+    attackVars->AttackStep = ATTACK_14_ATTACK_STEP;
     attackVars->StepInitialized = 0;
 
     return flagged.collisionData;
@@ -13651,7 +13639,7 @@ enum { STEP_INIT_CHARGE = 0, STEP_CHARGE_AND_FIRE = 4, STEP_RECOVER = 8 };
  * then replace it); carriedValue is the value the charge step updates; varsWord is the word holding
  * the attack vars address, which the first two steps keep unchanged.
  * The second member of the result is the final dispatch value. */
-static RecoverTickResult dispatch_attack_by_hit_element(AIAttackVars *attackVars, BattleObject *object,
+static RecoverTickResult dispatch_attack_by_attack_step(AIAttackVars *attackVars, BattleObject *object,
                                                         u32 *dispatchValue, u32 *collisionAddress, u32 *carriedValue,
                                                         u32 *varsWord, u32 *spawnParams) {
     u32 tableOffset = attackVars->AttackStep;
@@ -13683,7 +13671,7 @@ static RecoverTickResult dispatch_attack_by_hit_element(AIAttackVars *attackVars
  * -> r1, r6, r7 as the selected handler leaves them */
 Next aiAttack_runHitElementPhaseTable_80EE6FC(void) {
     RecoverTickResult outcome =
-        dispatch_attack_by_hit_element(G(AIAttackVars, R7), G(BattleObject, R5), &R1, &R3, &R6, &R7, &R4);
+        dispatch_attack_by_attack_step(G(AIAttackVars, R7), G(BattleObject, R5), &R1, &R3, &R6, &R7, &R4);
     R1 = outcome.r1;
     RETURN_TO_CALLER();
 }
@@ -13742,7 +13730,7 @@ call_object_setFlag1_aiAttack_initChargeAndSpawnTempObj_80EE71C(u32 r0, u32 r5) 
 
 /* aiAttack_initChargeAndSpawnTempObj_80EE71C: set the attack animation, reset the counter time, spawn
  * the temp attack object (its argument is the AI data block at +0x68), set object flag bit 22, then
- * start the attack's step timer at 1 and its hit element at 4. The stores go through the caller's r7,
+ * start the attack's step timer at 1 and its attack step at 4. The stores go through the caller's r7,
  * which the original pops back before them. */
 void init_charge_and_spawn_temp_object(BattleObject *battleObject, AIAttackVars *vars, u32 *collision_address,
                                        u32 *collision_data, u32 *spawn_params) {
@@ -13817,10 +13805,9 @@ static inline void call_PlaySoundEffect_aiAttack_tickChargeAndFireShot_80EE748(u
  * charge (spawns the shot and plays the fire sound). Then counts down ChargeCycles and
  * sets AttackStep when it reaches zero. */
 
-#define CHARGE_CYCLES_START  10
-#define HIT_ELEMENT_FIRED    8
-#define SFX_CHARGE_FIRE      0xF3
-#define LINKED_OBJECT_OFFSET 0x4C
+#define CHARGE_CYCLES_START 10
+#define HIT_ELEMENT_FIRED   8
+#define SFX_CHARGE_FIRE     0xF3
 
 /* r6 is what the original leaves in r6 (unchanged, or damage + attack boost after the charge starts). */
 
@@ -13964,7 +13951,7 @@ Next aiAttack_tickRecoverAndExitState_80EE7A0(void) {
 /*
  * aiAttack_dispatchTelegraphedAttackStep_80EE7D0: Proposed name: aiAttack_dispatchByHitElementStep_80EE7D0. Dispatches the current AI attack step
  * by the hit element byte, running the telegraphed attack start for element 0 and the shared handler
- * sub_80ED998 for the other entry.
+ * aiAttack_tickStepTimerAndExit_80ED998 for the other entry.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (080EE7D0-080EE7EC
@@ -14073,7 +14060,7 @@ Next aiAttack_dispatchTelegraphedAttackStep_80EE7D0(void) {
 /* ── ai_beginTelegraphedAttack ── */
 /*
  * ai_beginTelegraphedAttack: AI routine that begins a telegraphed enemy attack: starts animation 0xF on the
- * battle object, locks it in place, spawns the attack via sub_80D8F98 using difficulty-tier and damage from
+ * battle object, locks it in place, spawns the attack via battleObject_spawnPanelElementAttack_80D8F98 using difficulty-tier and damage from
  * oAIAttackVars, plays sound 0x111, and arms StepTimer=0x46 and AttackStep=4 in oAIAttackVars.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
@@ -15228,7 +15215,7 @@ enum {
     RUN_AI_ATTACK_CLEAR_INVULNERABILITY_AND_EXIT_80EEB18 = 8,
 };
 
-/* Start the attack that matches the AI's hit element: charged attack, buster shot
+/* Start the attack that matches the AI's attack step: charged attack, buster shot
  * sequence, or aiAttack_clearInvulnerabilityAndExit_80EEB18. AttackStep is stored as a byte offset into the pointer table. */
 void dispatch_chip_attack_by_element(AIAttackVars *attack_vars, u32 sound_param, BattleObject *object, u32 *last_value,
                                      u32 *last_address) {
@@ -15289,15 +15276,15 @@ static inline void call_object_setInvulnerableTime(u32 frames, BattleObject *obj
 
 /* Number of charge cycles the charged attack runs for. */
 #define CHARGE_CYCLES 3
-/* Hit element of the charged attack. */
-#define CHARGE_HIT_ELEMENT_ai_initChargedAttackState 4
+/* Attack step of the charged attack. */
+#define CHARGE_ATTACK_STEP_ai_initChargedAttackState 4
 /* Invulnerability time that never runs out. */
 #define INVULNERABLE_INDEFINITE 0xFFFF
 
 /* Values the charged attack hands back to the adapter. */
 
 /* Start a charged attack: set the charge count, play the sound, give the attacker
- * the default counter window and invulnerability time, and set the hit element.
+ * the default counter window and invulnerability time, and set the attack step.
  * The battle object is passed through unchanged.
  * collision_data is set from the last set_invulnerable_time_object_setInvulnerableTime call. */
 charged_attack_result init_charged_attack_state(u32 sound_param, BattleObject *battle_object, AIAttackVars *attack_vars,
@@ -15306,14 +15293,14 @@ charged_attack_result init_charged_attack_state(u32 sound_param, BattleObject *b
     call_PlaySoundEffect_ai_initChargedAttackState(SOUND_LOG_IN_77, sound_param);
     call_object_setDefaultCounterTime_ai_initChargedAttackState(battle_object);
     call_object_setInvulnerableTime(INVULNERABLE_INDEFINITE, battle_object, collision_data);
-    /* The original stores one halfword here: AttackStep gets the hit element
+    /* The original stores one halfword here: AttackStep gets the attack step
      * and the byte after it (StepInitialized) is cleared. */
-    attack_vars->AttackStep = CHARGE_HIT_ELEMENT_ai_initChargedAttackState;
+    attack_vars->AttackStep = CHARGE_ATTACK_STEP_ai_initChargedAttackState;
     attack_vars->StepInitialized = 0;
-    return (charged_attack_result){CHARGE_HIT_ELEMENT_ai_initChargedAttackState, (uintptr_t)battle_object};
+    return (charged_attack_result){CHARGE_ATTACK_STEP_ai_initChargedAttackState, (uintptr_t)battle_object};
 }
 
-/* ai_initChargedAttackState: the battle object and attack vars come in, the hit element goes out. */
+/* ai_initChargedAttackState: the battle object and attack vars come in, the attack step goes out. */
 Next ai_initChargedAttackState(void) {
     charged_attack_result result = init_charged_attack_state(R2, G(BattleObject, R5), G(AIAttackVars, R7), &R1);
     R5 = result.battle_object;
@@ -16011,7 +15998,7 @@ Next ai_attackSpawnPanelDamageRegion(void) {
  * The original indexes the word table with the raw element byte (no shift),
  * so the offset is the element itself.
  *
- * The handler is entered with the hit element and its own entry address as
+ * The handler is entered with the attack step and its own entry address as
  * arguments; the other registers reach it untouched. Whatever the handler
  * leaves behind is this function's result, and the function then returns to
  * its own caller. */
@@ -16064,7 +16051,7 @@ enum {
  * animation, reset the counter to the default, mark the "charging" flag bit,
  * and set StepInitialized to mark it charged. While charged, the step timer counts
  * down once per tick; when it expires the release animation plays, the timer
- * reloads, and the hit element is set (the charge resets).
+ * reloads, and the attack step is set (the charge resets).
  *
  * Returns the value the tick hands back to its caller: the object's collision
  * data address after starting the charge, the animation call's name ID after
@@ -16124,7 +16111,7 @@ enum {
     SLASH_REGION_EXTRA_ARG = 1,         /* handed to the collision region along with the damage */
     SLASH_EFFECT_HEIGHT = 0x100000,     /* 16.0 in 16.16 fixed point */
     SLASH_EFFECT_KIND = 0x33,           /* low byte of the effect parameters; the flip goes above it */
-    SLASH_HIT_ELEMENT_DONE = 8
+    SLASH_ATTACK_STEP_DONE = 8
 };
 
 /* One frame of the slash. Returns the effect height on the windup frame, else the value passed in as effect_height.
@@ -16153,7 +16140,7 @@ u32 slash_attack_step(BattleObject *obj, AIAttackVars *vars, u32 sound_param, u3
         obj->RelatedObject1Ptr = NULL;
         ai_data = obj->AIDataPtr;
         ai_data->TempAttackObjectPtr = NULL;
-        vars->StepAndInitFlag = SLASH_HIT_ELEMENT_DONE;
+        vars->StepAndInitFlag = SLASH_ATTACK_STEP_DONE;
         *released_ai_data = (uintptr_t)ai_data;
     }
 
@@ -17767,7 +17754,7 @@ enum {
     RUN_AI_ATTACK_STEP_LAND_ON_FUTURE_PANEL_AND_EXIT_80EF1AE = 16,
 };
 
-/* Look up the step handler for the attack's hit element in the byte-indexed
+/* Look up the step handler for the attack's attack step in the byte-indexed
  * table of code addresses and run it. The handler's own results are left in the registers. */
 static void dispatch_hit_element_step(AIAttackVars *attack_vars, BattleObject *object, u32 lockon_context,
                                       u32 *last_value, u32 *last_address) {
@@ -18119,7 +18106,7 @@ enum {
 
 /* Ticks the attack's step timer. On the first tick the temp attack object starts its
  * animation and the timer is set. When the timer runs out the attack fires: an effect
- * spawns above the attacker, a second one spawns at its future panel, the hit element
+ * spawns above the attacker, a second one spawns at its future panel, the attack step
  * is set, the collision region is cleared, and the attacker moves to its reset X
  * position.
  * The two incoming values are handed back unchanged where the step does not replace
@@ -18253,14 +18240,16 @@ enum { STEP_BEGIN_WINDUP = 0, STEP_COUNTDOWN_EFFECT = 4 };
 typedef struct {
     u32 handlerValue;   /* the handler's returned value */
     u32 attackVarsAddr; /* attack vars address, as the handler leaves it */
-} HitElementStepResult;
+} AttackStepStepResult;
 
 /* Run the attack's current step: begin the wind-up animation, or count down the effect timer
  * and end the attack. The handler updates the frame sprite value in place. */
-static HitElementStepResult run_hit_element_step_aiAttack_runHitElementStateHandler_80EF1EC(
-    AIAttackVars *attackVars, BattleObject *object, u32 attackVarsAddr, u32 argB, u32 *frameSprite, u32 passThrough,
-    u32 exitParam) {
-    HitElementStepResult step = {0, attackVarsAddr};
+static AttackStepStepResult run_attack_step_aiAttack_runHitElementStateHandler_80EF1EC(AIAttackVars *attackVars,
+                                                                                       BattleObject *object,
+                                                                                       u32 attackVarsAddr, u32 argB,
+                                                                                       u32 *frameSprite,
+                                                                                       u32 passThrough, u32 exitParam) {
+    AttackStepStepResult step = {0, attackVarsAddr};
 
     switch (attackVars->AttackStep) {
     case STEP_BEGIN_WINDUP:
@@ -18283,7 +18272,7 @@ static HitElementStepResult run_hit_element_step_aiAttack_runHitElementStateHand
 
 /* aiAttack_runHitElementStateHandler_80EF1EC(r5 = object, r7 = AI attack vars) */
 Next aiAttack_runHitElementStateHandler_80EF1EC(void) {
-    HitElementStepResult step = run_hit_element_step_aiAttack_runHitElementStateHandler_80EF1EC(
+    AttackStepStepResult step = run_attack_step_aiAttack_runHitElementStateHandler_80EF1EC(
         G(AIAttackVars, R7), G(BattleObject, R5), R7, R2, &R3, R4, R6);
     R1 = step.handlerValue;
     R7 = step.attackVarsAddr;
@@ -18303,11 +18292,9 @@ enum {
     WINDUP_FOLLOWUP_STEP_TIMER = 0x5F /* step timer set when the follow-up animation starts (frames) */
 };
 
-enum { DEFAULT_COUNTER_TIME_FRAMES_aiAttack_beginWindupAnimation_80EF208 = 0x10 };
-
 /* Attack element not yet chosen: start the windup pose and stop the object sliding.
  * Element already chosen: once the sprite shows its flagged frame, switch to the
- * follow-up animation and set the step timer and hit element.
+ * follow-up animation and set the step timer and attack step.
  * frameSprite receives the object's sprite data whenever the current frame is read. */
 u32 windup_attack_animation(AIAttackVars *attackVars, BattleObject *object, u32 *frameSprite) {
     if (attackVars->StepInitialized == 0) {
@@ -18359,7 +18346,6 @@ enum {
     EFFECT_ALLIANCE_STRIDE = 5,   /* effect index step per alliance */
     EFFECT_SPAWN_ARG_UNKNOWN = 4, /* fifth spawn argument: meaning not yet known */
     NO_EFFECT_ARG_A = 3,          /* first result value when no effect is spawned */
-    FLAG_OPERAND_SMALL_POS = 5,   /* compare operand: positive result with borrow */
 };
 static const u32 EFFECT_SPAWN_OFFSET = 0x10u << 16;  /* position offset passed to the spawn */
 static const u32 FLAG_OPERAND_INT_MAX = 0x7FFFFFFF;  /* compare operand: largest positive */
@@ -19073,7 +19059,7 @@ u32 jump_attack_step(BattleObject *obj, Rec_begin_jump_attack_step *step, u32 *c
     out = JUMP_Z_ACCEL;
     if (remaining >= 0) {
     } else {
-        /* Timer ran out: mark the hit element. */
+        /* Timer ran out: mark the attack step. */
         step->StepAndInitFlag = JUMP_ELEMENT_VALUE;
     }
     return out;
@@ -19453,7 +19439,7 @@ Next ai_attackStepShoot(void) {
 
 /* ── battle_aiAttackDispatchByHitElement_80EF534 ── */
 /* battle_aiAttackDispatchByHitElement_80EF534: run one AI attack step chosen by
- * the element the attack hit with. The hit element in the AI attack vars selects
+ * the element the attack hit with. The attack step in the AI attack vars selects
  * an entry of a two-entry handler table (SnakeArm attack-part step / plain attack
  * tick-down). Whatever the chosen handler leaves behind is the result of this
  * function. */
@@ -19462,10 +19448,10 @@ SnakeArmResult run_snake_arm_frame(BattleObject *obj, AIAttackVars *vars, u32 ha
                                    u32 obj_state, u32 *region_element);
 ExitAttackResult ai_attack_tick_down(BattleObject *object, AIAttackVars *vars);
 
-/* Byte offsets into the handler table, as the hit element holds them. */
+/* Byte offsets into the handler table, as the attack step holds them. */
 enum { STEP_SNAKE_ARM = 0, STEP_TICK_DOWN = 4 };
 
-/* Look up the handler for the attack's hit element and run it. The handler's
+/* Look up the handler for the attack's attack step and run it. The handler's
  * address is also the incoming value that the handler may hand back. The tick-down step's own
  * result goes to *tick, which the caller applies on top of the returned values.
  * keep_mask is set by the last of these calls: snake_arm_attack_part, ai_attack_tick_down; it stays as it is when there is none. */
@@ -19676,7 +19662,7 @@ ExitAttackResult ai_attack_tick_down(BattleObject *object, AIAttackVars *vars) {
     }
 
     if (--vars->ChargeCycles != 0) {
-        /* Charge not spent yet: just forget the hit element for this cycle.
+        /* Charge not spent yet: just forget the attack step for this cycle.
          * The original clears both bytes at the start of the struct with one
          * 16-bit store; here that is the same two zero bytes, AttackStep then StepInitialized. */
         vars->AttackStep = 0;
@@ -20061,9 +20047,9 @@ enum { SELECT_NAVI_CHIP_SETUP = 0, SELECT_NAVI_CHIP_INPUT = 4 };
 ChipSelectExit setup_navi_chip_select(BattleObject *battle_object, AIAttackVars *attack_vars);
 ChipSelectExit ai_select_chip(BattleObject *battle_obj, AIAttackVars *attack_vars);
 
-/* Pick the AI's chip using the routine that matches the attack's hit element.
+/* Pick the AI's chip using the routine that matches the attack's attack step.
  * Returns what the chosen selector hands back to the caller. */
-static ChipSelectExit select_chip_by_hit_element(BattleObject *battle_object, AIAttackVars *attack_vars) {
+static ChipSelectExit select_chip_by_attack_step(BattleObject *battle_object, AIAttackVars *attack_vars) {
     ChipSelectExit selection = {0};
 
     switch (attack_vars->AttackStep) {
@@ -20082,7 +20068,7 @@ static ChipSelectExit select_chip_by_hit_element(BattleObject *battle_object, AI
 /* ai_callChipSelectByHitElement(r5 = battle object, r7 = AI attack vars, r2 = value passed on to the selector)
  * -> r1 from the selector */
 Next ai_callChipSelectByHitElement(void) {
-    ChipSelectExit out = select_chip_by_hit_element(G(BattleObject, R5), G(AIAttackVars, R7));
+    ChipSelectExit out = select_chip_by_attack_step(G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = out.r1;
     RETURN_TO_CALLER();
 }
@@ -20356,10 +20342,10 @@ typedef struct {
     u32 caller_context_mask; /* all ones if the dispatcher's saved context must be put back */
 } AttackEndResult;
 
-/* Run the attack-end step chosen by the attack's hit element:
+/* Run the attack-end step chosen by the attack's attack step:
  * ai_setWoodCharge, ai_chargedShotStep or ai_attackEndWait.
  * AttackStep is already a byte offset into the pointer table. */
-static AttackEndResult dispatch_attack_end_by_hit_element(BattleObject *obj, AIAttackVars *attack_vars) {
+static AttackEndResult dispatch_attack_end_by_attack_step(BattleObject *obj, AIAttackVars *attack_vars) {
     u32 element_offset = attack_vars->AttackStep;
     /* ROM table of attack-end handler addresses; the handlers also receive their own address */
     u32 handler = off_80EF984[element_offset / sizeof(*off_80EF984)];
@@ -20385,7 +20371,7 @@ static AttackEndResult dispatch_attack_end_by_hit_element(BattleObject *obj, AIA
 /* ai_attackEndDispatchByHitElement(r5 = object, r7 = AI attack vars); results are whatever the handler leaves */
 Next ai_attackEndDispatchByHitElement(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    AttackEndResult result = dispatch_attack_end_by_hit_element(G(BattleObject, R5), G(AIAttackVars, R7));
+    AttackEndResult result = dispatch_attack_end_by_attack_step(G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = result.value;
     R4 = saved_r4;
     R6 = (saved_r6 & result.caller_context_mask) | (R6 & ~result.caller_context_mask);
@@ -20395,7 +20381,7 @@ Next ai_attackEndDispatchByHitElement(void) {
 
 /* ── ai_setWoodCharge ── */
 /* Element code stored in the attack's hit data. */
-#define WOOD_HIT_ELEMENT 4
+#define WOOD_ATTACK_STEP 4
 
 /* Set up an AI's Wood charge attack: one charge cycle, Wood-element hit.
  * Returns the AI's difficulty tier. The original compares the tier with 0, but
@@ -20406,7 +20392,7 @@ u32 set_wood_charge(AIAttackVars *attack_vars) {
     attack_vars->ChargeCycles = 1;
     /* The original stores the element as a halfword, so the byte after
      * AttackStep (StepInitialized) is cleared as well. */
-    attack_vars->AttackStep = WOOD_HIT_ELEMENT;
+    attack_vars->AttackStep = WOOD_ATTACK_STEP;
     attack_vars->StepInitialized = 0;
     return difficulty_tier;
 }
@@ -21745,7 +21731,6 @@ enum {
     SHOT_ATTACK_SOUND = 0xFF,
     SHOT_SPAWN_TICK = 1,
     SHOT_LAST_TICK = 4,
-    DEFAULT_COUNTER_TIME_FRAMES_ai_stepShotAttack = 0x10
 };
 
 /* ai_stepShotAttack: one step of the shot attack. On the first step (StepInitialized == 0)
@@ -21920,7 +21905,7 @@ u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 void for_each_battle_object(u32 r5);
 
-/* aiAttack_spawnEffectThenForEachObject_80EFCD8: one tick of an AI attack. Starts the attack when the attack element is clear, counts
+/* aiAttack_spawnEffectThenForEachObject_80EFCD8: one tick of an AI attack. Starts the attack when the step-initialized flag is clear, counts
  * the step timer down, and fires the hit window when the timer runs out. */
 
 enum {
@@ -21938,7 +21923,7 @@ enum {
     EFFECT_CLEARED_FLAGS = 0x14, /* flag bits removed from the spawned effect */
     ATTACK_STEP_FRAMES = 9,
     HIT_WINDOW_FRAMES = 0xB,
-    HIT_ELEMENT_OPEN = 4
+    ATTACK_STEP_OPEN = 4
 };
 
 /* How a tick changes the value it hands back: the bits of the old value to keep, then the bits to add. */
@@ -21994,7 +21979,7 @@ attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(BattleObject *battle_o
     /* Timer ran out: open the hit window. */
     for_each_battle_object((uintptr_t)battle_object);
     attack_vars->StepTimer = HIT_WINDOW_FRAMES;
-    attack_vars->StepAndInitFlag = HIT_ELEMENT_OPEN;
+    attack_vars->StepAndInitFlag = ATTACK_STEP_OPEN;
     return result;
 }
 
@@ -22301,7 +22286,7 @@ void call_element_attack_handler(u32 hitElement, u32 handlerAddr) {
     GUEST_CALL_ADDR(handlerAddr);
 }
 
-/* Start a normal attack or run the update handler for the hit element. */
+/* Start a normal attack or run the update handler for the attack step. */
 static void dispatch_attack_ai_attackDispatch(AIAttackVars *attackVars, u32 aiData) {
     u32 attackFlags = call_GetAIData_Unk_44_Flag_ai_attackDispatch(aiData).attackFlags;
 
@@ -22453,7 +22438,7 @@ static inline void call_battle_clearSixteenByteBlock_801299C(u32 dest) {
 
 /* Element restored on reset. Not AI_ATTACK_STEP_START: this is an element, not an attack step. */
 enum {
-    AI_DEFAULT_HIT_ELEMENT = 4,
+    AI_DEFAULT_ATTACK_STEP = 4,
     /* Default value of Unk_40 on reset (meaning not yet known) */
     AI_ATTACK_VARS_UNK_40_DEFAULT = 3,
     /* Keeps the high byte of ChargeCycles and clears the low byte (the original stores one byte there) */
@@ -22476,7 +22461,7 @@ void reset_attack_vars(u32 scratchVarAddr, AIAttackVars *attackVars, BattleObjec
 
     attackVars->ExtraSwingInputState = 0;
     /* The original stores a halfword: this sets AttackStep and clears the byte after it (StepInitialized) */
-    attackVars->AttackStep = AI_DEFAULT_HIT_ELEMENT;
+    attackVars->AttackStep = AI_DEFAULT_ATTACK_STEP;
     attackVars->StepInitialized = 0;
 }
 
@@ -26013,14 +25998,14 @@ enum {
     THROW_DISTANCE_PANELS = 3,     /* columns ahead of the user that are targeted */
     THROW_ANIM = 0x12,             /* animation: throw */
     PANEL_FLAG_SOLID = 0x10,       /* panel status bit tested on landing */
-    HIT_ELEMENT_SOLID_PANEL = 4,   /* result when the landing panel has the bit */
-    HIT_ELEMENT_NO_SOLID_PANEL = 8 /* result when it does not (broken or hole) */
+    ATTACK_STEP_SOLID_PANEL = 4,   /* result when the landing panel has the bit */
+    ATTACK_STEP_NO_SOLID_PANEL = 8 /* result when it does not (broken or hole) */
 };
 
 #define THROW_GRAVITY_ai_objectThrowStep 0xFFFE8000u /* -1.5 in 16.16 fixed point */
 
 typedef struct {
-    u32 value;  /* timer, hit element or panel column */
+    u32 value;  /* timer, attack step or panel column */
     u32 detail; /* Y speed, panel lookup's second value or panel row */
     bool keepsLookupFlags;
 } ThrowStepResult;
@@ -26060,7 +26045,7 @@ static ThrowStepResult land_throw(BattleObject *obj, Rec_land_throw_vars *vars, 
     PanelQuery panel_query = query_panel(obj->PanelX, obj->PanelY);
     *checked_index = panel_query.checkedIndex;
     PanelLookup_object_getPanelParameters panel = panel_query.lookup;
-    u32 hit = (panel.flags & PANEL_FLAG_SOLID) ? HIT_ELEMENT_SOLID_PANEL : HIT_ELEMENT_NO_SOLID_PANEL;
+    u32 hit = (panel.flags & PANEL_FLAG_SOLID) ? ATTACK_STEP_SOLID_PANEL : ATTACK_STEP_NO_SOLID_PANEL;
     vars->StepAndInitFlag = hit;
     return (ThrowStepResult){hit, panel.extra, true};
 }
@@ -33538,7 +33523,7 @@ Next aiAttack_dispatchOnUpToFivePanels_80F13B4(void) {
 /* ── ai_dispatchAttack ── */
 /*
  * ai_dispatchAttack: Wrapper that loads an object's AI attack-vars fields and passes them into the AI attack
- * routine at sub_80D5EB0
+ * routine at aiAttack_spawnChildAtTargetPanel_80D5EB0
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (080F1460-080F146E
@@ -34155,7 +34140,7 @@ Next aiAttack_callSub80DB03EOnStoredObjects_80F1500(void) {
 /* the handlers of off_80F1550 (typed functions, called directly) */
 void attack_ai_step(BattleObject *obj, AIAttackVars *vars, u32 r3_in);
 ExitAttackResult ai_attackWaitEnd_body(BattleObject *battleObject, AIAttackVars *attackVars);
-/* Ai_dispatchAttackStep_80F153C -- AI attack dispatcher (bn6f asm31.s). Reads the current attack step
+/* ai_dispatchAttackStep_80F153C -- AI attack dispatcher (bn6f asm31.s). Reads the current attack step
  * from the AI attack-vars block and runs the matching handler from the table at off_80F1550 (start the
  * attack, or wait for it to end). The handler's outputs are this function's outputs: the guest call
  * leaves them in place, so they never pass through C values here. */
@@ -34183,7 +34168,7 @@ static void dispatch_ai_attack_sub_80F153C(AIAttackVars *attackVars, u32 handler
     }
 }
 
-/* ai_dispatchAttackStep_80F153C(r3, r5, r6, r7 = attack vars) -> r1 r5 r8 r9 r10 r11 r12 */
+/* ai_dispatchAttackStep_80F153C(r3, r5, r6, r7 = attack vars) -> r5, r8, r9, r10, r11, r12 */
 Next ai_dispatchAttackStep_80F153C(void) {
     u32 saved_r4 = R4;
     dispatch_ai_attack_sub_80F153C(G(AIAttackVars, R7), R3, R5, R6, G(BattleObject, R5));
@@ -34387,7 +34372,7 @@ Next ai_dispatchAttackStep_80F15CE(void) {
 /* ── ai_attackStepWood ── */
 /* Wood attack AI step. The first call arms the attack. Later calls count the
  * step timer down, switch the battle object's animation at the midpoint, and
- * set the hit element once the timer has run out.
+ * set the attack step once the timer has run out.
  * Inputs: the battle object and its attack vars. Flags are clobbered. */
 
 enum {
@@ -34422,7 +34407,7 @@ void ai_attack_step_wood(BattleObject *battleObj, AIAttackVars *attackVars) {
         return;
     }
 
-    /* Timer exhausted: mark the hit element. The original stores the element
+    /* Timer exhausted: mark the attack step. The original stores the element
      * as a halfword at AttackStep, which also writes the byte after it
      * (StepInitialized) with the high byte of ELEMENT_WOOD, which is 0. */
     attackVars->AttackStep = ELEMENT_WOOD;
@@ -34556,7 +34541,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 /* ai_stepMoveAttackToTargetPanel: count down the attack's step timer.
  * While the timer is still running (more than 1 before this step), do nothing.
  * When it runs out, snap the attacker onto the target panel, refresh its
- * position and collision panels, and set its hit element to AI_ATTACK_STEP_MOVE.
+ * position and collision panels, and set its attack step to AI_ATTACK_STEP_MOVE.
  * The panel-update values pass through unchanged when the timer is still running. */
 AttackStepResult_ai_stepMoveAttackToTargetPanel step_move_attack_to_target_panel(BattleObject *attackerObjAddr,
                                                                                  BattleObject *attackerObj,
@@ -34723,10 +34708,10 @@ Next battle_aiAttackStep_80F16E0(void) {
 /* ── ai_beastSpikeTick ── */
 /* Beast spike AI tick.
  * First tick: arm the attack (element 4, animation 4, cannot slide) and start a 6-tick timer.
- * Later ticks: count the timer down. When it reaches zero, set the hit element to 0x18. */
+ * Later ticks: count the timer down. When it reaches zero, set the attack step to 0x18. */
 #define BEAST_SPIKE_ANIM        4
 #define BEAST_SPIKE_TIMER_START 6
-#define BEAST_SPIKE_HIT_ELEMENT 0x18
+#define BEAST_SPIKE_ATTACK_STEP 0x18
 
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
@@ -34750,9 +34735,9 @@ u32 beast_spike_tick_impl(BattleObject *object, AIAttackVars *attackVars, u32 co
         return collisionDataAddr;
     }
 
-    /* The original stores the hit element as a halfword: the low byte goes to
+    /* The original stores the attack step as a halfword: the low byte goes to
      * AttackStep and the high byte, 0, goes to the byte after it (StepInitialized). */
-    attackVars->AttackStep = BEAST_SPIKE_HIT_ELEMENT;
+    attackVars->AttackStep = BEAST_SPIKE_ATTACK_STEP;
     attackVars->StepInitialized = 0;
     return collisionDataAddr;
 }
@@ -34842,12 +34827,12 @@ ExitTimerResult battleObject_attackVars_tickExitTimer(u32 previous_exit_value, u
 /*
  * AI attack dispatch for a battle object.
  *
- * The object's "hit element" byte selects one of three attack handlers from
+ * The object's "attack step" byte selects one of three attack handlers from
  * the table at off_80F17D8 via an unscaled word load (table base + element),
  * so valid element bytes step through the table in 4-byte strides exactly as
  * the original does. The handler is then called (not tail-called: the original
  * returns here first and restores the caller's saved state). It is entered with
- *   first argument  = hit element
+ *   first argument  = attack step
  *   second argument = its own entry address (left over from the table load)
  *   the remaining argument registers untouched from this dispatch's caller,
  * and whatever it leaves in its output registers is this function's output state.
@@ -34860,10 +34845,10 @@ enum {
     RUN_BATTLE_OBJECT_ATTACK_VARS_TICK_EXIT_TIMER_80F1888 = 8,
 };
 
-/* Look up and invoke the attack handler for the object's current hit element. */
+/* Look up and invoke the attack handler for the object's current attack step. */
 static void dispatch_attack(AIAttackVars *self, u32 self_addr, BattleObject *obj) {
     u32 hitElement = self->AttackStep;
-    /* Attack handler table, indexed by the raw hit element byte */
+    /* Attack handler table, indexed by the raw attack step byte */
     switch (hitElement) {
     case RUN_BATTLE_AI_ATTACK_WINDUP_STEP_WOOD_80F17E4:
         step_ai_attack(obj, self);
@@ -35065,8 +35050,8 @@ Next battleObject_attackVars_tickExitTimer_80F1888(void) {
 /* ── ai_dispatchHitElementAttack ── */
 enum {
     /* byte offsets into the hit-element handler table */
-    HIT_ELEMENT_SPAWN_CHILD = 0,
-    HIT_ELEMENT_SWEEP_FRONT_ROW = 4,
+    ATTACK_STEP_SPAWN_CHILD = 0,
+    ATTACK_STEP_SWEEP_FRONT_ROW = 4,
     HIT_ELEMENT_WOOD = 8
 };
 
@@ -35078,19 +35063,19 @@ SweepTickResult sweep_front_row_tick(BattleObject *object, AIAttackVars *attackV
                                      bool overflow);
 WoodAttackResult begin_wood_attack(BattleObject *object, AIAttackVars *attackVars, u32 r1);
 
-/* Run the attack routine that matches the AI attack's hit element.
+/* Run the attack routine that matches the AI attack's attack step.
  * AttackStep is already a byte offset into the handler table. */
-static void dispatch_hit_element_attack(BattleObject *object, AIAttackVars *attack_vars, u32 spawn_param_a,
+static void dispatch_attack_step_attack(BattleObject *object, AIAttackVars *attack_vars, u32 spawn_param_a,
                                         u32 spawn_param_b, bool entry_carry, bool entry_overflow) {
     u32 element_offset = attack_vars->AttackStep;
     u32 handler = off_80F18C0[element_offset / sizeof(*off_80F18C0)]; /* Hit-element handler table in ROM */
 
     switch (element_offset) {
-    case HIT_ELEMENT_SPAWN_CHILD: {
+    case ATTACK_STEP_SPAWN_CHILD: {
         ai_attack_step_sub_80F18CC(handler, spawn_param_a, spawn_param_b, object, attack_vars);
         break;
     }
-    case HIT_ELEMENT_SWEEP_FRONT_ROW: {
+    case ATTACK_STEP_SWEEP_FRONT_ROW: {
         sweep_front_row_tick(object, attack_vars, handler, spawn_param_a, entry_carry, entry_overflow);
         /* carry and overflow of adding the operand to itself */
         break;
@@ -35107,7 +35092,7 @@ static void dispatch_hit_element_attack(BattleObject *object, AIAttackVars *atta
 /* ai_dispatchHitElementAttack(attack_vars = AI attack vars) */
 Next ai_dispatchHitElementAttack(void) {
     u32 saved_r4 = R4, object = R5, saved_r6 = R6, attack_vars = R7;
-    dispatch_hit_element_attack(G(BattleObject, object), G(AIAttackVars, attack_vars), R2, R3, CARRY_FLAG(),
+    dispatch_attack_step_attack(G(BattleObject, object), G(AIAttackVars, attack_vars), R2, R3, CARRY_FLAG(),
                                 OVERFLOW_FLAG());
     R5 = object;
     R7 = attack_vars;
@@ -35119,7 +35104,7 @@ u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 r1, u
                                                                        BattleObject *owner, u16 *extra_vars_addr);
 
 /* aiAttack_spawnChildThenWaitStep_80F18CC: AI attack step. Each frame it either launches the attack (first frame,
- * when StepInitialized is 0) or counts down StepTimer and arms the hit element when it runs out.
+ * when StepInitialized is 0) or counts down StepTimer and arms the attack step when it runs out.
  *
  * The condition flags come from different instructions on each path: the launch path keeps the
  * carry and overflow left by the spawn call, the countdown path takes them from the timer
@@ -35146,7 +35131,7 @@ AttackStepResult_sub_80F18CC ai_attack_step_sub_80F18CC(u32 spawn_result, u32 sp
         out.spawned = true;
         out.timer_carry = false;
     } else {
-        /* Count the step timer down; when it runs out, switch the hit element */
+        /* Count the step timer down; when it runs out, switch the attack step */
         u16 timer = vars->StepTimer;
         u32 timer_next = timer - 1;
         vars->StepTimer = timer_next;
@@ -35376,7 +35361,7 @@ FrontAttackStepResult front_attack_step(Rec_front_attack_step_battleObject *batt
                                         Rec_front_attack_step_attackVars *attackVars);
 u32 run_timed_attack_anim(BattleObject *object, AIAttackVars *attackVars);
 
-/* Byte offsets into the attack-step table, as held in the hit element. */
+/* Byte offsets into the attack-step table, as held in the attack step. */
 enum { STEP_FRONT_ATTACK = 0, STEP_TIMED_ANIM = 4 };
 
 typedef struct {
@@ -35386,7 +35371,7 @@ typedef struct {
     bool overflow;    /* overflow of that addition, else false */
 } AttackStepResult;
 
-/* Runs the attack-step routine that the attacker's hit element selects.
+/* Runs the attack-step routine that the attacker's attack step selects.
  * The routine's table address is stored in *stepAddress before it runs. */
 static AttackStepResult dispatch_attack_step_sub_80F19D4(BattleObject *object, AIAttackVars *attackVars,
                                                          u32 *stepAddress) {
@@ -35560,7 +35545,7 @@ TimedAttackStep timed_attack_step_update(BattleObject *object, AIAttackVars *att
 enum { ACTION_STRIKE_FRONT_PANELS = 0, ACTION_TIMED_ATTACK_STEP = 4 };
 
 /* Runs the attack action selected by the attack's AttackStep value. */
-static void dispatch_hit_element_action(BattleObject *object, AIAttackVars *attack_vars, bool carry, bool overflow) {
+static void dispatch_attack_step_action(BattleObject *object, AIAttackVars *attack_vars, bool carry, bool overflow) {
     u8 action = attack_vars->AttackStep;
     u32 handler_address = off_80F1A58[action / sizeof(*off_80F1A58)];
 
@@ -35580,7 +35565,7 @@ static void dispatch_hit_element_action(BattleObject *object, AIAttackVars *atta
 /* ai_dispatchHitElementAction: r5 = the attacking object, r7 = attack vars (kept across the call). */
 Next ai_dispatchHitElementAction(void) {
     u32 attack_vars = R7, saved_r4 = R4;
-    dispatch_hit_element_action(G(BattleObject, R5), G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    dispatch_attack_step_action(G(BattleObject, R5), G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
     R7 = attack_vars;
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -35615,7 +35600,7 @@ enum {
     STRIKE_EFFECT_PARAMS = 0x41, /* low byte of the spawn effect's parameters; facing goes above it */
     STRIKE_EFFECT_HEIGHT_aiAttack_strikeFrontPanelsTick_80F1A60 =
         0x200000,                  /* 16.16 fixed-point height of the spawn effect */
-    HIT_ELEMENT_AFTER_STRIKE = 0x4 /* hit element selected once the strike timer runs out */
+    ATTACK_STEP_AFTER_STRIKE = 0x4 /* attack step selected once the strike timer runs out */
 };
 
 #define MOST_NEGATIVE_S32 0x80000000u
@@ -35668,7 +35653,7 @@ static StrikeTickOutcome strike_front_panels(BattleObject *obj, AIAttackVars *at
     return (StrikeTickOutcome){AI_ATTACK_STEP_TIMER_WAIT_STANDARD, flags};
 }
 
-/* Countdown phase: tick the step timer; when it runs out, switch the hit element. */
+/* Countdown phase: tick the step timer; when it runs out, switch the attack step. */
 static StrikeTickOutcome count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60(
     Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars *vars) {
     u32 timer = vars->StepTimer;
@@ -35682,9 +35667,9 @@ static StrikeTickOutcome count_down_step_timer_aiAttack_strikeFrontPanelsTick_80
         return (StrikeTickOutcome){remaining, flags};
     }
 
-    vars->StepAndInitFlag = HIT_ELEMENT_AFTER_STRIKE;
-    return (StrikeTickOutcome){HIT_ELEMENT_AFTER_STRIKE, cmp_operands_for_flags_aiAttack_strikeFrontPanelsTick_80F1A60(
-                                                             HIT_ELEMENT_AFTER_STRIKE, timer >= 1, false)};
+    vars->StepAndInitFlag = ATTACK_STEP_AFTER_STRIKE;
+    return (StrikeTickOutcome){ATTACK_STEP_AFTER_STRIKE, cmp_operands_for_flags_aiAttack_strikeFrontPanelsTick_80F1A60(
+                                                             ATTACK_STEP_AFTER_STRIKE, timer >= 1, false)};
 }
 
 StrikeTickOutcome strike_front_panels_tick(
@@ -35923,8 +35908,8 @@ AttackStepResult_ai_attackStepTimer attack_step_timer_ai_attackStepTimer(BattleO
                                                                          u32 incoming_ai_data, bool carry,
                                                                          bool overflow);
 
-/* Runs the attack step routine selected by the attack's hit element. */
-static void dispatch_attack_step_by_hit_element_ai_dispatchAttackStepByHitElement_80F1BA8(BattleObject *object,
+/* Runs the attack step routine selected by the attack's attack step. */
+static void dispatch_attack_step_by_attack_step_ai_dispatchAttackStepByHitElement_80F1BA8(BattleObject *object,
                                                                                           AIAttackVars *attackVars,
                                                                                           bool carry, bool overflow) {
     u32 hitElement = attackVars->AttackStep;
@@ -35947,7 +35932,7 @@ static void dispatch_attack_step_by_hit_element_ai_dispatchAttackStepByHitElemen
 /* ai_dispatchAttackStepByHitElement_80F1BA8 (080F1BA8): r5 = battle object, r7 = attack vars. */
 Next ai_dispatchAttackStepByHitElement_80F1BA8(void) {
     u32 attackVarsAddr = R7;
-    dispatch_attack_step_by_hit_element_ai_dispatchAttackStepByHitElement_80F1BA8(
+    dispatch_attack_step_by_attack_step_ai_dispatchAttackStepByHitElement_80F1BA8(
         G(BattleObject, R5), G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
     R7 = attackVarsAddr;
     RETURN_TO_CALLER();
@@ -36409,7 +36394,7 @@ AttackStepResult_ai_stepRepeatElementPanelAttack step_repeat_element_panel_attac
         return res;
     }
 
-    /* No repeats left: switch the hit element to 0xC. */
+    /* No repeats left: switch the attack step to 0xC. */
     attack_vars->StepAndInitFlag = 0xC;
     res.timer_or_hit_element = 0xC;
     res.cmp_lhs = 1;
@@ -36488,9 +36473,9 @@ enum {
      * is timed by StepTimer, and the value only picks the animation. */
     STRIKE_WINDUP_ANIM = 3,
     STRIKE_WINDUP_FRAMES = 9,
-    /* Hit element that signals the strike. AI_ATTACK_STEP_COUNTDOWN is not used: this is not a
+    /* Attack step that signals the strike. AI_ATTACK_STEP_COUNTDOWN is not used: this is not a
      * wait phase. */
-    STRIKE_HIT_ELEMENT_ai_attackTeleportToStrike = 0x14,
+    STRIKE_ATTACK_STEP_ai_attackTeleportToStrike = 0x14,
     /* The two ObjectFlags1 bits cleared after the teleport. */
     FIRST_CLEARED_OBJECT_FLAG = 0x40,
     SECOND_CLEARED_OBJECT_FLAG = 1 << 22,
@@ -36501,7 +36486,7 @@ enum {
  * original's last flag-setting instructions. */
 
 /* First step: move the attacker onto its reserved panel and start the strike animation.
- * Later steps: count the step timer down, and when it runs out set the hit element.
+ * Later steps: count the step timer down, and when it runs out set the attack step.
  * collisionData and objectFlags come back unchanged on the later steps. */
 StrikeStepResult_ai_attackTeleportToStrike teleport_to_strike(BattleObject *obj, AIAttackVars *attack,
                                                               u32 collisionData, u32 objectFlags,
@@ -36552,16 +36537,16 @@ StrikeStepResult_ai_attackTeleportToStrike teleport_to_strike(BattleObject *obj,
         return res; /* timer still running */
     }
 
-    /* Timer expired: one 16-bit store sets the hit element and clears the attack element
+    /* Timer expired: one 16-bit store sets the attack step and clears the step-initialized flag
      * after it, which unmarks the attack as started. */
-    *(u16 *)&attack->AttackStep = STRIKE_HIT_ELEMENT_ai_attackTeleportToStrike;
-    res.value = STRIKE_HIT_ELEMENT_ai_attackTeleportToStrike;
+    *(u16 *)&attack->AttackStep = STRIKE_ATTACK_STEP_ai_attackTeleportToStrike;
+    res.value = STRIKE_ATTACK_STEP_ai_attackTeleportToStrike;
     /* N and Z are clear; C and V stay those of the timer subtraction. */
     if (timer >= 1) {
-        res.cmpA = STRIKE_HIT_ELEMENT_ai_attackTeleportToStrike; /* C set, V clear */
+        res.cmpA = STRIKE_ATTACK_STEP_ai_attackTeleportToStrike; /* C set, V clear */
         res.cmpB = 0;
     } else {
-        res.cmpA = STRIKE_HIT_ELEMENT_ai_attackTeleportToStrike - 1; /* C clear, V clear */
+        res.cmpA = STRIKE_ATTACK_STEP_ai_attackTeleportToStrike - 1; /* C clear, V clear */
         res.cmpB = -1;
     }
     return res;
@@ -36818,20 +36803,20 @@ typedef struct {
     bool spawnStepRan; /* carry and overflow below come from the spawn step */
     bool carry;
     bool overflow;
-} HitElementTickResult;
+} AttackStepTickResult;
 
 LinkedEffectStepResult spawn_linked_effect_step(u32 incoming_x, u32 incoming_y, u32 spawn_param, BattleObject *attacker,
                                                 AIAttackVars *attack_vars);
 u32 tick_attack_recovery_ai_attackRecoveryTick(BattleObject *object, AIAttackVars *attack_vars);
 
-/* Run this frame's tick for the attack, chosen by its hit element:
+/* Run this frame's tick for the attack, chosen by its attack step:
  * the linked effect spawn step, or the recovery pause. */
-static HitElementTickResult tick_attack_by_hit_element(BattleObject *attacker, AIAttackVars *attackVars, u32 *x, u32 *y,
+static AttackStepTickResult tick_attack_by_attack_step(BattleObject *attacker, AIAttackVars *attackVars, u32 *x, u32 *y,
                                                        u32 *spawnParam, u32 *aiState) {
     /* AttackStep is already a byte offset into the table of code pointers */
     u32 hitElement = attackVars->AttackStep;
     u32 handler = off_80F1F2C[hitElement / sizeof(*off_80F1F2C)];
-    HitElementTickResult result = {hitElement, false, false, false};
+    AttackStepTickResult result = {hitElement, false, false, false};
 
     switch (hitElement) {
     case TICK_SPAWN_LINKED_EFFECT: {
@@ -36862,8 +36847,8 @@ static HitElementTickResult tick_attack_by_hit_element(BattleObject *attacker, A
 /* ai_attackHitElementTickDispatch(r5 = attacker, r7 = AIAttackVars); results are whatever the handler leaves */
 Next ai_attackHitElementTickDispatch(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
-    HitElementTickResult result =
-        tick_attack_by_hit_element(G(BattleObject, R5), G(AIAttackVars, R7), &R1, &R2, &R3, &R6);
+    AttackStepTickResult result =
+        tick_attack_by_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), &R1, &R2, &R3, &R6);
     R0 = result.value;
     SET_FLAGS_NZ(result.value);
     cpu.c = (result.spawnStepRan && result.carry) || (!result.spawnStepRan && CARRY_FLAG());
@@ -37082,7 +37067,7 @@ enum { CHARGE_EFFECT_Z = 0xA00, CHARGE_EFFECT_PARAMS = 0xA00, WOOD_CHARGE_SOUND_
 
 /* Wood Charge attack AI step. The first frame (element not yet set) boosts the
  * attack, plays the charge effect and starts the step timer. Later frames count
- * the timer down and, when it runs out, set the hit element.
+ * the timer down and, when it runs out, set the attack step.
  * Every frame lays down the row collisions. stepArg2 is handed on to the spawned
  * charge effect. */
 void aiWoodChargeAttack(BattleObject *battleObject, AIAttackVars *aiVars, u32 stepArg2) {
@@ -37107,7 +37092,7 @@ void aiWoodChargeAttack(BattleObject *battleObject, AIAttackVars *aiVars, u32 st
 
         aiVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
     } else {
-        /* Count the charge down; once it expires, switch the hit element to Wood. */
+        /* Count the charge down; once it expires, switch the attack step to Wood. */
         s32 timer = aiVars->StepTimer - 1;
         aiVars->StepTimer = timer;
         if (timer <= 0) {
@@ -37120,7 +37105,7 @@ void aiWoodChargeAttack(BattleObject *battleObject, AIAttackVars *aiVars, u32 st
     spawn_row_collisions(battleObject, 0, 0, (uintptr_t)aiVars);
 }
 
-/* battle_aiWoodChargeAttack (0x080F1FC0): r2 r5 r7 -> r0-r7 r10, nz c v (left by callees).
+/* battle_aiWoodChargeAttack (0x080F1FC0): r2 r5 r7 -> r4, r6, r7.
  * The original pushes r4 at entry and pops it on return, and keeps r6 and r7,
  * so all three are restored here after the calls. */
 Next battle_aiWoodChargeAttack(void) {
@@ -37180,7 +37165,7 @@ static inline call_PlaySoundEffect_result_sub_80F2004 call_PlaySoundEffect_sub_8
 
 /* aiAttack_frontPanelHitStepTick_80F2004: one step of an AI attack. Element 0 starts the attack.
  * Otherwise the step timer counts down: on the cue frame the front-panel collision spawns and its sound
- * plays, and when the timer runs out the hit element is set. Each path returns operands that reproduce
+ * plays, and when the timer runs out the attack step is set. Each path returns operands that reproduce
  * whichever instruction set the flags last on that path. */
 
 enum {
@@ -37188,7 +37173,7 @@ enum {
     ATTACK_START_TIMER_sub_80F2004 = 0x28, /* step timer length in frames */
     ATTACK_CUE_TIMER = 0x1E,               /* timer value at which the collision spawns */
     ATTACK_CUE_SOUND = 0x7C + 0xFF,        /* front-panel cue sound effect ID */
-    ATTACK_HIT_ELEMENT_sub_80F2004 = 8
+    ATTACK_STEP_sub_80F2004 = 8
 };
 
 /* Compare operands that give a wanted carry and overflow. */
@@ -37283,10 +37268,10 @@ static AttackStepResult_sub_80F2004 attack_countdown(BattleObject *battle_obj, A
     res.ret_value = timer;
 
     if ((s32)timer <= 0) {
-        /* Timer expired: set the hit element. */
-        attack_vars->StepAndInitFlag = ATTACK_HIT_ELEMENT_sub_80F2004;
-        res.ret_value = ATTACK_HIT_ELEMENT_sub_80F2004;
-        res.zn_value = ATTACK_HIT_ELEMENT_sub_80F2004;
+        /* Timer expired: set the attack step. */
+        attack_vars->StepAndInitFlag = ATTACK_STEP_sub_80F2004;
+        res.ret_value = ATTACK_STEP_sub_80F2004;
+        res.zn_value = ATTACK_STEP_sub_80F2004;
     }
     return res;
 }
@@ -37541,13 +37526,13 @@ enum {
     STEP_CHARGE_ATTACK = 4,
     STEP_REACT_TO_HIT = 8,
     STEP_ACTIVATE_HITBOX = 0xC,
-    STEP_TICK_HIT_ELEMENT = 0x10,
+    STEP_TICK_ATTACK_STEP = 0x10,
     STEP_END_ATTACK = 0x14
 };
 
-/* Run the attack step selected by this attack's hit element.
+/* Run the attack step selected by this attack's attack step.
  * Each step replaces only the result values it produces. */
-static void dispatch_attack_hit_element_tick(AIAttackVars *attackVars, BattleObject *object, AIData *aiData,
+static void dispatch_attack_attack_step_tick(AIAttackVars *attackVars, BattleObject *object, AIData *aiData,
                                              u32 stepArg, u32 *resultValue, u32 *resultExtra,
                                              ExitAttackResult *exitResult, const u32 *exitValue) {
     u8 hitElement = attackVars->AttackStep;
@@ -37576,7 +37561,7 @@ static void dispatch_attack_hit_element_tick(AIAttackVars *attackVars, BattleObj
         break;
     }
 
-    case STEP_TICK_HIT_ELEMENT:
+    case STEP_TICK_ATTACK_STEP:
         tick_hit_element(object, attackVars, resultValue, resultExtra);
         break;
 
@@ -37597,7 +37582,7 @@ Next ai_dispatchAttackHitElementTick_80F20F8(void) {
     u32 savedR7 = R7, saved_r4 = R4, saved_r6 = R6;
     u32 callerReturn = LR;
     ExitAttackResult exitResult;
-    dispatch_attack_hit_element_tick(G(AIAttackVars, R7), G(BattleObject, R5), G(AIData, R4), R2, &R1, &R3, &exitResult,
+    dispatch_attack_attack_step_tick(G(AIAttackVars, R7), G(BattleObject, R5), G(AIData, R4), R2, &R1, &R3, &exitResult,
                                      &exitResult.ai_or_collision_data);
     R7 = savedR7;
     LR = callerReturn;
@@ -37612,13 +37597,13 @@ void set_charge_attack_stage_1(BattleObject *obj);
 enum {
     ATTACK_STEP_SOUND_aiAttack_startAttackStepSetHitElement_80F2124 = 0xAD,
     ATTACK_STEP_ANIM_aiAttack_startAttackStepSetHitElement_80F2124 = 0x1C,
-    ATTACK_STEP_HIT_ELEMENT = 4,
+    ATTACK_STEP = 4,
     ATTACK_MARK_FIELD_OFFSET = 0x76 /* offset of the battle object field set to 1 here */
 };
 
 /* Starts this attack step: plays its sound, switches the object's animation,
  * sets the charge attack stage of the object linked in ExtraVars+0x10, marks
- * the attacking object and sets the attack's hit element.
+ * the attacking object and sets the attack's attack step.
  * Returns the offset of the marked field, which the original leaves behind. */
 u32 start_attack_step(u32 sound_param, BattleObject *object, AIAttackVars *attack_vars) {
     play_sound_effect(ATTACK_STEP_SOUND_aiAttack_startAttackStepSetHitElement_80F2124, sound_param);
@@ -37628,7 +37613,7 @@ u32 start_attack_step(u32 sound_param, BattleObject *object, AIAttackVars *attac
     set_charge_attack_stage_1(object->ExtraObject70);
 
     object->ExtraHalf76 = 1;
-    attack_vars->StepAndInitFlag = ATTACK_STEP_HIT_ELEMENT;
+    attack_vars->StepAndInitFlag = ATTACK_STEP;
 
     return ATTACK_MARK_FIELD_OFFSET;
 }
@@ -37798,7 +37783,7 @@ u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 regi
 #define ATTACK_TIMER_TICK_BIT    0x02
 #define OBJECT_FLAG_ACTIVE_CLEAR 0x02
 #define FRAME_FLAG_HITBOX_ON     0x80
-#define HIT_ELEMENT_ON_ACTIVATE  0x14
+#define ATTACK_STEP_ON_ACTIVATE  0x14
 
 /* What the attack step leaves for its caller. */
 
@@ -37818,7 +37803,7 @@ struct attack_step_hitbox_result attack_step_activate_hitbox(ObjectHeader *objec
     attackVars->StepTimer = 0;
 
     /* The original halfword store sets AttackStep and clears StepInitialized together. */
-    const u16 elements = HIT_ELEMENT_ON_ACTIVATE;
+    const u16 elements = ATTACK_STEP_ON_ACTIVATE;
     __builtin_memcpy(&attackVars->AttackStep, &elements, sizeof(elements));
 
     return (struct attack_step_hitbox_result){collisionData, frame.sprite};
@@ -37833,10 +37818,10 @@ Next ai_attackStepActivateHitbox(void) {
 /* ── ai_tickAttackHitElem ── */
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
-/* ai_tickAttackHitElem (0x080F222C): drive the attack's hit element for a battle object.
+/* ai_tickAttackHitElem (0x080F222C): drive the attack's attack step for a battle object.
  * While hits are pending, record one less hit remaining, play the hit animation, spawn the
- * hit effect at the object and set the attack's hit element to ACTIVE. Otherwise tick the
- * countdown; when it runs out, hold it at zero and set the hit element to NONE. */
+ * hit effect at the object and set the attack's attack step to ACTIVE. Otherwise tick the
+ * countdown; when it runs out, hold it at zero and set the attack step to NONE. */
 
 enum {
     HIT_EFFECT_ANIM = 0x1D,   /* animation played during the hit */
@@ -37872,7 +37857,7 @@ void tick_hit_element(BattleObject *obj, AIAttackVars *attack, u32 *x_or_countdo
         return;
     }
 
-    /* The countdown ran out: hold it at zero and clear the hit element. */
+    /* The countdown ran out: hold it at zero and clear the attack step. */
     obj->ExtraHalf76 = 0;
     attack->StepAndInitFlag = HIT_ELEM_NONE;
     *x_or_countdown = 0;
@@ -37905,26 +37890,26 @@ Next battle_endAttackReturnToIdle(void) {
 }
 
 /* ── battle_callHitElementHandler ── */
-u32 attack_element_step_wait_for_frame(BattleObject *battleObject, AIAttackVars *attackVars);
-ExitAttackResult default_attack_element(BattleObject *object, AIAttackVars *attack_vars);
+u32 attack_step_wait_for_frame(BattleObject *battleObject, AIAttackVars *attackVars);
+ExitAttackResult default_attack_step(BattleObject *object, AIAttackVars *attack_vars);
 
 /* AttackStep is a byte offset into the handler table off_80F2288. */
-enum { HIT_ELEMENT_STEP_WAIT_FOR_FRAME = 0, HIT_ELEMENT_DEFAULT_ATTACK = 4 };
+enum { ATTACK_STEP_WAIT_FOR_FRAME = 0, ATTACK_STEP_DEFAULT_ATTACK = 4 };
 
-/* Run the handler for the current attack's hit element.
+/* Run the handler for the current attack's attack step.
  * *handler_value is set to the handler's table address before the call. The wait-for-frame step
  * replaces it with its result; the default handler's result is returned. */
-static ExitAttackResult run_hit_element_handler(BattleObject *object, AIAttackVars *attack_vars, u32 *handler_value) {
+static ExitAttackResult run_attack_step_handler(BattleObject *object, AIAttackVars *attack_vars, u32 *handler_value) {
     u32 element = attack_vars->AttackStep;
 
     *handler_value = off_80F2288[element / sizeof(*off_80F2288)];
 
     switch (element) {
-    case HIT_ELEMENT_STEP_WAIT_FOR_FRAME:
-        *handler_value = attack_element_step_wait_for_frame(object, attack_vars);
+    case ATTACK_STEP_WAIT_FOR_FRAME:
+        *handler_value = attack_step_wait_for_frame(object, attack_vars);
         break;
-    case HIT_ELEMENT_DEFAULT_ATTACK:
-        return default_attack_element(object, attack_vars);
+    case ATTACK_STEP_DEFAULT_ATTACK:
+        return default_attack_step(object, attack_vars);
     default:
         /* past the end of the table: out of domain */
         break;
@@ -37934,7 +37919,7 @@ static ExitAttackResult run_hit_element_handler(BattleObject *object, AIAttackVa
 
 Next battle_callHitElementHandler(void) {
     u32 attack_vars = R7;
-    ExitAttackResult result = run_hit_element_handler(G(BattleObject, R5), G(AIAttackVars, R7), &R1);
+    ExitAttackResult result = run_attack_step_handler(G(BattleObject, R5), G(AIAttackVars, R7), &R1);
     R7 = attack_vars;
     RETURN_TO_CALLER();
 }
@@ -37946,7 +37931,7 @@ Next battle_callHitElementHandler(void) {
  *  - No element chosen yet (StepInitialized == 0): set the element, play the element
  *    wait animation and switch the effect object to action 4.
  *  - Element already set: wait for the sprite's trigger frame (bit 0x80). On that
- *    frame, stop the wait animation and record the hit element.
+ *    frame, stop the wait animation and record the attack step.
  */
 
 u32 set_object_action_4(BattleObject *object, u32 value_if_null);
@@ -37979,7 +37964,7 @@ static u32 element_step_wait_for_frame(BattleObject *battleObject, AIAttackVars 
 
     struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)battleObject);
     if ((frame.attr_flags & FRAME_TRIGGER_BIT) != 0) {
-        /* Trigger frame reached: stop the wait animation and record the hit element. */
+        /* Trigger frame reached: stop the wait animation and record the attack step. */
         battleObject->CurAnim = ANIM_NONE;
         attackVars->StepAndInitFlag = ELEMENT_OF_ATTACK;
     }
@@ -37987,7 +37972,7 @@ static u32 element_step_wait_for_frame(BattleObject *battleObject, AIAttackVars 
     return result;
 }
 
-u32 attack_element_step_wait_for_frame(BattleObject *battleObject, AIAttackVars *attackVars) {
+u32 attack_step_wait_for_frame(BattleObject *battleObject, AIAttackVars *attackVars) {
     return element_step_wait_for_frame(battleObject, attackVars, 0);
 }
 
@@ -38003,7 +37988,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 /* Default handler for an attack: on the first call (no attack element yet), set the element
  * and switch the object to animation 0. On a later call, leave the attack state.
  * The extra argument is only passed through to object_exitAttackState. */
-ExitAttackResult default_attack_element(BattleObject *object, AIAttackVars *attack_vars) {
+ExitAttackResult default_attack_step(BattleObject *object, AIAttackVars *attack_vars) {
     if (attack_vars->StepInitialized == 0) {
         attack_vars->StepInitialized = AI_STEP_INITIALIZED;
         object->CurAnim = 0;
@@ -38015,7 +38000,7 @@ ExitAttackResult default_attack_element(BattleObject *object, AIAttackVars *atta
 /* ai_defaultAttackElement(battle object, extra argument, attack vars)
  * The output words are left as object_exitAttackState sets them, or unchanged if it is not called. */
 Next ai_defaultAttackElement(void) {
-    ExitAttackResult result = default_attack_element(G(BattleObject, R5), G(AIAttackVars, R7));
+    ExitAttackResult result = default_attack_step(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -38442,7 +38427,6 @@ enum {
     BASIC_ATTACK_ACTION = 9,
     CHARGED_ATTACK_ACTION = 0xA,
     CHARGED_ATTACK_DAMAGE_LEVEL = 0,
-    BASIC_ATTACK_SLOT_VALUE = 4 /* attack slot value that starting the basic attack leaves behind */
 };
 
 /* ai_selectTurnPhaseAttack (080F2B6C-080F2BEE): chooses this turn phase's attack.
@@ -39335,7 +39319,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 /* ai_sweepAdvanceStep: 080F2F54-080F2F80 (THUMB, bn6f asm31.s:136062)
  * Counts down the step timer. When it runs out, snaps the object onto its
- * queued panel, runs the panel sweep, and re-arms the timer and hit element. */
+ * queued panel, runs the panel sweep, and re-arms the timer and attack step. */
 
 SweepStepResult sweep_advance_step(BattleObject *object, AIAttackVars *attack_vars, CollisionPanelsResult *panels) {
     /* Count the step timer down. Signed, so a timer already at zero goes negative. */
@@ -39357,7 +39341,7 @@ SweepStepResult sweep_advance_step(BattleObject *object, AIAttackVars *attack_va
     call_object_setCoordinatesFromPanels_ai_sweepAdvanceStep(object);
     *panels = update_collision_panels_object_updateCollisionPanels(object);
 
-    /* Re-arm the timer and set the hit element, clearing the attack element
+    /* Re-arm the timer and set the attack step, clearing the attack element
      * that follows it. */
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
     attack_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
@@ -39461,12 +39445,11 @@ enum {
     RUN_AI_ATTACK_WAIT_TIMER_STEP = 20,
 };
 
-/* Run the attack step handler for the attack's current hit element. The hit element
+/* Run the attack step handler for the attack's current attack step. The attack step
  * byte is used directly as a byte offset into the handler table (not scaled by 4),
  * as the original does. The handler also receives the guest address of the attack vars. */
-static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_80F2FBA(AIAttackVars *attack,
-                                                                              u32 attack_vars_address,
-                                                                              BattleObject *object) {
+static void dispatch_attack_step_aiAttack_dispatchHitElementStep_80F2FBA(AIAttackVars *attack, u32 attack_vars_address,
+                                                                         BattleObject *object) {
     u32 hit_element = attack->AttackStep;
     switch (hit_element) {
     case RUN_AI_ATTACK_RESERVE_PANEL_OR_EXIT_80F2FE4:
@@ -39496,7 +39479,7 @@ static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_80F2FBA(AI
 
 Next aiAttack_dispatchHitElementStep_80F2FBA(void) {
     u32 saved_r6 = R6, saved_r7 = R7;
-    dispatch_hit_element_step_aiAttack_dispatchHitElementStep_80F2FBA(G(AIAttackVars, R7), R7, G(BattleObject, R5));
+    dispatch_attack_step_aiAttack_dispatchHitElementStep_80F2FBA(G(AIAttackVars, R7), R7, G(BattleObject, R5));
     R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -39575,9 +39558,9 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
  * While the timer is still positive, store the new value and return.
  * When it runs out, commit the future panel (remove its reservation, update
  * the object's coordinates and collision panels), then reset the timer
- * and set the hit element. */
+ * and set the attack step. */
 
-enum { ANIM_COMMIT_PANEL = 3, STEP_TIMER_AFTER_COMMIT = 5, HIT_ELEMENT_ATTACK = 8 };
+enum { ANIM_COMMIT_PANEL = 3, STEP_TIMER_AFTER_COMMIT = 5, ATTACK_STEP_ATTACK = 8 };
 
 struct CommitStepResult commit_panel_step_ai_attackCommitPanelStep(BattleObject *obj, AIAttackVars *attack,
                                                                    u32 held_ai_data, u32 held_ai_state,
@@ -39610,12 +39593,12 @@ struct CommitStepResult commit_panel_step_ai_attackCommitPanelStep(BattleObject 
     *panels = update_collision_panels_object_updateCollisionPanels(obj);
 
     attack->StepTimer = STEP_TIMER_AFTER_COMMIT;
-    /* The original stores the hit element as a 16-bit value, which also
+    /* The original stores the attack step as a 16-bit value, which also
      * clears the byte after AttackStep (StepInitialized). */
-    attack->AttackStep = HIT_ELEMENT_ATTACK;
+    attack->AttackStep = ATTACK_STEP_ATTACK;
     attack->StepInitialized = 0;
 
-    result.value = HIT_ELEMENT_ATTACK;
+    result.value = ATTACK_STEP_ATTACK;
     result.still_counting = false;
     return result;
 }
@@ -39643,13 +39626,13 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 enum {
     /* Object flag cleared when a sweep step ends. */
     BATTLE_SWEEP_CLEARED_OBJECT_FLAG = 0x40,
-    /* Hit element the attack is tagged with when the step timer runs out; also the tick's result then. */
-    BATTLE_SWEEP_HIT_ELEMENT = 0xC
+    /* Attack step the attack is tagged with when the step timer runs out; also the tick's result then. */
+    BATTLE_SWEEP_ATTACK_STEP = 0xC
 };
 
 /* Count down the BattleSweep step timer. When it runs out, switch the object back to
  * animation 0, clear the sweep object flag, mark it as currently moving and tag the
- * attack's hit element. */
+ * attack's attack step. */
 void battlesweep_tick(BattleObject *object, AIAttackVars *attackVars) {
     s32 remaining = attackVars->StepTimer - 1;
 
@@ -39661,8 +39644,8 @@ void battlesweep_tick(BattleObject *object, AIAttackVars *attackVars) {
     object->CurAnim = 0;
     clear_object_flags(BATTLE_SWEEP_CLEARED_OBJECT_FLAG, object);
     object_set_flag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    /* One halfword store covering AttackStep and the attack element byte after it. */
-    *(u16 *)&attackVars->AttackStep = BATTLE_SWEEP_HIT_ELEMENT;
+    /* One halfword store covering AttackStep and the attack step byte after it. */
+    *(u16 *)&attackVars->AttackStep = BATTLE_SWEEP_ATTACK_STEP;
 }
 
 Next ai_battlesweepTick(void) {
@@ -39673,14 +39656,12 @@ Next ai_battlesweepTick(void) {
 /* ── battle_aiChargeAttackUpdate ── */
 /* battle_aiChargeAttackUpdate (080F308E): one frame of the charge-attack AI. Element 0 means the
  * charge has not started: set element 4, play anim 0xF, and arm a 30-frame timer. Otherwise count the
- * timer down, and when it has run out (<= 0 as signed) set the hit element to 0x10. That matches the
+ * timer down, and when it has run out (<= 0 as signed) set the attack step to 0x10. That matches the
  * failing snapshot (incoming C was 0) but is not exact when the caller's C or V is 1. */
 
 /* AttackStep value the charge sets when it expires. AI_ATTACK_STEP_MOVE has the
- * same value, but it names the move phase of the step, not a hit element. */
-#define CHARGE_HIT_ELEMENT_battle_aiChargeAttackUpdate 0x10
-
-#define CMP_OPERAND_CLEARS_NZCV 0xFFFFFFFFu
+ * same value, but it names the move phase of the step, not a attack step. */
+#define CHARGE_ATTACK_STEP_battle_aiChargeAttackUpdate 0x10
 
 void charge_attack_step(BattleObject *battleObj, AIAttackVars *attackVars) {
     u16 stepTimer;
@@ -39707,10 +39688,10 @@ void charge_attack_step(BattleObject *battleObj, AIAttackVars *attackVars) {
     if (nextStepTimer > 0) {
         /* Timer still running. */
     } else {
-        /* Timer expired: set the hit element. The original stores 16 bits at
+        /* Timer expired: set the attack step. The original stores 16 bits at
          * offset 0, which covers AttackStep and StepInitialized (the struct has no
          * u16 there), so this writes AttackStep and clears StepInitialized. */
-        attackVars->AttackStep = CHARGE_HIT_ELEMENT_battle_aiChargeAttackUpdate;
+        attackVars->AttackStep = CHARGE_ATTACK_STEP_battle_aiChargeAttackUpdate;
         attackVars->StepInitialized = 0;
     }
 }
@@ -39775,9 +39756,9 @@ static u32 windup_result_aiAttack_windupAndScanFrontPanels_80F30B2(u32 entry_r6,
 }
 
 u32 windup_and_scan_front_panels(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 entry_r6) {
-    u8 attack_element = ai_vars->StepInitialized;
+    u8 attack_step = ai_vars->StepInitialized;
 
-    if (attack_element == 0) {
+    if (attack_step == 0) {
         /* Arm the attack and start the wind-up timer */
         ai_vars->StepInitialized = AI_STEP_INITIALIZED;
         battle_obj->CurAnim = CUR_ANIM_COLUMN_ATTACK;
@@ -39893,12 +39874,12 @@ enum {
     RUN_AI_ATTACK_HOLD_ANIM14_THEN_EXIT_80F3400 = 32,
 };
 
-/* Look up the step routine for this attack's hit element and run it.
+/* Look up the step routine for this attack's attack step and run it.
  * The table is indexed by the raw AttackStep byte (a byte offset, not a scaled index). */
-static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_80F3124(AIAttackVars *attack_vars,
-                                                                              BattleObject *object,
-                                                                              AIAttackVars *attack_vars_2,
-                                                                              BattleObject *objectPtr) {
+static void dispatch_attack_step_aiAttack_dispatchHitElementStep_80F3124(AIAttackVars *attack_vars,
+                                                                         BattleObject *object,
+                                                                         AIAttackVars *attack_vars_2,
+                                                                         BattleObject *objectPtr) {
     u32 hit_element = attack_vars->AttackStep;
     switch (hit_element) {
     case RUN_BATTLE_AI_WOOD_ATTACK_STEP:
@@ -39947,8 +39928,8 @@ static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_80F3124(AI
 Next aiAttack_dispatchHitElementStep_80F3124(void) {
     u32 attack_vars = R7;
     u32 return_address = LR;
-    dispatch_hit_element_step_aiAttack_dispatchHitElementStep_80F3124(G(AIAttackVars, attack_vars), G(BattleObject, R5),
-                                                                      G(AIAttackVars, R7), G(BattleObject, R5));
+    dispatch_attack_step_aiAttack_dispatchHitElementStep_80F3124(G(AIAttackVars, attack_vars), G(BattleObject, R5),
+                                                                 G(AIAttackVars, R7), G(BattleObject, R5));
     R7 = attack_vars;
     LR = return_address;
     RETURN_TO_CALLER();
@@ -40621,7 +40602,7 @@ AttackLiftResult attack_lift_into_air(BattleObject *object, AIAttackVars *vars, 
     return attack_result_ai_attackLiftIntoAir(LIFT_FRAMES, valid.c, valid.v);
 }
 
-/* sub_80F3312 / ai_attackLiftIntoAir: r5 = object, r7 = AI attack vars. */
+/* ai_attackLiftIntoAir / ai_attackLiftIntoAir: r5 = object, r7 = AI attack vars. */
 Next ai_attackLiftIntoAir(void) {
     u32 r2 = R2;
     AttackLiftResult res = attack_lift_into_air(G(BattleObject, R5), G(AIAttackVars, R7), &r2);
@@ -40632,11 +40613,11 @@ Next ai_attackLiftIntoAir(void) {
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 
-enum { NO_SLIDE_WINDUP_FRAMES = 3, NO_SLIDE_HIT_ELEMENT = 0x1C };
+enum { NO_SLIDE_WINDUP_FRAMES = 3, NO_SLIDE_ATTACK_STEP = 0x1C };
 
 /* Prepare an attack during which the user cannot be slid.
  * First frame: block sliding, clear the collision region and start the wind-up.
- * Later frames: count the wind-up down, then set the hit element.
+ * Later frames: count the wind-up down, then set the attack step.
  * Carry and overflow change only on the countdown frames. */
 NoSlideResult prep_no_slide_attack(AIAttackVars *attack_vars, BattleObject *battle_object, u32 leftover_word,
                                    u32 object_flags, bool carry, bool overflow) {
@@ -40657,11 +40638,11 @@ NoSlideResult prep_no_slide_attack(AIAttackVars *attack_vars, BattleObject *batt
         return (NoSlideResult){frames_left, leftover_word, object_flags, no_borrow, signed_overflow};
     }
 
-    /* The original stores 16 bits at AttackStep: the low byte is the hit element
+    /* The original stores 16 bits at AttackStep: the low byte is the attack step
      * and the high byte, which is StepInitialized, ends up 0. */
-    attack_vars->AttackStep = NO_SLIDE_HIT_ELEMENT;
+    attack_vars->AttackStep = NO_SLIDE_ATTACK_STEP;
     attack_vars->StepInitialized = 0;
-    return (NoSlideResult){NO_SLIDE_HIT_ELEMENT, leftover_word, object_flags, no_borrow, signed_overflow};
+    return (NoSlideResult){NO_SLIDE_ATTACK_STEP, leftover_word, object_flags, no_borrow, signed_overflow};
 }
 
 Next ai_prepNoSlideAttack(void) {
@@ -40687,14 +40668,14 @@ enum {
     LUNGE_TARGET_COLLISION_TYPE_ai_lungeOntoTargetPanels = 2,
     LUNGE_COLLISION_REGION = 1,
     LUNGE_CLEARED_OBJECT_FLAG = 0x40,
-    LUNGE_EXPIRED_HIT_ELEMENT = 0x20
+    LUNGE_EXPIRED_ATTACK_STEP = 0x20
 };
 
 /* ai_lungeOntoTargetPanels: 080F3396-080F33FE, bn6f.
  *
  * StepInitialized == 0 (first step): start the lunge. Move the object onto its future panels,
  * refresh the collision data, and set the step timer.
- * Otherwise: count the step timer down. When it runs out, set the hit element.
+ * Otherwise: count the step timer down. When it runs out, set the attack step.
  *
  * Returns the step value the original ends on, the operands of a compare that yields the
  * original's flags for that value, and the collision data and object flags it leaves behind.
@@ -40752,9 +40733,9 @@ LungeResult lunge_onto_target_panels(BattleObject *object, AIAttackVars *attackV
         if (stepTimer > 0) {
             res.value = stepTimer;
         } else {
-            /* Timer expired: flag the hit element. */
-            attackVars->StepAndInitFlag = LUNGE_EXPIRED_HIT_ELEMENT;
-            res.value = LUNGE_EXPIRED_HIT_ELEMENT;
+            /* Timer expired: flag the attack step. */
+            attackVars->StepAndInitFlag = LUNGE_EXPIRED_ATTACK_STEP;
+            res.value = LUNGE_EXPIRED_ATTACK_STEP;
         }
     }
 
@@ -40848,11 +40829,11 @@ Next aiAttack_holdAnim14ThenExit_80F3400(void) {
 
 /* ── aiAttack_dispatchHitElementHandler_80F3428 ── */
 /* Calls the hit-element handler at a guest code address with the guest registers the
- * original's `ldrb r0` / `ldr r1` / `mov lr, pc; bx r1` sequence leaves: r0 = hit element,
+ * original's `ldrb r0` / `ldr r1` / `mov lr, pc; bx r1` sequence leaves: r0 = attack step,
  * r1 = handler address. The handler may change any register, including r7. */
 /* register form: the handler is entered with the guest r0 and r1 the original sets, and
  * the call is made through a code address */
-static void call_hit_element_handler_aiAttack_dispatchHitElementHandler_80F3428(u32 hitElement, u32 handlerAddress) {
+static void call_attack_step_handler_aiAttack_dispatchHitElementHandler_80F3428(u32 hitElement, u32 handlerAddress) {
     R0 = hitElement;
     R1 = handlerAddress;
     GUEST_CALL_ADDR(handlerAddress);
@@ -40860,16 +40841,16 @@ static void call_hit_element_handler_aiAttack_dispatchHitElementHandler_80F3428(
 
 /* Reads the attack's AttackStep byte and returns the handler address from the table.
  * The table is indexed by the raw byte (no scaling), as the original's `ldr r1, [r1, r0]` is. */
-static u32 hit_element_handler_address(AIAttackVars *attackVars) {
+static u32 attack_step_handler_address(AIAttackVars *attackVars) {
     u8 hitElement = attackVars->AttackStep;
     return off_80F343C[hitElement / sizeof(*off_80F343C)];
 }
 
-/* Looks up the handler for the attack's hit element and calls it. */
-static void dispatch_hit_element_aiAttack_dispatchHitElementHandler_80F3428(AIAttackVars *attackVars) {
+/* Looks up the handler for the attack's attack step and calls it. */
+static void dispatch_attack_step_aiAttack_dispatchHitElementHandler_80F3428(AIAttackVars *attackVars) {
     u8 hitElement = attackVars->AttackStep;
-    u32 handlerAddress = hit_element_handler_address(attackVars);
-    call_hit_element_handler_aiAttack_dispatchHitElementHandler_80F3428(hitElement, handlerAddress);
+    u32 handlerAddress = attack_step_handler_address(attackVars);
+    call_attack_step_handler_aiAttack_dispatchHitElementHandler_80F3428(hitElement, handlerAddress);
 }
 
 /* aiAttack_dispatchHitElementHandler_80F3428: 080F3428-080F3460 THUMB
@@ -40878,14 +40859,14 @@ static void dispatch_hit_element_aiAttack_dispatchHitElementHandler_80F3428(AIAt
  * are left as the handler leaves them. */
 Next aiAttack_dispatchHitElementHandler_80F3428(void) {
     u32 attackVars = R7;
-    dispatch_hit_element_aiAttack_dispatchHitElementHandler_80F3428(G(AIAttackVars, attackVars));
+    dispatch_attack_step_aiAttack_dispatchHitElementHandler_80F3428(G(AIAttackVars, attackVars));
     R7 = attackVars;
     RETURN_TO_CALLER();
 }
 
 /* ── aiAttack_resetAttackVars_80F3460 ── */
 /* Reset an AI attack's working variables before the attack starts: restart at the first sub-step,
- * clear the target panel and set the hit element field to 4. */
+ * clear the target panel and set the attack step field to 4. */
 static void init_attack_vars(AIAttackVars *attackVars) {
     const u32 hitElement = 4;
 
@@ -41008,19 +40989,19 @@ static inline void call_object_setCoordinatesFromPanels_ai_attackCommitStepMove(
 
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
-/* Hit element armed when the attack commits its move. AI_ATTACK_STEP_INTRO has the same
- * value but names an intro phase, not a hit element, so it does not apply here. */
-enum { AI_ATTACK_HIT_ELEMENT_AFTER_MOVE = 0xC };
+/* Attack step armed when the attack commits its move. AI_ATTACK_STEP_INTRO has the same
+ * value but names an intro phase, not a attack step, so it does not apply here. */
+enum { AI_ATTACK_STEP_AFTER_MOVE = 0xC };
 
 typedef struct {
-    u32 value;          /* new step timer, or the hit element when the step commits */
+    u32 value;          /* new step timer, or the attack step when the step commits */
     bool stillCounting; /* true while the step timer has not expired */
 } CommitStepResult_ai_attackCommitStepMove;
 
 /* ai_attackCommitStepMove (080F34EC): count down the attack's step timer. While it is
  * still running (timer > 1 before the decrement) nothing else happens. When it expires,
  * snap the attacker onto its target panel, commit the panel reservation, and arm the
- * next step and hit element. */
+ * next step and attack step. */
 static CommitStepResult_ai_attackCommitStepMove commit_step_move(BattleObject *battleObj, AIAttackVars *attackVars,
                                                                  CollisionPanelsResult *panels) {
     s32 timer = attackVars->StepTimer - 1;
@@ -41043,10 +41024,10 @@ static CommitStepResult_ai_attackCommitStepMove commit_step_move(BattleObject *b
 
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
     /* The original stores 16 bits at AttackStep, so the next byte (StepInitialized) is cleared too. */
-    attackVars->AttackStep = AI_ATTACK_HIT_ELEMENT_AFTER_MOVE;
+    attackVars->AttackStep = AI_ATTACK_STEP_AFTER_MOVE;
     attackVars->StepInitialized = 0;
 
-    return (CommitStepResult_ai_attackCommitStepMove){AI_ATTACK_HIT_ELEMENT_AFTER_MOVE, false};
+    return (CommitStepResult_ai_attackCommitStepMove){AI_ATTACK_STEP_AFTER_MOVE, false};
 }
 
 /* ai_attackCommitStepMove(r5 = battle object, r7 = attack vars) -> r0, nz, c, v
@@ -41071,16 +41052,16 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 enum {
     /* ObjectFlags1 bit cleared when the hit step starts (bit 6). */
     OBJECT_FLAG_CLEARED_AT_HIT = 1 << 6,
-    /* Hit element written to the attack vars for each substep range. */
-    HIT_ELEMENT_FIRST_SUBSTEPS = 0x10,
-    HIT_ELEMENT_LATER_SUBSTEPS = 0x18,
+    /* Attack step written to the attack vars for each substep range. */
+    ATTACK_STEP_FIRST_SUBSTEPS = 0x10,
+    ATTACK_STEP_LATER_SUBSTEPS = 0x18,
 };
 
 /* Result of one tick of the hit-branch step. value: the step's result value. collision_data, flags:
  * what setting the moving flag returned, or the incoming values while the timer is still running. */
 
 /* Ticks the step timer. When it runs out, stops the animation, starts the
- * moving flag, and picks the hit element from the substep index. */
+ * moving flag, and picks the attack step from the substep index. */
 static u32 attack_step_substep_hit_branch(BattleObject *battle_object, AIAttackVars *attack_vars) {
     u16 timer_before = attack_vars->StepTimer;
     u32 result;
@@ -41104,9 +41085,9 @@ static u32 attack_step_substep_hit_branch(BattleObject *battle_object, AIAttackV
         u32 sub_step = attack_vars->SubStepIndex;
 
         if (sub_step <= 1) {
-            result = HIT_ELEMENT_FIRST_SUBSTEPS;
+            result = ATTACK_STEP_FIRST_SUBSTEPS;
         } else {
-            result = HIT_ELEMENT_LATER_SUBSTEPS;
+            result = ATTACK_STEP_LATER_SUBSTEPS;
         }
 
         /* The original stores a halfword: the low byte is AttackStep and the
@@ -41125,10 +41106,10 @@ Next ai_attackStepSubstepHitBranch(void) {
 /* ── aiAttack_chargeRowHighlightStep_80F3546 ── */
 u32 highlight_row_panels(BattleObject *battleObject);
 
-/* aiAttack_chargeRowHighlightTick_80F3546: one tick of a charge-up attack. */
+/* aiAttack_chargeRowHighlightStep_80F3546: one tick of a charge-up attack. */
 
 enum {
-    CHARGE_DONE_HIT_ELEMENT_sub_80F3546 = 0x14, /* hit element set when the step timer runs out */
+    CHARGE_DONE_ATTACK_STEP_sub_80F3546 = 0x14, /* attack step set when the step timer runs out */
 };
 
 typedef struct {
@@ -41147,12 +41128,12 @@ static AttackTickResult_sub_80F3546 charge_attack_tick(BattleObject *object, AIA
         vars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
         vars->ChargeCycles = 0;
     } else {
-        /* Count the step timer down; when it runs out, set the hit element
-         * and clear the attack element (the next byte). */
+        /* Count the step timer down; when it runs out, set the attack step
+         * and clear the step-initialized flag (the next byte). */
         s32 timer = vars->StepTimer - 1;
         vars->StepTimer = timer;
         if (timer <= 0) {
-            vars->AttackStep = CHARGE_DONE_HIT_ELEMENT_sub_80F3546;
+            vars->AttackStep = CHARGE_DONE_ATTACK_STEP_sub_80F3546;
             vars->StepInitialized = 0;
         }
     }
@@ -41256,7 +41237,7 @@ enum {
     ANIM_WINDUP = 0xF,
     ANIM_MIDDLE = 0x15,
     ANIM_FINISH = 0x10,
-    FINISH_HIT_ELEMENT = 0x1C,
+    FINISH_ATTACK_STEP = 0x1C,
     BLINK_OFF_BIT = 4
 };
 
@@ -41278,7 +41259,7 @@ static void update_row_attack(BattleObject *object, AIAttackVars *attackVars, u3
             object->CurAnim = ANIM_MIDDLE;
         } else if (timeLeft <= 0) {
             object->CurAnim = ANIM_FINISH;
-            attackVars->StepAndInitFlag = FINISH_HIT_ELEMENT;
+            attackVars->StepAndInitFlag = FINISH_ATTACK_STEP;
         }
     }
 
@@ -41303,8 +41284,8 @@ Next aiAttack_windupRowHighlightStep_80F35E4(void) {
 /* ai_attackCycleStrikes (080F3628-080F367E, bn6f). r7 = attack-state struct. This port sets C=1, V=0
  * there as a placeholder. */
 
-#define HIT_ELEMENT_IDLE   0x20 /* hit element while no strike is pending */
-#define ELEMENT_STRIKE     4    /* attack element and hit element during a strike */
+#define ATTACK_STEP_IDLE   0x20 /* attack step while no strike is pending */
+#define ELEMENT_STRIKE     4    /* attack element and attack step during a strike */
 #define STRIKE_PHASE_ARMED 2    /* strike object phase byte when armed */
 #define STRIKE_PHASE_LATE  3    /* strike object phase byte when the timer runs out */
 #define STRIKE_OBJ_PHASE   0xB  /* strike object: phase byte offset */
@@ -41333,7 +41314,7 @@ static u32 step_timer_and_boost(AIAttackVars *attack_vars) {
         strike_obj->unk_0B = STRIKE_PHASE_LATE;
     }
 
-    /* Count down the boost and pick the hit element. */
+    /* Count down the boost and pick the attack step. */
     boost_before = attack_vars->AttackBoost2;
     boost_after = boost_before - 1;
     attack_vars->AttackBoost2 = boost_after;
@@ -41341,7 +41322,7 @@ static u32 step_timer_and_boost(AIAttackVars *attack_vars) {
     if (boost_after != 0) {
         res = ELEMENT_STRIKE;
     } else {
-        res = HIT_ELEMENT_IDLE;
+        res = ATTACK_STEP_IDLE;
     }
 
     attack_vars->StepAndInitFlag = res;
@@ -41362,8 +41343,8 @@ static u32 attack_cycle_strikes(AIAttackVars *attack_vars) {
     strike_obj = LD32(attack_vars->ScratchVarWord);
     if (strike_obj == 0) {
         /* Idle: no strike object. */
-        attack_vars->StepAndInitFlag = HIT_ELEMENT_IDLE;
-        res = HIT_ELEMENT_IDLE;
+        attack_vars->StepAndInitFlag = ATTACK_STEP_IDLE;
+        res = ATTACK_STEP_IDLE;
         return res;
     }
 
@@ -41758,7 +41739,7 @@ PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extr
 Type37SpawnResult spawn_type37_object(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4,
                                       BattleObject *parent, u32 damage);
 
-enum { FRONT_PANEL_SCAN_COUNT = 3, FRONT_PANEL_LAST_INDEX = FRONT_PANEL_SCAN_COUNT - 1, PANEL_FLAG_TARGETABLE = 0x10 };
+enum { FRONT_PANEL_SCAN_COUNT = 3, PANEL_FLAG_TARGETABLE = 0x10 };
 
 /* Check the three rows directly in front of the attacker and give each
  * targetable panel its own entry in the attack's scratch array. */
@@ -42794,20 +42775,20 @@ enum { HANDLER_CHARGE_STEP = 0, HANDLER_LINK_AND_WAIT = 4, HANDLER_END_ON_TIMER 
 typedef struct {
     bool carry;
     bool overflow;
-} HitElementResult_battle_dispatchHitElementHandler;
+} AttackStepResult_battle_dispatchHitElementHandler;
 
-/* Dispatch to the attack's handler for its hit element. AttackStep is stored as a
+/* Dispatch to the attack's handler for its attack step. AttackStep is stored as a
  * byte offset into the handler table (0, 4 or 8), so it is not scaled here.
  * The handler's address is left in the held value before the handler runs; a
  * handler may replace it. The object flags and AI data values are only updated
  * by the timer handler. */
-static HitElementResult_battle_dispatchHitElementHandler dispatch_hit_element_handler_battle_dispatchHitElementHandler(
+static AttackStepResult_battle_dispatchHitElementHandler dispatch_attack_step_handler_battle_dispatchHitElementHandler(
     BattleObject *battle_object, AIAttackVars *attack_vars, u32 *object_flags, u32 *ai_data, bool carry,
     bool overflow) {
     u32 table_offset = attack_vars->AttackStep;
     /* Table of hit-element handler addresses, indexed by byte offset */
     u32 handler = off_80F3E3C[table_offset / sizeof(*off_80F3E3C)];
-    HitElementResult_battle_dispatchHitElementHandler result = {carry, overflow};
+    AttackStepResult_battle_dispatchHitElementHandler result = {carry, overflow};
 
     switch (table_offset) {
     case HANDLER_CHARGE_STEP: {
@@ -42847,8 +42828,8 @@ static HitElementResult_battle_dispatchHitElementHandler dispatch_hit_element_ha
 /* battle_dispatchHitElementHandler(r5 = battle object, r7 = attack vars); results are the handler's */
 Next battle_dispatchHitElementHandler(void) {
     u32 attack_vars = R7;
-    HitElementResult_battle_dispatchHitElementHandler result =
-        dispatch_hit_element_handler_battle_dispatchHitElementHandler(G(BattleObject, R5), G(AIAttackVars, R7), &R2,
+    AttackStepResult_battle_dispatchHitElementHandler result =
+        dispatch_attack_step_handler_battle_dispatchHitElementHandler(G(BattleObject, R5), G(AIAttackVars, R7), &R2,
                                                                       &R3, CARRY_FLAG(), OVERFLOW_FLAG());
     R7 = attack_vars;
     cpu.c = result.carry;
@@ -42859,7 +42840,7 @@ Next battle_dispatchHitElementHandler(void) {
 /* ── aiAttack_elementChargeStepA_80F3E48 ── */
 /* aiAttack_elementChargeStepA_80F3E48 (080F3E48-080F3E7A, THUMB). Step A of the element charge. The
  * first frame switches the attack element to 4, sets the animation, opens the counter window and
- * starts the step timer. Later frames count the timer down and mark the hit element once it runs out. */
+ * starts the step timer. Later frames count the timer down and mark the attack step once it runs out. */
 
 CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
 
@@ -42903,7 +42884,7 @@ ChargeStepResult_aiAttack_elementChargeStepA_80F3E48 charge_step_a(BattleObject 
     out.cmp_a = timer;
     out.cmp_b = 1;
 
-    /* Timer expired (signed result not greater than zero): mark the hit element. */
+    /* Timer expired (signed result not greater than zero): mark the attack step. */
     if ((s32)next <= 0) {
         vars->StepAndInitFlag = AI_ATTACK_STEP_START;
         out.result = AI_ATTACK_STEP_START;
@@ -43041,11 +43022,11 @@ enum {
     RUN_AI_ATTACK_WAIT_DURATION_THEN_EXIT_TICK_80F40B4 = 20,
 };
 
-/* Looks up the step handler for the attack's hit element and runs it.
+/* Looks up the step handler for the attack's attack step and runs it.
  * The table is indexed by the raw element byte (a byte offset into word entries). */
-static void run_hit_element_step_aiAttack_runHitElementStepTable_80F3EC6(struct AIAttackVars *attackVars,
-                                                                         BattleObject *object, AIAttackVars *attack,
-                                                                         u32 spawn_arg) {
+static void run_attack_step_aiAttack_runHitElementStepTable_80F3EC6(struct AIAttackVars *attackVars,
+                                                                    BattleObject *object, AIAttackVars *attack,
+                                                                    u32 spawn_arg) {
     u8 hitElement = attackVars->AttackStep;
 
     switch (hitElement) {
@@ -43083,8 +43064,8 @@ Next aiAttack_runHitElementStepTable_80F3EC6(void) {
     u32 attackVars = R7;
     u32 returnAddress = LR;
 
-    run_hit_element_step_aiAttack_runHitElementStepTable_80F3EC6(G(struct AIAttackVars, attackVars),
-                                                                 G(BattleObject, R5), G(AIAttackVars, R7), R3);
+    run_attack_step_aiAttack_runHitElementStepTable_80F3EC6(G(struct AIAttackVars, attackVars), G(BattleObject, R5),
+                                                            G(AIAttackVars, R7), R3);
 
     /* The handler call overwrites LR and R7; the original pops both back. */
     LR = returnAddress;
@@ -43205,8 +43186,8 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 enum {
     SLIDE_END_CLEARED_OBJECT_FLAGS = 0x40, /* object flag cleared when the slide ends */
-    HIT_ELEMENT_OFF_ATTACK_ROW = 4,
-    HIT_ELEMENT_ON_ATTACK_ROW = 0xC
+    ATTACK_STEP_OFF_ATTACK_ROW = 4,
+    ATTACK_STEP_ON_ATTACK_ROW = 0xC
 };
 
 /* Result of one tick of the slide: the value the tick ends on, and the two operands of its
@@ -43260,13 +43241,13 @@ SlideTickResult advance_object_step_aiAttack_slideTowardFuturePanelTick_80F3FB0(
     clear_object_flags(SLIDE_END_CLEARED_OBJECT_FLAGS, object);
     movingFlag = object_set_flag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
-    /* Hit element depends on whether the object is on the attack row. */
+    /* Attack step depends on whether the object is on the attack row. */
     panelY = object->PanelY;
     attackRow = aiVars->AttackBoost2;
     if (panelY == attackRow) {
-        hitElement = HIT_ELEMENT_ON_ATTACK_ROW;
+        hitElement = ATTACK_STEP_ON_ATTACK_ROW;
     } else {
-        hitElement = HIT_ELEMENT_OFF_ATTACK_ROW;
+        hitElement = ATTACK_STEP_OFF_ATTACK_ROW;
     }
     aiVars->StepAndInitFlag = hitElement;
 
@@ -43307,7 +43288,7 @@ enum {
     MARKER_SPAWN_VARIANT = 5,    /* low byte of the marker's spawn parameters; the alliance goes above it */
     MARKER_HEIGHT = 0,           /* the marker starts on the ground */
     MARKER_COUNTER_TIME = 6,     /* counter time given to the attacker when the marker appears */
-    WAIT_DONE_HIT_ELEMENT = 0x10 /* stored in AttackStep when the wait runs out */
+    WAIT_DONE_ATTACK_STEP = 0x10 /* stored in AttackStep when the wait runs out */
 };
 
 AttackTickResult_aiAttack_spawnMarkerAndWaitTick_80F4008 attack_tick_marker(BattleObject *obj, AIAttackVars *attackVars,
@@ -43348,8 +43329,8 @@ AttackTickResult_aiAttack_spawnMarkerAndWaitTick_80F4008 attack_tick_marker(Batt
         result.value = remaining;
     } else {
         /* Wait over: set AttackStep. */
-        attackVars->StepAndInitFlag = WAIT_DONE_HIT_ELEMENT;
-        result.value = WAIT_DONE_HIT_ELEMENT;
+        attackVars->StepAndInitFlag = WAIT_DONE_ATTACK_STEP;
+        result.value = WAIT_DONE_ATTACK_STEP;
     }
     result.actorTypeOrMask = entryActorTypeOrMask;
     result.aiDataAddress = entryAiDataAddress;
@@ -43556,10 +43537,10 @@ u32 begin_dash(BattleObject *object, AIAttackVars *attack);
 attack_step_result_ai_attackStepMovement attack_step_movement(BattleObject *object, AIAttackVars *attack_vars,
                                                               u32 *collision_record_out, u32 *object_flags_out,
                                                               CollisionPanelsResult *panels);
-ScratchHitElement set_hit_element_from_scratch_tile(AIAttackVars *attack_vars, bool carry, bool overflow);
+ScratchHitElement set_attack_step_from_scratch_tile(AIAttackVars *attack_vars, bool carry, bool overflow);
 WindupResult_ai_stepAttackWindup step_attack_windup_ai_stepAttackWindup(BattleObject *object, AIAttackVars *vars,
                                                                         u32 collision_address);
-void setup_attack_element(BattleObject *obj, AIAttackVars *attackVars);
+void setup_attack_step(BattleObject *obj, AIAttackVars *attackVars);
 AttackTickResult_aiAttack_tickDurationThenExit_80F4274 tick_attack_duration_aiAttack_tickDurationThenExit_80F4274(
     BattleObject *object, AIAttackVars *attackVars, u32 passThrough, u32 *objectFlags, u32 *aiData, bool carry,
     bool overflow);
@@ -43568,7 +43549,7 @@ enum {
     RUN_AI_SELECT_ATTACK_STATE = 0,
     RUN_AI_ATTACK_BEGIN_DASH = 4,
     RUN_AI_ATTACK_STEP_MOVEMENT = 8,
-    RUN_BATTLE_SET_HIT_ELEMENT_FROM_SCRATCH_TILE = 12,
+    RUN_BATTLE_SET_ATTACK_STEP_FROM_SCRATCH_TILE = 12,
     RUN_AI_STEP_ATTACK_WINDUP = 16,
     RUN_AI_ATTACK_INIT_ELEMENT_AND_HIT_STATE_80F4256 = 20,
     RUN_AI_ATTACK_TICK_DURATION_THEN_EXIT_80F4274 = 24,
@@ -43593,14 +43574,14 @@ static void run_attack_state_handler_sub_80F40D8(AIAttackVars *attack_vars, Batt
         attack_step_movement(battle_obj, ai_vars, &left_r1, &left_r2, &panels);
         break;
     }
-    case RUN_BATTLE_SET_HIT_ELEMENT_FROM_SCRATCH_TILE:
-        set_hit_element_from_scratch_tile(ai_vars, false, false);
+    case RUN_BATTLE_SET_ATTACK_STEP_FROM_SCRATCH_TILE:
+        set_attack_step_from_scratch_tile(ai_vars, false, false);
         break;
     case RUN_AI_STEP_ATTACK_WINDUP:
         step_attack_windup_ai_stepAttackWindup(battle_obj, ai_vars, 0);
         break;
     case RUN_AI_ATTACK_INIT_ELEMENT_AND_HIT_STATE_80F4256:
-        setup_attack_element(battle_obj, ai_vars);
+        setup_attack_step(battle_obj, ai_vars);
         break;
     case RUN_AI_ATTACK_TICK_DURATION_THEN_EXIT_80F4274: {
         u32 left_r2 = 0;
@@ -43707,8 +43688,8 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 /* Values stored in the attack's AttackStep by ai_attackBeginDash (also its return value). */
 enum {
-    HIT_ELEMENT_DASH = 0x8,        /* dash started */
-    HIT_ELEMENT_DASH_BLOCKED = 0xC /* no dash: object cannot move, or no panel was chosen */
+    ATTACK_STEP_DASH = 0x8,        /* dash started */
+    ATTACK_STEP_DASH_BLOCKED = 0xC /* no dash: object cannot move, or no panel was chosen */
 };
 
 /* Sets the dash velocity and step timer toward the reserved panel, takes the first movement
@@ -43735,7 +43716,7 @@ static void start_dash_movement(BattleObject *object, AIAttackVars *attack) {
 /* Tries to start the dash for battle object `object` with attack variables at `attack`.
  * Returns the AttackStep value it stored. */
 u32 begin_dash(BattleObject *object, AIAttackVars *attack) {
-    u32 hit_element = HIT_ELEMENT_DASH_BLOCKED;
+    u32 hit_element = ATTACK_STEP_DASH_BLOCKED;
 
     if (object_can_move(object)) {
         /* Alliance selects an 8-byte entry holding two dash parameter words */
@@ -43748,7 +43729,7 @@ u32 begin_dash(BattleObject *object, AIAttackVars *attack) {
             object->FuturePanelY = panel.y;
             reserve_panel(object->FuturePanelX, object->FuturePanelY, (ObjectHeader *)object);
             start_dash_movement(object, attack);
-            hit_element = HIT_ELEMENT_DASH;
+            hit_element = ATTACK_STEP_DASH;
         }
     }
 
@@ -43772,7 +43753,7 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 enum {
     FLAG_CLEARED_ON_LANDING = 0x40, /* object flag dropped when the step ends */
-    LANDED_HIT_ELEMENT = 0xC        /* hit element set when the step ends */
+    LANDED_ATTACK_STEP = 0xC        /* attack step set when the step ends */
 };
 
 /* Second operand of a compare against 0 that leaves N, Z, C and V all clear. */
@@ -43781,7 +43762,7 @@ enum {
 /* ai_attackStepMovement (080F41C0): one step of an attack's movement.
  * Moves the object by its velocity and refreshes its panels. When the step
  * timer runs out it snaps the object onto its future panel, releases the old
- * panel reservation, sets the moving flag, and marks the hit element.
+ * panel reservation, sets the moving flag, and marks the attack step.
  *
  * Flags: while the timer runs they are those of CMP(timer, 1). Once it has
  * expired, N, Z, C and V are all clear. */
@@ -43830,9 +43811,9 @@ attack_step_result_ai_attackStepMovement attack_step_movement(BattleObject *obje
     *object_flags_out = moving_flag.flags;
     *panels = PANELS_NOT_UPDATED; /* the landing left its own r3 */
 
-    attack_vars->StepAndInitFlag = LANDED_HIT_ELEMENT;
+    attack_vars->StepAndInitFlag = LANDED_ATTACK_STEP;
 
-    result.value = LANDED_HIT_ELEMENT;
+    result.value = LANDED_ATTACK_STEP;
     result.flag_lhs = 0;
     result.flag_rhs = FLAGS_ALL_CLEAR_RHS;
     return result;
@@ -43854,12 +43835,12 @@ Next ai_attackStepMovement(void) {
 /* ── battle_setHitElementFromScratchTile ── */
 #define SCRATCH_TILE_TYPE_SPECIAL 4
 
-#define HIT_ELEMENT_ORDINARY_TILE 0x4
-#define HIT_ELEMENT_SPECIAL_TILE  0x10
-#define HIT_ELEMENT_NO_TILE       0x18
+#define ATTACK_STEP_ORDINARY_TILE 0x4
+#define ATTACK_STEP_SPECIAL_TILE  0x10
+#define ATTACK_STEP_NO_TILE       0x18
 
-/* Choose the attack's hit element from its scratch tile. */
-ScratchHitElement set_hit_element_from_scratch_tile(AIAttackVars *attack_vars, bool carry, bool overflow) {
+/* Choose the attack's attack step from its scratch tile. */
+ScratchHitElement set_attack_step_from_scratch_tile(AIAttackVars *attack_vars, bool carry, bool overflow) {
     ScratchHitElement result;
     Rec_set_hit_element_from_scratch_tile_tile *tile =
         *(Rec_set_hit_element_from_scratch_tile_tile **)attack_vars->ScratchVarWord;
@@ -43867,12 +43848,12 @@ ScratchHitElement set_hit_element_from_scratch_tile(AIAttackVars *attack_vars, b
     if (tile != NULL) {
         u8 type = tile->unk_09;
 
-        result.element = type == SCRATCH_TILE_TYPE_SPECIAL ? HIT_ELEMENT_SPECIAL_TILE : HIT_ELEMENT_ORDINARY_TILE;
+        result.element = type == SCRATCH_TILE_TYPE_SPECIAL ? ATTACK_STEP_SPECIAL_TILE : ATTACK_STEP_ORDINARY_TILE;
         result.carry = type >= SCRATCH_TILE_TYPE_SPECIAL;
         result.overflow = false;
     } else {
         /* With no tile, preserve the incoming carry and overflow flags. */
-        result.element = HIT_ELEMENT_NO_TILE;
+        result.element = ATTACK_STEP_NO_TILE;
         result.carry = carry;
         result.overflow = overflow;
     }
@@ -43882,7 +43863,7 @@ ScratchHitElement set_hit_element_from_scratch_tile(AIAttackVars *attack_vars, b
 }
 
 Next battle_setHitElementFromScratchTile(void) {
-    ScratchHitElement result = set_hit_element_from_scratch_tile(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    ScratchHitElement result = set_attack_step_from_scratch_tile(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
     cpu.c = result.carry;
     cpu.v = result.overflow;
     RETURN_TO_CALLER();
@@ -43894,9 +43875,9 @@ CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collis
 /* ai_stepAttackWindup (0x080F422C): windup step of an AI attack.
  * First step: set the attack element, play the windup animation and start
  * the counter. Later steps: count the step timer down, and when it runs out
- * set the hit element. */
+ * set the attack step. */
 
-enum { WINDUP_ANIMATION = 0x12, WINDUP_COUNTER_TIME = 0xC, WINDUP_STEP_FRAMES = 0x14, WINDUP_HIT_ELEMENT = 0x14 };
+enum { WINDUP_ANIMATION = 0x12, WINDUP_COUNTER_TIME = 0xC, WINDUP_STEP_FRAMES = 0x14, WINDUP_ATTACK_STEP = 0x14 };
 
 /* What the step leaves for its caller: the timer value (also the N/Z result),
  * the values left by starting the counter, and the carry/overflow flags. */
@@ -43932,12 +43913,12 @@ WindupResult_ai_stepAttackWindup step_attack_windup_ai_stepAttackWindup(BattleOb
         if ((s32)next > 0) {
             out.timer_value = next;
         } else {
-            /* Timer expired: set the hit element. The original stores a halfword
+            /* Timer expired: set the attack step. The original stores a halfword
              * at the AttackStep offset, which also clears the StepInitialized
              * byte after it. */
-            vars->AttackStep = WINDUP_HIT_ELEMENT;
+            vars->AttackStep = WINDUP_ATTACK_STEP;
             vars->StepInitialized = 0;
-            out.timer_value = WINDUP_HIT_ELEMENT;
+            out.timer_value = WINDUP_ATTACK_STEP;
         }
     }
     return out;
@@ -43955,7 +43936,7 @@ Next ai_stepAttackWindup(void) {
 /* ── aiAttack_initElementAndHitState_80F4256 ── */
 /* If the attack has no element yet, give it element 4 and switch the object to animation 0x13. Then,
  * if the word the scratch variable points to is zero, move the attack to the hit step. */
-void setup_attack_element(BattleObject *obj, AIAttackVars *attackVars) {
+void setup_attack_step(BattleObject *obj, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
         attackVars->StepInitialized = AI_STEP_INITIALIZED;
         obj->CurAnim = CUR_ANIM_DASH;
@@ -43971,7 +43952,7 @@ void setup_attack_element(BattleObject *obj, AIAttackVars *attackVars) {
 }
 
 Next aiAttack_initElementAndHitState_80F4256(void) {
-    setup_attack_element(G(BattleObject, R5), G(AIAttackVars, R7));
+    setup_attack_step(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -44038,7 +44019,7 @@ Next aiAttack_tickDurationThenExit_80F4274(void) {
 }
 
 /* ── aiAttack_runHitElementStateHandler_80F4298 ── */
-HitElementResult set_hit_element_ai_setHitElementForAttack(BattleObject *attacker, u32 r6, AIAttackVars *attack_vars);
+HitElementResult set_attack_step_ai_setHitElementForAttack(BattleObject *attacker, u32 r6, AIAttackVars *attack_vars);
 StartMoveResult reserve_adjacent_panel_and_start_move(BattleObject *obj, AIAttackVars *vars, u32 *requiredFlags,
                                                       u32 *forbiddenFlags);
 SlideCompare advance_sliding_attack(BattleObject *object, AIAttackVars *attackVars, u32 *value, u32 *targetRowOut,
@@ -44050,7 +44031,7 @@ void land_on_future_panel_and_exit(BattleObject *battleObj, AIAttackVars *attack
 
 /* Byte offsets into the hit-element attack's handler table. */
 enum {
-    STEP_SET_HIT_ELEMENT = 0,
+    STEP_SET_ATTACK_STEP = 0,
     STEP_RESERVE_PANEL_AND_START_MOVE = 4,
     STEP_ADVANCE_MOVE_AND_COMMIT_PANEL = 8,
     STEP_SPAWN_PANEL_MARKER_AND_WAIT = 12,
@@ -44063,13 +44044,13 @@ enum {
  * handler table: set element, reserve the adjacent panel and start moving, commit the panel,
  * spawn the panel marker, slide toward the target column, spawn the attack region, then land
  * on the future panel and exit. */
-static void run_hit_element_state_handler(BattleObject *obj, AIAttackVars *attack_vars, u32 ai_data_address,
+static void run_attack_step_state_handler(BattleObject *obj, AIAttackVars *attack_vars, u32 ai_data_address,
                                           u32 required_flags, u32 forbidden_flags) {
     u32 state = attack_vars->AttackStep;
 
     switch (state) {
-    case STEP_SET_HIT_ELEMENT:
-        set_hit_element_ai_setHitElementForAttack(obj, ai_data_address, attack_vars);
+    case STEP_SET_ATTACK_STEP:
+        set_attack_step_ai_setHitElementForAttack(obj, ai_data_address, attack_vars);
         break;
     case STEP_RESERVE_PANEL_AND_START_MOVE:
         reserve_adjacent_panel_and_start_move(obj, attack_vars, &required_flags, &forbidden_flags);
@@ -44105,7 +44086,7 @@ static void run_hit_element_state_handler(BattleObject *obj, AIAttackVars *attac
 Next aiAttack_runHitElementStateHandler_80F4298(void) {
     u32 object = R5;
     u32 attack_vars = R7;
-    run_hit_element_state_handler(G(BattleObject, R5), G(AIAttackVars, R7), R6, R2, R3);
+    run_attack_step_state_handler(G(BattleObject, R5), G(AIAttackVars, R7), R6, R2, R3);
     R5 = object;
     R7 = attack_vars;
     RETURN_TO_CALLER();
@@ -44157,13 +44138,13 @@ call_object_exitAttackState_ai_setHitElementForAttack(u32 r5, u32 r6, u32 r7) {
  * be encoded this way.
  */
 
-#define HIT_ELEMENT_VALID_PANEL 4
-#define HIT_ELEMENT_SAME_ROW    0xC
+#define ATTACK_STEP_VALID_PANEL 4
+#define ATTACK_STEP_SAME_ROW    0xC
 
 /* register form: the exit path must enter object_exitAttackState with r0-r2 and the flags of the
  * original (it may leave them unchanged) and must return with the flags that callee leaves, which
  * a CMP in the adapter cannot reproduce. */
-HitElementResult set_hit_element_ai_setHitElementForAttack(BattleObject *attacker, u32 r6, AIAttackVars *attack_vars) {
+HitElementResult set_attack_step_ai_setHitElementForAttack(BattleObject *attacker, u32 r6, AIAttackVars *attack_vars) {
     HitElementResult out;
     BattleObject *target = attack_vars->TargetObjectPtr;
     u32 target_col = target->PanelX;
@@ -44175,13 +44156,13 @@ HitElementResult set_hit_element_ai_setHitElementForAttack(BattleObject *attacke
     /* Target is on the attacker's row: same-row hit. CMP(0xC, 0) gives N=0 Z=0 C=1 V=0,
      * which matches the original (the equal compare leaves C=1 V=0, then MOV 0xC sets N/Z). */
     if (target_row == panel_y) {
-        attack_vars->StepAndInitFlag = HIT_ELEMENT_SAME_ROW;
-        out.r0 = HIT_ELEMENT_SAME_ROW;
+        attack_vars->StepAndInitFlag = ATTACK_STEP_SAME_ROW;
+        out.r0 = ATTACK_STEP_SAME_ROW;
         out.r1 = target_row;
         out.r2 = panel_y;
         out.r6 = r6;
         out.r7 = (uintptr_t)attack_vars;
-        SET_FLAGS_CMP(HIT_ELEMENT_SAME_ROW, 0);
+        SET_FLAGS_CMP(ATTACK_STEP_SAME_ROW, 0);
         return out;
     }
 
@@ -44214,8 +44195,8 @@ HitElementResult set_hit_element_ai_setHitElementForAttack(BattleObject *attacke
         }
 
         /* Valid panel: MOV 4 sets N=0 Z=0, and C/V come from object_isValidPanel. */
-        attack_vars->StepAndInitFlag = HIT_ELEMENT_VALID_PANEL;
-        out.r0 = HIT_ELEMENT_VALID_PANEL;
+        attack_vars->StepAndInitFlag = ATTACK_STEP_VALID_PANEL;
+        out.r0 = ATTACK_STEP_VALID_PANEL;
         out.r1 = valid.row;
         out.r2 = panel_y;
         out.r6 = r6;
@@ -44235,7 +44216,7 @@ HitElementResult set_hit_element_ai_setHitElementForAttack(BattleObject *attacke
 }
 
 Next ai_setHitElementForAttack(void) {
-    HitElementResult res = set_hit_element_ai_setHitElementForAttack(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    HitElementResult res = set_attack_step_ai_setHitElementForAttack(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -44347,14 +44328,14 @@ u32 set_collision_panels_to_current(BattleObject *object_addr);
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-enum { FLAGS_CLEARED_ON_ARRIVAL = 0x40, HIT_ELEMENT_OFF_TARGET_ROW = 4, HIT_ELEMENT_ON_TARGET_ROW = 0xC };
+enum { FLAGS_CLEARED_ON_ARRIVAL = 0x40, ATTACK_STEP_OFF_TARGET_ROW = 4, ATTACK_STEP_ON_TARGET_ROW = 0xC };
 
 /* The two values of the last comparison the move step made. */
 
 /* Advance a sliding attack object by its velocity and tick the step timer.
  * When the timer runs out, commit the object to its destination panel, mark it as moving,
  * and set AttackStep according to whether it ended on the row held in ScratchVar.
- * value receives the time left, or the hit element on arrival; targetRowOut and
+ * value receives the time left, or the attack step on arrival; targetRowOut and
  * objectFlags are written only on arrival. */
 SlideCompare advance_sliding_attack(BattleObject *object, AIAttackVars *attackVars, u32 *value, u32 *targetRowOut,
                                     u32 *objectFlags, CollisionPanelsResult *panels) {
@@ -44387,7 +44368,7 @@ SlideCompare advance_sliding_attack(BattleObject *object, AIAttackVars *attackVa
     *panels = PANELS_NOT_UPDATED; /* the landing left its own r3 */
     u32 row = object->PanelY;
     u32 targetRow = attackVars->ScratchVarWord;
-    u32 hitElement = (row == targetRow) ? HIT_ELEMENT_ON_TARGET_ROW : HIT_ELEMENT_OFF_TARGET_ROW;
+    u32 hitElement = (row == targetRow) ? ATTACK_STEP_ON_TARGET_ROW : ATTACK_STEP_OFF_TARGET_ROW;
     attackVars->StepAndInitFlag = hitElement;
 
     *value = hitElement;
@@ -45206,10 +45187,6 @@ Next ai_spawnEffectOnFrontPanel_80F4778(void) {
 /* the handlers of off_80F48E4 (typed functions, called directly) */
 void ai_turn_step(BattleObject *battle_obj, AIState *ai_state, AIAttackVars *attack_vars, u32 incoming_difficulty,
                   const u8 *duration_by_tier);
-enum {
-    AI_STATE_OFFSET = 0x80, /* AIState block inside the AI data (passed in r6) */
-    AI_VARS_OFFSET = 0xA0   /* script's variable area inside the AI data (passed in r7) */
-};
 
 /* Selectors of off_80F48E4 (a byte offset; the ROM words, in order: 0x080f48e9). */
 enum {
@@ -46123,7 +46100,7 @@ AttackStepResult_aiAttack_moveToFuturePanelThenArmHit_80F4CB4 attack_move_then_a
             return res;
         }
 
-        /* Countdown finished: arm the hit element. */
+        /* Countdown finished: arm the attack step. */
         attack_vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
         res.value = AI_ATTACK_STEP_NEXT_STEP;
         return res;
@@ -46222,7 +46199,7 @@ enum {
 /* Run the AI attack step selected by the attack's AttackStep field, which
  * holds a byte offset into the step table (choose panel and charge, teleport
  * to target, highlight panels, front swing, ...). */
-static void dispatch_attack_step_by_hit_element(AIAttackVars *attackVars, BattleObject *object,
+static void dispatch_attack_step_by_attack_step(AIAttackVars *attackVars, BattleObject *object,
                                                 Rec_attack_step_sub_80F4ECC_attack_vars *attack_vars,
                                                 Rec_ai_frontPanelAttackStep_typed_attackVars *attackVars_2) {
     u32 stepOffset = attackVars->AttackStep;
@@ -46262,7 +46239,7 @@ static void dispatch_attack_step_by_hit_element(AIAttackVars *attackVars, Battle
 /* aiAttack_dispatchStepByHitElement_80F4D1E(r7 = AI attack vars) */
 Next aiAttack_dispatchStepByHitElement_80F4D1E(void) {
     u32 attackVars = R7;
-    dispatch_attack_step_by_hit_element(G(AIAttackVars, attackVars), G(BattleObject, R5),
+    dispatch_attack_step_by_attack_step(G(AIAttackVars, attackVars), G(BattleObject, R5),
                                         G(Rec_attack_step_sub_80F4ECC_attack_vars, R7),
                                         G(Rec_ai_frontPanelAttackStep_typed_attackVars, R7));
     R7 = attackVars; /* r7 survives the step, as with the original push/pop */
@@ -46373,7 +46350,7 @@ TeleportStepResult_ai_attackTeleportToTargetStep attack_teleport_to_target_step(
         return res;
     }
 
-    /* Timer expired: mark the hit element. The store is a halfword, so it also
+    /* Timer expired: mark the attack step. The store is a halfword, so it also
      * clears the byte after it. Carry and overflow stay those of the countdown. */
     *(u16 *)&attackVars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
     res.value = AI_ATTACK_STEP_NEXT_STEP;
@@ -46404,7 +46381,7 @@ HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shap
  * blinking a highlight on the panels in front of the battle object. */
 
 enum {
-    CHARGE_DONE_HIT_ELEMENT = 0xC,                       /* stored when the charge timer expires */
+    CHARGE_DONE_ATTACK_STEP = 0xC,                       /* stored when the charge timer expires */
     CHARGE_HIGHLIGHT_SHAPE_ai_chargeHighlightPanels = 4, /* panel region shape shown while charging */
     BLINK_OFF_BIT_ai_chargeHighlightPanels = 1 << 2,     /* cycle counter bit: set = no highlight this cycle */
     PANEL_LIST_END_ai_chargeHighlightPanels = 0x7F       /* end marker of a shape list, left over by the highlight */
@@ -46451,10 +46428,10 @@ ChargeStepResult_ai_chargeHighlightPanels ai_charge_highlight_step(HighlightRegi
     attack->StepTimer = timer;
 
     if (timer <= 0) {
-        /* Timer expired: set the hit element and stop. */
-        attack->StepAndInitFlag = CHARGE_DONE_HIT_ELEMENT;
-        result.value = CHARGE_DONE_HIT_ELEMENT;
-        result.nzValue = CHARGE_DONE_HIT_ELEMENT;
+        /* Timer expired: set the attack step and stop. */
+        attack->StepAndInitFlag = CHARGE_DONE_ATTACK_STEP;
+        result.value = CHARGE_DONE_ATTACK_STEP;
+        result.nzValue = CHARGE_DONE_ATTACK_STEP;
         result.cmpLhs = oldTimer;
         result.cmpRhs = 1;
         return result;
@@ -46489,7 +46466,7 @@ ChargeStepResult_ai_chargeHighlightPanels ai_charge_highlight_step(HighlightRegi
     return result;
 }
 
-/* sub_80F4DF8 entry: the second output is not written here, so it keeps what the
+/* ai_chargeHighlightPanels entry: the second output is not written here, so it keeps what the
  * highlight call leaves, or its entry value when there is no highlight. */
 Next ai_chargeHighlightPanels(void) {
     ChargeStepResult_ai_chargeHighlightPanels res = ai_charge_highlight_step(
@@ -46736,7 +46713,7 @@ enum {
     FRONT_PANEL_SFX = 0xC7,
     FRONT_PANEL_ANIM = 0x11,
     FRONT_PANEL_STEP_FRAMES = 0xC,
-    FRONT_PANEL_HIT_ELEMENT = 0x18,
+    FRONT_PANEL_ATTACK_STEP = 0x18,
     FRONT_PANEL_HIT_PARAMS = 0x700FF02,
     FRONT_PANEL_REGION_COLORS = 0x3,
     FRONT_PANEL_SPAWN_EFFECT = 0x3A,       /* visual effect shown on the attacked panel */
@@ -46744,7 +46721,7 @@ enum {
 };
 
 /* Front-panel attack: the first step arms it (collision region and visual effect one panel
- * ahead of the object); later steps count StepTimer down and then mark the hit element. */
+ * ahead of the object); later steps count StepTimer down and then mark the attack step. */
 void front_panel_attack_step(u32 sound_param, BattleObject *object,
                              Rec_ai_frontPanelAttackStep_typed_attackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
@@ -46770,7 +46747,7 @@ void front_panel_attack_step(u32 sound_param, BattleObject *object,
         s32 remaining = attackVars->StepTimer - 1;
         attackVars->StepTimer = remaining;
         if (remaining <= 0) {
-            attackVars->StepAndInitFlag = FRONT_PANEL_HIT_ELEMENT;
+            attackVars->StepAndInitFlag = FRONT_PANEL_ATTACK_STEP;
         }
     }
 }
@@ -46812,7 +46789,7 @@ void set_carry_overflow_addends(AttackTimerResult *result, bool carry, bool over
 }
 
 /* Run the attack's step timer. The first update starts the timer from the attack's
- * duration; later updates count it down and set the hit element to 0x1C once it expires
+ * duration; later updates count it down and set the attack step to 0x1C once it expires
  * (the original stores that as a halfword, which also clears StepInitialized).
  * The first update leaves the caller's carry and overflow flags as they were. */
 AttackTimerResult update_attack_timer_aiAttack_waitDurationThenArmHitTick_80F4F88(AIAttackVars *attackVars, bool carry,
@@ -46996,7 +46973,7 @@ static void abort_panel_step(BattleObject *object, AIAttackVars *attack) {
 }
 
 /* ai_panelStep (0x080F5028): one step of a panel-move attack.
- * While the attack element is set, count the step timer down and switch to the hit
+ * While the step-initialized flag is set, count the step timer down and switch to the hit
  * element when it runs out. Otherwise start the move: pick a panel, reserve it, and
  * spawn the illusion. If no panel can be picked, leave the attack state. */
 static void panel_step(BattleObject *object, AIAttackVars *attack) {
@@ -47071,7 +47048,7 @@ typedef struct {
 
 /* Attack step 0 starts the move: the attacker takes the next panel, the object
  * snaps to it, and the step timer is armed. Otherwise the timer counts down,
- * and once it reaches zero the next-step value is written to the hit element.
+ * and once it reaches zero the next-step value is written to the attack step.
  * The incoming collision data and flags are returned unchanged while counting down. */
 static AttackPanelStepResult attack_advance_panel_step(BattleObject *obj, AIAttackVars *attack,
                                                        u32 incomingCollisionData, u32 incomingObjectFlags,
@@ -47118,7 +47095,7 @@ static AttackPanelStepResult attack_advance_panel_step(BattleObject *obj, AIAtta
         return res;
     }
 
-    /* Timer expired: signal the next step through the hit element. */
+    /* Timer expired: signal the next step through the attack step. */
     attack->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
     res.value = AI_ATTACK_STEP_NEXT_STEP;
     /* Carry is the decrement's borrow test (timer != 0); the other flags are clear. */
@@ -47397,18 +47374,18 @@ static inline call_object_clearFlag_result_ai_woodAttackStep call_object_clearFl
 
 /* ai_woodAttackStep: the attack's first step (StepInitialized == 0) fires it:
  * collision data, panel reservation, and the step timer (15).
- * Later steps count the timer down and arm the hit element (0x14) when it runs out. */
+ * Later steps count the timer down and arm the attack step (0x14) when it runs out. */
 
 enum {
     WOOD_HIT_MODIFIER_BASE = 3,
     WOOD_SELF_COLLISION_TABLE_ARG = 1,
     WOOD_TARGET_COLLISION_TABLE_ARG = 2,
     WOOD_ATTACK_CLEARED_OBJECT_FLAG = 0x40,
-    WOOD_HIT_ELEMENT_ai_woodAttackStep = 0x14
+    WOOD_ATTACK_STEP_ai_woodAttackStep = 0x14
 };
 
 typedef struct {
-    u32 value; /* timer value, or the hit element once armed */
+    u32 value; /* timer value, or the attack step once armed */
     u32 collision_data;
     u32 flags;
     bool carry;              /* carry of the timer countdown */
@@ -47457,7 +47434,7 @@ static WoodStepResult_ai_woodAttackStep wood_attack_fire(BattleObject *battleObj
 }
 
 /* Count the step timer down. When it runs out (timer 0 or 1 before the
- * decrement), arm the hit element. The subtraction carries unless the timer
+ * decrement), arm the attack step. The subtraction carries unless the timer
  * was 0 and never overflows. The collision data and flags pass through. */
 static WoodStepResult_ai_woodAttackStep wood_attack_countdown(AIAttackVars *attackVars, u32 collision_data, u32 flags) {
     WoodStepResult_ai_woodAttackStep result;
@@ -47469,8 +47446,8 @@ static WoodStepResult_ai_woodAttackStep wood_attack_countdown(AIAttackVars *atta
     if (timer > 1) {
         result.value = newTimer;
     } else {
-        attackVars->StepAndInitFlag = WOOD_HIT_ELEMENT_ai_woodAttackStep;
-        result.value = WOOD_HIT_ELEMENT_ai_woodAttackStep;
+        attackVars->StepAndInitFlag = WOOD_ATTACK_STEP_ai_woodAttackStep;
+        result.value = WOOD_ATTACK_STEP_ai_woodAttackStep;
     }
 
     result.collision_data = collision_data;
@@ -47556,7 +47533,7 @@ Next ai_attackWaitTimer(void) {
 void begin_move_to_chosen_panel(BattleObject *object, AIAttackVars *attack);
 HopLandingResult update_hop_landing(BattleObject *obj, AIAttackVars *attack_vars, u32 collision_data, u32 object_flags,
                                     CollisionPanelsResult *panels);
-TwoPanelsStepResult hit_element_attack_two_panels_step(BattleObject *object, AIAttackVars *attack, u32 heldFirst,
+TwoPanelsStepResult attack_step_attack_two_panels_step(BattleObject *object, AIAttackVars *attack, u32 heldFirst,
                                                        u32 heldSecond, PatternAttackRegs *leftovers);
 void ai_attack_step_sub_80F5390(AIAttackVars *attackVars, BattleObject *battleObj, u32 previousCollisionAddress);
 u32 tick_attack_recovery(BattleObject *object, AIAttackVars *attackVars);
@@ -47564,14 +47541,14 @@ u32 tick_attack_recovery(BattleObject *object, AIAttackVars *attackVars);
 enum {
     RUN_AI_ATTACK_BEGIN_MOVE_TO_CHOSEN_PANEL_STEP_80F52A8 = 0,
     RUN_AI_ATTACK_ARRIVE_AT_FUTURE_PANEL_STEP_80F531C = 4,
-    RUN_AI_HIT_ELEMENT_ATTACK_TWO_PANELS_STEP_80F5366 = 8,
+    RUN_AI_ATTACK_STEP_ATTACK_TWO_PANELS_STEP_80F5366 = 8,
     RUN_BATTLE_AI_COUNTED_ATTACK_STEP_80F5390 = 12,
     RUN_AI_ATTACK_RECOVERY_TIMER_TICK = 16,
 };
 
-/* Run the current attack's effect handler, chosen by its hit element.
+/* Run the current attack's effect handler, chosen by its attack step.
  * AttackStep is stored as a byte offset into the handler table (a multiple of 4). */
-static void dispatch_hit_element_effect(AIAttackVars *attackVars, BattleObject *obj, u32 exit_context) {
+static void dispatch_attack_step_effect(AIAttackVars *attackVars, BattleObject *obj, u32 exit_context) {
     u32 elementOffset = attackVars->AttackStep;
 
     switch (elementOffset) {
@@ -47583,9 +47560,9 @@ static void dispatch_hit_element_effect(AIAttackVars *attackVars, BattleObject *
         update_hop_landing(obj, attackVars, 0, 0, &panels);
         break;
     }
-    case RUN_AI_HIT_ELEMENT_ATTACK_TWO_PANELS_STEP_80F5366: {
+    case RUN_AI_ATTACK_STEP_ATTACK_TWO_PANELS_STEP_80F5366: {
         PatternAttackRegs leftovers = (PatternAttackRegs){0, 0, 0};
-        hit_element_attack_two_panels_step(obj, attackVars, 0, exit_context, &leftovers);
+        attack_step_attack_two_panels_step(obj, attackVars, 0, exit_context, &leftovers);
         break;
     }
     case RUN_BATTLE_AI_COUNTED_ATTACK_STEP_80F5390:
@@ -47603,7 +47580,7 @@ static void dispatch_hit_element_effect(AIAttackVars *attackVars, BattleObject *
  * r7 is preserved across the handler call. */
 Next ai_dispatchHitElementEffect(void) {
     u32 attackVars = R7;
-    dispatch_hit_element_effect(G(AIAttackVars, attackVars), G(BattleObject, R5), R6);
+    dispatch_attack_step_effect(G(AIAttackVars, attackVars), G(BattleObject, R5), R6);
     R7 = attackVars;
     RETURN_TO_CALLER();
 }
@@ -47763,10 +47740,10 @@ Next aiAttack_arriveAtFuturePanelStep_80F531C(void) {
 PatternAttackRegs attack_two_pattern_panels(u32 savedR4, BattleObject *battleObject, u32 savedR6, AIAttackVars *aiVars);
 
 enum {
-    HIT_ELEMENT_AFTER_DELAY = 0xC, /* value written when the attack delay expires */
+    ATTACK_STEP_AFTER_DELAY = 0xC, /* value written when the attack delay expires */
 };
 
-TwoPanelsStepResult hit_element_attack_two_panels_step(BattleObject *object, AIAttackVars *attack, u32 heldFirst,
+TwoPanelsStepResult attack_step_attack_two_panels_step(BattleObject *object, AIAttackVars *attack, u32 heldFirst,
                                                        u32 heldSecond, PatternAttackRegs *leftovers) {
     if (attack->StepInitialized == 0) {
         /* Start the two-panel attack and initialize its delay. */
@@ -47785,8 +47762,8 @@ TwoPanelsStepResult hit_element_attack_two_panels_step(BattleObject *object, AIA
 
     /* Advance to the next step when the delay expires. */
     if (timer <= 1) {
-        attack->StepAndInitFlag = HIT_ELEMENT_AFTER_DELAY;
-        return (TwoPanelsStepResult){HIT_ELEMENT_AFTER_DELAY, timer, -1};
+        attack->StepAndInitFlag = ATTACK_STEP_AFTER_DELAY;
+        return (TwoPanelsStepResult){ATTACK_STEP_AFTER_DELAY, timer, -1};
     }
 
     return (TwoPanelsStepResult){remaining, timer, -1};
@@ -47796,7 +47773,7 @@ Next ai_hitElementAttackTwoPanelsStep_80F5366(void) {
     PatternAttackRegs leftovers = {R1, R2, R3};
     u32 heldR4 = R4, heldR6 = R6;
     TwoPanelsStepResult result =
-        hit_element_attack_two_panels_step(G(BattleObject, R5), G(AIAttackVars, R7), heldR4, heldR6, &leftovers);
+        attack_step_attack_two_panels_step(G(BattleObject, R5), G(AIAttackVars, R7), heldR4, heldR6, &leftovers);
     SET_FLAGS_ADD(result.timer, result.delta);
     SET_FLAGS_NZ(R0 = result.value);
     R1 = leftovers.r1, R2 = leftovers.r2, R3 = leftovers.r3;
@@ -47810,14 +47787,10 @@ CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collis
 enum {
     ATTACK_START_ANIM = 0xC,       /* animation: attack start */
     ATTACK_START_COUNTER_TIME = 6, /* counter time given to the attacker */
-    HIT_ELEMENT_REPEAT_STEP = 8,   /* hit element while more steps follow */
-    HIT_ELEMENT_FINAL_STEP = 0x10, /* hit element from the last step on */
+    ATTACK_STEP_REPEAT_STEP = 8,   /* attack step while more steps follow */
+    ATTACK_STEP_FINAL_STEP = 0x10, /* attack step from the last step on */
     ATTACK_STEP_COUNT = 3          /* step index at which the final element is used */
 };
-
-/* Compare operands giving a positive, non-zero result with a borrow and no overflow
- * (0 compared with this value). */
-#define BORROW_POSITIVE_COMPARE_RHS 0x80000001
 
 /* One frame of a counted, timed AI attack step. The three "previous" values are
  * handed back unchanged after the first frame. */
@@ -47849,9 +47822,9 @@ void ai_attack_step_sub_80F5390(AIAttackVars *attackVars, BattleObject *battleOb
     attackVars->AttackStepIndex = nextIndex;
 
     bool finalStep = nextIndex >= ATTACK_STEP_COUNT;
-    u32 hitElement = finalStep ? HIT_ELEMENT_FINAL_STEP : HIT_ELEMENT_REPEAT_STEP;
+    u32 hitElement = finalStep ? ATTACK_STEP_FINAL_STEP : ATTACK_STEP_REPEAT_STEP;
     attackVars->AttackStep = hitElement;
-    /* The 16-bit hit element store also clears the attack element byte after it. */
+    /* The 16-bit attack step store also clears the step-initialized flag byte after it. */
     attackVars->StepInitialized = 0;
 
     /* Positive and non-zero, with carry set only on the final step. */
@@ -49274,7 +49247,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
  * after decrementing, the step is still in progress and nothing else happens.
  * When it runs out, the attacker moves onto its future panel, updates its
  * collision panels, and starts the next step with a short pause timer and
- * the next-step hit element.
+ * the next-step attack step.
  */
 
 AttackStepArriveResult attack_step_arrive_typed(BattleObject *obj, AIAttackVars *attackVars,
@@ -49303,8 +49276,8 @@ AttackStepArriveResult attack_step_arrive_typed(BattleObject *obj, AIAttackVars 
     call_object_setCoordinatesFromPanels_ai_attackStepArrive(obj);
     *panels = update_collision_panels_object_updateCollisionPanels(obj);
 
-    /* Start the next step: short pause timer, then the next-step hit element.
-     * The hit element is written together with the attack element, which is cleared. */
+    /* Start the next step: short pause timer, then the next-step attack step.
+     * The attack step is written together with the attack element, which is cleared. */
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attackVars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
     attackVars->StepInitialized = 0;
@@ -49387,8 +49360,8 @@ void attack_step_timer_tick_ai_attackStepTimerExpire(BattleObject *object, AIAtt
 u32 charge_attack_countdown(u32 previous_collision_address, BattleObject *obj, AIAttackVars *attack_vars);
 SpawnEffectStepResult attack_spawn_effect_step(u32 soundParam, BattleObject *object, AIAttackVars *attackVars);
 u32 attack_step_wait_then_exit(BattleObject *object, AIAttackVars *attackVars);
-/* Sub_80F5C66: 080F5C66-080F5C90 THUMB, bn6f asm31.s:142165 Runs the illusion attack's current state
- * step, selected by the hit element byte of the AI attack vars. The handler table at A_off_80F5C78 is
+/* ai_dispatchIllusionStateStep_80F5C66: 080F5C66-080F5C90 THUMB, bn6f asm31.s:142165 Runs the illusion attack's current state
+ * step, selected by the attack step byte of the AI attack vars. The handler table at A_off_80F5C78 is
  * indexed by that byte, unscaled, as the original does. The handler's result is returned, and its
  * second result is left as the handler leaves it. The attack vars pointer is preserved across the
  * call. */
@@ -49484,7 +49457,7 @@ Next ai_moveOntoTargetPanelStep(void) {
 
 /* ── aiAttack_illusionCommitPanelMove_80F5CF0 ── */
 enum {
-    ILLUSION_HIT_ELEMENT = 8, /* hit element the attack gets once it stands on the new panel */
+    ILLUSION_ATTACK_STEP = 8, /* attack step the attack gets once it stands on the new panel */
 };
 
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
@@ -49525,13 +49498,13 @@ CommitPanelMoveResult commit_panel_move(BattleObject *object, AIAttackVars *atta
     call_object_setCoordinatesFromPanels_aiAttack_illusionCommitPanelMove_80F5CF0(object);
     *panels = update_collision_panels_object_updateCollisionPanels(object);
 
-    /* Restart the timer and set the hit element. The original stores 16 bits at
+    /* Restart the timer and set the attack step. The original stores 16 bits at
      * AttackStep, so the StepInitialized byte after it is cleared as well. */
     attack->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
-    attack->AttackStep = ILLUSION_HIT_ELEMENT;
+    attack->AttackStep = ILLUSION_ATTACK_STEP;
     attack->StepInitialized = 0;
 
-    return (CommitPanelMoveResult){ILLUSION_HIT_ELEMENT, false};
+    return (CommitPanelMoveResult){ILLUSION_ATTACK_STEP, false};
 }
 
 /* aiAttack_illusionCommitPanelMove_80F5CF0: battle object and attack vars in, result and flags out */
@@ -49559,7 +49532,7 @@ enum {
 
 /* Count the current attack step's timer down by one frame. When it runs out, reset the object's
  * animation, swap its object flags (clear the attack flag, mark it as currently moving) and write the
- * intro step to the attack's hit element. */
+ * intro step to the attack's attack step. */
 void attack_step_timer_tick_ai_attackStepTimerExpire(BattleObject *object, AIAttackVars *attackVars) {
     u32 timer = attackVars->StepTimer;
     u32 remaining = timer - 1;
@@ -49595,7 +49568,7 @@ CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collis
 
 enum {
     CHARGE_WAIT_COUNTER_TIME = 0x28,  /* counter time set for the charge wait */
-    CHARGE_EXPIRED_HIT_ELEMENT = 0x10 /* hit element set once the countdown runs out */
+    CHARGE_EXPIRED_ATTACK_STEP = 0x10 /* attack step set once the countdown runs out */
 };
 
 u32 charge_attack_countdown(u32 previous_collision_address, BattleObject *obj, AIAttackVars *attack_vars) {
@@ -49621,10 +49594,10 @@ u32 charge_attack_countdown(u32 previous_collision_address, BattleObject *obj, A
         if (timer > 1) {
             result = next_timer;
         } else {
-            /* Set the hit element and clear the attack element after it. */
-            attack_vars->AttackStep = CHARGE_EXPIRED_HIT_ELEMENT;
+            /* Set the attack step and clear the step-initialized flag after it. */
+            attack_vars->AttackStep = CHARGE_EXPIRED_ATTACK_STEP;
             attack_vars->StepInitialized = 0;
-            result = CHARGE_EXPIRED_HIT_ELEMENT;
+            result = CHARGE_EXPIRED_ATTACK_STEP;
         }
 
         /* Negative, zero and overflow are clear; carry is set unless the timer was already 0. */
@@ -49651,7 +49624,7 @@ enum {
     SPAWN_STEP_SOUND = 0xC7,    /* wind-up sound effect */
     SPAWN_STEP_DURATION = 0xA,  /* frames */
     SPAWN_STEP_EFFECT_TIME = 5, /* timer value at which the effect appears */
-    SPAWN_STEP_EXPIRED = 0x14   /* written to the hit element when the timer runs out */
+    SPAWN_STEP_EXPIRED = 0x14   /* written to the attack step when the timer runs out */
 };
 
 /* First frame: start the animation, sound and timer. After that, count the timer
@@ -49677,7 +49650,7 @@ SpawnEffectStepResult attack_spawn_effect_step(u32 soundParam, BattleObject *obj
         spawn_front_collision_region_sub_80F622A(object, attackVars);
         spawn_effect_in_front_of_self(object);
     } else if (timer <= 0) {
-        /* The original stores the hit element as 16 bits, which also clears the attack element. */
+        /* The original stores the attack step as 16 bits, which also clears the step-initialized flag. */
         attackVars->AttackStep = SPAWN_STEP_EXPIRED;
         attackVars->StepInitialized = SPAWN_STEP_INIT;
     }
@@ -49771,7 +49744,7 @@ enum {
     RUN_AI_ATTACK_WAIT_THEN_PICK_AND_RESERVE_PANEL_80F5F26 = 20,
     RUN_AI_ATTACK_COMMIT_MOVE_TO_TARGET_PANEL_80F5F98 = 24,
     RUN_AI_ATTACK_TICK_STEP_TIMER_AND_EXPIRE_80F5FC0 = 28,
-    RUN_AI_ATTACK_COUNTDOWN_THEN_SET_HIT_ELEMENT_80F5FD4 = 32,
+    RUN_AI_ATTACK_COUNTDOWN_THEN_SET_ATTACK_STEP_80F5FD4 = 32,
     RUN_AI_PANEL_LINE_ATTACK_STEP = 36,
     RUN_AI_ATTACK_TICK_WINDUP_TIMER_80F602E = 40,
     RUN_AI_ATTACK_STEP_MOVE_INTO_PANEL = 44,
@@ -49813,7 +49786,7 @@ static void run_attack_step_sub_80F5DD2(AIAttackVars *attack_vars, BattleObject 
     case RUN_AI_ATTACK_TICK_STEP_TIMER_AND_EXPIRE_80F5FC0:
         tick_attack_step_timer_sub_80F5FC0(battleObject, attackVars);
         break;
-    case RUN_AI_ATTACK_COUNTDOWN_THEN_SET_HIT_ELEMENT_80F5FD4:
+    case RUN_AI_ATTACK_COUNTDOWN_THEN_SET_ATTACK_STEP_80F5FD4:
         update_attack_element_timer(attackVars, false, false);
         break;
     case RUN_AI_PANEL_LINE_ATTACK_STEP:
@@ -49947,14 +49920,14 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 /* AttackStep value written when the recovery ends. Named locally because the shared
  * AI_ATTACK_STEP_* names describe attack phases, not the value this recovery step leaves behind. */
-enum { AI_ATTACK_RECOVERY_END_HIT_ELEMENT = 0xC };
+enum { AI_ATTACK_RECOVERY_END_ATTACK_STEP = 0xC };
 
 /* Count down the attack's step timer. While still waiting, the collision data address and object flags
  * are handed back unchanged. */
 void tick_attack_recovery_sub_80F5E9C(BattleObject *object, AIAttackVars *attackVars) {
     u32 oldTimer = attackVars->StepTimer;
     s32 remainingTime = oldTimer - 1;
-    u32 hitElement = AI_ATTACK_RECOVERY_END_HIT_ELEMENT;
+    u32 hitElement = AI_ATTACK_RECOVERY_END_ATTACK_STEP;
 
     attackVars->StepTimer = remainingTime;
     if (remainingTime > 0) {
@@ -49983,8 +49956,8 @@ Next aiAttack_endStepAndSetMovingAfterTimer_80F5E9C(void) {
 /* Right-hand operand of a compare that overflows without carry (minus one). */
 #define OVERFLOW_RHS_NO_CARRY 0xFFFFFFFFu
 
-/* Hit element written once the wood step's timer has run out. */
-#define WOOD_STEP_HIT_ELEMENT 0x10
+/* Attack step written once the wood step's timer has run out. */
+#define WOOD_STEP_ATTACK_STEP 0x10
 
 void operands_for_carry_overflow(bool carry, bool overflow, WoodStepResult *result) {
     if (overflow) {
@@ -49998,7 +49971,7 @@ void operands_for_carry_overflow(bool carry, bool overflow, WoodStepResult *resu
 
 /* Wood element step of an AI attack: the first call picks attack element 4 and
  * starts a 30-frame timer. Later calls count the timer down, and once it expires
- * set the hit element to 0x10. */
+ * set the attack step to 0x10. */
 WoodStepResult wood_element_step(AIAttackVars *vars, bool carry, bool overflow) {
     WoodStepResult result;
 
@@ -50021,8 +49994,8 @@ WoodStepResult wood_element_step(AIAttackVars *vars, bool carry, bool overflow) 
     result.value = remaining;
 
     if (timer <= 1) {
-        result.value = WOOD_STEP_HIT_ELEMENT;
-        /* halfword store: sets the hit element and clears the attack element after it */
+        result.value = WOOD_STEP_ATTACK_STEP;
+        /* halfword store: sets the attack step and clears the step-initialized flag after it */
         *(u16 *)&vars->AttackStep = result.value;
     }
     return result;
@@ -50183,11 +50156,11 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 enum {
     COMMIT_ANIM = 3,          /* animation set when the move is committed */
     COMMIT_STEP_TIMER = 3,    /* step timer restarted after the move */
-    COMMIT_HIT_ELEMENT = 0x1C /* hit element started after the move */
+    COMMIT_ATTACK_STEP = 0x1C /* attack step started after the move */
 };
 
 /* Counts down the step timer. When it runs out, moves the object onto the target
- * panel and starts the hit element. */
+ * panel and starts the attack step. */
 CommitResult commit_move_to_target_panel(BattleObject *object, AIAttackVars *ai, CollisionPanelsResult *panels) {
     s32 remaining = ai->StepTimer - 1;
     ai->StepTimer = remaining;
@@ -50208,11 +50181,11 @@ CommitResult commit_move_to_target_panel(BattleObject *object, AIAttackVars *ai,
     *panels = update_collision_panels_object_updateCollisionPanels(object);
 
     ai->StepTimer = COMMIT_STEP_TIMER;
-    /* The hit element is a 16-bit store: its high byte is the StepInitialized byte, which is 0. */
-    ai->AttackStep = COMMIT_HIT_ELEMENT;
+    /* The attack step is a 16-bit store: its high byte is the StepInitialized byte, which is 0. */
+    ai->AttackStep = COMMIT_ATTACK_STEP;
     ai->StepInitialized = 0;
 
-    return (CommitResult){.value = COMMIT_HIT_ELEMENT, .waiting = false};
+    return (CommitResult){.value = COMMIT_ATTACK_STEP, .waiting = false};
 }
 
 /* aiAttack_commitMoveToTargetPanel_80F5F98(r5 = object, r7 = AI vars) -> r0; sets nz c v */
@@ -50232,7 +50205,7 @@ Next aiAttack_commitMoveToTargetPanel_80F5F98(void) {
 /* ── aiAttack_tickStepTimerAndExpire_80F5FC0 ── */
 /* Animation the object switches to once the step timer runs out, and the value
  * stored in the attack's AttackStep field at the same moment. */
-enum { EXPIRED_ANIM = 0, EXPIRED_HIT_ELEMENT = 0x24 };
+enum { EXPIRED_ANIM = 0, EXPIRED_ATTACK_STEP = 0x24 };
 
 /* Count down the attack's step timer. When it runs out, reset the object's
  * animation and set the attack's AttackStep field. */
@@ -50245,7 +50218,7 @@ StepTimerTick tick_attack_step_timer_sub_80F5FC0(BattleObject *object, AIAttackV
 
     if ((s32)tick.value <= 0) {
         object->CurAnim = EXPIRED_ANIM;
-        tick.value = EXPIRED_HIT_ELEMENT;
+        tick.value = EXPIRED_ATTACK_STEP;
         /* The original stores this as one 16-bit write. The header types the
          * field at 0x00 as a byte, so write the low byte to AttackStep and the
          * high byte (0 for this value) to the next byte, StepInitialized. */
@@ -50262,8 +50235,8 @@ Next aiAttack_tickStepTimerAndExpire_80F5FC0(void) {
 
 /* ── aiAttack_countdownThenSetHitElement_80F5FD4 ── */
 enum {
-    ELEMENT_DURATION = 0x14, /* frames counted down before the hit element is set */
-    HIT_ELEMENT_ON_EXPIRY = 0x24
+    ELEMENT_DURATION = 0x14, /* frames counted down before the attack step is set */
+    ATTACK_STEP_ON_EXPIRY = 0x24
 };
 
 #define S32_LOWEST_BITS                                          0x80000000u
@@ -50281,7 +50254,7 @@ static void keep_carry_overflow_sub_80F5FD4(ElementTimerResult *result, bool car
 }
 
 /* First frame: set the attack element and start its timer.
- * Later frames: count the timer down, and once it runs out set the hit element. */
+ * Later frames: count the timer down, and once it runs out set the attack step. */
 ElementTimerResult update_attack_element_timer(AIAttackVars *attackVars, bool carry, bool overflow) {
     ElementTimerResult result;
 
@@ -50302,8 +50275,8 @@ ElementTimerResult update_attack_element_timer(AIAttackVars *attackVars, bool ca
     result.value = remaining;
 
     if (remaining <= 0) {
-        attackVars->StepAndInitFlag = HIT_ELEMENT_ON_EXPIRY;
-        result.value = HIT_ELEMENT_ON_EXPIRY;
+        attackVars->StepAndInitFlag = ATTACK_STEP_ON_EXPIRY;
+        result.value = ATTACK_STEP_ON_EXPIRY;
     }
     return result;
 }
@@ -50320,14 +50293,14 @@ AttackLineExit attack_spawn_panel_line(BattleObject *battle_object, AIAttackVars
 
 /* Sound effect cue that starts the panel line attack. */
 #define SOUND_PANEL_LINE_ATTACK 0xBA
-/* Attack step index whose row takes the second hit element (the original compares against it). */
+/* Attack step index whose row takes the second attack step (the original compares against it). */
 #define PANEL_LINE_ROW_STEP 2
-/* Hit elements queued when the step timer expires. */
-#define HIT_ELEMENT_PANEL_LINE_ROW_STEP   0x30
-#define HIT_ELEMENT_PANEL_LINE_OTHER_STEP 0x28
+/* Attack steps queued when the step timer expires. */
+#define ATTACK_STEP_PANEL_LINE_ROW_STEP   0x30
+#define ATTACK_STEP_PANEL_LINE_OTHER_STEP 0x28
 
 /* One frame of the panel line attack step. The first call starts the attack; later calls count the
- * step timer down and queue the hit element when it expires. The values not produced by this step
+ * step timer down and queue the attack step when it expires. The values not produced by this step
  * are handed back unchanged in the result. */
 AttackLineExit panel_line_attack_step(BattleObject *actor, AIAttackVars *attack, u32 second, u32 effect_arg, u32 fourth,
                                       u32 entry_scratch_a, u32 entry_scratch_b) {
@@ -50362,20 +50335,20 @@ AttackLineExit panel_line_attack_step(BattleObject *actor, AIAttackVars *attack,
         return step;
     }
 
-    /* Timer expired: pick the hit element for this step. */
+    /* Timer expired: pick the attack step for this step. */
     u8 step_index = attack->AttackStepIndex;
     u32 hit_element;
     if (step_index == PANEL_LINE_ROW_STEP) {
-        hit_element = HIT_ELEMENT_PANEL_LINE_ROW_STEP;
+        hit_element = ATTACK_STEP_PANEL_LINE_ROW_STEP;
     } else {
-        hit_element = HIT_ELEMENT_PANEL_LINE_OTHER_STEP;
+        hit_element = ATTACK_STEP_PANEL_LINE_OTHER_STEP;
     }
     /* The original stores AttackStep as 16 bits, which also zeroes the byte after it (StepInitialized). */
     attack->AttackStep = hit_element;
     attack->StepInitialized = 0;
 
     step.first = hit_element;
-    /* C and V come from the step index compare, N and Z from the chosen hit element. */
+    /* C and V come from the step index compare, N and Z from the chosen attack step. */
     step.carry_lhs = step_index;
     step.carry_rhs = -PANEL_LINE_ROW_STEP;
     step.sign_zero_source = hit_element;
@@ -50472,13 +50445,13 @@ enum {
     MOVE_INTO_PANEL_FRAMES = 3,
     /* object flag bit cleared when the object arrives on the panel */
     MOVE_INTO_PANEL_CLEARED_FLAG = 0x40,
-    /* hit element value stored once the wait is over */
-    HIT_ELEMENT_CHARGED = 0x30
+    /* attack step value stored once the wait is over */
+    ATTACK_STEP_CHARGED = 0x30
 };
 
 /* Attack step: on the first frame, move the object from its current panel to its
  * future panel. Afterwards, count down the step timer and, once it runs out,
- * mark the attack's hit element as charged. */
+ * mark the attack's attack step as charged. */
 MoveIntoPanelResult move_into_panel_step(BattleObject *object, AIAttackVars *vars, u32 collision_data,
                                          u32 collision_flags, CollisionPanelsResult *panels) {
     MoveIntoPanelResult result;
@@ -50522,8 +50495,8 @@ MoveIntoPanelResult move_into_panel_step(BattleObject *object, AIAttackVars *var
         result.moved = false;
 
         if ((s32)remaining <= 0) {
-            vars->StepAndInitFlag = HIT_ELEMENT_CHARGED;
-            result.value = HIT_ELEMENT_CHARGED;
+            vars->StepAndInitFlag = ATTACK_STEP_CHARGED;
+            result.value = ATTACK_STEP_CHARGED;
         }
     }
     return result;
@@ -51883,9 +51856,9 @@ enum {
     RUN_AI_ATTACK_SET_ELEMENT4_AND_WAIT60 = 0,
 };
 
-/* Run the attack step selected by the attack's hit element.
+/* Run the attack step selected by the attack's attack step.
  * The element byte is used directly as a byte offset into the handler table. */
-static void run_hit_element_handler_sub_80F66EC(const AIAttackVars *attack_vars, BattleObject *attacker,
+static void run_attack_step_handler_sub_80F66EC(const AIAttackVars *attack_vars, BattleObject *attacker,
                                                 AIAttackVars *attackVars) {
     u32 element = attack_vars->AttackStep;
 
@@ -51901,7 +51874,7 @@ static void run_hit_element_handler_sub_80F66EC(const AIAttackVars *attack_vars,
 /* aiAttack_runHitElementHandler_80F66EC(r7 = AI attack vars) -> whatever the handler leaves; r7 is kept */
 Next aiAttack_runHitElementHandler_80F66EC(void) {
     u32 attack_vars = R7;
-    run_hit_element_handler_sub_80F66EC(G(AIAttackVars, attack_vars), G(BattleObject, R5), G(AIAttackVars, R7));
+    run_attack_step_handler_sub_80F66EC(G(AIAttackVars, attack_vars), G(BattleObject, R5), G(AIAttackVars, R7));
     R7 = attack_vars; /* the original restores r7 after the handler */
     RETURN_TO_CALLER();
 }
@@ -52430,7 +52403,7 @@ Next ai_attackArriveAtTargetPanel(void) {
  * ai_attackObjectSlideAndExpire: AI attack handler that on first entry initializes element/animation and picks
  * a difficulty-scaled X velocity and step count, then each tick slides the object by its X velocity,
  * re-panels/regions it (or stamps AttackStep=0xC) until the step timer expires, at which point it runs
- * sub_80F7514, deactivates the battle object, clears flag 0x40, sets CURRENTLY_MOVING bit 1, clears bit 0x16,
+ * object_deleteIfNotNull, deactivates the battle object, clears flag 0x40, sets CURRENTLY_MOVING bit 1, clears bit 0x16,
  * and exits the attack state.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -52792,7 +52765,7 @@ Next ai_attackObjectSlideAndExpire(void) {
 /* ── ai_attackFinishDeactivate ── */
 /*
  * ai_attackFinishDeactivate: Tail of an AI attack: after a 3-frame wind-up (anim 4, element 4), calls
- * sub_80F7514 then deactivates the battle object, adjusts ObjectFlags1 (clears 0x40, sets CURRENTLY_MOVING_1,
+ * object_deleteIfNotNull then deactivates the battle object, adjusts ObjectFlags1 (clears 0x40, sets CURRENTLY_MOVING_1,
  * clears 0x16), and exits the attack state.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -52994,7 +52967,7 @@ VanishResult ai_attack_vanish(BattleObject *obj, AIAttackVars *attack, u32 *ai_d
 /* ai_attackDispatchStateUpdate_80F68C4: 080F68C4-080F68F8 THUMB
  * Calls the handler for the attack's current state. The handler address comes
  * from the table at A_off_80F68D8, indexed by the raw AttackStep byte (no
- * scaling). The handler receives the hit element in r0 and its own address in
+ * scaling). The handler receives the attack step in r0 and its own address in
  * r1, and whatever registers it leaves are the function's results. */
 
 /* Selectors of off_80F68D8 (a byte offset; the ROM words, in order: 0x080f68f9, 0x080f6909, 0x080f695d, 0x080f6995, 0x080f6a5d, 0x080f6abd, 0x080f6b95, 0x080f6bb9). */
@@ -53065,7 +53038,6 @@ Next ai_attackDispatchStateUpdate_80F68C4(void) {
 }
 
 /* ── ai_attackNoop ── */
-enum { NOOP_ATTACK_RESULT = 4 };
 
 /* Reset the attack variables for the "do nothing" attack. */
 void init_noop_attack_vars(AIAttackVars *attackVars) {
@@ -53205,7 +53177,7 @@ enum {
     SLIDE_HIT_MODIFIER_BASE = 3,
     SLIDE_SELF_COLLISION_ARG = 0x51, /* collision type table argument for the attacker */
     SLIDE_TARGET_COLLISION_ARG = 2,  /* collision type table argument for the target */
-    SLIDE_HIT_ELEMENT_MASK_ai_slideAttackUpdate = 0xFF,
+    SLIDE_ATTACK_STEP_MASK_ai_slideAttackUpdate = 0xFF,
     SLIDE_HIT_SPAWN_PARAMS = 1,
     SLIDE_COLLISION_REGION = 1 /* region set on entering a new panel */
 };
@@ -53232,7 +53204,7 @@ void slide_attack_update(u32 spawn_first_arg, u32 spawn_second_arg, BattleObject
         collision->StaminaDamageCounterDisabler = damage >> 16;
 
         /* Spawn the linked hit object; its attack vars start at the parent's current action. */
-        spawn_attack_child((AIAttackVars *)&battle_object->CurAction, SLIDE_HIT_ELEMENT_MASK_ai_slideAttackUpdate,
+        spawn_attack_child((AIAttackVars *)&battle_object->CurAction, SLIDE_ATTACK_STEP_MASK_ai_slideAttackUpdate,
                            (uintptr_t)collision, collision_setup.self_damage.collision_addr, SLIDE_HIT_SPAWN_PARAMS,
                            battle_object);
 
@@ -53250,7 +53222,7 @@ void slide_attack_update(u32 spawn_first_arg, u32 spawn_second_arg, BattleObject
     battle_object->XCoord += battle_object->XVelocity;
 
     if (check_object_panel_sub_80F71A8(battle_object).panels.panel_x == 0) {
-        /* Slide blocked: report it in the hit element and stop. */
+        /* Slide blocked: report it in the attack step and stop. */
         ai_vars->StepAndInitFlag = AI_ATTACK_STEP_PANEL_MOVE;
         return;
     }
@@ -53270,7 +53242,7 @@ void slide_attack_update(u32 spawn_first_arg, u32 spawn_second_arg, BattleObject
         set_collision_region_object_setCollisionRegion(battle_object, SLIDE_COLLISION_REGION);
     }
 
-    /* Count the step timer down. When it was already zero, flag it in the hit element. */
+    /* Count the step timer down. When it was already zero, flag it in the attack step. */
     if (ai_vars->StepTimer-- == 0) {
         ai_vars->StepAndInitFlag = AI_ATTACK_STEP_MOVE;
     }
@@ -53308,7 +53280,7 @@ HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shap
  *
  * Runs one frame of the charge attack. On the first frame it starts the charge.
  * Afterwards it lights up the panels in front of the attacker, counts down the
- * charge sound and step timers, and sets the hit element when the step timer runs out.
+ * charge sound and step timers, and sets the attack step when the step timer runs out.
  */
 
 enum {
@@ -53374,7 +53346,7 @@ ChargeFrontPanelsResult charge_front_panels(BattleObject *obj, AIAttackVars *ai,
 
     if (step_timer >= 1) {
     } else {
-        /* Timer expired: set the hit element. */
+        /* Timer expired: set the attack step. */
         ai->StepAndInitFlag = AI_ATTACK_STEP_COUNTDOWN;
     }
     return res;
@@ -53651,7 +53623,7 @@ Next ai_attackStateVanish(void) {
 
 /* ── aiAttack_dispatchPhaseHandler_80F6BEA ── */
 /* the handlers of off_80F6BFC (typed functions, called directly) */
-void init_attack_hit_element(AIAttackVars *attack_vars);
+void init_attack_attack_step(AIAttackVars *attack_vars);
 void step_to_target(BattleObject *object, AIAttackVars *attack);
 void teleport_to_target_panel(BattleObject *battle_obj, AIAttackVars *attack);
 void update_dash(BattleObject *self, AIAttackVars *vars);
@@ -53677,7 +53649,7 @@ static void dispatch_phase_handler(AIAttackVars *vars, BattleObject *object) {
     u32 hit_element = vars->AttackStep;
     switch (hit_element) {
     case RUN_AI_ATTACK_INIT_SUB_STEP_AND_ELEMENT_80F6C10:
-        init_attack_hit_element(vars);
+        init_attack_attack_step(vars);
         break;
     case RUN_AI_ATTACK_STEP_TO_TARGET:
         step_to_target(object, vars);
@@ -53708,8 +53680,8 @@ Next aiAttack_dispatchPhaseHandler_80F6BEA(void) {
 }
 
 /* ── aiAttack_initSubStepAndElement_80F6C10 ── */
-/* Prepare the attack's variables: restart the sub-step counter and set the hit element to 4. */
-void init_attack_hit_element(AIAttackVars *attack_vars) {
+/* Prepare the attack's variables: restart the sub-step counter and set the attack step to 4. */
+void init_attack_attack_step(AIAttackVars *attack_vars) {
     const u32 hit_element = 4;
 
     attack_vars->SubStepIndex = 0;
@@ -53720,7 +53692,7 @@ void init_attack_hit_element(AIAttackVars *attack_vars) {
 }
 
 Next aiAttack_initSubStepAndElement_80F6C10(void) {
-    init_attack_hit_element(G(AIAttackVars, R7));
+    init_attack_attack_step(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -53775,13 +53747,13 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 void init_grounded_collider(BattleObject *object, BattleObject *object_addr);
 
 enum {
-    TELEPORT_HIT_ELEMENT_ai_attackTeleportToTargetPanel = 0x0C /* hit element recorded for the teleport attack */
+    TELEPORT_ATTACK_STEP_ai_attackTeleportToTargetPanel = 0x0C /* attack step recorded for the teleport attack */
 };
 
 /* Move the attacker onto its attack's target panel: reset to animation 0, snap its coordinates and
  * collision panels there, and set up a grounded collider. */
 void teleport_to_target_panel(BattleObject *battle_obj, AIAttackVars *attack) {
-    u32 hit_element = TELEPORT_HIT_ELEMENT_ai_attackTeleportToTargetPanel;
+    u32 hit_element = TELEPORT_ATTACK_STEP_ai_attackTeleportToTargetPanel;
 
     battle_obj->CurAnim = 0;
 
@@ -53794,12 +53766,12 @@ void teleport_to_target_panel(BattleObject *battle_obj, AIAttackVars *attack) {
     update_collision_panels_object_updateCollisionPanels(battle_obj);
     init_grounded_collider(battle_obj, battle_obj);
 
-    /* 16-bit store of the hit element: low byte to AttackStep, high byte to StepInitialized */
+    /* 16-bit store of the attack step: low byte to AttackStep, high byte to StepInitialized */
     attack->AttackStep = hit_element;
     attack->StepInitialized = hit_element >> 8;
 }
 
-/* ai_attackTeleportToTargetPanel(object, attack vars) -> hit element, NZ */
+/* ai_attackTeleportToTargetPanel(object, attack vars) -> attack step, NZ */
 Next ai_attackTeleportToTargetPanel(void) {
     u32 object = R5;
     teleport_to_target_panel(G(BattleObject, R5), G(AIAttackVars, R7));
@@ -54025,11 +53997,11 @@ Next aiAttack_windDownAndExitPhase_80F6DA0(void) {
 
 /* ── aiAttack_dispatchHandlerByStateByte_80F6DE4 ── */
 /* aiAttack_dispatchHandlerByStateByte_80F6DE4: 080F6DE4-080F6E0C THUMB, bn6f asm31.s:144566.
- * Calls the handler for the attack's hit element. The handler table is indexed
+ * Calls the handler for the attack's attack step. The handler table is indexed
  * by the raw element byte with no scaling, as the original does. */
 
-/* Code address of the handler for this hit element. */
-static u32 hit_element_handler(u32 element) {
+/* Code address of the handler for this attack step. */
+static u32 attack_step_handler(u32 element) {
     return off_80F6DF8[element / sizeof(*off_80F6DF8)];
 }
 
@@ -54046,27 +54018,27 @@ static void call_hit_handler_sub_80F6DE4(u32 element, u32 handler) {
     LR = saved_lr;
 }
 
-/* Reads the attack's hit element and calls the matching handler. */
-static void dispatch_hit_element_sub_80F6DE4(AIAttackVars *attack_vars) {
+/* Reads the attack's attack step and calls the matching handler. */
+static void dispatch_attack_step_sub_80F6DE4(AIAttackVars *attack_vars) {
     u32 element = attack_vars->AttackStep;
-    call_hit_handler_sub_80F6DE4(element, hit_element_handler(element));
+    call_hit_handler_sub_80F6DE4(element, attack_step_handler(element));
 }
 
 Next aiAttack_dispatchHandlerByStateByte_80F6DE4(void) {
-    dispatch_hit_element_sub_80F6DE4(G(AIAttackVars, R7));
+    dispatch_attack_step_sub_80F6DE4(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── aiAttack_resetAttackVars_80F6E0C ── */
-/* Hit element to set when an AI attack resets for its next stage. */
-enum { AI_HIT_ELEMENT_NEXT_STAGE = 4 };
+/* Attack step to set when an AI attack resets for its next stage. */
+enum { AI_ATTACK_STEP_NEXT_STAGE = 4 };
 
 /* Reset an AI attack's working variables before the attack starts: clear the secondary attack boost,
- * the timer/cycle count and the scratch word, and set the hit element field. The original stores the
- * hit element as one 16-bit value that covers AttackStep and the byte after it (StepInitialized), so
+ * the timer/cycle count and the scratch word, and set the attack step field. The original stores the
+ * attack step as one 16-bit value that covers AttackStep and the byte after it (StepInitialized), so
  * that byte is cleared as well. */
 static void init_attack_vars_sub_80F6E0C(AIAttackVars *attackVars) {
-    u8 hitElement = AI_HIT_ELEMENT_NEXT_STAGE;
+    u8 hitElement = AI_ATTACK_STEP_NEXT_STAGE;
 
     attackVars->AttackBoost2 = 0;
     attackVars->TimerOrCycles = 0;
@@ -55417,7 +55389,7 @@ u32 spawn_with_high_param(u32 param, u32 first_arg, u32 second_arg, BattleObject
     return spawn_child_object_sub_80E7BD8(parent, first_arg, second_arg, 0, packed_param);
 }
 
-/* object_spawnType4Id0x64WithHighHalfParam_80F7500(r0 = param, r1, r2, r5) -> r0, r5, r6, r7 */
+/* object_spawnType4Id0x64WithHighHalfParam_80F7500(r0 = param, r1, r2, r5) -> r0, r5 */
 Next object_spawnType4Id0x64WithHighHalfParam_80F7500(void) {
     u32 saved_r4 = R4; /* the spawner's register code can change these; our caller keeps them */
     u32 object = R5;
@@ -55914,7 +55886,6 @@ void start_attack4(u32 action, u32 object);
 
 enum {
     SPOUTMAN_ATTACK_ACTION_ai_spoutmanInitAttack = 9, /* action started for this attack */
-    PLAYER_SEARCH_LEFTOVER = 0x10                     /* value the player search hands back besides the actor */
 };
 
 /* ai_spoutmanInitAttack: 080F7830-080F7856 THUMB, bn6f asm31.s:142815
@@ -56457,9 +56428,9 @@ enum {
     RUN_AI_ATTACK_PICK_FUTURE_PANEL_AND_START_MOVE_80F7AFC = 0,
     RUN_AI_ATTACK_STEP_TICK_AND_MOVE_TO_FUTURE_PANEL_80F7B70 = 4,
     RUN_AI_ATTACK_END_STEP = 8,
-    RUN_AI_ATTACK_ELEMENT_SETUP_TICK_80F7BBE = 12,
+    RUN_AI_ATTACK_STEP_SETUP_TICK_80F7BBE = 12,
     RUN_AI_PANEL_ATTACK_STEP = 16,
-    RUN_AI_TICK_ATTACK_ELEMENT_TIMER = 20,
+    RUN_AI_TICK_ATTACK_STEP_TIMER = 20,
 };
 
 static void dispatch_ai_attack_sub_80F7AD2(AIAttackVars *vars, BattleObject *obj, AIAttackVars *ai, u32 attackParam) {
@@ -56476,13 +56447,13 @@ static void dispatch_ai_attack_sub_80F7AD2(AIAttackVars *vars, BattleObject *obj
     case RUN_AI_ATTACK_END_STEP:
         finish_attack_step(obj, ai, 0);
         break;
-    case RUN_AI_ATTACK_ELEMENT_SETUP_TICK_80F7BBE:
+    case RUN_AI_ATTACK_STEP_SETUP_TICK_80F7BBE:
         tick_attack_element(ai);
         break;
     case RUN_AI_PANEL_ATTACK_STEP:
         panel_attack_step_ai_panelAttackStep(attackParam, obj, ai);
         break;
-    case RUN_AI_TICK_ATTACK_ELEMENT_TIMER:
+    case RUN_AI_TICK_ATTACK_STEP_TIMER:
         tick_attack_element_timer(obj, ai, 0, attackParam);
         break;
     default: /* out of domain: byte offset 24 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf716b500) */
@@ -56576,7 +56547,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 /* Tick the attack's step timer. While time remains, nothing else happens.
  * When the timer runs out, the object moves onto its reserved panel, plays
  * animation 3, refreshes its collision panels, and re-arms the timer and the
- * hit element (both to 8). */
+ * attack step (both to 8). */
 CollisionPanelsResult attack_step_tick(BattleObject *object, AIAttackVars *attack) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
 
@@ -56601,7 +56572,7 @@ CollisionPanelsResult attack_step_tick(BattleObject *object, AIAttackVars *attac
     call_object_setCoordinatesFromPanels_sub_80F7B70(object);
     panels = update_collision_panels_object_updateCollisionPanels(object);
 
-    /* Re-arm the timer and the hit element. The hit element is a 16-bit write
+    /* Re-arm the timer and the attack step. The attack step is a 16-bit write
      * at offset 0, which covers AttackStep (low byte) and StepInitialized (high
      * byte); write those two bytes in the same order. */
     attack->StepTimer = AI_ATTACK_STEP_TIMER_PHASE_CHANGE;
@@ -56662,7 +56633,7 @@ Next ai_attackEndStep(void) {
 /* Advances the attack's element setup. If no element is set yet, choose element 4
  * and arm the step timer to 30. Otherwise count the timer down. Once the timer
  * is no longer positive (signed, so a timer already at 0 also fires), set the
- * hit element to 0x10. */
+ * attack step to 0x10. */
 void tick_attack_element(AIAttackVars *attack_vars) {
     u8 element = attack_vars->StepInitialized;
     if (element == 0) {
@@ -56823,8 +56794,8 @@ enum {
     RUN_AI_UPDATE_TIMED_ATTACK = 24,
 };
 
-static void dispatch_attack_element_ai_dispatchAttackElement(AIAttackVars *attackVars, BattleObject *object,
-                                                             AIAttackVars *vars, u32 spawnZ) {
+static void dispatch_attack_step_ai_dispatchAttackElement(AIAttackVars *attackVars, BattleObject *object,
+                                                          AIAttackVars *vars, u32 spawnZ) {
     /* AttackStep is a byte offset into the attack handler table. */
     u8 elementOffset = attackVars->AttackStep;
 
@@ -56857,8 +56828,8 @@ static void dispatch_attack_element_ai_dispatchAttackElement(AIAttackVars *attac
 
 Next ai_dispatchAttackElement(void) {
     u32 attackVars = R7;
-    dispatch_attack_element_ai_dispatchAttackElement(G(AIAttackVars, attackVars), G(BattleObject, R5),
-                                                     G(AIAttackVars, R7), R3);
+    dispatch_attack_step_ai_dispatchAttackElement(G(AIAttackVars, attackVars), G(BattleObject, R5), G(AIAttackVars, R7),
+                                                  R3);
     R7 = attackVars;
     RETURN_TO_CALLER();
 }
@@ -56937,8 +56908,8 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 /* battle_commitPanelStep (080F7CF0): when the panel-step timer runs out, commit the
  * object's future panel as its current panel, release its reservation, update its
- * coordinates and collision panels, then restart the timer and set the hit element. */
-enum { PANEL_STEP_HOLD_FRAMES = 8, PANEL_STEP_HIT_ELEMENT = 8 };
+ * coordinates and collision panels, then restart the timer and set the attack step. */
+enum { PANEL_STEP_HOLD_FRAMES = 8, PANEL_STEP_ATTACK_STEP = 8 };
 
 CollisionPanelsResult battle_commitPanelStep_impl(BattleObject *obj, AIAttackVars *attack) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
@@ -56961,10 +56932,10 @@ CollisionPanelsResult battle_commitPanelStep_impl(BattleObject *obj, AIAttackVar
     set_coordinates_from_panels(obj);
     panels = update_collision_panels_object_updateCollisionPanels(obj);
 
-    /* Restart the step timer and set the hit element, clearing the attack element
+    /* Restart the step timer and set the attack step, clearing the attack element
      * that follows it. */
     attack->StepTimer = PANEL_STEP_HOLD_FRAMES;
-    attack->AttackStep = PANEL_STEP_HIT_ELEMENT;
+    attack->AttackStep = PANEL_STEP_ATTACK_STEP;
     attack->StepInitialized = 0;
 
     return panels;
@@ -56985,7 +56956,7 @@ Next battle_commitPanelStep(void) {
 /* ── aiAttack_stepTimerEndStep_80F7D1C ── */
 /* Count down the attack's step timer. When the new value is not positive, end the
  * current step: stop the object's animation, restart the sub-step sequence, and set
- * the hit element to 0xC. The original writes the step id as one 16-bit value over
+ * the attack step to 0xC. The original writes the step id as one 16-bit value over
  * AttackStep (byte 0x00) and StepInitialized (byte 0x01), low byte first; the header
  * types AttackStep as u8, so both bytes are written here in the same order. */
 void tick_attack_step_timer_sub_80F7D1C(BattleObject *battle_object, AIAttackVars *ai_vars) {
@@ -57459,7 +57430,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 enum {
     ATTACK_STEP_COUNTER_TIME = 0x18, /* counter time re-armed when the attack step ends */
-    SNAP_HIT_ELEMENT = 0x0C          /* hit element set once the object is on the target panel */
+    SNAP_ATTACK_STEP = 0x0C          /* attack step set once the object is on the target panel */
 };
 
 /* Counts down the attack's step timer and does nothing more while it is still
@@ -57490,7 +57461,7 @@ static CollisionPanelsResult advance_attack_step_sub_80F7F7C(BattleObject *obj, 
 
     /* The original stored a 16-bit value across AttackStep (low byte) and
      * StepInitialized (high byte), in that order. */
-    attack_vars->AttackStep = SNAP_HIT_ELEMENT;
+    attack_vars->AttackStep = SNAP_ATTACK_STEP;
     attack_vars->StepInitialized = 0;
 
     return panels;
@@ -57784,7 +57755,6 @@ call_GetPositiveSignedRNG_object_pickRandomAdjacentPanel(void) {
 #define FRAME_CHECK_P3    0x08
 #define FRAME_NORMAL_LIST 0x0C /* valid off-row candidates (up to four) */
 #define FRAME_ROW_LIST    0x10 /* valid same-row candidates (up to four) */
-#define DESCRIPTOR_ROW    0x13 /* the battle object's own panel row */
 
 /* register form: BIOS service — dividend in r0, divisor in r1, result left
  * in r1, exactly as the original's "svc 6" modulo step. */
@@ -58800,7 +58770,7 @@ enum {
     RUN_AI_TICK_ATTACK_WINDUP_80F87DA = 8,
 };
 
-/* Look up the handler for the current hit element and run it. */
+/* Look up the handler for the current attack step and run it. */
 static void dispatch_element_attack(AIAttackVars *attack_vars, BattleObject *object) {
     u32 element = attack_vars->AttackStep;
     switch (element) {
@@ -58913,7 +58883,7 @@ enum {
  *
  * Later entries (StepInitialized != 0): count the step timer down; while it is
  * still positive nothing else happens.  When it reaches zero (or wraps from
- * 0), store hit element 8 to end the wind-up.
+ * 0), store attack step 8 to end the wind-up.
  *
  * Returns the object's collision data address (from setting the moving flag)
  * on the first entry, else the passed-in value unchanged. */
@@ -59017,7 +58987,7 @@ CollisionPanelsResult attack_commitMoveStep(BattleObject *objectAddr, BattleObje
 void finish_step_when_timer_expires(BattleObject *object, AIAttackVars *vars);
 void ai_highlight_target_panels_body(BattleObject *battleObject, AIAttackVars *attackVars);
 void ai_attack_launch(BattleObject *battleObj, AIAttackVars *attackVars);
-void set_hit_element_if_scratch_clear(AIAttackVars *attack_vars);
+void set_attack_step_if_scratch_clear(AIAttackVars *attack_vars);
 ExitAttackResult attack_cooldown_tick(BattleObject *object, AIAttackVars *attackVars);
 /* Selectors of off_80F8810 (a byte offset; the ROM words, in order: 0x080f882d, 0x080f8891, 0x080f88bd, 0x080f88db, 0x080f8915, 0x080f8963, 0x080f8973). */
 enum {
@@ -59026,14 +58996,14 @@ enum {
     RUN_AI_ATTACK_TICK_MOVE_TIMER_AND_RESUME_80F88BC = 8,
     RUN_AI_ATTACK_HIGHLIGHT_TARGET_PANELS = 12,
     RUN_AI_ATTACK_LAUNCH = 16,
-    RUN_AI_SET_HIT_ELEMENT_IF_SCRATCH_CLEAR = 20,
+    RUN_AI_SET_ATTACK_STEP_IF_SCRATCH_CLEAR = 20,
     RUN_AI_ATTACK_COOLDOWN_TICK = 24,
 };
 
-/* Reads the hit element from the attack variables and dispatches to its handler.
+/* Reads the attack step from the attack variables and dispatches to its handler.
  * The element byte is a raw byte offset into the handler table (not scaled by 4),
  * as the original does. */
-static void ai_attack_dispatch_by_hit_element(AIAttackVars *attack_vars, BattleObject *object,
+static void ai_attack_dispatch_by_attack_step(AIAttackVars *attack_vars, BattleObject *object,
                                               AIAttackVars *attack_vars_2) {
     u8 hit_element = attack_vars->AttackStep;
     switch (hit_element) {
@@ -59052,8 +59022,8 @@ static void ai_attack_dispatch_by_hit_element(AIAttackVars *attack_vars, BattleO
     case RUN_AI_ATTACK_LAUNCH:
         ai_attack_launch(object, attack_vars_2);
         break;
-    case RUN_AI_SET_HIT_ELEMENT_IF_SCRATCH_CLEAR:
-        set_hit_element_if_scratch_clear(attack_vars_2);
+    case RUN_AI_SET_ATTACK_STEP_IF_SCRATCH_CLEAR:
+        set_attack_step_if_scratch_clear(attack_vars_2);
         break;
     case RUN_AI_ATTACK_COOLDOWN_TICK:
         attack_cooldown_tick(object, attack_vars_2);
@@ -59066,7 +59036,7 @@ static void ai_attack_dispatch_by_hit_element(AIAttackVars *attack_vars, BattleO
 /* battle_aiAttackDispatch_80F87FE(r7 = attack vars) -> handler results (r1 r3 r5 r8 r9 r10 r11 r12), r7 preserved */
 Next battle_aiAttackDispatch_80F87FE(void) {
     u32 attack_vars = R7; /* keep r7 so it can be restored after the handler runs */
-    ai_attack_dispatch_by_hit_element(G(AIAttackVars, attack_vars), G(BattleObject, R5), G(AIAttackVars, R7));
+    ai_attack_dispatch_by_attack_step(G(AIAttackVars, attack_vars), G(BattleObject, R5), G(AIAttackVars, R7));
     R7 = attack_vars; /* restore r7, as the original's pop {r7,pc} does */
     RETURN_TO_CALLER();
 }
@@ -59145,7 +59115,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
  * When it reaches zero, commit the pending panel move: the object takes its
  * future panel as its current panel, reserves that panel, refreshes its
  * coordinates and collision panels, then re-arms the step timer and sets the
- * hit element. objectAddr is the same object as a guest address, which the
+ * attack step. objectAddr is the same object as a guest address, which the
  * callees take; object is that object viewed as a struct. The wrappers leave
  * the callees' results in the guest registers, and the early return leaves
  * them unchanged. */
@@ -59192,12 +59162,12 @@ enum {
     /* ObjectFlags1 bits cleared when a move step ends (game meaning not identified yet). */
     STEP_END_CLEAR_FLAGS = 0x40,
     /* AttackStep value the attack takes on when a move step ends. */
-    STEP_END_HIT_ELEMENT = 12,
+    STEP_END_ATTACK_STEP = 12,
 };
 
 /* Count down the attack's step timer. When it runs out, update the battle object's flags (clear
  * STEP_END_CLEAR_FLAGS, set "currently moving") and set the AI attack's AttackStep to
- * STEP_END_HIT_ELEMENT. */
+ * STEP_END_ATTACK_STEP. */
 void finish_step_when_timer_expires(BattleObject *object, AIAttackVars *vars) {
     s32 remaining = vars->StepTimer - 1;
 
@@ -59210,7 +59180,7 @@ void finish_step_when_timer_expires(BattleObject *object, AIAttackVars *vars) {
     object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
     /* The original stores 16 bits at AttackStep, which also clears StepInitialized. */
-    vars->AttackStep = STEP_END_HIT_ELEMENT;
+    vars->AttackStep = STEP_END_ATTACK_STEP;
     vars->StepInitialized = 0;
 }
 
@@ -59228,14 +59198,14 @@ Next aiAttack_tickMoveTimerAndResume_80F88BC(void) {
  * First call: arm the attack (element 4, step timer 60, charge cycles 0).
  * Later calls: advance the charge counter, flash the target panels while the
  * counter's bit 2 is clear, count the step timer down, and once it has run
- * out, arm the hit element (0x10).
+ * out, arm the attack step (0x10).
  */
 
 HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shape, u32 flipArgs);
 
 enum {
     ATTACK_STEP_TIMER_FRAMES = 60,
-    HIT_ELEMENT_ARMED_ai_attackHighlightTargetPanels = 0x10,
+    ATTACK_STEP_ARMED_ai_attackHighlightTargetPanels = 0x10,
     TARGET_PANEL_ROW = 2,
     TARGET_PANEL_SHAPE = 4 /* panel offset list of the highlighted region */
 };
@@ -59261,13 +59231,13 @@ void ai_highlight_target_panels_body(BattleObject *battleObject, AIAttackVars *a
     }
 
     /* Count the step timer down. Once it is no longer positive
-     * (signed), arm the hit element. */
+     * (signed), arm the attack step. */
     s32 stepTimer = attackVars->StepTimer - 1;
     attackVars->StepTimer = stepTimer;
     if (stepTimer <= 0) {
-        /* The hit element is written as 16 bits, so the byte after
+        /* The attack step is written as 16 bits, so the byte after
          * AttackStep (StepInitialized) is cleared as well. */
-        attackVars->AttackStep = HIT_ELEMENT_ARMED_ai_attackHighlightTargetPanels;
+        attackVars->AttackStep = ATTACK_STEP_ARMED_ai_attackHighlightTargetPanels;
         attackVars->StepInitialized = 0;
     }
 }
@@ -59352,7 +59322,7 @@ Next ai_attackLaunch(void) {
 /* ── ai_setHitElementIfScratchClear ── */
 /* AI attack setup: if the first scratch word of the attack is still zero,
  * put the attack on its hit step; otherwise leave it alone. */
-void set_hit_element_if_scratch_clear(AIAttackVars *attack_vars) {
+void set_attack_step_if_scratch_clear(AIAttackVars *attack_vars) {
     u32 *scratch_ptr = attack_vars->ScratchWords;
 
     if (*scratch_ptr == 0) {
@@ -59362,7 +59332,7 @@ void set_hit_element_if_scratch_clear(AIAttackVars *attack_vars) {
 
 /* ai_setHitElementIfScratchClear(AI attack vars) */
 Next ai_setHitElementIfScratchClear(void) {
-    set_hit_element_if_scratch_clear(G(AIAttackVars, R7));
+    set_attack_step_if_scratch_clear(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -59430,7 +59400,7 @@ enum {
     RUN_AI_UPDATE_ATTACK_HOLD_STATE = 20,
 };
 
-/* Look up the handler for the current attack element and run it. */
+/* Look up the handler for the current attack step and run it. */
 static void dispatch_ai_attack_step(AIAttackVars *attackVars, BattleObject *object) {
     u32 element = attackVars->AttackStep;
     switch (element) {
@@ -59526,7 +59496,7 @@ Next battle_aiAttackPanelMove_80F89C0(void) {
  */
 
 enum {
-    LANDING_HIT_ELEMENT = 8 /* element value armed for the landing hit */
+    LANDING_ATTACK_STEP = 8 /* element value armed for the landing hit */
 };
 
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
@@ -59570,7 +59540,7 @@ CollisionPanelsResult attack_step_land(BattleObject *object, AIAttackVars *vars)
     vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE; /* restart the step timer */
 
     /* Element of the landing hit, with no attack element. */
-    vars->AttackStep = LANDING_HIT_ELEMENT;
+    vars->AttackStep = LANDING_ATTACK_STEP;
     vars->StepInitialized = 0;
 
     return panels;
@@ -59600,7 +59570,7 @@ static inline void call_object_clearFlag_ai_attackTimerStep(u32 clear_mask, Batt
 
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-enum { AI_ATTACK_ACTIVE_FLAG = 0x40, AI_RESET_HIT_ELEMENT = 0xC };
+enum { AI_ATTACK_ACTIVE_FLAG = 0x40, AI_RESET_ATTACK_STEP = 0xC };
 
 /* Count down the attack step and restore movement when it expires. */
 void ai_attack_timer_step(BattleObject *object, AIAttackVars *vars) {
@@ -59616,7 +59586,7 @@ void ai_attack_timer_step(BattleObject *object, AIAttackVars *vars) {
     object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
     /* Reset AttackStep and clear StepInitialized in one halfword store. */
-    const u16 elements = AI_RESET_HIT_ELEMENT;
+    const u16 elements = AI_RESET_ATTACK_STEP;
     __builtin_memcpy(&vars->AttackStep, &elements, sizeof(elements));
 }
 
@@ -59635,7 +59605,7 @@ enum { CHARGE_CYCLE_SKIP_BIT = 1u << 2 };
 /* AI attack charge handler (object = battle object, vars = AI attack vars). While the attack element
  * is unset, this starts the charge-up: picks the attack element, plays the charge animation, and arms
  * the step timer. Once charging, it counts charge cycles (highlighting the front panel on the cycles
- * with the skip bit clear) and counts down the step timer; when it runs out the hit element is set and
+ * with the skip bit clear) and counts down the step timer; when it runs out the attack step is set and
  * the attack fires. */
 void ai_attack_charge(BattleObject *object, AIAttackVars *vars, HighlightRegionLeftovers leftovers) {
     if (vars->StepInitialized == 0) {
@@ -59664,7 +59634,7 @@ void ai_attack_charge(BattleObject *object, AIAttackVars *vars, HighlightRegionL
     }
 }
 
-/* battle_aiChargeAttackTick_80F8A66(R5 = battle object, R7 = AI attack vars) -> R1, R3
+/* battle_aiChargeAttackTick_80F8A66(R5 = battle object, R7 = AI attack vars)
  * R1 and R3 come from battle_highlightFrontPanel when it runs, and are left as on entry otherwise. */
 Next battle_aiChargeAttackTick_80F8A66(void) {
     ai_attack_charge(G(BattleObject, R5), G(AIAttackVars, R7),
@@ -59776,8 +59746,8 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80F8A9C call_spawn_t1_0x
 #define IMPACT_TICK 0x14
 /* Default attack element chosen when uninitialized */
 #define DEFAULT_ELEMENT 4
-/* Hit element stored when the countdown expires without impact */
-#define HIT_ELEMENT_VALUE 0x14
+/* Attack step stored when the countdown expires without impact */
+#define ATTACK_STEP_VALUE 0x14
 /* Sprite attribute base added to (flip << 8) */
 #define FLIP_ATTR_BASE 0x33
 
@@ -59808,8 +59778,8 @@ Sub80F8A9CResult ai_attack_step_sub_80F8A9C(u32 r1_in, BattleObject *battleObj, 
         if (timer > 0) {
             return result; /* still counting down */
         }
-        /* Timer expired without reaching impact: record hit element */
-        ST16((u32)(uintptr_t)aiVars + oAIAttackVars_HitElement, HIT_ELEMENT_VALUE);
+        /* Timer expired without reaching impact: record attack step */
+        ST16((u32)(uintptr_t)aiVars + oAIAttackVars_HitElement, ATTACK_STEP_VALUE);
         return result;
     }
 
@@ -59922,9 +59892,9 @@ enum {
     RUN_AI_WIND_ATTACK_UPDATE = 24,
 };
 
-/* Run the current hit element's per-frame attack handler.
+/* Run the current attack step's per-frame attack handler.
  * AttackStep stores a byte offset into the handler table. */
-static void dispatch_hit_element_sub_80F8B44(AIAttackVars *attack_vars, BattleObject *object, u32 spawnArg2,
+static void dispatch_attack_step_sub_80F8B44(AIAttackVars *attack_vars, BattleObject *object, u32 spawnArg2,
                                              u32 spawnArg3) {
     u32 element = attack_vars->AttackStep;
     switch (element) {
@@ -59960,7 +59930,7 @@ static void dispatch_hit_element_sub_80F8B44(AIAttackVars *attack_vars, BattleOb
 Next aiAttack_dispatchHitElementTick_80F8B44(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
     u32 saved_r7 = R7;
-    dispatch_hit_element_sub_80F8B44(G(AIAttackVars, R7), G(BattleObject, R5), R2, R3);
+    dispatch_attack_step_sub_80F8B44(G(AIAttackVars, R7), G(BattleObject, R5), R2, R3);
     R7 = saved_r7;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -60119,7 +60089,7 @@ enum {
 /* Per-frame attack state tick for an AI object. attack is the object's AI attack block. Element 0: try
  * to switch the object named by the scratch word to state 2. On success, arm the wait timer and switch
  * the element to ATTACK_ELEMENT_WAIT_NEXT. Otherwise: count the step timer down. When it reaches zero
- * or below, set the hit element to AI_ATTACK_STEP_MOVE. */
+ * or below, set the attack step to AI_ATTACK_STEP_MOVE. */
 void tick_attack_state_sub_80F8C22(AIAttackVars *attack) {
     if (attack->StepInitialized == 0) {
         /* The whole word starting at ScratchVar is the address of the object pointer. */
@@ -60154,7 +60124,7 @@ u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 r1, u
 /* Delayed element attack AI step.
  * Armed state (StepInitialized == 0): flag the attack as pending, play the attack
  * animation, spawn the linked child at the owner's position, and start the delay timer.
- * Waiting state: count the timer down; once it runs out, arm the hit element. */
+ * Waiting state: count the timer down; once it runs out, arm the attack step. */
 
 #define ELEMENT_ATTACK_ANIM  0x11 /* animation played when the attack starts */
 #define ELEMENT_ATTACK_DELAY 0x1E /* frames to wait before the hit is armed */
@@ -60178,7 +60148,7 @@ void delayed_element_attack_tick(u32 spawnArg1, u32 spawnArg2, u32 spawnArg3, Ba
         return;
     }
 
-    /* The original stores 16 bits here: the hit element goes in the first byte and
+    /* The original stores 16 bits here: the attack step goes in the first byte and
      * zero in the next byte (StepInitialized), so the attack is re-armed. */
     vars->AttackStep = ELEMENT_HIT_ARMED;
     vars->StepInitialized = 0;
@@ -60206,14 +60176,14 @@ enum {
     WINDUP_SOUND = 0x10C,                                           /* sound played when the windup starts */
     WINDUP_FRAMES_aiAttack_tickPanelStrikeWindup_80F8C7A = 0x1E,
     TIMER_STRIKE_MARK = 0x14, /* timer value that shakes the screen and strikes */
-    HIT_ELEMENT_LATE = 0x18,  /* written once the timer has run out */
+    ATTACK_STEP_LATE = 0x18,  /* written once the timer has run out */
     SHAKE_STRENGTH = 2,
     SHAKE_FRAMES_aiAttack_tickPanelStrikeWindup_80F8C7A = 0x1E
 };
 
 /* aiAttack_tickPanelStrikeWindup_80F8C7A: AI attack step. The first call sets up the attack and plays its
  * sound, and later calls count the step timer down. At TIMER_STRIKE_MARK the screen shakes and the panels
- * ahead in the row are struck. Once the timer reaches 0 the hit element is set to HIT_ELEMENT_LATE. */
+ * ahead in the row are struck. Once the timer reaches 0 the attack step is set to ATTACK_STEP_LATE. */
 void tick_panel_strike_windup(BattleObject *attacker, AIAttackVars *vars, u32 element) {
     if (vars->StepInitialized == 0) {
         /* First step: start the windup. */
@@ -60241,8 +60211,8 @@ void tick_panel_strike_windup(BattleObject *attacker, AIAttackVars *vars, u32 el
         camera_initShakeEffect(SHAKE_STRENGTH, SHAKE_FRAMES_aiAttack_tickPanelStrikeWindup_80F8C7A);
         strike_panels_ahead(attacker, vars, element);
     } else if (timer <= 0) {
-        /* A halfword store over the hit element. */
-        vars->StepAndInitFlag = HIT_ELEMENT_LATE;
+        /* A halfword store over the attack step. */
+        vars->StepAndInitFlag = ATTACK_STEP_LATE;
     }
 }
 
@@ -61436,7 +61406,7 @@ enum {
 /* aiAttack_commitMoveToReservedPanel_80F9358 (080F9358-080F939E).
  * First call: claim the reserved panel, move the object onto it, and
  * start the step timer. Later calls: count the timer down and
- * flag a hit element once it runs out.
+ * flag a attack step once it runs out.
  * The first call returns the address of the object's collision data;
  * later calls return the passed-in value unchanged. */
 u32 commit_move_to_reserved_panel(BattleObject *obj, AIAttackVars *ai, u32 passthrough, CollisionPanelsResult *panels) {
@@ -61461,7 +61431,7 @@ u32 commit_move_to_reserved_panel(BattleObject *obj, AIAttackVars *ai, u32 passt
         return collision_data;
     }
 
-    /* Count the timer down; when it reaches zero, flag the hit element. */
+    /* Count the timer down; when it reaches zero, flag the attack step. */
     s32 timer = ai->StepTimer - 1;
     ai->StepTimer = timer;
     if (timer <= 0) {
@@ -61516,7 +61486,7 @@ Next ai_attackStepDurationIdleExit(void) {
 }
 
 /* ── ai_tenguDispatchAttack ── */
-/* Calls the attack handler at code address `handler` with r0 = the hit element.
+/* Calls the attack handler at code address `handler` with r0 = the attack step.
  * register form: the handler is reached through a code address, so the
  * helper sets r0 and r1 and makes the guest call directly. */
 static void call_attack_handler_ai_tenguDispatchAttack(u32 element, u32 handler) {
@@ -61525,7 +61495,7 @@ static void call_attack_handler_ai_tenguDispatchAttack(u32 element, u32 handler)
     GUEST_CALL_ADDR(handler);
 }
 
-/* Looks up the attack handler for the attack's hit element in the jump table
+/* Looks up the attack handler for the attack's attack step in the jump table
  * and runs it. The handler's results are the caller's results, so nothing is returned. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void dispatch_attack_by_element(AIAttackVars *attackVars, u32 entry_r2, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
@@ -61564,7 +61534,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 
 /* Pick a panel near the target, reserve it, and start the move.
  * If the object cannot move or no panel is found, end the attack state.
- * While the attack element is already set, only count the step timer down. */
+ * While the step-initialized flag is already set, only count the step timer down. */
 static void pick_panel_near_target_and_reserve(BattleObject *battleObj, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized != 0) {
         /* Count down the step timer; when it runs out, store the next step value. */
@@ -61697,17 +61667,17 @@ static inline void call_aiAttack_highlightPanelsInFront_80F99FC(BattleObject *r5
  * Charge-up step of an AI attack. The first call (attack element 0) starts the
  * charge. Later calls count charge cycles, refresh the panel highlight on the
  * first four cycles of every eight, and tick the step timer. When the timer runs
- * out, the hit element is set to 0xC. */
+ * out, the attack step is set to 0xC. */
 
 /* Bit 2 of the charge cycle count: the panel highlight is refreshed while it is clear. */
 enum { CHARGE_CYCLE_HIGHLIGHT_MASK = 4 };
 
 static void ai_attackChargePhase_body(BattleObject *battleObject, AIAttackVars *aiVars) {
-    u8 attackElement = aiVars->StepInitialized;
+    u8 attackStep = aiVars->StepInitialized;
     u16 chargeCycles;
     u16 stepTimer;
 
-    if (attackElement == 0) {
+    if (attackStep == 0) {
         /* Start the charge: switch to charge phase 4, play the charge animation,
          * load the step timer from the attack's boost value, reset the cycle count. */
         aiVars->StepInitialized = AI_STEP_INITIALIZED;
@@ -61726,7 +61696,7 @@ static void ai_attackChargePhase_body(BattleObject *battleObject, AIAttackVars *
         call_aiAttack_highlightPanelsInFront_80F99FC(battleObject);
     }
 
-    /* Tick the step timer down. Once it goes to zero or below, set the hit element. */
+    /* Tick the step timer down. Once it goes to zero or below, set the attack step. */
     stepTimer = aiVars->StepTimer;
     aiVars->StepTimer = stepTimer - 1;
     if (stepTimer - 1 > 0) {
@@ -61757,14 +61727,14 @@ enum {
     WINDUP_SOUND_EFFECT = 0xFB,
     WINDUP_COUNTER_TIME_ai_tenguWindupForwardLineAttack_80F94D8 = 6,
     SPAWN_LINE_TIMER = 0x11, /* step timer value at which the collision line appears */
-    EXPIRED_HIT_ELEMENT_ai_tenguWindupForwardLineAttack_80F94D8 =
-        0x10 /* hit element stored once the timer has run out */
+    EXPIRED_ATTACK_STEP_ai_tenguWindupForwardLineAttack_80F94D8 =
+        0x10 /* attack step stored once the timer has run out */
 };
 
 /* Forward attack state machine. The first call arms the attack, sets the wind-up
  * animation, plays the sound and sets the counter time. Later calls highlight the
  * panels ahead, count the step timer down, spawn the collision line partway through,
- * and arm the hit element once the timer has run out.
+ * and arm the attack step once the timer has run out.
  * counterMask and collisionAddress receive what setting the counter time produced;
  * later frames leave them to the called routines. */
 static void forward_attack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 soundParam, u32 *counterMask,
@@ -61795,8 +61765,8 @@ static void forward_attack_step(BattleObject *battleObj, AIAttackVars *attackVar
         return;
     }
 
-    /* Timer ran out: arm the hit element. The halfword store also clears the attack element. */
-    attackVars->StepAndInitFlag = EXPIRED_HIT_ELEMENT_ai_tenguWindupForwardLineAttack_80F94D8;
+    /* Timer ran out: arm the attack step. The halfword store also clears the step-initialized flag. */
+    attackVars->StepAndInitFlag = EXPIRED_ATTACK_STEP_ai_tenguWindupForwardLineAttack_80F94D8;
 }
 
 /* ai_tenguWindupForwardLineAttack_80F94D8(r2, r5 = battle object, r7 = attack vars) -> r1, r3 */
@@ -61844,13 +61814,13 @@ void strike_step_ai_stepStrike(BattleObject *obj, AIAttackVars *atk, u32 exit_ar
 void commit_future_panel_and_wait(BattleObject *battle_object, AIAttackVars *ai_vars, u32 collision_address,
                                   CollisionPanelsResult *panels);
 void wood_attack_strike_step(BattleObject *battleObj, AIAttackVars *attackVars);
-ExitAttackResult set_attack_element_and_delay(BattleObject *battle_object, AIAttackVars *attack_vars);
+ExitAttackResult set_attack_step_and_delay(BattleObject *battle_object, AIAttackVars *attack_vars);
 /* Selectors of off_80F9550 (a byte offset; the ROM words, in order: 0x080f9561, 0x080f95d5, 0x080f961b, 0x080f96a1). */
 enum {
     RUN_AI_STEP_STRIKE = 0,
     RUN_AI_ATTACK_COMMIT_FUTURE_PANEL_AND_WAIT_80F95D4 = 4,
     RUN_AI_WOOD_ATTACK_STRIKE_STEP = 8,
-    RUN_AI_SET_ATTACK_ELEMENT_AND_DELAY = 12,
+    RUN_AI_SET_ATTACK_STEP_AND_DELAY = 12,
 };
 
 /* Dispatch the current attack step. The AttackStep byte is used here as a
@@ -61875,8 +61845,8 @@ static void run_attack_step_sub_80F953C(AIAttackVars *attack_vars, BattleObject 
     case RUN_AI_WOOD_ATTACK_STRIKE_STEP:
         wood_attack_strike_step(obj, atk);
         break;
-    case RUN_AI_SET_ATTACK_ELEMENT_AND_DELAY:
-        set_attack_element_and_delay(obj, atk);
+    case RUN_AI_SET_ATTACK_STEP_AND_DELAY:
+        set_attack_step_and_delay(obj, atk);
         break;
     default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7878b500) */
         break;
@@ -61902,7 +61872,7 @@ reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *objec
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
-/* Count the strike timer down. When it runs out, the hit element becomes 4. */
+/* Count the strike timer down. When it runs out, the attack step becomes 4. */
 static void count_down_strike_timer(AIAttackVars *atk) {
     s32 timer = atk->StepTimer - 1;
     atk->StepTimer = timer;
@@ -61952,7 +61922,7 @@ void strike_step_ai_stepStrike(BattleObject *obj, AIAttackVars *atk, u32 exit_ar
     atk->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
 }
 
-/* sub_80F9560: r5 = object, r7 = attack vars, r6 passed through */
+/* ai_stepStrike: r5 = object, r7 = attack vars, r6 passed through */
 Next ai_stepStrike(void) {
     strike_step_ai_stepStrike(G(BattleObject, R5), G(AIAttackVars, R7), R6);
     RETURN_TO_CALLER();
@@ -61972,12 +61942,12 @@ enum {
 
 /* Attack AI step. On the first call, commit the future panel as the current panel, start the attack
  * animation, and reserve/update the panels. Later calls count the step timer down; when it runs out,
- * set the hit element, which selects the next step. */
+ * set the attack step, which selects the next step. */
 void commit_future_panel_and_wait(BattleObject *battle_object, AIAttackVars *ai_vars, u32 collision_address,
                                   CollisionPanelsResult *panels) {
-    u32 attack_element = ai_vars->StepInitialized;
+    u32 attack_step = ai_vars->StepInitialized;
 
-    if (attack_element != 0) {
+    if (attack_step != 0) {
         /* Already committed: count the step timer down. */
         s32 timer = ai_vars->StepTimer - 1;
         ai_vars->StepTimer = timer;
@@ -62117,7 +62087,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 #define ATTACK_DELAY_BASE 0x78
 
 /* On the first call, set the attack element and start the delay timer. */
-ExitAttackResult set_attack_element_and_delay(BattleObject *battle_object, AIAttackVars *attack_vars) {
+ExitAttackResult set_attack_step_and_delay(BattleObject *battle_object, AIAttackVars *attack_vars) {
     if (attack_vars->StepInitialized == 0) {
         attack_vars->StepInitialized = AI_STEP_INITIALIZED;
 
@@ -62138,7 +62108,7 @@ ExitAttackResult set_attack_element_and_delay(BattleObject *battle_object, AIAtt
 }
 
 Next ai_setAttackElementAndDelay(void) {
-    ExitAttackResult result = set_attack_element_and_delay(G(BattleObject, R5), G(AIAttackVars, R7));
+    ExitAttackResult result = set_attack_step_and_delay(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -62153,7 +62123,7 @@ AttackTickResult_aiAttack_launchAndMoveTick_80F97C0 ai_attack_launch_and_move_ti
 void panel_move_step(BattleObject *object, AIAttackVars *attackVars);
 ExitAttackResult end_object_attack(BattleObject *battle_object);
 /* AI attack step dispatch: runs the panel movement step that matches the
- * attack's current hit element state, through the jump table at A_off_80F96D4.
+ * attack's current attack step state, through the jump table at A_off_80F96D4.
  * Each table entry is a Thumb address (bit 0 set), and the byte is used as an
  * unscaled offset into the table, as the original does. Whatever the step
  * handler leaves in its results and flags is passed on to the caller. */
@@ -62168,7 +62138,7 @@ enum {
     RUN_AI_ATTACK_END_CURRENT_ATTACK_80F9932 = 20,
 };
 
-/* Look up the handler for this attack's hit element and run it. */
+/* Look up the handler for this attack's attack step and run it. */
 static void run_attack_step_sub_80F96C2(AIAttackVars *attackVars, BattleObject *object) {
     u32 hitElement = attackVars->AttackStep;
     switch (hitElement) {
@@ -62209,14 +62179,13 @@ CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collis
 
 enum {
     WINDUP_COUNTER_TIME_aiAttack_windupCountdownTick_80F96EC =
-        6,                           /* counter time given to the object when the wind-up starts */
-    ATTACK_TIMER_EXPIRED_RESULT = 4, /* step result once the attack timer has run out */
-    HIT_ELEMENT_MARKED = 4           /* hit element set when the attack timer has run out */
+        6,                 /* counter time given to the object when the wind-up starts */
+    ATTACK_STEP_MARKED = 4 /* attack step set when the attack timer has run out */
 };
 
 /* AI attack wind-up tick. On the first tick, start the wind-up animation and
  * counter time and load the attack duration into the step timer. On later
- * ticks, count the timer down and mark the hit element when it runs out. */
+ * ticks, count the timer down and mark the attack step when it runs out. */
 void ai_attack_windup_countdown_tick(BattleObject *object, AIAttackVars *attack_vars, u32 collision_address) {
     if (attack_vars->StepInitialized == 0) {
         attack_vars->StepInitialized = AI_STEP_INITIALIZED;
@@ -62237,7 +62206,7 @@ void ai_attack_windup_countdown_tick(BattleObject *object, AIAttackVars *attack_
 
     if (remaining > 0) {
     } else {
-        attack_vars->AttackStep = HIT_ELEMENT_MARKED;
+        attack_vars->AttackStep = ATTACK_STEP_MARKED;
         /* The original stores AttackStep as a halfword, which also clears
          * StepInitialized (the byte after it). */
         attack_vars->StepInitialized = 0;
@@ -62289,7 +62258,7 @@ void ai_reserve_target_panel_step(BattleObject *battle_object, AIAttackVars *att
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
         /* Picking the panel leaves carry and overflow clear, as comparing 0 with 1 does. */
     } else {
-        /* Later steps: count the timer down; at zero, set the hit element. */
+        /* Later steps: count the timer down; at zero, set the attack step. */
         u32 old_timer = attack_vars->StepTimer;
         s32 new_timer = old_timer - 1;
 
@@ -62398,7 +62367,7 @@ static AttackStep_sub_80F975A charge_step_sub_80F975A(BattleObject *battle_objec
     }
 }
 
-/* The first call starts the attack; once the attack element is set, later calls keep charging. */
+/* The first call starts the attack; once the step-initialized flag is set, later calls keep charging. */
 AttackStep_sub_80F975A attack_step_sub_80F975A(BattleObject *battle_object, AIAttackVars *attack_vars,
                                                u32 *release_status, HighlightRegionLeftovers leftovers) {
     if (attack_vars->StepInitialized == 0) {
@@ -62499,7 +62468,7 @@ static inline void call_spawn_illusionObject(u32 r0, u32 r5) {
 /* Attack state values and tuning constants. */
 #define COLLISION_REGION_ATTACK 4
 #define SOUND_ATTACK_LAUNCH     0x13C /* 0x3D + 0xFF */
-#define HIT_ELEMENT_TIMEOUT     0x10
+#define ATTACK_STEP_TIMEOUT     0x10
 #define LAUNCH_DIVIDEND_SCALE   0x280000u /* 0x28 << 16 */
 
 /* What the adapter writes back: r0, r4 (restored to its entry value), and the
@@ -62591,8 +62560,8 @@ static AttackTickResult_aiAttack_launchAndMoveTick_80F97C0 attack_fly(BattleObje
     if (step_left > 0) {
         result.r0 = (u32)step_left;
     } else {
-        ST16((u32)(uintptr_t)vars + oAIAttackVars_HitElement, HIT_ELEMENT_TIMEOUT);
-        result.r0 = HIT_ELEMENT_TIMEOUT;
+        ST16((u32)(uintptr_t)vars + oAIAttackVars_HitElement, ATTACK_STEP_TIMEOUT);
+        result.r0 = ATTACK_STEP_TIMEOUT;
     }
 
     /* The last C/V setter is SUBS old_step, 1; the MOV #0x10 path keeps its C and V.
@@ -63184,8 +63153,6 @@ HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shap
 
 enum {
     MIRROR_COLUMN_SUM = 7, /* a panel column and its mirror on the other side add up to this */
-    PANEL_LIST_END_battle_highlightPatternPanels =
-        0x7F /* terminator of a shape's offset list, where the highlight call stops */
 };
 
 /* Highlight a fixed pattern of panels for the object's attack. */
@@ -64718,24 +64685,24 @@ Next ai_waitAttackDurationTick_80FA3FA(void) {
 }
 
 /* ── aiAttack_runHitElementStepHandler_80FA41E ── */
-static void call_hit_element_handler_aiAttack_runHitElementStepHandler_80FA41E(
+static void call_attack_step_handler_aiAttack_runHitElementStepHandler_80FA41E(
     u32 handler, u32 hitElement) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = hitElement;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
 }
 
-static u32 run_hit_element_step_aiAttack_runHitElementStepHandler_80FA41E(AIAttackVars *attackVars) {
+static u32 run_attack_step_aiAttack_runHitElementStepHandler_80FA41E(AIAttackVars *attackVars) {
     /* AttackStep is a byte offset into the attack step table. */
     u8 hitElement = attackVars->AttackStep;
     u32 handler = off_80FA430[hitElement / sizeof(*off_80FA430)];
 
-    call_hit_element_handler_aiAttack_runHitElementStepHandler_80FA41E(handler, hitElement);
+    call_attack_step_handler_aiAttack_runHitElementStepHandler_80FA41E(handler, hitElement);
     return (uintptr_t)attackVars;
 }
 
 Next aiAttack_runHitElementStepHandler_80FA41E(void) {
-    R7 = run_hit_element_step_aiAttack_runHitElementStepHandler_80FA41E(G(AIAttackVars, R7));
+    R7 = run_attack_step_aiAttack_runHitElementStepHandler_80FA41E(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -64992,7 +64959,7 @@ u32 set_scratch_objects_flag_on(AIAttackVars *attack_vars);
 enum {
     SLIDE_ATTACK_ANIMATION_aiAttack_slideAcrossPanelsStep_80FA5B4 = 0x16,
     SLIDE_ATTACK_SOUND = 0xF0,
-    SLIDE_HIT_ELEMENT_MASK = 0xFF,
+    SLIDE_ATTACK_STEP_MASK = 0xFF,
     SLIDE_PANEL_WIDTH = 0x28 << 16, /* one panel in 16.16 world units */
     SLIDE_PANEL_COUNT = 6,
     SLIDE_DISTANCE_PER_FRAME = 0x49000, /* 16.16 world units */
@@ -65007,7 +64974,7 @@ void slide_across_panels_step(BattleObject *object, AIAttackVars *attack, u32 po
         attack->StepInitialized = AI_STEP_INITIALIZED;
         object->CurAnim = SLIDE_ATTACK_ANIMATION_aiAttack_slideAcrossPanelsStep_80FA5B4;
         play_sound_effect(SLIDE_ATTACK_SOUND, pos_y);
-        spawn_attack_child(attack, SLIDE_HIT_ELEMENT_MASK, pos_y, pos_z, 1, object);
+        spawn_attack_child(attack, SLIDE_ATTACK_STEP_MASK, pos_y, pos_z, 1, object);
 
         attack->StepTimer = bios_divide(SLIDE_PANEL_WIDTH * SLIDE_PANEL_COUNT, SLIDE_DISTANCE_PER_FRAME).quotient;
         return;
@@ -65727,10 +65694,6 @@ enum {
     MOVE_TARGET_COLLISION_TYPE = 2, /* collision type table argument for its targets */
     MOVE_HIT_MODIFIER_BASE = 3,
     PANEL_MOVE_WAIT_FRAMES_battle_aiAttackMoveToFuturePanelStep_80FA968 = 9,
-    /* ROM address that the collision data update leaves behind, taken to be its collision
-     * type table; this function hands it on to its caller. It is treated as fixed: if the
-     * update offsets it by alliance, this has to follow. */
-    COLLISION_TYPE_TABLE_ADDRESS = 0x08019C7C
 };
 
 /* AI attack step: move onto the reserved panel on the first tick, then wait before the next step. */
@@ -65839,8 +65802,6 @@ call_GetPositiveSignedRNG_ai_pickRandomAdjacentPanel(void) {
 }
 
 enum {
-    OBJECT_PANEL_X = 0x12,
-    OBJECT_PANEL_Y = 0x13,
     NEIGHBOR_COUNT_ai_pickRandomAdjacentPanel = 8,
     BIOS_DIV_ai_pickRandomAdjacentPanel = 6,
 };
@@ -66811,7 +66772,7 @@ void begin_panel_choose_attack(BattleObject *object, AIAttackVars *attack_vars) 
     call_object_setAttack4_ai_beginPanelChooseAttack(PANEL_CHOOSE_ATTACK, (uintptr_t)object);
 }
 
-/* ai_beginPanelChooseAttack(r5 = battle object, r7 = AI attack vars) -> r1 */
+/* ai_beginPanelChooseAttack(r5 = battle object, r7 = AI attack vars) */
 Next ai_beginPanelChooseAttack(void) {
     begin_panel_choose_attack(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -67124,7 +67085,7 @@ enum {
 
 /* aiAttack_startMoveToFuturePanel_80FB19C: first frame claims the future panel
  * and arms the step timer; later frames count the timer down and, when it runs
- * out, set the hit element to 8.
+ * out, set the attack step to 8.
  * Returns the address of the object's collision data on the first frame; later
  * frames return the value passed in unchanged. */
 u32 startMoveToFuturePanel(BattleObject *battleObject, AIAttackVars *attackVars, u32 collisionDataAddr,
@@ -67225,7 +67186,7 @@ void attack_countdown_tick(u32 sound_param, u32 previous_collision_address, Batt
 u32 battle_aiAttackQuakeState_core(u32 r1, u32 r2, u32 r3, BattleObject *r5, AIAttackVars *r7);
 void attack_hold_state(BattleObject *object, AIAttackVars *ai_vars);
 
-/* Byte offsets into the step handler table, as held in the hit element. */
+/* Byte offsets into the step handler table, as held in the attack step. */
 enum {
     STEP_RESERVE_PANEL_ai_attackHandlerDispatch = 0x0,
     STEP_PANEL_LOCK_IN = 0x4,
@@ -67235,7 +67196,7 @@ enum {
     STEP_HOLD_ai_attackHandlerDispatch = 0x14,
 };
 
-/* Runs the current step of an AI attack. The hit element byte is used directly as a byte offset
+/* Runs the current step of an AI attack. The attack step byte is used directly as a byte offset
  * into the step handler table. Returns the attacking object's address, which only the quake step
  * can replace. */
 static u32 run_attack_handler_ai_attackHandlerDispatch(BattleObject *object, u32 object_address,
@@ -67379,13 +67340,13 @@ static inline u32 call_object_setFlag1_ai_attackPanelLockInStep(u32 flagBits, Ba
 
 enum {
     LOCK_IN_CLEARED_OBJECT_FLAGS = 0x40, /* object flag bits dropped when the panel is locked in */
-    LOCK_IN_STRIKE_HIT_ELEMENT = 8       /* hit element armed when the wait ends, to trigger the strike */
+    LOCK_IN_STRIKE_ATTACK_STEP = 8       /* attack step armed when the wait ends, to trigger the strike */
 };
 
 /* ai_attackPanelLockInStep (0x080FB2A4): one step of the attack-panel lock-in AI.
- * If the attack element is still 0, claim the panel at the future position, set the
+ * If the step-initialized flag is still 0, claim the panel at the future position, set the
  * lock-in animation and start the step timer. Otherwise count the timer down,
- * and when it reaches zero, arm the hit element.
+ * and when it reaches zero, arm the attack step.
  * Returns the object's collision data address on the first step, and passed_through
  * unchanged on later steps. */
 u32 ai_attack_panel_lock_in_step(BattleObject *object, AIAttackVars *attack_vars, u32 passed_through,
@@ -67413,12 +67374,12 @@ u32 ai_attack_panel_lock_in_step(BattleObject *object, AIAttackVars *attack_vars
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_INTRO_WAIT;
         return collision_data;
     } else {
-        /* Later steps: count down, and arm the hit element when the timer runs out */
+        /* Later steps: count down, and arm the attack step when the timer runs out */
         s32 remaining = attack_vars->StepTimer - 1;
 
         attack_vars->StepTimer = remaining;
         if (remaining <= 0) {
-            attack_vars->StepAndInitFlag = LOCK_IN_STRIKE_HIT_ELEMENT;
+            attack_vars->StepAndInitFlag = LOCK_IN_STRIKE_ATTACK_STEP;
         }
         return passed_through;
     }
@@ -67600,7 +67561,7 @@ static inline void call_camera_initShakeEffect_80302a8_battle_aiAttackQuakeState
 
 #define QUAKE_ANIM                                 0x14
 #define QUAKE_START_TIMER                          0x16
-#define QUAKE_HIT_ELEMENT                          0x14
+#define QUAKE_ATTACK_STEP                          0x14
 #define QUAKE_IMPACT_TIMER                         0xC
 #define QUAKE_SOUND_ID                             (0x7C + 0xFF)
 #define QUAKE_SHAKE_MODE_battle_aiAttackQuakeState 2
@@ -67671,7 +67632,7 @@ static u32 quake_attack_step(u32 r2, u32 r5, AIAttackVars *r7) {
         return out;
     }
 
-    r7->StepAndInitFlag = QUAKE_HIT_ELEMENT;
+    r7->StepAndInitFlag = QUAKE_ATTACK_STEP;
     return out;
 }
 
@@ -67743,7 +67704,7 @@ void run_timed_attack_pose(BattleObject *object, AIAttackVars *attack_vars);
 void charge_target_panel_attack(BattleObject *battleObj, AIAttackVars *aiVars, u32 lookupRoutine, u32 checkedIndex);
 void attack_init_wait(BattleObject *obj, AIAttackVars *vars);
 ExitAttackResult ai_attack_wait(BattleObject *obj, AIAttackVars *attack_vars);
-/* Attack step dispatcher: calls the handler for the attack's hit element.
+/* Attack step dispatcher: calls the handler for the attack's attack step.
  * The handler table at A_off_80FB40C is indexed by the raw byte value (not
  * scaled by 4), as the original does. The handler's results stay in the
  * guest registers. r7 and lr are restored on return. */
@@ -67758,8 +67719,8 @@ enum {
     RUN_AI_ATTACK_WAIT_STATE = 20,
 };
 
-/* Look up the handler for the attack's hit element and run it. */
-static void run_hit_element_handler_sub_80FB3F8(AIAttackVars *attack_vars, BattleObject *object,
+/* Look up the handler for the attack's attack step and run it. */
+static void run_attack_step_handler_sub_80FB3F8(AIAttackVars *attack_vars, BattleObject *object,
                                                 AIAttackVars *attack_vars_2) {
     u32 hit_element = attack_vars->AttackStep;
     switch (hit_element) {
@@ -67794,7 +67755,7 @@ static void run_hit_element_handler_sub_80FB3F8(AIAttackVars *attack_vars, Battl
 Next ai_attackStepDispatch_80FB3F8(void) {
     u32 return_address = LR;
     u32 attack_vars = R7;
-    run_hit_element_handler_sub_80FB3F8(G(AIAttackVars, attack_vars), G(BattleObject, R5), G(AIAttackVars, R7));
+    run_attack_step_handler_sub_80FB3F8(G(AIAttackVars, attack_vars), G(BattleObject, R5), G(AIAttackVars, R7));
     R7 = attack_vars;
     LR = return_address;
     RETURN_TO_CALLER();
@@ -67933,7 +67894,7 @@ u32 ai_attack_step_commit_move(u32 carried_value, BattleObject *object, AIAttack
         return collisionDataAddress;
     }
 
-    /* Count the step timer down; when it runs out, set the hit element */
+    /* Count the step timer down; when it runs out, set the attack step */
     u16 timer = attackVars->StepTimer;
     s32 remaining = timer - 1;
     attackVars->StepTimer = remaining;
@@ -68502,10 +68463,6 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 /* Attack-state timer tick. The state block (r7) holds a phase byte at +0x01 and a 16-bit countdown at +0x10,
  * with a reload value at +0x18. The owner (r5) has a byte at +0x10 that is cleared when a phase restarts. When
  * the countdown runs out, the attack state is exited. */
-#define ATTACK_PHASE_BYTE    0x01
-#define ATTACK_COUNTDOWN     0x10
-#define ATTACK_RELOAD        0x18
-#define OWNER_RESTART_FLAG   0x10
 #define ATTACK_PHASE_RESTART 4
 
 ExitAttackResult attack_state_timer_tick(BattleObject *owner, AIAttackVars *state) {
@@ -69856,7 +69813,7 @@ void init_proto_man_attack_0A(AIAttackVars *attack_vars, BattleObject *object) {
     setup_proto_man_attack_0A(attack_vars, object, 0);
 }
 
-/* sub_80FBE60: thin adapter. */
+/* ai_initProtoManAttack0A: thin adapter. */
 Next ai_initProtoManAttack0A(void) {
     R3 = (uintptr_t)setup_proto_man_attack_0A(G(AIAttackVars, R7), G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
@@ -70013,13 +69970,13 @@ Next ai_protoManInitAttack(void) {
 
 /* ── ai_startProtoAttack3 ── */
 u32 lookup_object_table_value_sub_80FBD90(BattleObject *obj);
-/* generated wrapper: sub_80FBD90 calls its typed function lookup_object_table_value_sub_80FBD90 directly (C values, no guest registers) */
+/* generated wrapper: ai_protoManGetAttack3TierByteA_80FBD90 calls its typed function lookup_object_table_value_sub_80FBD90 directly (C values, no guest registers) */
 static inline u32 call_sub_80FBD90(BattleObject *obj) {
     return lookup_object_table_value_sub_80FBD90(obj);
 }
 
 u32 lookup_with_local_table(BattleObject *object_index);
-/* generated wrapper: sub_80FBDA4 calls its typed function lookup_with_local_table directly (C values, no guest registers) */
+/* generated wrapper: ai_protoManGetAttack3TierByteB_80FBDA4 calls its typed function lookup_with_local_table directly (C values, no guest registers) */
 static inline u32 call_sub_80FBDA4(BattleObject *object_index) {
     return lookup_with_local_table(object_index);
 }
@@ -70054,7 +70011,6 @@ AIAttackVars *setup_proto_attack3(AIAttackVars *vars, BattleObject *object, u32 
     return damage_vars;
 }
 
-/* ai_startProtoAttack3 (0x080FBF24): entry for callers that hold the object as a number. */
 void start_proto_attack3(AIAttackVars *vars, BattleObject *attack_param) {
     setup_proto_attack3(vars, attack_param, 0);
 }
@@ -70294,7 +70250,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 /* Count down the attack's step timer. When it runs out, commit the pending
  * panel move: sync the object's current panel to its future panel, release
  * the object's reservation on that panel, update the object's coordinates and
- * collision, then restart the timer and set the hit element. */
+ * collision, then restart the timer and set the attack step. */
 CollisionPanelsResult commit_attack_step(BattleObject *obj, AIAttackVars *ai_vars) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
 
@@ -70517,7 +70473,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 /* Count down the attack's step timer. Until it reaches zero, leave the panels alone.
  * When it runs out, move the object onto its reserved future panel, release the
  * reservation, recompute its position and collision, then re-arm the step timer and
- * the hit element. */
+ * the attack step. */
 CollisionPanelsResult commit_future_panel_on_timer(BattleObject *battleObject, AIAttackVars *attack) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
 
@@ -70541,7 +70497,7 @@ CollisionPanelsResult commit_future_panel_on_timer(BattleObject *battleObject, A
     panels = update_collision_panels_object_updateCollisionPanels(battleObject);
 
     attack->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
-    /* The original stores the hit element as 16 bits, so the byte after it is cleared too. */
+    /* The original stores the attack step as 16 bits, so the byte after it is cleared too. */
     attack->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
     attack->StepInitialized = 0;
 
@@ -70563,7 +70519,7 @@ Next aiAttack_commitFuturePanelOnTimer_80FC1DC(void) {
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-enum { OBJECT_FLAG_CHARGE_HOLD = 0x40, ATTACK_END_HIT_ELEMENT_ai_attackStepTimerEnd = 0xC };
+enum { OBJECT_FLAG_CHARGE_HOLD = 0x40, ATTACK_END_ATTACK_STEP_ai_attackStepTimerEnd = 0xC };
 
 /* End the charge and resume movement when the attack step expires. */
 void attack_step_timer_end(AIAttackVars *attack_vars, BattleObject *object) {
@@ -70578,7 +70534,7 @@ void attack_step_timer_end(AIAttackVars *attack_vars, BattleObject *object) {
     object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
     /* Set AttackStep and clear StepInitialized in one halfword write. */
-    const u16 elements = ATTACK_END_HIT_ELEMENT_ai_attackStepTimerEnd;
+    const u16 elements = ATTACK_END_ATTACK_STEP_ai_attackStepTimerEnd;
     __builtin_memcpy(&attack_vars->AttackStep, &elements, sizeof(elements));
 }
 
@@ -70678,7 +70634,7 @@ BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 /* ai_attackStepMeleeWindup (080FC26A): melee attack AI step.
  * First step: element becomes windup, animation switches, a temp attack is spawned
  * and the windup sound plays. Later steps count StepTimer down. At the strike frame the
- * strike collision and effect spawn; when the timer runs out, the hit element is set. */
+ * strike collision and effect spawn; when the timer runs out, the attack step is set. */
 
 enum {
     MELEE_ANIM_WINDUP = 5,
@@ -70686,7 +70642,7 @@ enum {
     MELEE_COUNTER_WINDUP = 0x0C,
     MELEE_TIMER_WINDUP = 0x1E,
     MELEE_TIMER_STRIKE = 0x14,
-    MELEE_HIT_ELEMENT = 0x14,
+    MELEE_ATTACK_STEP = 0x14,
     MELEE_COLLISION_FLAGS = 6,
     MELEE_EFFECT_BASE = 0x25,        /* effect spawn parameters, before the facing byte */
     MELEE_EFFECT_HEIGHT = 0x00100000 /* 16.0 in 16.16 fixed point */
@@ -70743,8 +70699,8 @@ void ai_melee_windup_step(u32 spawn_x, u32 spawn_y, u32 spawn_z, BattleObject *o
         return; /* still winding up */
     }
 
-    /* Timer has run out: mark the hit element. */
-    vars->StepAndInitFlag = MELEE_HIT_ELEMENT;
+    /* Timer has run out: mark the attack step. */
+    vars->StepAndInitFlag = MELEE_ATTACK_STEP;
 }
 
 /* Entry point. The saved registers are put back because the callees can change them. */
@@ -70808,7 +70764,7 @@ WindupStrikeResult windup_and_strike_front_panel(u32 attack_x, u32 attack_y, u32
                                                  AIAttackVars *vars);
 ChargeThenHitResult charge_then_hit(AIAttackVars *vars, bool carry, bool overflow);
 void ai_lungeCommitOrTick(BattleObject *obj, AIAttackVars *vars);
-/* Calls the attack step selected by the hit element. The table at
+/* Calls the attack step selected by the attack step. The table at
  * off_80FC314 is indexed by the raw byte (the load is not scaled), so the
  * entry sits at table + AttackStep. The callee may change the attack-vars
  * register, so the adapter restores it after the step returns. */
@@ -70925,12 +70881,12 @@ Next aiAttack_chooseAndReservePanel_80FC338(void) {
 /* ── ai_attackCommitMove ── */
 /* Constants for the ids this step writes. They are named by use, not from a
  * database entry: ANIM_ATTACK_COMMIT is the attack animation played on commit
- * (not CUR_ANIM_ANIM_WAIT, which is a wait), and HIT_ELEMENT_COMMIT_ATTACK is
- * the hit element set when the attack starts (not AI_ATTACK_STEP_NEXT_STEP,
+ * (not CUR_ANIM_ANIM_WAIT, which is a wait), and ATTACK_STEP_COMMIT_ATTACK is
+ * the attack step set when the attack starts (not AI_ATTACK_STEP_NEXT_STEP,
  * which is a step number). */
 enum {
     ANIM_ATTACK_COMMIT = 3,       /* anim id: attack animation on commit */
-    HIT_ELEMENT_COMMIT_ATTACK = 8 /* hit element id for this attack */
+    ATTACK_STEP_COMMIT_ATTACK = 8 /* attack step id for this attack */
 };
 
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
@@ -70960,10 +70916,10 @@ CollisionPanelsResult attack_commit_move(BattleObject *battleObj, AIAttackVars *
     set_coordinates_from_panels(battleObj);
     panels = update_collision_panels_object_updateCollisionPanels(battleObj);
 
-    /* Reset the step timer and set the hit element for the attack.
+    /* Reset the step timer and set the attack step for the attack.
      * The original stored 16 bits at AttackStep, which also clears the StepInitialized byte. */
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
-    attackVars->AttackStep = HIT_ELEMENT_COMMIT_ATTACK;
+    attackVars->AttackStep = ATTACK_STEP_COMMIT_ATTACK;
     attackVars->StepInitialized = 0;
 
     return panels;
@@ -70987,7 +70943,7 @@ Next ai_attackCommitMove(void) {
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-enum { OBJECT_FLAG_CLEARED_ON_MOVE = 0x40, MOVE_HIT_ELEMENT = 0x0C };
+enum { OBJECT_FLAG_CLEARED_ON_MOVE = 0x40, MOVE_ATTACK_STEP = 0x0C };
 
 /* Count down the attack step timer; when it expires, start the object moving. */
 void tick_attack_step_timer_aiAttack_tickStepTimerAndStartMove_80FC3C4(BattleObject *object, AIAttackVars *attack) {
@@ -71001,7 +70957,7 @@ void tick_attack_step_timer_aiAttack_tickStepTimerAndStartMove_80FC3C4(BattleObj
     object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
     /* Set AttackStep and clear StepInitialized in one halfword store. */
-    u16 elements = MOVE_HIT_ELEMENT;
+    u16 elements = MOVE_ATTACK_STEP;
     __builtin_memcpy(&attack->AttackStep, &elements, sizeof(elements));
 }
 
@@ -71059,7 +71015,7 @@ void ai_guardAttackStep_impl(u32 spawnZ, u32 spawnParams, BattleObject *object, 
 
     /* Later steps. */
     if (*attackVars->AiAttackParams != 0) {
-        /* Attack param is set: mark the hit element and set the guard state if an object was stored. */
+        /* Attack param is set: mark the attack step and set the guard state if an object was stored. */
         attackVars->StepAndInitFlag = AI_ATTACK_STEP_MOVE;
         if (attackVars->PanelParamFlags2 != 0) {
             set_entity_guard_state(attackVars->PanelParamObject, 0);
@@ -71499,7 +71455,7 @@ WindupStrikeResult windup_and_strike_front_panel(u32 attack_x, u32 attack_y, u32
                                 0};
 }
 
-/* sub_80FC51C(r1, r2, r3, r5 = battle object, r7 = AI attack vars) */
+/* aiAttack_windupAndStrikeFrontPanel_80FC51C(r1, r2, r3, r5 = battle object, r7 = AI attack vars) */
 Next aiAttack_windupAndStrikeFrontPanel_80FC51C(void) {
     /* The original keeps these; callees with register code inside may not. */
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
@@ -71618,7 +71574,7 @@ Next ai_stepAttackLungeCommit(void) {
 /* the handlers of off_80FC60C (typed functions, called directly) */
 void start_attack_move_sub_80FC628(BattleObject *obj, AIAttackVars *attack);
 CollisionPanelsResult attack_move_step(BattleObject *battle_object, AIAttackVars *attack_vars);
-void wait_then_set_hit_element(AIAttackVars *attackVars);
+void wait_then_set_attack_step(AIAttackVars *attackVars);
 HighlightRegionLeftovers charge_with_front_panel_highlight(BattleObject *object, AIAttackVars *attackVars,
                                                            HighlightRegionLeftovers leftovers);
 void attack_strike_ahead_step(u32 spawn_x, u32 spawn_y, u32 spawn_z, BattleObject *attacker, AIAttackVars *attack_vars);
@@ -71629,7 +71585,7 @@ MoveToFuturePanelLeftovers moveToFuturePanelThenExit(BattleObject *object, AIAtt
 enum {
     RUN_AI_ATTACK_RESERVE_CHOSEN_AND_CURRENT_PANEL_80FC628 = 0,
     RUN_AI_ATTACK_MOVE_STEP = 4,
-    RUN_AI_ATTACK_WAIT_SET_HIT_ELEMENT = 8,
+    RUN_AI_ATTACK_WAIT_SET_ATTACK_STEP = 8,
     RUN_AI_ATTACK_CHARGE_WITH_FRONT_PANEL_HIGHLIGHT_80FC6BC = 12,
     RUN_AI_ATTACK_STRIKE_AHEAD_STEP = 16,
     RUN_AI_ATTACK_WOOD_COUNTDOWN_HIT = 20,
@@ -71639,8 +71595,8 @@ enum {
 /* Looks up the handler for the attack's AttackStep byte and runs it. The table is
  * indexed by that byte used as a plain byte offset (not scaled by 4), as in the
  * original's `ldr r1, [r1, r0]`. */
-static void run_hit_element_step_ai_attackRunHitElementStep_80FC5FA(AIAttackVars *attackVars, BattleObject *obj,
-                                                                    u32 spawn_y, u32 spawn_z) {
+static void run_attack_step_ai_attackRunHitElementStep_80FC5FA(AIAttackVars *attackVars, BattleObject *obj, u32 spawn_y,
+                                                               u32 spawn_z) {
     u32 hitElement = attackVars->AttackStep;
     switch (hitElement) {
     case RUN_AI_ATTACK_RESERVE_CHOSEN_AND_CURRENT_PANEL_80FC628:
@@ -71649,8 +71605,8 @@ static void run_hit_element_step_ai_attackRunHitElementStep_80FC5FA(AIAttackVars
     case RUN_AI_ATTACK_MOVE_STEP:
         attack_move_step(obj, attackVars);
         break;
-    case RUN_AI_ATTACK_WAIT_SET_HIT_ELEMENT:
-        wait_then_set_hit_element(attackVars);
+    case RUN_AI_ATTACK_WAIT_SET_ATTACK_STEP:
+        wait_then_set_attack_step(attackVars);
         break;
     case RUN_AI_ATTACK_CHARGE_WITH_FRONT_PANEL_HIGHLIGHT_80FC6BC:
         charge_with_front_panel_highlight(obj, attackVars, (HighlightRegionLeftovers){0, 0});
@@ -71674,7 +71630,7 @@ static void run_hit_element_step_ai_attackRunHitElementStep_80FC5FA(AIAttackVars
 Next ai_attackRunHitElementStep_80FC5FA(void) {
     u32 saved_r5 = R5, saved_r4 = R4;
     u32 saved_r7 = R7;
-    run_hit_element_step_ai_attackRunHitElementStep_80FC5FA(G(AIAttackVars, R7), G(BattleObject, R5), R2, R3);
+    run_attack_step_ai_attackRunHitElementStep_80FC5FA(G(AIAttackVars, R7), G(BattleObject, R5), R2, R3);
     R7 = saved_r7;
     R5 = saved_r5; /* a handler may work on another object; the caller goes on with its own */
     R4 = saved_r4;
@@ -71755,7 +71711,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 /* ai_attackMoveStep: 080FC684-080FC6AC, bn6f asm31.s:156622.
  * Counts down the attack's step timer. When it runs out, snaps the object onto
  * the target panel, updates its collision panels, and re-arms the timer and
- * the hit element. */
+ * the attack step. */
 CollisionPanelsResult attack_move_step(BattleObject *battle_object, AIAttackVars *attack_vars) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
 
@@ -71793,10 +71749,10 @@ Next ai_attackMoveStep(void) {
 }
 
 /* ── ai_attackWaitSetHitElement ── */
-/* Count down the attack's step timer; when it runs out, set the attack's hit element.
+/* Count down the attack's step timer; when it runs out, set the attack's attack step.
  * The timer is stored as 16 bits, but the expiry test uses the signed result of the
  * subtraction, so a timer that was already 0 also counts as expired. */
-void wait_then_set_hit_element(AIAttackVars *attackVars) {
+void wait_then_set_attack_step(AIAttackVars *attackVars) {
     s32 timeLeft = attackVars->StepTimer - 1;
 
     attackVars->StepTimer = timeLeft;
@@ -71812,7 +71768,7 @@ void wait_then_set_hit_element(AIAttackVars *attackVars) {
 
 /* ai_attackWaitSetHitElement(r7 = AI attack vars) */
 Next ai_attackWaitSetHitElement(void) {
-    wait_then_set_hit_element(G(AIAttackVars, R7));
+    wait_then_set_attack_step(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -71830,7 +71786,7 @@ enum {
  * charge cycle count.
  * Later calls: count the charge cycle, and on the "on" half of every 8-cycle
  * period (cycle bit 2 clear) highlight the panel in front of the attacker.
- * Then count the step timer down, and when it reaches zero set the hit element
+ * Then count the step timer down, and when it reaches zero set the attack step
  * to 0x10.
  * Returns what the highlight left behind, or the values passed in when no
  * highlight is made. */
@@ -71855,7 +71811,7 @@ HighlightRegionLeftovers charge_with_front_panel_highlight(BattleObject *object,
                                            object->AllianceAndDirectionFlip);
     }
 
-    /* Count the step timer down; when it runs out, set the hit element. */
+    /* Count the step timer down; when it runs out, set the attack step. */
     s32 stepTimer = attackVars->StepTimer - 1;
     attackVars->StepTimer = stepTimer;
     if (stepTimer <= 0) {
@@ -71977,7 +71933,7 @@ Next ai_attackStrikeAheadStep(void) {
 /* ── ai_attackWoodCountdownHit ── */
 /* Wood attack countdown: the first call sets the attack element and starts the
  * step timer from the attack duration. Later calls count the timer down, and once
- * it runs out they write the hit element. */
+ * it runs out they write the attack step. */
 void wood_countdown_hit(AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
         attackVars->StepInitialized = AI_STEP_INITIALIZED;
@@ -72136,7 +72092,7 @@ ExitAttackResult ai_attack_wait_timeout_step(BattleObject *battleObject, AIAttac
 
 /* Calls the handler of the attack's current step. thrust_y and thrust_z are
  * passed through to the steps that use them. */
-static void dispatch_hit_element_aiAttack_dispatchHitElementHandler_80FC7E6(BattleObject *object,
+static void dispatch_attack_step_aiAttack_dispatchHitElementHandler_80FC7E6(BattleObject *object,
                                                                             AIAttackVars *attack_vars, u32 thrust_y,
                                                                             u32 thrust_z) {
     switch (attack_vars->AttackStep) {
@@ -72173,7 +72129,7 @@ static void dispatch_hit_element_aiAttack_dispatchHitElementHandler_80FC7E6(Batt
 /* aiAttack_dispatchHitElementHandler_80FC7E6(r7 = AI attack vars) */
 Next aiAttack_dispatchHitElementHandler_80FC7E6(void) {
     u32 saved_r4 = R4, object = R5, attack_vars = R7, return_address = LR;
-    dispatch_hit_element_aiAttack_dispatchHitElementHandler_80FC7E6(G(BattleObject, R5), G(AIAttackVars, R7), R2, R3);
+    dispatch_attack_step_aiAttack_dispatchHitElementHandler_80FC7E6(G(BattleObject, R5), G(AIAttackVars, R7), R2, R3);
     R4 = saved_r4, R5 = object, R7 = attack_vars, LR = return_address;
     RETURN_TO_CALLER();
 }
@@ -72251,7 +72207,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 /* Attack step timer. Each tick counts the timer down. Once it runs out (it was 0 or 1
  * before this tick), the object moves to its future panel, claims that panel, and the
- * attack timer restarts with the hit element set. Returns the incoming state and flags
+ * attack timer restarts with the attack step set. Returns the incoming state and flags
  * unchanged while counting. The callee wrappers take guest addresses, so the object's
  * guest address is passed alongside its typed pointer. */
 
@@ -72289,7 +72245,7 @@ Next aiAttack_moveToFuturePanelAfterTimer_80FC86C(void) {
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-enum { OBJECT_FLAG_ATTACK_STEP = 0x40, TIMER_END_HIT_ELEMENT = 0xC };
+enum { OBJECT_FLAG_ATTACK_STEP = 0x40, TIMER_END_ATTACK_STEP = 0xC };
 
 /* Resume movement when the attack step timer expires. */
 void attack_step_timer_hit_flags(BattleObject *object, AIAttackVars *attack_vars) {
@@ -72304,7 +72260,7 @@ void attack_step_timer_hit_flags(BattleObject *object, AIAttackVars *attack_vars
     object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
     /* The original halfword store sets AttackStep and clears StepInitialized. */
-    const u16 elements = TIMER_END_HIT_ELEMENT;
+    const u16 elements = TIMER_END_ATTACK_STEP;
     __builtin_memcpy(&attack_vars->AttackStep, &elements, sizeof(elements));
 }
 
@@ -72480,7 +72436,7 @@ static void step_thrust_timer(BattleObject *obj, AIAttackVars *vars, u32 *left_x
     } else if (timer == THRUST_NEAR_TIMER) {
         spawn_thrust_effect(obj, THRUST_NEAR_PANELS, THRUST_NEAR_EFFECT, left_x, left_height);
     } else if (timer <= 0) {
-        /* Timer has run out: flag the hit element. */
+        /* Timer has run out: flag the attack step. */
         vars->StepAndInitFlag = AI_ATTACK_STEP_COUNTDOWN;
     }
 }
@@ -72555,8 +72511,8 @@ ChargeArmResult charge_and_arm_strike(BattleObject *obj, AIAttackVars *vars, u32
 u32 advance_to_target_step(BattleObject *object, AIAttackVars *vars, u32 *r1);
 AttackStepResult_sub_80FCB64 ai_attack_step_sub_80FCB64(BattleObject *obj, AIAttackVars *vars);
 StepTimerResult tick_attack_step_timer_sub_80FCC02(AIAttackVars *attack, bool carryIn, bool overflowIn);
-ChargeStepResult_ai_attackElementChargeStep attack_element_charge_step(BattleObject *object, AIAttackVars *attack_vars,
-                                                                       u32 scratch_value, bool carry, bool overflow);
+ChargeStepResult_ai_attackElementChargeStep attack_step_charge_step(BattleObject *object, AIAttackVars *attack_vars,
+                                                                    u32 scratch_value, bool carry, bool overflow);
 PanelTickResult commit_future_panel_move_tick(BattleObject *obj, AIAttackVars *ai_vars);
 
 /* AttackStep values: byte offsets into the step table off_80FC9DC. */
@@ -72570,7 +72526,7 @@ enum {
     STEP_COMMIT_PANEL_MOVE = 0x18
 };
 
-/* Runs this frame's step of the attack, selected by the current hit element. */
+/* Runs this frame's step of the attack, selected by the current attack step. */
 static void run_current_element_step(BattleObject *obj, AIAttackVars *attack_vars, u32 ai_data_address, u32 record,
                                      u32 modifier, bool carry, bool overflow) {
     u32 element = attack_vars->AttackStep;
@@ -72594,7 +72550,7 @@ static void run_current_element_step(BattleObject *obj, AIAttackVars *attack_var
         tick_attack_step_timer_sub_80FCC02(attack_vars, carry, overflow);
         break;
     case STEP_ELEMENT_CHARGE:
-        attack_element_charge_step(obj, attack_vars, step_address, carry, overflow);
+        attack_step_charge_step(obj, attack_vars, step_address, carry, overflow);
         break;
     case STEP_COMMIT_PANEL_MOVE:
         commit_future_panel_move_tick(obj, attack_vars);
@@ -72746,7 +72702,7 @@ enum {
     STRIKE_HIT_MODIFIER_BASE_aiAttack_chargeAndArmStrike_80FCA4E = 1,
     STRIKE_SELF_COLLISION_TYPE_aiAttack_chargeAndArmStrike_80FCA4E = 0x53,
     STRIKE_TARGET_COLLISION_TYPE_aiAttack_chargeAndArmStrike_80FCA4E = 2,
-    STRIKE_HIT_ELEMENT = 8
+    STRIKE_ATTACK_STEP = 8
 };
 
 /* The three leftover words are only written on the paths that produce them; the callees may
@@ -72812,11 +72768,11 @@ ChargeArmResult charge_and_arm_strike(BattleObject *obj, AIAttackVars *vars, u32
     collision->StaminaDamageCounterDisabler = damage >> 16;
 
     vars->SubStepIndex = 0;
-    vars->StepAndInitFlag = STRIKE_HIT_ELEMENT;
+    vars->StepAndInitFlag = STRIKE_ATTACK_STEP;
 
     *detail = damage >> 16;
     *record = (uintptr_t)collision;
-    res.value = STRIKE_HIT_ELEMENT;
+    res.value = STRIKE_ATTACK_STEP;
     res.carry = (damage >> 15) & 1;
     res.overflow = false;
     return res;
@@ -73184,10 +73140,10 @@ Next aiAttack_movingAttackSubStep_80FCB64(void) {
 
 /* ── aiAttack_waitAttackDurationStep_80FCC02 ── */
 /* Marker written to StepInitialized once the step timer has started. */
-#define ATTACK_ELEMENT_TIMER_STARTED 4
+#define ATTACK_STEP_TIMER_STARTED 4
 
 /* AttackStep value written when the attack step's timer runs out. */
-#define HIT_ELEMENT_ATTACK_STEP_DONE 0x14
+#define ATTACK_STEP_DONE 0x14
 
 /* Result of one tick, plus what the adapter needs to rebuild the flags. */
 
@@ -73212,7 +73168,7 @@ StepTimerResult tick_attack_step_timer_sub_80FCC02(AIAttackVars *attack, bool ca
 
         result.cmpLhs = CARRY_OVERFLOW_LHS(carryIn, overflowIn);
         result.cmpRhs = CARRY_OVERFLOW_RHS(carryIn, overflowIn);
-        result.nzValue = ATTACK_ELEMENT_TIMER_STARTED;
+        result.nzValue = ATTACK_STEP_TIMER_STARTED;
     } else {
         u16 timer = attack->StepTimer;
         /* 0 - 1 wraps to 0xFFFFFFFF here, as in the original 32-bit subtraction */
@@ -73225,7 +73181,7 @@ StepTimerResult tick_attack_step_timer_sub_80FCC02(AIAttackVars *attack, bool ca
         result.cmpRhs = 1;
 
         if ((s32)remaining <= 0) {
-            result.timerValue = HIT_ELEMENT_ATTACK_STEP_DONE;
+            result.timerValue = ATTACK_STEP_DONE;
             attack->AttackStep = result.timerValue;
             /* The original stores AttackStep as 16 bits, so the high byte
              * also writes 0 into StepInitialized. */
@@ -73255,8 +73211,8 @@ enum {
  * later calls count the timer down and set AttackStep once it expires.
  * Carry and overflow stay as passed in on the first call; later they are those of
  * the countdown subtraction. */
-ChargeStepResult_ai_attackElementChargeStep attack_element_charge_step(BattleObject *object, AIAttackVars *attack_vars,
-                                                                       u32 scratch_value, bool carry, bool overflow) {
+ChargeStepResult_ai_attackElementChargeStep attack_step_charge_step(BattleObject *object, AIAttackVars *attack_vars,
+                                                                    u32 scratch_value, bool carry, bool overflow) {
     ChargeStepResult_ai_attackElementChargeStep result = {0, scratch_value, carry, overflow};
 
     if (attack_vars->StepInitialized == 0) {
@@ -73287,7 +73243,7 @@ ChargeStepResult_ai_attackElementChargeStep attack_element_charge_step(BattleObj
 
 Next ai_attackElementChargeStep(void) {
     ChargeStepResult_ai_attackElementChargeStep result =
-        attack_element_charge_step(G(BattleObject, R5), G(AIAttackVars, R7), R1, CARRY_FLAG(), OVERFLOW_FLAG());
+        attack_step_charge_step(G(BattleObject, R5), G(AIAttackVars, R7), R1, CARRY_FLAG(), OVERFLOW_FLAG());
     cpu.c = result.carry;
     cpu.v = result.overflow;
     RETURN_TO_CALLER();
@@ -74803,7 +74759,8 @@ Next battle_aiGetVersionedParamPair(void) {
 /* the handlers of off_80FD4DC (typed functions, called directly) */
 void try_move_to_target_panel(BattleObject *object, AIAttackVars *attack);
 CollisionPanelsResult tick_attack_step_sub_80FD548(BattleObject *battle_object, AIAttackVars *attack_vars);
-ExitAttackResult attack_step(BattleObject *object, AIAttackVars *attack_vars, u32 data_address, u32 ai_data);
+ExitAttackResult advance_timed_attack_step(BattleObject *object, AIAttackVars *attack_vars, u32 data_address,
+                                           u32 ai_data);
 
 /* Selectors of off_80FD4DC (a byte offset; the ROM words, in order: 0x080fd4e9, 0x080fd549, 0x080fd575). */
 enum {
@@ -74824,7 +74781,7 @@ void run_ai_attack(AIAttackVars *state, BattleObject *object, u32 ai_data) {
         tick_attack_step_sub_80FD548(object, state);
         break;
     case RUN_AI_ATTACK_ADVANCE_ATTACK_STEP_80FD574:
-        attack_step(object, state, off_80FD4DC[attack_index / sizeof(*off_80FD4DC)], ai_data);
+        advance_timed_attack_step(object, state, off_80FD4DC[attack_index / sizeof(*off_80FD4DC)], ai_data);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf711b500) */
         break;
@@ -74886,7 +74843,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 /* Counts down the attack step timer. While it is still positive, nothing happens.
  * When it runs out, the object snaps onto its reserved panel, releases the reservation,
- * refreshes its position and collision, and the timer and hit element are reloaded. */
+ * refreshes its position and collision, and the timer and attack step are reloaded. */
 CollisionPanelsResult tick_attack_step_sub_80FD548(BattleObject *battle_object, AIAttackVars *attack_vars) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
 
@@ -74907,8 +74864,8 @@ CollisionPanelsResult tick_attack_step_sub_80FD548(BattleObject *battle_object, 
     set_coordinates_from_panels(battle_object);
     panels = update_collision_panels_object_updateCollisionPanels(battle_object);
 
-    /* Reload the step timer and the hit element for the next step.
-     * The hit element is a 16-bit value over AttackStep (low byte) and StepInitialized (high byte). */
+    /* Reload the step timer and the attack step for the next step.
+     * The attack step is a 16-bit value over AttackStep (low byte) and StepInitialized (high byte). */
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TELEGRAPH;
     attack_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
     attack_vars->StepInitialized = AI_ATTACK_STEP_NEXT_STEP >> 8;
@@ -74959,7 +74916,8 @@ static bool tick_step_timer(AIAttackVars *attack_vars) {
 /* The result carries what the step leaves behind for its caller: the address of
  * the data the last callee worked on and the AI data address. Both are the
  * values from entry on paths where no callee replaces them. */
-ExitAttackResult attack_step(BattleObject *object, AIAttackVars *attack_vars, u32 data_address, u32 ai_data) {
+ExitAttackResult advance_timed_attack_step(BattleObject *object, AIAttackVars *attack_vars, u32 data_address,
+                                           u32 ai_data) {
     if (attack_vars->StepInitialized != 0) {
         /* Attack is active: when the timer runs out, leave the attack state. */
         if (!tick_step_timer(attack_vars)) {
@@ -74982,7 +74940,7 @@ ExitAttackResult attack_step(BattleObject *object, AIAttackVars *attack_vars, u3
 }
 
 Next aiAttack_advanceAttackStep_80FD574(void) {
-    ExitAttackResult result = attack_step(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
+    ExitAttackResult result = advance_timed_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
     RETURN_TO_CALLER();
 }
 
@@ -75125,7 +75083,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 /* Count down the attack's step timer. While it stays positive, do nothing.
  * When it reaches zero, snap the object onto its future panel, reserve and
- * update the panels, then reset the timer to 4 and set the hit element to 8.
+ * update the panels, then reset the timer to 4 and set the attack step to 8.
  * The original stores AttackStep at [r7,#oAIAttackVars_HitElement]; the old
  * translation omitted the offset, so this uses the offset from the assembly. */
 CollisionPanelsResult advance_attack_step_aiAttack_tickWindupAndCommitPanel_80FD638(AIAttackVars *attackVars,
@@ -75200,10 +75158,10 @@ Next aiAttack_tickStepTimerResumeMove_80FD664(void) {
 /* ── aiAttack_armHitAfterTimerStep_80FD682 ── */
 /* Attack-step sequencing for the AI attack. Element 0 means "not started": switch to the
  * attacking element, stop the owner's animation, and arm a 30-frame step timer. Otherwise
- * count the timer down, and once it runs out, arm the hit element. */
+ * count the timer down, and once it runs out, arm the attack step. */
 #define ATTACK_ELEMENT_IDLE 0x00
 #define ATTACK_TIMER_FRAMES 0x1E
-#define HIT_ELEMENT_ARMED   0x10
+#define ATTACK_STEP_ARMED   0x10
 
 void update_attack_step_aiAttack_armHitAfterTimerStep_80FD682(BattleObject *battleObject, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == ATTACK_ELEMENT_IDLE) {
@@ -75221,9 +75179,9 @@ void update_attack_step_aiAttack_armHitAfterTimerStep_80FD682(BattleObject *batt
         return;
     }
 
-    /* Arming the hit element is one 16-bit store over AttackStep and the byte after it,
-     * so the attack element is cleared as well. Written as the two byte stores it is. */
-    attackVars->AttackStep = HIT_ELEMENT_ARMED;
+    /* Arming the attack step is one 16-bit store over AttackStep and the byte after it,
+     * so the step-initialized flag is cleared as well. Written as the two byte stores it is. */
+    attackVars->AttackStep = ATTACK_STEP_ARMED;
     attackVars->StepInitialized = 0;
 }
 
@@ -75447,14 +75405,14 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 /* Reload value for the step timer after each action step. */
 #define ATTACK_STEP_TIMER_RELOAD 4
-/* Value written to the hit element field once the step fires. */
-#define ATTACK_HIT_ELEMENT_ARMED 8
+/* Value written to the attack step field once the step fires. */
+#define ATTACK_STEP_ARMED 8
 /* CurAnim value for the attack animation. */
 #define BATTLE_ANIM_ATTACK 3
 
 /* Count down the attack step timer. When it reaches zero, snap the object to its
  * queued panel, reserve that panel, refresh its coordinates and collision, then
- * reload the timer and arm the hit element. Otherwise do nothing.
+ * reload the timer and arm the attack step. Otherwise do nothing.
  * Returns the battle object's address, which the caller writes back unchanged. */
 static u32 update_attack_step_timer(BattleObject *battle_object, AIAttackVars *attack_vars,
                                     CollisionPanelsResult *panels) {
@@ -75479,9 +75437,9 @@ static u32 update_attack_step_timer(BattleObject *battle_object, AIAttackVars *a
     *panels = update_collision_panels_object_updateCollisionPanels(battle_object_addr);
 
     attack_vars->StepTimer = ATTACK_STEP_TIMER_RELOAD;
-    /* The original arms the hit element with one halfword store: the element byte
+    /* The original arms the attack step with one halfword store: the element byte
      * at AttackStep, then zero in StepInitialized (little-endian, same bytes). */
-    attack_vars->AttackStep = ATTACK_HIT_ELEMENT_ARMED;
+    attack_vars->AttackStep = ATTACK_STEP_ARMED;
     attack_vars->StepInitialized = 0;
     return (uintptr_t)battle_object_addr;
 }
@@ -75707,7 +75665,7 @@ enum {
 };
 
 /* Run the current AI attack phase. AttackStep is a byte offset into the handler table. */
-static void dispatch_hit_element_handler_sub_80FD8D4(AIAttackVars *attackVars, BattleObject *object, u32 y, u32 z) {
+static void dispatch_attack_step_handler_sub_80FD8D4(AIAttackVars *attackVars, BattleObject *object, u32 y, u32 z) {
     u32 hitElement = attackVars->AttackStep;
     switch (hitElement) {
     case RUN_AI_ATTACK_CHOOSE_FUTURE_PANEL_AND_START_MOVE_80FD904:
@@ -75742,7 +75700,7 @@ Next ai_attackRunHitElementPhase_80FD8D4(void) {
     u32 saved_r5 = R5;
     u32 attackVars = R7;
     u32 returnAddress = LR;
-    dispatch_hit_element_handler_sub_80FD8D4(G(AIAttackVars, attackVars), G(BattleObject, R5), R2, R3);
+    dispatch_attack_step_handler_sub_80FD8D4(G(AIAttackVars, attackVars), G(BattleObject, R5), R2, R3);
     R7 = attackVars;
     LR = returnAddress;
     R5 = saved_r5; /* a handler may work on another object; the caller goes on with its own */
@@ -75824,7 +75782,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 /* aiAttack_commitFuturePanelMove_80FD960: count down the attack's step timer.
  * While the timer is still positive, only the decremented value is stored.
  * When it runs out, commit the future panel move: set the object to its wait
- * animation, move it onto its future panel, and reset the timer and hit element. */
+ * animation, move it onto its future panel, and reset the timer and attack step. */
 CollisionPanelsResult commit_future_panel_move(BattleObject *battleObject, AIAttackVars *attackVars) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
 
@@ -76006,7 +75964,7 @@ enum {
     ANIM_ELEMENT_ATTACK = 0x0B,
     ELEMENT_STEP_FRAMES = 9,
     SOUND_ELEMENT_VOLLEY = 0x17F,
-    HIT_ELEMENT_FIRE_ai_attackStepElement4 = 0x18
+    ATTACK_STEP_FIRE_ai_attackStepElement4 = 0x18
 };
 
 void attack_step_element4(BattleObject *obj, AIAttackVars *attack) {
@@ -76028,7 +75986,7 @@ void attack_step_element4(BattleObject *obj, AIAttackVars *attack) {
     play_sound_effect(SOUND_ELEMENT_VOLLEY, lastSpawn.panelXOrFlag);
 
     /* Set AttackStep and clear StepInitialized in one halfword store. */
-    u16 hitElement = HIT_ELEMENT_FIRE_ai_attackStepElement4;
+    u16 hitElement = ATTACK_STEP_FIRE_ai_attackStepElement4;
     __builtin_memcpy(&attack->AttackStep, &hitElement, sizeof(hitElement));
 }
 
@@ -77297,7 +77255,7 @@ static inline call_SetAIDataUnk0x48Flag_result call_SetAIDataUnk0x48Flag(u32 fla
 
 /* aiAttack_windupStepTick_80FE0F8: AI attack step. Chooses the attack element once, sets the
  * AI flag and the animation/step timer on the first pass, then counts the
- * timer down. When the timer runs out, it sets the hit element.
+ * timer down. When the timer runs out, it sets the attack step.
  *
  * The skip path (element already set, timer still running) hands back the
  * two incoming flag and AI data values unchanged, so they are passed in and
@@ -77306,10 +77264,10 @@ static inline call_SetAIDataUnk0x48Flag_result call_SetAIDataUnk0x48Flag(u32 fla
 #define AI_DATA_UNK48_FLAG   0x20u /* bit tested and set in the AI data flags */
 #define AI_WINDUP_STEP_TIMER 0xE   /* step timer value when the windup starts */
 
-/* Sets the hit element for the attack, as the timer-expired path does.
+/* Sets the attack step for the attack, as the timer-expired path does.
  * The original stored 16 bits over AttackStep and the byte after it
  * (StepInitialized), so both bytes are written here, low byte first. */
-static void set_hit_element(AIAttackVars *attack_vars) {
+static void set_attack_step(AIAttackVars *attack_vars) {
     attack_vars->AttackStep = AI_ATTACK_STEP_START & 0xFF;
     attack_vars->StepInitialized = AI_ATTACK_STEP_START >> 8;
 }
@@ -77321,8 +77279,8 @@ static void attack_element_step(BattleObject *battle_obj, AIAttackVars *attack_v
 
         call_GetAIDataUnk0x48Flag_result_sub_80FE0F8 got = call_GetAIDataUnk0x48Flag_sub_80FE0F8(battle_obj);
         if (got.flags & AI_DATA_UNK48_FLAG) {
-            /* Flag already set: skip straight to the hit element. */
-            set_hit_element(attack_vars);
+            /* Flag already set: skip straight to the attack step. */
+            set_attack_step(attack_vars);
             return;
         }
 
@@ -77340,8 +77298,8 @@ static void attack_element_step(BattleObject *battle_obj, AIAttackVars *attack_v
         return;
     }
 
-    /* Timer expired: set the hit element. */
-    set_hit_element(attack_vars);
+    /* Timer expired: set the attack step. */
+    set_attack_step(attack_vars);
 }
 
 Next aiAttack_windupStepTick_80FE0F8(void) {
@@ -77623,7 +77581,7 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Marks the hit. The original does this with one halfword store at offset 0, which
  * covers AttackStep and the byte after it, so StepInitialized is cleared as well. */
-static void mark_hit_element(AIAttackVars *attackVars) {
+static void mark_attack_step(AIAttackVars *attackVars) {
     attackVars->AttackStep = AI_ATTACK_ELEMENT_START;
     attackVars->StepInitialized = 0;
 }
@@ -77637,7 +77595,7 @@ AiAttackStepResult_sub_80FE240 ai_attack_step_sub_80FE240(AIAttackVars *attackVa
         s32 timeLeft = attackVars->StepTimer - 1;
         attackVars->StepTimer = timeLeft;
         if (timeLeft <= 0) {
-            mark_hit_element(attackVars);
+            mark_attack_step(attackVars);
         }
         return result;
     }
@@ -77650,7 +77608,7 @@ AiAttackStepResult_sub_80FE240 ai_attack_step_sub_80FE240(AIAttackVars *attackVa
     struct AIDataFlagsResult_GetAIDataUnk0x48Flag ai = read_ai_data_flags_GetAIDataUnk0x48Flag(battleObj);
     if ((ai.flags & AI_UNK48_FLAG_MASK) == 0) {
         /* Ready bit not set: nothing to start. */
-        mark_hit_element(attackVars);
+        mark_attack_step(attackVars);
         result.value = AI_UNK48_FLAG_MASK;
         result.aiDataAddress = (uintptr_t)ai.ai_data;
         return result;
@@ -77678,12 +77636,12 @@ Next aiAttack_startAndTickTimer_80FE240(void) {
 /* Value of AttackStep when the attack fires. */
 enum {
     ATTACK_WINDUP_FRAMES_battle_aiAttackWindupTick_80FE284 = 30,
-    HIT_ELEMENT_FIRE = 8,
+    ATTACK_STEP_FIRE = 8,
 };
 
-/* Attack windup tick. While the attack element is unset, arm the attack:
+/* Attack windup tick. While the step-initialized flag is unset, arm the attack:
  * element 4, animation 0, and a 30-frame step timer. Otherwise count the
- * timer down, and when it reaches zero or below, set the hit element to 8. */
+ * timer down, and when it reaches zero or below, set the attack step to 8. */
 void attack_windup_tick_battle_aiAttackWindupTick_80FE284(BattleObject *battle_object, AIAttackVars *attack_vars) {
     if (attack_vars->StepInitialized == 0) {
         attack_vars->StepInitialized = AI_STEP_INITIALIZED; /* element: attack armed */
@@ -77693,7 +77651,7 @@ void attack_windup_tick_battle_aiAttackWindupTick_80FE284(BattleObject *battle_o
         s32 timer = attack_vars->StepTimer - 1;
         attack_vars->StepTimer = timer;
         if (timer <= 0) {
-            attack_vars->AttackStep = HIT_ELEMENT_FIRE; /* element: attack hit */
+            attack_vars->AttackStep = ATTACK_STEP_FIRE; /* element: attack hit */
             /* The original stores AttackStep as a halfword, so the byte after it
              * (StepInitialized) is written with 0 as well. */
             attack_vars->StepInitialized = 0;
@@ -77971,7 +77929,7 @@ ElementWoodWindupResult element_wood_windup_step(BattleObject *object, AIAttackV
         }
     }
 
-    /* Apply the Wood hit element when the windup finishes or is skipped. */
+    /* Apply the Wood attack step when the windup finishes or is skipped. */
     attack->StepAndInitFlag = WOOD_ELEMENT_ai_elementWoodWindupStep;
     return result;
 }
@@ -78139,13 +78097,13 @@ ExitAttackResult tick_attack_timer_aiAttackState_tickTimer_sub_80FE4AC(BattleObj
 
 #define WORD_ALL_ONES_aiAttackDispatchHandler_80FE452 0xFFFFFFFF /* a word with every bit set */
 
-/* Byte offsets into the two-entry handler table, as held in the hit element. */
+/* Byte offsets into the two-entry handler table, as held in the attack step. */
 enum { HANDLER_STAGE_WOOD_HIT = 0, HANDLER_TICK_TIMER = 4 };
 
 /* The value the dispatch hands back: a new value, merged with whichever bits
  * of the value left by the handler are kept. */
 
-/* Runs the handler selected by the attack's hit element: stage the wood hit, or
+/* Runs the handler selected by the attack's attack step: stage the wood hit, or
  * tick the attack timer. */
 static void dispatch_attack_hit(BattleObject *object, AIAttackVars *attack, u32 soundArg, u32 ai_data_address) {
     switch (attack->AttackStep) {
@@ -78363,7 +78321,7 @@ static PanelPick_battle_pickAdjacentPanel_80FE4D0 pickAdjacentPanel(BattleObject
     return fallback;
 }
 
-/* sub_80FE4D0(r0 = owner, r2, r3, r5 = battle object, r6 = packed start panel) -> r0 = column, r1 = row, r3 */
+/* battle_pickAdjacentPanel_80FE4D0(r0 = owner, r2, r3, r5 = battle object, r6 = packed start panel) -> r0 = column, r1 = row, r3 */
 Next battle_pickAdjacentPanel_80FE4D0(void) {
     PanelPick_battle_pickAdjacentPanel_80FE4D0 panel =
         pickAdjacentPanel(G(BattleObject, R0), G(BattleObject, R5), R2, R3, R6);
@@ -79669,7 +79627,6 @@ u32 set_attack_zero(u32 attack, u32 object);
 enum {
     INIT_ATTACK_PARAMS_ID = 2,    /* which CircusMan attack's damage and attack id to load */
     ATTACK_SEQUENCE_ACTION = 0xC, /* action the object enters once the attack is set up */
-    PLAYER_SEARCH_LEFTOVER_ai_circusmanInitAttackState = 0x10 /* value the player search leaves behind for the caller */
 };
 
 /* ai_circusmanInitAttackState: 080FEB9E-080FEBE4 THUMB, bn6f asm31.s:161717
@@ -80970,7 +80927,7 @@ Next battleObject_throwArcingMoveUpdate_80FEEB8(void) {
 
 /* ── battle_resetAIAttackStepState_80FEF50 ── */
 /* Reset an AI attack's per-step state: no sub-step, no panel param flags,
- * and the hit element back to its default (no element, 0xC). */
+ * and the attack step back to its default (no element, 0xC). */
 
 void reset_attack_step_state(AIAttackVars *vars) {
     vars->SubStepIndex = 0;
@@ -81019,7 +80976,7 @@ void ai_attack_step_sub_80FEF60(BattleObject *battle_obj, AIAttackVars *attack_v
         leftover = highlight.row_index_or_flip_mode;
     }
 
-    /* Decrement step timer; on expiry (signed <= 0) set the hit element */
+    /* Decrement step timer; on expiry (signed <= 0) set the attack step */
     s32 new_timer = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = new_timer;
     if (new_timer <= 0) {
@@ -81036,7 +80993,7 @@ Next battle_aiAttackStep_80FEF60(void) {
 call_sub_80D01C8_result run_attack_steps(AIAttackVars *vars, u32 pass_r5);
 
 /* AI attack sub-step handler: checks whether the target is ready,
- * advances the sub-step counter, and selects a hit element. */
+ * advances the sub-step counter, and selects a attack step. */
 void ai_attack_step_target_ready(BattleObject *obj, AIAttackVars *vars) {
     /* First invocation: initialize attack element, set animation, delegate to the attack runner */
     if (vars->StepInitialized == 0) {
@@ -81064,7 +81021,7 @@ void ai_attack_step_target_ready(BattleObject *obj, AIAttackVars *vars) {
         return;
     }
 
-    /* No param target: advance the sub-step and choose the hit element */
+    /* No param target: advance the sub-step and choose the attack step */
     u32 substep = vars->SubStepIndex + 1;
     vars->SubStepIndex = substep;
 
@@ -81094,7 +81051,7 @@ Next aiAttack_stepTargetReady_80FEFA4(void) {
 /* AI attack wind-up tick for one battle object.
  * If no attack element has been chosen yet, start the attack: element,
  * charge animation, and the step timer. Otherwise count the step timer
- * down; once it runs out, record the hit element. */
+ * down; once it runs out, record the attack step. */
 void ai_attack_windup_tick_sub_80FEFFA(BattleObject *object, AIAttackVars *vars) {
     if (vars->StepInitialized == 0) {
         /* Begin the wind-up: choose element, play the charge animation, start the timer. */
@@ -81105,7 +81062,7 @@ void ai_attack_windup_tick_sub_80FEFFA(BattleObject *object, AIAttackVars *vars)
         u16 steps_left = vars->StepTimer;
         vars->StepTimer = steps_left - 1;
         if (steps_left <= 1) { /* timer expired: it was 1, or already 0 */
-            /* The 16-bit hit element spans AttackStep (low byte) and StepInitialized (high byte). */
+            /* The 16-bit attack step spans AttackStep (low byte) and StepInitialized (high byte). */
             vars->AttackStep = AI_ATTACK_STEP_HIT & 0xFF;
             vars->StepInitialized = AI_ATTACK_STEP_HIT >> 8;
         }
@@ -81255,7 +81212,7 @@ enum {
     HIT_ELEM_CANCELLED = 0x10      /* stored when the attack is cancelled */
 };
 
-/* Cancel the attack: long duration and the default hit element. */
+/* Cancel the attack: long duration and the default attack step. */
 static void cancel_attack(AIAttackVars *vars) {
     vars->AttackDuration = ATTACK_DURATION_CANCEL;
     vars->StepAndInitFlag = HIT_ELEM_CANCELLED;
@@ -81434,11 +81391,11 @@ Next battleObject_moveAlongThrow_80FF0DC(void) {
 /* ── ai_attackChargeHandler ── */
 CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
 
-/* Charge-up phase of an enemy attack. While the attack element is unset (0),
+/* Charge-up phase of an enemy attack. While the step-initialized flag is unset (0),
  * the charge starts: the default attack element is picked, the charge animation
  * plays and the step timer is armed from the attack boost. While charging, the
  * step timer counts down. When it runs out, the step index is reset, the object
- * is given a counter time, and the hit element is set to the intro step.
+ * is given a counter time, and the attack step is set to the intro step.
  * The actor type/mask and collision address come from setting the counter time
  * when the charge is released; otherwise they are passed through unchanged. */
 enum { CHARGE_RELEASE_COUNTER_DELAY_FRAMES = 0x12 };
@@ -81844,13 +81801,13 @@ static inline u32 call_object_setFlag1_ai_attackBurrowStep(u32 flagBits, BattleO
  * StepInitialized == 0: the burrow has not started. Begin it: reserve the panel under
  * the object, play the burrow animation, clear its collision region, release its
  * status slot, block sliding, and start the step timer.
- * Otherwise: count the timer down and, when it runs out, set the hit element.
+ * Otherwise: count the timer down and, when it runs out, set the attack step.
  * Returns the two output values: from the callees on the start path, the caller's
  * values unchanged on the countdown path. */
 
 #define BURROW_ANIM             0xD  /* CurAnim while burrowing */
 #define BURROW_STEP_FRAMES      0x13 /* StepTimer set when burrowing begins */
-#define BURROW_HIT_ELEMENT_DONE 8    /* AttackStep set when the timer expires */
+#define BURROW_ATTACK_STEP_DONE 8    /* AttackStep set when the timer expires */
 
 BurrowStepResult_ai_attackBurrowStep attack_burrow_step(BattleObject *objAddr, BattleObject *obj, AIAttackVars *ai,
                                                         u32 callerFirst, u32 callerSecond) {
@@ -81882,9 +81839,9 @@ BurrowStepResult_ai_attackBurrowStep attack_burrow_step(BattleObject *objAddr, B
         u16 timerBefore = ai->StepTimer;
         ai->StepTimer = timerBefore - 1;
         if (timerBefore <= 1) {
-            /* The original stores the hit element as one halfword: AttackStep gets the
+            /* The original stores the attack step as one halfword: AttackStep gets the
              * low byte (8) and the byte after it, StepInitialized, gets the high byte (0). */
-            ai->AttackStep = BURROW_HIT_ELEMENT_DONE;
+            ai->AttackStep = BURROW_ATTACK_STEP_DONE;
             ai->StepInitialized = 0;
         }
     }
@@ -81931,7 +81888,7 @@ static DiveStepResult start_dive_to_panel(BattleObject *battle_object, AIAttackV
     return result;
 }
 
-/* Later frames: fall by one Z velocity step; when the timer runs out, land and set the hit element. */
+/* Later frames: fall by one Z velocity step; when the timer runs out, land and set the attack step. */
 static DiveStepResult continue_dive(BattleObject *battle_object, AIAttackVars *attack_vars, ObjectSprite *sprite) {
     u32 velocity = battle_object->ZVelocity;
     DiveStepResult result = {velocity, sprite};
@@ -82214,7 +82171,7 @@ highlight_result update_charge_attack_sub_80FF46A(AIAttackVars *obj, u32 passedV
         highlight = highlight_panel(obj->TargetPanelX, obj->TargetPanelY);
     }
 
-    /* Count down the step timer; when it reaches zero or below, arm the hit element. */
+    /* Count down the step timer; when it reaches zero or below, arm the attack step. */
     s32 timer = obj->StepTimer - 1;
     obj->StepTimer = timer;
     if (timer <= 0) {
@@ -83795,7 +83752,7 @@ Next battle_aiGetVersionedChanceParams(void) {
 void ai_attack_step_reserve_panel(BattleObject *attacker, AIAttackVars *vars);
 u32 ai_attack_strike_step(BattleObject *obj, AIAttackVars *vars, u32 collisionDataAddr, CollisionPanelsResult *panels);
 ExitAttackResult ai_attack_step_sub_80FFC5E(BattleObject *object, AIAttackVars *vars);
-/* ai_attackDispatchByHitElement_80FFB88 -- AI attack dispatch by hit element.
+/* ai_attackDispatchByHitElement_80FFB88 -- AI attack dispatch by attack step.
  *
  * r7 points to the AI attack variables; the AttackStep byte selects one of
  * three handler routines through the table at off_80FFB9C:
@@ -83840,7 +83797,7 @@ static void update_ai_attackDispatchByHitElement_80FFB88(AIAttackVars *attackVar
     }
 }
 
-/* ai_attackDispatchByHitElement_80FFB88(r4, r5, r6, r7 = AI attack vars, lr) -> r1 r5 r8 r9 r10 r11 r12 */
+/* ai_attackDispatchByHitElement_80FFB88(r4, r5, r6, r7 = AI attack vars, lr) -> r5, r8, r9, r10, r11, r12 */
 Next ai_attackDispatchByHitElement_80FFB88(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
     /* r7 comes back as it was: the original pushes and pops it around the handler it calls
@@ -83884,7 +83841,7 @@ void ai_attack_step_reserve_panel(BattleObject *attacker, AIAttackVars *vars) {
         if (framesLeft > 0) {
             return;
         }
-        /* Timer expired: mark the hit element. */
+        /* Timer expired: mark the attack step. */
         vars->StepAndInitFlag = AI_ATTACK_STEP_START;
         return;
     }
@@ -83940,7 +83897,7 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 enum {
     AI_STRIKE_START_TIMER = 2,        /* initial StepTimer after starting */
-    AI_STRIKE_HIT_ELEMENT = 8,        /* AttackStep stored when the timer lapses */
+    AI_STRIKE_ATTACK_STEP = 8,        /* AttackStep stored when the timer lapses */
     STRIKE_START_CLEARED_FLAGS = 0x40 /* object flags dropped as the strike starts */
 };
 
@@ -83958,13 +83915,13 @@ enum {
 u32 ai_attack_strike_step(BattleObject *obj, AIAttackVars *vars, u32 collisionDataAddr, CollisionPanelsResult *panels) {
     if (vars->StepInitialized != 0) {
         /* Strike already underway: tick the timer down, and once it expires
-           record the hit element. */
+           record the attack step. */
         s32 timer = vars->StepTimer - 1;
         vars->StepTimer = timer;
         if (timer > 0) {
             return collisionDataAddr;
         }
-        vars->StepAndInitFlag = AI_STRIKE_HIT_ELEMENT;
+        vars->StepAndInitFlag = AI_STRIKE_ATTACK_STEP;
         return collisionDataAddr;
     }
 
@@ -84065,7 +84022,7 @@ enum {
     RUN_AI_CHIP_ATTACK_TICK = 16,
 };
 
-/* Look up the step for the current hit element and run it. The toolkit is
+/* Look up the step for the current attack step and run it. The toolkit is
  * always the global eToolkit, so it is passed on as that address. */
 static void element_attack_step(AIAttackVars *hitVars, BattleObject *object, u32 effect_y, u32 effect_z) {
     u32 element = hitVars->AttackStep;
@@ -84290,7 +84247,7 @@ HighlightRegionLeftovers ai_attack_step_sub_80FFD6A(BattleObject *battleObj, AIA
     s32 timer = aiVars->StepTimer - 1;
     aiVars->StepTimer = timer;
     if (timer <= 0) {
-        /* Timer expired: record the hit element and stop. */
+        /* Timer expired: record the attack step and stop. */
         aiVars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
         return incomingLeftovers;
     }
@@ -84387,7 +84344,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 
 /* One tick of the AI's chip-attack state.
  *
- * When the attack element is still unset this is the first tick: pick the
+ * When the step-initialized flag is still unset this is the first tick: pick the
  * element, reset the animation, start the step timer and destroy the object
  * held in the attack vars, if any.
  * Otherwise count the timer down each tick and leave the attack state once
@@ -84448,7 +84405,7 @@ enum {
 };
 
 /* Look up the handler for the current AttackStep and run it. */
-static void ai_hit_element_branch(u32 object_ptr, u32 aux_value, AIAttackVars *attack_vars, BattleObject *battle_obj) {
+static void ai_attack_step_branch(u32 object_ptr, u32 aux_value, AIAttackVars *attack_vars, BattleObject *battle_obj) {
     u32 hit_element = attack_vars->AttackStep;
     /* Handler table, the index is a byte offset */
     switch (hit_element) {
@@ -84475,7 +84432,7 @@ Next ai_attackHitElementBranchTable(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r7 = R7;
-    ai_hit_element_branch(R5, R6, G(AIAttackVars, R7), G(BattleObject, R5));
+    ai_attack_step_branch(R5, R6, G(AIAttackVars, R7), G(BattleObject, R5));
     R7 = saved_r7;
     R4 = saved_r4;
     R5 = saved_r5;
@@ -84484,16 +84441,16 @@ Next ai_attackHitElementBranchTable(void) {
 
 /* ── ai_attackDelayHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 arm_hit_element(BattleObject *object);
-/* generated wrapper: object_setWord50To1_80D29B2 calls its typed function arm_hit_element directly (C values, no guest registers) */
+u32 arm_attack_step(BattleObject *object);
+/* generated wrapper: object_setWord50To1_80D29B2 calls its typed function arm_attack_step directly (C values, no guest registers) */
 static inline u32 call_sub_80D29B2(BattleObject *object) {
-    return arm_hit_element(object);
+    return arm_attack_step(object);
 }
 
 /* AI attack state "delay before the hit lands".
  * On the first call with no element queued yet it starts the attack (default
  * element and settle-delay timer) and, if the AI's scratch variable leads to an
- * object, arms that object's hit element. Every call then counts the timer
+ * object, arms that object's attack step. Every call then counts the timer
  * down; once it expires the attack's step is set so that the hit comes out.
  *
  * Returns arm_result unchanged, except on the path that arms an object, where
@@ -84685,9 +84642,9 @@ enum {
     RUN_AI_ATTACK_FIRE_AND_WAIT_STATE = 4,
 };
 
-/* Looks up the handler for this attack's hit element and calls it.
+/* Looks up the handler for this attack's attack step and calls it.
  * The element value is used directly as the byte offset into the table. */
-static void dispatch_hit_element_ai_judgeManAttackHitElementDispatch(const AIAttackVars *attack_vars, BattleObject *obj,
+static void dispatch_attack_step_ai_judgeManAttackHitElementDispatch(const AIAttackVars *attack_vars, BattleObject *obj,
                                                                      AIAttackVars *ai_vars, u32 spawnParam) {
     u32 index = attack_vars->AttackStep;
     switch (index) {
@@ -84705,16 +84662,16 @@ static void dispatch_hit_element_ai_judgeManAttackHitElementDispatch(const AIAtt
 }
 
 /* ai_judgeManAttackHitElementDispatch: 080FFF08-080FFF24 THUMB
- * Dispatches to the handler for the attack's hit element.
+ * Dispatches to the handler for the attack's attack step.
  * Inputs: r7 = attack vars. Preserves r7; other results come from the handler. */
 Next ai_judgeManAttackHitElementDispatch(void) {
-    dispatch_hit_element_ai_judgeManAttackHitElementDispatch(G(AIAttackVars, R7), G(BattleObject, R5),
+    dispatch_attack_step_ai_judgeManAttackHitElementDispatch(G(AIAttackVars, R7), G(BattleObject, R5),
                                                              G(AIAttackVars, R7), R3);
     RETURN_TO_CALLER();
 }
 
 /* ── ai_judgeManChargeAttack ── */
-u32 arm_hit_element(BattleObject *object);
+u32 arm_attack_step(BattleObject *object);
 FrontPanelPick pick_random_front_panel(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 *random_quotient);
 CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
 highlight_result highlight_panel(u32 panel, u32 arg1);
@@ -84754,11 +84711,11 @@ static void begin_charge_ai_judgeManChargeAttack(u32 *work_value, BattleObject *
     ai_vars->StepTimer = ai_vars->AttackBoost2;
     ai_vars->ChargeCycles = 0;
 
-    /* If the scratch slot holds an object, arm its hit element. */
+    /* If the scratch slot holds an object, arm its attack step. */
     hit_object_slot = (BattleObject **)ai_vars->ScratchWords;
     hit_object = *hit_object_slot;
     if (hit_object != NULL) {
-        arm_hit_element(hit_object);
+        arm_attack_step(hit_object);
     }
 }
 
@@ -86414,7 +86371,7 @@ void init_boss_attack(BattleObject *bossObject, AIAttackVars *attackVars) {
     set_attack_zero(BOSS_ATTACK_ACTION, (uintptr_t)bossObject);
 }
 
-/* sub_0810064C: r5 = boss BattleObject, r7 = attack vars -> r1, r3, r5 */
+/* sub_0810064C: r5 = boss BattleObject, r7 = attack vars -> r1, r3 */
 Next ai_bossAttackInit(void) {
     R1 = 0x10; /* left behind by the player lookup */
     R3 = R7;   /* left behind by the attack pair load: the attack vars address */
@@ -86478,7 +86435,7 @@ enum {
 };
 
 /* Run the current step of this attack: aiAttack_beginMoveToFuturePanel_810077C, aiAttack_moveToFuturePanelStep_81007E4 or
- * ai_stepAttackUpdate, selected by the hit element byte of the attack variables
+ * ai_stepAttackUpdate, selected by the attack step byte of the attack variables
  * (it holds a word offset into the handler table).
  * The guest address of the attack variables is passed along because the handler
  * call needs it as a plain address. */
@@ -86599,7 +86556,7 @@ static u32 start_attack_move_sub_81007E4(Rec_attack_move_step_sub_81007E4_attack
 }
 
 /* Attack already started: count the step timer down. When it reaches zero,
- * set the hit element to 8. The comparison uses the signed result before it is
+ * set the attack step to 8. The comparison uses the signed result before it is
  * narrowed into the timer. */
 static void count_down_attack_step_sub_81007E4(Rec_attack_move_step_sub_81007E4_attackVars *attackVars) {
     s32 timer = attackVars->StepTimer - 1;
@@ -86667,7 +86624,7 @@ Next ai_stepAttackUpdate(void) {
 
 /* ── aiAttack_dispatchHitElementHandler_810084E ── */
 void attack_charge_elem4(BattleObject *battleObj, AIAttackVars *attackVars);
-void attack_element_windup_step(BattleObject *battleObject, u32 battleObjectAddr, AIAttackVars *attackVars);
+void attack_step_windup_step(BattleObject *battleObject, u32 battleObjectAddr, AIAttackVars *attackVars);
 AttackCycleRegs attack_cycle_element(BattleObject *battleObj, AIAttackVars *attackVars, u32 unchangedPalette,
                                      u32 unchangedSprite);
 void wait_then_exit_attack_sub_8100920(BattleObject *obj, AIAttackVars *attack, ExitAttackResult *outcome);
@@ -86683,7 +86640,7 @@ enum {
 /* Initial keep mask of the exit step's result: every bit is kept. */
 #define KEEP_ALL_BITS_aiAttack_dispatchHitElementHandler_810084E 0xFFFFFFFF
 
-/* Run the charge-attack step selected by the attack's hit element. */
+/* Run the charge-attack step selected by the attack's attack step. */
 static void run_element_attack_step(BattleObject *battle_object, u32 battle_object_addr, AIAttackVars *attack_vars,
                                     u32 unchanged_sprite) {
     u32 step_offset = attack_vars->AttackStep;
@@ -86694,7 +86651,7 @@ static void run_element_attack_step(BattleObject *battle_object, u32 battle_obje
         attack_charge_elem4(battle_object, attack_vars);
         break;
     case STEP_ELEMENT_WINDUP:
-        attack_element_windup_step(battle_object, battle_object_addr, attack_vars);
+        attack_step_windup_step(battle_object, battle_object_addr, attack_vars);
         break;
     case STEP_CYCLE_ELEMENT:
         attack_cycle_element(battle_object, attack_vars, handler_address, unchanged_sprite);
@@ -86724,14 +86681,14 @@ Next aiAttack_dispatchHitElementHandler_810084E(void) {
 /* ai_attackChargeElem4 (bn6f 0x08100870): charge step of an attack.
  * First call: set the attack element to 4, play the attack-start anim on the
  * battle object and start a 19-frame step timer. Later calls: count the timer
- * down, and when it reaches zero or below, tag the hit element with 4. */
+ * down, and when it reaches zero or below, tag the attack step with 4. */
 
 /* Frames the charge step waits before it tags the hit. */
 enum { CHARGE_STEP_FRAMES = 0x13 };
 
-/* Hit element written when the timer runs out. AI_ATTACK_STEP_START does not
+/* Attack step written when the timer runs out. AI_ATTACK_STEP_START does not
  * apply here: it is the first step of an attack, not the hit tag at expiry. */
-enum { CHARGE_HIT_ELEMENT_ai_attackChargeElem4 = 0x4 };
+enum { CHARGE_ATTACK_STEP_ai_attackChargeElem4 = 0x4 };
 
 void attack_charge_elem4(BattleObject *battleObj, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
@@ -86748,7 +86705,7 @@ void attack_charge_elem4(BattleObject *battleObj, AIAttackVars *attackVars) {
     if (remaining <= 0) {
         /* The original stored a halfword at AttackStep, which also writes 0 to
          * the next byte (StepInitialized). Both byte stores are kept, in order. */
-        attackVars->AttackStep = CHARGE_HIT_ELEMENT_ai_attackChargeElem4;
+        attackVars->AttackStep = CHARGE_ATTACK_STEP_ai_attackChargeElem4;
         attackVars->StepInitialized = 0;
     }
 }
@@ -86767,7 +86724,7 @@ void spawn_effect_at_object_panel_battle_spawnEffectAtObjectPanel(BattleObject *
  * First step: switch the attack to element 4, set the object's animation to 6,
  * spawn the panel effect and start a 0x14-step timer.
  * Later steps: count the timer down; when it runs out, set AttackStep to 8. */
-void attack_element_windup_step(BattleObject *battleObject, u32 battleObjectAddr, AIAttackVars *attackVars) {
+void attack_step_windup_step(BattleObject *battleObject, u32 battleObjectAddr, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
         attackVars->StepInitialized = AI_STEP_INITIALIZED;
         battleObject->CurAnim = CUR_ANIM_ATTACK_STEP_WAIT;
@@ -86787,7 +86744,7 @@ void attack_element_windup_step(BattleObject *battleObject, u32 battleObjectAddr
         return;
     }
 
-    /* Timer expired: the hit element becomes 8. The store is 16 bits wide,
+    /* Timer expired: the attack step becomes 8. The store is 16 bits wide,
      * so it also covers the attack element byte that follows. */
     *(u16 *)&attackVars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
 }
@@ -86796,7 +86753,7 @@ void attack_element_windup_step(BattleObject *battleObject, u32 battleObjectAddr
 Next ai_attackElementWindupStep(void) {
     u32 saved_r4 = R4;
     u32 object = R5;
-    attack_element_windup_step(G(BattleObject, R5), R5, G(AIAttackVars, R7));
+    attack_step_windup_step(G(BattleObject, R5), R5, G(AIAttackVars, R7));
     R4 = saved_r4;
     R5 = object;
     RETURN_TO_CALLER();
@@ -86926,7 +86883,7 @@ enum {
     ELEMENT_STEP_WAIT_THEN_EXIT = 12
 };
 
-/* Run the attack step that matches the attack's hit element. The handler's
+/* Run the attack step that matches the attack's attack step. The handler's
  * table entry is also passed on to the steps that take a second value. */
 static void run_attack_element_handler(BattleObject *battle_object, AIAttackVars *attack_vars, u32 attack_param) {
     u32 element = attack_vars->AttackStep;
@@ -86969,7 +86926,7 @@ enum {
 
 /* Attack windup step. First frame: switch to the attack animation, start the
  * windup timer, and set the counter time. Later frames: count the timer
- * down; when it runs out, switch to the hit animation and arm the hit element.
+ * down; when it runs out, switch to the hit animation and arm the attack step.
  * The two result values are those left by setting the counter time; on later
  * frames they are handed back unchanged. */
 AttackWindupResult_ai_attackWindupStep attack_windup_step(BattleObject *battle_object, AIAttackVars *attack_vars,
@@ -87038,7 +86995,7 @@ u32 ai_attack_target_tick(AIAttackVars *attackVars, BattleObject *panelCheckArg,
         panelY = targetObject->PanelY;
 
         if (call_object_isCurrentPanelValid_sub_8100996(panelCheckArg) == 0) {
-            /* Panel is not valid: fail the attack with hit element 0xC. */
+            /* Panel is not valid: fail the attack with attack step 0xC. */
             attackVars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
             return panelY;
         }
@@ -87064,7 +87021,7 @@ u32 ai_attack_target_tick(AIAttackVars *attackVars, BattleObject *panelCheckArg,
             r1Out = highlight;
         }
 
-        /* Count down the step timer; when it runs out, move on to hit element 8. */
+        /* Count down the step timer; when it runs out, move on to attack step 8. */
         stepTimer = attackVars->StepTimer - 1;
         attackVars->StepTimer = stepTimer;
         if (stepTimer <= 0) {
@@ -87082,14 +87039,14 @@ Next aiAttack_flashTargetPanelStep_8100996(void) {
 /* ── ai_attackBoostedTargetPanel ── */
 void attack_target_panel(u32 spawn_arg, BattleObject *owner, AIAttackVars *attack_vars);
 
-/* Hit element used while boosted attacks remain, and for the last one (or none left). */
+/* Attack step used while boosted attacks remain, and for the last one (or none left). */
 enum {
-    BOOSTED_HIT_ELEMENT = 0x4,
-    FINAL_HIT_ELEMENT = 0xC,
+    BOOSTED_ATTACK_STEP = 0x4,
+    FINAL_ATTACK_STEP = 0xC,
 };
 
 /* Set the attack animation, target a panel, then use up one attack boost.
- * The remaining boost count picks the hit element of the attack. */
+ * The remaining boost count picks the attack step of the attack. */
 void attack_boosted_target_panel(u32 attack_param, BattleObject *obj, AIAttackVars *attack_vars) {
     obj->CurAnim = CUR_ANIM_CHARGE_HOLD;
 
@@ -87099,9 +87056,9 @@ void attack_boosted_target_panel(u32 attack_param, BattleObject *obj, AIAttackVa
     s32 boosts_left = attack_vars->AttackBoost2 - 1;
     attack_vars->AttackBoost2 = boosts_left;
 
-    /* The hit element is one 16-bit store in the original, low byte first, so it also
+    /* The attack step is one 16-bit store in the original, low byte first, so it also
      * clears StepInitialized (the byte after AttackStep). */
-    attack_vars->AttackStep = (boosts_left > 0) ? BOOSTED_HIT_ELEMENT : FINAL_HIT_ELEMENT;
+    attack_vars->AttackStep = (boosts_left > 0) ? BOOSTED_ATTACK_STEP : FINAL_ATTACK_STEP;
     attack_vars->StepInitialized = 0;
 }
 
@@ -87181,8 +87138,8 @@ enum {
 /* Run one frame of the attack's current step (move or teleport to the target,
  * charge the front panels, hit two panels ahead, and so on). The attack vars
  * byte at oAIAttackVars_HitElement is a byte offset into the handler table. */
-static void run_hit_element_step_aiAttack_runHitElementStepHandler_8100A2C(AIAttackVars *attack_vars, BattleObject *obj,
-                                                                           u32 exitR6, AIAttackVars *vars) {
+static void run_attack_step_aiAttack_runHitElementStepHandler_8100A2C(AIAttackVars *attack_vars, BattleObject *obj,
+                                                                      u32 exitR6, AIAttackVars *vars) {
     u32 step_offset = attack_vars->AttackStep;
 
     switch (step_offset) {
@@ -87218,8 +87175,8 @@ static void run_hit_element_step_aiAttack_runHitElementStepHandler_8100A2C(AIAtt
  * r7 is kept across the step, as the original's push/pop does. */
 Next aiAttack_runHitElementStepHandler_8100A2C(void) {
     u32 attack_vars = R7;
-    run_hit_element_step_aiAttack_runHitElementStepHandler_8100A2C(G(AIAttackVars, attack_vars), G(BattleObject, R5),
-                                                                   R6, G(AIAttackVars, R7));
+    run_attack_step_aiAttack_runHitElementStepHandler_8100A2C(G(AIAttackVars, attack_vars), G(BattleObject, R5), R6,
+                                                              G(AIAttackVars, R7));
     R7 = attack_vars;
     RETURN_TO_CALLER();
 }
@@ -87240,7 +87197,7 @@ static void exit_attack_state_ai_attackStepMoveToTarget(BattleObject *obj, AIAtt
     exit_attack_state_object_exitAttackState(obj);
 }
 
-/* Attack already started: count the step timer down; when it runs out, mark the hit element. */
+/* Attack already started: count the step timer down; when it runs out, mark the attack step. */
 static void count_down_step_timer_ai_attackStepMoveToTarget(AIAttackVars *vars) {
     s32 timer = vars->StepTimer - 1;
     vars->StepTimer = timer;
@@ -87289,7 +87246,7 @@ void ai_attack_step_move_to_target(BattleObject *obj, u32 exitR6, AIAttackVars *
     vars->StepTimer = AI_ATTACK_STEP_TIMER_START_STEP;
 }
 
-/* sub_8100A5C(r5 = object, r6 = exit argument, r7 = attack vars) */
+/* ai_attackStepMoveToTarget(r5 = object, r6 = exit argument, r7 = attack vars) */
 Next ai_attackStepMoveToTarget(void) {
     ai_attack_step_move_to_target(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -87377,7 +87334,7 @@ void ai_attack_step_sub_8100B04(BattleObject *battle_object, AIAttackVars *ai_va
     }
 
     battle_object->CurAnim = CUR_ANIM_ATTACK_STEP_WAIT;
-    /* One halfword store covering both the hit element and the attack element. */
+    /* One halfword store covering both the attack step and the attack element. */
     ai_vars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
 }
 
@@ -87465,12 +87422,12 @@ static inline void call_PlaySoundEffect_aiAttack_hitTwoPanelsAheadStep_8100B72(u
 #define AI_TWO_PANEL_ANIM             7    /* battle object animation for the strike */
 #define AI_TWO_PANEL_SOUND            0x99 /* sound effect id */
 #define AI_TWO_PANEL_STEP_TIMER_START 0x1E /* frames before the hit step runs */
-#define AI_TWO_PANEL_HIT_ELEMENT      0x14 /* hit element set when the timer runs out */
+#define AI_TWO_PANEL_ATTACK_STEP      0x14 /* attack step set when the timer runs out */
 
 /* Runs one step of the attack. On the first step (attack element still 0) it starts the
  * attack: sets the element and animation, sets the counter time, strikes the two panels
  * ahead of the target, plays the sound and arms the step timer. On later steps it counts
- * the timer down and, once it has run out, sets the hit element. */
+ * the timer down and, once it has run out, sets the attack step. */
 void aiAttack_twoPanelsAheadStep(BattleObject *object, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized != 0) {
         /* Count the timer down. The branch fires only while the new value is > 0 (signed). */
@@ -87478,8 +87435,8 @@ void aiAttack_twoPanelsAheadStep(BattleObject *object, AIAttackVars *attackVars)
         attackVars->StepTimer = timerLeft;
         if (timerLeft <= 0) {
             /* The original writes a halfword here, so the attack element byte
-             * (the byte after the hit element) is cleared as well. */
-            attackVars->AttackStep = AI_TWO_PANEL_HIT_ELEMENT;
+             * (the byte after the attack step) is cleared as well. */
+            attackVars->AttackStep = AI_TWO_PANEL_ATTACK_STEP;
             attackVars->StepInitialized = 0;
         }
         return;
@@ -87509,7 +87466,7 @@ Next aiAttack_hitTwoPanelsAheadStep_8100B72(void) {
 /* aiAttack_waitAttackDurationStep_8100BA6 (08100BA6-08100BC6): advances the attack step timer for the AI attack
  * vars block. If no element is set yet, it sets the element to the neutral default and
  * loads the step timer from the attack duration. Otherwise it counts the timer down, and
- * when it reaches zero or below it sets the hit element to the hit step. */
+ * when it reaches zero or below it sets the attack step to the hit step. */
 void advance_attack_step_sub_8100BA6(AIAttackVars *attack_vars) {
     if (attack_vars->StepInitialized == 0) {
         attack_vars->StepInitialized = AI_STEP_INITIALIZED;
@@ -87689,7 +87646,7 @@ void ai_attack_wind_up_update(BattleObject *battleObject, AIAttackVars *attackVa
 void battle_sweep_target_panel_step(AIAttackVars *vars, BattleObject *object, u32 *panel_row);
 void step_targeted_panel_attack(BattleObject *battle_object, AIAttackVars *attack_vars, u32 *panel_row);
 ExitAttackResult wait_attack_duration_sub_8100DB2(BattleObject *object, u32 unchanged_value, AIAttackVars *attack_vars);
-/* Attack-step table in bn6f: indexed by the attack's hit element.
+/* Attack-step table in bn6f: indexed by the attack's attack step.
  * The original adds the element byte directly as a byte offset, so the same is done here. */
 
 /* Selectors of off_8100C30 (a byte offset; the ROM words, in order: 0x08100c49, 0x08100cb9, 0x08100cff, 0x08100d2d, 0x08100d6b, 0x08100db3). */
@@ -87702,7 +87659,7 @@ enum {
     RUN_AI_ATTACK_WAIT_DURATION_THEN_EXIT_8100DB2 = 20,
 };
 
-/* Run the attack-step routine that matches this AI's hit element. */
+/* Run the attack-step routine that matches this AI's attack step. */
 static void run_attack_step_sub_8100C1C(AIAttackVars *attack_vars, BattleObject *obj) {
     u32 hit_element = attack_vars->AttackStep;
     switch (hit_element) {
@@ -87876,7 +87833,7 @@ u32 attack_advance_step(BattleObject *object, AIAttackVars *attack, u32 collisio
 
         attack->StepTimer = AI_ATTACK_STEP_TIMER_START_STEP;
     } else {
-        /* Count the timer down; at zero or below, set the hit element.
+        /* Count the timer down; at zero or below, set the attack step.
          * (This is a halfword store at oAIAttackVars_HitElement.) */
         s32 timer = attack->StepTimer - 1;
         attack->StepTimer = timer;
@@ -87911,7 +87868,7 @@ enum {
     ANIM_ATTACK_RELEASE = 6,
     WIND_UP_COUNTER_TIME = 0x12, /* counter time set on the battle object */
     WIND_UP_STEP_FRAMES = 0x13,  /* initial value of the step timer */
-    HIT_ELEMENT_ON_RELEASE = 0xC
+    ATTACK_STEP_ON_RELEASE = 0xC
 };
 
 /* What setting the counter time leaves for the caller; unchanged on later frames. */
@@ -87929,7 +87886,7 @@ void ai_attack_wind_up_update(BattleObject *battleObject, AIAttackVars *attackVa
         attackVars->StepTimer = timer;
         if (timer <= 0) {
             battleObject->CurAnim = ANIM_ATTACK_RELEASE;
-            attackVars->StepAndInitFlag = HIT_ELEMENT_ON_RELEASE;
+            attackVars->StepAndInitFlag = ATTACK_STEP_ON_RELEASE;
         }
     }
 }
@@ -88030,13 +87987,13 @@ void spawn_ai_move_attack_object(u32 target_x, u32 target_y, BattleObject *owner
 enum {
     ATTACK_PHASE_CHOOSE_PANEL = 0, /* StepInitialized before a panel is chosen */
     BATTLE_ANIM_TARGETING = 7,     /* CurAnim while the attack targets */
-    ATTACK_END_HIT_ELEMENT = 0x14, /* AttackStep value that ends the attack */
+    ATTACK_END_ATTACK_STEP = 0x14, /* AttackStep value that ends the attack */
     ATTACK_SHOT_COUNT = 5
 };
 
 /* One halfword store: AttackStep gets the end value and StepInitialized is cleared. */
 static void end_attack_ai_stepTargetedPanelAttack(AIAttackVars *attack_vars) {
-    attack_vars->StepAndInitFlag = ATTACK_END_HIT_ELEMENT;
+    attack_vars->StepAndInitFlag = ATTACK_END_ATTACK_STEP;
 }
 
 /* First step: pick the target panel, then start the shot timer.
@@ -88226,7 +88183,7 @@ WoodStrikeCounterLeftovers begin_wood_strike_attack(BattleObject *battleObject, 
         return leftovers;
     }
 
-    /* Timer expired: switch animation and set the hit element. */
+    /* Timer expired: switch animation and set the attack step. */
     battleObject->CurAnim = CUR_ANIM_ATTACK_STEP_WAIT;
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_START;
     return leftovers;
@@ -88277,7 +88234,7 @@ AttackFirstFrontPanelResult ai_attack_step_sub_8100E26(AIAttackVars *attack_vars
     return unchanged;
 }
 
-/* aiAttack_firstFrontPanelStep_8100E26(r5, r7) -> r1, r3, r5: thin adapter. */
+/* aiAttack_firstFrontPanelStep_8100E26(r5, r7) -> r5: thin adapter. */
 Next aiAttack_firstFrontPanelStep_8100E26(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     AttackFirstFrontPanelResult entry = {0};
@@ -88294,7 +88251,7 @@ enum {
     /* animation played while the timed attack runs */
     ATTACK_ANIM_FIXED = 7,
     /* AttackStep value written when the timer runs out */
-    TIMEOUT_HIT_ELEMENT = 0xC,
+    TIMEOUT_ATTACK_STEP = 0xC,
 };
 
 /* Two-phase attack step. The StepInitialized byte of the attack vars serves here
@@ -88315,7 +88272,7 @@ void update_timed_attack_step(BattleObject *object, AIAttackVars *attack_vars) {
     if (time_left <= 0) {
         /* The original is one 16-bit store at AttackStep. Its high byte is
          * StepInitialized, so that byte is cleared as well. */
-        attack_vars->AttackStep = TIMEOUT_HIT_ELEMENT;
+        attack_vars->AttackStep = TIMEOUT_ATTACK_STEP;
         attack_vars->StepInitialized = 0;
     }
 }
@@ -88376,7 +88333,7 @@ enum {
 /* The step handler table's words: each handler's code address with the Thumb bit set. */
 enum { WINDUP_HANDLER_ADDRESS = 0x08100EC1, SPAWN_HANDLER_ADDRESS = 0x08100F0F, DURATION_HANDLER_ADDRESS = 0x08100F39 };
 
-/* Run the current step of this AI attack. The hit element byte at the start of
+/* Run the current step of this AI attack. The attack step byte at the start of
  * the attack variables selects the step. Some steps are also handed their own
  * code address and values that were live when the dispatcher was entered. */
 static void run_attack_step_sub_8100E9C(BattleObject *obj, AIAttackVars *attack_vars, u32 saved_first, u32 saved_second,
@@ -88423,7 +88380,7 @@ enum {
  * obj: battle object, vars: its AI attack variables.
  * Stage 0 (no element yet): set the element, play anim 5, start the counter time.
  * Later stages: count the step timer down; when it runs out, switch to anim 6 and
- * set the hit element. Only the first stage changes the two returned values; later
+ * set the attack step. Only the first stage changes the two returned values; later
  * stages hand back the ones passed in. */
 AttackWindupTickResult_8100EC0 update_attack_step_sub_8100EC0(BattleObject *obj, AIAttackVars *vars,
                                                               u32 actor_type_or_mask, u32 collision_address) {
@@ -88523,7 +88480,7 @@ SpawnElementLeftovers attack_step_sub_8100F0E(BattleObject *battleObject, AIAtta
         return leftovers;
     }
 
-    /* Timer has run out: set the hit element. */
+    /* Timer has run out: set the attack step. */
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
     return leftovers;
 }
@@ -88947,8 +88904,7 @@ AttackFirstFrontPanelResult attack_first_front_panel(BattleObject *object, AIAtt
     return (AttackFirstFrontPanelResult){search.panelX};
 }
 
-/* ai_attackFirstFrontPanel(r5 = object, r7 = attack vars) -> r0 r1 r3 r5 r7
- * The entry values of r4 and r6 are saved and restored (the original pushes
+/* ai_attackFirstFrontPanel(r5 = object, r7 = attack vars) -> r0 r6 are saved and restored (the original pushes
  * and pops them). */
 Next ai_attackFirstFrontPanel(void) {
     u32 savedR4 = R4, savedR6 = R6;
@@ -91334,7 +91290,7 @@ void setup_attack_9_panel_choose(u32 panel_choose_callback, BattleObject *battle
     start_attack4(PANEL_CHOOSE_ATTACK_ACTION_ai_setupAttack9PanelChoose, (uintptr_t)battle_object);
 }
 
-/* sub_8101F08(r0 = panel choose callback, r5 = battle object, r7 = attack vars) */
+/* ai_setupAttack9PanelChoose(r0 = panel choose callback, r5 = battle object, r7 = attack vars) */
 Next ai_setupAttack9PanelChoose(void) {
     setup_attack_9_panel_choose(R0, G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -92282,7 +92238,7 @@ static u32 attack_move_step_update_inner(BattleObject *obj, AIAttackVars *vars) 
         vars->AttackSucceeded = 1;
         call_object_setCollisionRegion_ai_attackMoveStepUpdate(1, (u32)(uintptr_t)obj);
 
-        /* Start the attack duration and advance the hit element by 4. */
+        /* Start the attack duration and advance the attack step by 4. */
         vars->StepTimer = vars->AttackDuration;
         vars->StepAndInitFlag = vars->AttackStep + 4;
     }
@@ -92334,7 +92290,7 @@ static inline void call_aiAttack_setSlideVelocityToTarget_810990E(BattleObject *
 enum {
     PANEL_REACH = 1,                        /* panels away that still count as near the target */
     PANEL_REACH_SPAN = 2 * PANEL_REACH + 1, /* number of panel offsets within reach on one axis */
-    PHASE_OUT_STEP_ADVANCE = 4              /* added to the hit element to give the new step value */
+    PHASE_OUT_STEP_ADVANCE = 4              /* added to the attack step to give the new step value */
 };
 
 /* True when the target panel is at most one panel away from the object's panel
@@ -92355,7 +92311,7 @@ void attack_phase_out(BattleObject *object, AIAttackVars *attackVars) {
     /* The object cannot slide during this phase. */
     call_object_setFlag1_ai_attackPhaseOut(OBJECT_FLAGS_CANNOT_SLIDE, object);
 
-    /* Set the new step value from the hit element. */
+    /* Set the new step value from the attack step. */
     attackVars->StepAndInitFlag = attackVars->AttackStep + PHASE_OUT_STEP_ADVANCE;
 
     call_object_clearCollisionRegion_ai_attackPhaseOut(object);
@@ -92381,7 +92337,7 @@ enum {
     RUN_AI_ATTACK_STEP_WAIT_BY_INDEX = 8,
 };
 
-static u32 dispatch_hit_element_substep(AIAttackVars *attackVars, BattleObject *obj) {
+static u32 dispatch_attack_step_substep(AIAttackVars *attackVars, BattleObject *obj) {
     u8 substepOffset = attackVars->AttackStep;
 
     switch (substepOffset) {
@@ -92401,7 +92357,7 @@ static u32 dispatch_hit_element_substep(AIAttackVars *attackVars, BattleObject *
 /* aiAttack_dispatchHitElementSubStep_81023A0(r7 = AI attack vars) */
 Next aiAttack_dispatchHitElementSubStep_81023A0(void) {
     u32 saved_r4 = R4;
-    R5 = dispatch_hit_element_substep(G(AIAttackVars, R7), G(BattleObject, R5));
+    R5 = dispatch_attack_step_substep(G(AIAttackVars, R7), G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -92614,10 +92570,10 @@ enum {
 /* Run the current step of a hit-element attack. AttackStep holds the byte offset of the
  * step in the handler table. The handler's code address is stored through handlerAddress
  * before the step runs, so a step that does not overwrite it leaves it there. */
-static ExitAttackResult dispatch_hit_element_step_aiAttack_dispatchHitElementStep_81024AA(BattleObject *battleObject,
-                                                                                          AIAttackVars *attackVars,
-                                                                                          u32 spawnParam,
-                                                                                          u32 *handlerAddress) {
+static ExitAttackResult dispatch_attack_step_aiAttack_dispatchHitElementStep_81024AA(BattleObject *battleObject,
+                                                                                     AIAttackVars *attackVars,
+                                                                                     u32 spawnParam,
+                                                                                     u32 *handlerAddress) {
     u32 stepOffset = attackVars->AttackStep;
 
     *handlerAddress = off_81024BC[stepOffset / sizeof(*off_81024BC)];
@@ -92642,8 +92598,8 @@ static ExitAttackResult dispatch_hit_element_step_aiAttack_dispatchHitElementSte
 
 /* aiAttack_dispatchHitElementStep_81024AA(r5 = battle object, r7 = AI attack vars). */
 Next aiAttack_dispatchHitElementStep_81024AA(void) {
-    ExitAttackResult result = dispatch_hit_element_step_aiAttack_dispatchHitElementStep_81024AA(
-        G(BattleObject, R5), G(AIAttackVars, R7), R3, &R1);
+    ExitAttackResult result =
+        dispatch_attack_step_aiAttack_dispatchHitElementStep_81024AA(G(BattleObject, R5), G(AIAttackVars, R7), R3, &R1);
     RETURN_TO_CALLER();
 }
 
@@ -92791,7 +92747,7 @@ Next aiAttack_waitThenExitAttack_8102544(void) {
  * The table off_8102578 holds the handlers' code addresses, one per tier.
  */
 
-void dispatch_hit_element_aiAttack_dispatchHitElementHandler_8102588(u32 spawnY, u32 spawnZ, u32 callerWord,
+void dispatch_attack_step_aiAttack_dispatchHitElementHandler_8102588(u32 spawnY, u32 spawnZ, u32 callerWord,
                                                                      BattleObject *object, AIAttackVars *attackVars);
 void dispatch_attack_by_element_ai_dispatchAttackByElement(BattleObject *attacker, AIAttackVars *attack_vars,
                                                            u32 spawn_arg2, u32 spawn_arg3, u32 *handler_value);
@@ -92821,7 +92777,7 @@ static void dispatch_difficulty_attack(BattleObject *attacker, AIAttackVars *att
 
     switch (tierOffset) {
     case HANDLER_HIT_ELEMENT:
-        dispatch_hit_element_aiAttack_dispatchHitElementHandler_8102588(spawnY, spawnZ, spawnParams, attacker,
+        dispatch_attack_step_aiAttack_dispatchHitElementHandler_8102588(spawnY, spawnZ, spawnParams, attacker,
                                                                         attackVars);
         break;
     case HANDLER_ATTACK_BY_ELEMENT:
@@ -92856,9 +92812,9 @@ SpawnThenWaitResult spawn_attack_then_wait(u32 spawn_x, u32 spawn_y, u32 spawn_z
 AttackStepResult_ai_attackStepSpawnObject3C attack_step_spawn_object_3c(BattleObject *obj, AIAttackVars *vars);
 AttackDespawnStep step_attack_despawn(BattleObject *object, u32 priorScratch, AIAttackVars *attackVars);
 
-/* Runs the attack step selected by the attack's hit element byte.
+/* Runs the attack step selected by the attack's attack step byte.
  * The handler's table entry is also handed on to the steps that read it. */
-void dispatch_hit_element_aiAttack_dispatchHitElementHandler_8102588(u32 spawnY, u32 spawnZ, u32 callerWord,
+void dispatch_attack_step_aiAttack_dispatchHitElementHandler_8102588(u32 spawnY, u32 spawnZ, u32 callerWord,
                                                                      BattleObject *object, AIAttackVars *attackVars) {
     u32 step = attackVars->AttackStep;
     u32 handler = off_810259C[step / sizeof(*off_810259C)];
@@ -92884,7 +92840,7 @@ void dispatch_hit_element_aiAttack_dispatchHitElementHandler_8102588(u32 spawnY,
  *   clobbers (unused by callers): -
  *   preserved: - */
 Next aiAttack_dispatchHitElementHandler_8102588(void) {
-    dispatch_hit_element_aiAttack_dispatchHitElementHandler_8102588(R2, R3, R4, G(BattleObject, R5),
+    dispatch_attack_step_aiAttack_dispatchHitElementHandler_8102588(R2, R3, R4, G(BattleObject, R5),
                                                                     G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
@@ -92902,7 +92858,7 @@ enum {
 
 /* One frame of the attack script. While StepInitialized is clear, start the attack:
  * switch animation, load the step timer from the scratch variable and spawn the
- * attack object. Otherwise count the step timer down and flag the hit element
+ * attack object. Otherwise count the step timer down and flag the attack step
  * when it runs out. */
 SpawnThenWaitResult spawn_attack_then_wait(u32 spawn_x, u32 spawn_y, u32 spawn_z, BattleObject *battle_obj,
                                            AIAttackVars *attack_vars, u32 caller_word) {
@@ -92936,7 +92892,7 @@ SpawnThenWaitResult spawn_attack_then_wait(u32 spawn_x, u32 spawn_y, u32 spawn_z
         if ((s32)next > 0) {
             result.value = next;
         } else {
-            /* Timer expired: flag the hit element. */
+            /* Timer expired: flag the attack step. */
             attack_vars->StepAndInitFlag = AI_ATTACK_STEP_START;
             result.value = AI_ATTACK_STEP_START;
         }
@@ -93129,7 +93085,7 @@ Next ai_attackDespawnAndExit(void) {
 
 /* ── ai_dispatchAttackByElement ── */
 /* ai_dispatchAttackByElement: 08102660 (bn6f asm31.s:171886)
- * Runs the attack routine that matches the attack's hit element.
+ * Runs the attack routine that matches the attack's attack step.
  * The element is a byte offset into the handler table (no scaling). */
 
 u32 sword_area_highlight_step(BattleObject *object, AIAttackVars *attack, u32 lastPanelY);
@@ -93344,12 +93300,12 @@ Next aiAttack_tickTimerThenExit_8102772(void) {
 }
 
 /* ── ai_attackDelayedElementDispatch ── */
-/* Delayed-element handler table, indexed by the attack's hit element.
+/* Delayed-element handler table, indexed by the attack's attack step.
  * The original adds the raw element byte as a byte offset (no scaling). */
 
-DelayedElementInitResult attack_delayed_element_init(BattleObject *battleObj,
-                                                     Rec_attack_delayed_element_init_attackVars *attackVars, u32 x,
-                                                     u32 y, u32 z, u32 incomingParams);
+DelayedElementInitResult attack_delayed_init(BattleObject *battleObj,
+                                             Rec_attack_delayed_element_init_attackVars *attackVars, u32 x, u32 y,
+                                             u32 z, u32 incomingParams);
 SpawnAndWaitTickResult spawn_type4_and_wait_step(BattleObject *battleObject, Rec_tick_attack_attackVars *attackVars,
                                                  u32 soundParam, u32 collisionAddress);
 WaitForObjectResult wait_for_object_timer(BattleObject *object, AIAttackVars *attack_vars, u32 ai_data);
@@ -93361,7 +93317,7 @@ enum {
     STEP_WAIT_FOR_OBJECT_ai_attackDelayedElementDispatch = 8
 };
 
-/* Looks up the handler for this attack's hit element and runs it.
+/* Looks up the handler for this attack's attack step and runs it.
  * The handlers also take over the values the dispatcher was entered with,
  * and some receive the handler's own code address as an argument. */
 void dispatch_delayed_element(BattleObject *battle_object, AIAttackVars *attack_vars, u32 y_or_sound_param,
@@ -93371,8 +93327,8 @@ void dispatch_delayed_element(BattleObject *battle_object, AIAttackVars *attack_
 
     switch (hit_element) {
     case STEP_INIT:
-        attack_delayed_element_init(battle_object, (Rec_attack_delayed_element_init_attackVars *)attack_vars,
-                                    handler_address, y_or_sound_param, z_or_collision_address, spawn_params);
+        attack_delayed_init(battle_object, (Rec_attack_delayed_element_init_attackVars *)attack_vars, handler_address,
+                            y_or_sound_param, z_or_collision_address, spawn_params);
         break;
     case STEP_SPAWN_AND_WAIT_ai_attackDelayedElementDispatch:
         spawn_type4_and_wait_step(battle_object, (Rec_tick_attack_attackVars *)attack_vars, y_or_sound_param,
@@ -93405,19 +93361,19 @@ SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_temp_attack(u32 x, u32 y
 
 enum {
     /* Animation played while the element is being set up (not used here as a panel move). */
-    DELAYED_ELEMENT_ANIM = 0x12,
+    DELAYED_ATTACK_ANIM = 0x12,
     /* Parameters of the temporary attack object spawned for the element. */
-    DELAYED_ELEMENT_SPAWN_PARAMS = 0x16,
+    DELAYED_ATTACK_SPAWN_PARAMS = 0x16,
     /* Attack step entered once the delay runs out. */
     STEP_AFTER_DELAY = 4
 };
 
-/* Ticks the delayed-element timer of an attack. On the first frame it arms the timer
- * from the scratch var, plays the setup animation and spawns the delayed element.
+/* Ticks the delayed-attack timer of an attack. On the first frame it arms the timer
+ * from the scratch var, plays the setup animation and spawns the temporary attack object.
  * When the timer runs out it moves the attack on to its next step. */
-DelayedElementInitResult attack_delayed_element_init(BattleObject *battleObj,
-                                                     Rec_attack_delayed_element_init_attackVars *attackVars, u32 x,
-                                                     u32 y, u32 z, u32 incomingParams) {
+DelayedElementInitResult attack_delayed_init(BattleObject *battleObj,
+                                             Rec_attack_delayed_element_init_attackVars *attackVars, u32 x, u32 y,
+                                             u32 z, u32 incomingParams) {
     DelayedElementInitResult result;
 
     result.spawn = (SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30){NULL, x, y, 0, 0};
@@ -93425,11 +93381,11 @@ DelayedElementInitResult attack_delayed_element_init(BattleObject *battleObj,
 
     if (attackVars->StepInitialized == 0) {
         attackVars->StepTimer = attackVars->ScratchVar;
-        battleObj->CurAnim = DELAYED_ELEMENT_ANIM;
-        result.spawnParams = DELAYED_ELEMENT_SPAWN_PARAMS;
+        battleObj->CurAnim = DELAYED_ATTACK_ANIM;
+        result.spawnParams = DELAYED_ATTACK_SPAWN_PARAMS;
         /* The spawned object is stored in the attacker's first related-object slot. */
-        result.spawn = spawn_temp_attack(x, y, z, DELAYED_ELEMENT_SPAWN_PARAMS, battleObj,
-                                         (u32 *)&battleObj->RelatedObject1Ptr, DELAYED_ELEMENT_ANIM);
+        result.spawn = spawn_temp_attack(x, y, z, DELAYED_ATTACK_SPAWN_PARAMS, battleObj,
+                                         (u32 *)&battleObj->RelatedObject1Ptr, DELAYED_ATTACK_ANIM);
         attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
@@ -93454,8 +93410,8 @@ DelayedElementInitResult attack_delayed_element_init(BattleObject *battleObj,
 
 /* ai_attackDelayedElementInit(r1, r2, r3, r5 = battle object, r7 = attack vars) */
 Next ai_attackDelayedElementInit(void) {
-    DelayedElementInitResult res = attack_delayed_element_init(
-        G(BattleObject, R5), G(Rec_attack_delayed_element_init_attackVars, R7), R1, R2, R3, R4);
+    DelayedElementInitResult res =
+        attack_delayed_init(G(BattleObject, R5), G(Rec_attack_delayed_element_init_attackVars, R7), R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -93549,7 +93505,7 @@ SpawnAndWaitTickResult spawn_type4_and_wait_step(BattleObject *battleObject, Rec
     return result;
 }
 
-/* aiAttack_spawnType4AndWaitStep_81027F4(r2, r5 = battle object, r7 = attack vars, r8) -> r0 r1 r2 r3, flags */
+/* aiAttack_spawnType4AndWaitStep_81027F4(r2, r5 = battle object, r7 = attack vars, r8) -> r0, r1, r2, r3 */
 Next aiAttack_spawnType4AndWaitStep_81027F4(void) {
     /* The original keeps r4 to r7, so hold them across the callees. */
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
@@ -93790,7 +93746,7 @@ Next ai_attackWaitTimerEnd(void) {
 }
 
 /* ── aiAttack_dispatchHitStepTable_8102962 ── */
-/* AiAttack_dispatchHitStepTable_8102962: 08102962-0810296E THUMB, bn6f asm31.s:170416. Runs the
+/* aiAttack_dispatchHitStepTable_8102962: 08102962-0810296E THUMB, bn6f asm31.s:170416. Runs the
  * step of a multi-step AI attack selected by the attack's AttackStep byte, which is a byte offset
  * into the handler table at A_off_8102974. The selected table entry is also an input of some steps. */
 
@@ -93814,7 +93770,7 @@ enum {
     HIT_STEP_PLAY_ANIM_THEN_EXIT = 20
 };
 
-/* Run the step selected by this attack's hit element. The carried values are what the dispatcher
+/* Run the step selected by this attack's attack step. The carried values are what the dispatcher
  * was entered with; each step takes the ones it uses. */
 static void dispatch_hit_step(BattleObject *object, AIAttackVars *attack_vars, u32 carried_y, u32 carried_z,
                               u32 carried_spawn_params, u32 carried_value) {
@@ -93905,8 +93861,8 @@ Next aiAttack_countdownThenAdvanceHit_810298C(void) {
 enum {
     ATTACK_STEP_ANIM = 0xE,
     ATTACK_STEP_DELAY = 7,
-    /* hit element id written when the windup delay has elapsed (no database name) */
-    ATTACK_HIT_ELEMENT_WINDUP_DONE = 8
+    /* attack step id written when the windup delay has elapsed (no database name) */
+    ATTACK_STEP_WINDUP_DONE = 8
 };
 
 /* On first entry, start the attack animation and reset the step timer.
@@ -93932,10 +93888,10 @@ AttackStepResult_sub_81029AA step_attack_windup(BattleObject *object, AIAttackVa
     } else {
         /* The original stores the id as a 16-bit write at AttackStep, so the high byte
          * (StepInitialized) is cleared to 0 as well. */
-        attackVars->AttackStep = ATTACK_HIT_ELEMENT_WINDUP_DONE;
+        attackVars->AttackStep = ATTACK_STEP_WINDUP_DONE;
         attackVars->StepInitialized = 0;
-        result.returnValue = ATTACK_HIT_ELEMENT_WINDUP_DONE;
-        result.nzResult = ATTACK_HIT_ELEMENT_WINDUP_DONE;
+        result.returnValue = ATTACK_STEP_WINDUP_DONE;
+        result.nzResult = ATTACK_STEP_WINDUP_DONE;
     }
     return result;
 }
@@ -94042,7 +93998,7 @@ void highlight_attack_area(BattleObject *obj, AIAttackVars *attackVars);
 /* Battle-AI attack step (aiAttack_highlightPanelsAndWaitStep_8102A1C). The first step starts the windup
  * animation and sound and moves the attack to the running phase. Each step
  * advances the step timer. Once the timer reaches the attack's length, the
- * hit element is set to its end value. */
+ * attack step is set to its end value. */
 
 enum {
     ATTACK_PHASE_READY = 0x00,           /* StepInitialized: windup not started yet */
@@ -94054,7 +94010,7 @@ enum {
     HIGHLIGHT_START_STEP = 5,            /* steps before the panel highlight may run */
     HIGHLIGHT_BLINK_BIT_sub_8102A1C = 2, /* timer bit: highlight on steps where it is set */
     ATTACK_END_EXTRA_STEPS = 5,          /* steps added to the attack parameter */
-    HIT_ELEMENT_ATTACK_OVER = 0x10       /* AttackStep value once the attack is over */
+    ATTACK_STEP_ATTACK_OVER = 0x10       /* AttackStep value once the attack is over */
 };
 
 /* First step of the attack: start the windup animation and sound, then
@@ -94116,10 +94072,10 @@ AttackStepOutcome step_highlight_attack(BattleObject *battleObj, AIAttackVars *a
         outcome.value = timer;
         outcome.flagsValue = timer - limit;
     } else {
-        /* Attack finished: set the end hit element. */
-        attackVars->StepAndInitFlag = HIT_ELEMENT_ATTACK_OVER;
-        outcome.value = HIT_ELEMENT_ATTACK_OVER;
-        outcome.flagsValue = HIT_ELEMENT_ATTACK_OVER;
+        /* Attack finished: set the end attack step. */
+        attackVars->StepAndInitFlag = ATTACK_STEP_ATTACK_OVER;
+        outcome.value = ATTACK_STEP_ATTACK_OVER;
+        outcome.flagsValue = ATTACK_STEP_ATTACK_OVER;
     }
     return outcome;
 }
@@ -94233,7 +94189,7 @@ PanelAttackTickResult run_panel_attack_tick(u32 *scratch, BattleObject *battleOb
     threshold = attackVars->PanelParamFlags2 + PANEL_ATTACK_END_MARGIN_TICKS;
 
     if ((s32)nextStep > (s32)threshold) {
-        /* Past the threshold: mark the hit element. N and Z follow the stored value,
+        /* Past the threshold: mark the attack step. N and Z follow the stored value,
          * C and V stay as the compare set them. */
         attackVars->StepAndInitFlag = AI_ATTACK_STEP_COUNTDOWN;
         stepValue = AI_ATTACK_STEP_COUNTDOWN;
@@ -95401,9 +95357,9 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
  * Counts down the attack step timer. When it runs out, moves the battle object
  * onto its future panel, plays the attack animation, releases the panel
  * reservation, refreshes its coordinates and collision, then arms the next step
- * timer and sets the hit element for the strike. */
+ * timer and sets the attack step for the strike. */
 
-enum { FUTURE3_ANIM_SHOOT = 3, FUTURE3_STEP_TIMER_TICKS = 3, FUTURE3_HIT_ELEMENT_NEXT = 8 };
+enum { FUTURE3_ANIM_SHOOT = 3, FUTURE3_STEP_TIMER_TICKS = 3, FUTURE3_ATTACK_STEP_NEXT = 8 };
 
 void ai_attackStepAdvanceFuture3_body(BattleObject *battleObject, AIAttackVars *attackVars,
                                       CollisionPanelsResult *panels) {
@@ -95431,7 +95387,7 @@ void ai_attackStepAdvanceFuture3_body(BattleObject *battleObject, AIAttackVars *
 
     /* Arm the next step. */
     attackVars->StepTimer = FUTURE3_STEP_TIMER_TICKS;
-    attackVars->AttackStep = FUTURE3_HIT_ELEMENT_NEXT;
+    attackVars->AttackStep = FUTURE3_ATTACK_STEP_NEXT;
 }
 
 Next ai_attackStepAdvanceFuture3(void) {
@@ -95520,8 +95476,8 @@ void sweep_attack_update(BattleObject *battleObj, BattleObject *battleObjAddr, A
 void attack_windup(u32 x, u32 y, u32 z, BattleObject *object, AIAttackVars *vars);
 ExitAttackResult wait_then_exit_attack_sub_81032D0(BattleObject *object, AIAttackVars *attack_vars);
 /* aiAttack_dispatchHitElementStep_8103176: AI attack step dispatch. Looks up the handler for the attack's
- * hit element in a table of code addresses and calls it. The handler receives
- * the hit element, its own address and the attack vars. */
+ * attack step in a table of code addresses and calls it. The handler receives
+ * the attack step, its own address and the attack vars. */
 
 /* Selectors of off_8103188 (a byte offset; the ROM words, in order: 0x081031a1, 0x08103201, 0x0810322d, 0x0810324f, 0x08103287, 0x081032d1). */
 enum {
@@ -95535,7 +95491,7 @@ enum {
 
 static void dispatch_attack_step_sub_8103176(AIAttackVars *attack_vars, BattleObject *object, u32 y, u32 z) {
     u32 hit_element = attack_vars->AttackStep;
-    /* Handler address table, byte offset is the unscaled hit element */
+    /* Handler address table, byte offset is the unscaled attack step */
     switch (hit_element) {
     case RUN_AI_ATTACK_CHOOSE_AND_RESERVE_PANEL_81031A0:
         ai_try_panel_move(object, attack_vars);
@@ -95675,7 +95631,7 @@ CollisionPanelsResult attack_step_advance_panel(BattleObject *object, AIAttackVa
     call_object_setCoordinatesFromPanels_ai_attackStepAdvancePanel(objectAddr);
     panels = update_collision_panels_object_updateCollisionPanels(objectAddr);
 
-    /* Restart the timer for the next step and set the hit element. */
+    /* Restart the timer for the next step and set the attack step. */
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attackVars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
 
@@ -95746,7 +95702,7 @@ void sweep_attack_update(BattleObject *battleObj, BattleObject *battleObjAddr, A
         call_battle_highlightSweepPanel(attackVars->AttackBoost2, battleObjAddr);
     }
 
-    /* Count down the step timer. When it runs out, mark the hit element. */
+    /* Count down the step timer. When it runs out, mark the attack step. */
     s32 stepTimer = attackVars->StepTimer - 1;
     attackVars->StepTimer = stepTimer;
     if (stepTimer <= 0) {
@@ -95785,7 +95741,7 @@ enum {
  *   vars:    the AI attack variables
  * First frame (StepInitialized == 0): switch to the windup element, start the windup
  * animation and effects, and arm the step timer.
- * Later frames: count the step timer down; when it runs out, set the hit element. */
+ * Later frames: count the step timer down; when it runs out, set the attack step. */
 void attack_windup(u32 x, u32 y, u32 z, BattleObject *object, AIAttackVars *vars) {
     ChildSpawnRegs child;
     s32 timer;
@@ -95863,7 +95819,7 @@ Next aiAttack_waitDurationThenExit_81032D0(void) {
 void pick_move_panel(BattleObject *obj, u32 exitParam, AIAttackVars *attackVars);
 void battlesweep_step(AIAttackVars *attackVars, BattleObject *object);
 void finish_step_when_timer_expires_sub_81033AC(BattleObject *object, AIAttackVars *attackVars);
-void tick_attack_element4(BattleObject *battleObj, AIAttackVars *attackVars);
+void tick_attack_step4(BattleObject *battleObj, AIAttackVars *attackVars);
 void step_multishot_attack(u32 shot_param, BattleObject *battle_obj, AIAttackVars *attack_vars, const u32 *sound_param,
                            u32 *actor_type_or_mask, u32 *collision_address);
 ExitAttackResult ai_tickAttackTimer(BattleObject *battleObject, AIAttackVars *attackVars);
@@ -95880,12 +95836,12 @@ enum {
     RUN_AI_RUN_ATTACK_BY_TIMER = 20,
 };
 
-/* Looks up the handler for this attack's hit element and runs it.
+/* Looks up the handler for this attack's attack step and runs it.
  * The handler's results stay where it leaves them. */
 static void dispatch_attack_handler(AIAttackVars *attack_vars, BattleObject *obj, u32 exitParam,
                                     AIAttackVars *attackVars, u32 shot_param) {
     u32 hit_element = attack_vars->AttackStep;
-    /* It needs a typed declaration of the table. The hit element is used directly as a byte offset. */
+    /* It needs a typed declaration of the table. The attack step is used directly as a byte offset. */
     switch (hit_element) {
     case RUN_AI_PICK_MOVE_PANEL:
         pick_move_panel(obj, exitParam, attackVars);
@@ -95897,7 +95853,7 @@ static void dispatch_attack_handler(AIAttackVars *attack_vars, BattleObject *obj
         finish_step_when_timer_expires_sub_81033AC(obj, attackVars);
         break;
     case RUN_AI_ATTACK_TICK_ELEMENT4:
-        tick_attack_element4(obj, attackVars);
+        tick_attack_step4(obj, attackVars);
         break;
     case RUN_AI_STEP_MULTI_SHOT_ATTACK: {
         u32 left_r2 = 0;
@@ -96042,13 +95998,13 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
  * Step-end flag bit cleared on the object when its attack step ends. */
 enum {
     AI_STEP_END_CLEAR_OBJECT_FLAG = 0x40,
-    /* Hit element written when the step ends. The shared AI_ATTACK_STEP_INTRO
+    /* Attack step written when the step ends. The shared AI_ATTACK_STEP_INTRO
      * does not apply: this phase resumes a move, it does not introduce an attack. */
     AI_ATTACK_STEP_RESUME_MOVE = 0xC,
 };
 
 /* Count down the attack step timer. When it runs out, switch the object to animation 0, update its
- * object flags, and set the hit element to resume the move. */
+ * object flags, and set the attack step to resume the move. */
 void finish_step_when_timer_expires_sub_81033AC(BattleObject *object, AIAttackVars *attackVars) {
     s32 timerLeft = attackVars->StepTimer - 1;
 
@@ -96075,7 +96031,7 @@ Next ai_attackStepTimerExpireResumeMove_81033AC(void) {
  * count the step timer down; when it runs out, the substep resets and the attack
  * moves on to its move step.
  */
-void tick_attack_element4(BattleObject *battleObj, AIAttackVars *attackVars) {
+void tick_attack_step4(BattleObject *battleObj, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
         attackVars->StepInitialized = AI_STEP_INITIALIZED;
         battleObj->CurAnim = CUR_ANIM_CHARGE_HOLD;
@@ -96099,7 +96055,7 @@ void tick_attack_element4(BattleObject *battleObj, AIAttackVars *attackVars) {
 
 /* ai_attackTickElement4(r5 = battle object, r7 = attack vars); no outputs */
 Next ai_attackTickElement4(void) {
-    tick_attack_element4(G(BattleObject, R5), G(AIAttackVars, R7));
+    tick_attack_step4(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -96225,9 +96181,9 @@ enum {
     RUN_AI_ATTACK_STEP_WAIT_REVERT_IDLE = 16,
 };
 
-/* Looks up the step routine for the attack's hit element and runs it.
- * The table is indexed by the raw hit element byte used as a byte offset. */
-static void dispatch_attack_step_by_hit_element_ai_dispatchAttackStepByHitElement_8103476(AIAttackVars *attackVars,
+/* Looks up the step routine for the attack's attack step and runs it.
+ * The table is indexed by the raw attack step byte used as a byte offset. */
+static void dispatch_attack_step_by_attack_step_ai_dispatchAttackStepByHitElement_8103476(AIAttackVars *attackVars,
                                                                                           BattleObject *object,
                                                                                           AIAttackVars *attack_vars,
                                                                                           u32 attackArg) {
@@ -96260,7 +96216,7 @@ static void dispatch_attack_step_by_hit_element_ai_dispatchAttackStepByHitElemen
  * so r7 is restored from the value saved at entry. */
 Next ai_dispatchAttackStepByHitElement_8103476(void) {
     u32 attackVars = R7;
-    dispatch_attack_step_by_hit_element_ai_dispatchAttackStepByHitElement_8103476(
+    dispatch_attack_step_by_attack_step_ai_dispatchAttackStepByHitElement_8103476(
         G(AIAttackVars, attackVars), G(BattleObject, R5), G(AIAttackVars, R7), R3);
     R7 = attackVars;
     RETURN_TO_CALLER();
@@ -96381,7 +96337,7 @@ void ai_step_move_tick_body(BattleObject *object, BattleObject *object_addr, AIA
     call_object_setCoordinatesFromPanels_ai_stepMoveTick(object_addr);
     *panels = update_collision_panels_object_updateCollisionPanels(object_addr);
 
-    /* Restart the timer and set the hit element for the next step. */
+    /* Restart the timer and set the attack step for the next step. */
     ai_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     ai_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
     ai_vars->StepInitialized = 0;
@@ -96401,7 +96357,7 @@ ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 /* Count down the current attack step. When the timer runs out, reset the object to animation 0, swap
- * its object flags to "currently moving" and set the hit element to the intro step. */
+ * its object flags to "currently moving" and set the attack step to the intro step. */
 void tick_attack_step_timer_ai_attackStepTimerTick(BattleObject *obj, AIAttackVars *attack_vars) {
     s32 timer = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = timer;
@@ -96504,7 +96460,7 @@ void update_timed_attack_step_sub_8103682(BattleObject *battle_object, AIAttackV
 void spawn_attack_on_facing_tile(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, BattleObject *battleObject,
                                  AIAttackVars *attackVars);
 void attack_step_sub_81036F0(BattleObject *object, AIAttackVars *vars);
-void tick_delayed_hit_element(AIAttackVars *vars);
+void tick_delayed_attack_step(AIAttackVars *vars);
 void ai_attack_step_elem4(BattleObject *battle_obj, AIAttackVars *attack_vars);
 u32 attack_step_move_and_charge(BattleObject *object, AIAttackVars *attack_vars, u32 passthrough,
                                 CollisionPanelsResult *panels);
@@ -96524,7 +96480,7 @@ enum {
     RUN_AI_ATTACK_STEP_BOOST2_SEED_EXIT = 36,
 };
 
-/* Pick the step handler for the attack's current hit element and run it. */
+/* Pick the step handler for the attack's current attack step and run it. */
 static void dispatch_attack_step_sub_810359E(AIAttackVars *attack_vars, BattleObject *object, u32 spawn_arg3,
                                              u32 spawn_arg2) {
     u32 step_offset = attack_vars->AttackStep;
@@ -96550,7 +96506,7 @@ static void dispatch_attack_step_sub_810359E(AIAttackVars *attack_vars, BattleOb
         attack_step_sub_81036F0(object, attack_vars);
         break;
     case RUN_AI_ATTACK_TICK_WAIT_TIMER_STEP_8103754:
-        tick_delayed_hit_element(attack_vars);
+        tick_delayed_attack_step(attack_vars);
         break;
     case RUN_AI_ATTACK_STEP_ELEM4:
         ai_attack_step_elem4(object, attack_vars);
@@ -96686,7 +96642,7 @@ CollisionPanelsResult step_attack_arrive(BattleObject *attacker, AIAttackVars *a
     call_object_setCoordinatesFromPanels_ai_stepAttackArrive(attacker);
     panels = update_collision_panels_object_updateCollisionPanels(attacker);
 
-    /* Arm the next step. The hit element is set together with a cleared
+    /* Arm the next step. The attack step is set together with a cleared
      * attack element in the byte after it. */
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attack_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
@@ -96714,11 +96670,11 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 enum {
     OBJECT_FLAG_ATTACK_STATE = 0x40, /* state flag cleared when the attack step timer expires */
-    HIT_ELEMENT_AFTER_ATTACK = 0xC   /* halfword stored at AttackStep when the timer expires */
+    ATTACK_STEP_AFTER_ATTACK = 0xC   /* halfword stored at AttackStep when the timer expires */
 };
 
 /* Count down the attack's current step. When it runs out, reset the object to animation 0, swap its
- * object flags and reset the attack vars' hit element. */
+ * object flags and reset the attack vars' attack step. */
 void attack_timer_end(BattleObject *object, AIAttackVars *attack_vars) {
     /* signed result of the decrement: a timer already at 0 also counts as expired */
     s32 time_left = attack_vars->StepTimer - 1;
@@ -96732,7 +96688,7 @@ void attack_timer_end(BattleObject *object, AIAttackVars *attack_vars) {
     clear_object_flags(OBJECT_FLAG_ATTACK_STATE, object);
     object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
     /* the original wrote one halfword covering both bytes */
-    attack_vars->AttackStep = HIT_ELEMENT_AFTER_ATTACK;
+    attack_vars->AttackStep = ATTACK_STEP_AFTER_ATTACK;
     attack_vars->StepInitialized = 0;
 }
 
@@ -96981,9 +96937,9 @@ Next aiAttack_stepSpawnType4Object0x43_81036F0(void) {
  * No element name is in the symbols database yet. */
 #define ELEMENT_DELAYED_HIT 0x1C
 
-/* Attack step: wait for TimerOrCycles frames, then write ELEMENT_DELAYED_HIT to the attack's hit element field.
+/* Attack step: wait for TimerOrCycles frames, then write ELEMENT_DELAYED_HIT to the attack's attack step field.
  * StepInitialized doubles as the "timer started" marker for this step. */
-void tick_delayed_hit_element(AIAttackVars *vars) {
+void tick_delayed_attack_step(AIAttackVars *vars) {
     if (vars->StepInitialized == 0) {
         /* First frame: mark the step as started and load the countdown. */
         vars->StepInitialized = AI_STEP_INITIALIZED;
@@ -97003,7 +96959,7 @@ void tick_delayed_hit_element(AIAttackVars *vars) {
 
 /* aiAttack_tickWaitTimerStep_8103754(r7 = AI attack vars) */
 Next aiAttack_tickWaitTimerStep_8103754(void) {
-    tick_delayed_hit_element(G(AIAttackVars, R7));
+    tick_delayed_attack_step(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -97014,12 +96970,12 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
  * is not CUR_ANIM_DESPAWN, which means something else. */
 enum {
     CUR_ANIM_ELEMENT_ATTACK_POSE = 4, /* anim ID 4: element attack pose */
-    HIT_ELEMENT_ATTACK_ELEM4 = 0x20,  /* hit element written when the element-4 timer runs out */
+    ATTACK_STEP_ATTACK_ELEM4 = 0x20,  /* attack step written when the element-4 timer runs out */
 };
 
 /* ai_attackStepElem4 (0x08103774): the first call sets up the attack step and starts the step timer.
- * Later calls count the timer down, and when it runs out the hit element is set to
- * HIT_ELEMENT_ATTACK_ELEM4. */
+ * Later calls count the timer down, and when it runs out the attack step is set to
+ * ATTACK_STEP_ATTACK_ELEM4. */
 void ai_attack_step_elem4(BattleObject *battle_obj, AIAttackVars *attack_vars) {
     if (attack_vars->StepInitialized == 0) {
         /* First step: mark the element as started, stop sliding,
@@ -97032,13 +96988,13 @@ void ai_attack_step_elem4(BattleObject *battle_obj, AIAttackVars *attack_vars) {
     }
 
     /* Later steps: count the timer down. When it reaches zero
-     * (or would go negative), set the hit element.
-     * The original stores the hit element as 16 bits, which also
+     * (or would go negative), set the attack step.
+     * The original stores the attack step as 16 bits, which also
      * clears the byte after it (StepInitialized), so both bytes are written. */
     u16 step_timer = attack_vars->StepTimer;
     attack_vars->StepTimer = step_timer - 1;
     if (step_timer <= 1) {
-        attack_vars->AttackStep = HIT_ELEMENT_ATTACK_ELEM4;
+        attack_vars->AttackStep = ATTACK_STEP_ATTACK_ELEM4;
         attack_vars->StepInitialized = 0;
     }
 }
@@ -97060,19 +97016,19 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
  * future panel, set the moving flags, and start the step timer.
  * Later steps: count the timer down, and when it runs out set AttackStep. */
 
-enum { ANIM_ATTACK_STEP = 3, STEP_TIMER_START = 3, FLAGS_CLEARED_FOR_STEP = 0x40, HIT_ELEMENT_EXPIRED = 0x24 };
+enum { ANIM_ATTACK_STEP = 3, STEP_TIMER_START = 3, FLAGS_CLEARED_FOR_STEP = 0x40, ATTACK_STEP_EXPIRED = 0x24 };
 
 /* On the first step returns the address of the object's collision data, as
  * given by object_setFlag1; later steps return passthrough unchanged. */
 u32 attack_step_move_and_charge(BattleObject *object, AIAttackVars *attack_vars, u32 passthrough,
                                 CollisionPanelsResult *panels) {
     if (attack_vars->StepInitialized != 0) {
-        /* Later steps: count the timer down; expire the hit element when it reaches zero. */
+        /* Later steps: count the timer down; expire the attack step when it reaches zero. */
         s32 timer = attack_vars->StepTimer - 1;
         attack_vars->StepTimer = timer;
         if (timer <= 0) {
             /* Halfword write starting at AttackStep. */
-            attack_vars->StepAndInitFlag = HIT_ELEMENT_EXPIRED;
+            attack_vars->StepAndInitFlag = ATTACK_STEP_EXPIRED;
         }
         return passthrough;
     }
@@ -97117,7 +97073,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 #define KEEP_ALL_BITS 0xFFFFFFFFu
 
 /* ai_attackStepBoost2SeedExit: 081037E4-08103808
- * Step handler for the boost-2 seed attack. If the attack element is clear, mark it
+ * Step handler for the boost-2 seed attack. If the step-initialized flag is clear, mark it
  * as active, stop the object's animation and load the boost-2 value into the step
  * timer. Otherwise count the timer down and, once it is no longer positive, exit the
  * attack state. Returns the exit result; while the step is still running it keeps the
@@ -106701,7 +106657,7 @@ Next aiAttack_blinkTargetPanelThenAdvance_8104B04(void) {
 /* ── ai_attackStepSpawnEffectLoop ── */
 /*
  * ai_attackStepSpawnEffectLoop: One step of an AI attack: plays the attack sound, spawns a flip-dependent
- * effect (id 0x4B) at the object's position, optionally calls sub_80E7DA4, and advances SubStepIndex; sets
+ * effect (id 0x4B) at the object's position, optionally calls battle_endSubObjectSlots, and advances SubStepIndex; sets
  * AttackStep to 0xC when cycles are reached, else 4 to keep ticking.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
@@ -112586,12 +112542,12 @@ static inline void call_PlaySoundEffect_sub_8105994(u32 sound_id, u32 sound_para
 
 /* Attack AI step for aiAttack_runWindupTimerThenHitStep_8105994 (bn6f 08105994-081059C0).
  * First step: mark the attack active, play the attack animation and sound, and arm the step timer.
- * Later steps: count the timer down and, when it runs out, set the hit element. */
+ * Later steps: count the timer down and, when it runs out, set the attack step. */
 
 #define ANIM_ATTACK_START_sub_8105994  0x17
 #define SFX_ATTACK_START               0x1C3 /* 0xC4 + 0xFF */
 #define ATTACK_STEP_FRAMES_sub_8105994 0x20
-#define HIT_ELEMENT_ACTIVE_sub_8105994 4
+#define ATTACK_STEP_ACTIVE_sub_8105994 4
 
 /* battle_object: the BattleObject (r5); attack_vars: the AIAttackVars block (r7);
  * sfx_r2: passed through to PlaySoundEffect as its r2 argument. */
@@ -112616,10 +112572,10 @@ void ai_attack_step_sub_8105994(BattleObject *battle_object, AIAttackVars *attac
         return;
     }
 
-    /* Timer ran out: set the hit element.
+    /* Timer ran out: set the attack step.
      * Note: the machine translation wrote this to offset 0 of the block by mistake;
      * the disassembly stores it at oAIAttackVars_HitElement. */
-    attack_vars->StepAndInitFlag = HIT_ELEMENT_ACTIVE_sub_8105994;
+    attack_vars->StepAndInitFlag = ATTACK_STEP_ACTIVE_sub_8105994;
 }
 
 /* aiAttack_runWindupTimerThenHitStep_8105994(r2 = sfx r2, r5 = battle object, r7 = attack vars) -> r1 r3 r5 r10 (unchanged or from callee) */
@@ -112843,12 +112799,12 @@ static inline void call_PlaySoundEffect_aiAttack_resetTargetPanelThenWindupStep_
 /* Sound effect for resetting the target panel (0x0C4 + 0xFF in the original). */
 #define SFX_PANEL_RESET 0x1C3
 
-/* Frames the windup lasts before the hit element is marked. */
+/* Frames the windup lasts before the attack step is marked. */
 #define WINDUP_TIMER_FRAMES 0x20
 
-/* One step of the attack AI. While the attack element is unset, reset the target
+/* One step of the attack AI. While the step-initialized flag is unset, reset the target
  * panel, start the windup animation and sound, and set the windup timer. Once it is
- * set, count the windup timer down; when it runs out, mark the hit element. */
+ * set, count the windup timer down; when it runs out, mark the attack step. */
 static void aiAttack_resetTargetPanelThenWindupStep(AIAttackVars *aiVars, BattleObject *battleObj, u32 sfxArg) {
     if (aiVars->StepInitialized == 0) {
         aiVars->StepInitialized = AI_STEP_INITIALIZED;
@@ -112891,9 +112847,9 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
 
 /* ai_attackReservePanelStep: reserve the panel the attack wants, or exit the attack state. */
 static void reserve_panel_step(BattleObject *battle_object, AIAttackVars *attack_vars) {
-    u8 attack_element = attack_vars->StepInitialized;
+    u8 attack_step = attack_vars->StepInitialized;
 
-    if (attack_element != 0) {
+    if (attack_step != 0) {
         /* Already started: count the step timer down, and move on to the hit when it runs out. */
         s32 timer = attack_vars->StepTimer - 1;
         attack_vars->StepTimer = timer;
@@ -113056,7 +113012,7 @@ void launch_attack_at_target(u32 attacking_object, AIAttackVars *attack_vars);
 
 enum {
     CHARGE_BLINK_BIT_ai_falzarAttackRandomPanelStep = 4, /* charge count bit that hides the highlight */
-    HIT_ELEMENT_STRIKE_DONE = 0x14                       /* value stored after the last strike */
+    ATTACK_STEP_STRIKE_DONE = 0x14                       /* value stored after the last strike */
 };
 
 /* First frame: choose the target panel and reset the charge counter.
@@ -113099,7 +113055,7 @@ static bool advance_random_panel_charge(BattleObject *object, AIAttackVars *vars
     if (--vars->SubStepIndex == 0) {
         /* Last strike done: halfword store at the start of the attack variables,
          * which also covers StepInitialized. */
-        vars->StepAndInitFlag = HIT_ELEMENT_STRIKE_DONE;
+        vars->StepAndInitFlag = ATTACK_STEP_STRIKE_DONE;
     } else {
         /* More strikes to go: back to idle for the next sub-step. */
         vars->StepInitialized = 0;
@@ -113293,7 +113249,7 @@ enum {
     RUN_AI_ATTACK_STEP_DURATION_ANIM20_EXIT = 20,
 };
 
-/* Run the per-tick handler for an attack, selected by its hit element.
+/* Run the per-tick handler for an attack, selected by its attack step.
  * The jump table is indexed by the raw byte value, not scaled by 4. */
 static void run_attack_handler_sub_8105C96(AIAttackVars *attack_vars, BattleObject *battleObj) {
     u8 hit_element = attack_vars->AttackStep;
@@ -113342,7 +113298,7 @@ static inline void call_PlaySoundEffect_ai_woodAttackCharge(u32 sound_id, u32 so
 /* ai_woodAttackCharge (0x08105CC0): the wood attack's charge step.
  * On the first step it marks the attack element as wood, starts the charge
  * animation and sound, and arms a 0x3C-frame timer. On later steps it counts
- * the timer down and, when it runs out, sets the hit element to wood.
+ * the timer down and, when it runs out, sets the attack step to wood.
  *
  * The translated C wrote AttackStep at [r7] with no offset. The disassembly
  * says [r7,#oAIAttackVars_HitElement], so that offset is used here. */
@@ -113578,7 +113534,7 @@ LinkedSpawnResult_battle_spawnObject81LinkedToSource ai_shakeGroundSpawnHit(Batt
 /* Ground-shake attack tick. The first tick starts the attack: it sets the attack element and
  * animation, plays the quake sound, spawns the hit in front of the object, shakes the camera
  * and arms the step timer. Later ticks count down the charge cycles and the step timer, and
- * arm the hit element when the step timer runs out. */
+ * arm the attack step when the step timer runs out. */
 enum {
     SHAKE_ANIM = 0x1A,
     SHAKE_SOUND = 0xF3,
@@ -113586,7 +113542,7 @@ enum {
     SHAKE_CAMERA_MODE = 2,
     SHAKE_CAMERA_TIME = 0xA,
     SHAKE_CHARGE_CYCLES = 0xA,
-    SHAKE_HIT_ELEMENT = 0x14,
+    SHAKE_ATTACK_STEP = 0x14,
 };
 
 /* Values a tick hands back to its caller. */
@@ -113625,7 +113581,7 @@ static u32 continue_shake_ground_attack(u32 shakeTime, AIAttackVars *attackVars)
     s32 stepTimer = attackVars->StepTimer - 1;
     attackVars->StepTimer = stepTimer;
     if (stepTimer <= 0) {
-        attackVars->StepAndInitFlag = SHAKE_HIT_ELEMENT;
+        attackVars->StepAndInitFlag = SHAKE_ATTACK_STEP;
     }
     return shakeTime;
 }
@@ -113691,7 +113647,7 @@ Next ai_attackStepDurationAnim20Exit(void) {
 
 /* ── ai_attackDispatchByHitElement ── */
 /* the handlers of off_8105E74 (typed functions, called directly) */
-void step_attack_element(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 sound_arg);
+void step_attack_step(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 sound_arg);
 void ai_attack_choose_target_panel_step(BattleObject *battle_obj, AIAttackVars *attack_vars);
 u32 wood_attack_move_step(BattleObject *obj, AIAttackVars *attack_vars, u32 collision_data_addr,
                           CollisionPanelsResult *panels);
@@ -113717,7 +113673,7 @@ static void run_attack_step_ai_attackDispatchByHitElement(AIAttackVars *vars, Ba
 
     switch (step_offset) {
     case RUN_AI_ATTACK_TICK_TIMED_ELEMENT_STEP_8105E88:
-        step_attack_element(battle_obj, vars, 0);
+        step_attack_step(battle_obj, vars, 0);
         break;
     case RUN_AI_ATTACK_CHOOSE_TARGET_PANEL_STEP:
         ai_attack_choose_target_panel_step(battle_obj, vars);
@@ -113758,8 +113714,8 @@ static inline void call_PlaySoundEffect_sub_8105E88(u32 sound_id, u32 sound_para
 enum { TIMED_ELEMENT_ATTACK_ANIMATION = 0x19, TIMED_ELEMENT_ATTACK_SOUND = 0x193 };
 
 /* Start the attack animation and sound, then wait 60 frames before
- * setting the hit element. */
-void step_attack_element(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 sound_arg) {
+ * setting the attack step. */
+void step_attack_step(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 sound_arg) {
     if (attack_vars->StepInitialized == 0) {
         attack_vars->StepInitialized = AI_STEP_INITIALIZED;
         battle_obj->CurAnim = TIMED_ELEMENT_ATTACK_ANIMATION;
@@ -113780,7 +113736,7 @@ void step_attack_element(BattleObject *battle_obj, AIAttackVars *attack_vars, u3
 
 /* aiAttack_tickTimedElementStep_8105E88: r2 = sound argument, r5 = battle object, r7 = attack vars */
 Next aiAttack_tickTimedElementStep_8105E88(void) {
-    step_attack_element(G(BattleObject, R5), G(AIAttackVars, R7), R2);
+    step_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), R2);
     RETURN_TO_CALLER();
 }
 
@@ -113887,7 +113843,7 @@ static u32 wood_attack_move_start(BattleObject *obj, AIAttackVars *attack_vars, 
 }
 
 /* Later steps: count the step timer down. When it reaches zero (or would go
- * below it), the attack lands on hit element 0xC. */
+ * below it), the attack lands on attack step 0xC. */
 static void wood_attack_move_count_down(AIAttackVars *attack_vars) {
     s32 timer = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = timer;
@@ -114054,10 +114010,9 @@ enum {
 /* Mask for the wind-down step's result: every bit set keeps the values from before the step. */
 #define KEEP_ENTRY_VALUES 0xFFFFFFFF
 
-/* Runs the step routine selected by the hit element stored in the attack vars. */
-static void run_hit_element_step_aiAttack_runHitElementStepTable_8105FE6(AIAttackVars *attack_vars,
-                                                                         BattleObject *object, u32 sound_arg,
-                                                                         u32 spawn_arg3, u32 spawn_arg4) {
+/* Runs the step routine selected by the attack step stored in the attack vars. */
+static void run_attack_step_aiAttack_runHitElementStepTable_8105FE6(AIAttackVars *attack_vars, BattleObject *object,
+                                                                    u32 sound_arg, u32 spawn_arg3, u32 spawn_arg4) {
     u8 step = attack_vars->AttackStep;
     u32 step_address = off_8105FF8[step / sizeof(*off_8105FF8)];
 
@@ -114096,8 +114051,8 @@ static void run_hit_element_step_aiAttack_runHitElementStepTable_8105FE6(AIAttac
 Next aiAttack_runHitElementStepTable_8105FE6(void) {
     u32 object = R5;
     u32 attack_vars = R7;
-    run_hit_element_step_aiAttack_runHitElementStepTable_8105FE6(G(AIAttackVars, attack_vars), G(BattleObject, object),
-                                                                 R2, R3, R4);
+    run_attack_step_aiAttack_runHitElementStepTable_8105FE6(G(AIAttackVars, attack_vars), G(BattleObject, object), R2,
+                                                            R3, R4);
     R5 = object;
     R7 = attack_vars;
     RETURN_TO_CALLER();
@@ -114286,7 +114241,7 @@ void ai_attack_charge_highlight_tick(BattleObject *alliance, AIAttackVars *attac
         return;
     }
 
-    /* Timer expired: flag the hit element. The original writes this as one 16-bit value that
+    /* Timer expired: flag the attack step. The original writes this as one 16-bit value that
      * covers AttackStep and the byte after it (StepInitialized); that byte receives the high byte. */
     attackVars->AttackStep = AI_ATTACK_STEP_MOVE;
     attackVars->StepInitialized = AI_ATTACK_STEP_MOVE >> 8;
@@ -114435,7 +114390,7 @@ static u32 lunge_start(BattleObject *obj, AIAttackVars *attack_vars, CollisionPa
     return collision_data;
 }
 
-/* Count the step timer down. When it reaches zero or below, set the hit element. */
+/* Count the step timer down. When it reaches zero or below, set the attack step. */
 static void lunge_countdown(AIAttackVars *attack_vars) {
     u32 timer = (u32)attack_vars->StepTimer - 1;
 
@@ -114517,7 +114472,7 @@ u32 reset_to_element4(BattleObject *object, AIAttackVars *attack_vars);
 void ai_attackMoveInStep_body(BattleObject *battleObj, AIAttackVars *attackVars);
 u32 attack_step_default_init(BattleObject *object, AIAttackVars *attackVars);
 /* ai_callAttackStepByHitElement (0x081061D6): call the attack-step handler selected
- * by the attack's hit element. The handler table is indexed by the raw byte, as the
+ * by the attack's attack step. The handler table is indexed by the raw byte, as the
  * original does (ldr r1, [r1, r0] with no scaling). */
 
 /* Selectors of off_81061E8 (a byte offset; the ROM words, in order: 0x08106209, 0x08106239, 0x08106275, 0x0810629d, 0x081062f9, 0x08106381, 0x081063a5, 0x081063f5). */
@@ -114532,7 +114487,7 @@ enum {
     RUN_AI_ATTACK_STEP_DEFAULT_INIT = 28,
 };
 
-/* Look up the handler for this attack's hit element and call it. */
+/* Look up the handler for this attack's attack step and call it. */
 static void run_attack_step_handler_ai_callAttackStepByHitElement(AIAttackVars *attack_vars, BattleObject *battle_obj) {
     u32 hit_element = attack_vars->AttackStep;
     switch (hit_element) {
@@ -114577,7 +114532,7 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 enum { ATTACK_WINDUP_ANIMATION = 0x19, ATTACK_WINDUP_SOUND = 0x193 };
 
 /* First frame: start the attack wind-up (animation, sound, step timer).
- * Later frames: count the step timer down and set the hit element when it runs out. */
+ * Later frames: count the step timer down and set the attack step when it runs out. */
 WindupOutcome aiAttack_windup_or_tick(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 sound_param) {
     WindupOutcome out;
 
@@ -114629,12 +114584,6 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
  * current panel for a short telegraph, or end the attack if the object cannot move.
  * Later frames count the step timer down, then move on to the next step. */
 
-/* Result values for the two exits that return a new step result. */
-enum {
-    ATTACK_WAIT_RESULT_START = 4,  /* first frame: wait started */
-    ATTACK_WAIT_RESULT_EXPIRED = 8 /* timer ran out: next step */
-};
-
 /* The incoming values are kept on the paths that do not replace them. */
 AttackWaitResult_aiAttack_stayOnPanelAndWait_8106238 stay_on_panel_and_wait(BattleObject *obj, AIAttackVars *ai,
                                                                             bool incomingOverflow) {
@@ -114653,7 +114602,7 @@ AttackWaitResult_aiAttack_stayOnPanelAndWait_8106238 stay_on_panel_and_wait(Batt
             return out;
         }
 
-        /* Timer expired: set the hit element to the next step. The original stores this
+        /* Timer expired: set the attack step to the next step. The original stores this
          * as one 16-bit value starting at AttackStep, so the high byte also lands in
          * StepInitialized. */
         ai->AttackStep = AI_ATTACK_STEP_NEXT_STEP & 0xFF;
@@ -114703,7 +114652,7 @@ u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_obje
 enum {
     VANISH_HIDDEN_Z = 0xFF, /* Z position that takes the object out of view */
     VANISH_FRAMES = 30,     /* how long it stays gone */
-    STRIKE_HIT_VALUE = 0xC  /* hit element written when the wait ends, to deliver the strike */
+    STRIKE_HIT_VALUE = 0xC  /* attack step written when the wait ends, to deliver the strike */
 };
 
 /* Attack step: vanish from the field, wait, then move on to the strike. */
@@ -114920,7 +114869,7 @@ Next ai_attackSlideUpdate(void) {
 
 /* ── aiAttackVars_resetToElement4 ── */
 /* First call: set the attack element to 4, set the object's Z and start a 30-frame timer.
- * Later calls: count the timer down and, once it runs out, write 0x18 to the hit element.
+ * Later calls: count the timer down and, once it runs out, write 0x18 to the attack step.
  * Returns the last value the original leaves in r0. */
 /* register form: C and V must keep the caller's values on the setup path but come from the
  * timer subtraction on the countdown path, and the adapter cannot branch between the two. */
@@ -114999,7 +114948,7 @@ static inline void call_ai_freeAttackObjects(u32 r0) {
 
 /* ai_attackMoveInStep: 081063A4-081063F4 THUMB, bn6f asm31.s:178653. Attack step 0 (StepInitialized ==
  * 0): start the attack animation, move to the target panel, and free any held attack objects. Other
- * steps count down the step timer and set the hit element to 0x1C when it runs out. */
+ * steps count down the step timer and set the attack step to 0x1C when it runs out. */
 
 void ai_attackMoveInStep_body(BattleObject *battleObj, AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
@@ -115026,7 +114975,7 @@ void ai_attackMoveInStep_body(BattleObject *battleObj, AIAttackVars *attackVars)
             call_ai_freeAttackObjects(scratch);
         }
     } else {
-        /* Count down the step timer; the hit element is set when it hits zero. */
+        /* Count down the step timer; the attack step is set when it hits zero. */
         u32 timer = attackVars->StepTimer;
         attackVars->StepTimer = timer - 1;
 
@@ -117074,10 +117023,9 @@ FindPlayerResult find_player_actor(u32 alliance);
 u32 set_attack_zero(u32 attack, u32 object);
 
 enum {
-    STORED_DAMAGE_INDEX = 3,                    /* damage table entry set up in the object's attack data */
-    SCRATCH_DAMAGE_INDEX = 4,                   /* damage table entry kept in the scratch word */
-    INIT_ATTACK_ACTION_ai_initAttack = 0xD,     /* action the object enters to perform the attack */
-    PLAYER_SEARCH_LEFTOVER_ai_initAttack = 0x10 /* scratch value the player search leaves behind */
+    STORED_DAMAGE_INDEX = 3,                /* damage table entry set up in the object's attack data */
+    SCRATCH_DAMAGE_INDEX = 4,               /* damage table entry kept in the scratch word */
+    INIT_ATTACK_ACTION_ai_initAttack = 0xD, /* action the object enters to perform the attack */
 };
 
 /* What the attack setup hands back to its caller. */
@@ -117122,7 +117070,7 @@ Next ai_initAttack(void) {
 /* ── aiAttack_initTimedPanelTargetAttack_8106CAC ── */
 /*
  * aiAttack_initTimedPanelTargetAttack_8106CAC: Proposed name: aiAttack_initTimedPanelTargetAttack_8106CAC. Sets
- * up a timed AI attack with a panel choose callback (sub_8107994), a timer, and the opposing player as target,
+ * up a timed AI attack with a panel choose callback (ai_checkClosestRowPanelValid_8107994), a timer, and the opposing player as target,
  * then starts attack state 0xe.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -117337,7 +117285,7 @@ u32 aiAttack_packDamageForVersion(u32 attackIndex, BattleObject *battleObject) {
     return (high << 16) | low;
 }
 
-/* sub_8106D18(r0 = attack index, r5 = battle object) -> r0 */
+/* aiAttack_getPackedDamageForVersion_8106D18(r0 = attack index, r5 = battle object) -> r0 */
 Next aiAttack_getPackedDamageForVersion_8106D18(void) {
     R0 = aiAttack_packDamageForVersion(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -117356,7 +117304,7 @@ enum {
     RUN_AI_ATTACK_STEP_TIMER_TICK_OR_END_ATTACK_8106E94 = 8,
 };
 
-static void dispatch_by_hit_element_ai_attackDispatchByHitElement3(AIAttackVars *attack_vars, BattleObject *obj,
+static void dispatch_by_attack_step_ai_attackDispatchByHitElement3(AIAttackVars *attack_vars, BattleObject *obj,
                                                                    AIAttackVars *vars) {
     u32 element_offset = attack_vars->AttackStep;
     /* ROM handler table; entries: aiAttack_tryReserveFuturePanelStep_8106E0C, ai_attackCommitStep,
@@ -117383,7 +117331,7 @@ static void dispatch_by_hit_element_ai_attackDispatchByHitElement3(AIAttackVars 
  * That register is kept across the handler call. */
 Next ai_attackDispatchByHitElement3(void) {
     u32 attack_vars = R7;
-    dispatch_by_hit_element_ai_attackDispatchByHitElement3(G(AIAttackVars, attack_vars), G(BattleObject, R5),
+    dispatch_by_attack_step_ai_attackDispatchByHitElement3(G(AIAttackVars, attack_vars), G(BattleObject, R5),
                                                            G(AIAttackVars, R7));
     R7 = attack_vars;
     RETURN_TO_CALLER();
@@ -117457,7 +117405,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 /* ai_attackCommitStep (08106E68): when the attack step timer runs out, commit the
  * queued panel move: copy the future panel to the current panel, release the
  * reservation, update the sprite position and collision panels, then arm the
- * next step timer and set the hit element. */
+ * next step timer and set the attack step. */
 
 AttackStepResult_ai_attackCommitStep attack_commit_step(BattleObject *obj, AIAttackVars *attackVars,
                                                         CollisionPanelsResult *panels) {
@@ -117504,7 +117452,6 @@ Next ai_attackCommitStep(void) {
 }
 
 /* ── aiAttack_stepTimerTickOrEndAttack_8106E94 ── */
-#define WORD_ALL_ONES_aiAttack_stepTimerTickOrEndAttack_8106E94 0xFFFFFFFF /* a word with every bit set */
 
 /* aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down the attack step timer. When it runs out, the
  * first phase (StepInitialized == 0) stops the anim, clears one object flag, sets the moving flag, and
@@ -118861,7 +118808,7 @@ typedef struct {
     bool overflow;
 } AIAttackOnHitResult;
 
-/* Apply the on-hit effect of the current AI attack, chosen by its hit element.
+/* Apply the on-hit effect of the current AI attack, chosen by its attack step.
  * handler_address receives the table entry before the handler runs, so a handler that
  * does not overwrite it leaves it for the caller. ai_context is handed to the handlers;
  * only the arm-then-exit step may leave it changed. */
@@ -118925,7 +118872,7 @@ Next ai_dispatchAttackOnHitEffect(void) {
 /* ai_attackStepDelayedHit: 081070C8-081070EC THUMB, bn6f asm31.s:180449. Advances an attack's delayed-
  * hit step. Element 0 (not started): set the element to the default, clear the scratch var, and load
  * the step timer from AttackBoost2. The result is the boost. Otherwise: count the step timer down.
- * When it reaches zero or below, set the hit element. The result is the new timer, or the hit element
+ * When it reaches zero or below, set the attack step. The result is the new timer, or the attack step
  * once the hit fires. The start path does no countdown, so C/V stay as the caller left them. */
 
 AttackStepResult_ai_attackStepDelayedHit attack_step_delayed_hit(AIAttackVars *attack_vars, bool carry_in,
@@ -119162,7 +119109,7 @@ void ai_attack_choose_panel_and_reserve(BattleObject *obj, AIAttackVars *ai);
 StepResult_aiAttack_moveToTargetPanelTick_810721C aiAttack_moveToTargetPanelTick(BattleObject *obj, AIAttackVars *ai,
                                                                                  CollisionPanelsResult *panels);
 void tick_attack_sweep(BattleObject *object, AIAttackVars *attackVars, u32 *timerBefore);
-AttackElementStep step_attack_element_ai_attackElementStep(AIAttackVars *attack_vars, bool carry, bool overflow);
+AttackElementStep step_attack_step_ai_attackElementStep(AIAttackVars *attack_vars, bool carry, bool overflow);
 ChargeStrikeResult_ai_attackChargeStrike update_charge_strike(BattleObject *obj, AIAttackVars *vars, bool carry,
                                                               bool overflow);
 ChargeStepResult_ai_attackStepElementCharge attack_step_element_charge(BattleObject *object, AIAttackVars *attack_vars,
@@ -119180,7 +119127,7 @@ enum {
     RUN_AI_ATTACK_CHOOSE_PANEL_AND_RESERVE = 0,
     RUN_AI_ATTACK_MOVE_TO_TARGET_PANEL_TICK_810721C = 4,
     RUN_AI_ATTACK_SWEEP_TICK = 8,
-    RUN_AI_ATTACK_ELEMENT_STEP = 12,
+    RUN_AI_ATTACK_STEP = 12,
     RUN_AI_ATTACK_CHARGE_STRIKE = 16,
     RUN_AI_ATTACK_STEP_ELEMENT_CHARGE = 20,
     RUN_AI_UPDATE_FRONT_STRIKE_ATTACK = 24,
@@ -119189,9 +119136,9 @@ enum {
     RUN_AI_UPDATE_STEP_ATTACK = 36,
 };
 
-/* Look up the handler for the attack's hit element and run it. The table is indexed by the
+/* Look up the handler for the attack's attack step and run it. The table is indexed by the
  * raw element byte, not by element * 4, matching the original `ldr r1, [r1, r0]`. */
-static void dispatch_attack_by_hit_element_sub_8107184(AIAttackVars *attackVars, BattleObject *obj) {
+static void dispatch_attack_by_attack_step_sub_8107184(AIAttackVars *attackVars, BattleObject *obj) {
     u32 element = attackVars->AttackStep;
     switch (element) {
     case RUN_AI_ATTACK_CHOOSE_PANEL_AND_RESERVE:
@@ -119207,8 +119154,8 @@ static void dispatch_attack_by_hit_element_sub_8107184(AIAttackVars *attackVars,
         tick_attack_sweep(obj, attackVars, &timerBefore);
         break;
     }
-    case RUN_AI_ATTACK_ELEMENT_STEP:
-        step_attack_element_ai_attackElementStep(attackVars, false, false);
+    case RUN_AI_ATTACK_STEP:
+        step_attack_step_ai_attackElementStep(attackVars, false, false);
         break;
     case RUN_AI_ATTACK_CHARGE_STRIKE:
         update_charge_strike(obj, attackVars, false, false);
@@ -119239,7 +119186,7 @@ static void dispatch_attack_by_hit_element_sub_8107184(AIAttackVars *attackVars,
 Next aiAttack_dispatchStepByHitElementTable_8107184(void) {
     u32 saved_r5 = R5, saved_r4 = R4;
     u32 savedR7 = R7;
-    dispatch_attack_by_hit_element_sub_8107184(G(AIAttackVars, R7), G(BattleObject, R5));
+    dispatch_attack_by_attack_step_sub_8107184(G(AIAttackVars, R7), G(BattleObject, R5));
     R7 = savedR7;
     R5 = saved_r5; /* a handler may work on another object; the caller goes on with its own */
     R4 = saved_r4;
@@ -119301,7 +119248,7 @@ void ai_attack_choose_panel_and_reserve(BattleObject *obj, AIAttackVars *ai) {
     ai->StepAndInitFlag = AI_ATTACK_STEP_START;
 }
 
-/* sub_81071C0(r5 = obj, r7 = AI vars) */
+/* ai_attackChoosePanelAndReserve(r5 = obj, r7 = AI vars) */
 Next ai_attackChoosePanelAndReserve(void) {
     ai_attack_choose_panel_and_reserve(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -119319,7 +119266,7 @@ static inline void call_object_setCoordinatesFromPanels_aiAttack_moveToTargetPan
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
 /* Counts down the step timer of the AI attack. When it expires, the object moves to
- * the target panel and the AI attack arms its next hit element. */
+ * the target panel and the AI attack arms its next attack step. */
 StepResult_aiAttack_moveToTargetPanelTick_810721C aiAttack_moveToTargetPanelTick(BattleObject *obj, AIAttackVars *ai,
                                                                                  CollisionPanelsResult *panels) {
     StepResult_aiAttack_moveToTargetPanelTick_810721C result;
@@ -119398,14 +119345,14 @@ Next ai_attackSweepTick(void) {
 
 /* ── ai_attackElementStep ── */
 enum {
-    ATTACK_STEP_FRAMES_ai_attackElementStep = 0xA,  /* frames counted down before the hit */
-    ATTACK_HIT_ELEMENT_ai_attackElementStep = 0x10, /* written when the countdown runs out */
+    ATTACK_STEP_FRAMES_ai_attackElementStep = 0xA, /* frames counted down before the hit */
+    ATTACK_STEP_ai_attackElementStep = 0x10,       /* written when the countdown runs out */
 };
 
 /* Element attack step. The first call marks the step as started and sets the timer.
- * Later calls count the timer down and set the hit element once it runs out.
+ * Later calls count the timer down and set the attack step once it runs out.
  * carry and overflow are passed through on the first call, which does no subtraction. */
-AttackElementStep step_attack_element_ai_attackElementStep(AIAttackVars *attack_vars, bool carry, bool overflow) {
+AttackElementStep step_attack_step_ai_attackElementStep(AIAttackVars *attack_vars, bool carry, bool overflow) {
     AttackElementStep result = {carry, overflow};
 
     if (attack_vars->StepInitialized == 0) {
@@ -119423,13 +119370,13 @@ AttackElementStep step_attack_element_ai_attackElementStep(AIAttackVars *attack_
 
     if (remaining <= 0) {
         /* 16-bit store starting at AttackStep, so it also clears StepInitialized */
-        *(u16 *)&attack_vars->AttackStep = ATTACK_HIT_ELEMENT_ai_attackElementStep;
+        *(u16 *)&attack_vars->AttackStep = ATTACK_STEP_ai_attackElementStep;
     }
     return result;
 }
 
 Next ai_attackElementStep(void) {
-    AttackElementStep r = step_attack_element_ai_attackElementStep(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    AttackElementStep r = step_attack_step_ai_attackElementStep(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
     cpu.c = r.carry;
     cpu.v = r.overflow;
     RETURN_TO_CALLER();
@@ -119636,7 +119583,7 @@ FrontStrikeResult_ai_updateFrontStrikeAttack update_front_strike_attack(BattleOb
     if (step_timer > 1) {
         out.value = next_step;
     } else {
-        /* Timer expired: arm the hit element. */
+        /* Timer expired: arm the attack step. */
         attack_vars->StepAndInitFlag = AI_ATTACK_STEP_PANEL_MOVE;
         out.value = AI_ATTACK_STEP_PANEL_MOVE;
     }
@@ -119734,8 +119681,8 @@ Next ai_attackPanelStrikeStep(void) {
 #define S32_MAX_AS_U32_ai_tickChargedAttack 0x7FFFFFFFu
 #define U32_ALL_BITS_SET                    0xFFFFFFFFu
 
-/* Hit element the charge writes into AttackStep when its timer runs out. */
-enum { CHARGE_HIT_ELEMENT_ai_tickChargedAttack = 0x24 };
+/* Attack step the charge writes into AttackStep when its timer runs out. */
+enum { CHARGE_ATTACK_STEP_ai_tickChargedAttack = 0x24 };
 
 /* The return value plus what the adapter needs to leave the flags as the original does:
  * N/Z come from nzValue, C/V from the comparison cmpLeft - cmpRight. */
@@ -119752,7 +119699,7 @@ void keep_carry_overflow(ChargeTickResult *result, bool carry, bool overflow) {
 }
 
 /* One tick of a charged attack: the first call starts the charge timer, later calls count it
- * down and set the hit element once it has run out. */
+ * down and set the attack step once it has run out. */
 ChargeTickResult tick_charged_attack(AIAttackVars *attackVars, bool carryIn, bool overflowIn) {
     ChargeTickResult result;
 
@@ -119777,7 +119724,7 @@ ChargeTickResult tick_charged_attack(AIAttackVars *attackVars, bool carryIn, boo
         if (timer <= 1) {
             /* charge time is over: fire the hit. The original stored 16 bits at AttackStep,
              * so the high byte (0) also clears StepInitialized. */
-            result.returnValue = CHARGE_HIT_ELEMENT_ai_tickChargedAttack;
+            result.returnValue = CHARGE_ATTACK_STEP_ai_tickChargedAttack;
             attackVars->AttackStep = result.returnValue;
             attackVars->StepInitialized = 0;
         }
@@ -119955,7 +119902,7 @@ static void call_attack_handler_sub_81073F6(u32 hit_element, u32 handler) {
     LR = saved_lr; /* the caller's return address, used by RETURN_TO_CALLER */
 }
 
-/* Looks up the handler for the attack's hit element and runs it. The table is
+/* Looks up the handler for the attack's attack step and runs it. The table is
  * indexed by the byte value itself (a byte offset), not by element number. */
 static void ai_attack_dispatch_sub_81073F6(AIAttackVars *attack_vars) {
     u32 hit_element = attack_vars->AttackStep;
@@ -120040,16 +119987,16 @@ static inline void call_object_setCoordinatesFromPanels_ai_attackTeleportToTarge
 
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
-/* The hit element armed after the teleport. */
-enum { TELEPORT_HIT_ELEMENT = 0x8 };
+/* The attack step armed after the teleport. */
+enum { TELEPORT_ATTACK_STEP = 0x8 };
 
 typedef struct {
-    u32 value;           /* the hit element after teleporting, else the decremented step timer */
+    u32 value;           /* the attack step after teleporting, else the decremented step timer */
     bool still_counting; /* the step timer has not run out yet */
 } TeleportStepResult_ai_attackTeleportToTarget;
 
 /* Count down the step timer. When it runs out, snap the object onto the
- * target panel, reset the timer and set the hit element. */
+ * target panel, reset the timer and set the attack step. */
 static TeleportStepResult_ai_attackTeleportToTarget attack_teleport_to_target(BattleObject *battle_obj,
                                                                               AIAttackVars *attack_vars,
                                                                               CollisionPanelsResult *panels) {
@@ -120069,9 +120016,9 @@ static TeleportStepResult_ai_attackTeleportToTarget attack_teleport_to_target(Ba
     *panels = update_collision_panels_object_updateCollisionPanels(battle_obj);
 
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
-    attack_vars->AttackStep = TELEPORT_HIT_ELEMENT;
+    attack_vars->AttackStep = TELEPORT_ATTACK_STEP;
 
-    return (TeleportStepResult_ai_attackTeleportToTarget){TELEPORT_HIT_ELEMENT, false};
+    return (TeleportStepResult_ai_attackTeleportToTarget){TELEPORT_ATTACK_STEP, false};
 }
 
 /* ai_attackTeleportToTarget: inputs are the battle object and the AI attack vars; returns a result and flags.
@@ -120091,13 +120038,13 @@ Next ai_attackTeleportToTarget(void) {
 }
 
 /* ── ai_attackStepTimerClearHitElement ── */
-/* Hit element written when an attack step's timer runs out. */
-#define HIT_ELEMENT_CLEARED 0xC
+/* Attack step written when an attack step's timer runs out. */
+#define ATTACK_STEP_CLEARED 0xC
 
 /* Count down the current attack step. When the timer runs out, put the user back into animation 0 and
- * set the attack's hit element to HIT_ELEMENT_CLEARED. *oldTimer receives the timer value from before
+ * set the attack's attack step to ATTACK_STEP_CLEARED. *oldTimer receives the timer value from before
  * the decrement (for the flags). */
-static void step_timer_clear_hit_element(BattleObject *object, AIAttackVars *attackVars, u32 *oldTimer) {
+static void step_timer_clear_attack_step(BattleObject *object, AIAttackVars *attackVars, u32 *oldTimer) {
     u32 timer = attackVars->StepTimer;
     u32 remaining = timer - 1;
 
@@ -120108,15 +120055,15 @@ static void step_timer_clear_hit_element(BattleObject *object, AIAttackVars *att
     }
 
     object->CurAnim = 0;
-    /* The original stored the hit element as a halfword, so the byte after it
+    /* The original stored the attack step as a halfword, so the byte after it
      * (StepInitialized) is cleared as well. */
-    attackVars->AttackStep = HIT_ELEMENT_CLEARED;
+    attackVars->AttackStep = ATTACK_STEP_CLEARED;
     attackVars->StepInitialized = 0;
 }
 
 Next ai_attackStepTimerClearHitElement(void) {
     u32 oldTimer;
-    step_timer_clear_hit_element(G(BattleObject, R5), G(AIAttackVars, R7), &oldTimer);
+    step_timer_clear_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), &oldTimer);
     RETURN_TO_CALLER();
 }
 
@@ -120388,10 +120335,10 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
  * Counts down the attack's step timer. When the timer is still running, returns
  * with the new timer value and the flags of the subtraction. Once it runs
  * out, snaps the battle object onto the target panel, updates its collision
- * panels, and restarts the timer with the hit element set to the panel-move step.
+ * panels, and restarts the timer with the attack step set to the panel-move step.
  */
 typedef struct {
-    u32 value;         /* new timer value, or the hit element once the timer has run out */
+    u32 value;         /* new timer value, or the attack step once the timer has run out */
     bool timerRunning; /* true while the step timer is still above zero */
 } AiStepResult_aiAttack_moveToTargetPanelStep_81075E8;
 
@@ -120418,8 +120365,8 @@ static AiStepResult_aiAttack_moveToTargetPanelStep_81075E8 move_to_target_panel_
     call_object_setCoordinatesFromPanels_aiAttack_moveToTargetPanelStep_81075E8(battleObject);
     *panels = update_collision_panels_object_updateCollisionPanels(battleObject);
 
-    /* Restart the timer and set the hit element. The original stores 16 bits
-     * at the hit element, so the byte after it (StepInitialized) is cleared too. */
+    /* Restart the timer and set the attack step. The original stores 16 bits
+     * at the attack step, so the byte after it (StepInitialized) is cleared too. */
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attackVars->AttackStep = AI_ATTACK_STEP_PANEL_MOVE;
     attackVars->StepInitialized = 0;
@@ -120446,7 +120393,7 @@ Next aiAttack_moveToTargetPanelStep_81075E8(void) {
 
 /* ── aiAttack_idleTimerEndStep_8107610 ── */
 /* Value written to the attack's AttackStep field once the step timer runs out. */
-#define STEP_DONE_HIT_ELEMENT 0x20
+#define STEP_DONE_ATTACK_STEP 0x20
 
 /* Count down the attack's step timer. When it runs out, switch the battle object back to animation 0
  * and set AttackStep to 0x20. oldTimer receives the timer value from before the decrement. */
@@ -120464,7 +120411,7 @@ static void tick_attack_step_timer_sub_8107610(BattleObject *obj, AIAttackVars *
     /* The original stored 0x20 as a 16-bit value at the start of the attack vars:
      * the low byte is AttackStep and the high byte is StepInitialized, so the same
      * bytes are written as two byte stores, low byte first. */
-    attackVars->AttackStep = STEP_DONE_HIT_ELEMENT;
+    attackVars->AttackStep = STEP_DONE_ATTACK_STEP;
     attackVars->StepInitialized = 0;
 }
 
@@ -120479,7 +120426,7 @@ Next aiAttack_idleTimerEndStep_8107610(void) {
 /* ── aiAttack_tickStepTimerAndArmHit_8107624 ── */
 /* First value written to the StepInitialized byte, which doubles as the "countdown started" mark. */
 /* AttackStep value written once the countdown has run out. */
-#define COUNTDOWN_EXPIRED_HIT_ELEMENT 0x24
+#define COUNTDOWN_EXPIRED_ATTACK_STEP 0x24
 /* Operand values for the carry/overflow trick in operands_for_carry_overflow_sub_8107624. */
 #define U32_SIGN_BIT  0x80000000
 #define S32_MAX_VALUE 0x7FFFFFFF
@@ -120509,7 +120456,7 @@ static void operands_for_carry_overflow_sub_8107624(bool carry, bool overflow, u
 }
 
 /* Attack countdown: the first call loads the step timer from TimerOrCycles,
- * later calls tick it down and set the hit element once it runs out. */
+ * later calls tick it down and set the attack step once it runs out. */
 static CountdownResult tick_attack_countdown_sub_8107624(AIAttackVars *attack, bool carry, bool overflow) {
     CountdownResult result;
 
@@ -120527,10 +120474,10 @@ static CountdownResult tick_attack_countdown_sub_8107624(AIAttackVars *attack, b
         attack->StepTimer = remaining;
         result.returnValue = remaining;
         if ((s32)remaining <= 0) {
-            result.returnValue = COUNTDOWN_EXPIRED_HIT_ELEMENT;
+            result.returnValue = COUNTDOWN_EXPIRED_ATTACK_STEP;
             /* The original writes a halfword here, so the byte after AttackStep
              * (StepInitialized) is cleared as well. */
-            attack->AttackStep = COUNTDOWN_EXPIRED_HIT_ELEMENT;
+            attack->AttackStep = COUNTDOWN_EXPIRED_ATTACK_STEP;
             attack->StepInitialized = 0;
         }
         result.addLhs = timer;
@@ -120647,7 +120594,7 @@ static SustainedAttackResult ai_sustainedAttackUpdate_body(u32 spawnParam, u32 e
         spawnParam = start_sustained_attack(spawnParam, battleObj, attackVars);
     }
 
-    /* Step timer: when it runs out, mark the hit element and finish. */
+    /* Step timer: when it runs out, mark the attack step and finish. */
     stepTimer = attackVars->StepTimer;
     stepLeft = stepTimer - 1;
     attackVars->StepTimer = stepLeft;
@@ -120694,11 +120641,7 @@ Next ai_sustainedAttackUpdate(void) {
 
 /* ── ai_delayedElementStrike ── */
 /* Element written to the attack's AttackStep once the delay runs out. */
-#define DELAYED_STRIKE_HIT_ELEMENT 0x2C
-
-#define U32_SIGN_BIT_ai_delayedElementStrike  0x80000000u
-#define S32_MAX_VALUE_ai_delayedElementStrike 0x7FFFFFFFu
-#define U32_MINUS_ONE_ai_delayedElementStrike 0xFFFFFFFFu
+#define DELAYED_STRIKE_ATTACK_STEP 0x2C
 
 /* On the first call, start the countdown from the attack's duration. On later calls, tick it down and
  * arm the elemental hit once it expires. */
@@ -120723,11 +120666,11 @@ static u32 delayed_element_strike(AIAttackVars *attackVars, bool carryIn, bool o
         result = remaining;
 
         if (timer <= 1) {
-            /* The original stores the halfword DELAYED_STRIKE_HIT_ELEMENT at AttackStep,
+            /* The original stores the halfword DELAYED_STRIKE_ATTACK_STEP at AttackStep,
              * which also zeroes the byte after it (StepInitialized). */
-            attackVars->AttackStep = DELAYED_STRIKE_HIT_ELEMENT;
+            attackVars->AttackStep = DELAYED_STRIKE_ATTACK_STEP;
             attackVars->StepInitialized = 0;
-            result = DELAYED_STRIKE_HIT_ELEMENT;
+            result = DELAYED_STRIKE_ATTACK_STEP;
         }
     }
 
@@ -123047,7 +122990,7 @@ SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_object_at_front_pan
     return init_result;
 }
 
-/* sub_8107B06: r2, r5 (object), r7 (attack vars) in; spawns at the front panel. */
+/* ai_spawnObjectAtFrontPanel: r2, r5 (object), r7 (attack vars) in; spawns at the front panel. */
 Next ai_spawnObjectAtFrontPanel(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
     SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE res =
@@ -123606,7 +123549,7 @@ static inline u32 call_object_getFlag_ai_pickAttackValue(BattleObject *object_ad
     return object_read_flags(object_addr);
 }
 
-enum { ATTACK_TABLE_SIZE = 4, ATTACK_BONUS_COLLISION_FLAGS = 0xA000, ATTACK_VALUE_BONUS = 0x10 };
+enum { ATTACK_BONUS_COLLISION_FLAGS = 0xA000, ATTACK_VALUE_BONUS = 0x10 };
 
 u32 pick_attack_value(BattleObject *object) {
     u32 maxHP = object->MaxHP;
@@ -124010,7 +123953,6 @@ void setup_attack_0b(BattleObject *battleObject, AIAttackVars *attackVars) {
 }
 
 void init_attack_0b(BattleObject *object, AIAttackVars *attackVars) {
-    /* The object address arrives as a number from the callers. */
     setup_attack_0b(object, attackVars);
 }
 
@@ -124625,7 +124567,7 @@ void update_attack_duration(BattleObject *object, AIAttackVars *attackVars);
 /* AttackStep holds a byte offset into the attack step table. */
 enum { STEP_DELAYED_ELEMENT = 0x0, STEP_PANEL_WARNING = 0x4, STEP_WINDUP_STRIKE = 0x8, STEP_TIMED_DURATION = 0xC };
 
-/* Run the attack step selected by the attack's hit element.
+/* Run the attack step selected by the attack's attack step.
  * The selected step's code address is stored in *stepAddress before the step runs. */
 static void dispatch_windup_strike_by_element(BattleObject *object, AIAttackVars *attackVars, u32 *stepAddress) {
     u32 element = attackVars->AttackStep;
@@ -124858,7 +124800,7 @@ enum {
     RUN_AI_ATTACK_MOVE_TO_TARGET_STEP = 36,
 };
 
-static void tick_attack_step_by_hit_element(AIAttackVars *attackVars, BattleObject *object) {
+static void tick_attack_step_by_attack_step(AIAttackVars *attackVars, BattleObject *object) {
     /* AttackStep holds a byte offset into the attackVars step table. */
     u32 stepOffset = attackVars->AttackStep;
     switch (stepOffset) {
@@ -124905,7 +124847,7 @@ static void tick_attack_step_by_hit_element(AIAttackVars *attackVars, BattleObje
 Next ai_tickAttackStepByHitElement_81084C0(void) {
     u32 saved_r5 = R5, saved_r4 = R4;
     u32 attackVars = R7;
-    tick_attack_step_by_hit_element(G(AIAttackVars, attackVars), G(BattleObject, R5));
+    tick_attack_step_by_attack_step(G(AIAttackVars, attackVars), G(BattleObject, R5));
     R7 = attackVars;
     R5 = saved_r5; /* a handler may work on another object; the caller goes on with its own */
     R4 = saved_r4;
@@ -125026,10 +124968,10 @@ Next battle_aiAttackTimerExpire(void) {
 /* Sweep attack phases and timing. The hit phase value is not AI_ATTACK_STEP_MOVE:
  * that constant means the move phase, and this write switches the sweep into its hit phase. */
 #define SWEEP_HIT_PHASE 0x10
-/* Not AI_ATTACK_STEP_TIMER_INTRO_WAIT: this is the delay before the hit element is applied, not an intro. */
+/* Not AI_ATTACK_STEP_TIMER_INTRO_WAIT: this is the delay before the attack step is applied, not an intro. */
 #define SWEEP_HIT_DELAY_TICKS 10
 
-/* Initialize the sweep's attack element, then set its hit element after 10 ticks. */
+/* Initialize the sweep's attack element, then set its attack step after 10 ticks. */
 void sweep_set_element(AIAttackVars *attackVars) {
     if (attackVars->StepInitialized == 0) {
         attackVars->StepInitialized = AI_STEP_INITIALIZED;
@@ -125265,7 +125207,7 @@ Next ai_attackWindupSpawnHitRegion_8108688(void) {
 }
 
 /* ── ai_attackDelayedHitTick ── */
-/* Hit element written when a delayed attack's timer runs out. The original stores
+/* Attack step written when a delayed attack's timer runs out. The original stores
  * this as a 16-bit value at AttackStep, which also clears the StepInitialized byte
  * next to it. */
 #define DELAYED_HIT_TRIGGER_ELEMENT 0x24
@@ -125392,8 +125334,8 @@ enum {
     RUN_AI_ATTACK_HOP_TO_TARGET_PANEL = 44,
 };
 
-static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_810874A(AIAttackVars *attackVars,
-                                                                              BattleObject *object) {
+static void dispatch_attack_step_aiAttack_dispatchHitElementStep_810874A(AIAttackVars *attackVars,
+                                                                         BattleObject *object) {
     /* AttackStep is a byte offset into the attackVars step table. */
     u32 hitElement = attackVars->AttackStep;
     switch (hitElement) {
@@ -125444,7 +125386,7 @@ static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_810874A(AI
 Next aiAttack_dispatchHitElementStep_810874A(void) {
     u32 saved_r5 = R5;
     u32 attackVars = R7;
-    dispatch_hit_element_step_aiAttack_dispatchHitElementStep_810874A(G(AIAttackVars, attackVars), G(BattleObject, R5));
+    dispatch_attack_step_aiAttack_dispatchHitElementStep_810874A(G(AIAttackVars, attackVars), G(BattleObject, R5));
     R7 = attackVars;
     R5 = saved_r5; /* a handler may work on another object; the caller goes on with its own */
     RETURN_TO_CALLER();
@@ -125785,7 +125727,7 @@ static inline u32 call_object_setFlag1_sub_8108964(u32 flagBits, BattleObject *o
     return (u32)(uintptr_t)object_set_flag1(flagBits, object).collisionData;
 }
 
-enum { FLAGS_TO_CLEAR_BEFORE_MOVING = 0x40, MOVING_HIT_ELEMENT = 0x20 };
+enum { FLAGS_TO_CLEAR_BEFORE_MOVING = 0x40, MOVING_ATTACK_STEP = 0x20 };
 
 /* Reset the animation and mark the object as moving when the step timer expires. */
 void update_attack_step_sub_8108964(BattleObject *object, AIAttackVars *attackVars, u32 collisionData) {
@@ -125799,8 +125741,8 @@ void update_attack_step_sub_8108964(BattleObject *object, AIAttackVars *attackVa
     call_object_clearFlag_sub_8108964(FLAGS_TO_CLEAR_BEFORE_MOVING, object);
     collisionData = call_object_setFlag1_sub_8108964(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
-    /* Set the hit element and clear the attack element. */
-    attackVars->StepAndInitFlag = MOVING_HIT_ELEMENT;
+    /* Set the attack step and clear the attack step. */
+    attackVars->StepAndInitFlag = MOVING_ATTACK_STEP;
 }
 
 Next aiAttack_waitThenSetMovingFlag_8108964(void) {
@@ -125972,8 +125914,8 @@ Next aiAttack_repeatFrontSpawnStep_81089A6(void) {
 }
 
 /* ── aiAttack_waitAttackDurationStep_8108A3A ── */
-/* Hit element written when the attack step ends. The ID has no bn6f name yet. */
-enum { HIT_ELEMENT_STEP_END_ID = 0x2C };
+/* Attack step written when the attack step ends. The ID has no bn6f name yet. */
+enum { ATTACK_STEP_END_ID = 0x2C };
 
 /* Holds the attack for its configured duration. The first call starts the attack;
  * later calls count the step timer down and advance the attack when it runs out. */
@@ -125987,9 +125929,9 @@ void wait_attack_duration_tick(AIAttackVars *attackVars) {
 
     /* Count down. Time is up when the timer was 0 or 1 before this tick. */
     if (attackVars->StepTimer-- <= 1) {
-        /* The original stores a halfword at AttackStep: byte 0 is the hit element,
+        /* The original stores a halfword at AttackStep: byte 0 is the attack step,
          * byte 1 (StepInitialized) is cleared. Same writes, in the same order. */
-        attackVars->AttackStep = HIT_ELEMENT_STEP_END_ID;
+        attackVars->AttackStep = ATTACK_STEP_END_ID;
         attackVars->StepInitialized = 0;
     }
 }
@@ -126195,7 +126137,7 @@ void ai_try_pick_panel(BattleObject *obj, AIAttackVars *ai) {
     ai->StepAndInitFlag = PICKED_PANEL_NEXT_STEP;
 }
 
-/* sub_8108AE8: r5 = object, r7 = AI attack vars */
+/* ai_attackTryPickPanelFromCallback: r5 = object, r7 = AI attack vars */
 Next ai_attackTryPickPanelFromCallback(void) {
     ai_try_pick_panel(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -126219,7 +126161,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 
 /* One frame of an attack's step timer. While the timer is above zero it only counts down.
  * When it runs out, the object moves onto its reserved panel, the collision panels are
- * updated, and the timer and hit element are reset for the next step. */
+ * updated, and the timer and attack step are reset for the next step. */
 AttackStepResult_sub_8108B38 advance_attack_step_timer(BattleObject *battleObj,
                                                        Rec_advance_attack_step_timer_attackVars *attackVars,
                                                        CollisionPanelsResult *panels) {
@@ -126240,7 +126182,7 @@ AttackStepResult_sub_8108B38 advance_attack_step_timer(BattleObject *battleObj,
     call_object_setCoordinatesFromPanels_sub_8108B38(battleObj);
     *panels = update_collision_panels_object_updateCollisionPanels(battleObj);
 
-    /* Restart the timer and set the hit element for the next step. */
+    /* Restart the timer and set the attack step for the next step. */
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
 
@@ -126285,12 +126227,12 @@ call_object_setFlag1_ai_attackStepTimerHitCMoveResume(u32 flagBits, BattleObject
 
 enum {
     ATTACK_HOLD_OBJECT_FLAG = 0x40, /* object flag dropped when the step timer expires */
-    MOVE_RESUME_HIT_ELEMENT = 0xC   /* hit element set when movement resumes */
+    MOVE_RESUME_ATTACK_STEP = 0xC   /* attack step set when movement resumes */
 };
 
 /* ai_attackStepTimerHitCMoveResume: 08108B64-08108B82, bn6f asm31.s:186365. Counts down the attack
  * step timer. When it runs out (timer <= 1), clears the object's attack-hold flag, sets the "currently
- * moving" flag, and sets the hit element. */
+ * moving" flag, and sets the attack step. */
 
 void ai_step_timer_hit_c_move_resume(BattleObject *object, AIAttackVars *attackVars) {
     u32 timer = attackVars->StepTimer;
@@ -126304,10 +126246,10 @@ void ai_step_timer_hit_c_move_resume(BattleObject *object, AIAttackVars *attackV
         return;
     }
 
-    /* Timer expired: drop the attack hold, start moving, and set the hit element. */
+    /* Timer expired: drop the attack hold, start moving, and set the attack step. */
     call_object_clearFlag_ai_attackStepTimerHitCMoveResume(ATTACK_HOLD_OBJECT_FLAG, object);
     call_object_setFlag1_ai_attackStepTimerHitCMoveResume(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    attackVars->StepAndInitFlag = MOVE_RESUME_HIT_ELEMENT;
+    attackVars->StepAndInitFlag = MOVE_RESUME_ATTACK_STEP;
 
     /* (element - 1) - (-1) equals the element, with a borrow (C = 0) and no signed overflow (V = 0). */
 }
@@ -126330,7 +126272,7 @@ HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shap
 enum {
     HIGHLIGHT_BLINK_BIT = 4,         /* panel is highlighted 4 frames out of every 8 */
     WARNING_PANEL_SHAPE = 0x28,      /* panel region shape of the warning highlight */
-    TIMER_EXPIRED_HIT_ELEMENT = 0x10 /* written to AttackStep once the step timer runs out */
+    TIMER_EXPIRED_ATTACK_STEP = 0x10 /* written to AttackStep once the step timer runs out */
 };
 
 /* Attack step: blink a warning on the panel in front of the attacker until the
@@ -126367,8 +126309,8 @@ PanelWarningResult update_panel_warning(BattleObject *object, Rec_update_panel_w
     result.overflow = false; /* a 16-bit timer minus one cannot overflow */
 
     if ((s32)remaining <= 0) {
-        attackVars->StepAndInitFlag = TIMER_EXPIRED_HIT_ELEMENT;
-        result.value = TIMER_EXPIRED_HIT_ELEMENT;
+        attackVars->StepAndInitFlag = TIMER_EXPIRED_ATTACK_STEP;
+        result.value = TIMER_EXPIRED_ATTACK_STEP;
     }
     return result;
 }
@@ -128752,8 +128694,7 @@ u32 genericAI_movementRelated(AIAttackVars *ai_vars_addr, u32 entry_r5, u32 entr
     return call_attack_state_handler(handler, state);
 }
 
-/* genericAI_movementRelated_8109952(r7 = AI attack-vars pointer) -> r0
- * lr = caller's return address; r5, r6, r10 are ambient context. */
+/* genericAI_movementRelated_8109952(r7 = AI attack-vars pointer) -> r0; r5, r6, r10 are ambient context. */
 Next genericAI_movementRelated_8109952(void) {
     u32 saved_lr = LR; /* preserve caller's return address (push {lr}) */
     R0 = genericAI_movementRelated(G(AIAttackVars, R7), R5, R6);
@@ -129005,7 +128946,7 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 enum {
     ATTACK_STEP_CLEARED_FLAGS_ai_attackStepExpired = 0x40, /* ObjectFlags1 bits dropped when the step ends */
-    ATTACK_STEP_END_HIT_ELEMENT = 0x0C                     /* AttackStep written when the step ends */
+    ATTACK_STEP_END_ATTACK_STEP = 0x0C                     /* AttackStep written when the step ends */
 };
 
 /* The value the step leaves for its caller, the carry of its last operation,
@@ -129038,7 +128979,7 @@ static AttackStepResult_ai_attackStepExpired attack_step_tick_ai_attackStepExpir
     moving = object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
     attack_vars->StepTimer = attack_vars->AttackDuration;
     attack_vars->AttackSucceeded = 1;
-    attack_vars->StepAndInitFlag = ATTACK_STEP_END_HIT_ELEMENT;
+    attack_vars->StepAndInitFlag = ATTACK_STEP_END_ATTACK_STEP;
 
     result.carry = false;
     result.collision_data = (uintptr_t)moving.collisionData;
@@ -129888,7 +129829,7 @@ static inline u32 call_object_setFlag1_sub_8109E98(u32 flagBits, BattleObject *o
 
 /* aiAttack_countdownToGuardStep_8109E98: AI attack step. On the first call the attack is armed (attack element = 1,
  * object animation 2, timer 0x22). Every call counts the timer down. When it reaches zero,
- * the object switches to animation 3, gets the guard flag, and the hit element is set to 4.
+ * the object switches to animation 3, gets the guard flag, and the attack step is set to 4.
  * incoming_result is returned unchanged unless the guard flag call runs (its Result is returned).
  * Note: the disassembly stores AttackStep at [attack vars + oAIAttackVars_HitElement]; the machine
  * translation used offset 0, which was a translation error. This port follows the assembly. */
@@ -131014,7 +130955,7 @@ AttackStepResult_sub_810A3DC attack_step_sub_810A3DC(u32 spawn_context, BattleOb
     return attack_frame(spawn_context, actor, attack_vars);
 }
 
-/* sub_810A3DC(r4 = spawn context, r5 = battle object, r7 = attack vars) -> r1, r3, r5
+/* sub_810A3DC(r4 = spawn context, r5 = battle object, r7 = attack vars) -> r1, r5
  * r7 is preserved across the call (the original pops it), so the value it had on
  * entry is written back after the callees have run. */
 Next sub_810A3DC(void) {
@@ -132131,13 +132072,13 @@ ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 enum {
     ATTACK_END_COLLISION_REGION = 1,
     ATTACK_END_CLEARED_FLAG_ai_attackEndResetState = 0x40,
-    ATTACK_END_HIT_ELEMENT_ai_attackEndResetState = 8
+    ATTACK_END_ATTACK_STEP_ai_attackEndResetState = 8
 };
 
 /* After an attack ends: unless ExtraVars is set, set the animation from the
  * table indexed by the low halfword at the object's +0x7C, reset the step
  * timer to the attack duration, set the collision region, release the panel
- * reservation, clear an object flag, and reset the hit element.
+ * reservation, clear an object flag, and reset the attack step.
  * Returns the object's collision data after a reset, else the value passed in. */
 u32 reset_attack_end_state(BattleObject *obj, AIAttackVars *attack_vars, u32 unchanged_value) {
     if (obj->ExtraWord60 != 0) {
@@ -132153,7 +132094,7 @@ u32 reset_attack_end_state(BattleObject *obj, AIAttackVars *attack_vars, u32 unc
     remove_panel_reserve(obj->PanelX, obj->PanelY, (uintptr_t)obj);
     ObjectFlagsResult cleared = clear_object_flags(ATTACK_END_CLEARED_FLAG_ai_attackEndResetState, obj);
 
-    attack_vars->StepAndInitFlag = ATTACK_END_HIT_ELEMENT_ai_attackEndResetState;
+    attack_vars->StepAndInitFlag = ATTACK_END_ATTACK_STEP_ai_attackEndResetState;
     return cleared.collision_data;
 }
 
@@ -132379,7 +132320,7 @@ void run_charge_attack_step(AIData *ai_data, BattleObject *obj, AIState *ai_stat
     ai_state->ScriptId = 0;
 }
 
-/* ai_startChargeAttack(r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars) -> r1 r3 */
+/* ai_startChargeAttack(r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars) -> r1 */
 Next ai_startChargeAttack(void) {
     run_charge_attack_step(G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7), &R1);
     RETURN_TO_CALLER();
@@ -133217,7 +133158,6 @@ static inline call_aiAttack_pickRandomPanelByAlliance_810AD9E_result call_aiAtta
  * Returns r0/r1 = the chosen panel's result (or the object's own panel X/Y). */
 
 #define OBJECT_FLAG_FORCE_ALLIANCE_MASK 0xA000u /* object_getFlag bits that skip the AI pickers */
-#define AI_MODE_OFFSET                  0x6B    /* byte: >= 4 selects the closest-enemy picker */
 #define AI_MODE_CLOSEST_THRESHOLD       4
 
 typedef struct {
@@ -133794,7 +133734,7 @@ enum { HANDLER_STEP_EXIT_ON_SCRATCH = 0 };
 /* Run the attack handler selected by the attack's AttackStep byte (the table's
  * one entry exits the attack step on scratch).
  * attack_exit_value is set from the last attack_step_exit_on_scratch call; it stays as it is when there is none. */
-static AttackStepExit run_hit_element_handler_sub_810B042(u32 dispatch_arg, BattleObject *obj, u32 attack_vars,
+static AttackStepExit run_attack_step_handler_sub_810B042(u32 dispatch_arg, BattleObject *obj, u32 attack_vars,
                                                           AIAttackVars *vars, u32 *attack_exit_value) {
     AttackStepExit result = {0};
 
@@ -133813,7 +133753,7 @@ static AttackStepExit run_hit_element_handler_sub_810B042(u32 dispatch_arg, Batt
 /* ai_attackDispatchExitStep_810B042(r7 = AI attack vars); r6 is kept across the handler. */
 Next ai_attackDispatchExitStep_810B042(void) {
     u32 saved_r6 = R6;
-    AttackStepExit result = run_hit_element_handler_sub_810B042(R2, G(BattleObject, R5), R7, G(AIAttackVars, R7), &R1);
+    AttackStepExit result = run_attack_step_handler_sub_810B042(R2, G(BattleObject, R5), R7, G(AIAttackVars, R7), &R1);
     R6 = saved_r6;
     RETURN_TO_CALLER();
 }
@@ -134589,7 +134529,7 @@ void set_coordinates_from_panels(BattleObject *battleObject_addr);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
 enum {
-    DASH_HIT_ELEMENT = 0x10,         /* hit element of the dash, also the result of the step that starts it */
+    DASH_ATTACK_STEP = 0x10,         /* attack step of the dash, also the result of the step that starts it */
     DASH_CLEARED_OBJECT_FLAGS = 0x40 /* ObjectFlags1 bits dropped when the dash starts */
 };
 
@@ -134601,7 +134541,7 @@ static const u32 DASH_FLAGS_CMP_RHS = 0xFFFFFFF8u;
  * out, spawn the dash effect, snap the object onto its future panel and start moving.
  * Returns the value for the result and the CMP operands for the flags:
  *  - still charging: the countdown's subtraction, the same flags as CMP(old cycles, 1);
- *  - dash started:   the hit element, with all flags clear.
+ *  - dash started:   the attack step, with all flags clear.
  * collision_data and object_flags change only when the dash starts: they receive what
  * setting the moving flag returns. */
 DashFinishResult charge_finish_start_dash(AIAttackVars *attack_vars, BattleObject *obj, u32 caller_attr,
@@ -134639,14 +134579,14 @@ DashFinishResult charge_finish_start_dash(AIAttackVars *attack_vars, BattleObjec
     *collision_data = (uintptr_t)moving.collisionData;
     *object_flags = moving.flags;
 
-    /* Start the attack's step timer and set the hit element. The original stores
+    /* Start the attack's step timer and set the attack step. The original stores
      * one 16-bit value at AttackStep, which covers AttackStep (low byte) and
      * StepInitialized (high byte). */
     attack_vars->StepTimer = attack_vars->AttackDuration;
-    attack_vars->AttackStep = DASH_HIT_ELEMENT;
+    attack_vars->AttackStep = DASH_ATTACK_STEP;
     attack_vars->StepInitialized = 0;
 
-    out.result = DASH_HIT_ELEMENT;
+    out.result = DASH_ATTACK_STEP;
     out.flag_lhs = DASH_FLAGS_CMP_LHS;
     out.flag_rhs = DASH_FLAGS_CMP_RHS;
     return out;
@@ -134931,7 +134871,7 @@ Next ai_swordyTryChipElseRunVersionHandler_810B36C(void) {
 }
 
 /* ── ai_waitThenResetScript ── */
-enum { WAIT_TIMER_OFFSET = 0x6C, WAIT_TIMER_LIMIT = 60 };
+enum { WAIT_TIMER_LIMIT = 60 };
 
 /* Layout of BattleObject.ExtraVars used by this AI script step. */
 typedef struct {
@@ -135821,7 +135761,7 @@ PanelCheckResult_ai_swordyTryStepOrFlipDir swordy_try_step_or_flip_dir(BattleObj
     return (PanelCheckResult_ai_swordyTryStepOrFlipDir){0, check.panel_y};
 }
 
-/* ai_swordyTryStepOrFlipDir(r5 = battle object) -> r0 r1 r5 */
+/* ai_swordyTryStepOrFlipDir(r5 = battle object) -> r0, r1 */
 Next ai_swordyTryStepOrFlipDir(void) {
     PanelCheckResult_ai_swordyTryStepOrFlipDir res = swordy_try_step_or_flip_dir(G(BattleObject, R5));
     R0 = res.panel_x;
@@ -136226,7 +136166,7 @@ enum {
     PHASE_WINDUP = 0,                                                 /* waiting to hit the front panel */
     PHASE_STRIKE = 1,                                                 /* the hit is out, watching for a target */
     STRIKE_COUNTER_TIME_ai_attackFrontPanelStrikeStep_810B8EC = 0x10, /* counter time set when the hit starts */
-    STRIKE_HIT_ELEMENT_ANIM = 4,                                      /* hit element written when a target is active */
+    STRIKE_ATTACK_STEP_ANIM = 4,                                      /* attack step written when a target is active */
     STRIKE_OBJECT_FLAG = 0x40                                         /* object flag cleared when the attack ends */
 };
 
@@ -136272,7 +136212,7 @@ AttackStepResult_sub_810B8EC ai_attack_step_sub_810B8EC(u32 step_value, AIData *
             version = ai_data->Version_16;
             step_value = version;
             attack->StepTimer = byte_810BBE8[version];
-            attack->StepAndInitFlag = STRIKE_HIT_ELEMENT_ANIM;
+            attack->StepAndInitFlag = STRIKE_ATTACK_STEP_ANIM;
             attack->StepInitialized = PHASE_WINDUP;
         }
     }
@@ -136309,7 +136249,7 @@ enum {
     SFX_DIAGONAL_SWEEP = 0x19A,
     SWEEP_RECOVER_FRAMES = 0x78,
     ATTACK_END_CLEAR_FLAGS = 0x40, /* ObjectFlags1 bit dropped when the attack ends */
-    ATTACK_END_HIT_ELEMENT_ai_attackDiagonalSweepStep_810B964 = 0xC
+    ATTACK_END_ATTACK_STEP_ai_attackDiagonalSweepStep_810B964 = 0xC
 };
 
 /* Diagonal-sweep attack timing (ai_attackDiagonalPanelSweep wind-up, then the attack animation).
@@ -136333,7 +136273,7 @@ u32 tick_diagonal_sweep_attack(u32 result, u32 sound_param, AIData *ai_data, Bat
     }
 
     /* Attack stage: count down; when it runs out, play the attack animation, free the aux
-     * objects, clear the flag, and arm the hit element. */
+     * objects, clear the flag, and arm the attack step. */
     if (--attack->StepTimer != 0) {
         return result;
     }
@@ -136343,7 +136283,7 @@ u32 tick_diagonal_sweep_attack(u32 result, u32 sound_param, AIData *ai_data, Bat
     BattleObject *anim = call_battle_setAnimFromAttackBoost_sub_810B964(object, attack);
     free_attack_aux_objects(anim);
     ObjectFlagsResult cleared = clear_object_flags(ATTACK_END_CLEAR_FLAGS, anim);
-    attack->StepAndInitFlag = ATTACK_END_HIT_ELEMENT_ai_attackDiagonalSweepStep_810B964;
+    attack->StepAndInitFlag = ATTACK_END_ATTACK_STEP_ai_attackDiagonalSweepStep_810B964;
     return cleared.collision_data;
 }
 
@@ -136490,10 +136430,6 @@ static inline call_battle_spawnObject9F_result call_battle_spawnObject9F(u32 pan
     return (call_battle_spawnObject9F_result){result.object, result.out3};
 }
 
-/* Offset of the object's spawn link field, passed to the spawn call.
- * bn6f does not name this field yet; replace with the member once it is named. */
-enum { OBJECT_SPAWN_LINK_OFFSET = 0x64 };
-
 /* Result of attack_hit_front_panel: the spawned object's two words, and the battle object (unchanged). */
 
 /* Spawns a hit object on the panel in front of the attacking object.
@@ -136537,10 +136473,6 @@ Next ai_attackHitFrontPanel(void) {
 }
 
 /* ── ai_hasActiveAttackTarget ── */
-enum {
-    OBJECT_ATTACK_TARGET_PTR = 0x64, /* battle object: pointer to its attack target record, or 0 */
-    ATTACK_TARGET_ACTIVE = 0x66      /* target record: nonzero while the target is active */
-};
 
 /* Check whether the object has an attack target that is still active.
  * Returns the record's active byte, or 0 if the object has no target record. */
@@ -137059,8 +136991,6 @@ Next ai_killrEyeStep(void) {
 }
 
 /* ── battle_objectIsOffStoredPanel ── */
-/* Offsets of the battle object's stored panel coordinates. */
-enum { STORED_PANEL_X_OFFSET = 0x60, STORED_PANEL_Y_OFFSET = 0x61 };
 
 /* Check whether a battle object has moved away from its stored panel. */
 StoredPanelCheck check_off_stored_panel(Rec_check_off_stored_panel_object *object) {
@@ -137084,8 +137014,6 @@ Next battle_objectIsOffStoredPanel(void) {
 }
 
 /* ── ai_remapAttackColumnByRow ── */
-/* Attack-column byte of a battle object (no named field for it in the disassembly). */
-#define ATTACK_COLUMN_OFFSET 0x62
 
 /* Rewrites the object's attack column through the ROM table for its panel row.
  * The table at A_off_810BD7C holds one pointer per row (rows 1..3); each points
@@ -137105,8 +137033,6 @@ Next ai_remapAttackColumnByRow(void) {
 }
 
 /* ── ai_getSweepTargetCol ── */
-/* Battle object byte at +0x62 (unnamed in the disassembly): index into the row's target table. */
-#define oBattleObject_SweepIndex 0x62
 
 /* Looks up the sweep target column for a battle object. The row table is chosen by the
  * object's panel row minus one; the subtraction wraps in 32 bits, as in the original.
@@ -137193,7 +137119,7 @@ chip_attack_result battle_tryStartChipAttack(BattleObject *object, u32 attack_va
 }
 
 /*
- * battle_tryStartChipAttack_810BDC4(R5, R7) -> R0, R1, R3
+ * battle_tryStartChipAttack_810BDC4(R5, R7) -> R0, R1
  * R4 and R6 are preserved.
  */
 Next battle_tryStartChipAttack_810BDC4(void) {

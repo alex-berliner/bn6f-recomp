@@ -1571,7 +1571,6 @@ enum {
     FLOW_STATE_FLOW_EVENT = 0x18    /* a flow-advance flag was raised */
 };
 
-#define FLOW_STATE_EVENT_ID 5 /* byte in the state block: which flow event was raised */
 #define NO_FLOW_EVENT       0xFF
 #define CUST_GAUGE_PER_TICK 0x0D
 
@@ -2337,7 +2336,6 @@ call_battle_comparePhaseToCustCharge_battle_effectWaitDispatch(void) {
 
 #define oEffectWait_NextState 0 /* word: next battle state (8 or 0xC) */
 #define oEffectWait_StateByte 3 /* byte: 0 until the effect is dispatched */
-#define oEffectWait_SubState  4 /* byte: 3 = battle end sub-state */
 #define oEffectWait_Timer     8 /* halfword: countdown */
 
 typedef struct {
@@ -2739,12 +2737,6 @@ static inline call_battleObject_runAIScript_802DE5C_result call_battleObject_run
     return (call_battleObject_runAIScript_802DE5C_result){R2, R3, R4, G(u8, R5), R6, R7, R8, R9, R10, R11, R12};
 }
 
-/* Offsets in the post-move state block at dword_203CA70. */
-enum {
-    POST_MOVE_SUBSTATE = 0x0, /* byte offset into the handler table (a multiple of 4) */
-    POST_MOVE_RESULT = 0x4    /* byte_203CA74, returned to the caller */
-};
-
 /* Call a substate handler through its table address. The handler gets the state
  * block in r5, and r0/r1 hold the table offset and handler address. */
 static void call_post_move_handler(
@@ -2994,7 +2986,6 @@ enum {
     PHASE_STEP_FLOW_ADVANCE = 0x18,
 };
 
-#define PHASE_FLOW_ADVANCE_KIND 5 /* byte offset in the phase state */
 #define NO_FLOW_ADVANCE         0xFF
 #define CUST_GAUGE_VALUE_MODE_1 0x4000
 
@@ -4184,9 +4175,6 @@ enum {
     MAIN_STATE_FLOW_ADVANCE = 0x18     /* a flow-advance flag was raised */
 };
 
-/* Offset in the battle state block of the flow-advance reason byte. */
-#define BATTLE_STATE_FLOW_REASON 5
-
 /* One frame of the running battle: update both navis' AI input, advance the
  * battle phase and timers, then decide whether to leave the running state.
  * battle_state_address is set from the last check_cust_gauge_full call; it stays as it is when there is none. */
@@ -4932,10 +4920,7 @@ Next battle_startEffect54ThenWaitCrossNetCheckZero_800907C(void) {
 
 /* ── battle_waitThirtyFramesThenSetState8_80090AC ── */
 /* Timer offsets within the object at r5 (names are descriptive, not from the original source). */
-#define TIMER_PHASE_OFFSET  0x03 /* byte: phase; 0 means "start the timer" */
-#define TIMER_NEXT_OFFSET   0x02 /* halfword: next state, set to 8 on expiry */
-#define TIMER_COUNT_OFFSET  0x08 /* halfword: frames remaining */
-#define TIMER_START_FRAMES  30   /* 0x1E */
+#define TIMER_START_FRAMES  30 /* 0x1E */
 #define TIMER_PHASE_RUNNING 4
 #define TIMER_NEXT_EXPIRED  8
 
@@ -9558,7 +9543,7 @@ u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3) {
     return count;
 }
 
-/* fifo_pushRecord16_8009FF8(record words in r0..r3) -> flags from (count + 1).
+/* fifo_pushRecord16_8009FF8(record words in r0..r3).
  * The other registers are unchanged. */
 Next fifo_pushRecord16_8009FF8(void) {
     u32 count = fifo_push_record16(R0, R1, R2, R3);
@@ -11279,7 +11264,7 @@ struct navi_status_pair get_navi_status_pair(void) {
     return read_navi_status_pair(&unused_game_state);
 }
 
-/* sub_800A506(r10 = context) -> r0, r1, r3; flags from r1 */
+/* pet_getCurNaviStatusPair_800A506(r10 = context) -> r0, r1, r3; flags from r1 */
 Next pet_getCurNaviStatusPair_800A506(void) {
     struct navi_status_pair pair = read_navi_status_pair(&R3);
     R0 = pair.low;
@@ -11397,10 +11382,6 @@ static inline void call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
 #define CROSSOVER_MOD  11 /* divisor for crossover */
 #define CROSSOVER_INS  8  /* insertion base for crossover */
 #define SWAP_MODULUS   19 /* divisor for the random pair selection */
-
-#define SLOT_LAST_1_OFFSET  0x38 /* offset of slot 28 in the folder (halfword 28) */
-#define SLOT_LAST_2_OFFSET  0x3A /* offset of slot 29 (halfword 29) */
-#define BATTLESTATE_IDX_OFF 0x45 /* byte storing the chosen pair index */
 
 #define COPY_HALFWORDS_CNT 0x3C /* 60 halfwords = 120 bytes */
 
@@ -12893,7 +12874,7 @@ CompactResult remove_from_next_list(u32 entry, u32 value) {
     return out;
 }
 
-/* battleObject_removeFromNextList_800AA40: r0 = entry, r5 = value -> r1 r3, flags of compare r1 with r3; r4 untouched */
+/* battleObject_removeFromNextList_800AA40: r0 = entry, r5 = value -> r1, r3; r4 untouched */
 Next battleObject_removeFromNextList_800AA40(void) {
     CompactResult res = remove_from_next_list(R0, R5);
     R1 = res.write_address;

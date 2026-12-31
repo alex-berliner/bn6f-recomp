@@ -15,7 +15,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Functions that use 0x18 for field:AIAttackVars.HitElement: ai_choose_attack_panel, count_down_attack,
-    ai_attack_step_sub_80F8014, set_hit_element_if_scratch_clear. The timed strike phase where the attack''s hit
+    ai_attack_step_sub_80F8014, set_attack_step_if_scratch_clear. The timed strike phase where the attack''s hit
     element is applied to the target panel.'
 related: []
 sources:

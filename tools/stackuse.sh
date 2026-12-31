@@ -8,25 +8,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/tools/common.sh"
 ROM=$1 TRACE=$2 N=$3
-ELF="${ROM%.gba}.elf"
 TMP=$(mktemp -d)
 "$MGBA_RUN" "$ROM" --quiet --frames $((N * 3)) --bios "$GBA_BIOS" \
   --input "$TRACE" --game-frame-addr "$GAME_FRAME_ADDR" --until-game-frame "$N" --dump-ram "$TMP/ram" $(poke_args "$ROM" "$TRACE") >/dev/null
-sym() { arm-none-eabi-nm "$ELF" | awk -v n="$1" '$3==n{print $1}'; }
-python3 - "$TMP/ram.iwram.bin" "$(sym __bss_end)" "$(sym __sys_stack_top)" "$(sym __irq_stack_top)" "$(sym __sys_stack_limit)" <<'PY'
-import sys
-iw = open(sys.argv[1], "rb").read()
-bss_end = (int(sys.argv[2], 16) + 3) & ~3
-SYS, IRQ, LIMIT = (int(x, 16) for x in sys.argv[3:6])
-def low_water(lo, hi, pat):
-    a = lo
-    while a < hi and iw[a - 0x03000000:a - 0x03000000 + 4] == pat:
-        a += 4
-    return a
-m = low_water(bss_end, SYS, b"\xa5" * 4)
-i = low_water(SYS, IRQ, b"\x5a" * 4)
-print(f"host stack: {SYS - m:5d} of {SYS - LIMIT} bytes used (lowest sp {m:#x}; {LIMIT - bss_end} spare below)")
-print(f"IRQ frame:  {IRQ - i:5d} of {IRQ - SYS} bytes used (lowest sp {i:#x})")
-print(f"IWRAM code + bss: {bss_end - 0x03005700} bytes; free for code: {LIMIT - bss_end}")
-PY
+python3 "$ROOT/tools/stack_room.py" "$ROM" "$TMP/ram.iwram.bin"
 rm -rf "$TMP"

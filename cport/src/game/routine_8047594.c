@@ -1,5 +1,5 @@
 /*
- * routine_8047594.c — the chip list screen's five rows (bn6f asm03_2.s,
+ * drawChipListFiveRows_8047594.c — the chip list screen's five rows (bn6f asm03_2.s,
  * 0x08047594-0x08047800, with the helpers only it calls at
  * 0x08047CFA-0x08047D84).
  *
@@ -73,7 +73,6 @@ enum {                   /* the view word at [MENU_VIEW_PTR] */
 };
 
 enum { /* event flags checked as chip id + base (which is which is a guess) */
-       FLAG_CHIP_KNOWN = 0x1E20,
        FLAG_CHIP_OWNED = 0x2420,
 };
 

@@ -972,10 +972,7 @@ Next UpdateBattleObjectLinkedList(void) {
 /* ── battle_objectListPushFront ── */
 /* Insert a battle object at the front of the battle object list, right after the
  * list head. Each object's list node (prev/next links) sits just before the
- * object itself in memory.
- * The interface shared with other files passes the object as a u32 address, so
- * finding its list node still needs one address-to-pointer conversion. That
- * conversion can only go once the parameter and its callers use a pointer type. */
+ * object itself in memory. */
 void push_battle_object_front(BattleObjectsLinkedListSentinel *battleObject) {
     BattleObjectsLinkedListSentinel *node = battleObject - 1;
     BattleObjectsLinkedListSentinel *oldFirst = eBattleObjectsLinkedListStart.Next;
@@ -1197,7 +1194,7 @@ void init_t4_battle_object_structs(void) {
     call_InitializeStructsOfObjectType_InitializeT4BattleObjectStructs(T4_BATTLE_OBJECT);
 }
 
-/* InitializeT4BattleObjectStructs(lr) -> r7 (left by the callee) */
+/* InitializeT4BattleObjectStructs(lr) */
 Next InitializeT4BattleObjectStructs(void) {
     init_t4_battle_object_structs();
     RETURN_TO_CALLER();
@@ -1218,7 +1215,7 @@ void init_overworld_npc_object_structs(void) {
     call_InitializeStructsOfObjectType_InitializeOverworldNPCObjectStructs(OVERWORLD_NPC_OBJECT);
 }
 
-/* InitializeOverworldNPCObjectStructs(lr) -> r7 (left by the callee) */
+/* InitializeOverworldNPCObjectStructs(lr) */
 Next InitializeOverworldNPCObjectStructs(void) {
     init_overworld_npc_object_structs();
     RETURN_TO_CALLER();
@@ -3136,7 +3133,6 @@ static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_rend
 #define OBJ_FLAG_PROJECT  0x01 /* hidden but still projected/culled */
 #define OBJ_SPRITE_OFFSET 0x34 /* projection data inside the object */
 #define OBJ_FRAME_OFFSET  0x90 /* frame/piece data inside the object */
-#define FRAME_PIECE_PTR   0x24 /* cleared when the object is not drawn */
 
 /* Save/restore of the registers the original's epilogue restores (r4-r9, r12). */
 typedef struct {
@@ -3304,9 +3300,8 @@ static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_upda
 #define SPRITE_FLAG_PROJECT 0x01 /* only project/cull the sprite */
 #define SPRITE_FLAG_DRAW    0x02 /* project, load gfx and queue the frame pieces */
 
-#define SPRITE_FRAME_OFFSET      0x80 /* frame-piece block inside the sprite */
-#define SPRITE_POSITION_OFFSET   0x34 /* projection data inside the sprite */
-#define FRAME_PIECE_COUNT_OFFSET 0x24 /* within the frame-piece block */
+#define SPRITE_FRAME_OFFSET    0x80 /* frame-piece block inside the sprite */
+#define SPRITE_POSITION_OFFSET 0x34 /* projection data inside the sprite */
 
 /* register form: sprite_projectAndCull is reached through a code address (bx r1) and reads
  * r5 = sprite; r4-r9 and r12 are restored as the original's push/pop restores them. */
@@ -3802,7 +3797,7 @@ NpcResetResult clear_overworld_npc_active_words(void) {
     return result;
 }
 
-/* npc_clearOverworldNpcStateWord_8004702() -> r0..r3, nz c v (no inputs) */
+/* npc_clearOverworldNpcStateWord_8004702() -> r0, r1, r3 */
 Next npc_clearOverworldNpcStateWord_8004702(void) {
     NpcResetResult result = clear_overworld_npc_active_words();
 
@@ -4250,7 +4245,6 @@ call_sprite_recordPaletteCountToGroupSlot_80028C0_owMapObject_queueSprites_80049
 }
 
 #define OW_MAP_OBJECT_COUNT    0x38
-#define OW_MAP_OBJECT_SIZE     0x78
 #define OW_MAP_OBJECT_SPRITE   0x40 /* embedded sprite data block */
 #define OW_MAP_OBJECT_POSITION 0x0C /* world coordinates for projection */
 
@@ -4357,7 +4351,7 @@ void finish_queued_sprite_group(void) {
     call_sprite_recordPaletteCountToGroupSlot_80028C0(PALETTE_COUNT_SLOT_QUEUED_GROUP);
 }
 
-/* battleObject_finishQueuedSpriteGroup_80049B0(lr) -> r2 (set by sprite_recordPaletteCountToGroupSlot_80028C0) */
+/* battleObject_finishQueuedSpriteGroup_80049B0(lr) */
 Next battleObject_finishQueuedSpriteGroup_80049B0(void) {
     finish_queued_sprite_group();
     RETURN_TO_CALLER();

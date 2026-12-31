@@ -396,7 +396,6 @@ enum {
     MODE_SKIP_INPUTS = 0x8,      /* mode bit: do not apply the players' inputs */
     MODE_SKIP_SEND = 0x10,       /* mode bit: do not build the outgoing packet */
     ENTRY_PRESENT_MASK = 0xFC00, /* input bits that mark an entry to be applied */
-    LOCAL_SLOT_QUERY = 4,        /* slot index asked of the link slot lookup */
     LINK_WORDS_PENDING = 1,      /* send flag: queued words remain to be sent */
     NO_TRANSFER_WORD = 0xFF      /* packet word index when nothing is queued */
 };

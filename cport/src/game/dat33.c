@@ -3224,9 +3224,6 @@ Next link_updateState19SlideSprites_812CC44(void) {
 }
 
 /* ── submenu_dispatchSubState_812CD88 ── */
-/* The byte at +0xC of the struct in r5 picks one of four handlers from the table at A_off_812CD9C. The
- * handler's r1 and r5 come from the guest registers. */
-#define ACTIVE_HANDLER_INDEX_OFFSET 0xC
 
 /* register form: the handler reads r1 (table index) and r5 (struct pointer) from the guest
  * registers, so they are set here before the call through its code address. */

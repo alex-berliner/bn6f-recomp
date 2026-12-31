@@ -4861,7 +4861,7 @@ u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_obje
     return (uintptr_t)collision_data;
 }
 
-/* object_clearCollisionRegion(r5 = battle object) -> r0 = collision data, r1 = 0, flags nz */
+/* object_clearCollisionRegion(r5 = battle object) -> r0 = collision data, r1 = 0 */
 Next object_clearCollisionRegion(void) {
     R0 = clear_collision_region_object_clearCollisionRegion(G(BattleObject, R5));
     R1 = 0;
@@ -7106,11 +7106,6 @@ Next battle_applyPanelEventF6Status(void) {
 }
 
 /* ── battle_installBarrier ── */
-/* Each battleBarrierParamTable entry is three halfwords. */
-#define BARRIER_PARAMS_SIZE          6
-#define BARRIER_PARAMS_HP            0
-#define BARRIER_PARAMS_RELATED_VALUE 2
-#define BARRIER_PARAMS_COUNTER       4
 
 /* Give a battle object the barrier of the given type: record the type and its
  * index, then load its HP, related value and counter from the parameter table. */
@@ -7680,7 +7675,7 @@ PerFrameUpdateResult run_per_frame_update(BattleObject *object, u32 incoming_wor
     return per_frame_result(object);
 }
 
-/* battleObject_runPerFrameUpdate_801AA48(r4, r5 = battle object, r2 = incoming word) -> r0.
+/* battleObject_runPerFrameUpdate_801AA48(r4, r5 = battle object, r2 = incoming word).
  * r4, r6 and r7 are held across the call, since callees may disturb them. */
 Next battleObject_runPerFrameUpdate_801AA48(void) {
     u32 held_r4 = R4, held_r6 = R6, held_r7 = R7;
@@ -7783,7 +7778,7 @@ CollisionResultsRegs process_collision_results(u32 preserved_value, BattleObject
     return (CollisionResultsRegs){preserved_value, (uintptr_t)object};
 }
 
-/* battleObject_processCollisionResultsByMode_801AAC0(r4, r5, r10) -> r4, r5, r10
+/* battleObject_processCollisionResultsByMode_801AAC0(r4, r5, r10) -> r4, r5
  * r7 holds the object's collision data while the callees run (the collision removal
  * handler reads it). The original pushes/pops r7, so it is restored here. */
 Next battleObject_processCollisionResultsByMode_801AAC0(void) {
@@ -10823,8 +10818,7 @@ static inline call_hideSummonsWhenBlind_80181F6_result_sub_801B4D4 call_hideSumm
     return (call_hideSummonsWhenBlind_80181F6_result_sub_801B4D4){R2, R4, G(BattleObject, R5), R6, OVERFLOW_FLAG()};
 }
 
-#define COLLISION_PENDING_DAMAGE 0x80       /* halfword in the collision data */
-#define COLLISION_HIT_MASK       0x0C800002 /* collision results that raise flag2 bit 0 */
+#define COLLISION_HIT_MASK 0x0C800002 /* collision results that raise flag2 bit 0 */
 
 #define FLAG2_DELETION_PENDING  0x1
 #define FLAG2_REACTION          0x100
@@ -11126,8 +11120,6 @@ static inline void call_hideSummonsWhenBlind_80181F6_object_updateAction(u32 r5)
     R5 = r5;
     GUEST_CALL(hideSummonsWhenBlind_80181F6);
 }
-
-#define oCollisionData_DamageTaken 0x80 /* halfword: damage dealt to the object this frame */
 
 #define COLLISION_FLAGS_INSTANT_DELETE          0x800002
 #define FLAG2_DELETE_NOW                        0x8000 /* object is deleted whatever its HP */
@@ -11750,16 +11742,15 @@ static inline void call_hideSummonsWhenBlind_80181F6(u32 r5) {
     GUEST_CALL(hideSummonsWhenBlind_80181F6);
 }
 
-#define OFF_COLLISION_PENDING_DAMAGE 0x80       /* halfword: damage waiting to be applied */
-#define COLLISION_FLAGS_DELETE_MASK  0x0C800002 /* hit types that delete the object outright */
-#define FLAG2_FORCE_DELETE           0x8000
-#define FLAG2_START_ACTION_2         0x1
-#define FLAG2_RUN_ANIM_HANDLER       0x0C00
-#define FLAG2_STEP_ANIM              0x3000
-#define FLAG2_START_ACTION_5         0x100
-#define FLAG_SKIP_STATUS_CHECKS      0x100
-#define FLAG_STEP_ANIM               0x30000000
-#define FLAG_FORCE_ACTION_5          0x100000
+#define COLLISION_FLAGS_DELETE_MASK 0x0C800002 /* hit types that delete the object outright */
+#define FLAG2_FORCE_DELETE          0x8000
+#define FLAG2_START_ACTION_2        0x1
+#define FLAG2_RUN_ANIM_HANDLER      0x0C00
+#define FLAG2_STEP_ANIM             0x3000
+#define FLAG2_START_ACTION_5        0x100
+#define FLAG_SKIP_STATUS_CHECKS     0x100
+#define FLAG_STEP_ANIM              0x30000000
+#define FLAG_FORCE_ACTION_5         0x100000
 
 /* Call the object's handler for its current action, through the action jump table. */
 static void call_action_handler(u32 handler, u32 table, u32 collision,

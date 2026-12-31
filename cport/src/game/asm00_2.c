@@ -525,8 +525,6 @@ static inline u32 call_battle_addBarrierHitAdjust_800F1DC(u32 damage, u32 hitId,
 #define NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34 0x2C /* current cross / beast form */
 
 /* Chip data fields */
-#define CHIP_DATA_ELEMENT    6
-#define CHIP_DATA_FLAGS      9
 #define CHIP_FLAG_EXCLUDES   0x01 /* set: the cross bonus does not apply */
 #define CHIP_FLAG_HAS_DAMAGE 0x02
 
@@ -1178,7 +1176,7 @@ void face_target(BattleObject *targetObj, BattleObject *obj) {
     turn_to_target_with_flip_and_arm_value(targetObj, obj, &columnDelta, &column, &flip_and_arm_value);
 }
 
-/* battleObject_faceTargetObject_800F2FC(r0 = target object, r5 = object) -> r1 r2 r3 r4 r5 r6 r7 */
+/* battleObject_faceTargetObject_800F2FC(r0 = target object, r5 = object) -> r1, r2, r3 */
 Next battleObject_faceTargetObject_800F2FC(void) {
     turn_to_target_with_flip_and_arm_value(G(BattleObject, R0), G(BattleObject, R5), &R1, &R2, &R3);
     RETURN_TO_CALLER();
@@ -1306,7 +1304,7 @@ void dispatch_actor_ai_by_type_and_ai_idx(u32 ai_data, BattleObject *actor_addre
                                                                 collision_data);
 }
 
-/* sub_800F394(r4, r5, r7, r8, r10) -> r3-r12, V. r10 passes through unchanged. */
+/* battle_dispatchActorAIByTypeAndAIIdx_800F394(r4, r5, r7, r8, r10) -> r3, r5, r7, r8, r9, r10, r11, r12. r10 passes through unchanged. */
 Next battle_dispatchActorAIByTypeAndAIIdx_800F394(void) {
     dispatch_actor_ai_by_type_and_ai_idx(R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
@@ -2009,8 +2007,6 @@ Next ai_checkPanelForDirection(void) {
 }
 
 /* ── battle_getHitSlideDelta ── */
-/* Second collision flag word, ORed with FlagsFromCollision. */
-#define COLLISION_EXTRA_FLAGS 0x54
 
 #define HIT_SLIDE_ANY_FLAGS      0xF3000000 /* hit types that cause a slide */
 #define HIT_SLIDE_FORWARD_FLAGS  0xA2000000 /* slide with direction +1 */
@@ -2080,7 +2076,7 @@ HitSlide get_hit_slide_delta(BattleObject *object, bool carry, bool overflow) {
     return slide;
 }
 
-/* battle_getHitSlideDelta(r5 = battle object) -> r0, r1, r2, r3, c, v */
+/* battle_getHitSlideDelta(r5 = battle object) -> r0, r1, r2, r3 */
 Next battle_getHitSlideDelta(void) {
     HitSlide slide = get_hit_slide_delta(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = slide.dx;
@@ -3632,7 +3628,7 @@ front_scan_result scan_front_panels(u32 x, u32 y, u32 column, BattleObject *obje
     return scan_front_panels_with_checked_index(x, y, column, object, &checked_index);
 }
 
-/* scanFrontPanels_800FAF6(r0 = x, r1 = y, r2 = column, r5 = object) -> r0, r1, r2, nz/c/v */
+/* scanFrontPanels_800FAF6(r0 = x, r1 = y, r2 = column, r5 = object) -> r0, r1, r2 */
 Next scanFrontPanels_800FAF6(void) {
     front_scan_result out = scan_front_panels_with_checked_index(R0, R1, R2, G(BattleObject, R5), &R3);
     R0 = out.table_byte;
@@ -4711,8 +4707,6 @@ enum {
 TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
     u32 version = ai_data->Version_16;
-    /* The exported signature takes the table's address as a number, as its callers
-     * pass it, so it still has to be turned into a pointer here. */
     const u16 *entries = table;
     u32 value;
     u32 lookup_key; /* byte offset of the entry, or the difficulty tier that scaled it */
@@ -4806,7 +4800,7 @@ AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDiff
     return res;
 }
 
-/* battle_getAiDifficultyTier_800FE36(r5 = battle object, lr) -> r0, r1, r2, flags */
+/* battle_getAiDifficultyTier_800FE36(r5 = battle object, lr) -> r0, r1, r2 */
 Next battle_getAiDifficultyTier_800FE36(void) {
     AiTierResult res = get_ai_difficulty_tier(G(BattleObject, R5), R2);
     R0 = res.tier;
@@ -5545,7 +5539,7 @@ static void clear_pwr_atk_state(BattleObject *battleObj) {
     clear_pwr_atk_state_with_flags(battleObj);
 }
 
-/* ai_clearPwrAtkStateFromBattleObject_801011A(r5 = battle object) -> r0 r1 nz c v lr */
+/* ai_clearPwrAtkStateFromBattleObject_801011A(r5 = battle object) -> r0, r1, nz, c, v */
 Next ai_clearPwrAtkStateFromBattleObject_801011A(void) {
     ClearPwrAtkResult cleared = clear_pwr_atk_fields(G(BattleObject, R5));
     R0 = 0;
@@ -9045,7 +9039,7 @@ static u32 spawn_linked_and_store(BattleObject *owner, u32 x, u32 y, u32 z) {
     return (uintptr_t)spawned;
 }
 
-/* battleObject_spawnLinkedRelatedObject2_8010F7A(r1 r2 r3 r4 r5) -> r0 r3 r4 r5 r6 r7 */
+/* battleObject_spawnLinkedRelatedObject2_8010F7A(r1 r2 r3 r4 r5) -> r0, r3, r4, r5 */
 Next battleObject_spawnLinkedRelatedObject2_8010F7A(void) {
     u32 saved_r4 = R4;
     BattleObject *owner = G(BattleObject, R5);
@@ -10467,7 +10461,7 @@ u32 battle_object_init_body(u32 packed_anim, u32 packed_collision, BattleObject 
         .created;
 }
 
-/* Entry at the head of battleObject_initSpriteAndCollision_8011504: r0 -> r6, r1 -> r7. */
+/* Entry at the head of battleObject_initSpriteAndCollision_8011504: r0 -> r1 -> r7. */
 Next battleObject_initSpriteAndCollision_8011504(void) {
     SpriteCollisionInit result =
         init_sprite_and_collision_battleObject_initSpriteAndCollision_8011504(R0, R1, G(BattleObject, R5));
@@ -11042,7 +11036,7 @@ enum {
     ATTACK3_UNK_1C = 3                              /* value of Unk_1c for a type 3 attack */
 };
 
-/* Start a type 3 attack: set the action, reset its phase and hit element, then clear the
+/* Start a type 3 attack: set the action, reset its phase and attack step, then clear the
  * power attack state. Returns the second value handed back by that clear. */
 u32 set_attack3(u8 action, BattleObject *object) {
     object->CurAction = action;
@@ -11096,7 +11090,7 @@ ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c)
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
 
-    /* Clear the hit element and set the unk_1c byte in the AI attack variables. */
+    /* Clear the attack step and set the unk_1c byte in the AI attack variables. */
     AIAttackVars *attackVars = (AIAttackVars *)object->AIDataPtr->AttackVars;
     attackVars->StepAndInitFlag = 0;
     attackVars->Unk_1c = unk1c;
@@ -11324,7 +11318,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
     return exit_attack_state_object_exitAttackState_801171C(battle_object);
 }
 
-/* object_exitAttackState(r5 = battle object) -> r0-r3, nz, c, v */
+/* object_exitAttackState(r5 = battle object) -> r0, r1, r3, nz, c, v */
 Next object_exitAttackState(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState(G(BattleObject, R5));
     R0 = 0;
@@ -11384,7 +11378,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
     return result;
 }
 
-/* object_exitAttackState_801171C(r5 = battle object) -> r0-r3, nz, c, v */
+/* object_exitAttackState_801171C(r5 = battle object) -> r0, r1, r3, nz, c, v */
 Next object_exitAttackState_801171C(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState_801171C(G(BattleObject, R5));
     R0 = 0;
@@ -13887,7 +13881,7 @@ static u32 init_attack_vars_sub_8011ED0(AIAttackVars *attackVars) {
     return ATTACK_VARS_INIT_RESULT_sub_8011ED0;
 }
 
-/* aiAttack_initBeastPowerVars_8011ED0(r7 = AI attack vars) -> r0, nz */
+/* aiAttack_initBeastPowerVars_8011ED0(r7 = AI attack vars) -> r0 */
 Next aiAttack_initBeastPowerVars_8011ED0(void) {
     R0 = init_attack_vars_sub_8011ED0(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -13918,7 +13912,7 @@ static u32 reset_ai_attack_vars(AIAttackVars *attack_vars) {
     return AI_RESET_STATUS;
 }
 
-/* battle_resetAIAttackVars(r7 = AI attack vars) -> r0, nz */
+/* battle_resetAIAttackVars(r7 = AI attack vars) -> r0 */
 Next battle_resetAIAttackVars(void) {
     R0 = reset_ai_attack_vars(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -14226,7 +14220,6 @@ enum {
     NAVI_STAT_BPWR_DAMAGE_OFFSET = 0x48,       /* navi stats halfword used as the attack's damage */
     BPWR_STEP_C_BOOST_TIMER_AND_STEPS = 0x114, /* initial boost timer and step indexes word */
     BPWR_STEP_C_NEXT_VALUE = 0x2B,             /* value handed back to the caller */
-    BATTLE_NAVI_STATS_ADDRESS = 0x203CE00      /* battle navi stats, left behind by the stat lookup */
 };
 
 /* Sets up the attack variables for the third B+power attack step of this battle object:
@@ -15071,7 +15064,7 @@ static u32 reset_ai_attack_vars_tier3(AIAttackVars *attackVars) {
     return RESET_RESULT_CODE; /* result code: tier 3 reset done */
 }
 
-/* aiAttack_resetAttackVarsTier3_801216E(r7 = AI attack vars) -> r0, nz */
+/* aiAttack_resetAttackVarsTier3_801216E(r7 = AI attack vars) -> r0 */
 Next aiAttack_resetAttackVarsTier3_801216E(void) {
     R0 = reset_ai_attack_vars_tier3(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -15190,7 +15183,7 @@ static u32 init_ai_attack_vars_sub_80121BC(AIAttackVars *attackVars) {
     return ATTACK_VARS_INIT_RESULT;
 }
 
-/* aiAttack_resetAttackVarsDefault_80121BC(r7 = AI attack vars) -> r0, nz */
+/* aiAttack_resetAttackVarsDefault_80121BC(r7 = AI attack vars) -> r0 */
 Next aiAttack_resetAttackVarsDefault_80121BC(void) {
     R0 = init_ai_attack_vars_sub_80121BC(G(AIAttackVars, R7));
     RETURN_TO_CALLER();

@@ -1128,9 +1128,6 @@ static inline bool call_TestBattleFlag_0x40(void) {
 #define BATTLE_MODE_ALT_A  0xA
 #define BATTLE_MODE_ALT_B  0xB
 
-/* Unit byte at +0x10: nonzero means the action is refused once EVENT_163 is set. */
-#define UNIT_BLOCK_FLAG_OFFSET 0x10
-
 /* Returns 1 if the unit may proceed, else 0.
  * unit is the object pointer the original keeps in r5. */
 u32 battle_action_allowed(S20364C0 *unit) {
@@ -1487,7 +1484,7 @@ u32 store_emotion_value(u32 index) {
     return store_emotion_value_with_beast_out_counter(index, &beast_out_counter);
 }
 
-/* battle_storeEmotionAdjustedValue_802A0C8(r0 = index, r10 = toolkit, lr) -> r2 r3 r5 r6 */
+/* battle_storeEmotionAdjustedValue_802A0C8(r0 = index, r10 = toolkit, lr) -> r2, r3, r5 */
 Next battle_storeEmotionAdjustedValue_802A0C8(void) {
     u32 caller_r5 = R5;
     R2 = store_emotion_value_with_beast_out_counter(R0, &R3);
@@ -2685,7 +2682,6 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 
 enum {
     BATTLE_STATE_SIZE = 0x40,
-    BATTLE_STATE_FLAG_07 = 0x07 /* byte set to 1 on a freshly cleared battle state */
 };
 
 /* Reset the battle state: zero the whole struct, then raise its flag at +7. */
@@ -2694,7 +2690,7 @@ void reset_battle_state(void) {
     call_get_battleStatePtr()->ChipSelectCursorPos = 1;
 }
 
-/* battle_resetBattleState_802A866() -> r3 as left by ZeroFillByWord */
+/* battle_resetBattleState_802A866() */
 Next battle_resetBattleState_802A866(void) {
     reset_battle_state();
     RETURN_TO_CALLER();
@@ -3151,14 +3147,10 @@ static inline call_object_queueOamEntryFromBase_result call_object_queueOamEntry
 
 enum {
     /* menu work struct (r5) */
-    MENU_STATE = 0x01,
-    MENU_SUBSTATE = 0x02,   /* non-zero: the "pick finished?" prompt is up */
     MENU_FIRST_PICK = 0x10, /* list index of each picked item, NO_PICK if empty */
     MENU_SECOND_PICK = 0x11,
     MENU_PICKED_COST = 0x12,
-    MENU_SCROLL = 0x20,
     MENU_PREV_SCROLL = 0x22,
-    MENU_CURSOR = 0x24,
     MENU_PREV_CURSOR = 0x26,
 
     NO_PICK = 0xFF,
@@ -3468,16 +3460,8 @@ static inline call_object_setFlag80000_result_sub_802AC10 call_object_setFlag800
 
 /* Fields of the controller object in r5 */
 enum {
-    SPAWNER_PHASE = 0x01,      /* u8 */
-    SPAWNER_PHASE_STEP = 0x02, /* u16 */
-    SPAWNER_STARTED = 0x03,    /* u8: set once this step has begun */
-    SPAWNER_SLOT = 0x05,       /* u8: enemy slot being handled */
-    SPAWNER_ENEMY_ID = 0x07,   /* u8: 1-based */
-    SPAWNER_VAR_8 = 0x08,      /* u8 */
-    SPAWNER_VAR_9 = 0x09,      /* u8 */
     SPAWNER_SLOT_BYTES = 0x0A, /* u8 per slot */
     SPAWNER_SLOT_WORDS = 0x30, /* u32 per slot */
-    SPAWNER_TIMER = 0x3C       /* u32 */
 };
 
 /* Output registers, and the values that reproduce the final condition flags */
@@ -3615,15 +3599,6 @@ static inline void call_battle_placeEnemyOnSlotPanel_802AF0E(S20364C0 *slot_reco
 #define CURSOR_KEY_LEFT  0x20
 #define CURSOR_KEY_UP    0x40
 #define CURSOR_KEY_DOWN  0x80
-
-/* Fields of the targeting menu state (r5) */
-#define TARGETING_STATE        0x01 /* u8: current menu state */
-#define TARGETING_STATE_TIMER  0x02 /* u16: reset on every state change */
-#define TARGETING_PICK_COUNT   0x05 /* u8: targets picked so far */
-#define TARGETING_PICKED_VALUE 0x07 /* u8 */
-#define TARGETING_PANEL_X      0x08 /* u8: columns 1..3 */
-#define TARGETING_PANEL_Y      0x09 /* u8: rows 1..3 */
-#define TARGETING_TABLE_INDEX  0x11 /* u8: index into unk_2031000, 0xFF = none */
 
 /* A panel can be targeted if none of the blocking bits are set and the required bit is */
 #define TARGET_PANEL_BLOCKING_FLAGS 0x0F800000
@@ -4194,12 +4169,6 @@ void set_coordinates_from_panels(BattleObject *battleObject_addr);
 static inline void call_object_setCoordinatesFromPanels(BattleObject *battleObject_addr) {
     set_coordinates_from_panels(battleObject_addr);
 }
-
-/* Panel position in the slot's record (r5 on entry). */
-enum { SLOT_RECORD_PANEL_X = 0x8, SLOT_RECORD_PANEL_Y = 0x9 };
-
-/* Panel fields of the enemy's battle object. */
-enum { ENEMY_PANEL_X = 0x12, ENEMY_PANEL_Y = 0x13, ENEMY_FUTURE_PANEL_X = 0x14, ENEMY_FUTURE_PANEL_Y = 0x15 };
 
 /* Place the enemy belonging to this slot record on the record's panel, then
  * recompute its coordinates from that panel. */
@@ -4998,9 +4967,6 @@ static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
 
 #define SEQ_ROWS        5
 #define SEQ_COLS        10    /* entries per half-row */
-#define SEQ_HALVES      2     /* left and right block */
-#define SEQ_FIRST_ENTRY 0x40  /* offset of the first entry in the tilemap buffer */
-#define SEQ_HALF_GAP    0xA   /* unwritten bytes after each half-row */
 #define SEQ_TILES_BYTES 0xC80 /* 100 tiles of 0x20 bytes, one per entry */
 
 /* Blank the tile graphics, then point two side-by-side 10x5 blocks of the tilemap
@@ -5151,7 +5117,7 @@ void play_sound_effect_66(u32 sound_param) {
     play_sound_effect(SOUND_UNK_66, sound_param);
 }
 
-/* sound_playSfx66(r2 = argument) -> r3..r7, r10 as left by PlaySoundEffect */
+/* sound_playSfx66(r2 = argument) */
 Next sound_playSfx66(void) {
     play_sound_effect_66(R2);
     RETURN_TO_CALLER();
@@ -5547,12 +5513,6 @@ CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 static inline u32 call_comm_checkCrossNetBattleReady_801E754(void) {
     return check_cross_net_battle_ready(false).status;
 }
-
-/* Offsets into the comm state block that r5 points to. */
-#define COMM_STATE      0x01 /* u8: current state */
-#define COMM_SUBSTATE   0x02 /* u8: 0 until the partner is ready (cleared as a u16) */
-#define COMM_FIELD_0C   0x0C /* u32: reset when leaving this state */
-#define COMM_WAIT_TIMER 0x10 /* u32: frames waited since the partner became ready */
 
 #define CROSS_NET_READY       2 /* result of the readiness check */
 #define CROSS_NET_WAIT_FRAMES 0x14
@@ -5954,13 +5914,6 @@ static inline call_sound_previewPlayIfReady_result call_sound_previewPlayIfReady
     return (call_sound_previewPlayIfReady_result){R4, R6};
 }
 
-/* Chip preview work struct (pointed to by r5). */
-#define PREVIEW_STATE    0x01 /* u8: state of the preview */
-#define PREVIEW_SUBSTATE 0x02 /* u16: cleared on a state change */
-#define PREVIEW_CHIP_ID  0x04 /* u16: chip being shown */
-#define PREVIEW_SLOT     0x06 /* u8: which preview slot it is drawn in */
-#define PREVIEW_TIMER    0x10 /* s32: frames since the preview started */
-
 #define PREVIEW_SHOW_FRAME   0x10 /* frame on which the chip name appears */
 #define PREVIEW_END_FRAME    0x60 /* frame on which the preview is over */
 #define PREVIEW_STATE_DONE   0x14
@@ -6033,12 +5986,6 @@ static inline void call_SetScreenFade_comm_waitCrossNetReadyFallback(u32 fade_in
                                                                      ScreenFadeResult *fade) {
     *fade = set_screen_fade(fade_index, timer, 0);
 }
-
-/* Fields of the state block that r5 points to */
-enum {
-    COMM_STATE_STEP = 1, /* u8: current step of the comm sequence */
-    COMM_STATE_TIMER = 2 /* u16: cleared when the step changes */
-};
 
 enum { COMM_STEP_AFTER_FALLBACK = 0x18, FALLBACK_FADE_TYPE = 0x10, FALLBACK_FADE_SPEED = 8 };
 
@@ -6707,8 +6654,6 @@ Next custMenu_handleInputQueuePop_802BED4(void) {
 
 /* ── object_countdownTick_802BEFC ── */
 /* Battle object fields used by the countdown (bn6f struct offsets). */
-#define OBJ_COUNTDOWN_LEFT  0xB /* byte: ticks remaining before timeout */
-#define OBJ_TIMEOUT_STATE   0x3 /* byte: state written when the countdown expires */
 #define TIMEOUT_STATE_VALUE 8
 
 /* Count one tick down. When the counter reaches zero, switch the object to the timeout state.
@@ -6946,7 +6891,7 @@ static u32 setup_chip_soul_visual(S20364C0 *menu) {
     return last_data_addr;
 }
 
-/* setupChipListVisual_802BF6C(r5 = custom menu state) -> r7, flags */
+/* setupChipListVisual_802BF6C(r5 = custom menu state) -> r7 */
 Next setupChipListVisual_802BF6C(void) {
     R7 = setup_chip_soul_visual(G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -7120,12 +7065,6 @@ static inline call_submenu_drawCounterPanel_802C5E6_result call_submenu_drawCoun
     GUEST_CALL(submenu_drawCounterPanel_802C5E6);
     return (call_submenu_drawCounterPanel_802C5E6_result){R2, R5, R6, R7, R8, R9, R10, R11, R12};
 }
-
-/* Offsets into the submenu object (base pointer in r5). */
-#define OFS_SUBMENU_TIMER      0x0B /* u8 countdown; the pending selection is handled at 0 */
-#define OFS_SUBMENU_STATE      0x02 /* u16 menu state; cleared when a selection finishes */
-#define OFS_SUBMENU_PHASE      0x03 /* u8 sub-phase, cleared when a dialog selection is shown */
-#define OFS_SUBMENU_PENDING_ID 0x10 /* u16 picked id; 0xFFFF when nothing is pending */
 
 #define PENDING_ID_NONE          0xFFFF
 #define SUBMENU_TIMER_AFTER_PICK 0x1E /* frames before the menu accepts input again */
@@ -8066,7 +8005,7 @@ u32 textWindow_openDialog(u32 windowId, u16 *textScript) {
         DIALOG_BLIT_X, DIALOG_BLIT_Y, dialog_panel_tiles, DIALOG_BLIT_WIDTH, DIALOG_BLIT_HEIGHT);
 }
 
-/* sub_802C5B0: opens the dialog window for the window id it is given */
+/* textWindow_openDialog_802C5B0: opens the dialog window for the window id it is given */
 Next textWindow_openDialog_802C5B0(void) {
     /* register form: the callees must run on the original's stack frame, which sits
      * 0x88 bytes below the entry SP (saved r4-r7/lr, the 0x70 buffer, the pushed r6),
@@ -9712,12 +9651,6 @@ Next wrapCountersAt203CFB0ToU16_802CDFE(void) {
 }
 
 /* ── battleObject_accumulateFinalDamageUpperBound_802CE10 ── */
-/* Final-damage upper-bound record, 0xC bytes each, at A_dword_203CFB0:
- *   +0  u16  upper bound on final damage
- *   +2  u16  bonus added to the damage when the owner is hit
- *   +8  u32  owning battle object
- * Alliance 0 uses the first record; any other alliance uses the second. */
-#define DAMAGE_RECORD_SIZE 0xC
 
 struct DamageAccumulation accumulate_final_damage_upper_bound(u32 damage, BattleObject *battle_object) {
     struct DamageAccumulation result;
@@ -11436,8 +11369,6 @@ Next battle_clearEntryByteByMode_802D1EC(void) {
 }
 
 /* ── GetBattleModeFromBattleSettings ── */
-/* Battle settings record: the battle mode is the byte at offset 3. */
-#define BATTLE_SETTINGS_MODE_OFFSET 3
 
 /* Returns the battle mode byte from a battle settings record (zero-extended). */
 u32 get_battle_mode_from_settings(Rec_get_battle_mode_from_settings_settings *settings) {
@@ -11561,8 +11492,6 @@ Next GetBattlePanelColumnPattern(void) {
 }
 
 /* ── GetBattlePanelColumnPatternFromBattleSettings ── */
-/* Byte offset of the column pattern inside the battle settings struct. */
-#define oBattleSettings_ColumnPattern 6
 
 /* Read the battle-panel column pattern byte from a battle settings block.
  * Returns the byte zero-extended to 32 bits, as ldrb r0 does. */
@@ -11614,9 +11543,6 @@ Next copyBattleSettingsTo_200AF60(void) {
 }
 
 /* ── battleSettings_setFlags_unkSettings ── */
-/* battleSettings_setFlags_unkSettings: ORs the given bits into the
- * BattleSettings optional-settings word and returns the updated word. */
-#define BATTLE_SETTINGS_OPTIONAL_FLAGS_OFFSET 0x8
 
 u32 battle_settings_set_optional_flags(u32 flags) {
     Rec_BattleSettings_200AF60 *settings = &BattleSettings_200AF60;
@@ -11703,9 +11629,6 @@ Next battleSettings_getUnkOptSettings(void) {
 }
 
 /* ── battleSettings_setUnkOptSettings ── */
-/* Stores the unknown optional settings word (r0) into BattleSettings_200AF60.
- * Only r1 is used as scratch by the original, and it is listed as clobbered. */
-#define oBattleSettings_UnknownOptionalSettings 0x8
 
 void set_unknown_optional_settings(u32 value) {
     BattleSettings_200AF60.unk_08 = value;
@@ -12026,7 +11949,7 @@ static AiRowPickResult ai_pick_random_row_object(BattleObject *obj, Rec_ai_pick_
     return result;
 }
 
-/* battle_aiPickRandomRowObject(r5 = battle object, r6 = AI state) -> r0, flags */
+/* battle_aiPickRandomRowObject(r5 = battle object, r6 = AI state) -> r0 */
 Next battle_aiPickRandomRowObject(void) {
     u32 held4 = R4, held5 = R5, held6 = R6, held7 = R7;
     AiRowPickResult result = ai_pick_random_row_object(
@@ -12806,12 +12729,12 @@ enum {
     LANDING_CLEARED_FLAGS = 0x1C41, /* ObjectFlags1 bits dropped on landing */
     LANDING_CLEARED_FLAGS2 = 0x10,  /* ObjectFlags2 bit dropped on landing */
     LANDING_ANIMATION = 4,
-    HIT_ELEMENT_ACTIVE = 4 /* written when the delay after landing runs out */
+    ATTACK_STEP_ACTIVE = 4 /* written when the delay after landing runs out */
 };
 
 /* Delayed-hit landing step of the attack AI. On the first call the attacker snaps onto its future
  * panel, refreshes its sprite and clears its related pointers. Every call then counts down the step
- * timer, and once it runs out the hit element is set. */
+ * timer, and once it runs out the attack step is set. */
 static void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *vars) {
     if (vars->StepInitialized == 0) {
         /* First call: land on the future panel. */
@@ -12835,11 +12758,11 @@ static void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *va
         vars->StepInitialized = AI_STEP_INITIALIZED; /* nonzero StepInitialized: the landing has happened */
     }
 
-    /* Count the step timer down. Once it is no longer positive, mark the hit element. */
+    /* Count the step timer down. Once it is no longer positive, mark the attack step. */
     s32 remaining = vars->StepTimer - 1;
     vars->StepTimer = remaining;
     if (remaining <= 0) {
-        *(u16 *)&vars->AttackStep = HIT_ELEMENT_ACTIVE; /* halfword: also zeroes StepInitialized */
+        *(u16 *)&vars->AttackStep = ATTACK_STEP_ACTIVE; /* halfword: also zeroes StepInitialized */
     }
 }
 
@@ -13075,11 +12998,11 @@ enum {
     CHIP_HAND_HUD_VALUE = 1,
     NAVI_INIT_CLEARED_OBJECT_FLAG = 0x08000000,
     /* stored in the AI attack vars after init */
-    NAVI_INIT_HIT_ELEMENT = 8
+    NAVI_INIT_ATTACK_STEP = 8
 };
 
 /* Initialize a navi battle object from its side's stats block.
- * Returns the hit element stored in the AI attack vars. */
+ * Returns the attack step stored in the AI attack vars. */
 static u32 init_navi_object_from_stats(BattleObject *obj, u32 combat_flags, AIAttackVars *attack_vars) {
     /* Refresh the object's name lookup first (its result is not needed here). */
     battle_getObjectNameID(obj);
@@ -13138,8 +13061,8 @@ static u32 init_navi_object_from_stats(BattleObject *obj, u32 combat_flags, AIAt
     begin_turn_for_side(obj, (uintptr_t)ai_data, (uintptr_t)attack_vars);
     end_invulnerability(obj);
 
-    attack_vars->StepAndInitFlag = NAVI_INIT_HIT_ELEMENT;
-    return NAVI_INIT_HIT_ELEMENT;
+    attack_vars->StepAndInitFlag = NAVI_INIT_ATTACK_STEP;
+    return NAVI_INIT_ATTACK_STEP;
 }
 
 /* battle_initNaviObjectFromStats(r5 = battle object) -> r0 = 8; r4, r5 and r7 kept */
@@ -15871,7 +15794,7 @@ static void clear_battle_scratch_buffers(void) {
     call_zeroFill_802E544_zeroFill_802E014();
 }
 
-/* zeroFill_802E014(lr) -> r2
+/* zeroFill_802E014(lr)
  * r2 is not written here: it is the value left by the last ZeroFillByWord call. */
 Next zeroFill_802E014(void) {
     clear_battle_scratch_buffers();
@@ -17312,7 +17235,7 @@ Next bg_getParam1(void) {
 /* ── battle_readRecordHalfword4_802E454 ── */
 /*
  * battle_readRecordHalfword4_802E454: Proposed name: battle_readRecordHalfword4_802E454. Reads the halfword at
- * offset 4 of the battle record returned by sub_802E490 for the given index, and returns it in r0.
+ * offset 4 of the battle record returned by battle_lookupRecordByIndex_802E490 for the given index, and returns it in r0.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
  * interface is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit
@@ -18625,7 +18548,7 @@ Next getEntry2036120Byte4C_802E860(void) {
 /* ── battle_checkBgParamsUnset_802E86C ── */
 /*
  * battle_checkBgParamsUnset_802E86C: Proposed name: battle_checkBgParamsUnset_802E86C. Returns 0 when the two
- * background parameters from bg_getParam0 and bg_getParam1 and the value from sub_802E454 are all 0xFFFF.
+ * background parameters from bg_getParam0 and bg_getParam1 and the value from battle_readRecordHalfword4_802E454 are all 0xFFFF.
  * Otherwise it returns 1.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -18996,7 +18919,7 @@ Next pickHighestWeightRandomTiebreak(void) {
 /* ── battle_countRecordUsedEntries_802E8DE ── */
 /*
  * battle_countRecordUsedEntries_802E8DE: Proposed name: battle_countFilledTableEntries_802E8DE. Counts how many of the 33 halfword
- * entries in a table from sub_802E490 are not 0xFFFF and returns that count.
+ * entries in a table from battle_lookupRecordByIndex_802E490 are not 0xFFFF and returns that count.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802E8DE-0802E8FE
@@ -21948,7 +21871,7 @@ BattleObjectEntryField read_battle_object_entry_field44(u32 battle_object) {
     return (BattleObjectEntryField){entry->unk_44, slot.product, A_unk_2036120};
 }
 
-/* getBattleObjectEntryField44(r0 = battle object) -> r0, r1 = table base, flags of the address add */
+/* getBattleObjectEntryField44(r0 = battle object) -> r0, r1 = table base */
 Next getBattleObjectEntryField44(void) {
     BattleObjectEntryField field = read_battle_object_entry_field44(R0);
     R0 = field.value;
@@ -22115,8 +22038,6 @@ static inline void call_battle_initAllianceEntryDefaults_battle_resetAllianceEnt
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
-
-enum { ALLIANCE_ENTRY_SIZE = 0x1D0 };
 
 /* One element of the per-alliance entry array, layout as this function uses it. */
 

@@ -605,7 +605,7 @@ hp_draw_regs update_in_internet(S2011E30 *self, u32 digit_draw_value) {
     return digits;
 }
 
-/* onUpdateInInternet_8033B1E: (r5 = self) -> r8 r9 r10 r11 r12 */
+/* onUpdateInInternet_8033B1E: (r5 = self) -> r8, r10, r11, r12 */
 Next onUpdateInInternet_8033B1E(void) {
     u32 entry_self = R5;
     hp_draw_regs digits = update_in_internet(G(S2011E30, R5), R6);
@@ -1750,12 +1750,6 @@ Next transmission_BeginTransmissionScene_80341F8(void) {
 }
 
 /* ── ho_8034218 ── */
-/* ho_8034218: per-object state tick. Calls the handler selected by the object's
- * state byte (+1) through the jump table, then increments its tick counter (+8).
- * Inputs: r5 = object pointer. Outputs: none (r8-r12 are whatever callees leave).
- * Flags and r0-r4 are not used by callers. */
-#define OBJ_STATE_INDEX_OFFSET 1
-#define OBJ_TICK_COUNT_OFFSET  8
 
 /* Calls guest code at `address` (Thumb address, low bit set) and returns when it
  * returns. The handlers are ordinary AAPCS functions, so r5 (the object pointer)
@@ -3991,7 +3985,7 @@ void npc_trigger_cutscenes(void) {
     call_StartCutscene_npc_80350BC(A_byte_8099DC0, EXPIRED_LOCENEMY);
 }
 
-/* npc_80350BC(r10 = toolkit) -> r2 (r2 is left as StartCutscene leaves it, if called) */
+/* npc_80350BC(r10 = toolkit) */
 Next npc_80350BC(void) {
     npc_trigger_cutscenes();
     RETURN_TO_CALLER();
@@ -4607,7 +4601,7 @@ void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
     spawn_selected_object_list_with_last_y_or_neighbor(list_index, spawn_arg, &last_y_or_neighbor, &last_z_or_pool_end);
 }
 
-/* battle_spawnObjectListByIndex_8035450(r0 = list index, r5 = spawn argument) -> r1 r2 r3 r5 r7 r8 r9 r10 r11 r12 */
+/* battle_spawnObjectListByIndex_8035450(r0 = list index, r5 = spawn argument) -> r1, r2, r3, r8, r9, r10, r11, r12 */
 Next battle_spawnObjectListByIndex_8035450(void) {
     spawn_selected_object_list_with_last_y_or_neighbor(R0, R5, &R2, &R3);
     R1 = OBJECT_LIST_END_TYPE;
@@ -4876,8 +4870,7 @@ Next clearWorkBuffer_2000DC0_80356EC(void) {
 
 /* ── req_enqueue ── */
 #define REQ_QUEUE_SLOTS 0x20 /* 32 request slots */
-#define REQ_SLOT_SIZE   8    /* one slot: head word, then payload */
-/* Byte offset of the payload word inside a slot. No bn6f struct describes this queue entry, so it is named locally. */
+
 #define REQ_SLOT_PAYLOAD 4
 /* Index of the payload word when a slot is viewed as an array of u32 words. */
 #define REQ_SLOT_PAYLOAD_WORD (REQ_SLOT_PAYLOAD / sizeof(u32))
@@ -4960,10 +4953,7 @@ Next clearActiveEntryById(void) {
  * Ticks down every active slot of the 32-entry countdown table once. The scan
  * stops early at the first slot whose countdown has already run out. */
 
-#define TIMER_SLOT_SIZE      8    /* bytes per table slot */
-#define TIMER_SLOT_COUNT     0x20 /* slots scanned per tick */
-#define TIMER_SLOT_COUNTDOWN 0    /* s32: ticks remaining */
-#define TIMER_SLOT_ACTIVE    4    /* nonzero while the slot is running */
+#define TIMER_SLOT_COUNT 0x20 /* slots scanned per tick */
 
 TickResult tick_countdown_table(void) {
     u32 last_value = 0;
@@ -4997,7 +4987,6 @@ Next timer_tickCountdownTable_8035738(void) {
 /* Pending-request pool: 32 slots of 8 bytes at dword_2000DC0.
  * Each slot is two words: [slot + 0] is a busy marker, [slot + 4] is the request value. */
 #define PENDING_SLOT_COUNT 0x20
-#define PENDING_SLOT_SIZE  8
 
 /* Claims the first slot holding a request, clearing it. Returns the request value,
  * or 0 if no slot has one. Empty slots get their marker word cleared as they are scanned. */

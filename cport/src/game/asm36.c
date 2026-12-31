@@ -45,17 +45,6 @@ static inline void call_battle_applyObjOamAttrByIndex(u32 r0, u32 r1) {
     GUEST_CALL(battle_applyObjOamAttrByIndex);
 }
 
-/* Object fields written here, relative to the entry r5 */
-#define OBJ_STATE_2  0x02
-#define OBJ_STATE_3  0x03
-#define OBJ_TIMER_15 0x15
-#define OBJ_HALF_26  0x26
-/* Halfword read relative to the r5 that chatbox_8040818 hands back */
-#define CHATBOX_ENTRY_2C 0x2C
-/* Fields of the record returned by camera_copyLinkStateToEnd */
-#define CAMERA_END_8 0x08
-#define CAMERA_END_A 0x0A
-
 /* loc_81304AA has no typed wrapper; it works on the registers left by the previous call. */
 static void run_loc_81304AA(
     void) { /* register form: calls loc_81304AA, which has no typed C interface yet (noted by the tool) */
@@ -2812,13 +2801,6 @@ static inline call_sub_8131458_result_sub_8130BC8 call_sub_8131458_sub_8130BC8(v
         R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* Chatbox offsets used by this routine. */
-#define oChatbox_State  0x02 /* byte: set to 4 when a dialog script starts */
-#define oChatbox_Mode   0x10 /* byte: display mode, set to 0x23 every frame */
-#define oChatbox_Flags  0x1B /* byte: bit 0x20 set once a script has started */
-#define oChatbox_Scroll 0x26 /* halfword: cleared every frame */
-#define oChatbox_Target 0x2A /* halfword: CHATBOX_NO_TARGET unless the mask flag is set */
-
 #define CHATBOX_NO_TARGET             0xFEDC /* halfword marker meaning "no target yet" */
 #define CHATBOX_MASK_FLAG_sub_8130BC8 8      /* chatbox_mask_eFlags2009F38 argument */
 #define CHATBOX_DIALOG_SCRIPT         0x68   /* script run when a link entry matches */
@@ -3000,15 +2982,6 @@ call_sub_8131458_link_syncStateTickMatchRecord_8130C98(void) {
     return (call_sub_8131458_result_link_syncStateTickMatchRecord_8130C98){
         R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
-
-/* Link state object (r5) */
-#define LINKSYNC_STEP     0x10
-#define LINKSYNC_TICK     0x2E
-#define LINKSYNC_PROGRESS 0x40
-
-/* eLinkState fields compared against the received records */
-#define ELINK_MATCH_ID   0x0A
-#define ELINK_MATCH_WORD 0x1C
 
 /* Received tick record */
 #define TICKREC_ID   0x02
@@ -4359,11 +4332,6 @@ static inline void call_sub_8131458_sub_8131150(void) {
     queue_battle_sprite();
 }
 
-/* Fields of the object in r5 */
-#define OBJ_STATE      0x02 /* current state */
-#define OBJ_NEXT_STATE 0x1F /* state to enter once the timer runs out */
-#define OBJ_TIMER      0x28 /* u16 countdown in frames */
-
 #define OBJ_STATE_BG_SCREEN 4 /* state that redraws a BG tile block instead of updating the object */
 
 /* Results of the link mode handler */
@@ -4873,7 +4841,7 @@ void init_cutscene_emotion_entries(void) {
     }
 }
 
-/* init_cutsceneEmotionEntries() -> r4, r5 are left as the callee leaves them */
+/* init_cutsceneEmotionEntries() r5 are left as the callee leaves them */
 Next init_cutsceneEmotionEntries(void) {
     init_cutscene_emotion_entries();
     RETURN_TO_CALLER();
@@ -5381,7 +5349,6 @@ Next pet_applyStatModsToCurNavi(void) {
 enum {
     PET_NAVI_FLAG_OFFSET = 0x23, /* flag byte in the navi stats block that this function sets */
     PET_NAVI_FLAG_SET = 1,
-    NAVI_STATS_BLOCK_ADDR_pet_setCurNaviFlag23 = 0x203CCE0 /* navi stats block that the byte is stored into */
 };
 
 CurPETNaviInfo read_cur_pet_navi(void);
@@ -5409,7 +5376,6 @@ void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
 enum {
     RESET_STAT_OFFSET = 0x0A, /* byte of the navi stat block that is reset */
     RESET_STAT_VALUE = 6,     /* what that byte is reset to */
-    NAVI_STATS_BLOCK_ADDRESS_pet_resetCurNaviStatByte0A_8131674 = 0x203CCE0 /* navi stats block that holds the byte */
 };
 
 /* Reset one byte of the current PET navi's stat block. The navi looked up
@@ -5432,9 +5398,8 @@ CurPETNaviInfo read_cur_pet_navi(void);
 void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
 
 enum {
-    NAVI_STATS_BLOCK_ADDRESS_pet_setCurNaviStatAto7 = 0x203CCE0, /* navi stats block that the byte is written into */
-    PET_NAVI_STAT_A_OFFSET = 0xA,                                /* offset of stat A in the navi stats record */
-    PET_NAVI_STAT_A_MAX = 7                                      /* value the game uses for maximum */
+    PET_NAVI_STAT_A_OFFSET = 0xA, /* offset of stat A in the navi stats record */
+    PET_NAVI_STAT_A_MAX = 7       /* value the game uses for maximum */
 };
 
 /* Sets the active PET navi's stat A to its maximum. The selected navi itself is
@@ -5456,9 +5421,8 @@ CurPETNaviInfo read_cur_pet_navi(void);
 void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
 
 enum {
-    NAVI_STATS_BLOCK_ADDR = 0x203CCE0, /* navi stats block the store goes into */
-    NAVI_STAT_RESET_OFFSET = 7,        /* navi stats byte that gets reset */
-    NAVI_STAT_RESET_VALUE = 0x3B       /* value it is reset to */
+    NAVI_STAT_RESET_OFFSET = 7,  /* navi stats byte that gets reset */
+    NAVI_STAT_RESET_VALUE = 0x3B /* value it is reset to */
 };
 
 /* Reset navi stat byte 0x07 of the current PET navi to 0x3B. */
@@ -5480,7 +5444,6 @@ void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
 enum {
     CUR_PET_NAVI_FLAG_OFFSET = 0x1C, /* byte of the navi stats block that this function sets */
     CUR_PET_NAVI_FLAG_SET = 1,
-    PET_NAVI_STATS_BLOCK_ADDR = 0x203CCE0 /* navi stats block that the byte is written into */
 };
 
 /* pet_setCurNaviStat1c: 081316A4-081316B4 THUMB, bn6f asm36.s:3107.
@@ -5538,22 +5501,19 @@ CurPETNaviInfo read_cur_pet_navi(void);
 void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value);
 
 enum {
-    PET_NAVI_STAT_FLAG_OFFSET = 0x60,    /* byte of the navi stats block that this function sets */
-    PET_NAVI_STAT_FLAG_SET = 1,          /* value stored in that byte */
-    NAVI_STATS_BLOCK_ADDRESS = 0x203CCE0 /* block the stat setter writes into; its address is left for the caller */
+    PET_NAVI_STAT_FLAG_OFFSET = 0x60, /* byte of the navi stats block that this function sets */
+    PET_NAVI_STAT_FLAG_SET = 1,       /* value stored in that byte */
 };
 
 /* Sets the PET navi stat flag.
- * Which navi is selected is not needed here; the lookup's game state pointer
- * is handed back to the caller. */
+ * Which navi is selected is not needed here. */
 static void set_cur_navi_stat_byte60(void) {
     read_cur_pet_navi();
 
     store_navi_stats_byte_SetNaviStats203CCE0Byte(PET_NAVI_STAT_FLAG_OFFSET, PET_NAVI_STAT_FLAG_SET);
 }
 
-/* pet_setCurNaviStatByte60_81316C4: leaves the stats block address, the stored
- * value and the game state pointer behind, as the original does. */
+/* pet_setCurNaviStatByte60_81316C4 */
 Next pet_setCurNaviStatByte60_81316C4(void) {
     set_cur_navi_stat_byte60();
     RETURN_TO_CALLER();
@@ -5870,9 +5830,6 @@ enum {
     CHECKSUMMED_BYTES = 0x3C, /* data covered by the checksum; the stored sum follows it */
     CHECKSUMMED_HALFWORDS = CHECKSUMMED_BYTES / BYTES_PER_HALFWORD, /* the same data counted in halfwords */
     CHECKSUM_HALFWORD = CHECKSUMMED_HALFWORDS,                      /* index of the stored sum's low halfword */
-    oTransfer_Size = 0x34,                                          /* bytes to receive before the data is checked */
-    oTransfer_Received = 0x3C,                                      /* bytes received so far */
-    oPacket_Data = 0x8                                              /* the halfword carried by this step */
 };
 
 /* Append one received halfword to the transfer buffer. Once the whole transfer
@@ -7047,15 +7004,6 @@ static inline call_chatbox_dispatchNetworkScript_803BB2C_result call_chatbox_dis
 
 /* submenu_linkResultHandler: 08132194-08132280 THUMB, bn6f asm36.s:4377 */
 
-#define oSubmenu_Jo01  0x01
-#define oSubmenu_Unk02 0x02
-#define oSubmenu_Unk03 0x03
-#define oSubmenu_Unk10 0x10
-#define oSubmenu_Unk11 0x11
-#define oSubmenu_Unk12 0x12
-#define oSubmenu_Unk26 0x26
-#define oSubmenu_Unk2A 0x2A
-
 /* Result registers, plus the CMP operands that leave the final N, Z, C, V. */
 typedef struct {
     u32 value; /* r0 */
@@ -7279,9 +7227,6 @@ static inline u32 call_sub_803E8F8_menu_dispatchStateHandler(void) {
     GUEST_CALL(link_getELinkStateAddress_803E8F8);
     return R0;
 }
-
-/* Offset of the menu's current state index within its state block (r5). */
-#define MENU_STATE_INDEX 0xE
 
 /* Calls a menu state handler through its code address. The handler receives
  * r2 = the value from link_getELinkStateAddress_803E8F8, with r0/r1 still holding the handler address
@@ -8275,9 +8220,6 @@ FadeMarkOutcome mark_fade_pending_if_idle(SubMenu *submenu);
 Sub81327B0Result cursor_setup_if_state8(Rec_cursor_setup_if_state8_object *object);
 void step_object_and_refresh(Rec_step_object_and_refresh_obj *obj);
 CustomCursorRegs setup_custom_chip_cursor(void);
-/* Byte offset into the handler jump table, stored in the object at +0x48.
- * The table entries are 4-byte Thumb code addresses (with the +1 bit set). */
-#define OBJECT_HANDLER_SLOT 0x48
 
 /* Selectors of jt_8132778 (a byte offset; the ROM words, in order: 0x0813278d, 0x081327a1, 0x081327b1, 0x081327e9, 0x08132811). */
 enum {
@@ -8475,10 +8417,6 @@ CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y);
 static inline void call_battleObject_setupCustomChipCursorState_803C59C_sub_81327E8(u32 x, u32 y) {
     update_custom_chip_cursor(x, y);
 }
-
-/* Object-state offsets used by this routine (bn6f object fields). */
-#define OBJ_FALL_POS 0x2E /* halfword: vertical position, stepped up by 16 each call */
-#define OBJ_FIELD_48 0x48 /* byte: set to 0x10 once the position has settled */
 
 /* Move the object up by 16 units. Once the position reaches 0x7E or below, clamp it
  * to 0x7E and set the settled flag. Then refresh the sprite coordinates and the
@@ -9389,7 +9327,7 @@ void draw_save_menu_background(void) {
                                                 (const u16 *)A_unk_201C4C0, WINDOW_WIDTH, WINDOW_HEIGHT);
 }
 
-/* saveMenu_8132EF4() -> r2 r3 r4 r5 r6 r7
+/* saveMenu_8132EF4()
  * r4-r7 are preserved; r2/r3 are whatever CopyBackgroundTiles last leaves there. */
 Next saveMenu_8132EF4(void) {
     draw_save_menu_background();
@@ -9901,12 +9839,9 @@ static inline u32 call_battle_setFieldsFromObj_81340FC_battle_initChipSelectFrom
 }
 
 /* Fields of the chip select work struct (r5, handed back by the callees). */
-#define oChipSelect_State       0x01
 #define oChipSelect_SubState    0x02
 #define oChipSelect_FolderIndex 0x0C
-#define oChipSelect_ResultCount 0x28
 
-#define TOOLKIT_UNK_PTR_40         0x40 /* toolkit pointer written after the field lock */
 #define FOLDER_DATA_SIZE           0x3C
 #define CHIP_SELECT_STATE_RUNNING  4
 #define CHIP_SELECT_SUBSTATE_ERROR 8
@@ -11652,7 +11587,7 @@ submenu_tick_result submenu_tick(u32 sound_param, u32 context_value, SubMenu *me
     return (submenu_tick_result){(uintptr_t)menu, cursor_context, last_row, wrap_mode};
 }
 
-/* battleObject_runSubmenuInputHandler_81337E8(r2 r4 r5 r10) -> r5 r8 r9 r10 r12 */
+/* battleObject_runSubmenuInputHandler_81337E8(r2 r4 r5 r10) -> r5, r8, r9, r12 */
 Next battleObject_runSubmenuInputHandler_81337E8(void) {
     u32 saved_r7 = R7;
     submenu_tick_result r = submenu_tick(R2, R4, G(SubMenu, R5), R8, R9, R12);
@@ -11721,7 +11656,7 @@ FolderEditStepResult folder_edit_step(u32 sound_param, u32 b_press_arg, SubMenu 
     return (FolderEditStepResult){menu, list_last_row, list_wrap};
 }
 
-/* folderEdit_step_813388C(r2 r4 r5 r10 lr) -> r5 r8 r9 r10 r12 */
+/* folderEdit_step_813388C(r2 r4 r5 r10 lr) -> r5, r9, r12 */
 Next folderEdit_step_813388C(void) {
     u32 saved_r7 = R7;
     FolderEditStepResult result = folder_edit_step(R2, R4, G(SubMenu, R5), R9, R12);
@@ -12248,7 +12183,7 @@ static void dispatch_state_draw(SubMenu *submenu, u32 script_context) {
     draw_submenu_box((Rec_draw_submenu_box_battle_object *)submenu);
 }
 
-/* sub_8133A44(r5 = submenu) */
+/* submenu_dispatchStateDraw(r5 = submenu) */
 Next submenu_dispatchStateDraw(void) {
     dispatch_state_draw(G(SubMenu, R5), R4);
     RETURN_TO_CALLER();
@@ -12710,7 +12645,7 @@ s32 handle_submenu_toggle(SubMenu *menu, u32 sound_extra) {
     return sound.n ? -1 : 1;
 }
 
-/* battleObject_submenuHandleExitStartOrB_8133C0C(r2, r5, r10, lr) -> nz r2 r4 r5 r6 r7 r10 */
+/* battleObject_submenuHandleExitStartOrB_8133C0C(r2, r5, r10, lr) -> nz */
 Next battleObject_submenuHandleExitStartOrB_8133C0C(void) {
     SET_FLAGS_NZ(handle_submenu_toggle(G(SubMenu, R5), R2));
     RETURN_TO_CALLER();
@@ -12772,7 +12707,7 @@ u32 chatbox_select_press(u32 sfx_arg, SubMenu *box) {
     return 1;
 }
 
-/* chatbox_selectPress_8133C58(r2 = sound arg, r5 = chatbox state, r10 = ctx) -> nz, r5, r10
+/* chatbox_selectPress_8133C58(r2 = sound arg, r5 = chatbox state, r10 = ctx) -> nz, r5
  * r4 is saved and restored, as the original's push/pop does; r5 keeps the chatbox state. */
 Next chatbox_selectPress_8133C58(void) {
     u32 saved_r4 = R4;
@@ -13071,9 +13006,7 @@ Next checkLeftRightInputForFolderEdit_8133E3C(void) {
 
 /* ── object_saveStateAndSetState8_8133E7C ── */
 /* Object field offsets used by this routine (the original uses literal offsets). */
-#define OBJ_STATE_OFFSET_object_saveStateAndSetState8_8133E7C 0x03 /* current state byte */
-#define OBJ_SAVED_STATE_OFFSET                                0x0D /* where the previous state is kept */
-#define OBJ_STATE_NEXT                                        8    /* state the object switches to */
+#define OBJ_STATE_NEXT 8 /* state the object switches to */
 
 /* Remember the object's current state, then switch it to state 8.
  * The original leaves r0 holding the new state; callers do not use it. */
@@ -13557,7 +13490,6 @@ enum {
     NAMES_PALETTE = 0xB,
     CHIP_GFX_VRAM_battleObject_submenuRenderFolderAndChips_81341A0 = 0x6007200,
     FOLDER_PAGE_TILE_BASE = 0xA35C,
-    FOLDER_PAGE_VRAM = 0x6006B80,
     CHIP_ICON_TILE_BASE = 0xB216,
     CHIP_PACK_TILE_BASE = 0x934F
 };
@@ -13748,7 +13680,6 @@ enum {
     CHIP_GFX_VRAM = 0x6007600,
     CHIP_ICON_PALETTE = 0xA,
     CHIP_ICON_FIRST_TILE = 0x35C,
-    CHIP_ICON_VRAM = 0x6006B80,
     ICON_SLOT_PALETTE = 0xB,
     ICON_SLOT_FIRST_TILE = 0x216,
     CHIP_PACK_PALETTE = 9,
@@ -14169,8 +14100,8 @@ call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_
 enum {
     EFFECT_SPAWN_X = 0xF0,
     EFFECT_SPAWN_Y = 0x20,
-    EFFECT_PARAM_FIRST = 0x2A,
-    EFFECT_PARAM_SECOND = 0x13,
+    EFFECT_Y_FIELD_OFFSET = 0x2A,    /* halfword of the object */
+    EFFECT_ANIM_STATE_OFFSET = 0x13, /* byte of the object */
     EFFECT_FLAG_BIT30 = 0x40000000,
 };
 
@@ -14179,21 +14110,19 @@ enum {
 
 /* Spawn the fixed-argument battle effect. Calls the shield/status-effect updater with
  * the fixed spawn position and parameters, the effect table byte_81331F4, the
- * caller's effect context, and the flag word. The three kept values are passed in and
- * returned unchanged; only the callee's three results are new. The disassembly comment
- * on the flag literal reads 0, but the translation uses bit 30. Kept as before; verify
- * against the ROM. */
-spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u8 *effect_context, u32 kept_c) {
+ * caller's object, and the flag word (0x40000000 in the ROM at 0x081346FC). The three kept values are
+ * passed in and returned unchanged; only the callee's three results are new. */
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u8 *object, u32 kept_c) {
     call_battleObject_updateShieldOrStatusEffect_813468C_result fx =
         call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(
-            EFFECT_SPAWN_X, EFFECT_SPAWN_Y, EFFECT_PARAM_FIRST, EFFECT_PARAM_SECOND, byte_81331F4, effect_context,
+            EFFECT_SPAWN_X, EFFECT_SPAWN_Y, EFFECT_Y_FIELD_OFFSET, EFFECT_ANIM_STATE_OFFSET, byte_81331F4, object,
             EFFECT_FLAG_BIT30);
 
     spawn_fixed_arg_result out;
     out.second = fx.second;
     out.third = fx.third;
     out.kept_a = kept_a;
-    out.kept_b = (uintptr_t)effect_context;
+    out.kept_b = (uintptr_t)object;
     out.kept_c = kept_c;
     return out;
 }
@@ -14219,8 +14148,6 @@ enum {
     SHIELD_Y_OFFSET_FIELD = 0x20,
     SHIELD_STATE_OFFSET = 0x13,
     SHIELD_SPRITE_ATTR = 1 << 30,
-    /* Low nibble of the effect's state byte: the animation frame. */
-    SHIELD_ANIM_FRAME_MASK = 0x0F,
 };
 
 /* Update the shield/status effect of a battle object with the fixed settings
@@ -15811,12 +15738,9 @@ static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 ind
 }
 
 /* Guest struct offsets and values for the battle object (names inferred from use). */
-#define BATTLE_OBJ_ID           0x1C /* u16: id this object answers to */
-#define BATTLE_OBJ_FLAGS        0x4C /* u32: status flags, bit 0 is "active" */
 #define BATTLE_OBJ_FLAG_ACTIVE  0x1u
 #define BATTLE_OBJ_ID_RELEASED  0xFFFF /* id written once the object is released */
 #define OBJ_POOL_KIND           4      /* argument to getStructFrom2008450 */
-#define OBJ_POOL_STATE_BYTE     0x8    /* byte offset in the pooled struct */
 #define OBJ_POOL_STATE_RELEASED 0x8    /* value written to that byte */
 
 /* Release a battle object if its id matches: take a pool slot, mark it,
@@ -15948,17 +15872,6 @@ Next battleObject_resetSlotFieldsAndFlags_8134FE0(void) {
 }
 
 /* ── folder_retargetIndex ── */
-/* folder_retargetIndex: 08135038-08135054 THUMB, bn6f asm36.s:10675
- *
- * Checks the 16-bit folder index at obj+0x1C.
- * If it equals new_index, it is replaced with alt_index.
- * Else if it equals alt_index, it is replaced with new_index.
- * Otherwise the field is left alone.
- *
- * The original's r4 result (0 or 1) is overwritten by its final
- * pop {r4,pc}, so callers see r4 unchanged and nothing is returned.
- */
-#define FOLDER_INDEX_OFFSET 0x1C /* obj+0x1C: current folder index (u16) */
 
 void folder_retarget_index(SubMenu *obj, u32 new_index, u32 alt_index) {
     u32 current = obj->SavedIndex;
@@ -17789,14 +17702,6 @@ static inline void call_storeWorkByte_813B920_sub_8135A24(u32 value) {
     store_work_byte(value);
 }
 
-/* Byte fields of the object in r5 (meaning not known from this function) */
-#define SUB8135A24_OBJ_STATE     0x02
-#define SUB8135A24_OBJ_SKIP_INIT 0x0D /* nonzero: leave the state as it is */
-#define SUB8135A24_OBJ_BYTE_0E   0x0E
-#define SUB8135A24_OBJ_BYTE_10   0x10
-#define SUB8135A24_OBJ_BYTE_13   0x13
-#define SUB8135A24_OBJ_BYTE_14   0x14
-
 #define SUB8135A24_NEW_STATE 8
 
 /* Unless the object's skip byte is set, switch it to state 8 and clear its
@@ -18570,7 +18475,7 @@ u32 collect_key_item_surplus(u32 out_ptr) {
     return out_ptr;
 }
 
-/* battle_collectKeyItemSurplus(r6 = output list ptr, r10 = toolkit base) -> r2 r5 r6 */
+/* battle_collectKeyItemSurplus(r6 = output list ptr, r10 = toolkit base) -> r2, r6 */
 Next battle_collectKeyItemSurplus(void) {
     R6 = collect_key_item_surplus(R6);
     RETURN_TO_CALLER();
@@ -22545,10 +22450,6 @@ call_navicust_checkRowOccupied_navicust_finalizePieceDrop(u32 r0, u32 r1, u32 r2
 }
 
 /* Field offsets of the piece being dropped, and the values used by the drop code. */
-#define DROP_PIECE_BLOCK_FLAG  0x0D /* byte: nonzero means the drop is not allowed */
-#define DROP_PIECE_SHAPE_PTR   0x44 /* word: shape data for the overlap check */
-#define DROP_PIECE_X           0x28 /* halfword */
-#define DROP_PIECE_Y           0x2C /* halfword */
 #define DROP_STATE_RESULT_HALF 0x0E /* halfword in the drop state, cleared on success */
 
 #define DROP_BOARD_ARG       0x8C  /* first argument of the board checks */
@@ -23634,7 +23535,7 @@ void queue_cmd8C_if_flag80_clear(u8 *cmd_slot) {
     }
 }
 
-/* chatbox_queueCmd8C_ifFlag80Clear_813759C(r5 = destination byte pointer) -> r0 */
+/* chatbox_queueCmd8C_ifFlag80Clear_813759C(r5 = destination byte pointer) */
 Next chatbox_queueCmd8C_ifFlag80Clear_813759C(void) {
     queue_cmd8C_if_flag80_clear(G(u8, R5));
     RETURN_TO_CALLER();
@@ -25496,7 +25397,7 @@ u32 get_indexed_time_bcd(u32 slot, u16 *time_table) {
     return call_memory_bcd_8000D84_get_indexedTimeBcd(frames);
 }
 
-/* sub_8137EF0: slot and time table in, packed-BCD time out. */
+/* get_indexedTimeBcd: slot and time table in, packed-BCD time out. */
 Next get_indexedTimeBcd(void) {
     R0 = get_indexed_time_bcd(R0, G(u16, R1));
     RETURN_TO_CALLER();
@@ -26114,7 +26015,7 @@ void clear_state_and_advance(void) {
     *jumptableIndexPtr = NEXT_MAIN_JUMPTABLE_INDEX;
 }
 
-/* game_clearSceneStructAndSetMode_8138294(r10 = toolkit) -> r2 as left by ZeroFillByWord */
+/* game_clearSceneStructAndSetMode_8138294(r10 = toolkit) */
 Next game_clearSceneStructAndSetMode_8138294(void) {
     clear_state_and_advance();
     RETURN_TO_CALLER();
@@ -26706,9 +26607,8 @@ static inline void call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 
 /* Upload one sheet's graphics to VRAM. Each sheet slot is 0x600 bytes, and the
  * slot index is the byte at offset 0xD of the sheet structure in r5. The data is
  * copied from the shared decompression buffer to VRAM at base + index * 0x600. */
-#define VRAM_BASE          0x6000000
-#define SHEET_GFX_BYTES    0x600
-#define SHEET_INDEX_OFFSET 0xD
+#define VRAM_BASE       0x6000000
+#define SHEET_GFX_BYTES 0x600
 
 void queue_sheet_gfx_upload(Rec_publish_and_advance_anim_object *sheet) {
     u32 slot = sheet->unk_0D;
@@ -27110,11 +27010,6 @@ Next game_scriptOpStartScreenFade8_8138598(void) {
 }
 
 /* ── battle_scriptCmdSetStateByteField_81385AC ── */
-/* Offsets within the r5 object that this script command updates. */
-enum {
-    SCRIPT_STATE_ARG = 0x09,    /* u8: the command's one-byte argument */
-    SCRIPT_STATE_CURSOR = 0x18, /* u32: address of the next script byte */
-};
 
 /* Length of this command in the script: the command byte plus its one-byte argument. */
 enum {
@@ -27352,11 +27247,6 @@ static inline void call_object_countdownTimer(u32 object) {
     tick_object_countdown(G(Rec_tick_object_countdown_object, object));
 }
 
-/* Battle object fields used by this command (r5 = the object). */
-#define OBJ_STATE_OFFSET      0x03 /* current state byte */
-#define OBJ_WAIT_TIMER_OFFSET 0x06 /* frames left to wait (halfword) */
-#define OBJ_SCRIPT_PTR_OFFSET 0x1C /* address of the next command to run */
-
 enum {
     OBJECT_STATE_WAIT_FRAMES = 8,
     WAIT_COMMAND_SIZE = 2 /* opcode byte + frame count byte */
@@ -27407,9 +27297,6 @@ Next game_emptyHandler_81386EC(void) {
 }
 
 /* ── object_countdownTimer ── */
-/* Offsets into the object in r5. */
-#define COUNTDOWN_STATE_BYTE 3 /* byte cleared when the countdown expires */
-#define COUNTDOWN_TIMER      6 /* u16 frames remaining */
 
 /* Tick the object's countdown by one frame; on reaching zero, clear its byte at +3.
  * A timer that is already 0 wraps to 0xFFFF and does not count as expiring. */
@@ -27478,7 +27365,7 @@ static u32 scene_startFadeOnPress(Rec_scene_startFadeOnPress_record *scene, u32 
     return cueResult;
 }
 
-/* sub_8138700: thin adapter, the scene record in r5, the cue result in r2. */
+/* scene_waitPressThenStartFade_8138700: thin adapter, the scene record in r5, the cue result in r2. */
 Next scene_waitPressThenStartFade_8138700(void) {
     R2 = scene_startFadeOnPress(G(Rec_scene_startFadeOnPress_record, R5), R2);
     RETURN_TO_CALLER();

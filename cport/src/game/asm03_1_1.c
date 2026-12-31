@@ -1508,7 +1508,7 @@ void render_comm_error_text(void) {
                                0);              /* palette offset */
 }
 
-/* sub_8038F74 (battle_renderCommErrorTextGfx): the original pushes and pops r4-r7,
+/* battle_renderCommErrorTextGfx (battle_renderCommErrorTextGfx): the original pushes and pops r4-r7,
  * so they are unchanged on return. */
 Next battle_renderCommErrorTextGfx(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
@@ -1816,8 +1816,7 @@ Next bg_copyBlock2Rows15To19_8039180(void) {
 /* ── t3_decrementRenderInfo14 ── */
 /* t3_decrementRenderInfo14: 08039198-08039570 THUMB, bn6f asm03_1_1.s:1275 Decrements the 16-bit
  * counter at +0x14 of the render info block by 9. */
-#define RENDER_INFO_COUNTER_OFFSET 0x14
-#define RENDER_INFO_COUNTER_STEP   9
+#define RENDER_INFO_COUNTER_STEP 9
 
 RenderInfoDecrementResult decrement_render_info_counter(void) {
     RenderInfoDecrementResult out;
@@ -2397,7 +2396,6 @@ enum {
     NETWORK_SCRIPT_GATE_FLAG = 8,     /* chatbox event flag needed before the script runs */
     NETWORK_STATE_SCRIPT_STARTED = 8, /* state entered once the script is dispatched */
     FADE_ACTIVE = 1,                  /* screen fade slot still running */
-    RENDER_INFO_FIELD14_STEP = 0x10   /* amount the render info field advances each update */
 };
 
 /* Once the screen fade is over and the chatbox flag is set, start the network
@@ -2416,7 +2414,7 @@ RenderInfoAdvance advance_script_after_fade(u32 dispatch_context, NetworkScriptS
     return advance_field14_by_10();
 }
 
-/* sub_803970C: the pop restores r4-r7 to their entry values, so the adapter writes those back. */
+/* network_advanceScriptAfterFade: the pop restores r4-r7 to their entry values, so the adapter writes those back. */
 Next network_advanceScriptAfterFade(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     RenderInfoAdvance advance = advance_script_after_fade(entry_r4, G(NetworkScriptState, entry_r5));
@@ -3743,7 +3741,7 @@ void end_link_state_if_status_clear(Rec_end_link_state_if_status_clear_object *o
     }
 }
 
-/* rfu_endLinkIfStatusFlag2Clear_8039C9C(r5 = object, lr = return address) -> flags, r2, r4-r7, r10, lr */
+/* rfu_endLinkIfStatusFlag2Clear_8039C9C(r5 = object, lr = return address) */
 Next rfu_endLinkIfStatusFlag2Clear_8039C9C(void) {
     end_link_state_if_status_clear(G(Rec_end_link_state_if_status_clear_object, R5));
     RETURN_TO_CALLER();
@@ -4178,8 +4176,7 @@ static inline void call_rfu_drawConnectedPlayerEntries_battle_runBattleBootState
  * set up the battle and mark it booted. While the fade is still running,
  * draw the connected-player entries instead. */
 
-#define BATTLE_BOOT_FLAG_BYTE_OFFSET 1 /* byte written at battle struct + 1 */
-#define BATTLE_BOOT_FLAG_VALUE       0x40
+#define BATTLE_BOOT_FLAG_VALUE 0x40
 
 static void battle_run_boot_state(u32 r2, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_dispatch_803C620_result dispatch = call_dispatch_803C620(r2, r4, r5, r6, r8, r9, r11, r12);
@@ -4326,8 +4323,7 @@ static u32 run_object_tail(Rec_run_object_tail_object *object) {
     return second_counter;
 }
 
-/* battle_bumpCounterAndCall8039578_8039F24(r5 = object) -> r2 = second counter, r3 = address of the counter block,
- * r4..r7 preserved, lr returned */
+/* battle_bumpCounterAndCall8039578_8039F24(r5 = object) -> r2 = second counter, r3 = address of the counter block, r4..r7 preserved */
 Next battle_bumpCounterAndCall8039578_8039F24(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
     u32 second_counter = run_object_tail(G(Rec_run_object_tail_object, R5));
@@ -4427,10 +4423,6 @@ Next battle_callLoc8039578With56_8039F58(void) {
 
 /* ── battle_callResetStateAndSetMainJump_8039F62 ── */
 u32 battle_resetStateAndSetMainJump(void);
-
-enum {
-    MAIN_JUMP_AFTER_RESET = 0x20 /* main jumptable index the reset switches the game to */
-};
 
 /* Reset the battle state block and switch the game to another main mode. */
 static void forward_to_reset_state_and_set_main_jump(void) {
@@ -6332,7 +6324,7 @@ static void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value) {
     scene->JumpOffset01 = SCENE_STATE_READY;
 }
 
-/* sub_803A6E4(r5 = scene state); r4 to r7 are kept as on entry */
+/* battle_initSceneAndAssetsState_803A6E4(r5 = scene state); r4 to r7 are kept as on entry */
 Next battle_initSceneAndAssetsState_803A6E4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     battle_initSceneAndAssetsState(G(SubMenu, R5), R4);
@@ -9504,7 +9496,6 @@ static inline void call_sub_8045FC6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 
 /* sub_803B522: stores three arguments and the caller's r8 into the toolkit state, then calls
  * one of two callees with values from a 16-byte script table entry chosen by index. */
 
-#define SCRIPT_ENTRY_SIZE 0x10
 #define SCRIPT_FAST_LIMIT 0xA /* indices at or above this use the loc_8045FE4 path */
 
 /* register form: loc_8045FE4 has no generated wrapper, so the arguments are placed in the
@@ -9911,7 +9902,7 @@ typedef struct {
  * of entries before each list's end marker in the record's count bytes. */
 ListRefreshResult load_two_lists(ListRecord *address) {
     const SharedListBuffer *shared = (const SharedListBuffer *)&word_2006770;
-    ListRecord *record = address; /* the exported interface passes a number */
+    ListRecord *record = address;
 
     copy_bytes_backward(shared->ListA, record->ListA, LIST_BYTES);
     copy_bytes_backward(shared->ListB, record->ListB, LIST_BYTES);
@@ -9929,7 +9920,7 @@ void refresh_record_lists(ListRecord *record) {
     load_two_lists(record);
 }
 
-/* list_loadTwoListsAndCounts_803BA28(r5 = record) -> r1 r2 r3 r5 */
+/* list_loadTwoListsAndCounts_803BA28(r5 = record) -> r1, r2, r3 */
 Next list_loadTwoListsAndCounts_803BA28(void) {
     ListRefreshResult result = load_two_lists(G(ListRecord, R5));
     R1 = result.last_list_offset;
@@ -9947,7 +9938,6 @@ enum {
     SCRIPT_COPY_DEST_OFFSET = 0x50,
     SCRIPT_COPY_BYTE_COUNT = 0x20,
     SCRIPT_COPY_COUNT_OFFSET = 0x10,
-    SCRIPT_END_MARKER = 0xE5
 };
 
 /* Copies the fixed block of chatbox script within the script buffer, expanding
@@ -10465,7 +10455,6 @@ static inline void call_QueueEightWordAlignedGFXTransfer_sub_803BE30(u32 src, u3
  *   +4    GFX destination (VRAM) base
  *   +8    aux value: r3 for every sprite call, r1 for the GFX transfer
  *   +0xC  GFX transfer size */
-#define GFX_TABLE_ENTRY_SIZE   0x10
 #define SPRITE_ENTRY_STRIDE    8      /* bytes per sprite in the animation list */
 #define SPRITE_FRAME_VRAM_STEP 0x80   /* VRAM advance per sprite */
 #define SPRITE_SECOND_BANK     0x2000 /* offset added to the VRAM base for each sprite call */
@@ -12508,9 +12497,6 @@ Next rfu_setIdleLinkPhase(void) {
 }
 
 /* ── dispatch_803C702 ── */
-/* Run the handler for the object's current state (byte +2), picked from the
- * two-entry table at off_803C718. */
-enum { oS200BC50_State = 0x02 };
 
 /* register form: calls a state handler through its code address.
  * The handler takes the object in r7, which is already in place. It is entered
@@ -17302,8 +17288,7 @@ Next linkState_countdownAndClearBuffer_803E1E0(void) {
  * (ldr r0, [r1, r0]), not byte * 4, so the port reads LD32(table + index) too.
  * r4-r7 and lr are restored after the handler returns, as the original's pop does. */
 
-#define LINK_STATE_ACTIVE_OFF 0x5 /* eLinkState+0x5: active flag (eCamera.unk_55) */
-#define LINK_STATE_INDEX_OFF  0x1 /* eLinkState+0x1: handler table index (eCamera.unk_51) */
+#define LINK_STATE_INDEX_OFF 0x1 /* eLinkState+0x1: handler table index (eCamera.unk_51) */
 
 /* register form: the handler is entered with r1 = handler table, r5 = unk_2009480
  * and r6 = eLinkState, as the original sets them. r4 and r7 reach the handler
@@ -17343,8 +17328,6 @@ Next battle_linkStateDispatch_803E200(void) {
 }
 
 /* ── battle_linkStateSubDispatch_803E234 ── */
-/* Byte of the record in r6 that selects which handler to run. */
-#define HANDLER_INDEX_OFFSET 2
 
 /* register form: the handler is reached through a code address and must receive the
  * guest state the original sets up: r0 = handler, r1 = table, N/Z from the scaled index,
@@ -17381,7 +17364,7 @@ u32 return_zero(void) {
     return 0;
 }
 
-/* battle_linkStateReturnZero_803E260(lr) -> r0 = 0, flags nz from r0 */
+/* battle_linkStateReturnZero_803E260(lr) -> r0 = 0 */
 Next battle_linkStateReturnZero_803E260(void) {
     R0 = return_zero();
     RETURN_TO_CALLER();
@@ -17576,7 +17559,6 @@ enum {
     MARK_RESET = 0x62,           /* marker that resets the link */
     REQUIRED_FLAG_BITS = 0x1010, /* each flag entry needs at least one of these bits */
     MATCH_WORD = 0x4252424A,     /* key accepted in place of the link's own */
-    UPPER_HALF_MASK = 0xFFFF0000,
 
     LINK_STATE_RESET_link_checkRecordStage4_803E34C = 8,
     LINK_STATE_STEP_link_checkRecordStage4_803E34C = 4,
@@ -17645,7 +17627,7 @@ RecordCheck check_link_record(const u16 *record, u32 column_count, LinkState *li
     return (RecordCheck){CHECK_PASSED, remaining, ROW_BYTES};
 }
 
-/* link_checkRecordStage4_803E34C(r5 = record, r6 = link state, r7 = column count) -> r0..r3 */
+/* link_checkRecordStage4_803E34C(r5 = record, r6 = link state, r7 = column count) -> r0, r2, r3 */
 Next link_checkRecordStage4_803E34C(void) {
     RecordCheck check = check_link_record(G(u16, R5), R7, G(LinkState, R6));
     R0 = check.status;
@@ -18067,7 +18049,7 @@ static ReceiveResult receive_transfer_chunk(u32 marker, u32 stride, LinkBlockPac
     return result;
 }
 
-/* link_receiveChecksummedBlock_803E598(r5 = packet, r6 = link state) -> r0-r3 */
+/* link_receiveChecksummedBlock_803E598(r5 = packet, r6 = link state) -> r0, r2, r3 */
 Next link_receiveChecksummedBlock_803E598(void) {
     ReceiveResult result = receive_transfer_chunk(R2, R3, G(LinkBlockPacket, R5), G(LinkState, R6));
     R0 = result.status;
@@ -18568,12 +18550,6 @@ Next link_getSlotHalfwordByMode(void) {
 }
 
 /* ── t3_debounceInputValue ── */
-/* Input debounce state block (r7). Offsets are the halfwords the original reads and writes. */
-#define oDebounce_Stable   0x10 /* debounced input value */
-#define oDebounce_Previous 0x12 /* debounced value before the last change */
-#define oDebounce_Raw      0x14 /* raw input sampled last frame */
-#define oDebounce_Edge     0x16 /* newly pressed inputs */
-#define oDebounce_Frames   0x18 /* frames the raw input has been unchanged */
 
 #define DEBOUNCE_STABLE_FRAMES 8
 
@@ -18806,10 +18782,6 @@ static inline u32 call_link_initState(Rec_init_link_state_link_initState_obj *ob
     return init_link_state_link_initState(obj);
 }
 
-/* Field offsets within eLinkState (purpose not identified from this function) */
-#define LINK_STATE_BYTE_01 0x1
-#define LINK_STATE_HALF_0E 0xE
-
 #define LINK_STATE_BYTE_01_RESET 8
 
 /* Reset the link state's fields at +0x0E and +0x01, then run the common link
@@ -18820,7 +18792,7 @@ u32 link_reset_state_and_init(Rec_init_link_state_link_initState_obj *linkState)
     return call_link_initState(linkState);
 }
 
-/* link_resetStateAndInit_803E89C() -> r1, r6 = eLinkState, c, v */
+/* link_resetStateAndInit_803E89C() -> r1, r6 = eLinkState */
 Next link_resetStateAndInit_803E89C(void) {
     R6 = A_eLinkState;
     R1 = link_reset_state_and_init(G(Rec_init_link_state_link_initState_obj, A_eLinkState));
@@ -19399,7 +19371,7 @@ JumpOffsetResult read_jump_offset00(void) {
     return result;
 }
 
-/* eStruct200BC30_getJumpOffset00(-> r0 = offset byte, r1 = table base) */
+/* eStruct200BC30_getJumpOffset00( -> r0 = offset byte) */
 Next eStruct200BC30_getJumpOffset00(void) {
     JumpOffsetResult result = read_jump_offset00();
     R0 = result.offset_byte;
@@ -19483,7 +19455,7 @@ void mode_dispatch(void) {
     }
 }
 
-/* link_dispatchModeHandlerByByte_803EA78() -> r4 r5 r6 r7 r8 r9 r10 r11 r12 */
+/* link_dispatchModeHandlerByByte_803EA78() -> r8, r9, r10, r11, r12 */
 Next link_dispatchModeHandlerByByte_803EA78(void) {
     u32 return_addr = LR;
     mode_dispatch();
@@ -19794,7 +19766,7 @@ void clear_eStruct200BC30(void) {
     call_ZeroFillByWord_clearStruct200BC30_803EBAC(A_eStruct200BC30, ESTRUCT200BC30_SIZE);
 }
 
-/* clearStruct200BC30_803EBAC(lr) -> r2 (r2 and r3 are left as ZeroFillByWord returns them) */
+/* clearStruct200BC30_803EBAC(lr) */
 Next clearStruct200BC30_803EBAC(void) {
     clear_eStruct200BC30();
     RETURN_TO_CALLER();
@@ -20100,8 +20072,6 @@ static inline void call_copyIntoRingSlot_sub_803EC54(u32 src, u32 size) {
 
 /* Link-state byte offsets and constants (state block at r5 in the original). */
 #define LINK_DIFF_OFF      9    /* last diff-state value, stored by the step */
-#define LINK_COUNTER_A_OFF 7    /* outgoing-packet counter A */
-#define LINK_COUNTER_B_OFF 8    /* outgoing-packet counter B */
 #define LINK_RESULT_BIT_10 0x10 /* status bit: entry was sent directly or skipped */
 #define LINK_RING_ARG      0x10 /* argument passed to copyIntoRingSlot */
 #define LINK_RECORD_MARK   0xFC /* header byte written to the new ring slot */
@@ -21324,8 +21294,7 @@ static inline void call_testAndClearWorkFlag_sub_803F26C(void) {
     test_and_clear_work_flag();
 }
 
-#define RING_SLOTS      8
-#define RING_ENTRY_SIZE 0x40
+#define RING_SLOTS 8
 
 /* Result bits of the sequence byte comparison. */
 enum { FIRST_SEQUENCE_DIFFERS = 1 << 0, FIRST_SEQUENCE_EQUAL = 1 << 2, SECOND_SEQUENCE_EQUAL = 1 << 3 };
@@ -22350,7 +22319,7 @@ ModeLookupResult mode_table_lookup(void) {
     return lookup_slot_state(0);
 }
 
-/* link_getSlotState_803F740(r0 = link index) -> r0, r1, r2, c, v */
+/* link_getSlotState_803F740(r0 = link index) -> r0, r1, r2 */
 Next link_getSlotState_803F740(void) {
     ModeLookupResult res = lookup_slot_state(R2);
     R0 = res.state;
@@ -22747,8 +22716,7 @@ static inline void call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(u8 *src, 
  * The destination is the S2001c04 buffer plus the timestamp slot position.
  * bn6f has no member for the S2001c04 field at this position, so the
  * destination is computed from the struct pointer as an address. */
-#define TIMESTAMP_BUFFER_POS 0x6C /* position of the timestamp slot inside S2001c04 */
-#define TIMESTAMP_BYTES      0x14 /* length of the timestamp text */
+#define TIMESTAMP_BYTES 0x14 /* length of the timestamp text */
 
 void copy_timestamp_to_work_area(void) {
     u8 *work_area = &eToolkit.S2001c04_Ptr->BuildString[0];
@@ -22799,7 +22767,6 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 /* Timestamp block: 20 bytes at toolkit->S2001c04 + 0x6C, compared against
  * EXE6_InfoText_timestamp from the last byte (index 0x13) down to index 0. */
 #define INFO_TEXT_TIMESTAMP_LAST_INDEX 0x13
-#define INFO_TEXT_TIMESTAMP_OFFSET     0x6C
 
 /* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
 u32 info_text_timestamp_mismatch(void) {

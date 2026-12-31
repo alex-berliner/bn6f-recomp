@@ -1721,7 +1721,6 @@ static inline u32 call_object_updateSpritePaused(BattleObject *obj) {
 
 SpriteStepResult battleObject_stepSpriteIfAliveAndUnfrozen(BattleObject *obj) {
     SpriteStepResult out;
-    /* objectPtr stays a guest address: the callee wrapper takes it as a u32 */
 
     call_battle_isPaused_result paused = call_battle_isPaused();
     if (!paused.z) {
@@ -3016,8 +3015,6 @@ Next battle_resetObjectPhaseCounter_80B8E58(void) {
 }
 
 /* ── getSpawnTablePos ── */
-/* Size of one entry in the spawn table; only its first two bytes are read here. */
-#define SPAWN_ENTRY_SIZE 5
 
 /* Look up the spawn position stored in entry `index` of the spawn table. */
 SpawnPos get_spawn_table_pos(u32 index) {
@@ -3246,11 +3243,6 @@ Next battleObject_runTimedWaitAction_80B8F30(void) {
 #define WAIT_FRAMES_battle_objectWaitThenNextAction   30
 #define PHASE_WAITING_battle_objectWaitThenNextAction 4
 #define NEXT_ACTION_battle_objectWaitThenNextAction   8
-
-/* Operands for the cmp that reproduces the incoming carry and overflow flags. */
-#define FLAG_SETTER_LHS_MIN_S32 0x80000000u
-#define FLAG_SETTER_LHS_MAX_S32 0x7FFFFFFFu
-#define FLAG_SETTER_RHS_NEG_ONE 0xFFFFFFFFu
 
 /* First call: stop on animation 0 and start a 30-frame wait.
  * Later calls: count the timer down, then move on to the next action.
@@ -4797,18 +4789,10 @@ Next battle_landingPhase(void) {
 /* ── battleObject_waitThenPickColumnAction_80B95AC ── */
 /* Frames waited in the first phase before checking the panel. */
 #define SUB_80B95AC_WAIT_FRAMES 30
-/* Aux output on the first frame, when the wait starts. */
-#define SUB_80B95AC_WAIT_START_AUX 4
-/* Panel column limits: alliance 0 must not be past column 2, the other
- * alliance must not be before column 5. */
+
 #define SUB_80B95AC_ALLIANCE0_COLUMN_LIMIT      2
 #define SUB_80B95AC_OTHER_ALLIANCE_COLUMN_LIMIT 5
-/* Signed 32-bit minimum and maximum, used as compare operands for the flags. */
-#define SUB_80B95AC_S32_MIN 0x80000000u
-#define SUB_80B95AC_S32_MAX 0x7FFFFFFFu
-/* Unsigned 32-bit maximum (all ones), used as a compare operand for the flags. */
-#define SUB_80B95AC_U32_MAX 0xFFFFFFFFu
-/* Next actions picked once the wait is over. */
+
 #define SUB_80B95AC_ACTION_PAST_LIMIT 8    /* object is past its alliance's column limit */
 #define SUB_80B95AC_ACTION_IN_RANGE   0x10 /* object is within its alliance's column limit */
 
@@ -5734,10 +5718,7 @@ Next object_updateDimmingRegion(void) {
 
 /* ── battle_objectCountdownThenDestroyState ── */
 
-enum {
-    DESPAWN_ANIM_battle_objectCountdownThenDestroyState = 4,
-    DESPAWN_FRAMES_battle_objectCountdownThenDestroyState = 3
-};
+enum { DESPAWN_FRAMES_battle_objectCountdownThenDestroyState = 3 };
 
 /* Object state: on the first frame, switch to animation 4 and start a 3-frame timer.
  * Afterwards count the timer down; when it runs out, turn off collision and
@@ -7359,7 +7340,7 @@ FindPanelAndWaitResult find_panel_and_wait(BattleObject *obj) {
     return result;
 }
 
-/* battleObjectFindPanelAndWait: battle object in R5 -> R0 and flags */
+/* battleObjectFindPanelAndWait: battle object in R5 */
 Next battleObjectFindPanelAndWait(void) {
     FindPanelAndWaitResult result = find_panel_and_wait(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -13435,7 +13416,7 @@ AnimDelayResult play_anim_delay_phase(BattleObject *obj) {
     return result;
 }
 
-/* battle_objectPlayAnimDelayPhaseHandler(battle object in R5) -> R0, flags */
+/* battle_objectPlayAnimDelayPhaseHandler(battle object in R5) */
 Next battle_objectPlayAnimDelayPhaseHandler(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
     AnimDelayResult result = play_anim_delay_phase(G(BattleObject, R5));
@@ -15357,7 +15338,6 @@ Next battleObject_countdownCollectObjects_80BBFE8(void) {
 enum {
     WAIT_TIMER_FRAMES = 0x22,     /* length of the whole wait */
     STEP_BACK_AT_FRAMES_LEFT = 9, /* frames left when the step-back animation starts */
-    STEP_BACK_RESULT = 0x11,      /* value returned on the frame the step-back animation starts */
 };
 
 static const u32 sub_80BC024_flag_operands[2][2][2] = {
@@ -18467,7 +18447,7 @@ SnakeArmActionResult snake_arm_start_action_8(BattleObject *object, u32 passthro
     return snake_arm_action_result(SNAKE_ARM_ACTION, previous_action >= SNAKE_ARM_ACTION, false);
 }
 
-/* snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE(r0 = object or null) -> r1, c, v */
+/* snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE(r0 = object or null) -> r1 */
 Next snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE(void) {
     SnakeArmActionResult result = snake_arm_start_action_8(G(BattleObject, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG());
     R1 = result.output_value;
@@ -20102,9 +20082,6 @@ Next battleObject_dispatchCurPhaseHandler_80BCF3A(void) {
  * teardown phase number once the phase changes), and the timer value before the
  * decrement (the carry and overflow flags come from `timerBefore - 1`). */
 
-/* Phase number the object moves to when its wait ends. */
-enum { PHASE_TEARDOWN_NUMBER = 4 };
-
 /* Wait in the current phase, then move the object on to phase 4.
  * The timer is cleared when the phase starts, so the first decrement takes it
  * below zero and the phase changes on that same call. */
@@ -20468,7 +20445,6 @@ enum { PANEL_WAIT_FRAMES = 30, PANEL_WAIT_ACTION_SOLID = 4, PANEL_WAIT_ACTION_NO
 
 /* Wait 30 frames, then pick the object's next action by whether its panel is solid. */
 void wait_then_check_panel_solid(BattleObject *obj) {
-    /* pointer parameter is still u32: the exported signature, shared with its callers, takes the battle object's address as a number */
 
     /* first frame: start the countdown */
     if (obj->PhaseInitialized == 0) {
@@ -20544,9 +20520,6 @@ Next battle_phaseDispatch(void) {
 
 /* ── battle_initPhase4Delay ── */
 
-/* Phase number the object moves to when its delay ends (the teardown phase). */
-#define BATTLE_OBJ_PHASE_TEARDOWN_NUMBER 4
-
 /* Phase delay of a battle object: wait out the Timer, then arm Timer2 and
  * move on to the teardown phase (with its "initialized" byte cleared). */
 u32 tick_phase4_delay(BattleObject *battleObject) {
@@ -20571,7 +20544,7 @@ u32 tick_phase4_delay(BattleObject *battleObject) {
     return result;
 }
 
-/* battle_initPhase4Delay(battle object in R5) -> R0, flags */
+/* battle_initPhase4Delay(battle object in R5) */
 Next battle_initPhase4Delay(void) {
     u32 result = tick_phase4_delay(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -21135,18 +21108,9 @@ static inline void call_battle_dispatchCurPhaseByParam1(u32 r2, u32 r3, u32 r4, 
     GUEST_CALL(battle_dispatchCurPhaseByParam1);
 }
 
-/* Table of 8-byte entries, indexed by the object's Param1 */
-#define SPAWN_ENTRY_SIZE_SHIFT     3
-#define oSpawnEntry_SpriteCategory 0 /* bit 7: decompress the sprite first */
-#define oSpawnEntry_SpriteIndex    1
-#define oSpawnEntry_NameID         2
-#define oSpawnEntry_OffsetX        4 /* signed pixels, towards the front */
-#define oSpawnEntry_OffsetY        5 /* signed pixels */
-
 #define SPRITE_NEEDS_DECOMPRESS 0x80
 #define SPRITE_CATEGORY_MASK    0x7F
 #define SPRITE_LOAD_MODE        0x80
-#define OBJECT_POSITION_COPY    0x40 /* second copy of the X/Y/Z triple */
 #define OBJECT_FLAG_VISIBLE     0x02
 
 /* Initialize a battle object from its Param1 table entry, then run its first update. */
@@ -23173,7 +23137,6 @@ static inline void call_battle_dispatchActionPhase(u32 r2, u32 r3, u32 r4, u32 r
     GUEST_CALL(battle_dispatchActionPhase);
 }
 
-#define OBJECT_COORDS      0x34 /* X, Y, Z words of a battle object */
 #define NAME_ID_FIRST      0x1A0
 #define NAME_ID_LAST_PLAIN 0x1AB
 
@@ -24173,8 +24136,6 @@ call_battle_spawnExtraVarsObject_battle_runBossAttackPhase(u32 r1, u32 r2, u32 r
 }
 
 /* Scratch bytes in the boss object: the target's real AI type/index while they are swapped out */
-#define BOSS_SAVED_ACTOR_TYPE 0x74
-#define BOSS_SAVED_AI_INDEX   0x75
 #define BOSS_ATTACK_WORKSPACE 0x68 /* object field handed to the temp attack object */
 
 #define BOSS_ATTACK_FIRE_FRAME 0xA
@@ -24447,9 +24408,7 @@ call_PlaySoundEffect_object_waitPhasePlaySoundAndAdvance(u32 sound_id, u32 sound
 /* How long this phase lasts after the sound starts, in frames. */
 #define WAIT_PHASE_FRAMES_object_waitPhasePlaySoundAndAdvance 0x3C
 #define WAIT_PHASE_SOUND                                      0x94
-/* Value the phase returns on the frame it starts the sound. */
-#define PHASE_VALUE_FIRST_FRAME 4
-/* Bytes between consecutive action entries. */
+
 #define ACTION_STEP 4
 
 #define ADDEND_ALL_ONES     0xFFFFFFFFu /* -1: adding 1 carries out */
@@ -24801,12 +24760,6 @@ Next battle_objectDelayPhase(void) {
 }
 
 /* ── battleObject_tickSettleCountdownPhase_80BE282 ── */
-
-/* Local names for values the original uses as bare numbers. */
-enum {
-    DESTROY_AUX_VALUE = 2, /* auxiliary value left behind on the destroy path */
-    VANISH_PHASE_VALUE = 8 /* phase value reported when moving to the vanish phase */
-};
 
 /* Timed phase of a battle object: on entry, set the settle animation and a short
  * countdown timer. When the timer runs out, either destroy the object (FuturePanelX == 0)
@@ -26288,13 +26241,8 @@ static inline call_battle_pickRandomPanelInHalf_result call_battle_pickRandomPan
 }
 
 /* Step table entry layout (5 bytes per step; an 0xFF first byte ends the path) */
-#define PATH_ENTRY_SIZE       5
-#define PATH_ENTRY_END        0xFF
-#define PATH_ENTRY_BYTE0      0
-#define PATH_ENTRY_BYTE1      1
-#define PATH_ENTRY_BYTE2      2
-#define PATH_ENTRY_DIRECTION  3 /* half to pick a panel in; spawned object faces the other way */
-#define PATH_ENTRY_SPAWN_PROP 4
+#define PATH_ENTRY_SIZE 5
+#define PATH_ENTRY_END  0xFF
 
 #define PHASE_AFTER_PATH 8
 
@@ -30882,7 +30830,7 @@ WaitResult_battle_wait30FramesThenSetAction8 wait_30_frames_then_set_action_8(Ba
     return result;
 }
 
-/* battle_wait30FramesThenSetAction8(battle object in R5) -> R0, flags */
+/* battle_wait30FramesThenSetAction8(battle object in R5) */
 Next battle_wait30FramesThenSetAction8(void) {
     WaitResult_battle_wait30FramesThenSetAction8 result = wait_30_frames_then_set_action_8(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -31610,10 +31558,6 @@ Next sprite_updateFlipFromDirection(void) {
 ObjectFlip read_object_flip(BattleObject *obj);
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 
-enum {
-    SPRITE_FLIP_FIELD_MASK = 0x30 /* the sprite's flip bits, as sprite_setFlip hands them back */
-};
-
 /* Returned when the sprite's new frame is negative; the adapter turns it into N. */
 static const u32 RESULT_NEGATIVE_FLAG_SET = 0x80000000u;
 
@@ -32021,7 +31965,7 @@ void tick_destroy_timer(BattleObject *object, u32 kept_palette_record) {
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-/* battle_objectTimerDestroyTick(r5 = battle object) -> r5 */
+/* battle_objectTimerDestroyTick(r5 = battle object) */
 Next battle_objectTimerDestroyTick(void) {
     tick_destroy_timer(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
@@ -32137,10 +32081,6 @@ Next sub_80C00C2(void) {
 }
 
 /* ── battle_syncFromRelatedAndAdvanceYZ ── */
-/* Offsets of the object's X, Y and Z position words (X at +0, Y at +4, Z at +8 from the position base) */
-#define OBJECT_POSITION_X_battle_syncFromRelatedAndAdvanceYZ 0x34
-#define OBJECT_POSITION_Y_battle_syncFromRelatedAndAdvanceYZ 0x38
-#define OBJECT_POSITION_Z_battle_syncFromRelatedAndAdvanceYZ 0x3C
 
 /* Values the original leaves behind for the caller */
 
@@ -32770,7 +32710,7 @@ void update_sprite_if_related_active(BattleObject *object) {
     update_battle_object_sprite_UpdateBattleObjectSprite(object, 0, 0);
 }
 
-/* battleObject_updateSpriteIfRelatedActive_80C02F8(r5 = battle object) -> r5 */
+/* battleObject_updateSpriteIfRelatedActive_80C02F8(r5 = battle object) */
 Next battleObject_updateSpriteIfRelatedActive_80C02F8(void) {
     update_sprite_if_related_active(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -33943,8 +33883,8 @@ Next t1_0x2a_80C04AC(void) {
 /* ── battle_initSpriteAndSpawnEffect ── */
 /*
  * battle_initSpriteAndSpawnEffect: Initializes a battle object's sprite (load 0x80/8/0xB, reset anims, toggle
- * shadow, set visible flag), plays sound 0x8C, spawns a linked effect via sub_8010DF6(1, Param1, 1), and
- * transitions to the CUR_STATE_UPDATE handler sub_80C0526.
+ * shadow, set visible flag), plays sound 0x8C, spawns a linked effect via battle_dispatchSpawnHelperByKind_8010DF6(1, Param1, 1), and
+ * transitions to the CUR_STATE_UPDATE handler battle_dispatchAction.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
  * interface is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit
@@ -34605,7 +34545,7 @@ Next object_updateBlinkTimed(void) {
 /* ── battle_alphaFadeOutDestroy ── */
 /*
  * battle_alphaFadeOutDestroy: Battle-object phase that alpha-fades an effect out, then disables alpha, clears a
- * header flag, calls sub_8011044(1, Param1), and transitions the object to CUR_STATE_DESTROY.
+ * header flag, calls battle_runObjectTeardownByNameID(1, Param1), and transitions the object to CUR_STATE_DESTROY.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
  * interface is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit
@@ -35019,7 +34959,7 @@ Next object_spawn2A(void) {
 /* ── t1_0x2b_80C065C ── */
 /*
  * t1_0x2b_80C065C: State dispatcher for a battle object that sinks into the ground and then leaves. The first
- * state sinks the object, the second state is a separate handler at sub_80C06BC, and the last state frees the
+ * state sinks the object, the second state is a separate handler at battleObject_dispatchSinkLeavePhase_80C06BC, and the last state frees the
  * object's memory slot. The sprite is updated every frame after the state handler runs.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -36934,7 +36874,7 @@ Next battleObject_tickPhaseTimer_80C0B4A(void) {
 /* the handlers of off_80C0B88 (typed functions, called directly) */
 void tickHitReact(BattleObject *obj, u32 soundArg);
 u32 battleObject_riseAndSpawnTrail(BattleObject *object);
-/* BattleObject_dispatchPhaseTick_80C0B76: per-phase tick dispatcher for a battle object. Reads the
+/* battleObject_dispatchPhaseTick_80C0B76: per-phase tick dispatcher for a battle object. Reads the
  * object's CurPhase, looks the phase up in the two-entry handler table at off_80C0B88 and runs that
  * handler. The handler is given the phase, its own address and the dispatcher caller's third argument,
  * and returns straight to the dispatcher's caller, which sees whatever the handler leaves behind. */
@@ -37246,9 +37186,6 @@ static inline u32 call_object_checkPanelParameters_object_findNearestFrontPanelT
 #define PANEL_ENTRY_X(entry) ((entry) & 7)
 #define PANEL_ENTRY_Y(entry) ((entry) >> 4)
 
-/* Stack frame: the original's saved registers (0x10) plus its locals (0x34). */
-#define FRONT_TARGET_FRAME_SIZE 0x44
-/* Offset in the frame of the list of panels that qualify as targets. */
 #define FRONT_TARGET_CANDIDATES 8
 /* A panel to stand on (one step back from a target) must have none of these flags. */
 #define STAND_PANEL_FORBIDDEN_FLAGS 0x0F800000
@@ -38422,7 +38359,7 @@ static CountdownResult countdown_notify_source_then_destroy(BattleObject *object
     return result;
 }
 
-/* battle_countdownNotifySourceThenDestroy(r5 = battle object) -> r0, r1, r3, flags */
+/* battle_countdownNotifySourceThenDestroy(r5 = battle object) -> r0, r1, r3 */
 Next battle_countdownNotifySourceThenDestroy(void) {
     CountdownResult result = countdown_notify_source_then_destroy(G(BattleObject, R5), R1, R2, R3);
     R0 = result.last_value;
@@ -39062,7 +38999,7 @@ void object_stepVerticalMove(u32 spawn_param_first, u32 palette_record, u32 spaw
     obj->CurPhase = 0;
 }
 
-/* battleObject_moveYUntilTargetRow_80C12A6(r1, r2, r3, r5 = object) -> r5 */
+/* battleObject_moveYUntilTargetRow_80C12A6(r1, r2, r3, r5 = object) */
 Next battleObject_moveYUntilTargetRow_80C12A6(void) {
     object_stepVerticalMove(R1, R2, R3, G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -39187,13 +39124,7 @@ static inline call_sub_80C1514_result_battle_updateFallIntoHole call_sub_80C1514
     return (call_sub_80C1514_result_battle_updateFallIntoHole){G(BattleObject, R5)};
 }
 
-/* Per-object bytes used by the falling-into-hole state */
-#define FALL_OBJ_KIND       0x60 /* kind of falling object */
-#define FALL_OBJ_TIMER      0x61 /* frames of falling left */
-#define FALL_OBJ_FINISH_ARG 0x64 /* argument for battleObject_spawnGroundEffectIfEnabled_80C1514 when the fall ends */
-
-#define FALL_KIND_NOTIFY_OWNER 3    /* this kind flags its related object when done */
-#define OWNER_FALL_DONE_FLAG   0x7C /* byte set on that related object */
+#define FALL_KIND_NOTIFY_OWNER 3 /* this kind flags its related object when done */
 
 /* Advance an object that is falling into a hole: it drops while the timer runs,
  * then it is cleaned up and moved to the destroy state.
@@ -39466,10 +39397,6 @@ Next battle_spawnOnLinkedObjectDefeat(void) {
 }
 
 /* ── battle_updateSineHoverY ── */
-/* Hover state kept in the object's extra variables */
-#define HOVER_DIRECTION_OFFSET 0x64 /* byte: 0 = bob one way, 1 = mirrored */
-#define HOVER_SPEED_OFFSET     0x66 /* byte: phase advance per update */
-#define HOVER_PHASE_OFFSET     0x67 /* byte: current position in the sine wave */
 
 #define HOVER_AMPLITUDE 12
 
@@ -39575,9 +39502,6 @@ Next battleObject_spawnGroundEffectIfEnabled_80C1514(void) {
 }
 
 /* ── battle_getScaledAbsYVelocity ── */
-/* Byte fields of the battle object used here */
-#define BATTLE_OBJECT_DISTANCE_INDEX 0x64 /* selects the entry of byte_80C1558 */
-#define BATTLE_OBJECT_TRAVEL_FRAMES  0x61 /* receives distance / |Y velocity| */
 
 /* BIOS Div (svc 6): signed numerator / denominator, returns the quotient. */
 static u32 bios_div_battle_getScaledAbsYVelocity(u32 numerator, u32 denominator) {
@@ -41081,7 +41005,7 @@ WaitResult_sub_80C1BC8 wait_then_change_action_sub_80C1BC8(BattleObject *object,
     return result;
 }
 
-/* battleObject_waitFramesThenNextAction_80C1BC8(battle object argument) -> R0, N, Z, C, V */
+/* battleObject_waitFramesThenNextAction_80C1BC8(battle object argument) */
 Next battleObject_waitFramesThenNextAction_80C1BC8(void) {
     WaitResult_sub_80C1BC8 result =
         wait_then_change_action_sub_80C1BC8(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
@@ -41198,9 +41122,6 @@ Next battle_enemyDashMoveUpdate(void) {
 }
 
 /* ── object_wait30FramesThenAction18 ── */
-#define CMP_OPERAND_INT32_MIN 0x80000000u
-#define CMP_OPERAND_INT32_MAX 0x7FFFFFFFu
-#define CMP_OPERAND_MINUS_ONE 0xFFFFFFFFu
 
 enum { WAIT_FRAMES_object_wait30FramesThenAction18 = 30, ACTION_AFTER_WAIT_object_wait30FramesThenAction18 = 0x18 };
 
@@ -44181,10 +44102,6 @@ Next battle_phaseSpawnAttackAndEffect(void) {
 }
 
 /* ── battleObject_countDownTimedEffect_80C29FC ── */
-/* Object header flag cleared when the effect finishes. */
-#define EFFECT_SIGNED_MIN_BITS   0x80000000u
-#define EFFECT_SIGNED_MAX_BITS   0x7FFFFFFFu
-#define EFFECT_NEGATIVE_ONE_BITS 0xFFFFFFFFu
 
 enum { EFFECT_PHASE_SETUP_ANIM = 4, EFFECT_PHASE_COUNTDOWN = 4, EFFECT_DURATION = 5 };
 
@@ -44923,9 +44840,6 @@ static inline call_battleObject_stepFuturePanel_80C2EC4_result call_battleObject
         R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* Byte in the panel effect's state (r7): set when the next future panel step is due. */
-#define FUTURE_PANEL_STEP_PENDING 0x19
-
 typedef struct {
     u32 r0;
     u32 r1;
@@ -45511,7 +45425,7 @@ static TimerShade apply_timer_grey_shader(BattleObject *obj, ObjectHeader *obj_a
     return shade;
 }
 
-/* battleObject_applyTimerGreyShader_80C2F84(R5 = battle object) -> R0 = shader colour, R1 = timer;
+/* battleObject_applyTimerGreyShader_80C2F84(R5 = battle object);
  * the callee's R3 and flags are left as sprite_setColorShader sets them. */
 Next battleObject_applyTimerGreyShader_80C2F84(void) {
     TimerShade shade = apply_timer_grey_shader(G(BattleObject, R5), G(ObjectHeader, R5));
@@ -46309,7 +46223,7 @@ void setup_battle_object_on_player_panel(BattleObject *battleObject) {
                                     temp.r9, temp.r12);
 }
 
-/* setup_battle_object_on_player_panel_80C323C(r5 = battle object, r11) -> flags and registers
+/* battleObject_setupOnPlayerPanel_80C323C(r5 = battle object, r11) -> flags and registers
  * left by the last callee. */
 Next battleObject_setupOnPlayerPanel_80C323C(void) {
     setup_battle_object_on_player_panel(G(BattleObject, R5));
@@ -47965,7 +47879,7 @@ static u32 phase_spawn_effect_wait(BattleObject *object) {
     return out;
 }
 
-/* battleObject_phaseSpawnEffectWait_80C37EC(r5 = battle object) -> r0, flags */
+/* battleObject_phaseSpawnEffectWait_80C37EC(r5 = battle object) -> r0 */
 Next battleObject_phaseSpawnEffectWait_80C37EC(void) {
     /* The spawn call can disturb registers this function keeps, so hold them across it. */
     u32 entry_r4 = R4, entry_r5 = R5, entry_lr = LR;
@@ -48038,8 +47952,6 @@ Next battle_objectDescendAndLand(void) {
 /* ── battle_timerWaitThenSetAnim2PhaseC ── */
 /* battle_timerWaitThenSetAnim2PhaseC: 080C383E-080C3852 THUMB, bn6f asm31.s:27585 */
 
-enum { TIMER_EXPIRED_FLAG_LHS = 2 };
-
 /* Result of one timer tick. timer expired: N=0, Z=0, C=1, V=0. */
 
 /* Count down the object's timer. When it reaches zero, switch the object to
@@ -48063,7 +47975,7 @@ static u32 tick_timer_then_set_anim2_phase(BattleObject *obj) {
     return out;
 }
 
-/* battle_timerWaitThenSetAnim2PhaseC(r5 = object) -> r0, nz c v */
+/* battle_timerWaitThenSetAnim2PhaseC(r5 = object) -> r0 */
 Next battle_timerWaitThenSetAnim2PhaseC(void) {
     u32 res = tick_timer_then_set_anim2_phase(G(BattleObject, R5));
     R0 = res;
@@ -48205,11 +48117,6 @@ Next battleObject_spawnOnFrameFlagThenSetPhase10_80C3852(void) {
 /* Phase the object enters once its countdown has run out. */
 enum { PHASE_AFTER_COUNTDOWN = 0x14 };
 
-/* Addition operands used to reproduce a given carry/overflow combination. */
-#define ADD_OPERAND_SIGN_BIT_sub_80C38A0     0x80000000u
-#define ADD_OPERAND_MAX_POSITIVE_sub_80C38A0 0x7FFFFFFFu
-#define ADD_OPERAND_ALL_ONES_sub_80C38A0     0xFFFFFFFFu
-
 /* While the object's direction angle is 0, tick its timer down; when it runs out, switch to the
  * animation-wait animation and the follow-up phase. */
 static u32 tick_phase_timer_sub_80C38A0(BattleObject *object, bool carry, bool overflow) {
@@ -48235,7 +48142,7 @@ static u32 tick_phase_timer_sub_80C38A0(BattleObject *object, bool carry, bool o
     return result;
 }
 
-/* battle_objectCountdownToPhase14_80C38A0(r5 = battle object) -> r0, nz, c, v */
+/* battle_objectCountdownToPhase14_80C38A0(r5 = battle object) -> r0 */
 Next battle_objectCountdownToPhase14_80C38A0(void) {
     u32 result = tick_phase_timer_sub_80C38A0(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result;
@@ -48710,8 +48617,7 @@ RiseResult_battle_updateRiseWhileTimerEndsAction update_rise_while_timer_ends(Ba
     return result;
 }
 
-/* Battle-object update step: takes the battle object and its incoming value,
- * returns the remaining timer, the out value, and the flags. */
+/* battle_updateRiseWhileTimerEndsAction(r5 = battle object) */
 Next battle_updateRiseWhileTimerEndsAction(void) {
     RiseResult_battle_updateRiseWhileTimerEndsAction result = update_rise_while_timer_ends(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -50090,7 +49996,7 @@ SpawnOwnedResult spawn_owned_object54(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u3
     return (SpawnOwnedResult){obj, 0, arg2};
 }
 
-/* battle_spawnOwnedObject54(r0..r5 = entry args, owner in r5) -> r0..r3, r5. */
+/* battle_spawnOwnedObject54(r0..r5 = entry args, owner in r5) -> r0, r1, r3. */
 Next battle_spawnOwnedObject54(void) {
     SpawnOwnedResult res = spawn_owned_object54(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)res.object;
@@ -51893,7 +51799,7 @@ void init_spawned_battle_object_spawn_initBattleObject(BattleObject *obj) {
     call_sub_80C4766(obj);
 }
 
-/* spawn_initBattleObject(r5 = battle object) -> r5 (as left by battleObject_mirrorRelatedSpriteTick_80C4766) */
+/* spawn_initBattleObject(r5 = battle object) */
 Next spawn_initBattleObject(void) {
     init_spawned_battle_object_spawn_initBattleObject(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -53631,8 +53537,6 @@ Next battle_aIScriptClearCurrent(void) {
 }
 
 /* ── object_markDeleted ── */
-/* Byte offset within the object of its "marked for deletion" flag. */
-#define oObject_DeletedFlag 0x0C
 
 /* Mark an object for deletion by setting its flag byte to 1. */
 u32 mark_object_deleted(Rec_mark_object_deleted_object *object) {
@@ -54678,9 +54582,6 @@ enum {
 
     /* byte_80C51A0: one 3-byte entry per Param1 variant */
     VARIANT_SIZE = 3,
-    VARIANT_SPEED = 0,         /* pixels per frame */
-    VARIANT_STATUS_EFFECT = 1, /* 0 = none */
-    VARIANT_SOUND = 2
 };
 
 AttackInitResult_sub_80C51CC init_attack_object_sub_80C51CC(BattleObject *object_addr, u32 r7) {
@@ -55835,7 +55736,7 @@ void destroy_with_related_object1(BattleObject *object) {
     call_object_genericDestroy(object);
 }
 
-/* battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4(r5 = owner object) -> r5 */
+/* battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4(r5 = owner object) */
 Next battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4(void) {
     destroy_with_related_object1(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -58806,26 +58707,8 @@ static inline void set_callee_saved_registers(u32 r4, u32 r6, u32 r7) {
     R7 = r7;
 }
 
-#define TRAIN_ARROW_ENTRY_SIZE     0x10
 #define TRAIN_ARROW_CUSTOM_VARIANT 6 /* sprite and animation come from ExtraVars */
 #define TRAIN_ARROW_RISING_Z_VEL   0xFFFEE000u
-
-/* Field offsets within an entry of the variant table (byte_80C6038) */
-enum {
-    ARROW_COLLISION_ARG1 = 0x0,
-    ARROW_COLLISION_ARG2 = 0x1,
-    ARROW_COLLISION_ARG3 = 0x2,
-    ARROW_ELEMENT = 0x3,
-    ARROW_HIT_EFFECT = 0x4,
-    ARROW_SPRITE_CATEGORY = 0x5,
-    ARROW_SPRITE_INDEX = 0x6,
-    ARROW_ANIM = 0x7,
-    ARROW_EXTRA_VAR = 0x8,
-    ARROW_PARAM4 = 0x9,
-    ARROW_HAS_SHADOW = 0xA,
-    ARROW_STATUS_EFFECT = 0xB,
-    ARROW_SPEED = 0xC
-};
 
 /* Set up a newly spawned train arrow object (sprite, motion, collision) according to
  * the variant in Param1, then run its first update. */
@@ -59278,8 +59161,6 @@ void spawn_object_collision_region(BattleObject *object);
  * spawns its collision region at once and every 12 frames, until the lifetime
  * runs out and the object is destroyed. No caller reads the result. */
 ObjTickResult battle_obj_tick(BattleObject *object) {
-    /* The shared interface takes the object's address as a number (battle_updateWaitForRelatedAction
-     * passes it that way), so this cast has to stay until both sides take a BattleObject pointer. */
     const ObjTickResult no_result = {0};
 
     if (object->CurPhase == 0) {
