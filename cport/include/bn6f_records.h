@@ -19716,14 +19716,6 @@ typedef struct TableOpPair {
 } TableOpPair;
 _Static_assert(sizeof(TableOpPair) == 2, "TableOpPair");
 
-/* 0x00000000 LinkEntry_e_compareLinkStates: one link entry; layout as e_compareLinkStates uses it */
-typedef struct LinkEntry_e_compareLinkStates {
-    u8 pad_00[8];
-    u16 State;
-    u8 pad_0A[6];
-} LinkEntry_e_compareLinkStates;
-_Static_assert(sizeof(LinkEntry_e_compareLinkStates) == 16, "LinkEntry_e_compareLinkStates");
-
 /* 0x00000000 BattleHand: Battle hand a chip count, then a list of chip IDs. layout as getCurChipInBattleHand_8010004 uses it */
 typedef struct BattleHand {
     u8 ChipCount;
@@ -20023,13 +20015,26 @@ typedef struct RingEntry {
 } RingEntry;
 _Static_assert(sizeof(RingEntry) == 64, "RingEntry");
 
-/* 0x00000000 LinkRecord_sub_81323B0: Link record layout as link_storeRecordsAndGetCounterSlot_81323B0 uses it */
-typedef struct LinkRecord_sub_81323B0 {
-    u8 Header;          /* top six bits set when valid */
-    u8 Id;              /* low nibble picks the slot */
-    u8 pad_02[14];
-} LinkRecord_sub_81323B0;
-_Static_assert(sizeof(LinkRecord_sub_81323B0) == 16, "LinkRecord_sub_81323B0");
+/* 0x00000000 LinkSyncRecord: what one player sends the other each frame. eLinkState.BlockSourcePtr points to the one to send,
+ * eLinkState.ReceivedRecordsPtr to the two received ones, back to back. */
+typedef struct LinkSyncRecord {
+    u8 Header;          /* the top six bits are set in a valid record */
+    u8 Id;              /* the sender's running number; its low nibble picks the slot in unk_2033800 */
+    u16 LinkModeId;     /* the sender's LinkState.LinkModeId; the two sides must agree */
+    u32 unk_04;         /* the sender's LinkState.Unk_1c; the two sides must agree */
+    u16 State;          /* the sender's step or choice (e_compareLinkStates ranks the two) */
+    u16 unk_0A;         /* a value the sender's step waits with (0xDC, 0xFEDC and others) */
+    u8 pad_0C[2];
+    u8 unk_0E;          /* link_syncInputs: the byte at 0x200F440 */
+    u8 unk_0F;          /* link_syncInputs: the byte at 0x200F448 */
+} LinkSyncRecord;
+_Static_assert(sizeof(LinkSyncRecord) == 16, "LinkSyncRecord");
+
+/* 0x00000000 LinkSyncRecordPair: one slot of unk_2033800: the two players' records with the same Id. */
+typedef struct LinkSyncRecordPair {
+    LinkSyncRecord Half[2];
+} LinkSyncRecordPair;
+_Static_assert(sizeof(LinkSyncRecordPair) == 32, "LinkSyncRecordPair");
 
 /* 0x00000000 AreaTableEntry: One entry of a per-area table layout as getAreaTableEntry_808FFC0 uses it */
 typedef struct AreaTableEntry {
@@ -20321,12 +20326,6 @@ typedef struct ImpactSlot {
     Rec_clear_impact_slot_linkedObject *LinkedObject;
 } ImpactSlot;
 _Static_assert(sizeof(ImpactSlot) == 16, "ImpactSlot");
-
-/* 0x00000000 LinkSlot_sub_81323B0: A slot holds a pair of records. layout as link_storeRecordsAndGetCounterSlot_81323B0 uses it */
-typedef struct LinkSlot_sub_81323B0 {
-    LinkRecord_sub_81323B0 Half[2];
-} LinkSlot_sub_81323B0;
-_Static_assert(sizeof(LinkSlot_sub_81323B0) == 32, "LinkSlot_sub_81323B0");
 
 /* 0x00000000 MysteryDataSpawnPosition: Spawn coordinates of a mystery data, layout as this function uses it. layout as NPCCommand_init_mystery_data uses it */
 typedef struct MysteryDataSpawnPosition {
@@ -21191,10 +21190,13 @@ typedef struct Rec_eStruct200BC30 {
     u8 unk_00;   /* 0x00 */
     u8 pad_01[11];   /* 0x01 */
     u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[1];   /* 0x0D */
+    u8 unk_0E;   /* 0x0E */
 } Rec_eStruct200BC30;
-_Static_assert(sizeof(Rec_eStruct200BC30) == 13, "Rec_eStruct200BC30");
+_Static_assert(sizeof(Rec_eStruct200BC30) == 15, "Rec_eStruct200BC30");
 _Static_assert(offsetof(Rec_eStruct200BC30, unk_00) == 0x0, "Rec_eStruct200BC30.unk_00");
 _Static_assert(offsetof(Rec_eStruct200BC30, unk_0C) == 0xC, "Rec_eStruct200BC30.unk_0C");
+_Static_assert(offsetof(Rec_eStruct200BC30, unk_0E) == 0xE, "Rec_eStruct200BC30.unk_0E");
 
 /* 0x0200BC70 byte_200BC70: a table of records, stride 64, 64 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_200BC70) */
 typedef struct Rec_byte_200BC70 {

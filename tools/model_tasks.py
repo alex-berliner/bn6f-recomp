@@ -227,6 +227,54 @@ def unreachable(name: str) -> bool:
     return any(k.startswith("RAM word ") or k.startswith("field ") and k.split(".")[1] not in pointer_members() for k, _ in number_addresses(name))
 
 
+MEMORY_BASE = re.compile(r"\b(?:LDS?|ST)(?:8|16|32)\(")
+
+
+def bases_as_casts(text: str) -> str:
+    """TEXT with every LD8(x), ST16(x, v) and so on written G(u8, x), so that address_sources() follows those addresses too."""
+    out, at = [], 0
+    for m in MEMORY_BASE.finditer(text):
+        if m.start() < at:
+            continue
+        end, depth, k = closing(text, m.end() - 1), 0, m.end()
+        while k < end and (depth or text[k] != ","):
+            depth += (text[k] == "(") - (text[k] == ")")
+            k += 1
+        out += [text[at:m.start()], "G(u8, ", text[m.end():k], ")"]
+        at = end + 1
+    return "".join(out) + text[at:]
+
+
+@functools.lru_cache(None)
+def result_types() -> dict[str, tuple[str, dict[str, str]]]:
+    """callee -> (the type its typed function returns, that type's members when it is a result struct of typed_calls.h)."""
+    header = (ROOT / "cport/include/typed_calls.h").read_text()
+    members = {m[2]: {f[2]: f[1].strip() for f in re.finditer(r"^\s*([\w ]+?\**)\s*\b(\w+)(?:\[\w+\])?;", m[1], re.M)}
+               for m in re.finditer(r"typedef struct \{([^{}]*)\} (\w+);", header)}
+    out = {}
+    for c, i in interfaces().items():
+        if m := re.match(r"\s*(?:static |inline |extern )*((?:const |struct )*\w+ \**)\s*\w+\(", i.prototype):
+            out[c] = (squash(m[1]), members.get(m[1].strip(), {}))
+    return out
+
+
+def returned_addresses(name: str, text: str) -> list[str]:
+    """The callees whose typed function hands TEXT, the part of NAME, an address as a number: the part casts the result, or a member of it, to a
+    pointer or loads through it, and the callee's own type for it is an integer. No rewrite of the part can change that type."""
+    found = {(k[7:].partition(".")[0].removesuffix(f"_{name}"), k.partition(".")[2]) for k, _, _ in address_sources(name, bases_as_casts(text))
+             if k.startswith("result ")}
+    for body in re.findall(r"^static [^\n;=]*\bcall_\w+\([^;{}]*\)\s*\{.*?^\}", text, re.M | re.S):       # a wrapper that casts what the callee leaves in r0
+        if re.search(r"\bG\(\s*[\w ]+?\**\s*,\s*R0\s*\)", body) and (m := re.search(r"\bGUEST_CALL\((\w+)\)", body)):
+            found.add((m[1], ""))
+    out = set()
+    for callee, member in found:
+        whole, members = result_types().get(callee, ("", {}))
+        # a member that the callee's type does not have is a register its wrapper reads, not the result; r0 is the result
+        if (members.get(member, "") if members and member else whole if member in ("", "r0", "result") else "") in ("u32", "s32", "uintptr_t"):
+            out.add(callee)
+    return sorted(out)
+
+
 def cmd_addresses(a: argparse.Namespace) -> None:
     """Where the addresses that are only numbers come from, most parts first."""
     warm()
@@ -383,6 +431,8 @@ def outside(name: str) -> tuple[str, list[str]]:
         kinds = {k for k, _ in number_addresses(name)}
         return "a field or a RAM word holds an address as a number", sorted(
             k.replace("RAM word", "symbol") for k in kinds if k.startswith("RAM word ") or k.startswith("field ") and k.split(".")[1] not in pointer_members())
+    if bad := returned_addresses(name, ns.part_text(name)):
+        return "a callee returns an address as a number", [f"callee {c}" for c in bad]
     when, code, report = last_attempt(name)
     if code and (causes := report_causes(name, code, report, set(exports_of(name)))):
         return f"the attempt of {when[:10]} behaves right and fails only on what is outside the part", causes

@@ -16337,7 +16337,7 @@ void camera_init_sub_803DCE8(u32 clear_bytes, u32 record_index, u32 setting, u32
         const Rec_off_803DC78 *record = &off_803DC78[record_index];
         u8 state;
 
-        eLinkState.BlockSourcePtr = record->unk_00;
+        eLinkState.BlockSourcePtr = (LinkSyncRecord *)record->unk_00;
         link->FirstBuffer = record->unk_04;
         link->SecondBuffer = record->unk_08;
         state = record->unk_0C;
@@ -19809,10 +19809,10 @@ Next sub_803EBB8(void) {
 enum { ESTRUCT200BC30_SIZE_resetAndInitStruct200BC30_803EBC8 = 0x20 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void store_link_state_34(u8 *value);
+void store_link_state_34(LinkSyncRecord *value);
 /* generated wrapper: linkState_setWord34_803EF84 calls its typed function store_link_state_34 directly (C values, no guest registers) */
 static inline void call_sub_803EF84(u32 value) {
-    store_link_state_34(G(u8, value));
+    store_link_state_34(G(LinkSyncRecord, value));
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -19933,7 +19933,7 @@ static inline u32 call_rfu_checkEntryPairEmpty(void) {
 
 u32 recv_queue_fill_state(void);
 
-u8 *read_link_state_word_34(void);
+LinkSyncRecord *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C_sub_803EC1C(void) {
     return (u32)(uintptr_t)read_link_state_word_34();
@@ -20009,10 +20009,10 @@ static inline u32 call_get_eLinkStateUnk24(void) {
     return read_eLinkState_CameraUnk74();
 }
 
-u32 get_link_state_unk38(void);
+LinkSyncRecord *get_link_state_unk38(void);
 /* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
 static inline u32 call_get_eLinkStateUnk38(void) {
-    return get_link_state_unk38();
+    return (u32)(uintptr_t)get_link_state_unk38();
 }
 
 CopyWordsFlags read_ring_slot(u32 dest, u32 size);
@@ -20052,7 +20052,7 @@ static inline call_rfu_getRecvQueueFillState_result_sub_803EC54 call_rfu_getRecv
     return (call_rfu_getRecvQueueFillState_result_sub_803EC54){R1, R3, G(Rec_record_outgoing_entry_state, R5)};
 }
 
-u8 *read_link_state_word_34(void);
+LinkSyncRecord *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C_sub_803EC54(void) {
     return (u32)(uintptr_t)read_link_state_word_34();
@@ -20159,7 +20159,7 @@ Next link_buildAndQueueTransferBuffer_803EC54(void) {
 }
 
 /* ── rfu_queueMarkedBlockToRing_803ECFC ── */
-u8 *read_link_state_word_34(void);
+LinkSyncRecord *read_link_state_word_34(void);
 void copy_into_ring_slot(u32 src, u32 size);
 
 enum {
@@ -20180,7 +20180,7 @@ call_copyIntoRingSlot_result queue_marked_block_to_ring(void) {
     markedBlock->Marker = QUEUED_BLOCK_MARKER;
 
     /* the block pointer is read again for the copy */
-    u8 *ringBlock = read_link_state_word_34();
+    u8 *ringBlock = (u8 *)read_link_state_word_34();
     copy_into_ring_slot((uintptr_t)ringBlock, LINK_BLOCK_SIZE);
 
     return (call_copyIntoRingSlot_result){0};
@@ -20504,10 +20504,10 @@ static inline u32 call_eLinkState_setWaitTimeout(u32 entry_r2, Rec_set_wait_time
     return entry_r2;
 }
 
-u8 *read_link_state_word_34(void);
+LinkSyncRecord *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u8 *call_sub_803EF7C_link_syncInputs(void) {
-    return read_link_state_word_34();
+    return (u8 *)read_link_state_word_34();
 }
 
 u32 read_link_state_byte(void);
@@ -20687,7 +20687,7 @@ Next eStruct200BC30_getByte0D_803EF54(void) {
 /* Byte size of the link state buffer that gets cleared. */
 enum { STATE_BUFFER_BYTES = 0x100 };
 
-u8 *read_link_state_word_34(void);
+LinkSyncRecord *read_link_state_word_34(void);
 void zero_fill_by_eight_words(u32 dest, u32 size);
 
 /* Clear the link buffer whose address is held in the link state. */
@@ -20702,28 +20702,21 @@ Next link_clearBuffer_803EF60(void) {
 }
 
 /* ── get_eLinkStateUnk38 ── */
-/* The link state block, layout as this function uses it: one word inside a gap of LinkState. */
-typedef struct {
-    u8 pad_00[0x38];
-    u32 unk_38;
-} LinkStateWordRecord;
-
-/* get_eLinkStateUnk38 (0803EF74): returns the word at offset 0x38 of the link state block.
- * The disassembly also labels this address eCamera.unk_88. */
-u32 get_link_state_unk38(void) {
-    return ((LinkStateWordRecord *)&eLinkState)->unk_38;
+/* get_eLinkStateUnk38 (0803EF74): the two records received from the players, back to back. */
+LinkSyncRecord *get_link_state_unk38(void) {
+    return eLinkState.ReceivedRecordsPtr;
 }
 
 /* get_eLinkStateUnk38() -> r0 */
 Next get_eLinkStateUnk38(void) {
-    R0 = get_link_state_unk38();
+    R0 = (u32)(uintptr_t)get_link_state_unk38();
     RETURN_TO_CALLER();
 }
 
 /* ── link_getBufferPtr_803EF7C ── */
 /* Returns the 32-bit word at offset 0x34 of the link state (eLinkState.Unk_34).
  * The symbols database labels it the camera's "end" value (eCamera.unk_84). */
-u8 *read_link_state_word_34(void) {
+LinkSyncRecord *read_link_state_word_34(void) {
     return eLinkState.BlockSourcePtr;
 }
 
@@ -20735,13 +20728,13 @@ Next link_getBufferPtr_803EF7C(void) {
 
 /* ── linkState_setWord34_803EF84 ── */
 /* Store the value in eLinkState.Unk_34 (eCamera.unk_84 in the camera view of the same address). */
-void store_link_state_34(u8 *value) {
+void store_link_state_34(LinkSyncRecord *value) {
     eLinkState.BlockSourcePtr = value;
 }
 
 /* linkState_setWord34_803EF84(r0 = value) -> nothing; r1 is clobbered (scratch, as in the original). */
 Next linkState_setWord34_803EF84(void) {
-    store_link_state_34(G(u8, R0));
+    store_link_state_34(G(LinkSyncRecord, R0));
     RETURN_TO_CALLER();
 }
 

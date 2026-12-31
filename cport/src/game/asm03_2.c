@@ -6687,34 +6687,9 @@ static inline bool call_test0x200bc50_0x5_813D60C_submenu_selectNetworkScript(vo
     return result.value == 0;
 }
 
-typedef struct {
-    u32 r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_submenu_selectNetworkScript;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_selectNetworkScript call_PlaySoundEffect_submenu_selectNetworkScript(
-    u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_selectNetworkScript){R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6;
-    Rec_read_u16_le_at_offset_0B_base *r7;
-    bool c, v;
-} call_chatbox_dispatchNetworkScript_803BB2C_result_submenu_selectNetworkScript;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_chatbox_dispatchNetworkScript_803BB2C_result_submenu_selectNetworkScript
-call_chatbox_dispatchNetworkScript_803BB2C_submenu_selectNetworkScript(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_chatbox_dispatchNetworkScript_803BB2C_result_submenu_selectNetworkScript){
-        R2, R3, R4, R5, R6, G(Rec_read_u16_le_at_offset_0B_base, R7), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context);
 
 u32 clear_status_bits(u32 mask, u32 *statusBase);
 /* generated wrapper: clearStatusBits calls its typed function clear_status_bits directly (C values, no guest registers) */
@@ -6724,22 +6699,7 @@ static inline u32 call_clearStatusBits(u32 mask) {
     return statusBase;
 }
 
-/* register form: generated wrapper: rfu_drawConnectedPlayerEntries has no typed C interface yet */
-static inline void call_rfu_drawConnectedPlayerEntries_submenu_selectNetworkScript(
-    u32 r2, u32 r3, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7,
-    u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = (u32)(uintptr_t)r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_drawConnectedPlayerEntries);
-}
+void draw_connected_player_entries(SubMenu *menu);
 
 SlotIconValues queue_slot_icons(u32 order);
 /* generated wrapper: submenu_queueSlotIcons calls its typed function queue_all_slot_icons directly (C values, no guest registers) */
@@ -6747,65 +6707,79 @@ static inline void call_submenu_queueSlotIcons_submenu_selectNetworkScript(u32 *
     *flag_base_or_layer = queue_slot_icons(0).flagBaseOrLayer;
 }
 
+enum {
+    /* wireless status bits */
+    RFU_STATUS_EXIT_REQUEST = 0x10,
+    RFU_STATUS_EXIT_PENDING = RFU_STATUS_EXIT_REQUEST << 4,
+    RFU_STATUS_PRIMARY_SCRIPT = 0x80,
+    RFU_STATUS_SECONDARY_SCRIPT = 0x20,
+
+    /* submenu states */
+    SUBMENU_STATE_SCRIPT_STARTED = 0x40,
+    SUBMENU_STATE_EXIT_REQUESTED = 0x44,
+
+    /* network text scripts */
+    NETWORK_SCRIPT_PRIMARY = 0xF,
+    NETWORK_SCRIPT_SECONDARY = 0x10,
+    NETWORK_SCRIPT_FALLBACK = 0x11
+};
+
 /* Redraw the connected-player list and queue the slot icons. Shared tail of every path. */
-static void redraw_connected_players(u32 r2, u32 r3, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *r5, u32 r6,
-                                     Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12,
-                                     u32 *flag_base_or_layer) {
-    call_rfu_drawConnectedPlayerEntries_submenu_selectNetworkScript(r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
-    call_submenu_queueSlotIcons_submenu_selectNetworkScript(flag_base_or_layer);
+static u32 redraw_connected_players(SubMenu *menu) {
+    u32 flag_base_or_layer;
+    draw_connected_player_entries(menu);
+    call_submenu_queueSlotIcons_submenu_selectNetworkScript(&flag_base_or_layer);
+    return flag_base_or_layer;
 }
 
-/* Network-script selection for the submenu. menu_ptr is the submenu state struct;
- * its byte at +1 holds the submenu state.
- * flag_base_or_layer is set from the last queue_all_slot_icons call. */
-void submenu_select_network_script_body(u32 r2, u32 r4, Rec_refresh_rfu_and_submenu_if_flag_r5 *menu_ptr, u32 r6,
-                                        Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12,
-                                        u32 *flag_base_or_layer) {
-    call_rfu_testStatusFlags_result link_status = call_rfu_testStatusFlags(0x10);
+/* The submenu state byte, at offset 1 of the submenu (layout as this function uses it). */
+static void set_submenu_state(SubMenu *menu, u8 state) {
+    ((Rec_refresh_rfu_and_submenu_if_flag_r5 *)menu)->unk_01 = state;
+}
 
-    if (!link_status.z) {
-        /* Flag 0x10 is set: clear the status bits and show the idle state (0x44). */
-        u32 cleared = call_clearStatusBits(0x10 << 4);
-        menu_ptr->unk_01 = 0x44;
-        redraw_connected_players(r2, cleared, r4, menu_ptr, r6, r7, r8, r9, r11, r12, flag_base_or_layer);
-        return;
+/* Network-script selection for the submenu.
+ * Returns the value left by queuing the slot icons. */
+u32 submenu_select_network_script_body(u32 sound_param, SubMenu *menu) {
+    call_rfu_testStatusFlags_result exit_request = call_rfu_testStatusFlags(RFU_STATUS_EXIT_REQUEST);
+
+    if (!exit_request.z) {
+        /* Exit requested: clear the pending status bit and record it in the submenu state. */
+        call_clearStatusBits(RFU_STATUS_EXIT_PENDING);
+        set_submenu_state(menu, SUBMENU_STATE_EXIT_REQUESTED);
+        return redraw_connected_players(menu);
     }
 
-    bool menu_test = call_test0x200bc50_0x5_813D60C_submenu_selectNetworkScript();
-    if (!menu_test) {
-        /* Nonzero test result: nothing to select, just redraw. */
-        redraw_connected_players(r2, link_status.value, r4, menu_ptr, r6, r7, r8, r9, r11, r12, flag_base_or_layer);
-        return;
+    bool flag_byte_clear = call_test0x200bc50_0x5_813D60C_submenu_selectNetworkScript();
+    if (!flag_byte_clear) {
+        /* Nothing to select, just redraw. */
+        return redraw_connected_players(menu);
     }
 
-    /* Play the exit sound, then pick the script:
-     * flag 0x80 -> script 0xF; else flag 0x20 -> script 0x10; else script 0x11. */
-    call_PlaySoundEffect_result_submenu_selectNetworkScript sound =
-        call_PlaySoundEffect_submenu_selectNetworkScript(SOUND_EXIT_SUBMENU, r2);
-    u32 script_id = 0xF;
-    call_rfu_testStatusFlags_result flag_80 = call_rfu_testStatusFlags(0x80);
-    if (flag_80.z) {
-        script_id = 0x10;
-        call_rfu_testStatusFlags_result flag_20 = call_rfu_testStatusFlags(0x20);
-        if (flag_20.z) {
-            script_id = 0x11;
+    /* Play the exit sound, then pick the script from the status bits. */
+    play_sound_effect(SOUND_EXIT_SUBMENU, sound_param);
+    u32 script_id = NETWORK_SCRIPT_PRIMARY;
+    call_rfu_testStatusFlags_result primary = call_rfu_testStatusFlags(RFU_STATUS_PRIMARY_SCRIPT);
+    if (primary.z) {
+        script_id = NETWORK_SCRIPT_SECONDARY;
+        call_rfu_testStatusFlags_result secondary = call_rfu_testStatusFlags(RFU_STATUS_SECONDARY_SCRIPT);
+        if (secondary.z) {
+            script_id = NETWORK_SCRIPT_FALLBACK;
         }
     }
 
-    /* Run the chosen network script, mark the submenu state (0x40), then redraw. */
-    call_chatbox_dispatchNetworkScript_803BB2C_result_submenu_selectNetworkScript dispatch =
-        call_chatbox_dispatchNetworkScript_803BB2C_submenu_selectNetworkScript(script_id, script_id, sound.r5);
-    ST8(dispatch.r5 + 1, 0x40);
-    redraw_connected_players(dispatch.r2, dispatch.r3, dispatch.r4,
-                             G(Rec_refresh_rfu_and_submenu_if_flag_r5, dispatch.r5), dispatch.r6, dispatch.r7, r8, r9,
-                             r11, r12, flag_base_or_layer);
+    /* Run the chosen network script, mark the submenu state, then redraw. */
+    run_chatbox_script_for_state(script_id, script_id);
+    set_submenu_state(menu, SUBMENU_STATE_SCRIPT_STARTED);
+    return redraw_connected_players(menu);
 }
 
 Next submenu_selectNetworkScript(void) {
     /* The original pushes r4-r7 and pops them on return; the calls clobber them, so restore. */
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    submenu_select_network_script_body(R2, R4, G(Rec_refresh_rfu_and_submenu_if_flag_r5, R5), R6,
-                                       G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12, &R2);
+    /* The status checks leave the wireless status block's address here on every path;
+     * set it first so that later callees can still overwrite it. */
+    R3 = A_eS200BC50;
+    R2 = submenu_select_network_script_body(R2, G(SubMenu, R5));
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;

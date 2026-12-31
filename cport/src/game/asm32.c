@@ -32070,19 +32070,20 @@ Next battleObject_initDmgNumberCounter_8117D4C(void) {
 }
 
 /* ── battleObject_dispatchModeHandler_8117DC8 ── */
-/* Calls a mode handler through its code address: r0 = the address, r1 = its offset in the table. */
-static void call_mode_handler(u32 handler,
-                              u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = offset;
-    GUEST_CALL_ADDR(handler);
-}
+void update_submenu_sprites(S2008450 *r5);
 
-/* Run the handler of the object's mode, the byte at +5 (Param2): an index into off_8117DDC. */
+/* Index into the mode handler table off_8117DDC. */
+enum { MODE_UPDATE_SPRITES = 0 };
+
+/* Run the handler for the object's current mode. */
 void dispatch_object_mode(S2008450 *object) {
-    u32 mode = object->Param2;
-    u32 handler = off_8117DDC[mode];
-    call_mode_handler(handler, mode * sizeof(*off_8117DDC));
+    switch (object->Param2) {
+    case MODE_UPDATE_SPRITES:
+        update_submenu_sprites(object);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
 Next battleObject_dispatchModeHandler_8117DC8(void) {

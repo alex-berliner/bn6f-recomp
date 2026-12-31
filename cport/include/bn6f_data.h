@@ -491,7 +491,7 @@
 #define word_2033040 ((u16 *)(uintptr_t)A_word_2033040)   /* 0x02033040 array, 1 entries */
 #define DecompressionBuf2033400 ((u8 *)(uintptr_t)A_DecompressionBuf2033400)   /* 0x02033400 array, unsized */
 #define eTextScript2033404 ((u16 *)(uintptr_t)A_eTextScript2033404)   /* 0x02033404 array, unsized */
-#define unk_2033800 ((LinkSlot_sub_81323B0 *)(uintptr_t)A_unk_2033800)   /* 0x02033800 array, unsized */
+#define unk_2033800 ((LinkSyncRecordPair *)(uintptr_t)A_unk_2033800)   /* 0x02033800 array, unsized */
 #define unk_2033C00 ((u16 *)(uintptr_t)A_unk_2033C00)   /* 0x02033C00 array, 22 entries */
 #define dword_2033C2C (*(u32 *)(uintptr_t)A_dword_2033C2C)   /* 0x02033C2C scalar */
 #define dword_2033C30 (*(u32 *)(uintptr_t)A_dword_2033C30)   /* 0x02033C30 scalar */

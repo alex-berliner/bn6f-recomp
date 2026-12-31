@@ -98,6 +98,7 @@ typedef struct Toolkit Toolkit;
 typedef struct Warp2011bb0 Warp2011bb0;
 typedef struct BattleObject BattleObject;
 typedef struct T4BattleObject T4BattleObject;
+typedef struct LinkSyncRecord LinkSyncRecord;   /* bn6f_records.h */
 typedef struct BattleSettingsRecord BattleSettingsRecord;   /* bn6f_records.h */
 typedef struct ChipCountRow ChipCountRow;   /* bn6f_records.h */
 typedef struct DestroyBurstParams DestroyBurstParams;   /* bn6f_records.h */
@@ -2599,8 +2600,9 @@ struct LinkState {
     u8 pad_10[0xC];
     u32 Unk_1c;                              /* 0x1C */
     u8 pad_20[0x14];
-    u8 *BlockSourcePtr;                      /* 0x34 -> u8 */
-    u8 pad_38[0x8];
+    LinkSyncRecord *BlockSourcePtr;          /* 0x34 -> LinkSyncRecord */
+    LinkSyncRecord *ReceivedRecordsPtr;      /* 0x38 -> LinkSyncRecord */
+    u8 pad_3C[0x4];
     u32 Unk_40;                              /* 0x40 */
     u8 pad_44[0x4];
     u32 Unk_48;                              /* 0x48 */
@@ -2614,6 +2616,7 @@ _Static_assert(offsetof(LinkState, LinkModeId) == 0xA, "LinkState.LinkModeId");
 _Static_assert(offsetof(LinkState, Unk_0e) == 0xE, "LinkState.Unk_0e");
 _Static_assert(offsetof(LinkState, Unk_1c) == 0x1C, "LinkState.Unk_1c");
 _Static_assert(offsetof(LinkState, BlockSourcePtr) == 0x34, "LinkState.BlockSourcePtr");
+_Static_assert(offsetof(LinkState, ReceivedRecordsPtr) == 0x38, "LinkState.ReceivedRecordsPtr");
 _Static_assert(offsetof(LinkState, Unk_40) == 0x40, "LinkState.Unk_40");
 _Static_assert(offsetof(LinkState, Unk_48) == 0x48, "LinkState.Unk_48");
 _Static_assert(offsetof(LinkState, StateCountdown) == 0x54, "LinkState.StateCountdown");
@@ -4230,7 +4233,8 @@ struct SubMenu {
     u8 JumpOffset01;                         /* 0x01 */
     u8 JumpOffset02;                         /* 0x02 */
     u8 JumpOffset03;                         /* 0x03 */
-    u8 pad_04[0x8];
+    u8 pad_04[0x6];
+    u16 Unk_0a;                              /* 0x0A */
     u8 SubStateOffset;                       /* 0x0C */
     u8 YesNoCursor;                          /* 0x0D */
     u8 PaletteStep;                          /* 0x0E */
@@ -4275,7 +4279,10 @@ struct SubMenu {
     };
     union {
         u16 EntryCount;                      /* 0x1E */
-        u8 NextIndex;                        /* 0x1E */
+        struct {
+            u8 NextIndex;                    /* 0x1E */
+            u8 Unk_1f;                       /* 0x1F */
+        };
     };
     union {
         u16 CursorA;                         /* 0x20 */
@@ -4354,6 +4361,7 @@ _Static_assert(offsetof(SubMenu, idx_00) == 0x0, "SubMenu.idx_00");
 _Static_assert(offsetof(SubMenu, JumpOffset01) == 0x1, "SubMenu.JumpOffset01");
 _Static_assert(offsetof(SubMenu, JumpOffset02) == 0x2, "SubMenu.JumpOffset02");
 _Static_assert(offsetof(SubMenu, JumpOffset03) == 0x3, "SubMenu.JumpOffset03");
+_Static_assert(offsetof(SubMenu, Unk_0a) == 0xA, "SubMenu.Unk_0a");
 _Static_assert(offsetof(SubMenu, SubStateOffset) == 0xC, "SubMenu.SubStateOffset");
 _Static_assert(offsetof(SubMenu, YesNoCursor) == 0xD, "SubMenu.YesNoCursor");
 _Static_assert(offsetof(SubMenu, PaletteStep) == 0xE, "SubMenu.PaletteStep");
@@ -4378,6 +4386,7 @@ _Static_assert(offsetof(SubMenu, Unk_1c) == 0x1C, "SubMenu.Unk_1c");
 _Static_assert(offsetof(SubMenu, AnimArg) == 0x1D, "SubMenu.AnimArg");
 _Static_assert(offsetof(SubMenu, EntryCount) == 0x1E, "SubMenu.EntryCount");
 _Static_assert(offsetof(SubMenu, NextIndex) == 0x1E, "SubMenu.NextIndex");
+_Static_assert(offsetof(SubMenu, Unk_1f) == 0x1F, "SubMenu.Unk_1f");
 _Static_assert(offsetof(SubMenu, CursorA) == 0x20, "SubMenu.CursorA");
 _Static_assert(offsetof(SubMenu, RowLimit) == 0x20, "SubMenu.RowLimit");
 _Static_assert(offsetof(SubMenu, YesNoCursorCopy) == 0x21, "SubMenu.YesNoCursorCopy");

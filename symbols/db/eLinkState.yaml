@@ -28,8 +28,18 @@ evidence:
   detail: 'Haiku read the C lines of eLinkState_ResetForNewUse_803DE88, battle_updateLinkState_803DEB4, link_getModeSelector_803DD30,
     net_isLinkConnected_803EA2C: Link cable session state block, holding the link state machine, the mode selector
     at +0x48 and the connection state.'
+- method: data-inspection
+  date: '2026-12-31'
+  detail: The word at +0x34 points to the 16-byte record to send, the word at +0x38 to the two received ones, back to back
+    (link_initStateFromRecord_803DCE8 takes them from off_803DC78; +0x3C points to the second). camera_copyLinkStateToEnd
+    writes +0x1C to the record's +4 and +0xA to its +2, link_syncInputs writes its bytes 0, 1, 0xE and 0xF, and
+    link_storeRecordsAndGetCounterSlot_81323B0 reads the received pair. Layout LinkSyncRecord in cport/include/bn6f_records.h.
+  refs:
+  - bn6f/include/structs/LinkState.inc
+  reproduce: grep -n -A4 '^off_803DC78:' bn6f/asm/asm03_1_1.s
+  result: eStruct2036780, unk_20399F0, unk_2039A00
 open_questions:
-- The meanings of the fields at +0xA, +0xE, +0x1C and +0x34 are not shown.
+- The meanings of the fields at +0xA, +0xE and +0x1C are not shown.
 sources:
 - 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed by
   claude haiku from the C uses, checked: unique identifier, cited functions use the block'

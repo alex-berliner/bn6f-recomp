@@ -2181,14 +2181,6 @@ typedef struct {
     u32 slot;
 } sub_80062EC_result;
 
-/* sub_81323B0 */
-typedef struct {
-    u32 result;     /* matched slot address, or SLOT_NOT_FOUND */
-    u32 r2;         /* always set by the original */
-    u32 r3;         /* counter value, used only when r3_mask is all ones */
-    u32 r3_mask;    /* 0xFFFFFFFF: r3 becomes the counter; 0: r3 keeps the callee's value */
-} SlotScanResult_sub_81323B0;
-
 /* battle_beastOutGetMapEntry */
 typedef struct {
     Rec_beastOutInit_mapEntry *entry;        /* address of the 8-byte map entry */
@@ -11055,14 +11047,6 @@ typedef struct {
     u32 first, second, third, fourth;
 } MapNameSavedRegs;
 
-/* e_compareLinkStates */
-typedef struct {
-    u32 r0;   /* selected code, or LINK_NO_RESULT */
-    u32 r1;   /* last state read, or the callee's r1 after the call */
-    u32 r3;   /* number of busy entries */
-    u32 r7;   /* the caller's r7, restored as the original's pop does */
-} LinkCompareResult;
-
 /* e_queuePacketEntry */
 typedef struct {
     u32 lhs, rhs;
@@ -14083,13 +14067,6 @@ typedef struct {
 typedef struct {
     u32 r8, r9, r10, r11, r12;
 } FrameRegs;
-
-/* npc_startDialogScript */
-typedef struct {
-    u32 value;
-    u32 dialogFlags;
-    u32 flagResult;
-} NpcDialogResult;
 
 /* npc_updateHopMovement_809e916 */
 typedef struct {
@@ -17591,6 +17568,31 @@ typedef struct {
     u32 status;      /* what the callers compare with 1, 2 and 4 */
     u32 sound_param; /* what the original leaves in r2; submenu_waitCancelButton queues it with its sound */
 } LinkFrameResult;
+
+/* LinkFrameResult.status: the first two as a whole value, the others as bits */
+enum LinkFrameStatus {
+    LINK_FRAME_WAITING = 1,       /* the callers do nothing in this frame */
+    LINK_FRAME_FAILED = 4,        /* the callers leave the link step for an error text */
+    LINK_FRAME_SKIP_CHECK = 0x08, /* the callers do not look at the received records */
+    LINK_FRAME_SKIP_SEND = 0x10   /* the callers do not fill in the record to send */
+};
+
+/* LinkSyncRecord.unk_0A: the values the link menus' steps send and wait for */
+enum LinkSyncValue {
+    LINK_VALUE_FED8 = 0xFED8,
+    LINK_VALUE_FED9 = 0xFED9,
+    LINK_VALUE_FEDB = 0xFEDB,
+    LINK_VALUE_FEDC = 0xFEDC
+};
+
+/* compare_link_states (e_compareLinkStates): how the two players' states rank */
+enum LinkPairRank {
+    LINK_RANK_PRIORITY_TOP = 1,
+    LINK_RANK_OTHER_TOP = 2,
+    LINK_RANK_OTHER_PAIRED = 3,
+    LINK_RANK_BOTH_PAIRED = 4,
+    LINK_NO_RESULT = 0xFF
+};
 
 /* loc_812AC2A (link_stepCommState): the new state or what the wait gave, and what the original leaves in registers. */
 typedef struct {

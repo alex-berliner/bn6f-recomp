@@ -410,6 +410,23 @@ def test_causes_that_the_tree_repaired_or_the_part_can_repair(headers):
     assert causes("use(G(Work, object->ExtraWord60 + own_sum(2)), G(Work, own_sum(2)));") == []      # one of two casts is its own
 
 
+def test_a_callee_that_returns_an_address_as_a_number(monkeypatch):
+    types = {"get_record": ("u32", {}), "get_typed": ("Work *", {}), "scan": ("ScanResult", {"result": "u32", "slot": "Work *"})}
+    monkeypatch.setattr(mt, "result_types", lambda: types)
+
+    def held(body):
+        return mt.returned_addresses("f", f"static void f_it(u32 a) {{\n    {body}\n}}\n")
+    assert held("Work *w = G(Work, call_get_record());") == ["get_record"]
+    assert held("u32 w = call_get_record_f();\n    ST16(w + 8, LD8(a));") == ["get_record"]           # loaded through, never cast
+    assert held("call_scan_result found = call_scan(a);\n    use(G(Work, found.result));") == ["scan"]
+    assert held("call_scan_result found = call_scan(a);\n    use(G(Work, found.slot));") == []          # a pointer already
+    assert held("u32 w = (u32)call_get_typed();\n    LD8(w);") == []                                   # the part's own cast
+    assert held("call_get_record_result w = call_get_record();\n    LD8(w.r5);") == []                     # a register, not the result
+    wrapper = "static Work *call_get_record(void) {\n    GUEST_CALL(get_record);\n    return G(Work, R0);\n}\n"
+    assert mt.returned_addresses("f", wrapper) == ["get_record"]
+    assert held("u32 n = call_get_record();\n    ST8(a, n);") == []                                    # stored, not an address
+
+
 def test_a_register_name_from_a_type_outside(headers):
     code = "static u32 f_it(u32 a) {\n    SpawnResult made = spawn(a);\n    return made.r5;\n}\n"
     report = "- f_it: register-named value: `return made.r5;` (line 3)"
