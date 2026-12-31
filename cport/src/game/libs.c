@@ -919,11 +919,6 @@ typedef struct {
     u8 PendingCount;
 } SioLinkState;
 
-/* The caller's words that follow the received halfwords */
-typedef struct {
-    u32 words[SIO_SAVED_WORDS];
-} SioSavedWords;
-
 /* One transfer's halfwords. A player count above the four slots reads on into
  * the saved words and then into the caller's stack. */
 typedef struct {
@@ -11704,11 +11699,6 @@ enum {
     RFU_SIZE_WITH_INTR = 0xE64, /* work area size if the interrupt code is copied into it */
     RFU_SIZE_WITHOUT_INTR = 0x504,
 
-    /* sizes of the pieces inside the work area */
-    RFU_LINK_STATUS_SIZE = 0xB4,
-    RFU_STATIC_STATE_SIZE = 0x28,
-    RFU_FIXED_STATE_SIZE = 0xE0,
-
     /* layout of the fixed state */
     RFU_FAST_COPY_POINTER_OFFSET = 4,
     RFU_FAST_COPY_CODE_HALFWORDS = 0x6A,
@@ -11722,15 +11712,6 @@ enum {
     RFU_INIT_ERR_SIZE = 1,
     RFU_INIT_ERR_ADDRESS = 2
 };
-
-/* Caller's work buffer, layout as this function carves it up (the STWI driver's buffer follows). */
-typedef struct {
-    u8 linkStatus[RFU_LINK_STATUS_SIZE];
-    u8 staticState[RFU_STATIC_STATE_SIZE];
-    u8 fixedState[RFU_FIXED_STATE_SIZE];
-    Rec_set_recv_buffer_conn slotStatus[RFU_SLOT_COUNT_rfu_initializeAPI];
-    Rec_rfu_initialize_niData niData[RFU_SLOT_COUNT_rfu_initializeAPI];
-} RfuWorkArea;
 
 /* Fixed state, layout as this function uses it. */
 typedef struct {

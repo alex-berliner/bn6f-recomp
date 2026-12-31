@@ -64,6 +64,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -912,7 +913,7 @@ def needs_note(name: str) -> str:
     guest calls, these registers are right by accident; a clean one has to return them (210 callers failed after one install of 93 rewrites, 2026-12-30)."""
     import carry_up
     needs = caller_needs(name)
-    if not needs:
+    if not needs or os.environ.get("MODEL_TASKS_NEEDS") == "half" and zlib.crc32(name.encode()) % 2:     # half: a trial of this very note
         return ""
     called = carry_up.typed_callers(carry_tree(), name)
     regs = sorted({r for rs in needs.values() for r in rs})
@@ -1942,6 +1943,8 @@ def cmd_exports(a: argparse.Namespace) -> None:
         if c in now and (now[c].static or now[c].types or now[c].new_name):
             left[c] = f"{now[c].typed} is still not callable from other files after its export"
             print(f"left out: {c}: {left[c]}")
+    if used:                                # the constants that only sized a moved type
+        subprocess.run([sys.executable, str(ROOT / "tools/style_rules.py"), "apply", "unused"], check=True, stdout=subprocess.DEVNULL)
     LEFT_OUT.parent.mkdir(exist_ok=True)
     LEFT_OUT.write_text(json.dumps(left, indent=1) + "\n")
     print(f"{len(used)} callees exported, {sum(bool(cs[c].types) for c in used)} with a result type, {sum(bool(cs[c].new_name) for c in used)} renamed")

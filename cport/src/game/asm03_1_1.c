@@ -17349,7 +17349,6 @@ static inline u32 call_link_resetStateAndInit_803E89C_sub_803E288(void) {
 
 enum {
     PACKET_ROW_BYTES = 8,
-    PACKET_COLUMNS = 4,
     LINK_COMMAND_HANDSHAKE = 0x60,
     LINK_COMMAND_RESET = 0x62,
     LINK_STATE_AFTER_RESET_REQUEST = 8,
@@ -17358,24 +17357,9 @@ enum {
     ALTERNATE_GAME_ID = 0x4252424A
 };
 
-/* layout as this function uses it: rows of one halfword per player */
-typedef struct {
-    u16 Command[PACKET_COLUMNS];
-    u16 Handshake[PACKET_COLUMNS];
-    u16 GameIdLow[PACKET_COLUMNS];
-    u16 GameIdHigh[PACKET_COLUMNS];
-} LinkHandshakePackets;
-
-typedef struct {
-    u32 status;
-    u32 remaining;
-    u32 maskOrStride;
-} LinkHandshakeResult;
-
 /* Check the players' handshake packets; status is 0 on success or after a reset request, else 1. */
-static LinkHandshakeResult check_link_handshake(Rec_check_link_handshake_destination *destination,
-                                                const LinkHandshakePackets *packets, LinkState *linkState,
-                                                u32 playerCount) {
+LinkHandshakeResult check_link_handshake(Rec_check_link_handshake_destination *destination,
+                                         const LinkHandshakePackets *packets, LinkState *linkState, u32 playerCount) {
     call_link_compareStateBytes_result comparison = call_link_compareStateBytes();
 
     /* Fail at once if the first link state byte compares greater than the second. */
@@ -17630,7 +17614,6 @@ enum {
     LINK_CHECK_DESYNC = 2,
 
     LINK_ROW_SLOTS = 4,
-    LINK_ROW_COUNT = 8,
     LINK_ROW_BYTES = LINK_ROW_SLOTS * sizeof(u16),
 
     ROW_COMMAND = 0,
@@ -17651,9 +17634,6 @@ enum {
 };
 
 /* layout as this function uses it */
-typedef struct {
-    u16 rows[LINK_ROW_COUNT][LINK_ROW_SLOTS];
-} LinkReceiveBuffer;
 
 /* layout as this function uses it: the gap of LinkState that starts at its pad_20 */
 typedef struct {
@@ -17667,8 +17647,8 @@ static LinkCheckResult_sub_803E428 link_check_result(u32 status, u32 detail, u32
     return result;
 }
 
-static LinkCheckResult_sub_803E428 link_check_received_data(u32 bufferAddress, const LinkReceiveBuffer *buffer,
-                                                            LinkState *linkState, u32 slotCount, u32 entrySlot) {
+LinkCheckResult_sub_803E428 link_check_received_data(u32 bufferAddress, const LinkReceiveBuffer *buffer,
+                                                     LinkState *linkState, u32 slotCount, u32 entrySlot) {
     u32 slot = 0;
     u32 readyCount = 0;
     u32 timerTableAddress;

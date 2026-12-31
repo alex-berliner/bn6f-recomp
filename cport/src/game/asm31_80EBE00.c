@@ -79164,15 +79164,11 @@ enum {
     TIER_TRIPLE_COUNT = 3 /* number of rows fetched together */
 };
 
-typedef struct {
-    u32 values[TIER_TRIPLE_COUNT];
-} TierTriple;
-
 u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Three related values live as consecutive rows of a small per-tier table.
  * Fetches this AI's difficulty-tier entry from rows 0, 1 and 2, in order. */
-static TierTriple fetch_table_triple(const u8 *tierTable, BattleObject *tierSource) {
+TierTriple fetch_table_triple(const u8 *tierTable, BattleObject *tierSource) {
     TierTriple triple;
     for (u32 row = 0; row < TIER_TRIPLE_COUNT; row++) {
         triple.values[row] = read_ai_tier_byte(&tierTable[row * TIER_ROW_SIZE], tierSource);
@@ -111883,12 +111879,8 @@ static inline u32 call_sub_800FE28_sub_810565C(u8 *valuesByTier, BattleObject *t
 
 enum { FALZAR_ATTACK_PARAM_COUNT = 4, FALZAR_TIERS_PER_PARAM = 4 };
 
-struct Quad {
-    u32 params[FALZAR_ATTACK_PARAM_COUNT];
-};
-
 /* Read each Falzar attack parameter at the enemy's AI difficulty tier. */
-static struct Quad query_table_quad(BattleObject *tier_source) {
+struct Quad query_table_quad(BattleObject *tier_source) {
     struct Quad attack;
 
     for (u32 i = 0; i < FALZAR_ATTACK_PARAM_COUNT; ++i) {
@@ -132097,9 +132089,9 @@ static inline u32 call_object_getFlag_sub_810AA90(u32 r5) {
     return R0;
 }
 
-void set_object_state_if_present_sub_80BC3AE(Rec_set_object_state_if_present_sub_80BC3AE_object *object);
+void set_object_state_if_present_sub_80BC3AE(BattleObject *object);
 /* generated wrapper: object_setWord08To8IfNonNull_80BC3AE calls its typed function set_object_state_if_present_sub_80BC3AE directly (C values, no guest registers) */
-static inline void call_sub_80BC3AE(Rec_set_object_state_if_present_sub_80BC3AE_object *object) {
+static inline void call_sub_80BC3AE(BattleObject *object) {
     set_object_state_if_present_sub_80BC3AE(object);
 }
 
@@ -132127,7 +132119,7 @@ static void battle_object_phase0_update(u32 r2, u32 r3, BattleObject *obj) {
     BattleObject *subordinate;
 
     if (obj->CurPhase == 0 && (call_object_getFlag_sub_810AA90((uintptr_t)obj) & 0x40000000u)) {
-        call_sub_80BC3AE(G(Rec_set_object_state_if_present_sub_80BC3AE_object, obj->ExtraWord64));
+        call_sub_80BC3AE(obj->ExtraObject64);
         obj->ExtraWord64 = 0;
 
         ai_data = obj->AIDataPtr;

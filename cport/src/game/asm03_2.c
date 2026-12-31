@@ -12532,22 +12532,10 @@ Next chipTrader_gatherFlaggedChips_804BDB4(void) {
 }
 
 /* ── chipTraderGatherUnownedChips ── */
-enum {
-    GROUP_COUNT_WORDS = 2, /* the per-group counts as cleared */
-    GROUP_COUNT_BYTES = 8  /* the per-group counts as counted */
-};
 
 /* one entry of a Chip Trader's candidate list; layout as this function uses it */
-typedef struct {
-    u16 chip;
-    u8 pad_02[4];
-} GatherUnownedChipsListEntry;
 
 /* chips collected per group, cleared by words and counted by bytes; layout as this function uses it */
-typedef union {
-    u32 words[GROUP_COUNT_WORDS];
-    u8 by_group[GROUP_COUNT_BYTES];
-} GatherUnownedChipsGroupCounts;
 
 void zero_fill_by_word(u32 dest, u32 size);
 
@@ -12571,8 +12559,8 @@ static inline Rec_gather_unowned_chips_chip_data *call_getChip8021DA8_chipTrader
  * not set into dword_2035800, and count them per group.
  * Each collected entry records the chip, its position in the source list and its group.
  * Stores the number collected in the trader's state and returns it. */
-static u32 gather_unowned_chips(const GatherUnownedChipsListEntry *source, GatherUnownedChipsGroupCounts *group_counts,
-                                u32 position, Rec_gather_unowned_chips_trader *trader) {
+u32 gather_unowned_chips(const GatherUnownedChipsListEntry *source, GatherUnownedChipsGroupCounts *group_counts,
+                         u32 position, Rec_gather_unowned_chips_trader *trader) {
     group_counts->words[0] = 0;
     group_counts->words[1] = 0;
 

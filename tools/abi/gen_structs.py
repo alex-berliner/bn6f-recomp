@@ -393,9 +393,10 @@ FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
                                  ("Rec_tick_battle_object_extra", "PanelHighlightParams"),
                                  ("Rec_tick_phase_timer_sub_80CDB50_extra_vars", "PhaseTimerParams"),
                                  ("Rec_byte_80CF0C0", "EnemyInitParams"),
-                                 ("Rec_collect_shuffled_matching_panels_extra_vars", "PanelFilterParams"),
+                                 ("PanelTrailParams", "PanelTrail"),
                                  ("DestroyBurstParams", "BurstParams"), ("PanelDestroyParams", "PanelDestroy"), ("DestroySequenceParams", "DestroySequence"),
-                                 ("PanelChangeParams", "PanelChange"), ("HopParams", "Hop"), ("Rec_byte_80DBEE0", "LaunchParams")],
+                                 ("PanelChangeParams", "PanelChange"), ("HopParams", "Hop"), ("Rec_byte_80DBEE0", "LaunchParams"),
+                                 ("Rec_byte_80CF3AC", "SpawnLaunchParams"), ("Rec_byte_80CCFD4", "VariantParams")],
     "GameState.Unk_64": [("u8", "MapTable")],         # the table that the map loader picks by map number
     "BattleObject.ExtraWord64": [("BattleObject", "ExtraObject64"), ("u8", "ExtraBytes64"), ("u16", "ExtraHalfwords64"), ("u32", "ExtraWords64")],
     "BattleObject.ExtraWord68": [("BattleObject", "ExtraObject68"), ("u8", "ExtraBytes68"), ("u32", "ExtraWords68")],

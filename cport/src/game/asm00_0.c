@@ -5327,10 +5327,6 @@ Next gfx_copy16WordsByteReversed_8002042(void) {
 /* Layout as this function uses it: two 4bpp 8x8 tiles, one word per pixel row. */
 enum { FLIP_TILE_COUNT = 2, FLIP_TILE_ROWS = 8 };
 
-typedef struct {
-    u32 rows[FLIP_TILE_COUNT][FLIP_TILE_ROWS];
-} FlipTilePair;
-
 /* Copies two 4bpp tiles from src to dst, flipping each one top to bottom; the tiles keep their places. */
 void copy_reversed_halves(const FlipTilePair *src, FlipTilePair *dst) {
     for (u32 tile = 0; tile < FLIP_TILE_COUNT; tile++) {

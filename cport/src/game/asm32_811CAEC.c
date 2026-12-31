@@ -10725,7 +10725,7 @@ static bool chip_is_flagged(const GiftChipRecord *chip, u32 chip_id) {
  * of its codes, last code slot first.
  * Returns the last callee's third result (record size from the chip lookup, or
  * the count field from GiveChips). */
-static u32 give_chips_for_flagged_ids(u32 give_status) {
+u32 give_chips_for_flagged_ids(u32 give_status) {
     u32 last_third_result = 0;
     for (u32 chip_id = CHIP_ID_FIRST; chip_id < CHIP_ID_END; chip_id++) {
         ChipDataPtr found = chip_data_ptr_getChip8021DA8(chip_id);

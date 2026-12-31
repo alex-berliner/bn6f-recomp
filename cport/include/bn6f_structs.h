@@ -109,8 +109,10 @@ typedef struct PanelDestroyParams PanelDestroyParams;   /* bn6f_records.h */
 typedef struct Rec_begin_phase_with_owned_object_params Rec_begin_phase_with_owned_object_params;   /* bn6f_records.h */
 typedef struct Rec_byte_80CF0C0 Rec_byte_80CF0C0;   /* bn6f_records.h */
 typedef struct Rec_byte_80DBEE0 Rec_byte_80DBEE0;   /* bn6f_records.h */
+typedef struct Rec_byte_80CCFD4 Rec_byte_80CCFD4;   /* bn6f_records.h */
+typedef struct Rec_byte_80CF3AC Rec_byte_80CF3AC;   /* bn6f_records.h */
 typedef struct Rec_camera_load_position_from_source_source Rec_camera_load_position_from_source_source;   /* bn6f_records.h */
-typedef struct Rec_collect_shuffled_matching_panels_extra_vars Rec_collect_shuffled_matching_panels_extra_vars;   /* bn6f_records.h */
+typedef struct PanelTrailParams PanelTrailParams;   /* bn6f_records.h */
 typedef struct Rec_destroy_object_with_panel_effect_extra_vars Rec_destroy_object_with_panel_effect_extra_vars;   /* bn6f_records.h */
 typedef struct Rec_falling_object_impact_vars Rec_falling_object_impact_vars;   /* bn6f_records.h */
 typedef struct Rec_get_shadow_offset_subframe Rec_get_shadow_offset_subframe;   /* bn6f_records.h */
@@ -4708,13 +4710,15 @@ struct BattleObject {
                 Rec_tick_battle_object_extra *PanelHighlightParams; /* 0x60: the same word */
                 Rec_tick_phase_timer_sub_80CDB50_extra_vars *PhaseTimerParams; /* 0x60: the same word */
                 Rec_byte_80CF0C0 *EnemyInitParams; /* 0x60: the same word; the evidence is few captures */
-                Rec_collect_shuffled_matching_panels_extra_vars *PanelFilterParams; /* 0x60: the same word */
+                PanelTrailParams *PanelTrail; /* 0x60: the same word */
                 DestroyBurstParams *BurstParams; /* 0x60: the same word */
                 PanelDestroyParams *PanelDestroy; /* 0x60: the same word */
                 DestroySequenceParams *DestroySequence; /* 0x60: the same word */
                 PanelChangeParams *PanelChange; /* 0x60: the same word */
                 HopParams *Hop;              /* 0x60: the same word */
                 Rec_byte_80DBEE0 *LaunchParams; /* 0x60: the same word */
+                Rec_byte_80CF3AC *SpawnLaunchParams; /* 0x60: the same word */
+                Rec_byte_80CCFD4 *VariantParams; /* 0x60: the same word */
             };
             union {
                 u32 ExtraWord64;             /* 0x64 */
@@ -4894,13 +4898,15 @@ _Static_assert(offsetof(BattleObject, ReappearParams) == 0x60, "BattleObject.Rea
 _Static_assert(offsetof(BattleObject, PanelHighlightParams) == 0x60, "BattleObject.PanelHighlightParams");
 _Static_assert(offsetof(BattleObject, PhaseTimerParams) == 0x60, "BattleObject.PhaseTimerParams");
 _Static_assert(offsetof(BattleObject, EnemyInitParams) == 0x60, "BattleObject.EnemyInitParams");
-_Static_assert(offsetof(BattleObject, PanelFilterParams) == 0x60, "BattleObject.PanelFilterParams");
+_Static_assert(offsetof(BattleObject, PanelTrail) == 0x60, "BattleObject.PanelTrail");
 _Static_assert(offsetof(BattleObject, BurstParams) == 0x60, "BattleObject.BurstParams");
 _Static_assert(offsetof(BattleObject, PanelDestroy) == 0x60, "BattleObject.PanelDestroy");
 _Static_assert(offsetof(BattleObject, DestroySequence) == 0x60, "BattleObject.DestroySequence");
 _Static_assert(offsetof(BattleObject, PanelChange) == 0x60, "BattleObject.PanelChange");
 _Static_assert(offsetof(BattleObject, Hop) == 0x60, "BattleObject.Hop");
 _Static_assert(offsetof(BattleObject, LaunchParams) == 0x60, "BattleObject.LaunchParams");
+_Static_assert(offsetof(BattleObject, SpawnLaunchParams) == 0x60, "BattleObject.SpawnLaunchParams");
+_Static_assert(offsetof(BattleObject, VariantParams) == 0x60, "BattleObject.VariantParams");
 _Static_assert(offsetof(BattleObject, ExtraObject64) == 0x64, "BattleObject.ExtraObject64");
 _Static_assert(offsetof(BattleObject, ExtraBytes64) == 0x64, "BattleObject.ExtraBytes64");
 _Static_assert(offsetof(BattleObject, ExtraHalfwords64) == 0x64, "BattleObject.ExtraHalfwords64");

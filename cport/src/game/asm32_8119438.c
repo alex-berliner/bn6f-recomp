@@ -5327,20 +5327,14 @@ SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 enum {
     ANIM_RESETS_UNK2C = 1, /* the animation that also gets the sprite's unk0x2c value reset */
     UNK2C_CLEARED = 0,
-    STRUCT_2008450_ENTRY_SIZE = 0x58
 };
-
-/* One entry of the array at 0x2008450; layout as this function uses it: it starts with an object header. */
-typedef struct {
-    ObjectHeader header;
-    u8 pad_after_header[STRUCT_2008450_ENTRY_SIZE - sizeof(ObjectHeader)];
-} Struct2008450Entry;
 
 /* What starting the animation leaves behind for the caller. */
 
 /* Start an animation on the sprite of the given entry in the 0x2008450 structs,
  * load its data and turn off its shadow. Animation 1 also clears unk0x2c. */
-static u32 start_sprite_animation(Struct2008450Entry *entries, u32 animation, u32 index) {
+u32 start_sprite_animation(Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *entries, u32 animation,
+                           u32 index) {
     lookup_struct_entry(index);
     ObjectHeader *object = &entries[index].header;
 
@@ -5358,7 +5352,8 @@ static u32 start_sprite_animation(Struct2008450Entry *entries, u32 animation, u3
 }
 
 Next sprite_startAnimationNoShadow_811A940(void) {
-    u32 started = start_sprite_animation(G(Struct2008450Entry, A_eStructArr2008450), R0, R1);
+    u32 started = start_sprite_animation(
+        G(Struct2008450Entry_sprite_startAnimationNoShadow_811A940, A_eStructArr2008450), R0, R1);
     R2 = started;
     RETURN_TO_CALLER();
 }

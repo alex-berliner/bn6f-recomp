@@ -461,3 +461,13 @@ def test_a_type_with_inner_unions_is_found_whole() -> None:
     assert unwrap.result_type("Both", text) == union
     assert (tagged := unwrap.result_type("struct Tagged", text)) and tagged.count("{") == 2
     assert unwrap.result_type("Missing", text) is None
+
+
+def test_move_type_sizes_and_twice() -> None:
+    """Array sizes are written as numbers, also inside an expression; a type that is parameter and result moves once."""
+    from types import SimpleNamespace
+    text = "enum { COUNT = 3, SIZE = 0x58 };\n\ntypedef struct {\n    u32 a[COUNT];\n    u8 pad[SIZE - sizeof(u32)];\n} MoveMe;\n"
+    out: list = []
+    for what in ("parameter", "result"):
+        unwrap.move_type("MoveMe", what, SimpleNamespace(file="x.c", name="f"), text, {"u32", "u8"}, {}, unwrap.GAME, out)
+    assert len(out) == 1 and "a[3]" in out[0][2] and "pad[0x58 - sizeof(u32)]" in out[0][2]

@@ -338,6 +338,8 @@ class CannotMove(Exception):
 def move_type(name: str, what: str, f, text: str, known: set[str], count: dict, game: Path, out: list) -> None:
     """Put (name, its name in typed_calls.h, its definition) of the struct type NAME, a parameter's or result's of a function
     in F's file, into OUT, the types of its fields before it. Raises CannotMove."""
+    if any(name == x[0] for x in out):              # a parameter and the result have the same type
+        return
     body = result_type(name, text)
     if body is None:
         raise CannotMove(f"{what} type {name} is not a struct its file defines")
@@ -347,10 +349,11 @@ def move_type(name: str, what: str, f, text: str, known: set[str], count: dict, 
     for d in inner.split(";"):
         if not d.strip():
             continue
-        for size in re.findall(r"\[\s*([A-Za-z_]\w*)\s*\]", d):
-            if (n := number_of(size, text)) is None and size not in header_names():
-                raise CannotMove(f"{what} type {name} has an array of {size}")
-            body = re.sub(rf"\[\s*{size}\s*\]", f"[{n or size}]", body)
+        for size in re.findall(r"\[([^\]]*)\]", d):                                     # `[COUNT]`, `[SIZE - sizeof(ObjectHeader)]`
+            for word in re.findall(r"\b[A-Za-z_]\w*\b", re.sub(r"\bsizeof\(\w+\)", " ", size)):
+                if (n := number_of(word, text)) is None and word not in header_names():
+                    raise CannotMove(f"{what} type {name} has an array of {word}")
+                body = re.sub(rf"\[[^\]\n]*\]", lambda m: re.sub(rf"\b{word}\b", n or word, m[0]), body)
         t = re.sub(r"\b(?:const|volatile)\b", "", re.match(r"\s*((?:const |volatile |struct )*\w+)", d)[1]).strip()
         if t not in known:
             if t == name or t == f"struct {name}":
@@ -2012,11 +2015,15 @@ def export(used: set[str], cs: dict[str, Callee], by_file: dict, files: dict[str
             text = re.sub(rf"(?<![\w.>]){re.escape(c.typed)}\b", c.new_name, text)
         text = re.sub(rf"^static (?:inline )?((?:const |struct )?\w+ \*?{re.escape(c.new_name or c.typed)}\()", r"\1", text, count=1, flags=re.M)
         for old, shared, body in c.types:
-            if body not in text:
+            here = body if body in text else result_type(old, text)     # move_type() wrote its array sizes as numbers
+            if here is None:
                 if re.search(rf"\}} {re.escape(shared)};|^{re.escape(shared)} \{{", "".join(types), re.M):
                     continue                       # another entry of the same part moved it
                 raise SystemExit(f"{n}: the definition of {old} is not in its part")
-            text = text.replace(body, "", 1)
+            note = re.search(r"/\*(?:[^*]|\*(?!/))*\*/\n$", text[:text.index(here)])      # its comment goes with it
+            if note and "──" not in note[0]:
+                here, body = note[0] + here, note[0] + body
+            text = text.replace(here, "", 1)
             if shared != old:
                 text = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, text)
                 body = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, body)

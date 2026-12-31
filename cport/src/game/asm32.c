@@ -6275,9 +6275,9 @@ static inline u32 call_object_getFlag_battle_objectUpdateFlagBit30Handler(u32 r5
     return R0;
 }
 
-void set_aux_field8(Rec_set_aux_field8_battle_object *battle_object);
+void set_aux_field8(BattleObject *battle_object);
 /* generated wrapper: battle_objectSetAuxField8 calls its typed function set_aux_field8 directly (C values, no guest registers) */
-static inline void call_battle_objectSetAuxField8(Rec_set_aux_field8_battle_object *battle_object) {
+static inline void call_battle_objectSetAuxField8(BattleObject *battle_object) {
     set_aux_field8(battle_object);
 }
 
@@ -6302,7 +6302,7 @@ static void consume_bit30_aux_value(BattleObject *object) {
     if ((call_object_getFlag_battle_objectUpdateFlagBit30Handler((uintptr_t)object) & OBJECT_FLAG_BIT30) == 0) {
         return;
     }
-    call_battle_objectSetAuxField8(G(Rec_set_aux_field8_battle_object, object->ExtraWord68));
+    call_battle_objectSetAuxField8(object->ExtraObject68);
     object->ExtraWord68 = 0;
 }
 

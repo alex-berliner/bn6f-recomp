@@ -3208,13 +3208,6 @@ typedef struct Rec_run_current_phase_handler_battle_object {
 } Rec_run_current_phase_handler_battle_object;
 _Static_assert(sizeof(Rec_run_current_phase_handler_battle_object) == 11, "Rec_run_current_phase_handler_battle_object");
 
-/* 0x00000000 Rec_set_aux_field8_battle_object: one record, 12 bytes, what these parameters point to: set_aux_field8(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectSetAuxField8) */
-typedef struct Rec_set_aux_field8_battle_object {
-    u8 pad_00[8];   /* 0x00 */
-    u32 unk_08;   /* 0x08 */
-} Rec_set_aux_field8_battle_object;
-_Static_assert(sizeof(Rec_set_aux_field8_battle_object) == 12, "Rec_set_aux_field8_battle_object");
-
 /* 0x00000000 Rec_battle_objectTickWaitTimer_step_obj: one record, 34 bytes, what these parameters point to: battle_objectTickWaitTimer_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectTickWaitTimer) */
 typedef struct Rec_battle_objectTickWaitTimer_step_obj {
     u8 pad_00[9];   /* 0x00 */
@@ -12441,13 +12434,6 @@ typedef struct Rec_run_chip_attack_state_entry {
 } Rec_run_chip_attack_state_entry;
 _Static_assert(sizeof(Rec_run_chip_attack_state_entry) == 16, "Rec_run_chip_attack_state_entry");
 
-/* 0x00000000 Rec_step_battle_object_variant_parameters: one record, 2 bytes, what these values point to: step_battle_object_variant(parameters); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_step_battle_object_variant_parameters {
-    u8 pad_00[1];   /* 0x00 */
-    u8 unk_01;   /* 0x01 */
-} Rec_step_battle_object_variant_parameters;
-_Static_assert(sizeof(Rec_step_battle_object_variant_parameters) == 2, "Rec_step_battle_object_variant_parameters");
-
 /* 0x00000000 Rec_update_ai_attack_state_params: one record, 20 bytes, what these values point to: AttackStepResult_sub_80F5EDE.r2, update_ai_attack_state(params); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_update_ai_attack_state_params {
     u8 pad_00[5];   /* 0x00 */
@@ -13942,13 +13928,6 @@ typedef struct Rec_clear_sprite_subslot_field_record {
     u8 unk_02;   /* 0x02 */
 } Rec_clear_sprite_subslot_field_record;
 _Static_assert(sizeof(Rec_clear_sprite_subslot_field_record) == 3, "Rec_clear_sprite_subslot_field_record");
-
-/* 0x00000000 Rec_set_object_state_if_present_sub_80BC3AE_object: one record, 12 bytes, what these values point to: set_object_state_if_present_sub_80BC3AE(object); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_set_object_state_if_present_sub_80BC3AE_object {
-    u8 pad_00[8];   /* 0x00 */
-    u32 unk_08;   /* 0x08 */
-} Rec_set_object_state_if_present_sub_80BC3AE_object;
-_Static_assert(sizeof(Rec_set_object_state_if_present_sub_80BC3AE_object) == 12, "Rec_set_object_state_if_present_sub_80BC3AE_object");
 
 /* 0x00000000 Rec_beastsp_dispatch_to_phase_handler_state_row: one record, 16 bytes, what these values point to: battle_object_cur_state_row_ptr(), beastsp_dispatch_to_phase_handler(state_row), set_beast_out_phase_and_sprite(row); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_beastsp_dispatch_to_phase_handler_state_row {
@@ -16432,20 +16411,6 @@ typedef struct Rec_follow_linked_state_linked {
 } Rec_follow_linked_state_linked;
 _Static_assert(sizeof(Rec_follow_linked_state_linked) == 10, "Rec_follow_linked_state_linked");
 
-/* 0x00000000 Rec_spawn_arm_effect_flag_target: one record, 34 bytes, what these values point to: spawn_arm_effect(flag_target); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_spawn_arm_effect_flag_target {
-    u8 pad_00[32];   /* 0x00 */
-    u16 unk_20;   /* 0x20 */
-} Rec_spawn_arm_effect_flag_target;
-_Static_assert(sizeof(Rec_spawn_arm_effect_flag_target) == 34, "Rec_spawn_arm_effect_flag_target");
-
-/* 0x00000000 Rec_boss_attack_fire_linked: one record, 8 bytes, what these values point to: boss_attack_fire(linked); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_boss_attack_fire_linked {
-    u8 pad_00[7];   /* 0x00 */
-    u8 unk_07;   /* 0x07 */
-} Rec_boss_attack_fire_linked;
-_Static_assert(sizeof(Rec_boss_attack_fire_linked) == 8, "Rec_boss_attack_fire_linked");
-
 /* 0x00000000 Rec_strike_front_panel_attackData: one record, 8 bytes, what these values point to: strike_front_panel(attackData); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_strike_front_panel_attackData {
     u8 pad_00[7];   /* 0x00 */
@@ -16572,13 +16537,6 @@ typedef struct Rec_toss_explode_block {
     u32 unk_08;   /* 0x08 */
 } Rec_toss_explode_block;
 _Static_assert(sizeof(Rec_toss_explode_block) == 12, "Rec_toss_explode_block");
-
-/* 0x00000000 Rec_run_column_attack_phase_linked: one record, 12 bytes, what these values point to: run_column_attack_phase(linked); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_run_column_attack_phase_linked {
-    u8 pad_00[11];   /* 0x00 */
-    u8 unk_0B;   /* 0x0B */
-} Rec_run_column_attack_phase_linked;
-_Static_assert(sizeof(Rec_run_column_attack_phase_linked) == 12, "Rec_run_column_attack_phase_linked");
 
 /* 0x00000000 Rec_process_collision_event_pos: one record, 12 bytes, what these values point to: process_collision_event(pos); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_process_collision_event_pos {
@@ -16734,14 +16692,6 @@ typedef struct Rec_initSnakeArm_base {
 } Rec_initSnakeArm_base;
 _Static_assert(sizeof(Rec_initSnakeArm_base) == 12, "Rec_initSnakeArm_base");
 
-/* 0x00000000 Rec_pick_random_panel_target_ai_pickRandomPanelTarget_extraVars: one record, 20 bytes, what these values point to: pick_random_panel_target_ai_pickRandomPanelTarget(extraVars); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_pick_random_panel_target_ai_pickRandomPanelTarget_extraVars {
-    u8 pad_00[18];   /* 0x00 */
-    u8 unk_12;   /* 0x12 */
-    u8 unk_13;   /* 0x13 */
-} Rec_pick_random_panel_target_ai_pickRandomPanelTarget_extraVars;
-_Static_assert(sizeof(Rec_pick_random_panel_target_ai_pickRandomPanelTarget_extraVars) == 20, "Rec_pick_random_panel_target_ai_pickRandomPanelTarget_extraVars");
-
 /* 0x00000000 Rec_update_direction_flip_from_panel_extra_vars: one record, 19 bytes, what these values point to: update_direction_flip_from_panel(extra_vars); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_update_direction_flip_from_panel_extra_vars {
     u8 pad_00[18];   /* 0x00 */
@@ -16791,13 +16741,6 @@ typedef struct Rec_find_object_for_alliance_collision {
     u32 unk_30;   /* 0x30 */
 } Rec_find_object_for_alliance_collision;
 _Static_assert(sizeof(Rec_find_object_for_alliance_collision) == 52, "Rec_find_object_for_alliance_collision");
-
-/* 0x00000000 Rec_timed_hit_update_extra: one record, 19 bytes, what these values point to: timed_hit_update(extra); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_timed_hit_update_extra {
-    u8 pad_00[18];   /* 0x00 */
-    u8 unk_12;   /* 0x12 */
-} Rec_timed_hit_update_extra;
-_Static_assert(sizeof(Rec_timed_hit_update_extra) == 19, "Rec_timed_hit_update_extra");
 
 /* 0x00000000 Rec_battle_initSpawnState_impl_args: one record, 12 bytes, what these values point to: battle_initSpawnState_impl(args); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_battle_initSpawnState_impl_args {
@@ -17125,29 +17068,6 @@ typedef struct Rec_spawn_attack_illusions_position {
     u32 unk_08;   /* 0x08 */
 } Rec_spawn_attack_illusions_position;
 _Static_assert(sizeof(Rec_spawn_attack_illusions_position) == 12, "Rec_spawn_attack_illusions_position");
-
-/* 0x00000000 Rec_panel_trail_step_update_params: one record, 24 bytes, what these values point to: panel_trail_step_update(params); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_panel_trail_step_update_params {
-    u8 pad_00[20];   /* 0x00 */
-    u32 unk_14;   /* 0x14 */
-} Rec_panel_trail_step_update_params;
-_Static_assert(sizeof(Rec_panel_trail_step_update_params) == 24, "Rec_panel_trail_step_update_params");
-
-/* 0x00000000 Rec_collect_shuffled_matching_panels_extra_vars: one record, 12 bytes, what these values point to: collect_shuffled_matching_panels(extra_vars); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_collect_shuffled_matching_panels_extra_vars {
-    u8 pad_00[4];   /* 0x00 */
-    u32 unk_04;   /* 0x04 */
-    u32 unk_08;   /* 0x08 */
-} Rec_collect_shuffled_matching_panels_extra_vars;
-_Static_assert(sizeof(Rec_collect_shuffled_matching_panels_extra_vars) == 12, "Rec_collect_shuffled_matching_panels_extra_vars");
-
-/* 0x00000000 Rec_pick_random_panel_x_in_row_extra_vars: one record, 12 bytes, what these values point to: pick_random_panel_x_in_row(extra_vars); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_pick_random_panel_x_in_row_extra_vars {
-    u8 pad_00[4];   /* 0x00 */
-    u32 unk_04;   /* 0x04 */
-    u32 unk_08;   /* 0x08 */
-} Rec_pick_random_panel_x_in_row_extra_vars;
-_Static_assert(sizeof(Rec_pick_random_panel_x_in_row_extra_vars) == 12, "Rec_pick_random_panel_x_in_row_extra_vars");
 
 /* 0x00000000 Rec_update_panel_change_params: one record, 3 bytes, what these values point to: update_panel_change(params); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_update_panel_change_params {
@@ -20034,6 +19954,18 @@ _Static_assert(sizeof(LinkSyncRecord) == 16, "LinkSyncRecord");
 typedef struct LinkSyncRecordPair {
     LinkSyncRecord Half[2];
 } LinkSyncRecordPair;
+
+/* 0x080E2588 byte_80E2588[Param1]: the parameters of a panel trail (type 4 object 0x1E, bn6f/asm/asm31.s battleObject_initPanelTrail_80E25F0). */
+typedef struct PanelTrailParams {
+    u8 unk_00;            /* 0x00 */
+    u8 PanelPicker;       /* 0x01: byte offset into off_80E2620, how the panels are picked */
+    u8 pad_02[2];         /* 0x02 */
+    u32 WantedSetFlags;   /* 0x04: r2 of object_checkPanelParameters */
+    u32 WantedClearFlags; /* 0x08: r3 of object_checkPanelParameters */
+    u8 pad_0C[8];         /* 0x0C */
+    u32 PanelCheck;       /* 0x14: code address, called with (column, row) before each step */
+} PanelTrailParams;
+_Static_assert(sizeof(PanelTrailParams) == 0x18, "PanelTrailParams");
 
 /* The lengths of the two names of a record, as convert_name_pair() reads them (bn6f asm03_1_1.s, 0803C150). */
 typedef struct {
@@ -23495,7 +23427,8 @@ _Static_assert(offsetof(Rec_byte_80CCF80, unk_01) == 0x1, "Rec_byte_80CCF80.unk_
 
 /* 0x080CCFD4 byte_80CCFD4: a table of records, stride 4, 4 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_80CCFD4) */
 typedef struct Rec_byte_80CCFD4 {
-    u8 pad_00[2];   /* 0x00 */
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
     u16 unk_02;   /* 0x02 */
 } Rec_byte_80CCFD4;
 _Static_assert(sizeof(Rec_byte_80CCFD4) == 4, "Rec_byte_80CCFD4");

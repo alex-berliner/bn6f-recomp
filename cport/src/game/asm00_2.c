@@ -4051,24 +4051,11 @@ struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 
 enum { BATTLE_HAND_CAPACITY = 5, BATTLE_HAND_EMPTY_SLOT = 0xFFFF };
 
-/* Battle hand, layout as this function uses it: a drawn-card count, then the card slots. */
-typedef struct {
-    u8 Count;
-    u8 pad_01[1];
-    u16 Slots[BATTLE_HAND_CAPACITY];
-} BattleHandRecord;
-
-typedef struct {
-    u32 empty_marker; /* the empty-slot value, or unchanged when the hand is full */
-    BattleHandRecord *hand;
-    u32 compare_left; /* operands of the last comparison, for the flags */
-    u32 compare_right;
-} CardDrawResult;
-
-static CardDrawResult draw_card_to_hand(BattleObject *object, u32 empty_marker) {
+CardDrawResult draw_card_to_hand(BattleObject *object, u32 empty_marker) {
     CardDrawResult result;
     struct BattleHandAddr found = get_battle_hand_addr_getBattleHandAddr_8010018(object->Alliance);
-    BattleHandRecord *hand = (BattleHandRecord *)found.entry_address;
+    BattleHandRecord_battle_drawCardToHand_800FC7C *hand =
+        (BattleHandRecord_battle_drawCardToHand_800FC7C *)found.entry_address;
     u32 count = hand->Count;
 
     result.hand = hand;

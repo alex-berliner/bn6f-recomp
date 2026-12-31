@@ -7605,9 +7605,9 @@ static TrailStepResult panel_trail_step_update_inner(BattleObject *obj, u32 r1, 
     u32 column = panel & 7;
     u32 row = panel >> 4;
 
-    Rec_panel_trail_step_update_params *params = G(Rec_panel_trail_step_update_params, obj->ExtraWord60);
+    PanelTrailParams *params = obj->PanelTrail;
     bool carry, overflow;
-    if (call_panel_check(params->unk_14, column, row, &carry, &overflow) == 0) {
+    if (call_panel_check(params->PanelCheck, column, row, &carry, &overflow) == 0) {
         result.r0 = column;
         result.r1 = row;
         result.flagValue = 0;
@@ -7726,9 +7726,9 @@ enum { PANEL_COLUMNS = 6, PANEL_ROWS = 3 };
 /* List every panel of the 6x3 field that passes the object's panel filter (each entry is
  * row << 4 | column), store the number found, then shuffle the list into a random order. */
 ShuffledPanels collect_shuffled_matching_panels(BattleObject *object) {
-    Rec_collect_shuffled_matching_panels_extra_vars *extra_vars = object->PanelFilterParams;
-    u32 required_flags = extra_vars->unk_04;
-    u32 forbidden_flags = extra_vars->unk_08;
+    PanelTrailParams *extra_vars = object->PanelTrail;
+    u32 required_flags = extra_vars->WantedSetFlags;
+    u32 forbidden_flags = extra_vars->WantedClearFlags;
     u8 *panel_list = &object->ExtraByte68;
     u32 count = 0;
 
@@ -7795,10 +7795,9 @@ static void set_empty_list_flags(void) {
  * a random pick. */
 void pick_random_panel_x_in_row(BattleObject *object) {
     u32 panel_y = object->PanelY;
-    Rec_pick_random_panel_x_in_row_extra_vars *extra_vars =
-        G(Rec_pick_random_panel_x_in_row_extra_vars, object->ExtraWord60);
-    u32 param_a = extra_vars->unk_04;
-    u32 param_b = extra_vars->unk_08;
+    PanelTrailParams *params = object->PanelTrail;
+    u32 param_a = params->WantedSetFlags;
+    u32 param_b = params->WantedClearFlags;
     u8 *panel_list = &object->ExtraByte68;
     u32 count = 0;
 
@@ -13946,7 +13945,7 @@ void battleObject_initSpriteAndSound(BattleObject *obj) {
     call_object_setCoordinatesFromPanels_battleObject_initFromRelatedObject_init_80E3B94(obj);
 
     /* Copy the object's panel position into the buffer its extra vars point to. */
-    u16 *panelBuf = G(u16, obj->ExtraWord64);
+    u16 *panelBuf = obj->ExtraHalfwords64;
     *panelBuf = obj->PanelXY;
 
     call_sprite_load_result_battleObject_initFromRelatedObject_init_80E3B94 loaded =

@@ -18051,4 +18051,98 @@ typedef struct {
     u32 status_state;
 } LinkSetupStepResult;
 
+/* ai_circusManReadDifficultyTriple_80FEA3C */
+typedef struct {
+    u32 values[3];
+} TierTriple;
+
+/* ai_readFalzarAttackTierParams_810565C */
+struct Quad {
+    u32 params[4];
+};
+
+/* battle_drawCardToHand_800FC7C */
+/* Battle hand, layout as this function uses it: a drawn-card count, then the card slots. */
+typedef struct {
+    u8 Count;
+    u8 pad_01[1];
+    u16 Slots[5];
+} BattleHandRecord_battle_drawCardToHand_800FC7C;
+
+/* battle_drawCardToHand_800FC7C */
+typedef struct {
+    u32 empty_marker; /* the empty-slot value, or unchanged when the hand is full */
+    BattleHandRecord_battle_drawCardToHand_800FC7C *hand;
+    u32 compare_left; /* operands of the last comparison, for the flags */
+    u32 compare_right;
+} CardDrawResult;
+
+/* battle_emitArmEffectFromTimer */
+typedef struct {
+    u32 r0, r1;
+    u32 cmp_lhs, cmp_rhs; /* operands that reproduce the final C and V flags */
+    u32 flag_result;      /* value that reproduces the final N and Z flags */
+} ArmEffectExit;
+
+/* chipTraderGatherUnownedChips */
+typedef struct {
+    u16 chip;
+    u8 pad_02[4];
+} GatherUnownedChipsListEntry;
+
+/* chipTraderGatherUnownedChips */
+typedef union {
+    u32 words[2];
+    u8 by_group[8];
+} GatherUnownedChipsGroupCounts;
+
+/* gfx_copyTwoTilesFlippedVertically_800218C */
+typedef struct {
+    u32 rows[2][8];
+} FlipTilePair;
+
+/* link_checkRecordStage0_803E288 */
+/* layout as this function uses it: rows of one halfword per player */
+typedef struct {
+    u16 Command[4];
+    u16 Handshake[4];
+    u16 GameIdLow[4];
+    u16 GameIdHigh[4];
+} LinkHandshakePackets;
+
+/* link_checkRecordStage0_803E288 */
+typedef struct {
+    u32 status;
+    u32 remaining;
+    u32 maskOrStride;
+} LinkHandshakeResult;
+
+/* link_checkSlotDataAndAdvance_803E428 */
+typedef struct {
+    u16 rows[8][4];
+} LinkReceiveBuffer;
+
+/* rfu_initializeAPI */
+/* Caller's work buffer, layout as this function carves it up (the STWI driver's buffer follows). */
+typedef struct {
+    u8 linkStatus[0xB4];
+    u8 staticState[0x28];
+    u8 fixedState[0xE0];
+    Rec_set_recv_buffer_conn slotStatus[4];
+    Rec_rfu_initialize_niData niData[4];
+} RfuWorkArea;
+
+/* sio_processMultiPayloads */
+/* The caller's words that follow the received halfwords */
+typedef struct {
+    u32 words[7];
+} SioSavedWords;
+
+/* sprite_startAnimationNoShadow_811A940 */
+/* One entry of the array at 0x2008450; layout as this function uses it: it starts with an object header. */
+typedef struct {
+    ObjectHeader header;
+    u8 pad_after_header[0x58 - sizeof(ObjectHeader)];
+} Struct2008450Entry_sprite_startAnimationNoShadow_811A940;
+
 #endif

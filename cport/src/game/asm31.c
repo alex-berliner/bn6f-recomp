@@ -5093,10 +5093,10 @@ ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, BattleObject 
         obj->CurAnim = 0;
 
         /* tell the linked object, if any, that the attack is over */
-        Rec_run_column_attack_phase_linked *linked = G(Rec_run_column_attack_phase_linked, obj->ExtraWord60);
+        BattleObject *linked = obj->ExtraObject60;
         if (linked != 0) {
             out.r1 = 2;
-            linked->unk_0B = out.r1;
+            linked->PhaseInitialized = out.r1;
         }
 
         obj->CurAction = CUR_ACTION_LANDING;
@@ -16171,21 +16171,19 @@ Next battleObject_spawnChildLinked_80BC38A(void) {
 enum { LINKED_OBJECT_STATE_DESTROY = 8, WORD_MISALIGNMENT_MASK = 3 };
 
 /* Puts the object into its destroy state, resetting action and phase, if there is an object. */
-void set_object_state_if_present_sub_80BC3AE(Rec_set_object_state_if_present_sub_80BC3AE_object *object) {
+void set_object_state_if_present_sub_80BC3AE(BattleObject *object) {
     if (object == NULL) {
         return;
     }
     /* The hardware word store ignores the low address bits, and some callers pass
      * a value that is not word-aligned: round down to match. */
-    Rec_set_object_state_if_present_sub_80BC3AE_object *word_aligned =
-        (Rec_set_object_state_if_present_sub_80BC3AE_object *)((u8 *)object -
-                                                               ((uintptr_t)object & WORD_MISALIGNMENT_MASK));
-    word_aligned->unk_08 = LINKED_OBJECT_STATE_DESTROY;
+    BattleObject *word_aligned = (BattleObject *)((u8 *)object - ((uintptr_t)object & WORD_MISALIGNMENT_MASK));
+    word_aligned->CurStateActionPhaseAndPhaseInitialized = LINKED_OBJECT_STATE_DESTROY;
 }
 
 /* object_setWord08To8IfNonNull_80BC3AE(r0 = object pointer, lr = return address) */
 Next object_setWord08To8IfNonNull_80BC3AE(void) {
-    set_object_state_if_present_sub_80BC3AE(G(Rec_set_object_state_if_present_sub_80BC3AE_object, R0));
+    set_object_state_if_present_sub_80BC3AE(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 
@@ -22568,7 +22566,7 @@ enum {
 
 /* Start the buster charge-up: spawn the charge glow on the object's buster arm, keep a pointer to it
  * in the object's extra vars, play the charge sound and reset the charge timer. */
-static void spawn_buster_charge_effect(BattleObject *obj) {
+void spawn_buster_charge_effect(BattleObject *obj) {
     call_getBattleArmPositionMaybe_8018810_result_spawnBusterChargeEffect arm =
         call_getBattleArmPositionMaybe_8018810_spawnBusterChargeEffect(obj->NameID, 0, obj->Alliance,
                                                                        obj->DirectionFlip);
@@ -22646,15 +22644,9 @@ call_PlaySoundEffect_battle_emitArmEffectFromTimer(u32 r0, u32 r2) {
 }
 
 #define ARM_EFFECT_DELAY 0x28 /* frames before the effect is emitted */
-#define ARM_EFFECT_READY 8    /* byte 9 of the linked data when the timer may fire */
+#define ARM_EFFECT_READY 8    /* CurAction of the linked object when the timer may fire */
 #define ARM_EFFECT_TYPE  0x4F
 #define ARM_EFFECT_TIME  0x1E
-
-typedef struct {
-    u32 r0, r1;
-    u32 cmp_lhs, cmp_rhs; /* operands that reproduce the final C and V flags */
-    u32 flag_result;      /* value that reproduces the final N and Z flags */
-} ArmEffectExit;
 
 /* Leave on a failed check: the flags are those of `cmp lhs, rhs`. */
 static void exit_on_compare(ArmEffectExit *out, u32 lhs, u32 rhs) {
@@ -22676,8 +22668,7 @@ static void keep_carry_overflow_battle_emitArmEffectFromTimer(ArmEffectExit *out
 
 /* Spawn the effect at the object's arm position and play its sound. */
 static void spawn_arm_effect(BattleObject *obj, ArmEffectExit *out) {
-    Rec_spawn_arm_effect_flag_target *flag_target = G(Rec_spawn_arm_effect_flag_target, obj->ExtraWord74);
-    flag_target->unk_20 = 1;
+    obj->ExtraObject74->Timer = 1;
 
     call_getBattleArmPositionMaybe_8018810_result_battle_emitArmEffectFromTimer arm =
         call_getBattleArmPositionMaybe_8018810_battle_emitArmEffectFromTimer(obj->NameID, 0, obj->Alliance,
@@ -22704,17 +22695,17 @@ static void spawn_arm_effect(BattleObject *obj, ArmEffectExit *out) {
     keep_carry_overflow_battle_emitArmEffectFromTimer(out, sound.c, sound.v);
 }
 
-/* Count up the object's second timer; once the linked data is ready and enough
+/* Count up the object's second timer; once the linked object is ready and enough
  * frames have passed, emit the arm effect and restart the timer. */
-static ArmEffectExit emit_arm_effect_from_timer(BattleObject *obj) {
+ArmEffectExit emit_arm_effect_from_timer(BattleObject *obj) {
     ArmEffectExit out;
 
     obj->Timer2 = (u32)obj->Timer2 + 1;
 
-    u32 linked = obj->ExtraWord64;
-    u32 state = LD8(linked + 9);
+    BattleObject *linked = obj->ExtraObject64;
+    u32 state = linked->CurAction;
     if (state != ARM_EFFECT_READY) {
-        out.r0 = linked;
+        out.r0 = (u32)(uintptr_t)linked;
         out.r1 = state;
         exit_on_compare(&out, state, ARM_EFFECT_READY);
     } else {
@@ -22748,7 +22739,7 @@ Next battle_emitArmEffectFromTimer(void) {
 #define TIMER2_PARAM3_VALUE     0xC
 
 /* Advance Timer2 and set Param3 from the 15th frame onward. */
-static void count_timer2_to_15(BattleObject *object) {
+void count_timer2_to_15(BattleObject *object) {
     u32 frame_count = object->Timer2 + 1;
 
     /* Compare the full count even when the stored timer wraps. */
@@ -22767,7 +22758,7 @@ Next object_timer2CountTo15SetParam3C(void) {
 
 /* ── nullsub_9 ── */
 /* Empty stub in the original game: there is nothing to do. */
-static void do_nothing_nullsub_9(void) {
+void do_nothing_nullsub_9(void) {
 }
 
 /* nullsub_9() */
@@ -24100,9 +24091,9 @@ static u32 boss_attack_fire(BattleObject *self) {
     u32 shakeDuration = 0x19;
     u32 extraVarsParam = 0x11E00;
 
-    /* Stronger version when byte 7 of the linked data is set */
-    Rec_boss_attack_fire_linked *linked = G(Rec_boss_attack_fire_linked, self->ExtraWord64);
-    if (linked != 0 && linked->unk_07 != 0) {
+    /* Stronger version when Param4 of the linked object is set */
+    BattleObject *linked = self->ExtraObject64;
+    if (linked != 0 && linked->Param4 != 0) {
         effectId = 0x36;
         regionParam = 0x405FF13;
         shakeStrength = 3;
@@ -38310,14 +38301,14 @@ Next battle_spawnLinkedChild2E(void) {
 enum { COLLISION_FLAG30_AUX_VALUE = 8 };
 
 /* Set the battle object's auxiliary field if the object exists. */
-void set_aux_field8(Rec_set_aux_field8_battle_object *battle_object) {
+void set_aux_field8(BattleObject *battle_object) {
     if (battle_object != 0) {
-        battle_object->unk_08 = COLLISION_FLAG30_AUX_VALUE;
+        battle_object->CurStateActionPhaseAndPhaseInitialized = COLLISION_FLAG30_AUX_VALUE;
     }
 }
 
 Next battle_objectSetAuxField8(void) {
-    set_aux_field8(G(Rec_set_aux_field8_battle_object, R0));
+    set_aux_field8(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 
@@ -41298,8 +41289,8 @@ DimAttackResult update_dim_attack(BattleObject *obj) {
     if ((s32)timer <= 0) {
         /* time is up: release both attack objects */
         obj->CurAnim = 0;
-        call_battle_resetObjectPhaseCounter_80B8E58_sub_80C1CC4(G(BattleObject, obj->ExtraWord64));
-        call_battle_resetObjectPhaseCounter_80B8E58_sub_80C1CC4(G(BattleObject, obj->ExtraWord68));
+        call_battle_resetObjectPhaseCounter_80B8E58_sub_80C1CC4(obj->ExtraObject64);
+        call_battle_resetObjectPhaseCounter_80B8E58_sub_80C1CC4(obj->ExtraObject68);
         return finish_dim_attack(obj, old_timer);
     }
 
@@ -41317,7 +41308,7 @@ DimAttackResult update_dim_attack(BattleObject *obj) {
     call_object_spawnDimmingRegionUpToBlockedPanel_result region =
         call_object_spawnDimmingRegionUpToBlockedPanel((uintptr_t)obj);
     call_PlaySoundEffect_result_sub_80C1CC4 sound = call_PlaySoundEffect_sub_80C1CC4(0xB9, region.r2);
-    call_battle_setEntityField11FF(G(BattleObject, obj->ExtraWord64));
+    call_battle_setEntityField11FF(obj->ExtraObject64);
     u32 second_handle = obj->ExtraWord68;
     call_battle_setEntityField11FF_result last = call_battle_setEntityField11FF(G(BattleObject, second_handle));
     return result_with_flags_sub_80C1CC4(second_handle, value_for_nz(last.z, last.n), sound.c, sound.v);
@@ -42501,7 +42492,7 @@ ChargeSpawnResult charge_spawn_attack(BattleObject *self) {
 
     if ((s32)time_left <= 0) {
         self->CurAnim = 0;
-        call_battle_resetObjectPhaseCounter_80B8E58_battle_phaseChargeSpawnAttack(G(BattleObject, self->ExtraWord64));
+        call_battle_resetObjectPhaseCounter_80B8E58_battle_phaseChargeSpawnAttack(self->ExtraObject64);
         return charge_spawn_finish(self, timer);
     }
 

@@ -29569,8 +29569,7 @@ u32 step_battle_object_variant(BattleObject *object) {
     }
 
     u32 allianceAndFlip = object->AllianceAndDirectionFlip;
-    Rec_step_battle_object_variant_parameters *parameters =
-        G(Rec_step_battle_object_variant_parameters, object->ExtraWord60);
+    Rec_byte_80CCFD4 *parameters = object->VariantParams;
     u32 variant = parameters->unk_01;
     call_battle_spawnObject49_result_battle_objectStepVariant spawn =
         call_battle_spawnObject49_battle_objectStepVariant(column, panelRow, allianceAndFlip, spawnArg, variant, 0,
@@ -36556,10 +36555,9 @@ PanelTarget_ai_pickRandomPanelTarget pick_random_panel_target_ai_pickRandomPanel
     PanelTarget_ai_pickRandomPanelTarget target;
 
     if (object->Param2 == 0) {
-        Rec_pick_random_panel_target_ai_pickRandomPanelTarget_extraVars *extraVars =
-            G(Rec_pick_random_panel_target_ai_pickRandomPanelTarget_extraVars, object->ExtraWord60);
-        target.x = extraVars->unk_12;
-        target.y = extraVars->unk_13;
+        BattleObject *source = object->ExtraObject60;
+        target.x = source->PanelX;
+        target.y = source->PanelY;
         if (check_current_panel(object).resultX != 0) {
             return target;
         }
@@ -38123,7 +38121,7 @@ SpawnInitResult_sub_80CF3DC init_launched_object_sub_80CF3DC(BattleObject *self,
     /* 6-byte parameter entry, selected by Param1:
      * [0] sprite index, [1] animation, [2], [3] collision settings */
     vars = &byte_80CF3AC[self->Param1];
-    self->ExtraWord60 = (u32)(uintptr_t)vars;
+    self->SpawnLaunchParams = vars;
 
     call_sprite_load_sub_80CF3DC(0x80, 0xC, vars->unk_00, self);
     anim = vars->unk_01;
@@ -38155,7 +38153,7 @@ SpawnInitResult_sub_80CF3DC init_launched_object_sub_80CF3DC(BattleObject *self,
         return result;
     }
 
-    vars = G(Rec_byte_80CF3AC, self->ExtraWord60);
+    vars = self->SpawnLaunchParams;
     call_object_setupCollisionData_sub_80CF3DC(collision, vars->unk_02, vars->unk_03, 3, (u32)(uintptr_t)self);
     call_battle_setCollisionHitEffectFromElement_sub_80CF3DC(self);
     u32 regionR1 = call_object_clearCollisionRegion_sub_80CF3DC((u32)(uintptr_t)self).r1;
@@ -41795,9 +41793,9 @@ struct TimedHitResult timed_hit_update(BattleObject *obj, u32 r2, u32 r10_in) {
             call_battle_spawnSelfPanelCollisionRegion((u32)(uintptr_t)obj);
         obj = spawn_res.r5;
 
-        Rec_timed_hit_update_extra *extra = G(Rec_timed_hit_update_extra, obj->ExtraWord64);
+        BattleObject *owner = obj->ExtraObject64;
         u32 panel_x = obj->PanelX;
-        if (extra->unk_12 == panel_x) {
+        if (owner->PanelX == panel_x) {
             obj->Param3 = 1;
         }
 
@@ -50743,7 +50741,7 @@ struct EnemyInfo get_enemy_info(BattleObject *battle_obj) {
     bool have_entry = false;
 
     if (param2 != 0) {
-        u32 *extra_ptr = G(u32, battle_obj->ExtraWord6c);
+        u32 *extra_ptr = battle_obj->ExtraWords6c;
         if (extra_ptr != 0) {
             u32 entry = *extra_ptr;
             if (entry != 0) {
@@ -97641,7 +97639,7 @@ InitResult_sub_80DBF04 init_lobbed_object(BattleObject *obj, u32 caller_r7) {
 
     /* Per-variant data: sprite id, animation, then two collision setup bytes. */
     params = &byte_80DBEE0[obj->Param1];
-    obj->ExtraWord60 = (u32)(uintptr_t)params;
+    obj->LaunchParams = params;
 
     call_sprite_load_sub_80DBF04(SPRITE_LOAD_FLAGS_sub_80DBF04, SPRITE_CATEGORY_sub_80DBF04, params->unk_00, obj);
     anim = params->unk_01;
@@ -97678,7 +97676,7 @@ InitResult_sub_80DBF04 init_lobbed_object(BattleObject *obj, u32 caller_r7) {
         return result;
     }
 
-    params = G(Rec_byte_80DBEE0, obj->ExtraWord60);
+    params = obj->LaunchParams;
     call_object_setupCollisionData_sub_80DBF04(collision.r0, params->unk_02, params->unk_03, COLLISION_REGION,
                                                (u32)(uintptr_t)obj);
     call_battle_setCollisionHitEffectFromElement_sub_80DBF04(obj);
