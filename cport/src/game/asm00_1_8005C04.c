@@ -5807,207 +5807,159 @@ Next dead_8007696(void) {
 }
 
 /* ── battle_spawnEnemyObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *r0;
-} call_GetVerActorTyAndAIIdx_80182B4_result;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result){
-        G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0)};
-}
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
+AIDataAlloc create_ai_data(u32 passThrough);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
+u32 register_alive_actor(BattleObject *actor);
+u32 free_ai_data_bits(Rec_free_ai_data_bits_aiData *aiData);
+u8 *lookup_enemy_struct1(u32 enemy_index);
+Struct2Lookup lookup_enemy_struct2(u32 enemy_idx);
+u32 add_alliance_entry(BattleObject *obj);
 
-typedef struct {
-    u32 r0, r1;
-} call_object_getCoordinatesForPanels_result;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result){R0, R1};
-}
+enum {
+    NO_CHIP = 0xFFFF,
+    NO_SUBORDINATE_SLOT = 0xFF,
+    ENEMY_HP_MASK = 0xFFF,    /* low 12 bits of the stats halfword */
+    ENEMY_ELEMENT_SHIFT = 12, /* the element is in the top 4 bits */
+    INITIAL_STAMINA_COUNTER_DISABLER = 0xA,
+    FRAME_LOCALS_BEFORE_FLAG = 0x10 /* stack bytes below the counter-disable flag */
+};
 
+/* per-enemy version record, layout as this function uses it */
 typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-    bool c, v;
-} call_object_spawnType1_result;
-/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
-static inline call_object_spawnType1_result call_object_spawnType1(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType1);
-    return (call_object_spawnType1_result){
-        R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u8 Version;
+    u8 ActorType;
+    u8 AIIndex;
+} EnemyVersionRecord;
 
+/* per-enemy data, layout as this function uses it */
 typedef struct {
-    Rec_eAIData *r0;
-    u32 r5;
-} call_object_createAIData_result;
-/* register form: generated wrapper: object_createAIData has no typed C interface yet */
-static inline call_object_createAIData_result call_object_createAIData(void) {
-    GUEST_CALL(object_createAIData);
-    return (call_object_createAIData_result){G(Rec_eAIData, R0), R5};
-}
+    u8 pad_00[2];
+    u8 PaletteVersionStride;
+} EnemyDataRecord;
+
+/* per-version enemy stats, layout as this function uses it */
+typedef struct {
+    u16 HPAndElement;
+    u8 pad_02[2];
+    u16 Damage;
+} EnemyStatsRecord;
+
+/* stack frame of the shared entry, layout as this function uses it */
+typedef struct {
+    u8 pad_00[FRAME_LOCALS_BEFORE_FLAG];
+    u32 CounterDisabled;
+    BattleObject *SavedBubbleSource;
+} SpawnEnemyFrame;
 
 typedef struct {
-    u32 r0, r1, r2, r3, r5;
-    bool z, n, c, v;
-} call_object_freeMemory_result;
-/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
-static inline call_object_freeMemory_result call_object_freeMemory(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_freeMemory);
-    return (call_object_freeMemory_result){
-        R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 has no typed C interface yet */
-static inline u32 call_modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778);
-    return R0;
-}
-
-typedef struct {
-    u32 r3;
-} call_battle_freeAIDataBits_800ED80_result;
-/* register form: generated wrapper: battle_freeAIDataBits_800ED80 has no typed C interface yet */
-static inline call_battle_freeAIDataBits_800ED80_result call_battle_freeAIDataBits_800ED80(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_freeAIDataBits_800ED80);
-    return (call_battle_freeAIDataBits_800ED80_result){R3};
-}
-
-/* register form: generated wrapper: enemy_getStruct1 has no typed C interface yet */
-static inline u8 *call_enemy_getStruct1_battle_spawnEnemyObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(enemy_getStruct1);
-    return G(u8, R0);
-}
-
-typedef struct {
-    u32 r0, r3;
-} call_enemy_getStruct2_result_battle_spawnEnemyObject;
-/* register form: generated wrapper: enemy_getStruct2 has no typed C interface yet */
-static inline call_enemy_getStruct2_result_battle_spawnEnemyObject call_enemy_getStruct2_battle_spawnEnemyObject(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(enemy_getStruct2);
-    return (call_enemy_getStruct2_result_battle_spawnEnemyObject){R0, R3};
-}
-
-typedef struct {
-    u32 r3;
-} call_battle_addObjectToAllianceEntryList_80077D2_result;
-/* register form: generated wrapper: battle_addObjectToAllianceEntryList_80077D2 has no typed C interface yet */
-static inline call_battle_addObjectToAllianceEntryList_80077D2_result call_battle_addObjectToAllianceEntryList_80077D2(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_addObjectToAllianceEntryList_80077D2);
-    return (call_battle_addObjectToAllianceEntryList_80077D2_result){R3};
-}
+    u32 object;               /* the new object, or what the failing step produced */
+    u32 record_size_or_entry; /* secondary value left by the last step that produced one */
+} EnemyObjectSpawnOutcome;
 
 /* Spawn an enemy's battle object on a panel and set up its AI data and stats.
  * counterDisabled is nonzero for the alternate entry's spawns: it is stored in the
- * AI data and object, and such enemies are not added to the alliance entry list.
- * Returns the new object; on failure, whatever the failing step leaves in r0. */
-u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance, BattleObject *bubbleSource,
-                       u32 counterDisabled) {
-    /* (version, actor type, AI index) for this enemy */
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *actorInfo =
-        call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
+ * AI data and object, and such enemies are not added to the alliance entry list. */
+static EnemyObjectSpawnOutcome spawn_enemy_object_outcome(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
+                                                          BattleObject *bubbleSource, u32 counterDisabled) {
+    u32 tableOffset;
+    const EnemyVersionRecord *actorInfo =
+        (const EnemyVersionRecord *)get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemyIndex, &tableOffset);
 
-    call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(panelX, panelY);
-    call_object_spawnType1_result spawned = call_object_spawnType1(0, coords.r0, coords.r1, 0, actorInfo->unk_00);
-    BattleObject *object = spawned.r5;
-    if (object == 0) {
-        return spawned.r0;
+    PanelPos_object_getCoordinatesForPanels coords = panel_to_screen_coords(panelX, panelY);
+    SpawnedBattleObject spawned = spawn_type1(0, coords.x, coords.y, 0, actorInfo->Version);
+    BattleObject *object = spawned.object;
+    if (object == NULL) {
+        return (EnemyObjectSpawnOutcome){spawned.index_or_descriptor_offset, spawned.z_or_pool_end};
     }
 
     object->Alliance = alliance;
 
-    Rec_eAIData *aiData = call_object_createAIData().r0;
-    ST32((u32)(uintptr_t)object + oBattleObject_AIDataPtr, (u32)(uintptr_t)aiData);
-    if (aiData == 0) {
-        return call_object_freeMemory((u32)(uintptr_t)object).r0;
+    AIData *aiData = (AIData *)create_ai_data((uintptr_t)object).block;
+    object->AIDataPtr = aiData;
+    if (aiData == NULL) {
+        UnscalableResult released = release_battle_object_memory(object);
+        return (EnemyObjectSpawnOutcome){released.value, released.offset_or_mask};
     }
 
-    G(AIData, aiData)->IsUncountedActor = counterDisabled;
+    aiData->IsUncountedActor = counterDisabled;
     object->Param2 = counterDisabled;
 
-    if (call_modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778((u32)(uintptr_t)object) == 0) {
+    if (register_alive_actor(object) == 0) {
         /* the battle can't take this actor: release the object and its AI data */
-        call_object_freeMemory((u32)(uintptr_t)object);
-        AIData *allocatedAiData = G(AIData, G(BattleObject, object)->AIDataPtr);
-        call_battle_freeAIDataBits_800ED80((uintptr_t)allocatedAiData);
-        return (uintptr_t)allocatedAiData;
+        release_battle_object_memory(object);
+        AIData *allocatedAiData = object->AIDataPtr;
+        u32 freedBits = free_ai_data_bits((Rec_free_ai_data_bits_aiData *)allocatedAiData);
+        return (EnemyObjectSpawnOutcome){(uintptr_t)allocatedAiData, freedBits};
     }
 
-    ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
+    (object)->Flags |= OBJECT_FLAG_PAUSE_UPDATE;
     object->NameID = enemyIndex;
 
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *info =
-        call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
-    u8 version = info->unk_00;
-    G(AIData, aiData)->Version_16 = version;
-    G(AIData, aiData)->AppliedVersion = version;
-    G(AIData, aiData)->ActorType = info->unk_01;
-    G(AIData, aiData)->AIIndex = info->unk_02;
+    const EnemyVersionRecord *info =
+        (const EnemyVersionRecord *)get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemyIndex, &tableOffset);
+    u8 version = info->Version;
+    aiData->Version_16 = version;
+    aiData->AppliedVersion = version;
+    aiData->ActorType = info->ActorType;
+    aiData->AIIndex = info->AIIndex;
 
-    u8 *enemyData = call_enemy_getStruct1_battle_spawnEnemyObject(enemyIndex);
-    G(AIData, aiData)->PaletteVersionStride = enemyData[2];
+    const EnemyDataRecord *enemyData = (const EnemyDataRecord *)lookup_enemy_struct1(enemyIndex);
+    aiData->PaletteVersionStride = enemyData->PaletteVersionStride;
 
-    /* stats: low 12 bits of the first halfword are HP, the top 4 the element */
-    u32 stats = call_enemy_getStruct2_battle_spawnEnemyObject(enemyIndex).r0;
-    u32 hpAndElement = LD16(stats);
-    u32 hp = hpAndElement & 0xFFF;
+    Struct2Lookup lookup = lookup_enemy_struct2(enemyIndex);
+    const EnemyStatsRecord *stats = (const EnemyStatsRecord *)lookup.version_record;
+    u32 hpAndElement = stats->HPAndElement;
+    u32 hp = hpAndElement & ENEMY_HP_MASK;
     object->HP = hp;
     object->MaxHP = hp;
-    object->Element = hpAndElement >> 12;
-    object->Damage = LD16(stats + 4);
-    object->StaminaDamageCounterDisabler = 0xA;
+    object->Element = hpAndElement >> ENEMY_ELEMENT_SHIFT;
+    object->Damage = stats->Damage;
+    object->StaminaDamageCounterDisabler = INITIAL_STAMINA_COUNTER_DISABLER;
 
     object->PanelX = panelX;
     object->PanelY = panelY;
     object->FuturePanelX = panelX;
     object->FuturePanelY = panelY;
 
-    G(AIData, aiData)->BubbleSourceObjectPtr = bubbleSource;
-    object->Chip = 0xFFFF;
-    G(AIData, aiData)->AISubordinateSlot = 0xFF;
+    aiData->BubbleSourceObjectPtr = bubbleSource;
+    object->Chip = NO_CHIP;
+    aiData->AISubordinateSlot = NO_SUBORDINATE_SLOT;
 
+    u32 record_size_or_entry = lookup.record_size;
     if (counterDisabled == 0) {
-        call_battle_addObjectToAllianceEntryList_80077D2((u32)(uintptr_t)object);
+        record_size_or_entry = add_alliance_entry(object);
     }
 
-    return (u32)(uintptr_t)object;
+    return (EnemyObjectSpawnOutcome){(uintptr_t)object, record_size_or_entry};
+}
+
+/* Spawn an enemy's battle object; returns the new object, or on failure what the
+ * failing step produced. */
+u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance, BattleObject *bubbleSource,
+                       u32 counterDisabled) {
+    return spawn_enemy_object_outcome(enemyIndex, panelX, panelY, alliance, bubbleSource, counterDisabled).object;
 }
 
 /* Entry with the frame already set up: the counter-disable flag is in its stack slot. */
-static u32 spawn_enemy_object_from_frame(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
-                                         BattleObject *bubbleSource, u32 frame) {
-    u32 counterDisabled = LD32(frame + stack_800768C_unk_10);
-    /* this slot is the saved r4, so the caller gets the bubble source back in r4 */
-    ST32(frame + stack_800768C_unk_14, (u32)(uintptr_t)bubbleSource);
-    return spawn_enemy_object(enemyIndex, panelX, panelY, alliance, bubbleSource, counterDisabled);
+static EnemyObjectSpawnOutcome spawn_enemy_object_from_frame(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
+                                                             BattleObject *bubbleSource, SpawnEnemyFrame *frame) {
+    u32 counterDisabled = frame->CounterDisabled;
+    /* the caller gets the bubble source back from this saved slot */
+    frame->SavedBubbleSource = bubbleSource;
+    return spawn_enemy_object_outcome(enemyIndex, panelX, panelY, alliance, bubbleSource, counterDisabled);
 }
 
 /* battle_spawnEnemyObject(r0 = enemy index, r1 = panel x, r2 = panel y, r3 = alliance,
  * r5 = bubble source object) -> r0 = object, r4 = bubble source object */
 Next battle_spawnEnemyObject(void) {
     u32 bubbleSource = R5, savedR6 = R6, savedR7 = R7;
-    R0 = spawn_enemy_object(R0, R1, R2, R3, G(BattleObject, bubbleSource), 0);
-    R4 = bubbleSource;
-    R5 = bubbleSource;
+    EnemyObjectSpawnOutcome result = spawn_enemy_object_outcome(R0, R1, R2, R3, G(BattleObject, bubbleSource), 0);
+    R0 = result.object;
+    R3 = result.record_size_or_entry;
+    R4 = R5 = bubbleSource;
     R6 = savedR6;
     R7 = savedR7;
     RETURN_TO_CALLER();
@@ -6015,7 +5967,10 @@ Next battle_spawnEnemyObject(void) {
 
 /* Shared body entered with r4-r7, lr and the 0x14-byte local area already on the stack. */
 Next loc_80076A8(void) {
-    R0 = spawn_enemy_object_from_frame(R0, R1, R2, R3, G(BattleObject, R5), SP);
+    EnemyObjectSpawnOutcome result =
+        spawn_enemy_object_from_frame(R0, R1, R2, R3, G(BattleObject, R5), G(SpawnEnemyFrame, SP));
+    R0 = result.object;
+    R3 = result.record_size_or_entry;
     SP += 0x14;
     RETURN_POP_FRAME(0xF0);
 }
@@ -6567,7 +6522,9 @@ static void dispatch_battle_phase(BattleState *battle_state, u32 battle_state_ad
 
 /* battle_dispatchPhase_8007978: r5 = battle state; r6 and r7 are passed through to the cue phase. */
 Next battle_dispatchPhase_8007978(void) {
+    u32 saved_r4 = R4;
     dispatch_battle_phase(G(BattleState, R5), R5, R6, R7);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 

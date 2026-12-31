@@ -30,6 +30,8 @@ static u32 reset_scene_for_new_scene(u32 carried_first, u32 carried_second, u32 
 
 /* scene_resetAllStateAndReturnZero_80924D0: resets scene state; r0 = 0 on return. */
 Next scene_resetAllStateAndReturnZero_80924D0(void) {
+    u32 saved_r5 = R5;
     R0 = reset_scene_for_new_scene(R4, R6, R7, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }

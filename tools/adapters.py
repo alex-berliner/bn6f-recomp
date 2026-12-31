@@ -282,7 +282,7 @@ def read(name: str, text: str, functions=None) -> Adapter:
     frames = re.findall(r"(?<![\w.>])SP ([-+])= ([^;,]+);", code)
     if frames and {x for sign, x in frames if sign == "-"} == {x for sign, x in frames if sign == "+"} and len(re.findall(r"(?<![\w.>])SP\b", code)) == len(frames):
         code = re.sub(r"(?<![\w.>])SP [-+]= [^;,]+;", "", code)
-    code = re.sub(r"\b(R\d+)\s*(\+|-|\||&|<<|>>)=\s*([^;,]+)", r"\1 = \1 \2 (\3)", code)
+    code = re.sub(r"\b(R\d+)\s*(\+|-|\*|\||&|\^|<<|>>)=\s*([^;,]+)", r"\1 = \1 \2 (\3)", code)
     for st in split_top(code, ";"):
         if st.startswith("(") and st.endswith(")") and atom(st) and re.match(r"\(R\d+\s*=(?!=)", st):
             st = st[1:-1]                    # `(R0 = r.a, R1 = r.b);`

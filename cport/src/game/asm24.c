@@ -30,7 +30,9 @@ static void reset_all_state_for_new_scene(u32 callerValueA, u32 callerValueB, u3
 
 /* scene_resetAllStateAndReturnZero_808BEFC(r4, r6, r7, r9, r11, r12 passed through) -> - */
 Next scene_resetAllStateAndReturnZero_808BEFC(void) {
+    u32 saved_r5 = R5;
     reset_all_state_for_new_scene(R4, R6, R7, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

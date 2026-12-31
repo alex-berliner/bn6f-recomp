@@ -845,7 +845,9 @@ void destroy_battle_object_battle_destroyBattleObject_801741C(BattleObject *obje
 
 /* battle_destroyBattleObject_801741C: r5 = object; no results written here. */
 Next battle_destroyBattleObject_801741C(void) {
+    u32 saved_r5 = R5;
     destroy_battle_object_battle_destroyBattleObject_801741C(G(BattleObject, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -2788,10 +2790,11 @@ MoveSubStateResult run_move_substate(BattleObject *obj, u32 *collision_data, u32
 
 /* battle_runMoveSubState(r5 = battle object) -> the handler's results */
 Next battle_runMoveSubState(void) {
-    u32 entry_r4 = R4;
+    u32 entry_r4 = R4, saved_r5 = R5;
     MoveSubStateResult result = run_move_substate(G(BattleObject, R5), &R1, &R2);
     cpu.c = result.carry | (CARRY_FLAG() & result.keeps_carry_overflow);
     cpu.v = result.overflow | (OVERFLOW_FLAG() & result.keeps_carry_overflow);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3739,7 +3742,9 @@ static void step_object_animation(BattleObject *object, u32 *step_value) {
 }
 
 Next object_stepAnim(void) {
+    u32 saved_r4 = R4;
     step_object_animation(G(BattleObject, R5), &R1);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 

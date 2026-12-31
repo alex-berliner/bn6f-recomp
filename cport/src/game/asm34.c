@@ -1050,14 +1050,7 @@ static inline void call_PlaySoundEffect_battle_confirmSelectionEntry(u32 sound_i
     play_sound_effect(sound_id, sound_param);
 }
 
-/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
-static inline void call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_fieldLockDispatch_8120018);
-}
+FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
 
 void clear_selected_field_elements(void);
 /* generated wrapper: submenu_clearSelectedFieldElements calls its typed function clear_selected_field_elements directly (C values, no guest registers) */
@@ -1065,63 +1058,63 @@ static inline void call_submenu_clearSelectedFieldElements(void) {
     clear_selected_field_elements();
 }
 
-/* Result of confirming the menu selection. flagValue is the value the original's last
- * flag-setting instruction tested: 1 when A was pressed, 0 otherwise. r4-r7 are handed
- * back as the original's epilogue restores them from the stack. */
+enum {
+    SELECTION_FLAG_TOGGLE = 4 /* bit flipped in the selection flags on every confirm */
+};
+
+/* layout as this function uses it: the confirmed selection and its flags in the s2001c04 work area */
+typedef struct {
+    u8 pad_00[2];
+    u8 selection;
+    u8 selectionFlags;
+} SelectionWork;
 
 /* Confirms the current menu selection when A is pressed: plays the select sound,
- * records the new selection in the toolkit's state, and, if the chip list is not
- * down to a single entry, refreshes the field lock and clears the selected field elements. */
-ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5, u32 savedR6, u32 savedR7) {
-    ConfirmResult result;
-    result.flagValue = 0;
-    result.r4 = savedR4;
-    result.r5 = savedR5;
-    result.r6 = savedR6;
-    result.r7 = savedR7;
-
-    /* The work item is the value the original keeps in r5 from submenu_getWork. */
-    u32 work = (u32)(uintptr_t)call_submenu_getWork_battle_confirmSelectionEntry();
-    if (call_IsButtonPressed_battle_confirmSelectionEntry(JOYPAD_A)) { /* Z set means A is not pressed */
-        return result;
+ * records the new selection in the toolkit's work area, and, if the chip list is not
+ * down to a single entry, refreshes the field lock and clears the selected field elements.
+ * Returns 1 when A was pressed, 0 otherwise. */
+u32 confirm_selection_entry(u32 soundParam, u32 fieldLockParam) {
+    SubMenu *menu = (SubMenu *)call_submenu_getWork_battle_confirmSelectionEntry();
+    if (call_IsButtonPressed_battle_confirmSelectionEntry(JOYPAD_A)) { /* true when A is not pressed */
+        return 0;
     }
 
-    call_PlaySoundEffect_battle_confirmSelectionEntry(SOUND_MENU_SELECT, entryR2);
+    call_PlaySoundEffect_battle_confirmSelectionEntry(SOUND_MENU_SELECT, soundParam);
 
-    S2001c04 *toolkitState = eToolkit.S2001c04_Ptr;
-    u16 newSelection = LD16(work + 0x34);
-    u8 oldSelection = LD8((u32)(uintptr_t)toolkitState + 2);
-    ST8((u32)(uintptr_t)toolkitState + 2, newSelection);
+    SelectionWork *work = (SelectionWork *)eToolkit.S2001c04_Ptr;
+    u16 newSelection = menu->CursorRow;
+    u8 oldSelection = work->selection;
+    work->selection = newSelection;
 
-    /* The flag byte at +3 is toggled with bit 2; if the selection changed it is
-     * rebuilt from the lookup table first. */
+    /* The flags get their toggle bit flipped; if the selection changed they are
+     * first taken from the lookup table. */
     u8 newFlags;
     if (newSelection != oldSelection) {
-        newFlags = (u8)(LD8(IWRAM_ROM(A_byte_30069A0) + newSelection) ^ 4);
+        newFlags = selection_flag_table[newSelection] ^ SELECTION_FLAG_TOGGLE;
     } else {
-        newFlags = (u8)(LD8((u32)(uintptr_t)toolkitState + 3) ^ 4);
+        newFlags = work->selectionFlags ^ SELECTION_FLAG_TOGGLE;
     }
-    ST8((u32)(uintptr_t)toolkitState + 3, newFlags);
+    work->selectionFlags = newFlags;
 
-    u16 chipCount = LD16(work + 0x28);
+    u16 chipCount = menu->PieceXOrCount;
     if (chipCount != 1) {
-        call_battle_fieldLockDispatch_8120018(A_battleChipSearchList, (u32)chipCount - 1, newSelection, newFlags);
+        field_lock_dispatch(A_battleChipSearchList, chipCount - 1, newSelection, newFlags, fieldLockParam);
         call_submenu_clearSelectedFieldElements();
     }
 
-    result.flagValue = 1;
-    return result;
+    return 1;
 }
 
-/* battle_confirmSelectionEntry: r2 = entry selection, r8 = field-lock argument.
- * Outputs: nz from the flag value, r4-r7 restored. */
+/* battle_confirmSelectionEntry: r2 = sound parameter, r8 = field-lock argument.
+ * Outputs: nz from the pressed value, r4-r7 restored. */
 Next battle_confirmSelectionEntry(void) {
-    ConfirmResult res = confirm_selection_entry(R2, R4, R5, R6, R7);
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
-    SET_FLAGS_NZ(res.flagValue);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    u32 confirmed = confirm_selection_entry(R2, R8);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    SET_FLAGS_NZ(confirmed);
     RETURN_TO_CALLER();
 }
 

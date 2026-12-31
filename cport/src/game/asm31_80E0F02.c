@@ -1741,7 +1741,9 @@ static void run_snake_arm_state(BattleObject *obj, BattleObject *object_address,
 
 /* t4_0xf_80E1520(r5 = battle object) */
 Next t4_0xf_80E1520(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     run_snake_arm_state(G(BattleObject, R5), G(BattleObject, R5), R6, R7);
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1782,7 +1784,9 @@ BattleObject *snakearm_init_object(BattleObject *obj, u32 tick_state_a, u32 tick
 
 /* snakearm_initObject(object, tick state x2, toolkit) -> object */
 Next snakearm_initObject(void) {
+    u32 saved_r6 = R6, saved_r7 = R7;
     R5 = (u32)snakearm_init_object(G(BattleObject, R5), R6, R7);
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2954,9 +2958,11 @@ static void dispatch_current_action(BattleObject *object) {
 
 /* battleObject_runActionDispatcher_80E19F4(r5 = battle object) */
 Next battleObject_runActionDispatcher_80E19F4(void) {
+    u32 saved_r4 = R4;
     u32 return_address = LR;
     dispatch_current_action(G(BattleObject, R5));
     LR = return_address;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -7483,11 +7489,12 @@ static void update_by_state(BattleObject *obj, u32 carriedCollision, u32 carried
 
 /* t4_0x1e_80E25D0(r5 = battle object) */
 Next t4_0x1e_80E25D0(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r5 = R5;
     update_by_state(G(BattleObject, R5), R8, R9, R11, R12);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -7541,7 +7548,9 @@ void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWor
 
 /* battleObject_initPanelTrail_80E25F0(r5 = battle object); registers and flags are left by the first trail step */
 Next battleObject_initPanelTrail_80E25F0(void) {
+    u32 saved_r5 = R5;
     init_panel_trail(G(BattleObject, R5), R3, R4, R8, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -9552,7 +9561,9 @@ void run_object_phase_battleObject_dispatchTimeFreezePhase_80E2CE8(BattleObject 
 
 /* battleObject_dispatchTimeFreezePhase_80E2CE8(r5 = battle object) */
 Next battleObject_dispatchTimeFreezePhase_80E2CE8(void) {
+    u32 saved_r4 = R4;
     run_object_phase_battleObject_dispatchTimeFreezePhase_80E2CE8(G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -14489,9 +14500,10 @@ static void run_object_state_t4_0x31_80E3D68(BattleObject *obj, u32 setup_value,
 
 /* Thin adapter. */
 Next t4_0x31_80E3D68(void) {
-    u32 object = R5;
+    u32 object = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     run_object_state_t4_0x31_80E3D68(G(BattleObject, R5), R6, R2, R3);
     R5 = object;
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14683,9 +14695,11 @@ RunStateCarry run_object_state_battle_objectRunState(BattleObject *object, u32 f
 
 /* battle_objectRunState: r5 = battle object */
 Next battle_objectRunState(void) {
+    u32 saved_r5 = R5;
     cpu.c = 0;
     RunStateCarry result = run_object_state_battle_objectRunState(G(BattleObject, R5), R2);
     cpu.c = result.carry | (result.from_handler & CARRY_FLAG());
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -21500,10 +21514,12 @@ static u32 run_battle_object_state_t4_0x3f_80E4DB0(BattleObject *battle_object, 
 /* t4_0x3f_80E4DB0: runs the handler for the object's current state, then returns
  * to the caller. Inputs: r5 = battle object, lr = return address. */
 Next t4_0x3f_80E4DB0(void) {
+    u32 saved_r4 = R4;
     u32 return_address = LR;
     R5 = run_battle_object_state_t4_0x3f_80E4DB0(G(BattleObject, R5), R5);
     /* The handlers may overwrite LR; restore the caller's return address. */
     LR = return_address;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -21604,7 +21620,9 @@ void fly_in_init(BattleObject *obj) {
 }
 
 Next object_flyInInit(void) {
+    u32 saved_r4 = R4;
     R5 = fly_in_and_tick(G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -21656,7 +21674,9 @@ u32 battleObject_tickCurActionAndSprite(BattleObject *obj) {
 /* 080E4E84: battleObject_tickCurActionAndSprite (bn6f asm31.s:105474)
  * inputs: r5; outputs: r5 */
 Next battleObject_tickCurActionAndSprite_80E4E84(void) {
+    u32 saved_r4 = R4;
     R5 = battleObject_tickCurActionAndSprite(G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -22557,7 +22577,9 @@ static void update_t4_0x41_80E5244(BattleObject *obj) {
 }
 
 Next t4_0x41_80E5244(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     update_t4_0x41_80E5244(G(BattleObject, R5));
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -22586,7 +22608,9 @@ void finish_state_phase(BattleObject *obj, u32 sound_param) {
 }
 
 Next battle_finishActionToStateUpdate_80E5264(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     finish_state_phase(G(BattleObject, R5), R2);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -22615,7 +22639,9 @@ void dispatch_phase_unless_related_busy(BattleObject *object) {
 /* battle_condDispatchRelatedPhase_80E527A(r5 = object)
  * r5 and r8-r12 are left as the phase handler leaves them, or untouched if it is skipped. */
 Next battle_condDispatchRelatedPhase_80E527A(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     dispatch_phase_unless_related_busy(G(BattleObject, R5));
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -25681,58 +25707,41 @@ Next battle_pickRandomOpposingActor(void) {
 }
 
 /* ── battle_pickPanelAtOrNextToObject_80E5AD6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3;
-} call_GetPositiveSignedRNG_result_sub_80E5AD6;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_sub_80E5AD6 call_GetPositiveSignedRNG_sub_80E5AD6(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_sub_80E5AD6){R0, R2, R3};
-}
+enum {
+    ROLL_MASK = 0xF,     /* the random roll picks one of 16 table entries */
+    NEIGHBOUR_COUNT = 4, /* orthogonal neighbours of a panel */
 
-typedef struct {
-    bool z, n;
-} call_object_isValidPanel_result;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result call_object_isValidPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+    PACKED_COLUMN_MASK_battle_pickPanelAtOrNextToObject_80E5AD6 =
+        7 /* column bits of a packed (row << 4) | column panel */
+};
 
-/* BIOS Div (svc 6): returns the remainder. It also leaves |quotient| in r3,
- * which is one of this function's outputs. */
-static u32 bios_mod(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
+PositiveRngResult step_positive_rng(void);
+PanelOnGrid panel_on_grid(u32 column, u32 row);
 
 /* Pick a panel for the object: either its own, or (depending on a random roll)
- * a random valid panel among its four neighbours. */
-PanelPos_sub_80E5AD6 pick_own_or_adjacent_panel(u32 object) {
+ * a random valid panel among its four neighbours.
+ * seed_sign_or_quotient receives the sign bit of the RNG's shifted-out seed, or the quotient
+ * magnitude of the division when a neighbour is picked. */
+PanelPos_sub_80E5AD6 pick_own_or_adjacent_panel(BattleObject *object, u32 *seed_sign_or_quotient) {
     PanelPos_sub_80E5AD6 own;
-    own.x = LD8(object + oBattleObject_PanelX);
-    own.y = LD8(object + oBattleObject_PanelY);
+    own.x = object->PanelX;
+    own.y = object->PanelY;
 
-    /* 16-entry roll table: zero means stay on the current panel */
-    u32 roll = call_GetPositiveSignedRNG_sub_80E5AD6().r0 & 0xF;
-    if (LD8(A_byte_80E5B50 + roll) == 0) {
+    /* roll table: zero means stay on the current panel */
+    PositiveRngResult stay_roll = step_positive_rng();
+    *seed_sign_or_quotient = stay_roll.seed_sign;
+    if (byte_80E5B50[stay_roll.value & ROLL_MASK] == 0) {
         return own;
     }
 
-    /* collect the valid neighbours, packed as (y << 4) | x */
-    u8 candidates[4];
+    /* collect the valid neighbours, packed as (row << 4) | column */
+    u8 candidates[NEIGHBOUR_COUNT];
     u32 count = 0;
-    for (s32 i = 0; i < 4; i++) {
-        u32 offset = A_byte_80E5B58 + i * 2; /* signed (dx, dy) pairs */
-        u32 x = (u32)LDS8(offset) + own.x;
-        u32 y = (u32)LDS8(offset + 1) + own.y;
-        if (!call_object_isValidPanel(x, y).z) {
-            candidates[count] = (u8)(x | (y << 4));
+    for (s32 i = 0; i < NEIGHBOUR_COUNT; i++) {
+        u32 x = byte_80E5B58[i].unk_00 + own.x;
+        u32 y = byte_80E5B58[i].unk_01 + own.y;
+        if (panel_on_grid(x, y).valid != 0) {
+            candidates[count] = x | (y << 4);
             count++;
         }
     }
@@ -25740,21 +25749,24 @@ PanelPos_sub_80E5AD6 pick_own_or_adjacent_panel(u32 object) {
         return own;
     }
 
-    u32 index = bios_mod(call_GetPositiveSignedRNG_sub_80E5AD6().r0, count);
-    u32 packed = candidates[index];
+    BiosDivision choice = bios_divide(step_positive_rng().value, count);
+    *seed_sign_or_quotient = choice.magnitude;
+    u32 packed = candidates[choice.remainder];
 
     PanelPos_sub_80E5AD6 picked;
-    picked.x = packed & 7;
+    picked.x = packed & PACKED_COLUMN_MASK_battle_pickPanelAtOrNextToObject_80E5AD6;
     picked.y = packed >> 4;
     return picked;
 }
 
 /* battle_pickPanelAtOrNextToObject_80E5AD6(r0 = battle object) -> r0 = panel X, r1 = panel Y
- * r3 is left as the RNG, panel check or BIOS Div calls leave it; r7 is untouched. */
+ * r3 is left as the RNG step or the BIOS Div leaves it; r7 is untouched. */
 Next battle_pickPanelAtOrNextToObject_80E5AD6(void) {
-    PanelPos_sub_80E5AD6 panel = pick_own_or_adjacent_panel(R0);
+    u32 seed_sign_or_quotient;
+    PanelPos_sub_80E5AD6 panel = pick_own_or_adjacent_panel(G(BattleObject, R0), &seed_sign_or_quotient);
     R0 = panel.x;
     R1 = panel.y;
+    R3 = seed_sign_or_quotient;
     RETURN_TO_CALLER();
 }
 
@@ -29859,7 +29871,9 @@ static u32 dispatch_time_freeze_state_t4_0x50_80E6480(BattleObject *battle_objec
  *   clobbers: -
  *   preserved: - */
 Next t4_0x50_80E6480(void) {
+    u32 saved_r6 = R6, saved_r7 = R7;
     R5 = dispatch_time_freeze_state_t4_0x50_80E6480(G(BattleObject, R5), R5);
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -29901,9 +29915,11 @@ u32 dispatch_time_freeze_state(BattleObject *obj, u32 object_address) {
 
 /* battleObject_dispatchTimeFreezeState_80E64A0 (r5 = battle object) */
 Next battleObject_dispatchTimeFreezeState_80E64A0(void) {
+    u32 saved_r6 = R6, saved_r7 = R7;
     u32 return_address = LR;
     R5 = dispatch_time_freeze_state(G(BattleObject, R5), R5);
     LR = return_address;
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -49463,33 +49479,33 @@ void chip_name_dispatch(BattleObject *obj);
 BeastOutTransformResult run_beast_out_transform_step(BattleObject *object, u32 object_address, u32 sound_param,
                                                      u32 caller_value, u32 caller_state, u32 caller_data);
 u32 undim_battle_object(BattleObject *object);
-/* Selectors of off_80E95A4 (a byte offset; the ROM words, in order: 0x0800b94d, 0x0800b9b1, 0x080e95b5, 0x0800bc89). */
+
+/* Values of CurAction: byte offsets into the handler table off_80E95A4. */
 enum {
-    RUN_OBJECT_DIM_SCREEN_OFF_80E95A4 = 0,
-    RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E95A4 = 4,
-    RUN_BATTLE_BEAST_OUT_TRANSFORM_RUN_ACTION = 8,
-    RUN_OBJECT_UNDIM_SCREEN_OFF_80E95A4 = 12,
+    ACTION_DIM_SCREEN_object_customScreenTransformRunAction = 0,
+    ACTION_DRAW_CHIP_NAME_object_customScreenTransformRunAction = 4,
+    ACTION_BEAST_OUT_TRANSFORM = 8,
+    ACTION_UNDIM_SCREEN_object_customScreenTransformRunAction = 12,
 };
 
 /* Custom-screen transformation sequence: run the handler for the object's current action
  * (dim screen, draw chip name, Beast Out transform, undim screen).
- * CurAction is a byte offset into the handler table, so it advances in steps of 4. */
+ * Returns the object's address, or what the undim handler gives back for it. */
 u32 run_custom_screen_transform_action(BattleObject *object, u32 caller_state, u32 caller_data) {
-    u32 action = object->CurAction;
-
-    switch (action) {
-    case RUN_OBJECT_DIM_SCREEN_OFF_80E95A4:
+    switch (object->CurAction) {
+    case ACTION_DIM_SCREEN_object_customScreenTransformRunAction:
         update_dim_screen(object);
-        return (u32)(uintptr_t)object;
-    case RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E95A4:
+        return (uintptr_t)object;
+    case ACTION_DRAW_CHIP_NAME_object_customScreenTransformRunAction:
         chip_name_dispatch(object);
-        return (u32)(uintptr_t)object;
-    case RUN_BATTLE_BEAST_OUT_TRANSFORM_RUN_ACTION:
-        return run_beast_out_transform_step(object, (u32)(uintptr_t)object, 0, 0, caller_state, caller_data).r5;
-    case RUN_OBJECT_UNDIM_SCREEN_OFF_80E95A4:
+        return (uintptr_t)object;
+    case ACTION_BEAST_OUT_TRANSFORM:
+        run_beast_out_transform_step(object, (uintptr_t)object, 0, 0, caller_state, caller_data);
+        return (uintptr_t)object;
+    case ACTION_UNDIM_SCREEN_object_customScreenTransformRunAction:
         return undim_battle_object(object);
-    default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
-        return (u32)(uintptr_t)object;
+    default: /* not an action of the handler table */
+        return (uintptr_t)object;
     }
 }
 
@@ -49537,7 +49553,9 @@ BeastOutTransformResult run_beast_out_transform_step(BattleObject *object, u32 o
 
 /* battle_beastOutTransformRunAction(the battle object) */
 Next battle_beastOutTransformRunAction(void) {
+    u32 saved_r4 = R4;
     R5 = run_beast_out_transform_step(G(BattleObject, R5), R5, R2, R4, R6, R7).r5;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -50088,9 +50106,11 @@ static void run_object_state_handler_t4_0x87_80E97F0(
 }
 
 Next t4_0x87_80E97F0(void) {
+    u32 saved_r4 = R4;
     u32 caller_lr = LR;
     run_object_state_handler_t4_0x87_80E97F0(G(Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object, R5));
     LR = caller_lr;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -52117,9 +52137,10 @@ u32 dispatch_cur_action_object_dispatchCurAction(BattleObject *object, u32 curre
 
 /* object_dispatchCurAction(r5 = battle object) -> r5 */
 Next object_dispatchCurAction(void) {
-    u32 object = R5;
+    u32 object = R5, saved_r4 = R4;
 
     R5 = dispatch_cur_action_object_dispatchCurAction(G(BattleObject, object), object);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -54139,7 +54160,9 @@ static void update_t4_0x90(BattleObject *object) {
 
 /* t4_0x90_80EA364(r5 = battle object) */
 Next t4_0x90_80EA364(void) {
+    u32 saved_r4 = R4;
     update_t4_0x90(G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -54384,7 +54407,9 @@ static u32 player_state_dispatch(BattleObject *battle_obj, u32 object_address, u
 
 /* playerObject_main_80EA460(r5 = player battle-object pointer) */
 Next playerObject_main_80EA460(void) {
+    u32 saved_r4 = R4;
     R5 = player_state_dispatch(G(BattleObject, R5), R5, R4, R6, G(AIAttackVars, R7), R8, R9, R11, R12);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -57428,7 +57453,9 @@ static void ai_attack_dispatch(u32 *handlerAddress, u32 busterStepArg, BattleObj
 }
 
 Next battle_aiAttackDispatch_80EB436(void) {
+    u32 saved_r4 = R4, saved_r6 = R6;
     ai_attack_dispatch(&R1, R2, G(BattleObject, R5), R6, G(AIAttackVars, R7), G(AIAttackVars, R7));
+    R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -59163,7 +59190,9 @@ static u32 dispatch_attack_state(BattleObject *obj, u32 object, AIAttackVars *at
 
 /* aiAttack_dispatchStateHandler_80EBC0E(r7 = attack vars) */
 Next aiAttack_dispatchStateHandler_80EBC0E(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R5 = dispatch_attack_state(G(BattleObject, R5), R5, G(AIAttackVars, R7), R2, &R1, &R3);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

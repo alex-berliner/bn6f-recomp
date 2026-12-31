@@ -3835,6 +3835,7 @@ LinkStepResult recover_link_state(SubMenu *menu, u32 *status, u32 *caller_addres
 
 /* eStruct200BC30_stopRfuOrResetAndFade_812FD6C: state machine step for the RFU wireless link. */
 Next eStruct200BC30_stopRfuOrResetAndFade_812FD6C(void) {
+    u32 saved_r9 = R9, saved_r11 = R11;
     LinkStepResult res = recover_link_state(G(SubMenu, R5), &R0, &R1, &R4, &R6, R9, R11, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = (res.fade.fade_index & res.fade.done_mask) | (R0 & ~res.fade.done_mask),
     R1 = (res.fade.timer & res.fade.done_mask) | (R1 & ~res.fade.done_mask),
@@ -3843,6 +3844,7 @@ Next eStruct200BC30_stopRfuOrResetAndFade_812FD6C(void) {
     SET_FLAGS_NZ(res.flags_value);
     cpu.c = res.carry;
     cpu.v = res.overflow;
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

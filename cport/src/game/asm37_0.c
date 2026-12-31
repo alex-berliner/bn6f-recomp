@@ -6945,6 +6945,12 @@ RfuResetResult reset_rfu_and_read_id(u32 resetArgA, u32 resetArgB) {
     return soft_reset_and_check_id(resetArgA, resetArgB);
 }
 
+/* True when the wireless adapter answers a reset with its ID. The two values that the reset only
+ * hands back are not looked at. */
+bool rfu_adapter_responds(void) {
+    return reset_rfu_and_read_id(0, 0).status == RFU_ADAPTER_ID;
+}
+
 /* rfu_checkIdMatch() -> flags: Z set if the adapter's ID matches.
  * r2 and r3 are left as the reset routine leaves them. */
 Next rfu_checkIdMatch(void) {
@@ -7477,11 +7483,23 @@ LinkCommandChange set_link_command(u32 command);
 
 /* layout as this function uses it: the link state halfword of the RFU session struct (eS200BC50) */
 typedef struct {
-    u8 pad_00[8];
+    u8 pad_00[6];
+    u8 ChosenSlot;
+    u8 pad_07;
     u16 LinkState;
 } RfuSessionRecord;
 
-enum { RFU_LINK_COMMAND_NONE = 0, RFU_STATE_ENDED = 9 };
+enum { RFU_LINK_COMMAND_NONE = 0, RFU_STATE_ENDED = 9, RFU_STATE_AFTER_REQUEST = 0xB };
+
+/* What sub_813D750 does: set the RFU link state that follows a link request. */
+void set_rfu_state_after_request(void) {
+    ((RfuSessionRecord *)&eS200BC50)->LinkState = RFU_STATE_AFTER_REQUEST;
+}
+
+/* What sub_813D5C8 does: store the number of the chosen player slot. */
+void set_rfu_chosen_slot(u32 slot) {
+    ((RfuSessionRecord *)&eS200BC50)->ChosenSlot = slot;
+}
 
 /* Set the RFU link state to "ended" and clear the link command.
  * Returns what clearing the command reports. */

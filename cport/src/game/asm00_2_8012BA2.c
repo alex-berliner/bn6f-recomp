@@ -15296,8 +15296,10 @@ void dispatch_object_anim_phase(BattleObject *object, u32 *step_result) {
  * inputs:  r5 = battle object
  * outputs: r1 r3 r5 r8 r9 r10 r11 r12 (left as the handler leaves them) */
 Next object_spawnAnimPhaseDispatch(void) {
+    u32 saved_r5 = R5;
     R1 = FLASH_STEP_HANDLER_ADDRESS; /* stays here unless the step changes it */
     dispatch_object_anim_phase_with_checked_index(G(BattleObject, R5), &R1, &R3);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -15664,7 +15666,9 @@ void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3) {
 
 /* battle_objectUpdateDispatchPhase_80165C2: 080165C2-080165F8 THUMB */
 Next battle_objectUpdateDispatchPhase_80165C2(void) {
+    u32 saved_r5 = R5;
     update_object_dispatch_phase(G(BattleObject, R5), R2, R3);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -15730,7 +15734,9 @@ u32 teardown_battle_object(BattleObject *obj, u32 object_address, u32 *checked_b
 }
 
 Next battle_teardownObject_80165F8(void) {
+    u32 saved_r5 = R5;
     R3 = teardown_battle_object(G(BattleObject, R5), R5, &R1);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -15878,7 +15884,9 @@ void dispatch_ai_handler_by_type(BattleObject *battle_object, BattleObject *obj)
 
 /* battle_dispatchAIDispatchByType_80166B6(r5 = battle object) */
 Next battle_dispatchAIDispatchByType_80166B6(void) {
+    u32 saved_r5 = R5;
     dispatch_ai_handler_by_type(G(BattleObject, R5), G(BattleObject, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -15947,7 +15955,9 @@ void arrive_at_future_panel(BattleObject *object) {
 
 /* battle_objectArriveAtFuturePanel: 080166D0 (r5 = object) */
 Next battle_objectArriveAtFuturePanel(void) {
+    u32 saved_r5 = R5;
     arrive_at_future_panel(G(BattleObject, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -17935,7 +17945,9 @@ void dispatch_defeat_phase(BattleObject *object, u32 carried_value, u32 *checked
 
 /* battle_defeatPhaseDispatch (08016EC4): r5 = battle object. */
 Next battle_defeatPhaseDispatch(void) {
+    u32 saved_r5 = R5;
     dispatch_defeat_phase(G(BattleObject, R5), R4, &R1, &R3);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -17996,9 +18008,11 @@ u32 defeat_object(BattleObject *object) {
 }
 
 Next battle_defeatObject(void) {
+    u32 saved_r5 = R5;
     R1 = 0; /* left by the collision region clear; later steps may overwrite it */
     SlotReleaseResult release = reset_defeated_object_with_checked_battle_flag(G(BattleObject, R5), &R1);
     R3 = release.remaining;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -18779,7 +18793,9 @@ static void update_destroy_phase(BattleObject *object, u32 carried_value) {
 
 /* battleObject_runDestroyPhaseUnlessPaused_80171A6(r5 = battle object) */
 Next battleObject_runDestroyPhaseUnlessPaused_80171A6(void) {
+    u32 saved_r4 = R4;
     update_destroy_phase(G(BattleObject, R5), R3);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -18813,7 +18829,9 @@ void destroy_battle_and_mute_music(BattleObject *battle_object) {
 
 /* battle_destroyAndMuteMusic: battle object arrives in R5; the toolkit register is not used */
 Next battle_destroyAndMuteMusic(void) {
+    u32 saved_r5 = R5;
     destroy_battle_and_mute_music(G(BattleObject, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

@@ -5820,13 +5820,6 @@ typedef struct {
 } PanelColumnRecord_sub_800D668;
 
 /* The search's answer, plus the values the last check left behind for the caller. */
-typedef struct {
-    u32 found;
-    u32 detail;
-    u32 alliance;
-    u32 lookup_position;
-    u32 compareLeft, compareRight;
-} RowScan_sub_800D668;
 
 /* Searches the row on both sides of `column`: first to the right, then to the left.
  * If the record of the starting column does not hold `alliance`, returns found = 1 at once.
@@ -5834,7 +5827,7 @@ typedef struct {
  * (either failing or matching respectively ends that sweep), then the column's three panels
  * (all matching returns found = 1).
  * Returns found = 0 when both sweeps end without that. */
-static RowScan_sub_800D668 scan_row_for_alliance(u32 column, u32 row, u32 alliance) {
+RowScan_sub_800D668 scan_row_for_alliance(u32 column, u32 row, u32 alliance) {
     const PanelColumnRecord_sub_800D668 *records = (const PanelColumnRecord_sub_800D668 *)unk_2034010;
     u32 columnAlliance = records[column].alliance;
     RowScan_sub_800D668 scan = {1, row, alliance, columnAlliance, columnAlliance, alliance};

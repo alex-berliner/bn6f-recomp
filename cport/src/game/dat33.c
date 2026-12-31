@@ -704,11 +704,12 @@ static void dispatch_state_handler(Rec_dispatch_state_handler_object_2 *object, 
 
 /* submenu_runStateHandler_812C4E8(r5 = object); registers and flags are returned as the handler leaves them */
 Next submenu_runStateHandler_812C4E8(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r5 = R5;
     dispatch_state_handler(G(Rec_dispatch_state_handler_object_2, R5), R4, R6, R3);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3298,7 +3299,9 @@ void apply_chip_slots_and_notify(SubMenu *menu, u32 take_status) {
 
 /* chip_takeAndGivePackedChips_812CDAC: r5 = submenu; r4 is handed on to the text script. */
 Next chip_takeAndGivePackedChips_812CDAC(void) {
+    u32 saved_r4 = R4;
     apply_chip_slots_and_notify(G(SubMenu, R5), R3);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -3507,13 +3510,14 @@ static LinkUpdateFlags update_link_state(SubMenu *submenu, const LinkRecord *lin
  * stop-mode arguments from r9 and r11. Stopping the wireless adapter may change
  * r6 and r7, so they are restored from their entry values. */
 Next eStruct200BC30_stopRfuOrClearAndFade_812CE50(void) {
-    u32 saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r6 = R6, saved_r7 = R7, saved_r9 = R9, saved_r11 = R11;
     LinkUpdateFlags flags = update_link_state(G(SubMenu, R5), G(LinkRecord, eStruct200BC30_address()), R9, R11, &R0,
                                               &R1, &R2, &R3, CARRY_FLAG(), OVERFLOW_FLAG());
     R6 = saved_r6;
     R7 = saved_r7;
     cpu.c = flags.carry;
     cpu.v = flags.overflow;
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

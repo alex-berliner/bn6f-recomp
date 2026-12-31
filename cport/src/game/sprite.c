@@ -762,18 +762,21 @@ Next decompSprites_80029A8(void) {
 
 /* ── sprite_decompress ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* The table of decompressed sprites kept at byte_200DCA0:
- *   +0x00  u8   number of entries
- *   +0x04  u16  sprite key of each entry
- *   +0x1C  u32  address of each entry's sprite data
- * dword_200DCEC holds the next free address in the decompression buffer. */
-#define LOADED_SPRITE_COUNT    A_byte_200DCA0
-#define LOADED_SPRITE_KEYS     (A_byte_200DCA0 + 0x04)
-#define LOADED_SPRITE_DATA     (A_byte_200DCA0 + 0x1C)
-#define SPRITE_BUFFER_NEXT     dword_200DCEC
-#define SPRITE_BUFFER_END      A_dword_2033000
-#define MAX_LOADED_SPRITES     12
+enum {
+    MAX_LOADED_SPRITES = 12,
+    SPRITE_DATA_PREFIX_SIZE = 4 /* recorded sprite data starts after this prefix */
+};
 #define SPRITE_COMPRESSED_FLAG 0x80000000u
+#define SPRITE_BUFFER_NEXT     dword_200DCEC /* next free address in the decompression buffer */
+#define SPRITE_BUFFER_END      A_dword_2033000
+
+/* The table of decompressed sprites, layout as this function uses it. */
+typedef struct {
+    u8 Count;
+    u8 pad_01[3];
+    u16 Keys[MAX_LOADED_SPRITES];      /* sprite key of each entry */
+    u32 DataAddrs[MAX_LOADED_SPRITES]; /* address of each entry's sprite data */
+} LoadedSpriteTable;
 
 /* If the sprite is stored compressed, unpack it into the sprite buffer and
  * record it in the loaded-sprite table.
@@ -785,26 +788,26 @@ bool decompress_sprite(u32 category, u32 index) {
     u32 key = (category << 8) | index;
     u32 dest = SPRITE_BUFFER_NEXT;
 
-    u32 *list = G(u32, LD32(A_SpritePointersList + (key >> 8)));
-    u32 pointer = list[(key & 0xFF)];
-    if (!(pointer & SPRITE_COMPRESSED_FLAG)) {
+    const u32 *marked = packed_sprite_lists[(key >> 8) / sizeof(u32)][key & 0xFF];
+    if (!((uintptr_t)marked & SPRITE_COMPRESSED_FLAG)) {
         return false;
     }
 
-    u32 *src = G(u32, pointer & ~SPRITE_COMPRESSED_FLAG);
+    const u32 *src = (const u32 *)((const u8 *)marked - SPRITE_COMPRESSED_FLAG);
     u32 size = *src >> 8; /* unpacked size, from the LZ77 header */
     if ((s32)(dest + size) >= (s32)SPRITE_BUFFER_END) {
         return false;
     }
 
-    u32 count = LD8(LOADED_SPRITE_COUNT);
+    LoadedSpriteTable *table = (LoadedSpriteTable *)byte_200DCA0;
+    u32 count = table->Count;
     if (count >= MAX_LOADED_SPRITES) {
         return false;
     }
 
-    ST16(LOADED_SPRITE_KEYS + count * 2, key);
-    ST32(LOADED_SPRITE_DATA + count * 4, dest + 4); /* data starts after a 4-byte prefix */
-    ST8(LOADED_SPRITE_COUNT, count + 1);
+    table->Keys[count] = key;
+    table->DataAddrs[count] = dest + SPRITE_DATA_PREFIX_SIZE;
+    table->Count = count + 1;
 
     bios_lz77_unpack(src, dest);
     SPRITE_BUFFER_NEXT = dest + size;
@@ -819,50 +822,61 @@ Next sprite_decompress(void) {
 
 /* ── sprite_popLastEntryIfBit31_8002ADE ── */
 /* Sprite-queue pop for sprite_popLastEntryIfBit31_8002ADE (bn6f sprite.s:783).
- * Queue at A_byte_200DCA0: byte count at +0, 16-bit entries from +4,
- * 32-bit slots from +0x1C, running 32-bit total at +0x4C. */
-#define SPRITE_QUEUE         A_byte_200DCA0
-#define SPRITE_QUEUE_ENTRIES 4                                  /* 16-bit entries start here */
-#define SPRITE_QUEUE_SLOTS   0x1C                               /* 32-bit slots start here */
-#define SPRITE_QUEUE_TOTAL   (A_dword_200DCEC - A_byte_200DCA0) /* running total */
+ * The queue at byte_200DCA0 holds a count, 16-bit entries and one 32-bit slot per entry;
+ * the running total that follows it is dword_200DCEC. */
+enum { SPRITE_QUEUE_CAPACITY = 12, SPRITE_QUEUE_EMPTY_ENTRY = 0x7FFF };
 
-SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
+#define SPRITE_RELEASE_FLAG 0x80000000u /* set in a sprite bank word: release this entry */
+
+/* layout as this function uses it */
+typedef struct {
+    u8 Count;
+    u8 pad_01[3];
+    u16 Entries[SPRITE_QUEUE_CAPACITY];
+    u32 Slots[SPRITE_QUEUE_CAPACITY];
+} SpriteQueue;
+
+SpriteQueuePopResult pop_sprite_queue_entry(u32 entry_value, u32 record_address) {
     SpriteQueuePopResult res;
-    u32 queue = SPRITE_QUEUE;
-    u32 count = LD8(queue);
-    u32 top, entry, bank, value, record, delta;
+    SpriteQueue *queue = (SpriteQueue *)byte_200DCA0;
+    u32 count = queue->Count;
+    const u32 *const *bank;
+    const u32 *marked, *record;
+    u32 top, entry, value, delta;
 
-    res.entry_value = r2;
-    res.record_address = r8;
+    res.entry_value = entry_value;
+    res.record_address = record_address;
     res.count_or_bank = count;
 
     if (count == 0) { /* empty queue: nothing to pop */
         return res;
     }
 
-    /* Look at the newest entry: its high byte selects a sprite bank, its low byte a word offset. */
+    /* Look at the newest entry: its high byte is the byte offset of a sprite bank in the
+     * pointer list, its low byte a word index into that bank. */
     top = count - 1;
-    entry = LD16(queue + SPRITE_QUEUE_ENTRIES + top * 2);
-    bank = LD32(A_SpritePointersList + (entry >> 8));
-    value = LD32(bank + ((entry & 0xFF) << 2));
+    entry = queue->Entries[top];
+    bank = packed_sprite_lists[(entry >> 8) / sizeof(u32)];
+    marked = bank[entry & 0xFF];
+    value = (uintptr_t)marked;
     res.entry_value = value;
-    res.count_or_bank = bank;
+    res.count_or_bank = (uintptr_t)bank;
     if ((s32)value >= 0) { /* not marked for release: leave the queue alone */
         return res;
     }
 
-    /* Marked entry: the low 31 bits point at a record whose top 24 bits are
+    /* Marked entry: the other bits point at a record whose top 24 bits are
      * taken off the running total. The entry is then removed from the queue. */
-    record = value & 0x7FFFFFFF;
-    delta = LD32(record) >> 8;
-    ST32(queue + SPRITE_QUEUE_TOTAL, LD32(queue + SPRITE_QUEUE_TOTAL) - delta);
-    ST8(queue, top);
-    ST16(queue + SPRITE_QUEUE_ENTRIES + top * 2, 0x7FFF);
-    ST32(queue + SPRITE_QUEUE_SLOTS + top * 4, 0xFFFFFFFF);
+    record = (const u32 *)((const u8 *)marked - SPRITE_RELEASE_FLAG);
+    delta = *record >> 8;
+    dword_200DCEC -= delta;
+    queue->Count = top;
+    queue->Entries[top] = SPRITE_QUEUE_EMPTY_ENTRY;
+    queue->Slots[top] = -1;
 
     res.entry_value = delta;
     res.count_or_bank = top;
-    res.record_address = record;
+    res.record_address = (uintptr_t)record;
     return res;
 }
 

@@ -517,7 +517,9 @@ static void init_scaled_sprite(S2008450 *sprite, u32 sprite_addr) {
 
 /* sprite_setupScaledSprite_8119730(r5 = sprite) -> r5 */
 Next sprite_setupScaledSprite_8119730(void) {
+    u32 saved_r5 = R5;
     init_scaled_sprite(G(S2008450, R5), R5);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -1011,7 +1013,9 @@ static void submenu_dispatch_state(S2008450 *object) {
  *   outputs: r2 r3 r5 r10 r11 (written by the handler, not here)
  *   clobbers: nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr */
 Next submenu_dispatchState(void) {
+    u32 saved_r4 = R4;
     submenu_dispatch_state(G(S2008450, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -5413,7 +5417,9 @@ static void run_entity_state_handler(S2008450 *entity, u32 ctx_r6, u32 ctx_r8, u
 
 /* sprite_runStateHandler_811A978: runs the handler for the entity in r5 (state index at +8). */
 Next sprite_runStateHandler_811A978(void) {
+    u32 saved_r7 = R7, saved_r11 = R11;
     run_entity_state_handler(G(S2008450, R5), R6, R8, R9, R11);
+    R7 = saved_r7, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -7478,7 +7484,9 @@ static void dispatch_object_handler_sub_811B4AC(S2008450 *object) {
 /* object_runCurStateHandler_811B4AC: 0811B4AC-0811B4CC THUMB, bn6f asm32.s:29362
  * Dispatches on the object in r5. Results and flags come from the handler's own return. */
 Next object_runCurStateHandler_811B4AC(void) {
+    u32 saved_r7 = R7;
     dispatch_object_handler_sub_811B4AC(G(S2008450, R5));
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7798,7 +7806,9 @@ static void sprite_applyStateSpriteTransform_forward(S2008450 *sprite, u32 secon
 
 /* sprite_applyStateSpriteTransformThunk: forward to sprite_applyStateSpriteTransform, then return to caller. */
 Next sprite_applyStateSpriteTransformThunk(void) {
+    u32 saved_r5 = R5;
     sprite_applyStateSpriteTransform_forward(G(S2008450, R5), R1, R2, R4, R6, R7);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

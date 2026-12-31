@@ -11462,28 +11462,31 @@ Next battle_dispatchKindEffect_801E792(void) {
 
 /* ── setByteFieldCapped99_801E828 ── */
 /* typed function of the game this part calls directly (battle_queueScoreAndTiles_801E838) */
-void queue_tile_and_score(const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_score_tiles(
+    const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
 
 /* Largest value stored in the object's score-related byte field. */
 enum { BYTE_FIELD_CAP = 99 };
 
 /* Store value into object->unk_09, capped at BYTE_FIELD_CAP (signed compare), then
  * queue the score and tile transfers for the object. The original leaves r4 unchanged
- * through the callee, so the tile list is returned for the adapter to write back. */
+ * through the callee, so the tile list is returned for the adapter to write back.
+ * count_address_or_queue_word is set from the last queue_tile_and_score call. */
 const TileListEntry *set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object,
-                                             const TileListEntry *tile_list) {
+                                             const TileListEntry *tile_list, u32 *count_address_or_queue_word) {
     s32 capped = value;
     if (capped > BYTE_FIELD_CAP) {
         capped = BYTE_FIELD_CAP;
     }
     object->unk_09 = capped;
-    queue_tile_and_score(tile_list, object);
+    *count_address_or_queue_word = queue_score_tiles(tile_list, object).count_address_or_queue_word;
     return tile_list;
 }
 
 /* setByteFieldCapped99_801E828(r1 = value, r4 = tile list, r5 = object) -> r4; r3 r5 left by the callee */
 Next setByteFieldCapped99_801E828(void) {
-    R4 = (uintptr_t)set_byte_field_capped99(R1, G(Rec_prepare_and_queue_score_tiles_entry, R5), G(TileListEntry, R4));
+    R4 = (uintptr_t)set_byte_field_capped99(R1, G(Rec_prepare_and_queue_score_tiles_entry, R5), G(TileListEntry, R4),
+                                            &R3);
     RETURN_TO_CALLER();
 }
 
@@ -11494,124 +11497,99 @@ Next setByteFieldCapped99_801E828(void) {
 #define OBJ_TILE_STRIDE       0x80
 #define BG_TILE_SIZE          0x20
 
-/* Battle state field offsets (pointer r5) */
-#define BS_SCORE_DATA   4 /* u16: tile-data offset for score graphic */
-#define BS_DISPLAY_MODE 8 /* u8:  1 = show score digits */
-#define BS_BCD_SCORE    9 /* u8:  packed-BCD score (tens<<4 | ones) */
-
 /* External data symbols */
 #define NULL_TILE_MARKER A_byte_801FDC0
 #define DIGIT_TILE_TABLE digitTileGfxTable
 #define FIXED_BG_SRC     A_beastOutPaletteSet_86F2900
 #define FIXED_BG_DST     A_gfxIWRAMTransferBuffer
 
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_gfx_transfer_sub_801E838(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
+enum {
+    TILE_GROUPS = 5,
+    TILES_PER_GROUP = 4,
+    SHOW_SCORE_MODE = 1,
+    BCD_DIGIT_MASK_battle_queueScoreAndTiles_801E838 = 0xF,
+    BLANK_DIGIT_battle_queueScoreAndTiles_801E838 = 10, /* digit table index used for an absent tens digit */
+    SINGLE_DIGIT_SHIFT = 4                              /* pixels the score graphic moves left with one digit */
+};
 
-/* register form: calls memory_bcdConvert outside this file, which has no typed C interface yet */
-static u32 bcd_to_binary(u8 bcd) {
-    R0 = bcd;
-    GUEST_CALL(memory_bcdConvert);
-    return R0;
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 
-/* Queue OBJ tile transfers from a source list, optionally draw a 2-digit BCD
- * score at the score-digit VRAM region, and always copy a fixed background tile.
- *
- * tile_list   – pointer to an array of u32 source tile pointers (terminated by
- *               the null-tile marker; read from tile_list+4 onward).
- * battle_state – pointer to the per-battle state block (score, mode, BCD value).
- *
- * Registers r0-r3 and NZCV flags on return are whatever the final
- * QueueEightWordAlignedGFXTransfer call leaves behind. */
-void queue_tile_and_score(const TileListEntry *tile_list_in, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
-    u32 tile_list = (uintptr_t)tile_list_in;
-    /* --- 5 groups × 4 tiles = 20 tile-pair transfers ---------------- */
-    u32 list_cursor = tile_list + 4; /* r7: next entry in source list */
-    s32 groups_remaining = 5;        /* r4 */
-    u32 vram = VRAM_OBJ_TILE_BASE;   /* r1: OBJ tile VRAM write position */
-    const u32 null_tile = NULL_TILE_MARKER;
+/* Queue the 5x4 OBJ tiles of the source list, optionally the 2-digit score,
+ * and always a fixed background tile. Returns the last transfer's result. */
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_score_tiles(
+    const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
+    const TileListEntry *cursor = tile_list + 1; /* the first word is skipped */
+    u32 vram = VRAM_OBJ_TILE_BASE;
 
-    while (groups_remaining != 0) {
-        s32 tiles_in_group = 4; /* r6 */
+    for (s32 group = TILE_GROUPS; group != 0; group--) {
+        for (s32 tile = TILES_PER_GROUP; tile != 0; tile--) {
+            u32 src = cursor->tile_src;
 
-        while (tiles_in_group != 0) {
-            u32 src = LD32(list_cursor);
-
-            /* If the entry is not the null marker, advance the list cursor.
-             * (Null entries are "used in place" – cursor stays.) */
-            if (src != null_tile) {
-                list_cursor += 4;
+            /* the null marker is used in place: the cursor stays on it */
+            if (src != NULL_TILE_MARKER) {
+                cursor++;
             }
 
-            /* First row of the 8×8 tile (32 bytes) */
-            queue_gfx_transfer_sub_801E838(src, vram, TILE_SIZE);
+            /* top and bottom halves of the tile pair */
+            queue_eight_word_transfer(src, vram, TILE_SIZE);
+            queue_eight_word_transfer(src + TILE_SIZE, vram + OBJ_TILE_STRIDE, TILE_SIZE);
 
-            /* Second row: source + 0x20, dest + 0x80 */
-            queue_gfx_transfer_sub_801E838(src + TILE_SIZE, vram + OBJ_TILE_STRIDE, TILE_SIZE);
-
-            /* Advance VRAM by one tile-row slot (0x20) */
             vram += TILE_SIZE;
-            tiles_in_group--;
         }
 
-        /* Jump VRAM past the current group */
+        /* skip the bottom row of this group */
         vram += OBJ_TILE_STRIDE;
-        groups_remaining--;
     }
 
-    /* --- Optional 2-digit score display (mode == 1) ------------------ */
-    if (battle_state->unk_08 == 1) {
-        u32 entry = LD32(list_cursor);
-
-        /* Skip the null marker if the tile list ended here */
-        if (entry == null_tile) {
-            list_cursor += 4;
+    if (battle_state->unk_08 == SHOW_SCORE_MODE) {
+        /* step over the null marker if the tile list ended here */
+        if (cursor->tile_src == NULL_TILE_MARKER) {
+            cursor++;
         }
 
-        /* Store a 16-bit score-data word into the battle state */
-        battle_state->unk_04 = LD16(list_cursor);
+        battle_state->unk_04 = cursor->score_data;
 
-        /* Convert the BCD score byte to binary, split into decimal digits */
-        u32 binary_score = bcd_to_binary(battle_state->unk_09);
-        u32 ones = binary_score & 0xF;
-        u32 tens = binary_score >> 4;
+        /* the score byte as BCD, split into its two decimal digits */
+        u32 score_bcd = bcd_convert_memory_bcdConvert(battle_state->unk_09, 0, 0).packed_digits;
+        u32 ones = score_bcd & BCD_DIGIT_MASK_battle_queueScoreAndTiles_801E838;
+        u32 tens = score_bcd >> 4;
 
         if (tens == 0) {
-            /* Single-digit score: show "0" for tens, shift graphic left by 4 px */
-            tens = 10; /* digit table index 10 → blank/zero tile */
-            u8 lo = battle_state->unk_04_u8;
-            battle_state->unk_04_u8 = lo - 4;
+            tens = BLANK_DIGIT_battle_queueScoreAndTiles_801E838;
+            battle_state->unk_04_u8 -= SINGLE_DIGIT_SHIFT;
         }
 
-        /* Look up tile-source pointers from the digit table (u32 array) */
         u32 tens_src = DIGIT_TILE_TABLE[tens];
         u32 ones_src = DIGIT_TILE_TABLE[ones];
 
-        /* Queue 4 transfers: tens row0, ones row0, tens row1, ones row1 */
-        u32 dv = VRAM_SCORE_DIGIT_BASE;
-        queue_gfx_transfer_sub_801E838(tens_src, dv, TILE_SIZE);
-        dv += TILE_SIZE;
-        queue_gfx_transfer_sub_801E838(ones_src, dv, TILE_SIZE);
-        dv += TILE_SIZE;
-        queue_gfx_transfer_sub_801E838(tens_src + TILE_SIZE, dv, TILE_SIZE);
-        dv += TILE_SIZE;
-        queue_gfx_transfer_sub_801E838(ones_src + TILE_SIZE, dv, TILE_SIZE);
+        /* tens top, ones top, tens bottom, ones bottom */
+        u32 digit_vram = VRAM_SCORE_DIGIT_BASE;
+        queue_eight_word_transfer(tens_src, digit_vram, TILE_SIZE);
+        digit_vram += TILE_SIZE;
+        queue_eight_word_transfer(ones_src, digit_vram, TILE_SIZE);
+        digit_vram += TILE_SIZE;
+        queue_eight_word_transfer(tens_src + TILE_SIZE, digit_vram, TILE_SIZE);
+        digit_vram += TILE_SIZE;
+        queue_eight_word_transfer(ones_src + TILE_SIZE, digit_vram, TILE_SIZE);
     }
 
-    /* --- Fixed background tile (always queued) ----------------------- */
-    queue_gfx_transfer_sub_801E838(FIXED_BG_SRC, FIXED_BG_DST, BG_TILE_SIZE);
+    /* fixed background tile, always queued */
+    return queue_eight_word_transfer(FIXED_BG_SRC, FIXED_BG_DST, BG_TILE_SIZE);
+}
+
+/* The same for other files, which do not need the transfer's result. */
+void queue_tile_and_score(const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
+    queue_score_tiles(tile_list, battle_state);
 }
 
 /* battle_queueScoreAndTiles_801E838(r4 = tile_list, r5 = battle_state)
- * Preserves r4–r7; outputs r0–r3 and flags from the last GFX transfer call. */
+ * r3 and the carry flag come from the last GFX transfer. */
 Next battle_queueScoreAndTiles_801E838(void) {
-    queue_tile_and_score(G(TileListEntry, R4), G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer last =
+        queue_score_tiles(G(const TileListEntry, R4), G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    R3 = last.count_address_or_queue_word;
+    SET_FLAGS_ADD(last.flag_a, last.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -11656,24 +11634,25 @@ Next chip_renderEntryAndDecrementCounter_801E8CC(void) {
 /* ── battle_storeNumberPairAndQueueTiles_801E8EA ── */
 void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
 
-void queue_tile_and_score(const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
-/* generated wrapper: battle_queueScoreAndTiles_801E838 calls its typed function queue_tile_and_score directly (C values, no guest registers) */
-static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(
-    const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
-    queue_tile_and_score(tile_list, battle_state);
-}
-
-/* Reset the entry, store the number pair in it as capped BCD, then queue its score and tiles. */
-void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, const TileListEntry *tile_list,
-                                   Rec_prepare_and_queue_score_tiles_entry *entry) {
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_score_tiles(
+    const TileListEntry *tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
+/* Reset the entry, store the number pair in it as capped BCD, then queue its score and tiles.
+ * Returns the result of the last tile transfer. */
+GfxQueueResult_QueueEightWordAlignedGFXTransfer prepare_and_queue_score_tiles(
+    u32 first_number, u32 second_number, const TileListEntry *tile_list,
+    Rec_prepare_and_queue_score_tiles_entry *entry) {
     entry->unk_0E = 0;
 
     store_bcd_fields(first_number, second_number, entry);
-    call_battle_queueScoreAndTiles_801E838_sub_801E8EA(tile_list, entry);
+    return queue_score_tiles(tile_list, entry);
 }
 
+/* r3 and the carry flag come from the last tile transfer */
 Next battle_storeNumberPairAndQueueTiles_801E8EA(void) {
-    prepare_and_queue_score_tiles(R1, R2, G(TileListEntry, R4), G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer last =
+        prepare_and_queue_score_tiles(R1, R2, G(TileListEntry, R4), G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    R3 = last.count_address_or_queue_word;
+    SET_FLAGS_ADD(last.flag_a, last.flag_b);
     RETURN_TO_CALLER();
 }
 

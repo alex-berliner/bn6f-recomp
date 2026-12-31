@@ -370,7 +370,7 @@ def last_attempt(name: str) -> tuple[str, str, str]:
 def outside(name: str) -> tuple[str, list[str]]:
     """(why no rewrite of NAME's part alone can finish it, the causes outside it), by facts of the tree and by its last attempt."""
     callees = [c for c in ns.untyped_callees(name) if c != "(code address)"]
-    if bad := [c for c in callees if not callable_callee(c)]:
+    if bad := [c for c in callees if not callable_from(name, c)]:
         return "a callee has no interface that can be called", [f"callee {c}" for c in bad]
     if dispatched(name) is None:
         return "it calls through a table that is not known, too long, or has a handler that cannot be called", []
@@ -658,6 +658,52 @@ def callable_handler(handler: str, name: str) -> bool:
     return own is not None and own <= entry_kept(name)
 
 
+@functools.lru_cache(None)
+def kept_at(name: str, callee: str) -> frozenset[str]:
+    """The registers (`R5`) that hold what NAME was entered with at every call of CALLEE in its original: no path from the entry to such a
+    call writes them, and none of the functions called on the way may change them. Empty when that is not known."""
+    import contract_outputs as co
+    f = co.analysis().p.funcs.get(name)
+    if f is None or f.arm or not f.steps:
+        return frozenset()
+    every = co.mask(co.REGS)
+    at: list[int | None] = [every] + [None] * (len(f.steps) - 1)        # None: no path found yet
+    sites, todo = [], [0]
+    while todo:
+        i = todo.pop()
+        x, held = f.steps[i], at[i]
+        assert held is not None
+        if x.kind in ("call", "tail", "ctail") and x.target is not None:
+            changed = co.may_change(x.target[0]) if x.target[1] == 0 else None
+            after = held & ~(every if changed is None else co.mask(r for r in changed if r in co.REGS))
+        else:
+            after = 0 if x.kind in ("call", "icall", "opaque") else held & ~(x.writes or 0)
+        nexts = [(i + 1, after)] if co.falls_through(x) else []
+        nexts += [(j, held) for j in ([x.local] if x.kind in ("jmp", "cjmp") else x.locals if x.kind == "switch" else ())]
+        for j, value in nexts:
+            if j < len(f.steps) and (new := value if at[j] is None else at[j] & value) != at[j]:
+                at[j] = new
+                todo.append(j)
+    sites = [i for i, x in enumerate(f.steps) if x.target is not None and x.target[0] == callee and at[i] is not None]
+    held = every if sites else 0
+    for i in sites:
+        held &= at[i] or 0
+    return frozenset(r.upper() for r in co.names_of(held))
+
+
+def callable_from(name: str, callee: str) -> bool:
+    """Can NAME's rewrite call the typed function of CALLEE directly? Also one that reads registers itself, somewhere below, as long as they
+    hold at the call what NAME was entered with (callable_handler()'s rule). NAME then reads them too, so it must not have typed callers
+    that rely on it reading nothing."""
+    if callable_callee(callee):
+        return True
+    own = own_registers(callee)
+    if own is None or not own <= kept_at(name, callee):
+        return False
+    mine = interfaces().get(name)
+    return mine is not None and mine.guest and own <= mine.takes or not has_callers(name)
+
+
 def dispatched(name: str) -> list[Any] | None:
     """The jump tables NAME's part calls through, when it calls through an address: None when one handler cannot be called directly, the
     table is not known or there are too many handlers for one prompt."""
@@ -691,7 +737,7 @@ def pick_call() -> list[str]:
     for n in ns.typed_parts():
         u = ns.untyped_callees(n)
         waiting.update(c for c in u if c != "(code address)" and not callable_callee(c))
-        if n in testable() and (u or ns.guest_state(n)) and all(callable_callee(c) for c in u if c != "(code address)") \
+        if n in testable() and (u or ns.guest_state(n)) and all(callable_from(n, c) for c in u if c != "(code address)") \
                 and dispatched(n) is not None and not passed_toolkit(n):
             out.append(n)
     return sorted(out, key=lambda n: (-waiting[n] if waiting[n] >= 3 else 0, group(n).endswith("hard"), len(ns.untyped_callees(n)), len(ns.part_text(n)), n))
@@ -754,6 +800,10 @@ def call_prompt(name: str) -> str:
     base = re.sub(r"Functions it calls, as generated typed wrappers.*?\n```\n\n", "", own_prompt(name), count=1, flags=re.S)
     at = base.rindex("\nReply with one ```c code block")
     sheets = "\n".join(callee_sheet(c) for c in direct_callees(name))
+    reading = {c: r for c in ns.untyped_callees(name) if c != "(code address)" and not callable_callee(c) and (r := own_registers(c))}
+    if reading:
+        sheets += ("\nThese callees still read a register themselves, somewhere below; it must hold what this function was entered with, so do not "
+                   "write it before the call: " + ", ".join(f"{c} ({' '.join(sorted(r))})" for c, r in reading.items()))
     for t in dispatched(name) or ():
         sheets += (f"\nJump table {t.name}, {t.count} entries, by its ROM words (byte offset: handler): "
                    + ", ".join(f"{4 * i:#x}: {h}" for i, h in enumerate(t.handlers))
@@ -1650,11 +1700,7 @@ def refill(name: str) -> dict[str, Any] | None:
                 synth_calls.random.Random = real                                # type: ignore[misc]
             if not r.get("why") and r["blocks"] - r["covered"] < best["blocks"] - best["covered"]:      # more reached, or proved unreachable
                 best = {**r, "tries": n + 1}
-                old.mkdir(parents=True, exist_ok=True)
-                have = {f.read_bytes() for f in old.iterdir()}
-                for f in sorted((work / "out" / "calls" / name).glob("snap_fill_*.bin")):
-                    if f.read_bytes() not in have:
-                        shutil.copy(f, old / f"snap_fill_{n + 1}{f.stem.split('_')[-1]}.bin")
+                synth_calls.store_calls(old, sorted((work / "out" / "calls" / name).glob("snap_fill_*.bin")))
                 with (synth_calls.FILL / "results.jsonl").open("a") as log:
                     log.write(json.dumps(best) + "\n")
             if best["covered"] >= best["blocks"]:
@@ -1787,7 +1833,8 @@ def cmd_exports(a: argparse.Namespace) -> None:
     cs = interfaces()
     offered = {c for n in ns.typed_parts() if n in testable() and dispatched(n) is not None for c in direct_callees(n)}
     handlers = {h for n in ns.typed_parts() if n in testable() for t in dispatched(n) or () for h in t.handlers}     # callable_handler() ones too
-    used = {c for c in offered if (callable_callee(c) or c in handlers) and c in cs and (cs[c].static or cs[c].types or cs[c].new_name)}
+    passing = {c for n in ns.typed_parts() if n in testable() for c in ns.untyped_callees(n) if c != "(code address)" and callable_from(n, c)}
+    used = {c for c in offered if (callable_callee(c) or c in handlers or c in passing) and c in cs and (cs[c].static or cs[c].types or cs[c].new_name)}
     left: dict[str, str] = {}
     known = set(re.findall(r"\b[A-Z][A-Z0-9_]+\b", "".join(p.read_text() for p in (ROOT / "cport/include").glob("*.h"))))
     for c in sorted(used):          # an array sized by a constant of its own file: the shared header does not know it

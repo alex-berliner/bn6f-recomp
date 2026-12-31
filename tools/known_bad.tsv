@@ -27,7 +27,6 @@ battle_state4WaitLinkReady	taken out by hand at a landing	3d8fff9c4a67e2aad8412a
 battle_state4WaitLinkReady	taken out by hand at a landing	a36634195f4cd6e21556d3ca943b6688a24f9219
 battle_state4WaitLinkReady	taken out by hand at a landing	a811bd2b3d46e6ba756f82ab96a722ad3586b1ed
 battle_state4WaitLinkReady	taken out by hand at a landing	c7b0fdd096be6ded5a334350ed28c870feb39aa0
-chatbox_runVariantScript_8127ED4	5 routes differ in the sprite list (menus3, story1, story8, beastsp_r6a, beastsp_r2c)	a01799466619f88cae2e08dd55455aa5a11a15cc
 copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	05be5d3734f40ff958d964fc57ac3a33a40b51ee
 copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	452323c100523a434619325edf3f7cafbd47d63e
 copyBgTileBand	tools/retest.py: sub_8138528, which calls it, differs in the finished program	f239cb8ea89b72471aa28f8bebf0228922a83e31

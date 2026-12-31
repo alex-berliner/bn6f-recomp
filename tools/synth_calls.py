@@ -889,6 +889,34 @@ def _traces() -> bool:
         return False
 
 
+def own_folder(d: Path) -> Path:
+    """D as a folder of this tree. A worktree's folder can be a link into the main checkout: a call stored through it would be written there."""
+    if d.is_symlink():
+        there, new = d.resolve(), d.with_name(d.name + ".own")
+        shutil.copytree(there, new)
+        d.unlink()
+        new.rename(d)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def store_calls(folder: Path, found: list[Path]) -> int:
+    """Copy the call files FOUND into FOLDER of this tree under numbers that are free there. No stored call is replaced; one that is
+    there already is left out. The number of new files."""
+    folder = own_folder(folder)
+    have = {f.read_bytes() for f in folder.glob("snap_fill_*.bin")}
+    number, new = 0, 0
+    for f in found:
+        if (call := f.read_bytes()) in have:
+            continue
+        while (folder / f"snap_fill_{number}.bin").exists():
+            number += 1
+        (folder / f"snap_fill_{number}.bin").write_bytes(call)
+        have.add(call)
+        new += 1
+    return new
+
+
 def filled(name: str, out: Path = FILL) -> Path | None:
     """The folder with NAME's fill states, made now when nothing was tried for it; None when it has none."""
     d = out / "calls" / name

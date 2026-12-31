@@ -12430,7 +12430,10 @@ typedef struct Rec_run_chip_attack_state_entry {
     u8 unk_02;   /* 0x02 */
     u8 unk_03;   /* 0x03 */
     u8 pad_04[4];   /* 0x04 */
-    u32 unk_08;   /* 0x08 */
+    union {
+        u32 unk_08;   /* 0x08 */
+        T4BattleObject *RequestObject;       /* 0x08: the same word: the object of the queued request */
+    };
     union {
         u32 unk_0C;   /* 0x0C */
         BattleObject *Object;                /* 0x0C: the same word */

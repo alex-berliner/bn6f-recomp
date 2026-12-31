@@ -3032,12 +3032,13 @@ static u32 lottery_step(Rec_lottery_step_lottery *lottery, u32 lottery_address, 
 
 /* battle_lotteryStep_809AB20(r5 = lottery state) -> Z set when the entry is finished */
 Next battle_lotteryStep_809AB20(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7, saved_r6 = R6;
     u32 waiting = lottery_step(G(Rec_lottery_step_lottery, R5), R5, R2, R7, R9, R11, R12);
     SET_FLAGS_NZ(waiting);
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

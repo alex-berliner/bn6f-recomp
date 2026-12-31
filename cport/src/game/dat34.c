@@ -3566,14 +3566,13 @@ LinkHandlerFlags wireless_chatbox_update(SubMenu *menu, u32 stopContext, u32 sto
 /* Thin adapter: r5 = submenu state, r9/r11 = stop-mode context. The stop-mode
  * request can change r6 and r7, which the original restores. */
 Next rfu_stopAdapterOrResetAndFadeState_812E678(void) {
-    u32 savedR6 = R6, savedR7 = R7;
+    u32 savedR6 = R6, savedR7 = R7, saved_r9 = R9, saved_r11 = R11;
     LinkHandlerFlags flags = wireless_chatbox_update(
         G(SubMenu, R5), R9, R11, (LinkHandlerFlags){0, CARRY_FLAG(), OVERFLOW_FLAG()}, &R0, &R1, &R2, &R3);
     SET_FLAGS_NZ(flags.nzValue);
     cpu.c = flags.carry;
     cpu.v = flags.overflow;
-    R6 = savedR6;
-    R7 = savedR7;
+    R6 = savedR6, R7 = savedR7, R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

@@ -463,3 +463,23 @@ def test_no_tool_defines_a_name_twice() -> None:
         names = Counter(n.name for n in ast.parse(path.read_text()).body if isinstance(n, (ast.FunctionDef, ast.ClassDef)))
         twice += [f"{path.name}: {name}" for name, count in names.items() if count > 1]
     assert not twice, twice
+
+
+def test_a_callee_that_reads_a_register_is_callable_while_the_caller_keeps_it(monkeypatch) -> None:
+    monkeypatch.setattr(mt, "callable_callee", lambda c: c == "plain")
+    monkeypatch.setattr(mt, "own_registers", lambda c: frozenset({"R5"}) if c == "reads_r5" else None)
+    monkeypatch.setattr(mt, "kept_at", lambda name, callee: frozenset({"R4", "R5"}) if name == "keeps" else frozenset())
+    monkeypatch.setattr(mt, "interfaces", dict)
+    monkeypatch.setattr(mt, "has_callers", lambda name: False)
+    assert mt.callable_from("writes", "plain")
+    assert mt.callable_from("keeps", "reads_r5")
+    assert not mt.callable_from("writes", "reads_r5")
+    assert not mt.callable_from("keeps", "unknown")
+    monkeypatch.setattr(mt, "has_callers", lambda name: True)       # its typed callers rely on it reading nothing
+    assert not mt.callable_from("keeps", "reads_r5")
+
+
+def test_registers_kept_at_a_call_follow_the_original() -> None:
+    assert "R5" in mt.kept_at("battle_dispatchStepFadeSet64_803A0A4", "battle_stepFrame")
+    assert "R0" not in mt.kept_at("battle_dispatchStepFadeSet64_803A0A4", "battle_stepFrame")
+    assert "R5" not in mt.kept_at("battle_drawBattleBottomBar", "rfu_drawConnectedPlayerEntries")

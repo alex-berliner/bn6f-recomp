@@ -2756,9 +2756,11 @@ static u32 npc_command_set_transform(ObjectHeader *object, u32 object_addr, cons
 
 /* Thin adapter: advances the script pointer past the command. */
 Next NPCCommand_set_transform(void) {
+    u32 saved_r5 = R5;
     u32 scale_y;
     R6 += npc_command_set_transform(G(ObjectHeader, R5), R5, G(u8, R6), &scale_y);
     R2 = scale_y;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

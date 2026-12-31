@@ -198,15 +198,25 @@ REGISTER_LIKE = re.compile(r"(?:entry_)?(?:r(?:[0-9]|1[0-5])|lr|sp|pc)$")
 
 
 def result_type(name: str, text: str) -> str | None:
-    """The definition of the struct type NAME (`Name` or `struct tag`) in TEXT, or None."""
-    key = f"struct {name[7:]} {{" if name.startswith("struct ") else f"}} {name};\n"
-    at = text.find("\n" + key) if name.startswith("struct ") else text.find(key)
-    if at < 0:
+    """The definition of the struct or union type NAME (`Name` or `struct tag`) in TEXT, or None. Its members may be unions and structs."""
+    if name.startswith("struct "):
+        at = text.find(f"\nstruct {name[7:]} {{") + 1
+    else:
+        end = text.find(f"\n}} {name};\n")
+        at = max(text.rfind(f"\ntypedef {kind}", 0, end + 1) for kind in ("struct", "union")) + 1 if end >= 0 else 0
+        if not at and (m := re.search(rf"^typedef (?:struct|union)[^\n]*\}} {re.escape(name)};\n", text, re.M)):       # on one line
+            at = m.start()
+            return m[0] if m[0].count("{") == m[0].count("}") else None
+    m = re.compile(r"(?:typedef (?:struct|union)(?: \w+)?|struct \w+) ?\{").match(text, at) if at else None
+    if m is None:
         return None
-    if not name.startswith("struct "):
-        at = text.rfind("\ntypedef struct", 0, at)
-    m = re.compile(r"(?:typedef struct(?: \w+)?|struct \w+) ?\{[^{}]*\}[ \w]*;\n").match(text, at + 1)
-    return m[0] if m and (name in m[0]) else None
+    depth, i = 1, m.end()
+    while depth and i < len(text):
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    tail = re.compile(r"[ \w]*;\n").match(text, i)
+    body = text[at:tail.end()] if tail and not depth else ""
+    return body if name in body else None
 
 
 _SHARED_TYPES: set[str] | None = None
@@ -234,7 +244,7 @@ def type_definitions(game: Path) -> dict[str, set[str]]:
     if not _DEFINED:
         for f in sorted(game.glob("*.c")):
             t = f.read_text(errors="replace")
-            for n in re.findall(r"^typedef struct[^{;]*\{[^{}]*\} (\w+);", t, re.M):
+            for n in re.findall(r"^(?:typedef (?:struct|union)[^{;\n]*\{[^{}\n]*)?\} (\w+);", t, re.M):
                 _DEFINED.setdefault(n, []).append(f.name)
             for n in re.findall(r"^struct (\w+) \{", t, re.M):
                 _DEFINED.setdefault(n, []).append(f.name)           # a tag and a typedef of one name count together
@@ -332,6 +342,7 @@ def move_type(name: str, what: str, f, text: str, known: set[str], count: dict, 
     if body is None:
         raise CannotMove(f"{what} type {name} is not a struct its file defines")
     inner = re.sub(r"/\*.*?\*/|//[^\n]*", " ", body[body.index("{") + 1:body.rindex("}")], flags=re.S)
+    inner = re.sub(r"\}[ \w]*;", " ", re.sub(r"\b(?:struct|union)(?: \w+)? ?\{", " ", inner))       # the members of an inner union, one by one
     renamed = {}
     for d in inner.split(";"):
         if not d.strip():

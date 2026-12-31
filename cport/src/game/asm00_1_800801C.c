@@ -901,7 +901,9 @@ static void dispatch_object_state(NaviStats *object, u32 carried_a, u32 carried_
 /* object_dispatchByState: 0800834A-08008364 THUMB, bn6f asm00_1.s:11706
  * Object is in r5. Results and flags are whatever the state handler leaves behind. */
 Next object_dispatchByState(void) {
+    u32 saved_r5 = R5;
     dispatch_object_state(G(NaviStats, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -2525,8 +2527,10 @@ static void battle_introStepDispatch_typed(Rec_battle_introStepDispatch_typed_st
 }
 
 Next battle_introStepDispatch(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     battle_introStepDispatch_typed(G(Rec_battle_introStepDispatch_typed_stepState, R5), G(Rec_winner_countdown_obj, R5),
                                    R2, R3, R4, R6, R7);
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2878,46 +2882,10 @@ Next battle_dispatchPostMoveSubstate_8008950(void) {
 }
 
 /* ── battle_startCrossNet_800898C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_battle_updateNaviAIJoypad_8012DFC_result_battle_startCrossNet_800898C;
-/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
-static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_startCrossNet_800898C
-call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
-    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_startCrossNet_800898C){R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C;
-/* register form: generated wrapper: battle_customGaugeResetForNewTurn has no typed C interface yet */
-static inline call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C
-call_battle_customGaugeResetForNewTurn_battle_startCrossNet_800898C(void) {
-    GUEST_CALL(battle_customGaugeResetForNewTurn);
-    return (call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C){R1, R2, R3, R4,  R5,  R6,
-                                                                                        R7, R8, R9, R10, R11, R12};
-}
-
 SetCustGaugeResult set_cust_gauge(u32 requested);
 /* generated wrapper: SetCustGauge calls its typed function set_cust_gauge directly (C values, no guest registers) */
 static inline void call_SetCustGauge_battle_startCrossNet_800898C(u32 requested) {
     set_cust_gauge(requested);
-}
-
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline void call_battle_dispatchKindEffect_801E792_battle_startCrossNet_800898C(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                                       u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
 }
 
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
@@ -2926,52 +2894,81 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNe
     return check_cross_net_battle_ready(false).status;
 }
 
-/* Review note: the last run reported 0 failures, but all 40 captured calls were out of
- * domain, so nothing was compared. I found no behavioural difference from the assembly
- * and the logic is unchanged. It is still unverified: the test harness or its snapshots
- * need checking to find out why every call is rejected. */
+JoypadResult update_navi_ai_joypad(u32 alliance);
+GaugeResetOutputs reset_custom_gauge_for_new_turn(void);
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
-/* Fields of the battle control block in r5 (names inferred from their use here) */
-enum {
-    CROSSNET_MAIN_STATE = 0x00, /* word: overall battle state */
-    CROSSNET_SETUP_STEP = 0x03, /* byte: 0 until the one-time setup has run */
-    CROSSNET_SUB_STEP = 0x04,   /* byte */
-    CROSSNET_TIMER = 0x08,      /* halfword */
+enum { CROSSNET_SETUP_DONE = 4, CROSSNET_START_TIMER = 30, CROSSNET_NEXT_STATE = 4 };
 
-    CROSSNET_SETUP_DONE = 4,
-    CROSSNET_START_TIMER = 30,
-    CROSSNET_NEXT_STATE = 4
-};
+/* Battle control block, layout as this function uses it. */
+typedef struct {
+    union {
+        u32 State; /* overall battle state */
+        struct {
+            u8 pad_00[3];
+            u8 SetupStep; /* 0 until the one-time setup has run */
+        };
+    };
+    u8 SubStep;
+    u8 pad_05[3];
+    u16 Timer;
+} CrossNetBattleControl;
+
+typedef struct {
+    GaugeResetOutputs gauge;
+    u32 setupMask;      /* all ones when the setup ran: its calls then decide the held-buttons word */
+    u32 previousHeld;   /* 0 when the setup ran */
+    u32 buttonsOrState; /* replaced by the effect dispatcher's value during setup */
+    u32 alliance;
+} CrossNetStartResult;
 
 /* Start a CrossNet battle: update both navis' AI joypads, do the one-time
  * turn setup, and move to the next state once the link check returns 0. */
-static void start_crossnet_battle(Rec_winner_countdown_obj *battle) {
-    call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(0);
-    call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(1);
+static CrossNetStartResult start_crossnet_battle(CrossNetBattleControl *battle, GaugeResetOutputs atEntry) {
+    CrossNetStartResult start;
+    JoypadResult joypad;
 
-    if (LD8((u32)(uintptr_t)battle + CROSSNET_SETUP_STEP) == 0) {
-        ST8((u32)(uintptr_t)battle + CROSSNET_SUB_STEP, 0);
-        ST16((u32)(uintptr_t)battle + CROSSNET_TIMER, CROSSNET_START_TIMER);
-        ST8((u32)(uintptr_t)battle + CROSSNET_SETUP_STEP, CROSSNET_SETUP_DONE);
+    update_navi_ai_joypad(0);
+    joypad = update_navi_ai_joypad(1);
+
+    start.gauge = atEntry;
+    start.setupMask = 0;
+    start.previousHeld = joypad.previousHeld;
+    start.buttonsOrState = joypad.buttonsOrState;
+    start.alliance = joypad.alliance;
+
+    if (battle->SetupStep == 0) {
+        KindEffectResult effect;
+
+        battle->SubStep = 0;
+        battle->Timer = CROSSNET_START_TIMER;
+        battle->SetupStep = CROSSNET_SETUP_DONE;
 
         /* reset and empty the custom gauge for the first turn */
-        call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C gauge =
-            call_battle_customGaugeResetForNewTurn_battle_startCrossNet_800898C();
+        start.gauge = reset_custom_gauge_for_new_turn();
         call_SetCustGauge_battle_startCrossNet_800898C(0);
 
-        /* the effect dispatcher also takes r2-r7 as the gauge reset left them */
-        call_battle_dispatchKindEffect_801E792_battle_startCrossNet_800898C(0, 0, gauge.r2, gauge.r3, gauge.r4,
-                                                                            gauge.r6, gauge.r7);
+        /* the effect dispatcher also takes two values as the gauge reset left them */
+        effect = dispatch_kind_effect(0, 0, start.gauge.effect_arg, start.gauge.effect_extra_arg, false);
+        start.setupMask = -1;
+        start.previousHeld = 0;
+        start.buttonsOrState = effect.effect_arg3;
     }
 
     if (call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C() == 0) {
-        ST32((u32)(uintptr_t)battle + CROSSNET_MAIN_STATE, CROSSNET_NEXT_STATE);
+        battle->State = CROSSNET_NEXT_STATE;
     }
+    return start;
 }
 
 /* battle_startCrossNet_800898C(r5 = battle control block) */
 Next battle_startCrossNet_800898C(void) {
-    start_crossnet_battle(G(Rec_winner_countdown_obj, R5));
+    u32 control = R5, saved6 = R6;
+    GaugeResetOutputs atEntry = {.r8 = R8, .r9 = R9, .r11 = R11, .r12 = R12};
+    CrossNetStartResult start = start_crossnet_battle(G(CrossNetBattleControl, control), atEntry);
+    R2 = (R2 & start.setupMask) | start.previousHeld;
+    R3 = start.buttonsOrState, R5 = control, R6 = saved6, R7 = start.alliance;
+    R8 = start.gauge.r8, R9 = start.gauge.r9, R11 = start.gauge.r11, R12 = start.gauge.r12;
     RETURN_TO_CALLER();
 }
 
@@ -4419,12 +4416,13 @@ static u32 dispatch_battle_state_update(BattleState *battleState, LinkIntroState
 
 /* battle_dispatchStateUpdate(r5 = battle state) */
 Next battle_dispatchStateUpdate(void) {
-    u32 savedR4 = R4;
+    u32 savedR4 = R4, saved_r5 = R5;
     u32 savedR6 = R6;
     u32 restoreMask = dispatch_battle_state_update(G(BattleState, R5), G(LinkIntroState, R5),
                                                    G(Rec_timer_step_record, R5), G(NaviStats, R5), R2, R3, R4, R6, R7);
     R4 ^= (R4 ^ savedR4) & restoreMask;
     R6 = savedR6;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -4987,8 +4985,10 @@ static void dispatch_battle_main_state(Rec_dispatch_battle_main_state_battle_sta
 
 /* battle_dispatchMainStateHandler_8009058(r5 = battle state) */
 Next battle_dispatchMainStateHandler_8009058(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     dispatch_battle_main_state(G(Rec_dispatch_battle_main_state_battle_state, R5), G(BattleStepState, R5), R2, R3, R4,
                                R6, R7);
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7058,8 +7058,11 @@ static void run_battle_state4_phase(BattleState *battle_state, const u32 *handle
     }
 }
 
+/* The original's handlers keep r5 to r7; the typed ones do not. */
 Next battle_runStatePhaseHandler_8009734(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     run_battle_state4_phase(G(BattleState, R5), G(u32, A_off_8009748), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7115,49 +7118,55 @@ Next battle_state4EventWaitHandler(void) {
 }
 
 /* ── battle_state4WaitLinkReady ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline void call_battle_dispatchKindEffect_801E792_battle_state4WaitLinkReady(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-}
-
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
-/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
-static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady(void) {
-    return check_cross_net_battle_ready(false).status;
-}
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
 enum {
-    WAIT_LINK_SUBPHASE_STARTED = 4, /* sub-phase value once the effects have been dispatched */
-    WAIT_LINK_NEXT_PHASE = 8        /* state phase entered when the link is ready (init flag cleared) */
+    WAIT_LINK_EFFECT_KIND = 0, /* effect kind started on entering the wait */
+    WAIT_LINK_NEXT_PHASE = 8   /* state phase entered when the link is ready (init flag cleared) */
 };
 
-/* The effect_* values are handed through unchanged to the effect dispatcher. */
-void wait_link_ready(BattleState *battle_state, u32 effect_a, u32 effect_b) {
+/* The two effect arguments as the phase leaves them for its caller. */
+typedef struct {
+    u32 effect_b;
+    u32 effect_c;
+} WaitLinkEffectArgs;
+
+/* First pass: start the wait effect. Later passes: move on once the linked partner is ready. */
+static WaitLinkEffectArgs run_wait_link_phase(BattleState *battle_state, u32 effect_a, u32 effect_b, u32 effect_c) {
+    WaitLinkEffectArgs args = {effect_b, effect_c};
+
     if (battle_state->SubPhaseInitFlag == 0) {
-        u32 event_count = battle_state->State4EventCount;
-
-        call_battle_dispatchKindEffect_801E792_battle_state4WaitLinkReady(0, event_count, effect_a, effect_b);
-        battle_state->SubPhaseInitFlag = WAIT_LINK_SUBPHASE_STARTED;
-        return;
+        /* the dispatcher's final flags are not used, so no incoming overflow is needed */
+        KindEffectResult effect =
+            dispatch_kind_effect(WAIT_LINK_EFFECT_KIND, battle_state->State4EventCount, effect_a, effect_b, false);
+        args.effect_b = effect.effect_arg3;
+        args.effect_c = effect_b;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        return args;
     }
 
-    u32 not_ready = call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady();
-    if (not_ready != 0) {
-        return;
+    if (check_cross_net_battle_ready(false).status == 0) {
+        battle_state->StatePhaseAndInitFlag = WAIT_LINK_NEXT_PHASE;
     }
 
-    battle_state->StatePhaseAndInitFlag = WAIT_LINK_NEXT_PHASE;
+    return args;
+}
+
+/* effect_a and effect_b go to the effect dispatcher; the other effect arguments are not read here. */
+void wait_link_ready(BattleState *battle_state, u32 effect_a, u32 effect_b) {
+    /* the last argument is only handed back in the result, which is not used here */
+    run_wait_link_phase(battle_state, effect_a, effect_b, 0);
 }
 
 /* battle_state4WaitLinkReady: the battle state pointer comes from the object in the state slot,
  * the other arguments are passed to the effect dispatch. */
 Next battle_state4WaitLinkReady(void) {
-    wait_link_ready(G(BattleState, R5), R2, R3);
+    u32 saved5 = R5, saved6 = R6, saved7 = R7;
+    WaitLinkEffectArgs args = run_wait_link_phase(G(BattleState, R5), R2, R3, R4);
+    R3 = args.effect_b;
+    R4 = args.effect_c;
+    R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -7596,7 +7605,8 @@ Next battle_processBattleResultPhase(void) {
 
 /* ── battle_dispatchStatePhaseHandler_80098BC ── */
 /* the handlers of off_80098D0 (typed functions, called directly) */
-SyncWaitResult wait_for_result_screen_sync(Rec_wait_for_result_screen_sync_state *state);
+void step_result_screen_sync(Rec_wait_for_result_screen_sync_state *state, u32 *count_or_tracked_id,
+                             u32 *record_or_token, u32 *source_address, u32 *dest_address);
 u32 step_navi_display_then_chip_select(Rec_step_navi_display_then_chip_select_battle_state *battle_state, u32 r4,
                                        u32 r6, u32 r7);
 /* Selectors of off_80098D0 (a byte offset; the ROM words, in order: 0x080098d9, 0x08009917). */
@@ -7606,15 +7616,20 @@ enum {
 };
 
 /* Look up the handler for the battle's current state phase in the jump table
- * and run it. The table is indexed by the phase byte (not scaled). */
+ * and run it. The table is indexed by the phase byte (not scaled).
+ * count_or_tracked_id is set from the last wait_for_result_screen_sync call; it stays as it is when there is none.
+ * record_or_token_value is set from the last step_result_screen_sync call; it stays as it is when there is none. */
 static void dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC(
     Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state *battle_state,
     Rec_wait_for_result_screen_sync_state *state, Rec_step_navi_display_then_chip_select_battle_state *battle_state_2,
-    u32 arg4, u32 arg6, u32 arg7) {
+    u32 arg4, u32 arg6, u32 arg7, u32 *count_or_tracked_id, u32 *record_or_token_value) {
     u8 phase = battle_state->StatePhase;
     switch (phase) {
     case RUN_BATTLE_WAIT_FOR_RESULT_SCREEN_SYNC:
-        wait_for_result_screen_sync(state);
+        u32 record_or_token = 0;
+        u32 source_address = 0;
+        u32 dest_address = 0;
+        step_result_screen_sync(state, count_or_tracked_id, record_or_token_value, &source_address, &dest_address);
         break;
     case RUN_BATTLE_STEP_NAVI_DISPLAY_THEN_CHIP_SELECT:
         step_navi_display_then_chip_select(battle_state_2, arg4, arg6, arg7);
@@ -7633,36 +7648,14 @@ Next battle_dispatchStatePhaseHandler_80098BC(void) {
     dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC(
         G(Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state, R5),
         G(Rec_wait_for_result_screen_sync_state, R5), G(Rec_step_navi_display_then_chip_select_battle_state, R5), R4,
-        R6, R7);
+        R6, R7, &R2, &R3);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_waitForResultScreenSync ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_sub_800B428_result_battle_waitForResultScreenSync;
-/* register form: generated wrapper: sub_800B428 has no typed C interface yet */
-static inline call_sub_800B428_result_battle_waitForResultScreenSync call_sub_800B428_battle_waitForResultScreenSync(
-    void) {
-    GUEST_CALL(sub_800B428);
-    return (call_sub_800B428_result_battle_waitForResultScreenSync){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool v;
-} call_battle_doBothTrackedIdsMatch_800B46C_result_battle_waitForResultScreenSync;
-/* register form: generated wrapper: battle_doBothTrackedIdsMatch_800B46C has no typed C interface yet */
-static inline call_battle_doBothTrackedIdsMatch_800B46C_result_battle_waitForResultScreenSync
-call_battle_doBothTrackedIdsMatch_800B46C_battle_waitForResultScreenSync(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_doBothTrackedIdsMatch_800B46C);
-    return (call_battle_doBothTrackedIdsMatch_800B46C_result_battle_waitForResultScreenSync){R0, R1, R2, R3,
-                                                                                             OVERFLOW_FLAG()};
-}
+busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
+TrackedIdMatch match_tracked_ids(u32 id);
+EffectSlotSync restore_records_and_sync_slot(u32 class_count, u32 *source_address, u32 *dest_address, bool overflow_in);
 
 void battle_resetLinkSyncFlags(void);
 /* generated wrapper: battle_resetLinkSyncFlags_800B460 calls its typed function battle_resetLinkSyncFlags directly (C values, no guest registers) */
@@ -7670,101 +7663,74 @@ static inline void call_battle_resetLinkSyncFlags_800B460_battle_waitForResultSc
     battle_resetLinkSyncFlags();
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_battle_restoreLinkResultRecords_800B444_result;
-/* register form: generated wrapper: battle_restoreLinkResultRecords_800B444 has no typed C interface yet */
-static inline call_battle_restoreLinkResultRecords_800B444_result call_battle_restoreLinkResultRecords_800B444(void) {
-    GUEST_CALL(battle_restoreLinkResultRecords_800B444);
-    return (call_battle_restoreLinkResultRecords_800B444_result){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* battle_waitForResultScreenSync: 080098D8-08009916 THUMB, bn6f asm00_1.s:14985. Result-screen wait
- * state. The first entry runs the screen setup (sub_800B428) and moves to phase 4. Later entries wait
- * until both link sides report the same sync token, then reset the link flags, restore the result
+ * state. The first entry runs the screen setup and marks the sub-phase as initialized. Later entries
+ * wait until both link sides report the same sync token, then reset the link flags, restore the result
  * records and advance the phase. Until then, a countdown runs and switches the state to 0xC after more
  * than 0xB4 frames. */
 
-#define RESULT_SCREEN_SYNC_TOKEN 0x1F2F3F4F
-#define RESULT_WAIT_FRAMES       0xB4
-#define RESULT_STATE_NEXT_PHASE  0xC
+enum {
+    RESULT_SCREEN_SYNC_TOKEN = 0x1F2F3F4F,
+    RESULT_WAIT_FRAMES = 0xB4,
+    RESULT_PHASE_SYNCED = 4,
+    RESULT_STATE_TIMED_OUT = 0xC
+};
 
-/* What the caller needs to finish the flags without branching. */
+/* One frame of the wait. The pointed-to values are scratch values that the callees leave behind;
+ * each one is written or kept only on the paths where the game does so. */
+void step_result_screen_sync(Rec_wait_for_result_screen_sync_state *state, u32 *count_or_tracked_id,
+                             u32 *record_or_token, u32 *source_address, u32 *dest_address) {
+    if (state->SubPhaseInitFlag == 0) {
+        /* First entry: run the screen setup and start the countdown from zero. */
+        busting_result filled = prepare_and_request_battle_mode(dword_203CBE4);
+        *count_or_tracked_id = filled.count;
+        *record_or_token = A_eStruct203F7D8;
 
-static void cv_as_cmp_operands(bool c, bool v, u32 *a, u32 *b) {
-    if (c) {
-        if (v) {
-            *a = 0x80000000u;
-            *b = 0x7FFFFFFFu;
-        } /* C=1, V=1 */
-        else {
-            *a = 1u;
-            *b = 0u;
-        } /* C=1, V=0 */
-    } else {
-        if (v) {
-            *a = 0x7FFFFFFFu;
-            *b = 0xFFFFFFFFu;
-        } /* C=0, V=1 */
-        else {
-            *a = 0u;
-            *b = 1u;
-        } /* C=0, V=0 */
+        state->CountdownTimer = 0;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        return;
     }
-}
 
-static SyncWaitResult keep_callee_cv(u32 r0, u32 nzValue, bool c, bool v) {
-    SyncWaitResult res;
-    res.r0 = r0;
-    res.nzValue = nzValue;
-    cv_as_cmp_operands(c, v, &res.cmpA, &res.cmpB);
-    return res;
+    TrackedIdMatch match = match_tracked_ids(RESULT_SCREEN_SYNC_TOKEN);
+    if (match.matched != 0) {
+        /* Both sides are in sync: finish the link handshake and move on. */
+        call_battle_resetLinkSyncFlags_800B460_battle_waitForResultScreenSync();
+        EffectSlotSync sync =
+            restore_records_and_sync_slot(RESULT_SCREEN_SYNC_TOKEN, source_address, dest_address, false);
+        *count_or_tracked_id = sync.picker.picker_word2;
+        *record_or_token = sync.picker.picker_word3;
+        state->StatePhaseAndInitFlag = RESULT_PHASE_SYNCED;
+        return;
+    }
+
+    *count_or_tracked_id = match.tracked_id;
+    *record_or_token = RESULT_SCREEN_SYNC_TOKEN;
+
+    /* Still waiting: count one more frame. The timeout test uses the count before it is cut to 16 bits. */
+    u32 frames = state->CountdownTimer + 1;
+    state->CountdownTimer = frames;
+    if (frames > RESULT_WAIT_FRAMES) {
+        state->Index_00 = RESULT_STATE_TIMED_OUT;
+    }
 }
 
 SyncWaitResult wait_for_result_screen_sync(Rec_wait_for_result_screen_sync_state *state) {
-    if (state->SubPhaseInitFlag == 0) {
-        /* First entry: run the screen setup and start the countdown from zero. */
-        call_sub_800B428_result_battle_waitForResultScreenSync setup =
-            call_sub_800B428_battle_waitForResultScreenSync();
-        state->CountdownTimer = 0;
-        state->SubPhaseInitFlag = 4;
-        return keep_callee_cv(4, 4, setup.c, setup.v);
-    }
+    u32 count_or_tracked_id = 0;
+    u32 record_or_token = 0;
+    u32 source_address = 0;
+    u32 dest_address = 0;
 
-    call_battle_doBothTrackedIdsMatch_800B46C_result_battle_waitForResultScreenSync match =
-        call_battle_doBothTrackedIdsMatch_800B46C_battle_waitForResultScreenSync(RESULT_SCREEN_SYNC_TOKEN);
-    if (match.r0 != 0) {
-        /* Both sides are in sync: finish the link handshake and move on. */
-        call_battle_resetLinkSyncFlags_800B460_battle_waitForResultScreenSync();
-        call_battle_restoreLinkResultRecords_800B444_result restored = call_battle_restoreLinkResultRecords_800B444();
-        state->StatePhaseAndInitFlag = 4;
-        return keep_callee_cv(4, 4, restored.c, restored.v);
-    }
-
-    /* Still waiting: count one more frame. */
-    u32 timer = (u32)state->CountdownTimer + 1;
-    state->CountdownTimer = timer;
-
-    SyncWaitResult res;
-    res.cmpA = timer;
-    res.cmpB = RESULT_WAIT_FRAMES;
-    if ((s32)timer <= RESULT_WAIT_FRAMES) {
-        /* Keep waiting. The flags come from the compare itself. */
-        res.r0 = timer;
-        res.nzValue = timer - RESULT_WAIT_FRAMES;
-    } else {
-        /* Timed out: switch to the next state. */
-        state->Index_00 = RESULT_STATE_NEXT_PHASE;
-        res.r0 = RESULT_STATE_NEXT_PHASE;
-        res.nzValue = RESULT_STATE_NEXT_PHASE;
-    }
-    return res;
+    step_result_screen_sync(state, &count_or_tracked_id, &record_or_token, &source_address, &dest_address);
+    return (SyncWaitResult){0}; /* the state dispatcher ignores the result */
 }
 
 Next battle_waitForResultScreenSync(void) {
-    SyncWaitResult res = wait_for_result_screen_sync(G(Rec_wait_for_result_screen_sync_state, R5));
+    u32 object = R5;
+    u32 source_address = R6, dest_address = R7, return_lr = LR;
+    step_result_screen_sync(G(Rec_wait_for_result_screen_sync_state, R5), &R2, &R3, &source_address, &dest_address);
+    R6 = source_address, R7 = dest_address;
+    R5 = object;
+    LR = return_lr;
     RETURN_TO_CALLER();
 }
 

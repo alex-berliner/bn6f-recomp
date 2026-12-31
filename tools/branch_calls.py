@@ -210,23 +210,12 @@ class Calls:
         return files, new, "" if files else f"{len(states)} states, {len(self.runs_of_last)} return cleanly and show nothing new; the others: {faults or 'none'}{why}"
 
     def store(self, state: State) -> str:
-        d = own_folder(sc.FILL / "calls" / self.name)
+        d = sc.own_folder(sc.FILL / "calls" / self.name)
         k = next(k for k in range(1 << 20) if not (d / f"snap_fill_{k}.bin").exists())
         sc.save(str(d / f"snap_fill_{k}.bin"), *state)
         self.paths.append(d / f"snap_fill_{k}.bin")
         self.states.append(state)
         return f"snap_fill_{k}"
-
-
-def own_folder(d: Path) -> Path:
-    """D as a folder of this tree. A worktree's folder can be a link into the main checkout: a call stored through it would be written there."""
-    if d.is_symlink():
-        there, new = d.resolve(), d.with_name(d.name + ".own")
-        shutil.copytree(there, new)
-        d.unlink()
-        new.rename(d)
-    d.mkdir(parents=True, exist_ok=True)
-    return d
 
 
 def assembly(entry: int) -> list[tuple[int, str]]:

@@ -1052,9 +1052,11 @@ ChipPackRegs refresh_chip_pack_buffer(u32 selected, u32 scene, u32 link_state, R
 
 /* t4_refreshChipPackBuffer: no results beyond the restored registers r5 and r7. */
 Next t4_refreshChipPackBuffer(void) {
+    u32 saved_r4 = R4, saved_r6 = R6;
     ChipPackRegs regs = refresh_chip_pack_buffer(R4, R5, R6, G(Rec_set_cancel_flag_menu, R7));
     R5 = regs.r5;
     R7 = (u32)(uintptr_t)regs.r7;
+    R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -3822,7 +3824,7 @@ static StopOrFadeResult stop_or_fade_scene(SubMenu *scene, const LinkSceneWork *
 
 /* rfu_stopOrFadeScene(r5 = scene work) -> r0, r1, r2, r3, nz, c, v */
 Next rfu_stopOrFadeScene(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, saved_r9 = R9, saved_r11 = R11;
     StopOrFadeResult result = stop_or_fade_scene(G(SubMenu, R5), G(LinkSceneWork, eStruct200BC30_address()), R9, R11,
                                                  R2, R3, NEGATIVE_FLAG(), ZERO_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG());
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
@@ -3830,6 +3832,7 @@ Next rfu_stopOrFadeScene(void) {
     R3 = result.handedBack.slot_offset;
     SET_FLAGS_NZ(result.nzValue);
     cpu.c = result.carry, cpu.v = result.overflow;
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -10943,9 +10946,11 @@ void run_object_state_handler_object_dispatchState(SubMenu *submenu, u32 *active
  * registers this function outputs, so the adapter only restores the return
  * address. */
 Next object_dispatchState(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
     u32 returnAddress = LR;
     run_object_state_handler_object_dispatchState(G(SubMenu, R5), &R5, &R12, &R9);
     LR = returnAddress;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -18425,7 +18430,9 @@ void giveKeyItem14C(u32 submenu, u32 passed_value_a, u32 passed_value_b, u32 pas
 
 /* navicust_giveKeyItem14C: returns to LR. The outputs are left by the callee. */
 Next navicust_giveKeyItem14C(void) {
+    u32 saved_r4 = R4, saved_r6 = R6;
     giveKeyItem14C(R5, R7, R9, R11, R12);
+    R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -23872,38 +23879,27 @@ Next clearBeastSpState(void) {
 }
 
 /* ── navicust_call8001048WithTableWord_81375F4 ── */
+void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile, u32 packedPosition, u32 beep);
+
+enum {
+    SPRITE_BASE_TILE = 0x2E40,  /* tile attribute of the blinking sprite */
+    SPRITE_PACKED_POSITION = 2, /* position argument this caller uses */
+    SPRITE_BEEPS = 1
+};
+
 /* Table entry selected by index: 0x40000000 for entry 0, 0x50000000 for entry 1. */
 static u32 select_handler_arg(u32 table_index) {
     return byte_813760C[table_index];
 }
 
-/* register form: loc_8001048 has no generated wrapper and takes its arguments in
- * guest registers, so this call cannot be written as typed C. The first two
- * arguments pass through unchanged, the third is the selected table entry, and
- * the last three are fixed values (0x2E40, 1, 2). The callee-saved values are
- * restored afterwards, as the original push/pop does. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1) {
-    /* the guest calls below take these registers from here */
-    R0 = entry_r0;
-    R1 = entry_r1;
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    R2 = select_handler_arg(table_index);
-    R3 = 0x2E40;
-    R4 = 1;
-    R5 = 2;
-
-    GUEST_CALL(loc_8001048);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* Draw the blinking sprite at the given coordinates, with the extra attribute
+ * bits selected by table_index. */
+void jump_table_dispatch(u32 table_index, u32 x, u32 y) {
+    draw_blinking_sprite(x, y, select_handler_arg(table_index), SPRITE_BASE_TILE, SPRITE_PACKED_POSITION, SPRITE_BEEPS);
 }
 
-/* navicust_call8001048WithTableWord_81375F4: the first two arguments pass through unchanged, the third is an
- * index into the table at byte_813760C. Calls loc_8001048 with the selected entry
- * and the fixed values. The callee-saved registers are preserved. */
+/* navicust_call8001048WithTableWord_81375F4: draws the blinking sprite at the given
+ * coordinates; the third argument is an index into the table at byte_813760C. */
 Next navicust_call8001048WithTableWord_81375F4(void) {
     jump_table_dispatch(R2, R0, R1);
     RETURN_TO_CALLER();
@@ -27418,7 +27414,9 @@ static void run_npc_script(Rec_run_npc_script_actor *actor) {
 
 /* ow_runScriptUntilNonzero_8138600(r5 = actor running the script) */
 Next ow_runScriptUntilNonzero_8138600(void) {
+    u32 saved_r6 = R6;
     run_npc_script(G(Rec_run_npc_script_actor, R5));
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -27694,12 +27692,13 @@ static void finish_fade_into_fresh_save(Rec_finish_fade_into_fresh_save_state *s
 
 /* game_fadeDoneInitSaveAndJump_8138730(r5 = step state; r7-r9, r11, r12 forwarded to init_saveFresh) */
 Next game_fadeDoneInitSaveAndJump_8138730(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r11 = R11;
     finish_fade_into_fresh_save(G(Rec_finish_fade_into_fresh_save_state, R5), R7, R8, R9, R11, R12);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
     R7 = savedR7;
+    R8 = saved_r8, R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

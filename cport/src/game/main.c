@@ -195,9 +195,10 @@ static void check_soft_reset(u32 first_reinit_value, u32 second_reinit_value, u3
 
 /* main_static_screen_fade_8000454(r10 = toolkit; r5, r9, r11 passed to the reinit) */
 Next main_static_screen_fade_8000454(void) {
-    u32 saved_r7 = R7;
+    u32 saved_r7 = R7, saved_r4 = R4, saved_r6 = R6;
     check_soft_reset(R5, R9, R11);
     R7 = saved_r7;
+    R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

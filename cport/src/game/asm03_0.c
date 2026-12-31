@@ -1948,254 +1948,115 @@ Next custMenuUpdateWaitSelectionState_8026CCC(void) {
 }
 
 /* ── battleObject_chipSelectOverlayTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_navi_status_gfx(u8 status_gfx);
-/* generated wrapper: battle_setNaviStatusGfx_801E71C calls its typed function set_navi_status_gfx directly (C values, no guest registers) */
-static inline void call_battle_setNaviStatusGfx_801E71C(u32 status_gfx) {
-    set_navi_status_gfx((u8)status_gfx);
-}
-
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
-static inline void call_dispatch_801DACC_battleObject_chipSelectOverlayTick(u32 requested) {
-    run_update_handlers_dispatch_801DACC(requested, false);
-}
-
-typedef struct {
-    u32 r6, r7;
-} call_sub_8029D80_result;
-/* register form: generated wrapper: bg_call3005EbaFixedArgs_8029D80 has no typed C interface yet */
-static inline call_sub_8029D80_result call_sub_8029D80_battleObject_chipSelectOverlayTick(void) {
-    GUEST_CALL(bg_call3005EbaFixedArgs_8029D80);
-    return (call_sub_8029D80_result){R6, R7};
-}
-
-typedef struct {
-    u32 r2, r6, r7;
-} call_call_sub_3005EBA_result;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result){R2, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r3, r4, r5, r6, r7, r10;
-    bool z, n, c, v;
-} call_PlaySoundEffect_result_battleObject_chipSelectOverlayTick;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battleObject_chipSelectOverlayTick
-call_PlaySoundEffect_battleObject_chipSelectOverlayTick(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battleObject_chipSelectOverlayTick){
-        R1, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r4, r6, r7;
-} call_battleObject_computePuppeteerSwitchElement_802A220_result_battleObject_chipSelectOverlayTick;
-/* register form: generated wrapper: battleObject_computePuppeteerSwitchElement_802A220 has no typed C interface yet */
-static inline call_battleObject_computePuppeteerSwitchElement_802A220_result_battleObject_chipSelectOverlayTick
-call_battleObject_computePuppeteerSwitchElement_802A220_battleObject_chipSelectOverlayTick(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battleObject_computePuppeteerSwitchElement_802A220);
-    return (call_battleObject_computePuppeteerSwitchElement_802A220_result_battleObject_chipSelectOverlayTick){
-        R0, R1, R4, R6, R7};
-}
-
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_battleObject_chipSelectOverlayTick(u32 r0, u32 r1, u32 r2, u16 *r3, u32 r4,
-                                                                               u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r6, r7;
-    bool c, v;
-} call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectOverlayTick;
-/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
-static inline call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectOverlayTick
-call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectOverlayTick(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
-    return (call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectOverlayTick){
-        R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_dispatch_801DA48_result_battleObject_chipSelectOverlayTick;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battleObject_chipSelectOverlayTick
-call_dispatch_801DA48_battleObject_chipSelectOverlayTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battleObject_chipSelectOverlayTick){
-        R0, R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* self (S20364C0) fields used here */
-#define SELF_NEXT_MODE 1
-#define SELF_STATE     2
+probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5);
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+u32 compute_puppeteer_switch_element(u32 query, u32 *second_out);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
+    S20364C0 *obj);
+void run_selected_routines(u32 mask);
 
 enum {
     OVERLAY_OPEN = 0,  /* draw the overlay */
     OVERLAY_SHOWN = 1, /* wait for a button press */
-    OVERLAY_CLOSE = 2  /* finish up and leave this mode */
+    OVERLAY_CLOSE = 2, /* finish up and leave this mode */
+
+    MENU_STATE_AFTER_OVERLAY = 4,
+
+    OVERLAY_SCROLL_X = 0x78,
+    NAVI_STATUS_GFX_AFTER_OVERLAY = 0x78,
+    OVERLAY_HUD_FLAGS = 0x2000,
+
+    OVERLAY_TILE_BLOCK = 3,
+    OVERLAY_WIDTH = 15,  /* in tiles */
+    OVERLAY_HEIGHT = 20, /* in tiles */
+
+    NO_ELEMENT_SWITCH = 0xFF,
+    BATTLE_KIND_WITH_SCENE_SETUP = 1,
+
+    /* bytes of stack the tick's own frame takes */
+    TICK_FRAME_SIZE = 12
 };
 
-#define RENDER_INFO_OVERLAY_OFFSET 0x18
-#define OVERLAY_HUD_FLAGS          0x2000
+/* layout as this function uses it */
 
-/* stack depths of the original, in bytes */
-#define TICK_FRAME_SIZE  12 /* r4, r5, lr */
-#define SAVED_R3_SIZE    4
-#define SAVED_R4_R5_SIZE 8
-
-static OverlayResult overlay_result(u32 r0, u32 r3, bool n, bool z, bool c, bool v) {
-    OverlayResult result;
-
-    result.r0 = r0;
-    result.r3 = r3;
-
-    if (c && v) {
-        result.carryA = 0x80000000u;
-        result.carryB = 0x80000000u;
-    } else if (c) {
-        result.carryA = 0xFFFFFFFFu;
-        result.carryB = 1;
-    } else if (v) {
-        result.carryA = 0x7FFFFFFFu;
-        result.carryB = 1;
-    } else {
-        result.carryA = 0;
-        result.carryB = 0;
-    }
-
-    if (z) {
-        result.nzValue = 0;
-    } else if (n) {
-        result.nzValue = 0x80000000u;
-    } else {
-        result.nzValue = 1;
-    }
-
-    return result;
-}
+/* Values the tick hands on; a keep mask of all ones leaves what the last callee left. */
+typedef struct {
+    u32 fillResult;
+    u32 keepFillResult;
+    u32 renderInfoOrZero;
+    u32 keepRenderInfoOrZero;
+} ChipOverlayTickResult;
 
 /* Per-frame tick of the chip select overlay. */
-/* register form: callees can leave r3 (an output) as they found it or with stack
- * addresses, so r3 must hold the render info pointer as in the original, and SP
- * must be at the original depth during the calls made with extra registers saved */
-static OverlayResult chip_select_overlay_tick(u32 entryR2, S20364C0 *self) {
+static ChipOverlayTickResult chip_select_overlay_tick(u32 elementQuery, S20364C0 *self, u32 probeArgument) {
     Rec_chip_select_overlay_tick_renderInfo *renderInfo =
-        G(Rec_chip_select_overlay_tick_renderInfo, LD32(A_eToolkit + oToolkit_RenderInfoPtr));
-    u32 state = LD8((u32)(uintptr_t)self + SELF_STATE);
-    R3 = (u32)(uintptr_t)renderInfo;
+        (Rec_chip_select_overlay_tick_renderInfo *)eToolkit.RenderInfoPtr;
+    u8 state = self->StateHandled;
+    const ChipOverlayTickResult leftByCallees = {0, -1, 0, -1};
 
     if (state == OVERLAY_CLOSE) {
-        call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectOverlayTick anim =
-            call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectOverlayTick((u32)(uintptr_t)self);
-        ST8((u32)(uintptr_t)self + SELF_NEXT_MODE, 4);
-        ST16((u32)(uintptr_t)self + SELF_STATE, 0); /* also resets the byte after the state */
-        return overlay_result(0, anim.r3, false, true, anim.c, anim.v);
+        chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
+        self->CustMenuState = MENU_STATE_AFTER_OVERLAY;
+        self->StateHandledAndCustMenuStep = 0; /* also resets the menu step */
+        return leftByCallees;
     }
 
     if (state == OVERLAY_OPEN) {
-        ST8((u32)(uintptr_t)self + SELF_STATE, OVERLAY_SHOWN);
-        ST16((u32)(uintptr_t)renderInfo + RENDER_INFO_OVERLAY_OFFSET, 0x78);
-        call_battle_setNaviStatusGfx_801E71C(0);
-        call_dispatch_801DACC_battleObject_chipSelectOverlayTick(OVERLAY_HUD_FLAGS);
-        call_sub_8029D80_battleObject_chipSelectOverlayTick();
-        call_call_sub_3005EBA_result fill = call_call_sub_3005EBA(0, 0, 3, 0, 0xF, 0x14);
-        call_PlaySoundEffect_result_battleObject_chipSelectOverlayTick sound =
-            call_PlaySoundEffect_battleObject_chipSelectOverlayTick(SOUND_CUR_MOVE_80, fill.r2);
-        return overlay_result(SOUND_CUR_MOVE_80, sound.r3, sound.n, sound.z, sound.c, sound.v);
+        self->StateHandled = OVERLAY_SHOWN;
+        renderInfo->unk_18 = OVERLAY_SCROLL_X;
+        set_navi_status_gfx(0);
+        run_update_handlers_dispatch_801DACC(OVERLAY_HUD_FLAGS, false);
+        call_probe_with_fixed_params(probeArgument, (uintptr_t)self);
+        u32 fillResult = fill_background_rect(0, 0, OVERLAY_TILE_BLOCK, 0, OVERLAY_WIDTH, OVERLAY_HEIGHT);
+        play_sound_effect(SOUND_CUR_MOVE_80, fillResult);
+        return (ChipOverlayTickResult){fillResult, 0, 0, 0};
     }
 
     /* Shown: close on any button press, or when the puppeteer element check asks for it */
-    Joypad *joypad = G(Joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
-    if (LD16((u32)(uintptr_t)joypad + oJoypad_Pressed) == 0) {
-        SP -= SAVED_R3_SIZE;
-        call_battleObject_computePuppeteerSwitchElement_802A220_result_battleObject_chipSelectOverlayTick element =
-            call_battleObject_computePuppeteerSwitchElement_802A220_battleObject_chipSelectOverlayTick(
-                entryR2, (u32)(uintptr_t)self);
-        SP += SAVED_R3_SIZE;
-        R3 = (u32)(uintptr_t)renderInfo; /* the original restores r3 after the check */
-        if (element.r0 == 0xFF) {
-            return overlay_result(element.r0, (u32)(uintptr_t)renderInfo, false, true, true, false);
+    if (eToolkit.JoypadPtr->Pressed == 0) {
+        u32 secondElement;
+        if (compute_puppeteer_switch_element(elementQuery, &secondElement) == NO_ELEMENT_SWITCH) {
+            return (ChipOverlayTickResult){0, -1, (uintptr_t)renderInfo, 0};
         }
     }
 
-    ST8((u32)(uintptr_t)self + SELF_STATE, OVERLAY_CLOSE);
-    ST16((u32)(uintptr_t)renderInfo + RENDER_INFO_OVERLAY_OFFSET, 0);
-    call_battle_setNaviStatusGfx_801E71C(0x78);
-    SP -= SAVED_R4_R5_SIZE;
-    call_CopyBackgroundTiles_battleObject_chipSelectOverlayTick(0, 0, 3, unk_2035000, 0xF, 0x14);
-    SP += SAVED_R4_R5_SIZE;
-    call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectOverlayTick anim =
-        call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectOverlayTick((u32)(uintptr_t)self);
-    call_PlaySoundEffect_result_battleObject_chipSelectOverlayTick sound =
-        call_PlaySoundEffect_battleObject_chipSelectOverlayTick(SOUND_CUR_MOVE_80, anim.r2);
+    self->StateHandled = OVERLAY_CLOSE;
+    renderInfo->unk_18 = 0;
+    set_navi_status_gfx(NAVI_STATUS_GFX_AFTER_OVERLAY);
+    CopyTilesResult copy =
+        copy_background_tile_block(0, 0, OVERLAY_TILE_BLOCK, unk_2035000, OVERLAY_WIDTH, OVERLAY_HEIGHT);
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
+    play_sound_effect(SOUND_CUR_MOVE_80, copy.offset);
 
-    u32 battleMode = LD8(LD32(A_eToolkit + oToolkit_BattleStatePtr) + 7);
-    if (battleMode != 1) {
-        u32 difference = battleMode - 1;
-        return overlay_result(battleMode, sound.r3, (difference >> 31) != 0, false, battleMode >= 1, false);
+    BattleState *battleState = eToolkit.BattleStatePtr;
+    if (battleState->BattlePhase == BATTLE_KIND_WITH_SCENE_SETUP) {
+        run_selected_routines(OVERLAY_HUD_FLAGS);
     }
 
-    call_dispatch_801DA48_result_battleObject_chipSelectOverlayTick hud =
-        call_dispatch_801DA48_battleObject_chipSelectOverlayTick(OVERLAY_HUD_FLAGS);
-    return overlay_result(hud.r0, hud.r3, hud.n, hud.z, hud.c, hud.v);
-}
-
-/* Run the tick inside the original's stack frame, keeping the caller's r4 and r5. */
-/* register form: callees can leave stack addresses in r3 (an output), so SP must
- * match the original; the calls also overwrite r4 and r5, which are preserved */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-OverlayResult tick_in_original_frame(u32 entryR2, S20364C0 *self, u32 entry_r4) {
-    u32 kept_r4 = R4, kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = (u32)(uintptr_t)self;
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-
-    SP -= TICK_FRAME_SIZE;
-    OverlayResult result = chip_select_overlay_tick(entryR2, self);
-    SP += TICK_FRAME_SIZE;
-
-    R4 = savedR4;
-    R5 = savedR5;
-    OverlayResult closed_result = result;
-    R4 = kept_r4;
-    R5 = kept_r5;
-    return closed_result;
+    return leftByCallees;
 }
 
 /* battleObject_chipSelectOverlayTick(r5 = self) */
+/* register form: r3 is an output that on some paths is whatever the callees leave in it (possibly an
+ * address that depends on the stack depth), which no typed callee returns; so r3 is seeded and SP set
+ * to the original's depth around the tick, and the saved registers are restored after it */
 Next battleObject_chipSelectOverlayTick(void) {
-    OverlayResult result = tick_in_original_frame(R2, G(S20364C0, R5), R4);
-    R0 = result.r0;
-    R3 = result.r3;
-    SET_FLAGS_ADD(result.carryA, result.carryB);
-    SET_FLAGS_NZ(result.nzValue);
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    R3 = (u32)(uintptr_t)eToolkit.RenderInfoPtr; /* callees may leave it as they found it */
+    SP -= TICK_FRAME_SIZE;
+    ChipOverlayTickResult result = chip_select_overlay_tick(R2, G(S20364C0, R5), R4);
+    SP += TICK_FRAME_SIZE;
+    R2 = (R2 & result.keepFillResult) | result.fillResult;
+    R3 = (R3 & result.keepRenderInfoOrZero) | result.renderInfoOrZero;
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3237,8 +3098,9 @@ static void custom_screen_tick(S20364C0 *screen, u32 word2) {
 
 /* customScreen_runShuffleFrameStep_80271F8(r5 = screen); the upload takes r2/r3 as the screen update leaves them */
 Next customScreen_runShuffleFrameStep_80271F8(void) {
-    custom_screen_tick(G(S20364C0, R5), R2);
-    FrameTileUploadResult upload = upload_frame_tiles(G(S20364C0, R5), R2, R3);
+    S20364C0 *screen = G(S20364C0, R5);
+    custom_screen_tick(screen, R2);
+    FrameTileUploadResult upload = upload_frame_tiles(screen, R2, R3);
     R2 = upload.record_word2;
     R3 = upload.record_word3;
     RETURN_TO_CALLER();
@@ -3254,10 +3116,12 @@ static inline void call_sub_8029788(S20364C0 *deck) {
 
 ActiveChipLoc locate_active_chip(u32 slot);
 
-S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
+S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word);
 /* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
-static inline void call_customScreen_ExitSequence_8028E32_sub_802721C(S20364C0 *selectedSlot) {
-    customScreen_exitSequence(selectedSlot);
+static inline void call_customScreen_ExitSequence_8028E32_sub_802721C(S20364C0 *selectedSlot, u32 *last_offset,
+                                                                      u32 *last_word_value) {
+    u32 last_word = 0;
+    customScreen_exitSequence_with_last_offset(selectedSlot, last_offset, last_word_value);
 }
 
 enum {
@@ -3268,8 +3132,10 @@ enum {
 
 /* Start of the chip shuffle: reset the step timer, rebuild the shuffled chip
  * list, mark active-chip entry 8, run the custom screen exit sequence and
- * advance the menu step. Returns the new step. */
-u32 begin_custom_screen_exit(S20364C0 *state) {
+ * advance the menu step. Returns the new step.
+ * last_offset is set from the last customScreen_exitSequence call; it stays as it is when there is none.
+ * last_word_value is set from the last customScreen_exitSequence_with_last_offset call; it stays as it is when there is none. */
+u32 begin_custom_screen_exit_with_last_offset(S20364C0 *state, u32 *last_offset, u32 *last_word_value) {
     u32 next_step = CUSTOM_STEP_AFTER_EXIT;
 
     state->StepTimer = 0;
@@ -3280,14 +3146,21 @@ u32 begin_custom_screen_exit(S20364C0 *state) {
         (Rec_begin_custom_screen_exit_chip_location *)locate_active_chip(SHUFFLE_CHIP_SLOT).entry;
     chip_location->unk_07 = SHUFFLE_CHIP_MARK;
 
-    call_customScreen_ExitSequence_8028E32_sub_802721C(state);
+    call_customScreen_ExitSequence_8028E32_sub_802721C(state, last_offset, last_word_value);
 
     state->StateHandledAndCustMenuStep = next_step;
     return next_step;
 }
 
+/* The same for callers that do not need last_offset. */
+u32 begin_custom_screen_exit(S20364C0 *state) {
+    u32 last_word_value = 0;
+    u32 last_offset = 0;
+    return begin_custom_screen_exit_with_last_offset(state, &last_offset, &last_word_value);
+}
+
 Next customScreen_startShuffle_802721C(void) {
-    begin_custom_screen_exit(G(S20364C0, R5));
+    begin_custom_screen_exit_with_last_offset(G(S20364C0, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -3296,7 +3169,7 @@ s32 refill_battle_folder(Rec_refill_battle_folder_hand *hand);
 ActiveChipLoc locate_active_chip(u32 slot);
 void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
 void shuffle_battle_folder(u32 count, S20364C0 *hand);
-S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
+S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -3309,8 +3182,11 @@ enum {
 
 /* One frame of the chip shuffle animation. `effect_value_a` and `effect_value_b` are handed on
  * to the chip effect. Returns the Custom Screen state the exit sequence leaves selected,
- * or `screen` itself on a waiting frame. */
-static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen, u32 effect_value_a, u32 effect_value_b) {
+ * or `screen` itself on a waiting frame.
+ * last_offset is set from the last customScreen_exitSequence call; it stays as it is when there is none.
+ * last_word_value is set by the last of these calls: refill_battle_folder, customScreen_exitSequence_with_last_offset; it stays as it is when there is none. */
+static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen, u32 effect_value_a, u32 effect_value_b,
+                                  u32 *last_offset, u32 *last_word_value) {
     u32 frames = screen->StepTimer + 1;
     screen->StepTimer = frames;
 
@@ -3322,6 +3198,7 @@ static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen, u32 effec
     if (frames / SHUFFLE_STEP_FRAMES >= SHUFFLE_ANIM_STEPS) {
         /* animation finished: commit the shuffle */
         s32 refill_result = refill_battle_folder((Rec_refill_battle_folder_hand *)screen);
+        *last_word_value = (u32)refill_result;
         screen->ShuffleUseCount++; /* count this shuffle */
 
         /* use up one count in the shuffle chip's entry, and flag it when none are left */
@@ -3340,7 +3217,8 @@ static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen, u32 effec
         shuffle_battle_folder(shuffle_count, screen); /* next animation step */
     }
 
-    S20364C0 *selected = customScreen_exitSequence(screen);
+    u32 last_word = 0;
+    S20364C0 *selected = customScreen_exitSequence_with_last_offset(screen, last_offset, last_word_value);
     play_sound_effect(SHUFFLE_SOUND_EFFECT, sound_param);
     return selected;
 }
@@ -3349,11 +3227,13 @@ static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen, u32 effec
  * `screen` is the Custom Screen state. This entry receives no values to hand on to the
  * chip effect, so it gives 0 for both. */
 void tick_shuffle_animation(u32 shuffle_count, S20364C0 *screen) {
-    run_shuffle_tick(shuffle_count, screen, 0, 0);
+    u32 last_word_value = 0;
+    u32 last_offset = 0;
+    run_shuffle_tick(shuffle_count, screen, 0, 0, &last_offset, &last_word_value);
 }
 
 Next customScreen_shuffleAnimationTick(void) {
-    R5 = (u32)(uintptr_t)run_shuffle_tick(R2, G(S20364C0, R5), R4, R6);
+    R5 = (u32)(uintptr_t)run_shuffle_tick(R2, G(S20364C0, R5), R4, R6, &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4024,10 +3904,13 @@ Next customScreen_consumeSelectedChipsStep(void) {
 }
 
 /* ── customScreen_confirmChipSelection ── */
-S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
+S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word);
 /* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
-static inline void call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(S20364C0 *selectedSlot) {
-    customScreen_exitSequence(selectedSlot);
+static inline void call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(S20364C0 *selectedSlot,
+                                                                                            u32 *last_offset,
+                                                                                            u32 *last_word_value) {
+    u32 last_word = 0;
+    customScreen_exitSequence_with_last_offset(selectedSlot, last_offset, last_word_value);
 }
 
 ActiveChipLoc locate_active_chip(u32 slot);
@@ -4041,8 +3924,10 @@ enum {
 };
 
 /* The player confirms the chosen chips: tick the active-chips countdown,
- * play the confirm sound and start closing the custom screen. */
-static void confirm_chip_selection(S20364C0 *screen) {
+ * play the confirm sound and start closing the custom screen.
+ * last_offset is set from the last customScreen_exitSequence call; it stays as it is when there is none.
+ * last_word_value is set from the last customScreen_exitSequence_with_last_offset call; it stays as it is when there is none. */
+static void confirm_chip_selection(S20364C0 *screen, u32 *last_offset, u32 *last_word_value) {
     screen->ConfirmCount++;
 
     /* the lookup provides the entry's address as a number */
@@ -4060,12 +3945,12 @@ static void confirm_chip_selection(S20364C0 *screen) {
 
     /* the expiry mark is also the sound effect's parameter */
     play_sound_effect(SOUND_CONFIRM_SELECTION, expiredMark);
-    call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(screen);
+    call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(screen, last_offset, last_word_value);
 }
 
 /* customScreen_confirmChipSelection(r5 = custom screen state) */
 Next customScreen_confirmChipSelection(void) {
-    confirm_chip_selection(G(S20364C0, R5));
+    confirm_chip_selection(G(S20364C0, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -5369,10 +5254,13 @@ static inline void call_battleObject_chipSelectAnimTick_8029C08_battle_customScr
     chip_select_tick_battleObject_chipSelectAnimTick_8029C08(screen_addr);
 }
 
-u32 queue_frame_tiles(S20364C0 *object_ptr);
+FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3);
 /* generated wrapper: battleStreamingGfxTransfer_802899C calls its typed function queue_frame_tiles directly (C values, no guest registers) */
-static inline void call_sub_802899C_battle_customScreen_clearSelection_80279C8(S20364C0 *screen_addr) {
-    queue_frame_tiles(screen_addr);
+static inline void call_sub_802899C_battle_customScreen_clearSelection_80279C8(S20364C0 *screen_addr, u32 *last_offset,
+                                                                               u32 *last_word_value) {
+    FrameTileUploadResult upload_result = upload_frame_tiles(screen_addr, *last_offset, *last_word_value);
+    *last_word_value = upload_result.record_word3;
+    *last_offset = upload_result.record_word2;
 }
 
 /* register form: generated wrapper: battle_endingBgUpdate_8029D34 has no typed C interface yet */
@@ -5390,11 +5278,12 @@ static inline void call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_
     GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
 }
 
-S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
+S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word);
 /* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
 static inline S20364C0 *call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(
-    S20364C0 *screen_addr) {
-    S20364C0 *result = customScreen_exitSequence(screen_addr);
+    S20364C0 *screen_addr, u32 *last_offset, u32 *last_word_value) {
+    u32 last_word = 0;
+    S20364C0 *result = customScreen_exitSequence_with_last_offset(screen_addr, last_offset, last_word_value);
     return result;
 }
 
@@ -5402,10 +5291,13 @@ static inline S20364C0 *call_customScreen_ExitSequence_8028E32_battle_customScre
 
 /* One frame of clearing the custom screen's chip selection: run the screen's
  * animations, redraw all five selection slots, then run the exit sequence.
- * Returns the value the exit sequence leaves behind. */
-S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen) {
+ * Returns the value the exit sequence leaves behind.
+ * last_offset is set by the last of these calls: queue_frame_tiles, customScreen_exitSequence; it stays as it is when there is none.
+ * last_word_value is set by the last of these calls: upload_frame_tiles, customScreen_exitSequence_with_last_offset; it stays as it is when there is none. */
+S20364C0 *clear_chip_selection_with_last_offset(S20364C0 *screen_addr, S20364C0 *screen, u32 *last_offset,
+                                                u32 *last_word_value) {
     call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(screen_addr);
-    call_sub_802899C_battle_customScreen_clearSelection_80279C8(screen_addr);
+    call_sub_802899C_battle_customScreen_clearSelection_80279C8(screen_addr, last_offset, last_word_value);
     call_battle_endingBgUpdate_8029D34(screen_addr);
 
     for (s32 slot = LAST_SELECTION_SLOT; slot >= 0; slot--) {
@@ -5414,12 +5306,20 @@ S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen) {
         call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(slot, slot_occupied, 0);
     }
 
-    return call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(screen_addr);
+    return call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(screen_addr, last_offset,
+                                                                                             last_word_value);
+}
+
+/* The same for callers that do not need last_offset. */
+S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen) {
+    u32 last_word_value = 0;
+    u32 last_offset = 0;
+    return clear_chip_selection_with_last_offset(screen_addr, screen, &last_offset, &last_word_value);
 }
 
 /* battle_customScreen_clearSelection_80279C8: screen_addr = custom screen state */
 Next battle_customScreen_clearSelection_80279C8(void) {
-    R5 = (u32)(uintptr_t)clear_chip_selection(G(S20364C0, R5), G(S20364C0, R5));
+    R5 = (u32)(uintptr_t)clear_chip_selection_with_last_offset(G(S20364C0, R5), G(S20364C0, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -6988,92 +6888,122 @@ Next sprite_clearObjVramEntry_8028238(void) {
 }
 
 /* ── battle_customScreenReloadFromChipEntries_8028250 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_getLocOfActiveChips_8027E1C_result_battle_customScreenReloadFromChipEntries_8028250;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_customScreenReloadFromChipEntries_8028250
-call_getLocOfActiveChips_8027E1C_battle_customScreenReloadFromChipEntries_8028250(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_customScreenReloadFromChipEntries_8028250){R0};
-}
+ActiveChipLoc locate_active_chip(u32 slot);
+CopyTilesResult reload_tile_block3_screen(void);
+ChipIconPaletteResults recolor_active_chip_icons(void);
+ChipIconQueueRegs queue_entry_icon_gfx(u32 dest, Rec_entry_chip_id_entry *entry);
+void null_hook(void);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_battle_gfx(u32 dest, BattleObject *object);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_sub_80282C2(u32 dest);
+u32 queue_indexed_gfx_chunk_queueIndexedGfxChunk(Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner *owner,
+                                                 u32 dest, GfxQueueResult_QueueEightWordAlignedGFXTransfer *transfer);
+IndexedGfxChunkResult queue_indexed_gfx_chunk(Rec_queue_indexed_gfx_chunk_record *record, u32 dest);
+u32 battle_end_action_setup(u32 dest);
+BattleGfxChunkResult load_gfx_chunk_by_selector(u32 destination, u32 selector);
 
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_bg_ReloadTileBlock3Screen_80283B0_result;
-/* register form: generated wrapper: bg_ReloadTileBlock3Screen_80283B0 has no typed C interface yet */
-static inline call_bg_ReloadTileBlock3Screen_80283B0_result call_bg_ReloadTileBlock3Screen_80283B0(void) {
-    GUEST_CALL(bg_ReloadTileBlock3Screen_80283B0);
-    return (call_bg_ReloadTileBlock3Screen_80283B0_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    CHIP_ENTRY_COUNT = 12,
+    CHIP_GFX_VRAM_DEST = 0x6009C20,
 
-typedef struct {
-    u32 r1, r2;
-    bool c, v;
-} call_sub_80283C8_result;
-/* register form: generated wrapper: recolorActiveChipIcons_80283C8 has no typed C interface yet */
-static inline call_sub_80283C8_result call_sub_80283C8(void) {
-    GUEST_CALL(recolorActiveChipIcons_80283C8);
-    return (call_sub_80283C8_result){R1, R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    /* first byte of an active chip entry: which graphics handler it uses */
+    ENTRY_ICON = 0,
+    ENTRY_EMPTY = 1,
+    ENTRY_GFX_VARIANT = 2,
+    ENTRY_FIXED_GFX = 3,
+    ENTRY_INDEXED_GFX = 4,
+    ENTRY_UNUSED = 5,
+    ENTRY_CHIP_SLOT_ICON = 6,
+    ENTRY_CHIP_SLOT_ICON_ALT = 7,
+    ENTRY_INDEXED_BUFFER_GFX = 8,
+    ENTRY_BLANK = 9,
+    ENTRY_END_ACTION = 10,
+    ENTRY_SELECTED_GFX = 11
+};
 
-/* register form: the chip handler is called through its code address
- * (mov lr, pc; bx r0). It takes r0 = its address, r1 = VRAM destination,
- * r2 = handler table base, r4 = chip entry, r7 = entries left. The original
- * reloads r1, r4 and r7 after the call, so they are read back into the
- * caller's locals. */
-static void call_chip_handler(u32 handler, u32 *vram, u32 *entry, u32 *left) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    R0 = handler;
-    R1 = *vram;
-    R2 = A_off_8028370;
-    R4 = *entry;
-    R7 = *left;
-    GUEST_CALL_ADDR(handler);
-    *vram = R1;
-    *entry = R4;
-    *left = R7;
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-}
+/* Values the reload leaves behind for its caller. */
 
-/* Runs the handler for each of the 12 active chip entries (12 bytes each; the
- * first byte selects the handler), then reloads the BG tile block. The final
- * wrapper call leaves its r1-r3 and flags in place for the caller. */
-void reload_custom_screen_from_chip_entries(u32 selector) {
-    u32 entry = call_getLocOfActiveChips_8027E1C_battle_customScreenReloadFromChipEntries_8028250(0).r0;
-    u32 vram = 0x6009C20;
-    u32 left = 12;
+u32 queue_chip_icon_gfx(Rec_queue_chip_icon_gfx_chip_slot *chip_slot, u32 dest);
 
-    while (left != 0) {
-        u32 handler = off_8028370[LD8(entry)];
-        call_chip_handler(handler, &vram, &entry, &left);
-        entry += 12;
-        left -= 1;
+/* Runs the graphics handler of each active chip entry, then redraws BG tile
+ * block 3 (reload kind 0) or only recolors the chip icons. */
+ChipReloadResult reload_chip_entries(u32 reload_kind, u32 queue_word) {
+    ActiveChipEntry *entry = locate_active_chip(0).entry;
+    u32 dest = CHIP_GFX_VRAM_DEST;
+    ChipReloadResult reloaded;
+
+    for (u32 remaining = CHIP_ENTRY_COUNT; remaining != 0; remaining--, entry++) {
+        switch (*(const u8 *)entry) {
+        case ENTRY_ICON:
+            dest = queue_entry_icon_gfx(dest, (Rec_entry_chip_id_entry *)entry).next_dest;
+            break;
+        case ENTRY_EMPTY:
+        case ENTRY_UNUSED:
+        case ENTRY_BLANK:
+            null_hook();
+            break;
+        case ENTRY_GFX_VARIANT:
+            queue_word = queue_battle_gfx(dest, (BattleObject *)entry).count_address_or_queue_word;
+            break;
+        case ENTRY_FIXED_GFX:
+            queue_word = queue_gfx_transfer_sub_80282C2(dest).count_address_or_queue_word;
+            break;
+        case ENTRY_INDEXED_GFX: {
+            GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer;
+            dest = queue_indexed_gfx_chunk_queueIndexedGfxChunk(
+                (Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner *)entry, dest, &transfer);
+            queue_word = transfer.count_address_or_queue_word;
+            break;
+        }
+        case ENTRY_CHIP_SLOT_ICON:
+        case ENTRY_CHIP_SLOT_ICON_ALT:
+            dest = queue_chip_icon_gfx((Rec_queue_chip_icon_gfx_chip_slot *)entry, dest);
+            break;
+        case ENTRY_INDEXED_BUFFER_GFX: {
+            IndexedGfxChunkResult chunk = queue_indexed_gfx_chunk((Rec_queue_indexed_gfx_chunk_record *)entry, dest);
+            dest = chunk.next_dest;
+            queue_word = chunk.transfer.count_address_or_queue_word;
+            break;
+        }
+        case ENTRY_END_ACTION:
+            dest = battle_end_action_setup(dest);
+            break;
+        case ENTRY_SELECTED_GFX: {
+            /* the number of entries left selects the chunk */
+            BattleGfxChunkResult chunk = load_gfx_chunk_by_selector(dest, remaining);
+            dest = chunk.destination;
+            queue_word = chunk.queued.count_address_or_queue_word;
+            break;
+        }
+        default:
+            /* no handler past the end of the table */
+            break;
+        }
     }
 
-    if (selector != 0) {
-        call_sub_80283C8();
+    if (reload_kind != 0) {
+        reloaded.last_offset = recolor_active_chip_icons().lastPalette;
+        reloaded.last_word = queue_word;
     } else {
-        call_bg_ReloadTileBlock3Screen_80283B0();
+        CopyTilesResult copy = reload_tile_block3_screen();
+        reloaded.last_offset = copy.offset;
+        reloaded.last_word = copy.tile_ptr;
     }
+    return reloaded;
 }
 
-/* r0 = selector. The original pops r4-r7 on exit, so they are restored to
- * their entry values here. Outputs r1-r3 and the flags are left by the final
- * wrapper call. */
+/* Reloads the Custom screen's chip graphics from the active chip list. */
+void reload_custom_screen_from_chip_entries(u32 selector) {
+    reload_chip_entries(selector, 0);
+}
+
+/* r0 = reload kind. The original pops r4-r7 on exit, so they are restored to
+ * their entry values here. */
 Next battle_customScreenReloadFromChipEntries_8028250(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    reload_custom_screen_from_chip_entries(R0);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    ChipReloadResult reloaded = reload_chip_entries(R0, R3);
+    R2 = reloaded.last_offset;
+    R3 = reloaded.last_word;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7120,11 +7050,9 @@ ChipIconQueueRegs queue_entry_icon_gfx(u32 dest, Rec_entry_chip_id_entry *entry)
 
 /* chipSelect_QueueEntryIconGfx_8028284(r1, r4 = entry) -> r1 r3 r4 r7 */
 Next chipSelect_QueueEntryIconGfx_8028284(void) {
-    u32 saved_second = R2, saved_third = R3, saved_sixth = R6;
-    ChipIconQueueRegs out = queue_entry_icon_gfx(R1, G(Rec_entry_chip_id_entry, R4));
-    R1 = out.r1;
-    R4 = out.r4;
-    R2 = saved_second, R3 = saved_third, R6 = saved_sixth;
+    u32 saved_r2 = R2, saved_r3 = R3, saved_r4 = R4, saved_r6 = R6;
+    R1 = queue_entry_icon_gfx(R1, G(Rec_entry_chip_id_entry, R4)).r1;
+    R2 = saved_r2, R3 = saved_r3, R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -9340,7 +9268,7 @@ Next nullsub_59(void) {
 /* ── customScreen_ExitSequence_8028E32 ── */
 void classify_active_chip_elements(S20364C0 *base);
 u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch);
-void update_chip_slot_b_state(S20364C0 *battle);
+void update_chip_slot_b_state_with_beast_out_counter(S20364C0 *battle, u32 *beast_out_counter);
 
 void update_extra_slot_chip_keep_flag(u8 *battle_base);
 /* generated wrapper: battle_updateExtraSlotChipKeepFlag_8028F84 calls its typed function update_extra_slot_chip_keep_flag directly (C values, no guest registers) */
@@ -9348,25 +9276,37 @@ static inline void call_battle_updateExtraSlotChipKeepFlag_8028F84(u8 *battle_ba
     update_extra_slot_chip_keep_flag(battle_base);
 }
 
-void reload_custom_screen_from_chip_entries(u32 selector);
+ChipReloadResult reload_chip_entries(u32 reload_kind, u32 queue_word);
 
 /* Exit sequence of the custom screen: finish each chip-slot update in order, then
- * reload the chip entries in mode 0. Returns the screen state it was given. */
-S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot) {
+ * reload the chip entries in mode 0. Returns the screen state it was given.
+ * last_offset is set from the last reload_custom_screen_from_chip_entries call.
+ * last_word is set by the last of these calls: update_chip_slot_selections, update_chip_slot_b_state, reload_chip_entries. */
+S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word) {
     classify_active_chip_elements(selectedSlot);
     /* The second argument is a scratch value; the result is not used here. */
     update_chip_slot_selections(selectedSlot, 0);
-    update_chip_slot_b_state(selectedSlot);
+    *last_word = 0;
+    update_chip_slot_b_state_with_beast_out_counter(selectedSlot, last_word);
     call_battle_updateExtraSlotChipKeepFlag_8028F84((u8 *)selectedSlot);
-    reload_custom_screen_from_chip_entries(0);
+    ChipReloadResult reload_result = reload_chip_entries(0, *last_word);
+    *last_word = reload_result.last_word;
+    *last_offset = reload_result.last_offset;
 
     return selectedSlot;
+}
+
+/* The same for callers that do not need last_offset. */
+S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot) {
+    u32 last_word = 0;
+    u32 last_offset = 0;
+    return customScreen_exitSequence_with_last_offset(selectedSlot, &last_offset, &last_word);
 }
 
 /* Thin adapter: the screen state comes in on R5 and goes back out on R5; R4, R6 and R7 are kept. */
 Next customScreen_ExitSequence_8028E32(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R5 = (u32)(uintptr_t)customScreen_exitSequence(G(S20364C0, R5));
+    R5 = (u32)(uintptr_t)customScreen_exitSequence_with_last_offset(G(S20364C0, R5), &R2, &R3);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;

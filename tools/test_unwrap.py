@@ -446,3 +446,18 @@ def test_a_direct_call_that_leaves_a_saved_register_changed_goes_back(tmp_path, 
     assert unwrap.apply_checked(["E"], game, None, leaving) == {"E": {"callees": ["Y"]}}
     assert applied == [["X", "Y"], ["Y"]] and unwrap.refused(store / "refused.json") == {"E": ["X"]}
     assert (game / "a.c").read_text().endswith("direct Y\n")
+
+
+def test_a_compound_assignment_of_any_operator_is_read() -> None:
+    short, long = ("{ R0 = x(R1); %s RETURN_TO_CALLER(); }" % x for x in ("R0 *= 3; R0 ^= 1;", "R0 = R0 * (3); R0 = R0 ^ (1);"))
+    assert vars(adapters.read("X", short)) == vars(adapters.read("X", long))
+
+
+def test_a_type_with_inner_unions_is_found_whole() -> None:
+    first = "typedef struct {\n    u8 a;\n} First;\n"
+    union = "typedef union {\n    u32 word;\n    struct {\n        u8 x, y;\n    } at;\n} Both;\n"
+    text = "\n" + first + "\n" + union + "\nstruct Tagged {\n    union {\n        u8 b;\n        u16 h;\n    };\n};\n"
+    assert unwrap.result_type("First", text) == first
+    assert unwrap.result_type("Both", text) == union
+    assert (tagged := unwrap.result_type("struct Tagged", text)) and tagged.count("{") == 2
+    assert unwrap.result_type("Missing", text) is None

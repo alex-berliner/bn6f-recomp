@@ -275,6 +275,8 @@ typedef struct {
         Rec_load_gfx_anim_script *gfx_anim_script;
         Rec_spawner_entry *spawner_list;
         u8 *byte_address;
+        const u16 *halfword_address;
+        const u32 *word_address;
     };
     u32 first_byte;
 } MapScriptWord;
@@ -1134,8 +1136,14 @@ typedef struct {
 
 /* enemy_getStruct2 */
 typedef struct {
-    u8 *r0;   /* address of the version record */
-    u32 r3;   /* record size, left in r3 by the original */
+    union {
+        u8 *r0;   /* address of the version record */
+        u8 *version_record; /* the same word */
+    };
+    union {
+        u32 r3;   /* record size, left in r3 by the original */
+        u32 record_size; /* the same word */
+    };
 } Struct2Lookup;
 
 /* flags_clearBits_eStruct2035280_801BED6 */
@@ -1417,7 +1425,10 @@ typedef struct {
 /* object_createCollisionData */
 typedef struct {
     CollisionData *data;               /* new collision data, or 0 if every slot is taken */
-    u32 r1;                 /* value the original leaves in r1 */
+    union {
+        u32 r1;             /* value the original leaves in r1 */
+        u32 last_value;     /* the same word */
+    };
     u32 active;             /* active-slot bitfield, left in r2 */
     u32 bitfield_addr;      /* address of that bitfield, left in r3 */
     u32 cmp_lhs, cmp_rhs;   /* comparison giving the final C and V flags */
@@ -2316,8 +2327,14 @@ typedef struct {
 
 /* battle_queueEffectRequest */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    union {
+        u32 r1;
+        u32 queued; /* the same word: 1 */
+    };
+    union {
+        u32 r3;
+        u32 displaced_object; /* the same word: the object of the request this one replaces, 0 if none */
+    };
 } QueueResult;
 
 /* ow_getEventFlagIds */
@@ -2655,6 +2672,9 @@ typedef struct {
 #define ai_selection_table (*(const Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base *const *)(uintptr_t)A_off_81348D4)   /* the table that this ROM word points to (battleObject_selectAIDataHandler_81347A4) */
 #define gui_sprite_records ((u8 *const *)(uintptr_t)A_guiSpritePtrs)   /* the sprite data of each GUI sprite; bit 31 marks an entry without its own (initGuiSprite_8002770) */
 #define marked_slot_objects ((SlotObject **)(uintptr_t)A_unk_20251A0)   /* the objects of the table unk_20251A0 while bit 31 marks them (battleObject_releaseChipSlotsIfReady_812996C) */
+#define folder_chip_icon_vram ((u32 *)(uintptr_t)0x06006C00u)   /* VRAM tiles of the chip icons in the folder slots */
+#define folder_screen_icon_vram ((u32 *)(uintptr_t)0x06007000u)   /* VRAM tiles of the icons the folder screen redraws */
+#define packed_sprite_lists ((const u32 *const *const *)(uintptr_t)A_SpritePointersList)   /* the lists of SpritePointersList: bit 31 of an entry marks packed data */
 #define cgb_sound_state (*(Rec_init_cgb_sound_state_ptr **)(uintptr_t)A_byte_3007FF0)   /* the sound state that this BIOS word points to (cgbSoundInit_814EB84) */
 /* the same for tables in the code that runs from IWRAM, read at their ROM copy */
 #define byte_3007444 ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3007444))   /* 5 x 5 element multipliers (getPrimaryElementWeaknessMultipler_3007432) */
@@ -2884,10 +2904,96 @@ typedef struct {
     u32 bytes_written;    /* r3: destination offset after the copy (0x3C) */
 } GatherResult;
 
+/* the wireless link menu (asm03_1_1.c) and lobby (asm03_2.c) */
+/* Chatbox scripts the link menu shows, named after the place that shows them. */
+enum {
+    LINK_SCRIPT_STARTED = 0x0A,
+    LINK_SCRIPT_PLAYER_LIST = 0x0B,
+    LINK_SCRIPT_SLOT_CONFIRMED = 0x0D,
+    LINK_SCRIPT_NO_PLAYERS = 0x0E,
+    LINK_SCRIPT_DISCONNECTED = 0x0F,
+    LINK_SCRIPT_ENDED_FLAG_20 = 0x10,
+    LINK_SCRIPT_ENDED = 0x11,
+    LINK_SCRIPT_START_FAILED = 0x13
+};
+
+/* Values the link menu stores in JumpOffset01: offsets into its table of step functions. */
+enum {
+    LINK_MENU_CHECK_ADAPTER = 0x08,
+    LINK_MENU_ADAPTER_READY = 0x0C,
+    LINK_MENU_START_FAILED = 0x10,
+    LINK_MENU_SESSION_STARTED = 0x18,
+    LINK_MENU_WAIT_PLAYERS = 0x1C,
+    LINK_MENU_PLAYER_LIST = 0x20,
+    LINK_MENU_AFTER_CHATBOX_FLAG_80 = 0x24,
+    LINK_MENU_SLOT_CONFIRMED = 0x2C,
+    LINK_MENU_SLOT_GONE = 0x30,
+    LINK_MENU_BACK_TO_LIST = 0x34,
+    LINK_MENU_DISCONNECTED = 0x38,
+    LINK_MENU_BATTLE_START = 0x3C,
+    LINK_MENU_CANCELLED = 0x48,
+    LINK_MENU_LINK_ENDED = 0x4C,
+    LINK_MENU_REQUEST_1 = 0x50,
+    LINK_MENU_REQUEST_2 = 0x58,
+    LINK_MENU_FADE_5C = 0x5C,
+    LINK_MENU_FADE_64 = 0x64,
+    LINK_MENU_LEFT = 0x68
+};
+
+enum {
+    LINK_FADE_FAILED = 8, /* screen fade when the link cannot start */
+    LINK_FADE_WAIT_OVER = 12,
+    LINK_FADE_BATTLE = 0x2C,
+    LINK_FADE_TIMER = 16
+};
+
+/* Link status flags, named after what the link menu does when they are set. */
+enum {
+    LINK_STATUS_CONFIRMED = 0x04,
+    LINK_STATUS_CANCELLED = 0x08,
+    LINK_STATUS_BATTLE_READY = 0x10, /* the lobby: connected */
+    LINK_STATUS_20 = 0x20,
+    LINK_STATUS_WAIT = 0x40,
+    LINK_STATUS_80 = 0x80,
+    LINK_STATUS_SLOT_CONFIRMED = 0x100
+};
+
+/* Values the lobby menu stores in JumpOffset01: offsets into its table of step functions. */
+enum {
+    LOBBY_ADAPTER_READY = 0x0C,
+    LOBBY_START_FAILED = 0x10,
+    LOBBY_SESSION_STARTED = 0x18,
+    LOBBY_WAIT_PLAYERS = 0x1C,
+    LOBBY_AFTER_CHATBOX_FLAG_80 = 0x24,
+    LOBBY_DISCONNECTED = 0x38,
+    LOBBY_CANCELLED = 0x3C,
+    LOBBY_CONNECTED = 0x44,
+    LOBBY_REQUEST_1 = 0x4C,
+    LOBBY_FADE_50 = 0x50,
+    LOBBY_REQUEST_2 = 0x54,
+    LOBBY_FADE_58 = 0x58,
+    LOBBY_FADE_60 = 0x60,
+    LOBBY_FADE_68 = 0x68
+};
+
+enum { LINK_REQUEST_1 = 1, LINK_REQUEST_2 = 2 }; /* what the link step reports when it is not busy */
+
+enum {
+    LINK_CHATBOX_FLAG_08 = 0x08, /* chatbox flags the link menus wait for */
+    LINK_CHATBOX_FLAG_80 = 0x80,
+    LINK_NO_PLAYERS_TIMEOUT = 0x1E
+};
+
+/* t3_runStateHandler */
+typedef struct {
+    bool new_step;   /* the link step reported a request and the menu moved on */
+    u32 sound_param; /* the word the connection tick leaves for the next sound the caller queues */
+} LinkRequestStep;
+
 /* t3_timerElapsed */
 typedef struct {
     u32 compared;
-    u32 r0;
+    u32 elapsed;
 } TimerTickResult_t3_timerElapsed;
 
 /* battleObject_fadeOutSpritePhase_80BFC44 */
@@ -4889,7 +4995,10 @@ typedef struct { u32 first, second, third, fourth; } call_scanFrontPanels_800FAF
 /* battle_aiActorKind_getBeastOutCostBase_800FD0A */
 typedef struct {
     u32 cost;   /* r0: scaled beast-out cost */
-    u32 r1;     /* r1 as the original leaves it */
+    union {
+        u32 r1;     /* r1 as the original leaves it */
+        u32 cost_source; /* the same word: what the path that chose the cost looked up last */
+    };
     u32 r2;     /* r2 as the original leaves it */
 } BeastOutCost;
 
@@ -5193,7 +5302,16 @@ typedef struct {
 
 /* battle_customGaugeResetForNewTurn */
 typedef struct {
-    u32 r1, r2, r3, r4; Rec_winner_countdown_obj *r5; u32 r6, r7, r8, r9, r10, r11, r12;
+    u32 r1;
+    union {
+        u32 r2;
+        u32 effect_arg; /* the same word: battle_startCrossNet_800898C hands it to the effect dispatcher */
+    };
+    union {
+        u32 r3;
+        u32 effect_extra_arg; /* the same word: the effect dispatcher's next argument */
+    };
+    u32 r4; Rec_winner_countdown_obj *r5; u32 r6, r7, r8, r9, r10, r11, r12;
 } GaugeResetOutputs;
 
 /* battle_customScreenExitRotateChips_8027796 */
@@ -5834,10 +5952,16 @@ typedef struct {
 
 /* battle_queueIntroRevealOamEntries_812674C */
 typedef struct {
-    u32 r4;
+    union {
+        u32 r4;
+        u32 tile_end_col; /* the same word, as battle_runTransition_8125444 takes it */
+    };
     u32 r5;
     u32 r6;
-    u32 r7;
+    union {
+        u32 r7;
+        u32 last_object; /* the same word, as battle_runTransition_8125444 takes it */
+    };
 } OamQueueRegs;
 
 /* battle_regenEnemyUpdate */
@@ -6819,7 +6943,10 @@ typedef struct {
 /* blindVisualHandledHere_8016934 */
 typedef struct {
     BattleObject *obj;      /* r5 on return */
-    u32 r1;       /* r1 on return */
+    union {
+        u32 r1;       /* r1 on return */
+        u32 alliance_or_tested_flags; /* the same word: the flags tested last, or the alliance */
+    };
     Toolkit *toolkit;  /* r10 on return */
 } blind_result;
 
@@ -7071,7 +7198,10 @@ typedef struct {
 
 /* chipSelect_QueueEntryIconGfx_8028284 */
 typedef struct {
-    u32 r1;
+    union {
+        u32 r1;
+        u32 next_dest; /* the same word: where the next icon goes */
+    };
     u32 r3;
     u32 r4;
     u32 r7;
@@ -8479,14 +8609,6 @@ typedef struct {
     u32 r1;
     u32 r2;
 } DisconnectRegs;
-
-/* rfu_initLinkSession */
-typedef struct {
-    u32 started;
-    u32 r1;
-    u32 cmp_a;   /* CMP operands that reproduce the final C and V flags */
-    u32 cmp_b;
-} link_init_result;
 
 /* rfu_initializeAPI */
 typedef struct {
@@ -12772,8 +12894,14 @@ typedef struct {
 typedef struct {
     u32 chip_and_code;  /* chip id | code << 9 */
     u32 r1;
-    u32 r2;
-    u32 r3;
+    union {
+        u32 r2;
+        u32 picker_word2; /* the same word */
+    };
+    union {
+        u32 r3;
+        u32 picker_word3; /* the same word */
+    };
     bool none_found;
 } RandomChipResult;
 
@@ -16805,13 +16933,6 @@ typedef struct {
     u8 Leaving;
 } PetNaviSelectState;
 
-/* rfu_checkLinkReadyOrSetState4C_80496B4 */
-typedef struct {
-    u32 r0;
-    u32 r4, r5, r6;
-    Rec_read_u16_le_at_offset_0B_base *r7;
-} conn_step_result;
-
 /* rfu_confirmLinkPlayerChoice_8049360 */
 typedef struct {
     u32 r2, r3, r4;
@@ -16948,12 +17069,6 @@ typedef struct {
 typedef struct {
     u32 r4, r6;
 } WaitResult;
-
-/* t4_dispatchWaitStep */
-typedef struct {
-    u32 done;             /* r0: 1 if there is nothing left to wait on, else 0 */
-    u32 flagLhs, flagRhs; /* a comparison that yields the original's final C and V */
-} WaitStepResult;
 
 /* battleObject_aiSetupCombatInit_81122A0 */
 typedef struct {
@@ -17590,8 +17705,8 @@ typedef struct {
 
 /* dispatch_803C620 */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 request; /* what the state's handler reports, 0 for nothing */
+    u32 busy;
 } LinkStateResult;
 
 /* eStruct200BC30_clearAndFadeIfFlag8_812CDF4 */
@@ -17758,5 +17873,33 @@ typedef struct {
     bool carry;
     bool overflow;
 } GuiSpriteRegisters;
+
+/* battle_checkKeyComboBuffer */
+typedef struct {
+    u32 matched;       /* 1 when the combo was completed this frame */
+    u32 keys;          /* the key value, or the combo buttons found in the history */
+    u32 latch_or_slot; /* state or ring index that the original also leaves behind */
+} KeyComboResult;
+
+/* sub_800D668 */
+typedef struct {
+    u32 found;
+    u32 detail;
+    u32 alliance;
+    u32 lookup_position;
+    u32 compareLeft, compareRight;
+} RowScan_sub_800D668;
+
+/* battle_customScreenReloadFromChipEntries_8028250 */
+typedef struct {
+    u32 last_offset; /* tile offset from the redraw, or the last icon palette */
+    u32 last_word;   /* source pointer from the redraw, or the last graphics queue word */
+} ChipReloadResult;
+
+/* battle_pickPaletteIndexForNavi_801002C */
+typedef struct {
+    NaviPaletteChoice choice;
+    u32 last_operand;
+} NaviPaletteLookup;
 
 #endif

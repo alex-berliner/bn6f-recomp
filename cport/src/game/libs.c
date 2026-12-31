@@ -1420,12 +1420,13 @@ SendDataResult send_link_state(u8 requested_value, u32 carried_a, u32 carried_b,
 }
 
 Next rfu_sendLinkState(void) {
+    u32 saved_r11 = R11;
     SendDataResult result = send_link_state((u8)R0, R3, R7, R8, R9, R11, R12);
-    R1 = result.r1;
-    R2 = result.r2;
+    R1 = result.r1, R2 = result.r2;
     R3 = result.r3;
     SET_FLAGS_ADD(result.flagA, result.flagB);
     SET_FLAGS_NZ(result.nzValue);
+    R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -1744,16 +1745,15 @@ ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, 
 
 /* rfu_setStateWithHalfwordList_8144EF8(r0 = mode, r1 = arg_b, r2 = arg_c, r3 = list_ptr) -> r0 */
 Next rfu_setStateWithHalfwordList_8144EF8(void) {
+    u32 saved_r4 = R4;
     /* The original restores r1 (saved lr) and r3 (saved r8) from the stack on return. */
-    u32 return_addr = LR;
-    u32 entry_r8 = R8;
+    u32 return_addr = LR, entry_r8 = R8;
 
     ConnStepResult_sub_8144EF8 res = step_link_connection((u8)R0, (u16)R1, (u16)R2, G(const u16, R3));
 
     R0 = res.status;
     R2 = res.r2;
-    R1 = return_addr;
-    R3 = entry_r8;
+    R1 = return_addr, R3 = entry_r8, R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -1944,7 +1944,9 @@ static void end_slot_connections(u32 slotMask, u32 r8, u32 r9, u32 r11, u32 r12)
 
 /* rfu_endSlotConnections(r0 = slot mask) */
 Next rfu_endSlotConnections(void) {
+    u32 saved_r9 = R9, saved_r11 = R11;
     end_slot_connections(R0, R8, R9, R11, R12);
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -2451,7 +2453,9 @@ static void handle_rfu_vblank_connection(void) {
 
 /* Entry point: returns to the caller saved in LR. */
 Next rfu_handleVBlank_81453D4(void) {
+    u32 saved_r4 = R4;
     handle_rfu_vblank_connection();
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -3075,7 +3079,7 @@ RfuStepFlags rfu_step_connection(u32 scrollArg, RfuCarried regs, u32 *r1Out, u32
 
 /* register form: the callees leave addresses of their own frames in r2, so they run below the original's saved r4 and
  * lr on the guest stack; C has no such frame */
-static RfuStepFlags step_below_saved_registers(u32 scrollArg, u32 savedR4, u32 returnAddress) {
+RfuStepFlags step_below_saved_registers(u32 scrollArg, u32 savedR4, u32 returnAddress) {
     SP -= 8;
     ST32(SP, savedR4);
     ST32(SP + 4, returnAddress);
@@ -4730,12 +4734,13 @@ ForceDisconnectResult force_disconnect(u32 reason, u32 carried_a, u32 carried_b,
 
 /* rfu_forceDisconnect(r0 = reason, r7, r8, r9, r11, r12) -> r3, r6..r9, r11, r12 */
 Next rfu_forceDisconnect(void) {
-    u32 kept_r5 = R5;
+    u32 kept_r5 = R5, saved_r9 = R9, saved_r11 = R11;
     u32 entry_r4 = R4;
     force_disconnect(R0, R7, R8, R9, R11, R12);
     R3 = A_pSTWIWork; /* what the call leaves there */
     R4 = entry_r4;
     R5 = kept_r5;
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -5086,9 +5091,11 @@ static void set_conn_state(u16 state) {
 
 /* rfu_setConnState(r0 = state) */
 Next rfu_setConnState(void) {
+    u32 saved_r4 = R4;
     u32 return_address = LR; /* the callback call overwrites lr */
     set_conn_state((u16)R0);
     LR = return_address;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -5132,7 +5139,9 @@ static u32 handle_rfu_connection_state(u8 request) {
 
 /* rfu_setByteBUnlessState9To11_8146474(r0 = request) -> r0 (clobbered; r0 = 7 or 0 as in the original) */
 Next rfu_setByteBUnlessState9To11_8146474(void) {
+    u32 saved_r4 = R4;
     R0 = handle_rfu_connection_state((u8)R0);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -5167,13 +5176,13 @@ static EndConnectionResult end_connection_request(u32 untouched_value, u32 retur
 }
 
 Next rfu_reqEndConnection(void) {
+    u32 saved_r4 = R4;
     EndConnectionResult res = end_connection_request(R2, LR);
-    R1 = res.callback.result;
-    R2 = res.callback.message;
-    LR = res.return_address;
+    R1 = res.callback.result, R2 = res.callback.message, LR = res.return_address;
     SET_FLAGS_NZ(0);
     cpu.c = res.callback.carry;
     cpu.v = res.callback.overflow;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -5214,9 +5223,11 @@ LinkLossCheck check_link_loss_state(void) {
 }
 
 Next rfu_pollLinkLossState(void) {
+    u32 saved_r4 = R4;
     LinkLossCheck r = check_link_loss_state();
     cpu.c = r.callback.carry;
     cpu.v = r.callback.overflow;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -5363,70 +5374,28 @@ static inline void call_link_RequestDisconnect_813D8C4(void) {
 }
 
 void reset_link_state_for_new_use(u32 state_ptr);
-typedef struct {
-    bool c;
-    bool v;
-} call_eLinkState_ResetForNewUse_803DE88_result;
-/* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
-static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 state_ptr) {
-    reset_link_state_for_new_use(state_ptr);
-    return (call_eLinkState_ResetForNewUse_803DE88_result){false, false};
-}
-
 /* rfu_initLinkSession: 081465BC-081465FC THUMB, bn6f libs.s:5268. Brings up the RFU link session.
  * Returns r0 = 1 on success, 0 if the API initialization reported an error. */
-
-static void set_cmp_operands_for_cv(link_init_result *res, bool c, bool v) {
-    if (c) {
-        if (v) {
-            res->cmp_a = 0x80000000u;
-            res->cmp_b = 1;
-        } else {
-            res->cmp_a = 1;
-            res->cmp_b = 0;
-        }
-    } else {
-        if (v) {
-            res->cmp_a = 0;
-            res->cmp_b = 0x80000000u;
-        } else {
-            res->cmp_a = 0;
-            res->cmp_b = 1;
-        }
-    }
-}
-
 /* interrupt_master_enable_register_address is set from the last init_timer_interrupt call; it stays as it is when there is none. */
-link_init_result init_link_session(u32 saved_lr, u32 *interrupt_master_enable_register_address) {
-    link_init_result res;
+u32 init_link_session(u32 *interrupt_master_enable_register_address) {
     u32 session_block = A_off_3000E8C;
 
     call_rfu_initializeAPI_result init = call_rfu_initializeAPI(A_unk_3000000, 0xE64, session_block, 1);
 
-    res.r1 = saved_lr;
-
     /* Only the low 16 bits of the API result are checked. */
     if ((u16)init.r0 != 0) {
-        res.started = 0;
-        set_cmp_operands_for_cv(&res, true, false);
-        return res;
+        return 0;
     }
 
     call_rfu_setTimerInterrupt(3, G(u32, session_block - 4), interrupt_master_enable_register_address);
     call_link_RequestDisconnect_813D8C4();
-
-    call_eLinkState_ResetForNewUse_803DE88_result link = call_eLinkState_ResetForNewUse_803DE88(4);
-
-    /* Success: the flags come from the last callee, eLinkState_ResetForNewUse. */
-    res.started = 1;
-    set_cmp_operands_for_cv(&res, link.c, link.v);
-    return res;
+    reset_link_state_for_new_use(4);
+    return 1;
 }
 
 /* Thin adapter: rfu_initLinkSession has no register arguments. */
 Next rfu_initLinkSession(void) {
-    link_init_result res = init_link_session(LR, &R3);
-    R0 = res.started;
+    R0 = init_link_session(&R3);
     RETURN_TO_CALLER();
 }
 
@@ -9940,42 +9909,33 @@ void rfu_tick_connection_context(void) {
 }
 
 /* 08148214: push {lr}; ldr r0, =rfuConnectionContext_814FE90; bl rfu_stepConnectionStateMachine_8148234; pop {pc} */
+/* The same, for callers that queue a sound next: returns the word the tick leaves in r2.
+ * register form: the state machine has no typed C interface yet */
+u32 rfu_tick_connection_word(void) {
+    rfu_tick_connection_context();
+    return R2;
+}
+
 Next rfu_tickConnectionContext_8148214(void) {
     rfu_tick_connection_context();
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_tickConnectionState_8148224 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: rfu_stepConnectionStateMachine_8148234 has no typed C interface yet */
 static inline void call_rfu_stepConnectionStateMachine_8148234_rfu_tickConnectionState_8148224(u32 r0) {
     R0 = r0;
     GUEST_CALL(rfu_stepConnectionStateMachine_8148234);
 }
 
-/* rfu_tickConnectionState_8148224: push lr, run the connection state machine on
- * rfuConnectionContext, then return through the saved lr. The machine's results
- * (r2-r12 and flags) are left in place by its call, so only r0 and lr are written here. */
-
-/* Saves the return address in the stack slot the original pushes to, runs the state
- * machine on the connection context, and pops the saved return address back out.
- * stack_top is the stack pointer on entry; the caller has already lowered SP by 4. */
-static u32 tick_connection_state(u32 stack_top, u32 return_address) {
-    ST32(stack_top - 4, return_address); /* push {lr} */
+/* Tick the connection state machine on the lobby's connection context. */
+void rfu_tick_connection_state(void) {
     call_rfu_stepConnectionStateMachine_8148234_rfu_tickConnectionState_8148224(A_rfuConnectionContext_814FE94);
-    return LD32(stack_top - 4); /* pop {r0} */
 }
 
-/* Thin adapter. */
+/* 08148224: push {lr}; ldr r0, =rfuConnectionContext_814FE94; bl rfu_stepConnectionStateMachine_8148234; pop {r0}; bx r0 */
 Next rfu_tickConnectionState_8148224(void) {
-    u32 stack_top = SP;
-    /* register form: the state machine runs on the stack this function pushes to, so SP
-     * must be lowered before the call and restored after it, as push/pop do in the original. */
-    SP = stack_top - 4;
-    u32 return_address = tick_connection_state(stack_top, LR);
-    SP = stack_top;
-    R0 = return_address; /* the original returns through r0 after its pop */
-    LR = return_address; /* lr is a clobber, so it may hold the return target */
+    rfu_tick_connection_state();
     RETURN_TO_CALLER();
 }
 
@@ -11174,6 +11134,12 @@ u32 init_wireless_session(u32 entry_r8, u32 entry_r9) {
     R8 = kept_r8;
     R9 = kept_r9;
     return closed_result;
+}
+
+/* The same, for callers that do not hold r8 and r9.
+ * register form: the session setup runs on r8 and r9 as they are and keeps them */
+void begin_wireless_session(void) {
+    init_wireless_session(R8, R9);
 }
 
 /* rfu_initWirelessSession() -> r0; r1 = return address */
@@ -14745,11 +14711,12 @@ void request_disconnect_mask(u8 mask, u32 carried_a, u32 carried_b, u32 carried_
 
 /* rfu_REQ_disconnect(r0 = slot mask, r7..r12 = callback context) */
 Next rfu_REQ_disconnect(void) {
-    u32 kept_r5 = R5;
+    u32 kept_r5 = R5, saved_r9 = R9, saved_r11 = R11;
     u32 entry_r4 = R4; /* the original pops r4 back on return */
     request_disconnect_mask((u8)R0, R7, R8, R9, R11, R12);
     R4 = entry_r4;
     R5 = kept_r5;
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -23480,11 +23447,12 @@ static void start_or_continue_song(u32 entry_index, u32 carried_a, u32 carried_b
 
 /* sound_startOrContinueSong(r0 = sound-table entry index) */
 Next sound_startOrContinueSong(void) {
-    u32 kept_r7 = R7;
+    u32 kept_r7 = R7, saved_r9 = R9, saved_r11 = R11;
     u32 kept_r8 = R8;
     start_or_continue_song(R0, kept_r7, kept_r8, R9, R11, R12);
     R7 = kept_r7;
     R8 = kept_r8;
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -23543,11 +23511,12 @@ static void play_music_id(u32 music_id, u32 carried_a, u32 carried_b, u32 carrie
 
 /* sound_playMusicId(r0 = music id) */
 Next sound_playMusicId(void) {
-    u32 saved_r7 = R7;
+    u32 saved_r7 = R7, saved_r9 = R9, saved_r11 = R11;
     u32 saved_r8 = R8;
     play_music_id(R0, saved_r7, saved_r8, R9, R11, R12);
     R7 = saved_r7;
     R8 = saved_r8;
+    R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

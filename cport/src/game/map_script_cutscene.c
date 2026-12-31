@@ -369,42 +369,9 @@ Next MapScriptCutsceneCmd_jump_if_flag_range_clear(void) {
 }
 
 /* ── MapScriptCutsceneCmd_jump_if_mem_equals ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals
-call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals){R4, R7};
-}
-
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals
-call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_mem_equals(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals){R4, R7};
-}
-
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
-static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals
-call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_mem_equals(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals){R4, R7};
-}
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+u8 read_map_script_byte(u8 *base, u32 offset);
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
 
 /* Value type byte of the command: how wide the compared memory value is. */
 enum {
@@ -413,70 +380,70 @@ enum {
     /* any other value compares a byte */
 };
 
+/* Command layout: operand offsets and the total size for each value type. */
+enum {
+    TYPE_OFFSET = 1,
+    ADDRESS_OFFSET = 2,
+    DESTINATION_OFFSET_MapScriptCutsceneCmd_jump_if_mem_equals = 6,
+    VALUE_OFFSET = 10,
+    BYTE_COMMAND_SIZE = 11,
+    HALFWORD_COMMAND_SIZE = 12,
+    WORD_COMMAND_SIZE = 14
+};
+
 typedef struct {
     u32 destination; /* script pointer to jump to on a match */
     u32 last_value;  /* expected value on a match, otherwise the command size */
-    u32 script;      /* next script command */
+    u32 next_script; /* next script command */
 } JumpIfMemEqualsResult;
 
 /* Cutscene command: jump if the value in memory equals the expected value.
- * Layout: +2 memory address (word), +6 jump destination (word), +1 value type (byte),
+ * Layout: +1 value type (byte), +2 memory address (word), +6 jump destination (word),
  * +10 expected value (byte, halfword or word). */
-static JumpIfMemEqualsResult jump_if_mem_equals(u32 script) {
+static JumpIfMemEqualsResult jump_if_mem_equals(u8 *script) {
     JumpIfMemEqualsResult result;
 
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals address =
-        call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(2, script);
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals destination =
-        call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(6, address.r7);
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals type =
-        call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_mem_equals(1, destination.r7);
+    MapScriptWord address = map_script_word_at(ADDRESS_OFFSET, (uintptr_t)script);
+    u32 destination =
+        map_script_word_at(DESTINATION_OFFSET_MapScriptCutsceneCmd_jump_if_mem_equals, (uintptr_t)script).word;
+    u8 type = read_map_script_byte(script, TYPE_OFFSET);
 
     u32 expected;
     u32 actual;
     u32 command_size;
 
-    if (type.r4 == MEM_COMPARE_HALFWORD) {
-        call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals operand =
-            call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_mem_equals(10, type.r7);
-        expected = operand.r4;
-        script = operand.r7;
-        actual = LD16(address.r4);
-        command_size = 12;
-    } else if (type.r4 == MEM_COMPARE_WORD) {
-        call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals operand =
-            call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(10, type.r7);
-        expected = operand.r4;
-        script = operand.r7;
-        actual = LD32(address.r4);
-        command_size = 14;
+    if (type == MEM_COMPARE_HALFWORD) {
+        expected = read_map_script_halfword(script + VALUE_OFFSET).halfword;
+        actual = *address.halfword_address;
+        command_size = HALFWORD_COMMAND_SIZE;
+    } else if (type == MEM_COMPARE_WORD) {
+        expected = map_script_word_at(VALUE_OFFSET, (uintptr_t)script).word;
+        actual = *address.word_address;
+        command_size = WORD_COMMAND_SIZE;
     } else {
-        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals operand =
-            call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_mem_equals(10, type.r7);
-        expected = operand.r4;
-        script = operand.r7;
-        actual = LD8(address.r4);
-        command_size = 11;
+        expected = read_map_script_byte(script, VALUE_OFFSET);
+        actual = *address.byte_address;
+        command_size = BYTE_COMMAND_SIZE;
     }
 
-    result.destination = destination.r4;
+    result.destination = destination;
     if (actual == expected) {
         result.last_value = expected;
-        result.script = destination.r4;
+        result.next_script = destination;
     } else {
         result.last_value = command_size;
-        result.script = script + command_size;
+        result.next_script = (uintptr_t)script + command_size;
     }
     return result;
 }
 
 /* MapScriptCutsceneCmd_jump_if_mem_equals(r7 = script pointer) -> r1, r4, r7, nz */
 Next MapScriptCutsceneCmd_jump_if_mem_equals(void) {
-    JumpIfMemEqualsResult result = jump_if_mem_equals(R7);
+    JumpIfMemEqualsResult result = jump_if_mem_equals(G(u8, R7));
     R0 = 1; /* continue running the script */
     R1 = result.destination;
     R4 = result.last_value;
-    R7 = result.script;
+    R7 = result.next_script;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

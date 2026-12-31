@@ -1121,10 +1121,12 @@ ChipUseInputResult handle_chip_use_submenu_input(SubMenu *menu, u32 soundParam, 
 
 /* sub_81235A4(r2 = sound parameter, r5 = menu, r6 = range parameter) -> r5, r9, r12 */
 Next battle_handleChipUseSubmenuInput_81235A4(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     ChipUseInputResult result = handle_chip_use_submenu_input(G(SubMenu, R5), R2, R6, R9, R12);
     R5 = result.menu;
     R9 = result.visible_last;
     R12 = result.wrap_flag;
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1191,9 +1193,10 @@ void dispatch_menu_frame(u32 carried_b, u32 carried_c, SubMenu *menu, u32 carrie
 
 /* sub_812365C: run this frame's handler for the menu; the menu pointer is kept. */
 Next sub_812365C(void) {
-    u32 menu = R5;
+    u32 menu = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     dispatch_menu_frame(R3, R4, G(SubMenu, menu), R6, R7);
     R5 = menu;
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1882,11 +1885,12 @@ void refresh_chip_stats(SubMenu *me_addr) {
 }
 
 Next refreshChipUseStats_8123A80(void) {
-    u32 kept_first = R4;
+    u32 kept_first = R4, saved_r5 = R5, saved_r7 = R7;
     u32 kept_third = R6;
     refresh_slot_chip_stats(G(SubMenu, R5), R7);
     R4 = kept_first;
     R6 = kept_third;
+    R5 = saved_r5, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5065,114 +5069,64 @@ Next sub_8124C94(void) {
 }
 
 /* ── sub_8124CE8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r6;
-} call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124CE8;
-/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
-static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124CE8
-call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124CE8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124CE8){R5, R6};
-}
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_runTransition_8125444_result_sub_8124CE8;
-/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
-static inline call_battle_runTransition_8125444_result_sub_8124CE8 call_battle_runTransition_8125444_sub_8124CE8(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_runTransition_8125444);
-    return (call_battle_runTransition_8125444_result_sub_8124CE8){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void draw_cust_folder_slots(SubMenu *folder, u32 *icon_vram);
 
-typedef struct {
-    u32 r3, r5, r7, r8, r9;
-} call_battle_drawCustFolderSlots_8125D10_result_sub_8124CE8;
-/* register form: generated wrapper: battle_drawCustFolderSlots_8125D10 has no typed C interface yet */
-static inline call_battle_drawCustFolderSlots_8125D10_result_sub_8124CE8
-call_battle_drawCustFolderSlots_8125D10_sub_8124CE8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_drawCustFolderSlots_8125D10);
-    return (call_battle_drawCustFolderSlots_8125D10_result_sub_8124CE8){R3, R5, R7, R8, R9};
-}
+u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 unchanged);
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9;
-} call_submenu_redrawFolderScreen_result;
-/* register form: generated wrapper: submenu_redrawFolderScreen has no typed C interface yet */
-static inline call_submenu_redrawFolderScreen_result call_submenu_redrawFolderScreen(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_redrawFolderScreen);
-    return (call_submenu_redrawFolderScreen_result){R3, R4, R5, R6, R7, R8, R9};
-}
+enum {
+    CURSOR_MOVED_sub_8124CE8 = 0xFF,
+    TIMER_STEP = 2,                   /* amount the countdown drops each frame */
+    TIMER_END = 0x8E,                 /* the countdown stops here */
+    STATE_COUNTDOWN_DONE = 0x0C,      /* submenu state once the countdown has ended */
+    SPRITE_PAIR_FIRST = 4,            /* first pool struct given the sprite source pair */
+    OPERATION_PAIR_FIRST = 7,         /* first pool struct given the pending operation pair */
+    OPERATION_USES_SAVED_INDEX = 0x27 /* the only pending operation that passes the saved index on */
+};
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8;
-/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
-static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8
-call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124CE8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8){
-        R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* Counts the submenu's timer down, refreshes the transition and folder screens,
+ * and sets the halfword pairs of two groups of sprite structs.
+ * Returns the object the battle transition reports as last redrawn. */
+static u32 update_folder_transition(SubMenu *menu, u32 tile_end_col, u32 last_object) {
+    init_chip_sprite_slot_buffer(0, menu, 0);
 
-/* Battle object fields used by sub_8124CE8 (byte or word offsets from the object base). */
-#define OBJ_TIMER       0x74 /* word countdown */
-#define OBJ_TIMER_STATE 0x02 /* byte, set to 0x0C when the countdown expires */
-#define OBJ_PENDING     0x70 /* word, set to 0xFF on every pass */
-#define OBJ_SPRITE_PTR  0x58 /* word, first argument of the first sprite entry */
-#define OBJ_SPRITE_HALF 0x12 /* halfword, second argument of the first sprite entry */
-#define OBJ_FOLDER_ID   0x5C /* word, compared against 0x27 */
-#define OBJ_FOLDER_HALF 0x1C /* halfword, used only when the folder id is 0x27 */
-
-/* Counts the object's timer down, refreshes the transition and folder screens,
- * and queues the two sprite entries. Calls can move the object pointer (r5),
- * so it is threaded through every call. Flags are left by the final call. */
-static void update_folder_transition(SubMenu *obj) {
-    obj = G(SubMenu, call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124CE8(0, (uintptr_t)obj).r5);
-
-    /* Count down by 2. Once the timer is at or below 0x8E, clamp it there
-     * and switch the object's state to 0x0C. */
-    u32 timer = obj->FrameTimer - 2;
-    obj->FrameTimer = timer;
-    if ((s32)timer <= 0x8E) {
-        obj->FrameTimer = 0x8E;
-        obj->JumpOffset02 = 0x0C;
+    /* Count down. At or below the end value, clamp the timer and finish. */
+    u32 timer = menu->FrameTimer - TIMER_STEP;
+    menu->FrameTimer = timer;
+    if ((s32)timer <= TIMER_END) {
+        menu->FrameTimer = TIMER_END;
+        menu->JumpOffset02 = STATE_COUNTDOWN_DONE;
     }
 
-    obj->CursorMoved = 0xFF;
+    menu->CursorMoved = CURSOR_MOVED_sub_8124CE8;
 
-    obj = G(SubMenu, call_battle_runTransition_8125444_sub_8124CE8((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battle_drawCustFolderSlots_8125D10_sub_8124CE8((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_submenu_redrawFolderScreen((uintptr_t)obj).r5);
+    BattleTransitionResult transition =
+        run_battle_transition_battle_runTransition_8125444(menu, tile_end_col, last_object);
+    draw_cust_folder_slots(menu, folder_chip_icon_vram);
+    redraw_folder_screen(menu, folder_screen_icon_vram, 0);
 
-    /* First sprite entry, list position 4. */
-    u32 spriteSource = obj->SpriteSource;
-    u16 spriteHalf = obj->TileAttr12;
-    obj = G(SubMenu, call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124CE8(spriteSource, spriteHalf, 4).r5);
+    u32 last_offset;
+    fill_halfword_pairs(menu->SpriteSource, menu->TileAttr12, SPRITE_PAIR_FIRST, &last_offset);
 
-    /* Second sprite entry, list position 7. The halfword is used only
-     * when the folder id is 0x27; otherwise it is 0. */
-    u32 folderId = obj->PendingOperation;
-    u32 folderHalf = 0;
-    if (folderId == 0x27) {
-        folderHalf = obj->SavedIndex;
+    u32 operation = menu->PendingOperation;
+    u32 saved_index = 0;
+    if (operation == OPERATION_USES_SAVED_INDEX) {
+        saved_index = menu->SavedIndex;
     }
-    call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124CE8(folderId, folderHalf, 7);
+    fill_halfword_pairs(operation, saved_index, OPERATION_PAIR_FIRST, &last_offset);
+
+    return transition.last_object;
 }
 
-/* sub_8124CE8(r5 = battle object) -> nothing; flags and r1-r3 come from the last callee. */
+/* sub_8124CE8(r5 = submenu) -> r7 = last object redrawn by the battle transition */
 Next sub_8124CE8(void) {
-    update_folder_transition(G(SubMenu, R5));
+    u32 saved5 = R5, saved6 = R6, saved8 = R8, saved9 = R9, saved12 = R12;
+    R7 = update_folder_transition(G(SubMenu, R5), R4, R7);
+    R5 = saved5, R6 = saved6, R8 = saved8, R9 = saved9, R12 = saved12;
     RETURN_TO_CALLER();
 }
 
@@ -6192,73 +6146,46 @@ Next battle_runIntro_812508C_812509C(void) {
 }
 
 /* ── battle_runUpdatesAndCheckFade_81250E0 ── */
-/* Scene state value and fade-check result used when a screen fade is running. */
+OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+queue_fixed_oam_result queue_fixed_animated_oam(u32 element_buffer, u32 extra_arg);
+u32 screen_fade_active_flag(void);
+
 enum {
-    SCENE_STATE_FADE_RUNNING = 8,
-    FADE_CHECK_RESULT_ACTIVE = 8,
+    SCREEN_FADE_RUNNING = 1,    /* fade flag value while the first fade slot is still running */
+    STEP_OFFSET_AFTER_FADE = 8, /* submenu step to go to once the fade is over */
 };
 
-/* Run five battle sub-updates, then check whether a screen fade is active.
- * If a fade is active, set the scene state to the fade-running value and report it.
- * Otherwise report the fade-check result and flag the result as zero. */
+void draw_cust_folder_slots(SubMenu *folder, u32 *icon_vram);
 
-/* register form: calls battle_queueIntroRevealOamEntries_812674C outside this file, which has no typed C interface yet */
-static void call_battle_queueIntroRevealOamEntries_812674C_battle_runUpdatesAndCheckFade_81250E0(void) {
-    GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
-}
+/* Run the five battle draw/update passes, then advance the submenu step if no screen fade is running.
+ * Returns the last object that the transition and fixed OAM passes hand on. */
+static u32 run_updates_and_check_fade(SubMenu *menu, u32 menu_address, u32 tile_column, u32 oam_attributes,
+                                      u32 last_object) {
+    OamQueueRegs status = queue_status_oam_entries(tile_column, menu_address, oam_attributes, last_object);
+    queue_battle_oam_entry(menu, 0);
 
-/* register form: calls sprite_queueBattleOamEntry outside this file, which has no typed C interface yet */
-static void call_sprite_queueBattleOamEntry_battle_runUpdatesAndCheckFade_81250E0(void) {
-    GUEST_CALL(sprite_queueBattleOamEntry);
-}
+    BattleTransitionResult transition =
+        run_battle_transition_battle_runTransition_8125444(menu, status.tile_end_col, status.last_object);
 
-/* register form: calls battle_runTransition_8125444 outside this file, which has no typed C interface yet */
-static void call_battle_runTransition_8125444_battle_runUpdatesAndCheckFade_81250E0(void) {
-    GUEST_CALL(battle_runTransition_8125444);
-}
+    draw_cust_folder_slots(menu, folder_chip_icon_vram);
 
-/* register form: calls battle_drawCustFolderSlots_8125D10 outside this file, which has no typed C interface yet */
-static void call_battle_drawCustFolderSlots_8125D10_battle_runUpdatesAndCheckFade_81250E0(void) {
-    GUEST_CALL(battle_drawCustFolderSlots_8125D10);
-}
+    queue_fixed_oam_result fixed_oam = queue_fixed_animated_oam(transition.entity, transition.last_object);
 
-/* register form: calls battle_queueFixedAnimatedOam_81264F4 outside this file, which has no typed C interface yet */
-static void call_sub_81264F4(void) {
-    GUEST_CALL(battle_queueFixedAnimatedOam_81264F4);
-}
-
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static u32 call_is_screen_fade_active(bool *fade_is_active) {
-    GUEST_CALL(IsScreenFadeActive);
-    *fade_is_active = !ZERO_FLAG(); /* Z clear: fade is active */
-    return R0;
-}
-
-/* Returns 1 when a fade was active (flags N=0, Z=0) and 0 otherwise (flags N=0, Z=1).
- * The fade-check result is written through result_out in both cases. */
-static u32 battle_update_and_fade_check(BattleState *scene, u32 *result_out) {
-    call_battle_queueIntroRevealOamEntries_812674C_battle_runUpdatesAndCheckFade_81250E0();
-    call_sprite_queueBattleOamEntry_battle_runUpdatesAndCheckFade_81250E0();
-    call_battle_runTransition_8125444_battle_runUpdatesAndCheckFade_81250E0();
-    call_battle_drawCustFolderSlots_8125D10_battle_runUpdatesAndCheckFade_81250E0();
-    call_sub_81264F4();
-
-    bool fade_active;
-    u32 fade_status = call_is_screen_fade_active(&fade_active);
-
-    if (fade_active) {
-        scene->PhaseIndex = SCENE_STATE_FADE_RUNNING;
-        *result_out = FADE_CHECK_RESULT_ACTIVE;
-        return 1;
+    if (screen_fade_active_flag() != SCREEN_FADE_RUNNING) {
+        menu->JumpOffset01 = STEP_OFFSET_AFTER_FADE;
     }
-    *result_out = fade_status;
-    return 0;
+
+    return fixed_oam.extra_arg;
 }
 
-/* battle_runUpdatesAndCheckFade_81250E0() -> nz, result, c, v */
+/* battle_runUpdatesAndCheckFade_81250E0() */
 Next battle_runUpdatesAndCheckFade_81250E0(void) {
-    u32 result;
-    u32 flag_source = battle_update_and_fade_check(G(BattleState, R5), &result);
+    u32 object = R5, saved_r6 = R6, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    R7 = run_updates_and_check_fade(G(SubMenu, object), object, R4, saved_r6, R7);
+    R5 = object, R6 = saved_r6, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

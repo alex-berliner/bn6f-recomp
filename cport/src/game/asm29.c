@@ -50,7 +50,9 @@ static void dispatch_map_object(OverworldMapObject *map_object, MapObjectDataRec
 
 /* ho_80A4984(r5 = map object) -> returns to the caller */
 Next ho_80A4984(void) {
+    u32 saved_r5 = R5;
     dispatch_map_object(G(OverworldMapObject, R5), G(MapObjectDataRecord, A_OverworldMapObjects), &R2, &R6, &R4);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -764,9 +766,11 @@ static void npc_dispatch_state_step(OverworldMapObject *npc) {
  * so the handler's use of lr does not matter: save the caller's lr and restore it
  * before returning. */
 Next npc_stateDispatchStep_80A51C4(void) {
+    u32 saved_r5 = R5;
     u32 return_to = LR;
     npc_dispatch_state_step(G(OverworldMapObject, R5));
     LR = return_to;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5419,11 +5423,12 @@ static void battle_ai_dispatchBeastSp(BattleObject *obj, OverworldMapObject *obj
 
 /* battle_ai_dispatchBeastSp_80A6E98: r5 = battle object. Leaves r6 = unk_2011A90 for the handlers. */
 Next battle_ai_dispatchBeastSp_80A6E98(void) {
-    u32 saved_r4 = R4, saved_r5 = R5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     R6 = A_unk_2011A90;
     battle_ai_dispatchBeastSp(G(BattleObject, R5), G(OverworldMapObject, R5), G(Rec_init_beast_sp_enemy_r4, R4), R7);
     R4 = saved_r4;
     R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7780,9 +7785,10 @@ void beast_sp_init(BattleObject *object, BattleObject *owner) {
 
 /* battle_beastSpInit(r5 = object, r6 = owner); r2, r10 and r11 are left by the stepper */
 Next battle_beastSpInit(void) {
-    u32 object = R5;
+    u32 object = R5, saved_r4 = R4, saved_r7 = R7;
     beast_sp_init(G(BattleObject, object), G(BattleObject, R6));
     R5 = object;
+    R4 = saved_r4, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9162,7 +9168,9 @@ void update_beast_sp_battler(OverworldMapObject *battler, Rec_apply_form_palette
 }
 
 Next battleObject_beastSP_battlerUpdate_80A7E14(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     update_beast_sp_battler(G(OverworldMapObject, R5), G(Rec_apply_form_palette_work, R7));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -12285,11 +12293,12 @@ static void update_cybercrow(OverworldMapObject *object, u32 caller_context, u32
 
 /* ow_cybercrowUpdateObjectFromRecord_80A8AB4(r5 = CyberCrow object) */
 Next ow_cybercrowUpdateObjectFromRecord_80A8AB4(void) {
-    u32 caller_context = R4;
+    u32 caller_context = R4, saved_r5 = R5, saved_r6 = R6;
     u32 saved_r7 = R7;
     update_cybercrow(G(OverworldMapObject, R5), caller_context, R6);
     R4 = caller_context;
     R7 = saved_r7;
+    R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -12372,9 +12381,11 @@ CybercrowInitResult init_cybercrow(u32 caller_context, OverworldMapObject *crow,
 
 /* ow_cybercrowInitObject_80A8AF4(r4, r5 = Cybercrow object, r6, r7) */
 Next ow_cybercrowInitObject_80A8AF4(void) {
+    u32 saved_r5 = R5, saved_r6 = R6;
     CybercrowInitResult result = init_cybercrow(R4, G(OverworldMapObject, R5), R6, G(BattleObject, R7));
     R4 = result.callerContext;
     R7 = result.behaviorAddr;
+    R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -12430,7 +12441,9 @@ void dispatch_cybercrow_behavior(ObjectHeader *cybercrow, u32 arg4, u32 obj, u32
 
 /* ow_cybercrowDispatchBehavior_80A8B2C(r7 = cybercrow object); r2, r4-r6 and r10 pass to the handler */
 Next ow_cybercrowDispatchBehavior_80A8B2C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     dispatch_cybercrow_behavior(G(ObjectHeader, R7), R4, R5, R6, R7, R2, G(OverworldMapObject, R5), G(u8, R7));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -16283,12 +16296,12 @@ static u32 dispatch_anim_state_handler(OverworldMapObject *object, u32 update_va
 
 /* sprite_dispatchAnimStateHandler(r5 = object, r6 = value kept unless the sprite is updated) -> r6 */
 Next sprite_dispatchAnimStateHandler(void) {
+    u32 saved_r5 = R5;
     u32 return_address = LR; /* the original pushes it; a handler may change it */
     HandlerLeftovers left = {0};
     R6 = dispatch_anim_state_handler(G(OverworldMapObject, R5), R6, &left, &R3);
-    LR = return_address;
-    R2 = (R2 & ~left.done_mask) | left.third;
-    R3 = (R3 & ~left.done_mask) | left.fourth;
+    LR = return_address, R2 = (R2 & ~left.done_mask) | left.third, R3 = (R3 & ~left.done_mask) | left.fourth;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -19781,11 +19794,13 @@ RewardRollResult roll_reward_and_bonus(u16 *source, u32 count, u32 roll_param_a,
 
 /* battle_rollRewardAndBonus_80AA8E0(r0..r5, r10) -> r0 = chip attribute, r1 = bonus, C/V */
 Next battle_rollRewardAndBonus_80AA8E0(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     RewardRollResult result = roll_reward_and_bonus(G(u16, R0), R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.chip_attr;
     R1 = result.bonus;
     cpu.c = result.carry;
     cpu.v = result.overflow;
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

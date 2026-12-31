@@ -12108,12 +12108,13 @@ void pick_target_panel_and_start_attack(BattleObject *user, Rec_pick_target_pane
 
 /* ai_pickTargetPanelAndStartAttack(r5 = object, r6 = AI state, r7 = attack vars) -> r0 = 3 */
 Next ai_pickTargetPanelAndStartAttack(void) {
-    u32 saved_r4 = R4, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r7 = R7, saved_r5 = R5;
     pick_target_panel_and_start_attack(G(BattleObject, R5), G(Rec_pick_target_panel_and_start_attack_ai_state, R6),
                                        G(AIAttackVars, R7), G(u32, A_byte_802D410), G(u32, A_byte_802D420), R4);
     R4 = saved_r4;
     R7 = saved_r7;
     R0 = 3;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

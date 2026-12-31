@@ -30,7 +30,9 @@ static u32 scene_resetAllStateAndReturnZero(u32 script_ptr, u32 command_id, u32 
 
 /* scene_resetAllStateAndReturnZero_8088CA0(r4, r6, r7, r9, r11, r12) -> r0 = 0 */
 Next scene_resetAllStateAndReturnZero_8088CA0(void) {
+    u32 saved_r5 = R5;
     R0 = scene_resetAllStateAndReturnZero(R4, R6, R7, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -1620,10 +1622,12 @@ static void wait_fade_and_lockout(CutsceneState *cutscene, u32 saved_rom_data, u
 
 /* sub_80899D8(r4..r7 = pass-through, r5 = cutscene state) -> r0 = 1 always */
 Next sub_80899D8(void) {
+    u32 saved_r7 = R7;
     cpu.c = true;
     cpu.v = false;
     wait_fade_and_lockout(G(CutsceneState, R5), R4, R5, R6, R7, LR);
     R0 = 1;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

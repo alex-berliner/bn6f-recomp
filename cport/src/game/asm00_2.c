@@ -5261,121 +5261,123 @@ Next battle_getPlayerAIData_8010022(void) {
 
 /* ── battle_pickPaletteIndexForNavi_801002C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_pickPaletteIndexForNavi_801002C;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_pickPaletteIndexForNavi_801002C
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_pickPaletteIndexForNavi_801002C){R0, R6};
-}
-
 struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
 /* generated wrapper: GetAIDataUnk0x48Flag calls its typed function read_ai_data_flags_GetAIDataUnk0x48Flag directly (C values, no guest registers) */
 static inline u32 call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_801002C(BattleObject *battle_object) {
     return read_ai_data_flags_GetAIDataUnk0x48Flag(battle_object).flags;
 }
 
-typedef struct {
-    u32 r0, r1, r2, r6;
-} call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result;
-/* register form: generated wrapper: battle_aiActorKind_getBeastOutCostBase_800FD0A has no typed C interface yet */
-static inline call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result
-call_battle_aiActorKind_getBeastOutCostBase_800FD0A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_aiActorKind_getBeastOutCostBase_800FD0A);
-    return (call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result){R0, R1, R2, R6};
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+BeastOutCost beast_out_cost_base(BattleObject *battleObj);
 
-/* Result of picking a navi palette index.
- * palette:    the value the original returns in r0.
- * table_mask: all ones if the original leaves r1 as the byte-table address
- *             (the table-lookup path), zero otherwise.
- * bonus_mask: all ones if the original leaves r1 as 5, the bonus multiplier
- *             (non-zero stat 0x10), zero otherwise. */
+/* Base of the per-side battle navi stats: the address a stats read hands back
+ * alongside the byte it read. */
+#define BATTLE_NAVI_STATS_ADDRESS_battle_pickPaletteIndexForNavi_801002C 0x0203CE00
 
-/* Palette index for a type-2 (navi) battle object. Stat indices (0x29, 0x2C,
- * 0x0E, 0x10) are the ones the original passes to the stats lookup. */
-NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj) {
-    NaviPaletteChoice result = {0, 0, 0};
+enum {
+    /* offsets into the side's navi stats */
+    STAT_SPECIAL_SELECTOR = 0x0E,
+    STAT_BONUS_LEVEL = 0x10,
+    STAT_BEAST_OUT_INDEX = 0x29,
+    STAT_FORM = 0x2C,
+
+    /* form values that do not use the palette table */
+    FORM_BASE = 0,
+    FORM_BEAST_OUT_GREGAR = 0x0B,
+    FORM_BEAST_OUT_FALZAR = 0x0C,
+
+    SPECIAL_SELECTOR_UNSET = 0xFF,
+    AI_FLAG_ALTERNATE_PALETTE = 0x200,
+
+    PALETTE_DEFAULT = 0,
+    PALETTE_ALTERNATE = 1,
+    PALETTE_SELECTOR_UNSET = 4,
+    PALETTES_PER_BONUS_LEVEL = 5,
+    PALETTE_BONUS_BASE = 0x12
+};
+
+/* The palette choice, plus the second value the lookup hands back to its caller:
+ * the stats base, table address or multiplier it used last. */
+
+/* Palette index for a navi battle object. last_operand is handed back
+ * unchanged when the object is not a navi. */
+NaviPaletteLookup look_up_navi_palette(BattleObject *battle_obj, u32 last_operand) {
+    NaviPaletteLookup lookup = {{0, 0, 0}, 0};
     AIData *ai_data;
     u32 palette;
-    u32 stat;
+    u32 form;
+    u32 bonus_level;
+
+    lookup.last_operand = last_operand;
 
     ai_data = battle_obj->AIDataPtr;
     if (ai_data->ActorType != ACTOR_TYPE_PLAYER) {
-        return result; /* not a navi: palette 0 */
+        return lookup; /* not a navi: palette 0 */
     }
 
-    /* Non-zero alliance byte means this is a beast-out object. */
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x29, battle_obj)
-            .r0 != 0) {
-        result.palette = call_battle_aiActorKind_getBeastOutCostBase_800FD0A((uintptr_t)battle_obj).r0;
-        return result;
+    /* A non-zero beast-out index means this is a beast-out object. */
+    if (get_alliance_navi_stats_byte(battle_obj, STAT_BEAST_OUT_INDEX) != 0) {
+        BeastOutCost beast_out = beast_out_cost_base(battle_obj);
+        lookup.choice.palette = beast_out.cost;
+        lookup.last_operand = beast_out.cost_source;
+        return lookup;
     }
 
-    if (call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_801002C(battle_obj) & 0x200) {
-        palette = 1;
+    if (call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_801002C(battle_obj) & AI_FLAG_ALTERNATE_PALETTE) {
+        palette = PALETTE_ALTERNATE;
     } else {
-        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C,
-                                                                                                           battle_obj)
-                   .r0;
-        if (stat != 0 && stat != 0xB && stat != 0xC) {
-            /* Table lookup: the original leaves r1 pointing at the table. */
-            result.palette = naviPaletteIndexTable_80203EA[stat];
-            result.table_mask = 0xFFFFFFFFu;
-            return result;
+        form = get_alliance_navi_stats_byte(battle_obj, STAT_FORM);
+        if (form != FORM_BASE && form != FORM_BEAST_OUT_GREGAR && form != FORM_BEAST_OUT_FALZAR) {
+            lookup.choice.palette = naviPaletteIndexTable_80203EA[form];
+            lookup.choice.table_mask = ~0u;
+            lookup.last_operand = A_naviPaletteIndexTable_80203EA;
+            return lookup;
         }
 
-        /* Special cases: palette 4 unless stat 0x0E is 0xFF. */
-        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x0E,
-                                                                                                           battle_obj)
-                   .r0;
-        if (stat == 0xFF) {
-            palette = 4;
+        if (get_alliance_navi_stats_byte(battle_obj, STAT_SPECIAL_SELECTOR) == SPECIAL_SELECTOR_UNSET) {
+            palette = PALETTE_SELECTOR_UNSET;
         } else {
-            palette = 0;
+            palette = PALETTE_DEFAULT;
         }
 
-        if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C,
-                                                                                                        battle_obj)
-                .r0 != 0) {
-            result.palette = palette;
-            return result;
+        /* The form is read again; any form but the base one takes no bonus. */
+        if (get_alliance_navi_stats_byte(battle_obj, STAT_FORM) != FORM_BASE) {
+            lookup.choice.palette = palette;
+            lookup.last_operand = BATTLE_NAVI_STATS_ADDRESS_battle_pickPaletteIndexForNavi_801002C;
+            return lookup;
         }
     }
 
-    /* Add a bonus derived from stat 0x10 (stat * 5 + 0x12 when non-zero). */
-    stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x10, battle_obj)
-               .r0;
-    if (stat != 0) {
-        palette += stat * 5 + 0x12;
-        result.bonus_mask = 0xFFFFFFFFu; /* r1 is left holding the 5 */
+    /* Add a bonus for a non-zero bonus level. */
+    bonus_level = get_alliance_navi_stats_byte(battle_obj, STAT_BONUS_LEVEL);
+    lookup.last_operand = BATTLE_NAVI_STATS_ADDRESS_battle_pickPaletteIndexForNavi_801002C;
+    if (bonus_level != 0) {
+        palette += bonus_level * PALETTES_PER_BONUS_LEVEL + PALETTE_BONUS_BASE;
+        lookup.choice.bonus_mask = ~0u;
+        lookup.last_operand = PALETTES_PER_BONUS_LEVEL;
     }
 
-    result.palette = palette;
-    return result;
+    lookup.choice.palette = palette;
+    return lookup;
+}
+
+/* Palette index for a navi battle object, used to recolor its sprite. */
+NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj) {
+    return look_up_navi_palette(battle_obj, 0).choice;
 }
 
 /* battle_pickPaletteIndexForNavi_801002C: r5 = battle object -> r0 = palette index */
 Next battle_pickPaletteIndexForNavi_801002C(void) {
-    NaviPaletteChoice choice = pick_palette_index_for_navi(G(BattleObject, R5));
-    R0 = choice.palette;
-    /* Select without branching: on the table path r1 becomes the table address,
-     * on the non-zero bonus path it becomes 5, otherwise r1 keeps whatever the
-     * last callee left in it. */
-    R1 = (A_naviPaletteIndexTable_80203EA & choice.table_mask) | (5 & choice.bonus_mask) |
-         (R1 & ~(choice.table_mask | choice.bonus_mask));
+    NaviPaletteLookup lookup = look_up_navi_palette(G(BattleObject, R5), R1);
+    R0 = lookup.choice.palette;
+    R1 = lookup.last_operand;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_refreshNaviSpritePaletteFromForm_80100EC ── */
 u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 FormColorCycleResult apply_form_color_cycle(u32 form, ObjectHeader *header);
-NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj);
+NaviPaletteLookup look_up_navi_palette(BattleObject *battle_obj, u32 last_operand);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 
 /* battle_refreshNaviSpritePaletteFromForm_80100EC: 080100EC-0801010C THUMB, bn6f asm00_2.s:3038
@@ -5398,12 +5400,15 @@ typedef struct {
     u32 sprite_offset; /* offset of the sprite struct within the object */
 } NaviPaletteRefresh;
 
-static NaviPaletteRefresh refresh_navi_sprite_palette(BattleObject *object_address, BattleObject *battle_object) {
+/* last_operand is set by the last of these calls: apply_form_color_cycle, pick_palette_index_for_navi; it stays as it is when there is none. */
+static NaviPaletteRefresh refresh_navi_sprite_palette(BattleObject *object_address, BattleObject *battle_object,
+                                                      u32 *last_operand) {
     u8 form = get_alliance_navi_stats_byte(object_address, NAVI_STATS_FORM_OFFSET);
     NaviPaletteRefresh refresh;
 
     if (form >= FORM_COLOR_CYCLE_FIRST && form <= FORM_COLOR_CYCLE_LAST) {
         FormColorCycleResult cycle = apply_form_color_cycle(form, (ObjectHeader *)battle_object);
+        *last_operand = cycle.color_offset;
 
         refresh.value = cycle.color;
         refresh.scratch_bits = cycle.color_offset;
@@ -5412,7 +5417,9 @@ static NaviPaletteRefresh refresh_navi_sprite_palette(BattleObject *object_addre
         return refresh;
     }
 
-    NaviPaletteChoice choice = pick_palette_index_for_navi(battle_object);
+    NaviPaletteLookup palette_lookup = look_up_navi_palette(battle_object, *last_operand);
+    *last_operand = palette_lookup.last_operand;
+    NaviPaletteChoice choice = palette_lookup.choice;
 
     refresh.value = choice.palette;
     refresh.scratch_bits =
@@ -5424,7 +5431,7 @@ static NaviPaletteRefresh refresh_navi_sprite_palette(BattleObject *object_addre
 
 /* Thin adapter: the battle object comes in as an argument register; the results go out. */
 Next battle_refreshNaviSpritePaletteFromForm_80100EC(void) {
-    NaviPaletteRefresh refresh = refresh_navi_sprite_palette(G(BattleObject, R5), G(BattleObject, R5));
+    NaviPaletteRefresh refresh = refresh_navi_sprite_palette(G(BattleObject, R5), G(BattleObject, R5), &R1);
     R0 = refresh.value;
     R1 = refresh.scratch_bits | (R1 & refresh.scratch_kept);
     R3 = R5 + refresh.sprite_offset;
@@ -11157,12 +11164,13 @@ SavedRegs_aiAttack_initVarsAndStart_80116AE init_attack_vars_and_start(u32 attac
 
 /* Restores r4 and r7. */
 Next aiAttack_initVarsAndStart_80116AE(void) {
-    u32 keptR4 = R4, keptR7 = R7;
+    u32 keptR4 = R4, keptR7 = R7, saved_r5 = R5;
     AttackStepResult_aiAttack_stepStateMachine_80EB04C step =
         start_ai_attack_aiAttack_initVarsAndStart_80116AE(R0, R1, R2, G(BattleObject, R5), R6);
     R1 = step.detail;
     R4 = keptR4;
     R7 = keptR7;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -11193,10 +11201,11 @@ AttackStepResult_aiAttack_stepStateMachine_80EB04C start_boosted_attack(u32 boos
 }
 
 Next aiAttack_startBoostedAttack(void) {
-    u32 saved_r7 = R7;
+    u32 saved_r7 = R7, saved_r5 = R5;
     AttackStepResult_aiAttack_stepStateMachine_80EB04C result =
         start_boosted_attack(R0, R1, G(BattleObject, R5), R4, R6);
     R7 = saved_r7;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -14156,8 +14165,10 @@ static ChargeShotInit prep_charge_shot_b_attack(BattleObject *navi, AIData *ai_d
 
 /* ai_megamanChargeShotBPrepAttack(r5 = navi, r6 = AI data, r7 = attack vars) -> r0 */
 Next ai_megamanChargeShotBPrepAttack(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
     ChargeShotInit result = prep_charge_shot_b_attack(G(BattleObject, R5), G(AIData, R6), G(AIAttackVars, R7));
     R0 = result.r0;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -21339,11 +21350,6 @@ enum {
 };
 
 /* Outcome of one combo check. */
-typedef struct {
-    u32 matched;       /* 1 when the combo was completed this frame */
-    u32 keys;          /* the key value, or the combo buttons found in the history */
-    u32 latch_or_slot; /* state or ring index that the original also leaves behind */
-} KeyComboResult;
 
 /* Shared tail: no combo this time. */
 static KeyComboResult combo_not_matched(u32 keys, u32 latch_or_slot) {
@@ -21354,7 +21360,7 @@ static KeyComboResult combo_not_matched(u32 keys, u32 latch_or_slot) {
 /* Record this frame's key value and report whether both combo buttons
  * appear in the recent key history.
  * The buffer's first entry holds the state and the ring index of the next history slot. */
-static KeyComboResult check_key_combo_buffer(Rec_check_key_combo_buffer_buffer *buffer, u32 key) {
+KeyComboResult check_key_combo_buffer(Rec_check_key_combo_buffer_buffer *buffer, u32 key) {
     /* Already finished or reset pending: report no combo. */
     u32 state = buffer->unk_00_u8;
     if (state != 0) {

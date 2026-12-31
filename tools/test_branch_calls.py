@@ -37,11 +37,24 @@ class TestBranchCalls(unittest.TestCase):
             link.parent.mkdir()
             (there / "snap_fill_0.bin").write_text("0")
             link.symlink_to(there)
-            d = bc.own_folder(link)
+            d = sc.own_folder(link)
             (d / "snap_fill_1.bin").write_text("1")
             self.assertFalse(d.is_symlink())
             self.assertEqual(sorted(p.name for p in d.iterdir()), ["snap_fill_0.bin", "snap_fill_1.bin"])
             self.assertEqual([p.name for p in there.iterdir()], ["snap_fill_0.bin"])
+
+    def test_a_new_call_never_replaces_a_stored_one(self):
+        with tempfile.TemporaryDirectory() as t:
+            stored, found = Path(t, "f"), Path(t, "found")
+            stored.mkdir()
+            found.mkdir()
+            for number, call in ((0, "a"), (10, "b")):
+                (stored / f"snap_fill_{number}.bin").write_text(call)
+            for number, call in enumerate("bcd"):
+                (found / f"snap_fill_{number}.bin").write_text(call)
+            self.assertEqual(sc.store_calls(stored, sorted(found.iterdir())), 2)
+            self.assertEqual({p.name: p.read_text() for p in stored.iterdir()},
+                             {"snap_fill_0.bin": "a", "snap_fill_1.bin": "c", "snap_fill_2.bin": "d", "snap_fill_10.bin": "b"})
 
     def test_the_frame_at_a_label_counts_the_locals(self):
         lifted = ("\nL_08000000:\n/* 08000000: push {r4-r7,lr} */\n/* 08000002: sub sp, #4 */\nL_08000004:\n/* 08000004: mov r0, #0 */\n"

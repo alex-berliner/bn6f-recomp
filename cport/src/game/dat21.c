@@ -196,7 +196,9 @@ static void reset_for_new_scene(u32 forwarded_first, u32 forwarded_second, u32 f
 /* scene_resetForNewSceneAndReturn0_80834DC: 080834DC-080834E6 THUMB, bn6f dat21.s:3434.
  * Calls scene_resetAllStateForNewScene_8005D88 and returns to the caller. */
 Next scene_resetForNewSceneAndReturn0_80834DC(void) {
+    u32 saved_r5 = R5;
     reset_for_new_scene(R4, R6, R7, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

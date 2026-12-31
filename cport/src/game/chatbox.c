@@ -8081,7 +8081,9 @@ static void give_random_table_item(u32 sound_param, Chatbox *chatbox, const Navi
 
 /* sub_8042554: no register outputs. */
 Next sub_8042554(void) {
+    u32 saved_r6 = R6;
     give_random_table_item(R2, G(Chatbox, R5), G(NaviStats, R4), R7, R9, R11, R12);
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -9618,9 +9620,11 @@ static chatbox_cmd_result chatbox_run_command(ItemCommand *command, Chatbox *cha
 
 /* chatbox_8042A9C: r4 = command block, r5 = chatbox state -> r0 = 1, r4 = next script */
 Next chatbox_8042A9C(void) {
+    u32 saved_r6 = R6;
     chatbox_cmd_result step = chatbox_run_command(G(ItemCommand, R4), G(Chatbox, R5), R7, R9, R11, R12, &R2, &R3);
     R0 = step.handled;
     R4 = (u32)(uintptr_t)step.next_script;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -11941,8 +11945,10 @@ static u32 run_navi_cust_command(NaviCustCommand *script, Chatbox *chatbox, u32 
 
 /* chatbox_8043A5C(r4 = script cursor, r5 = chatbox) -> r0 = 1, r4 = new cursor */
 Next chatbox_8043A5C(void) {
+    u32 saved_r6 = R6;
     R4 = run_navi_cust_command(G(NaviCustCommand, R4), G(Chatbox, R5), &R2, &R3, R7, R9, R11, R12);
     R0 = 1;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
