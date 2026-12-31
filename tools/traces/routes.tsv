@@ -147,3 +147,8 @@ scn_u2_navi	61500	0	60920
 scn_u2_name	65000	0	60920
 scn_u2_soul	63340	0	62440
 scn_u2_library	62400	0	60920
+scn_u3_menu	61075	0	60920
+scn_u3_ghost	62766	0	62440
+scn_u3_objects	71823	0	66820
+scn_u3_cross	67555	0	66820
+scn_u3_actors	69635	0	66820

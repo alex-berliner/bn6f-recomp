@@ -424,6 +424,12 @@ def test_a_callee_that_returns_an_address_as_a_number(monkeypatch):
     assert held("call_get_record_result w = call_get_record();\n    LD8(w.r5);") == []                     # a register, not the result
     wrapper = "static Work *call_get_record(void) {\n    GUEST_CALL(get_record);\n    return G(Work, R0);\n}\n"
     assert mt.returned_addresses("f", wrapper) == ["get_record"]
+    assert held("Work *w = G(Work, call_get_record(a).r5);") == []                                       # the same, read in place
+    same = ("static inline u32 call_get_record_f(u32 id, Head *r5) {\n    get_record(id, (Head *)(r5));\n"
+            "    return (u32)(uintptr_t)((Head *)(r5));\n}\n")
+    use = "static void f_it(u32 a) {\n    u32 w = call_get_record_f(1, a);\n    use(G(Work, w));\n}\n"
+    assert mt.returned_addresses("f", same + use) == []                                                 # the caller's own pointer
+    assert mt.returned_addresses("f", same.replace("return (u32)(uintptr_t)((Head *)(r5));", "return get_record(id, r5);") + use) == ["get_record"]
     assert held("u32 n = call_get_record();\n    ST8(a, n);") == []                                    # stored, not an address
 
 

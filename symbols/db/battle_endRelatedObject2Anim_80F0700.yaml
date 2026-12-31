@@ -3,8 +3,8 @@ address: '0x080F0700'
 kind: function
 status: probable
 summary: 'Proposed name: battle_endRelatedObject2Anim_80F0700. If RelatedObject2Ptr of the r5 object is
-  not null, ends that object''s current animation and returns. If it is null, branches into loc_80F073E,
-  whose effects are not shown here.'
+  not null, ends that object''s current animation and returns. If it is null, the original branches by
+  mistake into the countdown of aiAttack_windupThenSpawnHitsAhead_80F0728 (loc_80F073E), whose pop takes off three frames.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,9 +39,16 @@ evidence:
     the readable C only assumes an early return there, marked as not verified.
   refs:
   - cport/src/game/asm31_80EBE00.c
-open_questions:
-- The code at loc_80F073E is not shown, so what happens on a null pointer is unknown. The listing comment
-  says the branch lands mid-routine with a different stack balance. No real caller is shown.
+- method: runtime
+  date: '2026-12-31'
+  detail: A made-up battle (AI index 1, action 9 on MegaMan, cancelled by a hit) took the null path. The original wrote StepTimer
+    0xFFFF and step 4 of the other attack at 0x080F0742 and 0x080F0750 in game frame 67462. The C returns there instead, as the
+    sibling handlers do (docs/ORIGINAL_BUGS.md, 1).
+  refs:
+  - docs/ORIGINAL_BUGS.md
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -n -A12 '^battle_endRelatedObject2Anim_80F0700:' bn6f/asm/asm31.s
+  result: beq loc_80F073E, a label inside aiAttack_windupThenSpawnHitsAhead_80F0728
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:

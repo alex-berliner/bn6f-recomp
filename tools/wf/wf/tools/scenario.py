@@ -85,7 +85,7 @@ class Scenario(BaseModel):
     model_config = ConfigDict(frozen=True, populate_by_name=True)
     name: ScenarioName
     base: str                                   # a route of routes.tsv (not itself a scenario)
-    kind: Literal["virus", "boss", "menu", "battle", "enemy_hp", "navicust", "script", "story"]
+    kind: Literal["virus", "boss", "menu", "battle", "enemy_hp", "navicust", "script", "story", "object"]
     from_frame: FrameCount = Field(alias="from")   # the handoff game frame, a few frames before the first poke
     to: FrameCount                              # the last game frame
     pokes: tuple[Poke, ...] = ()                # a menu or battle scenario has none
@@ -127,7 +127,8 @@ class Scenario(BaseModel):
                 raise ValueError(f"{self.name}: navicust allows the NaviCust board and slots, eBattleFolder, chip ownership and "
                                  f"the encounter pointer writes only, not {', '.join(stray)}")
         for kind, own, what in (("script", script_address, "a script in unused RAM, the secondary map script pointer and eChatbox.TextParam1"),
-                                ("story", story_address, "event flags")):
+                                ("story", story_address, "event flags"),
+                                ("object", object_address, "battle object and menu sprite records")):
             if self.kind == kind:
                 addresses = [address for poke in self.pokes for address in write_addresses(poke.writes)]
                 if not any(own(address) for address in addresses):
@@ -199,6 +200,16 @@ def script_address(address: int) -> bool:
 
 def story_address(address: int) -> bool:
     return address in EVENT_FLAGS
+
+
+# tools/object_scenarios.py: the battle object pools with their list start and active bits, the AIData records, the menu sprite arrays
+OBJECT_RAM = (range(0x02036860, 0x02036860 + 32 * 0xC8), range(0x0203A9A0, 0x0203A9A0 + 28 * 0xD8), range(0x0203CFD0, 0x0203CFD0 + 32 * 0xD8),
+              range(0x02009380, 0x02009388), range(0x02034000, 0x02034004), range(0x02034F54, 0x02034F58), range(0x02036710, 0x02036714),
+              range(0x02034080, 0x02034280), range(0x02008450, 0x02008450 + 15 * 0x58), range(0x02011860, 0x02011860 + 5 * 0x58))
+
+
+def object_address(address: int) -> bool:
+    return any(address in ram for ram in OBJECT_RAM)
 
 
 def load_scenario(path: Path) -> Scenario:

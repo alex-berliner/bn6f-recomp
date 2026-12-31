@@ -1,0 +1,30 @@
+# written by tools/object_scenarios.py write scn_u3_ghost; docs/workflows/scenario.md, kind `object`
+base = "beastsp_r2b"
+kind = "object"
+from = 62440
+to = 62766
+note = "beastsp_r2b in the Underground, where the game steps the five sprite records at 0x02011860; 12 kinds are written into the free records (index, CurState 8), so each runs its free handler. SYNTHETIC: the game clears the whole array and never sets state 8"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 326
+script = ["UP", "A"]
+script_from = 62500
+step = 30
+tail_every = 40
+
+[[pokes]]
+frame = 62700
+landed = 62700
+writes = "0x20118b8=1/1,0x20118b9=0x0/1,0x20118bc=0/4,0x20118c0=8/4,0x2011910=1/1,0x2011911=0x1/1,0x2011914=0/4,0x2011918=8/4,0x2011968=1/1,0x2011969=0x2/1,0x201196c=0/4,0x2011970=8/4,0x20119c0=1/1,0x20119c1=0x3/1,0x20119c4=0/4,0x20119c8=8/4"
+
+[[pokes]]
+frame = 62703
+landed = 62703
+writes = "0x20118b8=1/1,0x20118b9=0x4/1,0x20118bc=0/4,0x20118c0=8/4,0x2011910=1/1,0x2011911=0x8/1,0x2011914=0/4,0x2011918=8/4,0x2011968=1/1,0x2011969=0x9/1,0x201196c=0/4,0x2011970=8/4,0x20119c0=1/1,0x20119c1=0xa/1,0x20119c4=0/4,0x20119c8=8/4"
+
+[[pokes]]
+frame = 62706
+landed = 62706
+writes = "0x20118b8=1/1,0x20118b9=0xb/1,0x20118bc=0/4,0x20118c0=8/4,0x2011910=1/1,0x2011911=0xc/1,0x2011914=0/4,0x2011918=8/4,0x2011968=1/1,0x2011969=0xd/1,0x201196c=0/4,0x2011970=8/4,0x20119c0=1/1,0x20119c1=0xe/1,0x20119c4=0/4,0x20119c8=8/4"

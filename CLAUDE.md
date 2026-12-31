@@ -47,5 +47,9 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
 - Every discovery about a symbol goes into bn6f (names, comments) and `symbols/db` with evidence and a
   repro (`docs/PROCESS.md` §6).
 
+## Original bugs
+- Undefined behaviour of the original is not copied: the C does what was meant, and `docs/ORIGINAL_BUGS.md` logs each fix
+  (user, 2026-12-31). A strange but well-defined rule stays.
+
 ## Writing
 - No em-dashes. Plain, short sentences. Every claim in a doc comes with a command that reproduces it.

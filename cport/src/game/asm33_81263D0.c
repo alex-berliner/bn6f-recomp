@@ -11683,84 +11683,10 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_battle_tutorialStepCheckCh
     return read_jump_offset00().offset_byte;
 }
 
-typedef struct {
-    u32 r3, r5, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_battle_drawBattleBottomBar_result_battle_tutorialStepCheckChipSelection;
-/* register form: generated wrapper: battle_drawBattleBottomBar has no typed C interface yet */
-static inline call_battle_drawBattleBottomBar_result_battle_tutorialStepCheckChipSelection
-call_battle_drawBattleBottomBar_battle_tutorialStepCheckChipSelection(u32 r3, u32 r6, u32 r8, u32 r9, u32 r11,
-                                                                      u32 r12) {
-    R3 = r3;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_drawBattleBottomBar);
-    return (call_battle_drawBattleBottomBar_result_battle_tutorialStepCheckChipSelection){
-        R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r2, r5, r7, r10;
-} call_link_dispatchModeHandler_803EAE4_result_battle_tutorialStepCheckChipSelection;
-/* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_battle_tutorialStepCheckChipSelection
-call_link_dispatchModeHandler_803EAE4_battle_tutorialStepCheckChipSelection(u32 r3, u32 r6, u32 r8, u32 r9, u32 r11,
-                                                                            u32 r12) {
-    R3 = r3;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_battle_tutorialStepCheckChipSelection){R0, R2, R5, R7, R10};
-}
-
-LinkSyncRecord *copy_link_state_to_end(void);
-/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
-static inline u32 call_camera_copyLinkStateToEnd(void) {
-    return (u32)(uintptr_t)copy_link_state_to_end();
-}
-
 LinkState *eLinkState_address(void);
 /* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
 static inline LinkState *call_link_getELinkStateAddress_803E8F8_battle_tutorialStepCheckChipSelection(void) {
     return eLinkState_address();
-}
-
-LinkSyncRecord *get_link_state_unk38(void);
-/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
-static inline u32 call_get_eLinkStateUnk38_battle_tutorialStepCheckChipSelection(void) {
-    return (u32)(uintptr_t)get_link_state_unk38();
-}
-
-typedef struct {
-    Rec_check_tutorial_chip_records_record *r0;
-    u32 r2, r3, r4, r6, r7;
-} call_sub_81323B0_result_battle_tutorialStepCheckChipSelection;
-/* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
-static inline call_sub_81323B0_result_battle_tutorialStepCheckChipSelection
-call_sub_81323B0_battle_tutorialStepCheckChipSelection(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_battle_tutorialStepCheckChipSelection){
-        G(Rec_check_tutorial_chip_records_record, R0), R2, R3, R4, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_menu_dispatchStateHandler_result_battle_tutorialStepCheckChipSelection;
-/* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
-static inline call_menu_dispatchStateHandler_result_battle_tutorialStepCheckChipSelection
-call_menu_dispatchStateHandler_battle_tutorialStepCheckChipSelection(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_dispatchStateHandler);
-    return (call_menu_dispatchStateHandler_result_battle_tutorialStepCheckChipSelection){R0, R2, R3, R4,  R5,  R6,
-                                                                                         R7, R8, R9, R10, R11, R12};
 }
 
 TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index);
@@ -11780,37 +11706,6 @@ static inline call_battle_pickElementAndBias_81209DC_result call_battle_pickElem
     return (call_battle_pickElementAndBias_81209DC_result){result.r0, result.r1};
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4;
-    SubMenu *r5;
-    u32 r6, r7;
-    bool c, v;
-} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_tutorialStepCheckChipSelection;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_tutorialStepCheckChipSelection
-call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_tutorialStepCheckChipSelection(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_tutorialStepCheckChipSelection){
-        R1, R2, R3, R4, G(SubMenu, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_stepWaitForStateRunUpdate_result_battle_tutorialStepCheckChipSelection;
-/* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
-static inline call_battle_stepWaitForStateRunUpdate_result_battle_tutorialStepCheckChipSelection
-call_battle_stepWaitForStateRunUpdate_battle_tutorialStepCheckChipSelection(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_stepWaitForStateRunUpdate);
-    return (call_battle_stepWaitForStateRunUpdate_result_battle_tutorialStepCheckChipSelection){
-        R2, R3, R4, R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y);
 /* generated wrapper: battleObject_setupCustomChipCursorState_803C59C calls its typed function update_custom_chip_cursor directly (C values, no guest registers) */
 static inline void call_battleObject_setupCustomChipCursorState_803C59C_battle_tutorialStepCheckChipSelection(u32 x,
@@ -11818,42 +11713,57 @@ static inline void call_battleObject_setupCustomChipCursorState_803C59C_battle_t
     update_custom_chip_cursor(x, y);
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_sprite_drawIfFlagSet_812B504_result_battle_tutorialStepCheckChipSelection;
-/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
-static inline call_sprite_drawIfFlagSet_812B504_result_battle_tutorialStepCheckChipSelection
-call_sprite_drawIfFlagSet_812B504_battle_tutorialStepCheckChipSelection(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_drawIfFlagSet_812B504);
-    return (call_sprite_drawIfFlagSet_812B504_result_battle_tutorialStepCheckChipSelection){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void draw_battle_bottom_bar(void);
+LinkFrameResult link_dispatch_mode_handler(void);
+LinkSyncRecord *copy_link_state_to_end(void);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+u32 dispatch_menu_state(SubMenu *menu);
+void run_chatbox_text_script(u32 script_idx);
+u32 step_waitForStateRunUpdate(u32 menuRecord);
+SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
+
+enum {
+    PLAYER_COUNT = 2,
+    BOTTOM_BAR_JUMP_OFFSET = 8,
+    SELECTION_TIMEOUT_FRAMES = 360,
+    TIMEOUT_TEXT_SCRIPT = 0x24,
+    ONE_MATCH_TEXT_SCRIPT = 0x25,
+    BOTH_MATCH_TEXT_SCRIPT = 0x28,
+    STEP_BOTH_MATCH = 0x14,
+    STEP_ONE_MATCH = 0x38,
+    STEP_TIMED_OUT = 0x3C,
+    SUBSTEP_CHOICE_OPEN = 4,
+    ONE_MATCH_TEXT_PARAM = 2,
+    RETRY_SENT_STATE = 0x10,
+    RETRY_LINK_MODE_ID = 0x2000,
+    MENU_RESULT_PICKED = 0x18,
+    MENU_RESULT_PICKED_ALT = 0x1C,
+    ROW_VALUE_FIRST_POOL = 0x14,
+    ROW_VALUE_SECOND_POOL = 0x18,
+    THIRD_ELEMENT_POOL = 2,
+    ELEMENT_BIAS_SHIFT = 8,
+    CHIP_CURSOR_X_battle_tutorialStepCheckChipSelection = 0xDA,
+    CHIP_CURSOR_Y_battle_tutorialStepCheckChipSelection = 2
+};
 
 /* Check both selection records against the current link state. */
-static void check_tutorial_chip_records(u32 *tutorial, u32 *updateContext, u32 linkStatus) {
-    SubMenu *state = G(SubMenu, *tutorial);
-    LinkState *linkState = call_link_getELinkStateAddress_803E8F8_battle_tutorialStepCheckChipSelection();
-    Rec_check_tutorial_chip_records_record *records =
-        call_sub_81323B0_battle_tutorialStepCheckChipSelection(
-            call_get_eLinkStateUnk38_battle_tutorialStepCheckChipSelection(), (uintptr_t)state)
-            .r0;
-    *updateContext = (uintptr_t)linkState;
+static void check_tutorial_chip_records(SubMenu *menu, u32 *counter) {
+    const LinkState *link = call_link_getELinkStateAddress_803E8F8_battle_tutorialStepCheckChipSelection();
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, counter);
 
-    if (records == 0xFFFFFFFFu) {
+    if (records == NULL) {
         return;
     }
 
-    unsigned matches = 0;
-    for (unsigned i = 0; i < 2; ++i) {
-        Rec_check_tutorial_chip_records_record *record = &records[i];
-        if (record->unk_04 != linkState->Unk_1c) {
+    u32 matches = 0;
+    for (u32 i = 0; i < PLAYER_COUNT; i++) {
+        if (records[i].unk_04 != link->Unk_1c) {
             return;
         }
 
-        if (record->unk_02 == linkState->LinkModeId) {
-            ++matches;
+        if (records[i].LinkModeId == link->LinkModeId) {
+            matches++;
         }
     }
 
@@ -11863,116 +11773,95 @@ static void check_tutorial_chip_records(u32 *tutorial, u32 *updateContext, u32 l
 
     if (matches == 1) {
         /* Only one selection matches. Prompt the player to try again. */
-        state->TextParam = 2;
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_tutorialStepCheckChipSelection chat =
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_tutorialStepCheckChipSelection(
-                0x25, linkStatus, (uintptr_t)state);
-        state = chat.r5;
-        state->JumpOffset01 = 0x38;
-        state->JumpOffset02 = 0;
-        state->CursorBPrev = 0x10;
-        linkState = call_link_getELinkStateAddress_803E8F8_battle_tutorialStepCheckChipSelection();
-        linkState->LinkModeId = 0x2000;
-        *tutorial = (uintptr_t)state;
+        menu->TextParam = ONE_MATCH_TEXT_PARAM;
+        run_chatbox_text_script(ONE_MATCH_TEXT_SCRIPT);
+        menu->JumpOffset01 = STEP_ONE_MATCH;
+        menu->JumpOffset02 = 0;
+        menu->CursorBPrev = RETRY_SENT_STATE;
+        call_link_getELinkStateAddress_803E8F8_battle_tutorialStepCheckChipSelection()->LinkModeId = RETRY_LINK_MODE_ID;
         return;
     }
 
     /* Both selections match. Advance the tutorial and resolve the menu choice. */
-    state->JumpOffset01 = 0x14;
-    state->JumpOffset02 = 0;
-    state->ExitFlags = 0;
+    menu->JumpOffset01 = STEP_BOTH_MATCH;
+    menu->JumpOffset02 = 0;
+    menu->ExitFlags = 0;
 
-    call_menu_dispatchStateHandler_result_battle_tutorialStepCheckChipSelection menu =
-        call_menu_dispatchStateHandler_battle_tutorialStepCheckChipSelection((uintptr_t)state);
-    state = G(SubMenu, menu.r5);
-    *updateContext = menu.r6;
-    u32 scriptContext = menu.r4;
-
-    if (menu.r0 == 0x18 || menu.r0 == 0x1C) {
-        u32 choice = call_sub_81325F4_battle_tutorialStepCheckChipSelection(state->RowIndex);
-        if (choice == 0x14) {
-            scriptContext = 0;
-        } else if (choice == 0x18) {
-            scriptContext = 1;
+    u32 menu_result = dispatch_menu_state(menu);
+    if (menu_result == MENU_RESULT_PICKED || menu_result == MENU_RESULT_PICKED_ALT) {
+        u32 row_value = call_sub_81325F4_battle_tutorialStepCheckChipSelection(menu->RowIndex);
+        u32 element_pool;
+        if (row_value == ROW_VALUE_FIRST_POOL) {
+            element_pool = 0;
+        } else if (row_value == ROW_VALUE_SECOND_POOL) {
+            element_pool = 1;
         } else {
-            scriptContext = 2;
+            element_pool = THIRD_ELEMENT_POOL;
         }
 
-        call_battle_pickElementAndBias_81209DC_result element = call_battle_pickElementAndBias_81209DC(scriptContext);
-        state->ListRow = element.value | (element.value2 << 8);
+        call_battle_pickElementAndBias_81209DC_result element = call_battle_pickElementAndBias_81209DC(element_pool);
+        menu->ListRow = element.value | (element.value2 << ELEMENT_BIAS_SHIFT);
     } else {
-        state->JumpOffset02 = 4;
+        menu->JumpOffset02 = SUBSTEP_CHOICE_OPEN;
     }
 
-    state->JumpOffset03 = 0;
-    *tutorial = (uintptr_t)call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_tutorialStepCheckChipSelection(
-                    0x28, scriptContext, (uintptr_t)state)
-                    .r5;
+    menu->JumpOffset03 = 0;
+    run_chatbox_text_script(BOTH_MATCH_TEXT_SCRIPT);
 }
 
-static void tutorial_check_chip_selection(u32 drawArg3, u32 tutorial, u32 updateContext, u32 context8, u32 context9,
-                                          u32 context11, u32 context12) {
-    if (call_eStruct200BC30_getJumpOffset00_battle_tutorialStepCheckChipSelection() == 8) {
-        call_battle_drawBattleBottomBar_result_battle_tutorialStepCheckChipSelection bar =
-            call_battle_drawBattleBottomBar_battle_tutorialStepCheckChipSelection(drawArg3, updateContext, context8,
-                                                                                  context9, context11, context12);
-        drawArg3 = bar.r3;
-        context8 = bar.r8;
-        context9 = bar.r9;
-        context11 = bar.r11;
-        context12 = bar.r12;
+/* One tick of the tutorial's chip-selection check. `row` and `table` are the words the final sprite draw works on. */
+static void tutorial_check_chip_selection(SubMenu *menu, u32 *row, u32 *table) {
+    if (call_eStruct200BC30_getJumpOffset00_battle_tutorialStepCheckChipSelection() == BOTTOM_BAR_JUMP_OFFSET) {
+        draw_battle_bottom_bar();
     }
 
-    ST8(tutorial + 0x10, 0);
-    u32 linkStatus = call_link_dispatchModeHandler_803EAE4_battle_tutorialStepCheckChipSelection(
-                         drawArg3, updateContext, context8, context9, context11, context12)
-                         .r0;
+    menu->TextParam = 0;
+    LinkFrameResult frame = link_dispatch_mode_handler();
+    *row = frame.sound_param;
 
-    bool waiting = linkStatus == 1 && call_eStruct200BC30_getJumpOffset00_battle_tutorialStepCheckChipSelection() != 0;
-    bool timedOut = false;
+    bool waiting = frame.status == LINK_FRAME_WAITING &&
+                   call_eStruct200BC30_getJumpOffset00_battle_tutorialStepCheckChipSelection() != 0;
+    bool timed_out = false;
 
     if (waiting) {
         /* Allow up to 360 frames for the selection to arrive. */
-        u32 elapsed = LD16(tutorial + 0x28) + 1;
-        ST16(tutorial + 0x28, elapsed);
-        timedOut = elapsed >= 0x168;
+        u32 elapsed = menu->PieceXOrCount + 1;
+        menu->PieceXOrCount = elapsed;
+        timed_out = elapsed >= SELECTION_TIMEOUT_FRAMES;
     }
 
-    if (linkStatus == 4 || timedOut) {
-        tutorial =
-            (uintptr_t)call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_tutorialStepCheckChipSelection(
-                0x24, linkStatus, tutorial)
-                .r5;
-        ST8(tutorial + 1, 0x3C);
-        ST8(tutorial + 2, 0);
-        ST8(tutorial + 3, 0);
+    if (frame.status == LINK_FRAME_FAILED || timed_out) {
+        run_chatbox_text_script(TIMEOUT_TEXT_SCRIPT);
+        menu->JumpOffset01 = STEP_TIMED_OUT;
+        menu->JumpOffset02 = 0;
+        menu->JumpOffset03 = 0;
     } else if (!waiting) {
-        ST8(tutorial + 0x10, 1);
+        menu->TextParam = 1;
 
-        if (!(linkStatus & 0x10)) {
-            u32 snapshot = call_camera_copyLinkStateToEnd();
-            ST16(tutorial + 0x26, 0);
-            ST16(snapshot + 8, 0);
+        if (!(frame.status & LINK_FRAME_SKIP_SEND)) {
+            LinkSyncRecord *outgoing = copy_link_state_to_end();
+            menu->CursorBPrev = 0;
+            outgoing->State = 0;
         }
 
-        if (!(linkStatus & 8)) {
-            check_tutorial_chip_records(&tutorial, &updateContext, linkStatus);
+        if (!(frame.status & LINK_FRAME_SKIP_CHECK)) {
+            check_tutorial_chip_records(menu, table);
         }
     }
 
-    call_battle_stepWaitForStateRunUpdate_result_battle_tutorialStepCheckChipSelection update =
-        call_battle_stepWaitForStateRunUpdate_battle_tutorialStepCheckChipSelection(tutorial, updateContext);
+    step_waitForStateRunUpdate((uintptr_t)menu);
 
     if (call_eStruct200BC30_getJumpOffset00_battle_tutorialStepCheckChipSelection() != 0) {
-        call_battleObject_setupCustomChipCursorState_803C59C_battle_tutorialStepCheckChipSelection(0xDA, 2);
+        call_battleObject_setupCustomChipCursorState_803C59C_battle_tutorialStepCheckChipSelection(
+            CHIP_CURSOR_X_battle_tutorialStepCheckChipSelection, CHIP_CURSOR_Y_battle_tutorialStepCheckChipSelection);
     } else {
-        call_sprite_drawIfFlagSet_812B504_battle_tutorialStepCheckChipSelection(update.r5);
+        sprite_drawIfFlagSet(menu, false, false, row, table);
     }
 }
 
 Next battle_tutorialStepCheckChipSelection(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    tutorial_check_chip_selection(R3, R5, R6, R8, R9, R11, R12);
+    tutorial_check_chip_selection(G(SubMenu, R5), &R2, &R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;

@@ -83,6 +83,7 @@ import north_star as ns  # noqa: E402
 import run_guard  # noqa: E402
 import tree  # noqa: E402
 
+PATTERN = os.environ.get("MODEL_TASKS_PATTERN", "")      # a finished part (its code.c) that the prompt shows, for a family of near copies
 STORE = Path(os.environ.get("MODEL_TASKS_STORE") or ROOT / "build-claude-convert" / "_blockers")
 
 
@@ -200,7 +201,8 @@ def address_sources(name: str, text: str) -> list[tuple[str, str, str]]:
             elif re.match(r"\(*LD32\(", e):
                 kind = "LD32 load"
             elif (x := re.match(r"\(*(call_\w+|[a-z]\w*)\s*\(", e)) and x[1] not in ("sizeof",):
-                kind = "result " + strip(x[1])
+                part = re.match(r"\.(\w+)", e[closing(e, x.end() - 1) + 1:])
+                kind = "result " + strip(x[1]) + (f".{part[1]}" if part else "")
             elif x := re.match(r"\(*\*?(\w+)\s*\[", e):
                 kind = "table " + x[1]
             elif x := re.match(r"\(*A_(\w+)", e):
@@ -258,6 +260,14 @@ def result_types() -> dict[str, tuple[str, dict[str, str]]]:
     return out
 
 
+def hands_back_argument(wrapper: str) -> bool:
+    """A generated wrapper that returns its own argument (`return (u32)(uintptr_t)((ObjectHeader *)(r5));`): a register the callee preserves.
+    The caller has that pointer already, so it is no address that the callee returns."""
+    params = re.findall(r"(\w+)\s*[,)]", wrapper[:wrapper.find("{")])
+    m = re.search(r"\breturn\s+((?:\((?:u32|uintptr_t)\))*)\(*(?:\(\w+ \*\))?\(?(\w+)\)*;\s*\}?\s*$", wrapper)
+    return bool(m and m[2] in params)
+
+
 def returned_addresses(name: str, text: str) -> list[str]:
     """The callees whose typed function hands TEXT, the part of NAME, an address as a number: the part casts the result, or a member of it, to a
     pointer or loads through it, and the callee's own type for it is an integer. No rewrite of the part can change that type."""
@@ -266,8 +276,11 @@ def returned_addresses(name: str, text: str) -> list[str]:
     for body in re.findall(r"^static [^\n;=]*\bcall_\w+\([^;{}]*\)\s*\{.*?^\}", text, re.M | re.S):       # a wrapper that casts what the callee leaves in r0
         if re.search(r"\bG\(\s*[\w ]+?\**\s*,\s*R0\s*\)", body) and (m := re.search(r"\bGUEST_CALL\((\w+)\)", body)):
             found.add((m[1], ""))
+    same = {m[1].removesuffix(f"_{name}") for m in re.finditer(r"^static inline [^\n;=(]*\bcall_(\w+)\([^;{}]*\)\s*\{[^{}]*^\}", text, re.M) if hands_back_argument(m[0])}
     out = set()
     for callee, member in found:
+        if callee in same:
+            continue
         whole, members = result_types().get(callee, ("", {}))
         # a member that the callee's type does not have is a register its wrapper reads, not the result; r0 is the result
         if (members.get(member, "") if members and member else whole if member in ("", "r0", "result") else "") in ("u32", "s32", "uintptr_t"):
@@ -865,7 +878,14 @@ def call_prompt(name: str) -> str:
     asm = "" if "The original assembly:" in base else f"\nThe original assembly:\n```\n{farm.find_asm(name) or ''}\n```\n"
     state = [*(f"runs {c} through GUEST_CALL" for c in ns.untyped_callees(name)), *ns.guest_state(name)]
     return (base[:at] + "\nAlso to go from this part (register-style calls):\n" + "\n".join(f"- {s}" for s in state)
-            + ("\n\nThe callees, for direct calls:\n" + sheets if sheets else "") + "\n" + asm + base[at:])
+            + ("\n\nThe callees, for direct calls:\n" + sheets if sheets else "") + "\n" + asm + pattern() + base[at:])
+
+
+def pattern() -> str:
+    if not PATTERN:
+        return ""
+    return ("\nA finished function of the same family. Its types, constants, helper and adapter show the wanted form; what this function does "
+            f"comes from its own assembly alone:\n```c\n{Path(PATTERN).read_text().strip()}\n```\n")
 
 
 @functools.lru_cache(None)

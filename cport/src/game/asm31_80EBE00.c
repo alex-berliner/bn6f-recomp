@@ -25539,11 +25539,6 @@ call_battle_EndObjectCurrentAnim_80C44D2_sub_80F0700(u32 r0) {
         R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* ASSUMPTION, NOT VERIFIED: the code of loc_80F073E (the branch taken when there is no
- * related object) was not provided. This treats it as a bare `pop {pc}`, i.e. an early
- * return that changes nothing. If it does more than that (it may, since r7 is listed as
- * an input), this conversion is wrong on that path and needs that code added. */
-
 typedef struct {
     u32 r0;
     u32 nz_value; /* a value whose N/Z flags match the ones left on return */
@@ -25551,12 +25546,14 @@ typedef struct {
     bool overflow;
 } EndRelatedAnimResult;
 
-/* End the current animation of the object's second related object, if it has one. */
-static EndRelatedAnimResult end_related_object_anim(u32 object, bool carry, bool overflow) {
-    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+/* The attack of this object is cancelled: end the animation of its second related object, if it has one.
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 1): without a related object the original jumps into the middle of another attack's
+ * function and runs its countdown on a stack frame that does not fit. The sibling handlers return here, and so do we. */
+static EndRelatedAnimResult end_related_object_anim(BattleObject *object, bool carry, bool overflow) {
+    u32 related = (u32)(uintptr_t)object->RelatedObject2Ptr;
 
     if (related == 0) {
-        return (EndRelatedAnimResult){related, related, carry, overflow};
+        return (EndRelatedAnimResult){0, 0, carry, overflow};
     }
 
     call_battle_EndObjectCurrentAnim_80C44D2_result_sub_80F0700 ended =
@@ -25568,7 +25565,7 @@ static EndRelatedAnimResult end_related_object_anim(u32 object, bool carry, bool
 
 /* battle_endRelatedObject2Anim_80F0700(r5 = battle object) -> r0, nz, c, v */
 Next battle_endRelatedObject2Anim_80F0700(void) {
-    EndRelatedAnimResult r = end_related_object_anim(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    EndRelatedAnimResult r = end_related_object_anim(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = r.r0;
     SET_FLAGS_NZ(r.nz_value);
     cpu.c = r.carry;
@@ -135627,8 +135624,8 @@ enum {
 /* Begin a sword-type AI attack: record the target panel, look up the per-version
  * scratch word and the panel parameters, put the object into its attack action
  * and run the first attack step. Returns what that step leaves behind. */
-static AiAttackStepResult swordy_begin_attack(u32 target_panel_x, u32 target_panel_y, AIData *ai_data,
-                                              AIAttackVars *attack_vars, BattleObject *object, u32 ai) {
+AiAttackStepResult swordy_begin_attack(u32 target_panel_x, u32 target_panel_y, AIData *ai_data,
+                                       AIAttackVars *attack_vars, BattleObject *object, u32 ai) {
     attack_vars->TargetPanelX = target_panel_x;
     attack_vars->TargetPanelY = target_panel_y;
     attack_vars->AttackVariant = 1;

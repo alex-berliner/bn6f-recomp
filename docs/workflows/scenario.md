@@ -576,3 +576,21 @@ Suite: `tools/verify/suite.sh -j 3 --routes scn_u2_text,scn_u2_objects,scn_u2_na
 cport/build/bn6f_lifted.gba`: 0 of 6 failed, 0 mismatches.
 
 Last updated: 2026-12-30 10:43 EST
+
+## Unrun code, third round: object records written into the running game (scn_u3_, 2026-12-31)
+
+Kind `object`: `tools/object_scenarios.py` writes battle object records or menu sprite records, each with the table entry (index,
+CurState, CurAction, CurPhase) that leads to an unrun function. The entries are in tools/traces/scenarios/scn_u3_specs.json.
+"new" counts live functions no route entered (1,656 before), in this order.
+
+| scenario | what | state | new |
+|---|---|---|---|
+| scn_u3_objects | 44 table entries of T1, T3 and T4 battle objects in beastsp_r11's boss battle | synthetic | 157 |
+| scn_u3_ghost | free handlers of 12 sprite kinds in the Underground (records at 0x02011860) | synthetic | 12 |
+| scn_u3_menu | free handlers of 30 menu sprite kinds (eStructArr2008450) | synthetic | 30 |
+
+Together 199. Not in the suite, because they mismatch and the cause is not known: scn_u3_actors (first at game frame 67740) and
+scn_u3_cross (67480, just after MegaMan, given AI index 1 without the cross, is hit). Reproduce, with WF_REPO set to the tree:
+`./wf scenario build scn_u3_cross`, then `tools/verify/suite.sh --routes scn_u3_cross cport/build/bn6f_lifted.gba`.
+
+Last updated: 2026-12-31 08:53 EST

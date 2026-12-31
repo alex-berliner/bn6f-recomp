@@ -339,6 +339,10 @@ report is `2026-12-07-second-opinion.md`.
     number or story flag, each with its reason. Measure how many are entered and the time per function, then scale
     or stop. Link cable code (about 335 by name) comes last. This lifts step 10 for this work only, and goes before
     the final cleanup (adapters, folders, explicit state) and the speed work, which touch almost every function.
+    Round 3 (2026-12-31, 284k tokens): 199 more functions run, by battle objects, menu sprites and overworld sprites written
+    into free slots (`tools/object_scenarios.py`; routes `scn_u3_objects`, `scn_u3_menu`, `scn_u3_ghost`); 1,457 live functions
+    are left, 613 of them link and wireless. Two more scenarios set attack steps (`scn_u3_actors`, `scn_u3_cross`): they found a
+    bug of the original (`docs/ORIGINAL_BUGS.md`, 1) and three made-up steps that load a palette through an invalid pointer.
 12. **Shared named enums** (added 2026-12-26, approved by the user; starts after 2026-12-29). Each function is
     rewritten alone, so each names its constants in its own enum: 4,657 anonymous enums against 6 named ones on
     2026-12-26 (`git grep -hE '^enum \{' cport/src/game | wc -l`). Two functions can give one value two names, and
