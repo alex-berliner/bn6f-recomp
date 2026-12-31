@@ -203,13 +203,6 @@ Next battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(void) {
 u32 spawn_init_sprite_state(BattleObject *object);
 void update_action_state(BattleObject *object);
 void free_object_memory(BattleObject *object);
-/* Selectors of off_80E0FB4 (a byte offset; the ROM words, in order: 0x080e0fc1, 0x080e100b, 0x080e107d). */
-enum {
-    RUN_OBJECT_SPAWN_INIT_SPRITE_STATE = 0,
-    RUN_OBJECT_ACTION_STATE_UPDATE = 4,
-    RUN_BATTLE_OBJECT_FREE_MEMORY_TRAMPOLINE_80E107C = 8,
-};
-
 /* Per-frame entry of this battle object: run the handler for its current state
  * (spawn/init sprite, action update, or battleObject_freeMemoryTrampoline_80E107C).
  * CurState is stored as a byte offset into the table (0, 4, 8). */
@@ -217,13 +210,13 @@ static void run_object_state_t4_0x9_80E0FA0(BattleObject *obj) {
     u8 state = obj->CurState;
 
     switch (state) {
-    case RUN_OBJECT_SPAWN_INIT_SPRITE_STATE:
+    case CUR_STATE_INITIALIZE:
         spawn_init_sprite_state(obj);
         break;
-    case RUN_OBJECT_ACTION_STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         update_action_state(obj);
         break;
-    case RUN_BATTLE_OBJECT_FREE_MEMORY_TRAMPOLINE_80E107C:
+    case CUR_STATE_DESTROY:
         free_object_memory(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b500) */
@@ -754,19 +747,16 @@ void navicopy_init(BattleObject *object);
 void update_battle_object_phase_sub_80E12BA(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState values: byte offsets into the state handler table. */
-enum { STATE_INIT = 0, STATE_UPDATE_t4_0xc_80E11FC = 4, STATE_FREE_t4_0xc_80E11FC = 8 };
-
 /* Runs the handler for the object's current state: set it up, tick it, or free it. */
 static void run_current_state_handler_t4_0xc_80E11FC(BattleObject *battle_object) {
     switch (battle_object->CurState) {
-    case STATE_INIT:
+    case CUR_STATE_INITIALIZE:
         navicopy_init(battle_object);
         break;
-    case STATE_UPDATE_t4_0xc_80E11FC:
+    case CUR_STATE_UPDATE:
         update_battle_object_phase_sub_80E12BA(battle_object);
         break;
-    case STATE_FREE_t4_0xc_80E11FC:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(battle_object);
         break;
     default:
@@ -904,7 +894,6 @@ enum {
     NAVICOPY_HEADER_FLAG = 2,
     NAVICOPY_POSITION = 0x34, /* offset of the X, Y, Z words */
     NAVICOPY_BASE_ANIM = 3,
-    NAVICOPY_ANIM_COPY_NONE = 0xFF /* differs from CurAnim, so the animation restarts */
 };
 
 static bool navicopy_is_navi(BattleObject *object) {
@@ -950,7 +939,7 @@ static BattleObject *navicopy_load_sprite(BattleObject *object, BattleObject *na
     call_sprite_setFlip_sub_80E121C(flip, (u32)(uintptr_t)object);
 
     object->CurAnim = NAVICOPY_BASE_ANIM + (u32)object->Param4;
-    object->CurAnimCopy = NAVICOPY_ANIM_COPY_NONE;
+    object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
     return object;
 }
 
@@ -1011,10 +1000,8 @@ TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *
                                                                   BattleObject *obj);
 
 enum {
-    ACTOR_TYPE_FULL_TEARDOWN = 2, /* related actor type that is cleaned up or killed outright */
-    CLEANUP_SKIP_NOTHING = 0,     /* cleanup mask: run every cleanup step */
-    PHASE_SETUP_DONE_battleObject_tickRelatedTeardownOnFrameBit80_80E12BA =
-        4,                             /* first-frame setup has run (not a despawn phase here) */
+    ACTOR_TYPE_FULL_TEARDOWN = 2,      /* related actor type that is cleaned up or killed outright */
+    CLEANUP_SKIP_NOTHING = 0,          /* cleanup mask: run every cleanup step */
     SPRITE_FRAME_ANIMATION_END = 0x80, /* frame attribute bit: the animation has finished */
     OBJECT_HEADER_VISIBLE_BIT = 0x2    /* header flag cleared when the object is torn down */
 };
@@ -1037,7 +1024,7 @@ void update_battle_object_phase_sub_80E12BA(BattleObject *object) {
                 detach_battle_object(related);
             }
         }
-        object->PhaseInitialized = PHASE_SETUP_DONE_battleObject_tickRelatedTeardownOnFrameBit80_80E12BA;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Once the animation has finished, hide the object and tear it down. */
@@ -1714,24 +1701,17 @@ BattleObject *snakearm_init_object(BattleObject *obj, u32 tick_state_a, u32 tick
 void snake_arm_tick_battleObject_snakeArmTick_80E1566(BattleObject *arm, u32 r6, u32 r7);
 void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
 
-/* CurState values: byte offsets into the handler table. */
-enum {
-    SNAKE_ARM_STATE_INIT = 0,
-    SNAKE_ARM_STATE_UPDATE = 4,
-    SNAKE_ARM_STATE_FREE = 8,
-};
-
 /* Run the handler for the object's current state. The two tick state values are
  * handed on to the set-up and per-frame handlers. */
 static void run_snake_arm_state(BattleObject *obj, BattleObject *object_address, u32 tick_state_a, u32 tick_state_b) {
     switch (obj->CurState) {
-    case SNAKE_ARM_STATE_INIT:
+    case CUR_STATE_INITIALIZE:
         snakearm_init_object(obj, tick_state_a, tick_state_b);
         break;
-    case SNAKE_ARM_STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         snake_arm_tick_battleObject_snakeArmTick_80E1566(obj, tick_state_a, tick_state_b);
         break;
-    case SNAKE_ARM_STATE_FREE:
+    case CUR_STATE_DESTROY:
         free_battle_object_object_freeMemoryWrapper_8016C9C(object_address);
         break;
     default:
@@ -2441,27 +2421,20 @@ u32 end_time_freeze(BattleObject *obj);
  * straight back to this routine's own caller, letting the handler's r5 and
  * r8-r12 flow through as the outputs. */
 
-/* Selectors of off_80E17FC (a byte offset; the ROM words, in order: 0x0800b917, 0x080e1809, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E17FC = 0,
-    RUN_BATTLE_OBJECT_DISPATCH_ACTION_80E1808 = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E17FC = 8,
-};
-
 static u32 update_t4_0x10_80E17E8(BattleObject *objectPtr, u32 spawn_arg2, u32 spawn_arg3, u32 shared_arg,
                                   u32 phase_value_b, u32 phase_value_c) {
     u32 state = objectPtr->CurState;
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E17FC:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(objectPtr);
         return (uintptr_t)objectPtr;
-    case RUN_BATTLE_OBJECT_DISPATCH_ACTION_80E1808: {
+    case CUR_STATE_UPDATE: {
         u32 object_after = (uintptr_t)objectPtr;
         dispatch_object_action(objectPtr, spawn_arg2, spawn_arg3, shared_arg, phase_value_b, phase_value_c,
                                &object_after);
         return object_after;
     }
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E17FC:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(objectPtr);
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         return (uintptr_t)objectPtr;
@@ -2591,7 +2564,7 @@ void tick_battle_object_phase_battleObject_waitThirtyFramesToPhase4_80E1854(Batt
                                                                             u32 spawn_arg3, u32 spawn_arg4) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         if (obj->WobbleOrEffectTimer != EFFECT_TIMER_NO_SPAWN) {
             spawn_linked_object_type2d(obj->RelatedObject1Ptr, 1, spawn_arg2, spawn_arg3, spawn_arg4);
         }
@@ -2625,7 +2598,6 @@ Next battleObject_waitThirtyFramesToPhase4_80E1854(void) {
 
 #define TIMEFREEZE_SNAPSHOT_BASE byte_203C960
 #define TIMEFREEZE_STATE_BLOCK   0x18 /* obj + 0x18 passed to the handler in r7 */
-#define PHASE_INIT_DONE          4
 #define PHASE_ADVANCE            8
 #define SNAPSHOT_PHASE_MIN       0xDD /* Unk_30 in [0xDD, 0xDD+0x3B] triggers the snapshot */
 #define SNAPSHOT_PHASE_RANGE     0x3B
@@ -2682,7 +2654,7 @@ void timefreeze_run_phase(BattleObject *obj) {
             snapshot_object_state(obj);
         }
 
-        obj->PhaseInitialized = PHASE_INIT_DONE;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Unless animation is suppressed, advance to the next phase. */
@@ -2709,7 +2681,7 @@ Next timefreezeObjectRunFunction_80E1880(void) {
 void battle_object_tick_phase_timer(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* The timer is a 16-bit value; the countdown is signed, so it can go negative. */
@@ -2733,7 +2705,6 @@ void spawn_linked_object_type2d(BattleObject *arg0, u32 arg1, u32 arg2, u32 arg3
 enum {
     EFFECT_TIMER_NO_PHASE = 0x17, /* wobble/effect timer value that skips the phase */
     PHASE_TIMER_FRAMES = 0x1E,
-    PHASE_STARTED = 4,
     ACTION_PHASE_END = 0x10
 };
 
@@ -2757,7 +2728,7 @@ void tick_battle_object_phase_sub_80E18F8(BattleObject *obj, u32 spawnArg2, u32 
 
         spawn_linked_object_type2d(obj->RelatedObject1Ptr, 0, spawnArg2, spawnArg3, spawnArg4);
         obj->Timer = PHASE_TIMER_FRAMES;
-        obj->PhaseInitialized = PHASE_STARTED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down; end the phase once it goes below zero. */
@@ -3137,9 +3108,6 @@ void destroy_object_if_battle_over(BattleObject *obj);
 void clear_extra_owner_and_free(BattleObject *object);
 void step_paused_sprite(BattleObject *obj);
 
-/* CurState values: byte offsets into the handler table (off_80E1AA8) */
-enum { STATE_INIT_SPRITE = 0, STATE_WAIT_BATTLE_OVER = 4, STATE_FREE_t4_0x12_80E1A90 = 8 };
-
 /* t4_0x12_80E1A90: 080E1A90-080E1AB4 THUMB, bn6f asm31.s:94457
  *
  * Runs the handler for the object's current state, then steps the object's
@@ -3147,13 +3115,13 @@ enum { STATE_INIT_SPRITE = 0, STATE_WAIT_BATTLE_OVER = 4, STATE_FREE_t4_0x12_80E
  */
 static void update_object_for_state(BattleObject *obj) {
     switch (obj->CurState) {
-    case STATE_INIT_SPRITE:
+    case CUR_STATE_INITIALIZE:
         setup_object_sprite_battleObject_initSpriteOnActionEnter_80E1AB4(obj);
         break;
-    case STATE_WAIT_BATTLE_OVER:
+    case CUR_STATE_UPDATE:
         destroy_object_if_battle_over(obj);
         break;
-    case STATE_FREE_t4_0x12_80E1A90:
+    case CUR_STATE_DESTROY:
         clear_extra_owner_and_free(obj);
         break;
     default: /* past the table: out of domain */
@@ -4752,25 +4720,18 @@ u32 destroy_self_if_battle_over(BattleObject *object);
 void free_object_clearing_owner_ref(BattleObject *object);
 void step_paused_sprite(BattleObject *obj);
 
-/* Selectors of the state handler table off_80E1DA0 (byte offsets). */
-enum {
-    RUN_SPAWN_PANEL_OBJECT_ROW_OFFSET = 0,
-    RUN_BATTLE_DESTROY_SELF_IF_BATTLE_OVER = 4,
-    RUN_OBJECT_FREE_CLEARING_OWNER_REF = 8,
-};
-
 /* Per-frame update of this object: run the handler for its current state
  * (spawn, destroy itself if the battle is over, or free), then update its sprite. */
 static void update_panel_object(BattleObject *object, bool carry, bool overflow) {
     /* CurState is already a byte offset into the handler table (0, 4, 8) */
     switch (object->CurState) {
-    case RUN_SPAWN_PANEL_OBJECT_ROW_OFFSET:
+    case CUR_STATE_INITIALIZE:
         init_panel_object_spawn_panelObjectRowOffset(object);
         break;
-    case RUN_BATTLE_DESTROY_SELF_IF_BATTLE_OVER:
+    case CUR_STATE_UPDATE:
         destroy_self_if_battle_over(object);
         break;
-    case RUN_OBJECT_FREE_CLEARING_OWNER_REF:
+    case CUR_STATE_DESTROY:
         free_object_clearing_owner_ref(object);
         break;
     default: /* out of domain: the table has only these three entries */
@@ -6392,9 +6353,6 @@ TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *
 
 enum {
     /* Selectors of the state handler table (byte offsets of its pointers). */
-    STATE_INIT_t4_0x19_80E2080 = 0,
-    STATE_DRIFT = 4,
-    STATE_FREE_t4_0x19_80E2080 = 8,
 
     /* Param2 value of a projectile whose sprite is animated with the timestop update. */
     LOBBED_PROJECTILE_TIMESTOP = 2,
@@ -6404,13 +6362,13 @@ enum {
  * (init, drift, free), then advance its sprite. */
 static void update_lobbed_projectile(BattleObject *object) {
     switch (object->CurState) {
-    case STATE_INIT_t4_0x19_80E2080:
+    case CUR_STATE_INITIALIZE:
         init_lobbed_projectile(object);
         break;
-    case STATE_DRIFT:
+    case CUR_STATE_UPDATE:
         battle_drift_update(object);
         break;
-    case STATE_FREE_t4_0x19_80E2080:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* out of domain: not an entry of the handler table */
@@ -6633,21 +6591,18 @@ void reset_timers_to_update_state(BattleObject *object);
 u32 update_timed_emitter(BattleObject *obj, u32 r2);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState values: byte offsets into the handler table. */
-enum { STATE_INITIALIZE = 0, STATE_UPDATE = 4, STATE_FREE = 8 };
-
 /* Per-frame update of a battle object of type 0x1A: run the handler for its current state
  * (reset timers and enter update, update the periodic spawner, or free the object).
  * emitterInput is handed on to the spawner. Returns the object address the handler leaves
  * behind: the spawner supplies its own, the other states keep objectAddress. */
 static u32 update_object_by_state(BattleObject *object, u32 emitterInput, u32 objectAddress) {
     switch (object->CurState) {
-    case STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE:
         reset_timers_to_update_state(object);
         break;
-    case STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         return update_timed_emitter(object, emitterInput);
-    case STATE_FREE:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default:
@@ -6811,12 +6766,6 @@ static inline u32 call_object_updateSpritePaused_t4_0x1b_80E225C(BattleObject *o
 }
 
 /* Selectors of off_80E2274 (a byte offset; the ROM words, in order: 0x080e2281, 0x080e2359, 0x08003459). */
-enum {
-    RUN_BATTLE_INIT_SWEEP_OBSTACLE = 0,
-    RUN_OBJECT_TICK_MOVE_LIFETIME = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E2274 = 8,
-};
-
 /* Per-frame update of the object: run the handler for its current state
  * (init sweep obstacle / tick movement lifetime / free), then update its sprite.
  * Returns the object address as the sprite update leaves it. */
@@ -6825,13 +6774,13 @@ static u32 update_sweep_obstacle(BattleObject *obj, BattleObject *object_addr) {
     u32 state = obj->CurState;
 
     switch (state) {
-    case RUN_BATTLE_INIT_SWEEP_OBSTACLE:
+    case CUR_STATE_INITIALIZE:
         init_sweep_obstacle(obj);
         break;
-    case RUN_OBJECT_TICK_MOVE_LIFETIME:
+    case CUR_STATE_UPDATE:
         tick_move_lifetime(obj, object_addr);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E2274:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7928b500) */
@@ -7031,21 +6980,18 @@ u32 run_dim_screen_action(BattleObject *obj, const Rec_queue_haze_gfx_table *fir
                           const Rec_queue_haze_gfx_table *second_haze_transfer);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState is a byte offset into the original handler table. */
-enum { STATE_TIME_FREEZE_BEGIN = 0, STATE_DIM_SCREEN_ACTION = 4, STATE_TIME_FREEZE_END = 8 };
-
 /* Returns the object pointer value that the state's handler leaves for the
  * caller; beginning the freeze keeps the one passed in. */
 static u32 update_time_freeze_object(BattleObject *object, u32 object_address,
                                      const Rec_queue_haze_gfx_table *first_haze_transfer,
                                      const Rec_queue_haze_gfx_table *second_haze_transfer) {
     switch (object->CurState) {
-    case STATE_TIME_FREEZE_BEGIN:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_DIM_SCREEN_ACTION:
+    case CUR_STATE_UPDATE:
         return run_dim_screen_action(object, first_haze_transfer, second_haze_transfer);
-    case STATE_TIME_FREEZE_END:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* no other state has a handler */
         break;
@@ -7156,7 +7102,6 @@ enum {
     HAZE_OWN_SIDE_VALUE = 0x1E0,
     HAZE_OTHER_SIDE_VALUE = 0x438,
     HAZE_DURATION = 0x46,
-    HAZE_PHASE_STARTED = 4,
     HAZE_NEXT_ACTION = 0xC,
     HAZE_EFFECT_FLAG = 8, /* bit of GetBattleEffects */
     HP_GAUGE_X = 0x78,
@@ -7206,7 +7151,7 @@ static void start_haze_cover(BattleObject *obj, const Rec_queue_haze_gfx_table *
     queue_haze_gfx(second_transfer);
 
     obj->Timer = HAZE_DURATION;
-    obj->PhaseInitialized = HAZE_PHASE_STARTED;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 }
 
 /* The HP gauge is hidden only when flag 0x40 and the effect bit are set
@@ -7292,22 +7237,19 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_step(BattleObject *obj);
 u32 end_time_freeze(BattleObject *obj);
 
-/* Byte offsets of the time-freeze states, as stored in CurState */
-enum { STATE_FREEZE_BEGIN_t4_0x1d_80E24E4 = 0, STATE_DIM_SCREEN = 4, STATE_FREEZE_END_t4_0x1d_80E24E4 = 8 };
-
 /* Time-freeze attack object update: run the handler for the object's current state
  * (time-freeze begin, the attack itself, time-freeze end).
  * Returns the object value the caller continues with: the one passed in, unless
  * the attack or end handler gives back another. */
 static u32 update_timefreeze_object(BattleObject *object, u32 object_value) {
     switch (object->CurState) {
-    case STATE_FREEZE_BEGIN_t4_0x1d_80E24E4:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_DIM_SCREEN:
+    case CUR_STATE_UPDATE:
         object_value = run_dim_screen_step(object);
         break;
-    case STATE_FREEZE_END_t4_0x1d_80E24E4:
+    case CUR_STATE_DESTROY:
         object_value = end_time_freeze(object);
         break;
     default:
@@ -7372,10 +7314,6 @@ BattleObject *spawn_linked_object_battle_spawnType30Linked(u32 r1, u32 r2, Battl
                                                            BattleObject *parent);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 
-enum {
-    HOLD_PHASE_INITIALIZED = 4, /* PhaseInitialized once the panel is reserved and the object spawned */
-};
-
 /* Reserve the related object's panel and spawn a linked type 30 object on it (first call only). Once
  * the byte at Param2 is zero, drop the reservation and move the object to action 0xC. */
 void hold_panel_until_released(BattleObject *object) {
@@ -7389,7 +7327,7 @@ void hold_panel_until_released(BattleObject *object) {
         spawn_linked_object_battle_spawnType30Linked(reserved.object_flags, reserved.panel_flags_or_reserver,
                                                      (BattleObject *)holdFlag, object->Param1, object);
 
-        object->PhaseInitialized = HOLD_PHASE_INITIALIZED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (object->Param2 != 0) {
@@ -7458,13 +7396,6 @@ void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWor
 TrailStepResult panel_trail_step_update(BattleObject *obj, u32 r1, u32 entry_r2, u32 entry_r3, u32 entry_r4,
                                         u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
 void free_with_related_object(BattleObject *object);
-/* Selectors of off_80E25E4 (a byte offset; the ROM words, in order: 0x080e25f1, 0x080e2629, 0x080e268d). */
-enum {
-    RUN_BATTLE_OBJECT_INIT_PANEL_TRAIL_80E25F0 = 0,
-    RUN_BATTLE_PANEL_TRAIL_STEP_UPDATE = 4,
-    RUN_BATTLE_OBJECT_CLEAR_RELATED_FLAGS_AND_FREE_80E268C = 8,
-};
-
 /* Per-frame update of object type 4 #0x1E: run the handler for its current
  * state. CurState is a byte offset into the table (0, 4 or 8):
  *   0: battleObject_initPanelTrail_80E25F0, 4: battle_panelTrailStepUpdate, 8: battleObject_clearRelatedFlagsAndFree_80E268C */
@@ -7473,13 +7404,13 @@ static void update_by_state(BattleObject *obj, u32 carriedCollision, u32 carried
     u32 state = obj->CurState;
 
     switch (state) {
-    case RUN_BATTLE_OBJECT_INIT_PANEL_TRAIL_80E25F0:
+    case CUR_STATE_INITIALIZE:
         init_panel_trail(obj, 0, 0, carriedCollision, carriedAddress, carriedSpare, carriedExtra);
         break;
-    case RUN_BATTLE_PANEL_TRAIL_STEP_UPDATE:
+    case CUR_STATE_UPDATE:
         panel_trail_step_update(obj, 0, 0, 0, 0, carriedCollision, carriedAddress, carriedSpare, carriedExtra);
         break;
-    case RUN_BATTLE_OBJECT_CLEAR_RELATED_FLAGS_AND_FREE_80E268C:
+    case CUR_STATE_DESTROY:
         free_with_related_object(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7928b500) */
@@ -7940,20 +7871,17 @@ void init_variant_object_sub_80E28C8(BattleObject *obj, u32 r2);
 void update_panel_change(BattleObject *obj, u32 soundR2);
 void free_object_with_related(BattleObject *object);
 
-/* CurState of the delayed panel change object: a byte offset into its table of steps. */
-enum { STEP_INIT = 0, STEP_COUNTDOWN = 4, STEP_FREE = 8 };
-
 /* Run the delayed panel change object's step for its current state.
  * handlerArg is passed through to the init and countdown steps. */
 static void update_by_state_t4_0x1f_80E28A8(BattleObject *obj, u32 handlerArg) {
     switch (obj->CurState) {
-    case STEP_INIT:
+    case CUR_STATE_INITIALIZE:
         init_variant_object_sub_80E28C8(obj, handlerArg);
         break;
-    case STEP_COUNTDOWN:
+    case CUR_STATE_UPDATE:
         update_panel_change(obj, handlerArg);
         break;
-    case STEP_FREE:
+    case CUR_STATE_DESTROY:
         free_object_with_related(obj);
         break;
     default:
@@ -8432,25 +8360,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_freeze_action(BattleObject *battleObject, u32 spawn_arg);
 u32 end_time_freeze(BattleObject *obj);
 
-/* Time-freeze states, as byte offsets into the state handler table. */
-enum {
-    TIMEFREEZE_STATE_BEGIN_t4_0x20_80E2AE8 = 0,
-    TIMEFREEZE_STATE_ACTIVE_t4_0x20_80E2AE8 = 4,
-    TIMEFREEZE_STATE_END_t4_0x20_80E2AE8 = 8
-};
-
 /* Run one frame of the time-freeze object according to its current state:
  * begin the freeze, run the current freeze action, or end the freeze.
  * Returns the object value the handler leaves behind; beginning the freeze
  * keeps the one passed in. */
 static u32 update_timefreeze_object_t4_0x20_80E2AE8(BattleObject *object, u32 object_address, u32 spawn_arg) {
     switch (object->CurState) {
-    case TIMEFREEZE_STATE_BEGIN_t4_0x20_80E2AE8:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case TIMEFREEZE_STATE_ACTIVE_t4_0x20_80E2AE8:
+    case CUR_STATE_UPDATE:
         return dispatch_freeze_action(object, spawn_arg);
-    case TIMEFREEZE_STATE_END_t4_0x20_80E2AE8:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* no handler: outside the state table */
         break;
@@ -8516,10 +8437,6 @@ static inline BattleObject *call_sub_80E2ACA(u32 panelX, u32 panelY, u32 spawnAr
     return spawn_type4_at_panel(panelX, panelY, spawnArg2, relatedObject, spawnArg4, parent).parent;
 }
 
-enum {
-    PHASE_SETUP_DONE = 4 /* PhaseInitialized value once the first-tick setup has run */
-};
-
 /* Phase setup for a battle object. On the first tick (PhaseInitialized == 0), set Param2,
  * spawn a type-4 object on the object's panel (handing it the address of Param2) and mark
  * the phase as initialized. Once Param2 is clear, move the object to the wait-timer action
@@ -8531,7 +8448,7 @@ void battle_object_phase_step(u32 spawn_arg, BattleObject *object) {
         object->Param2 = 1; /* set before the call */
         u32 param1 = object->Param1;
         object = call_sub_80E2ACA(panel_x, panel_y, spawn_arg, (uintptr_t)&object->Param2, param1, object);
-        object->PhaseInitialized = PHASE_SETUP_DONE;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
     if (object->Param2 == 0) {
         object->CurAction = CUR_ACTION_WAIT_TIMER;
@@ -9460,23 +9377,16 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 update_time_freeze_object_sub_80E2CC4(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values of a time-freeze object: byte offsets into its handler table. */
-enum {
-    TIME_FREEZE_STATE_BEGIN_t4_0x22_80E2CA4 = 0,
-    TIME_FREEZE_STATE_UPDATE = 4,
-    TIME_FREEZE_STATE_END_t4_0x22_80E2CA4 = 8
-};
-
 /* Run the handler for the object's current state: time-freeze begin, update or end.
  * Returns the object address as the handler leaves it. */
 static u32 run_timefreeze_state(BattleObject *obj, u32 object_address) {
     switch (obj->CurState) {
-    case TIME_FREEZE_STATE_BEGIN_t4_0x22_80E2CA4:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case TIME_FREEZE_STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         return update_time_freeze_object_sub_80E2CC4(obj);
-    case TIME_FREEZE_STATE_END_t4_0x22_80E2CA4:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(obj);
     default:
         break; /* no handler: the table has only these three states */
@@ -9673,11 +9583,7 @@ Next battle_panelEffectTickHandler(void) {
 }
 
 /* ── battle_objectPhaseWait60Frames ── */
-enum {
-    WAIT_FRAMES_battle_objectPhaseWait60Frames = 60,
-    PHASE_RUNNING = 4, /* PhaseInitialized value once the timer is set up */
-    ACTION_AFTER_WAIT_battle_objectPhaseWait60Frames = 0xC
-};
+enum { WAIT_FRAMES_battle_objectPhaseWait60Frames = 60, ACTION_AFTER_WAIT_battle_objectPhaseWait60Frames = 0xC };
 
 /* Battle object phase: wait 60 frames, then switch to the next action
  * and reset the phase state. */
@@ -9687,7 +9593,7 @@ u32 wait_60_frames(BattleObject *object) {
 
     if (object->PhaseInitialized == 0) {
         object->Timer = WAIT_FRAMES_battle_objectPhaseWait60Frames;
-        object->PhaseInitialized = PHASE_RUNNING;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     result = object->Timer;
@@ -10680,9 +10586,6 @@ Next battle_spawnType4Obj23WithPanelAndElement_80E2F24(void) {
 }
 
 /* ── t4_0x24_80E2F56 ── */
-/* State handlers, selected by CurState, which holds a byte offset into the handler table. */
-enum { STATE_SHUFFLE_PARAM_BYTES = 0, STATE_REPEAT_PANEL_EFFECT = 4, STATE_FREE_OBJECT = 8 };
-
 void shuffle_param_byte_array(BattleObject *object);
 void run_repeating_panel_effect(BattleObject *obj);
 void free_current_object(BattleObject *object);
@@ -10690,13 +10593,13 @@ void free_current_object(BattleObject *object);
 /* Run the object's handler for its current state. */
 static void update_object_state(BattleObject *object, BattleObject *object_address) {
     switch (object->CurState) {
-    case STATE_SHUFFLE_PARAM_BYTES:
+    case CUR_STATE_INITIALIZE:
         shuffle_param_byte_array(object);
         break;
-    case STATE_REPEAT_PANEL_EFFECT:
+    case CUR_STATE_UPDATE:
         run_repeating_panel_effect(object);
         break;
-    case STATE_FREE_OBJECT:
+    case CUR_STATE_DESTROY:
         free_current_object(object_address);
         break;
     default: /* past the handler table: out of domain */
@@ -10993,24 +10896,17 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_chip_name_action(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets of the time-freeze state handlers */
-enum {
-    STATE_TIMEFREEZE_BEGIN_t4_0x25_80E309C = 0,
-    STATE_TIMEFREEZE_CHIP_NAME = 4,
-    STATE_TIMEFREEZE_END_t4_0x25_80E309C = 8
-};
-
 /* Run the current phase of a time-freeze attack object: begin, show the chip name, end.
  * Returns the value the phase handler hands back as the current object, or the
  * object's own address when the handler does not give one. */
 static u32 update_timefreeze_object_t4_0x25_80E309C(BattleObject *obj, u32 object_address) {
     switch (obj->CurState) {
-    case STATE_TIMEFREEZE_BEGIN_t4_0x25_80E309C:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case STATE_TIMEFREEZE_CHIP_NAME:
+    case CUR_STATE_UPDATE:
         return dispatch_chip_name_action(obj);
-    case STATE_TIMEFREEZE_END_t4_0x25_80E309C:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(obj);
     default:
         break; /* past the handler table: out of domain */
@@ -11081,7 +10977,6 @@ BattleObject *spawn_chip_panel_object(u32 panelX, u32 panelY, u32 allianceAndFli
 enum {
     PANEL_REQUIRED_FLAGS_battle_chipCheckPanelAhead = 0x10,        /* panel flags that must all be set */
     PANEL_FORBIDDEN_FLAGS_battle_chipCheckPanelAhead = 0x0F880080, /* panel flags that must all be clear */
-    PHASE_STARTED_battle_chipCheckPanelAhead = 4 /* PhaseInitialized once the panel has been checked */
 };
 
 /* Chip phase: on the first pass, spawn a chip panel object on the panel ahead if that panel
@@ -11106,7 +11001,7 @@ void chip_check_panel_ahead(BattleObject *obj) {
 
         /* Wait half a second before ending the action. */
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        obj->PhaseInitialized = PHASE_STARTED_battle_chipCheckPanelAhead;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down; when it runs out, reset the current action. */
@@ -11641,25 +11536,18 @@ Next battle_spawnType4Obj26LinkedToCaller_80E31C0(void) {
 void object_timefreeze_begin(BattleObject *obj);
 u32 update_battleObject_dispatchFreezeScreenStep_80E31F8(BattleObject *battle_object, BattleObject *partner);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E31EC (a byte offset; the ROM words, in order: 0x0800b917, 0x080e31f9, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E31EC = 0,
-    RUN_BATTLE_OBJECT_DISPATCH_FREEZE_SCREEN_STEP_80E31F8 = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E31EC = 8,
-};
-
 /* Run the current step of this time-freeze object: begin, active or end.
  * CurState is a byte offset into the handler table (0, 4, 8). */
 static u32 run_timefreeze_state_t4_0x27_80E31D8(BattleObject *object, BattleObject *partner) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E31EC:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         return (uintptr_t)object;
-    case RUN_BATTLE_OBJECT_DISPATCH_FREEZE_SCREEN_STEP_80E31F8:
+    case CUR_STATE_UPDATE:
         return update_battleObject_dispatchFreezeScreenStep_80E31F8(object, partner);
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E31EC:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         return (uintptr_t)object;
@@ -11719,10 +11607,6 @@ Next battleObject_dispatchFreezeScreenStep_80E31F8(void) {
 /* ── battleObject_timedSpawnFrontPanelVariant_80E321C ── */
 void spawn_paired_variant_at_front_panel(BattleObject *spawner, BattleObject *spawnerAddress, BattleObject *partner);
 
-enum {
-    SPAWN_PHASE_INITIALIZED = 4, /* PhaseInitialized value once the pair has been spawned */
-};
-
 /* Spawns the front-panel pair once, then counts the object's timer down.
  * When the timer runs out, the object moves on to the wait-timer action and phase 0.
  * The spawn step leaves the object in place, so obj stays valid after the call. */
@@ -11730,7 +11614,7 @@ void battleObject_tickSpawnTimer(BattleObject *obj, BattleObject *obj_address, B
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         spawn_paired_variant_at_front_panel(obj, obj_address, partner);
-        obj->PhaseInitialized = SPAWN_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Expires on the frame that finds the timer already at 0. */
@@ -11880,23 +11764,16 @@ void despawn_enemy_object(BattleObject *obj);
  * caller (the original is a tail call: pop {pc} returns straight to the
  * caller's lr). */
 
-/* Selectors of off_80E32CC (a byte offset; the ROM words, in order: 0x080e32d9, 0x080e336f, 0x080e33d3). */
-enum {
-    RUN_BATTLE_OBJECT_INIT_SPRITE_FROM_RELATED_OR_PARAM2_80E32D8 = 0,
-    RUN_BATTLE_OBJECT_UPDATE_MYSTERY_DATA_80E336E = 4,
-    RUN_BATTLE_DESPAWN_ENEMY_OBJECT = 8,
-};
-
 static void update_t4_0x28_80E32B8(BattleObject *object) {
     u32 state = object->CurState;
     switch (state) {
-    case RUN_BATTLE_OBJECT_INIT_SPRITE_FROM_RELATED_OR_PARAM2_80E32D8:
+    case CUR_STATE_INITIALIZE:
         battleObject_initSprite(object);
         break;
-    case RUN_BATTLE_OBJECT_UPDATE_MYSTERY_DATA_80E336E:
+    case CUR_STATE_UPDATE:
         update_mystery_data(object);
         break;
-    case RUN_BATTLE_DESPAWN_ENEMY_OBJECT:
+    case CUR_STATE_DESTROY:
         despawn_enemy_object(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b580) */
@@ -12301,13 +12178,6 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 exec_cur_action(BattleObject *object, u32 object_value, u32 spawn_y, u32 spawn_extra);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets into the state handler table */
-enum {
-    STATE_BEGIN_TIME_FREEZE_t4_0x29_80E342C = 0,
-    STATE_EXEC_ACTION_t4_0x29_80E342C = 4,
-    STATE_END_TIME_FREEZE_t4_0x29_80E342C = 8,
-};
-
 /* Time-freeze object update: run the handler for the object's current state
  * (begin the time freeze, execute the current action, or end the time freeze).
  * Returns the object value as the handler leaves it: beginning the freeze keeps it,
@@ -12315,12 +12185,12 @@ enum {
  * the current action. */
 static u32 run_timefreeze_state_t4_0x29_80E342C(BattleObject *object, u32 object_value, u32 spawn_y, u32 spawn_extra) {
     switch (object->CurState) {
-    case STATE_BEGIN_TIME_FREEZE_t4_0x29_80E342C:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_EXEC_ACTION_t4_0x29_80E342C:
+    case CUR_STATE_UPDATE:
         return exec_cur_action(object, object_value, spawn_y, spawn_extra);
-    case STATE_END_TIME_FREEZE_t4_0x29_80E342C:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* no handler: outside the table */
         break;
@@ -12408,7 +12278,7 @@ u32 battleObject_tickTimedFieldSpawn(BattleObject *obj, u32 spawn_x, u32 spawn_y
         call_battleObject_spawnFieldObject4c_80CDF60(alliance, spawn_x, spawn_y, z16, spawn_extra,
                                                      counterDisabler + z16);
 
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     tick = obj->Timer;
@@ -12479,24 +12349,17 @@ Next battleObject_spawnPanelChildObject_80E349E(void) {
 void object_timefreeze_begin(BattleObject *obj);
 u32 screen_dim_update(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E34D4 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e34e1, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E34D4 = 0,
-    RUN_OBJECT_SCREEN_DIM_UPDATE = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E34D4 = 8,
-};
-
 /* Dispatch on CurState, which is a byte offset into the handler table. */
 static u32 update_trap_object(BattleObject *battleObject) {
     u32 state = battleObject->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E34D4:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(battleObject);
         return (uintptr_t)battleObject;
-    case RUN_OBJECT_SCREEN_DIM_UPDATE:
+    case CUR_STATE_UPDATE:
         return screen_dim_update(battleObject);
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E34D4:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(battleObject);
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         return (uintptr_t)battleObject;
@@ -12577,7 +12440,7 @@ u32 wait60_then_end_phase(BattleObject *obj) {
         set_alliance_record(obj->RelatedObject1Ptr, obj->ChipID, obj->DamageAndStaminaDamageCounterDisabler,
                             obj->Z16Save, allianceResult);
 
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. It has run out when the new value goes negative. */
@@ -12723,25 +12586,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_action_sub_80E35C4(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* Handler table positions, as the byte offsets held in CurState. */
-enum {
-    STATE_BEGIN_TIME_FREEZE_t4_0x2b_80E35A4 = 0,
-    STATE_DIM_CHIP_NAME = 4,
-    STATE_END_TIME_FREEZE_t4_0x2b_80E35A4 = 8
-};
-
 /* Time-freeze attack object: run the handler for its current state
  * (begin the time freeze, run the dimming chip-name sequence, end the time freeze).
  * Returns the object value the handler leaves behind; beginning the freeze keeps
  * the one passed in. */
 static u32 run_timefreeze_state_t4_0x2b_80E35A4(BattleObject *object, u32 object_address) {
     switch (object->CurState) {
-    case STATE_BEGIN_TIME_FREEZE_t4_0x2b_80E35A4:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_DIM_CHIP_NAME:
+    case CUR_STATE_UPDATE:
         return run_dim_screen_action_sub_80E35C4(object);
-    case STATE_END_TIME_FREEZE_t4_0x2b_80E35A4:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default:
         break; /* past the handler table: does not occur */
@@ -12803,8 +12659,6 @@ void attack_matching_panels(BattleObject *obj);
 
 /* PhaseInitialized value once the dimming setup has run. BATTLE_OBJECT_PHASE_DESPAWN
  * is the same number but names the despawn phase, which this phase is not. */
-enum { PHASE_INITIALIZED_DIM_WAIT = 4 };
-
 /* Phase tick for a battle object. On the first tick of a phase, sets a 60-frame
  * timer and runs the dimming setup once. Then counts the timer down. When the
  * timer was already zero, switches the object to the wait-timer action and clears
@@ -12813,7 +12667,7 @@ void battle_object_phase_tick(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
         attack_matching_panels(obj);
-        obj->PhaseInitialized = PHASE_INITIALIZED_DIM_WAIT;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (obj->Timer-- != 0) {
@@ -12968,13 +12822,6 @@ Next sub_80E362C(void) {
 /* ── t4_0x2c_80E3728 ── */
 /* Per-state dispatch of a time-freeze battle object. */
 
-/* CurState is a byte offset into the handler table. */
-enum {
-    TIMEFREEZE_STATE_BEGIN_t4_0x2c_80E3728 = 0,
-    TIMEFREEZE_STATE_UPDATE = 4,
-    TIMEFREEZE_STATE_END_t4_0x2c_80E3728 = 8
-};
-
 void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748(
     Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object *battle_object);
@@ -12984,15 +12831,15 @@ u32 end_time_freeze(BattleObject *obj);
  * Returns the object address the handler leaves behind. */
 static u32 run_state_handler_t4_0x2c_80E3728(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case TIMEFREEZE_STATE_BEGIN_t4_0x2c_80E3728:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(battle_object);
         break;
-    case TIMEFREEZE_STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         object_address = dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748(
             (Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object *)
                 battle_object);
         break;
-    case TIMEFREEZE_STATE_END_t4_0x2c_80E3728:
+    case CUR_STATE_DESTROY:
         object_address = end_time_freeze(battle_object);
         break;
     default:
@@ -13087,7 +12934,6 @@ SpawnAtPanelResult spawn_type4_at_panel(u32 panelX, u32 panelY, u32 spawnArg2, u
 enum {
     /* PhaseInitialized once the damage and effects have been started; the object is
      * not being removed here, it waits for the effect to finish. */
-    PHASE_EFFECT_RUNNING = 4,
     PANEL_EFFECT_SPAWN_ARG = 6 /* last spawn argument of the panel effect */
 };
 
@@ -13113,7 +12959,7 @@ void damage_linked_object_step(BattleObject *obj) {
         spawn_type4_at_panel(obj->PanelX, obj->PanelY, panelEffectArg, (uintptr_t)&obj->Param2, PANEL_EFFECT_SPAWN_ARG,
                              obj);
         obj->Param2 = 1;
-        obj->PhaseInitialized = PHASE_EFFECT_RUNNING;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Wait while the effect is running; when it clears Param2, end the action. */
@@ -13190,20 +13036,17 @@ u32 reinit_object_defaults(BattleObject *object);
 void run_object_flag_state_machine(BattleObject *object);
 void free_object_clearing_self_ref(BattleObject *object);
 
-/* CurState values: byte offsets into the table of state handlers. */
-enum { STATE_INIT_t4_0x2d_80E37F4 = 0, STATE_RUN = 4, STATE_FREE_t4_0x2d_80E37F4 = 8 };
-
 /* Run the current state, then update the sprite in the time-stop or paused mode.
  * Returns the address of the object. */
 static u32 dispatch_object_state_and_update_sprite(BattleObject *obj) {
     switch (obj->CurState) {
-    case STATE_INIT_t4_0x2d_80E37F4:
+    case CUR_STATE_INITIALIZE:
         reinit_object_defaults(obj);
         break;
-    case STATE_RUN:
+    case CUR_STATE_UPDATE:
         run_object_flag_state_machine(obj);
         break;
-    case STATE_FREE_t4_0x2d_80E37F4:
+    case CUR_STATE_DESTROY:
         free_object_clearing_self_ref(obj);
         break;
     default:
@@ -13603,9 +13446,6 @@ TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *
 
 enum {
     /* CurState is a byte offset into the state handler table off_80E39C4. */
-    STATE_INIT_t4_0x2e_80E39A0 = 0,
-    STATE_RUN_ACTION_t4_0x2e_80E39A0 = 4,
-    STATE_FREE_t4_0x2e_80E39A0 = 8,
 
     /* Param3 value of an object whose sprite follows the time-stop rules. */
     SPRITE_MODE_TIMESTOP = 1,
@@ -13614,13 +13454,13 @@ enum {
 /* Run the Beast Link SP object's current state, then advance its sprite. */
 static void update_beast_sp_object(BattleObject *obj) {
     switch (obj->CurState) {
-    case STATE_INIT_t4_0x2e_80E39A0:
+    case CUR_STATE_INITIALIZE:
         battleObject_initBeastSp(obj);
         break;
-    case STATE_RUN_ACTION_t4_0x2e_80E39A0:
+    case CUR_STATE_UPDATE:
         runBeastSpActionHandler(obj);
         break;
-    case STATE_FREE_t4_0x2e_80E39A0:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default: /* out of domain: the table has only these three entries */
@@ -13645,7 +13485,6 @@ Next t4_0x2e_80E39A0(void) {
 }
 
 /* ── battleObject_initBeastSp_80E39D0 ── */
-#define CUR_STATE_UPDATE_battleObject_initBeastSp_80E39D0 0x4u
 
 enum {
     BEAST_SP_HEIGHT_NUDGE = 2, /* added to both Z and Y after placement */
@@ -13699,7 +13538,7 @@ u32 battleObject_initBeastSp(BattleObject *obj) {
     set_sprite_flip_sprite_setFlip(flip, (uintptr_t)obj);
 
     /* Arm the update phase and run the per-frame state machine. */
-    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE_battleObject_initBeastSp_80E39D0;
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     runBeastSpActionHandler(obj);
     return (uintptr_t)obj;
 }
@@ -13820,8 +13659,6 @@ Next battle_spawnAndPlacePanelObject_80E3A92(void) {
 /* ── t4_0x2f_80E3AB8 ── */
 /* Per-state dispatcher of a time-freeze battle object. CurState is a byte offset into the
  * original handler table, so the states step by 4. */
-enum { STATE_BEGIN_FREEZE_t4_0x2f_80E3AB8 = 0, STATE_CHIP_NAME = 4, STATE_END_FREEZE_t4_0x2f_80E3AB8 = 8 };
-
 void object_timefreeze_begin(BattleObject *obj);
 u32 tick_chip_name_sequence(BattleObject *obj, u32 obj_address, u32 spawn_value);
 u32 end_time_freeze(BattleObject *obj);
@@ -13830,12 +13667,12 @@ u32 end_time_freeze(BattleObject *obj);
  * or end the freeze. Returns the object address the step leaves behind. */
 static u32 run_object_state_handler(BattleObject *battle_object, u32 object_address, u32 spawn_value) {
     switch (battle_object->CurState) {
-    case STATE_BEGIN_FREEZE_t4_0x2f_80E3AB8:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(battle_object);
         break;
-    case STATE_CHIP_NAME:
+    case CUR_STATE_UPDATE:
         return tick_chip_name_sequence(battle_object, object_address, spawn_value);
-    case STATE_END_FREEZE_t4_0x2f_80E3AB8:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(battle_object);
     default:
         /* past the handler table: not a valid state */
@@ -13918,7 +13755,7 @@ u32 battle_object_tick_phase(u32 spawn_value, BattleObject *obj) {
 
         /* Start the 60-frame timer and mark the phase as initialized. */
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down; when it runs out, advance the action and clear the phase. */
@@ -13989,23 +13826,17 @@ u32 update_object_position_and_run_action(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 struct updateSprite_out update_object_sprite_object_updateSprite(BattleObject *obj);
 
-enum {
-    BATTLE_OBJECT_STATE_INIT = 0,
-    BATTLE_OBJECT_STATE_RUN = 4,
-    BATTLE_OBJECT_STATE_FREE = 8,
-};
-
 /* object_address is the address of object. Returns the address of the object
  * whose sprite is to be updated next: the run handler may hand back another one. */
 static u32 run_battle_object_state_handler(BattleObject *object, u32 object_address) {
     switch (object->CurState) {
-    case BATTLE_OBJECT_STATE_INIT:
+    case CUR_STATE_INITIALIZE:
         battleObject_initSpriteAndSound(object);
         break;
-    case BATTLE_OBJECT_STATE_RUN:
+    case CUR_STATE_UPDATE:
         object_address = update_object_position_and_run_action(object);
         break;
-    case BATTLE_OBJECT_STATE_FREE:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default:
@@ -14470,23 +14301,16 @@ UnscalableResult release_battle_object_memory(BattleObject *obj);
 ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
                                               u32 carry_overflow);
 
-/* CurState values: byte offsets into the handler table off_80E3D84. */
-enum {
-    STATE_INITIALIZE_t4_0x31_80E3D68 = 0,
-    STATE_RUN_t4_0x31_80E3D68 = 4,
-    STATE_FREE_t4_0x31_80E3D68 = 8,
-};
-
 /* Runs the object's state handler, then advances its sprite animation unless bit 0 of its HP is set. */
 static void run_object_state_t4_0x31_80E3D68(BattleObject *obj, u32 setup_value, u32 palette_record, u32 frame_data) {
     switch (obj->CurState) {
-    case STATE_INITIALIZE_t4_0x31_80E3D68:
+    case CUR_STATE_INITIALIZE:
         setup_battle_object_sprite(obj, setup_value);
         break;
-    case STATE_RUN_t4_0x31_80E3D68:
+    case CUR_STATE_UPDATE:
         run_object_state_battle_objectRunState(obj, 0);
         break;
-    case STATE_FREE_t4_0x31_80E3D68:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default: /* out of domain: not an entry of the handler table */
@@ -15332,25 +15156,18 @@ void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
 BattlePauseQuery query_battle_paused(void);
 void step_paused_sprite(BattleObject *obj);
 
-/* Selectors of the state handler table off_80E3FF0 (byte offsets into it). */
-enum {
-    STATE_INIT_t4_0x32_80E3FD0 = 0,
-    STATE_UPDATE_t4_0x32_80E3FD0 = 4,
-    STATE_FREE_t4_0x32_80E3FD0 = 8,
-};
-
 /* Runs the object's state handler (init, update or free), then steps its
  * sprite unless the battle is paused. */
 static void update_battle_object_t4_0x32_80E3FD0(BattleObject *obj) {
     /* the state byte is used directly as the byte offset into the handler table */
     switch (obj->CurState) {
-    case STATE_INIT_t4_0x32_80E3FD0:
+    case CUR_STATE_INITIALIZE:
         spawn_init_battle_object_sprite(obj);
         break;
-    case STATE_UPDATE_t4_0x32_80E3FD0:
+    case CUR_STATE_UPDATE:
         sync_with_related_sprite(obj);
         break;
-    case STATE_FREE_t4_0x32_80E3FD0:
+    case CUR_STATE_DESTROY:
         free_battle_object_object_freeMemoryWrapper_8016C9C(obj);
         break;
     default: /* out of domain: not an entry of the handler table */
@@ -15605,26 +15422,19 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_phase(BattleObject *object, u32 phase_arg_a, u32 phase_arg_b);
 u32 end_time_freeze(BattleObject *obj);
 
-/* State byte offsets into the handler table */
-enum {
-    STATE_BEGIN_TIME_FREEZE_t4_0x33_80E40EC = 0,
-    STATE_PERFORM_ATTACK_t4_0x33_80E40EC = 4,
-    STATE_END_TIME_FREEZE_t4_0x33_80E40EC = 8
-};
-
 /* Time-freeze attack object update: run the handler for the object's current state
  * (begin the time freeze, perform the attack, end the time freeze).
  * Returns the object address as the handler leaves it; starting the freeze keeps it. */
 static u32 update_time_freeze_object_t4_0x33_80E40EC(BattleObject *object, u32 object_address, u32 phase_arg_a,
                                                      u32 phase_arg_b) {
     switch (object->CurState) {
-    case STATE_BEGIN_TIME_FREEZE_t4_0x33_80E40EC:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_PERFORM_ATTACK_t4_0x33_80E40EC:
+    case CUR_STATE_UPDATE:
         object_address = run_dim_screen_phase(object, phase_arg_a, phase_arg_b);
         break;
-    case STATE_END_TIME_FREEZE_t4_0x33_80E40EC:
+    case CUR_STATE_DESTROY:
         object_address = end_time_freeze(object);
         break;
     default: /* past the handler table: out of domain */
@@ -15721,8 +15531,8 @@ FrontPanelWaitResult_object_frontPanelWaitPhase frontPanelWaitStep(BattleObject 
         call_spawnFieldBattleObject55(direction_multiplier + panel_x, panel_y, phase_arg_a, phase_arg_b, params,
                                       object_addr, damage_disabler);
 
-        object->Timer = BATTLE_OBJECT_TIMER_TWO_SECOND_WAIT;    /* wait 120 frames */
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN; /* mark initialised */
+        object->Timer = BATTLE_OBJECT_TIMER_TWO_SECOND_WAIT;        /* wait 120 frames */
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* mark initialised */
     }
 
     /* Every call: count the wait down. */
@@ -15797,21 +15607,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_time_freeze_action(BattleObject *obj);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets of the state handlers. */
-enum { STATE_TIMEFREEZE_BEGIN_t4_0x34_80E4188 = 0, STATE_TIMEFREEZE_ACT = 4, STATE_TIMEFREEZE_END_t4_0x34_80E4188 = 8 };
-
 /* Per-frame update of a time-freeze battle object: run the handler for its
  * current state (begin the time freeze, act, end the time freeze).
  * Returns the object value the handler leaves behind; beginning the time
  * freeze keeps the one passed in. */
 static u32 update_timefreeze_object_t4_0x34_80E4188(BattleObject *obj, u32 object_value) {
     switch (obj->CurState) {
-    case STATE_TIMEFREEZE_BEGIN_t4_0x34_80E4188:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case STATE_TIMEFREEZE_ACT:
+    case CUR_STATE_UPDATE:
         return dispatch_time_freeze_action(obj);
-    case STATE_TIMEFREEZE_END_t4_0x34_80E4188:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(obj);
     default: /* not a state of this object */
         break;
@@ -16011,7 +15818,7 @@ Next battleObject_spawnFromByteListEvery10Ticks_80E4220(void) {
 }
 
 /* ── battle_objectPhaseWait90 ── */
-enum { WAIT90_FRAMES = 0x5A, WAIT90_PHASE_STARTED = 4, WAIT90_NEXT_ACTION = 0xC };
+enum { WAIT90_FRAMES = 0x5A, WAIT90_NEXT_ACTION = 0xC };
 
 /* Battle object phase: wait while the timer counts down from 90, then switch
  * to the next action and reset the phase state. */
@@ -16020,7 +15827,7 @@ Wait90Result object_phase_wait90(BattleObject *object) {
 
     if (object->PhaseInitialized == 0) {
         object->Timer = WAIT90_FRAMES;
-        object->PhaseInitialized = WAIT90_PHASE_STARTED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     result.oldTimer = object->Timer;
@@ -16178,12 +15985,6 @@ void object_init_with_param_table(BattleObject *object);
 void tick_battle_object_sub_80E43A8(BattleObject *obj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* Selectors of off_80E4358 (a byte offset; the ROM words, in order: 0x080e4365, 0x080e43a9, 0x08003459). */
-enum {
-    RUN_OBJECT_INIT_WITH_PARAM_TABLE = 0,
-    RUN_SUB_80E43A8 = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E4358 = 8,
-};
-
 /* Main routine of type-4 object 0x35: run the handler for its current state.
  * CurState is a byte offset into the table of word pointers:
  *   0 = object_initWithParamTable, 4 = battle_tickRepeatingPanelHighlight_80E43A8 (update), 8 = object_freeMemory */
@@ -16191,13 +15992,13 @@ static void run_t4_0x35_state(BattleObject *obj) {
     u32 state = obj->CurState;
 
     switch (state) {
-    case RUN_OBJECT_INIT_WITH_PARAM_TABLE:
+    case CUR_STATE_INITIALIZE:
         object_init_with_param_table(obj);
         break;
-    case RUN_SUB_80E43A8:
+    case CUR_STATE_UPDATE:
         tick_battle_object_sub_80E43A8(obj);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E4358:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x6b68b500) */
@@ -17971,19 +17772,16 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_action_sub_80E4654(BattleObject *object, u32 object_address, u32 spawn_z);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets into the handler table. */
-enum { TIME_FREEZE_STATE_BEGIN = 0, TIME_FREEZE_STATE_DIM_SCREEN = 4, TIME_FREEZE_STATE_END = 8 };
-
 /* Runs the handler for the object's CurState and returns the object address
  * that the handler leaves behind. spawn_z is only used by the dim-screen step. */
 static u32 dispatch_time_freeze_state_t4_0x37_80E4634(BattleObject *obj, u32 object_address, u32 spawn_z) {
     switch (obj->CurState) {
-    case TIME_FREEZE_STATE_BEGIN:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case TIME_FREEZE_STATE_DIM_SCREEN:
+    case CUR_STATE_UPDATE:
         return run_dim_screen_action_sub_80E4654(obj, object_address, spawn_z);
-    case TIME_FREEZE_STATE_END:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(obj);
     default:
         break; /* past the end of the handler table: out of domain */
@@ -18064,8 +17862,6 @@ static inline void call_PlaySoundEffect_sub_80E4678(u32 sound_id, u32 sound_para
 
 enum {
     PANEL_SPAWN_SOUND = 0x112,
-    /* Marks the first-tick setup as done; the object is not despawning at this point. */
-    PANEL_TIMER_INITIALIZED = 4,
     /* Action the object switches to once the countdown is over. */
     ACTION_AFTER_COUNTDOWN = 0x0C
 };
@@ -18088,7 +17884,7 @@ void tick_panel_object(BattleObject *obj, u32 spawn_z) {
 
         call_PlaySoundEffect_sub_80E4678(PANEL_SPAWN_SOUND, sound_param);
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
-        obj->PhaseInitialized = PANEL_TIMER_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count down. The action ends when the timer is no longer positive. */
@@ -18157,19 +17953,16 @@ u32 init_battle_object_sub_80E46F8(BattleObject *obj);
 u32 fall_to_ground_and_free_self(BattleObject *object);
 call_object_freeMemory_result_object_spawnEffect0AndFreeSelf spawn_effect_and_free(T4BattleObject *object);
 
-/* CurState values of the falling sprite: byte offsets into its handler table. */
-enum { STATE_RANDOM_LAUNCH_INIT = 0, STATE_FALL_TO_GROUND = 4, STATE_SPAWN_EFFECT = 8 };
-
 /* Runs the handler for the falling sprite's current state. */
 static void run_battle_object_state_t4_0x38_80E46D8(BattleObject *battleObject) {
     switch (battleObject->CurState) {
-    case STATE_RANDOM_LAUNCH_INIT:
+    case CUR_STATE_INITIALIZE:
         init_battle_object_sub_80E46F8(battleObject);
         break;
-    case STATE_FALL_TO_GROUND:
+    case CUR_STATE_UPDATE:
         fall_to_ground_and_free_self(battleObject);
         break;
-    case STATE_SPAWN_EFFECT:
+    case CUR_STATE_DESTROY:
         spawn_effect_and_free((T4BattleObject *)battleObject);
         break;
     default:
@@ -19452,9 +19245,6 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_attack_phase(BattleObject *obj, u32 object_value, u32 navi_arg_y, u32 navi_arg_z);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets into the table of time freeze state handlers */
-enum { STATE_FREEZE_BEGIN = 0, STATE_FREEZE_RUN = 4, STATE_FREEZE_END = 8 };
-
 /* Run the handler for the object's current state:
  * time freeze begin, the active phase, or time freeze end.
  * object_value is the object's address as a number; navi_arg_y and navi_arg_z
@@ -19462,12 +19252,12 @@ enum { STATE_FREEZE_BEGIN = 0, STATE_FREEZE_RUN = 4, STATE_FREEZE_END = 8 };
  * Returns the value the handler leaves as the current object. */
 static u32 run_timefreeze_state_t4_0x3b_80E4910(BattleObject *obj, u32 object_value, u32 navi_arg_y, u32 navi_arg_z) {
     switch (obj->CurState) {
-    case STATE_FREEZE_BEGIN:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case STATE_FREEZE_RUN:
+    case CUR_STATE_UPDATE:
         return run_dim_attack_phase(obj, object_value, navi_arg_y, navi_arg_z);
-    case STATE_FREEZE_END:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(obj);
     default:
         break; /* past the handler table: does not occur */
@@ -19538,7 +19328,6 @@ u32 ai_clear_counter_hit_chain_flag(BattleObject *battle_object);
 enum {
     NEXT_ACTION = 0x0C,               /* action the object switches to once Param2 is zero */
     INIT_WAIT_FRAMES = 0x3C,          /* wait timer started on the first frame */
-    NAVI_PHASE_INITIALIZED = 4,       /* PhaseInitialized value after the first frame */
     NAVI_STAT_CHAIN_CLEAR_MODE = 0x21 /* navi stat that selects how the counter-hit chain is cleared */
 };
 
@@ -19563,7 +19352,7 @@ void init_related_navi_and_check_param2(BattleObject *obj, u32 x, u32 y, u32 z) 
         }
 
         obj->Timer = INIT_WAIT_FRAMES;
-        obj->PhaseInitialized = NAVI_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     param2 = obj->Param2;
@@ -19679,12 +19468,6 @@ SpriteAnimRefresh refresh_sprite_animation_battleObject_updateSpriteAnimIfChange
     BattleObject *obj, ObjectHeader *objAddr, u32 paletteRecord, u32 lastUpdateValue, bool carry, bool overflow);
 u32 tick_battle_object_sprite_anim(BattleObject *obj);
 
-/* CurState values: byte offsets into the handler table (CUR_STATE_DESTROY is the third entry). */
-enum {
-    ARM_STATE_SPAWN = 0,
-    ARM_STATE_ATTACHED = 4,
-};
-
 /* t4_0x3c_80E4A1C — per-frame tick for the arm-attack battle object.
  *
  * Runs the handler for the object's CurState, then re-reads CurState (the
@@ -19692,10 +19475,10 @@ enum {
  * refresh, any other state just ticks the animation. */
 static void arm_attack_object_tick(BattleObject *object) {
     switch (object->CurState) {
-    case ARM_STATE_SPAWN:
+    case CUR_STATE_INITIALIZE:
         spawn_arm_attack_object(object);
         break;
-    case ARM_STATE_ATTACHED:
+    case CUR_STATE_UPDATE:
         update_attached_arm_coords(object);
         break;
     case CUR_STATE_DESTROY:
@@ -19764,7 +19547,6 @@ Next battle_objectTickAction3_80E4A4C(void) {
 
 /* ── battle_spawnArmAttackObject ── */
 #define oBattleObject_CurStateActionPhaseAndPhaseInitialized_battle_spawnArmAttackObject 0x8u
-#define CUR_STATE_UPDATE_battle_spawnArmAttackObject                                     0x4u
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 /* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
@@ -19850,7 +19632,7 @@ u32 spawn_arm_attack_object(BattleObject *obj) {
                                                     (uintptr_t)obj);
 
     /* Hand the object over to the update state. */
-    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE_battle_spawnArmAttackObject;
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     return call_battleObject_updateAttachedArmCoords_80E4AAE((uintptr_t)obj).r5;
 }
 
@@ -21484,25 +21266,18 @@ void fly_in_init(BattleObject *obj);
 u32 battleObject_tickCurActionAndSprite(BattleObject *obj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState values of this object: byte offsets into its table of state handlers. */
-enum {
-    STATE_FLY_IN = 0,              /* set up the fly-in */
-    STATE_ACTIVE = 4,              /* per-frame tick of the current action and sprite */
-    STATE_FREE_t4_0x3f_80E4DB0 = 8 /* release the object's slot */
-};
-
 /* Run the current state handler of the fly-in battle object. Returns the object
  * address the caller continues with: the per-frame tick supplies its own, the
  * other states keep the one passed in. */
 static u32 run_battle_object_state_t4_0x3f_80E4DB0(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case STATE_FLY_IN:
+    case CUR_STATE_INITIALIZE:
         fly_in_init(battle_object);
         break;
-    case STATE_ACTIVE:
+    case CUR_STATE_UPDATE:
         object_address = battleObject_tickCurActionAndSprite(battle_object);
         break;
-    case STATE_FREE_t4_0x3f_80E4DB0:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(battle_object);
         break;
     default: /* no handler: states outside the table do not occur */
@@ -22159,20 +21934,17 @@ u32 init_extra_vars_and_enter_update(BattleObject *object);
 void scripted_effect_tick(BattleObject *obj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* Byte offsets into the state handler table, as held in the object's state byte. */
-enum { STATE_INIT_t4_0x40_80E50C4 = 0, STATE_UPDATE_t4_0x40_80E50C4 = 4, STATE_DESTROY_t4_0x40_80E50C4 = 8 };
-
 /* Runs the handler for the current state of the scripted-effect object:
  * set up, tick the effect script, or free the object. */
 static void run_state_handler(BattleObject *obj) {
     switch (obj->CurState) {
-    case STATE_INIT_t4_0x40_80E50C4:
+    case CUR_STATE_INITIALIZE:
         init_extra_vars_and_enter_update(obj);
         break;
-    case STATE_UPDATE_t4_0x40_80E50C4:
+    case CUR_STATE_UPDATE:
         scripted_effect_tick(obj);
         break;
-    case STATE_DESTROY_t4_0x40_80E50C4:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default: /* past the end of the handler table: out of domain */
@@ -22552,23 +22324,16 @@ void destroy_battle_object_sub_80E5314(BattleObject *object);
  * results (r5, r8-r12) are this function's outputs and are simply left
  * in the guest register file by the call. */
 
-/* Selectors of off_80E5258 (a byte offset; the ROM words, in order: 0x080e5265, 0x080e527b, 0x080e5315). */
-enum {
-    RUN_BATTLE_FINISH_ACTION_TO_STATE_UPDATE_80E5264 = 0,
-    RUN_BATTLE_COND_DISPATCH_RELATED_PHASE_80E527A = 4,
-    RUN_BATTLE_DESTROY_OBJECT_80E5314 = 8,
-};
-
 static void update_t4_0x41_80E5244(BattleObject *obj) {
     u32 state = obj->CurState;
     switch (state) {
-    case RUN_BATTLE_FINISH_ACTION_TO_STATE_UPDATE_80E5264:
+    case CUR_STATE_INITIALIZE:
         finish_state_phase(obj, 0);
         break;
-    case RUN_BATTLE_COND_DISPATCH_RELATED_PHASE_80E527A:
+    case CUR_STATE_UPDATE:
         dispatch_phase_unless_related_busy(obj);
         break;
-    case RUN_BATTLE_DESTROY_OBJECT_80E5314:
+    case CUR_STATE_DESTROY:
         destroy_battle_object_sub_80E5314(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2003b500) */
@@ -23311,19 +23076,16 @@ UnscalableResult release_battle_object_memory(BattleObject *obj);
  * behaviour), and afterwards the shared sprite update runs on the same object.
  */
 
-/* Object states: byte offsets into the state handler table. */
-enum { STATE_INIT_PANEL_MOVER = 0, STATE_RUN_ACTION = 4, STATE_FREE_t4_0x42_80E5470 = 8 };
-
 /* Run this object's state handler, then its sprite update. */
 static void t4_0x42_tick(BattleObject *object) {
     switch (object->CurState) {
-    case STATE_INIT_PANEL_MOVER:
+    case CUR_STATE_INITIALIZE:
         init_panel_mover(object);
         break;
-    case STATE_RUN_ACTION:
+    case CUR_STATE_UPDATE:
         run_battle_action_handler(object);
         break;
-    case STATE_FREE_t4_0x42_80E5470:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* past the end of the handler table: not a valid state */
@@ -23634,9 +23396,6 @@ Next battle_spawnObject42LinkedToSource(void) {
 }
 
 /* ── t4_0x43_80E55C0 ── */
-/* Byte offsets into the handler table, as held in the object's CurState. */
-enum { STATE_TIMEFREEZE_BEGIN = 0, STATE_REGION_ATTACK = 4, STATE_HOLD_PANEL = 8 };
-
 void object_timefreeze_begin(BattleObject *obj);
 u32 update_region_attack_object(BattleObject *obj, BattleObject *object_address);
 u32 hold_panel_target(BattleObject *object);
@@ -23646,12 +23405,12 @@ u32 hold_panel_target(BattleObject *object);
  * Returns the object address left behind by the handler. */
 static u32 run_attack_object_state(BattleObject *object, BattleObject *object_address) {
     switch (object->CurState) {
-    case STATE_TIMEFREEZE_BEGIN:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_REGION_ATTACK:
+    case CUR_STATE_UPDATE:
         return update_region_attack_object(object, object_address);
-    case STATE_HOLD_PANEL:
+    case CUR_STATE_DESTROY:
         return hold_panel_target(object);
     default: /* past the end of the handler table: not a valid state */
         break;
@@ -25257,26 +25016,19 @@ Next battle_spawnCollisionRegionPreset(void) {
 void object_timefreeze_begin(BattleObject *obj);
 void exec_cur_action_handler(BattleObject *object, u32 spawn_arg2, u32 spawn_params);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E5958 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e5965, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E5958 = 0,
-    RUN_OBJECT_EXEC_CUR_ACTION_HANDLER = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E5958 = 8,
-};
-
 /* Run the current phase of this time-freeze object: begin, execute its action,
  * or end the time freeze. CurState is a byte offset into the handler table. */
 static void run_timefreeze_state_t4_0x45_80E5944(BattleObject *object, u32 spawn_arg2, u32 spawn_params) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E5958:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case RUN_OBJECT_EXEC_CUR_ACTION_HANDLER:
+    case CUR_STATE_UPDATE:
         exec_cur_action_handler(object, spawn_arg2, spawn_params);
         break;
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E5958:
+    case CUR_STATE_DESTROY:
         end_time_freeze(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
@@ -25448,19 +25200,16 @@ void battle_startRandomTargetTimer(Rec_battle_startRandomTargetTimer_battleObj *
 void battle_object_tick_sub_80E5A22(BattleObject *obj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState values: byte offsets into the handler table off_80E59FC */
-enum { STATE_PICK_TARGET = 0, STATE_UPDATE_t4_0x46_80E59E8 = 4, STATE_FREE_t4_0x46_80E59E8 = 8 };
-
 /* Run the current state's handler for this battle object. */
 static void run_state_handler_t4_0x46_80E59E8(BattleObject *obj) {
     switch (obj->CurState) {
-    case STATE_PICK_TARGET:
+    case CUR_STATE_INITIALIZE:
         battle_startRandomTargetTimer((Rec_battle_startRandomTargetTimer_battleObj *)obj);
         break;
-    case STATE_UPDATE_t4_0x46_80E59E8:
+    case CUR_STATE_UPDATE:
         battle_object_tick_sub_80E5A22(obj);
         break;
-    case STATE_FREE_t4_0x46_80E59E8:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default:
@@ -26293,12 +26042,6 @@ void init_sprite_from_params(BattleObject *object);
 ObjectUpdate update_object_sub_80E5CA0(BattleObject *object_addr, u32 sfx_arg, u32 saved_r4, u32 saved_r6);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* Selectors of off_80E5C40 (a byte offset; the ROM words, in order: 0x080e5c4d, 0x080e5ca1, 0x08003459). */
-enum {
-    RUN_BATTLE_INIT_SPRITE_FROM_PARAMS = 0,
-    RUN_SUB_80E5CA0 = 4,
-    RUN_OBJECT_FREE_MEMORY_80E5C2C = 8,
-};
-
 /* Per-frame update of this battle object type: run the handler for its current state.
  * Table at off_80E5C40:
  *   0: battle_initSpriteFromParams (initialize)
@@ -26309,13 +26052,13 @@ static void update_object_by_state_t4_0x48_80E5C2C(BattleObject *object, u32 sfx
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_BATTLE_INIT_SPRITE_FROM_PARAMS:
+    case CUR_STATE_INITIALIZE:
         init_sprite_from_params(object);
         break;
-    case RUN_SUB_80E5CA0:
+    case CUR_STATE_UPDATE:
         update_object_sub_80E5CA0(object, sfx_arg, saved_r4, saved_r6);
         break;
-    case RUN_OBJECT_FREE_MEMORY_80E5C2C:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7928b500) */
@@ -27171,20 +26914,17 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_action_sub_80E5E20(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* Time-freeze steps; CurState is a byte offset into the handler table. */
-enum { TIMEFREEZE_STEP_BEGIN = 0, TIMEFREEZE_STEP_ACTION = 4, TIMEFREEZE_STEP_END = 8 };
-
 /* Run the current step of this time-freeze object: begin the freeze, run its dimming
  * sequence action, or end it. Returns the object address the step leaves behind
  * (the incoming one unless the action or end step gives another). */
 static u32 update_timefreeze_object_t4_0x4a_80E5E00(BattleObject *object, u32 object_address) {
     switch (object->CurState) {
-    case TIMEFREEZE_STEP_BEGIN:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case TIMEFREEZE_STEP_ACTION:
+    case CUR_STATE_UPDATE:
         return run_dim_screen_action_sub_80E5E20(object);
-    case TIMEFREEZE_STEP_END:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* past the handler table: never happens */
         break;
@@ -27259,10 +26999,6 @@ BattleObject *spawn_field_object_78(u32 panelX, u32 panelY, u32 spawnArg3, u32 s
  * object on it, then starts a 0x3C-frame wait. Every frame the timer counts
  * down; when it runs out, the action advances to 0xC. */
 
-enum {
-    PHASE_INITIALIZED_ai_waitAndCheckFrontPanelPhase = 4, /* stored in PhaseInitialized once the wait has started */
-};
-
 void wait_and_check_front_panel(BattleObject *obj) {
     s32 remaining;
 
@@ -27289,7 +27025,7 @@ void wait_and_check_front_panel(BattleObject *obj) {
 
         /* Start the wait and mark the phase as initialized. */
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
-        obj->PhaseInitialized = PHASE_INITIALIZED_ai_waitAndCheckFrontPanelPhase;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. When it runs out, advance the action. */
@@ -27357,20 +27093,17 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_step_sub_80E5EEC(BattleObject *obj);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values of this object: byte offsets into its state handler table. */
-enum { STATE_TIMEFREEZE_BEGIN_t4_0x4b_80E5ECC = 0, STATE_TIMEFREEZE_ATTACK = 4, STATE_TIMEFREEZE_END = 8 };
-
 /* Run the current state of this time-freeze object: start the time freeze, run the attack itself
  * (the dim screen sequence) or end the time freeze.
  * Returns the object address that the state handler leaves for the caller; starting the freeze keeps it. */
 static u32 run_timefreeze_state_t4_0x4b_80E5ECC(BattleObject *object, u32 object_address) {
     switch (object->CurState) {
-    case STATE_TIMEFREEZE_BEGIN_t4_0x4b_80E5ECC:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_TIMEFREEZE_ATTACK:
+    case CUR_STATE_UPDATE:
         return run_dim_screen_step_sub_80E5EEC(object);
-    case STATE_TIMEFREEZE_END:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* past the state handler table: out of domain */
         break;
@@ -27453,10 +27186,6 @@ static inline call_battle_spawnObjectWithAlliance_result call_battle_spawnObject
     return (call_battle_spawnObjectWithAlliance_result){result.r1, result.r2, result.r3, result.parent};
 }
 
-enum {
-    PHASE_IS_INITIALIZED = 4, /* marks the one-time setup of this phase as done */
-};
-
 /* Runs every frame of the phase. On the first one, look at the panel in front of the
  * object and spawn an attack on it if the panel passes the flag test. Then count the
  * timer down; when it runs out, set the next action and clear the phase. */
@@ -27478,7 +27207,7 @@ void front_panel_wait60(BattleObject *object) {
 
         /* Valid panel or not: start the wait. */
         object->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
-        object->PhaseInitialized = PHASE_IS_INITIALIZED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. */
@@ -27663,23 +27392,16 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_time_freeze_phase(Rec_dispatch_time_freeze_phase_battle_object *battle_object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets of the handlers in the table */
-enum {
-    TIME_FREEZE_STATE_BEGIN_t4_0x4d_80E5FBC = 0,
-    TIME_FREEZE_STATE_PHASE = 4,
-    TIME_FREEZE_STATE_END_t4_0x4d_80E5FBC = 8
-};
-
 /* Run the handler for the object's current time-freeze state.
  * Returns the object address as the handler leaves it (unchanged by the begin step). */
 static u32 dispatch_time_freeze_state_t4_0x4d_80E5FBC(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case TIME_FREEZE_STATE_BEGIN_t4_0x4d_80E5FBC:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(battle_object);
         break;
-    case TIME_FREEZE_STATE_PHASE:
+    case CUR_STATE_UPDATE:
         return dispatch_time_freeze_phase((Rec_dispatch_time_freeze_phase_battle_object *)battle_object);
-    case TIME_FREEZE_STATE_END_t4_0x4d_80E5FBC:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(battle_object);
     default:
         /* past the handler table: out of domain */
@@ -27755,7 +27477,6 @@ SpawnAllianceResult spawn_type7a_with_alliance(u32 incoming_value, u32 x, u32 y,
 /* Phase timers and values used by the facing-panel effect. */
 enum {
     PANEL_EFFECT_TIMER_START = 0x3C, /* frames the effect phase lasts */
-    PANEL_EFFECT_INITIALIZED = 4,    /* PhaseInitialized once the panel effect has been applied */
     PANEL_EFFECT_END_ACTION = 0xC,   /* CurAction set when the phase timer runs out */
 };
 
@@ -27780,7 +27501,7 @@ PanelEffectPhaseResult apply_facing_panel_effect_phase(BattleObject *obj) {
         }
 
         obj->Timer = PANEL_EFFECT_TIMER_START;
-        obj->PhaseInitialized = PANEL_EFFECT_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. */
@@ -27816,24 +27537,17 @@ enum {
     TIMEFREEZE_STATE_END = 0x8     /* object_timefreezeEnd */
 };
 
-/* Selectors of off_80E609C (a byte offset; the ROM words, in order: 0x0800b917, 0x080e60a9, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E609C = 0,
-    RUN_BATTLE_OBJECT_DISPATCH_TIME_FREEZE_MARKER_PHASE_80E60A8 = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E609C = 8,
-};
-
 /* Run the current time-freeze state (begin, active or end) of a battle object. */
 static u32 update_timefreeze_object_t4_0x4e_80E6088(BattleObject *object) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E609C:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         return (uintptr_t)object;
-    case RUN_BATTLE_OBJECT_DISPATCH_TIME_FREEZE_MARKER_PHASE_80E60A8:
+    case CUR_STATE_UPDATE:
         return update_dim_screen_effect(object, (uintptr_t)object);
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E609C:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         return (uintptr_t)object;
@@ -27935,7 +27649,6 @@ enum {
     PANEL_COLUMN_MASK_battle_panelMarkerEffect = 7, /* packed panel position: column in the low bits */
     PANEL_ROW_SHIFT = 4,                            /* packed panel position: row in the high nibble */
     ACTION_REMOVE = 0x0C,
-    PHASE_ACTIVE = 4,               /* PhaseInitialized value once graphics are queued */
     MARKER_DURATION = 0x3C,         /* frames */
     MARKER_TILES_SRC = 0x086E55FC,  /* battleSharedEffectGfx_86E55FC */
     MARKER_TILES_DEST = 0x06017940, /* sprite tile VRAM */
@@ -27978,7 +27691,7 @@ void panel_marker_effect(BattleObject *object) {
         queue_eight_word_transfer(MARKER_TILES_SRC, MARKER_TILES_DEST, MARKER_TILES_SIZE);
         queue_eight_word_transfer(MARKER_PALETTE_SRC, MARKER_PALETTE_DEST, MARKER_PALETTE_SIZE);
         object->Timer = MARKER_DURATION;
-        object->PhaseInitialized = PHASE_ACTIVE;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         return;
     }
 
@@ -28006,7 +27719,7 @@ Next battle_panelMarkerEffect(void) {
 }
 
 /* ── battle_panelMarkerEffectTickWait_80E6180 ── */
-enum { WAIT_FRAMES = 10, PHASE_INITIALIZED = 4, NEXT_PHASE = 8 };
+enum { WAIT_FRAMES = 10, NEXT_PHASE = 8 };
 
 /* Battle object phase that waits WAIT_FRAMES frames, then switches to NEXT_PHASE. */
 u32 update_wait_phase(BattleObject *object) {
@@ -28016,7 +27729,7 @@ u32 update_wait_phase(BattleObject *object) {
     /* First frame of the phase: start the countdown */
     if (object->PhaseInitialized == 0) {
         object->Timer = WAIT_FRAMES;
-        object->PhaseInitialized = PHASE_INITIALIZED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     result = object->Timer;
@@ -28040,7 +27753,7 @@ u32 spawn_dimming_region_and_link_panel_actor(u32 packed, BattleObject *battle_o
                                               BattleObject *battle_object);
 
 /* Timing and state values of the marker dimming effect. */
-enum { MARKER_DIMMING_TIMER_FRAMES = 30, MARKER_DIMMING_PHASE_INITIALIZED = 4, MARKER_DIMMING_END_ACTION = 0xC };
+enum { MARKER_DIMMING_TIMER_FRAMES = 30, MARKER_DIMMING_END_ACTION = 0xC };
 
 /* On the first tick, spawn one dimming region per marked panel, then count the
  * timer down and end the effect when it runs out. */
@@ -28057,7 +27770,7 @@ void marker_effect_spawn_dimming(BattleObject *object) {
         } while (markers_left != 0);
 
         object->Timer = MARKER_DIMMING_TIMER_FRAMES;
-        object->PhaseInitialized = MARKER_DIMMING_PHASE_INITIALIZED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count down; when the timer runs out, hand the object to its next action. */
@@ -29838,25 +29551,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_time_freeze_state(BattleObject *obj, u32 object_address);
 u32 end_time_freeze(BattleObject *obj);
 
-/* States of the time freeze object; each value is a byte offset into the handler table. */
-enum {
-    TIME_FREEZE_STATE_BEGIN_t4_0x50_80E6480 = 0,
-    TIME_FREEZE_STATE_ACTIVE = 4,
-    TIME_FREEZE_STATE_END_t4_0x50_80E6480 = 8
-};
-
 /* Time-freeze dispatcher: runs the handler for the object's current state
  * (begin, the screen dim / undim steps, or end). Returns the object address
  * as the handler leaves it. */
 static u32 dispatch_time_freeze_state_t4_0x50_80E6480(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case TIME_FREEZE_STATE_BEGIN_t4_0x50_80E6480:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(battle_object);
         break;
-    case TIME_FREEZE_STATE_ACTIVE:
+    case CUR_STATE_UPDATE:
         object_address = dispatch_time_freeze_state(battle_object, object_address);
         break;
-    case TIME_FREEZE_STATE_END_t4_0x50_80E6480:
+    case CUR_STATE_DESTROY:
         object_address = end_time_freeze(battle_object);
         break;
     default: /* no other state has a handler */
@@ -29930,14 +29636,13 @@ void spawn_on_valid_panels_ahead(BattleObject *object);
  * timer, and moves the object to phase 4. Once its extra vars are clear, it switches the current
  * action to 0x0C and resets the phase word. */
 #define STARTUP_TIMER_TICKS  0x1E
-#define PHASE_STARTUP_DONE   4
 #define ACTION_AFTER_STARTUP 0x0C
 
 void update_object_startup(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         spawn_on_valid_panels_ahead(obj);
         obj->Timer = STARTUP_TIMER_TICKS;
-        obj->PhaseInitialized = PHASE_STARTUP_DONE;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (obj->ExtraWord60 == 0) {
@@ -30131,21 +29836,18 @@ void dispatch_by_action(BattleObject *obj, u32 steal_arg_a, u32 steal_arg_b);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 struct updateSprite_out update_object_sprite_object_updateSprite(BattleObject *obj);
 
-/* CurState values: byte offsets into the state handler table */
-enum { STATE_INIT_t4_0x51_80E655C = 0, STATE_ACTION = 4, STATE_FREE_t4_0x51_80E655C = 8 };
-
 /* Runs the handler for the object's current state, then refreshes its sprite.
  * The init and action handlers take values this dispatcher only passes through. */
 static void run_object_state_update(BattleObject *obj, u32 action_arg_a, u32 action_arg_b, u32 init_arg_a,
                                     u32 init_arg_b, u32 init_arg_c, u32 init_arg_d) {
     switch (obj->CurState) {
-    case STATE_INIT_t4_0x51_80E655C:
+    case CUR_STATE_INITIALIZE:
         init_object_on_player_panel(obj, init_arg_a, init_arg_b, init_arg_c, init_arg_d);
         break;
-    case STATE_ACTION:
+    case CUR_STATE_UPDATE:
         dispatch_by_action(obj, action_arg_a, action_arg_b);
         break;
-    case STATE_FREE_t4_0x51_80E655C:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default:
@@ -30279,7 +29981,6 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* object_phaseStealPanels: 080E6600-080E6644 THUMB, bn6f asm31.s:107846 */
 
 #define STEAL_PHASE_TIMER_START 0x13  /* frames the stolen panels stay in this phase */
-#define STEAL_PHASE_INITIALIZED 4     /* PhaseInitialized once the panels are claimed */
 #define STEAL_PHASE_ACTION_DONE 4     /* CurAction once the phase ends */
 #define SFX_STEAL_PANELS        0x12A /* 0x2B + 0xFF in the original */
 #define SIGN_BIT                0x80000000u
@@ -30319,7 +30020,7 @@ steal_phase_result object_steal_panels_step(BattleObject *obj, u32 sound_param, 
         sound_param = call_object_setPanelAllianceTimerLong(panel_x);
 
         obj->Timer = STEAL_PHASE_TIMER_START;
-        obj->PhaseInitialized = STEAL_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. */
@@ -30385,7 +30086,7 @@ void battle_object_rise_and_countdown(BattleObject *obj) {
         /* Reached the target: snap Z to exactly that height and start the countdown. */
         *z_fixed = BATTLE_OBJECT_RISE_HEIGHT << 16;
         obj->Timer = BATTLE_OBJECT_RISE_HEIGHT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Countdown: decrement the timer; the flags are those of subtracting 1 from it. */
@@ -30617,23 +30318,16 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_guardian_summon_step(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState of the time freeze object: a byte offset into its state handler table */
-enum {
-    TIMEFREEZE_STATE_BEGIN_t4_0x52_80E6758 = 0,
-    TIMEFREEZE_STATE_ACTIVE_t4_0x52_80E6758 = 4,
-    TIMEFREEZE_STATE_END_t4_0x52_80E6758 = 8
-};
-
 /* Run the time freeze object's current state: begin, active (the guardian summon step) or end.
  * Returns the object value the state leaves for the caller; beginning the freeze keeps the one passed in. */
 static u32 update_timefreeze_object_t4_0x52_80E6758(BattleObject *object, u32 object_value) {
     switch (object->CurState) {
-    case TIMEFREEZE_STATE_BEGIN_t4_0x52_80E6758:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case TIMEFREEZE_STATE_ACTIVE_t4_0x52_80E6758:
+    case CUR_STATE_UPDATE:
         return run_guardian_summon_step(object);
-    case TIMEFREEZE_STATE_END_t4_0x52_80E6758:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default:
         break; /* no such state: outside the handler table */
@@ -30737,7 +30431,7 @@ GuardianAheadResult guardian_ahead_update(BattleObject *object) {
         }
 
         object->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. */
@@ -30810,25 +30504,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 update_dim_screen_sequence(BattleObject *obj);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState of the time freeze object: a byte offset into the state handler table. */
-enum {
-    TIME_FREEZE_STATE_BEGIN_t4_0x53_80E680C = 0,
-    TIME_FREEZE_STATE_DIM_SCREEN_t4_0x53_80E680C = 4,
-    TIME_FREEZE_STATE_END_t4_0x53_80E680C = 8
-};
-
 /* Time freeze update: run the handler for the battle object's current state
  * (begin, screen dim sequence, end). Returns the object address as the handler leaves it;
  * the begin handler keeps the one passed in. */
 static u32 update_time_freeze(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case TIME_FREEZE_STATE_BEGIN_t4_0x53_80E680C:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(battle_object);
         break;
-    case TIME_FREEZE_STATE_DIM_SCREEN_t4_0x53_80E680C:
+    case CUR_STATE_UPDATE:
         object_address = update_dim_screen_sequence(battle_object);
         break;
-    case TIME_FREEZE_STATE_END_t4_0x53_80E680C:
+    case CUR_STATE_DESTROY:
         object_address = end_time_freeze(battle_object);
         break;
     default: /* past the handler table: out of domain */
@@ -30895,7 +30582,7 @@ void step_wait_and_signal(BattleObject *obj, u32 signalValue) {
         signalValue = 1;
         related->Param3 = signalValue;
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the first frame too, keeping the full subtraction result. */
@@ -34209,13 +33896,6 @@ Next battle_spawnPanelEffectById(void) {
 void set_state_entry_params(BattleObject *object);
 void run_object_action_battle_runObjectAction(BattleObject *object);
 void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
-/* Selectors of off_80E6E58 (a byte offset; the ROM words, in order: 0x080e6e65, 0x080e6e75, 0x08016c9d). */
-enum {
-    RUN_BATTLE_SET_STATE_ENTRY_PARAMS = 0,
-    RUN_BATTLE_RUN_OBJECT_ACTION = 4,
-    RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C_OFF_80E6E58 = 8,
-};
-
 /* Per-frame update of object type 4, #0x57: run the handler for its current state.
  * The table at off_80E6E58 holds: set up state entry params, run the object's
  * action, and free the object. CurState is already a byte offset into the table. */
@@ -34223,13 +33903,13 @@ static void update_object_by_state_t4_0x57_80E6E44(BattleObject *object) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_BATTLE_SET_STATE_ENTRY_PARAMS:
+    case CUR_STATE_INITIALIZE:
         set_state_entry_params(object);
         break;
-    case RUN_BATTLE_RUN_OBJECT_ACTION:
+    case CUR_STATE_UPDATE:
         run_object_action_battle_runObjectAction(object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C_OFF_80E6E58:
+    case CUR_STATE_DESTROY:
         free_battle_object_object_freeMemoryWrapper_8016C9C(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2000b500) */
@@ -34510,13 +34190,6 @@ Next object_thundercloudNextPanelStep(void) {
 void object_timefreeze_begin(BattleObject *obj);
 void run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(BattleObject *battle_object);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E6F9C (a byte offset; the ROM words, in order: 0x0800b917, 0x080e6fa9, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E6F9C = 0,
-    RUN_BATTLE_OBJECT_DISPATCH_DIM_SCREEN_ACTION_80E6FA8 = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E6F9C = 8,
-};
-
 /* Run the current step of the time freeze for this battle object:
  * object_timefreezeBegin, battleObject_dispatchDimScreenAction_80E6FA8 or object_timefreezeEnd.
  * CurState is already a byte offset into the handler table (0, 4, 8). */
@@ -34524,13 +34197,13 @@ static void update_time_freeze_t4_0x58_80E6F88(BattleObject *obj) {
     u32 state = obj->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E6F9C:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case RUN_BATTLE_OBJECT_DISPATCH_DIM_SCREEN_ACTION_80E6FA8:
+    case CUR_STATE_UPDATE:
         run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(obj);
         break;
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E6F9C:
+    case CUR_STATE_DESTROY:
         end_time_freeze(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
@@ -34592,7 +34265,7 @@ void tick_battle_object_phase_sub_80E6FCC(BattleObject *object, u32 spawnParams)
             object->PanelX, object->PanelY, object->Element, object->Z16Save, spawnParams, object->RelatedObject1Ptr,
             child_damage_word_sub_80E6FCC(object), &object->Param2);
 
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down; once it has expired, go to action 0xC and clear the phase. */
@@ -34659,21 +34332,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 exec_cur_action_state(BattleObject *object, u32 spawnParams);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets of the handlers in the original jump table */
-enum { STATE_BEGIN_TIME_FREEZE_t4_0x59_80E702C = 0, STATE_EXEC_ACTION = 4, STATE_END_TIME_FREEZE_t4_0x59_80E702C = 8 };
-
 /* Time-freeze object update: run the handler for the object's current state
  * (begin the time freeze, execute the current action state, or end the time freeze).
  * Returns the object value the handler leaves behind; beginning the freeze keeps the one passed in. */
 static u32 update_time_freeze_object_t4_0x59_80E702C(BattleObject *object, u32 objectValue, u32 spawnParams) {
     switch (object->CurState) {
-    case STATE_BEGIN_TIME_FREEZE_t4_0x59_80E702C:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_EXEC_ACTION:
+    case CUR_STATE_UPDATE:
         objectValue = exec_cur_action_state(object, spawnParams);
         break;
-    case STATE_END_TIME_FREEZE_t4_0x59_80E702C:
+    case CUR_STATE_DESTROY:
         objectValue = end_time_freeze(object);
         break;
     default: /* past the end of the table: out of domain */
@@ -34756,7 +34426,7 @@ void spawn_linked_copy_if_ready(BattleObject *obj, u32 spawnParams) {
                                           obj->RelatedObject1Ptr, obj->DamageAndStaminaDamageCounterDisabler + z16,
                                           &obj->Param2);
 
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (obj->Param2 == 0) {
@@ -34827,19 +34497,16 @@ void update_paused_object_sprite(BattleObject *obj);
 TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header,
                                                                   BattleObject *obj);
 
-/* CurState values: byte offsets of the handlers in the state table */
-enum { STATE_RESTORE_BASE_SPRITE = 0, STATE_MIRROR_RELATED_AND_FLINCH = 4, STATE_FREE_MEMORY = 8 };
-
 /* Run the object's current-state handler. */
 static void run_object_state_t4_0x5a_80E70C8(BattleObject *obj) {
     switch (obj->CurState) {
-    case STATE_RESTORE_BASE_SPRITE:
+    case CUR_STATE_INITIALIZE:
         battle_restore_base_sprite(obj);
         break;
-    case STATE_MIRROR_RELATED_AND_FLINCH:
+    case CUR_STATE_UPDATE:
         sub_80E7142_step(obj);
         break;
-    case STATE_FREE_MEMORY:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default:
@@ -34867,13 +34534,7 @@ Next t4_0x5a_80E70C8(void) {
 }
 
 /* ── battle_restoreBaseSprite ── */
-enum {
-    CUR_STATE_UPDATE_battle_restoreBaseSprite = 0x4, /* state word: normal per-frame update */
-    BASE_SPRITE_LOAD_FLAGS = 0x80,
-    BASE_SPRITE_CATEGORY = 8,
-    BASE_SPRITE_INDEX = 0xF,
-    BASE_SPRITE_ANIMATION = 8
-};
+enum { BASE_SPRITE_LOAD_FLAGS = 0x80, BASE_SPRITE_CATEGORY = 8, BASE_SPRITE_INDEX = 0xF, BASE_SPRITE_ANIMATION = 8 };
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 /* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
@@ -34959,7 +34620,7 @@ u32 battle_restore_base_sprite(BattleObject *obj) {
     call_sprite_setFlip_battle_restoreBaseSprite(call_object_getFlip_battle_restoreBaseSprite(obj), (uintptr_t)obj);
 
     /* Hand control back to the normal per-frame update state. */
-    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE_battle_restoreBaseSprite;
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     return (uintptr_t)obj;
 }
@@ -35131,21 +34792,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_action_sub_80E71E4(BattleObject *object, u32 spawnParams);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState of a time-freeze attack object: a byte offset into its state handler table. */
-enum { STATE_BEGIN_TIME_FREEZE = 0, STATE_PERFORM_ATTACK = 4, STATE_END_TIME_FREEZE = 8 };
-
 /* Run the current step of this time-freeze attack object:
  * begin the time freeze, perform the attack, then end the time freeze.
  * Returns the object address left by the step's handler. */
 static u32 update_timefreeze_attack(BattleObject *object, u32 object_address, u32 spawn_params) {
     switch (object->CurState) {
-    case STATE_BEGIN_TIME_FREEZE:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_PERFORM_ATTACK:
+    case CUR_STATE_UPDATE:
         object_address = run_dim_screen_action_sub_80E71E4(object, spawn_params);
         break;
-    case STATE_END_TIME_FREEZE:
+    case CUR_STATE_DESTROY:
         object_address = end_time_freeze(object);
         break;
     default: /* no handler: outside the state table */
@@ -35215,7 +34873,6 @@ static inline void call_battle_spawnLinkedType14(u32 panelX, u32 panelY, u32 ele
 }
 
 enum {
-    SPAWNER_PHASE_SPAWNED = 4,     /* PhaseInitialized once the linked object has been spawned */
     SPAWNER_FINISHED_ACTION = 0x0C /* action set once Param2 has reached 0 */
 };
 
@@ -35236,7 +34893,7 @@ void update_spawn_linked_type14(BattleObject *object, u32 spawnParams) {
         call_battle_spawnLinkedType14(panelX, panelY, element, z16Save, spawnParams, relatedObject, damage + z16Save,
                                       linkByte);
 
-        object->PhaseInitialized = SPAWNER_PHASE_SPAWNED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     u32 param2 = object->Param2;
@@ -35732,22 +35389,15 @@ Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
 void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_overlay(BattleObject *battleObject);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E74E8 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e74f5, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E74E8 = 0,
-    RUN_BATTLE_DISPATCH_SCREEN_OVERLAY = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E74E8 = 8,
-};
-
 static u32 update_t4_0x5d_80E74D4(BattleObject *object) {
     u32 state = object->CurState;
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E74E8:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         return (uintptr_t)object;
-    case RUN_BATTLE_DISPATCH_SCREEN_OVERLAY:
+    case CUR_STATE_UPDATE:
         return dispatch_overlay(object);
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E74E8:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         return (uintptr_t)object;
@@ -35824,7 +35474,7 @@ u32 hide_related_object_phase(BattleObject *obj) {
         BattleObject *related = obj->RelatedObject1Ptr;
         call_battle_startObjectInvisible(invisible_frames, related);
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Tick the countdown. The original tests the signed result of the
@@ -35899,21 +35549,18 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 run_dim_screen_action_sub_80E7588(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState of the time-freeze attack object: a byte offset, one word per step. */
-enum { STATE_BEGIN_FREEZE = 0, STATE_PERFORM_ACTION = 4, STATE_END_FREEZE = 8 };
-
 /* Time-freeze attack object: run the handler for its current state
  * (begin the time freeze, perform the action, end the time freeze).
  * Returns the object value the handler leaves behind; beginning the freeze keeps the one passed in. */
 static u32 run_timefreeze_object_state(BattleObject *object, u32 object_value) {
     switch (object->CurState) {
-    case STATE_BEGIN_FREEZE:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_PERFORM_ACTION:
+    case CUR_STATE_UPDATE:
         object_value = run_dim_screen_action_sub_80E7588(object);
         break;
-    case STATE_END_FREEZE:
+    case CUR_STATE_DESTROY:
         object_value = end_time_freeze(object);
         break;
     default: /* no handler: outside the state table */
@@ -35989,10 +35636,6 @@ static inline void call_sub_80D67A6(u32 panelX, u32 r1, u32 r2, u32 spawnZ, u32 
     spawn_type3_object_89(panelX, r1, r2, r1, r2, spawnZ, spawnParams, damage, parent, activeFlag);
 }
 
-enum {
-    PANEL_ATTACK_STARTED = 4 /* PhaseInitialized once the attack has been spawned */
-};
-
 /* Ends the phase: the object goes to the wait-timer action and its phase is reset. */
 static void end_phase(BattleObject *obj) {
     obj->CurAction = CUR_ACTION_WAIT_TIMER;
@@ -36028,7 +35671,7 @@ static u32 run_phase_panel_attack_if_foe_adjacent(BattleObject *obj) {
         }
 
         start_panel_attack(obj, entry);
-        obj->PhaseInitialized = PANEL_ATTACK_STARTED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     {
@@ -36100,20 +35743,17 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 chip_name_screen_step(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* Time freeze steps; CurState holds them as byte offsets into the original handler table. */
-enum { STEP_TIMEFREEZE_BEGIN = 0, STEP_CHIP_NAME_SCREEN = 4, STEP_TIMEFREEZE_END = 8 };
-
 /* Run the current step of a time freeze chip object:
  * time freeze begin -> chip name screen -> time freeze end.
  * Returns the object value the step leaves behind; the begin step keeps the one passed in. */
 static u32 update_timefreeze_chip(BattleObject *obj, u32 object_value) {
     switch (obj->CurState) {
-    case STEP_TIMEFREEZE_BEGIN:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case STEP_CHIP_NAME_SCREEN:
+    case CUR_STATE_UPDATE:
         return chip_name_screen_step(obj);
-    case STEP_TIMEFREEZE_END:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(obj);
     default:
         /* states past the handler table do not occur */
@@ -36217,7 +35857,7 @@ void front_panel_phase(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         register_front_panel(obj);
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Test the full subtraction result, including underflow, before advancing. */
@@ -36286,12 +35926,6 @@ void load_sprite_and_set_anim(BattleObject *obj, BattleObject *obj_addr);
 WaitTimerResult_object_waitTimerThenFree wait_timer_then_free(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* Selectors of off_80E770C (a byte offset; the ROM words, in order: 0x080e7719, 0x080e7757, 0x08003459). */
-enum {
-    RUN_BATTLE_OBJECT_LOAD_SPRITE_AND_SET_ANIM_80E7718 = 0,
-    RUN_OBJECT_WAIT_TIMER_THEN_FREE = 4,
-    RUN_OBJECT_FREE_MEMORY_80E76F8 = 8,
-};
-
 /* Per-frame update of the object: run the handler for its current state
  * (0: battleObject_loadSpriteAndSetAnim_80E7718, 4: object_waitTimerThenFree, 8: object_freeMemory).
  * CurState is already a byte offset into the table of word pointers.
@@ -36300,13 +35934,13 @@ static void update_object_by_state_t4_0x60_80E76F8(BattleObject *object) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_BATTLE_OBJECT_LOAD_SPRITE_AND_SET_ANIM_80E7718:
+    case CUR_STATE_INITIALIZE:
         load_sprite_and_set_anim(object, object);
         break;
-    case RUN_OBJECT_WAIT_TIMER_THEN_FREE:
+    case CUR_STATE_UPDATE:
         wait_timer_then_free(object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_80E76F8:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2080b580) */
@@ -36388,7 +36022,7 @@ WaitTimerResult_object_waitTimerThenFree wait_timer_then_free(BattleObject *obje
 
     if (object->PhaseInitialized == 0) {
         object->Timer = object->Param1;
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     timer = object->Timer;
@@ -36446,20 +36080,17 @@ void step_paused_sprite(BattleObject *obj);
 TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header,
                                                                   BattleObject *obj);
 
-/* CurState values: byte offsets into the state handler table */
-enum { STATE_ADOPT_SPRITE = 0, STATE_MIRROR_RELATED = 4, STATE_FREE_t4_0x61_80E7788 = 8 };
-
 /* Run the current state, then update the object's sprite: by the paused rules
  * when Param1 is 0, else by the time stop rules. */
 static void battle_object_state_tick(BattleObject *object) {
     switch (object->CurState) {
-    case STATE_ADOPT_SPRITE:
+    case CUR_STATE_INITIALIZE:
         adopt_sprite_from_related(object);
         break;
-    case STATE_MIRROR_RELATED:
+    case CUR_STATE_UPDATE:
         sync_related_sprite(object);
         break;
-    case STATE_FREE_t4_0x61_80E7788:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* past the state table: out of domain */
@@ -36708,21 +36339,18 @@ UnscalableResult release_battle_object_memory(BattleObject *obj);
 TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header,
                                                                   BattleObject *obj);
 
-/* CurState values: byte offsets into the state handler table */
-enum { STATE_SETUP = 0, STATE_TIMED_UPDATE = 4, STATE_FREE_t4_0x62_80E78BC = 8 };
-
 /* Per-frame update of this type-4 object: run the handler for its current state
  * (set up the timed sprite, count down to despawn, or free its slot), then update
  * its sprite, respecting timestop. */
 static void update_object(BattleObject *object, BattleObject *object_addr) {
     switch (object->CurState) {
-    case STATE_SETUP:
+    case CUR_STATE_INITIALIZE:
         setup_timed_sprite_state(object);
         break;
-    case STATE_TIMED_UPDATE:
+    case CUR_STATE_UPDATE:
         update_timed_despawn(object, object_addr);
         break;
-    case STATE_FREE_t4_0x62_80E78BC:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default:
@@ -36916,20 +36544,17 @@ u32 battle_init_sprite_enter_update(BattleObject *object);
 void update_battle_object_sub_80E79CE(BattleObject *battleObj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState values: byte offsets into the state handler table */
-enum { FOLLOWER_STATE_INIT = 0, FOLLOWER_STATE_UPDATE = 4, FOLLOWER_STATE_FREE = 8 };
-
 /* Run the object's current state, then step its sprite.
  * Param1 selects whether time stop can freeze the animation. */
 static void run_state_and_update_sprite_t4_0x63_80E795C(BattleObject *object) {
     switch (object->CurState) {
-    case FOLLOWER_STATE_INIT:
+    case CUR_STATE_INITIALIZE:
         battle_init_sprite_enter_update(object);
         break;
-    case FOLLOWER_STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         update_battle_object_sub_80E79CE(object);
         break;
-    case FOLLOWER_STATE_FREE:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default:
@@ -37279,23 +36904,16 @@ void step_paused_sprite(BattleObject *obj);
 TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header,
                                                                   BattleObject *obj);
 
-/* CurState is a byte offset into the clone's handler table. */
-enum {
-    STATE_INIT_t4_0x64_80E7ACC = 0,
-    STATE_SYNC_APPEARANCE = 4,
-    STATE_FREE_t4_0x64_80E7ACC = 8,
-};
-
 /* Run the visual clone's state handler, then advance its sprite animation. */
 static void run_state_and_update_sprite(BattleObject *clone, u32 palette_record, u32 last_value) {
     switch (clone->CurState) {
-    case STATE_INIT_t4_0x64_80E7ACC:
+    case CUR_STATE_INITIALIZE:
         init_sprite_from_related(clone);
         break;
-    case STATE_SYNC_APPEARANCE:
+    case CUR_STATE_UPDATE:
         sync_appearance_from_related(clone);
         break;
-    case STATE_FREE_t4_0x64_80E7ACC: {
+    case CUR_STATE_DESTROY: {
         UnscalableResult released = release_battle_object_memory(clone);
         palette_record = released.flag_word;
         last_value = released.offset_or_mask;
@@ -37533,24 +37151,17 @@ void object_timefreeze_begin(BattleObject *obj);
 u32 object_chip_name_display_update(BattleObject *battle_object);
 u32 end_time_freeze(BattleObject *obj);
 
-/* Steps of the time-freeze object; CurState holds the byte offset of the step's handler. */
-enum {
-    STEP_BEGIN_FREEZE = 0,
-    STEP_SHOW_CHIP_NAME = 4,
-    STEP_END_FREEZE = 8,
-};
-
 /* Run the current step of a time-freeze chip's object: begin the freeze,
  * update the chip name display, or end the freeze.
  * Returns the object handle as the step leaves it (beginning the freeze keeps it). */
 static u32 update_timefreeze_object_t4_0x65_80E7BFC(BattleObject *object, u32 object_handle) {
     switch (object->CurState) {
-    case STEP_BEGIN_FREEZE:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STEP_SHOW_CHIP_NAME:
+    case CUR_STATE_UPDATE:
         return object_chip_name_display_update(object);
-    case STEP_END_FREEZE:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default:
         break; /* no such step in the handler table */
@@ -37643,7 +37254,7 @@ void battleObject_spawnFrontChipEffectWait(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         spawn_front_chip_effect(obj);
         obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     s32 remaining = obj->Timer - 1;
@@ -39112,26 +38723,19 @@ Next object_checkFrontPanelFlag(void) {
 void object_timefreeze_begin(BattleObject *obj);
 void run_dim_screen_action_sub_80E7EBC(BattleObject *object, u32 spawnParams);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E7EB0 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e7ebd, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7EB0 = 0,
-    RUN_CORNFIESTA_OBJECT_DISPATCH_ACTION_PHASE_80E7EBC = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E7EB0 = 8,
-};
-
 /* Per-frame update of the Cornfiesta time-freeze object: dispatch on its current state
  * (0: time freeze begins, 4: the attack itself, 8: time freeze ends). */
 static void update_cornfiesta_object(BattleObject *object, u32 spawnParams) {
     u32 state = object->CurState; /* byte offset into the handler table */
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7EB0:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case RUN_CORNFIESTA_OBJECT_DISPATCH_ACTION_PHASE_80E7EBC:
+    case CUR_STATE_UPDATE:
         run_dim_screen_action_sub_80E7EBC(object, spawnParams);
         break;
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E7EB0:
+    case CUR_STATE_DESTROY:
         end_time_freeze(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
@@ -39196,10 +38800,6 @@ Next cornfiestaObject_dispatchActionPhase_80E7EBC(void) {
 void spawn_child_object_sub_80BCCDC(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
                                     BattleObject *parent, u32 damage, u8 *extraVars);
 
-enum {
-    INIT_PHASE_DONE = 4,
-};
-
 /* On the object's first run, spawn its child on the object's panel and mark the phase initialized.
  * Then, if Param2 is zero, move the object to the wait-timer action and clear its phase. */
 void battle_object_run_init_phase_or_advance(BattleObject *battleObject, u32 spawnParams) {
@@ -39215,7 +38815,7 @@ void battle_object_run_init_phase_or_advance(BattleObject *battleObject, u32 spa
                                        battleObject->DamageAndStaminaDamageCounterDisabler + spawnZ,
                                        &battleObject->Param2);
 
-        battleObject->PhaseInitialized = INIT_PHASE_DONE;
+        battleObject->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Read Param2 after the spawn, since the spawned child may have changed it. */
@@ -39287,25 +38887,18 @@ void run_snake_arm_step_action(BattleObject *obj, u32 phase_value_a, u32 phase_v
                                u32 *object_out);
 u32 end_time_freeze(BattleObject *obj);
 
-enum {
-    /* CurState is a byte offset into the state handler table */
-    STATE_TIME_FREEZE_BEGIN_t4_0x69_80E7F38 = 0,
-    STATE_SNAKE_ARM_STEP = 4,
-    STATE_TIME_FREEZE_END_t4_0x69_80E7F38 = 8
-};
-
 /* Run the current state of the snake arm time-freeze attack: start the time
  * freeze, step the snake arm, or end the time freeze. */
 static void run_snake_arm_state_t4_0x69_80E7F38(BattleObject *object, u32 phase_value_a, u32 phase_value_b,
                                                 u32 phase_value_c, u32 *object_out) {
     switch (object->CurState) {
-    case STATE_TIME_FREEZE_BEGIN_t4_0x69_80E7F38:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_SNAKE_ARM_STEP:
+    case CUR_STATE_UPDATE:
         run_snake_arm_step_action(object, phase_value_a, phase_value_b, phase_value_c, object_out);
         break;
-    case STATE_TIME_FREEZE_END_t4_0x69_80E7F38:
+    case CUR_STATE_DESTROY:
         *object_out = end_time_freeze(object);
         break;
     default: /* past the handler table: out of domain */
@@ -39385,10 +38978,6 @@ static inline void call_battle_spawnObject45WithState(u32 panelX, u32 panelY, u3
     spawn_object45_with_state(panelX, panelY, element, spawnZ, params, parent, damage, G(u8, extraVars));
 }
 
-enum {
-    PHASE_OBJECT45_SPAWNED = 4, /* PhaseInitialized value once the type 0x45 object has been spawned */
-};
-
 /* Spawn the object's type 0x45 sub-object once (latched in PhaseInitialized). Then, when Param2 is clear,
  * go to the play-animation-and-wait action and clear the phase word. */
 void battle_object_spawn_once(BattleObject *obj) {
@@ -39397,7 +38986,7 @@ void battle_object_spawn_once(BattleObject *obj) {
                                            obj->RelatedObject1Ptr,
                                            obj->DamageAndStaminaDamageCounterDisabler + obj->Z16Save,
                                            (uintptr_t)&obj->Param2); /* extra variables start at Param2 */
-        obj->PhaseInitialized = PHASE_OBJECT45_SPAWNED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (obj->Param2 == 0) {
@@ -39462,13 +39051,6 @@ Next battle_spawnType4Init(void) {
 void object_timefreeze_begin(BattleObject *obj);
 void run_dim_screen_action_sub_80E7FFC(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E7FF0 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e7ffd, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7FF0 = 0,
-    RUN_BATTLE_DBL_HERO_SETUP_DISPATCH_ACTION_80E7FFC = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E7FF0 = 8,
-};
-
 /* Hero-setup effect object (type 4, 0x6A): dispatch on its current state.
  * States: time-freeze begin, the setup step (battle_dblHeroSetupDispatchAction_80E7FFC), time-freeze end.
  * CurState is already a byte offset into the pointer table. */
@@ -39477,13 +39059,13 @@ static void update_hero_setup_object(BattleObject *object) {
     /* State handler pointer table */
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7FF0:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case RUN_BATTLE_DBL_HERO_SETUP_DISPATCH_ACTION_80E7FFC:
+    case CUR_STATE_UPDATE:
         run_dim_screen_action_sub_80E7FFC(object);
         break;
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E7FF0:
+    case CUR_STATE_DESTROY:
         end_time_freeze(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
@@ -39549,10 +39131,6 @@ Next battle_dblHeroSetupDispatchAction_80E7FFC(void) {
 DblHeroSpawn spawn_dbl_hero(u32 panel_x, u32 panel_y, u32 element, u32 z, u32 params, BattleObject *parent,
                             u32 damage_word, u8 *extra_vars);
 
-enum {
-    DOUBLE_HERO_SPAWNED = 4 /* PhaseInitialized value once the Double Hero object has been spawned */
-};
-
 /* Spawns the Double Hero object once per battle object (PhaseInitialized gates it),
  * from this object's panel, element and height, with the related object as the spawner.
  * Once Param2 is clear, the object moves to the wait-timer action with its phase reset. */
@@ -39560,7 +39138,7 @@ void run_dblHeroSpawnPhase(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         spawn_dbl_hero(obj->PanelX, obj->PanelY, obj->Element, obj->Z16Save, 0, /* no spawn params */
                        obj->RelatedObject1Ptr, obj->DamageAndStaminaDamageCounterDisabler + obj->Z16Save, &obj->Param2);
-        obj->PhaseInitialized = DOUBLE_HERO_SPAWNED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (obj->Param2 == 0) {
@@ -39644,12 +39222,6 @@ UnscalableResult release_battle_object_memory(BattleObject *obj);
  * result. Those registers are never touched here, so they flow through. */
 
 /* Selectors of off_80E8090 (a byte offset; the ROM words, in order: 0x080e809d, 0x080e80e1, 0x08003459). */
-enum {
-    RUN_BATTLE_INIT_SPRITE_OBJ = 0,
-    RUN_BATTLE_UPDATE_ATTACHED_SPRITE = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E8090 = 8,
-};
-
 /* Read the object's state byte, load the matching handler from the state
  * table (the raw byte is the byte offset into the table, not scaled),
  * and run it with the object pointer still in place. */
@@ -39657,13 +39229,13 @@ static void run_t4_state_handler(BattleObject *object) {
     u32 state = object->CurState;
     /* State handler jump table (bn6f has no typed table for it) */
     switch (state) {
-    case RUN_BATTLE_INIT_SPRITE_OBJ:
+    case CUR_STATE_INITIALIZE:
         init_sprite_obj(object);
         break;
-    case RUN_BATTLE_UPDATE_ATTACHED_SPRITE:
+    case CUR_STATE_UPDATE:
         update_attached_sprite(object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E8090:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2080b500) */
@@ -40852,12 +40424,6 @@ void init_one_hp_object(BattleObject *object);
 void run_periodic_element_damage(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* Selectors of off_80E827C (a byte offset; the ROM words, in order: 0x080e8289, 0x080e829f, 0x08003459). */
-enum {
-    RUN_BATTLE_OBJECT_INIT_PERIODIC_DAMAGE_STATE_80E8288 = 0,
-    RUN_BATTLE_OBJECT_TICK_PERIODIC_DAMAGE_UNLESS_STOPPED_80E829E = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E827C = 8,
-};
-
 /* Per-frame update of battle object type 4, 0x6E: run the handler for the
  * object's current state. CurState is a byte offset into the word table
  * (battleObject_initPeriodicDamageState_80E8288, battleObject_tickPeriodicDamageUnlessStopped_80E829E, object_freeMemory). */
@@ -40865,13 +40431,13 @@ static void run_object_state(BattleObject *object) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_BATTLE_OBJECT_INIT_PERIODIC_DAMAGE_STATE_80E8288:
+    case CUR_STATE_INITIALIZE:
         init_one_hp_object(object);
         break;
-    case RUN_BATTLE_OBJECT_TICK_PERIODIC_DAMAGE_UNLESS_STOPPED_80E829E:
+    case CUR_STATE_UPDATE:
         run_periodic_element_damage(object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E827C:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x20d3b500) */
@@ -42401,21 +41967,18 @@ void reset_object_action_state(BattleObject *object);
 ColumnUpdateResult update_column_controller(BattleObject *obj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState of this object: byte offsets into its table of state handlers. */
-enum { STATE_INIT_t4_0x70_80E857C = 0, STATE_UPDATE_t4_0x70_80E857C = 4, STATE_DESTROY = 8 };
-
 /* Per-frame update of this battle object: run the handler for its current state.
  * Init resets the action state, update runs the three-panel spawner, and destroy
  * frees the object's slot. */
 static void update_object_by_state_t4_0x70_80E857C(BattleObject *object) {
     switch (object->CurState) {
-    case STATE_INIT_t4_0x70_80E857C:
+    case CUR_STATE_INITIALIZE:
         reset_object_action_state(object);
         break;
-    case STATE_UPDATE_t4_0x70_80E857C:
+    case CUR_STATE_UPDATE:
         update_column_controller(object);
         break;
-    case STATE_DESTROY:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default:
@@ -42463,8 +42026,6 @@ static inline call_battleObject_spawnType52CopyParams_80E862E_result call_battle
     return (call_battleObject_spawnType52CopyParams_80E862E_result){result, r7};
 }
 
-enum { COLUMN_PHASE_RUNNING = 4 };
-
 /* ExtraVars of the three-panel column controller, layout as this function uses it:
  * one slot per spawned child, then the owner's variable to clear when all are gone. */
 typedef struct {
@@ -42492,7 +42053,7 @@ ColumnUpdateResult update_column_controller(BattleObject *obj) {
         spawn_column_child(obj, obj->PanelX, obj->PanelY + 1, &vars->next_row_child);
         spawn_column_child(obj, obj->PanelX, obj->PanelY - 1, &vars->previous_row_child);
         spawn_column_child(obj, obj->PanelX, obj->PanelY, &vars->own_panel_child);
-        obj->PhaseInitialized = COLUMN_PHASE_RUNNING;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     u32 own_child = vars->own_panel_child;
@@ -42871,12 +42432,6 @@ static inline u32 call_object_updateSpritePaused_t4_0x71_80E8688(BattleObject *o
 }
 
 /* Selectors of off_80E86A0 (a byte offset; the ROM words, in order: 0x080e86ad, 0x080e86f7, 0x08003459). */
-enum {
-    RUN_BATTLE_OBJECT_INIT_CHILD_SPRITE_80E86AC = 0,
-    RUN_BATTLE_OBJECT_SYNC_RELATED_SPRITE_STEP_80E86F6 = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E86A0 = 8,
-};
-
 /* Per-frame update of battle object type 4, index 0x71:
  * run the handler for the current state (two behaviour states, then free the object),
  * then advance its sprite with the paused-aware update.
@@ -42888,13 +42443,13 @@ static u32 update_object_0x71(BattleObject *object, BattleObject *object_addr) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_BATTLE_OBJECT_INIT_CHILD_SPRITE_80E86AC:
+    case CUR_STATE_INITIALIZE:
         battleObject_initChildSprite(object);
         break;
-    case RUN_BATTLE_OBJECT_SYNC_RELATED_SPRITE_STEP_80E86F6:
+    case CUR_STATE_UPDATE:
         mirror_related_sprite(object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E86A0:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x6ce8b500) */
@@ -43196,12 +42751,6 @@ static inline u32 call_object_updateSpritePaused_t4_0x72_80E8794(BattleObject *o
 }
 
 /* Selectors of off_80E87AC (a byte offset; the ROM words, in order: 0x080e87b9, 0x080e8803, 0x08003459). */
-enum {
-    RUN_BATTLE_OBJECT_INIT_LINKED_SPRITE_STATE_80E87B8 = 0,
-    RUN_BATTLE_OBJECT_SYNC_RELATED_SPRITE_ALT_STEP_80E8802 = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E87AC = 8,
-};
-
 /* Per-frame update of this type-4 object: run the handler for its current state
  * (init, update or free), then advance its sprite with the paused-aware updater.
  * Returns the object as the sprite updater leaves it. */
@@ -43209,13 +42758,13 @@ static u32 update_t4_0x72(BattleObject *obj) {
     u32 state_offset = obj->CurState; /* byte offset into the handler table */
 
     switch (state_offset) {
-    case RUN_BATTLE_OBJECT_INIT_LINKED_SPRITE_STATE_80E87B8:
+    case CUR_STATE_INITIALIZE:
         init_linked_sprite_state(obj);
         break;
-    case RUN_BATTLE_OBJECT_SYNC_RELATED_SPRITE_ALT_STEP_80E8802:
+    case CUR_STATE_UPDATE:
         sync_with_related_object(obj);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E87AC:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x6ce8b500) */
@@ -45429,25 +44978,18 @@ void object_timefreeze_begin(BattleObject *obj);
 void run_dim_screen_action_sub_80E8B20(BattleObject *object, u32 *object_addr);
 u32 end_time_freeze(BattleObject *obj);
 
-/* CurState values: byte offsets into the state handler table */
-enum {
-    STATE_TIMEFREEZE_BEGIN_t4_0x76_80E8B00 = 0,
-    STATE_TIMEFREEZE_ACTION = 4,
-    STATE_TIMEFREEZE_END_t4_0x76_80E8B00 = 8
-};
-
 /* Time-freeze attack object: run the handler for its current state
  * (begin the time freeze, perform the action, end the time freeze).
  * The action and end handlers may replace the current object address. */
 static void update_timefreeze_object_t4_0x76_80E8B00(BattleObject *object, u32 *object_addr) {
     switch (object->CurState) {
-    case STATE_TIMEFREEZE_BEGIN_t4_0x76_80E8B00:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case STATE_TIMEFREEZE_ACTION:
+    case CUR_STATE_UPDATE:
         run_dim_screen_action_sub_80E8B20(object, object_addr);
         break;
-    case STATE_TIMEFREEZE_END_t4_0x76_80E8B00:
+    case CUR_STATE_DESTROY:
         *object_addr = end_time_freeze(object);
         break;
     default: /* past the handler table: out of domain */
@@ -47018,20 +46560,17 @@ BattleObject *spawn_staggered_children(BattleObject *obj);
 void dispatch_cur_action_battleObject_dispatchCurActionNoop_80E8F5C(BattleObject *obj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState values: byte offsets of the handlers in the state table. */
-enum { STATE_SPAWN_CHILDREN = 0, STATE_UPDATE_t4_0x78_80E8EE0 = 4, STATE_FREE_t4_0x78_80E8EE0 = 8 };
-
 /* Run this type-4 object's handler for its current state:
  * spawn the staggered children, run the (no-op) action, or free the object.
  * Returns the object pointer as the handler leaves it. */
 static BattleObject *update_staggered_spawner(BattleObject *object) {
     switch (object->CurState) {
-    case STATE_SPAWN_CHILDREN:
+    case CUR_STATE_INITIALIZE:
         return spawn_staggered_children(object);
-    case STATE_UPDATE_t4_0x78_80E8EE0:
+    case CUR_STATE_UPDATE:
         dispatch_cur_action_battleObject_dispatchCurActionNoop_80E8F5C(object);
         break;
-    case STATE_FREE_t4_0x78_80E8EE0:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default: /* outside the state table: out of domain */
@@ -47291,7 +46830,7 @@ u32 sync_sprite_flip(BattleObject *object);
 
 /* Sync the sprite flip of each of the three attack objects held by `ai`.
  * (Despite the label's name, nothing is freed here.) */
-static bool sync_attack_object_flips(BattleObject *ai) {
+bool sync_attack_object_flips(BattleObject *ai) {
     bool result;
     BattleObject *last_object;
 
@@ -47319,27 +46858,20 @@ void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_with_objec
     Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject,
     u32 *object_after_undim);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E8FF4 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9001, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E8FF4 = 0,
-    RUN_BATTLE_OBJECT_DISPATCH_FREEZE_ACTION_80E9000 = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E8FF4 = 8,
-};
-
 /* object_after_undim is set by the last of these calls: dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000, end_time_freeze; it stays as it is when there is none. */
 static void run_current_state_handler_t4_0x79_80E8FE0(
     Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object *battle_object, u32 *object_after_undim) {
     u32 cur_state = battle_object->CurState;
     switch (cur_state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E8FF4:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin((BattleObject *)battle_object);
         break;
-    case RUN_BATTLE_OBJECT_DISPATCH_FREEZE_ACTION_80E9000:
+    case CUR_STATE_UPDATE:
         dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_with_object_after_undim(
             (Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *)battle_object,
             object_after_undim);
         break;
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E8FF4:
+    case CUR_STATE_DESTROY:
         *object_after_undim = end_time_freeze((BattleObject *)battle_object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
@@ -47451,9 +46983,7 @@ enum {
     PARAM1_SKIP_WAIT = 2,
     LINKED_SPAWN_SIGNAL = 1,                                   /* value sent along with the related object */
     PHASE_WAIT_FRAMES_object_phaseWaitRelatedThenAdvance = 30, /* timer value after the related-object setup */
-    PHASE_INITIALIZED_MARK_object_phaseWaitRelatedThenAdvance =
-        4,                                            /* stored in PhaseInitialized once the wait has started */
-    NEXT_PHASE_object_phaseWaitRelatedThenAdvance = 4 /* phase number the object moves to */
+    NEXT_PHASE_object_phaseWaitRelatedThenAdvance = 4          /* phase number the object moves to */
 };
 
 void phase_wait_related_then_advance(BattleObject *obj, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
@@ -47467,7 +46997,7 @@ void phase_wait_related_then_advance(BattleObject *obj, u32 spawn_arg2, u32 spaw
         /* First frame: run the related object's routine, then start the wait. */
         spawn_linked_object_type2d(obj->RelatedObject1Ptr, LINKED_SPAWN_SIGNAL, spawn_arg2, spawn_arg3, spawn_arg4);
         obj->Timer = PHASE_WAIT_FRAMES_object_phaseWaitRelatedThenAdvance;
-        obj->PhaseInitialized = PHASE_INITIALIZED_MARK_object_phaseWaitRelatedThenAdvance;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count down the wait timer. */
@@ -47496,8 +47026,6 @@ enum {
     SPAWN_OBJECT_4B = 0,
     SPAWN_OBJECT_4C = 1,
     SPAWN_OBJECT_4D = 2,
-    /* PhaseInitialized value once the spawner has run; not used here as the despawn phase */
-    SPAWNER_INITIALIZED = 4,
     /* CurPhase 8 with PhaseInitialized cleared, written as one halfword */
     SPAWNER_FINISHED_PHASE = 8
 };
@@ -47523,7 +47051,7 @@ void update_spawner_object(Rec_update_spawner_object_obj *obj, u32 y, u32 z) {
         default: /* past the end of the spawner table: out of domain */
             break;
         }
-        obj->PhaseInitialized = SPAWNER_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (obj->Param2 == 0) {
@@ -47543,18 +47071,12 @@ Next battleObject_spawnByParam1AndWaitParam2_80E9074(void) {
 }
 
 /* ── battle_objectWait30FramesThenPhase12 ── */
-enum {
-    /* PhaseInitialized marker meaning "the wait timer has been started"
-     * (not BATTLE_OBJECT_PHASE_DESPAWN: nothing is removed here). */
-    WAIT_PHASE_INITIALIZED_battle_objectWait30FramesThenPhase12 = 4
-};
-
 /* First call: start a 30-frame timer and mark the phase as initialized.
  * Every call: count the timer down. Once it has run out, move the object to the action phase. */
 void tick_wait_timer_then_phase12(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        obj->PhaseInitialized = WAIT_PHASE_INITIALIZED_battle_objectWait30FramesThenPhase12;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     if (obj->Timer-- == 0) {
@@ -47584,7 +47106,6 @@ static inline void call_sub_80E1332_battle_phaseWait30ThenAdvanceAction(BattleOb
 
 enum {
     PHASE_WAIT_FRAMES_battle_phaseWait30ThenAdvanceAction = 30, /* frames to wait in this phase */
-    PHASE_INITIALIZED_MARK = 4,                                 /* PhaseInitialized value once set up */
     PARAM1_SKIP_SPAWN = 2,                                      /* Param1 value that skips the spawn */
     ACTION_AFTER_WAIT = 0xC                                     /* CurAction after the wait ends */
 };
@@ -47598,7 +47119,7 @@ void wait_then_advance_action(BattleObject *obj, u32 spawn_arg_a, u32 spawn_arg_
             call_sub_80E1332_battle_phaseWait30ThenAdvanceAction(related, 0, spawn_arg_a, spawn_arg_b, spawn_arg_c);
         }
         obj->Timer = PHASE_WAIT_FRAMES_battle_phaseWait30ThenAdvanceAction;
-        obj->PhaseInitialized = PHASE_INITIALIZED_MARK;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count down one frame. */
@@ -47673,13 +47194,6 @@ Next battleObject_spawnType4Obj79AtPanel_80E90FE(void) {
 void object_timefreeze_begin(BattleObject *obj);
 void run_dim_screen_action_sub_80E9140(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E9134 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9141, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9134 = 0,
-    RUN_BATTLE_RUN_TIME_FREEZE_ACTION_80E9140 = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E9134 = 8,
-};
-
 /* Run one frame of this time-freeze object's current state:
  * begin (object_timefreezeBegin), active (battle_runTimeFreezeAction_80E9140) or end
  * (object_timefreezeEnd). CurState is a byte offset into the handler table. */
@@ -47688,13 +47202,13 @@ static void update_timefreeze_state(BattleObject *object) {
     /* Time-freeze state handler table (code addresses, indexed by byte offset) */
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9134:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         break;
-    case RUN_BATTLE_RUN_TIME_FREEZE_ACTION_80E9140:
+    case CUR_STATE_UPDATE:
         run_dim_screen_action_sub_80E9140(object);
         break;
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E9134:
+    case CUR_STATE_DESTROY:
         end_time_freeze(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
@@ -47773,7 +47287,6 @@ u32 spawn_linked_sub_type32(u32 panel_x, u32 panel_y, u32 element, u32 z, u32 pa
 
 enum {
     PANEL_BLOCK_MASK = 0xF800010, /* panel flags that block spawning */
-    PHASE_WAIT_FOR_SPAWNED = 4,   /* phase after the linked object was spawned */
     SPAWN_Z = 0                   /* height the linked object is spawned at */
 };
 
@@ -47790,7 +47303,7 @@ static void spawn_linked_for_panel(BattleObject *obj) {
 
     spawn_linked_sub_type32(panel_x, panel_y, obj->Element, SPAWN_Z, obj->ExtraWord60, obj, spawn_damage_counter(obj),
                             &obj->ExtraWord64);
-    obj->PhaseInitialized = PHASE_WAIT_FOR_SPAWNED;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 }
 
 void update_battle_object_phase_battle_timeFreezeSpawnObjectInFront_80E9164(BattleObject *obj) {
@@ -48803,26 +48316,19 @@ Next spawn_objectKind7eFromSource(void) {
 void object_timefreeze_begin(BattleObject *obj);
 void run_dim_screen_phase_sub_80E9330(BattleObject *obj);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E9324 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9331, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9324 = 0,
-    RUN_BATTLE_OBJECT_RUN_DIM_SCREEN_PHASE_80E9330 = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E9324 = 8,
-};
-
 /* Run the current step of the time-freeze object's state machine:
  * begin, active, or end. CurState is a byte offset into the handler table. */
 static void run_timefreeze_state_t4_0x7f_80E9310(BattleObject *obj) {
     u32 state = obj->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9324:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(obj);
         break;
-    case RUN_BATTLE_OBJECT_RUN_DIM_SCREEN_PHASE_80E9330:
+    case CUR_STATE_UPDATE:
         run_dim_screen_phase_sub_80E9330(obj);
         break;
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E9324:
+    case CUR_STATE_DESTROY:
         end_time_freeze(obj);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
@@ -48932,16 +48438,15 @@ Next battle_objDispatchPhaseUpdate(void) {
 void spawn_linked_object_type2d(BattleObject *arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4);
 
 enum {
-    PHASE_WAIT_FRAMES = 30,                             /* timer value when the wait starts */
-    PHASE_STARTED_object_phaseSignalRelatedAndWait = 4, /* written to mark the phase as started */
-    PHASE_AFTER_WAIT = 4                                /* phase to advance to when the timer runs out */
+    PHASE_WAIT_FRAMES = 30, /* timer value when the wait starts */
+    PHASE_AFTER_WAIT = 4    /* phase to advance to when the timer runs out */
 };
 
 /* On the first frame, signal the related object and start the wait; on later frames, count the
  * timer down and advance the phase when it runs out. */
 void object_phase_signal_and_wait(BattleObject *object, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
     if (object->PhaseInitialized == 0) {
-        object->PhaseInitialized = PHASE_STARTED_object_phaseSignalRelatedAndWait;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         spawn_linked_object_type2d(object->RelatedObject1Ptr, 1, spawn_arg2, spawn_arg3, spawn_arg4);
         object->Timer = PHASE_WAIT_FRAMES;
     } else {
@@ -48965,16 +48470,12 @@ u32 spawn_obj33_with_element(u32 fallback, u32 x, u32 y, u32 z, u32 params, Batt
 u32 spawn_child_with_collision(u32 first_arg, u32 x, u32 element, u32 y_arg, u32 z_arg, u32 params,
                                BattleObject *parent, u32 extra_vars, CollisionData *collision_data);
 
-enum {
-    ELEMENT_PAIR_SPAWNED = 4, /* PhaseInitialized value once both element children exist */
-};
-
 /* battle_obj33UpdateSpawnElementPair: 080E93A0-080E93F2 THUMB, bn6f asm31.s:114870. On the object's
  * first tick, spawn its two element child objects (linked to Param1 and Param2) and mark it
  * initialized. Then, once both Param1 and Param2 are clear, advance the phase to vanish. */
 void update_spawn_element_pair(BattleObject *object, u32 x, u32 z) {
     if (object->PhaseInitialized == 0) {
-        object->PhaseInitialized = ELEMENT_PAIR_SPAWNED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 
         /* First child, with the element. */
         u8 first_element = object->Element;
@@ -49061,16 +48562,12 @@ Next battleObject_waitPhaseTimerThenAdvance_80E93F2(void) {
 /* Prototype of the spawn call (sub_80E1332). */
 void spawn_linked_object_type2d(BattleObject *arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4);
 
-enum {
-    SPAWN_PHASE_INITIALIZED_sub_80E9412 = 4, /* PhaseInitialized value once the first frame has run */
-};
-
 /* Spawn a linked object for the related object on the first frame, then wait out the timer and move
  * on to the next action. The last three spawn arguments are passed through from the caller. */
 void phase_step(BattleObject *obj, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
     if (obj->PhaseInitialized == 0) {
         /* First frame of the phase: mark it initialized, spawn, and start the 30-frame timer. */
-        obj->PhaseInitialized = SPAWN_PHASE_INITIALIZED_sub_80E9412;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         spawn_linked_object_type2d(obj->RelatedObject1Ptr, 0, spawn_arg2, spawn_arg3, spawn_arg4);
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
     } else {
@@ -49136,25 +48633,22 @@ void set_start_panel_x_by_alliance(BattleObject *object, u32 *alliance_out);
 void run_update_if_battle_active(BattleObject *object);
 void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
 
-/* CurState values: byte offsets of the entries in the state handler table. */
-enum { STATE_PLACE_ON_START_PANEL = 0, STATE_UPDATE_t4_0x80_80E9460 = 4, STATE_FREE_t4_0x80_80E9460 = 8 };
-
 /* Run the battle object's current state:
  *   set the start panel X by alliance, then update while the battle is active,
  *   then free the object.
  * The free routine takes the object by its address. */
 static void run_battle_object_state(BattleObject *object, BattleObject *object_address) {
     switch (object->CurState) {
-    case STATE_PLACE_ON_START_PANEL: {
+    case CUR_STATE_INITIALIZE: {
         u32 alliance; /* not used by this dispatcher */
 
         set_start_panel_x_by_alliance(object, &alliance);
         break;
     }
-    case STATE_UPDATE_t4_0x80_80E9460:
+    case CUR_STATE_UPDATE:
         run_update_if_battle_active(object);
         break;
-    case STATE_FREE_t4_0x80_80E9460:
+    case CUR_STATE_DESTROY:
         free_battle_object_object_freeMemoryWrapper_8016C9C(object_address);
         break;
     default:
@@ -49440,13 +48934,6 @@ Next nullsub_12(void) {
 void object_timefreeze_begin(BattleObject *obj);
 u32 run_custom_screen_transform_action(BattleObject *object, u32 caller_state, u32 caller_data);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E9584 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9591, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9584 = 0,
-    RUN_OBJECT_CUSTOM_SCREEN_TRANSFORM_RUN_ACTION = 4,
-    RUN_OBJECT_TIMEFREEZE_END_OFF_80E9584 = 8,
-};
-
 /* Run the current step of the time-freeze transformation sequence:
  * begin the time freeze, run the custom-screen transform, then end the freeze.
  * CurState is a byte offset into the handler table (0, 4, 8). */
@@ -49454,12 +48941,12 @@ static u32 run_timefreeze_transform_state(BattleObject *object, u32 caller_state
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9584:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         return (uintptr_t)object;
-    case RUN_OBJECT_CUSTOM_SCREEN_TRANSFORM_RUN_ACTION:
+    case CUR_STATE_UPDATE:
         return run_custom_screen_transform_action(object, caller_state, caller_data);
-    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E9584:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         return (uintptr_t)object;
@@ -50081,23 +49568,17 @@ UnscalableResult release_battle_object_memory(BattleObject *obj);
  * address is kept across the call. */
 
 /* Selectors of off_80E9804 (a byte offset; the ROM words, in order: 0x080e9811, 0x080e98df, 0x08003459). */
-enum {
-    RUN_INIT_FLY_TO_PLAYER = 0,
-    RUN_OBJECT_RUN_ACTION_OR_DESPAWN = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E9804 = 8,
-};
-
 static void run_object_state_handler_t4_0x87_80E97F0(
     Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object *battle_object) {
     u32 cur_state = battle_object->CurState;
     switch (cur_state) {
-    case RUN_INIT_FLY_TO_PLAYER:
+    case CUR_STATE_INITIALIZE:
         init_fly_to_player((BattleObject *)battle_object);
         break;
-    case RUN_OBJECT_RUN_ACTION_OR_DESPAWN:
+    case CUR_STATE_UPDATE:
         run_object_action_or_despawn((BattleObject *)battle_object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E9804:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory((BattleObject *)battle_object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf724b500) */
@@ -50388,13 +49869,6 @@ Next battle_spawnType4Obj87WithWord_80E996E(void) {
 u32 start_40_frame_wait(BattleObject *object);
 ObjectUpdateResult_battle_objectUpdate update_battle_object_battle_objectUpdate(BattleObject *object, u32 extra_arg);
 void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
-/* Selectors of off_80E99A8 (a byte offset; the ROM words, in order: 0x080e99b5, 0x080e99c1, 0x08016c9d). */
-enum {
-    RUN_BATTLE_WAIT40_FRAMES_INIT = 0,
-    RUN_BATTLE_OBJECT_UPDATE = 4,
-    RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C = 8,
-};
-
 /* Run this battle object's handler for its current state:
  * battle_wait40FramesInit, battle_objectUpdate or object_freeMemoryWrapper_8016C9C.
  * CurState is a byte offset into the table of handler pointers. */
@@ -50402,13 +49876,13 @@ static void run_object_state_t4_0x88_80E9994(BattleObject *object, BattleObject 
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_BATTLE_WAIT40_FRAMES_INIT:
+    case CUR_STATE_INITIALIZE:
         start_40_frame_wait(object);
         break;
-    case RUN_BATTLE_OBJECT_UPDATE:
+    case CUR_STATE_UPDATE:
         update_battle_object_battle_objectUpdate(object, extra_arg);
         break;
-    case RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C:
+    case CUR_STATE_DESTROY:
         free_battle_object_object_freeMemoryWrapper_8016C9C(object_addr);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2028b500) */
@@ -50723,13 +50197,6 @@ ArmSyncResult sync_to_related_arm_position(BattleObject *self, u32 entry_r5);
 void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
 u32 tick_battle_object_sprite_anim(BattleObject *obj);
 
-/* Selectors of off_80E9B08 (a byte offset; the ROM words, in order: 0x080e9b15, 0x080e9b57, 0x08016c9d). */
-enum {
-    RUN_BATTLE_INIT_ARM_ATTACHED_SPRITE_80E9B14 = 0,
-    RUN_OBJECT_SYNC_TO_RELATED_ARM_POSITION = 4,
-    RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C_OFF_80E9B08 = 8,
-};
-
 /* Per-frame update of battle object type 4, index 0x89: run its current state
  * (setup, follow the related object's arm position, or free itself), then
  * advance its sprite animation. */
@@ -50739,13 +50206,13 @@ static void update_arm_attached_object(BattleObject *object) {
 
     /* State handler jump table */
     switch (state) {
-    case RUN_BATTLE_INIT_ARM_ATTACHED_SPRITE_80E9B14:
+    case CUR_STATE_INITIALIZE:
         setup_enemy_sprite_battle_initArmAttachedSprite_80E9B14(object);
         break;
-    case RUN_OBJECT_SYNC_TO_RELATED_ARM_POSITION:
+    case CUR_STATE_UPDATE:
         sync_to_related_arm_position(object, (uintptr_t)object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C_OFF_80E9B08:
+    case CUR_STATE_DESTROY:
         free_battle_object_object_freeMemoryWrapper_8016C9C(object);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2114b510) */
@@ -52079,13 +51546,6 @@ Next battle_spawnAttackOnTargetOrRandomPanel_80E9D2A(void) {
 void object_timefreeze_begin(BattleObject *obj);
 u32 dispatch_cur_action_object_dispatchCurAction(BattleObject *object, u32 currentObject);
 u32 end_time_freeze(BattleObject *obj);
-/* Selectors of off_80E9E04 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9e11, 0x0800bd35). */
-enum {
-    RUN_OBJECT_TIMEFREEZE_BEGIN = 0,
-    RUN_OBJECT_DISPATCH_CUR_ACTION = 4,
-    RUN_OBJECT_TIMEFREEZE_END = 8,
-};
-
 /* Run the current step of this object's time-freeze sequence: begin, dispatch
  * the current action, or end. CurState is a byte offset into the handler table
  * (0, 4 or 8). */
@@ -52093,12 +51553,12 @@ static u32 run_timefreeze_state_t4_0x8b_80E9DF0(BattleObject *object) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_OBJECT_TIMEFREEZE_BEGIN:
+    case CUR_STATE_INITIALIZE:
         object_timefreeze_begin(object);
         return (uintptr_t)object;
-    case RUN_OBJECT_DISPATCH_CUR_ACTION:
+    case CUR_STATE_UPDATE:
         return dispatch_cur_action_object_dispatchCurAction(object, (uintptr_t)object);
-    case RUN_OBJECT_TIMEFREEZE_END:
+    case CUR_STATE_DESTROY:
         return end_time_freeze(object);
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
         return (uintptr_t)object;
@@ -52160,7 +51620,6 @@ enum {
     SHAKE_STRENGTH = 3,
     SHAKE_FRAMES = 0x1E,
     RELATED_ANIM_ACTIVE = 0x0F,
-    PHASE_STARTED_object_runMatchedShakeSoundCountdown_80E9E2C = 4,         /* PhaseInitialized after the first tick */
     ACTION_AFTER_COUNTDOWN_object_runMatchedShakeSoundCountdown_80E9E2C = 4 /* CurAction once the timer runs out */
 };
 
@@ -52190,7 +51649,7 @@ static u32 run_countdown_phase(BattleObject *obj, u32 palette_record, bool carry
     u32 last_value = 0; /* only handed back by the sprite update, never used here */
 
     if (first_tick) {
-        obj->PhaseInitialized = PHASE_STARTED_object_runMatchedShakeSoundCountdown_80E9E2C;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         if (!extra_vars_match_params(obj)) {
             obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
             return (uintptr_t)obj;
@@ -52267,7 +51726,6 @@ void spawn_jittered_effect_at_panel(BattleObject *object);
 void spawn_param_dim_region(BattleObject *obj, BattleObject *obj_addr);
 
 enum {
-    PHASE_COUNTDOWN = 4,           /* phase entered on the first tick */
     EFFECT_SPAWN_INTERVAL_MASK = 7 /* effects spawn when the timer is a multiple of 8 */
 };
 
@@ -52281,7 +51739,7 @@ u32 tick_timed_dim_effect_spawn(BattleObject *obj) {
 
     if (obj->PhaseInitialized == 0) {
         /* First tick: enter the countdown phase and timestop the related sprite. */
-        obj->PhaseInitialized = PHASE_COUNTDOWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         obj->Timer2 = 0;
         obj->ExtraWord64 = 0;
 
@@ -52554,21 +52012,18 @@ u32 set_state_update_phase(BattleObject *object, BattleObject *object_addr);
 void dispatch_phase_update(BattleObject *object);
 void free_object_clearing_external_byte(BattleObject *object);
 
-/* CurState is a byte offset into the state handler table. */
-enum { STATE_SET_UP = 0, STATE_UPDATE_t4_0x8c_80EA010 = 4, STATE_FREE_t4_0x8c_80EA010 = 8 };
-
 /* Run this battle object's handler for its current state: set up the update phase,
  * dispatch the phase update, or free the object.
  * Returns the object value the handler leaves for the caller; only the set-up
  * handler supplies a new one. */
 static u32 update_object_by_state_t4_0x8c_80EA010(BattleObject *object, u32 object_value) {
     switch (object->CurState) {
-    case STATE_SET_UP:
+    case CUR_STATE_INITIALIZE:
         return set_state_update_phase(object, object);
-    case STATE_UPDATE_t4_0x8c_80EA010:
+    case CUR_STATE_UPDATE:
         dispatch_phase_update(object);
         break;
-    case STATE_FREE_t4_0x8c_80EA010:
+    case CUR_STATE_DESTROY:
         free_object_clearing_external_byte(object);
         break;
     default:
@@ -52672,7 +52127,7 @@ u32 spawn_attack_and_wait(BattleObject *battle_object) {
 
         object = spawn_object_ca(column, ATTACK_SPAWN_PANEL_Y, element, 0, params, object, damage_disabler);
         object->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count down. Stop when the timer is still positive, else enter phase 4. */
@@ -52749,7 +52204,7 @@ void battle_phase_targeted_attack(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         targeted_attack_spawn(obj, targeted_attack_panel_index(obj));
         obj->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count down the wind-up. The timer is a 16-bit field, so the stored value
@@ -52774,8 +52229,7 @@ Next battle_phaseTargetedAttackSetup(void) {
 
 /* ── object_updateTimedSelfDestruct ── */
 enum {
-    SELF_DESTRUCT_FRAMES = 10,    /* lifetime of the object, in frames */
-    SELF_DESTRUCT_INITIALIZED = 4 /* PhaseInitialized value once the timer is armed */
+    SELF_DESTRUCT_FRAMES = 10, /* lifetime of the object, in frames */
 };
 
 /* Arm the self-destruct timer on the first call, then count it down each frame.
@@ -52783,7 +52237,7 @@ enum {
 void update_timed_self_destruct_object_updateTimedSelfDestruct(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = SELF_DESTRUCT_FRAMES;
-        obj->PhaseInitialized = SELF_DESTRUCT_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* signed result: a timer already at 0 also expires */
@@ -54136,20 +53590,17 @@ void start_hidden_update_state(BattleObject *object);
 EffectTickResult effect_tick(BattleObject *obj);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* CurState values: byte offsets of the entries in the state handler table. */
-enum { T4_90_STATE_INIT = 0, T4_90_STATE_UPDATE = 4, T4_90_STATE_FREE = 8 };
-
 /* Per-frame update of battle object type 4, index 0x90: run the handler for its
  * current state (hidden init, timed panel effect update, or freeing the object). */
 static void update_t4_0x90(BattleObject *object) {
     switch (object->CurState) {
-    case T4_90_STATE_INIT:
+    case CUR_STATE_INITIALIZE:
         start_hidden_update_state(object);
         break;
-    case T4_90_STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         effect_tick(object);
         break;
-    case T4_90_STATE_FREE:
+    case CUR_STATE_DESTROY:
         release_battle_object_memory(object);
         break;
     default:
@@ -54368,13 +53819,6 @@ Next battle_spawnLinkedType4Object(void) {
  * the shared post-state hook that updates the object's animation and sprite.
  */
 
-/* CurState values the player object dispatches on */
-enum {
-    PLAYER_STATE_INIT = 0,
-    PLAYER_STATE_UPDATE = 4,
-    PLAYER_STATE_DESTROY = 8,
-};
-
 u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8);
 void player_object_update(BattleObject *r5, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9, u32 entry_r11,
                           u32 entry_r12);
@@ -54387,14 +53831,14 @@ static u32 player_state_dispatch(BattleObject *battle_obj, u32 object_address, u
                                  u32 game_state_address, AIAttackVars *attack_vars, u32 collision_value,
                                  u32 inherited_first, u32 inherited_second, u32 inherited_third) {
     switch (battle_obj->CurState) {
-    case PLAYER_STATE_INIT:
+    case CUR_STATE_INITIALIZE:
         object_address = init_player_object(ai_data_address, battle_obj, attack_vars, collision_value);
         break;
-    case PLAYER_STATE_UPDATE:
+    case CUR_STATE_UPDATE:
         player_object_update(battle_obj, ai_data_address, game_state_address, collision_value, inherited_first,
                              inherited_second, inherited_third);
         break;
-    case PLAYER_STATE_DESTROY:
+    case CUR_STATE_DESTROY:
         object_address = destroy_battle_object_battleObject_destroy_8016C4E(battle_obj);
         break;
     default:
@@ -57874,7 +57318,7 @@ SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_temp_attack(u32 x, u32 y
 /* generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 calls its typed function spawn_temp_attack directly (C values, no guest registers) */
 static inline u32 call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAttackFromActorState(
     u32 orig_r0, u32 x, u32 y, u32 z, u32 params, BattleObject *related_obj, u32 *result_addr) {
-    return spawn_temp_attack(x, y, z, params, related_obj, result_addr, orig_r0).r1;
+    return spawn_temp_attack(x, y, z, params, related_obj, result_addr, orig_r0).active_flags_or_incoming_value;
 }
 
 enum {
@@ -58075,8 +57519,6 @@ enum {
     RELEASE_FORWARD_DISTANCE = 4,
     RELEASE_HEIGHT = 48
 };
-
-enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
 
 /* Launch the selected attack and retain the launcher's final height value. */
 static SpawnAllianceResult launch_tiered_attack(u32 variant, BattleObject *object, u32 boost, u32 x, u32 y, u32 z,

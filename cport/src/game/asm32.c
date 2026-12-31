@@ -5129,7 +5129,7 @@ enum {
 /* One frame of the Rush attack: stay hidden with no hitbox while the step timer runs,
  * then appear on the approach column and move on to the next step.
  * The returned value is what the original leaves behind on each way out. */
-static u32 rush_attack_step(AIData *ai, BattleObject *obj, AIAttackVars *vars) {
+u32 rush_attack_step(AIData *ai, BattleObject *obj, AIAttackVars *vars) {
     /* First frame of the attack: reset the panel position and set up collision. */
     if (vars->AttackElement == 0) {
         vars->TargetPanelX = 0;
@@ -6704,114 +6704,50 @@ Next object_planPanelMove(void) {
 }
 
 /* ── battle_pickRandomPanelForClosestEnemy_810FF9C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r7;
-    bool c, v;
-} call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810FF9C;
-/* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
-static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810FF9C
-call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810FF9C(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
-    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810FF9C){
-        R0, R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
-typedef struct {
-    u32 param;
-    u32 args;
-} call_GetAllianceDependentPanelParamArgs_result_sub_810FF9C;
-/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
-static inline call_GetAllianceDependentPanelParamArgs_result_sub_810FF9C
-call_GetAllianceDependentPanelParamArgs_sub_810FF9C(u32 *table, BattleObject *object) {
-    PanelParamPair result = get_alliance_dependent_panel_param_args(table, object);
-    return (call_GetAllianceDependentPanelParamArgs_result_sub_810FF9C){result.param, result.args};
-}
 
-typedef struct {
-    u32 r0;
-    bool z, n, c, v;
-} call_battle_pickRandomPanelFromOffsetListByIndex_result;
-/* register form: generated wrapper: battle_pickRandomPanelFromOffsetListByIndex has no typed C interface yet */
-static inline call_battle_pickRandomPanelFromOffsetListByIndex_result call_battle_pickRandomPanelFromOffsetListByIndex(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_pickRandomPanelFromOffsetListByIndex);
-    return (call_battle_pickRandomPanelFromOffsetListByIndex_result){R0, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
-                                                                     OVERFLOW_FLAG()};
-}
+ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
+PanelPick_battle_pickRandomPanelFromOffsetList pick_random_panel_from_offset_list_by_index(
+    u32 originX, u32 originY, u32 requiredFlags, u32 forbiddenFlags, u32 listIndex,
+    Rec_pick_random_panel_object *object, u32 alliance);
 
 /* battle_pickRandomPanelForClosestEnemy_810FF9C: 0810FF9C-0810FFC4 THUMB, bn6f asm32.s:4791. Find the
  * nearest enemy of this battle object. If there is one, pick a random panel for it from the alliance-
- * dependent offset list. Returns the pick's result, or 0 when no enemy is found. The original pops
- * r4-r7 back to their entry values before returning, so they are passed in and returned unchanged. The
- * adapter writes them back, since the callees' wrappers overwrite the guest registers. */
+ * dependent offset list, starting at this object's panel. */
 
-/* Result of the panel pick. */
+enum {
+    ENEMY_PANEL_OFFSET_LIST_INDEX = 0x2C /* panel offset list used for this pick */
+};
 
-/* Z implies N clear for the flag setters involved, so this is exact. */
-static u32 nz_value_from_flags(bool z, bool n) {
-    if (n) {
-        return 0x80000000u;
-    }
-    if (z) {
-        return 0;
-    }
-    return 1;
-}
-
-PanelPickResult_sub_810FF9C pick_random_panel_near_enemy_sub_810FF9C(BattleObject *object, u32 r4, u32 r6, u32 r7) {
-    PanelPickResult_sub_810FF9C res;
-    res.r4 = r4;
-    res.r5 = object;
-    res.r6 = r6;
-    res.r7 = r7;
-
+/* Returns the picked panel. With no enemy, x is 0 and y is the second value the enemy search left,
+ * which is passed on to the caller. */
+PanelPick_battle_pickRandomPanelFromOffsetList pick_random_panel_for_closest_enemy(BattleObject *object) {
     /* Enemies are on the opposite alliance (alliance ^ 1). */
-    u32 enemy_alliance = object->Alliance ^ 1;
-    call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810FF9C found =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810FF9C(enemy_alliance, object);
+    ClosestEnemy enemy = find_closest_enemy(object->Alliance ^ 1, object);
 
-    if (found.r0 == 0) {
-        /* TST r0, r0 with r0 == 0: Z set, N clear. */
-        res.r0 = 0;
-        res.nz_value = 0;
-        return res;
+    if (enemy.object == NULL) {
+        PanelPick_battle_pickRandomPanelFromOffsetList none = {0, enemy.indexOrDistance, 0};
+        return none;
     }
 
-    u32 enemy = found.r0;
-    u32 panel_x_sub_810FF9C = object->PanelX;
-    u32 panel_y_sub_810FF9C = object->PanelY;
-    call_GetAllianceDependentPanelParamArgs_result_sub_810FF9C params =
-        call_GetAllianceDependentPanelParamArgs_sub_810FF9C(G(u32, A_byte_81100A0), object);
+    u32 origin_x = object->PanelX;
+    u32 origin_y = object->PanelY;
+    PanelParamPair panel_flags = get_alliance_dependent_panel_param_args(enemy_panel_filters, object);
 
-    /* Read after the call, as the original does. */
-    u32 alliance = object->Alliance;
-    call_battle_pickRandomPanelFromOffsetListByIndex_result pick = call_battle_pickRandomPanelFromOffsetListByIndex(
-        panel_x_sub_810FF9C, panel_y_sub_810FF9C, params.param, params.args, 0x2C, enemy, alliance);
-
-    res.r0 = pick.r0;
-    res.nz_value = nz_value_from_flags(pick.z, pick.n);
-    return res;
+    /* The alliance is read after the call above. The pick is made for the enemy, with this object's alliance. */
+    return pick_random_panel_from_offset_list_by_index(origin_x, origin_y, panel_flags.param, panel_flags.args,
+                                                       ENEMY_PANEL_OFFSET_LIST_INDEX,
+                                                       (Rec_pick_random_panel_object *)enemy.object, object->Alliance);
 }
 
-/* battle_pickRandomPanelForClosestEnemy_810FF9C(r5 = battle object) -> r0 */
+/* battle_pickRandomPanelForClosestEnemy_810FF9C(r5 = battle object) -> r0 = panel X, r1 = panel Y */
 Next battle_pickRandomPanelForClosestEnemy_810FF9C(void) {
-    PanelPickResult_sub_810FF9C res = pick_random_panel_near_enemy_sub_810FF9C(G(BattleObject, R5), R4, R6, R7);
-    R0 = res.r0;
-    R4 = res.r4;
-    R5 = (u32)(uintptr_t)res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    PanelPick_battle_pickRandomPanelFromOffsetList pick = pick_random_panel_for_closest_enemy(G(BattleObject, R5));
+    R0 = pick.x;
+    R1 = pick.y;
+    R4 = saved_r4, R5 = saved_r5;
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -25318,11 +25254,6 @@ Next battle_aiDispatchByVersion_81159B0(void) {
 void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3);
 u32 set_field_to_8(BattleObject *object);
 
-enum {
-    /* state word: CurState = destroy, with action, phase and phase-initialized cleared */
-    STATE_WORD_DESTROY = 8
-};
-
 /* battle_objectUpdatePhaseThenExtraVars_81159C4: run one update-dispatch phase for the battle object,
  * then, if that left the object in the destroy state while it still has a linked object in its
  * extra vars, put the linked object in the destroy state too.
@@ -25331,7 +25262,7 @@ enum {
 static void update_phase_then_extra_vars(BattleObject *object, u32 phase_param, u32 collision_address) {
     update_object_dispatch_phase(object, phase_param, collision_address);
 
-    if (object->CurStateActionPhaseAndPhaseInitialized == STATE_WORD_DESTROY) {
+    if (object->CurStateActionPhaseAndPhaseInitialized == CUR_STATE_DESTROY) {
         BattleObject *linked_object = object->ExtraObject60;
         if (linked_object != 0) {
             set_field_to_8(linked_object);
@@ -26407,48 +26338,30 @@ Next ai_battlesweepCycleScriptSelect(void) {
 }
 
 /* ── ai_startAttack0IfNoActorsHaveParams ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3;
-    AIData *r4;
-    BattleObject *r5;
-    AIState *r6;
-    AIAttackVars *r7;
-} call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_startAttack0IfNoActorsHaveParams;
-/* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
-static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_startAttack0IfNoActorsHaveParams
-call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_startAttack0IfNoActorsHaveParams(u32 r0, u32 r1, u32 r2,
-                                                                                            BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
-    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_startAttack0IfNoActorsHaveParams){
-        R0, R1, R3, G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7)};
-}
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
-u32 set_attack_zero(u32 attack, u32 object);
-/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
-static inline void call_object_setAttack0_ai_startAttack0IfNoActorsHaveParams(u32 attack, u32 object) {
-    set_attack_zero(attack, object);
-}
+NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
+                                    AIState *entry_r6, AIAttackVars *entry_r7);
+
+enum {
+    ACTOR_SEARCH_OFFSET = 0x64, /* offset of the parameter checked on each enemy actor */
+    ACTOR_SEARCH_SUM_IN = 0xA9, /* the other two values handed to the actor search */
+    ACTOR_SEARCH_THIRD_IN = 0xAE,
+    CHARGE_ATTACK_CYCLES_ai_startAttack0IfNoActorsHaveParams = 16,
+    CHARGE_ATTACK_ACTION = 0xA
+};
 
 /* Start attack 0 with the AI's per-version parameters, but only when no battle
- * actor has a nonzero param. Otherwise just clear the AI's script id.
- * Entry: r5 = battle object. The post-call r4/r6/r7 come from the FindBattle
- * wrapper's returned state, because the original reads them after that call. */
-void ai_startAttack0_if_no_actors_have_params(BattleObject *battleObj) {
-    call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_startAttack0IfNoActorsHaveParams found =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_startAttack0IfNoActorsHaveParams(0x64, 0xA9, 0xAE,
-                                                                                                    battleObj);
+ * actor has a nonzero param. Either way, clear the AI's script id.
+ * Returns the AI version if the attack was started, else the sum of the params
+ * found by the actor search. */
+static u32 start_attack_if_no_actor_has_params(BattleObject *battleObj, AIData *aiData, AIState *aiState,
+                                               AIAttackVars *attackVars) {
+    NonzeroParamSum found = find_nonzero_params(ACTOR_SEARCH_OFFSET, ACTOR_SEARCH_SUM_IN, ACTOR_SEARCH_THIRD_IN,
+                                                battleObj, aiData, aiState, attackVars);
+    u32 targetClearOrSum = found.sum;
 
-    AIData *aiData = found.r4;           /* AI data for this actor */
-    AIState *aiState = found.r6;         /* AI state: holds the script id */
-    AIAttackVars *attackVars = found.r7; /* attack variables for this actor */
-    battleObj = found.r5;                /* battle object, as the call left it */
-
-    if (found.r0 == 0) {
+    if (found.count == 0) {
         /* No actor has a nonzero param: load attack timings for this AI version. */
         u32 version = aiData->Version_16;
 
@@ -26456,24 +26369,38 @@ void ai_startAttack0_if_no_actors_have_params(BattleObject *battleObj) {
         attackVars->Damage = byte_8115E14[version];
         attackVars->ExtraDamage = byte_8115E1C[version];
         attackVars->StepTimer = byte_8115E3C[version];
-        attackVars->ChargeCycles = 0x10;
+        attackVars->ChargeCycles = CHARGE_ATTACK_CYCLES_ai_startAttack0IfNoActorsHaveParams;
 
         /* Play the attack animation and set the extra variable. */
         battleObj->CurAnim = 1;
         battleObj->ExtraWord64 = 1;
 
-        call_object_setAttack0_ai_startAttack0IfNoActorsHaveParams(0xA, (uintptr_t)battleObj);
+        targetClearOrSum = set_object_attack(battleObj, CHARGE_ATTACK_ACTION, 0).targetClearValue;
 
         attackVars->AttackElement = 0;
     }
 
     /* Both paths end by clearing the AI's script id. */
     aiState->ScriptId = 0;
+
+    return targetClearOrSum;
 }
 
 /* ai_startAttack0IfNoActorsHaveParams: 08115F2E-08115F74 THUMB */
+void ai_startAttack0_if_no_actors_have_params(BattleObject *battleObj) {
+    AIDataBlocks *blocks = (AIDataBlocks *)battleObj->AIDataPtr;
+    start_attack_if_no_actor_has_params(battleObj, battleObj->AIDataPtr, &blocks->State, &blocks->AttackVars);
+}
+
 Next ai_startAttack0IfNoActorsHaveParams(void) {
-    ai_startAttack0_if_no_actors_have_params(G(BattleObject, R5));
+    u32 aiData = R4, object = R5;
+    u32 aiState = R6;
+    u32 attackVars = R7;
+    R1 = start_attack_if_no_actor_has_params(G(BattleObject, object), G(AIData, aiData), G(AIState, aiState),
+                                             G(AIAttackVars, attackVars));
+    R4 = aiData, R5 = object;
+    R6 = aiState;
+    R7 = attackVars;
     RETURN_TO_CALLER();
 }
 

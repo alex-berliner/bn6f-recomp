@@ -11529,30 +11529,6 @@ static inline bool call_IsButtonPressed_sub_81337E8(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct {
-    u32 r1, r2, r3, r5, r6, r7;
-} call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_81337E8;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_81337E8
-call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_81337E8(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_81337E8){R1, R2, R3, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_sub_81337E8;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_81337E8 call_PlaySoundEffect_sub_81337E8(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_81337E8){R4, R5, R6, R7, R10};
-}
-
 struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, SubMenu *r5, Toolkit *r10);
 typedef struct {
     u32 value;
@@ -11563,55 +11539,6 @@ typedef struct {
 static inline call_sub_8133BB4_result call_sub_8133BB4(u32 r2, u32 r4, SubMenu *r5) {
     struct b_submenu_out result = navi_submenu_handle_b(r2, r4, r5, &eToolkit);
     return (call_sub_8133BB4_result){result.sound_param, result.submenu, result.nz_val == 0};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r10;
-    bool z, n;
-} call_sub_8133C0C_result;
-/* register form: generated wrapper: battleObject_submenuHandleExitStartOrB_8133C0C has no typed C interface yet */
-static inline call_sub_8133C0C_result call_sub_8133C0C(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battleObject_submenuHandleExitStartOrB_8133C0C);
-    return (call_sub_8133C0C_result){R2, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r5, r10;
-    bool z, n;
-} call_sub_8134A3C_result;
-/* register form: generated wrapper: folderEdit_AConfirmPress_8134A3C has no typed C interface yet */
-static inline call_sub_8134A3C_result call_sub_8134A3C(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(folderEdit_AConfirmPress_8134A3C);
-    return (call_sub_8134A3C_result){R2, R5, R10, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r5, r10;
-    bool z, n;
-} call_chatbox_selectPress_8133C58_result;
-/* register form: generated wrapper: chatbox_selectPress_8133C58 has no typed C interface yet */
-static inline call_chatbox_selectPress_8133C58_result call_chatbox_selectPress_8133C58(u32 r2, SubMenu *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_selectPress_8133C58);
-    return (call_chatbox_selectPress_8133C58_result){R5, R10, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r12;
-} call_sub_811F7F8_result;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_sub_811F7F8_result call_sub_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_sub_811F7F8_result){R0, R4, R5, R6, R7, R8, R9, R10, R12};
 }
 
 s32 check_folder_edit(u32 mode_offset, u8 *mode_base);
@@ -11632,172 +11559,105 @@ static inline void call_object_saveStateAndSetState8_8133E7C(SubMenu *obj) {
     save_state_and_set_state8(obj);
 }
 
-typedef struct {
-    u32 r5, r7;
-} call_entity_setLookupEntryStateFromFlag_8117D10_result;
-/* register form: generated wrapper: entity_setLookupEntryStateFromFlag_8117D10 has no typed C interface yet */
-static inline call_entity_setLookupEntryStateFromFlag_8117D10_result call_entity_setLookupEntryStateFromFlag_8117D10(
-    u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(entity_setLookupEntryStateFromFlag_8117D10);
-    return (call_entity_setLookupEntryStateFromFlag_8117D10_result){R5, R7};
-}
-
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-    u32 r6, r7;
-} call_sub_81341A0_result;
-/* register form: generated wrapper: battleObject_submenuRenderFolderAndChips_81341A0 has no typed C interface yet */
-static inline call_sub_81341A0_result call_sub_81341A0(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_submenuRenderFolderAndChips_81341A0);
-    return (call_sub_81341A0_result){R4, G(SubMenu, R5), R6, R7};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_submenu_clearBgIfClosed_8134594_result;
-/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
-static inline call_submenu_clearBgIfClosed_8134594_result call_submenu_clearBgIfClosed_8134594(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_clearBgIfClosed_8134594);
-    return (call_submenu_clearBgIfClosed_8134594_result){R4, R5, R6, R7};
-}
-
 object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
 /* generated wrapper: object_resolveTableEntryByIndex_8134538 calls its typed function resolve_table_entry_by_index directly (C values, no guest registers) */
 static inline u32 call_sub_8134538(SubMenu *object) {
     return (u32)(uintptr_t)resolve_table_entry_by_index(object).value_b;
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_sub_81353DC_result;
-/* register form: generated wrapper: battleObject_alignRowOffsetCheckSN3_81353DC has no typed C interface yet */
-static inline call_sub_81353DC_result call_sub_81353DC(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_alignRowOffsetCheckSN3_81353DC);
-    return (call_sub_81353DC_result){R4, R5, R6, R7};
+void run_eTextScript2028A20_script(u32 scriptIdx);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+s32 handle_submenu_toggle(SubMenu *menu, u32 sound_extra);
+u32 folder_AConfirmPress(SubMenu *menu, u32 *scratch_out);
+u32 chatbox_select_press(u32 sfx_arg, SubMenu *box);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
+void set_lookup_entry_state(u32 flag, u32 key);
+void render_folder_and_chips(SubMenu *submenu);
+void ensure_submenu_cleared(u32 entry_r5);
+align_row_offset_result battleObject_alignRowOffsetCheckSN3(u32 preserved_value, SubMenu *check_context_in);
+u32 battle_ai_run_turn(u32 panel_context, u32 sub_mode, SubMenu *turn_arg);
+
+/* Per-frame input handling of the custom-screen submenu object. */
+
+enum {
+    STEP_IGNORES_BUTTONS = 0x24,     /* submenu step in which Start/A/B are not refused */
+    MENU_FLAG_IGNORE_BUTTONS = 0x40, /* menu flag with the same effect */
+    SUBMENU_STATE_REFUSAL = 0x10,    /* state entered to show the refusal message */
+    REFUSAL_TEXT_SCRIPT = 0x17,
+    LIST_VISIBLE_ROWS = 7,
+    FOLDER_MODE_OFFSET = 3, /* offset of the folder/pack mode byte in the submenu */
+    LOOKUP_STATE_ON = 1,
+    FOLDER_EXIT_ENTRY_KEY = 3,
+    TURN_ACTION_FIRST_battleObject_runSubmenuInputHandler_81337E8 = 5,
+    TURN_ACTION_SECOND_battleObject_runSubmenuInputHandler_81337E8 = 6
+};
+
+/* Common tail: redraw folder and chips, clear the background if closed, align the
+ * rows and run the two turn-handler steps. */
+static void submenu_refresh_tail(SubMenu *menu, u32 context_value) {
+    render_folder_and_chips(menu);
+    ensure_submenu_cleared((uintptr_t)menu);
+    call_sub_8134538(menu);
+    battleObject_alignRowOffsetCheckSN3(context_value, menu);
+    battle_ai_run_turn(TURN_ACTION_FIRST_battleObject_runSubmenuInputHandler_81337E8, 0, menu);
+    battle_ai_run_turn(TURN_ACTION_SECOND_battleObject_runSubmenuInputHandler_81337E8, 1, menu);
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-} call_sub_81353F0_result;
-/* register form: generated wrapper: battle_aiRunTurnHandler_81353F0 has no typed C interface yet */
-static inline call_sub_81353F0_result call_sub_81353F0(u32 r0, u32 r1, SubMenu *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_aiRunTurnHandler_81353F0);
-    return (call_sub_81353F0_result){R2, R4, R5, R6, R7};
-}
+/* Select press, then list cursor movement, then left/right to leave folder edit. */
+static submenu_tick_result submenu_select_flow(u32 sound_param, u32 context_value, SubMenu *menu, u32 cursor_context,
+                                               u32 last_row, u32 wrap_mode) {
+    if (chatbox_select_press(sound_param, menu) == 0) {
+        u32 keys = eToolkit.JoypadPtr->LowSensitivityHeld;
+        MenuCursorResult cursor = adjust_menu_cursor(keys, LIST_VISIBLE_ROWS, 0, 0, (u8 *)menu);
+        last_row = cursor.lastRow;
+        wrap_mode = cursor.wrap;
 
-/* Per-frame update of the submenu scene object.
- * r5 is the object address (state bytes at +1/+2), toolkit the Toolkit whose
- * JoypadPtr feeds the held-button probe; r8/r9/r12 are threaded through because
- * the button-probe helper leaves new values in them on the select path. */
-
-/* Common tail: refresh the submenu layout and the two windowed button groups. */
-static u32 submenu_refresh_tail(SubMenu *r5) {
-    r5 = call_sub_81341A0(r5).r5;
-    r5 = G(SubMenu, call_submenu_clearBgIfClosed_8134594((u32)(uintptr_t)r5).r5);
-    r5 = G(SubMenu, call_sub_8134538(r5));
-    r5 = G(SubMenu, call_sub_81353DC(r5).r5);
-    r5 = G(SubMenu, call_sub_81353F0(5, 0, r5).r5);
-    return call_sub_81353F0(6, 1, r5).r5;
-}
-
-/* Select-button handling: confirm the current entry, then probe the folder-edit
- * arrows and, if accepted, persist the object state and update the target entity. */
-static submenu_tick_result submenu_select_flow(u32 r2, SubMenu *r5, u32 r8, u32 r9, u32 r12) {
-    submenu_tick_result res = {(u32)(uintptr_t)r5, r8, r9, r12};
-
-    call_chatbox_selectPress_8133C58_result s = call_chatbox_selectPress_8133C58(r2, r5);
-    r5 = G(SubMenu, s.r5);
-    res.menu = (u32)(uintptr_t)r5;
-    if (!s.z) {
-        res.menu = submenu_refresh_tail(r5);
-        return res;
-    }
-
-    /* Ask the generic button-handler whether a Start/A/B button is held. */
-    Joypad *joypad = eToolkit.JoypadPtr;
-    u32 held = joypad->LowSensitivityHeld;
-    call_sub_811F7F8_result f = call_sub_811F7F8(held, 7, 0, 0, (u32)(uintptr_t)r5);
-    r5 = G(SubMenu, f.r5);
-    res.ai_arg = f.r8;
-    res.list_last_row = f.r9;
-    res.list_wrap = f.r12;
-    res.menu = (u32)(uintptr_t)r5;
-    if (f.r0 != 0) {
-        res.menu = submenu_refresh_tail(r5);
-        return res;
-    }
-
-    /* No button held: while the submenu is still open, watch the arrows. */
-    if (!call_submenu_isOpen_81355D8()) {
-        res.menu = submenu_refresh_tail(r5);
-        return res;
-    }
-    call_checkLeftRightInputForFolderEdit_8133E3C_result lr =
-        call_checkLeftRightInputForFolderEdit_8133E3C(3, (u8 *)r5);
-    r5 = G(SubMenu, lr.mode_base);
-    if (lr.z) {
-        /* An arrow was pressed: commit the selection. */
-        call_object_saveStateAndSetState8_8133E7C(r5);
-        r5 = G(SubMenu, call_entity_setLookupEntryStateFromFlag_8117D10(1, 3).r5);
-    }
-    res.menu = submenu_refresh_tail(r5);
-    return res;
-}
-
-submenu_tick_result submenu_tick(u32 r2, u32 r4, SubMenu *r5, u32 r8, u32 r9, u32 r12) {
-    submenu_tick_result res = {(u32)(uintptr_t)r5, r8, r9, r12};
-
-    if (call_submenu_isOpen_81355D8()) {
-        /* Submenu open: advance the flow handlers; each must say "continue" (Z). */
-        call_sub_8133BB4_result b = call_sub_8133BB4(r2, r4, r5);
-        r2 = b.value;
-        r5 = b.value2;
-        if (b.z) {
-            call_sub_8133C0C_result c = call_sub_8133C0C(r2, (u32)(uintptr_t)r5);
-            r2 = c.r2;
-            r4 = c.r4;
-            r5 = G(SubMenu, c.r5);
-            if (c.z) {
-                call_sub_8134A3C_result a = call_sub_8134A3C(r5);
-                r2 = a.r2;
-                r5 = G(SubMenu, a.r5);
-                if (a.z) {
-                    return submenu_select_flow(r2, r5, r8, r9, r12);
-                }
+        /* The cursor stayed put and no submenu is open: watch left/right. */
+        if (cursor.moved == 0 && call_submenu_isOpen_81355D8()) {
+            if (call_checkLeftRightInputForFolderEdit_8133E3C(FOLDER_MODE_OFFSET, (u8 *)menu).z) {
+                call_object_saveStateAndSetState8_8133E7C(menu);
+                set_lookup_entry_state(LOOKUP_STATE_ON, FOLDER_EXIT_ENTRY_KEY);
             }
         }
-    } else if (sSubmenu.JumpOffset02 != 0x24 && (sSubmenu.MenuFlags & 0x40) == 0) {
-        /* Submenu closed: Start/A/B opens the close-out dialog. */
-        r2 = 0x40;
-        if (call_IsButtonPressed_sub_81337E8(JOYPAD_START | JOYPAD_B | JOYPAD_A)) {
-            return submenu_select_flow(r2, r5, r8, r9, r12);
-        }
-        r5->JumpOffset01 = 0x10;
-        r5->JumpOffset02 = 0;
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_81337E8 scr =
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_81337E8(0x17, r4, (u32)(uintptr_t)r5);
-        r2 = scr.r2;
-        r5 = G(SubMenu, scr.r5);
-        r5 = G(SubMenu, call_PlaySoundEffect_sub_81337E8(SOUND_UNSELECT_7B, r2).r5);
     }
 
-    res.menu = submenu_refresh_tail(r5);
-    return res;
+    submenu_refresh_tail(menu, context_value);
+    return (submenu_tick_result){(uintptr_t)menu, cursor_context, last_row, wrap_mode};
+}
+
+submenu_tick_result submenu_tick(u32 sound_param, u32 context_value, SubMenu *menu, u32 cursor_context, u32 last_row,
+                                 u32 wrap_mode) {
+    if (call_submenu_isOpen_81355D8()) {
+        /* No submenu open: offer the input to each handler until one takes it. */
+        call_sub_8133BB4_result b_press = call_sub_8133BB4(sound_param, context_value, menu);
+        sound_param = b_press.value;
+        menu = b_press.value2;
+        if (b_press.z && handle_submenu_toggle(menu, sound_param) == 0 &&
+            folder_AConfirmPress(menu, &sound_param) == 0) {
+            return submenu_select_flow(sound_param, context_value, menu, cursor_context, last_row, wrap_mode);
+        }
+    } else if (sSubmenu.JumpOffset02 != STEP_IGNORES_BUTTONS && (sSubmenu.MenuFlags & MENU_FLAG_IGNORE_BUTTONS) == 0) {
+        /* A submenu is open: pressing Start, B or A shows the refusal message. */
+        sound_param = MENU_FLAG_IGNORE_BUTTONS;
+        if (call_IsButtonPressed_sub_81337E8(JOYPAD_START | JOYPAD_B | JOYPAD_A)) {
+            return submenu_select_flow(sound_param, context_value, menu, cursor_context, last_row, wrap_mode);
+        }
+        menu->JumpOffset01 = SUBMENU_STATE_REFUSAL;
+        menu->JumpOffset02 = 0;
+        run_eTextScript2028A20_script(REFUSAL_TEXT_SCRIPT);
+        play_sound_effect(SOUND_UNSELECT_7B, sound_param);
+    }
+
+    submenu_refresh_tail(menu, context_value);
+    return (submenu_tick_result){(uintptr_t)menu, cursor_context, last_row, wrap_mode};
 }
 
 /* battleObject_runSubmenuInputHandler_81337E8(r2 r4 r5 r10) -> r5 r8 r9 r10 r12 */
 Next battleObject_runSubmenuInputHandler_81337E8(void) {
+    u32 saved_r7 = R7;
     submenu_tick_result r = submenu_tick(R2, R4, G(SubMenu, R5), R8, R9, R12);
     R5 = r.menu;
+    R7 = saved_r7;
     R8 = r.ai_arg;
     R9 = r.list_last_row;
     R12 = r.list_wrap;
@@ -21007,55 +20867,24 @@ Next pet_naviHealCutsceneStep(void) {
 }
 
 /* ── battle_beastOutTimerTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    SubMenu *r5;
-} call_sub_8136B74_result;
-/* register form: generated wrapper: battle_beastOutCall3005EbaByIndex_8136B74 has no typed C interface yet */
-static inline call_sub_8136B74_result call_sub_8136B74(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_beastOutCall3005EbaByIndex_8136B74);
-    return (call_sub_8136B74_result){G(SubMenu, R5)};
-}
+void call_table_handler_battle_beastOutCall3005EbaByIndex_8136B74(SubMenu *object);
+UnscalableResult clear_sprite_slot_scale(u32 index, u32 pass_through);
+void render_text_box_to_bg3(u32 entry_index);
+void reapply_cross_levels(u32 decrement, SubMenu *beastOutState);
 
-typedef struct {
-    u32 r2, r4;
-    SubMenu *r5;
-    u32 r6, r7;
-} call_sub_8046696_result_battle_beastOutTimerTick;
-/* register form: generated wrapper: sprite_clearSlotByte0AndMakeUnscalable_8046696 has no typed C interface yet */
-static inline call_sub_8046696_result_battle_beastOutTimerTick call_sub_8046696_battle_beastOutTimerTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_clearSlotByte0AndMakeUnscalable_8046696);
-    return (call_sub_8046696_result_battle_beastOutTimerTick){R2, R4, G(SubMenu, R5), R6, R7};
-}
+enum {
+    STEP_AFTER_COUNTDOWN = 0x28,  /* next step of the menu once the countdown has expired */
+    WINDOW_BG_AND_EFFECTS = 0x2F, /* window layers: all backgrounds and colour effects, no sprites */
+    WINDOW_ALL_LAYERS = 0x3F,     /* window layers: backgrounds, sprites and colour effects */
+    FIRST_EFFECT_SPRITE_SLOT = 10,
+    SECOND_EFFECT_SPRITE_SLOT = 11,
+    BEAST_OUT_END_TEXT_ENTRY = 11,                         /* text box entry drawn when the countdown expires */
+    CROSS_REAPPLY_SCROLL_STEP_battle_beastOutTimerTick = 3 /* BG2 scroll decrement for each running tick */
+};
 
-typedef struct {
-    SubMenu *r5;
-    u32 r8, r9, r10, r11, r12;
-} call_renderTextBoxToBg3_result;
-/* register form: generated wrapper: renderTextBoxToBg3 has no typed C interface yet */
-static inline call_renderTextBoxToBg3_result call_renderTextBoxToBg3(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(renderTextBoxToBg3);
-    return (call_renderTextBoxToBg3_result){G(SubMenu, R5), R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    SubMenu *r5;
-} call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimerTick;
-/* register form: generated wrapper: battle_beastOutReapplyCrossLevels has no typed C interface yet */
-static inline call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimerTick
-call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_beastOutReapplyCrossLevels);
-    return (call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimerTick){G(SubMenu, R5)};
-}
-
-/* Beast-out timer tick. Each frame the timer byte at beast+0x12 counts down, and the
- * overlay byte at +2 shows the remaining time as timer / 4. When the timer runs out,
- * the closing sequence runs; otherwise the cross-level reapply step runs. */
+/* Beast-out timer tick. Each frame the timer byte of the beast-out state counts down, and the
+ * blend coefficient of the overlay block shows the remaining time as timer / 4. When the timer
+ * has run out, the closing sequence runs; otherwise the cross-level reapply step runs. */
 
 /* Zero the four bytes of the beast-out overlay block. */
 static void clear_beast_out_overlay(void) {
@@ -21073,47 +20902,53 @@ static void clear_render_offsets(void) {
     renderInfo->BG3ScrollY = 0;
 }
 
-/* Set the three fade bytes used for the beast-out effect. */
+/* Set the three window layer bytes used for the beast-out effect. */
 static void set_beast_out_fade_bytes(void) {
     S200F3A0 *fade = eToolkit.Unk200f3a0_Ptr;
-    fade->Win1InsideLayers = 0x2F;
-    fade->OutsideWindowLayers = 0x3F;
-    fade->ObjWindowLayers = 0x3F;
+    fade->Win1InsideLayers = WINDOW_BG_AND_EFFECTS;
+    fade->OutsideWindowLayers = WINDOW_ALL_LAYERS;
+    fade->ObjWindowLayers = WINDOW_ALL_LAYERS;
 }
 
-/* Timer expired: play the closing sequence and reset the beast-out display.
- * Returns the beast object pointer as the last closing call left it. */
-static SubMenu *finish_beast_out(SubMenu *beast) {
-    beast->JumpOffset03 = 0x28;
+/* Timer expired: play the closing sequence and reset the beast-out display. */
+static void finish_beast_out(SubMenu *beast) {
+    UnscalableResult first_slot;
+
+    beast->JumpOffset03 = STEP_AFTER_COUNTDOWN;
     beast->RowIndex = 0;
     clear_beast_out_overlay();
     clear_render_offsets();
     set_beast_out_fade_bytes();
-    beast = call_sub_8136B74(beast).r5;
-    beast = call_sub_8046696_battle_beastOutTimerTick(10).r5;
-    beast = call_sub_8046696_battle_beastOutTimerTick(11).r5;
-    beast = call_renderTextBoxToBg3(11).r5;
-    return beast;
+    call_table_handler_battle_beastOutCall3005EbaByIndex_8136B74(beast);
+    /* the pass-through value of the slot clear is not used by anything here */
+    first_slot = clear_sprite_slot_scale(FIRST_EFFECT_SPRITE_SLOT, 0);
+    clear_sprite_slot_scale(SECOND_EFFECT_SPRITE_SLOT, first_slot.flag_word);
+    render_text_box_to_bg3(BEAST_OUT_END_TEXT_ENTRY);
 }
 
 /* Count the beast-out timer down by one frame and return the beast object pointer. */
 u32 beast_out_timer_tick(SubMenu *beast) {
     S2009740 *overlay = eToolkit.Unk2009740_Ptr;
     u8 timer = beast->RowIndex;
+
     overlay->BlendAlphaFirst = timer >> 2;
+    beast->RowIndex = timer - 1;
     if (timer != 0) {
-        beast->RowIndex = timer - 1;
-        beast = call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(3, (u32)(uintptr_t)beast).r5;
+        reapply_cross_levels(CROSS_REAPPLY_SCROLL_STEP_battle_beastOutTimerTick, beast);
     } else {
-        beast = finish_beast_out(beast);
+        finish_beast_out(beast);
     }
     beast->RowIndexPrev = 0;
-    return (u32)(uintptr_t)beast;
+    return (uintptr_t)beast;
 }
 
 /* battle_beastOutTimerTick: r5 = beast object, r10 = toolkit. Returns r5. */
 Next battle_beastOutTimerTick(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R5 = beast_out_timer_tick(G(SubMenu, R5));
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

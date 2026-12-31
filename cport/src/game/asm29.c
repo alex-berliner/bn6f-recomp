@@ -1354,165 +1354,75 @@ Next battleObject_panelSnapshotBufferInit_80A54F0(void) {
 }
 
 /* ── owMapObject_bbsObjectInit_80A5514 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline OverworldMapObject *call_sprite_load_sub_80A5514(u32 flags2, u32 category, u32 index,
-                                                               OverworldMapObject *object) {
-    load_object_sprite_sprite_load(flags2, category, index, ((ObjectHeader *)object));
-    return object;
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sub_80A5514(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_sub_80A5514(ObjectHeader *object) {
-    load_sprite_animation_data_sprite_loadAnimationData(object);
-    return (u32)(uintptr_t)object;
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_sub_80A5514(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
-typedef struct {
-    u32 r0, r4, r5;
-    Rec_ow_obj_spawn_setup_cur_r6 *r6;
-    u32 r7, r8, r9, r10, r11, r12;
-} call_applyLayerEffectToOWObject_8035694_result_sub_80A5514;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_sub_80A5514
-call_applyLayerEffectToOWObject_8035694_sub_80A5514(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_sub_80A5514){
-        R0, R4, R5, G(Rec_ow_obj_spawn_setup_cur_r6, R6), R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r3;
-} call_sprite_setPriority_8002E14_result_sub_80A5514;
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline call_sprite_setPriority_8002E14_result_sub_80A5514 call_sprite_setPriority_8002E14_sub_80A5514(
-    u32 r0, OverworldMapObject *r5) {
-    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(r0, (ObjectHeader *)r5);
-    return (call_sprite_setPriority_8002E14_result_sub_80A5514){result.sprite};
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+SpriteUpdateResult bbs_object_update(OverworldMapObject *object, Rec_bbs_request_pending_object *bbs);
 
-typedef struct {
-    u32 r3, r4, r5;
-    Rec_ow_obj_spawn_setup_cur_r6 *r6;
-    u32 r7, r10;
-} call_PlaySoundEffect_result_sub_80A5514;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_80A5514 call_PlaySoundEffect_sub_80A5514(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_80A5514){R3, R4, R5, G(Rec_ow_obj_spawn_setup_cur_r6, R6), R7, R10};
-}
+enum {
+    BBS_SPRITE_LOAD_FLAGS = 0x80,
+    BBS_SPRITE_CATEGORY = 0x1C,
+    BBS_SPRITE_ON_OVERWORLD = 0x4E,
+    BBS_SPRITE_ELSEWHERE = 0x0B,
+    BBS_STATE_TIMEOUT_FRAMES = 0x12,
+    BBS_PARAM_NO_SOUND = 1, /* bit of Param1 */
+    BBS_SPAWN_SOUND = 0x17F,
+    BBS_SPAWN_SOUND_PARAM = 1,
+    BBS_SOURCE_COUNTDOWN_FRAMES = 0x0A,
+    BBS_STATE_UPDATE = 4 /* CurState of this map object once set up */
+};
 
-typedef struct {
-    u32 r2, r10, r11;
-} call_sub_80A5588_result;
-/* register form: generated wrapper: owMapObject_bbsObjectUpdate_80A5588 has no typed C interface yet */
-static inline call_sub_80A5588_result call_sub_80A5588(OverworldMapObject *r5, Rec_ow_obj_spawn_setup_cur_r6 *r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = (u32)(uintptr_t)r6;
-    GUEST_CALL(owMapObject_bbsObjectUpdate_80A5588);
-    return (call_sub_80A5588_result){R2, R10, R11};
-}
+/* Set up the BBS overworld object: pick its sprite (a special one for map group
+ * MAP_GROUP_OVERWORLD), load graphics and animation, choose its draw layer,
+ * remember its position, play the spawn sound unless disabled, then enter the
+ * update state and run the first update. */
+void ow_obj_spawn_setup(OverworldMapObject *ow_obj, Rec_ow_obj_spawn_setup_cur_r6 *source) {
+    ow_obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
-/* Spawn/setup an overworld object: assign a sprite (with special id for map group 0x85),
- * load graphics + animation, apply layer effects and priority, remember position,
- * play the entry sound (unless the "no-sound" flag is set), then advance sub-state
- * to 4 and tail-dispatch to the per-state handler owMapObject_bbsObjectUpdate_80A5588.
- *
- * The original's pop restores r4-r7 (including r5, r6), so the caller-visible r5 is
- * always the input value regardless of what the callees do to it. */
+    u32 sprite_id =
+        (eToolkit.GameStatePtr->MapGroup == MAP_GROUP_OVERWORLD) ? BBS_SPRITE_ON_OVERWORLD : BBS_SPRITE_ELSEWHERE;
 
-sub_80A5514_result ow_obj_spawn_setup(OverworldMapObject *ow_obj, Rec_ow_obj_spawn_setup_src_obj *src_obj,
-                                      Toolkit *toolkit) {
-    /* State byte -> "spawning" (3). */
-    ow_obj->Flags = 3;
+    load_object_sprite_sprite_load(BBS_SPRITE_LOAD_FLAGS, BBS_SPRITE_CATEGORY, sprite_id, (ObjectHeader *)ow_obj);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)ow_obj, source->unk_05);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)ow_obj);
+    set_sprite_no_shadow((ObjectHeader *)ow_obj);
 
-    /* Pick sprite id: map group 0x85 gets 0x4E, all others get 0x0B. */
-    GameState *game_state = toolkit->GameStatePtr;
-    u32 map_group = game_state->MapGroup;
-    u32 sprite_id = (map_group == MAP_GROUP_OVERWORLD) ? 0x4E : 0x0B;
+    /* The draw layer depends on where the object stands. */
+    u32 priority = apply_layer_effect_to_ow_object((LayerPoint *)&ow_obj->X);
+    set_sprite_priority_sprite_setPriority_8002E14(priority, (ObjectHeader *)ow_obj);
 
-    /* Load the sprite (layer 0x80, tile 0x1C). Returns updated handle in r5. */
-    OverworldMapObject *sl = call_sprite_load_sub_80A5514(0x80, 0x1C, sprite_id, ow_obj);
-    OverworldMapObject *cur_r5 = sl;
+    /* Remember the starting position. */
+    ow_obj->Timer = ow_obj->X;
+    ow_obj->ExtraWord28 = ow_obj->Y;
 
-    /* Set animation index from the source object's byte 5. */
-    call_sprite_setAnimation_sub_80A5514(src_obj->unk_05, ((ObjectHeader *)cur_r5));
+    ow_obj->Param2 = 0;
+    ow_obj->Param3 = 0;
+    ow_obj->ExtraWord2c = BBS_STATE_TIMEOUT_FRAMES;
+    ow_obj->Param4 = source->unk_05;
 
-    /* Load animation data (updates handle), then remove the shadow. */
-    u32 lad = call_sprite_loadAnimationData_sub_80A5514((ObjectHeader *)cur_r5);
-    cur_r5 = G(OverworldMapObject, lad);
-    call_sprite_noShadow_sub_80A5514(((ObjectHeader *)cur_r5));
-
-    /* Apply layer effect to the sprite handle at cur_r5+0xC; may rewrite r5, r6, r10. */
-    call_applyLayerEffectToOWObject_8035694_result_sub_80A5514 al =
-        call_applyLayerEffectToOWObject_8035694_sub_80A5514((u32)(uintptr_t)cur_r5 + 0xC);
-    cur_r5 = G(OverworldMapObject, al.r5);
-    Rec_ow_obj_spawn_setup_cur_r6 *cur_r6 = al.r6;
-
-    /* Set sprite draw priority (r0 and r5 consumed; no relevant outputs tracked). */
-    call_sprite_setPriority_8002E14_sub_80A5514(al.r0, cur_r5);
-
-    /* Store the current position as the "previous position" pair. */
-    cur_r5->Timer = (u32)cur_r5->X;
-    cur_r5->ExtraWord28 = (u32)cur_r5->Y;
-
-    /* Reset animation frame counters, set state timeout, copy animation index. */
-    cur_r5->Param2 = 0;
-    cur_r5->Param3 = 0;
-    cur_r5->ExtraWord2c = 0x12;
-    cur_r5->Param4 = cur_r6->unk_05;
-
-    /* If "no-sound" flag bit 0 is clear, play the generic entry sound (0x17F). */
-    if ((cur_r5->Param1 & 1) == 0) {
-        call_PlaySoundEffect_result_sub_80A5514 se = call_PlaySoundEffect_sub_80A5514(0x17F, 1);
-        cur_r5 = G(OverworldMapObject, se.r5);
-        cur_r6 = se.r6;
-        /* For a completely unflagged object, start the source's countdown timer. */
-        if (cur_r5->Param1 == 0) {
-            cur_r6->unk_0F = 0x0A;
+    if ((ow_obj->Param1 & BBS_PARAM_NO_SOUND) == 0) {
+        play_sound_effect(BBS_SPAWN_SOUND, BBS_SPAWN_SOUND_PARAM);
+        /* A completely unflagged object also starts the source's countdown. */
+        if (ow_obj->Param1 == 0) {
+            source->unk_0F = BBS_SOURCE_COUNTDOWN_FRAMES;
         }
     }
 
-    /* Advance sub-state to 4. */
-    cur_r5->CurState = 4;
+    ow_obj->CurState = BBS_STATE_UPDATE;
 
-    /* Tail-dispatch to per-state handler; original pop restores r5. */
-    call_sub_80A5588_result h = call_sub_80A5588(cur_r5, cur_r6);
-
-    sub_80A5514_result res;
-    res.r2 = h.r2;
-    res.r5 = (uintptr_t)ow_obj;
-    res.r10 = h.r10;
-    res.r11 = h.r11;
-    return res;
+    bbs_object_update(ow_obj, (Rec_bbs_request_pending_object *)source);
 }
 
-/* owMapObject_bbsObjectInit_80A5514(r5 = ow_object, r6 = source_object, r10 = toolkit) -> r2 r5 r10 r11 */
+/* owMapObject_bbsObjectInit_80A5514(r5 = ow_object, r6 = source_object) -> r2 r10 r11 (as the callees leave them) */
 Next owMapObject_bbsObjectInit_80A5514(void) {
-    sub_80A5514_result res =
-        ow_obj_spawn_setup(G(OverworldMapObject, R5), G(Rec_ow_obj_spawn_setup_src_obj, R6), G(Toolkit, R10));
-    R2 = res.r2;
-    R5 = res.r5;
-    R10 = res.r10;
-    R11 = res.r11;
+    u32 ow_object = R5;
+    R2 = 1; /* the original holds 1 here going into the update, which may leave it */
+    ow_obj_spawn_setup(G(OverworldMapObject, R5), G(Rec_ow_obj_spawn_setup_cur_r6, R6));
+    R5 = ow_object;
     RETURN_TO_CALLER();
 }
 

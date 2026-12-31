@@ -8497,16 +8497,7 @@ call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(u32 offset, u8 *ba
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e){result, base};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r10;
-} call_sound_dispatchCueHandler_800068A_result;
-/* register form: generated wrapper: sound_dispatchCueHandler_800068A has no typed C interface yet */
-static inline call_sound_dispatchCueHandler_800068A_result call_sound_dispatchCueHandler_800068A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sound_dispatchCueHandler_800068A);
-    return (call_sound_dispatchCueHandler_800068A_result){R2, R3, R4, R5, R6, R7, R10};
-}
+u32 dispatch_cue(u32 cueIndex, u32 cueArg, u32 callerContext);
 
 enum {
     SOUND_CMD_FIRST_ARG_OFFSET = 1,
@@ -8518,21 +8509,13 @@ enum {
 /* Cutscene command: reads two script bytes, plays the sound cue they name,
  * then sets the BG music indicator to its "changed" value.
  * Returns the GameState pointer, the script position advanced past the
- * command, and the values the cue dispatch leaves for the caller. */
+ * command, the cue handler's result and the cue id. */
 typedef struct {
     GameState *game_state;
-    u32 script_pos;
+    u8 *next_script_pos;
     u32 handler_result;
     u32 cue_id;
 } CutsceneSoundCmdResult;
-
-/* register form: the second script byte is still in r4 when the cue is dispatched,
- * and the handler passes r4 through to this command's caller (or overwrites it);
- * the script-byte wrapper does not leave it there. */
-static call_sound_dispatchCueHandler_800068A_result dispatch_script_cue(u32 cue, u32 arg, u32 live_r4) {
-    R4 = live_r4;
-    return call_sound_dispatchCueHandler_800068A(cue, arg);
-}
 
 static CutsceneSoundCmdResult map_script_cutscene_sound_cmd(u8 *script_pos) {
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e first =
@@ -8542,14 +8525,13 @@ static CutsceneSoundCmdResult map_script_cutscene_sound_cmd(u8 *script_pos) {
         call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_SECOND_ARG_OFFSET, first.base);
 
     /* The cue handler takes the second byte first and the first byte second. */
-    call_sound_dispatchCueHandler_800068A_result sound =
-        dispatch_script_cue(second.result, first.result, second.result);
+    u32 handler_result = dispatch_cue(second.result, first.result, A_eToolkit);
 
     /* Read the game state after the cue, as the original does. */
     GameState *state = eToolkit.GameStatePtr;
     state->BGMusicIndicator = BGM_INDICATOR_CHANGED;
 
-    CutsceneSoundCmdResult result = {state, sound.r7 + SOUND_CMD_LENGTH, sound.r2, sound.r4};
+    CutsceneSoundCmdResult result = {state, script_pos + SOUND_CMD_LENGTH, handler_result, second.result};
     return result;
 }
 
@@ -8557,8 +8539,9 @@ Next MapScriptCutsceneCmd_sound_cmd_803810e(void) {
     CutsceneSoundCmdResult result = map_script_cutscene_sound_cmd(G(u8, R7));
     R1 = (u32)(uintptr_t)result.game_state;
     R2 = result.handler_result;
+    R3 = A_battle_smashFx_SetParams_814E87C + 1; /* the cue handler the sound call ends in */
     R4 = result.cue_id;
-    R7 = result.script_pos;
+    R7 = (u32)(uintptr_t)result.next_script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -9304,54 +9287,22 @@ Next CutsceneCmd_encryption_cmd_80382de(void) {
 }
 
 /* ── CutsceneCmd_navi_cmd_80340f6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 status; /* first result of the NaviSetup handler */
-    u32 count;
-    u32 value_a;
-    u32 value_b;
-    u32 script_ptr; /* cutscene script pointer, advanced by the command */
-    u32 value_c;
-    u32 value_d;
-    u32 toolkit;
-    u32 value_e;
-    u32 value_f;
-} call_endOfSection_NaviSetup_80340F6_result;
-/* register form: generated wrapper: endOfSection_NaviSetup_80340F6 has no typed C interface yet */
-static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviSetup_80340F6(u32 r4, u32 r5, u32 r7,
-                                                                                             u32 r8, u32 r9, u32 r11,
-                                                                                             u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(endOfSection_NaviSetup_80340F6);
-    return (call_endOfSection_NaviSetup_80340F6_result){R2, R3, R4, R5, R7, R8, R9, R10, R11, R12};
+void navi_80340F6_impl(void);
+
+/* The "navi cmd" cutscene command: run the NaviSetup end-of-section handler,
+ * then return the script position just past this one-byte command. */
+static u32 navi_cmd_step(u32 script_pos) {
+    navi_80340F6_impl();
+    return script_pos + 1;
 }
 
-/* One "navi cmd" cutscene command: run the NaviSetup end-of-section handler on
- * the current script state, then advance the script pointer past this command.
- * The handler's results are passed straight through. The toolkit is the global
- * eToolkit, so it is not a parameter. */
-static call_endOfSection_NaviSetup_80340F6_result navi_cmd_step(u32 arg_a, u32 arg_b, u32 script_ptr, u32 arg_d,
-                                                                u32 arg_e, u32 arg_f, u32 arg_g) {
-    call_endOfSection_NaviSetup_80340F6_result out =
-        call_endOfSection_NaviSetup_80340F6(arg_a, arg_b, script_ptr, arg_d, arg_e, arg_f, arg_g);
-
-    out.script_ptr += 1; /* advance the cutscene script pointer to the next command */
-    return out;
-}
-
-/* CutsceneCmd_navi_cmd_80340f6 -> nz, r2 r3 r4 r5 r7 r8 r9 r10 r11 r12 */
+/* CutsceneCmd_navi_cmd_80340f6 -> nz, r4 r5 r7 r8 r9 r10 r11 r12 */
 Next CutsceneCmd_navi_cmd_80340f6(void) {
-    call_endOfSection_NaviSetup_80340F6_result out = navi_cmd_step(R4, R5, R7, R8, R9, R11, R12);
-
-    R2 = out.status, R3 = out.count, R4 = out.value_a, R5 = out.value_b, R7 = out.script_ptr, R8 = out.value_c,
-    R9 = out.value_d, R10 = out.toolkit, R11 = out.value_e, R12 = out.value_f;
-
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    R7 = navi_cmd_step(R7);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
     SET_FLAGS_NZ(1); /* success result of the command */
     RETURN_TO_CALLER();
 }
@@ -9402,77 +9353,51 @@ Next CutsceneCmd_change_navi_maybe_80382fe(void) {
 /* ── MapScriptCutsceneCmd_add_mail_range ── */
 /* Cutscene script command "add mail range": queue a run of mails into the
  * inbox. The command's position in the script is the cursor. The operand
- * readers get that same cursor every time and never advance it; the cursor
+ * readers take offsets from that same cursor and never advance it; the cursor
  * moves only by the final step past this command.
  *
- * The halfword read's own value is discarded, but its second output is a
- * working value that the byte read receives as its argument. The byte read
- * yields the id of the first mail and leaves the run length beside it. The
- * loop tests after the first mail, so one mail is queued even for a zero
- * length. */
+ * The halfword operand is the id of the first mail and the byte operand is the
+ * run length. The loop tests after the first mail, so one mail is queued even
+ * for a zero length. */
 
-/* Operand selector for the first mail id, and the size of this command in
- * the script in bytes. */
-enum { MAIL_RANGE_FIRST_ID_OPERAND = 3, MAIL_RANGE_CMD_BYTES = 4 };
+/* Operand offsets of the first mail id and of the run length, and the size of
+ * this command in the script in bytes. */
+enum { MAIL_RANGE_FIRST_ID_OPERAND = 1, MAIL_RANGE_LENGTH_OPERAND = 3, MAIL_RANGE_CMD_BYTES = 4 };
 
 typedef struct {
-    s32 mailsLeft;    /* the run counter once the loop is done */
-    u32 scriptCursor; /* the cursor stepped past this command */
+    AddMailResult lastAdd; /* what queueing the last mail left behind */
+    s32 mailsLeft;         /* the run counter once the loop is done */
+    u8 *scriptCursor;      /* the cursor stepped past this command */
 } MailRangeResult;
 
 MapScriptHalfword read_map_script_halfword(const u8 *operand);
-/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
-static inline u32 call_read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(u32 operand, u8 *scriptCursor) {
-    return read_map_script_halfword(G(u8, (u32)(uintptr_t)scriptCursor + operand)).halfword;
-}
-
 u8 read_map_script_byte(u8 *base, u32 offset);
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline u32 call_read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(u32 argument, u32 operand,
-                                                                                u8 *scriptCursor, s32 *runLengthOut) {
-    u8 result = read_map_script_byte(scriptCursor, operand);
-    *runLengthOut = (s32)result;
-    return argument;
-}
-
-/* register form: calls addMail_802f238 outside this file, which has no typed C interface yet */
-static void add_mail(u32 mailId) {
-    R0 = mailId; /* addMail takes the mail id in r0 and r6, the remaining
-                     * count in r4 and the cursor in r7; its r0/r1/r2 results
-                     * are not used by this command */
-    GUEST_CALL(addMail_802f238);
-}
+AddMailResult add_mail_entry(u32 raw_id);
 
 static MailRangeResult add_mail_range(u8 *scriptCursor) {
     MailRangeResult result;
-    u32 mailId;
-    s32 runLength;
-    u32 workingValue;
-
-    /* operand 1: a halfword the command does not use */
-    workingValue = call_read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(1, scriptCursor);
-
-    /* the id of the first mail of the run; the byte read also yields the run length */
-    mailId = call_read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(workingValue, MAIL_RANGE_FIRST_ID_OPERAND,
-                                                                           scriptCursor, &runLength);
+    u32 mailId = read_map_script_halfword(scriptCursor + MAIL_RANGE_FIRST_ID_OPERAND).halfword;
+    s32 mailsLeft = read_map_script_byte(scriptCursor, MAIL_RANGE_LENGTH_OPERAND);
 
     /* queue mailId, mailId + 1, ... (always at least one mail) */
     do {
-        add_mail(mailId);
+        result.lastAdd = add_mail_entry(mailId);
         mailId++;
-    } while (--runLength > 0);
+    } while (--mailsLeft > 0);
 
-    result.mailsLeft = runLength;
-    result.scriptCursor = (uintptr_t)scriptCursor + MAIL_RANGE_CMD_BYTES; /* skip the rest of the command */
+    result.mailsLeft = mailsLeft;
+    result.scriptCursor = scriptCursor + MAIL_RANGE_CMD_BYTES;
     return result;
 }
 
 Next MapScriptCutsceneCmd_add_mail_range(void) {
-    MailRangeResult result = add_mail_range(G(u8, R7)); /* r0 rides through to the first operand read */
+    MailRangeResult result = add_mail_range(G(u8, R7));
+    R1 = result.lastAdd.shift_index;
+    R2 = A_byte_2006530; /* the mail list */
+    R3 = result.lastAdd.last_value;
     R4 = (u32)result.mailsLeft;
-    R7 = result.scriptCursor;
-    R0 = 1;          /* the command's status result */
-    SET_FLAGS_NZ(1); /* mov r0, #1: Z clear, N clear */
+    R7 = (u32)(uintptr_t)result.scriptCursor;
+    SET_FLAGS_NZ(R0 = 1); /* the command's status result: Z clear, N clear */
     RETURN_TO_CALLER();
 }
 

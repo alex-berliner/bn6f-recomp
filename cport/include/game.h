@@ -15,6 +15,7 @@
 #include "bn6f_constants.h" /* names proposed from the uses of each value (tools/constants.py generate) */
 #include "bn6f_structs.h"   /* typed structs, RAM globals and I/O registers (tools/abi/gen_structs.py) */
 #include "bn6f_data.h"      /* typed data tables and scalars read at their label addresses (tools/data_types.py) */
+#include "battle_object_enums.h" /* the shared values of BattleObject fields, one named enum per field (tools/shared_enums.py) */
 #include <stdbool.h>   /* typed functions return bool (docs/C_CALLING_CONVENTION.md) */
 #include "typed_calls.h"    /* result types of typed functions other parts call (tools/unwrap.py) */
 #include "bios.h"           /* BIOS fills and copies as C functions */

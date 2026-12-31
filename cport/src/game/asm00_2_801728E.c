@@ -990,7 +990,7 @@ IntroResult tick_intro(BattleObject *object) {
         object->Flags &= ~INTRO_ALIVE_FLAG;
 
         call_battle_getObjectNameID();
-        object->CurStateActionPhaseAndPhaseInitialized = INTRO_PHASE_INITIALIZED;
+        object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
         return (IntroResult){INTRO_PHASE_INITIALIZED, timer, INTRO_DURATION_FRAMES};
     }
@@ -1085,7 +1085,7 @@ static FlinchLeftovers begin_flinch(u32 aiContext, BattleObject *object, u32 act
 
     TableAddResult flinchCount = add_saturated_table_byte(object->Alliance, FLINCH_COUNT_COLUMN, FLINCH_COUNT_STEP);
     object->Timer = FLINCH_TIMER_START;
-    object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+    object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     return (FlinchLeftovers){FLINCH_COUNT_COLUMN, FLINCH_COUNT_STEP, flinchCount.row_base};
 }
 
@@ -1186,7 +1186,7 @@ static TableAddResult begin_paralysis(u32 actorContext, BattleObject *object, u3
     aiData->TempAttackObjectPtr = NULL;
 
     TableAddResult count = add_saturated_table_byte(object->Alliance, PARALYZE_COUNT_COLUMN, PARALYZE_COUNT_INCREMENT);
-    object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+    object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     return count;
 }
 
@@ -1587,7 +1587,7 @@ static bool jump_land_init(BattleObject *object) {
 
     add_saturated_table_byte(object->Alliance, ALLIANCE_TALLY_COLUMN, 1);
 
-    object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+    object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     return overflow;
 }
 

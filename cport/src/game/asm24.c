@@ -948,9 +948,8 @@ struct CheckLockedEventsResult check_locked_event_table(void);
  * event table (its match index is used as the mode). If none apply, returns 0, 0.
  * last_flag_address gets the address of the last flag that was tested here or by the locked event scan;
  * events_scanned tells whether that scan ran. */
-static BattleStateInitPick pick_battle_state_init_ptr(
-    Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *text_source, u32 *last_flag_address,
-    bool *events_scanned) {
+BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *text_source,
+                                               u32 *last_flag_address, bool *events_scanned) {
     BattleStateInitPick pick;
     pick.init_ptr = 0;
     pick.ai_mode = 0;

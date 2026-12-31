@@ -9718,20 +9718,21 @@ Next menu_moveCursorLeftRight_811FA0C(void) {
 }
 
 /* ── menu_moveCursorUpDown_811FA22 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r10;
-} call_PlaySoundEffect_result_menu_moveCursorUpDown_811FA22;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_menu_moveCursorUpDown_811FA22
-call_PlaySoundEffect_menu_moveCursorUpDown_811FA22(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_menu_moveCursorUpDown_811FA22){R1, R2, R3, R4, R10};
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-#define CURSOR_NO_SOUND 2 /* option bit: move silently (not part of the wrap setting) */
+enum {
+    CURSOR_KEY_UP = 0x40,
+    CURSOR_KEY_DOWN = 0x80,
+    CURSOR_NO_SOUND = 2 /* option bit: move silently (not part of the wrap setting) */
+};
+
+/* The cursor mover's stack frame; layout as this function uses it. */
+typedef struct {
+    u32 PrevKeys;
+    u32 NextKeys;
+    u32 StartIndex;
+    u32 Options;
+} CursorFrame;
 
 /* Step a menu cursor back or forward according to the keys, wrapping around the
  * ends if `wrap` is non-zero (else stopping there). Plays the cursor sound when
@@ -9740,7 +9741,7 @@ CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index, u32 prevKeys, u
                        u32 options) {
     CursorMove result;
     u32 cursor = index;
-    u32 lastLoaded = prevKeys; /* the value left in r3 */
+    u32 lastLoaded = prevKeys; /* the last key mask or starting index looked at */
     bool moved = false;
 
     if (keys & prevKeys) {
@@ -9777,8 +9778,7 @@ CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index, u32 prevKeys, u
     if (moved) {
         result.item_count = CURSOR_NO_SOUND;
         if (!(options & CURSOR_NO_SOUND)) {
-            /* the sound call keeps r1 and r3, but changes r2 */
-            result.wrap_or_sound = call_PlaySoundEffect_menu_moveCursorUpDown_811FA22(SOUND_MENU_CUR_MOVE, wrap).r2;
+            play_sound_effect(SOUND_MENU_CUR_MOVE, wrap);
         }
     }
     return result;
@@ -9786,16 +9786,16 @@ CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index, u32 prevKeys, u
 
 /* Up/Down cursor mover: Up steps back, Down steps forward. */
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index) {
-    return move_cursor(keys, count, options & ~CURSOR_NO_SOUND, index, 0x40 /* Up */, 0x80 /* Down */, index, options);
+    return move_cursor(keys, count, options & ~CURSOR_NO_SOUND, index, CURSOR_KEY_UP, CURSOR_KEY_DOWN, index, options);
 }
 
 /* Shared body entered by the other cursor movers, with their key masks,
  * starting index and options already stored in their stack frame. */
-static CursorMove move_cursor_with_frame(u32 keys, u32 count, u32 wrap, u32 index, u32 frame) {
-    u32 prevKeys = LD32(frame);
-    u32 nextKeys = LD32(frame + 4);
-    u32 startIndex = LD32(frame + 8);
-    u32 options = LD32(frame + 0xC);
+static CursorMove move_cursor_with_frame(u32 keys, u32 count, u32 wrap, u32 index, const CursorFrame *frame) {
+    u32 prevKeys = frame->PrevKeys;
+    u32 nextKeys = frame->NextKeys;
+    u32 startIndex = frame->StartIndex;
+    u32 options = frame->Options;
 
     return move_cursor(keys, count, wrap, index, prevKeys, nextKeys, startIndex, options);
 }
@@ -9812,7 +9812,7 @@ Next menu_moveCursorUpDown_811FA22(void) {
 
 /* menu_moveCursor_811FA36(r0 = keys, r1 = count, r2 = wrap, r3 = index; frame at sp) -> r0 = new index */
 Next menu_moveCursor_811FA36(void) {
-    CursorMove r = move_cursor_with_frame(R0, R1, R2, R3, SP);
+    CursorMove r = move_cursor_with_frame(R0, R1, R2, R3, G(CursorFrame, SP));
     R0 = r.index;
     R1 = r.item_count;
     R2 = r.wrap_or_sound;

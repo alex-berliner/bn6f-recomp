@@ -1,5 +1,6 @@
 """tools/batch.py: which results a batch takes, its steps, and the numbers it reports."""
 import json
+import subprocess
 import sys
 import types
 
@@ -28,6 +29,8 @@ def test_what_a_batch_takes(tmp_path):
 def ready(tmp_path, monkeypatch):
     """A tree in which model_tasks.py is a stand-in: `install` installs, `settle` takes one out, and either fails when told."""
     write(tmp_path, {"cport/src/game/a.c": PART.format("x", 1), "build/model-tasks-installed.txt": "earlier\n", "tools/retest.py": "print('0 anew')",
+                     "tools/cformat.py": "import sys; open('laid-out', 'w').write(' '.join(sys.argv[1:]))",
+                     "tools/gate.py": "assert open('laid-out').read() == 'apply cport/src/game/a.c'; print('gate: ok')",
                      "tools/model_tasks.py": """import json, os, pathlib, sys
 step, names, mark, S = sys.argv[1], [a for a in sys.argv[2:] if a[0] not in '-0123456789'], pathlib.Path('build/model-tasks-installed.txt'), pathlib.Path(os.environ['MODEL_TASKS_STORE'])
 open('steps', 'a').write(step + ' ' + ' '.join(names) + '\\n')
@@ -37,6 +40,10 @@ if step == 'settle':
     mark.write_text('\\n'.join(mark.read_text().split()[1:])); f = S / 'p1/result.json'; f.write_text(json.dumps({'passed': False, 'why': 'x differs'}))
 print('no map for this'); print(step, 'fine'); print('no map for that')
 """})
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    for cmd in (["init", "-q"], ["add", "cport"], ["commit", "-qm", "x"]):
+        subprocess.run([*git, *cmd], check=True, timeout=20)
+    write(tmp_path, {"cport/src/game/a.c": PART.format("x", 2)})
     monkeypatch.setattr(batch, "ROOT", tmp_path)
     monkeypatch.setattr(tree, "open_parts", lambda: {"x"})
     monkeypatch.setitem(sys.modules, "model_tasks", types.SimpleNamespace(register_names=lambda code, old: ["kept_r2"] if "p3" in code else []))
@@ -49,7 +56,7 @@ def test_a_batch_to_its_report(ready, tmp_path):
     b.job.run(b.steps())
     ran = [x.split() for x in (tmp_path / "steps").read_text().splitlines()]
     assert [x[0] for x in ran] == ["exports", "program", "recheck", "joint", "coverage", "install", "settle"] and ran[2] == ["recheck", "p1", "p2"]
-    assert b.job.done["joint"]["said"] == "joint fine"
+    assert b.job.done["joint"]["said"] == "joint fine" and b.job.done["gate"]["said"] == "gate: ok"
     text = "\n".join(batch.report(b.job, b.store))
     assert "3 results collected" in text and "1 wait" in text and "installed: 2, taken out again: 1 (50% of them, after the joint test" in text
     assert "p1: x differs" in text and "KEPT: 1 of 3" in text

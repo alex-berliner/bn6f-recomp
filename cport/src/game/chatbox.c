@@ -7472,38 +7472,44 @@ Next chatbox_804231C(void) {
 }
 
 /* ── chatbox_8042328 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 dispatch_cue(u32 cueIndex, u32 cueArg, u32 callerContext);
+
+enum {
+    BG_MUSIC_INDICATOR_AFTER_CUE = 0x63, /* BG music indicator value set by this script command */
+    CHATBOX_SOUND_COMMAND_SIZE = 4       /* bytes of script taken by this command */
+};
+
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r10;
-} call_sound_dispatchCueHandler_800068A_result;
-/* register form: generated wrapper: sound_dispatchCueHandler_800068A has no typed C interface yet */
-static inline call_sound_dispatchCueHandler_800068A_result call_sound_dispatchCueHandler_800068A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sound_dispatchCueHandler_800068A);
-    return (call_sound_dispatchCueHandler_800068A_result){R2, R3, R4, R5, R6, R7, R10};
-}
+    u32 nextCommand; /* script address past this command */
+    u32 cueDispatch; /* what the cue dispatcher returned */
+} PlayBgmCueResult;
 
-/* Play the chatbox's sound cue, then set the BG music indicator to 0x63.
- * Reads the cue id and argument from the chatbox script at `chatbox`, and
- * returns the script pointer advanced past this 4-byte command. */
-u32 chatbox_play_bgm_cue(Rec_chatbox_play_bgm_cue_chatbox *chatbox) {
-    u32 cueId = chatbox->unk_02;
-    u32 cueArg = chatbox->unk_03;
+/* Play the sound cue named by the chatbox script command (cue id and argument),
+ * then set the BG music indicator. */
+static PlayBgmCueResult play_bgm_cue(Rec_chatbox_play_bgm_cue_chatbox *chatbox) {
+    PlayBgmCueResult result;
 
-    /* The cue handler clobbers r4, so the advance uses its returned r4. */
-    call_sound_dispatchCueHandler_800068A_result cue = call_sound_dispatchCueHandler_800068A(cueId, cueArg);
+    result.cueDispatch = dispatch_cue(chatbox->unk_02, chatbox->unk_03, A_eToolkit);
 
     GameState *gameState = eToolkit.GameStatePtr;
-    gameState->BGMusicIndicator = 0x63;
+    gameState->BGMusicIndicator = BG_MUSIC_INDICATOR_AFTER_CUE;
 
-    return cue.r4 + 4;
+    result.nextCommand = (uintptr_t)chatbox + CHATBOX_SOUND_COMMAND_SIZE;
+    return result;
 }
 
-/* chatbox_8042328: r4 = chatbox script pointer, r10 = toolkit pointer.
- * Returns r0 = 1 and r4 advanced past the command. */
+/* Run the sound cue command and return the script address past it. */
+u32 chatbox_play_bgm_cue(Rec_chatbox_play_bgm_cue_chatbox *chatbox) {
+    return play_bgm_cue(chatbox).nextCommand;
+}
+
+/* chatbox_8042328: r4 = chatbox script pointer.
+ * Returns r0 = 1 and r4 advanced past the command; r2 is the cue dispatch result. */
 Next chatbox_8042328(void) {
-    R4 = chatbox_play_bgm_cue(G(Rec_chatbox_play_bgm_cue_chatbox, R4));
+    PlayBgmCueResult result = play_bgm_cue(G(Rec_chatbox_play_bgm_cue_chatbox, R4));
+    R2 = result.cueDispatch;
+    R3 = A_battle_smashFx_SetParams_814E87C + 1; /* the cue handler the sound call ends in */
+    R4 = result.nextCommand;
     R0 = 1;
     RETURN_TO_CALLER();
 }

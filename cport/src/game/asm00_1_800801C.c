@@ -25,7 +25,7 @@ static inline void call_sub_802DE5C(u32 *shuffle_value, u32 *unmet_cost) {
  * set up before entry, other caller registers pass through.
  * shuffle_value is set from the last run_ai_script_if_flagged call; it stays as it is when there is none.
  * unmet_cost receives the cost of a chip that the gauge does not reach; else it is left alone. */
-static u32 dispatch_battle_object_state(u32 *shuffle_value, u32 *unmet_cost) {
+u32 dispatch_battle_object_state_battle_runMainStep_800801C(u32 *shuffle_value, u32 *unmet_cost) {
     u32 state_base = A_dword_203CA70;
     u32 state_byte = LD8(state_base);
     u32 handler_addr = LD32(A_off_8008038 + state_byte);
@@ -43,7 +43,7 @@ static u32 dispatch_battle_object_state(u32 *shuffle_value, u32 *unmet_cost) {
 /* battle_runMainStep_800801C: r2 r3 r4 r6 r7 r10 lr (pass-through) -> r0 r2..r12 */
 Next battle_runMainStep_800801C(void) {
     u32 caller_r5 = R5; /* preserved via push/pop in the original */
-    R0 = dispatch_battle_object_state(&R3, &R2);
+    R0 = dispatch_battle_object_state_battle_runMainStep_800801C(&R3, &R2);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -636,138 +636,103 @@ Next battle_runVictorySequence_80081A4(void) {
 
 /* ── battle_runLoserSequence_800825A ── */
 /* battle_runLoserSequence_800825A: once-per-frame update of the post-battle wait state.
- * controller: block with the oEndCtrl_* fields; toolkit: Toolkit holding the
- * battle and game state pointers. preserved_r4 is the caller's r4, which the
- * original keeps in a stack slot across the update and pops on return, so the
- * typed function has to carry it through unchanged.
  * The first call wraps the finished fight up (flag bookkeeping, outcome copy,
  * loser jingle, link message); every call ticks the countdown and ends the
  * wait once the comm side releases the fight and the countdown has run out. */
 
-/* Controller block pointed to by r5 (field offsets as in the disassembly). */
-#define oEndCtrl_Step  3 /* u8:  0 until the end-of-battle wrap-up has run once */
-#define oEndCtrl_Next  4 /* u8:  hand-over state, written when the wait ends */
-#define oEndCtrl_Timer 8 /* s16: frames left before the wait ends */
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
+u32 get_battle_effects_GetBattleEffects(void);
+play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
+BattlePhaseModeInfo get_battle_phase_mode(u32 incoming_side);
+u32 loser_effect_timer(void);
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+u32 store_ow_player_object_end_unk02(u8 value);
 
-/* Event-flag batch that is dispatched and then cleared again below. */
-#define END_OF_BATTLE_FLAGS 0xE4C53
+enum {
+    END_OF_BATTLE_FLAGS = 0xE4C53, /* screen updates run once, then cleared */
+    EFFECT_SHORT_WAIT = 0x2,       /* battle effects bit: shorter wait */
+    EFFECT_LOSER_JINGLE = 0x8,     /* battle effects bit: play the loser song */
+    SHORT_WAIT_FRAMES = 0x5E,
+    NORMAL_WAIT_FRAMES = 0x66,
+    PHASE_MODE_FIXED_KIND = 7, /* phase mode that overrides the effect kind */
+    FIXED_EFFECT_KIND = 0x18,
+    STEP_WRAP_UP_DONE = 4,
+    HANDOVER_WAIT_OVER = 2,
+    BATTLE_END_SUB_STATE_WAIT_OVER = 2
+};
 
-/* Helpers for calls whose only interface is the guest ABI (typed wrappers are
- * not available yet). Each sets the input registers, makes one call and returns
- * the result the disassembly leaves in r0. */
-static void dispatch_flags(
-    u32 flags) { /* register form: calls dispatch_801DACC, which has no typed C interface yet (noted by the tool) */
-    R0 = flags;
-    GUEST_CALL(dispatch_801DACC);
-}
-static void clear_flag_bits(
-    u32 flags) { /* register form: calls flags_clearBits_eStruct2035280_801BED6, which has no typed C interface yet (noted by the tool) */
-    R0 = flags;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-}
-static u32 get_battle_effects_sub_800825A(
-    void) { /* register form: calls GetBattleEffects, which has no typed C interface yet (noted by the tool) */
-    GUEST_CALL(GetBattleEffects);
-    return R0;
-}
-static void play_music(
-    u32 song) { /* register form: calls PlayMusic, which has no typed C interface yet (noted by the tool) */
-    R0 = song;
-    GUEST_CALL(PlayMusic);
-}
-static u32 battle_get_phase_mode(
-    void) { /* register form: calls battle_getPhaseMode_800A152, which has no typed C interface yet (noted by the tool) */
-    GUEST_CALL(battle_getPhaseMode_800A152);
-    return R0;
-}
-static u32 battle_800A8B2(
-    u32 phase_mode) { /* register form: calls battle_getLoserEffectTimer, which has no typed C interface yet (noted by the tool) */
-    R0 = phase_mode;
-    GUEST_CALL(battle_getLoserEffectTimer);
-    return R0;
-}
-static void comm_801E792(
-    u32 value) { /* register form: calls battle_dispatchKindEffect_801E792, which has no typed C interface yet (noted by the tool) */
-    R0 = value;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-}
-static u32 cross_net_battle_ready(
-    void) { /* register form: calls comm_checkCrossNetBattleReady_801E754, which has no typed C interface yet (noted by the tool) */
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return R0;
-}
-static void set_unk02(
-    u32 value) { /* register form: calls eStruct200A008_setUnk02, which has no typed C interface yet (noted by the tool) */
-    R0 = value;
-    GUEST_CALL(eStruct200A008_setUnk02);
-}
+/* effect_side and effect_detail are the live values that the kind effect takes
+ * as its third and fourth arguments; the screen update handlers may change the
+ * detail value, so it is read only after they have run. The result is that of
+ * the kind effect; when none is started it holds the detail value unchanged. */
+static KindEffectResult update_battle_end_wait(Rec_update_battle_end_wait_controller *controller, u32 *effect_side,
+                                               u32 *effect_detail) {
+    /* status, detail value, then the two compare operands */
+    KindEffectResult effect = {0, *effect_detail, 0, 0};
 
-/* register form: pulls a pair of bytes from a guest address as a s16 via the
- * signed halfword load (the original uses "ldrh r0,[r5,r0]; tst r0,r0" on a
- * value the CPU produced with ldrsh, so the memory must be read with the same
- * sign extension). */
-static s16 timer_signed(Rec_update_battle_end_wait_controller *controller) {
-    return (s16)LDS16((u32)(uintptr_t)controller + oEndCtrl_Timer);
-}
-
-static u32 update_battle_end_wait(Rec_update_battle_end_wait_controller *controller, u32 preserved_r4) {
     if (controller->unk_03 == 0) {
         /* one-time wrap-up of the finished fight */
-        dispatch_flags(END_OF_BATTLE_FLAGS);
-        clear_flag_bits(END_OF_BATTLE_FLAGS);
+        run_update_handlers_dispatch_801DACC(END_OF_BATTLE_FLAGS, false);
+        flags_clear_bits_eStruct2035280(END_OF_BATTLE_FLAGS);
 
         /* store the flipped outcome flag (win <-> lose) in the battle state */
         BattleState *battle = eToolkit.BattleStatePtr;
         battle->LoserSide = battle->PlayerSide ^ 1;
 
-        if (get_battle_effects_sub_800825A() & 8) { /* bit 3: the player lost */
-            R2 =
-                1; /* asm: r2 is still the 1 of the loser-side eor at bl PlayMusic (lands in the sound request record) */
-            play_music(SONG_LOSER);
+        if (get_battle_effects_GetBattleEffects() & EFFECT_LOSER_JINGLE) {
+            play_music_result music = play_music_PlayMusic(SONG_LOSER, 1, EFFECT_LOSER_JINGLE, 1, *effect_detail);
+            *effect_detail = music.preserved_3;
         }
 
-        /* bit 1 shortens the wait from 0x66 to 0x5e frames */
         u16 wait;
-        if (get_battle_effects_sub_800825A() & 2) {
-            wait = 0x5E;
+        if (get_battle_effects_GetBattleEffects() & EFFECT_SHORT_WAIT) {
+            wait = SHORT_WAIT_FRAMES;
         } else {
-            wait = 0x66;
+            wait = NORMAL_WAIT_FRAMES;
         }
         controller->unk_08 = wait;
 
-        /* tell the link layer how the fight ended (phase mode 7 sends a fixed 0x18) */
-        u32 phase_mode = battle_get_phase_mode();
-        u32 link_value = battle_800A8B2(phase_mode);
-        if (phase_mode == 7) {
-            link_value = 0x18;
+        /* tell the link layer how the fight ended */
+        BattlePhaseModeInfo phase = get_battle_phase_mode(1);
+        u32 effect_kind = loser_effect_timer();
+        if (phase.mode == PHASE_MODE_FIXED_KIND) {
+            effect_kind = FIXED_EFFECT_KIND;
         }
-        comm_801E792(link_value);
+        *effect_side = phase.player_side;
+        effect = dispatch_kind_effect(effect_kind, A_byte_800A8C8, phase.player_side, *effect_detail, false);
 
-        controller->unk_03 = 4;
+        controller->unk_03 = STEP_WRAP_UP_DONE;
     }
 
     /* tick the countdown one frame */
-    controller->unk_08 = (u32)controller->unk_08 - 1;
+    --controller->unk_08;
 
-    if (cross_net_battle_ready() != 0) {
-        return preserved_r4; /* link side still in control: don't end the wait locally */
+    if (check_cross_net_battle_ready(false).status != 0) {
+        return effect; /* link side still in control: don't end the wait locally */
     }
 
-    if (timer_signed(controller) > 0) {
-        return preserved_r4; /* countdown not finished yet */
+    if ((s16)controller->unk_08 > 0) {
+        return effect; /* countdown not finished yet */
     }
 
     /* wait is over: hand the controller and the game state to the follow-up */
-    controller->unk_04 = 2;
-    eToolkit.GameStatePtr->BattleEndSubState = 2;
-    set_unk02(1);
-
-    return preserved_r4;
+    controller->unk_04 = HANDOVER_WAIT_OVER;
+    eToolkit.GameStatePtr->BattleEndSubState = BATTLE_END_SUB_STATE_WAIT_OVER;
+    store_ow_player_object_end_unk02(1);
+    return effect;
 }
 
-/* battle_runLoserSequence_800825A(r5 = controller, r10 = toolkit); r4 leaves as the caller passed it */
+/* battle_runLoserSequence_800825A(r5 = controller, r10 = toolkit); r4-r7 leave as the caller passed them */
 Next battle_runLoserSequence_800825A(void) {
-    R4 = update_battle_end_wait(G(Rec_update_battle_end_wait_controller, R5), R4);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    KindEffectResult effect = update_battle_end_wait(G(Rec_update_battle_end_wait_controller, R5), &R2, &R3);
+    R3 = effect.effect_arg3;
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 

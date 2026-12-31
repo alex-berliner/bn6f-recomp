@@ -4217,7 +4217,7 @@ typedef struct {
 
 /* ai_spawnStrikeAttackObject */
 typedef struct {
-    u32 r1;       /* spawner's alliance/flip if spawned, else panelX */
+    u32 alliance_or_panel_x;       /* spawner's alliance/flip if spawned, else panelX */
     u32 element;
     u32 spawner;
 } StrikeAttackSpawn;
@@ -6610,17 +6610,17 @@ typedef struct {
 /* battle_spawnType4WithExtraVars */
 typedef struct {
     BattleObject *object;      /* r0: the new battle object, or 0 if none was free */
-    u32 r1;          /* r1: arg0, or what BasicBattleObjectInitialize left in r1 */
-    u32 r2;          /* r2: arg1 */
-    u32 r3;          /* r3: arg2 */
+    u32 spawn_x_or_init_word;          /* r1: arg0, or what BasicBattleObjectInitialize left in r1 */
+    u32 spawn_y;          /* r2: arg1 */
+    u32 element;          /* r3: arg2 */
     BattleObject *savedR5;     /* r5: caller's r5, restored */
 } SpawnType4Result;
 
 /* battle_spawnType52 */
 typedef struct {
     u32 object;   /* spawned object, or 0 if no slot was free */
-    u32 r1;       /* new object's flags byte, or param0 if the spawn failed */
-    u32 r3;       /* param2, handed back to the caller */
+    u32 flags_or_panel_x;       /* new object's flags byte, or param0 if the spawn failed */
+    u32 element;       /* param2, handed back to the caller */
     u32 r5;       /* the caller's r5, handed back unchanged */
 } SpawnType52Result;
 
@@ -8052,6 +8052,12 @@ typedef struct {
     u32 flag_lhs;
     u32 flag_rhs;
 } CounterResult;
+
+/* Default counter time, in frames, given to an object when its counter is reset (object_setDefaultCounterTime). */
+enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
+
+/* The object flags that stop an object from moving, as object_canMove tests them (dword_800E5F8). */
+enum { OBJECT_IMMOBILE_FLAGS = 0x5040 };
 
 /* object_setPanelAlliance */
 typedef struct {
@@ -11182,7 +11188,7 @@ typedef struct {
 /* spawn_t1_0x5_tempAttackObject_80B8E30 */
 typedef struct {
     BattleObject *object;    /* spawned pointer (0 on failure) */
-    u32 r1;        /* final r1: 0x14 on success, caller's original r0 on failure */
+    u32 active_flags_or_incoming_value;        /* final r1: 0x14 on success, caller's original r0 on failure */
     u32 header_flags_or_slot_mask;        /* final r2: header flags on success, callee leftover on failure */
     u32 nz_value;  /* value for the last flag-setting instruction */
     u32 c_flag;    /* C flag: 0 on both paths (original uses ADDS/MOVS that clears C) */
@@ -17195,12 +17201,6 @@ typedef struct {
     u32 battleStateAddress; /* left by the battle-over check, else the value passed in */
 } CustGaugeReport;
 
-/* battle_spawnAdvancingAttacker */
-typedef struct {
-    u32 speed;                   /* forward speed, or the value passed in if nothing spawned */
-    u32 listHeadOrDirectionFlip; /* the spawn's list head if it failed, else the attacker's direction flip */
-} AdvancingAttackerLaunch;
-
 /* battle_splitScrollDrawAndQueueOam_803A410 */
 typedef struct {
     SubMenu *submenu;                               /* submenu as the background scroll step returns it */
@@ -17881,6 +17881,31 @@ typedef struct {
     u32 latch_or_slot; /* state or ring index that the original also leaves behind */
 } KeyComboResult;
 
+/* battle_sortPanelCoords */
+typedef union {
+    u32 all;
+    u8 packed[4];
+} PanelCoordList;
+
+/* setupNaviDisplay_802C34E */
+typedef struct NaviDisplay {
+    u8 pad_00[4];
+    u8 NaviType; /* selects the tile sheet and the portrait */
+    u8 pad_05[1];
+    u8 State;
+    u8 pad_07[1];
+    u8 unk_08;
+    u8 pad_09[4];
+    u8 unk_0D;
+    u8 pad_0E[6];
+    union {
+        u32 Reward;
+        u16 RewardHalves[2];
+    }; /* at 0x14 */
+    u8 pad_18[4];
+    u32 unk_1C;
+} NaviDisplay;
+
 /* sub_800D668 */
 typedef struct {
     u32 found;
@@ -17901,5 +17926,35 @@ typedef struct {
     NaviPaletteChoice choice;
     u32 last_operand;
 } NaviPaletteLookup;
+
+/* ai_pickPanelThreeAheadOfClosestEnemy */
+typedef struct {
+    u32 panel;        /* chosen panel, or 0 */
+    u32 second_value; /* second value left by the last search */
+} AheadPanelPick;
+
+/* battle_spawnEnemyObject */
+typedef struct {
+    u32 object;               /* the new object, or what the failing step produced */
+    u32 record_size_or_entry; /* secondary value left by the last step that produced one */
+} EnemyObjectSpawnOutcome;
+
+/* battle_useSelectedChip */
+typedef struct {
+    u32 used;                /* 1 if a chip was used, else 0 */
+    u32 targetClearOrFrames; /* the selected chip's use frames, or the frame limit if it is too early to use one */
+} SelectedChipUse;
+
+/* ai_chargeShotUpdate */
+typedef struct {
+    u32 spawn_y;
+    u32 spawn_z;
+} ChargeShotUpdateResult;
+
+/* sprite_loadPalettes */
+typedef struct {
+    u32 colorCount; /* count used by the last fill */
+    u32 fillResult; /* what the last fill returned */
+} PaletteLoadResult;
 
 #endif

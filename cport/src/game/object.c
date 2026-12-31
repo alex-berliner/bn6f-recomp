@@ -270,7 +270,6 @@ Next object_timefreezeBegin(void) {
 enum {
     SCREEN_DIM_FADE_ID = 0x3C,     /* fade id for the dim-to-dark fade */
     SCREEN_DIM_FADE_TIMER = 4,     /* timer argument of the dim fade */
-    DIM_PHASE_INITIALIZED = 4,     /* PhaseInitialized value once the fade is started */
     CUR_ACTION_STEP_AFTER_DIM = 4, /* action step: move to the state after the dim */
 };
 
@@ -285,7 +284,7 @@ void update_dim_screen(BattleObject *obj) {
         /* the last three arguments are only carried through to the unused result */
         set_screen_fade(SCREEN_DIM_FADE_ID, SCREEN_DIM_FADE_TIMER, 0);
         obj->Timer = 0;
-        obj->PhaseInitialized = DIM_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     obj->Timer++;
@@ -306,10 +305,9 @@ Next object_dimScreen(void) {
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 enum {
-    STEP_FADE_ID = 0x78,        /* fade started by this step */
-    STEP_FADE_TIMER = 0x80,     /* timer value handed to that fade */
-    STEP_PHASE_INITIALIZED = 4, /* PhaseInitialized once the fade has been started */
-    NEXT_ACTION_OFFSET = 4      /* distance to the object's next action */
+    STEP_FADE_ID = 0x78,    /* fade started by this step */
+    STEP_FADE_TIMER = 0x80, /* timer value handed to that fade */
+    NEXT_ACTION_OFFSET = 4  /* distance to the object's next action */
 };
 
 u32 screen_fade_active_flag(void);
@@ -327,7 +325,7 @@ void wait_screen_fade_end(BattleObject *obj) {
         /* Offset 0 is the first fade slot, as in SetScreenFade itself. */
         set_screen_fade(STEP_FADE_ID, STEP_FADE_TIMER, 0);
         object->Timer = 0;
-        object->PhaseInitialized = STEP_PHASE_INITIALIZED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     object->Timer++;
@@ -362,8 +360,6 @@ enum {
 
     KIND_CHIP_NAME = 0x4C,          /* banner effect kind */
     KIND_CHIP_NAME_INVERTED = 0x50, /* banner effect kind when the inverted alliance is nonzero */
-
-    CHIP_NAME_DRAWN = 4, /* PhaseInitialized once the banner has been drawn */
 
     ACTION_STEP_NEXT = 4,
     ACTION_STEP_SKIP = 8
@@ -457,7 +453,7 @@ static void draw_chip_name(BattleObject *obj) {
     dispatch_kind_effect(inverted_alliance ? KIND_CHIP_NAME_INVERTED : KIND_CHIP_NAME, damage, extra, chip_id, false);
 
     call_play_chip_sound(CHIP_SOUND_EFFECT);
-    obj->PhaseInitialized = CHIP_NAME_DRAWN;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 }
 
 /* Banner already drawn: once the cross-net check passes, either hold this alliance while the
@@ -596,7 +592,6 @@ static inline Rec_snake_arm_resolve_entry *call_byte_203CF00_getEntryPtr_800BF5C
 }
 
 enum {
-    SNAKE_ARM_PHASE_WAITING = 4, /* PhaseInitialized value once the effect has started */
     SNAKE_ARM_START_FLAGS = 0x10000,
     SNAKE_ARM_SOUND = 0x74 + 0xFF,
     SNAKE_ARM_KIND_LOCAL = 0x4C, /* effect kind when the alliance is not network-inverted */
@@ -648,7 +643,7 @@ static void snake_arm_start(BattleObject *obj) {
         call_battle_dispatchKindEffect_801E792(kind, damage, extra, chipId, ui.r4, ui.r5, ui.r6, ui.r7);
 
     call_PlaySoundEffect_battleObject_stepSnakeArm_800BA8A(SNAKE_ARM_SOUND, effect.r2);
-    obj->PhaseInitialized = SNAKE_ARM_PHASE_WAITING;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 }
 
 /* Later phase: once the link is ready and the opponent is in a suitable state,
@@ -824,7 +819,7 @@ static void chip_use_start(BattleObject *obj) {
     /* The second argument is only queued: the queued m4a_SongNumStart never reads it. */
     call_PlaySoundEffect_battle_chipUseStep(CHIP_USE_SOUND, 0);
 
-    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 }
 
 /* Later phase: wait until the battle and the opposing side are ready, then advance the action.
@@ -914,7 +909,7 @@ u32 undim_battle_object(BattleObject *object) {
         }
 
         set_screen_fade(UNDIM_SCREEN_FADE, UNDIM_FADE_TIMER, MAIN_FADE_SLOT_OFFSET);
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Wait while the fade is still running, then destroy the object. */
@@ -958,7 +953,7 @@ void fade_screen_wait_destroy(BattleObject *obj) {
 
         /* The fade's pass-through values and result are not used here. */
         set_screen_fade(FADE_END_OF_BATTLE_ID, FADE_END_OF_BATTLE_TIMER, 0);
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Destroy once the fade has finished. */
@@ -1231,14 +1226,13 @@ Next battleObject_tryStartAttackSetup_800BDD0(void) {
  * count the timer down one frame. When it goes below zero, move the object to phase 8. */
 
 #define WAIT_FRAMES_FIRST_CALL 0x1E
-#define WAIT_PHASE_INITIALIZED 4
 #define PHASE_AFTER_WAIT       8
 
 void battle_wait30Frames_step(Rec_battle_wait30Frames_step_obj *obj) {
     if (obj->PhaseInitialized == 0) {
         /* First call: start the 30-frame wait and mark the phase as initialized. */
         obj->Timer = WAIT_FRAMES_FIRST_CALL;
-        obj->PhaseInitialized = WAIT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         return;
     }
 
@@ -1375,7 +1369,7 @@ static u32 start_alliance_flip(BattleObject *obj, u32 entry_r4, u32 entry_r6, u3
 
     /* The sound effect takes the dispatcher's r2 as its second argument. */
     call_PlaySoundEffect_battleObject_flipAllianceOnCrossNetSync_800BE2C(FLIP_SOUND_EFFECT, effect.r2);
-    obj->PhaseInitialized = FLIP_PHASE_STARTED;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     return FLIP_PHASE_STARTED;
 }
 
@@ -7148,9 +7142,6 @@ u32 object_read_flags(BattleObject *object_addr);
 static inline u32 call_object_getFlag_object_canMove(BattleObject *object_addr) {
     return object_read_flags(object_addr);
 }
-
-/* Object status flags that stop an object from moving. */
-#define OBJECT_IMMOBILE_FLAGS 0x5040
 
 /* True if none of the object's status flags prevent it from moving. */
 bool object_can_move(BattleObject *object) {

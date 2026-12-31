@@ -526,10 +526,6 @@ static inline void call_sortThreeEntries(ObjectHeader *object, u32 record, u32 *
 enum { PANEL_LIST_ENTRIES = 3, TWO_OBJECTS = 2, THIRD_ENTRY = 2, PANEL_Y_SHIFT = 4 };
 
 /* Packed panel positions, one byte per object; layout as this function uses it */
-typedef union {
-    u32 all;
-    u8 packed[4];
-} PanelCoordList;
 
 /* Pack the panel position of each of `count` battle objects into a byte list
  * (Y in the high nibble, X in the low one), pad the list to three entries and
@@ -9207,7 +9203,7 @@ AIFlagCheckValues run_cross_happens_here(Rec_activate_cross_happens_here_ctrl *c
                                          Rec_activate_cross_happens_here_slot_a *slot_a,
                                          Rec_activate_cross_happens_here_slot_b *slot_b, u32 entry_flag_copy,
                                          u32 entry_ai_address, AIData *entry_ai_data);
-void run_battle_intro_battle_runBeastOutIntro_801498E(Rec_run_battle_intro_obj *obj);
+void run_beast_out_intro(Rec_run_battle_intro_obj *obj, u32 *fadeParams, u32 *endingState);
 
 /* Beast Out stages; the actor's index is a byte offset (one word per stage). */
 enum { STAGE_SCREEN_FADE = 0, STAGE_ACTIVATE_CROSS = 4, STAGE_BEAST_OUT_INTRO = 8 };
@@ -9228,7 +9224,8 @@ void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_h
         *ai_data_address = check_values.ai_data_address;
         break;
     case STAGE_BEAST_OUT_INTRO:
-        run_battle_intro_battle_runBeastOutIntro_801498E(&actor->intro);
+        u32 endingState = 0;
+        run_beast_out_intro(&actor->intro, flag_copy, ai_data_address);
         break;
     default:
         break; /* past the handler table: out of domain */
@@ -9416,38 +9413,6 @@ static inline u32 call_GetBattleMode(void) {
     return get_battle_mode();
 }
 
-typedef struct {
-    u32 r2, r5;
-} call_SetScreenFade_result_battle_runBeastOutIntro_801498E;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_runBeastOutIntro_801498E
-call_SetScreenFade_battle_runBeastOutIntro_801498E(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_runBeastOutIntro_801498E){R2, R5};
-}
-
-typedef struct {
-    u32 r0, r1, r3;
-    bool c, v;
-} call_IsScreenFadeActive_result_battle_runBeastOutIntro_801498E;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_runBeastOutIntro_801498E
-call_IsScreenFadeActive_battle_runBeastOutIntro_801498E(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_runBeastOutIntro_801498E){R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r3;
-} call_battle_IsBattleEnding_800A97A_result;
-/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
-static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEnding_800A97A(void) {
-    GUEST_CALL(battle_IsBattleEnding_800A97A);
-    return (call_battle_IsBattleEnding_800A97A_result){R0, R1, R3};
-}
-
 FlagTestResult test_battle_flag_mask(u32 mask);
 /* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
 static inline bool call_TestBattleFlag_0x40(void) {
@@ -9461,64 +9426,83 @@ static inline void call_dispatch_801DA48(u32 mask) {
     run_selected_routines(mask);
 }
 
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+u32 screen_fade_active_flag(void);
+BattleEndingCheck check_battle_ending(u32 carried_value);
+
 /* Beast-Out battle intro: kicks off a screen fade, then once the fade finishes,
- * dispatches to the appropriate intro step and advances the battle-object state. */
+ * runs the matching scene setup routines and advances the battle-object state. */
 
-/* Screen-fade kind selected by battle mode. */
-#define FADE_KIND_MODE1   0x6C
-#define FADE_KIND_DEFAULT 0x40
+enum {
+    /* Screen fade selected by battle mode. */
+    FADE_KIND_MODE1 = 0x6C,
+    FADE_KIND_DEFAULT = 0x40,
+    INTRO_FADE_TIMER = 0x10,
+    INTRO_FADE_SLOT = 0, /* the first fade slot, the one whose activity is checked */
 
-/* dispatch_801DA48 parameters for each intro variant. */
-#define DISPATCH_MODE1    0x40A0
-#define DISPATCH_NO_FLAG  0x4090
-#define DISPATCH_FLAG_SET 0x24080
-#define DISPATCH_ENDING   0x4080
+    /* Scene setup routine masks for each intro variant. */
+    DISPATCH_MODE1 = 0x40A0,
+    DISPATCH_NO_FLAG = 0x4090,
+    DISPATCH_FLAG_SET = 0x24080,
+    DISPATCH_ENDING = 0x4080,
 
-/* Field offsets in the battle-object (r5 pointer). */
-#define oBattleObject_state 0 /* u32, advanced to 8 when intro dispatches */
-#define oBattleObject_step  3 /* u8,  → 0 idle, 4 fade-in-progress */
+    INTRO_STEP_FADING = 4, /* step byte: the fade has been started */
+    INTRO_STATE_DONE = 8   /* state word once the intro has been dispatched */
+};
 
-/* Run one tick of the beast-out battle-intro state machine. */
-void run_battle_intro_battle_runBeastOutIntro_801498E(Rec_run_battle_intro_obj *obj) {
-    /* First call (step == 0): start the screen fade and mark progress. */
+/* One tick of the intro. fadeParams and endingState receive the values that the fade
+ * and battle-ending checks leave behind, before the setup routines run. */
+void run_beast_out_intro(Rec_run_battle_intro_obj *obj, u32 *fadeParams, u32 *endingState) {
+    /* First tick: start the screen fade and mark progress. */
     if (obj->unk_03 == 0) {
-        u32 fade_kind = (call_GetBattleMode() == 1) ? FADE_KIND_MODE1 : FADE_KIND_DEFAULT;
-        call_SetScreenFade_battle_runBeastOutIntro_801498E(fade_kind, 0x10);
-        obj->unk_03 = 4;
+        u32 fadeKind = (call_GetBattleMode() == 1) ? FADE_KIND_MODE1 : FADE_KIND_DEFAULT;
+        /* the object's address is only handed back by the fade setup, and is not needed here */
+        ScreenFadeResult fade = set_screen_fade(fadeKind, INTRO_FADE_TIMER, INTRO_FADE_SLOT);
+        *fadeParams = fade.fade_params;
+        obj->unk_03 = INTRO_STEP_FADING;
     }
 
-    /* If the fade is still running, wait for next tick. */
-    if (call_IsScreenFadeActive_battle_runBeastOutIntro_801498E().r0 != 0) {
+    /* If the fade is still running, wait for the next tick. */
+    u32 fadeActive = screen_fade_active_flag();
+    *endingState = 0;
+    if (fadeActive != 0) {
         return;
     }
 
-    /* Fade finished – choose the dispatch parameter based on mode, flag, and ending. */
-    u32 ending_flag = call_battle_IsBattleEnding_800A97A().r0;
-    u32 param;
+    /* Fade finished: choose the setup routines based on mode, flag and battle ending. */
+    BattleEndingCheck ending = check_battle_ending(*endingState);
+    *endingState = ending.state_address;
 
+    u32 routineMask;
     if (call_GetBattleMode() == 1) {
-        param = DISPATCH_MODE1;
+        routineMask = DISPATCH_MODE1;
     } else if (call_TestBattleFlag_0x40()) {
-        param = DISPATCH_NO_FLAG;
+        routineMask = DISPATCH_NO_FLAG;
     } else {
-        param = DISPATCH_FLAG_SET;
+        routineMask = DISPATCH_FLAG_SET;
     }
 
     /* Battle ending overrides all other choices. */
-    if (ending_flag != 0) {
-        param = DISPATCH_ENDING;
+    if (ending.is_ending != 0) {
+        routineMask = DISPATCH_ENDING;
     }
 
-    call_dispatch_801DA48(param);
+    call_dispatch_801DA48(routineMask);
 
-    /* Advance the battle-object state machine to phase 8. */
-    obj->unk_00 = 8;
+    obj->unk_00 = INTRO_STATE_DONE;
+}
+
+/* Run one tick of the Beast-Out battle-intro state machine. */
+void run_battle_intro_battle_runBeastOutIntro_801498E(Rec_run_battle_intro_obj *obj) {
+    u32 fadeParams = 0;
+    u32 endingState = 0;
+    run_beast_out_intro(obj, &fadeParams, &endingState);
 }
 
 /* battle_runBeastOutIntro_801498E(r5 = battle object, r10 preserved)
- * outputs: r2 r3 r4 r5 r8 r9 r10 r11 r12 (set by callees) */
+ * outputs: r2 r3 r4 r5 r8 r9 r10 r11 r12 */
 Next battle_runBeastOutIntro_801498E(void) {
-    run_battle_intro_battle_runBeastOutIntro_801498E(G(Rec_run_battle_intro_obj, R5));
+    run_beast_out_intro(G(Rec_run_battle_intro_obj, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -15050,7 +15034,6 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 SpriteAlphaResult_sprite_setAlpha blend_sprite_alpha(u32 alpha_level, ObjectHeader *object);
 
 enum {
-    JOIN_INIT_DONE = 4,      /* PhaseInitialized once an opposing object is listed */
     JOIN_PHASE_FRIENDLY = 8, /* phase of an object already on the player's side */
     JOIN_PHASE_APPEAR = 4,   /* phase entered when the ally joins */
     JOIN_APPEAR_TIMER_FRAMES = 2,
@@ -15079,7 +15062,7 @@ static void join_ally_update(BattleObject *obj, ObjectHeader *objAddr, u32 *flag
             return;
         }
         list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(0, (uintptr_t)objAddr);
-        obj->PhaseInitialized = JOIN_INIT_DONE;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     } else if ((read_alliance_permission_flags() & 1) != 0) {
         u32 isCurrentTurn = is_current_turn_battle_object(0, (uintptr_t)objAddr);
 
@@ -15791,7 +15774,7 @@ static DespawnFadeStep despawn_fade_step(u32 paletteValue, u32 spawnY, u32 sprit
         step.spriteAddress = spawned.z_or_pool_end;
 
         actor->Timer = BATTLE_OBJECT_TIMER_SPAWN_DELAY; /* fade lasts 32 frames */
-        actor->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        actor->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the fade timer down. Zero before this step means the fade is over. */
@@ -17049,10 +17032,6 @@ void dispatch_actor_ai_by_type_and_ai_idx(u32 actor_r4, BattleObject *actor_r5, 
 #define OBJECT_CLEAR_FLAG_MASK 0x100000u  /* flag cleared on first init */
 #define OBJECT_FLAG_GATE_BIT   (1u << 11) /* while set, the pending action waits */
 
-enum {
-    PHASE_INIT_DONE = 4 /* stored into PhaseInitialized after init */
-};
-
 AiInitResult battleObject_initAndRunAI(BattleObject *obj, u32 aiData, u32 attackVars, u32 collisionData) {
     AiInitResult res;
 
@@ -17064,7 +17043,7 @@ AiInitResult battleObject_initAndRunAI(BattleObject *obj, u32 aiData, u32 attack
         dispatch_actor_ai_by_type_and_ai_idx(aiData, obj, attackVars, collisionData);
         call_battle_resetCollisionState_80101C4_battleObject_initAndRunAI_8016B02(obj);
         obj->RelatedObject1Ptr = NULL;
-        obj->PhaseInitialized = PHASE_INIT_DONE;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     res.returnValue = call_object_getFlag_battleObject_initAndRunAI_8016B02(obj);
@@ -17098,7 +17077,6 @@ enum {
     PENDING_COMMIT_CLEARED_FLAG = 0x100000, /* object flag cleared on first entry into the pending-commit phase */
     PENDING_COMMIT_HOLD_FLAG = 0x10000,     /* while this object flag is set, the pending state is not committed yet */
     PENDING_COMMIT_SOUND = 0x118,           /* sound effect played on first entry */
-    PENDING_COMMIT_PHASE_DONE = 4,          /* phase value once the first-entry work has run */
 };
 
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
@@ -17123,7 +17101,7 @@ PendingCommitResult commit_pending_state(u32 ai_data, BattleObject *object, u32 
         SoundQueueFlags sound = play_sound_effect(PENDING_COMMIT_SOUND, reset_flags);
         u32 sum = sound.lhs + sound.rhs;
         result.overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ sum)) >> 31) != 0;
-        object->PhaseInitialized = PENDING_COMMIT_PHASE_DONE;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     result.object_flags = object_read_flags(object);
@@ -17170,7 +17148,6 @@ static inline call_PlaySoundEffect_result_battle_hoverBobObjectUpdate call_PlayS
 
 enum {
     OBJECT_FLAG_HOVERING = 0x100000, /* cleared when the hover bob starts */
-    HOVER_PHASE_BOBBING = 4,
     SOUND_HOVER_START = 0x12D,
     SOUND_HOVER_END = 0x124,
     SOUND_HOVER_END_PARAM = 0x2C, /* second sound argument when the hover ends */
@@ -17218,7 +17195,7 @@ HoverBobResult hover_bob_update(BattleObject *object, u32 attack_vars, u32 colli
         u32 collision_flags = reset_collision_and_get_flags(object);
         object->RelatedObject1Ptr = NULL;
         call_PlaySoundEffect_battle_hoverBobObjectUpdate(SOUND_HOVER_START, collision_flags);
-        object->PhaseInitialized = HOVER_PHASE_BOBBING;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Height = saved height + a 32-step wave, advancing every 4 timer ticks. */
@@ -17372,7 +17349,7 @@ u32 destroy_battle_object_battleObject_destroy_8016C4E(BattleObject *obj) {
         ai_data->AISubordinateSlot = NO_SUBORDINATE_SLOT;
     }
 
-    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 
     if (ai_data->IsUncountedActor == 0) {
         return object_address;
@@ -18720,7 +18697,7 @@ static void windRecovery_tick(BattleObject *object, u32 linkedSpawnZ) {
                                        WIND_EFFECT_PARAMS);
         effect->Timer = BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY;
         object->Timer = BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY;
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. */
@@ -18923,7 +18900,7 @@ VanishRegs white_flash_vanish(BattleObject *self, u32 previous_value, u32 spawn_
 
         effect->Timer = VANISH_FRAMES;
         self->Timer = VANISH_FRAMES;
-        self->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        self->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
     s32 timer = self->Timer - 1;

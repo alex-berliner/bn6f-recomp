@@ -1052,7 +1052,7 @@ SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object
 
     call_nullsub_3_object_setAnimation();
     object->CurAnim = animation;
-    object->CurAnimCopy = ANIM_COPY_UNSET;
+    object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
 
     result.animCopyMarker = ANIM_COPY_UNSET;
     result.nameId = name_id;
@@ -4593,9 +4593,6 @@ Next dead_800FDA0(void) {
 
 /* ── object_setDefaultCounterTime ── */
 CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
-
-/* Default counter time, in frames, given to an object when its counter is reset. */
-enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
 
 /* Sets the object's counter timer to the default time. The previous collision data address is
  * handed on so that it can be reported back when the callee does not replace it. */

@@ -9939,30 +9939,25 @@ Next list_loadTwoListsAndCounts_803BA28(void) {
 }
 
 /* ── chatbox_copyScriptExpandEndMarkersSet30_803BA64 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-} call_chatbox_copyScriptExpandEndMarkers_result;
-/* register form: generated wrapper: chatbox_copyScriptExpandEndMarkers has no typed C interface yet */
-static inline call_chatbox_copyScriptExpandEndMarkers_result call_chatbox_copyScriptExpandEndMarkers(u32 r0, u32 r1,
-                                                                                                     u32 r2, u32 r3,
-                                                                                                     u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(chatbox_copyScriptExpandEndMarkers);
-    return (call_chatbox_copyScriptExpandEndMarkers_result){R1, R2, R3};
-}
+u32 expand_script_end_markers(u8 *base, u32 srcOffset, u32 destOffset, u32 byteCount, u32 countOffset);
 
-/* Calls chatbox_copyScriptExpandEndMarkers with the fixed frame arguments
- * (0x30, 0x50, 0x20, 0x10). r5 is passed through untouched, since the
- * original restores it on return. */
-sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in) {
-    call_chatbox_copyScriptExpandEndMarkers_result res =
-        call_chatbox_copyScriptExpandEndMarkers(0x30, 0x50, 0x20, 0x10, (uintptr_t)r5_in);
-    sub_803BA64_result out = {res.r1, res.r2, res.r3, (uintptr_t)r5_in};
+/* Where this caller copies the chatbox script block from and to, and how much. */
+enum {
+    SCRIPT_COPY_SRC_OFFSET = 0x30,
+    SCRIPT_COPY_DEST_OFFSET = 0x50,
+    SCRIPT_COPY_BYTE_COUNT = 0x20,
+    SCRIPT_COPY_COUNT_OFFSET = 0x10,
+    SCRIPT_END_MARKER = 0xE5
+};
+
+/* Copies the fixed block of chatbox script within the script buffer, expanding
+ * its end markers. Besides the expansion's result it hands back what the
+ * expansion leaves behind (nothing left to process, and the marker byte it
+ * looked for), plus the unchanged script buffer address. */
+sub_803BA64_result copy_chatbox_script_standard_frame(u8 *script) {
+    u32 expandResult = expand_script_end_markers(script, SCRIPT_COPY_SRC_OFFSET, SCRIPT_COPY_DEST_OFFSET,
+                                                 SCRIPT_COPY_BYTE_COUNT, SCRIPT_COPY_COUNT_OFFSET);
+    sub_803BA64_result out = {expandResult, 0, script[SCRIPT_COPY_SRC_OFFSET], (uintptr_t)script};
     return out;
 }
 
@@ -15193,65 +15188,46 @@ Next pet_recalcCurrentNaviHp(void) {
 }
 
 /* ── pet_addCurNaviStat0x3ECapped_803CF3C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
-/* generated wrapper: GetCurPETNaviStatsHword calls its typed function get_cur_pet_navi_stats_hword directly (C values, no guest registers) */
-static inline u32 call_GetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(u32 which_navi, u32 which_stat) {
-    return get_cur_pet_navi_stats_hword(which_navi, which_stat).value;
-}
-
 NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
-/* generated wrapper: SetCurPETNaviStatsHword calls its typed function set_cur_pet_navi_stats_hword directly (C values, no guest registers) */
-static inline void call_SetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(u32 navi, u32 field_offset,
-                                                                                     u32 value) {
-    set_cur_pet_navi_stats_hword(navi, field_offset, value);
-}
+void add_curnavi_hp_capped(u32 amount);
 
-/* register form: generated wrapper: pet_addCurNaviHPCapped has no typed C interface yet */
-static inline void call_pet_addCurNaviHPCapped(u32 r0, u32 r1, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(pet_addCurNaviHPCapped);
-}
+enum {
+    HP_MEMORY_ITEM_ID = 0x70, /* only this item raises HP here */
+    PLAYER_NAVI_INDEX = 0,    /* the player's own navi */
+    NAVI_STAT_BASE_HP_pet_addCurNaviStat0x3ECapped_803CF3C =
+        0x3E, /* navi stat field that the HP Memory bonus is stored in */
+    HP_PER_HP_MEMORY = 20,
+    BASE_HP_CAP = 1000
+};
 
-/* Stat index and cap for the Navi HP stat that this function adds to. */
-#define NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C 0x3E
-#define NAVI_HP_CAP                                           0x3E8 /* 1000 */
-#define NAVI_HP_PER_UNIT                                      0x14  /* 20 HP per unit of amount */
-#define NAVI_ID_GATE                                          0x70  /* only this navi id gets the bump */
-#define PLAYER_NAVI                                           0     /* the wrappers always act on navi 0 */
-
-/* Adds amount * 20 to the player navi's current HP, capped at 1000, then runs the
- * follow-up HP routine. If navi_id is not the gate id, nothing changes. The follow-up
- * routine leaves its results in the CPU state itself, so nothing is returned here. */
-void add_navi_hp_stat(u32 amount, u32 navi_id) {
+/* For HP Memories: adds 20 HP per unit of amount to the player navi's base HP stat, capped
+ * at 1000, then raises the current navi's HP by the same gain. Other items change nothing.
+ * The pass-through values are only handed on to the HP routine. */
+void add_navi_hp_stat(u32 amount, u32 item_id) {
     u32 hp_gain;
-    u32 current_hp;
-    u32 new_hp;
+    s32 new_base_hp;
 
-    if (navi_id != NAVI_ID_GATE) {
+    if (item_id != HP_MEMORY_ITEM_ID) {
         return;
     }
 
-    hp_gain = NAVI_HP_PER_UNIT * amount;
-    current_hp = call_GetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(
-        PLAYER_NAVI, NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C);
-    new_hp = current_hp + hp_gain;
-    if ((s32)new_hp > NAVI_HP_CAP) {
-        new_hp = NAVI_HP_CAP;
+    hp_gain = HP_PER_HP_MEMORY * amount;
+    new_base_hp =
+        get_cur_pet_navi_stats_hword(PLAYER_NAVI_INDEX, NAVI_STAT_BASE_HP_pet_addCurNaviStat0x3ECapped_803CF3C).value +
+        hp_gain;
+    if (new_base_hp > BASE_HP_CAP) {
+        new_base_hp = BASE_HP_CAP;
     }
 
-    call_SetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(
-        PLAYER_NAVI, NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C, new_hp);
+    set_cur_pet_navi_stats_hword(PLAYER_NAVI_INDEX, NAVI_STAT_BASE_HP_pet_addCurNaviStat0x3ECapped_803CF3C,
+                                 new_base_hp);
 
-    call_pet_addCurNaviHPCapped(new_hp, hp_gain, PLAYER_NAVI, new_hp, hp_gain);
+    add_curnavi_hp_capped(hp_gain);
 }
 
-/* pet_addCurNaviStat0x3ECapped_803CF3C: amount and navi id come in, the pass-through
- * values are handed on unchanged. Nothing is returned; the follow-up routine leaves
+/* pet_addCurNaviStat0x3ECapped_803CF3C: amount and item id come in, the pass-through
+ * values are handed on unchanged. Nothing is returned; the HP routine leaves
  * the outputs in the CPU state. */
 Next pet_addCurNaviStat0x3ECapped_803CF3C(void) {
     add_navi_hp_stat(R1, R4);

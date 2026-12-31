@@ -811,59 +811,53 @@ Next customScreen_redrawChipSlot_8029CD4(void) {
 }
 
 /* ── battle_endingBgUpdate_8029D34 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3;
-} call_battle_IsBattleEnding_800A97A_result;
-/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
-static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEnding_800A97A(void) {
-    GUEST_CALL(battle_IsBattleEnding_800A97A);
-    return (call_battle_IsBattleEnding_800A97A_result){R0, R1, R3};
-}
+BattleEndingCheck check_battle_ending(u32 carried_value);
+probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 
-typedef struct {
-    u32 r2, r3, r6, r7;
-} call_sub_8029D80_result;
-/* register form: generated wrapper: bg_call3005EbaFixedArgs_8029D80 has no typed C interface yet */
-static inline call_sub_8029D80_result call_sub_8029D80(void) {
-    GUEST_CALL(bg_call3005EbaFixedArgs_8029D80);
-    return (call_sub_8029D80_result){R2, R3, R6, R7};
-}
-
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_battle_endingBgUpdate_8029D34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                          u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
+enum {
+    STEP_TIMER_CYCLE_MASK = 0x1F, /* the step timer is read modulo 32 frames */
+    LATE_PHASE_FRAME = 0x1C,      /* from this frame of the cycle on, the fixed-argument routine runs */
+    ENDING_STRIP_COLUMN = 0xF,
+    ENDING_STRIP_ROW = 4,
+    ENDING_STRIP_TILE_BLOCK = 3,
+    ENDING_STRIP_WIDTH = 7,
+    ENDING_STRIP_HEIGHT = 2
+};
 
 /* battle_endingBgUpdate_8029D34: once the battle is ending, redraw the ending
- * background tiles, choosing the path from the frame counter at object+0x40. */
-void update_ending_background(Rec_update_ending_background_object *object) {
-    if (call_battle_IsBattleEnding_800A97A().r0 == 0) {
-        return;
+ * background tiles, choosing the path from the screen's step timer.
+ * The first member of the result is the tile offset the drawing left (the given one if nothing was drawn).
+ * data_address is written only while the battle is ending: it receives the address the battle check
+ * or the tile copy left. */
+probe_result update_ending_background(S20364C0 *screen, u16 *ending_tiles, u32 tile_offset, u32 *data_address) {
+    /* the check's argument and the late routine's two arguments are only handed back, and not used here */
+    BattleEndingCheck ending = check_battle_ending(0);
+    if (ending.is_ending == 0) {
+        return (probe_result){tile_offset};
+    }
+    *data_address = ending.state_address;
+
+    u32 frame = screen->StepTimer & STEP_TIMER_CYCLE_MASK;
+    if (frame >= LATE_PHASE_FRAME) {
+        return call_probe_with_fixed_params(0, 0);
     }
 
-    u32 frame = object->unk_40 & 0x1F;
-    if (frame < 0x1C) {
-        call_CopyBackgroundTiles_battle_endingBgUpdate_8029D34(0xF, 4, 3, A_byte_8029D64, 7, 2);
-    } else {
-        call_sub_8029D80();
-    }
+    CopyTilesResult copy = copy_background_tile_block(ENDING_STRIP_COLUMN, ENDING_STRIP_ROW, ENDING_STRIP_TILE_BLOCK,
+                                                      ending_tiles, ENDING_STRIP_WIDTH, ENDING_STRIP_HEIGHT);
+    *data_address = copy.tile_ptr;
+    return (probe_result){copy.offset};
 }
 
 Next battle_endingBgUpdate_8029D34(void) {
-    /* The original pops r4, r5 and lr back off the stack. The wrapper calls
-     * overwrite them, so save them here and restore them before returning. */
-    u32 entry_r4 = R4, entry_r5 = R5, entry_lr = LR;
-    update_ending_background(G(Rec_update_ending_background_object, entry_r5));
+    /* the original pops r4, r5 and lr back off the stack and keeps r6 and r7 */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_lr = LR;
+    R2 = update_ending_background(G(S20364C0, R5), G(u16, A_byte_8029D64), R2, &R3).r2;
     R4 = entry_r4;
     R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     LR = entry_lr;
     RETURN_TO_CALLER();
 }
@@ -7590,23 +7584,6 @@ Next battle_resetChipSelectStateByte_802C348(void) {
 /* ── Navi display layout and constants ────────────────────────────────────── */
 
 /* The display struct at eS20364C0, layout as this function uses it. */
-typedef struct NaviDisplay {
-    u8 pad_00[4];
-    u8 NaviType; /* selects the tile sheet and the portrait */
-    u8 pad_05[1];
-    u8 State;
-    u8 pad_07[1];
-    u8 unk_08;
-    u8 pad_09[4];
-    u8 unk_0D;
-    u8 pad_0E[6];
-    union {
-        u32 Reward;
-        u16 RewardHalves[2];
-    }; /* at 0x14 */
-    u8 pad_18[4];
-    u32 unk_1C;
-} NaviDisplay;
 
 #define TILE_STAGING_BUF  0x2034B30u  /* unk_2034B30 – EWRAM staging for copied tile sheet */
 #define PET_CHIP_VRAM     0x06014000u /* VRAM destination for 80h chip data */
@@ -7678,8 +7655,8 @@ static inline u32 call_permuted_record(u32 navi) {
  *   records   : one record per battle side
  *   display   : the display struct to fill
  *   portraits : (source, VRAM destination, size) per navi type */
-static void setup_navi_display(const Rec_setup_navi_display_entry *records, NaviDisplay *display,
-                               const Rec_off_802C3FC *portraits) {
+void setup_navi_display(const Rec_setup_navi_display_entry *records, NaviDisplay *display,
+                        const Rec_off_802C3FC *portraits) {
     const Rec_setup_navi_display_entry *record = &records[eToolkit.BattleStatePtr->PlayerSide];
 
     call_zero_fill((u8 *)display, sizeof(NaviDisplay));

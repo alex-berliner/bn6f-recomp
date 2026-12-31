@@ -1029,102 +1029,59 @@ Next loc_810C7F4(void) {
 }
 
 /* ── battle_useSelectedChip ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r6, r7;
-} call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip;
-/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
-static inline call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip
-call_battle_getSelectedChipForUse_800ED90_battle_useSelectedChip(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
-    return (call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip){R0, R1, R2, R3, R5, R6, R7};
-}
-
 u32 battle_get_chip_use_frame_counter(void);
-/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
-static inline u32 call_battle_getStateUnk40_800A704_battle_useSelectedChip(void) {
-    return battle_get_chip_use_frame_counter();
-}
+ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 saved_value,
+                                                                       Struct2035280 *saved_state, u32 saved_context,
+                                                                       u32 saved_address);
+ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool countUse);
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
+void decrement_chip_held_and_clear_chip(BattleObject *object);
 
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r8, r9, r10, r11, r12;
-} call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip;
-/* register form: generated wrapper: somethingWriteChipParams_80126E4 has no typed C interface yet */
-static inline call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip
-call_somethingWriteChipParams_80126E4_battle_useSelectedChip(u32 r0, u32 r5, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(somethingWriteChipParams_80126E4);
-    return (call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip){R0, R3, R4,  R5,  R6,
-                                                                                 R8, R9, R10, R11, R12};
-}
+enum {
+    /* The chip-use frame counter must have reached this before a chip can be used. */
+    CHIP_USE_MIN_FRAMES = 0x12C,
+    /* Low 9 bits of the selected-chip value hold the chip ID. */
+    CHIP_ID_MASK_battle_useSelectedChip = 0x1FF
+};
 
-typedef struct {
-    u32 r1, r2;
-} call_object_setAttack0_result_battle_useSelectedChip;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_useSelectedChip call_object_setAttack0_battle_useSelectedChip(
-    u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_useSelectedChip){R1, R2};
-}
+/* Use the chip the battle object has selected, if there is one and enough frames have passed:
+ * load its parameters into the attack variables, start its attack and take it off the held chips. */
+SelectedChipUse use_selected_chip(BattleObject *object, u32 attack_vars) {
+    SelectedChipUse out = {0, 0};
+    u32 chip_id = 0; /* no chip picked yet */
 
-/* register form: generated wrapper: battleObject_decrementChipHeldAndClearChip_800F322 has no typed C interface yet */
-static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battle_useSelectedChip(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_decrementChipHeldAndClearChip_800F322);
-}
-
-/* Battle-state threshold below which a selected chip cannot be used (original: ldr 0x12C). */
-#define CHIP_USE_MIN_STATE 0x12C
-/* Low 9 bits of the selected-chip value hold the chip index. */
-#define CHIP_INDEX_MASK 0x1FF
-
-/* Result of battle_useSelectedChip. r4 and r6 are returned as they were on entry, because
- * the original pops them from the stack before returning. */
-
-/* Use the chip selected for this turn, if one is selected and the battle state allows it.
- * Returns the outcome together with the saved registers to restore. */
-UseChipResult_battle_useSelectedChip use_selected_chip(u32 selector, u32 entry_r4, u32 entry_r6) {
-    UseChipResult_battle_useSelectedChip out = {0, 0, entry_r4, entry_r6};
-
-    call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip sel =
-        call_battle_getSelectedChipForUse_800ED90_battle_useSelectedChip(selector);
-    out.r1 = sel.r1;
-    if (sel.r3 == 0) { /* no chip selected */
+    ChipSelection_battle_getSelectedChipForUse_800ED90 selection =
+        select_chip_for_use(object, chip_id, (Struct2035280 *)object, 0, attack_vars);
+    out.targetClearOrFrames = selection.chip_stat;
+    if (selection.chips_held == 0) { /* no chip selected */
         return out;
     }
 
-    u32 chip_index = sel.r0 & CHIP_INDEX_MASK;
+    chip_id = selection.chip & CHIP_ID_MASK_battle_useSelectedChip;
 
-    if ((s32)call_battle_getStateUnk40_800A704_battle_useSelectedChip() < CHIP_USE_MIN_STATE) {
-        out.r1 = CHIP_USE_MIN_STATE; /* the compared value stays in r1 */
-        return out;                  /* battle state too low to use a chip */
+    if ((s32)battle_get_chip_use_frame_counter() < CHIP_USE_MIN_FRAMES) {
+        out.targetClearOrFrames = CHIP_USE_MIN_FRAMES;
+        return out;
     }
 
-    call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip wrote =
-        call_somethingWriteChipParams_80126E4_battle_useSelectedChip(chip_index, sel.r5, sel.r7);
-    call_object_setAttack0_result_battle_useSelectedChip attack =
-        call_object_setAttack0_battle_useSelectedChip(wrote.r0, wrote.r5);
-    call_battleObject_decrementChipHeldAndClearChip_800F322_battle_useSelectedChip(wrote.r5);
+    ChipParamsResult params = write_chip_params(chip_id, (uintptr_t)object, attack_vars, true);
+    out.targetClearOrFrames = set_object_attack(object, params.chipByteB, 0).targetClearValue;
+    decrement_chip_held_and_clear_chip(object);
 
-    out.r1 = attack.r1;
-    out.result = 1;
+    out.used = 1;
     return out;
 }
 
 /* battle_useSelectedChip: 0810C820-0810C850 THUMB.
  * Returns r0 = 1 if a chip was used, else 0. r4 and r6 are restored to their entry values. */
 Next battle_useSelectedChip(void) {
-    UseChipResult_battle_useSelectedChip res = use_selected_chip(R5, R4, R6);
-    R0 = res.result;
-    R1 = res.r1;
-    R4 = res.r4;
-    R6 = res.r6;
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    SelectedChipUse res = use_selected_chip(G(BattleObject, R5), R7);
+    R0 = res.used;
+    R1 = res.targetClearOrFrames;
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

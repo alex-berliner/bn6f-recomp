@@ -10740,7 +10740,7 @@ enum {
  * top bit is a tag. If any listed record is busy (non-zero byte 7), nothing changes.
  * Otherwise the tags are cleared, the menu moves to its next step, the menu's
  * chatbox script runs, and the held flag of the menu is cleared. */
-static void release_object_slots(SubMenu *menu) {
+void release_object_slots(SubMenu *menu) {
     s32 slot_count = menu->RowLimit;
     s32 slot = 0;
 

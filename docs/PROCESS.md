@@ -966,6 +966,12 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
      `list`, `show NAME`, `check NAME...` as in struct_pass. Needs `#include "bn6f_constants.h"` in `cport/include/game.h`
      (commit the header and the include together: the suite rsyncs tracked files only).
   Tests: `python3 -m pytest tools/test_constants.py -q`.
+- **Shared enums** (2026-12-31, plan step 12; `tools/shared_enums.py`, no model). `cport/include/battle_object_enums.h` has one
+  named enum per field whose values mean the same for every object; the `fields:` line above an enum ties it to its fields.
+  `apply` replaces the local names used with those fields (also the wrong names of `bn6f_constants.h`), `check` finds new ones,
+  `report FIELD` shows the names per value, `evidence` what the original stores. CurAction, CurPhase and CurAnim stay local:
+  277 and 117 handler tables of 1 to 10 entries, one per object, and animation numbers of one sprite. Proof of a run: the
+  ROM of `make -C cport BUILD=DIR` before and after has the same sha1. Tests: `python3 -m pytest tools/test_shared_enums.py -q`.
 - **Parameter types** (2026-12-21; `tools/param_types.py`, `struct_pass.py ... --params`; no model). A function that reads
   `LD32(owner + 0x10)` through a `u32` parameter cannot become idiomatic until `owner` has a type, and the prompt lets a
   model add none (it was the main cause of the 289 rewrites that failed with no hard blocker). The tool follows the value

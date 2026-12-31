@@ -14,7 +14,8 @@ The steps, each with its log and time in build/batch/NAME/ (all but the first an
   program   lift, and build the test program                   names     results whose names say which register held a value wait
   recheck   those whose part changed since: the full test      joint     with their typed callers
   coverage  does a call take every branch                      install   what passed all of that
-  settle    repair callers, take out what breaks the program   retest    every function of the tree; then the report
+  settle    repair callers, take out what breaks the program   retest    every function of the tree
+  gate      what the gate would refuse at the landing; then the report
 """
 from __future__ import annotations
 
@@ -145,10 +146,17 @@ class Batch:
     def retest(self) -> str:
         return steps.last_line(self.job.sh("retest", [sys.executable, "tools/retest.py", "--all", "-j", str(self.job.options["jobs"])], 9000, ROOT))
 
+    def gate(self) -> str:
+        """What the landing's gate would refuse, found here; the C files are laid out first."""
+        changed = self.job.sh("changed", ["git", "diff", "--name-only", "HEAD", "--", "cport/src/game"], 60, ROOT).split()
+        if files := [f for f in changed if f.endswith(".c") and (ROOT / f).exists()]:
+            self.job.sh("cformat", [sys.executable, "tools/cformat.py", "apply", *files], 600, ROOT)
+        return steps.last_line(self.job.sh("gate", [sys.executable, "tools/gate.py", "--all"], 1200, ROOT))
+
     def steps(self) -> list[Step]:
         return [Step("collect", self.collect), Step("exports", lambda: self.tool("exports", jobs=False)), Step("program", lambda: self.tool("program")),
                 Step("names", self.hold_names), *(Step(s, lambda s=s: self.tool(s, *self.names())) for s in ("recheck", "joint", "coverage")),
-                Step("install", self.install), Step("settle", self.settle), Step("retest", self.retest)]
+                Step("install", self.install), Step("settle", self.settle), Step("retest", self.retest), Step("gate", self.gate)]
 
 
 def main() -> int:
