@@ -17970,4 +17970,85 @@ typedef struct {
     BattleObject *Object;
 } BattleSlotRecord;
 
+/* GetBattleNaviStatsByte_AllianceFromBattleObject */
+typedef struct {
+    u8 value;        /* the stat byte read */
+    u32 stats_table; /* base address of the navi stats table it was read from */
+} AllianceNaviStat;
+
+/* aiAttack_launchAttackStep_80ED3B6 */
+typedef struct {
+    AttackRestore restore;
+    u32 actor_type_or_mask;
+    u32 collision_address;
+    u32 total_damage;
+} LaunchStep;
+
+/* battleObject_beastSpDispatchAction_8117F78 */
+typedef struct {
+    u32 palette_record; /* address of the sprite's palette record */
+    u32 last_sub_frame; /* index of the last sprite sub-frame read */
+    S2008450 *object;   /* the object that was updated */
+} BeastSpDispatchResult_battleObject_beastSpDispatchAction_8117F78;
+
+/* battleObject_isCurrentTurnBattleObject_800AA06 */
+typedef struct {
+    u32 is_current;
+    u32 table_base;
+} CurrentTurnCheck;
+
+/* battle_startEdgeDash */
+typedef struct {
+    EdgeDash dash;
+    u32 distance_remainder;
+} EdgeDashDivision;
+
+/* object_highlightPanelRegion */
+typedef struct {
+    u32 highlighted;
+    HighlightRegionLeftovers leftovers;
+} RegionHighlight;
+
+/* object_runTypeUpdateThenSpriteUpdate_811A0A4 */
+typedef struct {
+    u32 palette_record;   /* from the sprite update */
+    u32 last_sub_frame;   /* from the sprite update */
+    ObjectHeader *object; /* the object whose sprite was updated */
+} ObjectTypeUpdateResult;
+
+/* object_spawnAnimFlashStep_8016520 */
+typedef struct {
+    u32 value;          /* the object's new flags byte, or its new phase */
+    u32 flag_bits;      /* last flag bits handled during the step */
+    u32 sprite_address; /* sprite block whose color shader was written */
+} SpawnAnimStepResult;
+
+/* ow_spawnMapObject1b */
+typedef struct {
+    SpawnMapObject1bResult restored;
+    u32 positionY;
+} MapObject1bSpawn;
+
+/* spawn_initGuiSpriteEntry */
+typedef struct {
+    u32 palette_record; /* address of the palette record left by the first update */
+    u32 last_sub_frame; /* index of the last sub-frame read by the first update */
+    S2008450 *sprite;   /* the sprite that was set up */
+} GuiSpriteEntryResult;
+
+/* battle_spawnEnemyDecompressSprite */
+typedef struct {
+    SpawnedEnemy spawned;
+    u32 record_size_or_entry; /* secondary value of the object spawn */
+    u32 bubble_source;        /* 0: the enemy does not come from a bubble */
+} DecompressedEnemySpawn;
+
+/* rfu_stepLinkSetupState_803C888 */
+typedef struct {
+    u32 status;   /* link poll status */
+    u32 zeroWord; /* always zero after the poll */
+    u32 link_flag_address;
+    u32 status_state;
+} LinkSetupStepResult;
+
 #endif

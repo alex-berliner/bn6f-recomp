@@ -9,7 +9,8 @@
 #include "runtime.h"
 
 /* ── ho_80A4984 ── */
-u32 init_field_sprite(OverworldMapObject *obj, Rec_apply_entry_palette_entry *cfg);
+ObjectEventResult init_map_object_sprite(OverworldMapObject *obj, Rec_apply_entry_palette_entry *cfg,
+                                         u32 previous_palette);
 ObjectEventResult apply_object_event(OverworldMapObject *obj, Rec_apply_entry_palette_entry *entry,
                                      u32 previous_palette);
 UnscalableResult free_overworld_map_object_tail(OverworldMapObject *object);
@@ -33,7 +34,10 @@ static void dispatch_map_object(OverworldMapObject *map_object, MapObjectDataRec
     *data_value = sizeof(MapObjectDataRecord);
     switch (state) {
     case MAP_OBJECT_STATE_INIT:
-        *data_value = init_field_sprite(map_object, object_data);
+        ObjectEventResult event_result_again = init_map_object_sprite(map_object, object_data, *palette);
+        *event_value = event_result_again.phase;
+        *palette = event_result_again.palette;
+        *data_value = event_result_again.phase;
         break;
     case MAP_OBJECT_STATE_EVENT:
         ObjectEventResult event_result = apply_object_event(map_object, object_data, *palette);
@@ -57,158 +61,68 @@ Next ho_80A4984(void) {
 }
 
 /* ── battleObject_initFromParams_80A49B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline ObjectHeader *call_sprite_load_sub_80A49B0(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-    return object;
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sub_80A49B0(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_sub_80A49B0(ObjectHeader *object) {
-    load_sprite_animation_data_sprite_loadAnimationData(object);
-    return (u32)(uintptr_t)object;
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_sub_80A49B0(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_checkZCoordModifiers_8031612_result;
-/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers_8031612(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result){R0, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_applyLayerEffectToOWObject_8035694_result_sub_80A49B0;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_sub_80A49B0
-call_applyLayerEffectToOWObject_8035694_sub_80A49B0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_sub_80A49B0){R0, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_sub_80A49B0;
+s32 check_z_coord_modifiers(u32 object);
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline call_sprite_setPriority_8002E14_result_sub_80A49B0 call_sprite_setPriority_8002E14_sub_80A49B0(
-    u32 r0, OverworldMapObject *r5) {
-    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(r0, (ObjectHeader *)r5);
-    return (call_sprite_setPriority_8002E14_result_sub_80A49B0){result.attributes, result.priorityMask};
-}
-
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
-/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
-static inline void call_sprite_setUnk0x2c(u32 script_param, ObjectHeader *header) {
-    store_script_param(header, script_param);
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_sub_80A49B0(u32 palette, ObjectHeader *header) {
-    set_sprite_palette(palette, header);
-}
+ObjectEventResult apply_object_event(OverworldMapObject *obj, Rec_apply_entry_palette_entry *entry,
+                                     u32 previous_palette);
 
-typedef struct {
-    u32 r2;
-} call_event_80A4A08_result;
-/* register form: generated wrapper: event_80A4A08 has no typed C interface yet */
-static inline call_event_80A4A08_result call_event_80A4A08(OverworldMapObject *r5, u32 r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    GUEST_CALL(event_80A4A08);
-    return (call_event_80A4A08_result){R2};
-}
+enum {
+    MAP_OBJECT_SPRITE_LOAD_FLAGS_battleObject_initFromParams_80A49B0 = 0x80,
+    PRIORITY_FROM_POSITION = 0xFF /* config priority: derive it from where the object stands */
+};
 
-/* Object (r5) field offsets used by this function: */
-#define OBJ_Z_SUBSTRUCT 0x0C /* start of substruct for Z/layer calcs */
+/* Set up an overworld map object from its config record: load its sprite, set
+ * animation, priority, script parameter and palette, put it in the update state
+ * and apply the record's event. Returns the event's object phase and palette. */
+ObjectEventResult init_map_object_sprite(OverworldMapObject *obj, Rec_apply_entry_palette_entry *cfg,
+                                         u32 previous_palette) {
+    load_object_sprite_sprite_load(MAP_OBJECT_SPRITE_LOAD_FLAGS_battleObject_initFromParams_80A49B0, cfg->unk_00,
+                                   cfg->unk_01, (ObjectHeader *)obj);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, cfg->unk_02);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_no_shadow((ObjectHeader *)obj);
 
-/* Initialize a field/battle sprite from the config block at `cfg`:
- * load the sprite resource, set animation and palette, optionally
- * apply Z-coordinate modifiers and layer effects, clear shadow flags,
- * and run the post-init event.  Returns the r2 produced by the event. */
-u32 init_field_sprite(OverworldMapObject *obj, Rec_apply_entry_palette_entry *cfg) {
-    /* Load the sprite (category 0x80, two resource IDs from config). */
-    ObjectHeader *sl = call_sprite_load_sub_80A49B0(0x80, cfg->unk_00, cfg->unk_01, ((ObjectHeader *)obj));
-    obj = (OverworldMapObject *)sl; /* sprite_load may return a different object pointer */
-
-    /* Set the initial animation index from config byte 2. */
-    call_sprite_setAnimation_sub_80A49B0(cfg->unk_02, ((ObjectHeader *)obj));
-
-    /* Load animation data; this also updates obj and may return r2. */
-    u32 la = call_sprite_loadAnimationData_sub_80A49B0((ObjectHeader *)obj);
-    obj = G(OverworldMapObject, la);
-
-    /* Disable the sprite's shadow rendering. */
-    call_sprite_noShadow_sub_80A49B0(((ObjectHeader *)obj));
-
-    u32 r0;
-
-    /* If byte 3 is 0xFF, temporarily adjust the Z coordinate
-     * through the tile/layer-modifier pass. */
-    if (cfg->unk_03 == 0xFF) {
-        u32 saved_z = (u32)obj->Z;
-
-        /* Query the Z modifier for the substruct at obj+0xC. */
-        call_checkZCoordModifiers_8031612_result cz =
-            call_checkZCoordModifiers_8031612((u32)(uintptr_t)obj + OBJ_Z_SUBSTRUCT);
-        obj = G(OverworldMapObject, cz.r5);
-        r0 = cz.r0 << 16;
-        obj->Z = r0;
-
-        /* Apply the layer effect using the modified Z. */
-        call_applyLayerEffectToOWObject_8035694_result_sub_80A49B0 ae =
-            call_applyLayerEffectToOWObject_8035694_sub_80A49B0((u32)(uintptr_t)obj + OBJ_Z_SUBSTRUCT);
-        obj = G(OverworldMapObject, ae.r5);
-        obj->Z = saved_z; /* restore the real Z */
-
-        r0 = ae.r0;
-    } else {
-        /* No Z adjustment: r0 is just the config byte we compared. */
-        r0 = cfg->unk_03;
+    u32 priority = cfg->unk_03;
+    if (priority == PRIORITY_FROM_POSITION) {
+        /* Look up the layer with the height taken from the map's Z modifier,
+         * then restore the object's real height. */
+        s32 saved_z = obj->Z;
+        u32 modified_z = check_z_coord_modifiers((uintptr_t)&obj->Coords);
+        obj->Z = modified_z << 16;
+        priority = apply_layer_effect_to_ow_object((LayerPoint *)&obj->Coords);
+        obj->Z = saved_z;
     }
 
-    /* Set sprite priority (obj passed so the callee reads its data). */
-    call_sprite_setPriority_8002E14_sub_80A49B0(r0, obj);
+    set_sprite_priority_sprite_setPriority_8002E14(priority, (ObjectHeader *)obj);
+    store_script_param((ObjectHeader *)obj, cfg->unk_04);
+    set_sprite_palette(cfg->unk_08, (ObjectHeader *)obj);
 
-    /* Write the 32-bit field at config offset 4 into object word 0x2C. */
-    call_sprite_setUnk0x2c(cfg->unk_04, ((ObjectHeader *)obj));
-
-    /* Set the palette index from config byte 8. */
-    call_sprite_setPalette_sub_80A49B0(cfg->unk_08, (ObjectHeader *)obj);
-
-    /* Clear flags and shadow; mark the object's layer. */
-    obj->CurState = 4;
+    obj->CurState = CUR_STATE_UPDATE;
     obj->Param3 = 0;
     obj->Param4 = 0;
 
-    /* Fire the post-init event and return its r2. */
-    call_event_80A4A08_result ev = call_event_80A4A08(obj, (uintptr_t)cfg);
-    return ev.r2;
+    return apply_object_event(obj, cfg, previous_palette);
 }
 
-/* battleObject_initFromParams_80A49B0(r5 = sprite object, r7 = config block, r10 = [layer ctx]) -> r2 */
+/* Set up an overworld map object's sprite from its config record; returns the
+ * phase the object ends in. */
+u32 init_field_sprite(OverworldMapObject *obj, Rec_apply_entry_palette_entry *cfg) {
+    return init_map_object_sprite(obj, cfg, 0).phase;
+}
+
+/* battleObject_initFromParams_80A49B0(r5 = map object, r7 = config record) -> r4 = palette, r6 = phase */
 Next battleObject_initFromParams_80A49B0(void) {
-    R2 = init_field_sprite(G(OverworldMapObject, R5), G(Rec_apply_entry_palette_entry, R7));
+    ObjectEventResult event =
+        init_map_object_sprite(G(OverworldMapObject, R5), G(Rec_apply_entry_palette_entry, R7), R4);
+    R4 = event.palette;
+    R6 = event.phase;
     RETURN_TO_CALLER();
 }
 
@@ -713,8 +627,11 @@ void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 e
 SpriteUpdateResult update_sprite_frame(OverworldMapObject *sprite, Rec_update_sprite_frame_record *record);
 SpriteUpdateResult beast_roar_cutscene_tick(OverworldMapObject *obj, Rec_beast_roar_cutscene_tick_params *params);
 void call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object);
-/* Selectors of off_80A51E0 (a byte offset; the ROM words, in order: 0x080a51f9, 0x080a5269, 0x080a52e5, 0x080a5305, 0x080a5351). */
 enum {
+    /* size of one NPC kind's entry in the table at byte_80A4C64 */
+    NPC_KIND_ENTRY_SIZE = 0x10,
+
+    /* Selectors of off_80A51E0 (a byte offset; the ROM words, in order: 0x080a51f9, 0x080a5269, 0x080a52e5, 0x080a5305, 0x080a5351). */
     RUN_MAP_ENTRY_UPDATE_80A51F8 = 0,
     RUN_MAP_ENTRY_ON_UPDATE_80A5268 = 4,
     RUN_NPC_SIGNAL_EVENT_AT_ANIM_END_80A52E4 = 8,
@@ -728,7 +645,7 @@ enum {
 static void npc_dispatch_state_step(OverworldMapObject *npc) {
     u32 kind = npc->Param1;
     u32 state = npc->CurState;
-    u32 state_entry = A_byte_80A4C64 + 0x10 * kind;
+    u32 state_entry = A_byte_80A4C64 + NPC_KIND_ENTRY_SIZE * kind;
     switch (state) {
     case RUN_MAP_ENTRY_UPDATE_80A51F8:
         update_entry(npc, (Rec_update_entry_entry_addr *)state_entry);
@@ -2696,16 +2613,7 @@ Next battle_beastOutDispatch_80A5AD4(void) {
 
 /* ── battle_beastOutInit_80A5AF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    Rec_beastOutInit_mapEntry *r0;
-    u32 r2;
-} call_battle_beastOutGetMapEntry_result;
-/* register form: generated wrapper: battle_beastOutGetMapEntry has no typed C interface yet */
-static inline call_battle_beastOutGetMapEntry_result call_battle_beastOutGetMapEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_beastOutGetMapEntry);
-    return (call_battle_beastOutGetMapEntry_result){G(Rec_beastOutInit_mapEntry, R0), R2};
-}
+BeastOutMapEntry beast_out_get_map_entry(BattleObject *object);
 
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 /* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
@@ -2733,17 +2641,7 @@ static inline void call_sprite_noShadow_battle_beastOutInit_80A5AF8(ObjectHeader
     set_sprite_no_shadow(object);
 }
 
-typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_applyLayerEffectToOWObject_8035694_result_battle_beastOutInit_80A5AF8;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_battle_beastOutInit_80A5AF8
-call_applyLayerEffectToOWObject_8035694_battle_beastOutInit_80A5AF8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_battle_beastOutInit_80A5AF8){R0, R4, R5,  R6,  R7,
-                                                                                        R8, R9, R10, R11, R12};
-}
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 /* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
@@ -2782,78 +2680,70 @@ static inline void call_battle_beastOutTick_80A5B70(u32 r5, u32 r6) {
     beast_out_tick_battle_beastOutTick_80A5B70(0, r5, r6);
 }
 
-/* Registers battle_beastOutInit hands back. The original pops r4-r6 from its
- * stack frame, so the caller sees their entry values again. */
+enum {
+    BEAST_OUT_SPRITE_LOAD_FLAGS_battle_beastOutInit_80A5AF8 = 0x80,
+    BEAST_OUT_SPRITE_CATEGORY_battle_beastOutInit_80A5AF8 = 0x18,
+    BEAST_OUT_SPRITE_INDEX_battle_beastOutInit_80A5AF8 = 0x3C,
+    BEAST_OUT_FORM_PARAMS_EVENT_FLAG = 0x5F2,
+    BEAST_OUT_STATE_RUNNING = 4 /* state of this map object, not a battle object state */
+};
 
-/* Sets up the beast-out object at beastOut with the form parameter arg6.
- * savedR4 is the caller's r4, returned unchanged.
- * r4 holds the map entry pointer across the callees (they preserve it), so the
- * port tracks it in mapEntry instead of reading the r4 that a wrapper returns. */
-BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, Rec_load_beast_out_form_params_dest *arg6) {
-    BeastOutInitRegs regs = {savedR4, (uintptr_t)beastOut, (u32)(uintptr_t)arg6};
+/* Sets up the Beast Out object from the current map's Beast Out entry and runs
+ * its first tick. formParams receives the form parameters. The first argument,
+ * the object and formParams are all handed back unchanged. */
+BeastOutInitRegs beastOutInit(u32 savedWord, OverworldMapObject *beastOut,
+                              Rec_load_beast_out_form_params_dest *formParams) {
+    BeastOutInitRegs result = {savedWord, (uintptr_t)beastOut, (uintptr_t)formParams};
     Rec_beastOutInit_mapEntry *mapEntry;
-    OverworldMapObject *obj = beastOut;                /* object pointer, follows the r5 the callees leave */
-    Rec_load_beast_out_form_params_dest *param = arg6; /* form parameter, follows the r6 the callees leave */
     u32 formId;
 
-    obj->Flags = 3; /* beast-out phase = 3 */
+    beastOut->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
-    mapEntry = call_battle_beastOutGetMapEntry((uintptr_t)obj).r0;
-    if (mapEntry == 0) {
-        return regs; /* no map entry for this beast-out: nothing else to set up */
+    mapEntry = beast_out_get_map_entry((BattleObject *)beastOut).entry;
+    if (mapEntry == NULL) {
+        return result; /* no map entry for this beast-out: nothing else to set up */
     }
 
-    /* Copy the three 16-bit header words into the upper halves of the object's words. */
-    obj->X = mapEntry->unk_00 << 16;
-    obj->Y = mapEntry->unk_02 << 16;
-    obj->Z = mapEntry->unk_04 << 16;
+    /* The entry's three 16-bit coordinates become the upper halves of the object's position. */
+    beastOut->X = mapEntry->unk_00 << 16;
+    beastOut->Y = mapEntry->unk_02 << 16;
+    beastOut->Z = mapEntry->unk_04 << 16;
 
-    {
-        u32 loaded = call_sprite_load_battle_beastOutInit_80A5AF8(0x80, 0x18, 0x3C, (ObjectHeader *)obj);
-        obj = G(OverworldMapObject, loaded);
-    }
+    call_sprite_load_battle_beastOutInit_80A5AF8(
+        BEAST_OUT_SPRITE_LOAD_FLAGS_battle_beastOutInit_80A5AF8, BEAST_OUT_SPRITE_CATEGORY_battle_beastOutInit_80A5AF8,
+        BEAST_OUT_SPRITE_INDEX_battle_beastOutInit_80A5AF8, (ObjectHeader *)beastOut);
 
     /* Form id from the map entry drives the animation and the stored field. */
     formId = mapEntry->unk_06;
-    obj->Param2 = formId;
-    obj->ExtraWord34 = formId;
-    call_sprite_setAnimation_battle_beastOutInit_80A5AF8(formId, ((ObjectHeader *)obj));
+    beastOut->Param2 = formId;
+    beastOut->ExtraWord34 = formId;
+    call_sprite_setAnimation_battle_beastOutInit_80A5AF8(formId, (ObjectHeader *)beastOut);
 
-    {
-        u32 anim = call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8((ObjectHeader *)obj);
-        obj = G(OverworldMapObject, anim);
-    }
-    call_sprite_noShadow_battle_beastOutInit_80A5AF8(((ObjectHeader *)obj));
+    call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8((ObjectHeader *)beastOut);
+    call_sprite_noShadow_battle_beastOutInit_80A5AF8((ObjectHeader *)beastOut);
 
+    /* Draw the sprite on the layer that matches the object's position. */
     {
-        call_applyLayerEffectToOWObject_8035694_result_battle_beastOutInit_80A5AF8 layer =
-            call_applyLayerEffectToOWObject_8035694_battle_beastOutInit_80A5AF8((uintptr_t)obj + 0x0C);
-        obj = G(OverworldMapObject, layer.r5);
-        param = G(Rec_load_beast_out_form_params_dest, layer.r6);
-        call_sprite_setPriority_8002E14_battle_beastOutInit_80A5AF8(layer.r0, (ObjectHeader *)obj);
+        u32 priority = apply_layer_effect_to_ow_object((LayerPoint *)&beastOut->X);
+        call_sprite_setPriority_8002E14_battle_beastOutInit_80A5AF8(priority, (ObjectHeader *)beastOut);
     }
 
-    /* Map entry byte 7 becomes the object's byte 6; the object is then marked active. */
-    obj->Param3 = mapEntry->unk_07;
-    obj->Param4 = 1;
-    obj->Timer = 0;
+    /* Map entry byte 7 becomes the object's byte 6. */
+    beastOut->Param3 = mapEntry->unk_07;
+    beastOut->Param4 = 1;
+    beastOut->Timer = 0;
 
-    call_battle_beastOutCheckUnlockFlag(obj);
+    call_battle_beastOutCheckUnlockFlag(beastOut);
 
-    /* Load the form parameters only if event flag 0x5F2 (EVENT_5F2) is set.
-     * The flag test returns Z set when the flag is clear. */
-    {
-        bool flagTest = call_TestEventFlagFromImmediate_battle_beastOutInit_80A5AF8(5, 0xF2);
-        if (!flagTest) {
-            call_battle_loadBeastOutFormParams_result form = call_battle_loadBeastOutFormParams(obj, param);
-            obj = G(OverworldMapObject, form.object);
-            param = G(Rec_load_beast_out_form_params_dest, form.dest);
-        }
+    /* Load the form parameters only if the event flag is set (the test is true when it is clear). */
+    if (!call_TestEventFlagFromImmediate_battle_beastOutInit_80A5AF8(BEAST_OUT_FORM_PARAMS_EVENT_FLAG >> 8,
+                                                                     BEAST_OUT_FORM_PARAMS_EVENT_FLAG & 0xFF)) {
+        call_battle_loadBeastOutFormParams(beastOut, formParams);
     }
 
-    obj->CurState = 4; /* beast-out phase = 4 */
-    call_battle_beastOutTick_80A5B70((uintptr_t)obj, (uintptr_t)param);
-    return regs;
+    beastOut->CurState = BEAST_OUT_STATE_RUNNING;
+    call_battle_beastOutTick_80A5B70((uintptr_t)beastOut, (uintptr_t)formParams);
+    return result;
 }
 
 /* battle_beastOutInit_80A5AF8: r5 = object, r6 = form parameter; r4, r5, r6 restored.

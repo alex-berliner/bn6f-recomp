@@ -1156,38 +1156,30 @@ Next battle_updateEStructSprites_80465F8(void) {
 }
 
 /* ── battle_resetEStructRecords_8046664 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_e_clearAllEntitySpriteScales_result;
-/* register form: generated wrapper: e_clearAllEntitySpriteScales has no typed C interface yet */
-static inline call_e_clearAllEntitySpriteScales_result call_e_clearAllEntitySpriteScales(void) {
-    GUEST_CALL(e_clearAllEntitySpriteScales);
-    return (call_e_clearAllEntitySpriteScales_result){R2, R3};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_battle_initEStructArr_804657C_result;
-/* register form: generated wrapper: battle_initEStructArr_804657C has no typed C interface yet */
-static inline call_battle_initEStructArr_804657C_result call_battle_initEStructArr_804657C(void) {
-    GUEST_CALL(battle_initEStructArr_804657C);
-    return (call_battle_initEStructArr_804657C_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void clear_all_entity_sprite_scales(u32 *flag_word);
+void init_eStructArr(void);
 
 /* Reset the battle entity records: clear every entity's sprite scale,
- * then re-initialize the entity struct array. The callees leave their
- * results in r1-r3 and the flags, which the adapter passes through. */
+ * then re-initialize the entity struct array. The sprite scale sweep
+ * updates the flag word. */
+void reset_records(u32 *flag_word) {
+    clear_all_entity_sprite_scales(flag_word);
+    init_eStructArr();
+}
+
 void reset_entity_records(void) {
-    call_e_clearAllEntitySpriteScales();
-    call_battle_initEStructArr_804657C();
+    u32 flag_word = 0;
+    reset_records(&flag_word);
 }
 
 /* battle_resetEStructRecords_8046664(void): no arguments, no return value.
- * r1-r3 and c/v are whatever battle_initEStructArr left behind. */
+ * The sprite scale sweep's flag word is left for the caller, and carry is set
+ * as the record array init's final loop compare leaves it. */
 Next battle_resetEStructRecords_8046664(void) {
-    reset_entity_records();
+    u32 flag_word = R2;
+    reset_records(&flag_word);
+    R2 = flag_word;
+    SET_FLAGS_CMP(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -4044,72 +4036,26 @@ Next mail_drawSelectedEntry_80478D4(void) {
 }
 
 /* ── battleMenu_navigate_8047950 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_menu_showDialogOnUnselect_8047A80_result;
-/* register form: generated wrapper: menu_showDialogOnUnselect_8047A80 has no typed C interface yet */
-static inline call_menu_showDialogOnUnselect_8047A80_result call_menu_showDialogOnUnselect_8047A80(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_showDialogOnUnselect_8047A80);
-    return (call_menu_showDialogOnUnselect_8047A80_result){R2};
-}
-
-typedef struct {
-    u32 r2;
-} call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){R2};
-}
-
-typedef struct {
-    u32 r2;
-} call_chatbox_runScript_result_battleMenu_navigate_8047950;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battleMenu_navigate_8047950
-call_chatbox_runScript_battleMenu_navigate_8047950(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battleMenu_navigate_8047950){R2};
-}
-
-typedef struct {
-    u32 r2;
-} call_initChapterSlots_80478B8_result;
-/* register form: generated wrapper: initChapterSlots_80478B8 has no typed C interface yet */
-static inline call_initChapterSlots_80478B8_result call_initChapterSlots_80478B8(void) {
-    GUEST_CALL(initChapterSlots_80478B8);
-    return (call_initChapterSlots_80478B8_result){R2};
-}
-
-typedef struct {
-    u32 r2;
-} call_battleMenu_showChipInfo_result;
-/* register form: generated wrapper: battleMenu_showChipInfo has no typed C interface yet */
-static inline call_battleMenu_showChipInfo_result call_battleMenu_showChipInfo(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battleMenu_showChipInfo);
-    return (call_battleMenu_showChipInfo_result){R2};
-}
-
 /* battleMenu_navigate_8047950 (0x08047950): per-frame input for the battle chip menu.
  * Moves the cursor and the scroll window, opens the dialog or chip info, and requests
  * a redraw when the selection changed. Field names other than the joypad ones are
  * provisional, inferred from how the code uses them. */
 
-#define oBattleMenu_PanelOpen     0x05 /* u8: info panel toggle */
-#define oBattleMenu_Dirty         0x0D /* u8: 0xFF requests a redraw */
-#define oBattleMenu_Cursor        0x14 /* u16: highlighted row in the window */
-#define oBattleMenu_CursorPrev    0x16 /* u16: cursor as it was on entry */
-#define oBattleMenu_Scroll        0x18 /* u16: index of the top visible entry */
-#define oBattleMenu_ScrollPrev    0x1A /* u16: scroll as it was on entry */
-#define oBattleMenu_ScriptArchive 0x24 /* u32: text archive for the panel */
+void menu_showDialogOnUnselect(Rec_menu_showDialogOnUnselect_menu *menu, u32 sound_param);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+u32 init_chapter_state_slots(u32 pass_through);
+void show_chip_info_battleMenu_showChipInfo(Rec_run_chip_script_silently_menu *menu);
+
+/* Members of the chip menu in the gaps of its record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[5];
+    u8 InfoOpen; /* info panel toggle */
+    u8 pad_06[7];
+    u8 Redraw; /* set to request a redraw */
+    u8 pad_0E[0x16];
+    u16 *ScriptArchive; /* text archive for the panel */
+} BattleMenuPanel;
 
 #define MENU_KEY_A    0x001
 #define MENU_KEY_B    0x002
@@ -4118,49 +4064,34 @@ static inline call_battleMenu_showChipInfo_result call_battleMenu_showChipInfo(u
 #define MENU_KEY_R    0x100
 #define MENU_KEY_L    0x200
 
-/* Callees leave a different r2, so every call hands back the pair. */
-typedef struct {
-    u32 menu; /* r5 */
-    u32 r2;   /* r2 */
-} NavState;
+enum {
+    VISIBLE_ROWS_battleMenu_navigate_8047950 = 5, /* entries in the scroll window, also the page step */
+    LIST_MODE_PAGED = 2,                          /* L and R page through the list */
+    PANEL_TOGGLE_MASK = 0xFF,
+    REDRAW_REQUEST = 0xFF,
+    PANEL_SCRIPT = 1 /* script of the menu's archive run when the info panel closes */
+};
 
-static NavState play_menu_sound(NavState s) {
-    call_PlaySoundEffect_result res = call_PlaySoundEffect(SOUND_UNK_66, s.r2);
-    return (NavState){s.menu, res.r2};
-}
-
-static NavState show_dialog(NavState s) {
-    call_menu_showDialogOnUnselect_8047A80_result res = call_menu_showDialogOnUnselect_8047A80(s.menu);
-    return (NavState){s.menu, res.r2};
-}
-
-static NavState show_chip_info(NavState s, u32 r3) {
-    call_battleMenu_showChipInfo_result res = call_battleMenu_showChipInfo(r3, s.menu);
-    return (NavState){s.menu, res.r2};
-}
-
-/* Flip the info panel. Opening it (flag goes to 0) runs the panel script. */
-static NavState toggle_panel(NavState s) {
+/* Flip the info panel. Closing it (flag goes to 0) runs the panel script.
+ * Returns the sound parameter for a following sound effect. */
+static u32 toggle_panel(Rec_battle_menu_navigate_menu *menu, u32 sound_param) {
+    BattleMenuPanel *panel = (BattleMenuPanel *)menu;
     u8 open;
-    call_chatbox_runScript_result_battleMenu_navigate_8047950 chat;
-    call_initChapterSlots_80478B8_result tail;
 
-    s = play_menu_sound(s);
-    open = LD8(s.menu + oBattleMenu_PanelOpen) ^ 0xFF;
-    ST8(s.menu + oBattleMenu_PanelOpen, open);
+    play_sound_effect(SOUND_UNK_66, sound_param);
+    open = panel->InfoOpen ^ PANEL_TOGGLE_MASK;
+    panel->InfoOpen = open;
     if (open == 0) {
-        chat = call_chatbox_runScript_battleMenu_navigate_8047950(LD32(s.menu + oBattleMenu_ScriptArchive), 1);
-        s.r2 = chat.r2;
-        tail = call_initChapterSlots_80478B8();
-        s.r2 = tail.r2;
+        chatbox_runScript_impl(panel->ScriptArchive, PANEL_SCRIPT);
+        sound_param = init_chapter_state_slots(sound_param);
     }
-    ST8(s.menu + oBattleMenu_Dirty, 0xFF);
-    return s;
+    panel->Redraw = REDRAW_REQUEST;
+    return sound_param;
 }
 
 /* Up/Down and L/R movement of the cursor and the scroll window.
- * Returns r2 as the movement leaves it: the cursor sound call receives it. */
-static u32 move_selection(Rec_move_selection_menu *menu, u32 mode, u16 held, u32 r2) {
+ * Returns the sound parameter that the cursor sound call receives after this movement. */
+static u32 move_selection(Rec_battle_menu_navigate_menu *menu, u32 mode, u16 held, u32 sound_param) {
     s32 count = menu->unk_12;
     s32 cursor;
     s32 scroll;
@@ -4178,31 +4109,31 @@ static u32 move_selection(Rec_move_selection_menu *menu, u32 mode, u16 held, u32
                 menu->unk_18 = scroll - 1;
             }
         }
-        return r2;
+        return sound_param;
     }
 
-    if (count > 5 && mode == 2 && (held & MENU_KEY_L)) {
-        /* Page up by five entries. */
+    if (count > VISIBLE_ROWS_battleMenu_navigate_8047950 && mode == LIST_MODE_PAGED && (held & MENU_KEY_L)) {
+        /* Page up by one window. */
         scroll = menu->unk_18;
-        if (scroll >= 5) {
-            menu->unk_18 = scroll - 5;
+        if (scroll >= VISIBLE_ROWS_battleMenu_navigate_8047950) {
+            menu->unk_18 = scroll - VISIBLE_ROWS_battleMenu_navigate_8047950;
         } else {
             menu->unk_18 = 0;
         }
-        return r2;
+        return sound_param;
     }
 
     if (held & MENU_KEY_DOWN) {
         /* Move the cursor down, up to the visible window size; then scroll. */
-        cursor = (u32)menu->unk_14 + 1;
+        cursor = menu->unk_14 + 1;
         menu->unk_14 = cursor;
-        limit = (count <= 5) ? count : 5;
+        limit = (count <= VISIBLE_ROWS_battleMenu_navigate_8047950) ? count : VISIBLE_ROWS_battleMenu_navigate_8047950;
         if (cursor < limit) {
-            return 5;
+            return VISIBLE_ROWS_battleMenu_navigate_8047950;
         }
 
         menu->unk_14 = limit - 1;
-        scroll = (u32)menu->unk_18 + 1;
+        scroll = menu->unk_18 + 1;
         menu->unk_18 = scroll;
         max_scroll = count - limit;
         if (scroll > max_scroll) {
@@ -4212,26 +4143,28 @@ static u32 move_selection(Rec_move_selection_menu *menu, u32 mode, u16 held, u32
         return max_scroll + 1;
     }
 
-    if (count > 5 && mode == 2 && (held & MENU_KEY_R)) {
-        /* Page down by five entries. */
-        scroll = (u32)menu->unk_18 + 5;
+    if (count > VISIBLE_ROWS_battleMenu_navigate_8047950 && mode == LIST_MODE_PAGED && (held & MENU_KEY_R)) {
+        /* Page down by one window. */
+        scroll = menu->unk_18 + VISIBLE_ROWS_battleMenu_navigate_8047950;
         menu->unk_18 = scroll;
-        max_scroll = count - 5;
+        max_scroll = count - VISIBLE_ROWS_battleMenu_navigate_8047950;
         if (scroll >= max_scroll) {
             menu->unk_18 = max_scroll;
         }
         return max_scroll;
     }
 
-    return r2;
+    return sound_param;
 }
 
-u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3) {
-    NavState s = {(u32)(uintptr_t)menu, r2};
+u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 sound_param, u32 navigate_value) {
+    BattleMenuPanel *panel = (BattleMenuPanel *)menu;
     u32 mode;
     Joypad *joypad;
     u16 pressed;
     s32 count;
+
+    (void)navigate_value;
 
     /* Remember the cursor and scroll so the end can tell whether they moved. */
     menu->unk_1A = menu->unk_18;
@@ -4244,39 +4177,41 @@ u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3) {
 
     if (pressed & MENU_KEY_B) {
         /* B: show the dialog, or close the panel if it is open. */
-        if (LD8(s.menu + oBattleMenu_PanelOpen) == 0) {
-            s = show_dialog(s);
+        if (panel->InfoOpen == 0) {
+            menu_showDialogOnUnselect((Rec_menu_showDialogOnUnselect_menu *)menu, sound_param);
         } else {
-            s = toggle_panel(s);
+            sound_param = toggle_panel(menu, sound_param);
         }
     } else if (count == 0) {
         /* Empty list: nothing to do. */
-    } else if (mode != 2 && (pressed & MENU_KEY_R)) {
-        s = toggle_panel(s);
+    } else if (mode != LIST_MODE_PAGED && (pressed & MENU_KEY_R)) {
+        sound_param = toggle_panel(menu, sound_param);
     } else if (pressed & MENU_KEY_A) {
         /* A: show chip info, or toggle the panel if it is open. */
-        if (LD8(s.menu + oBattleMenu_PanelOpen) != 0) {
-            s = toggle_panel(s);
+        if (panel->InfoOpen != 0) {
+            sound_param = toggle_panel(menu, sound_param);
         } else {
-            s = show_chip_info(s, r3);
+            show_chip_info_battleMenu_showChipInfo((Rec_run_chip_script_silently_menu *)menu);
         }
     } else {
-        s.r2 = move_selection(G(Rec_move_selection_menu, s.menu), mode, joypad->LowSensitivityHeld,
-                              s.r2); /* 4: held buttons */
+        sound_param = move_selection(menu, mode, joypad->LowSensitivityHeld, sound_param);
     }
 
     /* If the selection moved, play the cursor sound and request a redraw. */
-    if (LD16(s.menu + oBattleMenu_Cursor) != LD16(s.menu + oBattleMenu_CursorPrev) ||
-        LD16(s.menu + oBattleMenu_Scroll) != LD16(s.menu + oBattleMenu_ScrollPrev)) {
-        s = play_menu_sound(s);
-        ST8(s.menu + oBattleMenu_Dirty, 0xFF);
+    if (menu->unk_14 != menu->unk_16 || menu->unk_18 != menu->unk_1A) {
+        play_sound_effect(SOUND_UNK_66, sound_param);
+        panel->Redraw = REDRAW_REQUEST;
     }
-    return s.menu;
+    return (uintptr_t)menu;
 }
 
 Next battleMenu_navigate_8047950(void) {
     /* Thin adapter: r5 is the menu pointer, r2 and r3 are inputs, r10 is the toolkit. */
+    u32 held4 = R4, held6 = R6, held7 = R7;
     R5 = battle_menu_navigate(G(Rec_battle_menu_navigate_menu, R5), R2, R3);
+    R4 = held4;
+    R6 = held6;
+    R7 = held7;
     RETURN_TO_CALLER();
 }
 
@@ -6265,8 +6200,6 @@ Next rfu_cancelLinkPlayerList_80492F4(void) {
 void show_network_script(u32 scriptIdx);
 u32 read_jack_in_flag(void);
 SlotDataPointers lookup_slot_data_pointers(u32 slot);
-/* only passed on to the name converter here, so its layout is not needed */
-typedef struct NamePairRecord NamePairRecord;
 void convert_name_pair(u8 *first_src, u16 *first_dst, u8 *second_src, u16 *second_dst, NamePairRecord *names);
 void save_jack_in_state(u8 *src_a, u8 *src_b, u8 *src_c, u8 *src_d);
 u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context);
@@ -9745,11 +9678,12 @@ Next chatbox_getTextScriptPointerByIndex_804A24C(void) {
 
 /* ── submenu_initSceneChipTrader ── */
 void clear_trader_state(void);
-void reset_entity_records(void);
+void reset_records(u32 *flag_word);
 
 /* Set up the chip trader scene: clear the trader's state, keep the scene argument,
- * remember the current map as the last one and reset the battle EStruct records. */
-void init_scene_chip_trader(u32 trader_arg) {
+ * remember the current map as the last one and reset the battle EStruct records.
+ * flag_word is set from the last reset_entity_records call; it stays as it is when there is none. */
+void init_scene_chip_trader_with_flag_word(u32 trader_arg, u32 *flag_word) {
     clear_trader_state();
 
     /* eS200AC80 + 0x30; written after the clear so that it survives it */
@@ -9759,12 +9693,18 @@ void init_scene_chip_trader(u32 trader_arg) {
     GameState *game_state = eToolkit.GameStatePtr;
     *(u16 *)&game_state->LastMapGroup = game_state->MapId;
 
-    reset_entity_records();
+    reset_records(flag_word);
+}
+
+/* The same for callers that do not need flag_word. */
+void init_scene_chip_trader(u32 trader_arg) {
+    u32 flag_word = 0;
+    init_scene_chip_trader_with_flag_word(trader_arg, &flag_word);
 }
 
 /* submenu_initSceneChipTrader(r0 = trader argument, r10 = toolkit) */
 Next submenu_initSceneChipTrader(void) {
-    init_scene_chip_trader(R0);
+    init_scene_chip_trader_with_flag_word(R0, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -13826,70 +13766,49 @@ Next clearRenderFlags(void) {
 }
 
 /* ── battle_render_startBlurEffect_804C43C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* The object the blur effect belongs to; layout as this function uses it. */
 typedef struct {
-    u32 r5, r6, r7;
-} call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1,
-                                                                                                 u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){R5, R6, R7};
+    u8 pad_00[0x10];
+    u8 State;
+} BlurEffectObject;
+
+enum {
+    BLUR_GFX_VRAM_DEST = 0x600CB00,
+    BLUR_GFX_SIZE = 0x4C0,
+    BLUR_BG3_CONTROL = 0x1F82,
+    BLUR_WIN1_INSIDE_LAYERS = 0x3F,
+    BLUR_OUTSIDE_WINDOW_LAYERS = 0x17,
+    BLUR_STATE_STARTED = 4
+};
+
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite);
+
+/* Battle "blur" (afterimage) effect setup, used when a blur/ghost state starts:
+ * queues the effect's graphics, sets up BG3 and the window layers, and runs the
+ * first blur/animation update. */
+static void setup_battle_blur(BlurEffectObject *effect, u32 effect_address,
+                              Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite) {
+    /* Queue the effect's tiles for transfer to VRAM. */
+    queue_eight_word_transfer(A_BlurEffectGFX, BLUR_GFX_VRAM_DEST, BLUR_GFX_SIZE);
+
+    eToolkit.RenderInfoPtr->BG3Control = BLUR_BG3_CONTROL;
+
+    /* Choose which layers show inside window 1 and outside the windows. */
+    S200F3A0 *window_state = eToolkit.Unk200f3a0_Ptr;
+    window_state->Win1InsideLayers = BLUR_WIN1_INSIDE_LAYERS;
+    window_state->OutsideWindowLayers = BLUR_OUTSIDE_WINDOW_LAYERS;
+
+    effect->State = BLUR_STATE_STARTED;
+
+    battle_render_setBlurAndAnimUpdate(effect_address, sprite);
 }
 
-/* register form: generated wrapper: battle_render_setBlurAndAnimUpdate_804C478 has no typed C interface yet */
-static inline call_battle_render_setBlurAndAnimUpdate_804C478_result call_battle_render_setBlurAndAnimUpdate_804C478(
-    u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_render_setBlurAndAnimUpdate_804C478);
-    return (call_battle_render_setBlurAndAnimUpdate_804C478_result){R2, R8, R9};
-}
-
-/* Battle "blur" (afterimage) effect setup, used when a blur/ghost state starts.
- *
- * Original register behavior:
- *   - pushes r4-r7 and pops them at the end, so those registers are preserved;
- *   - r2/r8/r9 on exit are simply whatever battle_render_setBlurAndAnimUpdate
- *     left behind (its own outputs), which callers read after this returns.
- */
-
-/* Does all of the work; r10 (toolkit pointer) is the only input the original
- * actually reads -- r5/r7 are only pushed/popped, never used before being
- * overwritten by the GFX queuer's results. */
-call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(void) {
-    /* Queue an 8-word-aligned tile transfer: the effect's GFX at BlurEffectGFX
-     * is sent to VRAM at 0x600CB00, 0x4C0 bytes. The queuer leaves the affected
-     * object pointer in r5 (and r7) behind, which the rest of the code uses. */
-    call_QueueEightWordAlignedGFXTransfer_result gfx =
-        call_QueueEightWordAlignedGFXTransfer(A_BlurEffectGFX, 0x600CB00, 0x4C0);
-
-    /* Reset the render info fade counter to its initial value. */
-    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->BG3Control = 0x1F82;
-
-    /* Reset the blur state block: blend amount 0x3F, frame timer 0x17. */
-    S200F3A0 *blurState = eToolkit.Unk200f3a0_Ptr;
-    blurState->Win1InsideLayers = 0x3F;
-    blurState->OutsideWindowLayers = 0x17;
-
-    /* Mark the object the GFX queuer returned as being in blur state 4. */
-    ST8(gfx.r5 + 0x10, 4);
-
-    /* Run the blur/animation update on that same object (r10 still holds the
-     * toolkit pointer, unchanged since entry). */
-    return call_battle_render_setBlurAndAnimUpdate_804C478(gfx.r5, gfx.r7);
-}
-
-/* battle_render_startBlurEffect_804C43C(r5, r7, r10 = toolkit, lr) -> r2 r8 r9 (left by the anim update) */
+/* battle_render_startBlurEffect_804C43C(r5 = blur effect object, r7 = sprite record, r10 = toolkit) */
 Next battle_render_startBlurEffect_804C43C(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7; /* push {r4-r7} */
-    call_battle_render_setBlurAndAnimUpdate_804C478_result res = setup_battle_blur();
+    setup_battle_blur(G(BlurEffectObject, R5), R5, G(Rec_battle_render_setBlurAndAnimUpdate_sprite, R7));
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7; /* pop {r4-r7} */
-    R2 = res.r2, R8 = res.r8, R9 = res.r9;
     RETURN_TO_CALLER();
 }
 

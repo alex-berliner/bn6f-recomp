@@ -10694,71 +10694,64 @@ Next classifyChipElement_811FF80(void) {
 }
 
 /* ── chip_giveFlaggedChipsAllCodes_811FFC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
+
+enum {
+    CHIP_ID_FIRST = 1,
+    CHIP_ID_END = 0x140,
+    CHIP_ID_MAX_FLAGGED = 0x136, /* ids above this are never flagged */
+    CHIP_FLAG_MASK = 0x60,       /* either bit of the flag byte selects the chip */
+    CHIP_CODE_COUNT_chip_giveFlaggedChipsAllCodes_811FFC0 = 4,
+    CHIP_CODE_NONE = 0xFF, /* empty code slot */
+    GIFT_CHIP_COPIES = 90
+};
+
+/* Chip data record, layout as this function uses it. */
 typedef struct {
-    Rec_chip_is_flagged_chip *r0;
-    u32 r2;
-} call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8_sub_811FFC0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){G(Rec_chip_is_flagged_chip, R0), R2};
-}
+    u8 codes[CHIP_CODE_COUNT_chip_giveFlaggedChipsAllCodes_811FFC0];
+    u8 pad_04[5];
+    u8 flags;
+} GiftChipRecord;
 
-/* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline void call_GiveChips_sub_811FFC0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(GiveChips);
-}
-
-/* Chip-table scan: for each chip id 1..0x13F, if the chip is flagged (see
- * chip_is_flagged), give every non-empty item slot of its chip data to the player
- * via GiveChips with argument 0x5A. */
-#define CHIP_ID_FIRST       1
-#define CHIP_ID_END         0x140
-#define CHIP_ID_MAX_FLAGGED 0x136 /* ids above this are never flagged */
-#define CHIP_FLAG_MASK      0x60
-#define CHIP_SLOT_COUNT     4 /* item slots at ChipData[0..3] */
-#define CHIP_SLOT_EMPTY     0xFF
-#define GIVE_CHIPS_ARG      0x5A
-
-/* Ids 0x137 and 0x138 are above CHIP_ID_MAX_FLAGGED, so they are never flagged. */
-static bool chip_is_flagged(Rec_chip_is_flagged_chip *chip, u32 chip_id) {
+static bool chip_is_flagged(const GiftChipRecord *chip, u32 chip_id) {
     if (chip_id > CHIP_ID_MAX_FLAGGED) {
         return false;
     }
-    return (chip->unk_09 & CHIP_FLAG_MASK) != 0;
+    return (chip->flags & CHIP_FLAG_MASK) != 0;
 }
 
-/* Give every non-empty slot of one chip, last slot first. */
-static void give_chip_slots(u8 *chip, u32 chip_id) {
-    for (s32 slot = CHIP_SLOT_COUNT - 1; slot >= 0; slot--) {
-        u8 item = chip[slot];
-        if (item == CHIP_SLOT_EMPTY) {
+/* Chip-table scan: for every flagged chip, give the player copies of it in each
+ * of its codes, last code slot first.
+ * Returns the last callee's third result (record size from the chip lookup, or
+ * the count field from GiveChips). */
+static u32 give_chips_for_flagged_ids(u32 give_status) {
+    u32 last_third_result = 0;
+    for (u32 chip_id = CHIP_ID_FIRST; chip_id < CHIP_ID_END; chip_id++) {
+        ChipDataPtr found = chip_data_ptr_getChip8021DA8(chip_id);
+        const GiftChipRecord *chip = (const GiftChipRecord *)found.addr;
+        last_third_result = found.stride;
+        if (!chip_is_flagged(chip, chip_id)) {
             continue;
         }
-        call_GiveChips_sub_811FFC0(chip_id, item, GIVE_CHIPS_ARG);
-    }
-}
-
-void give_chips_for_flagged_ids(void) {
-    for (u32 chip_id = CHIP_ID_FIRST; chip_id < CHIP_ID_END; chip_id++) {
-        Rec_chip_is_flagged_chip *chip = call_getChip8021DA8_sub_811FFC0(chip_id).r0;
-        if (chip_is_flagged(chip, chip_id)) {
-            give_chip_slots(G(u8, chip), chip_id);
+        for (s32 slot = CHIP_CODE_COUNT_chip_giveFlaggedChipsAllCodes_811FFC0 - 1; slot >= 0; slot--) {
+            u8 code = chip->codes[slot];
+            if (code == CHIP_CODE_NONE) {
+                continue;
+            }
+            GiveChipsResult given = give_chips_keeping_status(chip_id, code, GIFT_CHIP_COPIES, give_status);
+            last_third_result = given.countField;
+            give_status = given.status;
         }
     }
+    return last_third_result;
 }
 
-/* chip_giveFlaggedChipsAllCodes_811FFC0: no arguments. The original's push/pop restores r4-r7 to their
- * entry values; the callee wrappers clobber them, so the adapter restores them.
- * r2 is left as the last callee set it. */
+/* chip_giveFlaggedChipsAllCodes_811FFC0: the original's push/pop keeps r4-r7 at their
+ * entry values, so the adapter restores them. */
 Next chip_giveFlaggedChipsAllCodes_811FFC0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    give_chips_for_flagged_ids();
+    R2 = give_chips_for_flagged_ids(R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

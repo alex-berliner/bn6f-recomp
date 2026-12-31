@@ -375,131 +375,80 @@ Next battle_getNaviTypeFamilyConstant_8012C7C(void) {
 }
 
 /* ── battle_beastPwrAtkHitEnemies ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-} call_object_getEnemyByNameRange_result;
-/* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
-static inline call_object_getEnemyByNameRange_result call_object_getEnemyByNameRange(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                                     u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_getEnemyByNameRange);
-    return (call_object_getEnemyByNameRange_result){R0, R4, G(BattleObject, R5), R6, R7};
-}
-
-typedef struct {
-    u32 r3, r5, r6;
-} call_battle_sortPanelCoords_result;
-/* register form: generated wrapper: battle_sortPanelCoords has no typed C interface yet */
-static inline call_battle_sortPanelCoords_result call_battle_sortPanelCoords(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_sortPanelCoords);
-    return (call_battle_sortPanelCoords_result){R3, R5, R6};
-}
-
-typedef struct {
-    u32 r0, r4, r5;
-} call_battle_beastPwrAtk_addScaledBase_8012642_result;
-/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBase_8012642_result call_battle_beastPwrAtk_addScaledBase_8012642(
-    u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
-    return (call_battle_beastPwrAtk_addScaledBase_8012642_result){R0, R4, R5};
-}
-
-typedef struct {
-    u32 r3, r4, r5;
-} call_sub_80C7F20_result;
-/* register form: generated wrapper: battleObject_spawnType3OnPanel_80C7F20 has no typed C interface yet */
-static inline call_sub_80C7F20_result call_sub_80C7F20(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_spawnType3OnPanel_80C7F20);
-    return (call_sub_80C7F20_result){R3, R4, R5};
-}
-
-typedef struct {
-    u32 r2;
-} call_camera_initShakeEffect_80302a8_result;
-/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
-static inline call_camera_initShakeEffect_80302a8_result call_camera_initShakeEffect_80302a8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_initShakeEffect_80302a8);
-    return (call_camera_initShakeEffect_80302a8_result){R2};
-}
+u32 collect_enemies_in_name_range(BattleObject **outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex);
+void sort_panel_coords(PanelCoordList *list, u32 list_addr, u32 count, ObjectHeader *owner, BattleObject **objects,
+                       u32 *checked_index);
+BeastScaledPower add_scaled_base_with_beast_out_counter(u32 base, u32 scale, BattleObject *battle_object,
+                                                        u32 *battle_object_out, u32 *beast_out_counter);
+void spawn_type3_object_1d(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *parent,
+                           u32 damage, u32 extra_vars);
+u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 
 enum {
+    ENEMY_LIST_SLOTS = 4,
+    PANEL_LIST_SLOTS = 4,
     PANEL_LIST_OFFSET = 0x10, /* in the stack buffer: sorted panel coordinates, one byte each,
-                                        after the list of up to 4 enemy pointers */
+                                        after the list of enemy pointers */
     HIT_BUFFER_SIZE = 0x14,
-    SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies = 0x10, /* the original's push {r4,r6,r7,lr} sits above the buffer */
+    SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies = 0x10, /* the original's saved registers sit above the buffer */
+    FIRST_NAME_RANGE_MAX = 0xBA,
+    SECOND_NAME_RANGE_MIN = 0x100,
+    SECOND_NAME_RANGE_MAX = 0x1C3,
+    PANEL_X_MASK_battle_beastPwrAtkHitEnemies =
+        7, /* packed panel byte: column in the low bits, row in the high nibble */
     PANELS_TO_HIT = 3,
-    BEAST_ATTACK_PARAMS = 0x8A << 16 /* upper half of the attack's damage word */
+    HIT_BASE_DAMAGE = 0x1E,
+    HIT_BEAST_BONUS_DAMAGE = 0x14, /* added once per Beast Out multiple */
+    HIT_ELEMENT = 0x10,
+    BEAST_ATTACK_PARAMS = 0x8A << 16, /* upper half of the attack's damage word */
+    SHAKE_MAGNITUDE = 2,
+    SHAKE_DURATION = 0x14
 };
+
+/* Stack buffer of the attack, layout as this function uses it. */
+typedef struct {
+    BattleObject *enemies[ENEMY_LIST_SLOTS];
+    u8 panel_coords[PANEL_LIST_SLOTS];
+} HitBuffer;
 
 /* Beast-mode power attack: collect the opposing enemies, sort the panels they
  * stand on, spawn a hit on three of those panels and shake the camera.
- * `buffer` is the guest address of a HIT_BUFFER_SIZE byte stack buffer.
- * r0 and r5 are left as the last callee leaves them. */
-static void beast_power_attack_hit_enemies(u32 buffer, BattleObject *object, u32 entry_r4, u32 entry_r7) {
+ * `panel_list_addr` is the guest address of the buffer's panel list.
+ * Returns the second search's count (no enemies) or the shake magnitude. */
+static u32 beast_power_attack_hit_enemies(HitBuffer *hits, u32 panel_list_addr, BattleObject *object) {
     /* Gather enemies from two name ranges into one list. */
-    call_object_getEnemyByNameRange_result first = call_object_getEnemyByNameRange(
-        buffer, 0, 0xBA, object->Alliance ^ 1, entry_r4, (uintptr_t)object, buffer, entry_r7);
-    call_object_getEnemyByNameRange_result second =
-        call_object_getEnemyByNameRange(first.r6 + first.r0 * 4, 0x100, 0x1C3, first.r5->Alliance ^ 1, first.r0,
-                                        (u32)(uintptr_t)first.r5, first.r6, first.r7);
+    u32 first_count = collect_enemies_in_name_range(hits->enemies, 0, FIRST_NAME_RANGE_MAX, object->Alliance ^ 1);
+    u32 second_count = collect_enemies_in_name_range(&hits->enemies[first_count], SECOND_NAME_RANGE_MIN,
+                                                     SECOND_NAME_RANGE_MAX, object->Alliance ^ 1);
 
-    u32 enemy_count = second.r4 + second.r0;
+    u32 enemy_count = first_count + second_count;
     if (enemy_count == 0) {
-        return;
+        return second_count;
     }
 
-    call_battle_sortPanelCoords_result sorted =
-        call_battle_sortPanelCoords(second.r6 + PANEL_LIST_OFFSET, enemy_count, (u32)(uintptr_t)second.r5, second.r6);
+    u32 checked_index = 0;
+    sort_panel_coords((PanelCoordList *)hits->panel_coords, panel_list_addr, enemy_count, (ObjectHeader *)object,
+                      hits->enemies, &checked_index);
 
-    u32 user = sorted.r5;
-    u32 spawn_r3 = sorted.r3; /* carried from one spawn into the next */
-    u32 cursor = sorted.r6 + PANEL_LIST_OFFSET;
-    u32 remaining = PANELS_TO_HIT;
-    do {
-        u32 coords = LD8(cursor);
-        u32 panel_x = coords & 7;
+    /* The first hit's height is what the sort left; later hits get the element value. */
+    u32 spawn_z = checked_index;
+    for (u32 i = 0; i < PANELS_TO_HIT; i++) {
+        u32 coords = hits->panel_coords[i];
+        u32 panel_x = coords & PANEL_X_MASK_battle_beastPwrAtkHitEnemies;
         u32 panel_y = coords >> 4;
 
-        call_battle_beastPwrAtk_addScaledBase_8012642_result damage =
-            call_battle_beastPwrAtk_addScaledBase_8012642(0x1E, 0x14, user);
-        call_sub_80C7F20_result spawned = call_sub_80C7F20(panel_x, panel_y, 0x10, spawn_r3, remaining, damage.r5,
-                                                           BEAST_ATTACK_PARAMS | damage.r0, 0);
+        u32 battle_object_out;
+        u32 beast_out_counter = spawn_z;
+        BeastScaledPower damage = add_scaled_base_with_beast_out_counter(
+            HIT_BASE_DAMAGE, HIT_BEAST_BONUS_DAMAGE, object, &battle_object_out, &beast_out_counter);
+        spawn_type3_object_1d(panel_x, panel_y, HIT_ELEMENT, spawn_z, PANELS_TO_HIT - i, object,
+                              BEAST_ATTACK_PARAMS | damage.total, 0);
 
-        spawn_r3 = spawned.r3;
-        user = spawned.r5;
-        cursor++;
-        remaining = spawned.r4 - 1;
-    } while (remaining != 0);
+        spawn_z = HIT_ELEMENT;
+    }
 
-    call_camera_initShakeEffect_80302a8(2, 0x14);
+    camera_initShakeEffect(SHAKE_MAGNITUDE, SHAKE_DURATION);
+    return SHAKE_MAGNITUDE;
 }
 
 /* battle_beastPwrAtkHitEnemies(r5 = attacking battle object) */
@@ -507,7 +456,7 @@ static void beast_power_attack_hit_enemies(u32 buffer, BattleObject *object, u32
 Next battle_beastPwrAtkHitEnemies(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     SP -= SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
-    beast_power_attack_hit_enemies(SP, G(BattleObject, R5), saved_r4, saved_r7);
+    R0 = beast_power_attack_hit_enemies(G(HitBuffer, SP), SP + PANEL_LIST_OFFSET, G(BattleObject, R5));
     SP += SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -2749,32 +2698,28 @@ Next SetBattleNaviStatsHword_AllianceFromBattleObject(void) {
 }
 
 /* ── GetBattleNaviStatsByte_AllianceFromBattleObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-    bool c, v;
-} call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte_AllianceFromBattleObject;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte_AllianceFromBattleObject
-call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte_AllianceFromBattleObject){R0, R1, CARRY_FLAG(),
-                                                                                                OVERFLOW_FLAG()};
-}
+NaviStatsAddr navi_stats_addr(u32 navi_index);
 
 /* Read one stat byte from the NaviStats block of the side the battle object
  * belongs to (its alliance selects whose stats are used). */
-u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset) {
-    u32 alliance = LD8((u32)(uintptr_t)battleObject + oBattleObject_Alliance);
-    u32 naviStats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte_AllianceFromBattleObject(alliance).r0;
+AllianceNaviStat read_alliance_navi_stat(BattleObject *battleObject, u32 statOffset) {
+    NaviStatsAddr naviStats = navi_stats_addr(battleObject->Alliance);
+    AllianceNaviStat stat;
 
-    return LD8(naviStats + statOffset);
+    stat.value = naviStats.entry_address[statOffset];
+    stat.stats_table = naviStats.table_base;
+    return stat;
 }
 
-/* GetBattleNaviStatsByte_AllianceFromBattleObject(r5 = *BattleObject, r1 = statOffset) -> r0, r1 and v are left as GetBattleNaviStatsAddr leaves them. */
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset) {
+    return read_alliance_navi_stat(battleObject, statOffset).value;
+}
+
+/* GetBattleNaviStatsByte_AllianceFromBattleObject(r5 = *BattleObject, r1 = statOffset) -> r0 = stat byte, r1 = stats table address */
 Next GetBattleNaviStatsByte_AllianceFromBattleObject(void) {
-    R0 = get_alliance_navi_stats_byte(G(BattleObject, R5), R1);
+    AllianceNaviStat stat = read_alliance_navi_stat(G(BattleObject, R5), R1);
+    R0 = stat.value;
+    R1 = stat.stats_table;
     RETURN_TO_CALLER();
 }
 
@@ -15210,7 +15155,7 @@ Next battle_objectIntroEntryAndActedSetup_8016460(void) {
 
 /* ── object_spawnAnimPhaseDispatch ── */
 BurrowResult enter_burrowed_phase(BattleObject *obj);
-u32 update_object_timers(BattleObject *obj);
+SpawnAnimStepResult step_object_timers(BattleObject *obj, u32 flag_bits);
 u32 reset_object_state_battle_resetObjectToIdle(BattleObject *obj, u32 *checked_index);
 
 /* Spawn-animation phases, as byte offsets into the handler table. */
@@ -15230,7 +15175,9 @@ void dispatch_object_anim_phase_with_checked_index(BattleObject *object, u32 *st
         *step_result = burrow_result.effect_flags;
         break;
     case SPAWN_PHASE_FLASH:
-        update_object_timers(object);
+        SpawnAnimStepResult step_result_again = step_object_timers(object, *step_result);
+        *checked_index = step_result_again.sprite_address;
+        *step_result = step_result_again.flag_bits;
         break;
     case SPAWN_PHASE_RESET:
         *step_result = reset_object_state_battle_resetObjectToIdle(object, checked_index);
@@ -15351,136 +15298,88 @@ Next battle_initBurrowedPhase(void) {
 }
 
 /* ── object_spawnAnimFlashStep_8016520 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    ObjectHeader *r0;
-    u32 r3, r4, r5, r6, r7;
-} call_spawn_t1_0x0_EffectObject_result_sub_8016520;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_8016520 call_spawn_t1_0x0_EffectObject_sub_8016520(u32 r1,
-                                                                                                           u32 r2,
-                                                                                                           u32 r3,
-                                                                                                           u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_8016520){G(ObjectHeader, R0), R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r4;
-    BattleObject *r5;
-    u32 r6, r7, r10;
-} call_PlaySoundEffect_result_sub_8016520;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8016520 call_PlaySoundEffect_sub_8016520(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8016520){R1, R2, R4, G(BattleObject, R5), R6, R7, R10};
-}
-
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_sprite_setColorShader_result_sub_8016520;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result_sub_8016520 call_sprite_setColorShader_sub_8016520(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result_sub_8016520){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_sprite_zeroColorShader_result;
-/* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
-static inline call_sprite_zeroColorShader_result call_sprite_zeroColorShader(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_zeroColorShader);
-    return (call_sprite_zeroColorShader_result){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
+ShaderSlot zero_color_shader_slot(ObjectHeader *header, u32 object_address);
 
 /* Battle object timers: a countdown fires a burst effect, then a second countdown
  * drives the color shader, and when that runs out the shader is cleared and the
  * object's phase becomes 8. */
-#define OBJECT_SPAWN_PARAMS 0x34 /* spawn parameters stored in the object */
-#define BURST_SOUND_EFFECT  (0x2A + 0xFF)
-#define PHASE_AFTER_SHADER  8
+enum {
+    BURST_HEIGHT_OFFSET = 0x10 << 16, /* the effect appears this far above the object */
+    BURST_EFFECT_PARAMS = 3,
+    BURST_SOUND_EFFECT = 0x129,
+    BURST_SOUND_PARAM = 4,
+    SHADER_GREY_STEP = 0x421, /* one step in each of the three color channels */
+    PHASE_AFTER_SHADER = 8
+};
 
-/* Spawns the burst effect from the object's spawn parameters, flags it with bit 2,
- * and plays the burst sound. Returns r5 as the callees left it. */
-static u32 spawn_burst_effect(u32 obj) {
-    u32 params = obj + OBJECT_SPAWN_PARAMS;
-    u32 x = LD32(params);
-    u32 y = LD32(params + 4);
-    u32 z = LD32(params + 8) + (0x10u << 16);
+/* The object's position words, starting at its X member (layout as this function uses it). */
+typedef struct {
+    u32 X;
+    u32 Y;
+    u32 Z;
+} SpawnAnimPosition;
 
-    call_spawn_t1_0x0_EffectObject_result_sub_8016520 spawned = call_spawn_t1_0x0_EffectObject_sub_8016520(x, y, z, 3);
-    u32 effect = (u32)(uintptr_t)spawned.r0;
-    u32 effect_flags = LD8(effect + oObjectHeader_Flags) | 4;
-    ST8(effect + oObjectHeader_Flags, effect_flags);
+/* Spawns the burst effect at the object's position, pauses its updates and plays
+ * the burst sound. Returns the effect's new flags byte. */
+static u32 spawn_burst_effect(BattleObject *obj) {
+    const SpawnAnimPosition *position = (const SpawnAnimPosition *)&obj->X;
+    BattleObject *effect =
+        spawn_effect_object_0(position->X, position->Y, position->Z + BURST_HEIGHT_OFFSET, BURST_EFFECT_PARAMS);
+    u8 effect_flags = effect->Flags | OBJECT_FLAG_PAUSE_UPDATE;
+    effect->Flags = effect_flags;
 
-    /* register form: the original still holds the effect's flags byte in r1 when it
-     * plays the sound. PlaySoundEffect does not take r1 as an argument but can leave it
-     * unchanged, and callers see it if the shader is cleared afterwards. */
-    R1 = effect_flags;
-
-    /* r2 = 4 is the value the original still holds here. */
-    call_PlaySoundEffect_result_sub_8016520 sound = call_PlaySoundEffect_sub_8016520(BURST_SOUND_EFFECT, 4);
-    return (u32)(uintptr_t)sound.r5;
+    play_sound_effect(BURST_SOUND_EFFECT, BURST_SOUND_PARAM);
+    return effect_flags;
 }
 
-/* Sets the color shader from the shader timer and marks the object's flags with bit 1.
- * Returns the new flags byte. */
-static u32 update_color_shader(BattleObject *obj) {
-    u32 timer2 = LD16((u32)(uintptr_t)obj + oBattleObject_Timer2);
-    call_sprite_setColorShader_sub_8016520(timer2 * 1057, (u32)(uintptr_t)obj);
+/* Sets the color shader from the shader timer and makes the object visible. */
+static SpawnAnimStepResult update_color_shader(BattleObject *obj) {
+    u32 sprite_offset = set_color_shader(obj->Timer2 * SHADER_GREY_STEP, (ObjectHeader *)obj);
 
-    /* register form: the original sets r1 = 2 on this path only. On the clear path
-     * r1 keeps the value sprite_zeroColorShader left, and a typed return value cannot
-     * express "leave it alone", so this one write is made on the register directly. */
-    R1 = 2;
+    u8 flags = obj->Flags | OBJECT_FLAG_VISIBLE;
+    obj->Flags = flags;
 
-    u32 flags = LD8((u32)(uintptr_t)obj + oObjectHeader_Flags) | 2;
-    ST8((u32)(uintptr_t)obj + oObjectHeader_Flags, flags);
-    return flags;
+    return (SpawnAnimStepResult){flags, OBJECT_FLAG_VISIBLE, (uintptr_t)obj + sprite_offset};
 }
 
-/* Clears the color shader and moves the object to phase 8. Returns 8. */
-static u32 clear_color_shader(BattleObject *obj) {
-    call_sprite_zeroColorShader((u32)(uintptr_t)obj);
+/* Clears the color shader and moves the object to its next phase. */
+static SpawnAnimStepResult clear_color_shader(BattleObject *obj, u32 flag_bits) {
+    ShaderSlot slot = zero_color_shader_slot((ObjectHeader *)obj, (uintptr_t)obj);
     obj->CurPhaseAndPhaseInitialized = PHASE_AFTER_SHADER;
-    return PHASE_AFTER_SHADER;
+    return (SpawnAnimStepResult){PHASE_AFTER_SHADER, flag_bits, slot.sum};
 }
 
-u32 update_object_timers(BattleObject *obj) {
+SpawnAnimStepResult step_object_timers(BattleObject *obj, u32 flag_bits) {
     /* Stage 1: countdown to the burst effect. */
     if (obj->Timer != 0) {
-        u16 timer = (u16)((u32)obj->Timer - 1);
-        obj->Timer = timer;
-        if (timer != 0) {
+        if (--obj->Timer != 0) {
             return update_color_shader(obj); /* stage 2 is skipped */
         }
-        obj = G(BattleObject, spawn_burst_effect((u32)(uintptr_t)obj));
+        flag_bits = spawn_burst_effect(obj);
     }
 
     /* Stage 2: countdown of the shader timer. */
-    u16 shader_timer = (u16)((u32)obj->Timer2 - 1);
-    obj->Timer2 = shader_timer;
-    if (shader_timer != 0) {
+    if (--obj->Timer2 != 0) {
         return update_color_shader(obj);
     }
-    return clear_color_shader(obj);
+    return clear_color_shader(obj, flag_bits);
 }
 
-/* object_spawnAnimFlashStep_8016520(r5 = object) -> r0; c and v are left by the last callee, as in the original. */
+u32 update_object_timers(BattleObject *obj) {
+    return step_object_timers(obj, 0).value;
+}
+
+/* object_spawnAnimFlashStep_8016520(r5 = object) -> r0, r1, r3 */
 Next object_spawnAnimFlashStep_8016520(void) {
-    R0 = update_object_timers(G(BattleObject, R5));
+    u32 object = R5;
+    SpawnAnimStepResult step = step_object_timers(G(BattleObject, R5), R1);
+    R0 = step.value;
+    R1 = step.flag_bits;
+    R3 = step.sprite_address;
+    R5 = object;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

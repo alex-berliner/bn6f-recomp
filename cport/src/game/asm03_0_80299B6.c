@@ -4091,68 +4091,42 @@ Next battle_advancePhase14Wipe(void) {
 }
 
 /* ── battle_spawnEnemyDecompressSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 *lookup_enemy_struct1(u32 enemy_index);
-/* generated wrapper: enemy_getStruct1 calls its typed function lookup_enemy_struct1 directly (C values, no guest registers) */
-static inline u8 *call_enemy_getStruct1(u32 enemy_index) {
-    return lookup_enemy_struct1(enemy_index);
-}
+bool decompress_sprite(u32 category, u32 index);
+EnemyObjectSpawnOutcome spawn_enemy_object_outcome(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
+                                                   BattleObject *bubbleSource, u32 counterDisabled);
 
-typedef struct {
-    u32 r0, r4, r6, r8, r9, r12;
-} call_sprite_decompress_result;
-/* register form: generated wrapper: sprite_decompress has no typed C interface yet */
-static inline call_sprite_decompress_result call_sprite_decompress(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_decompress);
-    return (call_sprite_decompress_result){R0, R4, R6, R8, R9, R12};
-}
-
-typedef struct {
-    u32 r0, r7;
-} call_battle_spawnEnemyObject_result;
-/* register form: generated wrapper: battle_spawnEnemyObject has no typed C interface yet */
-static inline call_battle_spawnEnemyObject_result call_battle_spawnEnemyObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                               u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnEnemyObject);
-    return (call_battle_spawnEnemyObject_result){R0, R7};
-}
+enum { ENEMY_SPAWN_PANEL_X = 2, ENEMY_SPAWN_PANEL_Y = 2, ENEMY_SPAWN_ALLIANCE = 0, ENEMY_SPAWN_COUNTER_DISABLED = 0 };
 
 /* Decompress the enemy's sprite, then spawn its battle object. */
-SpawnedEnemy spawn_enemy_decompress_sprite(u32 enemy_id) {
+DecompressedEnemySpawn spawn_enemy_with_sprite(u32 enemy_id) {
     /* The first two bytes of the enemy's struct select its sprite. */
-    u8 *enemy_info = call_enemy_getStruct1(enemy_id);
-    u32 sprite_arg1 = enemy_info[1];
-    u32 sprite_arg0 = *enemy_info;
-    call_sprite_decompress_result decompressed = call_sprite_decompress(sprite_arg0, sprite_arg1);
+    u8 *enemy_info = lookup_enemy_struct1(enemy_id);
+    u32 sprite_index = enemy_info[1];
+    u32 sprite_category = enemy_info[0];
+    bool sprite_loaded = decompress_sprite(sprite_category, sprite_index);
 
-    /* r4 is whatever sprite_decompress left; r6 and r7 carry the id and sprite result. */
-    call_battle_spawnEnemyObject_result spawned =
-        call_battle_spawnEnemyObject(enemy_id, 2, 2, 0, decompressed.r4, 0, enemy_id, decompressed.r0);
+    EnemyObjectSpawnOutcome outcome = spawn_enemy_object_outcome(
+        enemy_id, ENEMY_SPAWN_PANEL_X, ENEMY_SPAWN_PANEL_Y, ENEMY_SPAWN_ALLIANCE, NULL, ENEMY_SPAWN_COUNTER_DISABLED);
 
-    SpawnedEnemy result = {spawned.r0, spawned.r7};
+    DecompressedEnemySpawn result = {{outcome.object, sprite_loaded}, outcome.record_size_or_entry, 0};
     return result;
 }
 
+SpawnedEnemy spawn_enemy_decompress_sprite(u32 enemy_id) {
+    return spawn_enemy_with_sprite(enemy_id).spawned;
+}
+
 /* battle_spawnEnemyDecompressSprite(r0 = enemy id) -> r0 = spawn result, r1 = sprite result.
- * r5-r7 are used to pass arguments to the callees, so they are saved and restored here. */
+ * r5-r7 are saved and restored around the spawn. */
 Next battle_spawnEnemyDecompressSprite(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    SpawnedEnemy result = spawn_enemy_decompress_sprite(R0);
-    R0 = result.object;
-    R1 = result.sprite;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    DecompressedEnemySpawn result = spawn_enemy_with_sprite(R0);
+    R0 = result.spawned.object;
+    R1 = result.spawned.sprite;
+    R3 = result.record_size_or_entry;
+    R4 = result.bubble_source;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

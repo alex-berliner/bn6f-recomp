@@ -6858,38 +6858,8 @@ static inline void call_sub_803EBB8(void) {
     clear_eStruct200BC30_block();
 }
 
-typedef struct {
-    u32 state; /* the menu state the dispatch handled */
-    u32 scratch1;
-    u32 scratch2;
-    u32 scratch3;
-    u32 scratch4;
-    SubMenu *object; /* the object address the dispatch leaves behind */
-    u32 scratch6;
-    u32 scratch7;
-    u32 scratch8;
-    u32 scratch9;
-    u32 toolkit; /* the toolkit pointer, unchanged */
-    u32 scratch11;
-    u32 scratch12;
-} call_menu_dispatchStateHandler_result;
-/* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
-static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandler(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_dispatchStateHandler);
-    return (call_menu_dispatchStateHandler_result){R0, R1, R2, R3, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 code; /* the sub-state code looked up from the table */
-    u32 scratch;
-} call_sub_81325F4_result;
-/* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
-static inline call_sub_81325F4_result call_sub_81325F4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81325F4);
-    return (call_sub_81325F4_result){R0, R1};
-}
+u32 dispatch_menu_state(SubMenu *menu);
+TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index);
 
 /* Named values of the menu sub-state logic. */
 enum {
@@ -6904,16 +6874,12 @@ enum {
     SUB_STATE_CODE_DEFAULT = 0x10 /* Type written for all other states */
 };
 
-/* Result of update_menu_sub_state. value is the function's return value. objectAddr is the object
- * address the dispatch leaves behind, written back for the caller. */
-
 /* Sets the menu object's sub-state codes and returns the flag operands.
  * Index is set to 8 before the dispatch. After it, Type gets a code chosen by the dispatch
  * state: 0x0C for states 0x20 and 0x24, the table lookup for states 0x18 and 0x1C, and 0x10
- * otherwise. ListIndex is set to 4 last. The adapter passes the same object twice: as the
- * address for the dispatch call, and as the typed pointer for the stores. */
+ * otherwise. ListIndex is set to 4 last. The result also carries the menu object's address. */
 SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object) {
-    call_menu_dispatchStateHandler_result dispatch;
+    SubMenu *menu = (SubMenu *)object;
     u32 state;
     u32 subCode;
     SubStateResult result;
@@ -6921,13 +6887,10 @@ SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object) {
     call_sub_803EBB8();
     object->Index = MENU_OBJECT_INDEX_SET;
 
-    /* The dispatch hands back the object address. The stores below go through the typed
-     * pointer, which assumes the dispatch leaves the same object address behind. */
-    dispatch = call_menu_dispatchStateHandler(objectAddr);
-    state = dispatch.state;
+    state = dispatch_menu_state(menu);
 
     if (state == MENU_STATE_LOOKUP_FIRST || state == MENU_STATE_LOOKUP_SECOND) {
-        subCode = call_sub_81325F4(object->PanelX).code;
+        subCode = lookup_table_byte_sub_81325F4(object->PanelX).value;
         result.cmpLhs = state;
         result.cmpRhs = MENU_STATE_LOOKUP_FIRST;
     } else if (state == MENU_STATE_ALT_CODE_A) {
@@ -6949,7 +6912,7 @@ SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object) {
     object->ListIndex = MENU_OBJECT_LIST_INDEX_SET;
 
     result.value = MENU_RESULT_VALUE;
-    result.objectAddr = dispatch.object;
+    result.objectAddr = menu;
     return result;
 }
 
@@ -8944,190 +8907,89 @@ Next battle_initChipSelectFromOverlay_8133228(void) {
 }
 
 /* ── battle_dispatchObjectUpdateOrEffect_81333A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_battle_setFieldsFromObj_81340FC_result;
-/* register form: generated wrapper: battle_setFieldsFromObj_81340FC has no typed C interface yet */
-static inline call_battle_setFieldsFromObj_81340FC_result call_battle_setFieldsFromObj_81340FC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setFieldsFromObj_81340FC);
-    return (call_battle_setFieldsFromObj_81340FC_result){R2, R3, R4, R5, R6, R7};
-}
+BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj);
+void draw_submenu_box(Rec_draw_submenu_box_battle_object *submenu);
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
+void run_shield_or_status_effect_action(u8 *object);
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u8 *object, u32 kept_c);
+PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 unchanged_row, u32 *leftover);
+ShieldEffectUpdate apply_shield_status_effect(u8 *object);
+void battle_object_update_battle_objectUpdate_8133400(SubMenu *submenu, u32 caller_value);
+u32 folder_edit_dispatch(SubMenu *menu, u32 sound_param, u32 b_press_arg, u32 panel_arg, u32 *ai_arg,
+                         u32 *list_last_row, u32 *list_wrap);
+void submenu_handleSelectAFromList(SubMenu *menu);
+u32 battleObject_submenuDispatch(SubMenu *battle_object);
+SubMenu *beast_out_menu_update(SubMenu *submenu);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool v;
-} call_menu_drawSubmenuBox_8134490_result;
-/* register form: generated wrapper: menu_drawSubmenuBox_8134490 has no typed C interface yet */
-static inline call_menu_drawSubmenuBox_8134490_result call_menu_drawSubmenuBox_8134490(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_drawSubmenuBox_8134490);
-    return (call_menu_drawSubmenuBox_8134490_result){R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
-}
+enum {
+    /* byte offsets into the update handler table (submenu byte 2) */
+    MENU_OBJECT_UPDATE = 0,
+    MENU_FOLDER_EDIT = 4,
+    MENU_SELECT_FROM_LIST = 8,
+    MENU_BEAST_SP = 0xC,
+    MENU_BEAST_OUT = 0x10,
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_entity_runAllUpdateHandlers_80465BC_result;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+    /* folder edit step (submenu byte 3) on which no effects or panel grid are drawn */
+    FOLDER_EDIT_STEP_WITHOUT_EFFECTS = 0xC,
+};
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updateEStructSprites_80465F8_result;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_battleObject_runActionShieldOrStatusEffect_81345D4_result;
-/* register form: generated wrapper: battleObject_runActionShieldOrStatusEffect_81345D4 has no typed C interface yet */
-static inline call_battleObject_runActionShieldOrStatusEffect_81345D4_result
-call_battleObject_runActionShieldOrStatusEffect_81345D4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runActionShieldOrStatusEffect_81345D4);
-    return (call_battleObject_runActionShieldOrStatusEffect_81345D4_result){R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_battle_spawnFixedArgEffect_wrapper_81345E8_result;
-/* register form: generated wrapper: battle_spawnFixedArgEffect_wrapper_81345E8 has no typed C interface yet */
-static inline call_battle_spawnFixedArgEffect_wrapper_81345E8_result call_battle_spawnFixedArgEffect_wrapper_81345E8(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_spawnFixedArgEffect_wrapper_81345E8);
-    return (call_battle_spawnFixedArgEffect_wrapper_81345E8_result){R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_battleObject_queueOamPanelGrid_8134610_result;
-/* register form: generated wrapper: battleObject_queueOamPanelGrid_8134610 has no typed C interface yet */
-static inline call_battleObject_queueOamPanelGrid_8134610_result call_battleObject_queueOamPanelGrid_8134610(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_queueOamPanelGrid_8134610);
-    return (call_battleObject_queueOamPanelGrid_8134610_result){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_sub_81345FC_result;
-/* register form: generated wrapper: battleObject_applyShieldStatusEffect_81345FC has no typed C interface yet */
-static inline call_sub_81345FC_result call_sub_81345FC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_applyShieldStatusEffect_81345FC);
-    return (call_sub_81345FC_result){R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 cmp_a;
-    u32 cmp_b;
-    u32 nz_value;
-} FlagSource;
-
-static FlagSource flags_from_cmp(u32 value, u32 compared) {
-    FlagSource f;
-    f.cmp_a = value;
-    f.cmp_b = compared;
-    f.nz_value = value - compared;
-    return f;
-}
-
-/* Operands that reproduce the given N, Z, C, V. */
-static FlagSource flags_from_bits(bool n, bool z, bool c, bool v) {
-    FlagSource f;
-    if (c && v) {
-        f.cmp_a = 0x80000000u;
-        f.cmp_b = 1; /* C=1 V=1 */
-    } else if (c) {
-        f.cmp_a = 1;
-        f.cmp_b = 0; /* C=1 V=0 */
-    } else if (v) {
-        f.cmp_a = 0x7FFFFFFFu;
-        f.cmp_b = 0xFFFFFFFFu; /* C=0 V=1 */
-    } else {
-        f.cmp_a = 0;
-        f.cmp_b = 1; /* C=0 V=0 */
+/* One submenu frame: run the handler of the current submenu, draw the box and the sprites,
+ * then the effects that belong on top of this submenu. */
+static void dispatch_object_update_or_effect(SubMenu *menu, u32 sound_param, u32 b_press_arg, u32 panel_arg,
+                                             u32 *queue_word, u32 *ai_arg, u32 *list_last_row, u32 *list_wrap) {
+    switch (menu->JumpOffset02) {
+    case MENU_OBJECT_UPDATE:
+        battle_object_update_battle_objectUpdate_8133400(menu, b_press_arg);
+        break;
+    case MENU_FOLDER_EDIT:
+        folder_edit_dispatch(menu, sound_param, b_press_arg, panel_arg, ai_arg, list_last_row, list_wrap);
+        break;
+    case MENU_SELECT_FROM_LIST:
+        submenu_handleSelectAFromList(menu);
+        break;
+    case MENU_BEAST_SP:
+        battleObject_submenuDispatch(menu);
+        break;
+    case MENU_BEAST_OUT:
+        beast_out_menu_update(menu);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
     }
-    if (z) {
-        f.nz_value = 0;
-    } else if (n) {
-        f.nz_value = 0x80000000u;
-    } else {
-        f.nz_value = 1;
-    }
-    return f;
-}
 
-/* Calls the update handler at a code address read from the table, with r5 = object.
- * Assumes the handler preserves r5, as a callee-saved register. */
-/* register form: indirect call through a code address read at run time */
-static void call_handler_through_address(u32 handler, u32 object) {
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
-}
+    setBattleFieldsFromObject(menu);
+    draw_submenu_box((Rec_draw_submenu_box_battle_object *)menu);
+    run_all_update_handlers();
 
-static FlagSource dispatch_object_update_or_effect(SubMenu *object) {
-    FlagSource out;
-    u32 handler_index = object->JumpOffset02;
-    u32 handler = off_81333EC[handler_index / sizeof(*off_81333EC)];
-    u32 kind;
-    u32 sub_flag;
-    u32 byte3;
-    call_battle_updateEStructSprites_80465F8_result update;
-    call_sub_81345FC_result sub;
-    call_battleObject_queueOamPanelGrid_8134610_result grid;
+    /* The handler's values must outlast the sprite update. */
+    u32 saved_ai_arg = *ai_arg;
+    u32 saved_last_row = *list_last_row;
+    u32 saved_wrap = *list_wrap;
+    update_estruct_sprites_with_queue_word(queue_word);
+    *ai_arg = saved_ai_arg;
+    *list_last_row = saved_last_row;
+    *list_wrap = saved_wrap;
 
-    call_handler_through_address(handler, (uintptr_t)object);
-
-    /* Several wrappers return r5 as well, so the object pointer is carried forward. */
-    object = G(SubMenu, call_battle_setFieldsFromObj_81340FC((uintptr_t)object).r5);
-    object = G(SubMenu, call_menu_drawSubmenuBox_8134490((uintptr_t)object).r5);
-    object = G(SubMenu, call_entity_runAllUpdateHandlers_80465BC().r5);
-    update = call_battle_updateEStructSprites_80465F8();
-    object = G(SubMenu, update.r5);
-
-    kind = object->JumpOffset02;
-    if (kind == 0xC) {
-        sub_flag = object->JumpOffset03;
-        if (sub_flag == 0) {
-            out = flags_from_cmp(sub_flag, 0);
-            return out;
+    u32 menu_offset = menu->JumpOffset02;
+    if (menu_offset == MENU_BEAST_SP) {
+        if (menu->JumpOffset03 != 0) {
+            apply_shield_status_effect((u8 *)menu);
         }
-        sub = call_sub_81345FC((uintptr_t)object);
-        out = flags_from_bits(sub.n, sub.z, sub.c, sub.v);
-        return out;
+        return;
+    }
+    if (menu_offset == MENU_FOLDER_EDIT && menu->JumpOffset03 == FOLDER_EDIT_STEP_WITHOUT_EFFECTS) {
+        return;
     }
 
-    if (kind == 4) {
-        byte3 = object->JumpOffset03;
-        if (byte3 == 0xC) {
-            out = flags_from_cmp(byte3, 0xC);
-            return out;
-        }
-    }
-
-    /* Shield/status effect, fixed-arg effect, then the panel grid. */
-    object = G(SubMenu, call_battleObject_runActionShieldOrStatusEffect_81345D4((uintptr_t)object).r5);
-    object = G(SubMenu, call_battle_spawnFixedArgEffect_wrapper_81345E8((uintptr_t)object).r5);
-    grid = call_battleObject_queueOamPanelGrid_8134610((uintptr_t)object);
-    out = flags_from_bits(grid.n, grid.z, grid.c, grid.v);
-    return out;
+    /* Shield/status effect, fixed-argument effect, then the panel grid. */
+    run_shield_or_status_effect_action((u8 *)menu);
+    spawn_fixed_arg_result spawned = battle_spawnFixedArgEffect_wrapper(b_press_arg, (u8 *)menu, panel_arg);
+    queue_oam_panel_grid(menu, spawned.second, queue_word);
 }
 
 Next battle_dispatchObjectUpdateOrEffect_81333A0(void) {
-    FlagSource res = dispatch_object_update_or_effect(G(SubMenu, R5));
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    dispatch_object_update_or_effect(G(SubMenu, R5), R2, R4, R6, &R3, &R8, &R9, &R12);
     RETURN_TO_CALLER();
 }
 
@@ -16102,74 +15964,117 @@ Next battle_initNaviCustomizerScene_81356F4(void) {
 }
 
 /* ── beastsp_dispatchHandler_81357C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_entity_runAllUpdateHandlers_80465BC_result_beastsp_dispatchHandler_81357C4;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_beastsp_dispatchHandler_81357C4
-call_entity_runAllUpdateHandlers_80465BC_beastsp_dispatchHandler_81357C4(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_beastsp_dispatchHandler_81357C4){R2, R3, R4,  R5,  R6, R7,
-                                                                                             R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_updateEStructSprites_80465F8_result_beastsp_dispatchHandler_81357C4;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_beastsp_dispatchHandler_81357C4
-call_battle_updateEStructSprites_80465F8_beastsp_dispatchHandler_81357C4(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_beastsp_dispatchHandler_81357C4){R0,
-                                                                                             R1,
-                                                                                             R2,
-                                                                                             R3,
-                                                                                             R4,
-                                                                                             R5,
-                                                                                             R6,
-                                                                                             R7,
-                                                                                             R8,
-                                                                                             R9,
-                                                                                             R10,
-                                                                                             R11,
-                                                                                             R12,
-                                                                                             ZERO_FLAG(),
-                                                                                             NEGATIVE_FLAG(),
-                                                                                             CARRY_FLAG(),
-                                                                                             OVERFLOW_FLAG()};
-}
-
 /* beastsp_dispatchHandler_81357C4: 081357C4-0813581C THUMB
- * Runs the BeastSP state handler selected by the byte at object+2, then
- * refreshes the entity update handlers and the battle sprites.
- * Register contract: see the adapter. Handler table: A_off_81357E0 (word entries). */
+ * Runs the BeastSP menu step selected by the state byte of the submenu, then
+ * refreshes the entity update handlers and the battle sprites. */
 
-/* register form: the handler is called through its code address (mov lr, pc; bx r0),
- * with r0 = handler address and r1 = the state offset, as the original sets them. */
-static void call_state_handler(u32 handler, u32 offset) {
-    R0 = handler;
-    R1 = offset;
-    GUEST_CALL_ADDR(handler);
+/* Byte offsets of the steps, as stored in the submenu's state byte. */
+enum {
+    STEP_WAIT_FADE = 0x0,
+    STEP_BOARD_INPUT = 0x4,
+    STEP_SNAPSHOT_COORDS = 0x8,
+    STEP_ENTER_STATE_4 = 0xC,
+    STEP_CLEAR_STATE = 0x10,
+    STEP_SAVE_POSITION = 0x14,
+    STEP_INIT_SCREEN = 0x18,
+    STEP_CONFIRM_SELECTION = 0x1C,
+    STEP_APPLY_PENDING_STATE = 0x20,
+    STEP_SAVE_POSITION_AGAIN = 0x24,
+    STEP_RESET_TO_STATE_8 = 0x28,
+    STEP_BEAST_SP_SCENE = 0x2C,
+    STEP_UPDATE_SCROLL = 0x30,
+    STEP_FADE_SCENE_AFTER_CHATBOX = 0x34,
+    STEP_HIDE_CHATBOX = 0x38
+};
+
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
+void mark_cell_after_fade(SubMenu *menu);
+void navicust_board_handle_input(SubMenu *object, u32 initial_r2);
+void step_snapshot_coords_then_input(u32 input_arg, SubMenu *navicust);
+void enter_object_state_4(SubMenu *menu);
+void clear_object_state_beastsp_clearObjectState_8135938(BattleObject *obj);
+void ow_object_step_save_pos(u32 cursor_input_arg, SubMenu *obj);
+void navicust_init_screen_state(SubMenu *screen);
+SubMenu *confirm_selection_e_confirmSelection(u32 cursorArg, SubMenu *obj);
+void sub_8135A10_update_object(BattleObject *object);
+void reset_object_to_state_8(SubMenu *obj);
+u32 dispatch_beast_step(SubMenu *obj, u32 object_address, u32 script_arg, u32 heal_arg_b, u32 heal_arg_c,
+                        u32 heal_arg_d, u32 heal_arg_e, u32 heal_arg_f);
+void submenu_updateScroll_impl(SubMenu *r5, u32 r6, u32 r7);
+void t4_wait_chatbox_then_fade_scene(SubMenu *submenu);
+void hide_chatbox_when_flags_set(SubMenu *submenu);
+
+/* menu_address: where the menu's address is kept for the caller; some steps replace it.
+ * queue_word: the word the sprite pipeline works with. */
+static void dispatch_state_handler(SubMenu *menu, u32 input_arg, u32 script_arg, u32 heal_arg_b, u32 heal_arg_c,
+                                   u32 heal_arg_d, u32 heal_arg_e, u32 heal_arg_f, u32 *menu_address, u32 *queue_word) {
+    u32 address_after_step;
+
+    switch (menu->JumpOffset02) {
+    case STEP_WAIT_FADE:
+        mark_cell_after_fade(menu);
+        break;
+    case STEP_BOARD_INPUT:
+        navicust_board_handle_input(menu, input_arg);
+        break;
+    case STEP_SNAPSHOT_COORDS:
+        step_snapshot_coords_then_input(input_arg, menu);
+        *menu_address = (uintptr_t)menu;
+        break;
+    case STEP_ENTER_STATE_4:
+        enter_object_state_4(menu);
+        break;
+    case STEP_CLEAR_STATE:
+        clear_object_state_beastsp_clearObjectState_8135938((BattleObject *)menu);
+        break;
+    case STEP_SAVE_POSITION:
+    case STEP_SAVE_POSITION_AGAIN:
+        ow_object_step_save_pos(input_arg, menu);
+        *menu_address = (uintptr_t)menu;
+        break;
+    case STEP_INIT_SCREEN:
+        navicust_init_screen_state(menu);
+        *menu_address = (uintptr_t)menu;
+        break;
+    case STEP_CONFIRM_SELECTION:
+        *menu_address = (uintptr_t)confirm_selection_e_confirmSelection(input_arg, menu);
+        break;
+    case STEP_APPLY_PENDING_STATE:
+        sub_8135A10_update_object((BattleObject *)menu);
+        break;
+    case STEP_RESET_TO_STATE_8:
+        reset_object_to_state_8(menu);
+        break;
+    case STEP_BEAST_SP_SCENE:
+        *menu_address = dispatch_beast_step(menu, (uintptr_t)menu, script_arg, heal_arg_b, heal_arg_c, heal_arg_d,
+                                            heal_arg_e, heal_arg_f);
+        break;
+    case STEP_UPDATE_SCROLL:
+        submenu_updateScroll_impl(menu, heal_arg_b, heal_arg_c);
+        *menu_address = (uintptr_t)menu;
+        break;
+    case STEP_FADE_SCENE_AFTER_CHATBOX:
+        t4_wait_chatbox_then_fade_scene(menu);
+        break;
+    case STEP_HIDE_CHATBOX:
+        hide_chatbox_when_flags_set(menu);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
+
+    run_all_update_handlers();
+
+    /* The sprite update must not change which menu the caller sees. */
+    address_after_step = *menu_address;
+    update_estruct_sprites_with_queue_word(queue_word);
+    *menu_address = address_after_step;
 }
 
-/* object: the entity pointer the original keeps in r5. */
-static void dispatch_state_handler(Rec_dispatch_state_handler_object *object) {
-    /* The state byte at +2 is a byte offset into the table (4-byte entries). */
-    u32 offset = object->unk_02;
-    u32 handler = off_81357E0[offset / sizeof(*off_81357E0)];
-
-    call_state_handler(handler, offset);
-
-    /* Results are left in the guest registers by the wrappers, as in the original. */
-    call_entity_runAllUpdateHandlers_80465BC_beastsp_dispatchHandler_81357C4();
-    call_battle_updateEStructSprites_80465F8_beastsp_dispatchHandler_81357C4();
-}
-
-/* beastsp_dispatchHandler_81357C4(r5 = object) -> r5 r8 r9 r10 r11 r12 */
+/* beastsp_dispatchHandler_81357C4(r5 = menu, r2, r4, r6, r7, r9, r11, r12) -> r3, r5 */
 Next beastsp_dispatchHandler_81357C4(void) {
-    dispatch_state_handler(G(Rec_dispatch_state_handler_object, R5));
+    dispatch_state_handler(G(SubMenu, R5), R2, R4, R6, R7, R9, R11, R12, &R5, &R3);
     RETURN_TO_CALLER();
 }
 

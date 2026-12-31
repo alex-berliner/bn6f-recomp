@@ -5366,7 +5366,7 @@ Next battle_pickPaletteIndexForNavi_801002C(void) {
 }
 
 /* ── battle_refreshNaviSpritePaletteFromForm_80100EC ── */
-u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+AllianceNaviStat read_alliance_navi_stat(BattleObject *battleObject, u32 statOffset);
 FormColorCycleResult apply_form_color_cycle(u32 form, ObjectHeader *header);
 NaviPaletteLookup look_up_navi_palette(BattleObject *battle_obj, u32 last_operand);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
@@ -5394,7 +5394,9 @@ typedef struct {
 /* last_operand is set by the last of these calls: apply_form_color_cycle, pick_palette_index_for_navi; it stays as it is when there is none. */
 static NaviPaletteRefresh refresh_navi_sprite_palette(BattleObject *object_address, BattleObject *battle_object,
                                                       u32 *last_operand) {
-    u8 form = get_alliance_navi_stats_byte(object_address, NAVI_STATS_FORM_OFFSET);
+    AllianceNaviStat navi_stat = read_alliance_navi_stat(object_address, NAVI_STATS_FORM_OFFSET);
+    *last_operand = navi_stat.stats_table;
+    u8 form = navi_stat.value;
     NaviPaletteRefresh refresh;
 
     if (form >= FORM_COLOR_CYCLE_FIRST && form <= FORM_COLOR_CYCLE_LAST) {

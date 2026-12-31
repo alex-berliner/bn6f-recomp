@@ -9067,43 +9067,63 @@ Next menu_runScreens3Step_81295D8(void) {
 }
 
 /* ── battle_dispatchAiSubState_8129658 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
-static inline void call_battle_runFrameUpdate(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runFrameUpdate);
-}
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word);
+void clear_chatbox_after_fade(Chatbox *chatbox);
+void update_chatbox_mode(u32 text_context, Chatbox *chatbox);
+void submenu_cursor_and_buttons(SubMenu *menu);
+void battle_object_advance_state3_if_anim_done(BattleObject *battleObject);
+u32 update_chip_anim(BattleObject *object, u32 object_addr);
+u32 release_chip_slots_if_idle(SubMenu *obj);
+void battle_runSubsystemSlice(SubMenu *submenu);
 
-/* Result of the state handler call: the handler may change r4-r6, and the
- * battle_runFrameUpdate call must see those values. */
-typedef struct {
-    u32 r4, r5, r6;
-} HandlerRegs_sub_8129658;
+/* Byte offsets into the state handler table, and the frame update's argument. */
+enum {
+    STATE_WAIT_FADE = 0x0,
+    STATE_CHATBOX_TICK = 0x4,
+    STATE_CURSOR_INPUT = 0x8,
+    STATE_ADVANCE_WHEN_ANIM_DONE = 0xC,
+    STATE_CHIP_ANIM = 0x10,
+    STATE_RELEASE_CHIP_SLOTS = 0x14,
+    STATE_RUN_SUBSYSTEMS = 0x18,
+    FRAME_UPDATE_ANIM_TABLE_INDEX = 0xE
+};
 
-/* Calls a state handler through its address. The handler's address goes in r0
- * (as the bx target), and it may change r4-r6, so those values are returned. */
-/* register form: the handler is a guest code address and its effect on r4-r6
- * is only visible in the guest registers after the call. */
-static HandlerRegs_sub_8129658 call_state_handler(u32 handler) {
-    GUEST_CALL_ADDR(handler);
-    return (HandlerRegs_sub_8129658){R4, R5, R6};
-}
-
-/* Runs the handler for the object's current state, then the frame update with r0 = 0xE.
- * The state index is a byte at object+3, added unscaled to the table base. */
-static void run_battle_state(SubMenu *object) {
-    u32 handler = off_8129670[(object->JumpOffset03) / sizeof(*off_8129670)];
-    HandlerRegs_sub_8129658 after = call_state_handler(handler);
-    call_battle_runFrameUpdate(0xE, after.r4, after.r5, after.r6);
+/* Runs the handler for the object's current state, then the battle frame update. */
+static void run_battle_state(SubMenu *object, u32 object_addr, u32 text_context, u32 *queue_word) {
+    switch (object->JumpOffset03) {
+    case STATE_WAIT_FADE:
+        clear_chatbox_after_fade((Chatbox *)object);
+        break;
+    case STATE_CHATBOX_TICK:
+        update_chatbox_mode(text_context, (Chatbox *)object);
+        break;
+    case STATE_CURSOR_INPUT:
+        submenu_cursor_and_buttons(object);
+        break;
+    case STATE_ADVANCE_WHEN_ANIM_DONE:
+        battle_object_advance_state3_if_anim_done((BattleObject *)object);
+        break;
+    case STATE_CHIP_ANIM:
+        update_chip_anim((BattleObject *)object, object_addr);
+        break;
+    case STATE_RELEASE_CHIP_SLOTS:
+        release_chip_slots_if_idle(object);
+        break;
+    case STATE_RUN_SUBSYSTEMS:
+        battle_runSubsystemSlice(object);
+        break;
+    default:
+        break; /* past the end of the handler table: not a valid state */
+    }
+    run_battle_frame_battle_runFrameUpdate((u8 *)object, FRAME_UPDATE_ANIM_TABLE_INDEX, queue_word);
 }
 
 /* battle_dispatchAiSubState_8129658: runs the current state's handler, then the frame update.
- * r5 is the battle object. The callee wrappers leave the output registers set. */
+ * r5 is the battle object. */
 Next battle_dispatchAiSubState_8129658(void) {
-    run_battle_state(G(SubMenu, R5));
+    u32 object = R5, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    run_battle_state(G(SubMenu, object), object, R4, &R3);
+    R5 = object, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 
@@ -14667,125 +14687,83 @@ Next object_setAnimationFromState(void) {
 }
 
 /* ── e_beastLinkGateFrameHandler ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3;
-    SubMenu *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_link_dispatchModeHandler_803EAE4_result_e_beastLinkGateFrameHandler;
-/* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_e_beastLinkGateFrameHandler
-call_link_dispatchModeHandler_803EAE4_e_beastLinkGateFrameHandler(u32 r3, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R3 = r3;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_e_beastLinkGateFrameHandler){R0,
-                                                                                      R2,
-                                                                                      R3,
-                                                                                      G(SubMenu, R5),
-                                                                                      R6,
-                                                                                      R7,
-                                                                                      R8,
-                                                                                      R9,
-                                                                                      R10,
-                                                                                      R11,
-                                                                                      R12,
-                                                                                      ZERO_FLAG(),
-                                                                                      NEGATIVE_FLAG(),
-                                                                                      CARRY_FLAG(),
-                                                                                      OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
-} call_menu_dispatchStateHandler_result_e_beastLinkGateFrameHandler;
-/* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
-static inline call_menu_dispatchStateHandler_result_e_beastLinkGateFrameHandler
-call_menu_dispatchStateHandler_e_beastLinkGateFrameHandler(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_dispatchStateHandler);
-    return (call_menu_dispatchStateHandler_result_e_beastLinkGateFrameHandler){R0, R1, R2, R3,  R4,  R6,
-                                                                               R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_entity_runAllUpdateHandlers_80465BC_result_e_beastLinkGateFrameHandler;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_e_beastLinkGateFrameHandler
-call_entity_runAllUpdateHandlers_80465BC_e_beastLinkGateFrameHandler(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_e_beastLinkGateFrameHandler){R2, R3, R4,  R5,  R6, R7,
-                                                                                         R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_updateEStructSprites_80465F8_result_e_beastLinkGateFrameHandler;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_e_beastLinkGateFrameHandler
-call_battle_updateEStructSprites_80465F8_e_beastLinkGateFrameHandler(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_e_beastLinkGateFrameHandler){
-        R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* e_beastLinkGateFrameHandler: 0812B5C8-0812B5EC THUMB, bn6f asm33.s:17832
  *
  * Runs the link dispatcher, stores its result byte in the gate state, then
- * runs the state handler picked from a jump table (indexed by a byte of the
- * link dispatcher's output struct). When the menu reports the gate complete,
- * it runs the entity and sprite updates. */
+ * runs the handler for the current gate step (picked by a byte of the
+ * submenu). When the menu reports the gate complete, it runs the entity and
+ * sprite updates. */
 
-#define MENU_STATE_GATE_COMPLETE 0x1C /* menu state that means the gate sequence is done */
+LinkFrameResult link_dispatch_mode_handler(void);
+u32 dispatch_menu_state(SubMenu *menu);
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
+void pet_default_navi_scene_step(SubMenu *submenu, u32 *lookup_address);
+void post_battle_reset_state(SubMenu *overworld);
+u32 end_beast_link_gate_sequence(u32 in_r2, u32 in_r4, SubMenu *battle_obj, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9,
+                                 u32 in_r11, u32 in_r12);
+SubMenu *reset_battle_link_and_load_scene(SubMenu *entity, u32 stop_mode_arg_a, u32 stop_mode_arg_b);
+PackedValueParts unpack_object_field(Rec_unpack_object_field_object *object);
 
-/* Call a state handler through the jump table. The handler receives its own
- * address in r0, the table index in r1, and the gate struct in r4, as the
- * original does. */
-static void call_jump_table_handler(
-    u32 handler, u32 stateIndex) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = stateIndex;
-    R4 = A_eStruct203F7D8;
-    GUEST_CALL_ADDR(handler);
-}
+/* Byte offsets into the gate step jump table. */
+enum {
+    STEP_DEFAULT_NAVI_SCENE = 0x0,
+    STEP_POST_BATTLE_RESET = 0x4,
+    STEP_END_SEQUENCE = 0x8,
+    STEP_REINIT_SCENE = 0xC,
+    STEP_SPLIT_PACKED_WORD = 0x10
+};
 
-static u32 beast_link_gate_frame(u32 arg3, u32 arg6, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+enum {
+    MENU_STATE_GATE_COMPLETE = 0x1C /* menu state that means the gate sequence is done */
+};
+
+/* The values passed by address are changed by the link dispatcher, so they are
+ * read only after it has run. */
+static void beast_link_gate_frame(SubMenu **submenu, u32 *queue_word, u32 battle_loop_arg_a, u32 battle_loop_arg_b,
+                                  const u32 *battle_loop_arg_c, const u32 *stop_mode_arg_a, const u32 *stop_mode_arg_b,
+                                  const u32 *battle_loop_arg_d) {
     /* Run the link dispatcher and record its result byte in the gate state. */
-    call_link_dispatchModeHandler_803EAE4_result_e_beastLinkGateFrameHandler link =
-        call_link_dispatchModeHandler_803EAE4_e_beastLinkGateFrameHandler(arg3, arg6, arg8, arg9, arg11, arg12);
-    eStruct203F7D8.Unk_01 = link.r0;
+    LinkFrameResult link = link_dispatch_mode_handler();
+    eStruct203F7D8.Unk_01 = link.status;
 
-    /* Run the handler for the state byte at link.r5 + 2.
-     * Caveat: the helper only returns r0, so r5 after the handler is not
-     * available here. This uses link.r5 for the menu call; verify r5 is
-     * unchanged by the handler. */
-    u32 stateIndex = link.r5->JumpOffset02;
-    u32 handler = JumpTable812B5F4[stateIndex / sizeof(*JumpTable812B5F4)];
-    call_jump_table_handler(handler, stateIndex);
+    /* Run the handler for the current gate step. */
+    switch ((*submenu)->JumpOffset02) {
+    case STEP_DEFAULT_NAVI_SCENE:
+        pet_default_navi_scene_step(*submenu, queue_word);
+        break;
+    case STEP_POST_BATTLE_RESET:
+        post_battle_reset_state(*submenu);
+        break;
+    case STEP_END_SEQUENCE:
+        end_beast_link_gate_sequence(link.sound_param, A_eStruct203F7D8, *submenu, battle_loop_arg_a, battle_loop_arg_b,
+                                     *battle_loop_arg_c, *stop_mode_arg_a, *stop_mode_arg_b, *battle_loop_arg_d);
+        break;
+    case STEP_REINIT_SCENE:
+        *submenu = reset_battle_link_and_load_scene(*submenu, *stop_mode_arg_a, *stop_mode_arg_b);
+        break;
+    case STEP_SPLIT_PACKED_WORD:
+        unpack_object_field((Rec_unpack_object_field_object *)*submenu);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
 
     /* Run the menu state machine. When it reports the gate complete, run the
      * entity and sprite updates. */
-    u32 menuState = call_menu_dispatchStateHandler_e_beastLinkGateFrameHandler((u32)(uintptr_t)link.r5).r0;
-    if (menuState == MENU_STATE_GATE_COMPLETE) {
-        call_entity_runAllUpdateHandlers_80465BC_e_beastLinkGateFrameHandler();
-        call_battle_updateEStructSprites_80465F8_e_beastLinkGateFrameHandler();
+    if (dispatch_menu_state(*submenu) == MENU_STATE_GATE_COMPLETE) {
+        run_all_update_handlers();
+        update_estruct_sprites_with_queue_word(queue_word);
     }
-    /* Caveat: the original's flags on the complete path come from battle_updateEStructSprites. */
-    return menuState;
 }
 
 /* Thin adapter. The original's pop {r4,pc} restores r4 to its entry value. */
 Next e_beastLinkGateFrameHandler(void) {
-    u32 entryR4 = R4;
-    u32 menuState = beast_link_gate_frame(R3, R6, R8, R9, R11, R12);
-    R4 = entryR4;
+    u32 saved_r4 = R4;
+    SubMenu *submenu = G(SubMenu, R5);
+    beast_link_gate_frame(&submenu, &R3, R6, R7, &R8, &R9, &R11, &R12);
+    R4 = saved_r4;
+    R5 = (u32)(uintptr_t)submenu;
     RETURN_TO_CALLER();
 }
 
@@ -16977,31 +16955,69 @@ Next link_handleAbPress_812BD60(void) {
 }
 
 /* ── battle_dispatchSubStateHandler_812BDC0 ── */
+void run_comm_step_sub_state(u8 *comm);
+CounterCheckResult check_counters_set_flags(SubMenu *obj, u32 r2_in, u32 entry_r4, u32 entry_r6, u32 entry_r7);
+void wait_timer_then_chatbox_script(u32 sound_param, SubMenu *menu);
+CancelButtonResult handle_cancel_button(SubMenu *menu, u32 *menuAddr, u32 *detail, u32 *fadeParams, u32 *fadeSlot,
+                                        u32 chatboxContext, u32 requestContext, bool carry, bool overflow);
 
-/* Run a sub-state handler. The handler also receives its own address in r0 and
- * the table offset in r1, and whatever it leaves in the registers and flags is
- * passed on to our caller. */
-static void call_sub_state_handler(
-    u32 handler, u32 subStateOffset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = subStateOffset;
-    GUEST_CALL_ADDR(handler);
-}
+/* Byte offsets into the sub-state handler table. */
+enum {
+    SUB_STATE_COMM_STEP = 0,
+    SUB_STATE_CHECK_COUNTERS = 4,
+    SUB_STATE_WAIT_THEN_SCRIPT = 8,
+    SUB_STATE_CANCEL_BUTTON = 12
+};
 
-/* Dispatch on the sub-state through the table at off_812BDD4:
- *   0: sub_812AC14
- *   4: e_checkCountersSetFlags
- *   8: object_waitTimerThenChatboxScript
- *  12: rfu_menuHandleCancelBtn */
-static void dispatch_sub_state(SubMenu *work) {
-    u32 subStateOffset = work->SubStateOffset;
-    u32 handler = off_812BDD4[subStateOffset / sizeof(*off_812BDD4)];
+/* Run the handler for the submenu's current sub-state.
+ * The comm step and counter check leave the menu address and the three frame
+ * words as they found them; the cancel button handler leaves the chatbox and
+ * request contexts as it found them. */
+static void dispatch_sub_state(SubMenu *menu, u32 *menuAddr, u32 *frameWordA, u32 *frameWordB, u32 *frameWordC,
+                               u32 *chatboxContext, u32 *requestContext, u32 fadeParams, u32 fadeSlot, bool carry,
+                               bool overflow) {
+    u32 subStateOffset = menu->SubStateOffset;
+    u32 savedMenuAddr = *menuAddr;
+    u32 savedWordA = *frameWordA;
+    u32 savedWordB = *frameWordB;
+    u32 savedWordC = *frameWordC;
+    u32 savedChatboxContext = *chatboxContext;
+    u32 savedRequestContext = *requestContext;
 
-    call_sub_state_handler(handler, subStateOffset);
+    switch (subStateOffset) {
+    case SUB_STATE_COMM_STEP:
+        run_comm_step_sub_state((u8 *)menu);
+        *menuAddr = savedMenuAddr;
+        *frameWordA = savedWordA;
+        *frameWordB = savedWordB;
+        *frameWordC = savedWordC;
+        break;
+    case SUB_STATE_CHECK_COUNTERS:
+        check_counters_set_flags(menu, fadeParams, savedWordA, savedWordB, savedWordC);
+        *menuAddr = savedMenuAddr;
+        *frameWordA = savedWordA;
+        *frameWordB = savedWordB;
+        *frameWordC = savedWordC;
+        break;
+    case SUB_STATE_WAIT_THEN_SCRIPT:
+        wait_timer_then_chatbox_script(fadeParams, menu);
+        break;
+    case SUB_STATE_CANCEL_BUTTON: {
+        u32 detail = subStateOffset;
+
+        handle_cancel_button(menu, menuAddr, &detail, &fadeParams, &fadeSlot, savedChatboxContext, savedRequestContext,
+                             carry, overflow);
+        *chatboxContext = savedChatboxContext;
+        *requestContext = savedRequestContext;
+        break;
+    }
+    default: /* past the end of the handler table: does not happen */
+        break;
+    }
 }
 
 Next battle_dispatchSubStateHandler_812BDC0(void) {
-    dispatch_sub_state(G(SubMenu, R5));
+    dispatch_sub_state(G(SubMenu, R5), &R5, &R4, &R6, &R7, &R9, &R11, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 

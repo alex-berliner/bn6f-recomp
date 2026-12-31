@@ -3748,104 +3748,51 @@ Next rfu_endLinkIfStatusFlag2Clear_8039C9C(void) {
 }
 
 /* ── rfu_trySelectSlotEntry_8039CB4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_ow_checkJackInFlag_result_sub_8039CB4;
-/* register form: generated wrapper: ow_checkJackInFlag has no typed C interface yet */
-static inline call_ow_checkJackInFlag_result_sub_8039CB4 call_ow_checkJackInFlag_sub_8039CB4(void) {
-    GUEST_CALL(ow_checkJackInFlag);
-    return (call_ow_checkJackInFlag_result_sub_8039CB4){R0};
-}
-
+u32 read_jack_in_flag(void);
 SlotDataPointers lookup_slot_data_pointers(u32 slot);
-typedef struct {
-    u32 first;
-    u32 second;
-} call_rfu_lookupSlotDataPointers_803C440_result_sub_8039CB4;
-/* generated wrapper: rfu_lookupSlotDataPointers_803C440 calls its typed function lookup_slot_data_pointers directly (C values, no guest registers) */
-static inline call_rfu_lookupSlotDataPointers_803C440_result_sub_8039CB4
-call_rfu_lookupSlotDataPointers_803C440_sub_8039CB4(u32 slot) {
-    SlotDataPointers result = lookup_slot_data_pointers(slot);
-    return (call_rfu_lookupSlotDataPointers_803C440_result_sub_8039CB4){(u32)(uintptr_t)result.first,
-                                                                        (u32)(uintptr_t)result.second};
-}
+void convert_name_pair(u8 *first_src, u16 *first_dst, u8 *second_src, u16 *second_dst, NamePairRecord *names);
+void save_jack_in_state(u8 *src_a, u8 *src_b, u8 *src_c, u8 *src_d);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* register form: generated wrapper: ow_convertPairOfNameStrings_803C150 has no typed C interface yet */
-static inline void call_ow_convertPairOfNameStrings_803C150(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(ow_convertPairOfNameStrings_803C150);
-}
+enum {
+    JACK_IN_NETWORK_SCRIPT = 0xC, /* chat box script announcing the jack-in */
+    SLOT_STATE_JACKING_IN = 0x28, /* state the record moves to once the jack-in starts */
+};
 
-typedef struct {
-    u32 r4, r5;
-} call_ow_saveJackInState_result;
-/* register form: generated wrapper: ow_saveJackInState has no typed C interface yet */
-static inline call_ow_saveJackInState_result call_ow_saveJackInState(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(ow_saveJackInState);
-    return (call_ow_saveJackInState_result){R4, R5};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4;
-    Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_8039CB4_r5 *r5;
-    u32 r6, r7;
-} call_chatbox_dispatchNetworkScript_803BB2C_result_sub_8039CB4;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_chatbox_dispatchNetworkScript_803BB2C_result_sub_8039CB4
-call_chatbox_dispatchNetworkScript_803BB2C_sub_8039CB4(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_chatbox_dispatchNetworkScript_803BB2C_result_sub_8039CB4){
-        R1, R2, R3, R4, G(Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_8039CB4_r5, R5), R6, R7};
-}
-
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline void call_PlaySoundEffect_sub_8039CB4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-}
-
-/* Try to jack the player in using the slot record at `slot` (r5). The jack-in is refused when the
- * record's two counters reach the limit from ow_checkJackInFlag. */
-void try_jack_in_sub_8039CB4(Rec_try_jack_in_sub_8039CB4_slot *slot) {
-    u32 limit = call_ow_checkJackInFlag_sub_8039CB4().r0;
-    u32 count = (u32)slot->unk_0E + (u32)slot->unk_0B;
+/* Try to jack the player in using the slot record. The jack-in is refused when the
+ * record's two counters reach the limit from the jack-in flag. */
+static void try_jack_in(Rec_try_jack_in_sub_8039CB4_slot *slot, u32 dispatch_context) {
+    u32 limit = read_jack_in_flag();
+    u32 count = slot->unk_0E + slot->unk_0B;
 
     if ((s32)count >= (s32)limit) {
         /* Refused: play the "can't jack in" cue and leave the slot as it is. */
-        call_PlaySoundEffect_sub_8039CB4(SOUND_CANT_JACK_IN, limit);
+        play_sound_effect(SOUND_CANT_JACK_IN, limit);
         return;
     }
 
     /* Look up the slot's name data, then pack it into the two save buffers. */
-    call_rfu_lookupSlotDataPointers_803C440_result_sub_8039CB4 lookup =
-        call_rfu_lookupSlotDataPointers_803C440_sub_8039CB4(count);
-    call_ow_convertPairOfNameStrings_803C150(lookup.first, A_byte_202AB00, lookup.second, A_byte_202AF00,
-                                             (u32)(uintptr_t)slot);
-    call_ow_saveJackInState_result saved =
-        call_ow_saveJackInState(A_byte_202AB00, A_byte_202AF00, lookup.first, lookup.second);
+    SlotDataPointers names = lookup_slot_data_pointers(count);
+    convert_name_pair(names.first, byte_202AB00, names.second, byte_202AF00, (NamePairRecord *)slot);
+    save_jack_in_state((u8 *)byte_202AB00, (u8 *)byte_202AF00, names.first, names.second);
 
     /* Announce the jack-in in the chat box, mark the slot, and play the select cue. */
-    call_chatbox_dispatchNetworkScript_803BB2C_result_sub_8039CB4 chat =
-        call_chatbox_dispatchNetworkScript_803BB2C_sub_8039CB4(0xC, saved.r4, saved.r5);
-    chat.r5->unk_01 = 0x28;
-    call_PlaySoundEffect_sub_8039CB4(SOUND_SELECT_67, chat.r2);
+    run_chatbox_script_for_state(JACK_IN_NETWORK_SCRIPT, dispatch_context);
+    ((Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_8039CB4_r5 *)slot)->unk_01 = SLOT_STATE_JACKING_IN;
+    play_sound_effect(SOUND_SELECT_67, 0);
+}
+
+void try_jack_in_sub_8039CB4(Rec_try_jack_in_sub_8039CB4_slot *slot) {
+    try_jack_in(slot, 0);
 }
 
 Next rfu_trySelectSlotEntry_8039CB4(void) {
-    try_jack_in_sub_8039CB4(G(Rec_try_jack_in_sub_8039CB4_slot, R5));
+    u32 context = R4;
+    u32 slot_address = R5;
+    try_jack_in(G(Rec_try_jack_in_sub_8039CB4_slot, R5), R4);
+    R4 = context;
+    R5 = slot_address;
     RETURN_TO_CALLER();
 }
 
@@ -11012,13 +10959,6 @@ Next list_countEntriesToEndMarker_803C132(void) {
 /* ── ow_convertPairOfNameStrings_803C150 ── */
 void convert_byte_string_to_char_codes(u8 *src, u16 *dst, u32 count, u32 fill_value);
 
-/* layout as this function uses it: two 16-bit name fields of a record */
-typedef struct {
-    u8 pad_00[36];
-    u16 unk_24;
-    u16 unk_26;
-} NamePairRecord;
-
 enum {
     NAME_LENGTH = 0x20 /* length used for each of the two name strings */
 };
@@ -13025,7 +12965,7 @@ Next rfu_setFlag2(void) {
 /* ── rfu_stepLinkState ── */
 /* rfu_stepLinkState: 0803C86A-0803C888 THUMB, bn6f asm03_1_1.s:8413 */
 
-void step_link_setup_state(Rec_poll_link_state_link *linkState);
+LinkSetupStepResult run_link_setup_step(Rec_poll_link_state_link *linkState, u32 recvBufferWord, u32 recvSizeWord);
 void update_link_manager(void);
 void rfu_link_dispatch_with_command_left(u32 *command_left, u32 *e_s200_bc50_address, u32 *previous_command);
 
@@ -13041,7 +12981,10 @@ static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_step
                                               u32 *e_s200_bc50_address_value, u32 *previous_command_value) {
     switch (link_state->unk_03) {
     case LINK_STEP_SETUP:
-        step_link_setup_state(setup_link);
+        LinkSetupStepResult step_result = run_link_setup_step(setup_link, *previous_command_value, 0);
+        *previous_command_value = step_result.link_flag_address;
+        *e_s200_bc50_address_value = step_result.zeroWord;
+        *command_left = step_result.status;
         break;
     case LINK_STEP_MANAGER:
         update_link_manager();
@@ -13067,66 +13010,60 @@ Next rfu_stepLinkState(void) {
 }
 
 /* ── rfu_stepLinkSetupState_803C888 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10;
-    bool c, v;
-} call_sub_8146D40_result;
-/* register form: generated wrapper: rfu_setSlotRecvBuffers_8146D40 has no typed C interface yet */
-static inline call_sub_8146D40_result call_sub_8146D40(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_setSlotRecvBuffers_8146D40);
-    return (call_sub_8146D40_result){R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+ArmRecvBuffersResult arm_recv_buffers(Rec_arm_recv_buffers_ctx *ctx, u32 recvBufferWord, u32 recvSizeWord);
+u32 rfu_or_flags(u32 mask);
+u32 clear_status_bits(u32 mask, u32 *statusBase);
+LinkPollResult poll_link_state(Rec_poll_link_state_link *link, const RfuSavedRecord *saved, u32 link_flag_address,
+                               u32 status_state, bool carry, bool overflow);
 
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline void call_rfu_orFlags_rfu_stepLinkSetupState_803C888(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-}
+enum {
+    LINK_SETUP_RECV_SIZE = 4,      /* size stored in the link setup request */
+    LINK_FLAG_SETUP_DONE = 0x40,   /* shared RFU flag raised once the buffers are set up */
+    LINK_STATUS_SETUP_PENDING = 2, /* status bit dropped once the buffers are set up */
+    LINK_STEP_AFTER_SETUP = 4      /* link step that follows a successful setup */
+};
 
+/* The start of the link setup request block, as this function fills it. */
 typedef struct {
-    u32 r3;
-} call_clearStatusBits_result_rfu_stepLinkSetupState_803C888;
-/* register form: generated wrapper: clearStatusBits has no typed C interface yet */
-static inline call_clearStatusBits_result_rfu_stepLinkSetupState_803C888
-call_clearStatusBits_rfu_stepLinkSetupState_803C888(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(clearStatusBits);
-    return (call_clearStatusBits_result_rfu_stepLinkSetupState_803C888){R3};
-}
+    u8 pad_00[0xC];
+    u32 recvDataAddress; /* address of the received-data area */
+} LinkSetupRequest;
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_rfu_pollLinkState_result_rfu_stepLinkSetupState_803C888;
-/* register form: generated wrapper: rfu_pollLinkState has no typed C interface yet */
-static inline call_rfu_pollLinkState_result_rfu_stepLinkSetupState_803C888
-call_rfu_pollLinkState_rfu_stepLinkSetupState_803C888(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(rfu_pollLinkState);
-    return (call_rfu_pollLinkState_result_rfu_stepLinkSetupState_803C888){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+/* One link setup step: request the receive buffers, advance the link step if
+ * that worked, then poll the link. */
+LinkSetupStepResult run_link_setup_step(Rec_poll_link_state_link *linkState, u32 recvBufferWord, u32 recvSizeWord) {
+    LinkSetupRequest *request = (LinkSetupRequest *)&byte_200AF80;
+
+    dword_200AF94 = LINK_SETUP_RECV_SIZE;
+    request->recvDataAddress = A_unk_200FE70;
+
+    ArmRecvBuffersResult armed =
+        arm_recv_buffers((Rec_arm_recv_buffers_ctx *)&byte_200AF80, recvBufferWord, recvSizeWord);
+    u32 statusState = armed.recvSizeWord;
+
+    if (armed.failed == 0) {
+        rfu_or_flags(LINK_FLAG_SETUP_DONE);
+        clear_status_bits(LINK_STATUS_SETUP_PENDING, &statusState);
+        linkState->unk_03 = LINK_STEP_AFTER_SETUP;
+    }
+
+    /* The link is polled whether or not the setup worked. */
+    LinkPollResult poll = poll_link_state(linkState, (const RfuSavedRecord *)&dword_2010CC0, armed.recvBufferWord,
+                                          statusState, false, false);
+
+    return (LinkSetupStepResult){poll.status, 0, poll.link_flag_address, poll.status_state};
 }
 
 void step_link_setup_state(Rec_poll_link_state_link *linkState) {
-    /* Prepare the link setup request. */
-    dword_200AF94 = 4;
-    dword_200AF8C = G(u8, A_unk_200FE70);
-
-    if (call_sub_8146D40(A_byte_200AF80).r0 == 0) {
-        /* Setup succeeded. Advance to link state 4. */
-        call_rfu_orFlags_rfu_stepLinkSetupState_803C888(0x40);
-        call_clearStatusBits_rfu_stepLinkSetupState_803C888(2);
-        linkState->unk_03 = 4;
-    }
-
-    /* Poll on both paths, leaving its results and flags intact. */
-    call_rfu_pollLinkState_rfu_stepLinkSetupState_803C888((u32)(uintptr_t)linkState);
+    run_link_setup_step(linkState, 0, 0);
 }
 
 Next rfu_stepLinkSetupState_803C888(void) {
-    step_link_setup_state(G(Rec_poll_link_state_link, R7));
+    LinkSetupStepResult result = run_link_setup_step(G(Rec_poll_link_state_link, R7), R2, R3);
+    R0 = result.status;
+    R1 = result.zeroWord;
+    R2 = result.link_flag_address;
+    R3 = result.status_state;
     RETURN_TO_CALLER();
 }
 
@@ -15747,47 +15684,31 @@ Next TakeNaviCustPrograms(void) {
 }
 
 /* ── npc_checkKeyItemTrampoline_803D138 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 find_battle_object_by_alliance(u32 table, u32 alliance);
-/* generated wrapper: battleObject_findSlotByAlliance_803D148 calls its typed function find_battle_object_by_alliance directly (C values, no guest registers) */
-static inline u32 call_sub_803D148(u32 table, u32 alliance) {
-    return find_battle_object_by_alliance(table, alliance);
-}
+CheckKeyItemResult lookup_key_item(u32 keyIndex, u32 valueOnMismatch);
 
-typedef struct {
-    u32 owned_flag, aux_1, aux_2, aux_3, aux_5, aux_6, aux_7;
-} call_CheckKeyItem_result;
-/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
-static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(CheckKeyItem);
-    return (call_CheckKeyItem_result){R0, R1, R2, R3, R5, R6, R7};
-}
-
-/* Result of the key-item check sequence: only owned_flag and aux_2 are used by the caller.
- * The other values are left as the callees return them and are not read here. */
-
-/* Finds the first battle object slot matching the alliance, then checks whether the
- * player owns the key item stored in that slot. */
-sub_803D138_out do_key_item_sequence(u32 alliance, u32 search_arg) {
-    u32 slot = call_sub_803D148(alliance, search_arg);
-    call_CheckKeyItem_result key_item = call_CheckKeyItem(slot);
+/* Finds the key item slot that matches the code, searching from the given ID, then looks up whether
+ * the player owns that key item. The data pointer is handed back as it was given. */
+static sub_803D138_out check_key_item(u32 first_id, u32 code, u32 data_pointer) {
+    u32 key_index = find_battle_object_by_alliance(first_id, code);
+    CheckKeyItemResult key_item = lookup_key_item(key_index, code);
 
     sub_803D138_out out;
-    out.owned_flag = key_item.owned_flag;
-    out.aux_2 = key_item.aux_2;
+    out.owned_flag = key_item.item_count;
+    out.aux_2 = data_pointer;
     return out;
 }
 
-/* npc_checkKeyItemTrampoline_803D138(r0 = id, r1 = ?, r2 = pointer, r10 = toolkit, lr)
- * -> r0, r2  (the other registers are preserved via pop {r4} and callee behaviour) */
+/* The key item check for callers that only need the owned flag. */
+sub_803D138_out do_key_item_sequence(u32 first_id, u32 code) {
+    return check_key_item(first_id, code, 0);
+}
+
+/* npc_checkKeyItemTrampoline_803D138(r0 = first ID, r1 = code, r2 = data pointer) -> r0 = owned flag */
 Next npc_checkKeyItemTrampoline_803D138(void) {
-    u32 saved_r4 = R4;
-    R4 = R2; /* original: mov r4, r2 – stash pointer for callee sequence */
-    sub_803D138_out out = do_key_item_sequence(R0, R1);
+    sub_803D138_out out = check_key_item(R0, R1, R2);
     R0 = out.owned_flag;
     R2 = out.aux_2;
-    R4 = saved_r4; /* original: pop {r4, pc} – restore callee-saved r4 */
     RETURN_TO_CALLER();
 }
 

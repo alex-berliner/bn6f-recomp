@@ -2766,27 +2766,55 @@ Next link_checkRecordsOnFolderScreen_812FA0C(void) {
 }
 
 /* ── subMenu_dispatchSubState_812FC2C ── */
+void run_comm_step_sub_state(u8 *comm);
+void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r7,
+                        u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+LinkResetFadeResult restart_link_and_fade(SubMenu *menu, u32 fade_params, u32 fade_slot, bool carry, bool overflow);
+SubMenu *choice_state_reset(SubMenu *menu, u32 link_ram_addr, u32 link_extra);
 
-/* register form: the handler is called through a code address. It is entered with
- * r0 = its own address and r1 = the sub-type offset, as the original leaves them.
- * Its registers and flags pass straight back to our caller. */
-static void call_subtype_handler(u32 handler, u32 subtype) {
-    R0 = handler;
-    R1 = subtype;
-    GUEST_CALL_ADDR(handler);
+/* Sub-state byte offsets, one per handler. */
+enum {
+    SUB_STATE_COMM_STEP_subMenu_dispatchSubState_812FC2C = 0,
+    SUB_STATE_FILL_FOLDER_SLOT = 4,
+    SUB_STATE_RESTART_LINK = 8,
+    SUB_STATE_INIT_BATTLE_SCENE = 0xC
+};
+
+/* Run the update handler for the menu's current sub-state.
+ * Returns the menu to continue with: the scene setup handler may give back its own. */
+static SubMenu *dispatch_by_subtype(SubMenu *menu, u32 fade_params, u32 fade_slot, u32 folder_first_word,
+                                    u32 folder_second_word, u32 folder_third_word, u32 folder_fourth_word,
+                                    u32 link_ram_addr, u32 link_extra, u32 folder_last_word, bool carry,
+                                    bool overflow) {
+    switch (menu->SubStateOffset) {
+    case SUB_STATE_COMM_STEP_subMenu_dispatchSubState_812FC2C:
+        run_comm_step_sub_state((u8 *)menu);
+        break;
+    case SUB_STATE_FILL_FOLDER_SLOT:
+        update_chip_folder(menu, fade_params, fade_slot, folder_first_word, folder_second_word, folder_third_word,
+                           folder_fourth_word, link_ram_addr, link_extra, folder_last_word);
+        break;
+    case SUB_STATE_RESTART_LINK:
+        restart_link_and_fade(menu, fade_params, fade_slot, carry, overflow);
+        break;
+    case SUB_STATE_INIT_BATTLE_SCENE:
+        return choice_state_reset(menu, link_ram_addr, link_extra);
+    default:
+        /* past the handler table: never happens */
+        break;
+    }
+    return menu;
 }
 
-/* Run the update handler for this object's sub-type. */
-static void dispatch_by_subtype(SubMenu *object) {
-    u32 subtype = object->SubStateOffset;
-    u32 handler = off_812FC40[subtype / sizeof(*off_812FC40)];
-
-    call_subtype_handler(handler, subtype);
-}
-
-/* subMenu_dispatchSubState_812FC2C(r5 = object); all results are whatever the handler leaves. */
+/* subMenu_dispatchSubState_812FC2C(r5 = menu) -> r5 = menu */
 Next subMenu_dispatchSubState_812FC2C(void) {
-    dispatch_by_subtype(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    SubMenu *menu =
+        dispatch_by_subtype(G(SubMenu, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG());
+    R4 = saved_r4;
+    R5 = (u32)(uintptr_t)menu;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3081,37 +3109,73 @@ Next eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10(void) {
 }
 
 /* ── t4_dispatchAndUpdateChoiceOam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: t4_updateChoiceOamAndPlayerBox has no typed C interface yet */
-static inline void call_t4_updateChoiceOamAndPlayerBox_t4_dispatchAndUpdateChoiceOam(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(t4_updateChoiceOamAndPlayerBox);
-}
+void run_comm_step_sub_state(u8 *comm);
+LinkStepResult recover_link_state(SubMenu *menu, u32 *status, u32 *caller_address, u32 *jump_offset, u32 *restart_flag,
+                                  u32 stop_context, u32 stop_extra, bool carry, bool overflow);
+SubMenu *choice_state_reset(SubMenu *menu, u32 link_ram_addr, u32 link_extra);
+void return_immediately(void);
+ChoiceBoxUpdate update_choice_oam_and_player_box(SubMenu *menu, u32 caller_value_a, u32 menu_address,
+                                                 u32 caller_value_b, u32 caller_value_c);
 
-/* Calls one T4 sub-type handler through its code address, like `mov lr, pc; bx r0`.
- * Entry: r0 = handler address, r1 = sub-type byte, r5 = T4 object. */
-static void call_t4_subtype_handler(
-    u32 handler, u32 subtype, u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = subtype;
-    R5 = obj;
-    GUEST_CALL_ADDR(handler);
-}
+/* Sub-state values of the T4 object: byte offsets into the handler table. */
+enum { SUB_STATE_COMM_STEP = 0x0, SUB_STATE_RECOVER_LINK = 0x4, SUB_STATE_RESET_CHOICE = 0x8, SUB_STATE_IDLE = 0xC };
 
-/* Runs the handler for this object's sub-type (byte at +0xC), then refreshes the
- * choice OAM and player box. The handler's own return value is not used. */
-static void dispatch_t4_subtype_and_update_oam(Rec_dispatch_t4_subtype_and_update_oam_obj *obj) {
-    u32 subtype = obj->unk_0C;
-    u32 handler = off_812FD5C[subtype / sizeof(*off_812FD5C)];
+/* What the sub-state handler leaves for the rest of the frame. */
+typedef struct {
+    SubMenu *menu;
+    u32 jump_offset;
+    u32 restart_flag;
+} ChoiceDispatchResult;
 
-    call_t4_subtype_handler(handler, subtype, (u32)(uintptr_t)obj);
-    call_t4_updateChoiceOamAndPlayerBox_t4_dispatchAndUpdateChoiceOam((u32)(uintptr_t)obj);
+/* Runs the handler for this object's sub-state, then refreshes the choice OAM
+ * and player box. */
+static ChoiceDispatchResult dispatch_t4_subtype_and_update_oam(SubMenu *menu, u32 jump_offset, u32 restart_flag,
+                                                               u32 value_for_box, u32 stop_context, u32 stop_extra,
+                                                               bool carry, bool overflow) {
+    ChoiceDispatchResult result;
+    u32 sub_state = menu->SubStateOffset;
+
+    switch (sub_state) {
+    case SUB_STATE_COMM_STEP:
+        run_comm_step_sub_state((u8 *)menu);
+        break;
+    case SUB_STATE_RECOVER_LINK: {
+        /* the link recovery starts with its own table entry as the status */
+        u32 status = off_812FD5C[SUB_STATE_RECOVER_LINK / sizeof(*off_812FD5C)];
+        u32 sub_state_value = sub_state;
+
+        recover_link_state(menu, &status, &sub_state_value, &jump_offset, &restart_flag, stop_context, stop_extra,
+                           carry, overflow);
+        break;
+    }
+    case SUB_STATE_RESET_CHOICE:
+        menu = choice_state_reset(menu, stop_context, stop_extra);
+        break;
+    case SUB_STATE_IDLE:
+        return_immediately();
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
+
+    update_choice_oam_and_player_box(menu, jump_offset, (uintptr_t)menu, restart_flag, value_for_box);
+
+    result.menu = menu;
+    result.jump_offset = jump_offset;
+    result.restart_flag = restart_flag;
+    return result;
 }
 
 /* t4_dispatchAndUpdateChoiceOam: 0812FD44-0812FD54 THUMB, bn6f dat35.s:2093.
- * Inputs: r5 = T4 object. The updater's wrapper leaves the final r0-r7 and flags. */
+ * Inputs: r5 = T4 object. */
 Next t4_dispatchAndUpdateChoiceOam(void) {
-    dispatch_t4_subtype_and_update_oam(G(Rec_dispatch_t4_subtype_and_update_oam_obj, R5));
+    u32 saved_r7 = R7, saved_r9 = R9, saved_r11 = R11;
+    ChoiceDispatchResult res =
+        dispatch_t4_subtype_and_update_oam(G(SubMenu, R5), R4, R6, R7, R9, R11, CARRY_FLAG(), OVERFLOW_FLAG());
+    R4 = res.jump_offset;
+    R5 = (u32)(uintptr_t)res.menu;
+    R6 = res.restart_flag;
+    R7 = saved_r7, R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

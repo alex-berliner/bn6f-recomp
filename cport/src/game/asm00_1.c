@@ -7585,141 +7585,37 @@ Next overworld_owMap_renderAndTickSubsystems_800536E(void) {
 }
 
 /* ── scene_nextOrUpdate_80053E4 ── */
-/* register form: calls dispatch_80339CC outside this file, which has no typed C interface yet */
-static void call_dispatch(void) {
-    GUEST_CALL(dispatch_80339CC);
-}
+void dispatch_pet_menu_scene(void);
+void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(void);
+void dispatch_object_by_type(void);
+void sprite_set_render_flush_state(void);
+void sprite_resetPaletteCount(void);
+void update_overworld_player_sprites(void);
+void init_frame_palette_group_record(void);
+void draw_npc_sprites(void);
+void finalize_battle_sprite_group_queue(void);
+void finish_sprite_group(void);
+u32 queue_overworld_map_object_sprites(void);
+void run_armed_event_callback(u32 callback_first_value, u32 callback_second_value);
+u32 screen_fade_active_flag(void);
+u32 hide_chatbox_visible(void);
+u32 free_object_types(u32 type_mask);
+void clear_work_buffer_clearWorkBuffer_2011A40_80341AA(void);
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+void init_battle_fade_gfx_state(void);
+void zero_fill_struct200a6a0(void);
+EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow);
+InitStruct2001010Flags init_work_area(bool carry, bool overflow);
+u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void);
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 
-/* register form: calls scenario_runEffectStateJumptable_80039AA outside this file, which has no typed C interface yet */
-static void call_sub_80039AA_sub_80053E4(void) {
-    GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
-}
-
-/* register form: calls object_dispatchByType_8003AFA outside this file, which has no typed C interface yet */
-static void call_sub_8003AFA_sub_80053E4(void) {
-    GUEST_CALL(object_dispatchByType_8003AFA);
-}
-
-/* register form: calls sprite_setRenderFlushState_80027B4 outside this file, which has no typed C interface yet */
-static void call_sub_80027B4_sub_80053E4(void) {
-    GUEST_CALL(sprite_setRenderFlushState_80027B4);
-}
-
-/* register form: calls sprite_resetPaletteCount_800286C outside this file, which has no typed C interface yet */
-static void call_sub_800286C_sub_80053E4(void) {
-    GUEST_CALL(sprite_resetPaletteCount_800286C);
-}
-
-/* register form: calls owMapObject_renderAll_8003BF4 outside this file, which has no typed C interface yet */
-static void call_sub_8003BF4_sub_80053E4(void) {
-    GUEST_CALL(owMapObject_renderAll_8003BF4);
-}
-
-/* register form: calls scene_perFrame_paletteGroupRecordInit_8003E98 outside this file, which has no typed C interface yet */
-static void call_sub_8003E98_sub_80053E4(void) {
-    GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
-}
-
-/* register form: calls npc_drawSprites_800467C outside this file, which has no typed C interface yet */
-static void call_npc_draw_sprites(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-}
-
-/* register form: calls sprite_finalizeBattleSpriteGroupQueue_8004298 outside this file, which has no typed C interface yet */
-static void call_sub_8004298_sub_80053E4(void) {
-    GUEST_CALL(sprite_finalizeBattleSpriteGroupQueue_8004298);
-}
-
-/* register form: calls sprite_finishGroup_8004590 outside this file, which has no typed C interface yet */
-static void call_sub_8004590_sub_80053E4(void) {
-    GUEST_CALL(sprite_finishGroup_8004590);
-}
-
-/* register form: calls owMapObject_queueSprites_8004934 outside this file, which has no typed C interface yet */
-static void call_sub_8004934_sub_80053E4(void) {
-    GUEST_CALL(owMapObject_queueSprites_8004934);
-}
-
-/* register form: calls event_runArmedCallback_80024AE outside this file, which has no typed C interface yet */
-static void call_event_callback(void) {
-    GUEST_CALL(event_runArmedCallback_80024AE);
-}
-
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool is_screen_fade_active(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return ZERO_FLAG(); /* Z set → fade active → original takes beq */
-}
-
-/* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
-static void call_chatbox(void) {
-    GUEST_CALL(chatbox_8040818);
-}
-
-/* register form: calls FreeAllObjectsOfSpecifiedTypes outside this file, which has no typed C interface yet */
-static void call_free_objects(u32 type) {
-    R0 = type;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-}
-
-/* register form: calls clearWorkBuffer_2011A40_80341AA outside this file, which has no typed C interface yet */
-static void call_clear_work_buffer(void) {
-    GUEST_CALL(clearWorkBuffer_2011A40_80341AA);
-}
-
-/* register form: calls resetAllGraphicsState_8005F40 outside this file, which has no typed C interface yet */
-static void call_reset_all_graphics(u32 toolkit) {
-    R7 = toolkit;
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-}
-
-/* register form: calls runSetupStepAndClearWorkArea_8005F6C outside this file, which has no typed C interface yet */
-static void call_run_setup_step(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
-}
-
-/* register form: calls sprite_initBattleFadeGfxState_80027C4 outside this file, which has no typed C interface yet */
-static void call_sub_80027C4_sub_80053E4(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
-}
-
-/* register form: calls zeroFill_80024A2 outside this file, which has no typed C interface yet */
-static void call_zero_fill_80024A2(void) {
-    GUEST_CALL(zeroFill_80024A2);
-}
-
-/* register form: calls scenario_initEffectState_8003962 outside this file, which has no typed C interface yet */
-static void call_init_effect_state(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
-}
-
-/* register form: calls zeroFill_8003AB2 outside this file, which has no typed C interface yet */
-static void call_zero_fill_8003AB2(void) {
-    GUEST_CALL(zeroFill_8003AB2);
-}
-
-/* register form: calls RandomizeExtraToolkitPointers outside this file, which has no typed C interface yet */
-static void call_randomize_pointers(void) {
-    GUEST_CALL(RandomizeExtraToolkitPointers);
-}
-
-/* register form: calls reloadCurNaviStatBoosts_813c3ac outside this file, which has no typed C interface yet */
-static void call_reload_navi_boosts(void) {
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-}
-
-/* register form: calls SetRenderInfoLCDControl outside this file, which has no typed C interface yet */
-static void call_set_render_info(u32 value) {
-    R0 = value;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-/* The 32-bit LDR of the literal pool entry word_8005460: the pool holds the
- * hword 0x0040, but ldr reads 4 bytes so the upper half picks up the adjacent
- * instruction encoding (push {r7,lr} = 0xB580), giving 0xB5800040.
- * The callee SetRenderInfoLCDControl uses the low 16 bits; the full word
- * remains in r0 on return and is an observable output. */
-#define LCD_CTRL_32BIT 0xB5800040u
+enum {
+    SCENE_CHANGE_FREE_TYPE_MASK = 0x25, /* object types freed when the scene changes */
+    MAIN_STEP_NEXT_SCENE = 8,           /* main jump table step that follows the reset */
+    NEXT_SCENE_LCD_CONTROL = 0x40       /* display control for the new scene: 1D sprite mapping */
+};
 
 /* Per-frame scene update for the GameState dispatch table.
  * Runs NPC/sprite/event updates each frame; if a screen fade is active it
@@ -7727,54 +7623,55 @@ static void call_set_render_info(u32 value) {
  * frees objects, clears work buffers, sets the main jump table to step 8,
  * resets graphics, and configures the LCD for the next scene.
  *
- * Returns the final r5 value: the original gamestate pointer on the
- * fade-active path, or toolkit->gameStatePtr on the reset path. */
-static u32 scene_update(u32 gamestate) {
+ * Returns the game state it was given on the fade-active path, or the
+ * toolkit's game state pointer on the reset path. */
+static GameState *scene_update(GameState *game_state, u32 callback_first_value, u32 callback_second_value) {
     /* Per-frame updates: dispatch, NPC AI, sprites, events */
-    call_dispatch();
-    call_sub_80039AA_sub_80053E4();
-    call_sub_8003AFA_sub_80053E4();
-    call_sub_80027B4_sub_80053E4();
-    call_sub_800286C_sub_80053E4();
-    call_sub_8003BF4_sub_80053E4();
-    call_sub_8003E98_sub_80053E4();
-    call_npc_draw_sprites();
-    call_sub_8004298_sub_80053E4();
-    call_sub_8004590_sub_80053E4();
-    call_sub_8004934_sub_80053E4();
-    call_event_callback();
+    dispatch_pet_menu_scene();
+    dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
+    dispatch_object_by_type();
+    sprite_set_render_flush_state();
+    sprite_resetPaletteCount();
+    update_overworld_player_sprites();
+    init_frame_palette_group_record();
+    draw_npc_sprites();
+    finalize_battle_sprite_group_queue();
+    finish_sprite_group();
+    queue_overworld_map_object_sprites();
+    run_armed_event_callback(callback_first_value, callback_second_value);
 
-    if (is_screen_fade_active()) {
-        return gamestate;
+    if (screen_fade_active_flag() == 1) {
+        return game_state;
     }
 
     /* Scene transition: clear the old scene and prepare the next */
-    call_chatbox();
-    call_free_objects(0x25);
-    call_clear_work_buffer();
+    hide_chatbox_visible();
+    free_object_types(SCENE_CHANGE_FREE_TYPE_MASK);
+    clear_work_buffer_clearWorkBuffer_2011A40_80341AA();
 
-    /* Set main jump table index to 8 (next scene) */
-    ST8((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr, 8);
+    *eToolkit.MainJumptableIndexPtr = MAIN_STEP_NEXT_SCENE;
 
-    call_reset_all_graphics((uintptr_t)&eToolkit);
-    call_run_setup_step();
-    call_sub_80027C4_sub_80053E4();
-    call_zero_fill_80024A2();
-    call_init_effect_state();
-    call_zero_fill_8003AB2();
-    call_randomize_pointers();
-    call_reload_navi_boosts();
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
+    init_battle_fade_gfx_state();
+    zero_fill_struct200a6a0();
+    EffectInitFlags effect_flags = init_effect_state_with_flags(false, false);
+    init_work_area(effect_flags.carry, effect_flags.overflow);
+    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
+    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
 
     /* Configure LCD rendering for the new scene */
-    call_set_render_info(LCD_CTRL_32BIT);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(NEXT_SCENE_LCD_CONTROL);
 
-    /* r5 ends as the game state pointer from the toolkit */
-    return (uintptr_t)eToolkit.GameStatePtr;
+    return eToolkit.GameStatePtr;
 }
 
 /* scene_nextOrUpdate_80053E4(r5 = gamestate, r10 = toolkit) -> r5 */
 Next scene_nextOrUpdate_80053E4(void) {
-    R5 = scene_update(R5);
+    u32 keep_r4 = R4, keep_r6 = R6, keep_lr = LR;
+    GameState *state = scene_update(G(GameState, R5), R6, R7);
+    R5 = (uintptr_t)state;
+    R4 = keep_r4, R6 = keep_r6, LR = keep_lr;
     RETURN_TO_CALLER();
 }
 

@@ -204,14 +204,7 @@ Next main_static_screen_fade_8000454(void) {
 
 /* ── main_initToolkitAndOtherSubsystems ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r10;
-} call_SetPrimaryToolkitPointers_result;
-/* register form: generated wrapper: SetPrimaryToolkitPointers has no typed C interface yet */
-static inline call_SetPrimaryToolkitPointers_result call_SetPrimaryToolkitPointers(void) {
-    GUEST_CALL(SetPrimaryToolkitPointers);
-    return (call_SetPrimaryToolkitPointers_result){R10};
-}
+u32 set_primary_toolkit_pointers(u32 saved_return_address);
 
 u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void);
 /* generated wrapper: RandomizeExtraToolkitPointers calls its typed function randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers directly (C values, no guest registers) */
@@ -231,14 +224,7 @@ static inline void call_main_zeroFill_80017EC(void) {
     zero_fill_palette_buffers();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_render_flushDisplayRegisters_800172C_result;
-/* register form: generated wrapper: render_flushDisplayRegisters_800172C has no typed C interface yet */
-static inline call_render_flushDisplayRegisters_800172C_result call_render_flushDisplayRegisters_800172C(void) {
-    GUEST_CALL(render_flushDisplayRegisters_800172C);
-    return (call_render_flushDisplayRegisters_800172C_result){R4, R5, R6, R7};
-}
+u32 render_display_registers(void);
 
 void copy_init_data_blocks(void);
 /* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
@@ -246,18 +232,7 @@ static inline void call_copyMemory_8001850(void) {
     copy_init_data_blocks();
 }
 
-typedef struct {
-    u32 r4, r5, r9, r10, r11, r12;
-} call_main_static_8000570_result;
-/* register form: generated wrapper: main_static_8000570 has no typed C interface yet */
-static inline call_main_static_8000570_result call_main_static_8000570(u32 r6, u32 r7, u32 r9, u32 r11) {
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    GUEST_CALL(main_static_8000570);
-    return (call_main_static_8000570_result){R4, R5, R9, R10, R11, R12};
-}
+void init_sound(u32 caller_r6, u32 caller_r8, u32 caller_r9, u32 caller_r11);
 
 void clear_shared_block(void);
 /* generated wrapper: zeroFill_80007B2 calls its typed function clear_shared_block directly (C values, no guest registers) */
@@ -295,14 +270,7 @@ static inline void call_bg_ClearTilesAndReloadGraphics_80015B4(void) {
     clear_bg_tiles_and_reload_graphics();
 }
 
-typedef struct {
-    u32 r4, r7;
-} call_resetOverworldScene_800260C_result;
-/* register form: generated wrapper: resetOverworldScene_800260C has no typed C interface yet */
-static inline call_resetOverworldScene_800260C_result call_resetOverworldScene_800260C(void) {
-    GUEST_CALL(resetOverworldScene_800260C);
-    return (call_resetOverworldScene_800260C_result){R4, R7};
-}
+void copy_800260C_impl(void);
 
 void init_battle_fade_gfx_state(void);
 /* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
@@ -310,15 +278,7 @@ static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
     init_battle_fade_gfx_state();
 }
 
-typedef struct {
-    u32 r2, r4;
-} call_start_screen_resetSpritePoolFromTable0_802FDB0_result;
-/* register form: generated wrapper: start_screen_resetSpritePoolFromTable0_802FDB0 has no typed C interface yet */
-static inline call_start_screen_resetSpritePoolFromTable0_802FDB0_result
-call_start_screen_resetSpritePoolFromTable0_802FDB0(void) {
-    GUEST_CALL(start_screen_resetSpritePoolFromTable0_802FDB0);
-    return (call_start_screen_resetSpritePoolFromTable0_802FDB0_result){R2, R4};
-}
+u32 start_screen_init_sprite_pool(u32 table_index);
 
 void clear_gfx_transfer_queue_count(void);
 /* generated wrapper: clearWord_e200AC1C calls its typed function clear_gfx_transfer_queue_count directly (C values, no guest registers) */
@@ -338,15 +298,7 @@ static inline void call_cleareMemory_802FF2C(void) {
     clear_work_buffers();
 }
 
-/* register form: generated wrapper: initNewGameData_8004DF0 has no typed C interface yet */
-static inline void call_initNewGameData_8004DF0(u32 r4, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(initNewGameData_8004DF0);
-}
+void init_new_game_data(void);
 
 void reset_state_for_new_location(void);
 /* generated wrapper: scenario_prepareEnterMap_8004D48 calls its typed function reset_state_for_new_location directly (C values, no guest registers) */
@@ -354,14 +306,7 @@ static inline void call_scenario_prepareEnterMap_8004D48(void) {
     reset_state_for_new_location();
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_cutscene_end_8036ED4_result;
-/* register form: generated wrapper: cutscene_end_8036ED4 has no typed C interface yet */
-static inline call_cutscene_end_8036ED4_result call_cutscene_end_8036ED4(void) {
-    GUEST_CALL(cutscene_end_8036ED4);
-    return (call_cutscene_end_8036ED4_result){R3, R4, R5, R6, R7};
-}
+EventFlagByte reset_cutscene_state(void);
 
 CutsceneState *clear_cutscene_script_pos_if_magic(void);
 /* generated wrapper: clearCutsceneScriptPosIfMagicValue0x1_8036F24 calls its typed function clear_cutscene_script_pos_if_magic directly (C values, no guest registers) */
@@ -466,30 +411,32 @@ static inline void call_init_eStartScreenAnimationControl200B1A0_1(void) {
     init_start_screen_animation_control();
 }
 
-/* Note on the last check: it reported no compile error and no mismatch, but its only captured call was
- * out of domain, so nothing was compared. I re-checked the call order and register hand-offs
- * against the assembly and found nothing to change. This function's behaviour is still untested
- * and needs a capture the harness can run. */
-
 /* LCD control value shown during boot (the original also has an unreachable 0x40 variant). */
 #define BOOT_LCD_CONTROL 0xC0
 
 /* Size in bytes of the main jumptable state cleared before the logo screen. */
 #define MAIN_JUMPTABLE_STATE_SIZE 8
 
+/* Thumb return address of the boot code's call that sets up the toolkit pointers. */
+#define TOOLKIT_SETUP_RETURN_ADDRESS 0x080004B3
+
+/* Sprite layout table used to reset the sprite pool at boot. */
+#define BOOT_SPRITE_LAYOUT_TABLE 0
+
 /* Boot-time setup: toolkit pointers, display, every subsystem's work memory, new game data,
  * then the logo screen.
- * callerR9 and callerR11 are only handed on to callees that expect them.
- * Returns callerR5, which the original saves and restores around the whole sequence. */
-u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR9, u32 callerR11) {
+ * The sound values and the two later reinit values are only handed on to the sound startup.
+ * Returns fadeSlot, which the original saves and restores around the whole sequence. */
+static u32 boot_toolkit_and_subsystems(u32 fadeSlot, u32 firstSoundValue, u32 secondSoundValue, u32 secondReinitValue,
+                                       u32 thirdReinitValue) {
     /* toolkit and display */
-    call_SetPrimaryToolkitPointers();
+    set_primary_toolkit_pointers(TOOLKIT_SETUP_RETURN_ADDRESS);
     call_RandomizeExtraToolkitPointers();
     call_SetRenderInfoLCDControl(BOOT_LCD_CONTROL);
     call_main_zeroFill_80017EC();
-    call_render_flushDisplayRegisters_800172C_result flushed = call_render_flushDisplayRegisters_800172C();
+    render_display_registers();
     call_copyMemory_8001850();
-    call_main_static_8000570_result mainState = call_main_static_8000570(flushed.r6, flushed.r7, callerR9, callerR11);
+    init_sound(firstSoundValue, secondSoundValue, secondReinitValue, thirdReinitValue);
 
     /* graphics, scene and sprite state */
     call_zeroFill_80007B2();
@@ -498,18 +445,17 @@ u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR9, u32 callerR11) {
     call_scenario_initEffectState_8003962();
     call_zeroFill_8003AB2();
     call_bg_ClearTilesAndReloadGraphics_80015B4();
-    call_resetOverworldScene_800260C_result overworld = call_resetOverworldScene_800260C();
+    copy_800260C_impl();
     call_sprite_initBattleFadeGfxState_80027C4();
-    call_start_screen_resetSpritePoolFromTable0_802FDB0_result spritePool =
-        call_start_screen_resetSpritePoolFromTable0_802FDB0();
+    start_screen_init_sprite_pool(BOOT_SPRITE_LAYOUT_TABLE);
     call_clearWord_e200AC1C();
     call_clearChatboxAndEvent();
     call_cleareMemory_802FF2C();
 
     /* new game data, map entry and cutscene state */
-    call_initNewGameData_8004DF0(spritePool.r4, overworld.r7, mainState.r9, mainState.r11, mainState.r12);
+    init_new_game_data();
     call_scenario_prepareEnterMap_8004D48();
-    call_cutscene_end_8036ED4_result cutscene = call_cutscene_end_8036ED4();
+    reset_cutscene_state();
     call_clearCutsceneScriptPosIfMagicValue0x1_8036F24();
 
     /* remaining work areas: screen fade, link, battle */
@@ -517,7 +463,7 @@ u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR9, u32 callerR11) {
     call_zeroFill_e20097A0();
     call_zeroFill_e2009740();
     call_zeroFill_e200F3A0();
-    call_screenFade_resetSecondSlot_80062EC(cutscene.r5);
+    call_screenFade_resetSecondSlot_80062EC(fadeSlot);
     call_sub_8006910();
     call_setFlag_200A284_803DE5C();
     call_link_initAndReset_8144240();
@@ -529,17 +475,26 @@ u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR9, u32 callerR11) {
 
     /* start at the logo screen */
     dword_2009930 = 1;
-    call_ZeroFillByWord_main_initToolkitAndOtherSubsystems((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr,
+    call_ZeroFillByWord_main_initToolkitAndOtherSubsystems((uintptr_t)eToolkit.MainJumptableIndexPtr,
                                                            MAIN_JUMPTABLE_STATE_SIZE);
     call_logoScreen_init_803D1A8();
     call_init_eStartScreenAnimationControl200B1A0_1();
 
-    return callerR5;
+    return fadeSlot;
+}
+
+/* The boot sequence for C callers, which have no values for the sound startup to preserve. */
+u32 init_toolkit_and_subsystems(u32 fadeSlot, u32 secondReinitValue, u32 thirdReinitValue) {
+    return boot_toolkit_and_subsystems(fadeSlot, 0, 0, secondReinitValue, thirdReinitValue);
 }
 
 /* main_initToolkitAndOtherSubsystems() */
 Next main_initToolkitAndOtherSubsystems(void) {
-    R5 = init_toolkit_and_subsystems(R5, R9, R11);
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    R5 = boot_toolkit_and_subsystems(R5, R6, R8, R9, R11);
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

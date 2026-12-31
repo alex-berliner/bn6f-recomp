@@ -6585,118 +6585,57 @@ Next aiAttack_beginTargetApproach_810FF1C(void) {
 }
 
 /* ── object_planPanelMove ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
-/* generated wrapper: object_reservePanel calls its typed function reserve_panel directly (C values, no guest registers) */
-static inline void call_object_reservePanel_object_planPanelMove(u32 panel_x, u32 panel_y, ObjectHeader *object) {
-    reserve_panel(panel_x, panel_y, object);
-}
-
-typedef struct {
-    u32 panelX, panelY, spare2, spare3, spare4;
-    BattleObject *object;
-    u32 spare6, spare7;
-} call_sub_810FF9C_result;
-/* register form: generated wrapper: battle_pickRandomPanelForClosestEnemy_810FF9C has no typed C interface yet */
-static inline call_sub_810FF9C_result call_sub_810FF9C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomPanelForClosestEnemy_810FF9C);
-    return (call_sub_810FF9C_result){R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7};
-}
-
-typedef struct {
-    u32 panelX, panelY;
-    BattleObject *object;
-} call_battle_pickRandomPanelIgnoringColumn_result;
+PanelPick_battle_pickRandomPanelFromOffsetList pick_random_panel_for_closest_enemy(BattleObject *object);
 PanelPick_battle_pickRandomPanelIgnoringColumn pick_random_panel_ignoring_column(BattleObject *battle_object);
-/* generated wrapper: battle_pickRandomPanelIgnoringColumn calls its typed function pick_random_panel_ignoring_column directly (C values, no guest registers) */
-static inline call_battle_pickRandomPanelIgnoringColumn_result call_battle_pickRandomPanelIgnoringColumn(
-    BattleObject *r5) {
-    PanelPick_battle_pickRandomPanelIgnoringColumn result = pick_random_panel_ignoring_column(r5);
-    return (call_battle_pickRandomPanelIgnoringColumn_result){result.column, result.row,
-                                                              G(BattleObject, ((u32)(uintptr_t)r5))};
-}
-
-typedef struct {
-    u32 panelX, panelY;
-    BattleObject *object;
-} call_battle_pickPanelByAllianceEffect_result;
-/* register form: generated wrapper: battle_pickPanelByAllianceEffect has no typed C interface yet */
-static inline call_battle_pickPanelByAllianceEffect_result call_battle_pickPanelByAllianceEffect(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickPanelByAllianceEffect);
-    return (call_battle_pickPanelByAllianceEffect_result){R0, R1, G(BattleObject, R5)};
-}
-
+PanelPick_sub_8015C94 pick_panel_by_alliance(const u32 *param_table, BattleObject *object);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
 RemovePanelReserveOutcome release_panel_reservation(u32 gridX, u32 gridY, u32 reserver);
-/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
-static inline void call_object_removePanelReserve_object_planPanelMove(u32 gridX, u32 gridY, u32 reserver,
-                                                                       u32 *checked_index) {
-    *checked_index = release_panel_reservation(gridX, gridY, reserver).checkedIndex;
-}
 
-/* The values the function hands back. panelX and panelY are the panel chosen for the removal call.
- * keptOne, keptTwo and keptThree are restored from the stack in the original, so they come back as they went in.
- * entryObject is the object the function was called with. */
+/* The destination panel, and the index checked while releasing the reservation. */
 typedef struct {
-    u32 panelX, panelY, keptOne, entryObject, keptTwo, keptThree;
-} PlanPanelMoveRegs;
+    u32 panel_x, panel_y, checked_index;
+} PanelMovePlan;
 
-/* Reserves the object's current panel, picks a destination panel if the first attempt fails,
- * then releases the reservation for the panel the object is now on.
- * The callee wrappers hand back the object address as a u32, so each returned address is
- * converted back to a pointer before the object is used again.
- * checked_index is set from the last remove_panel_reserve call. */
-static PlanPanelMoveRegs plan_panel_move(BattleObject *object, u32 keptOne, u32 keptTwo, u32 keptThree,
-                                         u32 *checked_index) {
-    u32 entryObject = (uintptr_t)object;
+/* Reserves the object's current panel while the pickers look for a destination: first one for the
+ * closest enemy, then a random one, then one by alliance. If all of them fail, the destination is
+ * the object's own panel. The reservation is released before returning. */
+static PanelMovePlan plan_panel_move(BattleObject *object, const u32 *alliance_panel_params) {
+    reserve_panel(object->PanelX, object->PanelY, (ObjectHeader *)object);
 
-    u32 panelX = object->PanelX;
-    u32 panelY = object->PanelY;
-    call_object_reservePanel_object_planPanelMove(panelX, panelY, (ObjectHeader *)object);
+    PanelPick_battle_pickRandomPanelFromOffsetList near_enemy = pick_random_panel_for_closest_enemy(object);
+    u32 chosen_x = near_enemy.x;
+    u32 chosen_y = near_enemy.y;
 
-    call_sub_810FF9C_result found = call_sub_810FF9C((uintptr_t)object);
-    object = (BattleObject *)(uintptr_t)found.object;
-    u32 chosenX = found.panelX;
-    u32 chosenY = found.panelY;
-
-    /* A nonzero panel X from the attack search means a panel was already found. */
-    if (chosenX == 0) {
-        call_battle_pickRandomPanelIgnoringColumn_result random = call_battle_pickRandomPanelIgnoringColumn(object);
-        object = (BattleObject *)(uintptr_t)random.object;
-        chosenX = random.panelX;
-        chosenY = random.panelY;
+    /* A panel X of 0 means the picker found no panel. */
+    if (chosen_x == 0) {
+        PanelPick_battle_pickRandomPanelIgnoringColumn random = pick_random_panel_ignoring_column(object);
+        chosen_x = random.column;
+        chosen_y = random.row;
     }
-    if (chosenX == 0) {
-        call_battle_pickPanelByAllianceEffect_result alliance =
-            call_battle_pickPanelByAllianceEffect((uintptr_t)object);
-        object = (BattleObject *)(uintptr_t)alliance.object;
-        chosenX = alliance.panelX;
-        chosenY = alliance.panelY;
+    if (chosen_x == 0) {
+        PanelPick_sub_8015C94 by_alliance = pick_panel_by_alliance(alliance_panel_params, object);
+        chosen_x = by_alliance.panel_x;
+        chosen_y = by_alliance.panel_y;
     }
-    /* Nothing was found, so fall back to the object's own panel. */
-    if (chosenX == 0) {
-        chosenX = object->PanelX;
-        chosenY = object->PanelY;
+    if (chosen_x == 0) {
+        chosen_x = object->PanelX;
+        chosen_y = object->PanelY;
     }
 
-    /* Release the reservation for the object's current panel. The chosen panel is kept for the caller. */
-    call_object_removePanelReserve_object_planPanelMove(object->PanelX, object->PanelY, (uintptr_t)object,
-                                                        checked_index);
+    RemovePanelReserveOutcome released = release_panel_reservation(object->PanelX, object->PanelY, (uintptr_t)object);
 
-    PlanPanelMoveRegs out = {chosenX, chosenY, keptOne, entryObject, keptTwo, keptThree};
-    return out;
+    PanelMovePlan plan = {chosen_x, chosen_y, released.checkedIndex};
+    return plan;
 }
 
 /* object_planPanelMove: battle object in, chosen panel out; the other registers are preserved */
 Next object_planPanelMove(void) {
-    PlanPanelMoveRegs res = plan_panel_move((BattleObject *)(uintptr_t)R5, R4, R6, R7, &R3);
-    R0 = res.panelX;
-    R1 = res.panelY;
-    R4 = res.keptOne;
-    R5 = res.entryObject;
-    R6 = res.keptTwo;
-    R7 = res.keptThree;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    PanelMovePlan plan = plan_panel_move(G(BattleObject, R5), G(u32, A_byte_81100A0));
+    R0 = plan.panel_x;
+    R1 = plan.panel_y;
+    R3 = plan.checked_index;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -30914,31 +30853,44 @@ Next sprite_playAnimationFrameSfx(void) {
 }
 
 /* ── object_dispatchModeHandler_81178D8 ── */
-/* Handler address for an object's mode. The byte at +8 is used as a raw byte
- * offset into a table of three handler addresses at A_off_81178EC. */
-static u32 mode_handler_address(S2008450 *object) {
-    u32 mode = object->CurState;
-    return off_81178EC[mode / sizeof(*off_81178EC)];
-}
+SpriteUpdateResult start_slot_animation(S2008450 *slot, Rec_refresh_sprite_animation_obj_ptr *owner);
+SpriteUpdateResult refresh_sprite_animation(S2008450 *sprite, Rec_refresh_sprite_animation_obj_ptr *owner);
+void object_makeSpriteUnscalable(S2008450 *spriteRef, u32 *offset_or_mask);
 
-/* Calls a mode handler through its address with r7 = byte_2011C10
- * (the original's mov lr, pc; bx r0). */
-static void call_mode_handler_object_dispatchModeHandler_81178D8(
-    u32 handler_addr) { /* register form: calls through a guest code address (noted by the tool) */
-    R7 = A_byte_2011C10;
-    GUEST_CALL_ADDR(handler_addr);
-}
+/* Runs the handler for the object's mode: set up its animation, step it, or
+ * make its sprite unscalable. The two animation handlers report the palette
+ * record and the last sub-frame read. The unscalable handler updates only
+ * last_sub_frame's slot, through the pointer it is given. */
+static void dispatch_mode_handler(S2008450 *object, u32 *palette_record, u32 *last_sub_frame) {
+    Rec_refresh_sprite_animation_obj_ptr *owner = (Rec_refresh_sprite_animation_obj_ptr *)&byte_2011C10;
+    SpriteUpdateResult update;
 
-/* Looks up the object's mode handler and runs it. */
-static void dispatch_mode_handler(S2008450 *object) {
-    call_mode_handler_object_dispatchModeHandler_81178D8(mode_handler_address(object));
+    switch (object->CurState) {
+    case CUR_STATE_INITIALIZE:
+        update = start_slot_animation(object, owner);
+        *palette_record = update.palette_record;
+        *last_sub_frame = update.last_sub_frame;
+        break;
+    case CUR_STATE_UPDATE:
+        update = refresh_sprite_animation(object, owner);
+        *palette_record = update.palette_record;
+        *last_sub_frame = update.last_sub_frame;
+        break;
+    case CUR_STATE_DESTROY:
+        object_makeSpriteUnscalable(object, last_sub_frame);
+        break;
+    default:
+        break; /* no handler: outside the three-entry table */
+    }
 }
 
 /* object_dispatchModeHandler_81178D8: r5 = object. Runs the handler for the
  * object's mode, then returns to the original caller. */
 Next object_dispatchModeHandler_81178D8(void) {
     u32 return_addr = LR;
-    dispatch_mode_handler(G(S2008450, R5));
+    u32 object = R5;
+    dispatch_mode_handler(G(S2008450, object), &R2, &R3);
+    R5 = object;
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -35458,7 +35410,7 @@ enum {
     GUI_SPRITE_STEP_UNSCALABLE = 8,
 };
 
-void init_gui_sprite_entry(S2008450 *sprite, SubMenu *context);
+GuiSpriteEntryResult set_up_gui_sprite_entry(S2008450 *sprite, SubMenu *context);
 SpriteUpdateResult update_gui_sprite_entry(BattleObject *object, SubMenu *work);
 void make_sprite_unscalable_submenu_makeSpriteUnscalable_8118E1C(S2008450 *sprite);
 
@@ -35468,7 +35420,9 @@ void make_sprite_unscalable_submenu_makeSpriteUnscalable_8118E1C(S2008450 *sprit
 static void step_gui_sprite(S2008450 *sprite, u32 *palette_record, u32 *last_sub_frame) {
     switch (sprite->CurState) {
     case GUI_SPRITE_STEP_INIT:
-        init_gui_sprite_entry(sprite, &sSubmenu);
+        GuiSpriteEntryResult entry_result = set_up_gui_sprite_entry(sprite, &sSubmenu);
+        *last_sub_frame = entry_result.last_sub_frame;
+        *palette_record = entry_result.palette_record;
         break;
     case GUI_SPRITE_STEP_UPDATE: {
         SpriteUpdateResult update = update_gui_sprite_entry((BattleObject *)sprite, &sSubmenu);
@@ -35492,124 +35446,67 @@ Next submenu_stepGuiSprite(void) {
 }
 
 /* ── spawn_initGuiSpriteEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline void call_initGuiSprite_8002770_spawn_initGuiSpriteEntry(u32 r0, u32 r1, S2008450 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(initGuiSprite_8002770);
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult update_gui_sprite_entry(BattleObject *object, SubMenu *work);
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_spawn_initGuiSpriteEntry(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+enum {
+    LIST_SPRITE_ID = 0x14,     /* entry of guiSpritePtrs */
+    LIST_SPRITE_BYTE_3 = 0x80, /* value initGuiSprite puts in the sprite's byte 3 */
+    LIST_SPRITE_ANIMATION = 0,
+    LIST_SPRITE_PRIORITY = 3,
+    LIST_SPRITE_SLOT_HALFWORD = 0x200, /* halfword stored in the sprite's slot */
+    LIST_SPRITE_SUB_RECORD_VALUE = 4,
+    LIST_SPRITE_PALETTE_BANK = 5,
+    LIST_SPRITE_PALETTE = 0,
+    LIST_SPRITE_X = 128,
+    LIST_FIRST_ROW_Y = 27,
+    LIST_ROW_HEIGHT = 20
+};
 
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_spawn_initGuiSpriteEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-}
+/* Set up the GUI sprite of one list row and run its first update. */
+GuiSpriteEntryResult set_up_gui_sprite_entry(S2008450 *sprite, SubMenu *context) {
+    sprite->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(LIST_SPRITE_ID, A_unk_20222F0, (uintptr_t)sprite, LIST_SPRITE_BYTE_3);
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_spawn_initGuiSpriteEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)sprite, LIST_SPRITE_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)sprite);
+    set_sprite_no_shadow((ObjectHeader *)sprite);
+    set_sprite_priority_sprite_setPriority_8002E14(LIST_SPRITE_PRIORITY, (ObjectHeader *)sprite);
 
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_spawn_initGuiSpriteEntry;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_spawn_initGuiSpriteEntry
-call_sprite_setPriority_8002E14_spawn_initGuiSpriteEntry(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_spawn_initGuiSpriteEntry){R1, R2};
-}
+    slot_store_halfword_and_clear_field(LIST_SPRITE_SLOT_HALFWORD, sprite);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)sprite, LIST_SPRITE_SUB_RECORD_VALUE);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(LIST_SPRITE_PALETTE_BANK, (ObjectHeader *)sprite,
+                                                                     (uintptr_t)sprite);
+    set_sprite_palette(LIST_SPRITE_PALETTE, (ObjectHeader *)sprite);
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_spawn_initGuiSpriteEntry(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
+    /* Enter the update state and position the sprite in its list row. */
+    sprite->CurState = CUR_STATE_UPDATE;
+    u32 row = context->CursorA;
+    set_sprite_coordinates(LIST_SPRITE_X, LIST_FIRST_ROW_Y + LIST_ROW_HEIGHT * row, (BattleObject *)sprite);
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_spawn_initGuiSpriteEntry(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setSubEntryPaletteBank_800304A_result_spawn_initGuiSpriteEntry;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_spawn_initGuiSpriteEntry
-call_sprite_setSubEntryPaletteBank_800304A_spawn_initGuiSpriteEntry(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_spawn_initGuiSpriteEntry){R2};
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_spawn_initGuiSpriteEntry(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n, c, v;
-} call_sprite_setCoordinates_result_spawn_initGuiSpriteEntry;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_spawn_initGuiSpriteEntry
-call_sprite_setCoordinates_spawn_initGuiSpriteEntry(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_spawn_initGuiSpriteEntry){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
-                                                                        OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: spawn_updateGuiSpriteEntry has no typed C interface yet */
-static inline void call_spawn_updateGuiSpriteEntry(S2008450 *r5, u32 r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(spawn_updateGuiSpriteEntry);
+    SpriteUpdateResult update = update_gui_sprite_entry((BattleObject *)sprite, context);
+    return (GuiSpriteEntryResult){update.palette_record, update.last_sub_frame, sprite};
 }
 
 void init_gui_sprite_entry(S2008450 *sprite, SubMenu *context) {
-    sprite->Flags = 0x23;
-    call_initGuiSprite_8002770_spawn_initGuiSpriteEntry(0x14, A_unk_20222F0, sprite);
-
-    call_sprite_setAnimation_spawn_initGuiSpriteEntry(0, (uintptr_t)sprite);
-    call_sprite_loadAnimationData_spawn_initGuiSpriteEntry((uintptr_t)sprite);
-    call_sprite_noShadow_spawn_initGuiSpriteEntry((uintptr_t)sprite);
-    call_sprite_setPriority_8002E14_spawn_initGuiSpriteEntry(3, sprite);
-
-    call_slotList_storeHalfwordAndClearField_800306C_spawn_initGuiSpriteEntry(0x200, sprite);
-    call_sprite_setSubRecordFieldA_8003060_spawn_initGuiSpriteEntry(4, (uintptr_t)sprite);
-    call_sprite_setSubEntryPaletteBank_800304A_spawn_initGuiSpriteEntry(5, (uintptr_t)sprite);
-    call_sprite_setPalette_spawn_initGuiSpriteEntry(0, (uintptr_t)sprite);
-
-    /* Enter the update state and position the sprite in its list row. */
-    sprite->CurState = 4;
-    u32 row = context->CursorA;
-    call_sprite_setCoordinates_spawn_initGuiSpriteEntry(128, 27 + 20 * row, (uintptr_t)sprite);
-    call_spawn_updateGuiSpriteEntry(sprite, (uintptr_t)context);
+    set_up_gui_sprite_entry(sprite, context);
 }
 
 Next spawn_initGuiSpriteEntry(void) {
-    init_gui_sprite_entry(G(S2008450, R5), G(SubMenu, R6));
+    GuiSpriteEntryResult result = set_up_gui_sprite_entry(G(S2008450, R5), G(SubMenu, R6));
+    R2 = result.palette_record;
+    R3 = result.last_sub_frame;
+    R5 = (u32)(uintptr_t)result.sprite;
     RETURN_TO_CALLER();
 }
 

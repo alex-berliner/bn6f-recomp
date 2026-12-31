@@ -9084,73 +9084,26 @@ Next MapScriptCutsceneCmd_init_scenario_effect(void) {
 }
 
 /* ── MapScriptCutsceneCmd_end_scenario_effect ── */
-/* Map script command "end_scenario_effect": tears down the running scenario
- * effect and advances the script cursor by one slot.
- *
- * Porting notes: the generated call wrapper is gone; the one call to
- * endScenarioEffectMaybe_8003940 now sits in a register-form helper, since
- * the callee has no typed interface. The state names below are placeholders
- * until the callee's use of each value is known. */
+void end_scenario_effect_endScenarioEffectMaybe_8003940(void);
 
-/* Values the callee leaves behind, plus the script cursor this command advances. */
-typedef struct {
-    u32 effect_state; /* value the callee returns in its first state slot */
-    u32 effect_aux;   /* value the callee returns in its second state slot */
-    u32 effect_arg;   /* passed through unchanged by the callee */
-    u32 work_a;
-    u32 work_b;
-    u32 work_c;
-    u32 work_d;
-    u32 script_cursor;
-} EndEffectRegs;
-
-/* register form: endScenarioEffectMaybe_8003940 has no typed C interface and
- * takes and returns its state only in registers, so the call is made here and
- * the registers it leaves are gathered into a struct. */
-static EndEffectRegs invoke_end_scenario_effect(u32 effect_state, u32 effect_aux, u32 effect_arg, u32 work_a,
-                                                u32 work_b, u32 work_c, u32 work_d) {
-    R2 = effect_state;
-    R3 = effect_aux;
-    R4 = effect_arg;
-    R8 = work_a;
-    R9 = work_b;
-    R11 = work_c;
-    R12 = work_d;
-    GUEST_CALL(endScenarioEffectMaybe_8003940);
-    return (EndEffectRegs){.effect_state = R2,
-                           .effect_aux = R3,
-                           .effect_arg = R4,
-                           .work_a = R8,
-                           .work_b = R9,
-                           .work_c = R11,
-                           .work_d = R12};
-}
-
-/* Tears down the running effect and advances the script cursor past this
- * one-slot command. The callee leaves the cursor alone. */
-static EndEffectRegs run_end_scenario_effect(u32 effect_state, u32 effect_aux, u32 effect_arg, u32 work_a, u32 work_b,
-                                             u32 work_c, u32 work_d, u32 script_cursor) {
-    EndEffectRegs out =
-        invoke_end_scenario_effect(effect_state, effect_aux, effect_arg, work_a, work_b, work_c, work_d);
-
-    /* This command is one script slot long. */
-    out.script_cursor = script_cursor + 1;
-    return out;
+/* Map script command "end_scenario_effect": ends the running scenario effect
+ * (its custom end routine, then its state block) and returns the script cursor
+ * advanced past this one-byte command. */
+static u32 run_end_scenario_effect(u32 script_cursor) {
+    end_scenario_effect_endScenarioEffectMaybe_8003940();
+    return script_cursor + 1;
 }
 
 Next MapScriptCutsceneCmd_end_scenario_effect(void) {
-    EndEffectRegs out = run_end_scenario_effect(R2, R3, R4, R8, R9, R11, R12, R7);
-
-    /* The callee preserves the hold value and the toolkit, so those need no write-back.
-     * The value the callee leaves in the effect argument is written back here. */
-    R2 = out.effect_state, R3 = out.effect_aux, R4 = out.effect_arg, R7 = out.script_cursor, R8 = out.work_a,
-    R9 = out.work_b, R11 = out.work_c, R12 = out.work_d;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    R7 = run_end_scenario_effect(R7);
 
     /* Command result: 1 ("done"). */
     R0 = 1;
 
     /* Setting from the constant 1 clears N and Z. */
     SET_FLAGS_NZ(1);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

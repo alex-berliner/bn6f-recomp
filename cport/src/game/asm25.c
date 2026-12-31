@@ -1089,23 +1089,19 @@ Next ow_setEventFlagForCurrentChapter(void) {
 }
 
 /* ── cutscene_endScenarioEffect_808FCE4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
-static inline void call_endScenarioEffectMaybe_8003940(void) {
-    GUEST_CALL(endScenarioEffectMaybe_8003940);
-}
+void end_scenario_effect_endScenarioEffectMaybe_8003940(void);
 
-/* Run endScenarioEffectMaybe_8003940, then report zero (Z set, N clear) to the caller.
- * The original also sets a value of 1 before the call, but the callee does not read it.
- * The values the callee leaves behind stay where it put them. */
+/* End the active scenario effect, then report zero (Z set, N clear) to the caller. */
 u32 end_scenario_effect(void) {
-    call_endScenarioEffectMaybe_8003940();
+    end_scenario_effect_endScenarioEffectMaybe_8003940();
     return 0;
 }
 
 Next cutscene_endScenarioEffect_808FCE4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     u32 result = end_scenario_effect();
     SET_FLAGS_NZ(result);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -1378,15 +1374,19 @@ Next weatherComp_init_808FDC0(void) {
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void zero_fill_by_word(u32 dest, u32 size);
-SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
+MapObject1bSpawn spawn_map_object_from_entry(Rec_read_map_entry_objPtr *entry, u32 previousObjectId,
+                                             u32 previousObjectParam);
 void bbs_request_scene_with_mask(u32 *mask, u32 *address);
 void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12);
 
 /* Set up the overworld bus state, spawn the bus map object and run the BBS event request.
  * The state block is cleared first unless event flag BFB is set.
  * The two caller values are only handed on to the map object spawn.
- * flag_address is the address of the event flag byte the BBS request used last. */
-static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b, u32 *flag_address) {
+ * flag_address is the address of the event flag byte the BBS request used last.
+ * mask_value is set from the last bbs_request_scene_with_mask call; it stays as it is when there is none.
+ * position_y is set from the last spawn_map_object_1b call. */
+static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b, u32 *flag_address, u32 *mask_value,
+                               u32 *position_y) {
     Rec_read_map_entry_objPtr *bus_state = (Rec_read_map_entry_objPtr *)off_808FDB8[0];
     EventFlagByte flag = story_flag_test_from_immediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF);
 
@@ -1396,9 +1396,9 @@ static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b, u32 *flag
 
     dword_2000330 = BUS_SPAWN_PARAM_INIT; /* the word at +0x20 of the bus state block */
 
-    spawn_map_object_1b(bus_state, caller_value_a, caller_value_b);
+    *position_y = spawn_map_object_from_entry(bus_state, caller_value_a, caller_value_b).positionY;
     u32 flag_mask = 0;
-    bbs_request_scene_with_mask(&flag_mask, flag_address);
+    bbs_request_scene_with_mask(mask_value, flag_address);
 }
 
 /* ow_initBus: set up the bus, then end scenario effect 1 if it is running.
@@ -1406,7 +1406,7 @@ static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b, u32 *flag
  * after the setup has returned. The caller's saved registers are kept across both. */
 Next ow_initBus(void) {
     u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7;
-    init_overworld_bus(R4, R6, &R3);
+    init_overworld_bus(R4, R6, &R3, &R1, &R2);
     end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
     R4 = caller_r4;
     R5 = caller_r5;
@@ -1830,63 +1830,43 @@ Next checkObjectField20Zero_808FF8C(void) {
 }
 
 /* ── ow_spawnMapObject1b ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+
+enum { SPAWNED_MAP_OBJECT_TYPE = 0x1B, SPAWN_HEIGHT = 0x40 << 16 };
+
+/* Overworld map object, layout as this function uses it. */
 typedef struct {
-    u32 r0, r1, r2, r3;
-} call_getAreaTableEntry_808FFC0_result;
-/* register form: generated wrapper: getAreaTableEntry_808FFC0 has no typed C interface yet */
-static inline call_getAreaTableEntry_808FFC0_result call_getAreaTableEntry_808FFC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(getAreaTableEntry_808FFC0);
-    return (call_getAreaTableEntry_808FFC0_result){R0, R1, R2, R3};
+    u8 pad_00[5];
+    u8 unk_05;
+} MapObject1bRecord;
+
+/* Spawns overworld map object 0x1B at the position of the area table entry chosen
+ * by `entry`, then copies the entry's second byte into the new object. */
+MapObject1bSpawn spawn_map_object_from_entry(Rec_read_map_entry_objPtr *entry, u32 previousObjectId,
+                                             u32 previousObjectParam) {
+    MapEntryValues values = read_map_entry(entry);
+    MapObjectSpawn spawned =
+        spawn_overworld_map_object(SPAWNED_MAP_OBJECT_TYPE, values.half0, values.half1, SPAWN_HEIGHT, values.byte0, 0);
+
+    /* With every slot taken there is no object, and the game's store has no effect. */
+    if (spawned.object != NULL) {
+        ((MapObject1bRecord *)spawned.object)->unk_05 = values.byte1;
+    }
+
+    return (MapObject1bSpawn){{0, previousObjectId, (uintptr_t)entry, previousObjectParam}, values.half1};
 }
 
-typedef struct {
-    u32 r5, r6;
-    bool c, v;
-} call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
+SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 previousObjectId,
+                                           u32 previousObjectParam) {
+    return spawn_map_object_from_entry(entry, previousObjectId, previousObjectParam).restored;
 }
 
-/* ow_spawnMapObject1b: spawns overworld map object 0x1B for the area table entry
- * at r5, then writes the entry's fourth byte (r3) into the new object's +5 field.
- * The original restores r4, r5 and r6 from the stack and sets r0 = 0; the spawn
- * call's C and V flags are left as they are. */
-
-SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6) {
-    call_getAreaTableEntry_808FFC0_result area = call_getAreaTableEntry_808FFC0((u32)(uintptr_t)entry);
-
-    /* Spawn object 0x1B at the entry's position; r3 = 0x40 << 16 as in the original. */
-    call_SpawnOverworldMapObject_result spawned =
-        call_SpawnOverworldMapObject(0x1B, area.r0, area.r1, 0x40u << 16, area.r2);
-
-    /* The spawn returns the new object in r5; store the entry's r3 byte at +5. */
-    ST8(spawned.r5 + 5, area.r3);
-
-    /* The original restores r4, r5 and r6 to their values on entry. */
-    SpawnMapObject1bResult result;
-    result.r0 = 0;
-    result.r4 = savedR4;
-    result.r5 = (u32)(uintptr_t)entry;
-    result.r6 = savedR6;
-    return result;
-}
-
-/* 0808FF9C: r5 -> r0 = 0, r4/r5/r6 unchanged; N/Z from r0 = 0, C/V from the spawn call. */
+/* 0808FF9C */
 Next ow_spawnMapObject1b(void) {
-    SpawnMapObject1bResult res = spawn_map_object_1b(G(Rec_read_map_entry_objPtr, R5), R4, R6);
-    R0 = res.r0;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    MapObject1bSpawn res = spawn_map_object_from_entry(G(Rec_read_map_entry_objPtr, R5), R4, R6);
+    R0 = res.restored.r0;
+    R2 = res.positionY;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

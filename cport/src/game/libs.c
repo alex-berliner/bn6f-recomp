@@ -10961,19 +10961,7 @@ static inline void call_rfu_setRecvBuffer_rfu_initWirelessSession(u32 mode_word,
     set_recv_buffer(mode_word, slot_word, lo, hi);
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10;
-    bool c, v;
-} call_rfu_clearSlot_result_rfu_initWirelessSession;
-/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
-static inline call_rfu_clearSlot_result_rfu_initWirelessSession call_rfu_clearSlot_rfu_initWirelessSession(u32 r0,
-                                                                                                           u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_initWirelessSession){
-        R2, R3, R4, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
 
 call_copyIntoRingSlot_result queue_marked_block_to_ring(void);
 /* generated wrapper: rfu_queueMarkedBlockToRing_803ECFC calls its typed function queue_marked_block_to_ring directly (C values, no guest registers) */
@@ -10987,36 +10975,43 @@ static inline void call_rfu_queuePushEntry(u32 block, u32 size) {
     rfu_queue_push_entry(block, size);
 }
 
-typedef struct {
-    u32 r0, r3, r10, r12;
-} call_rfu_UNI_setSendData_result;
-/* register form: generated wrapper: rfu_UNI_setSendData has no typed C interface yet */
-static inline call_rfu_UNI_setSendData_result call_rfu_UNI_setSendData(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6,
-                                                                       u32 r7, u32 r8, u32 r9) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    GUEST_CALL(rfu_UNI_setSendData);
-    return (call_rfu_UNI_setSendData_result){R0, R3, R10, R12};
-}
+u32 uni_set_send_data(u32 cmd, u32 data_word, u32 data_byte);
 
-#define SESSION_FRAME_SIZE                     24 /* saved registers plus the 4-byte fill source */
-#define CPUSET_FILL_8_HALFWORDS                0x1000008
-#define CPUSET_FILL_32_HALFWORDS               0x1000020
-#define PARENT_ID_RETRY_LIMIT                  4
-#define RFU_SLOT_COUNT_rfu_initWirelessSession 4
+enum {
+    SEND_BUFFER_HALFWORDS = 8,
+    RECV_BUFFER_HALFWORDS = 32,
+    RECV_BUFFER_BYTES = 64,
+    RECV_TYPE_UNI = 0x10,
+    CLEAR_UNI_SEND_AND_RECV = 3,
+    FIRST_BLOCK_BYTES = 12,
+    UNI_SEND_DATA_BYTES = 14,
+    SESSION_STARTED_CODE = 0x31,
+    PARENT_ID_RETRY_LIMIT = 4,
+    RFU_SLOT_COUNT_rfu_initWirelessSession = 4,
+    SHIFT_OUT_COUNT = 32 /* a shift by this many bits or more leaves nothing */
+};
+
+/* slot 0's bit, placed so that shifting left by the slot and right by 24 gives the slot's mask */
+#define SLOT_MASK_SEED 0x01000000u
+
+/* Link status of the wireless adapter, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x94];
+    u16 ParentId;
+} WirelessLinkStatus;
+
+/* Start of the block at eS200BC50, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u16 unk_08;
+} WirelessSessionCode;
 
 /* Does the saved ID in entry `index` match the ID the wireless adapter currently reports? */
 static bool saved_id_matches(u32 index) {
+    const WirelessLinkStatus *status = (const WirelessLinkStatus *)dword_2010CC0;
     u32 saved = word_20102C6[index];
-    u32 current = LD16((u32)(uintptr_t)dword_2010CC0 + 0x94);
-    return saved == current;
+
+    return saved == status->ParentId;
 }
 
 /* Count how far down the saved ID list we must go to find the adapter's current ID. */
@@ -11025,12 +11020,7 @@ static void find_saved_id(void) {
     if (saved_id_matches(0)) {
         return;
     }
-    for (;;) {
-        u8 index = (u8)((u32)byte_2010480 + 1);
-        byte_2010480 = index;
-        if (index > PARENT_ID_RETRY_LIMIT) {
-            break;
-        }
+    while (++byte_2010480 <= PARENT_ID_RETRY_LIMIT) {
         if (saved_id_matches(byte_2010480)) {
             break;
         }
@@ -11051,90 +11041,62 @@ static void clear_slot_state(void) {
 
 /* Set up the buffers, callbacks and first outgoing block of a wireless session.
  * Returns 0 on success, 1 if the send data could not be set up.
- * register form: the CpuSet fill source is a halfword on the guest stack, whose address
- * is passed to the BIOS call; the callee wrappers also write r4-r7, which the original
- * pushes and pops, so they are saved and restored here. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-    Rec_init_wireless_session_fill_source *fill_source;
+ * The session setup does not read the two values its callers hand over. */
+u32 init_wireless_session(u32 link_option, u32 link_workspace) {
+    const u16 zero = 0;
     u32 slot;
-    u32 slot_bit_rfu_initWirelessSession;
+    u32 slot_mask;
+    u32 send_status;
 
-    SP -= SESSION_FRAME_SIZE;
+    (void)link_option;
+    (void)link_workspace;
 
     find_saved_id();
 
-    fill_source = G(Rec_init_wireless_session_fill_source, SP);
-    ST16((u32)(uintptr_t)fill_source, 0);
-    bios_cpu_set(fill_source, A_byte_2010390, CPUSET_FILL_8_HALFWORDS);
-    ST16((u32)(uintptr_t)fill_source + 2, 0);
-    bios_cpu_set((const void *)(uintptr_t)((u32)(uintptr_t)fill_source + 2), A_unk_20103A0, CPUSET_FILL_32_HALFWORDS);
+    bios_cpu_set(&zero, A_byte_2010390, BIOS_FIXED_SOURCE | SEND_BUFFER_HALFWORDS);
+    bios_cpu_set(&zero, A_unk_20103A0, BIOS_FIXED_SOURCE | RECV_BUFFER_HALFWORDS);
 
     call_rfu_clearSlotBuffer_rfu_initWirelessSession(A_unk_200FFF0);
     call_rfu_clearSlotBuffer_rfu_initWirelessSession(A_unk_200FE90);
 
     clear_slot_state();
-    ST8(A_uniConnectionState, 0);
-    ST8(A_byte_2010274, LD8(A_byte_2010292));
-    ST8(A_byte_201039C, 0);
+    uniConnectionState = 0;
+    byte_2010274 = byte_2010292;
+    byte_201039C = 0;
 
     call_rfu_setCallbackArg(A_rfu_handleLinkCallbackCode_8148E74 + 1);
     call_rfu_setMscCallbackArg(A_rfu_recvData + 1);
-    call_rfu_setRecvBuffer_rfu_initWirelessSession(0x10, LD8(A_rfuSlotId), A_unk_20103A0, 0x40);
+    call_rfu_setRecvBuffer_rfu_initWirelessSession(RECV_TYPE_UNI, rfuSlotId, A_unk_20103A0, RECV_BUFFER_BYTES);
 
-    call_rfu_clearSlot_result_rfu_initWirelessSession cleared =
-        call_rfu_clearSlot_rfu_initWirelessSession(3, LD8(A_rfuSlotId));
+    /* the previous interrupt enable value in the result is not needed */
+    clear_rfu_slot(CLEAR_UNI_SEND_AND_RECV, rfuSlotId, 0);
     call_rfu_queueMarkedBlockToRing_803ECFC();
-    call_rfu_queuePushEntry(A_byte_2010390, 0xC);
+    call_rfu_queuePushEntry(A_byte_2010390, FIRST_BLOCK_BYTES);
 
     /* bit mask of the slot we are sending to */
-    slot = LD8(A_rfuSlotId);
-    slot_bit_rfu_initWirelessSession = slot < 32 ? (0x01000000u << slot) >> 24 : 0;
+    slot = rfuSlotId;
+    slot_mask = slot < SHIFT_OUT_COUNT ? (SLOT_MASK_SEED << slot) >> 24 : 0;
 
-    call_rfu_UNI_setSendData_result sent =
-        call_rfu_UNI_setSendData(slot_bit_rfu_initWirelessSession, A_byte_2010390, 0xE, slot, A_byte_2010390,
-                                 A_word_2010400, A_byte_2010220, cleared.r8, cleared.r9);
-
-    SP += SESSION_FRAME_SIZE;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-
-    if ((u16)sent.r0 != 0) {
+    send_status = uni_set_send_data(slot_mask, A_byte_2010390, UNI_SEND_DATA_BYTES);
+    if ((u16)send_status != 0) {
         return 1;
     }
 
-    ST16(A_eS200BC50 + 8, 0x31);
+    ((WirelessSessionCode *)&eS200BC50)->unk_08 = SESSION_STARTED_CODE;
     return 0;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 init_wireless_session(u32 entry_r8, u32 entry_r9) {
-    u32 kept_r8 = R8, kept_r9 = R9;
-    /* the guest calls below take these registers from here */
-    R8 = entry_r8;
-    R9 = entry_r9;
-    u32 closed_result = init_wireless_session_inner(entry_r8, entry_r9);
-    R8 = kept_r8;
-    R9 = kept_r9;
-    return closed_result;
-}
-
-/* The same, for callers that do not hold r8 and r9.
- * register form: the session setup runs on r8 and r9 as they are and keeps them */
+/* The same, for callers that have no values to hand over. */
 void begin_wireless_session(void) {
-    init_wireless_session(R8, R9);
+    init_wireless_session(0, 0);
 }
 
 /* rfu_initWirelessSession() -> r0; r1 = return address */
 Next rfu_initWirelessSession(void) {
     u32 return_address = LR;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9;
     R0 = init_wireless_session(R8, R9);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7, R8 = kept_r8, R9 = kept_r9;
     R1 = return_address;
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();

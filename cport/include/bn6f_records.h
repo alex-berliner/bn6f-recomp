@@ -20034,6 +20034,13 @@ _Static_assert(sizeof(LinkSyncRecord) == 16, "LinkSyncRecord");
 typedef struct LinkSyncRecordPair {
     LinkSyncRecord Half[2];
 } LinkSyncRecordPair;
+
+/* The lengths of the two names of a record, as convert_name_pair() reads them (bn6f asm03_1_1.s, 0803C150). */
+typedef struct {
+    u8 pad_00[36];
+    u16 unk_24;
+    u16 unk_26;
+} NamePairRecord;
 _Static_assert(sizeof(LinkSyncRecordPair) == 32, "LinkSyncRecordPair");
 
 /* 0x00000000 AreaTableEntry: One entry of a per-area table layout as getAreaTableEntry_808FFC0 uses it */

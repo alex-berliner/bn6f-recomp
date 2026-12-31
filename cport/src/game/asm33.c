@@ -3289,85 +3289,97 @@ Next submenu_subchip_8124134(void) {
 }
 
 /* ── submenu_subchip_dispatch_8124144 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result_submenu_subchip_dispatch_8124144;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_subchip_dispatch_8124144
-call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_subchip_dispatch_8124144){R0, R1, ZERO_FLAG(),
-                                                                                     NEGATIVE_FLAG()};
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 chatbox_get_state(void);
+void update_subchip_heal(SubMenu *menu, u32 sound_param);
+void submenu_subchip_core(SubMenu *menu);
+u32 run_subchip_chatbox_script(SubMenu *menu);
+u32 submenu_subchip_setup(SubMenu *menu);
+void submenu_subchip_close(SubMenu *submenu);
+
+enum {
+    /* byte offsets into the step handler table */
+    STEP_HEAL = 0,
+    STEP_HEAL_ALTERNATE = 4,
+    STEP_SNEAK_RUN = 8,
+    STEP_CHATBOX_SCRIPT = 0xC,
+    STEP_LOCK_ON = 0x10,
+    STEP_CLOSE = 0x14,
+
+    /* menu state entered when the chatbox ends the current step */
+    MENU_STATE_AFTER_CHATBOX = 4,
+
+    /* menu option bit: run the step without looking at the chatbox */
+    MENU_IGNORES_CHATBOX = 1,
+
+    /* chatbox event flags */
+    CHATBOX_FLAG_ACTIVE = 0x80,
+    CHATBOX_FLAG_END_STEP = 0x10,
+    CHATBOX_FLAG_CHECK_STATE = 0x20
+};
+
+/* Runs the step handler selected by the menu's handler offset. Returns the menu
+ * address as the handler leaves it. */
+static u32 run_substate_handler(SubMenu *menu, u32 sound_param) {
+    /* the header has no members for the menu's handler offset */
+    Rec_submenu_subchip_dispatch_state *state = (Rec_submenu_subchip_dispatch_state *)menu;
+
+    switch (state->unk_03) {
+    case STEP_HEAL:
+    case STEP_HEAL_ALTERNATE:
+        update_subchip_heal(menu, sound_param);
+        break;
+    case STEP_SNEAK_RUN:
+        submenu_subchip_core(menu);
+        break;
+    case STEP_CHATBOX_SCRIPT:
+        return run_subchip_chatbox_script(menu);
+    case STEP_LOCK_ON:
+        return submenu_subchip_setup(menu);
+    case STEP_CLOSE:
+        submenu_subchip_close(menu);
+        break;
+    default: /* past the handler table: not a valid menu step */
+        break;
+    }
+    return (uintptr_t)menu;
 }
 
-typedef struct {
-    u32 r0, r1;
-} call_chatbox_GetState_8045F4C_result;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result){R0, R1};
+/* Per-frame dispatch of the sub-chip menu: waits on the chatbox, then either runs
+ * the current step or moves the menu on. Returns the menu address. */
+u32 submenu_subchip_dispatch(SubMenu *menu, u32 sound_param) {
+    /* the header has no members for the menu's state and option bytes */
+    Rec_submenu_subchip_dispatch_state *state = (Rec_submenu_subchip_dispatch_state *)menu;
+
+    if (state->unk_11 & MENU_IGNORES_CHATBOX) {
+        return run_substate_handler(menu, sound_param);
+    }
+
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_ACTIVE) == 0) {
+        return (uintptr_t)menu;
+    }
+
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_END_STEP) != 0) {
+        state->unk_02 = MENU_STATE_AFTER_CHATBOX;
+        return (uintptr_t)menu;
+    }
+
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_CHECK_STATE) == 0) {
+        return (uintptr_t)menu;
+    }
+
+    /* Chatbox state clear: run the step. */
+    if (chatbox_get_state() == 0) {
+        return run_substate_handler(menu, sound_param);
+    }
+
+    state->unk_02 = MENU_STATE_AFTER_CHATBOX;
+    return (uintptr_t)menu;
 }
 
-/* Register form: jumps to a handler through its code address, with r0 = handler address,
- * r1 = table index and r5 = state pointer. */
-static void call_substate_handler(u32 handler, u32 table_index, u32 state) {
-    R0 = handler;
-    R1 = table_index;
-    R5 = state;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Looks up the handler for the state's handler index and calls it with
- * r5 = state. The table index is the raw byte, not scaled, as in the original. */
-static void run_substate_handler(Rec_submenu_subchip_dispatch_state *state) {
-    u32 table_index = state->unk_03;
-    u32 handler = jt_8124188[table_index / sizeof(*jt_8124188)];
-    call_substate_handler(handler, table_index, (uintptr_t)state);
-}
-
-/* Chooses between running the state's handler and moving to state 4 based on
- * the chatbox flags. Returns the state pointer; the handler path returns with
- * r5 = state, as the original does. */
-u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state) {
-    /* Bit 0 of the flags set: always run the handler. */
-    if (state->unk_11 & 1) {
-        run_substate_handler(state);
-        return (uintptr_t)state;
-    }
-
-    /* Chatbox flag 0x80 must be set, otherwise nothing happens. */
-    if (call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x80).r0 == 0) {
-        return (uintptr_t)state;
-    }
-
-    /* Chatbox flag 0x10 set: move to state 4. */
-    if (!call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x10).z) {
-        state->unk_02 = 4;
-        return (uintptr_t)state;
-    }
-
-    /* Chatbox flag 0x20 must be set, otherwise nothing happens. */
-    if (call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x20).z) {
-        return (uintptr_t)state;
-    }
-
-    /* Chatbox state clear: run the handler. Otherwise move to state 4. */
-    if (call_chatbox_GetState_8045F4C().r0 == 0) {
-        run_substate_handler(state);
-        return (uintptr_t)state;
-    }
-
-    state->unk_02 = 4;
-    return (uintptr_t)state;
-}
-
-/* Thin adapter: r5 = state pointer in and out; r2 is read as an input. */
+/* Thin adapter: r5 = menu pointer in and out; r2 goes to the heal step. */
 Next submenu_subchip_dispatch_8124144(void) {
-    R5 = submenu_subchip_dispatch(G(Rec_submenu_subchip_dispatch_state, R5));
+    R5 = submenu_subchip_dispatch(G(SubMenu, R5), R2);
     RETURN_TO_CALLER();
 }
 

@@ -34196,27 +34196,56 @@ Next t4_0x58_80E6F88(void) {
 }
 
 /* ── battleObject_dispatchDimScreenAction_80E6FA8 ── */
-/* Calls the guest handler at a Thumb code address, with R0 = action and R1 = handler. */
-static void call_handler_addr(
-    u32 action, u32 handler_addr) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = action;
-    R1 = handler_addr;
-    GUEST_CALL_ADDR(handler_addr);
+void update_dim_screen(BattleObject *obj);
+void chip_name_dispatch(BattleObject *obj);
+void tick_battle_object_phase_sub_80E6FCC(BattleObject *object, u32 spawnParams);
+u32 undim_battle_object(BattleObject *object);
+
+/* Steps of the dim-screen sequence, as byte offsets into the handler table (the values CurAction takes). */
+enum {
+    ACTION_DIM_SCREEN_battleObject_dispatchDimScreenAction_80E6FA8 = 0x0,
+    ACTION_DRAW_CHIP_NAME_battleObject_dispatchDimScreenAction_80E6FA8 = 0x4,
+    ACTION_SPAWN_TIMED_CHILD = 0x8,
+    ACTION_UNDIM_SCREEN_battleObject_dispatchDimScreenAction_80E6FA8 = 0xC,
+};
+
+/* Runs the handler for the battle object's current action.
+ * Returns the object's address, or what the undim step leaves in its place. */
+static u32 dispatch_dim_screen_action(BattleObject *battle_object, u32 object_address, u32 spawn_params) {
+    u32 object_after = object_address;
+
+    switch (battle_object->CurAction) {
+    case ACTION_DIM_SCREEN_battleObject_dispatchDimScreenAction_80E6FA8:
+        update_dim_screen(battle_object);
+        break;
+    case ACTION_DRAW_CHIP_NAME_battleObject_dispatchDimScreenAction_80E6FA8:
+        chip_name_dispatch(battle_object);
+        break;
+    case ACTION_SPAWN_TIMED_CHILD:
+        tick_battle_object_phase_sub_80E6FCC(battle_object, spawn_params);
+        break;
+    case ACTION_UNDIM_SCREEN_battleObject_dispatchDimScreenAction_80E6FA8:
+        object_after = undim_battle_object(battle_object);
+        break;
+    default:
+        /* outside the handler table: not a valid action */
+        break;
+    }
+    return object_after;
 }
 
 /* Runs the handler for the battle object's current action.
- * CurAction is a byte offset into the handler table, not an entry index. */
+ * This form has no spawn parameters to hand to the timed child step, so it passes 0;
+ * a caller that has them needs the full dispatch. */
 void run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(BattleObject *battle_object) {
-    u32 action = battle_object->CurAction;
-    u32 handler_addr = off_80E6FBC[action / sizeof(*off_80E6FBC)];
-    call_handler_addr(action, handler_addr);
+    dispatch_dim_screen_action(battle_object, 0, 0);
 }
 
-/* battleObject_dispatchDimScreenAction_80E6FA8(r5 = battle object): runs the current action's handler and
- * returns to the caller with LR as it was on entry. */
+/* battleObject_dispatchDimScreenAction_80E6FA8(r5 = battle object, r4 = spawn parameters): runs the current
+ * action's handler and returns to the caller with LR as it was on entry. */
 Next battleObject_dispatchDimScreenAction_80E6FA8(void) {
     u32 caller_lr = LR;
-    run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(G(BattleObject, R5));
+    R5 = dispatch_dim_screen_action(G(BattleObject, R5), R5, R4);
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -34932,30 +34961,32 @@ Next battle_spawnObj5bWithChipFields(void) {
 }
 
 /* ── t4_0x5c_80E7260 ── */
-/* register form: a handler reached through a code address. This function's return address has to be on the guest stack
- * while it runs: battle_targetActorTwoColumnsAhead_80E72C8, further down, leaves through another function's epilogue and takes the return addresses
- * of three callers off the stack. SP is then set from the frame, whatever the handler popped. */
-static void call_timefreeze_handler_t4_0x5c_80E7260(u32 offset, u32 handler) {
-    u32 frame = SP - 4;
+void object_timefreeze_begin(BattleObject *obj);
+void run_freeze_step(u32 object);
+u32 end_time_freeze(BattleObject *obj);
 
-    ST32(frame, LR);
-    SP = frame;
-    R0 = offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    SP = frame + 4;
-}
-
-/* Run the time freeze handler of the object's state (begin, act, end). The state is a byte offset into the table. */
-static void run_timefreeze_state_t4_0x5c_80E7260(u32 object) {
-    u32 offset = LD8(object + oBattleObject_CurState);
-
-    call_timefreeze_handler_t4_0x5c_80E7260(offset, LD32(A_off_80E7274 + offset));
+/* Run the time freeze step of the object's state: begin the freeze, run its effect, or end it.
+ * `object_address` holds the object's address; ending the freeze stores the address it hands back there. */
+static void run_timefreeze_state_t4_0x5c_80E7260(BattleObject *obj, u32 *object_address) {
+    switch (obj->CurState) {
+    case CUR_STATE_INITIALIZE:
+        object_timefreeze_begin(obj);
+        break;
+    case CUR_STATE_UPDATE:
+        run_freeze_step(*object_address);
+        break;
+    case CUR_STATE_DESTROY:
+        *object_address = end_time_freeze(obj);
+        break;
+    default:
+        /* the game has no handler for any other state */
+        break;
+    }
 }
 
 /* t4_0x5c_80E7260(r5 = battle object) */
 Next t4_0x5c_80E7260(void) {
-    run_timefreeze_state_t4_0x5c_80E7260(R5);
+    run_timefreeze_state_t4_0x5c_80E7260(G(BattleObject, R5), &R5);
     RETURN_TO_CALLER();
 }
 
