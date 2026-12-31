@@ -47,6 +47,13 @@ evidence:
 - method: caller-analysis
   date: '2026-12-22'
   detail: The flag path also writes r6+6 from the navi stat byte, which the existing summary leaves out.
+- method: assembly-reading
+  date: '2026-12-30'
+  detail: The flag path loads 6 into r1 and never uses it; the halfword stored at r6+6 is r0, the stat byte
+    itself (2 for 0xB and 0xC). The C had stored 6 there until a test call took this branch (build-snapshots-fill/calls,
+    snap_fill_20.bin).
+  reproduce: python3 tools/retest.py playerAI_startRandomChipUnlessTargetFlag200_802D4F0
+  result: 1 functions, 0 (function, kind) pairs fail, 0 anew
 open_questions:
 - The context does not show what collision flag 0x200, the halfword at r6+4 or NaviStats byte 0x2C stand
   for.

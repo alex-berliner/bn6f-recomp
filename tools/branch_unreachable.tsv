@@ -1,0 +1,41 @@
+# Blocks and branch outcomes of the original that no call can take, each with the proof. tools/model_tasks.py coverage does not wait for them.
+# Function <tab> where, as `coverage` prints it ("0x..." a block, "jump 0x..." or "next 0x..." an outcome), separated by "; " <tab> proof from the
+# assembly or the ROM's data. "Never seen" is no proof: a branch that needs hardware, an interrupt or a link partner does not belong here.
+battle_getDigitStoryFlag	jump 0x8138226	The table at 0x8138240 has no zero word for a legal digit index.
+menu_subMenu_dispatchByIndex_812A008	jump 0x812a018	rfu_initLinkSession gives rfu_initializeAPI constant arguments that pass all its checks, so it always returns 1.
+battle_advanceObjectXAndDestroyIfInvalid_80D0498	next 0x80d04c6	getPanelParameters nonzero already means a panel in 1..6 x 1..3, the same test as object_isCurrentPanelValid.
+battle_ai_updatePowerAttackCharge_8012EBC	jump 0x8012efc	flags & 0x60000 is nonzero and flags & 0x20000 is zero, so flags & 0x40000 is nonzero.
+battle_beastOutApplyCrossChanges_813C06C	0x813c0dc; next 0x813c0da	Needs a table row at 0x813c188 with 0x4142 or 0x51e4 for r2 = 0; rows 0..6 hold neither.
+battle_findNearestPanelInColumns_80D3374	next 0x80d33d2	The list is one column in ascending y; a later entry never has a smaller y.
+battle_getHighestHpPanelCoordsOnParamPanel	jump 0x81124b0	HP is always read from list[0] (ldr r2,[r7]), so it is never below the stored maximum.
+battle_setupChipSelectEStructs	jump 0x81340bc	The ROM spawn table just marked records 0..2 as in use (byte 9).
+chipTrader_spawnLinkedSprites_804AF84	jump 0x804af94	The ROM spawn table just marked records 0..2 as in use (byte 9).
+battle_sweepUpdateMotion	jump 0x80c1338	battle_canObjectAct tests the four conditions battle_updateSpriteIfRelatedActive just passed; only the sprite update runs between.
+battleObject_moveYUntilTargetRow_80C12A6	jump 0x80c12be	battle_canObjectAct tests the four conditions battle_updateSpriteIfRelatedActive just passed; only the sprite update runs between.
+battle_tickObjectFrameRefreshSprites_8125198	0x81251ea; next 0x81251e8	[r5+0x74] was clamped to at least 0x6a, so cmp #0x60; bgt is always taken.
+battle_updateSlideMovement	jump 0x80dd1d8	battle_checkReachedFrontPanel returns 0 when ExtraVars is null.
+battleObject_tickPanelSearchOrDestroy_80E94B4	jump 0x80e94ca; jump 0x80e94ce	battle_findNearestPanelColumn returns nonzero only after storing a column in 1..6.
+canBattleObjectBeastOut_80159C6	jump 0x8015a0e	The same BeastOutCounter byte was tested as zero at 0x80159e8; only a flag clear and reads run between.
+chatbox_8041A28	0x8041a38; jump 0x8041a32	countEventFlagChips(6) counts chips with data byte 9 & 0x20 or class 6; chips 0..0x13f have none. Tried with all flags.
+chatbox_F0_jump	0x8041b62; next 0x8041b60	r1 is a remainder below the sum of the weights, so the running sum passes it before the list ends.
+chatbox_copyScriptExpandEndMarkers	jump 0x803bab4	r4 is even and r4 > r6 >= 0, so r4 - 2 >= 0.
+encryption_initAll_8006d00	jump 0x8006d9c; jump 0x8006db4	A 20-bit random value xor a key with bits above bit 20 is never 0.
+get_tallyOwnedChipsByAttr	jump 0x80aad90	No chip 0..0x13f has data byte 5 = 0xff.
+object_startFlinchState	jump 0x81118bc	It reads back the word it has just set to 0.
+rfu_setSlotRecvBuffers_8146D40	0x8146d70; next 0x8146d6e	rfu_setRecvBuffer(0x20, slot <= 3) always returns 0.
+rfu_stepSendState_8147F50	0x8147f64; next 0x8147f62	A byte that is neither 1 nor above 1 is 0.
+rfu_STC_setSendData_org	jump 0x814ac76	r3 & 0xf was tested as nonzero, so a bit is found among 0..3.
+someChipHandValidationHappensHere_800B090	next 0x800b0f4	It compares a byte with the address of the hand.
+sprite_initSidedVariantSprite_811D2F8	0x811d312; jump 0x811d30c	None of the 7 pointers at 0x811d3c8 has bit 31 set.
+sprite_shellSortRecordsByField_3006A5E	jump 0x3006aa4	r2 starts at the gap r5 and only grows.
+startScreen_updateFrame_802F8D8	0x802f922; next 0x802f920	startScreen_TstZero always sets Z.
+weatherComp_isTornadoInRing_809022C	next 0x80902ac	r4 is 0 or 1 there, so r3 == r4 is never 2.
+owPlayer_setDirectionAnimFromOffset_80A5974 (loc_80A597A)	0x80a598c	A dead instruction behind an unconditional branch.
+battle_removeObjectTagFromList (loc_8136712)	jump 0x813674a	The loop ends at cmp r6,#6; blt, so r6 is 0..5 and 6 - r6 is never 0.
+getOwnedChipCountOfLibraryCategory	0x81208ae; jump 0x81208b0; next 0x81208ac; next 0x81208b0	No chip 1..0x13f has data byte 9 & 0x20.
+battleObject_loadChipPanelGfx_80284E2	0x802854a; next 0x8028548; jump 0x8028520	Only ids of 416 and up, beyond the 411 chip records, have byte 9 & 0x20 or a null picture.
+pack_sortAndReinitChipAuxData	jump 0x80aae0e; jump 0x80aae1a; jump 0x80aae20	No chip has 0x20 set; chips 0x138 and 0x139 have class 2 and leave earlier.
+textScript_copyFolderNameToWide_804A1FC	0x804a212; 0x804a21a; jump 0x804a20c; next 0x804a210	The 11 names hold no byte >= 0xe4 except 0xe6.
+ai_tryUseChipFromHand_8013236	jump 0x80132e6; jump 0x8013302	No chip below 0x190 with byte 6 = 9 (or 0) lacks flag 2.
+shop_buildFilteredList_8047B88	jump 0x8047be0; jump 0x8047c4c	The two callees always return 0.
+overworldCoordInteractionUpdate_809C968	jump 0x809c992	check_playerCanAdvanceForward has already required that no cutscene script runs.

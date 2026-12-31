@@ -665,14 +665,6 @@ Next submenu_linkCheckSelection_812DBE0(void) {
 /* ── submenu_dispatchByJumpOffset03_812DD08 ── */
 /* Handler jump table: the byte at object+3 is an unscaled byte offset into the table. */
 
-typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
-    u32 lr;
-} HandlerReturn;
-
 /* register form: a call through a code address (the original's mov lr, pc; bx r0).
  * Sets r0 to the handler address and r1 to the index byte, then returns the handler's r0. */
 static void call_handler(u32 target, u32 index) {
@@ -681,28 +673,18 @@ static void call_handler(u32 target, u32 index) {
     GUEST_CALL_ADDR(target);
 }
 
-/* Calls the handler selected by object+3, then yields the registers the original restores. */
-static HandlerReturn dispatch_handler(u32 saved_r4, SubMenu *object, u32 saved_r6, u32 saved_r7, u32 saved_lr) {
+/* Calls the handler selected by object+3. */
+static void dispatch_handler(SubMenu *object) {
     u32 index = object->JumpOffset03;
     u32 target = off_812DD1C[index / sizeof(*off_812DD1C)];
-    HandlerReturn out;
 
     call_handler(target, index);
-    out.r4 = saved_r4; /* entry values, as the pop restores them */
-    out.r5 = (uintptr_t)object;
-    out.r6 = saved_r6;
-    out.r7 = saved_r7;
-    out.lr = saved_lr; /* the return address the pop jumps to */
-    return out;
 }
 
 Next submenu_dispatchByJumpOffset03_812DD08(void) {
-    HandlerReturn ret = dispatch_handler(R4, G(SubMenu, R5), R6, R7, LR);
-    R4 = ret.r4;
-    R5 = ret.r5;
-    R6 = ret.r6;
-    R7 = ret.r7;
-    LR = ret.lr;
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    dispatch_handler(G(SubMenu, R5));
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
     RETURN_TO_CALLER();
 }
 
@@ -3363,7 +3345,7 @@ static NaviCustTarget resolve_navi_cust_target(u32 id_field) {
 
 /* Trade NaviCust programs: take the one the menu offers, give the one it asks for,
  * then show the message, play the sound and mark the trade as done. */
-static void exchange_navi_cust_programs(SubMenu *submenu, u32 sound_param, u32 ctx9, u32 ctx11, u32 ctx12) {
+void exchange_navi_cust_programs(SubMenu *submenu, u32 sound_param, u32 ctx9, u32 ctx11, u32 ctx12) {
     /* The program to take is named by the field at ListRow. */
     u32 take_id = submenu->ListRow;
     if ((take_id & PROGRAM_ID_MASK) != NO_PROGRAM_ID) {
@@ -3413,17 +3395,12 @@ u32 set_struct_byte_01(u8 value);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 /* What the reset leaves behind: the screen fade's results and the condition flags. */
-typedef struct {
-    ScreenFadeResult fade;
-    bool carry;
-    bool overflow;
-} FadeOnFlag8Result;
 
 /* If the gate flag is set, clear the wireless link work struct (keeping its jump
  * offset and restart flag), advance the submenu and start a screen fade.
  * The held values are returned unchanged when the flag is clear. */
-static FadeOnFlag8Result reset_link_and_fade(SubMenu *submenu, u32 heldTimer, u32 heldFadeParams, u32 heldSlotOffset,
-                                             bool heldCarry, bool heldOverflow) {
+FadeOnFlag8Result reset_link_and_fade(SubMenu *submenu, u32 heldTimer, u32 heldFadeParams, u32 heldSlotOffset,
+                                      bool heldCarry, bool heldOverflow) {
     u32 gateFlag = chatbox_mask_eFlags(LINK_RESET_GATE_FLAG);
     if (gateFlag == 0) {
         ScreenFadeResult noFade = {gateFlag, heldTimer, heldFadeParams, heldSlotOffset, 0, 0, 0};
@@ -3519,11 +3496,6 @@ enum {
 };
 
 /* The flags the handler leaves for its caller. */
-typedef struct {
-    u32 nzValue;
-    bool carry;
-    bool overflow;
-} LinkHandlerFlags;
 
 void clear_eStruct200BC30(void);
 /* generated wrapper: clearStruct200BC30_803EBAC calls its typed function clear_eStruct200BC30 directly (C values, no guest registers) */
@@ -3560,8 +3532,8 @@ static LinkHandlerFlags reset_link_and_fade_sub_812E678(SubMenu *menu, u32 *resu
 
 /* Per-frame chatbox check for the wireless link. The result words are written
  * only on the paths that replace them; carry and overflow start as passed in. */
-static LinkHandlerFlags wireless_chatbox_update(SubMenu *menu, u32 stopContext, u32 stopExtra, LinkHandlerFlags flags,
-                                                u32 *result, u32 *detail, u32 *fadeParams, u32 *fadeSlot) {
+LinkHandlerFlags wireless_chatbox_update(SubMenu *menu, u32 stopContext, u32 stopExtra, LinkHandlerFlags flags,
+                                         u32 *result, u32 *detail, u32 *fadeParams, u32 *fadeSlot) {
     /* Link-active flag clear: reset the link and fade. */
     if (chatbox_mask_eFlags(CHATBOX_FLAG_LINK_ACTIVE) == 0) {
         return reset_link_and_fade_sub_812E678(menu, result, detail, fadeParams, fadeSlot);
@@ -3649,8 +3621,7 @@ enum {
  * Then init the scene, load entity graphics, and clear the 16-byte work buffer.
  * Finally, spawn the enemy records from the battle table.
  * Returns the scene object, which the menu sub-state step may replace. */
-static SubMenu *battle_initSceneAfterFade(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mode_arg_b,
-                                          u32 caller_return_addr) {
+SubMenu *battle_initSceneAfterFade(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mode_arg_b, u32 caller_return_addr) {
     u32 init_zero;
     u32 init_variant_byte;
 
@@ -3694,7 +3665,7 @@ Next battle_stateInitSceneAfterFade_812E6CC(void) {
 
 /* ── noop_812E714 ── */
 /* This stub returns without doing anything. */
-static void sub_812E714_impl(void) {
+void sub_812E714_impl(void) {
 }
 
 Next noop_812E714(void) {

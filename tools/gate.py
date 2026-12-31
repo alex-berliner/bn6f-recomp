@@ -272,6 +272,10 @@ def check_dispatch(hook: bool) -> Result:
     paths = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
     good, res.failures = dispatch_check.tree_check([git("show", f":{p}") for p in paths] if hook else None)
     res.notes.append(f"{good} cases call the function of their table entry")
+    import fixed_args
+    same, wrong = fixed_args.tree_check([git("show", f":{p}") for p in paths] if hook else None)
+    res.failures += wrong
+    res.notes.append(f"{same} constants are what the callee's own adapter passes")
     return res
 
 

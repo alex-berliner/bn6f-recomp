@@ -1051,12 +1051,6 @@ typedef struct {
     u8 TabCount;
 } ChipUseTabInfo;
 
-typedef struct {
-    u32 menu;         /* the menu object after the frame's battle-object updates */
-    u32 visible_last; /* last visible grid row, as the grid cursor move reports it */
-    u32 wrap_flag;    /* grid wrap setting, as the grid cursor move reports it */
-} ChipUseInputResult;
-
 /* Runs when A is not pressed: moves the grid cursor, then the left/right list cursor.
  * Returns the menu. */
 static SubMenu *handle_chip_use_cursor(SubMenu *menu, ChipUseInputResult *result) {
@@ -1097,8 +1091,8 @@ static u32 finish_submenu_frame(SubMenu *menu, u32 rangeParam) {
 
 /* Chip-use submenu input: START+B leaves with the exit fade, A confirms the chip,
  * otherwise the cursors move. */
-static ChipUseInputResult handle_chip_use_submenu_input(SubMenu *menu, u32 soundParam, u32 rangeParam, u32 visibleLast,
-                                                        u32 wrapFlag) {
+ChipUseInputResult handle_chip_use_submenu_input(SubMenu *menu, u32 soundParam, u32 rangeParam, u32 visibleLast,
+                                                 u32 wrapFlag) {
     ChipUseInputResult result;
     result.visible_last = visibleLast;
     result.wrap_flag = wrapFlag;
@@ -6131,80 +6125,67 @@ Next battle_tickChipSendTransition(void) {
 }
 
 /* ── battle_runIntro_812508C_812509C ── */
-/* register form: calls battleObject_initChipSpriteSlotBuffer_8126818 outside this file, which has no typed C interface yet */
-static void sub_8126818_reg(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-}
+enum {
+    CHIP_SPRITE_SLOT_TARGET = 1, /* window-effect setup argument used by the intro */
+    INTRO_OAM_SLOT = 4,          /* sprite slot queued by the intro's OAM entry */
+    INTRO_HELD_KEYS = 0x28,      /* held-keys value fed to the battle menu input tick */
+};
 
-/* register form: calls battle_input_tick_8125784 outside this file, which has no typed C interface yet */
-static void sub_8125784_reg(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(battle_input_tick_8125784);
-}
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+battle_input_tick_result battle_input_tick(u32 held, u32 code_param, SubMenu *obj, Toolkit *toolkit, u32 r9_in,
+                                           u32 r12_in);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+void draw_chip_slot_strips_alt_tick(SubMenu *slot);
+u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result);
+void queue_battle_animated_oam(SubMenu *anim_element);
+OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
+void queue_fixed_overlay_oam(BattleObject *obj, u32 object_addr, u16 *anim_state);
 
-/* register form: calls battle_runTransition_8125444 outside this file, which has no typed C interface yet */
-static void sub_8125444_reg(void) {
-    GUEST_CALL(battle_runTransition_8125444);
-}
+typedef struct {
+    battle_input_tick_result input; /* what the menu input tick handed back */
+    OamQueueRegs status_oam;        /* what the intro reveal queueing handed back */
+} BattleIntroResult;
 
-/* register form: calls battle_drawChipSlotStripsAltTick_8126184 outside this file, which has no typed C interface yet */
-static void sub_8126184_reg(void) {
-    GUEST_CALL(battle_drawChipSlotStripsAltTick_8126184);
-}
+/* Set up the battle intro on the battle submenu: copy the pre-battle state, run one
+ * input tick and the screen transition, draw the chip slot strips in the variant the
+ * flag selects, then queue the intro's OAM entries. */
+static BattleIntroResult do_battle_intro(SubMenu *obj, u32 window_value, u32 tile_end_col, u32 reveal_value,
+                                         u32 last_object, u32 tick_context, u32 tick_extra, u16 *overlay_anim_state) {
+    BattleIntroResult result;
+    BattleTransitionResult transition;
+    u32 slot_buffer;
 
-/* register form: calls battle_drawChipSlotStripsTick_8126114 outside this file, which has no typed C interface yet */
-static void sub_8126114_reg(void) {
-    GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
-}
+    slot_buffer = init_chip_sprite_slot_buffer(CHIP_SPRITE_SLOT_TARGET, obj, window_value);
 
-/* register form: calls battle_queueFixedAnimOamEntry3C_8126554 outside this file, which has no typed C interface yet */
-static void sub_8126554_reg(void) {
-    GUEST_CALL(battle_queueFixedAnimOamEntry3C_8126554);
-}
-
-/* register form: calls battle_queueIntroRevealOamEntries_812674C outside this file, which has no typed C interface yet */
-static void sub_812674C_reg(void) {
-    GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
-}
-
-/* register form: calls sprite_queueBattleOamEntry outside this file, which has no typed C interface yet */
-static void sub_81267A8_reg(void) {
-    GUEST_CALL(sprite_queueBattleOamEntry);
-}
-
-/* register form: calls battle_queueFixedOverlayOam outside this file, which has no typed C interface yet */
-static void sub_81267F0_reg(void) {
-    GUEST_CALL(battle_queueFixedOverlayOam);
-}
-
-/* Initialize battle-state fields on the object pointed to by R5, then run the
- * appropriate intro branch (battle_drawChipSlotStripsAltTick_8126184 vs battle_drawChipSlotStripsTick_8126114) based on a flag word,
- * finishing with the standard post-intro calls. */
-static void do_battle_intro(SubMenu *obj) {
-    sub_8126818_reg(1);
-
-    obj->YesNoCursor = 4;
+    obj->YesNoCursor = INTRO_OAM_SLOT;
     obj->StagedY = obj->StagedX;
     obj->Unk_42 = obj->Unk_40;
 
-    sub_8125784_reg(0x28);
-    sub_8125444_reg();
+    result.input = battle_input_tick(INTRO_HELD_KEYS, slot_buffer, obj, &eToolkit, tick_context, tick_extra);
+    transition = run_battle_transition_battle_runTransition_8125444(obj, tile_end_col, last_object);
 
     if (obj->AltFlag != 0) {
-        sub_8126114_reg();
+        draw_chip_slot_strips(obj, 0);
     } else {
-        sub_8126184_reg();
+        draw_chip_slot_strips_alt_tick(obj);
     }
 
-    sub_8126554_reg();
-    sub_812674C_reg();
-    sub_81267A8_reg();
-    sub_81267F0_reg();
+    queue_battle_animated_oam(obj);
+    result.status_oam =
+        queue_status_oam_entries(transition.tile_end_col, transition.entity, reveal_value, transition.last_object);
+    queue_battle_oam_entry(obj, 0);
+    queue_fixed_overlay_oam((BattleObject *)obj, transition.entity, overlay_anim_state);
+    return result;
 }
 
 Next battle_runIntro_812508C_812509C(void) {
-    do_battle_intro(G(SubMenu, R5));
+    u32 object = R5, saved_value = R6;
+    BattleIntroResult res = do_battle_intro(G(SubMenu, R5), R2, R4, R6, R7, R9, R12, G(u16, A_byte_8124A98));
+    R5 = object, R6 = saved_value;
+    R7 = res.status_oam.r7;
+    R8 = res.input.r8, R9 = res.input.r9, R12 = res.input.r12;
     RETURN_TO_CALLER();
 }
 
@@ -6548,86 +6529,82 @@ Next battle_transitionTick_8125170(void) {
 }
 
 /* ── battle_tickObjectFrameRefreshSprites_8125198 ── */
-/* register form: calls battleObject_initChipSpriteSlotBuffer_8126818 outside this file, which has no typed C interface yet */
-static void call_sub_8126818_zero(void) {
-    R0 = 0;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-}
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+void draw_arena_tiles(SubMenu *arena, u32 *iconVram);
+void draw_chip_slot_strips_alt_tick(SubMenu *slot);
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
 
-/* register form: calls battle_runTransition_8125444 outside this file, which has no typed C interface yet */
-static void call_sub_8125444_sub_8125198(void) {
-    GUEST_CALL(battle_runTransition_8125444);
-}
+enum {
+    CURSOR_MOVED_battle_tickObjectFrameRefreshSprites_8125198 = 0xFF,
+    FRAME_TIMER_STEP = 2,
+    FRAME_TIMER_MIN = 0x6A,
+    JUMP_OFFSET_AT_TIMER_MIN = 0x30,
+    LATE_FRAME_TIMER_LIMIT = 0x60, /* at or below this, the second pair follows the pending operation */
+    LAYOUT_WITH_PREV_CURSOR = 5,
+    SPAWN_STATE_WITH_SAVED_INDEX = 0x27,
+    OPERATION_WITH_TILE_INDEX = 0x1D,
+    LAYOUT_PAIR_FIRST_SPRITE = 4,
+    STATE_PAIR_FIRST_SPRITE = 7,
+    ARENA_CHIP_ICON_VRAM = 0x06007400, /* tile memory that receives the chip icons */
+};
 
-/* register form: calls bg_drawArenaTiles_8125E78 outside this file, which has no typed C interface yet */
-static void call_sub_8125E78_sub_8125198(void) {
-    GUEST_CALL(bg_drawArenaTiles_8125E78);
-}
+/* Count the submenu's frame timer down (not below its minimum), run the screen redraw steps
+ * and refresh the value pairs of two sprite groups.
+ * Returns the object last redrawn by the battle transition, or last_object if there was none. */
+static u32 tick_object_frame(SubMenu *submenu, u32 last_object, u32 *icon_vram) {
+    init_chip_sprite_slot_buffer(0, submenu, 0);
 
-/* register form: calls battle_drawChipSlotStripsAltTick_8126184 outside this file, which has no typed C interface yet */
-static void call_sub_8126184(void) {
-    GUEST_CALL(battle_drawChipSlotStripsAltTick_8126184);
-}
+    u32 frame = submenu->FrameTimer - FRAME_TIMER_STEP;
+    submenu->FrameTimer = frame;
 
-/* register form: calls sprite_setStructHalfwordPairOnThree_8117084 outside this file,
- * which has no typed C interface yet */
-static void call_sprite_set(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-}
-
-/* Subtract 2 from the object's frame counter at +0x74, clamp it to a minimum of 0x6A,
- * finalize it and update two sprite frame slots from the object's animation state.
- *
- * Operates directly on the object memory at `addr` (R5 passed in). */
-static void tick_object_frame(SubMenu *addr) {
-    call_sub_8126818_zero();
-
-    u32 frame = addr->FrameTimer - 2;
-    addr->FrameTimer = frame;
-
-    if ((s32)frame <= 0x6A) {
-        addr->FrameTimer = 0x6A;
-        addr->JumpOffset02 = 0x30;
+    if ((s32)frame <= FRAME_TIMER_MIN) {
+        submenu->FrameTimer = FRAME_TIMER_MIN;
+        submenu->JumpOffset02 = JUMP_OFFSET_AT_TIMER_MIN;
     }
 
-    addr->CursorMoved = 0xFF;
+    submenu->CursorMoved = CURSOR_MOVED_battle_tickObjectFrameRefreshSprites_8125198;
 
-    call_sub_8125444_sub_8125198();
-    call_sub_8125E78_sub_8125198();
-    call_sub_8126184();
+    BattleTransitionResult transition = run_battle_transition_battle_runTransition_8125444(submenu, 0, last_object);
+    draw_arena_tiles(submenu, icon_vram);
+    draw_chip_slot_strips_alt_tick(submenu);
 
-    /* First sprite slot (index 4): normally 0, but if the object kind is 5, use +0x26. */
-    u32 kind1 = addr->HistoryCursor;
-    u32 r1 = 0;
-    if (kind1 == 5) {
-        r1 = addr->CursorBPrev;
+    /* First sprite group: the layout word, plus the previous cursor in one layout. */
+    u32 layout = submenu->HistoryCursor;
+    u32 layout_detail = 0;
+    if (layout == LAYOUT_WITH_PREV_CURSOR) {
+        layout_detail = submenu->CursorBPrev;
     }
-    call_sprite_set(kind1, r1, 4);
+    u32 last_offset;
+    fill_halfword_pairs(layout, layout_detail, LAYOUT_PAIR_FIRST_SPRITE, &last_offset);
 
-    /* Second sprite slot (index 7): normally 0, but if the object kind is 0x27 use +0x1C;
-     * and if the clamped frame is <= 0x60 and kind is 0x1D, use +0x3A instead. */
-    u32 kind2 = addr->SpawnState;
-    r1 = 0;
-    if (kind2 == 0x27) {
-        r1 = addr->SavedIndex;
+    /* Second sprite group: the spawn state, replaced by the pending operation late in the timer. */
+    u32 state = submenu->SpawnState;
+    u32 state_detail = 0;
+    if (state == SPAWN_STATE_WITH_SAVED_INDEX) {
+        state_detail = submenu->SavedIndex;
     }
-    u32 frame_after = addr->FrameTimer;
-    if ((s32)frame_after <= 0x60) {
-        r1 = 0;
-        u32 kind2b = addr->PendingOperation;
-        if (kind2b == 0x1D) {
-            r1 = addr->TileIndexHigh;
+    if ((s32)submenu->FrameTimer <= LATE_FRAME_TIMER_LIMIT) {
+        state_detail = 0;
+        state = submenu->PendingOperation;
+        if (state == OPERATION_WITH_TILE_INDEX) {
+            state_detail = submenu->TileIndexHigh;
         }
-        kind2 = kind2b;
     }
-    call_sprite_set(kind2, r1, 7);
+    fill_halfword_pairs(state, state_detail, STATE_PAIR_FIRST_SPRITE, &last_offset);
+
+    return transition.last_object;
 }
 
 Next battle_tickObjectFrameRefreshSprites_8125198(void) {
-    tick_object_frame(G(SubMenu, R5));
+    u32 submenu = R5, saved6 = R6, saved8 = R8, saved9 = R9, saved12 = R12;
+    R7 = tick_object_frame(G(SubMenu, R5), R7, G(u32, ARENA_CHIP_ICON_VRAM));
+    R5 = submenu;
+    R6 = saved6;
+    R8 = saved8;
+    R9 = saved9;
+    R12 = saved12;
     RETURN_TO_CALLER();
 }
 

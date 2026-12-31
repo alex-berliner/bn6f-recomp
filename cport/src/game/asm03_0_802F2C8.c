@@ -88,16 +88,7 @@ static inline void call_startScreen_initGfx_802FCC0(void) {
     init_start_screen_gfx_startScreen_initGfx_802FCC0();
 }
 
-typedef struct {
-    u32 r0, r2, r5;
-} call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){R0, R2, R5};
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
@@ -105,46 +96,11 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
     music_game_state_tick(r0_in, r2_in);
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12;
-} call_LoadGFXAnims_result;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result){R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12};
-}
+u32 load_gfx_anim_list(u32 *gfxAnimList);
 
-typedef struct {
-    u32 r5, r7, r8, r9, r10, r11, r12;
-} call_save_validateInfoBlockFromSram_803FA42_result;
-/* register form: generated wrapper: save_validateInfoBlockFromSram_803FA42 has no typed C interface yet */
-static inline call_save_validateInfoBlockFromSram_803FA42_result call_save_validateInfoBlockFromSram_803FA42(
-    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(save_validateInfoBlockFromSram_803FA42);
-    return (call_save_validateInfoBlockFromSram_803FA42_result){R5, R7, R8, R9, R10, R11, R12};
-}
+u32 load_and_check_save_info(u32 kept_second, u32 kept_third, u32 caller_return);
 
-typedef struct {
-    u32 r2, r4, r5, r6, r10;
-    bool z, n;
-} call_toolkit_initAndVerifyWorkArea_0803F838_result;
-/* register form: generated wrapper: toolkit_initAndVerifyWorkArea_0803F838 has no typed C interface yet */
-static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_initAndVerifyWorkArea_0803F838(
-    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
-    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){R2, R4, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+bool init_and_verify_work_area(void);
 
 TitleScreenIcons count_title_screen_icons(void);
 typedef struct {
@@ -164,47 +120,94 @@ static inline bool call_startScreen_TstZero(void) {
     return result == 0;
 }
 
-static void init_start_screen_gfx(u32 screen) {
-    call_toolkit_applyOverlayPalette_80015FC(0xB);
-    call_SetRenderInfoLCDControl(0x1140);
+enum {
+    TITLE_OVERLAY_PALETTE_ENTRY = 0xB,
+    TITLE_LCD_CONTROL = 0x1140,
+    TITLE_FADE_IN_FROM_BLACK = 0xC, /* screen fade type */
+    TITLE_FADE_IN_STEP = 0xFF,
+    TITLE_STATE_MAIN_MENU = 4,
+    SAVE_CHECK_STACK_WORD = 0
+};
+
+/* Title screen state: layout as this function uses it, each member at its oStartScreen offset. */
+typedef union {
+    struct {
+        u8 pad_before_State[oStartScreen_State];
+        u8 State;
+    };
+    struct {
+        u8 pad_before_HasSaveData[oStartScreen_HasSaveData];
+        u8 HasSaveData;
+    };
+    struct {
+        u8 pad_before_NumIcons[oStartScreen_NumIcons];
+        u8 NumIcons;
+    };
+    struct {
+        u8 pad_before_AchievmentFlags[oStartScreen_AchievmentFlags];
+        u16 AchievmentFlags;
+    };
+    struct {
+        u8 pad_before_CurrCursorPos[oStartScreen_CurrCursorPos];
+        u8 CurrCursorPos;
+    };
+    struct {
+        u8 pad_before_NumChoices[oStartScreen_NumChoices];
+        u8 NumChoices;
+    };
+    struct {
+        u8 pad_before_SpriteIndex[oStartScreen_SpriteIndex];
+        u8 SpriteIndex;
+    };
+} StartScreenRecord;
+
+/* Set up the title screen's video and animations, fade in, and build the main menu cursor. */
+static void init_start_screen_gfx(StartScreenRecord *screen, u32 *gfx_anim_list, u32 screen_address,
+                                  u32 return_address) {
+    call_toolkit_applyOverlayPalette_80015FC(TITLE_OVERLAY_PALETTE_ENTRY);
+    call_SetRenderInfoLCDControl(TITLE_LCD_CONTROL);
     call_renderInfo_8001788();
     call_renderInfo_80017A0();
     call_startScreen_initGfx_802FCC0();
 
-    call_SetScreenFade_result fade = call_SetScreenFade(0xC, 0xFF);
-    call_musicGameState_8000784(fade.r0, fade.r2);
-    call_LoadGFXAnims_result anims = call_LoadGFXAnims(A_pt_802F5F0);
+    ScreenFadeResult fade = set_screen_fade(TITLE_FADE_IN_FROM_BLACK, TITLE_FADE_IN_STEP, 0);
+    call_musicGameState_8000784(fade.fade_index, fade.fade_params);
+    load_gfx_anim_list(gfx_anim_list);
 
     /* Advance to the start menu with no saved game selected yet. */
-    ST8(screen + oStartScreen_State, 4);
-    ST8(screen + oStartScreen_HasSaveData, 0);
+    screen->State = TITLE_STATE_MAIN_MENU;
+    screen->HasSaveData = 0;
 
-    call_save_validateInfoBlockFromSram_803FA42_result save =
-        call_save_validateInfoBlockFromSram_803FA42(anims.r7, anims.r8, anims.r9, anims.r11, anims.r12);
+    /* The save check only stacks its second word, so a fixed zero stands in for it. */
+    load_and_check_save_info(screen_address, SAVE_CHECK_STACK_WORD, return_address);
 
-    if (call_toolkit_initAndVerifyWorkArea_0803F838(save.r7, save.r8, save.r9, save.r11, save.r12).z) {
+    if (!init_and_verify_work_area()) {
         /* Enable Continue and load the saved achievement icons. */
-        ST8(screen + oStartScreen_HasSaveData, 1);
+        screen->HasSaveData = 1;
 
         call_GetTitleScreenIconCount_result icons = call_GetTitleScreenIconCount();
-        ST8(screen + oStartScreen_NumIcons, icons.count);
-        ST16(screen + oStartScreen_AchievmentFlags, icons.bitmask);
+        screen->NumIcons = icons.count;
+        screen->AchievmentFlags = icons.bitmask;
     }
 
     /* Default to Continue when available, otherwise New Game. */
-    u8 cursor = LD8(screen + oStartScreen_HasSaveData) != 0;
+    u8 cursor = screen->HasSaveData != 0;
     u8 numChoices = 1 + cursor;
     if (!call_startScreen_TstZero()) {
         numChoices++;
     }
 
-    ST8(screen + oStartScreen_CurrCursorPos, cursor);
-    ST8(screen + oStartScreen_NumChoices, numChoices);
-    ST8(screen + oStartScreen_SpriteIndex, 0);
+    screen->CurrCursorPos = cursor;
+    screen->NumChoices = numChoices;
+    screen->SpriteIndex = 0;
 }
 
 Next startScreen_initGfx_802F574(void) {
-    init_start_screen_gfx(R5);
+    u32 saved_r4 = R4, screen = R5, return_address = LR;
+    init_start_screen_gfx(G(StartScreenRecord, screen), G(u32, A_pt_802F5F0), screen, return_address);
+    R4 = saved_r4;
+    R5 = screen;
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -655,6 +658,18 @@ Next sub_802F88E(void) {
 }
 
 /* ── startScreen_updateFrame_802F8D8 ── */
+/* Fields of the title screen state; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u8 PlayOamSequence; /* nonzero: also play the selected item's OAM sequence */
+    u8 pad_03[3];
+    u8 CursorFrame; /* frame of the cursor animation */
+    u8 FrameTimer;
+    u8 SelectedItem; /* menu item the cursor points at */
+} StartScreenAnimRecord;
+
+enum { CURSOR_ANIM_FRAMES = 18, FRAME_TIMER_PERIOD = 64 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 /* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
@@ -742,27 +757,29 @@ static inline void call_startScreen_playSfxIfFlagSet_802FC4C(u32 self) {
 }
 
 u32 update_start_screen_frame(StartScreenFrameState *screen) {
-    /* Advance the sprite animation and the 64-frame timer. */
-    u32 frame = LD8((u32)(uintptr_t)screen + 6) + 1;
-    if (frame >= 18) {
+    StartScreenAnimRecord *anim = (StartScreenAnimRecord *)screen;
+
+    /* Advance the cursor animation and the frame timer, both wrapping to 0. */
+    u32 frame = anim->CursorFrame + 1;
+    if (frame >= CURSOR_ANIM_FRAMES) {
         frame = 0;
     }
-    ST8((u32)(uintptr_t)screen + 6, frame);
+    anim->CursorFrame = frame;
 
-    u32 timer = LD8((u32)(uintptr_t)screen + 7) + 1;
-    if (timer >= 64) {
+    u32 timer = anim->FrameTimer + 1;
+    if (timer >= FRAME_TIMER_PERIOD) {
         timer = 0;
     }
-    ST8((u32)(uintptr_t)screen + 7, timer);
+    anim->FrameTimer = timer;
 
-    /* Queue the animated sprite and submit the current OAM set. */
-    u16 attr2 = LD16(A_byte_802F970 + 2 * LD8((u32)(uintptr_t)screen + 6));
-    u32 attr01 = LD32(A_byte_802F960 + 4 * LD8((u32)(uintptr_t)screen + 8));
+    /* Draw the cursor at the selected item and submit that item's OAM set. */
+    u16 attr2 = byte_802F970[anim->CursorFrame];
+    u32 attr01 = byte_802F960[anim->SelectedItem];
     call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 0);
-    call_sprite_submitOamSet_802F994(LD8((u32)(uintptr_t)screen + 8));
+    call_sprite_submitOamSet_802F994(anim->SelectedItem);
 
-    if (LD8((u32)(uintptr_t)screen + 2) != 0) {
-        call_playOamSeq_802F9EC(LD8((u32)(uintptr_t)screen + 8));
+    if (anim->PlayOamSequence != 0) {
+        call_playOamSeq_802F9EC(anim->SelectedItem);
     }
 
     if (call_notZero_eByte200AD04()) {
@@ -770,17 +787,18 @@ u32 update_start_screen_frame(StartScreenFrameState *screen) {
     }
 
     /* Process start screen triggers and flagged effects in order. */
-    call_startScreen_runTriggerHandler_802FC9C((u32)(uintptr_t)screen);
-    call_startScreen_playFlaggedSfx_802FC70((u32)(uintptr_t)screen);
-    call_startScreen_playSoundIfFlagSet_802FB64((u32)(uintptr_t)screen);
-    call_startScreen_fadeOutUpdateIfFlag40_802FB90((u32)(uintptr_t)screen);
-    call_startScreen_dispatchIfFlag20_802FBB4((u32)(uintptr_t)screen);
-    call_startScreen_playSoundIfFlagSet_802FBD8((u32)(uintptr_t)screen);
-    call_startScreen_printTextIfFlag3_802FBFC((u32)(uintptr_t)screen);
-    call_startScreen_onStatusBit2_802FC28((u32)(uintptr_t)screen);
-    call_startScreen_playSfxIfFlagSet_802FC4C((u32)(uintptr_t)screen);
+    u32 screenAddress = (uintptr_t)screen;
+    call_startScreen_runTriggerHandler_802FC9C(screenAddress);
+    call_startScreen_playFlaggedSfx_802FC70(screenAddress);
+    call_startScreen_playSoundIfFlagSet_802FB64(screenAddress);
+    call_startScreen_fadeOutUpdateIfFlag40_802FB90(screenAddress);
+    call_startScreen_dispatchIfFlag20_802FBB4(screenAddress);
+    call_startScreen_playSoundIfFlagSet_802FBD8(screenAddress);
+    call_startScreen_printTextIfFlag3_802FBFC(screenAddress);
+    call_startScreen_onStatusBit2_802FC28(screenAddress);
+    call_startScreen_playSfxIfFlagSet_802FC4C(screenAddress);
 
-    return (u32)(uintptr_t)screen;
+    return screenAddress;
 }
 
 Next startScreen_updateFrame_802F8D8(void) {
@@ -4064,7 +4082,7 @@ static u32 scan_collision_list(u32 obj) {
 /* register form: the original pushes r4-r9 and r12 on entry and pops them back on every
  * exit. The callees it reaches may leave these changed, so their entry values are kept
  * here and written back once the scan has finished. */
-static u32 check_collision(Rec_ow_line_draw_obj *obj) {
+u32 check_collision(Rec_ow_line_draw_obj *obj) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
 

@@ -264,6 +264,9 @@ def synthetic(path: str) -> list[str]:
 
 
 NULL_FIELD = 0x200         # a field of a null pointer is below this
+MISALIGNED = {             # functions whose own code reads a word at a halfword's offset (the ARM7 rotates it, cpu.h does the same): that is no fault of the call
+    "handlePanelDamage_8013F1E",       # 0x8013f34: the damage halfwords of CollisionData, from 0x82, two at a time
+}
 
 
 def bus_notes(d: str, k: int) -> frozenset[str]:
@@ -272,11 +275,11 @@ def bus_notes(d: str, k: int) -> frozenset[str]:
     return frozenset(l for l in open(bus).read().split("\n") if l and not l.endswith("in all")) if os.path.exists(bus) else frozenset()
 
 
-def null_only(d: str, k: int, bad: str, known: frozenset[str] = frozenset()) -> bool:
+def null_only(d: str, k: int, bad: str, known: frozenset[str] = frozenset(), misaligned: bool = False) -> bool:
     """Did state K's call read and write outside RAM only through a null object pointer? The AI code does so in captured
     calls too (object fields of a child that is not there): the GBA answers the load with the BIOS word and drops the
     store, and the function test does the same (cpu.h g_flat_low_stores). KNOWN: loads that the game's own calls make too."""
-    notes = bus_notes(d, k) - known
+    notes = {n for n in bus_notes(d, k) - known if not (misaligned and n.startswith("misaligned"))}
     count, at = bad.split()[1:3]
     return (count == "0" or int(at, 16) < NULL_FIELD) and all(
         (m := re.search(r"Bad BIOS Load\d+: 0x([0-9A-Fa-f]+)", l)) and int(m[1], 16) < NULL_FIELD for l in notes)
@@ -290,9 +293,9 @@ def emulator() -> str:
 
 
 def trace(states: list, entry: int, work: str, funcs: str, nested: str, most: int = 3, steps: int = MAX_STEPS,
-          null: bool = False, known: frozenset[str] = frozenset()) -> dict[int, dict]:
+          null: bool = False, known: frozenset[str] = frozenset(), misaligned: bool = False) -> dict[int, dict]:
     """Run the original from every state: K -> {pcs, loads, steps} of the calls the game could make. NULL: keep also the
-    calls that only go wrong through a null object pointer."""
+    calls that only go wrong through a null object pointer. MISALIGNED: those with misaligned loads too."""
     d = os.path.join(work, "in")
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
@@ -323,7 +326,7 @@ def trace(states: list, entry: int, work: str, funcs: str, nested: str, most: in
         if any(FREE_STACK <= hdr[2 + r] < hdr[15] for r in range(13)):
             continue
         lines = open(cov).read().split("\n")
-        if len(lines) < 4 or (not null_only(d, k, lines[2], known) if null else lines[2].split()[1] != "0"):
+        if len(lines) < 4 or (not null_only(d, k, lines[2], known, misaligned) if null else lines[2].split()[1] != "0"):
             continue
         loads = [tuple(int(x, 16) if i != 1 else int(x) for i, x in enumerate(l.split(":"))) for l in lines[1].split()[1:]]
         out[k] = {"pcs": {int(x, 16) for x in lines[0].split()[1:]}, "loads": loads, "steps": int(lines[3].split()[1])}
@@ -681,7 +684,7 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
     frame = t.get("frame", 0)
 
     def trace(states: list, *rest, **options) -> dict[int, dict]:
-        return original_runs([returning(s, frame) for s in states], *rest, **options)
+        return original_runs([returning(s, frame) for s in states], *rest, **options, misaligned=name in MISALIGNED)
 
     work = tempfile.mkdtemp(dir=os.environ.get("SYNTH_TMP", "/dev/shm"), prefix="fill-")
     try:
@@ -707,6 +710,9 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
             if not got and real:
                 known = frozenset().union(*(bus_notes(os.path.join(work, "in"), k) for k in real))
                 got = trace(states, t["addr"], work, funcs, work, most=0, steps=steps, null=True, known=known)
+        elif late := [k for k in range(len(states)) if k not in got][-STEER_LONG:]:      # a call kept before that takes long (steer(), tools/branch_calls.py)
+            again = trace([states[k] for k in late], t["addr"], work, funcs, work, most=0, steps=SLOW_STEPS, null=True)
+            got |= {late[k]: r for k, r in again.items()}
         for k, r in got.items():
             runs.append((states[k], r, reached(r, leaders)))
         rec = {"name": name, "blocks": len(leaders), "own": len(mine), "own_ok": len(runs)}
@@ -842,15 +848,23 @@ def _all_targets() -> dict[str, dict]:
     for name, start, address in other_entries():
         if (unit := at.get(start)) in out and name not in out:
             lifted = farm.find_lifted(unit)[0] or ""
-            stack = cc.entry_frame(lifted, name) or []
             # nothing below the label jumps back above it: the code above is not this entry's
             below = lifted.split(f"\nL_{address:08X}:", 1)[-1]
             first = min([address, *(int(x, 16) for x in re.findall(r"goto L_([0-9A-F]{8});", below))])
             # which registers are live at a label in the middle no contract says: none of them is garbage
-            out[name] = {**out[unit], "addr": address, "frame": 4 * len(stack) if stack[-1:] == ["lr"] else 0,
+            out[name] = {**out[unit], "addr": address, "frame": frame_bytes(cc.entry_frame, lifted, name, address),
                          "blocks": [x for x in out[unit]["blocks"] if x >= first], "conds": [x for x in out[unit]["conds"] if x >= first],
                          "contract": [*(f"r{r}" for r in range(13)), "nz", "c", "v"], "inputs": [f"r{r}" for r in range(13)]}
     return out
+
+
+def frame_bytes(entry_frame: Callable[[str, str], list[str] | None], lifted: str, label: str, address: int) -> int:
+    """The bytes on the guest stack at LABEL, the return address last, or 0. ENTRY_FRAME gives the registers the code above pushes; its locals count here too."""
+    head = lifted.split(f"\nL_{address:08X}:", 1)[0]
+    room = [int(n, 0) for n in re.findall(r"/\* [0-9A-F]{8}: sub sp, (?:sp, )?#(\w+)", head)]
+    plain = re.sub(r"(/\* [0-9A-F]{8}): (?:sub sp, (?:sp, )?#\w+|(?:mov|add) \w+, sp\b[^*]*|(?:str|ldr) \w+, \[sp[^*]*)(?= \*/)", r"\1: nop", lifted) if len(room) == 1 else lifted
+    stack = entry_frame(plain, label) or []
+    return 4 * len(stack) + (room[0] if len(room) == 1 else 0) if stack[-1:] == ["lr"] else 0
 
 
 def other_entries() -> list[tuple[str, int, int]]:

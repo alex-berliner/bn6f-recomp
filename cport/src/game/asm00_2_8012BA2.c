@@ -1011,23 +1011,40 @@ static inline u32 call_GetAIData_Unk_44_Flag_battle_ai_updatePowerAttackCharge_8
     return read_ai_data_flags(battle_object).flags;
 }
 
-/* battle_ai_updatePowerAttackCharge_8012EBC: advances the power attack charge
- * of a battle object's AI data each frame. Takes the battle object in r5.
- * Returns nothing; the original's register contract lists no outputs. */
+enum {
+    /* AI flag bits that ask for a power attack charge */
+    AI_FLAG_CHARGE_PRIMARY = 0x20000,
+    AI_FLAG_CHARGE_SECONDARY = 0x40000,
+    AI_FLAG_CHARGE_ANY = AI_FLAG_CHARGE_PRIMARY | AI_FLAG_CHARGE_SECONDARY,
+
+    /* values of PwrAtkButton */
+    PWR_ATK_BUTTON_NONE = 0,
+    PWR_ATK_BUTTON_PRIMARY = 1,
+    PWR_ATK_BUTTON_SECONDARY = 2,
+
+    /* values of PwrAtkState */
+    PWR_ATK_STATE_IDLE = 0,
+    PWR_ATK_STATE_CHARGING = 1,
+    PWR_ATK_STATE_FULL = 2,
+
+    /* frames held before the attack counts as charging */
+    PWR_ATK_CHARGING_MIN_FRAMES = 10
+};
 
 /* Stop charging: clear the button, charge time and state. */
 static void clear_power_attack(AIData *aiData) {
-    aiData->PwrAtkButton = 0;
+    aiData->PwrAtkButton = PWR_ATK_BUTTON_NONE;
     aiData->PwrAtkCurChargeTime = 0;
-    aiData->PwrAtkState = 0;
+    aiData->PwrAtkState = PWR_ATK_STATE_IDLE;
 }
 
 /* Restart the charge counter and state, keeping the button value. */
 static void reset_charge_and_state(AIData *aiData) {
     aiData->PwrAtkCurChargeTime = 0;
-    aiData->PwrAtkState = 0;
+    aiData->PwrAtkState = PWR_ATK_STATE_IDLE;
 }
 
+/* Advance the power attack charge of a battle object's AI data by one frame. */
 void update_power_attack_charge(BattleObject *battleObject) {
     AIData *aiData = battleObject->AIDataPtr;
 
@@ -1036,55 +1053,53 @@ void update_power_attack_charge(BattleObject *battleObject) {
         return;
     }
 
-    /* Not a power attack state for this object: clear everything. */
+    /* Charging is not allowed for this object: clear everything. */
     if (call_returnBoolIfAIDataFlagsAreSet_8012F3E_battle_ai_updatePowerAttackCharge_8012EBC(battleObject)) {
         clear_power_attack(aiData);
         return;
     }
 
-    /* The callee returns the maximum charge time and also leaves r4 set;
-     * the original keeps using that r4 as the AI data pointer afterwards. */
-    u32 charge = call_DeterminePowerAttackChargeTime(aiData->PwrAtkButton, battleObject);
-    u32 maxChargeTime = charge;
+    /* Full charge duration for the button that was being charged. */
+    s32 maxChargeTime = call_DeterminePowerAttackChargeTime(aiData->PwrAtkButton, battleObject);
 
     u32 flags = call_GetAIData_Unk_44_Flag_battle_ai_updatePowerAttackCharge_8012EBC(battleObject);
 
     /* Neither charge flag is set: clear everything. */
-    if ((flags & 0x60000) == 0) {
+    if ((flags & AI_FLAG_CHARGE_ANY) == 0) {
         clear_power_attack(aiData);
         return;
     }
 
-    /* Button press handling. A previous button value other than the new
-     * one (and other than 0) restarts the charge. */
-    if (flags & 0x20000) {
+    /* Record the requested button. Switching from the other button
+     * restarts the charge. */
+    if (flags & AI_FLAG_CHARGE_PRIMARY) {
         u8 previousButton = aiData->PwrAtkButton;
-        aiData->PwrAtkButton = 1;
-        if (previousButton != 0 && previousButton != 1) {
+        aiData->PwrAtkButton = PWR_ATK_BUTTON_PRIMARY;
+        if (previousButton != PWR_ATK_BUTTON_NONE && previousButton != PWR_ATK_BUTTON_PRIMARY) {
             reset_charge_and_state(aiData);
         }
-    } else if (flags & 0x40000) {
+    } else if (flags & AI_FLAG_CHARGE_SECONDARY) {
         u8 previousButton = aiData->PwrAtkButton;
-        aiData->PwrAtkButton = 2;
-        if (previousButton != 0 && previousButton != 2) {
+        aiData->PwrAtkButton = PWR_ATK_BUTTON_SECONDARY;
+        if (previousButton != PWR_ATK_BUTTON_NONE && previousButton != PWR_ATK_BUTTON_SECONDARY) {
             reset_charge_and_state(aiData);
         }
     }
 
     /* Advance the charge counter by one frame. The comparisons use the
-     * unwrapped sum, as the original does before the byte store. */
-    u32 chargeTime = (u32)aiData->PwrAtkCurChargeTime + 1;
+     * sum before it is narrowed by the store. */
+    s32 chargeTime = aiData->PwrAtkCurChargeTime + 1;
     aiData->PwrAtkCurChargeTime = chargeTime;
 
-    s32 state = 0; /* 0: not charged yet */
-    if (chargeTime < 10) {
-        state = 0;
-    } else if ((s32)chargeTime < (s32)maxChargeTime) {
-        state = 1; /* charging, past the minimum */
+    u8 state;
+    if (chargeTime < PWR_ATK_CHARGING_MIN_FRAMES) {
+        state = PWR_ATK_STATE_IDLE;
+    } else if (chargeTime < maxChargeTime) {
+        state = PWR_ATK_STATE_CHARGING;
     } else {
         /* Fully charged: clamp the counter to the maximum. */
         aiData->PwrAtkCurChargeTime = maxChargeTime;
-        state = 2;
+        state = PWR_ATK_STATE_FULL;
     }
     aiData->PwrAtkState = state;
 }
@@ -1617,22 +1632,7 @@ Next pwrAtkRelated_readsFromJoypad_8012FC8(void) {
 /* ── ai_tryUseChipFromHand_8013236 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
-/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_getChip8021DA8_ai_tryUseChipFromHand_8013236(u32 which_chip) {
-    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(which_chip).addr;
-}
-
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_tryUseChipFromHand_8013236;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_tryUseChipFromHand_8013236
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_tryUseChipFromHand_8013236(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_tryUseChipFromHand_8013236){R0, R6};
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
 AllianceTeamLookup lookup_alliance_team(BattleObject *battle_object);
 /* generated wrapper: battle_getObjectAllianceTeam_800F49E calls its typed function lookup_alliance_team directly (C values, no guest registers) */
@@ -1642,18 +1642,71 @@ static inline u32 call_battle_getObjectAllianceTeam_800F49E(BattleObject *battle
 
 /* Chip id at or above this is never usable from hand. */
 #define CHIP_ID_LIMIT 0x190
-/* ChipData byte offsets: kind (byte 6) and usage flags (byte 9). */
-#define CHIP_KIND_OFFSET  6
-#define CHIP_FLAGS_OFFSET 9
-/* Battle-object stat bytes read by the alliance getter. */
-#define STAT_BYTE_ALLIANCE_A 0x2C
-#define STAT_BYTE_ALLIANCE_B 0x29
-/* Lookup table of per-lane thresholds. */
-#define LANE_THRESHOLD_TABLE byte_8021369
+/* Lookup table of the team value each bonus needs. */
+#define TEAM_THRESHOLD_TABLE byte_8021369
 
-/* The flags byte must have bit 1 set and bit 0 clear. */
+enum {
+    /* NaviStats byte offsets read for the object's side. */
+    STAT_FORM = 0x2C,
+    STAT_CHIP_BONUS = 0x29,
+
+    /* Chip usage flag bits. */
+    CHIP_USE_BLOCKED = 0x01,
+    CHIP_USE_ALLOWED = 0x02,
+
+    /* Chip elements. */
+    ELEMENT_FIRE = 0,
+    ELEMENT_AQUA = 1,
+    ELEMENT_WOOD = 3,
+    ELEMENT_SWORD = 5,
+    ELEMENT_BREAK = 9,
+    ELEMENT_NULL = 10,
+
+    /* Forms (crosses and their beast versions). */
+    FORM_ELEC_CROSS = 2,
+    FORM_SLASH_CROSS = 3,
+    FORM_CHARGE_CROSS = 5,
+    FORM_SPOUT_CROSS = 6,
+    FORM_TOMAHAWK_CROSS = 7,
+    FORM_GROUND_CROSS = 9,
+    FORM_FIRST_BEAST = 0xB,
+    FORM_SLASH_BEAST = 0xF,
+    FORM_CHARGE_BEAST = 0x11,
+    FORM_SPOUT_BEAST = 0x12,
+    FORM_TOMAHAWK_BEAST = 0x13,
+    FORM_GROUND_BEAST = 0x15,
+    FORM_LAST_BEAST = 0x16,
+
+    /* Chip ids the slash forms accept whatever their element. */
+    SLASH_FIRST_EXTRA_CHIP = 0x4C,
+    SLASH_LAST_EXTRA_CHIP = 0x4F,
+
+    /* Values of the chip bonus stat. */
+    BONUS_FIRE = 5,
+    BONUS_AQUA = 6,
+    BONUS_WOOD = 7,
+    BONUS_SWORD = 0xB,
+
+    /* Entries of the team threshold table. */
+    THRESHOLD_FIRE = 0,
+    THRESHOLD_AQUA = 1,
+    THRESHOLD_WOOD = 2,
+    THRESHOLD_SWORD = 3,
+
+    NO_TEAM = 0xFF
+};
+
+/* Chip data record, layout as this function uses it: element and usage flags. */
+typedef struct {
+    u8 pad_00[6];
+    u8 Element;
+    u8 pad_07[2];
+    u8 UseFlags;
+} ChipUseRecord;
+
+/* The chip must be marked as allowed and not as blocked. */
 static bool chip_flags_permit_use(u8 flags) {
-    return (flags & 2) != 0 && (flags & 1) == 0;
+    return (flags & CHIP_USE_ALLOWED) != 0 && (flags & CHIP_USE_BLOCKED) == 0;
 }
 
 /* Decides whether the AI may play this chip from its hand.
@@ -1663,95 +1716,94 @@ u32 ai_try_use_chip_from_hand(s32 chip_id, BattleObject *battle_object) {
         return 0;
     }
 
-    u32 chip = call_getChip8021DA8_ai_tryUseChipFromHand_8013236(chip_id);
-    u8 kind = LD8(chip + CHIP_KIND_OFFSET);
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_tryUseChipFromHand_8013236(
-                       STAT_BYTE_ALLIANCE_A, battle_object)
-                       .r0;
-    u8 flags = LD8(chip + CHIP_FLAGS_OFFSET);
+    const ChipUseRecord *chip = (const ChipUseRecord *)chip_data_ptr_getChip8021DA8(chip_id).addr;
+    u8 element = chip->Element;
+    u8 form = get_alliance_navi_stats_byte(battle_object, STAT_FORM);
+    u8 flags = chip->UseFlags;
 
-    /* Alliance 2, kind 10. */
-    if (alliance == 2 && kind == 10 && chip_flags_permit_use(flags)) {
+    /* Elec cross with a null chip. */
+    if (form == FORM_ELEC_CROSS && element == ELEMENT_NULL && chip_flags_permit_use(flags)) {
         return 1;
     }
 
-    /* Alliance 3 or 15: chip ids 0x4C..0x4F, or kind 5. */
-    if (alliance == 3 || alliance == 0xF) {
-        bool id_in_band = chip_id >= 0x4C && chip_id <= 0x4F;
-        if ((id_in_band || kind == 5) && chip_flags_permit_use(flags)) {
+    /* Slash cross or beast: a sword chip or one of the extra chips. */
+    if (form == FORM_SLASH_CROSS || form == FORM_SLASH_BEAST) {
+        bool is_extra_chip = chip_id >= SLASH_FIRST_EXTRA_CHIP && chip_id <= SLASH_LAST_EXTRA_CHIP;
+        if ((is_extra_chip || element == ELEMENT_SWORD) && chip_flags_permit_use(flags)) {
             return 1;
         }
     }
 
-    /* Alliance 11..22 with kind 10; flags are not checked. */
-    if (alliance >= 0xB && alliance <= 0x16 && kind == 10) {
+    /* Any beast form with a null chip; flags are not checked. */
+    if (form >= FORM_FIRST_BEAST && form <= FORM_LAST_BEAST && element == ELEMENT_NULL) {
         return 1;
     }
 
-    /* Alliance 7 or 19 with kind 3. */
-    if ((alliance == 7 || alliance == 0x13) && kind == 3 && chip_flags_permit_use(flags)) {
+    /* Tomahawk cross or beast with a wood chip. */
+    if ((form == FORM_TOMAHAWK_CROSS || form == FORM_TOMAHAWK_BEAST) && chip->Element == ELEMENT_WOOD &&
+        chip_flags_permit_use(flags)) {
         return 1;
     }
 
-    /* Alliance 6 or 18 with kind 1. */
-    if ((alliance == 6 || alliance == 0x12) && kind == 1 && chip_flags_permit_use(flags)) {
+    /* Spout cross or beast with an aqua chip. */
+    if ((form == FORM_SPOUT_CROSS || form == FORM_SPOUT_BEAST) && chip->Element == ELEMENT_AQUA &&
+        chip_flags_permit_use(flags)) {
         return 1;
     }
 
-    /* Alliance 9 or 21 with kind 9. */
-    if ((alliance == 9 || alliance == 0x15) && kind == 9 && chip_flags_permit_use(flags)) {
+    /* Ground cross or beast with a break chip. */
+    if ((form == FORM_GROUND_CROSS || form == FORM_GROUND_BEAST) && element == ELEMENT_BREAK &&
+        chip_flags_permit_use(flags)) {
         return 1;
     }
 
-    /* Alliance 5 or 17 with kind 0. */
-    if ((alliance == 5 || alliance == 0x11) && kind == 0 && chip_flags_permit_use(flags)) {
+    /* Charge cross or beast with a fire chip. */
+    if ((form == FORM_CHARGE_CROSS || form == FORM_CHARGE_BEAST) && chip->Element == ELEMENT_FIRE &&
+        chip_flags_permit_use(flags)) {
         return 1;
     }
 
-    /* Second check: the object's team must reach the threshold for its lane. */
-    u32 team = call_battle_getObjectAllianceTeam_800F49E(battle_object);
-    if (team == 0xFF) {
+    /* Second check: the object's team must reach the threshold for its chip bonus. */
+    s32 team = call_battle_getObjectAllianceTeam_800F49E(battle_object);
+    if (team == NO_TEAM) {
         return 0;
     }
 
-    flags = LD8(chip + CHIP_FLAGS_OFFSET);
+    flags = chip->UseFlags;
     if (!chip_flags_permit_use(flags)) {
         return 0;
     }
 
-    u32 lane_alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_tryUseChipFromHand_8013236(
-                            STAT_BYTE_ALLIANCE_B, battle_object)
-                            .r0;
-    u8 kind_now = LD8(chip + CHIP_KIND_OFFSET);
+    u8 bonus = get_alliance_navi_stats_byte(battle_object, STAT_CHIP_BONUS);
+    u8 element_now = chip->Element;
 
-    /* Each lane pairs one alliance with one required kind and one table entry. */
-    u32 lane_index;
-    if (lane_alliance == 5) {
-        if (kind_now != 0) {
+    /* Each bonus pairs one required element with one table entry. */
+    u32 threshold_index;
+    if (bonus == BONUS_FIRE) {
+        if (element_now != ELEMENT_FIRE) {
             return 0;
         }
-        lane_index = 0;
-    } else if (lane_alliance == 6) {
-        if (kind_now != 1) {
+        threshold_index = THRESHOLD_FIRE;
+    } else if (bonus == BONUS_AQUA) {
+        if (element_now != ELEMENT_AQUA) {
             return 0;
         }
-        lane_index = 1;
-    } else if (lane_alliance == 7) {
-        if (kind_now != 3) {
+        threshold_index = THRESHOLD_AQUA;
+    } else if (bonus == BONUS_WOOD) {
+        if (element_now != ELEMENT_WOOD) {
             return 0;
         }
-        lane_index = 2;
-    } else if (lane_alliance == 0xB) {
-        if (kind_now != 5) {
+        threshold_index = THRESHOLD_WOOD;
+    } else if (bonus == BONUS_SWORD) {
+        if (element_now != ELEMENT_SWORD) {
             return 0;
         }
-        lane_index = 3;
+        threshold_index = THRESHOLD_SWORD;
     } else {
         return 0;
     }
 
-    u8 threshold = LANE_THRESHOLD_TABLE[lane_index];
-    if ((s32)team >= threshold) {
+    if (team >= TEAM_THRESHOLD_TABLE[threshold_index]) {
         return 1;
     }
     return 0;
@@ -5281,59 +5333,42 @@ Next battle_setStatusEffectTimer600_8013F14(void) {
 }
 
 /* ── handlePanelDamage_8013F1E ── */
-/* Jump table at off_8013F70, indexed by the result of
- * GetBattleNaviStatsByte_AllianceFromBattleObject(r5, 0x16). */
+u32 get_object_flags2(BattleObject *object);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+void apply_status_effect_50(BattleObject *object);
+void apply_collision_status_effect_22(BattleObject *object);
+u32 increment_navi_stats_counter(BattleObject *battle_object);
+
 enum {
-    DAMAGE_HANDLER_NULL = 0, /* nullsub_46  */
-    DAMAGE_HANDLER_F82 = 1,  /* object_applyStatusEffect50  */
-    DAMAGE_HANDLER_F8C = 2,  /* battle_setCollisionStatusEffect22  */
-    DAMAGE_HANDLER_F96 = 3,  /* battle_incrementNaviStatsCounter  */
+    /* ObjectFlags2 bits: the object reacts to dealing panel damage if either is set */
+    PANEL_DAMAGE_REACTION_FLAGS = 0x104,
+    /* NaviStats byte that selects the panel-damage handler */
+    NAVI_STAT_PANEL_DAMAGE_HANDLER = 0x16,
 };
 
-/* register form: calls object_getFlag2 outside this file, which has no typed C interface yet */
-static u32 object_getFlag2_g(u32 obj) {
-    R0 = obj;
-    GUEST_CALL(object_getFlag2);
-    return R0;
-}
+/* Panel-damage handlers, in jump table order. */
+enum {
+    DAMAGE_HANDLER_NONE = 0,
+    DAMAGE_HANDLER_STATUS_EFFECT_50 = 1,
+    DAMAGE_HANDLER_STATUS_EFFECT_22 = 2,
+    DAMAGE_HANDLER_NAVI_STATS_COUNTER = 3,
+};
 
-/* register form: calls GetBattleNaviStatsByte_AllianceFromBattleObject outside this file,
- * which has no typed C interface yet */
-static u32 get_navi_stats_byte_alliance_g(u32 obj, u32 index) {
-    R0 = obj;
-    R1 = index;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return R0;
-}
-
-/* register form: calls object_applyStatusEffect50 outside this file, which has no typed C interface yet */
-static void call_sub_8013F82(void) {
-    GUEST_CALL(object_applyStatusEffect50);
-}
-/* register form: calls battle_setCollisionStatusEffect22 outside this file, which has no typed C interface yet */
-static void call_sub_8013F8C(void) {
-    GUEST_CALL(battle_setCollisionStatusEffect22);
-}
-/* register form: calls battle_incrementNaviStatsCounter outside this file, which has no typed C interface yet */
-static void call_sub_8013F96(void) {
-    GUEST_CALL(battle_incrementNaviStatsCounter);
-}
-
-/* Run the per-team damage handler selected by the alliance byte of the attacker. */
-static void dispatch_damage_handler(u32 handler_index) {
+/* Run the damage handler selected by the alliance's NaviStats byte. */
+static void dispatch_damage_handler(BattleObject *obj, u32 handler_index) {
     switch (handler_index) {
-    case DAMAGE_HANDLER_NULL:
+    case DAMAGE_HANDLER_NONE:
         break;
-    case DAMAGE_HANDLER_F82:
-        call_sub_8013F82();
+    case DAMAGE_HANDLER_STATUS_EFFECT_50:
+        apply_status_effect_50(obj);
         break;
-    case DAMAGE_HANDLER_F8C:
-        call_sub_8013F8C();
+    case DAMAGE_HANDLER_STATUS_EFFECT_22:
+        apply_collision_status_effect_22(obj);
         break;
-    case DAMAGE_HANDLER_F96:
-        call_sub_8013F96();
+    case DAMAGE_HANDLER_NAVI_STATS_COUNTER:
+        increment_navi_stats_counter(obj);
         break;
-    default:
+    default: /* outside the table */
         break;
     }
 }
@@ -5341,8 +5376,7 @@ static void dispatch_damage_handler(u32 handler_index) {
 /* If this navi dealt panel damage this hit, run its per-team damage handler
  * (and stamp the AI "did damage" latch). Called once per successful hit. */
 void handle_panel_damage(BattleObject *obj) {
-    /* Bit 0x104 in object_getFlag2 marks "this object can be damaged". */
-    if (!(object_getFlag2_g((u32)(uintptr_t)obj) & 0x104)) {
+    if (!(get_object_flags2(obj) & PANEL_DAMAGE_REACTION_FLAGS)) {
         return;
     }
 
@@ -5351,21 +5385,20 @@ void handle_panel_damage(BattleObject *obj) {
         return;
     }
 
-    /* Sum the three panel-damage slots (each holds two targets' damage). */
-    Rec_handle_panel_damage_dmg_base *dmg_base =
-        G(Rec_handle_panel_damage_dmg_base, (u32)(uintptr_t)collision + oCollisionData_PanelDamage1);
-    s32 total = dmg_base->unk_00 + dmg_base->unk_04 + dmg_base->unk_08;
+    /* Sum the three panel-damage slots (each holds two targets' damage).
+     * The words start at the first halfword slot, so they are not word-aligned. */
+    Rec_handle_panel_damage_dmg_base *damage = (Rec_handle_panel_damage_dmg_base *)&collision->PanelDamage1;
+    u32 total = damage->unk_00 + damage->unk_04 + damage->unk_08;
     if (total == 0) {
         return;
     }
 
     AIData *ai = obj->AIDataPtr;
-    u8 prevent_anim = obj->PreventAnim;
 
     /* Update the AI's "we hit something" latch:
      *   normal path  -> reset to 0
-     *   anim-locked  -> set to 1, unless it's already 1 (then bail) */
-    if (prevent_anim == 0) {
+     *   anim-locked  -> set to 1, unless it's already set (then bail) */
+    if (obj->PreventAnim == 0) {
         ai->PanelDamageReactionFlag = 0;
     } else {
         if (ai->PanelDamageReactionFlag != 0) {
@@ -5374,7 +5407,7 @@ void handle_panel_damage(BattleObject *obj) {
         ai->PanelDamageReactionFlag = 1;
     }
 
-    dispatch_damage_handler(get_navi_stats_byte_alliance_g((u32)(uintptr_t)obj, 0x16));
+    dispatch_damage_handler(obj, get_alliance_navi_stats_byte(obj, NAVI_STAT_PANEL_DAMAGE_HANDLER));
 }
 
 Next handlePanelDamage_8013F1E(void) {
@@ -9178,14 +9211,6 @@ void run_battle_intro_battle_runBeastOutIntro_801498E(Rec_run_battle_intro_obj *
 /* Beast Out stages; the actor's index is a byte offset (one word per stage). */
 enum { STAGE_SCREEN_FADE = 0, STAGE_ACTIVATE_CROSS = 4, STAGE_BEAST_OUT_INTRO = 8 };
 
-/* The Beast Out actor, as its header and as each stage's handler sees it. */
-typedef union {
-    ObjectHeader header;
-    Rec_update_battle_screen_fade_battle screen_fade;
-    Rec_activate_cross_happens_here_ctrl activate_cross;
-    Rec_run_battle_intro_obj intro;
-} BeastOutActor;
-
 /* Runs the current Beast Out stage of the actor. */
 void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_here_slot_a *slot_a,
                               Rec_activate_cross_happens_here_slot_b *slot_b) {
@@ -9205,10 +9230,8 @@ void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_h
 }
 
 Next battle_dispatchBeastOutEvent_80148CC(void) {
-    u32 return_address = LR;
     dispatch_beast_out_stage(G(BeastOutActor, R5), G(Rec_activate_cross_happens_here_slot_a, R6),
                              G(Rec_activate_cross_happens_here_slot_b, R7));
-    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -12962,91 +12985,70 @@ Next battle_isObjectInSpecialAiState_80159A2(void) {
 }
 
 /* ── canBattleObjectBeastOut_80159C6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_GetBattleMode_canBattleObjectBeastOut_80159C6(void) {
-    return get_battle_mode();
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+u32 ai_clear_counter_hit_chain_flag(BattleObject *battle_object);
 
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_canBattleObjectBeastOut_80159C6;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_canBattleObjectBeastOut_80159C6
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_canBattleObjectBeastOut_80159C6){R0, R6};
-}
+enum {
+    BEAST_OUT_LOCKOUT_TIME = 2,
+    /* range of Transformation values that allow Beast Out */
+    BEAST_OUT_FIRST_TRANSFORMATION = 0x0B,
+    BEAST_OUT_LAST_TRANSFORMATION = 0x18
+};
 
-typedef struct {
-    u32 r3;
-} call_ai_clearCounterHitChainFlag_result;
-/* register form: generated wrapper: ai_clearCounterHitChainFlag has no typed C interface yet */
-static inline call_ai_clearCounterHitChainFlag_result call_ai_clearCounterHitChainFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_clearCounterHitChainFlag);
-    return (call_ai_clearCounterHitChainFlag_result){R3};
-}
-
-/* canBattleObjectBeastOut_80159C6 (080159C6-08015A16).
- * Returns 1 if the battle object may Beast Out now, else 0.
- * Leaves the battle object's BeastOut lockout timer at 2 when it proceeds
- * past the lockout check (non-crossover battles only). */
-u32 can_battle_object_beast_out(BattleObject *battle_object) {
-    if ((u32)(uintptr_t)battle_object == 0) {
+/* Returns 1 if the battle object may Beast Out now, else 0.
+ * Outside crossover battles, passing the lockout check restarts the BeastOut
+ * lockout timer, and passing the counter check clears the counter-hit chain
+ * flag; only then is cleared_chain_value written. */
+static u32 check_beast_out(BattleObject *battle_object, u32 *cleared_chain_value) {
+    if (battle_object == NULL) {
         return 0;
     }
 
     /* Outside crossover battles, consume the lockout and check the counter. */
-    if (call_GetBattleMode_canBattleObjectBeastOut_80159C6() != 1) {
+    if (get_battle_mode() != BATTLE_MODE_CROSSOVER) {
         AIData *ai_data = battle_object->AIDataPtr;
 
         if (ai_data->BeastOutLockoutTimer != 0) {
             return 0;
         }
-        ai_data->BeastOutLockoutTimer = 2;
+        ai_data->BeastOutLockoutTimer = BEAST_OUT_LOCKOUT_TIME;
 
-        if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
-                oNaviStats_BeastOutCounter, battle_object)
-                .r0 != 0) {
+        if (get_alliance_navi_stats_byte(battle_object, offsetof(NaviStats, BeastOutCounter)) != 0) {
             return 0;
         }
 
-        call_ai_clearCounterHitChainFlag((u32)(uintptr_t)battle_object);
+        *cleared_chain_value = ai_clear_counter_hit_chain_flag(battle_object);
     }
 
-    /* The transformation value must be in the signed range [0x0B, 0x18]. */
-    s32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
-                             oNaviStats_Transformation, battle_object)
-                             .r0;
-    if (transformation < 0xB || transformation > 0x18) {
+    u8 transformation = get_alliance_navi_stats_byte(battle_object, offsetof(NaviStats, Transformation));
+    if (transformation < BEAST_OUT_FIRST_TRANSFORMATION || transformation > BEAST_OUT_LAST_TRANSFORMATION) {
         return 0;
     }
 
     /* Crossover battles always allow it; otherwise the counter must be zero. */
-    if (call_GetBattleMode_canBattleObjectBeastOut_80159C6() == 1) {
+    if (get_battle_mode() == BATTLE_MODE_CROSSOVER) {
         return 1;
     }
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(oNaviStats_BeastOutCounter,
-                                                                                             battle_object)
-            .r0 != 0) {
+    if (get_alliance_navi_stats_byte(battle_object, offsetof(NaviStats, BeastOutCounter)) != 0) {
         return 0;
     }
     return 1;
 }
 
+/* Returns 1 if the battle object may Beast Out now, else 0. */
+u32 can_battle_object_beast_out(BattleObject *battle_object) {
+    u32 cleared_chain_value = 0;
+    return check_beast_out(battle_object, &cleared_chain_value);
+}
+
 /* r0 = battle object; returns 0 or 1 in r0 with NZ set from it.
- * r5 and r6 are saved on entry and restored on exit, matching the original's
- * push/pop. r3 is left as the ai_clearCounterHitChainFlag call leaves it. */
+ * r3 is left as ai_clearCounterHitChainFlag leaves it, or unchanged if that
+ * is not reached. */
 Next canBattleObjectBeastOut_80159C6(void) {
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    R0 = can_battle_object_beast_out(G(BattleObject, R0));
-    R5 = saved_r5;
-    R6 = saved_r6;
+    u32 cleared_chain_value = R3;
+    R0 = check_beast_out(G(BattleObject, R0), &cleared_chain_value);
+    R3 = cleared_chain_value;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -15729,195 +15731,95 @@ Next battle_teardownObject_80165F8(void) {
 /* ── battle_fadeOutAndDespawnSelfActor_801664E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_time_stop_flag(void);
-typedef struct {
-    u32 result;
-    u32 value;
-    bool z;
-    bool n;
-} call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E;
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
-static inline call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E
-call_battle_isTimeStop_battle_fadeOutAndDespawnSelfActor_801664E(void) {
-    u32 result = battle_time_stop_flag();
-    return (call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E){result, 4, result == 0,
-                                                                                     (s32)result < 0};
-}
 
 u32 bump_message_delay_and_reload_timer(void);
-/* generated wrapper: battle_bumpTimerAndReloadSubcount_800AE44 calls its typed function bump_message_delay_and_reload_timer directly (C values, no guest registers) */
-static inline u32 call_battle_bumpTimerAndReloadSubcount_800AE44(void) {
-    return bump_message_delay_and_reload_timer();
-}
+
+SpawnedBattleObject spawn_and_link_object_battle_spawnLinkedObject_80E1A6A(u32 x, u32 y, u32 z, u32 params,
+                                                                           BattleObject *parent, u32 *slot_addr);
+
+void clear_alliance_target_slot_if_self(BattleObject *battle_object);
+
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+
+RemoveActorScan remove_alive_actor(u32 actor_id);
+
+void battle_getObjectNameID(BattleObject *battleObject);
+
+FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
+
+enum {
+    TIME_STOP_BATTLE_FLAG_battle_fadeOutAndDespawnSelfActor_801664E =
+        4,                              /* the battle flag bit that the time-stop check tests */
+    FADE_FLASH_TIMER_BIT = 2,           /* the sprite flashes white while this timer bit is set */
+    DESPAWN_CLEARED_OBJECT_FLAG = 0x02, /* object header flag dropped on despawn */
+    ALIVE_LIST_SCANNED_SLOTS = 8        /* entries in the alive actor list */
+};
 
 typedef struct {
-    u32 r1, r2, r3;
-    BattleObject *r5;
-    u32 r6;
-} call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E;
-/* register form: generated wrapper: battle_spawnLinkedObject_80E1A6A has no typed C interface yet */
-static inline call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E
-call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
-                                                                                u32 *r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_spawnLinkedObject_80E1A6A);
-    return (call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E){
-        R1, R2, R3, G(BattleObject, R5), R6};
-}
+    u32 paletteValue;
+    u32 spriteAddress;
+} DespawnFadeStep;
 
-/* register form: generated wrapper: battle_ClearAllianceTargetSlotIfSelf_802CDD0 has no typed C interface yet */
-static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_fadeOutAndDespawnSelfActor_801664E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_ClearAllianceTargetSlotIfSelf_802CDD0);
-}
-
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline void call_object_removePanelReserve(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-}
-
-typedef struct {
-    u32 r2, r3;
-} call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndDespawnSelfActor_801664E;
-/* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
-static inline call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndDespawnSelfActor_801664E
-call_RemoveGivenAliveBattleActorFromList_battle_fadeOutAndDespawnSelfActor_801664E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RemoveGivenAliveBattleActorFromList);
-    return (call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndDespawnSelfActor_801664E){R2, R3};
-}
-
-typedef struct {
-    u32 r3;
-    BattleObject *r5;
-    u32 r6, r8, r9, r10, r11, r12;
-} call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E;
-/* register form: generated wrapper: battle_getObjectNameID_8011020 has no typed C interface yet */
-static inline call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E
-call_battle_getObjectNameID_8011020_battle_fadeOutAndDespawnSelfActor_801664E(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_getObjectNameID_8011020);
-    return (call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E){
-        R3, G(BattleObject, R5), R6, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E;
-/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
-static inline call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E
-call_sprite_forceWhitePalette_battle_fadeOutAndDespawnSelfActor_801664E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_forceWhitePalette);
-    return (call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-static void set_carry_overflow(FadeOutResult *out, bool carry, bool overflow) {
-    if (carry) {
-        out->add_lhs = overflow ? 0x80000000u : 0xFFFFFFFFu;
-        out->add_rhs = overflow ? 0x80000000u : 1u;
-    } else {
-        out->add_lhs = overflow ? 0x40000000u : 0u;
-        out->add_rhs = overflow ? 0x40000000u : 0u;
-    }
-}
-
-static u32 value_with_flags(bool negative, bool zero) {
-    if (zero) {
-        return 0;
-    }
-    return negative ? 0x80000000u : 1u;
-}
-
-static void set_flags(FadeOutResult *out, u32 flag_value, bool carry, bool overflow) {
-    out->flag_value = flag_value;
-    set_carry_overflow(out, carry, overflow);
-}
-
-/* One frame of the fade-out and despawn of a self-despawning actor. r1 is the entry value unless the
- * spawn below replaces it. They cannot be read here, so this port sets them to 0 on that path. */
-FadeOutResult fade_out_and_despawn(u32 r1_in, u32 r2_in, u32 r3_in, u32 r4_in, BattleObject *actor, u32 r7_in) {
-    FadeOutResult out = {0};
-    out.r1 = r1_in;
-    out.r4 = r4_in;
-    out.r7 = r7_in;
+/* One frame of the fade-out and despawn of a self-despawning actor. */
+static DespawnFadeStep despawn_fade_step(u32 paletteValue, u32 spawnY, u32 spriteAddress, BattleObject *actor) {
+    DespawnFadeStep step = {paletteValue, spriteAddress};
 
     if (actor->PhaseInitialized == 0) {
         /* First frame of the fade: wait out time stop, then start the timer. */
-        call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E stop =
-            call_battle_isTimeStop_battle_fadeOutAndDespawnSelfActor_801664E();
-        if (!stop.z) {
-            out.r0 = stop.result;
-            out.r1 = stop.value;
-            set_flags(&out, value_with_flags(stop.n, stop.z), false, false);
-            return out;
+        if (battle_time_stop_flag() != 0) {
+            step.paletteValue = TIME_STOP_BATTLE_FLAG_battle_fadeOutAndDespawnSelfActor_801664E;
+            return step;
         }
 
-        u32 bump = call_battle_bumpTimerAndReloadSubcount_800AE44();
-        AIData *aiData = G(AIData, G(BattleObject, actor)->AIDataPtr);
-        call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E spawned =
-            call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(
-                bump, r2_in, r3_in, 0, (u32)(uintptr_t)actor, (u32 *)&aiData->SpawnedSourceObjectPtr);
-        out.r1 = spawned.r1;
-        actor = spawned.r5;
+        u32 spawnX = bump_message_delay_and_reload_timer();
+        AIData *aiData = actor->AIDataPtr;
+        SpawnedBattleObject spawned = spawn_and_link_object_battle_spawnLinkedObject_80E1A6A(
+            spawnX, spawnY, spriteAddress, 0, actor, (u32 *)&aiData->SpawnedSourceObjectPtr);
+        step.paletteValue = spawned.list_head_or_slot_map;
+        step.spriteAddress = spawned.z_or_pool_end;
 
         actor->Timer = BATTLE_OBJECT_TIMER_SPAWN_DELAY; /* fade lasts 32 frames */
         actor->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     /* Count the fade timer down. Zero before this step means the fade is over. */
-    u32 timer_before = actor->Timer;
-    u32 timer = timer_before - 1;
+    u32 timerBefore = actor->Timer;
+    u32 timer = timerBefore - 1;
     actor->Timer = timer;
 
-    if (timer_before != 0) {
-        /* Still fading. Flash white on frames where bit 1 of the timer is set. */
-        if ((timer & 2) == 0) {
-            u32 shifted = timer >> 2;
-            out.r0 = shifted;
-            set_flags(&out, shifted, false, false);
-            return out;
+    if (timerBefore != 0) {
+        /* Still fading: flash white on some frames. */
+        if ((timer & FADE_FLASH_TIMER_BIT) != 0) {
+            FinalPaletteResult flash = force_white_palette_sprite_forceWhitePalette((ObjectHeader *)actor);
+            step.paletteValue = flash.palette;
+            step.spriteAddress = (uintptr_t)flash.sprite;
         }
-        call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E flash =
-            call_sprite_forceWhitePalette_battle_fadeOutAndDespawnSelfActor_801664E((u32)(uintptr_t)actor);
-        out.r0 = flash.r0;
-        out.r1 = flash.r1;
-        set_flags(&out, value_with_flags(flash.n, flash.z), flash.c, flash.v);
-        return out;
+        return step;
     }
 
     /* Fade is over: leave the battle and mark the actor for destruction. */
-    call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_fadeOutAndDespawnSelfActor_801664E((u32)(uintptr_t)actor);
-    call_object_removePanelReserve(actor->FuturePanelX, actor->FuturePanelY, (u32)(uintptr_t)actor);
-    call_RemoveGivenAliveBattleActorFromList_battle_fadeOutAndDespawnSelfActor_801664E((u32)(uintptr_t)actor);
-    G(AIData, G(BattleObject, actor)->AIDataPtr)->SpawnedSourceObjectPtr = NULL;
+    clear_alliance_target_slot_if_self(actor);
+    remove_panel_reserve(actor->FuturePanelX, actor->FuturePanelY, (uintptr_t)actor);
+    remove_alive_actor((uintptr_t)actor);
+    actor->AIDataPtr->SpawnedSourceObjectPtr = NULL;
 
-    call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E name =
-        call_battle_getObjectNameID_8011020_battle_fadeOutAndDespawnSelfActor_801664E(actor);
-    actor = name.r5;
-    ((ObjectHeader *)actor)->Flags = ((ObjectHeader *)actor)->Flags & ~2u;
+    battle_getObjectNameID(actor);
+    actor->Flags &= ~DESPAWN_CLEARED_OBJECT_FLAG;
     actor->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
-    out.r0 = CUR_STATE_DESTROY;
-    out.r1 = 2;
-    set_flags(&out, CUR_STATE_DESTROY, false, false);
-    return out;
+    step.paletteValue = DESPAWN_CLEARED_OBJECT_FLAG;
+    step.spriteAddress = ALIVE_LIST_SCANNED_SLOTS;
+    return step;
 }
 
 Next battle_fadeOutAndDespawnSelfActor_801664E(void) {
-    FadeOutResult out = fade_out_and_despawn(R1, R2, R3, R4, G(BattleObject, R5), R7);
-    R1 = out.r1;
-    R4 = out.r4;
-    R7 = out.r7;
+    u32 saved4 = R4;
+    u32 saved7 = R7;
+    DespawnFadeStep step = despawn_fade_step(R1, R2, R3, G(BattleObject, R5));
+    R1 = step.paletteValue;
+    R3 = step.spriteAddress;
+    R4 = saved4;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 

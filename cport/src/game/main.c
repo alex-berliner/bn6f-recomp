@@ -137,24 +137,8 @@ static inline bool call_test0x200bc50_0x5_813D60C(void) {
     return result.value == 0;
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-    bool v;
-} call_entryRomInit_800023C_result;
-/* register form: generated wrapper: entryRomInit_800023C has no typed C interface yet */
-static inline call_entryRomInit_800023C_result call_entryRomInit_800023C(void) {
-    GUEST_CALL(entryRomInit_800023C);
-    return (call_entryRomInit_800023C_result){R3, R4, R5, R6, R7, OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: main_initToolkitAndOtherSubsystems has no typed C interface yet */
-static inline void call_main_initToolkitAndOtherSubsystems(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(main_initToolkitAndOtherSubsystems);
-}
+void call_rom_init(void);
+u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR9, u32 callerR11);
 
 void clear_word_200AD04(void);
 /* generated wrapper: clear_e200AD04 calls its typed function clear_word_200AD04 directly (C values, no guest registers) */
@@ -166,11 +150,18 @@ static inline void call_clear_e200AD04(void) {
 #define SOFT_RESET_COOLDOWN 0xA
 #define MAIN_STATE_NO_RESET 0x10 /* main jump table state in which soft reset is disabled */
 
+/* The bytes at the main jump table index, layout as this function uses it. */
+typedef struct {
+    u8 MainIndex;
+    u8 pad_01[3];
+    u8 SoftResetCooldown;
+} SoftResetRecord;
+
 /* Soft-reset check: with no fade running and outside main state 0x10, count down the
- * soft-reset cooldown (byte 4 after the main jump table index). Once it has run out,
- * holding A+B+Select+Start with at least one of them newly pressed reinitialises the
- * game and restarts the cooldown. */
-static void check_soft_reset(void) {
+ * soft-reset cooldown. Once it has run out, holding A+B+Select+Start with at least one
+ * of them newly pressed reinitialises the game and restarts the cooldown.
+ * The three parameters are handed on to the reinitialisation. */
+static void check_soft_reset(u32 first_reinit_value, u32 second_reinit_value, u32 third_reinit_value) {
     if (call_IsScreenFadeActive()) {
         return;
     }
@@ -178,8 +169,8 @@ static void check_soft_reset(void) {
         return;
     }
 
-    u8 *main_index_ptr = eToolkit.MainJumptableIndexPtr;
-    if (*main_index_ptr == MAIN_STATE_NO_RESET) {
+    SoftResetRecord *main_state = (SoftResetRecord *)eToolkit.MainJumptableIndexPtr;
+    if (main_state->MainIndex == MAIN_STATE_NO_RESET) {
         return;
     }
 
@@ -187,25 +178,26 @@ static void check_soft_reset(void) {
     u32 pressed = joypad->Pressed;
     u32 held = joypad->Held;
 
-    u8 *cooldown_ptr = &main_index_ptr[4];
-    s32 cooldown = (u32)*cooldown_ptr - 1;
+    s32 cooldown = main_state->SoftResetCooldown - 1;
 
     if (cooldown <= 0) {
         cooldown = 0;
         if ((held & SOFT_RESET_BUTTONS) == SOFT_RESET_BUTTONS && (pressed & SOFT_RESET_BUTTONS) != 0) {
             /* Soft reset: reinitialise the ROM state and every subsystem. */
-            call_entryRomInit_800023C_result init = call_entryRomInit_800023C();
-            call_main_initToolkitAndOtherSubsystems(init.r4, init.r5, init.r6, init.r7);
+            call_rom_init();
+            init_toolkit_and_subsystems(first_reinit_value, second_reinit_value, third_reinit_value);
             call_clear_e200AD04();
             cooldown = SOFT_RESET_COOLDOWN;
         }
     }
-    *cooldown_ptr = cooldown;
+    main_state->SoftResetCooldown = cooldown;
 }
 
-/* main_static_screen_fade_8000454(r10 = toolkit; r8, r9, r11 passed to the reinit) */
+/* main_static_screen_fade_8000454(r10 = toolkit; r5, r9, r11 passed to the reinit) */
 Next main_static_screen_fade_8000454(void) {
-    check_soft_reset();
+    u32 saved_r7 = R7;
+    check_soft_reset(R5, R9, R11);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

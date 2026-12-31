@@ -3147,233 +3147,130 @@ Next shopBuyMenu_confirmPurchase(void) {
 }
 
 /* ── shopBuyMenu_updateFrame_8047134 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
-/* generated wrapper: call_sub_3005EBA calls its typed function fill_background_rect directly (C values, no guest registers) */
-static inline void call_call_sub_3005EBA(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height) {
-    fill_background_rect(x, y, background, tile, width, height);
-}
-
 void run_all_update_handlers(void);
-/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
-static inline void call_entity_runAllUpdateHandlers_80465BC(void) {
-    run_all_update_handlers();
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updateEStructSprites_80465F8_result;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+EStructLastValues update_estruct_sprites(void);
 void dispatch_state_handler_dispatchStateHandler_81179AE(void);
-/* generated wrapper: dispatchStateHandler_81179AE calls its typed function dispatch_state_handler_dispatchStateHandler_81179AE directly (C values, no guest registers) */
-static inline void call_dispatchStateHandler_81179AE(void) {
-    dispatch_state_handler_dispatchStateHandler_81179AE();
-}
-
-typedef struct {
-    u32 r5;
-    bool z, n;
-} call_battle_clearMatchedQueue_result;
 bool clear_queue_if_matched(CutsceneCameraInfo *owner);
-/* generated wrapper: battle_clearMatchedQueue calls its typed function clear_queue_if_matched directly (C values, no guest registers) */
-static inline call_battle_clearMatchedQueue_result call_battle_clearMatchedQueue(Rec_byte_2011C10 *r5) {
-    bool result = clear_queue_if_matched((CutsceneCameraInfo *)r5);
-    return (call_battle_clearMatchedQueue_result){((u32)(uintptr_t)r5), (result == 0), ((s32)result < 0)};
-}
-
 u32 build_shop_list(u32 target, ShopMenuState_shop_buildFilteredList_8047B88 *state_ptr);
-/* generated wrapper: shop_buildFilteredList_8047B88 calls its typed function build_shop_list directly (C values, no guest registers) */
-static inline u32 call_shop_buildFilteredList_8047B88_shopBuyMenu_updateFrame_8047134(u32 target,
-                                                                                      Rec_byte_2011C10 *state_ptr) {
-    return build_shop_list(target, (ShopMenuState_shop_buildFilteredList_8047B88 *)state_ptr);
-}
-
 void clamp_list_scroll_after_count_change(MenuListState *list);
-/* generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 calls its typed function clamp_list_scroll_after_count_change directly (C values, no guest registers) */
-static inline void call_menu_clampListScrollAfterCountChange_8047CB6(Rec_byte_2011C10 *list) {
-    clamp_list_scroll_after_count_change((MenuListState *)list);
-}
-
 void copy_table_to_work_buffer(void);
-/* generated wrapper: copy_table_80469F0_to_202F800_8047CEC calls its typed function copy_table_to_work_buffer directly (C values, no guest registers) */
-static inline void call_copy_table_80469F0_to_202F800_8047CEC(void) {
-    copy_table_to_work_buffer();
-}
-
 u32 draw_chip_list_rows(u32 first, Rec_byte_2019A00 *entries, u32 menu, Toolkit *toolkit);
-/* generated wrapper: drawChipListFiveRows_8047594 calls its typed function draw_chip_list_rows directly (C values, no guest registers) */
-static inline void call_drawChipListFiveRows_8047594(u32 first, Rec_byte_2019A00 *entries, Rec_byte_2011C10 *menu) {
-    draw_chip_list_rows(first, entries, (u32)(uintptr_t)menu, &eToolkit);
-}
-
 u32 run_event_step(EventStepObject *object);
-/* generated wrapper: ow_runEventStepFromStateTable calls its typed function run_event_step directly (C values, no guest registers) */
-static inline void call_ow_runEventStepFromStateTable(Rec_byte_2011C10 *object) {
-    run_event_step((EventStepObject *)object);
-}
-
 void redraw_selected_entry(Rec_draw_highlighted_mail_entry_entry *entry_index);
-/* generated wrapper: mail_redrawSelectedEntry_804758C calls its typed function redraw_selected_entry directly (C values, no guest registers) */
-static inline void call_mail_redrawSelectedEntry_804758C(Rec_byte_2011C10 *entry_index) {
-    redraw_selected_entry((Rec_draw_highlighted_mail_entry_entry *)entry_index);
-}
+CopyTilesResult load_area_background_tiles(const AreaBackgroundState *state);
+ColumnStep advance_column(u32 x, u32 y, u32 column);
+u32 queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, const ShopMenuState *menu);
 
+enum {
+    MENU_BACKGROUND_LAYER = 2,
+    MENU_FILL_WIDTH_TILES = 32,
+    MENU_FILL_HEIGHT_TILES = 20,
+
+    STATE_NO_CURSOR_A = 0x4,
+    STATE_BROWSING = 0x8, /* the only state that advances the cursor animation */
+    STATE_NO_CURSOR_B = 0xC,
+    STATE_NO_CURSOR_C = 0x10,
+
+    CURSOR_TOP_Y = 8, /* cursor y on the first row; rows are 16 pixels apart */
+    SHOP_VISIBLE_ROWS = 5,
+
+    SCROLL_ARROW_X = 0x50,
+    UP_ARROW_Y = 3,
+    DOWN_ARROW_Y = 0x55
+};
+
+/* Shop "buy" menu work area, layout as this function uses it */
 typedef struct {
-    u32 r1, r2, r3;
-} call_background_LoadAreaTiles_8047800_result;
-/* register form: generated wrapper: background_LoadAreaTiles_8047800 has no typed C interface yet */
-static inline call_background_LoadAreaTiles_8047800_result call_background_LoadAreaTiles_8047800(Rec_byte_2011C10 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(background_LoadAreaTiles_8047800);
-    return (call_background_LoadAreaTiles_8047800_result){R1, R2, R3};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r5;
-} call_sprite_emitColumnEntry_80472E8_result;
-/* register form: generated wrapper: sprite_emitColumnEntry_80472E8 has no typed C interface yet */
-static inline call_sprite_emitColumnEntry_80472E8_result call_sprite_emitColumnEntry_80472E8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_emitColumnEntry_80472E8);
-    return (call_sprite_emitColumnEntry_80472E8_result){R1, R2, R3, R5};
-}
-
-typedef struct {
-    u32 r1, r3;
-    bool c, v;
-} call_shopBuyMenu_queueScrollArrowOam_804722C_result;
-/* register form: generated wrapper: shopBuyMenu_queueScrollArrowOam_804722C has no typed C interface yet */
-static inline call_shopBuyMenu_queueScrollArrowOam_804722C_result call_shopBuyMenu_queueScrollArrowOam_804722C(
-    u32 r0, u32 r1, u32 r2, Rec_byte_2011C10 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(shopBuyMenu_queueScrollArrowOam_804722C);
-    return (call_shopBuyMenu_queueScrollArrowOam_804722C_result){R1, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Shop "buy" menu work area (offsets from r5) */
-#define SHOPMENU_STATE        0x00
-#define SHOPMENU_ANIM         0x0B /* cursor animation counter */
-#define SHOPMENU_REBUILD_FLAG 0x0D /* item count must be recounted */
-#define SHOPMENU_BUSY_TIMER   0x0E
-#define SHOPMENU_ITEM_COUNT   0x12
-#define SHOPMENU_CURSOR_ROW   0x14
-#define SHOPMENU_SCROLL       0x18
-
-#define SHOP_VISIBLE_ROWS 5
-
-static ShopFrameEnd shop_frame_end(u32 r1, u32 cmp_a, u32 cmp_b) {
-    ShopFrameEnd end = {r1, cmp_a, cmp_b};
-    return end;
-}
-
-static ShopFrameEnd shop_frame_end_with_flags(u32 r1, bool carry, bool overflow) {
-    if (overflow) {
-        return carry ? shop_frame_end(r1, 0x80000000u, 1) : shop_frame_end(r1, 0x7FFFFFFFu, 0xFFFFFFFFu);
-    }
-    return carry ? shop_frame_end(r1, 0, 0) : shop_frame_end(r1, 0, 1);
-}
+    u8 State;
+    u8 pad_01[10];
+    u8 CursorAnim; /* cursor animation counter */
+    u8 pad_0C;
+    u8 RebuildList; /* the item list must be rebuilt and recounted */
+    u16 BusyTimer;
+    u8 pad_10[2];
+    u16 ItemCount;
+    u16 CursorRow;
+    u8 pad_16[2];
+    u16 Scroll; /* index of the first visible item */
+} ShopBuyMenuFields;
 
 /* One frame of the shop's buy menu: update the scene, refresh the item list if
  * needed, then draw the cursor and the scroll arrows. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ShopFrameEnd shop_buy_menu_update_frame_inner(ShopBuyMenuState *menu) {
-    call_call_sub_3005EBA(0, 0, 2, 0, 0x20, 0x14);
-    call_entity_runAllUpdateHandlers_80465BC();
-    call_battle_updateEStructSprites_80465F8();
-    call_dispatchStateHandler_81179AE();
+ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu) {
+    ShopBuyMenuFields *fields = (ShopBuyMenuFields *)menu;
+
+    fill_background_rect(0, 0, MENU_BACKGROUND_LAYER, 0, MENU_FILL_WIDTH_TILES, MENU_FILL_HEIGHT_TILES);
+    run_all_update_handlers();
+    update_estruct_sprites();
+    dispatch_state_handler_dispatchStateHandler_81179AE();
 
     /* The list is redrawn unless nothing is queued, busy or waiting for a recount */
     bool redraw_list = true;
-    if (call_battle_clearMatchedQueue(G(Rec_byte_2011C10, menu)).z &&
-        LD16((u32)(uintptr_t)menu + SHOPMENU_BUSY_TIMER) == 0) {
-        if (LD8((u32)(uintptr_t)menu + SHOPMENU_REBUILD_FLAG) == 0) {
+    if (!clear_queue_if_matched((CutsceneCameraInfo *)menu) && fields->BusyTimer == 0) {
+        if (fields->RebuildList == 0) {
             redraw_list = false;
         } else {
-            ST8((u32)(uintptr_t)menu + SHOPMENU_REBUILD_FLAG, 0);
-            u32 item_count =
-                call_shop_buildFilteredList_8047B88_shopBuyMenu_updateFrame_8047134(0, G(Rec_byte_2011C10, menu));
-            ST16((u32)(uintptr_t)menu + SHOPMENU_ITEM_COUNT, item_count);
+            fields->RebuildList = 0;
+            fields->ItemCount = build_shop_list(0, (ShopMenuState_shop_buildFilteredList_8047B88 *)menu);
         }
     }
 
     if (redraw_list) {
-        call_menu_clampListScrollAfterCountChange_8047CB6(G(Rec_byte_2011C10, menu));
-        call_copy_table_80469F0_to_202F800_8047CEC();
-        call_drawChipListFiveRows_8047594(LD16((u32)(uintptr_t)menu + SHOPMENU_SCROLL), byte_2019A00,
-                                          G(Rec_byte_2011C10, menu));
-        call_ow_runEventStepFromStateTable(G(Rec_byte_2011C10, menu));
+        clamp_list_scroll_after_count_change((MenuListState *)menu);
+        copy_table_to_work_buffer();
+        draw_chip_list_rows(fields->Scroll, byte_2019A00, (uintptr_t)menu, &eToolkit);
+        run_event_step((EventStepObject *)menu);
     }
 
-    call_mail_redrawSelectedEntry_804758C(G(Rec_byte_2011C10, menu));
-    u32 r1 = call_background_LoadAreaTiles_8047800(G(Rec_byte_2011C10, menu)).r1;
+    redraw_selected_entry((Rec_draw_highlighted_mail_entry_entry *)menu);
+    CopyTilesResult tiles = load_area_background_tiles((const AreaBackgroundState *)menu);
 
     /* Move the background one step on both axes */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->BG1ScrollX = render_info->BG1ScrollX - 1;
-    render_info->BG1ScrollY = render_info->BG1ScrollY - 1;
+    render_info->BG1ScrollX--;
+    render_info->BG1ScrollY--;
 
     /* No cursor or arrows in these menu states */
-    u32 state = LD8((u32)(uintptr_t)menu + SHOPMENU_STATE);
-    if (state == 4 || state == 0xC || state == 0x10) {
-        return shop_frame_end(r1, state, state);
+    u32 state = fields->State;
+    if (state == STATE_NO_CURSOR_A || state == STATE_NO_CURSOR_B || state == STATE_NO_CURSOR_C) {
+        return (ShopFrameEnd){tiles.row, state, state};
     }
 
     /* Cursor next to the selected row */
-    u32 cursor_y = (LD16((u32)(uintptr_t)menu + SHOPMENU_CURSOR_ROW) << 4) + 8;
-    call_sprite_emitColumnEntry_80472E8_result cursor =
-        call_sprite_emitColumnEntry_80472E8(0, cursor_y, LD8((u32)(uintptr_t)menu + SHOPMENU_ANIM));
-    r1 = cursor.r1;
-    if (LD8((u32)(uintptr_t)menu + SHOPMENU_STATE) == 8) {
-        ST8((u32)(uintptr_t)menu + SHOPMENU_ANIM, cursor.r2);
+    u32 cursor_y = (fields->CursorRow << 4) + CURSOR_TOP_Y;
+    ColumnStep cursor = advance_column(0, cursor_y, fields->CursorAnim);
+    if (fields->State == STATE_BROWSING) {
+        fields->CursorAnim = cursor.next_column;
     }
 
     /* Scroll arrows only matter once the list fills the window */
-    u32 item_count = LD16((u32)(uintptr_t)menu + SHOPMENU_ITEM_COUNT);
+    u32 item_count = fields->ItemCount;
     if (item_count < SHOP_VISIBLE_ROWS) {
-        return shop_frame_end(r1, item_count, SHOP_VISIBLE_ROWS);
+        return (ShopFrameEnd){cursor_y, item_count, SHOP_VISIBLE_ROWS};
     }
 
     /* Up arrow: there are items above the window */
-    if (LD16((u32)(uintptr_t)menu + SHOPMENU_SCROLL) != 0) {
-        call_shopBuyMenu_queueScrollArrowOam_804722C(0x50, 3, 0, G(Rec_byte_2011C10, menu));
+    if (fields->Scroll != 0) {
+        queue_scroll_arrow(SCROLL_ARROW_X, UP_ARROW_Y, 0, (const ShopMenuState *)menu);
     }
 
     /* Down arrow: there are items below the window */
-    u32 scroll = LD16((u32)(uintptr_t)menu + SHOPMENU_SCROLL);
-    u32 items_from_top = LD16((u32)(uintptr_t)menu + SHOPMENU_ITEM_COUNT) - scroll;
+    u32 scroll = fields->Scroll;
+    u32 items_from_top = fields->ItemCount - scroll;
     if ((s32)items_from_top <= SHOP_VISIBLE_ROWS) {
-        return shop_frame_end(scroll, items_from_top, SHOP_VISIBLE_ROWS);
+        return (ShopFrameEnd){scroll, items_from_top, SHOP_VISIBLE_ROWS};
     }
 
-    call_shopBuyMenu_queueScrollArrowOam_804722C_result arrow =
-        call_shopBuyMenu_queueScrollArrowOam_804722C(0x50, 0x55, 1, G(Rec_byte_2011C10, menu));
-    return shop_frame_end_with_flags(arrow.r1, arrow.c, arrow.v);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)menu;
-    ShopFrameEnd closed_result = shop_buy_menu_update_frame_inner(menu);
-    R5 = kept_r5;
-    return closed_result;
+    queue_scroll_arrow(SCROLL_ARROW_X, DOWN_ARROW_Y, 1, (const ShopMenuState *)menu);
+    return (ShopFrameEnd){DOWN_ARROW_Y, items_from_top, SHOP_VISIBLE_ROWS};
 }
 
 Next shopBuyMenu_updateFrame_8047134(void) {
-    u32 saved_r4 = R4, menu = R5, saved_r6 = R6, saved_r7 = R7;
-    ShopFrameEnd end = shop_buy_menu_update_frame(G(ShopBuyMenuState, menu));
+    u32 saved_r4 = R4, menu = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9;
+    shop_buy_menu_update_frame(G(ShopBuyMenuState, menu));
     R4 = saved_r4, R5 = menu, R6 = saved_r6, R7 = saved_r7; /* r4-r7 are preserved */
+    R8 = saved_r8, R9 = saved_r9;
     RETURN_TO_CALLER();
 }
 
@@ -4584,54 +4481,62 @@ static inline u32 call_GetCurPETNavi_sub_8047B88(void) {
     return read_cur_pet_navi().navi;
 }
 
-#define ITEM_ENTRY_SIZE 8
-#define ITEM_TYPE       0
-#define ITEM_STOCK      1
-#define ITEM_NUM        2
-#define ITEM_CATEGORY   4
-#define ITEM_FLAG       5
-#define ITEM_EXTRA      6
+enum {
+    SHOP_LIST_SLOTS = 16,
+    SHOP_MODE_PET_NAVI = 2,      /* shop mode that lists from the PET-navi item list */
+    NAVI_HIDDEN_ITEM_TYPE = 1,   /* type and number of the item not offered */
+    NAVI_HIDDEN_ITEM_NUM = 0x70, /* while a PET navi is selected */
+    STOCK_UNLIMITED_shop_buildFilteredList_8047B88 = 0xFF
+};
 
-#define oModeData_Mode      0
-#define oModeData_ItemBase  8
-#define oModeData_ItemCount 0xC
+#define SHOP_LIST_SIZE (SHOP_LIST_SLOTS * sizeof(ShopListEntry))
 
-#define BYTE_2019A00 0x2019A00U /* output shop-item buffer (16 slots × 8 bytes) */
-#define BYTE_201AE00 0x201AE00U /* PET-navi source item list */
+/* Data of the active shop mode, layout as this function uses it. */
+typedef struct {
+    u32 Mode;
+    u8 pad_04[4];
+    u32 ItemsOffset; /* from the start of the shop data */
+    s32 ItemCount;
+} ShopModeData;
+
+/* Shop menu state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    ShopModeData *ModeData;
+} ShopBuildMenuState;
 
 u32 stub_returns_zero(void);
 /* generated wrapper: shop_alwaysZeroStub_8047CB0 calls its typed function stub_returns_zero directly (C values, no guest registers) */
-static inline bool call_shop_item_filter(void) {
+static inline bool call_shop_item_filter(u8 item_type, u16 item_num) {
     u32 result = stub_returns_zero();
     return (result == 0);
 }
 
 u32 stub_check_always_false(void);
 /* generated wrapper: shop_alwaysFalseCheck_8047CA8 calls its typed function stub_check_always_false directly (C values, no guest registers) */
-static inline bool call_pet_navi_filter(void) {
+static inline bool call_pet_navi_filter(u16 item_num) {
     u32 result = stub_check_always_false();
     return (result == 0);
 }
 
 /* Result of building a shop item list. */
 struct ShopBuildResult {
-    u32 count; /* number of valid entries written to byte_2019A00 */
+    u32 count; /* number of valid entries in the display list */
 };
 
 /* Regular shop path: scan inventory, deduplicate, filter, copy survivors. */
-static struct ShopBuildResult build_regular_shop_list(Rec_build_regular_shop_list_mode_data *mode_data) {
-    u32 item_count = mode_data->unk_0C;
-    u32 src = mode_data->unk_08 + (u32)(uintptr_t)eToolkit.ShopDataPtr;
-
-    u32 dest = BYTE_2019A00 - ITEM_ENTRY_SIZE;
+static struct ShopBuildResult build_regular_shop_list(const ShopModeData *mode_data, ShopListEntry *list) {
+    s32 item_count = mode_data->ItemCount;
+    ShopListEntry *src = (ShopListEntry *)(eToolkit.ShopDataPtr + mode_data->ItemsOffset);
+    ShopListEntry *dest = list;
     u32 last_type = 0, last_num = 0, last_category = 0;
 
-    u32 i = 0;
+    s32 i = 0;
     do {
-        u8 type = LD8(src + ITEM_TYPE);
-        u8 stock = LD8(src + ITEM_STOCK);
-        u16 num = LD16(src + ITEM_NUM);
-        u8 category = LD8(src + ITEM_CATEGORY);
+        u8 type = src->Type;
+        u8 stock = src->Stock;
+        u16 num = src->Num;
+        u8 category = src->Category;
 
         bool copy = true;
 
@@ -4639,106 +4544,104 @@ static struct ShopBuildResult build_regular_shop_list(Rec_build_regular_shop_lis
             copy = false;
         } else if (type == last_type && num == last_num && category == last_category) {
             copy = false;
-        } else if (!call_shop_item_filter()) {
+        } else if (!call_shop_item_filter(type, num)) {
             copy = false;
         } else {
             u32 pet = call_GetCurPETNavi_sub_8047B88();
-            if (pet != 0 && type == 1 && num == 0x70) {
+            if (pet != 0 && type == NAVI_HIDDEN_ITEM_TYPE && num == NAVI_HIDDEN_ITEM_NUM) {
                 copy = false;
             }
         }
 
         if (copy) {
-            dest += ITEM_ENTRY_SIZE;
-            ST8(dest + ITEM_TYPE, LD8(src + ITEM_TYPE));
-            ST8(dest + ITEM_STOCK, LD8(src + ITEM_STOCK));
-            ST16(dest + ITEM_NUM, LD16(src + ITEM_NUM));
-            ST8(dest + ITEM_CATEGORY, LD8(src + ITEM_CATEGORY));
-            ST8(dest + ITEM_FLAG, LD8(src + ITEM_FLAG));
-            ST16(dest + ITEM_EXTRA, LD16(src + ITEM_EXTRA));
+            dest->Type = src->Type;
+            dest->Stock = src->Stock;
+            dest->Num = src->Num;
+            dest->Category = src->Category;
+            dest->Flag = src->Flag;
+            dest->Extra = src->Extra;
 
-            last_type = LD8(dest + ITEM_TYPE);
-            last_num = LD16(dest + ITEM_NUM);
-            last_category = LD8(dest + ITEM_CATEGORY);
+            last_type = dest->Type;
+            last_num = dest->Num;
+            last_category = dest->Category;
+            dest++;
         }
 
-        src += ITEM_ENTRY_SIZE;
+        src++;
         i++;
-    } while ((s32)i < (s32)item_count);
+    } while (i < item_count);
 
     /* Count output slots whose stock byte is non-zero */
     u32 count = 0;
-    u32 ptr = BYTE_2019A00;
-    u32 j = 0;
+    s32 j = 0;
     do {
-        if (LD8(ptr + ITEM_STOCK) != 0) {
+        if (list[j].Stock != 0) {
             count++;
         }
-        ptr += ITEM_ENTRY_SIZE;
         j++;
-    } while ((s32)j < (s32)item_count);
+    } while (j < item_count);
 
     return (struct ShopBuildResult){count};
 }
 
-/* PET-navi path: scan byte_201AE00, filter via shop_alwaysFalseCheck_8047CA8, copy survivors,
+/* PET-navi path: scan the PET-navi item list, filter, copy survivors,
  * decrement stock for the requested target item. */
-static struct ShopBuildResult build_pet_navi_list(Rec_build_pet_navi_list_mode_data *mode_data, u32 target) {
-    u32 item_count = mode_data->unk_0C;
-    u32 src = BYTE_201AE00;
-    u32 dest = BYTE_2019A00 - ITEM_ENTRY_SIZE;
+static struct ShopBuildResult build_pet_navi_list(const ShopModeData *mode_data, u32 target, ShopListEntry *src,
+                                                  ShopListEntry *list) {
+    s32 item_count = mode_data->ItemCount;
+    ShopListEntry *dest = list;
 
-    u32 i = 0;
+    s32 i = 0;
     do {
+        if (call_pet_navi_filter(src->Num)) {
+            dest->Type = src->Type;
+            u16 num = src->Num;
+            dest->Num = num;
+            dest->Category = src->Category;
+            dest->Flag = src->Flag;
+            dest->Extra = src->Extra;
 
-        if (call_pet_navi_filter()) {
-            dest += ITEM_ENTRY_SIZE;
-            ST8(dest + ITEM_TYPE, LD8(src + ITEM_TYPE));
-            ST16(dest + ITEM_NUM, LD16(src + ITEM_NUM));
-            ST8(dest + ITEM_CATEGORY, LD8(src + ITEM_CATEGORY));
-            ST8(dest + ITEM_FLAG, LD8(src + ITEM_FLAG));
-            ST16(dest + ITEM_EXTRA, LD16(src + ITEM_EXTRA));
+            u8 stock = src->Stock;
+            dest->Stock = stock;
 
-            u8 copied_stock = LD8(src + ITEM_STOCK);
-            ST8(dest + ITEM_STOCK, copied_stock);
-
-            if (LD16(dest + ITEM_NUM) == target && copied_stock != 0xFF) {
-                copied_stock--;
-                ST8(src + ITEM_STOCK, copied_stock);
-                ST8(dest + ITEM_STOCK, copied_stock);
+            if (num == target && stock != STOCK_UNLIMITED_shop_buildFilteredList_8047B88) {
+                stock--;
+                src->Stock = stock;
+                dest->Stock = stock;
             }
+            dest++;
         }
 
-        src += ITEM_ENTRY_SIZE;
+        src++;
         i++;
-    } while ((s32)i < (s32)item_count);
+    } while (i < item_count);
 
-    /* Count output slots whose item-number halfword is non-zero */
+    /* Count output slots whose item number is non-zero */
     u32 count = 0;
-    u32 ptr = BYTE_2019A00;
-    u32 j = 0;
+    s32 j = 0;
     do {
-        if (LD16(ptr + ITEM_NUM) != 0) {
+        if (list[j].Num != 0) {
             count++;
         }
-        ptr += ITEM_ENTRY_SIZE;
         j++;
-    } while ((s32)j < (s32)item_count);
+    } while (j < item_count);
 
     return (struct ShopBuildResult){count};
 }
 
-/* Master entry: build a filtered shop item list into byte_2019A00. */
+/* Master entry: build a filtered shop item list into the display buffer. */
 u32 build_shop_list(u32 target, ShopMenuState_shop_buildFilteredList_8047B88 *state_ptr) {
-    call_ZeroFillByWord_sub_8047B88(BYTE_2019A00, 0x80);
+    call_ZeroFillByWord_sub_8047B88(A_byte_2019A00, SHOP_LIST_SIZE);
 
-    u32 mode_data = LD32((u32)(uintptr_t)state_ptr + 0x1C);
+    const ShopModeData *mode_data = ((ShopBuildMenuState *)state_ptr)->ModeData;
+    /* The item buffers have no typed global in the headers. */
+    ShopListEntry *list = shop_list_entries;
 
-    if (LD32(mode_data + oModeData_Mode) == 2) {
-        return build_pet_navi_list(G(Rec_build_pet_navi_list_mode_data, mode_data), target).count;
+    if (mode_data->Mode == SHOP_MODE_PET_NAVI) {
+        return build_pet_navi_list(mode_data, target, byte_201AE00, list).count;
     }
 
-    return build_regular_shop_list(G(Rec_build_regular_shop_list_mode_data, mode_data)).count;
+    return build_regular_shop_list(mode_data, list).count;
 }
 
 /* shop_buildFilteredList_8047B88(r0 = target item num, r5 = state ptr, r10 = toolkit ptr) → r0 = entry count */
@@ -11086,32 +10989,39 @@ Next folder_fillNameWindow_804A1D0(void) {
 }
 
 /* ── textScript_copyFolderNameToWide_804A1FC ── */
-/* Copy the folder name selected by folder_index into dest as a wide (16-bit) string.
- * Each source byte becomes one 16-bit slot. The 0xE4 token takes the following byte as
- * a second unit, and 0xE6 ends the string. The original leaves r5 unchanged (it is
- * pushed and popped), so the adapter does not write it. Other tokens above 0xE4 are
- * skipped without consuming source. The original loops forever on them, and this
- * port keeps that behavior. */
+/* Text-script tokens and sizes used by the folder-name strings. */
+enum {
+    TEXT_TWO_BYTE_PREFIX = 0xE4, /* first byte of a two-byte character; lower bytes are whole characters */
+    TEXT_END_OF_STRING = 0xE6,
+    TWO_BYTE_CHAR_LENGTH = 2, /* source bytes taken by a two-byte character */
+    WIDE_SLOT_SIZE = 2        /* destination bytes per character */
+};
+
+/* Copy the folder name selected by folder_index into dest_record as a wide (16-bit) string.
+ * A single-byte character fills the low byte of its slot. The two-byte prefix takes the
+ * following byte as the slot's second byte, and the end marker stops the copy. Other tokens
+ * above the prefix advance the destination without consuming source, so the loop never
+ * ends on them, as in the original. */
 void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u8 *dest_record) {
-    u32 dest = (uintptr_t)dest_record;
-    u32 src = A_TextScriptFolderNames;
-    src += LD16(src + (folder_index << 1));
+    u8 *dest = dest_record;
+    /* each table entry is the byte offset of a name from the start of the table */
+    const u8 *src = (const u8 *)TextScriptFolderNames + TextScriptFolderNames[folder_index];
 
     for (;;) {
-        u8 ch = LD8(src);
+        u8 ch = *src;
 
-        if (ch < 0xE4) {
-            ST8(dest, ch);
-            src += 1;
-        } else if (ch == 0xE4) {
-            ST8(dest, ch);
-            ST8(dest + 1, LD8(src + 1));
-            src += 2;
-        } else if (ch == 0xE6) {
+        if (ch < TEXT_TWO_BYTE_PREFIX) {
+            *dest = ch;
+            src++;
+        } else if (ch == TEXT_TWO_BYTE_PREFIX) {
+            dest[0] = ch;
+            dest[1] = src[1];
+            src += TWO_BYTE_CHAR_LENGTH;
+        } else if (ch == TEXT_END_OF_STRING) {
             return;
         }
 
-        dest += 2;
+        dest += WIDE_SLOT_SIZE;
     }
 }
 
@@ -13585,18 +13495,6 @@ Next pet_menuSpinCursorStep(void) {
 }
 
 /* ── chipTrader_spawnLinkedSprites_804AF84 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r7;
-} call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_804AF84;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_804AF84
-call_battle_spawnEStructRecordsFromTable_80465A0_sub_804AF84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_804AF84){R4, R5, R7};
-}
-
 StructEntryLookup lookup_struct_entry(u32 index);
 typedef struct {
     BattleObject *address;
@@ -13614,15 +13512,24 @@ static inline void call_sprite_setCoordinates(u32 x, u32 y, BattleObject *sprite
     set_sprite_coordinates(x, y, sprite);
 }
 
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
+
+/* Entry of the struct array at 0x2008450, layout as this function uses it: a link to the first entry. */
+typedef struct {
+    u8 pad_00[0x14];
+    BattleObject *FirstSprite;
+} LinkedSpriteRecord;
+
 #define LINKED_SPRITE_COUNT 3
 #define LINKED_SPRITE_X     ((u32) - 0x28)
 #define LINKED_SPRITE_Y     0x58
 
-/* Spawn the objects listed in byte_804A2B0, then place each of the three
- * structs at 0x2008450 that exists and link it (+0x14) to the first one.
- * If struct 0 does not exist, the link is whatever the spawner left in r7. */
-void spawn_and_link_sprites(void) {
-    u32 link = call_battle_spawnEStructRecordsFromTable_80465A0_sub_804AF84(A_byte_804A2B0).r7;
+/* Spawn the chip trader's sprite records from their table, then place each of the
+ * first three that exists and link it to the first one. If the first one does not
+ * exist, the others get the fallback link. */
+void spawn_and_link_sprites(EmotionRecord *spawn_table, BattleObject *first_sprite) {
+    /* the walk's starting offset and value only come back in its result, which is not used here */
+    walk_emotion_records(spawn_table, 0, 0);
 
     for (s32 index = 0; index < LINKED_SPRITE_COUNT; index++) {
         call_getStructFrom2008450_result found = call_getStructFrom2008450(index);
@@ -13630,13 +13537,13 @@ void spawn_and_link_sprites(void) {
             continue;
         }
 
-        u32 object = (uintptr_t)found.address;
+        BattleObject *sprite = found.address;
         if (index == 0) {
-            link = object;
+            first_sprite = sprite;
         }
 
-        call_sprite_setCoordinates(LINKED_SPRITE_X, LINKED_SPRITE_Y, G(BattleObject, object));
-        ST32(object + 0x14, link);
+        call_sprite_setCoordinates(LINKED_SPRITE_X, LINKED_SPRITE_Y, sprite);
+        ((LinkedSpriteRecord *)sprite)->FirstSprite = first_sprite;
     }
 }
 
@@ -13644,7 +13551,7 @@ void spawn_and_link_sprites(void) {
  * as they were on entry. */
 Next chipTrader_spawnLinkedSprites_804AF84(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    spawn_and_link_sprites();
+    spawn_and_link_sprites(G(EmotionRecord, A_byte_804A2B0), G(BattleObject, R7));
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;

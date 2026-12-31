@@ -1647,85 +1647,81 @@ static inline u32 call_battle_checkItemFlagFor_813B9B4(u32 flag_index, u32 slot)
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutApplyCrossChanges_813C06C(u32 index) {
-    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
-}
-
 u8 *battle_object_slot_address(u32 index);
-/* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_battle_beastOutApplyCrossChanges_813C06C(u32 index) {
-    return (u32)(uintptr_t)battle_object_slot_address(index);
-}
+u8 *beast_out_ap_power_table_entry(void);
+u8 *beast_out_gate_anim_script_table(void);
 
+enum {
+    CROSS_SLOT_COUNT = 0x31,
+    COLORS_PER_VARIANT = 7,
+    /* table colours that get the light replacement in single-colour slots */
+    LIGHT_SOURCE_COLOR_A = 0x4142,
+    LIGHT_SOURCE_COLOR_B = 0x51E4,
+    /* replacement colours of single-colour slots, per variant */
+    LIGHT_COLOR_VARIANT_0 = 0x5A91,
+    LIGHT_COLOR_VARIANT_1 = 0x6F15,
+    DARK_COLOR_VARIANT_0 = 0x35C3,
+    DARK_COLOR_VARIANT_1 = 0x522E
+};
+
+/* 8-byte entry of the toolkit's 0x2004190 array, layout as this function uses it */
 typedef struct {
-    u8 *r1;
-    u32 r4, r5, r6, r7;
-} call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
-/* register form: generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 has no typed C interface yet */
-static inline call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result
-call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C(void) {
-    GUEST_CALL(battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8);
-    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){G(u8, R1), R4, R5, R6, R7};
-}
+    u16 ObjectSlot;
+    u8 pad_02[6];
+} CrossEntry;
 
+/* 0x10-byte battle object slot, layout as this function uses it */
 typedef struct {
-    u8 *r1;
-    u32 r4, r5, r6, r7;
-} call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
-/* register form: generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 has no typed C interface yet */
-static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result
-call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C(void) {
-    GUEST_CALL(submenu_getBeastOutGateAnimScriptTablePtr_813C4C8);
-    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){G(u8, R1), R4, R5, R6, R7};
-}
+    u8 unk_00;
+    u8 HasSecondShade;
+    u8 pad_02[1];
+    u8 ColorIndex;
+    u8 pad_04[12];
+} CrossObject;
 
+/* Write the beast-out colours of every slot that holds the flagged item. */
 void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
-    u32 primaryColors = A_byte_813C188 + variant * 14;
-    u32 secondaryColors = A_byte_813C1A4 + variant * 14;
+    u32 variantStart = variant * COLORS_PER_VARIANT;
     u32 targetId = call_battle_checkItemFlagFor_813B9B4(item, flag);
     u8 *slotIds = eToolkit.Unk200414c_Ptr;
 
-    for (u32 slot = 0; slot < 0x31; ++slot) {
+    for (u32 slot = 0; slot < CROSS_SLOT_COUNT; ++slot) {
         u32 id = slotIds[slot];
         if (id != targetId || id == 0) {
             continue;
         }
 
-        u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutApplyCrossChanges_813C06C(id - 1);
-        u32 object = call_battleObject_getByIndex_813B780_battle_beastOutApplyCrossChanges_813C06C(LD16(entry));
-        u32 colorOffset = LD8(object + 3) * 2;
+        const CrossEntry *entry = (const CrossEntry *)toolkit_unk2004190_entry_ptr(id - 1).entry_ptr;
+        const CrossObject *object = (const CrossObject *)battle_object_slot_address(entry->ObjectSlot);
+        u32 colorIndex = object->ColorIndex;
 
-        u8 *handlers =
-            call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C().r1;
-        bool singleColor = handlers[slot] != 0;
-        u16 color = LD16(primaryColors + colorOffset);
+        u8 *singleColorSlots = beast_out_ap_power_table_entry();
+        bool singleColor = singleColorSlots[slot] != 0;
+        u16 color = byte_813C188[variantStart + colorIndex];
 
         /* Some slots use a single replacement color. */
         if (singleColor) {
-            if (color == 0x4142 || color == 0x51E4) {
-                color = variant ? 0x6F15 : 0x5A91;
+            if (color == LIGHT_SOURCE_COLOR_A || color == LIGHT_SOURCE_COLOR_B) {
+                color = variant ? LIGHT_COLOR_VARIANT_1 : LIGHT_COLOR_VARIANT_0;
             } else {
-                color = variant ? 0x522E : 0x35C3;
+                color = variant ? DARK_COLOR_VARIANT_1 : DARK_COLOR_VARIANT_0;
             }
         }
 
-        u8 *gateTable =
-            call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C().r1;
-        u32 colorIndex = gateTable[slot];
-        if (colorIndex == 0) {
+        u8 *gateTable = beast_out_gate_anim_script_table();
+        u32 paletteEntry = gateTable[slot];
+        if (paletteEntry == 0) {
             continue;
         }
 
-        u16 *dest = &unk_30019E0[colorIndex];
+        u16 *dest = &unk_30019E0[paletteEntry];
         *dest = color;
 
         if (!singleColor) {
             /* Initialize both colors before applying the secondary shade. */
             dest[1] = color;
-            if (LD8(object + 1) != 0) {
-                u16 secondary = LD16(secondaryColors + colorOffset);
-                dest[1] = secondary;
+            if (object->HasSecondShade != 0) {
+                dest[1] = byte_813C1A4[variantStart + colorIndex];
             }
         }
     }

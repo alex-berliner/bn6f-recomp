@@ -1951,7 +1951,7 @@ static void call_custom_end_function(u32 function) {
 
 /* Runs the current scenario effect's custom end function, if it has one,
  * then clears the effect state. */
-static void end_scenario_effect(void) {
+void end_scenario_effect_endScenarioEffectMaybe_8003940(void) {
     u32 entry = current_scenario_effect_entry();
     u32 custom_end = LD32(entry + SCENARIO_EFFECT_ENTRY_END_FN);
 
@@ -1964,7 +1964,7 @@ static void end_scenario_effect(void) {
 
 /* Thin adapter for the original entry point. */
 Next endScenarioEffectMaybe_8003940(void) {
-    end_scenario_effect();
+    end_scenario_effect_endScenarioEffectMaybe_8003940();
     RETURN_TO_CALLER();
 }
 
@@ -7796,23 +7796,9 @@ static inline void call_dispatch_80339CC_pet_menuUpdateAndHandleExit_8005462(voi
     dispatch_pet_menu_scene();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462;
-/* register form: generated wrapper: scenario_runEffectStateJumptable_80039AA has no typed C interface yet */
-static inline call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462
-call_scenario_runEffectStateJumptable_80039AA_pet_menuUpdateAndHandleExit_8005462(void) {
-    GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
-    return (call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462){
-        R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(void);
 
 void dispatch_object_by_type(void);
-/* generated wrapper: object_dispatchByType_8003AFA calls its typed function dispatch_object_by_type directly (C values, no guest registers) */
-static inline void call_object_dispatchByType_8003AFA_pet_menuUpdateAndHandleExit_8005462(u32 unused_r4,
-                                                                                          u32 unused_r6) {
-    dispatch_object_by_type();
-}
 
 void sprite_set_render_flush_state(void);
 /* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
@@ -7826,16 +7812,7 @@ static inline void call_sprite_resetPaletteCount_800286C_pet_menuUpdateAndHandle
     sprite_resetPaletteCount();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_owMapObject_renderAll_8003BF4_result_pet_menuUpdateAndHandleExit_8005462;
-/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
-static inline call_owMapObject_renderAll_8003BF4_result_pet_menuUpdateAndHandleExit_8005462
-call_owMapObject_renderAll_8003BF4_pet_menuUpdateAndHandleExit_8005462(void) {
-    GUEST_CALL(owMapObject_renderAll_8003BF4);
-    return (call_owMapObject_renderAll_8003BF4_result_pet_menuUpdateAndHandleExit_8005462){R4, R5,  R6,  R7, R8,
-                                                                                           R9, R10, R11, R12};
-}
+void update_overworld_player_sprites(void);
 
 void init_frame_palette_group_record(void);
 /* generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 calls its typed function init_frame_palette_group_record directly (C values, no guest registers) */
@@ -7861,31 +7838,9 @@ static inline void call_sprite_finishGroup_8004590_pet_menuUpdateAndHandleExit_8
     finish_sprite_group();
 }
 
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462;
 u32 queue_overworld_map_object_sprites(void);
-/* register form: generated wrapper: owMapObject_queueSprites_8004934 runs its typed function queue_overworld_map_object_sprites directly (the adapter's statements, no GUEST_CALL) */
-static inline call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462
-call_owMapObject_queueSprites_8004934_pet_menuUpdateAndHandleExit_8005462(void) {
-    R2 = queue_overworld_map_object_sprites();
-    return (call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462){R2, R4, R5,  R6,  R7,
-                                                                                              R8, R9, R10, R11, R12};
-}
 
-typedef struct {
-    u32 r2, r4, r5, r6, r8, r9, r10, r11, r12;
-} call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462;
-/* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
-static inline call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462
-call_event_runArmedCallback_80024AE_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(event_runArmedCallback_80024AE);
-    return (call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462){R2, R4,  R5,  R6, R8,
-                                                                                            R9, R10, R11, R12};
-}
+void run_armed_event_callback(u32 entry_r6, u32 entry_r7);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -7912,30 +7867,9 @@ static inline void call_zeroFill_e200F3A0(void) {
     zero_fill_unk200f3a0_block();
 }
 
-typedef struct {
-    u32 r4, r5;
-} call_pet_prepareMenuOnReturn_811F6C0_result;
 void prepare_menu_on_return(void);
-/* register form: generated wrapper: pet_prepareMenuOnReturn_811F6C0 runs its typed function prepare_menu_on_return directly (the adapter's statements, no GUEST_CALL) */
-static inline call_pet_prepareMenuOnReturn_811F6C0_result call_pet_prepareMenuOnReturn_811F6C0(void) {
-    prepare_menu_on_return();
-    return (call_pet_prepareMenuOnReturn_811F6C0_result){R4, R5};
-}
 
-u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7);
-/* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 runs its typed function reset_game_and_goto_main_state directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_mainState_resetGameAndGoto28_8005524_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r5, u32 r6,
-                                                                                                 u32 r7, u32 r9,
-                                                                                                 u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    R1 = reset_game_and_goto_main_state(R4, R5, R6, R7);
-}
+u32 reset_game_and_goto_main_state(u32 context, u32 game_state_address, u32 callback_arg, u32 menu_data_address);
 
 call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim terminate_gfx_anim(u32 anim_index);
 /* generated wrapper: TerminateGFXAnim calls its typed function terminate_gfx_anim directly (C values, no guest registers) */
@@ -7955,18 +7889,7 @@ static inline void call_chatbox_8040818_pet_menuUpdateAndHandleExit_8005462(void
     hide_chatbox_visible();
 }
 
-typedef struct {
-    GameState *r5;
-    u32 r7, r8, r9, r10, r11, r12;
-} call_ho_811ED1C_result;
-/* register form: generated wrapper: ho_811ED1C has no typed C interface yet */
-static inline call_ho_811ED1C_result call_ho_811ED1C(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ho_811ED1C);
-    return (call_ho_811ED1C_result){G(GameState, R5), R7, R8, R9, R10, R11, R12};
-}
+u32 pet_menu_frame(void);
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
@@ -7986,102 +7909,84 @@ static inline void call_ClearEventFlagFromImmediate_pet_menuUpdateAndHandleExit_
     story_flag_clear_from_immediate(high, low);
 }
 
-#define PETMENU_STATE_CLOSING    4 /* menu is closing: fade out, then go back to the overworld */
-#define PETMENU_STATE_EXIT       8 /* menu is done: hand control back to the game state */
-#define GAMESTATE_MODE_OVERWORLD 4
+enum {
+    PETMENU_STATE_CLOSING = 4, /* menu is closing: fade out, then go back to the overworld */
+    PETMENU_STATE_EXIT = 8,    /* menu is done: hand control back to the game state */
+    GAMESTATE_MODE_OVERWORLD = 4,
+    CLOSING_FADE_INDEX = 0xC, /* screen fade started while the menu closes */
+    CLOSING_FADE_SPEED = 0x10,
+    MENU_EXIT_GFX_ANIM = 0x11 /* graphics animation stopped when the menu is left */
+};
 
-/* ClearEventFlagFromImmediate takes the flag split into a high byte (r0) and a low byte (r1) */
+/* ClearEventFlagFromImmediate takes the flag split into a high byte and a low byte */
 static void clear_event_flag_pet_menuUpdateAndHandleExit_8005462(u32 flag) {
     call_ClearEventFlagFromImmediate_pet_menuUpdateAndHandleExit_8005462(flag >> 8, flag & 0xFF);
 }
 
 /* One frame of the PET menu: run the menu, update and draw the world behind it,
  * then deal with the menu closing or exiting. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void pet_menu_update_and_handle_exit_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r9, u32 entry_r11,
-                                                  u32 entry_r12) {
+void pet_menu_update_and_handle_exit(GameState *game_state, u32 reset_context, u32 callback_arg) {
     /* On the menu's first frame, start the map name sequence */
-    if (ePETMenuData[(A_byte_200DF28 - 0x200DF20)] == 0) {
-        ePETMenuData[(A_byte_200DF28 - 0x200DF20)] = 1;
+    if (byte_200DF28 == 0) {
+        byte_200DF28 = 1;
         call_mapName_runSequence_811EC50();
     }
 
     /* Update the scene and objects, then queue the sprites to draw */
     call_dispatch_80339CC_pet_menuUpdateAndHandleExit_8005462();
-    call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462 scenario =
-        call_scenario_runEffectStateJumptable_80039AA_pet_menuUpdateAndHandleExit_8005462();
-    call_object_dispatchByType_8003AFA_pet_menuUpdateAndHandleExit_8005462(scenario.r4, scenario.r6);
+    dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
+    dispatch_object_by_type();
     call_sprite_setRenderFlushState_80027B4_pet_menuUpdateAndHandleExit_8005462();
     call_sprite_resetPaletteCount_800286C_pet_menuUpdateAndHandleExit_8005462();
-    call_owMapObject_renderAll_8003BF4_pet_menuUpdateAndHandleExit_8005462();
+    update_overworld_player_sprites();
     call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_menuUpdateAndHandleExit_8005462();
     call_npc_drawSprites_800467C_pet_menuUpdateAndHandleExit_8005462();
     call_sprite_finalizeBattleSpriteGroupQueue_8004298_pet_menuUpdateAndHandleExit_8005462();
     call_sprite_finishGroup_8004590_pet_menuUpdateAndHandleExit_8005462();
-    call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462 queued =
-        call_owMapObject_queueSprites_8004934_pet_menuUpdateAndHandleExit_8005462();
-    call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462 ev =
-        call_event_runArmedCallback_80024AE_pet_menuUpdateAndHandleExit_8005462(queued.r4, queued.r6, queued.r7);
+    queue_overworld_map_object_sprites();
+    run_armed_event_callback(callback_arg, A_ePETMenuData);
 
-    u32 menuState = ePETMenuData[(A_byte_200DF21 - 0x200DF20)];
-
-    /* Closing and the fade has finished (IsScreenFadeActive clears Z): reset and leave */
-    if (menuState == PETMENU_STATE_CLOSING && !call_IsScreenFadeActive_pet_menuUpdateAndHandleExit_8005462()) {
+    /* Closing and the screen fade has finished: reset and leave */
+    if (byte_200DF21 == PETMENU_STATE_CLOSING && !call_IsScreenFadeActive_pet_menuUpdateAndHandleExit_8005462()) {
         call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462();
         call_zeroFill_e2009740();
         call_zeroFill_e200F3A0();
-        call_pet_prepareMenuOnReturn_811F6C0_result ret = call_pet_prepareMenuOnReturn_811F6C0();
-        call_mainState_resetGameAndGoto28_8005524_pet_menuUpdateAndHandleExit_8005462(
-            ret.r4, ret.r5, ev.r6, A_ePETMenuData, ev.r9, ev.r11, ev.r12);
-        call_TerminateGFXAnim(0x11);
+        prepare_menu_on_return();
+        reset_game_and_goto_main_state(reset_context, (uintptr_t)game_state, callback_arg, A_ePETMenuData);
+        call_TerminateGFXAnim(MENU_EXIT_GFX_ANIM);
         call_battle_resetEStructRecords_8046664_pet_menuUpdateAndHandleExit_8005462();
         call_chatbox_8040818_pet_menuUpdateAndHandleExit_8005462();
         return;
     }
 
     /* Run the menu itself */
-    call_ho_811ED1C_result menu = call_ho_811ED1C(ev.r4, ev.r6, A_ePETMenuData);
+    pet_menu_frame();
 
-    menuState = ePETMenuData[(A_byte_200DF21 - 0x200DF20)];
-    if (menuState == PETMENU_STATE_CLOSING) {
-        call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(0xC, 0x10); /* start the fade out */
+    if (byte_200DF21 == PETMENU_STATE_CLOSING) {
+        call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(CLOSING_FADE_INDEX, CLOSING_FADE_SPEED);
         return;
     }
-    if (menuState != PETMENU_STATE_EXIT) {
+    if (byte_200DF21 != PETMENU_STATE_EXIT) {
         return;
     }
 
-    /* Exit to the overworld; r5 is the game state that ho_811ED1C leaves behind */
-    GameState *gameState = menu.r5;
-    gameState->SubsystemIndex = GAMESTATE_MODE_OVERWORLD;
-    gameState->CoordInteractionValue = 0;
+    /* Exit to the overworld */
+    game_state->SubsystemIndex = GAMESTATE_MODE_OVERWORLD;
+    game_state->CoordInteractionValue = 0;
     call_owPlayer_ClearStateBytes_D_E_F_809E04C();
-    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x742);
-    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x743);
-    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x962);
-    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x963);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void pet_menu_update_and_handle_exit(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r9, u32 entry_r11,
-                                     u32 entry_r12) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
-    pet_menu_update_and_handle_exit_inner(entry_r4, entry_r5, entry_r6, entry_r9, entry_r11, entry_r12);
-    R5 = kept_r5;
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(EVENT_742);
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(EVENT_743);
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(EVENT_962);
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(EVENT_963);
 }
 
 /* pet_menuUpdateAndHandleExit_8005462(r5 = game state); r8-r12 are left as the callees set them.
- * The original pushes/pops r7, so it is restored here after the callees changed it. */
+ * r5 and r7 are preserved across the callees. */
 Next pet_menuUpdateAndHandleExit_8005462(void) {
+    u32 game_state = R5;
     u32 saved_r7 = R7;
-    pet_menu_update_and_handle_exit(R4, R5, R6, R9, R11, R12);
+    pet_menu_update_and_handle_exit(G(GameState, R5), R4, R6);
+    R5 = game_state;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }

@@ -11911,23 +11911,15 @@ typedef struct Rec_convertByteStringToCharCodes_result_ow_convertPairOfNameStrin
 } Rec_convertByteStringToCharCodes_result_ow_convertPairOfNameStrings_803C150_r5;
 _Static_assert(sizeof(Rec_convertByteStringToCharCodes_result_ow_convertPairOfNameStrings_803C150_r5) == 40, "Rec_convertByteStringToCharCodes_result_ow_convertPairOfNameStrings_803C150_r5");
 
-/* 0x00000000 Rec_battle_link_tick_obj: one record, 15 bytes, what these values point to: battle_link_tick(obj); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_battle_link_tick_obj {
-    u8 pad_00[1];   /* 0x00 */
-    u8 unk_01;   /* 0x01 */
-    u8 pad_02[12];   /* 0x02 */
-    u8 unk_0E;   /* 0x0E */
-} Rec_battle_link_tick_obj;
-_Static_assert(sizeof(Rec_battle_link_tick_obj) == 15, "Rec_battle_link_tick_obj");
-
-/* 0x00000000 Rec_update_actor_state_actor: one record, 15 bytes, what these values point to: update_actor_state(actor); field names are offsets, not meanings (python3 tools/value_types.py show) */
-typedef struct Rec_update_actor_state_actor {
-    u8 pad_00[1];   /* 0x00 */
-    u8 unk_01;   /* 0x01 */
-    u8 pad_02[12];   /* 0x02 */
-    u8 unk_0E;   /* 0x0E */
-} Rec_update_actor_state_actor;
-_Static_assert(sizeof(Rec_update_actor_state_actor) == 15, "Rec_update_actor_state_actor");
+/* The first 15 bytes of eStruct200BC30 (Rec_eStruct200BC30 has the first 13), as the two frame functions of the wireless link read them:
+ * tick_link_variant_a(), tick_link_variant_b(). unk_ names are offsets, not meanings. */
+typedef struct Rec_link_tick_state {
+    u8 pad_00[1];
+    u8 unk_01;     /* 0x01: picks which of two receive routines a frame runs */
+    u8 pad_02[12];
+    u8 StopCode;   /* 0x0E: 2 after a state handler's status, 8 after a link counter reached its limit */
+} Rec_link_tick_state;
+_Static_assert(sizeof(Rec_link_tick_state) == 15, "Rec_link_tick_state");
 
 /* 0x00000000 Rec_getStructFrom2008450_result_sub_811D66C_address: one record, 22 bytes, what these values point to: PositionUpdate.r1, ScaleStoreResult.r1, SetEntryField14Result.r1, set_entry_field14_signed(entity); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_getStructFrom2008450_result_sub_811D66C_address {

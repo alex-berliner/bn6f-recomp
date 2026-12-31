@@ -1155,70 +1155,56 @@ Next npc_waitMysteryDataTaken_809eaa0(void) {
 /* ── npc_inChatbox_809EADA ── */
 /* the handlers of off_809EAFC (typed functions, called directly) */
 void npc_inChatbox_run_current_action(OverworldNPCObject *npc);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update(OverworldNPCObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-}
 
-/* register form: generated wrapper: npc_createInteractionAreas_809F526 has no typed C interface yet */
-static inline void call_npc_createInteractionAreas_809F526(u32 r3, OverworldNPCObject *r5) {
-    R3 = r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(npc_createInteractionAreas_809F526);
-}
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+u32 npc_create_interaction_areas(OverworldNPCObject *npc, u32 coordsAddress, u32 radiusReach);
+u32 record_capsule(u32 value);
 
-typedef struct {
-    u32 r3;
-} call_recordCapsule_809F922_result;
-/* register form: generated wrapper: recordCapsule_809F922 has no typed C interface yet */
-static inline call_recordCapsule_809F922_result call_recordCapsule_809F922(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(recordCapsule_809F922);
-    return (call_recordCapsule_809F922_result){R3};
+/* Selectors of off_809EAFC (a byte offset into the table). */
+enum {
+    ACTION_RUN_CURRENT = 0,
+};
+
+/* Refresh the sprite, then rebuild the interaction areas using the last
+ * sub-frame index the sprite update reports. Returns what the area rebuild
+ * returns. */
+static u32 refresh_sprite_and_areas(OverworldNPCObject *npc) {
+    u32 last_sub_frame = sprite_update_frame((ObjectHeader *)npc).last_sub_frame;
+    return npc_create_interaction_areas(npc, (uintptr_t)&npc->Coords, last_sub_frame);
 }
 
 /* Chatbox NPC per-frame update: runs the handler for the current action,
  * refreshes the sprite and interaction areas, and records a capsule when
- * the object's flag 0x40 is set. */
-
-/* The interaction areas take a value that the sprite update leaves behind. */
-static void refresh_sprite_and_areas(
-    OverworldNPCObject
-        *npc_addr) { /* register form: sprite_update's leftover r3 and r5 are handed straight to the next callee */
-    call_sprite_update(npc_addr);
-    call_npc_createInteractionAreas_809F526(R3, G(OverworldNPCObject, R5));
-}
-
-/* Selectors of off_809EAFC (a byte offset; the ROM words, in order: 0x0809eb05). */
-enum {
-    RUN_NPC_IN_CHATBOX_CUR_ACTION_809EB04 = 0,
-};
-
-/* npc and npc_addr are the same NPC object: the struct view and the address
- * the callees take. */
-void npc_inChatbox_update(OverworldNPCObject *npc, OverworldNPCObject *npc_addr) {
+ * the object's flag 0x40 is set. npc and npc_addr are the same NPC object.
+ * Returns the value the last callee that produces one leaves behind. */
+static u32 update_chatbox_npc(OverworldNPCObject *npc, OverworldNPCObject *npc_addr) {
     u32 action_index = npc->CurAction;
     switch (action_index) {
-    case RUN_NPC_IN_CHATBOX_CUR_ACTION_809EB04:
+    case ACTION_RUN_CURRENT:
         npc_inChatbox_run_current_action(npc);
         break;
-    default: /* out of domain: byte offset 4 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x0809eafc) */
+    default: /* out of domain: the table has a single entry */
         break;
     }
 
-    refresh_sprite_and_areas(npc_addr);
+    u32 leftover = refresh_sprite_and_areas(npc_addr);
 
     /* Record a capsule only when flag 0x40 is set in UnkFlags_60. */
     if (npc->UnkFlags_60 & OW_NPC_UNK_FLAGS_60_0x40) {
-        call_recordCapsule_809F922((uintptr_t)npc_addr);
+        leftover = record_capsule((uintptr_t)npc_addr);
     }
+    return leftover;
+}
+
+void npc_inChatbox_update(OverworldNPCObject *npc, OverworldNPCObject *npc_addr) {
+    update_chatbox_npc(npc, npc_addr);
 }
 
 /* npc_inChatbox_809EADA(r5 = OverworldNPCObject) */
 Next npc_inChatbox_809EADA(void) {
-    npc_inChatbox_update(G(OverworldNPCObject, R5), G(OverworldNPCObject, R5));
+    u32 object = R5;
+    R3 = update_chatbox_npc(G(OverworldNPCObject, object), G(OverworldNPCObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -4484,47 +4470,36 @@ static inline call_TestEventFlagFromImmediate_result_sub_809F942 call_TestEventF
     return (call_TestEventFlagFromImmediate_result_sub_809F942){result.address, (result.value & result.mask) == 0};
 }
 
-typedef struct {
-    u32 r3;
-} call_clearBattleStateIfEvent1708Pending_809F90C_result;
-/* register form: generated wrapper: clearBattleStateIfEvent1708Pending_809F90C has no typed C interface yet */
-/* leftover unused: clearBattleStateIfEvent1708Pending_809F90C's r3 (it becomes npc_checkProximityDiamond_809F942's r3, which no
-   caller reads: its contract's outputs are r4 r6) */
-static inline call_clearBattleStateIfEvent1708Pending_809F90C_result call_clearBattleStateIfEvent1708Pending_809F90C(
-    void) {
-    GUEST_CALL(clearBattleStateIfEvent1708Pending_809F90C);
-    return (call_clearBattleStateIfEvent1708Pending_809F90C_result){R3};
-}
+void clear_battle_state_if_pending(void);
 
-/* npc_checkProximityDiamond_809F942: scan the NPC proximity list (count at byte_2000210[0], entries at
- * +0x10) for an NPC inside the player's collision diamond (same Z, and dx/dy within the diamond
- * bounds). On a hit, store the NPC pointer at byte_2000210+8. Short-circuits when event flag 0x0817 is
- * set. */
+/* npc_checkProximityDiamond_809F942: scan the NPC proximity list (count in the first byte of
+ * byte_2000210, NPC pointers further in) for an NPC inside the player's collision diamond (same Z,
+ * and dx/dy within the diamond bounds). On a hit, store the NPC pointer as the interaction target.
+ * Does nothing when event flag 0x1708 is set. */
 
-/* Collision diamond half-widths (in 1/65536-pixel units, matching the subpixel coords). */
+/* Collision diamond bounds on dx-dy and dx+dy (in 1/65536-pixel units, matching the subpixel coords). */
 #define DIAMOND_DX_MAX  0x00240000
 #define DIAMOND_DY_MIN  (-0x00380000)
 #define DIAMOND_SUM_MAX 0x001C0000
 #define DIAMOND_SUM_MIN (-0x001C0000)
 
-u32 check_npc_collision(void) {
-    /* If event 0x0817 is already set, nothing to do. */
-    call_TestEventFlagFromImmediate_result_sub_809F942 evt = call_TestEventFlagFromImmediate_sub_809F942(0x17, 8);
-    if (!evt.z) {
-        return evt.address;
+/* byte_2000210 as this function uses it: the NPC pointers of the proximity list. */
+typedef struct {
+    u8 pad_00[16];
+    Rec_check_npc_collision_npc *Npcs[];
+} NpcProximityList;
+
+void check_npc_collision(void) {
+    if (!call_TestEventFlagFromImmediate_sub_809F942(EVENT_1708 >> 8, EVENT_1708 & 0xFF).z) {
+        return;
     }
 
-    /* Resolve the player's overworld object: toolkit → gameState → player. */
     OWPlayerObject *player_obj = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
+    NpcProximityList *list = (NpcProximityList *)&byte_2000210;
+    s32 count = byte_2000210.Unk_00;
 
-    s32 remaining = byte_2000210.Unk_00;
-    u32 list_ptr = A_byte_2000210 + 0x10;
-    u32 hit_npc = 0;
-    bool found = false;
-
-    while (remaining != 0) {
-        remaining -= 1;
-        Rec_check_npc_collision_npc *npc = G(Rec_check_npc_collision_npc, LD32(list_ptr));
+    for (s32 i = 0; i < count; i++) {
+        Rec_check_npc_collision_npc *npc = list->Npcs[i];
 
         /* NPC must be on the same Z-plane as the player. */
         if (npc->unk_2C == player_obj->Z) {
@@ -4533,24 +4508,17 @@ u32 check_npc_collision(void) {
             s32 diff = dx - dy;
             s32 sum = dx + dy;
 
-            /* Diamond test: |dx-dy| within bounds and |dx+dy| within bounds. */
+            /* Diamond test: both dx-dy and dx+dy within bounds. */
             if (diff <= DIAMOND_DX_MAX && diff >= DIAMOND_DY_MIN && sum <= DIAMOND_SUM_MAX && sum >= DIAMOND_SUM_MIN) {
-                found = true;
-                hit_npc = (u32)(uintptr_t)npc;
-                break;
+                /* The clear comes first: it may zero the target that is stored next. */
+                clear_battle_state_if_pending();
+                byte_2000210.Unk_08 = (uintptr_t)npc;
+                return;
             }
         }
-
-        list_ptr += 4;
     }
 
-    call_clearBattleStateIfEvent1708Pending_809F90C_result cl = call_clearBattleStateIfEvent1708Pending_809F90C();
-
-    if (found) {
-        byte_2000210.Unk_08 = hit_npc;
-    }
-
-    return cl.r3;
+    clear_battle_state_if_pending();
 }
 
 Next npc_checkProximityDiamond_809F942(void) {

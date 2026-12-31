@@ -677,7 +677,7 @@ static void count_down_to_zero(u32 counterAddr, u32 step) {
 
 /* Per-frame update of the overworld player object. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_ow_player_owPlayer_update_809D348(u32 player) {
+void update_ow_player_owPlayer_update_809D348(u32 player) {
     /* the guest calls below take these registers from here */
     R5 = player;
     u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
@@ -803,7 +803,7 @@ enum { ACTION_SUBSTATE_ANIMATION_SET = 4 };
 /* Per-frame update of the overworld player's current action: handle map object
  * interaction, set up the animation on the first frame, then switch to the
  * first other action whose condition holds. */
-static void update_player_action(OWPlayerObject *player, u32 previous_button_mask) {
+void update_player_action(OWPlayerObject *player, u32 previous_button_mask) {
     PlayerInteractionResult interaction = handle_player_interaction(player, previous_button_mask);
 
     /* first frame: face the current direction */
@@ -879,7 +879,7 @@ u32 overworldObj_testStateBit10(OWPlayerObject *obj);
 
 /* Per-frame update of the overworld player: handle map object interaction, then pick
  * the next action if something calls for a change. */
-static void tick_ow_player(OWPlayerObject *player, u32 previousMask) {
+void tick_ow_player(OWPlayerObject *player, u32 previousMask) {
     PlayerInteractionResult interaction = handle_player_interaction(player, previousMask);
 
     if (interaction.movement != 0) {
@@ -1210,7 +1210,7 @@ static void run_sliprun_substate_handler(
 /* One frame of the player's slip-run logic: run the current slip-run sub-state
  * (when slip-running, or when a map-object interaction asks for it), then pick
  * the next player action state. */
-static void run_sliprun_or_engine(OWPlayerObject *player, u32 return_addr) {
+void run_sliprun_or_engine(OWPlayerObject *player, u32 return_addr) {
     bool run_substate;
 
     /* register form: the original's push {lr} keeps SP 4 lower during all the
@@ -1433,7 +1433,7 @@ static void ow_player_dispatch_action(OWPlayerObject *player_obj) {
 
 /* Process one player overworld action: dispatch the type-specific handler,
  * consume any pending animation it requested, then attempt a scene transition. */
-static void ow_player_process_action(OWPlayerObject *player_obj) {
+void ow_player_process_action(OWPlayerObject *player_obj) {
     ow_player_dispatch_action(player_obj);
 
     /* Consume the pending animation written by the handler, if any.
@@ -1702,7 +1702,7 @@ static bool is_event_flag_clear(u32 flag_high, u32 flag_low) {
  * resolve wall collision, then update height, map layer and sprite priority. */
 /* register form: the callees must run at the original's stack depth (one pushed word),
  * because a stack address they work with is left behind in an output register (r8). */
-static void update_player_collision_and_pos(u32 player) {
+void update_player_collision_and_pos(u32 player) {
     S200ace0 *shared = &eStruct200ace0;
 
     SP -= 4;
@@ -1819,10 +1819,6 @@ Next ow_player_clearBytes9ToBWhenEventFlag80Clear_809D8CC(void) {
 
 /* ── owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4 ── */
 /* The record at eStruct200ace0, layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 unk_01;
-} AdvanceClearRecord;
 
 u32 check_player_jumptable_index(OWPlayerObject *player);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -1844,7 +1840,7 @@ enum {
 /* Runs the handler for the player's action sub-state. Once the jumptable check
  * returns nonzero, clears the record's byte and the advance-forward event flag
  * and moves the player to the next jumptable state. */
-static void dispatch_advance_substate(OWPlayerObject *player, AdvanceClearRecord *record, u32 walk_step_argument) {
+void dispatch_advance_substate(OWPlayerObject *player, AdvanceClearRecord *record, u32 walk_step_argument) {
     switch (player->ActionSubState) {
     case SUB_STATE_SET_FACING:
         ow_player_set_facing_and_state(player);
@@ -2310,7 +2306,7 @@ u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_
  *    off_809DC0C, its handle in FacingInteractionFlags;
  *  - clear all three handle slots on the player object.
  * Returns what the last area setup returned. */
-static u32 ow_player_input_tick(OWPlayerObject *player) {
+u32 ow_player_input_tick(OWPlayerObject *player) {
     u32 area_result = setup_ow_player_interaction_area(byte_809DBF4, &player->Unk_34, player);
 
     EventFlagByte slip_run = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
@@ -2541,7 +2537,7 @@ enum {
 
 /* Sneak-run reset. If the guard flag is not set, clear the three sneak-run flags.
  * If it is set, clear the SlipRun cancel flag unless the B button is held. */
-static void reset_sneak_run_and_check_b_button(void) {
+void reset_sneak_run_and_check_b_button(void) {
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
     if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP,
                                                                                        SNEAK_RUN_GUARD_FLAG_INDEX)) {
@@ -2826,7 +2822,7 @@ static void accumulate_landing_facing(OWPlayerObject *player) {
 
 /* While in the jump or landing state and not moving, accumulate the directions
  * faced. Otherwise clear the mask. */
-static void owPlayer_checkJumpLandingAccumulateFacing(OWPlayerObject *player) {
+void owPlayer_checkJumpLandingAccumulateFacing(OWPlayerObject *player) {
     u8 actionState = player->ActionState;
     bool isJumpOrLanding = (actionState == OW_ACTION_JUMP || actionState == OW_ACTION_LANDING);
 
@@ -3083,7 +3079,7 @@ static inline bool call_event_flag_set_owPlayer_809E0C8(u16 flag) {
 /* Synchronize overworld player position into the shared struct eStruct200ace0.
  * Also writes the player's facing direction (low 3 bits) into the animation-select
  * field, but only when event flag EVENT_FLAG_FACING_SYNC_GATE has NOT been set yet. */
-static void owPlayer_sync_to_shared_struct(void) {
+void owPlayer_sync_to_shared_struct(void) {
     /* Toolkit -> game state -> overworld player object */
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player_obj = game_state->OverworldPlayerObjectPtr;
@@ -4106,7 +4102,7 @@ typedef struct {
  * Only the first bound that is crossed is handled: that coordinate is set to the
  * bound and the other one is taken from the player's NextX/NextY.
  * If the box's enable byte is clear, this is a no-op. */
-static void clamp_player_position(void) {
+void clamp_player_position(void) {
     const PlayerClampBounds *bounds = (const PlayerClampBounds *)&eStruct2000aa0;
     if (bounds->Enabled == 0) {
         return;
@@ -4244,7 +4240,7 @@ typedef struct {
 /* Overworld hook: check the coordinate trigger under the player. On an
  * "advance forward" tile, store which one (0..7) in the player object and set
  * the matching event flag. */
-static void check_player_advance_forward_trigger(void) {
+void check_player_advance_forward_trigger(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     AdvanceTriggerPlayer *player = (AdvanceTriggerPlayer *)game_state->OverworldPlayerObjectPtr;
 

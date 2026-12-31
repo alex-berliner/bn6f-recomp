@@ -2722,7 +2722,7 @@ static void call_battle_state_handler(u32 tableOffset, u32 handler, u32 battleSt
  * BattleState+4 as it stands after the handler has run.
  * The first BattleState byte is a byte offset into the handler table
  * (battle_chipSelectScreenSetup_802A8A4, battle_runCurrentStepHandler_802A974, battle_runNextPhase). */
-static u32 run_battle_state(void) {
+u32 run_battle_state_battle_runStateHandlerReadFlag_802A87C(void) {
     S20364C0 *battleState = call_get_battleStatePtr_sub_802A87C();
     u32 stateOffset = battleState->JumpOffset00;
     u32 handler = off_802A898[stateOffset / sizeof(*off_802A898)];
@@ -2733,7 +2733,7 @@ static u32 run_battle_state(void) {
 
 /* battle_runStateHandlerReadFlag_802A87C() -> r0 = BattleState byte +4 */
 Next battle_runStateHandlerReadFlag_802A87C(void) {
-    R0 = run_battle_state();
+    R0 = run_battle_state_battle_runStateHandlerReadFlag_802A87C();
     RETURN_TO_CALLER();
 }
 
@@ -9327,10 +9327,6 @@ Next battle_setDamageTakenComparison(void) {
 /* battle_updatePhaseState (0802CB78): flag the phase update as pending, run the
  * handler picked from the table by the current phase byte, then return the pending
  * flag (r0) and the byte at +7 (r1) as the original does. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} PhaseUpdateResult;
 
 /* register form: the table handler is entered with r0 = phase, r1 = its table entry and
  * r5 = the phase block base, as the original sets them before bx r1. The original pops the
@@ -9344,7 +9340,7 @@ static void call_phase_handler(u32 handler_address, u32 phase) {
     R5 = caller_r5;
 }
 
-static PhaseUpdateResult update_phase_state(void) {
+PhaseUpdateResult update_phase_state(void) {
     PhaseUpdateResult result;
     u32 phase_index;
     u32 handler_address;
@@ -12322,125 +12318,58 @@ Next playerAI_dispatchPickStateStep_802D4C6(void) {
 }
 
 /* ── playerAI_startRandomChipUnlessTargetFlag200_802D4F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sub_802D4F0(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 void get_target_object_pos(BattleObject *battleObject, u32 *outX, u32 *outY);
-typedef struct {
-    u32 value;
-    u32 value2;
-} call_ai_getTargetObjectPos_result_sub_802D4F0;
-/* generated wrapper: ai_getTargetObjectPos calls its typed function get_target_object_pos directly (C values, no guest registers) */
-static inline call_ai_getTargetObjectPos_result_sub_802D4F0 call_ai_getTargetObjectPos_sub_802D4F0(
-    BattleObject *battleObject) {
-    u32 x;
-    u32 y;
-    get_target_object_pos(battleObject, &x, &y);
-    return (call_ai_getTargetObjectPos_result_sub_802D4F0){x, y};
-}
-
-typedef struct {
-    BattleObject *r0;
-    u32 r2, r3, r6;
-} call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_sub_802D4F0;
-/* register form: generated wrapper: ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 has no typed C interface yet */
-static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_sub_802D4F0
-call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_sub_802D4F0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486);
-    return (call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_sub_802D4F0){G(BattleObject, R0),
-                                                                                                 R2, R3, R6};
-}
-
+PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
 u32 pick_random_entry_by_stat_tier(BattleObject *battle_object, u32 *rollQuotient);
-/* generated wrapper: battle_pickRandomEntryByStatTier calls its typed function pick_random_entry_by_stat_tier directly (C values, no guest registers) */
-static inline u32 call_battle_pickRandomEntryByStatTier(BattleObject *battle_object) {
-    u32 rollQuotient;
-    u32 result = pick_random_entry_by_stat_tier(battle_object, &rollQuotient);
-    return result;
-}
-
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
-/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_getChip8021DA8_sub_802D4F0(u32 which_chip) {
-    ChipDataPtr result = chip_data_ptr_getChip8021DA8(which_chip);
-    return (u32)(uintptr_t)result.addr;
-}
+ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
+enum {
+    AI_ATTACK_SOUND = 0x182,        /* played once when this AI step begins */
+    MAX_COUNT_FOR_TARGET_CHECK = 3, /* the target's panel is only checked up to this count */
+    TARGET_WAIT_FLAG = 1 << 9,      /* object flag of the target-panel actor that makes the AI wait */
+
+    AI_STEP_WAIT = 4,
+    AI_STEP_ATTACK = 8,
+
+    NAVI_STAT_DELAY_SELECTOR = 0x2C, /* navi stats byte that is the wait time, but for two values */
+    DELAY_SELECTOR_QUICK_FIRST = 0xB,
+    DELAY_SELECTOR_QUICK_SECOND = 0xC,
+    ATTACK_DELAY_QUICK = 2,
+
+    CHIP_WITH_BORROWED_DAMAGE = 0x153, /* this chip takes its damage from the chip below */
+    DAMAGE_SOURCE_CHIP = 0x52,
+    EXTRA_DAMAGE_FLAG = 0x80,
+    SET_ATTACK5_ATTACK_VARS_UNK_1C = 5 /* attack variable set when the attack starts */
+};
+
+/* Chip data record, layout as this function uses it. */
 typedef struct {
-    u32 r1, r2;
-    bool c, v;
-} call_object_setAttack5_result;
-/* register form: generated wrapper: object_setAttack5 has no typed C interface yet */
-static inline call_object_setAttack5_result call_object_setAttack5(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack5);
-    return (call_object_setAttack5_result){R1, R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    u8 pad_00[10];
+    u8 ExtraDamage;    /* 0x0A */
+    u8 AttackType;     /* 0x0B */
+    u8 DifficultyTier; /* 0x0C */
+    u8 pad_0D[2];
+    u8 PwrAtkState;  /* 0x0F */
+    u32 AttackBoost; /* 0x10 */
+    u8 pad_14[6];
+    u16 Damage; /* 0x1A */
+} RandomChipRecord;
 
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_802D4F0;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_802D4F0
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_802D4F0(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_802D4F0){R0, R6};
-}
-
-/* Note on the last check: it reported no compile error, register violation or behaviour
- * difference. All 6 captured calls were out of domain, so nothing was compared, and the
- * report gives no cause. The logic below was re-read against the assembly and is unchanged;
- * it is still unverified by test. The harness's out-of-domain reason for these snapshots is
- * what needs checking next. */
-
-/* Fields of the AI decision state at r6 */
-#define AI_STATE_STEP                0 /* u16: next step of the AI */
-#define AI_STATE_COUNTER_sub_802D4F0 4 /* u16: a target is only looked for while this is <= 3 */
-#define AI_STATE_DELAY               6 /* u16: wait time before attacking */
-#define AI_STATE_SOUND_DONE          8 /* u8: the sound has already been played */
-
-/* Fields of ChipData */
-#define CHIP_EXTRA_DAMAGE    0x0A
-#define CHIP_ATTACK_TYPE     0x0B
-#define CHIP_DIFFICULTY_TIER 0x0C
-#define CHIP_PWR_ATK_STATE   0x0F
-#define CHIP_ATTACK_BOOST    0x10
-#define CHIP_DAMAGE          0x1A
-
-static void encode_carry_overflow(bool carry, bool overflow, AiChipChoice *out) {
-    if (overflow) {
-        out->cmp_a = carry ? 0x80000000 : 0x7FFFFFFF;
-        out->cmp_b = carry ? 1 : 0xFFFFFFFF;
-    } else {
-        out->cmp_a = 0;
-        out->cmp_b = carry ? 0 : 1;
-    }
-}
-
-/* Is there an actor on the target's panel with object flag 0x200 set? */
+/* Is there an actor on the target's panel with the wait flag set? */
 static bool target_panel_has_flagged_actor(BattleObject *obj) {
-    call_ai_getTargetObjectPos_result_sub_802D4F0 target = call_ai_getTargetObjectPos_sub_802D4F0(obj);
-    u32 alliance = obj->Alliance;
-    BattleObject *actor = call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_sub_802D4F0(
-                              target.value, target.value2, alliance)
-                              .r0;
+    u32 target_x;
+    u32 target_y;
+    get_target_object_pos(obj, &target_x, &target_y);
 
-    if (actor == 0) {
+    BattleObject *actor = find_actor_with_collision_on_panel(target_x, target_y, obj->Alliance).actor;
+    if (actor == NULL) {
         return false;
     }
 
-    CollisionData *collision = G(CollisionData, G(BattleObject, actor)->CollisionDataPtr);
-    return (collision->ObjectFlags1 & (1 << 9)) != 0;
+    return (actor->CollisionDataPtr->ObjectFlags1 & TARGET_WAIT_FLAG) != 0;
 }
 
 /* Roll a random chip and load its attack parameters into the attack variables. */
@@ -12448,61 +12377,53 @@ static AiChipChoice set_up_random_chip(BattleObject *obj, Rec_ai_decide_chip_att
                                        Rec_set_up_random_chip_attack_vars *attack_vars) {
     ai_state->unk_04 = 0;
 
-    u32 chip_id = call_battle_pickRandomEntryByStatTier(obj);
+    u32 roll_quotient;
+    u32 chip_id = pick_random_entry_by_stat_tier(obj, &roll_quotient);
     attack_vars->ChipID = chip_id;
 
-    u32 chip = call_getChip8021DA8_sub_802D4F0(chip_id);
-    attack_vars->AiDifficultyTier = LD8(chip + CHIP_DIFFICULTY_TIER);
-    attack_vars->AttackBoost2 = LD32(chip + CHIP_ATTACK_BOOST);
-    attack_vars->Damage = LD16(chip + CHIP_DAMAGE);
-    attack_vars->ExtraDamage = LD8(chip + CHIP_EXTRA_DAMAGE) | 0x80;
+    const RandomChipRecord *chip = (const RandomChipRecord *)chip_data_ptr_getChip8021DA8(chip_id).addr;
+    attack_vars->AiDifficultyTier = chip->DifficultyTier;
+    attack_vars->AttackBoost2 = chip->AttackBoost;
+    attack_vars->Damage = chip->Damage;
+    attack_vars->ExtraDamage = chip->ExtraDamage | EXTRA_DAMAGE_FLAG;
 
-    /* Chip 0x153 takes its damage from chip 0x52. */
-    if (attack_vars->ChipID == 0x153) {
-        u32 damage_chip = call_getChip8021DA8_sub_802D4F0(0x52);
-        attack_vars->Damage = LD16(damage_chip + CHIP_DAMAGE);
+    if (attack_vars->ChipID == CHIP_WITH_BORROWED_DAMAGE) {
+        const RandomChipRecord *damage_chip =
+            (const RandomChipRecord *)chip_data_ptr_getChip8021DA8(DAMAGE_SOURCE_CHIP).addr;
+        attack_vars->Damage = damage_chip->Damage;
     }
 
-    call_object_setAttack5_result attack = call_object_setAttack5(LD8(chip + CHIP_ATTACK_TYPE), (u32)(uintptr_t)obj);
+    set_object_attack(obj, chip->AttackType, SET_ATTACK5_ATTACK_VARS_UNK_1C);
 
-    attack_vars->PwrAtkState = LD8(chip + CHIP_PWR_ATK_STATE);
-    ai_state->unk_00 = 8;
+    attack_vars->PwrAtkState = chip->PwrAtkState;
+    ai_state->unk_00 = AI_STEP_ATTACK;
 
-    AiChipChoice result;
-    result.used_chip = 1;
-    result.r1 = attack.r1;
-    encode_carry_overflow(attack.c, attack.v, &result);
-    return result;
+    return (AiChipChoice){.used_chip = 1};
 }
 
 /* A flagged actor is on the target's panel: hold the chip and wait. */
 static AiChipChoice wait_before_attacking(BattleObject *obj, Rec_ai_decide_chip_attack_ai_state *ai_state) {
-    ai_state->unk_00 = 4;
+    ai_state->unk_00 = AI_STEP_WAIT;
 
-    u32 stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_802D4F0(0x2C, obj).r0;
-    u32 delay = 6;
-    if (stat == 0xB || stat == 0xC) {
-        delay = 2;
+    u8 delay_selector = get_alliance_navi_stats_byte(obj, NAVI_STAT_DELAY_SELECTOR);
+    u32 delay = delay_selector;
+    if (delay_selector == DELAY_SELECTOR_QUICK_FIRST || delay_selector == DELAY_SELECTOR_QUICK_SECOND) {
+        delay = ATTACK_DELAY_QUICK;
     }
     ai_state->unk_06 = delay;
 
-    AiChipChoice result;
-    result.used_chip = 0;
-    result.r1 = 6;
-    result.cmp_a = stat;
-    result.cmp_b = (stat == 0xB) ? 0xB : 0xC;
-    return result;
+    return (AiChipChoice){.used_chip = 0};
 }
 
 /* AI chip decision: play the sound once, then either wait or set up a random chip attack. */
-AiChipChoice ai_decide_chip_attack(u32 r2, BattleObject *obj, Rec_ai_decide_chip_attack_ai_state *ai_state,
+AiChipChoice ai_decide_chip_attack(u32 sound_param, BattleObject *obj, Rec_ai_decide_chip_attack_ai_state *ai_state,
                                    Rec_set_up_random_chip_attack_vars *attack_vars) {
     if (ai_state->unk_08 == 0) {
         ai_state->unk_08 = 1;
-        call_PlaySoundEffect_sub_802D4F0(0x182, r2);
+        play_sound_effect(AI_ATTACK_SOUND, sound_param);
     }
 
-    if (ai_state->unk_04 <= 3 && target_panel_has_flagged_actor(obj)) {
+    if (ai_state->unk_04 <= MAX_COUNT_FOR_TARGET_CHECK && target_panel_has_flagged_actor(obj)) {
         return wait_before_attacking(obj, ai_state);
     }
 
@@ -12826,61 +12747,62 @@ Next battle_initPlayerTracker_802D6A0(void) {
 
 /* ── battle_tickTwoSlotStateMachine_802D6C4 ── */
 u32 zero_return_value(void);
+u32 set_ai_data_unk44_flag_if_selected(BattleObject *battle_object, u32 incoming_ai_data);
+AIUnk48FlagCheck check_ai_unk48_flag(BattleObject *object, u32 copy_on_entry, u32 ai_data_on_entry);
+
+enum { GATE_KICK_OFF_PENDING = 0, GATE_KICKED_OFF = 4 };
+
+/* The state byte of the two-slot machine, with what the AI calls on its two objects hand back. */
+
 /* generated wrapper: sub_802DD1E calls its typed function zero_return_value directly (C values, no guest registers) */
 static inline u32 call_sub_802DD1E_typed(void) {
     return zero_return_value();
 }
 
-/* register form: calls battle_setAiFlag8000000IfObject_802DD10 outside this file, which has no typed C interface yet */
-static void sub_802DD10_typed(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(battle_setAiFlag8000000IfObject_802DD10);
-}
+/* Tick the two-slot state machine.
+ * While the gate is pending, run the kick-off pass: flag the AI of each object the stub selects, then close the gate.
+ * Afterwards poll both objects' AI flag and clear the state byte once both are idle. */
+TwoSlotTick tick_two_slots(Rec_tick_state_base *base, u32 ai_flag_copy, u32 ai_data_address) {
+    TwoSlotTick tick = {0, ai_flag_copy, ai_data_address};
 
-/* register form: calls ai_checkUnk48FlagSet_802DD4A outside this file, which has no typed C interface yet */
-static u32 sub_802DD4A_typed(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(ai_checkUnk48FlagSet_802DD4A);
-    return R0;
-}
-
-/* tick drive on the two A_dword_203C970-state objects.
- * If the state byte at +3 is 0, run sub_802DD1E on each of the two pointers (base+8, base+0xC),
- * calling battle_setAiFlag8000000IfObject_802DD10 on whichever returns nonzero, then mark the gate byte +3 with 4.
- * Otherwise poll both with ai_checkUnk48FlagSet_802DD4A; if both return zero, clear byte +4 to 0.
- * Returns byte_203C974 (state at base+4) in r0, with NZ set as for a plain load. */
-u32 tick_state(Rec_tick_state_base *base) {
-    u8 gate = base->unk_03;
-
-    if (gate == 0) {
-        u32 a = (u32)(uintptr_t)base->unk_08;
+    if (base->unk_03 == GATE_KICK_OFF_PENDING) {
         if (call_sub_802DD1E_typed() != 0) {
-            sub_802DD10_typed(a);
+            tick.ai_data_address = set_ai_data_unk44_flag_if_selected(base->unk_08, tick.ai_data_address);
         }
-
-        u32 b = (u32)(uintptr_t)base->unk_0C;
         if (call_sub_802DD1E_typed() != 0) {
-            sub_802DD10_typed(b);
+            tick.ai_data_address = set_ai_data_unk44_flag_if_selected(base->unk_0C, tick.ai_data_address);
         }
-
-        base->unk_03 = 4;
+        base->unk_03 = GATE_KICKED_OFF;
     } else {
-        u32 a = (u32)(uintptr_t)base->unk_08;
-        if (sub_802DD4A_typed(a) != 0) {
-            return base->unk_04;
+        AIUnk48FlagCheck check = check_ai_unk48_flag(base->unk_08, tick.ai_flag_copy, tick.ai_data_address);
+        tick.ai_flag_copy = check.copy;
+        tick.ai_data_address = check.ai_data_address;
+
+        if (check.flag == 0) {
+            check = check_ai_unk48_flag(base->unk_0C, tick.ai_flag_copy, tick.ai_data_address);
+            tick.ai_flag_copy = check.copy;
+            tick.ai_data_address = check.ai_data_address;
+
+            if (check.flag == 0) {
+                base->unk_04 = 0;
+            }
         }
-        u32 c = (u32)(uintptr_t)base->unk_0C;
-        if (sub_802DD4A_typed(c) != 0) {
-            return base->unk_04;
-        }
-        base->unk_04 = 0;
     }
-    return base->unk_04;
+
+    tick.state = base->unk_04;
+    return tick;
+}
+
+/* Tick the two-slot state machine and return its state byte. */
+u32 tick_state(Rec_tick_state_base *base) {
+    return tick_two_slots(base, 0, 0).state;
 }
 
 Next battle_tickTwoSlotStateMachine_802D6C4(void) {
-    u32 result = tick_state(G(Rec_tick_state_base, A_dword_203C970));
-    R0 = result;
+    TwoSlotTick tick = tick_two_slots(G(Rec_tick_state_base, A_dword_203C970), R2, R3);
+    R0 = tick.state;
+    R2 = tick.ai_flag_copy;
+    R3 = tick.ai_data_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -14953,23 +14875,30 @@ static inline bool call_TestBattleFlag_0x40_battleObject_runAIScript_802DE5C(voi
     return result.masked == 0;
 }
 
-void process_selected_chip(u32 side);
+void process_selected_chip_with_shuffle_value(u32 side, u32 *shuffle_value);
 
 /* battleObject_runAIScript_802DE5C: 0802DE5C-0802DE74 THUMB, bn6f asm03_0.s:17233.
  * If battle flag 0x40 is set, process the selected chip of side 0 and then of
- * side 1. Otherwise do nothing. */
-void run_ai_script_if_flagged(void) {
+ * side 1. Otherwise do nothing.
+ * shuffle_value is set from the last process_selected_chip call; it stays as it is when there is none. */
+void run_ai_script_if_flagged_with_shuffle_value(u32 *shuffle_value) {
     if (call_TestBattleFlag_0x40_battleObject_runAIScript_802DE5C()) { /* flag not set: nothing to do */
         return;
     }
-    process_selected_chip(0);
-    process_selected_chip(1);
+    process_selected_chip_with_shuffle_value(0, shuffle_value);
+    process_selected_chip_with_shuffle_value(1, shuffle_value);
+}
+
+/* The same for callers that do not need shuffle_value. */
+void run_ai_script_if_flagged(void) {
+    u32 shuffle_value = 0;
+    run_ai_script_if_flagged_with_shuffle_value(&shuffle_value);
 }
 
 /* inputs: r10 lr; outputs: r2-r12 (r4-r7 preserved, the rest as left by the callee); clobbers: nz c v r0 r1 lr */
 Next battleObject_runAIScript_802DE5C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_ai_script_if_flagged();
+    run_ai_script_if_flagged_with_shuffle_value(&R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -17098,10 +17027,10 @@ call_battle_initAllianceEntryDefaults_battle_processSelectedChip(u32 r0) {
     return (call_battle_initAllianceEntryDefaults_result_battle_processSelectedChip){R2};
 }
 
-void update_entry_countdown(u32 slot);
+ShuffleTickResult tick_record_list_shuffle(u32 slot, u32 flag_word);
 /* generated wrapper: battle_tickRecordListShuffle_802E790 calls its typed function update_entry_countdown directly (C values, no guest registers) */
-static inline void call_sub_802E790(u32 slot) {
-    update_entry_countdown(slot);
+static inline void call_sub_802E790(u32 slot, u32 *shuffle_value) {
+    *shuffle_value = tick_record_list_shuffle(slot, 0).shuffle_value;
 }
 
 /* battle_processSelectedChip: 0802E2C4-0802E440 THUMB, bn6f asm03_0.s:18254.
@@ -17228,20 +17157,27 @@ static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
 }
 
 /* Per-side update: runs the chip selection when the entry is active, then the
- * common epilogue (last-selection bookkeeping and battle_tickRecordListShuffle_802E790). */
-void process_selected_chip(u32 side) {
+ * common epilogue (last-selection bookkeeping and battle_tickRecordListShuffle_802E790).
+ * shuffle_value is set from the last update_entry_countdown call. */
+void process_selected_chip_with_shuffle_value(u32 side, u32 *shuffle_value) {
     u32 entry = (uintptr_t)call_getEntryPtr_2036120_1D0_802E070_battle_processSelectedChip(side).r0;
     if (LD8(entry) != 0) {
         select_chip(side, G(Rec_commit_network_chip_entry, entry));
         ST16(entry + 0x26, LD16(entry + 0x24)); /* remember the last selection */
     }
-    call_sub_802E790(side);
+    call_sub_802E790(side, shuffle_value);
+}
+
+/* The same for callers that do not need shuffle_value. */
+void process_selected_chip(u32 side) {
+    u32 shuffle_value = 0;
+    process_selected_chip_with_shuffle_value(side, &shuffle_value);
 }
 
 /* battle_processSelectedChip(r0 = side); r10 is always A_eToolkit. */
 Next battle_processSelectedChip(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    process_selected_chip(R0);
+    process_selected_chip_with_shuffle_value(R0, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -18423,163 +18359,107 @@ Next battle_shuffleRecordHwordList_802E6EC(void) {
 }
 
 /* ── battle_tickRecordListShuffle_802E790 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
+BattleOverResult check_battle_over(void);
+InvertResult battle_network_invert(u32 value);
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
+u32 clear_flag_bits(u32 clear_mask);
+u32 draw_hud_text_script(u16 *text_script);
+u32 rebuild_record(u32 index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
+
+enum {
+    SHUFFLE_TIMER_FRAMES = 50,  /* length of the whole shuffle countdown */
+    SHUFFLE_PERIOD_FRAMES = 10, /* one reshuffle per this many frames */
+    SHUFFLE_PHASE = 9,          /* remainder of the countdown on which to reshuffle */
+    SHUFFLE_HUD_FLAG = 0x80000  /* HUD flag/request bit tied to the shuffle */
+};
+
+/* Record list entry: layout as this function uses it (the shuffle timer bytes). */
 typedef struct {
-    u8 *r0;
-} call_getEntryPtr_2036120_1D0_802E070_result_sub_802E790;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_sub_802E790 call_getEntryPtr_2036120_1D0_802E070_sub_802E790(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_sub_802E790){G(u8, R0)};
-}
+    u8 pad_00[0x4C];
+    u8 Armed;     /* nonzero while the shuffle is pending */
+    u8 Started;   /* set once the countdown has started */
+    u8 Countdown; /* frames left */
+} ShuffleTimerEntry;
 
-typedef struct {
-    u32 r0, r1, r3;
-} call_battle_isBattleOver_result_sub_802E790;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_sub_802E790 call_battle_isBattleOver_sub_802E790(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_sub_802E790){R0, R1, R3};
-}
+/* Values the tick leaves behind for its callers. */
 
-typedef struct {
-    u32 r0, r1, r2;
-} call_battle_networkInvert_result_sub_802E790;
-/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
-static inline call_battle_networkInvert_result_sub_802E790 call_battle_networkInvert_sub_802E790(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_networkInvert);
-    return (call_battle_networkInvert_result_sub_802E790){R0, R1, R2};
-}
+/* Run one frame of the record list shuffle for a battle entry. */
+ShuffleTickResult tick_record_list_shuffle(u32 slot, u32 flag_word) {
+    ShuffleTimerEntry *entry = (ShuffleTimerEntry *)entry_slot_address(slot, (u8 *)&unk_2036120).sum;
+    BattleOverResult battle = check_battle_over();
+    ShuffleTickResult result = {flag_word, (uintptr_t)battle.battleState};
 
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline void call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-}
-
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline void call_flags_clearBits_20352C4_801BEC2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-}
-
-typedef struct {
-    u32 r2, r3, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_hudDrawTextScript_result;
-/* register form: generated wrapper: battle_hudDrawTextScript has no typed C interface yet */
-static inline call_battle_hudDrawTextScript_result call_battle_hudDrawTextScript(void) {
-    GUEST_CALL(battle_hudDrawTextScript);
-    return (call_battle_hudDrawTextScript_result){R2, R3, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r3, r6;
-} call_sub_802E6EC_result;
-/* register form: generated wrapper: battle_shuffleRecordHwordList_802E6EC has no typed C interface yet */
-static inline call_sub_802E6EC_result call_sub_802E6EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_shuffleRecordHwordList_802E6EC);
-    return (call_sub_802E6EC_result){R3, R6};
-}
-
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline void call_PlaySoundEffect_sub_802E790(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-}
-
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline void call_eStruct2035280_SetRequestBits_801BECC_sub_802E790(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-}
-
-typedef struct {
-    u32 r2;
-} call_flagSetBits_eStruct2035280_801BEB8_result;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result call_flagSetBits_eStruct2035280_801BEB8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result){R2};
-}
-
-/* Per-entry countdown state for the battle (battle_tickRecordListShuffle_802E790).
- * Entry fields used by this routine. */
-#define oEntry_ArmedFlag   0x4C /* nonzero while the entry is armed */
-#define oEntry_StartedFlag 0x4D /* set once the countdown has started */
-#define oEntry_Countdown   0x4E /* counts down from 0x32 */
-
-#define FLAG_BIT_80000 0x80000
-
-/* BIOS Div (svc 6): returns the quotient in r0. The BIOS also leaves
- * r1 = remainder and r3 = |quotient|. r3 is left as the caller's output,
- * so this must be a real svc, not a plain C division. */
-/* register form: BIOS call, operands go in r0/r1 and no typed wrapper exists */
-static void bios_div(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-}
-
-void update_entry_countdown(u32 slot) {
-    u8 *entry = call_getEntryPtr_2036120_1D0_802E070_sub_802E790(slot).r0;
-
-    if (call_battle_isBattleOver_sub_802E790().r0 != 0) {
-        return;
+    if (battle.result != 0) {
+        return result;
     }
-    if (entry[76] == 0) {
-        return;
+    if (entry->Armed == 0) {
+        return result;
     }
 
     /* First time through: start the countdown and show the text. */
-    if (entry[77] == 0) {
-        if (call_battle_networkInvert_sub_802E790(slot).r0 == 0) {
-            call_flags_clearBits_eStruct2035280_801BED6(FLAG_BIT_80000);
-            call_flags_clearBits_20352C4_801BEC2(FLAG_BIT_80000);
+    if (entry->Started == 0) {
+        InvertResult side = battle_network_invert(slot);
+        result.flag_word = side.player_side;
+        if (side.result == 0) {
+            flags_clear_bits_eStruct2035280(SHUFFLE_HUD_FLAG);
+            result.flag_word = clear_flag_bits(SHUFFLE_HUD_FLAG);
         }
-        if (call_battle_networkInvert_sub_802E790(slot).r0 == 0) {
-            call_battle_hudDrawTextScript();
+        side = battle_network_invert(slot);
+        result.flag_word = side.player_side;
+        if (side.result == 0) {
+            result.flag_word = draw_hud_text_script(TextScript86F0374);
         }
 
-        entry[78] = 0x32;
-        entry[77] = 1;
+        entry->Countdown = SHUFFLE_TIMER_FRAMES;
+        entry->Started = 1;
     }
 
     /* Tick the countdown. */
-    s32 remaining = (s32)entry[78] - 1;
-    entry[78] = remaining;
+    s32 remaining = entry->Countdown - 1;
+    entry->Countdown = remaining;
 
     if (remaining < 0) {
         /* Countdown finished: set the request bits, then disarm. */
-        if (call_battle_networkInvert_sub_802E790(slot).r0 == 0) {
-            call_eStruct2035280_SetRequestBits_801BECC_sub_802E790(FLAG_BIT_80000);
-            call_flagSetBits_eStruct2035280_801BEB8(FLAG_BIT_80000);
+        InvertResult side = battle_network_invert(slot);
+        result.flag_word = side.player_side;
+        if (side.result == 0) {
+            set_request_bits_eStruct2035280_SetRequestBits_801BECC(SHUFFLE_HUD_FLAG);
+            result.flag_word = set_status_bits_flagSetBits_eStruct2035280_801BEB8(SHUFFLE_HUD_FLAG);
         }
-        entry[76] = 0;
-        return;
+        entry->Armed = 0;
+        return result;
     }
 
-    /* Still counting: every 10th frame (remainder 9) fire the periodic tick. */
-    u32 ticks = (u32)remaining;
-    bios_div(ticks, 10);
-    if (ticks % 10 != 9) {
-        return;
+    /* Still counting: reshuffle once per period. */
+    BiosDivision periods = bios_divide(remaining, SHUFFLE_PERIOD_FRAMES);
+    result.shuffle_value = periods.magnitude;
+    if (periods.remainder != SHUFFLE_PHASE) {
+        return result;
     }
 
-    call_sub_802E6EC(slot);
-    call_battle_networkInvert_result_sub_802E790 inv = call_battle_networkInvert_sub_802E790(slot);
-    if (inv.r0 == 0) {
-        call_PlaySoundEffect_sub_802E790(SOUND_CUR_MOVE_80, inv.r2);
+    result.shuffle_value = rebuild_record(slot);
+    InvertResult side = battle_network_invert(slot);
+    result.flag_word = side.player_side;
+    if (side.result == 0) {
+        play_sound_effect(SOUND_CUR_MOVE_80, side.player_side);
     }
+    return result;
+}
+
+void update_entry_countdown(u32 slot) {
+    tick_record_list_shuffle(slot, 0);
 }
 
 Next battle_tickRecordListShuffle_802E790(void) {
-    update_entry_countdown(R0);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    ShuffleTickResult result = tick_record_list_shuffle(R0, R2);
+    R2 = result.flag_word;
+    R3 = result.shuffle_value;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

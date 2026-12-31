@@ -643,21 +643,7 @@ Next battle_chipElementWeaknessBonus_800EF34(void) {
 }
 
 /* ── battle_getNaviCustStyleStatBoostFromChip_800F09E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviCustStyleStatBoostFromChip_800F09E(
-    u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E){
-        R0, R6};
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -673,110 +659,131 @@ static inline u32 call_battle_getObjectAllianceTeam_800F49E(BattleObject *battle
 }
 
 /* Stat-boost lookup for a Navi customization style (bn6f, 0800F09E).
- * Returns the boost value (r0) and the granted stat slot (r1, 0 = none). */
+ * Returns the boost value and the granted stat slot (0 = none). */
 
-#define NO_BATTLE_OBJECT     0xFFFFu
-#define NAVI_STAT_QUERY_KIND 0x29u
-#define NO_TEAM              0xFFu
-#define FIRST_STAT_SLOT      0xCu
-#define BOOST_TABLE_STRIDE   0xFu /* bytes per stat slot in the boost table */
+enum {
+    NO_CHIP_battle_getNaviCustStyleStatBoostFromChip_800F09E = 0xFFFF,
+    NAVI_STAT_STYLE = 0x29, /* offset of the style byte in the navi stats */
+    NO_TEAM = 0xFF,
 
-/* Returns the stat slot a chip grants for this alliance, or 0 if the chip
- * does not qualify. Only alliances 1, 2, 3, 4, 8, 9 and 10 have a rule. */
-static u32 stat_slot_for_alliance(u32 alliance, u32 battle_obj) {
-    u32 required_kind; /* ChipData+6 value that qualifies */
+    /* styles that have a chip pairing */
+    STYLE_HEAT = 1,
+    STYLE_ELEC = 2,
+    STYLE_SLASH = 3,
+    STYLE_ERASE = 4,
+    STYLE_TENGU = 8,
+    STYLE_GROUND = 9,
+    STYLE_DUST = 10,
+
+    /* chip elements the styles pair with */
+    CHIP_ELEMENT_FIRE = 0,
+    CHIP_ELEMENT_ELEC = 2,
+    CHIP_ELEMENT_SWORD = 5,
+    CHIP_ELEMENT_CURSOR = 6,
+    CHIP_ELEMENT_WIND = 8,
+    CHIP_ELEMENT_BREAK = 9,
+
+    /* chip data flags */
+    CHIP_FLAG_BLOCKS_BOOST = 1,
+    CHIP_FLAG_BOOSTABLE = 2,
+
+    /* stat slot granted by each style, in boost table row order */
+    STAT_SLOT_HEAT = 0xC,
+    STAT_SLOT_ELEC = 0xD,
+    STAT_SLOT_SLASH = 0xE,
+    STAT_SLOT_ERASE = 0xF,
+    STAT_SLOT_TENGU = 0x10,
+    STAT_SLOT_GROUND = 0x11,
+    STAT_SLOT_DUST = 0x12,
+    FIRST_STAT_SLOT = STAT_SLOT_HEAT,
+
+    BOOST_TABLE_STRIDE = 0xF /* bytes per stat slot in the boost table */
+};
+
+/* Returns the stat slot a chip grants for this style, or 0 if the chip
+ * does not qualify. */
+static u32 stat_slot_for_style(u32 style, u32 chip_id) {
+    u32 required_element;
     u32 slot;
-    bool needs_flag0_clear = true; /* ChipData+9 bit 0 must be clear */
+    bool can_be_blocked = true; /* the blocking chip flag must be clear */
     Rec_stat_slot_for_alliance_chip *chip;
     u32 flags;
 
-    switch (alliance) {
-    case 1:
-        required_kind = 0;
-        slot = 0xC;
+    switch (style) {
+    case STYLE_HEAT:
+        required_element = CHIP_ELEMENT_FIRE;
+        slot = STAT_SLOT_HEAT;
         break;
-    case 2:
-        required_kind = 2;
-        slot = 0xD;
+    case STYLE_ELEC:
+        required_element = CHIP_ELEMENT_ELEC;
+        slot = STAT_SLOT_ELEC;
         break;
-    case 3:
-        required_kind = 5;
-        slot = 0xE;
+    case STYLE_SLASH:
+        required_element = CHIP_ELEMENT_SWORD;
+        slot = STAT_SLOT_SLASH;
         break;
-    case 4:
-        required_kind = 6;
-        slot = 0xF;
-        needs_flag0_clear = false;
+    case STYLE_ERASE:
+        required_element = CHIP_ELEMENT_CURSOR;
+        slot = STAT_SLOT_ERASE;
+        can_be_blocked = false;
         break;
-    case 8:
-        required_kind = 8;
-        slot = 0x10;
+    case STYLE_TENGU:
+        required_element = CHIP_ELEMENT_WIND;
+        slot = STAT_SLOT_TENGU;
         break;
-    case 9:
-        required_kind = 9;
-        slot = 0x11;
+    case STYLE_GROUND:
+        required_element = CHIP_ELEMENT_BREAK;
+        slot = STAT_SLOT_GROUND;
         break;
-    case 10:
-        required_kind = 9;
-        slot = 0x12;
+    case STYLE_DUST:
+        required_element = CHIP_ELEMENT_BREAK;
+        slot = STAT_SLOT_DUST;
         break;
     default:
         return 0;
     }
 
-    chip = call_getChip8021DA8_battle_getNaviCustStyleStatBoostFromChip_800F09E(battle_obj);
+    chip = call_getChip8021DA8_battle_getNaviCustStyleStatBoostFromChip_800F09E(chip_id);
     flags = chip->unk_09;
-    if ((flags & 2) == 0) {
+    if ((flags & CHIP_FLAG_BOOSTABLE) == 0) {
         return 0;
     }
-    if (chip->unk_06 != required_kind) {
+    if (chip->unk_06 != required_element) {
         return 0;
     }
-    if (needs_flag0_clear && (flags & 1) != 0) {
+    if (can_be_blocked && (flags & CHIP_FLAG_BLOCKS_BOOST) != 0) {
         return 0;
     }
     return slot;
 }
 
-NaviStatBoost navi_cust_style_stat_boost(u32 battle_obj, BattleObject *r5) {
+NaviStatBoost navi_cust_style_stat_boost(u32 chip_id, BattleObject *battle_object) {
     NaviStatBoost out = {0, 0};
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E query;
+    u32 style;
     u32 slot;
     u32 team;
 
-    if (battle_obj == NO_BATTLE_OBJECT) {
+    if (chip_id == NO_CHIP_battle_getNaviCustStyleStatBoostFromChip_800F09E) {
         return out;
     }
 
-    query = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviCustStyleStatBoostFromChip_800F09E(
-        NAVI_STAT_QUERY_KIND, r5);
-    /* With no boost, the original returns the r6 the query left behind. */
-    out.boost = query.r6;
-
-    slot = stat_slot_for_alliance(query.r0, battle_obj);
+    style = get_alliance_navi_stats_byte(battle_object, NAVI_STAT_STYLE);
+    slot = stat_slot_for_style(style, chip_id);
     if (slot == 0) {
         return out;
     }
 
     out.stat_slot = slot;
-    team = call_battle_getObjectAllianceTeam_800F49E(r5);
+    team = call_battle_getObjectAllianceTeam_800F49E(battle_object);
     if (team != NO_TEAM) {
         /* Boost table: one row per stat slot, indexed by team. */
-        out.boost = LD8(A_byte_8021300 + team + (slot - FIRST_STAT_SLOT) * BOOST_TABLE_STRIDE);
+        out.boost = byte_8021300[team + (slot - FIRST_STAT_SLOT) * BOOST_TABLE_STRIDE];
     }
     return out;
 }
 
-/* register form: the query wrapper reads guest r6 as its input, and the original
- * zeroes r6 before the call (mov r6, #0), so r6 is set here for the call and its
- * entry value is restored afterwards (the original pops it). */
 Next battle_getNaviCustStyleStatBoostFromChip_800F09E(void) {
-    u32 entry_r6 = R6;
-    NaviStatBoost out;
-
-    R6 = 0;
-    out = navi_cust_style_stat_boost(R0, G(BattleObject, R5));
-    R6 = entry_r6;
+    NaviStatBoost out = navi_cust_style_stat_boost(R0, G(BattleObject, R5));
 
     R0 = out.boost;
     R1 = out.stat_slot;
@@ -1061,88 +1068,50 @@ Next object_setAnimation(void) {
 }
 
 /* ── battleObject_refreshSpriteAndArm_800F2C6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ObjectFlip read_object_flip(BattleObject *obj);
-/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
-static inline u32 call_object_getFlip(BattleObject *obj) {
-    return read_object_flip(obj).flipped;
-}
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+AIStepDeltaX computeAIStepForwardDeltaX(u32 pairIndex, BattleObject *object);
+GaugeAnimResult set_gauge_anim_for_key(u32 param_a, u32 param_b, u32 key);
+ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in);
 
-typedef struct {
-    u32 scratch1, scratch2, scratch3;
-    bool carry, overflow;
-} call_sprite_setFlip_result;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    GAUGE_STEP_PAIR_INDEX = 3 /* forward-step table pair that drives the gauge bar animation */
+};
 
-typedef struct {
-    u32 stepX, stepRaw, aiScratchA, aiScratchB;
-} call_battleObject_computeAIStepForwardDeltaX_8018856_result;
-/* register form: generated wrapper: battleObject_computeAIStepForwardDeltaX_8018856 has no typed C interface yet */
-static inline call_battleObject_computeAIStepForwardDeltaX_8018856_result
-call_battleObject_computeAIStepForwardDeltaX_8018856(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_computeAIStepForwardDeltaX_8018856);
-    return (call_battleObject_computeAIStepForwardDeltaX_8018856_result){R0, R1, R4, R6};
-}
-
-/* register form: generated wrapper: battleObject_setCustomGaugeBarAnimate_801DC06 has no typed C interface yet */
-static inline void call_battleObject_setCustomGaugeBarAnimate_801DC06(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battleObject_setCustomGaugeBarAnimate_801DC06);
-}
-
-/* register form: generated wrapper: battleRefreshTrackedObjectArmPos_801DBD4 has no typed C interface yet */
-static inline void call_battleRefreshTrackedObjectArmPos_801DBD4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleRefreshTrackedObjectArmPos_801DBD4);
-}
-
-/* register form: the original calls the tracked-arm routine with the actor type still
- * in r1, which is an output; the generated wrapper cannot pass it, so set it here. */
-static void refresh_tracked_arm(u32 actorType, u32 object) {
-    R1 = actorType;
-    call_battleRefreshTrackedObjectArmPos_801DBD4(object);
-}
-
-/* battleObject_refreshSpriteAndArm_800F2C6: refresh the object's sprite flip and arm.
- * If its AI actor type is 2, drive the custom gauge bar with a forward-step delta;
- * otherwise refresh the tracked arm position.
- *
- * The callee wrappers take only the values they are given (the forward-step callee
- * takes the step argument and the object). The tracked-arm call goes through
- * refresh_tracked_arm so that r1 holds the actor type, as in the original. */
-void refresh_sprite_and_arm(BattleObject *object) {
-    u32 facing = call_object_getFlip(object);
-    call_sprite_setFlip(facing, (uintptr_t)object);
+/* Refresh the object's sprite flip, then its arm: a player actor drives the custom gauge
+ * bar with a forward-step delta, any other AI actor refreshes its tracked arm position.
+ * An object without AI data only gets the flip.
+ * The result carries the leftovers of the last routine run, which the entry point hands back:
+ * the first and third members matter, the second is unused. */
+ArmRefreshResult refresh_flip_and_arm(BattleObject *object) {
+    u32 facing = read_object_flip(object).flipped;
+    SpriteFlipResult flip = set_sprite_flip_sprite_setFlip(facing, (uintptr_t)object);
 
     AIData *aiData = object->AIDataPtr;
-    if (aiData == 0) {
-        return;
+    if (aiData == NULL) {
+        return (ArmRefreshResult){flip.frame, 0, flip.sprite};
     }
 
     u32 actorType = aiData->ActorType;
     if (actorType != ACTOR_TYPE_PLAYER) {
-        refresh_tracked_arm(actorType, (uintptr_t)object);
-        return;
+        return refresh_tracked_arm_pos(object, actorType);
     }
 
-    call_battleObject_computeAIStepForwardDeltaX_8018856_result step =
-        call_battleObject_computeAIStepForwardDeltaX_8018856(3, (uintptr_t)object);
-    /* the gauge panel index is the negated raw step */
-    call_battleObject_setCustomGaugeBarAnimate_801DC06(step.stepX, 0u - step.stepRaw, (uintptr_t)object);
+    AIStepDeltaX step = computeAIStepForwardDeltaX(GAUGE_STEP_PAIR_INDEX, object);
+    /* the gauge panel index is the negated second value of the step pair */
+    GaugeAnimResult gauge = set_gauge_anim_for_key(step.delta, 0u - step.pairSecond, (uintptr_t)object);
+    return (ArmRefreshResult){gauge.panel_index_or_param_b, 0, gauge.slots_left};
+}
+
+/* battleObject_refreshSpriteAndArm_800F2C6: refresh the object's sprite flip and arm. */
+void refresh_sprite_and_arm(BattleObject *object) {
+    refresh_flip_and_arm(object);
 }
 
 Next battleObject_refreshSpriteAndArm_800F2C6(void) {
-    refresh_sprite_and_arm(G(BattleObject, R5));
+    ArmRefreshResult result = refresh_flip_and_arm(G(BattleObject, R5));
+    R1 = result.r1;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -1167,14 +1136,16 @@ Next ai_followTargetObject_800F2F0(void) {
 }
 
 /* ── battleObject_faceTargetObject_800F2FC ── */
-void refresh_sprite_and_arm(BattleObject *object);
+ArmRefreshResult refresh_flip_and_arm(BattleObject *object);
 
 /* Turn an object to face a target object on the same row. If they share a panel column, nothing about
  * the object changes, and the zero column difference and the shared column are stored through the
  * out-pointers. Otherwise the sprite is flipped when the target is to the left, XORed with the object's
  * alliance, and the sprite is refreshed; the out-pointers are then not written, so whatever the refresh
- * left in those places stays. */
-void turn_to_target(BattleObject *targetObj, BattleObject *obj, u32 *sameColumnDelta, u32 *sameColumn) {
+ * left in those places stays.
+ * flip_and_arm_value is set from the last refresh_flip_and_arm call; it stays as it is when there is none. */
+void turn_to_target_with_flip_and_arm_value(BattleObject *targetObj, BattleObject *obj, u32 *sameColumnDelta,
+                                            u32 *sameColumn, u32 *flip_and_arm_value) {
     u8 column = obj->PanelX;
     s32 columnDelta = targetObj->PanelX - column;
 
@@ -1186,20 +1157,29 @@ void turn_to_target(BattleObject *targetObj, BattleObject *obj, u32 *sameColumnD
 
     bool targetIsLeft = columnDelta < 0;
     obj->DirectionFlip = targetIsLeft ^ obj->Alliance;
-    refresh_sprite_and_arm(obj);
+    ArmRefreshResult refresh_result = refresh_flip_and_arm(obj);
+    *flip_and_arm_value = refresh_result.r3;
+    *sameColumnDelta = refresh_result.r1;
+}
+
+/* The same for callers that do not need flip_and_arm_value. */
+void turn_to_target(BattleObject *targetObj, BattleObject *obj, u32 *sameColumnDelta, u32 *sameColumn) {
+    u32 flip_and_arm_value = 0;
+    turn_to_target_with_flip_and_arm_value(targetObj, obj, sameColumnDelta, sameColumn, &flip_and_arm_value);
 }
 
 /* Face the target, for callers that take no column values. */
 void face_target(BattleObject *targetObj, BattleObject *obj) {
+    u32 flip_and_arm_value = 0;
     u32 columnDelta;
     u32 column;
 
-    turn_to_target(targetObj, obj, &columnDelta, &column);
+    turn_to_target_with_flip_and_arm_value(targetObj, obj, &columnDelta, &column, &flip_and_arm_value);
 }
 
 /* battleObject_faceTargetObject_800F2FC(r0 = target object, r5 = object) -> r1 r2 r3 r4 r5 r6 r7 */
 Next battleObject_faceTargetObject_800F2FC(void) {
-    turn_to_target(G(BattleObject, R0), G(BattleObject, R5), &R1, &R2);
+    turn_to_target_with_flip_and_arm_value(G(BattleObject, R0), G(BattleObject, R5), &R1, &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -2704,109 +2684,69 @@ Next battle_pickRandomPanelWithFallback_800F6C6(void) {
 }
 
 /* ── battle_launchObjectAtPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_object_getCoordinatesForPanels_result_battle_launchObjectAtPanel;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battle_launchObjectAtPanel
-call_object_getCoordinatesForPanels_battle_launchObjectAtPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battle_launchObjectAtPanel){R0, R1};
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+AngleResult calc_angle(u32 first, u32 second);
+PolarVector polar_vector(u32 angleIndex, u32 scale);
 
-typedef struct {
-    u32 r0;
-} call_calcAngle_800117C_result;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result){R0};
-}
-
-typedef struct {
-    u32 r0, r1, r3;
-} call_math_getPolarVector_result;
-/* register form: generated wrapper: math_getPolarVector has no typed C interface yet */
-static inline call_math_getPolarVector_result call_math_getPolarVector(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(math_getPolarVector);
-    return (call_math_getPolarVector_result){R0, R1, R3};
-}
-
-/* Fixed-point constants from the original (16.16 velocities). */
-#define LAUNCH_SPEED           0x00080000u /* 8 << 16: radius passed to math_getPolarVector */
-#define LAUNCH_ARC_NUMERATOR   0x00400000u /* 0x40 << 16: numerator for the arc's vertical velocity */
-#define LAUNCH_FLAT_Z_VELOCITY 0x00080000u /* 8 << 16: vertical velocity when the target distance is zero */
-
-/* BIOS Sqrt (SWI 8): returns the integer square root of value.
- * The original leaves r1 and r2 holding the panel-delta terms when it calls the BIOS, so set them too. */
-static u32 bios_sqrt(u32 value, u32 r1_value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
-    R0 = value;
-    R1 = r1_value;
-    swi_call(8);
-    return R0;
-}
-
-/* BIOS Div (SWI 6): signed numerator / denominator. Returns the quotient;
- * the BIOS also leaves the remainder in r1 and |quotient| in r3. */
-static u32 bios_div_battle_launchObjectAtPanel(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
+/* Velocities and distances are 16.16 fixed point. */
+enum {
+    LAUNCH_SPEED = 0x00080000,           /* horizontal speed toward the panel: 8 pixels per frame */
+    LAUNCH_ARC_NUMERATOR = 0x00400000,   /* divided by the flight time to get the arc's vertical velocity */
+    LAUNCH_FLAT_Z_VELOCITY = 0x00080000, /* vertical velocity when the flight time comes out as zero */
+    FLAT_LAUNCH_FRAMES = 8               /* flight time reported for that flat launch */
+};
 
 /* Launches an object from its current position toward a panel: sets its direction,
- * horizontal velocity, and vertical (arc) velocity. Returns the quotient used for the arc,
- * or 8 when the target is at zero distance. */
-u32 launch_object_at_panel(u32 panel_a, u32 panel_b, Rec_launch_object_at_panel_object *object) {
-    call_object_getCoordinatesForPanels_result_battle_launchObjectAtPanel target =
-        call_object_getCoordinatesForPanels_battle_launchObjectAtPanel(panel_a, panel_b);
+ * horizontal velocity, and vertical (arc) velocity. */
+LaunchResult_battle_launchObjectAtPanel aim_launch_at_panel(u32 panel_a, u32 panel_b,
+                                                            Rec_launch_object_at_panel_object *object) {
+    PanelPos_object_getCoordinatesForPanels target = panel_to_screen_coords(panel_a, panel_b);
 
     /* Object position in 16.16 fixed point, and the offset from it to the target. */
-    u32 obj_x = (u32)object->X16 << 16;
-    u32 obj_y = (u32)object->Y16 << 16;
-    u32 dx = target.r0 - obj_x;
-    u32 dy = target.r1 - obj_y;
+    u32 obj_x = object->X16 << 16;
+    u32 obj_y = object->Y16 << 16;
+    u32 dx = target.x - obj_x;
+    u32 dy = target.y - obj_y;
 
     /* Direction toward the target, stored as a byte, and the horizontal velocity along it. */
-    u32 angle = call_calcAngle_800117C(dy, dx).r0;
-    object->DirectionAngle = (u8)angle;
+    AngleResult direction = calc_angle(dy, dx);
+    object->DirectionAngle = direction.angle;
 
-    call_math_getPolarVector_result velocity = call_math_getPolarVector(angle, LAUNCH_SPEED);
-    object->XVelocity = velocity.r0;
-    object->YVelocity = velocity.r1;
+    PolarVector velocity = polar_vector(direction.angle, LAUNCH_SPEED);
+    object->XVelocity = velocity.cosOut;
+    object->YVelocity = velocity.negSinOut;
 
-    /* Distance estimate from the shifted deltas, then the arc's time/height term. */
+    /* Distance estimate from the shifted deltas, then the flight time at launch speed. */
     u32 dx_hi = dx >> 8;
     u32 dy_hi = dy >> 8;
     u32 dist_sq = (dy_hi * dy_hi) + (dx_hi * dx_hi);
-    u32 root = bios_sqrt(dist_sq, dx_hi * dx_hi);
-    s32 quotient = (s32)bios_div_battle_launchObjectAtPanel(root << 8, LAUNCH_SPEED);
+    u32 distance = bios_square_root(dist_sq);
+    BiosDivision flight = bios_divide(distance << 8, LAUNCH_SPEED);
 
-    if (quotient == 0) {
+    if (flight.quotient == 0) {
         /* Zero distance: fall back to a flat launch with no horizontal motion. */
         object->ZVelocity = LAUNCH_FLAT_Z_VELOCITY;
         object->XVelocity = 0;
         object->YVelocity = 0;
-        return 8;
+        return (LaunchResult_battle_launchObjectAtPanel){FLAT_LAUNCH_FRAMES, flight.remainder};
     }
 
-    u32 z_velocity = bios_div_battle_launchObjectAtPanel(LAUNCH_ARC_NUMERATOR, (u32)quotient);
-    object->ZVelocity = z_velocity;
-    return (u32)quotient;
+    BiosDivision arc = bios_divide(LAUNCH_ARC_NUMERATOR, flight.quotient);
+    object->ZVelocity = arc.quotient;
+    return (LaunchResult_battle_launchObjectAtPanel){flight.quotient, arc.remainder};
 }
 
-/* battle_launchObjectAtPanel(r0 = panel a, r1 = panel b, r5 = object) -> r0 */
+/* Same launch, for callers that only need the flight time in frames. */
+u32 launch_object_at_panel(u32 panel_a, u32 panel_b, Rec_launch_object_at_panel_object *object) {
+    return aim_launch_at_panel(panel_a, panel_b, object).flight_frames;
+}
+
+/* battle_launchObjectAtPanel(r0 = panel a, r1 = panel b, r5 = object) -> r0, r1 */
 Next battle_launchObjectAtPanel(void) {
-    R0 = launch_object_at_panel(R0, R1, G(Rec_launch_object_at_panel_object, R5));
+    LaunchResult_battle_launchObjectAtPanel result =
+        aim_launch_at_panel(R0, R1, G(Rec_launch_object_at_panel_object, R5));
+    R0 = result.flight_frames;
+    R1 = result.remainder;
     R4 = LAUNCH_SPEED;
     RETURN_TO_CALLER();
 }
@@ -21759,54 +21699,12 @@ call_callPossiblyGetBattleEmotion_8015B54_battle_aiClassifyChipCategory_8012A38(
                                                                                                     result.mood};
 }
 
-typedef struct {
-    u32 r0, r2, r6;
-} call_sub_8012AFA_result;
-/* register form: generated wrapper: battle_isPowerAttackChipArmed_8012AFA has no typed C interface yet */
-static inline call_sub_8012AFA_result call_sub_8012AFA(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_isPowerAttackChipArmed_8012AFA);
-    return (call_sub_8012AFA_result){R0, R2, R6};
-}
-
-typedef struct {
-    u32 r0, r2, r6;
-} call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result;
-/* register form: generated wrapper: battle_chipMatchesHpFullRestoreAiBranch_8012B4E has no typed C interface yet */
-static inline call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result
-call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_chipMatchesHpFullRestoreAiBranch_8012B4E);
-    return (call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result){R0, R2, R6};
-}
-
-typedef struct {
-    u32 r0, r2, r6;
-} call_ai_decidePowerAttack_8012BA2_result;
-/* register form: generated wrapper: ai_decidePowerAttack_8012BA2 has no typed C interface yet */
-static inline call_ai_decidePowerAttack_8012BA2_result call_ai_decidePowerAttack_8012BA2(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(ai_decidePowerAttack_8012BA2);
-    return (call_ai_decidePowerAttack_8012BA2_result){R0, R2, R6};
-}
-
-typedef struct {
-    u32 r0, r2, r6;
-} call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result;
-/* register form: generated wrapper: battle_isChipSpecialDarkInvisQualifying_8012ABC has no typed C interface yet */
-static inline call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result
-call_battle_isChipSpecialDarkInvisQualifying_8012ABC(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_isChipSpecialDarkInvisQualifying_8012ABC);
-    return (call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result){R0, R2, R6};
-}
+bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object);
+ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(u32 chip_id, u32 skip_ai_state_check,
+                                                               BattleObject *battle_object, u32 entry_flag_mask,
+                                                               u32 passthrough);
+PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck, BattleObject *battleObject, u32 chipFlagMask);
+ChipQualifyResult chip_special_dark_invis_qualifies(u32 chip_index, BattleObject *battle_object);
 
 /* Byte 9 of ChipData holds flags; this bit marks a chip the AI may categorize. */
 #define CHIP_FLAG_AI_CLASSIFIABLE 0x02
@@ -21830,49 +21728,34 @@ enum {
  * classifiable, the owner's emotion and several chip checks pick a category;
  * when one matches, bit 0x8000 is set in the flags word. */
 ChipCategoryResult classify_chip_category(BattleObject *battleObject, u32 chipId, u32 flags, u32 extra) {
-    ChipCategoryResult res = {flags, AI_CHIP_CAT_NONE, 0};
+    ChipCategoryResult res = {flags, AI_CHIP_CAT_NONE};
     Rec_classify_chip_category_chipData *chipData = call_getChip8021DA8_battle_aiClassifyChipCategory_8012A38(chipId);
 
     if ((chipData->unk_09 & CHIP_FLAG_AI_CLASSIFIABLE) == 0) {
-        res.r2 = CHIP_FLAG_AI_CLASSIFIABLE; /* original leaves the mask in r2 */
         return res;
     }
 
     call_callPossiblyGetBattleEmotion_8015B54_result_battle_aiClassifyChipCategory_8012A38 emo =
         call_callPossiblyGetBattleEmotion_8015B54_battle_aiClassifyChipCategory_8012A38(battleObject->Alliance);
-    res.r2 = emo.mood;
 
     if (emo.emotion == EMOTION_FULL_SYNCHRO) {
         res.category = AI_CHIP_CAT_FULL_SYNCHRO;
     } else if (emo.emotion == EMOTION_ANGRY) {
         res.category = AI_CHIP_CAT_ANGRY;
+    } else if (pwr_atk_chip_ready(chipId, extra, battleObject)) {
+        res.category = AI_CHIP_CAT_SPECIAL;
     } else {
-        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, (uintptr_t)battleObject);
-        res.r2 = a.r2;
-        if (a.r0 != 0) {
+        ChipFullRestoreAiResult fullRestore =
+            chip_matches_hp_full_restore_ai_branch(chipId, extra, battleObject, emo.mood, AI_CHIP_CAT_NONE);
+        if (fullRestore.matches != 0) {
+            res.category = AI_CHIP_CAT_POWER;
+        } else if (decide_power_attack(chipId, extra != 0, battleObject, fullRestore.last_flag_mask).usePowerAttack) {
+            /* the decision takes the chip flag mask the full-restore check handed back */
+            res.category = AI_CHIP_CAT_POWER;
+        } else if (chip_special_dark_invis_qualifies(chipId, battleObject).qualifies != 0) {
             res.category = AI_CHIP_CAT_SPECIAL;
         } else {
-            call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result b =
-                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, (uintptr_t)battleObject);
-            res.r2 = b.r2;
-            if (b.r0 != 0) {
-                res.category = AI_CHIP_CAT_POWER;
-            } else {
-                call_ai_decidePowerAttack_8012BA2_result c =
-                    call_ai_decidePowerAttack_8012BA2(chipId, extra, (uintptr_t)battleObject);
-                res.r2 = c.r2;
-                if (c.r0 != 0) {
-                    res.category = AI_CHIP_CAT_POWER;
-                } else {
-                    call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result d =
-                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, battleObject);
-                    res.r2 = d.r2;
-                    if (d.r0 == 0) {
-                        return res; /* no category: flags unchanged */
-                    }
-                    res.category = AI_CHIP_CAT_SPECIAL;
-                }
-            }
+            return res; /* no category: flags unchanged */
         }
     }
 
@@ -21882,16 +21765,15 @@ ChipCategoryResult classify_chip_category(BattleObject *battleObject, u32 chipId
 
 /* battle_aiClassifyChipCategory_8012A38(r0 = battle object, r1 = chip id,
  *   r2 = flags word, r3 = extra arg) -> r0 = flags, r1 = category.
- * The original pushes/pops r4-r7; the callees' wrappers change r4/r5,
+ * The original pushes/pops r4-r7; the callees may change them,
  * so they are saved here and restored on return. */
 Next battle_aiClassifyChipCategory_8012A38(void) {
-    u32 saved_r4 = R4, saved_r5 = R5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     ChipCategoryResult res = classify_chip_category(G(BattleObject, R0), R1, R2, R3);
     R0 = res.flags;
     R1 = res.category;
-    R2 = res.r2;
-    R4 = saved_r4;
-    R5 = saved_r5;
+    R4 = saved_r4, R5 = saved_r5;
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

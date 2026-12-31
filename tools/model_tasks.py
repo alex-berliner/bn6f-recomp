@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Model tasks for the typed parts the scheduler never sends (idiomatic rewrites it calls blocked).
 
-  tools/model_tasks.py pick TASK [--group G] [--limit N] [--json]   the parts a task would take, best first
+  tools/model_tasks.py pick TASK [--group G] [--limit N]            the parts a task would take, best first
   tools/model_tasks.py run TASK [NAME...] [--limit N] [-j 6] [--model sonnet] [--stop 72]
                                               run them: model, tests, one repair round; results in STORE/NAME. It refuses to start when a callee cannot
                                               be called or the test program is old (refusal()), leaves out what a model cannot finish (`held`), stops
@@ -994,7 +994,8 @@ REGISTER_NAME = re.compile(
 def register_names(code: str, old: str) -> list[str]:
     """The REGISTER_NAMEs in the typed functions of CODE (not its adapters and call_ wrappers) that OLD has not."""
     had = set(re.findall(r"\w+", old))
-    bodies = [m[0] for m in re.finditer(r"^(?![#}])(\S[^;{}]*?)\{.*?^\}[^\n]*$", code, re.M | re.S)
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", code, flags=re.S)       # a comment above an adapter hid that it is one
+    bodies = [m[0] for m in re.finditer(r"^(?![#}\s])(\S[^;{}]*?)\{.*?^\}[^\n]*$", code, re.M | re.S)
               if not re.match(r"\s*(?:static\s+)?(?:inline\s+)?Next\b", m[1]) and not re.search(r"\bcall_\w+\(", m[1])]
     return sorted({m[0] for b in bodies for m in REGISTER_NAME.finditer(b)} - had)
 
@@ -1512,6 +1513,23 @@ def clashes(codes: dict[str, str], before: dict[str, str]) -> dict[str, str]:
     return out
 
 
+def unlike_file(codes: dict[str, str], files: dict[str, str]) -> dict[str, str]:
+    """The results of CODES whose prototype of a function is not the one the other parts of their file have: the file would not compile. FILES is
+    result -> the text of its file without the part it replaces."""
+    import unwrap
+    known: dict[str, dict[str, str]] = {}
+    out = {}
+    for n, code in codes.items():
+        text = files[n]
+        if text not in known:
+            known[text] = {m[2]: m[1] for m in PROTOTYPE.finditer(text)} | {m[3]: m[2] for m in DEFINITION.finditer(text) if not m[1]}
+        for m in PROTOTYPE.finditer(code):
+            there = known[text].get(m[2])
+            if there and unwrap.sig_types(m[1]) != unwrap.sig_types(there):
+                out[n] = f"its file has `{' '.join(there.split())};`"
+    return out
+
+
 def with_prototypes(name: str, code: str) -> str:
     """CODE with the prototypes its callees have in the tree now."""
     import unwrap
@@ -1614,7 +1632,8 @@ def refill(name: str) -> dict[str, Any] | None:
     try:
         snaps = work / "snaps" / name
         snaps.mkdir(parents=True)
-        for f in sorted((synth_calls.SNAPSHOTS / name).iterdir()):
+        own = synth_calls.SNAPSHOTS / name                 # an entry that only tools/branch_calls.py has calls for has no folder there
+        for f in sorted(own.iterdir()) if own.is_dir() else ():
             (snaps / f.name).symlink_to(f)
         old = synth_calls.FILL / "calls" / name
         for k, f in enumerate(sorted(old.glob("snap_fill_*.bin")) if old.is_dir() else ()):
@@ -1676,6 +1695,13 @@ def shared_blocks(missing: dict[str, list[str]], rows: dict[str, dict[str, Any] 
     return out
 
 
+@functools.cache
+def unreachable() -> frozenset[str]:
+    """What tools/branch_unreachable.tsv proves that no call takes; an address belongs to one function."""
+    rows = (x.split("\t") for x in (ROOT / "tools/branch_unreachable.tsv").read_text().splitlines() if x and not x.startswith("#"))
+    return frozenset(where for _, places, proof in rows if proof.strip() for where in places.split("; "))
+
+
 def coverage_one(name: str) -> tuple[str, dict[str, Any]]:
     """Does a call take every branch of NAME (of the original's code)? If one is left: is the compiled code the same as before the rewrite?"""
     d, r = rdir(name), record(name)
@@ -1684,7 +1710,7 @@ def coverage_one(name: str) -> tuple[str, dict[str, Any]]:
     rows = {n: refill(n) for n in entries}
     missing = {n: row["missing"] if row and not row.get("why") else [(row or {}).get("why", "no record")]
                for n, row in rows.items() if not row or row.get("why") or row["covered"] < row["blocks"]}
-    missing = shared_blocks(missing, rows)
+    missing = {n: left for n, m in shared_blocks(missing, rows).items() if (left := [x for x in m if x not in unreachable()])}
     out: dict[str, Any] = {"goals": sum((row or {}).get("blocks", 0) for row in rows.values()), "covered": sum((row or {}).get("covered", 0) for row in rows.values()),
                            "missing": missing, "code": digest((d / "code.c").read_text())}
     if missing:
@@ -1856,6 +1882,9 @@ def cmd_install(a: argparse.Namespace) -> None:
         else:
             todo.append(n)
     held = clashes({n: cformat.reading((rdir(n) / "code.c").read_text()) for n in todo}, {n: cc.typed_file_parts()[n][1].text for n in todo})
+    now = cc.typed_file_parts()
+    held |= unlike_file({n: cformat.reading((rdir(n) / "code.c").read_text()) for n in todo},
+                        {n: "\n".join(p.text for k, (f, p) in now.items() if f == now[n][0] and k != n) for n in todo})
     for n, why in sorted(held.items()):
         print(f"not installed {n}: {why}")
     todo = [n for n in todo if n not in held]

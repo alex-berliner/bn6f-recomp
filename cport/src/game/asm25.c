@@ -91,7 +91,7 @@ enum {
     RESPAWNED_EVENT_FLAG_HIGH = 0xB,
     RESPAWNED_EVENT_FLAG_LOW = 0xE4,
     /* table select of the second placement table */
-    PLACEMENT_SELECT_SECOND_TABLE_weatherComp_putPlayerBack_808F810 = 4
+    PLACEMENT_SELECT_SECOND_TABLE_weatherComp_putPlayerBack_808F810 = 2
 };
 
 /* Move the player onto the saved target, then set its animation and facing. */
@@ -2262,41 +2262,9 @@ Next weatherComp_spawnObject1DNearPlayer_80900C8(void) {
 }
 
 /* ── weatherComp_pickScript_8090104 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12;
-    bool z, n;
-} call_weatherComp_checkTrigger70_8090004_result;
-/* register form: generated wrapper: weatherComp_checkTrigger70_8090004 has no typed C interface yet */
-static inline call_weatherComp_checkTrigger70_8090004_result call_weatherComp_checkTrigger70_8090004(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(weatherComp_checkTrigger70_8090004);
-    return (call_weatherComp_checkTrigger70_8090004_result){R1, R2,  R3,  R4,  R5,          R8,
-                                                            R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12;
-    bool z, n;
-} call_weatherComp_checkTrigger60_8090020_result;
-/* register form: generated wrapper: weatherComp_checkTrigger60_8090020 has no typed C interface yet */
-static inline call_weatherComp_checkTrigger60_8090020_result call_weatherComp_checkTrigger60_8090020(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(weatherComp_checkTrigger60_8090020);
-    return (call_weatherComp_checkTrigger60_8090020_result){R1, R2,  R3,  R4,  R5,          R8,
-                                                            R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r1, r3, r4, r5;
-    bool z, n;
-} call_checkCurrentMapEventFlag_80902DC_result;
-/* register form: generated wrapper: checkCurrentMapEventFlag_80902DC has no typed C interface yet */
-static inline call_checkCurrentMapEventFlag_80902DC_result call_checkCurrentMapEventFlag_80902DC(void) {
-    GUEST_CALL(checkCurrentMapEventFlag_80902DC);
-    return (call_checkCurrentMapEventFlag_80902DC_result){R1, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+bool weatherComp_checkTrigger70(Rec_weatherComp_checkTrigger70_weatherObj *weatherObj);
+u32 weatherComp_checkTrigger60_impl(u32 flag, Rec_weatherComp_checkTrigger60_impl_state_obj *state_obj);
+EventFlagByte check_current_map_event_flag(void);
 
 bool field_is_zero(BattleObject *object_ptr);
 /* generated wrapper: checkObjectField20Zero_808FF8C calls its typed function field_is_zero directly (C values, no guest registers) */
@@ -2305,125 +2273,101 @@ static inline bool call_checkObjectField20Zero_808FF8C(BattleObject *object_ptr)
     return result == 0;
 }
 
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 store_ow_player_navi_palette_index(u8 palette_index);
+find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u32 unchanged_input);
+
+/* Mr. Weather component, layout as this function uses it. */
 typedef struct {
-    u32 r3;
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104
-call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
+    u8 pad_00[0x0B];
+    u8 RingScriptMark; /* 0x0B: set once the last ring script has been picked */
+    u8 pad_0C[2];
+    u8 State; /* 0x0E */
+    u8 pad_0F[7];
+    u8 TornadoTimer; /* 0x16: counts down while the tornado-hit flag is set */
+    u8 pad_17[5];
+    u8 PaletteIndex; /* 0x1C: navi palette chosen from the timer */
+} WeatherComponent;
+
+enum { WEATHER_STATE_INITIAL = 0, TORNADO_TIMER_START = 3, RING_SCRIPT_PICKED = 0xFF };
+
+/* Test a story flag, keeping the flag's bit mask and byte address. */
+static bool test_story_flag(u32 event, u32 *flag_mask, u32 *flag_address) {
+    EventFlagByte flag = story_flag_test_from_immediate(event >> 8, event & 0xFF);
+    *flag_mask = flag.mask;
+    *flag_address = flag.address;
+    return (flag.value & flag.mask) != 0;
 }
 
-typedef struct {
-    u32 r3;
-} call_SetOWPlayerNaviPaletteIndex_result;
-/* register form: generated wrapper: SetOWPlayerNaviPaletteIndex has no typed C interface yet */
-static inline call_SetOWPlayerNaviPaletteIndex_result call_SetOWPlayerNaviPaletteIndex(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerNaviPaletteIndex);
-    return (call_SetOWPlayerNaviPaletteIndex_result){R3};
-}
-
-typedef struct {
-    u32 r1, r3, r4;
-    bool z, n;
-} call_weatherComp_findRingCapture_80901EC_result;
-/* register form: generated wrapper: weatherComp_findRingCapture_80901EC has no typed C interface yet */
-static inline call_weatherComp_findRingCapture_80901EC_result call_weatherComp_findRingCapture_80901EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(weatherComp_findRingCapture_80901EC);
-    return (call_weatherComp_findRingCapture_80901EC_result){R1, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-/* weatherComp_pickScript_8090104: choose the weather-component script for the object in r5.
- * Returns the script address in r0. Each callee's returned r4/r5 is carried forward,
- * as the original does through those registers. */
-
-u32 pick_script(u32 obj) {
-    /* Gate 1: trigger 70. Z set means "go on to trigger 60". */
-    call_weatherComp_checkTrigger70_8090004_result t70 = call_weatherComp_checkTrigger70_8090004(obj);
-    u32 r4 = t70.r4;
-    obj = t70.r5;
-    if (!t70.z) {
+/* Choose the weather component's cutscene script. Returns the script address, or 0 for none.
+ * The mask/address outputs keep what the last flag test or palette store produced. */
+static u32 pick_script(WeatherComponent *component, u32 *mask_or_palette, u32 *flag_address) {
+    /* a 0x7x request comes first */
+    if (weatherComp_checkTrigger70((Rec_weatherComp_checkTrigger70_weatherObj *)component)) {
         return A_byte_808F668;
     }
 
-    /* Gate 2: trigger 60. */
-    call_weatherComp_checkTrigger60_8090020_result t60 = call_weatherComp_checkTrigger60_8090020(r4, obj);
-    r4 = t60.r4;
-    obj = t60.r5;
-    if (!t60.z) {
+    /* then a 0x6x request */
+    if (weatherComp_checkTrigger60_impl(0, (Rec_weatherComp_checkTrigger60_impl_state_obj *)component) != 0) {
         return A_byte_808F67C;
     }
 
-    /* Gate 3: a set map event flag ends the pick with the current r4. */
-    call_checkCurrentMapEventFlag_80902DC_result map = call_checkCurrentMapEventFlag_80902DC();
-    r4 = map.r4;
-    obj = map.r5;
-    if (!map.z) {
-        return r4;
+    /* nothing to start if the current map's event flag is set */
+    EventFlagByte map_flag = check_current_map_event_flag();
+    *mask_or_palette = map_flag.mask;
+    *flag_address = map_flag.address;
+    if (map_flag.value & map_flag.mask) {
+        return 0;
     }
 
-    /* Object field 0x20 non-zero: EVENT_BF2 must be set, else use the BF2 script. */
-    bool field = call_checkObjectField20Zero_808FF8C(G(BattleObject, obj));
-    if (!field) {
-        /* movflag EVENT_BF2 -> r0 = 0x0B, r1 = 0xF2 */
-        call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 bf2 =
-            call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xF2);
-        if (bf2.z) {
+    /* when object field 0x20 is zero, flag BF2 must be set to go further */
+    if (!call_checkObjectField20Zero_808FF8C((BattleObject *)component)) {
+        if (!test_story_flag(EVENT_BF2, mask_or_palette, flag_address)) {
             return A_byte_808F728;
         }
     }
 
-    /* EVENT_BE6 set: count down the navi-palette timer at obj+0x16. */
-    /* movflag EVENT_BE6 -> r0 = 0x0B, r1 = 0xE6 */
-    call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 be6 =
-        call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xE6);
-    if (!be6.z) {
-        u32 timer = LD8(obj + 0x16) - 1;
-        ST8(obj + 0x16, timer);
+    /* tornado hit: run down the timer, changing the navi palette at each step */
+    if (test_story_flag(EVENT_BE6, mask_or_palette, flag_address)) {
+        u32 timer = component->TornadoTimer - 1;
+        component->TornadoTimer = timer;
         if (timer == 0) {
-            /* Timer finished: reset the state byte at +0x0E and reload the timer. */
-            ST8(obj + 0x0E, 0);
-            ST8(obj + 0x16, 3);
+            component->State = WEATHER_STATE_INITIAL;
+            component->TornadoTimer = TORNADO_TIMER_START;
             return A_byte_808F690;
         }
-        /* Palette index counts down from 3 as the timer runs down. */
-        u32 palette = 3 - timer;
-        ST8(obj + 0x1C, palette);
-        call_SetOWPlayerNaviPaletteIndex(palette);
+        u32 palette = TORNADO_TIMER_START - timer;
+        *mask_or_palette = palette;
+        component->PaletteIndex = palette;
+        *flag_address = store_ow_player_navi_palette_index(palette);
         return A_weatherCompBeastOutScript_808F6EC;
     }
 
-    /* Ring capture check. */
-    call_weatherComp_findRingCapture_80901EC_result ring = call_weatherComp_findRingCapture_80901EC(obj);
-    r4 = ring.r4;
-    if (!ring.z) {
+    /* ring capture check */
+    find_ring_capture_result ring = find_ring_capture((Rec_find_ring_capture_state *)component, 0);
+    *mask_or_palette = ring.last_mask;
+    *flag_address = ring.last_address;
+    if (ring.found) {
         return A_byte_808F748;
     }
 
-    /* Mark the ring as pending (0xFF at +0x0B) only if it is currently clear. */
-    if (LD8(obj + 0x0B) != 0) {
-        return r4;
+    /* the final script is picked only once */
+    if (component->RingScriptMark != 0) {
+        return 0;
     }
-    ST8(obj + 0x0B, 0xFF);
+    component->RingScriptMark = RING_SCRIPT_PICKED;
     return A_byte_808F788;
 }
 
-/* sub_8090104 entry: r5 = object pointer -> r0 = script address.
- * The original starts with r4 = 0 and restores r4/r5 on return (push/pop),
- * so r4 is zeroed for the first callee and both are restored afterwards. */
+/* sub_8090104 entry: r5 = weather component -> r0 = script address.
+ * The original starts with r4 = 0 and restores r4/r5 on return (push/pop). */
 Next weatherComp_pickScript_8090104(void) {
     u32 saved_r4 = R4;
-    Rec_spawn_object_near_player_weather *saved_r5 = G(Rec_spawn_object_near_player_weather, R5);
+    u32 object = R5;
     R4 = 0;
-    R0 = pick_script((u32)(uintptr_t)saved_r5);
+    R0 = pick_script(G(WeatherComponent, object), &R1, &R3);
     R4 = saved_r4;
-    R5 = (u32)(uintptr_t)saved_r5;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -2546,34 +2490,44 @@ Next weatherComp_findRingCapture_80901EC(void) {
 }
 
 /* ── weatherComp_isTornadoInRing_809022C ── */
-#define TORNADO_RING_MAX_POINTS 0x19
-#define TORNADO_RING_Y_TABLE    0x3C /* offset of the y coordinates after the x coordinates */
+enum {
+    TORNADO_RING_MAX_POINTS = 0x19, /* most points the crossing test walks */
+    TORNADO_TRACKED_SLOTS = 3,      /* positions tracked by the weather object */
+    TORNADO_X_MARGIN = 0x14         /* subtracted from the position's x before the edge test */
+};
+
+/* Tracked positions inside the weather object, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x40];
+    s16 x[TORNADO_TRACKED_SLOTS];
+    s16 y[TORNADO_TRACKED_SLOTS];
+} TornadoTrackedPositions;
 
 /* Is tracked position `slot` of the weather object inside the tornado ring?
  * Ray cast towards +x: count the ring edges that cross the position's y, using each
  * edge's start point for the x test. An odd count means inside.
- * The object holds the ring's point count at +6, the crossing counter at +9,
- * x positions at +0x40 and y positions at +0x46. All coordinates are signed. */
+ * All coordinates are signed. */
 bool is_position_in_tornado_ring(TornadoWeatherRecord *object, u32 slot) {
-    s16 *ring = G(s16, off_808FDB8[((A_dword_808FDBC - 0x808FDB8)) / sizeof(*off_808FDB8)]);
+    const TornadoTrackedPositions *tracked = (const TornadoTrackedPositions *)object;
+    TornadoRing *ring = tornado_ring;
     s32 i = 0;
     s32 point_count;
 
-    ST8((u32)(uintptr_t)object + 9, 0);
+    object->CrossingCount = 0;
 
     do {
-        s32 x = LDS16((u32)(uintptr_t)object + (slot << 1) + 0x40) - 0x14;
-        s32 start_x = ring[i];
+        s32 x = tracked->x[slot] - TORNADO_X_MARGIN;
+        s32 start_x = ring->x[i];
 
         if (x <= start_x) {
-            s32 y = LDS16((u32)(uintptr_t)object + (slot << 1) + 0x46);
-            s32 start_y = ring[i + 30];
+            s32 y = tracked->y[slot];
+            s32 start_y = ring->y[i];
             bool above_start = y > start_y;
 
             /* The edge ends at the next point, wrapping back to the first one. */
             s32 next = i + 1;
             s32 last = TORNADO_RING_MAX_POINTS - 1;
-            s32 count = LD16((u32)(uintptr_t)object + 6);
+            s32 count = object->RingPointCount;
             if (count < TORNADO_RING_MAX_POINTS) {
                 last = count - 1;
             }
@@ -2581,22 +2535,22 @@ bool is_position_in_tornado_ring(TornadoWeatherRecord *object, u32 slot) {
                 next = 0;
             }
 
-            s32 end_y = ring[next + 30];
+            s32 end_y = ring->y[next];
             bool above_end = y > end_y;
 
             if (above_start != above_end) {
-                ST8((u32)(uintptr_t)object + 9, LD8((u32)(uintptr_t)object + 9) + 1);
+                object->CrossingCount++;
             }
         }
 
-        point_count = LD16((u32)(uintptr_t)object + 6);
+        point_count = object->RingPointCount;
         if (point_count >= TORNADO_RING_MAX_POINTS) {
             point_count = TORNADO_RING_MAX_POINTS;
         }
         i++;
     } while (i < point_count);
 
-    return (LD8((u32)(uintptr_t)object + 9) & 1) != 0;
+    return (object->CrossingCount & 1) != 0;
 }
 
 /* weatherComp_isTornadoInRing_809022C(r0 = position slot, r5 = weather object) -> Z clear if inside */

@@ -3202,47 +3202,10 @@ Next battleObject_tickCustomGauge_801C470(void) {
 }
 
 /* ── battle_drawTimerTiles_801C4E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3;
-} call_battle_IsBattleEnding_800A97A_result_battle_drawTimerTiles_801C4E4;
-/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
-static inline call_battle_IsBattleEnding_800A97A_result_battle_drawTimerTiles_801C4E4
-call_battle_IsBattleEnding_800A97A_battle_drawTimerTiles_801C4E4(void) {
-    GUEST_CALL(battle_IsBattleEnding_800A97A);
-    return (call_battle_IsBattleEnding_800A97A_result_battle_drawTimerTiles_801C4E4){R0, R1, R3};
-}
-
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline void call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-}
-
-/* register form: generated wrapper: bg_writeTileIdRow_80018E0 has no typed C interface yet */
-static inline void call_bg_writeTileIdRow_80018E0_battle_drawTimerTiles_801C4E4(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                                u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(bg_writeTileIdRow_80018E0);
-}
-
-/* register form: generated wrapper: bgmap_WriteTileIdAtBlock_800187C has no typed C interface yet */
-static inline void call_bgmap_WriteTileIdAtBlock_800187C_battle_drawTimerTiles_801C4E4(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bgmap_WriteTileIdAtBlock_800187C);
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+BattleEndingCheck check_battle_ending(u32 carried_value);
+BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u16 *src, s32 count);
+TileIdWriteResult write_tile_id_at_block(u32 column, u32 row, u32 screen, u32 tile_id);
 
 /* The gauge is 16 tiles wide on BG map 3, starting at block (7, 1).
  * Each tile holds 0x400 units, in 8 steps of 0x80. */
@@ -3256,51 +3219,56 @@ static inline void call_bgmap_WriteTileIdAtBlock_800187C_battle_drawTimerTiles_8
 #define GAUGE_TILE_FILLED  0x922A /* completely filled tile */
 #define GAUGE_TILE_FLASH   0x9232 /* +0..3: flashing colours of a full gauge */
 
-#define FULL_ANIM_FRAMES 0x70
+#define FULL_ANIM_FRAMES                          0x70
+#define FLASH_COLOUR_FRAMES                       7  /* frames each flash colour is shown */
+#define FLASH_COLOUR_MASK                         3  /* four flash colours */
+#define LABEL_X                                   13 /* column of the label on a full gauge */
+#define LABEL_WIDTH_battle_drawTimerTiles_801C4E4 4  /* tiles in each of the two labels */
+#define LABEL_SWITCH_FRAMES                       8  /* frame bit that selects the second label */
+#define PARTIAL_STEP_MASK                         7  /* eight fill steps per tile */
 
 /* Full gauge: cycle its colour every 7 frames and switch the 4-tile
  * label in the middle every 8 frames. */
-static void draw_full_gauge(Rec_draw_full_gauge_gauge *gauge) {
+static void draw_full_gauge(Rec_draw_full_gauge_gauge *gauge, u16 *labels) {
     u32 frame = (u32)gauge->unk_00 + 1;
     if (frame >= FULL_ANIM_FRAMES) {
         frame = 0;
     }
     gauge->unk_00 = frame;
 
-    u32 colour = (u32)bios_divide(frame, 7).quotient & 3;
-    call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FLASH + colour,
-                                                        GAUGE_WIDTH, 1);
+    u32 colour = bios_divide(frame, FLASH_COLOUR_FRAMES).quotient & FLASH_COLOUR_MASK;
+    fill_background_rect(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FLASH + colour, GAUGE_WIDTH, 1);
 
-    u32 label_tiles = A_byte_801C6C0 + (frame & 8);
-    call_bg_writeTileIdRow_80018E0_battle_drawTimerTiles_801C4E4(13, GAUGE_Y, GAUGE_BG, label_tiles, 4);
+    u16 *label = (frame & LABEL_SWITCH_FRAMES) != 0 ? labels + LABEL_WIDTH_battle_drawTimerTiles_801C4E4 : labels;
+    bg_write_tile_row(LABEL_X, GAUGE_Y, GAUGE_BG, label, LABEL_WIDTH_battle_drawTimerTiles_801C4E4);
 }
 
 /* Filling gauge: clear the bar, draw the whole filled tiles, then the
  * partly filled tile that follows them. */
 static void draw_filling_gauge(u32 value) {
-    call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_PARTIAL, GAUGE_WIDTH, 1);
+    fill_background_rect(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_PARTIAL, GAUGE_WIDTH, 1);
 
     u32 filled_tiles = value >> 10;
     if (filled_tiles != 0) {
-        call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FILLED, filled_tiles,
-                                                            1);
+        fill_background_rect(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FILLED, filled_tiles, 1);
     }
 
-    u32 partial_step = (value >> 7) & 7;
-    call_bgmap_WriteTileIdAtBlock_800187C_battle_drawTimerTiles_801C4E4(GAUGE_X + filled_tiles, GAUGE_Y, GAUGE_BG,
-                                                                        GAUGE_TILE_PARTIAL + partial_step);
+    u32 partial_step = (value >> 7) & PARTIAL_STEP_MASK;
+    write_tile_id_at_block(GAUGE_X + filled_tiles, GAUGE_Y, GAUGE_BG, GAUGE_TILE_PARTIAL + partial_step);
 }
 
 /* Draw the battle's timer gauge, unless the battle is ending.
- * gauge: byte 0 = full-gauge animation frame, halfword 0x20 = gauge value. */
-static void draw_timer_tiles(Rec_draw_full_gauge_gauge *gauge) {
-    if (call_battle_IsBattleEnding_800A97A_battle_drawTimerTiles_801C4E4().r0 != 0) {
+ * gauge: byte 0 = full-gauge animation frame, halfword 0x20 = gauge value.
+ * labels: tile ids of the two labels shown on a full gauge. */
+static void draw_timer_tiles(Rec_draw_full_gauge_gauge *gauge, u16 *labels) {
+    /* the argument only affects a result field that is not used here */
+    if (check_battle_ending(0).is_ending != 0) {
         return;
     }
 
     u32 value = gauge->unk_20;
     if (value >= GAUGE_FULL) {
-        draw_full_gauge(gauge);
+        draw_full_gauge(gauge, labels);
     } else {
         draw_filling_gauge(value);
     }
@@ -3309,7 +3277,7 @@ static void draw_timer_tiles(Rec_draw_full_gauge_gauge *gauge) {
 /* battle_drawTimerTiles_801C4E4(r5 = gauge state); r4-r6 are preserved */
 Next battle_drawTimerTiles_801C4E4(void) {
     u32 saved_r4 = R4, gauge = R5, saved_r6 = R6;
-    draw_timer_tiles(G(Rec_draw_full_gauge_gauge, gauge));
+    draw_timer_tiles(G(Rec_draw_full_gauge_gauge, gauge), G(u16, A_byte_801C6C0));
     R4 = saved_r4;
     R5 = gauge;
     R6 = saved_r6;

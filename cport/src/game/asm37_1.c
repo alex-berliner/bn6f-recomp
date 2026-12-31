@@ -1412,82 +1412,53 @@ Next e_clearScenarioEffectStateFlag(void) {
 }
 
 /* ── battleObject_perFrameUpdate_8142248 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_beast_out_availability(void);
-/* generated wrapper: battle_getBeastOutAvailability_81422BE calls its typed function get_beast_out_availability directly (C values, no guest registers) */
-static inline bool call_battle_getBeastOutAvailability_81422BE(void) {
-    u32 result = get_beast_out_availability();
-    return result == 0;
-}
-
 work_area_init_result do_work_area_init(void);
-/* generated wrapper: initWorkArea5_80468BA calls its typed function do_work_area_init directly (C values, no guest registers) */
-static inline void call_initWorkArea5_80468BA(void) {
-    do_work_area_init();
-}
-
 AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
-/* generated wrapper: battleObject_initAIChipQueueSlot_80468C6 calls its typed function init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6 directly (C values, no guest registers) */
-static inline void call_battleObject_initAIChipQueueSlot_80468C6_battleObject_perFrameUpdate_8142248(u32 owner,
-                                                                                                     u32 index,
-                                                                                                     u32 data) {
-    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
-}
-
 void run_ai_dispatch(void);
-/* generated wrapper: battle_callAIDispatch_8046818 calls its typed function run_ai_dispatch directly (C values, no guest registers) */
-static inline void call_battle_callAIDispatch_8046818_battleObject_perFrameUpdate_8142248(void) {
-    run_ai_dispatch();
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248;
-/* register form: generated wrapper: battleObject_updateSpriteGfxForAll_8046854 has no typed C interface yet */
-static inline call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248
-call_battleObject_updateSpriteGfxForAll_8046854_battleObject_perFrameUpdate_8142248(void) {
-    GUEST_CALL(battleObject_updateSpriteGfxForAll_8046854);
-    return (call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248){
-        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
 void battleObject_emptyStub(void);
-/* generated wrapper: battleObject_emptyStub_8142C90 calls its typed function battleObject_emptyStub directly (C values, no guest registers) */
-static inline void call_battleObject_emptyStub_8142C90(void) {
-    battleObject_emptyStub();
-}
 
-/* Scenario effect state: the byte at +0x3 asks for a one-time AI chip queue reset. */
-#define SCENARIO_EFFECT_RESET_FLAG_OFS 0x3
+/* Scenario effect state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 AiResetPending; /* asks for a one-time AI chip queue reset */
+} ScenarioEffectResetState;
+
+enum {
+    RESET_AI_ACTOR_TYPE = 3 /* actor type of the AI chip queue slot set up by the reset */
+};
 
 /* Per-frame battle object update. The beast-out check gates the AI work. When it passes,
  * a pending reset flag is consumed once (re-initialising the AI chip queue), then AI dispatch
  * and sprite graphics run. The empty stub is called on every path. */
-static void battleObject_perFrameUpdate(void) {
-    bool avail = call_battle_getBeastOutAvailability_81422BE();
+static void battleObject_perFrameUpdate(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved) {
+    if (get_beast_out_availability() == 0) {
+        ScenarioEffectResetState *state = (ScenarioEffectResetState *)eScenarioEffectState2000780;
 
-    if (avail) {
-        u8 *state = eScenarioEffectState2000780;
-
-        if (state[3] != 0) {
-            state[3] = 0;
-            call_initWorkArea5_80468BA();
-            call_battleObject_initAIChipQueueSlot_80468C6_battleObject_perFrameUpdate_8142248(3, 0, 0);
+        if (state->AiResetPending != 0) {
+            state->AiResetPending = 0;
+            do_work_area_init();
+            init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(RESET_AI_ACTOR_TYPE, 0, 0);
         }
 
-        call_battle_callAIDispatch_8046818_battleObject_perFrameUpdate_8142248();
-        call_battleObject_updateSpriteGfxForAll_8046854_battleObject_perFrameUpdate_8142248();
+        run_ai_dispatch();
+        battleObject_updateSpriteGfxForAll(saved);
     }
 
-    call_battleObject_emptyStub_8142C90();
+    battleObject_emptyStub();
 }
 
-/* battleObject_perFrameUpdate_8142248: no arguments beyond r10 (consumed by the wrappers).
- * Results are left in r8-r12 by the callees; r0 and the flags are clobbered. */
+/* battleObject_perFrameUpdate_8142248: no arguments; r4-r9 and r12 are kept as they were.
+ * r0 and the flags are clobbered. */
 Next battleObject_perFrameUpdate_8142248(void) {
-    u32 kept_r5 = R5;
-    battleObject_perFrameUpdate();
-    R5 = kept_r5;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = {
+        kept_r4, A_eScenarioEffectState2000780, kept_r6, kept_r7, kept_r8, kept_r9, kept_r12};
+    battleObject_perFrameUpdate(saved);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
+    R8 = kept_r8, R9 = kept_r9, R12 = kept_r12;
     RETURN_TO_CALLER();
 }
 
@@ -1591,248 +1562,143 @@ Next battle_getBeastOutAvailability_81422BE(void) {
 }
 
 /* ── soulWeapons_apply_8142510 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5;
-} call_SetEventFlagRangeFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetEventFlagRangeFromImmediate);
-    return (call_SetEventFlagRangeFromImmediate_result){R2, R3, R4, R5};
-}
-
+SetFlagRangeResult set_event_flag_range_from_immediate(u32 flag_group, u32 flag_index, u32 count);
 u32 soul_weapon_base_value(void);
-/* generated wrapper: battle_getSoulWeaponBase_81427CE calls its typed function soul_weapon_base_value directly (C values, no guest registers) */
-static inline u32 call_battle_getSoulWeaponBase_81427CE_soulWeapons_apply_8142510(void) {
-    return soul_weapon_base_value();
-}
-
-typedef struct {
-    u32 r1, r3;
-    bool z, n, c, v;
-} call_TestEventFlag_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_soulWeapons_apply_8142510 call_TestEventFlag_soulWeapons_apply_8142510(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_soulWeapons_apply_8142510){
-        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+EventFlagByte story_flag_test(u32 flag);
 u32 soul_weapons_map_param(void);
-/* generated wrapper: getSoulWeaponsMapParam calls its typed function soul_weapons_map_param directly (C values, no guest registers) */
-static inline void call_getSoulWeaponsMapParam_soulWeapons_apply_8142510(void) {
-    soul_weapons_map_param();
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n, v;
-} call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510
-call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510){R3, ZERO_FLAG(), NEGATIVE_FLAG(),
-                                                                              OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r6;
-} call_clearSoulWeaponsMapState_result;
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void clear_soul_weapons_map_state(void);
-/* register form: generated wrapper: clearSoulWeaponsMapState runs its typed function clear_soul_weapons_map_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_clearSoulWeaponsMapState_result call_clearSoulWeaponsMapState(void) {
-    clear_soul_weapons_map_state();
-    return (call_clearSoulWeaponsMapState_result){R2, R6};
-}
-
-typedef struct {
-    u32 r6;
-} call_scenario_setEffectState0E_result;
-/* register form: generated wrapper: scenario_setEffectState0E has no typed C interface yet */
-static inline call_scenario_setEffectState0E_result call_scenario_setEffectState0E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(scenario_setEffectState0E);
-    return (call_scenario_setEffectState0E_result){R6};
-}
-
+void scenario_set_effect_state_0E(u8 value);
 u32 get_soul_weapons_map_index(void);
-/* generated wrapper: GetSoulWeaponsMapIndex calls its typed function get_soul_weapons_map_index directly (C values, no guest registers) */
-static inline u32 call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510(void) {
-    return get_soul_weapons_map_index();
-}
-
 u32 soulWeapons_formDataOffset(u32 base);
-/* generated wrapper: soulWeapons_getFormDataOffset calls its typed function soulWeapons_formDataOffset directly (C values, no guest registers) */
-static inline u32 call_soulWeapons_getFormDataOffset(u32 base) {
-    return soulWeapons_formDataOffset(base);
-}
-
-typedef struct {
-    u32 r2;
-} call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510
-call_SpawnOverworldMapObject_soulWeapons_apply_8142510(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510){R2};
-}
-
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 void scenario_effect_advance_step(void);
-/* generated wrapper: scenarioEffectAdvanceStep_8142178 calls its typed function scenario_effect_advance_step directly (C values, no guest registers) */
-static inline void call_scenarioEffectAdvanceStep_8142178(void) {
-    scenario_effect_advance_step();
-}
-
-typedef struct {
-    u32 r1, r3;
-} call_ClearEventFlag_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_soulWeapons_apply_8142510 call_ClearEventFlag_soulWeapons_apply_8142510(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_soulWeapons_apply_8142510){R1, R3};
-}
-
+EventFlagByte story_flag_clear(u32 flag);
 void set_event_flag_e17_b0_f7(void);
-/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
-static inline void call_reqBBS_setFlag_e17b0f7_8140A00_soulWeapons_apply_8142510(void) {
-    set_event_flag_e17_b0_f7();
-}
+void set_map_music(u8 music_id);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 load_event_gfx_anims(void);
 
-/* register form: generated wrapper: ow_setMapMusic has no typed C interface yet */
-static inline void call_ow_setMapMusic(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_setMapMusic);
-}
+enum {
+    SOUL_WEAPON_OBJECT_FLAGS = 0x1650, /* first of the event flags, one per target */
+    TARGET_FLAGS_GROUP = 0x16,         /* the same first flag, as two bytes */
+    TARGET_FLAGS_INDEX = 0x50,
+    TARGET_FLAG_COUNT = 0x18,
 
+    SOUL_WEAPON_MUSIC = 0x21,
+    SOUL_WEAPON_MAP_OBJECT = 0x0F,
+
+    SOUL_WEAPONS_FLAG_GROUP = 0x07,
+    RESTART_TARGETS_FLAG_INDEX = 0x40,
+    SESSION_FLAG_A_INDEX = 0x42,
+    SESSION_FLAG_B_INDEX = 0x43,
+    START_CUTSCENE_FLAG_INDEX = 0x44,
+    SESSION_FLAG_C_INDEX = 0x46,
+    SESSION_FLAG_D_INDEX = 0x47,
+
+    SKIP_EVENT_ANIMS_FLAG_INDEX = 0x28, /* in flag group 0 */
+    FIRST_MAP_WITHOUT_EVENT_ANIMS = 6
+};
+
+/* The last event flag operation's bit and byte, which the caller is left with. */
 typedef struct {
-    u32 r2, r5;
-} call_StartCutscene_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_soulWeapons_apply_8142510 call_StartCutscene_soulWeapons_apply_8142510(u32 r0,
-                                                                                                               u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_soulWeapons_apply_8142510){R2, R5};
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-#define SOUL_WEAPON_OBJECT_FLAGS 0x1650 /* first of 0x18 event flags, one per target */
-#define SOUL_WEAPON_MUSIC        0x21
-#define SOUL_WEAPON_MAP_OBJECT   0x0F
-#define TARGET_STATE_SIZE        8 /* per-target record at byte_2006670 */
-#define TARGET_ENTRY_SIZE        4 /* per-target entry in the map's table */
-
-/* No wrapper exists for loc_80353EA, so call it directly. */
-static void run_loc_80353EA(
-    void) { /* register form: calls loc_80353EA, which has no typed C interface yet (noted by the tool) */
-    GUEST_CALL(loc_80353EA);
-}
+    u32 last_flag_mask;
+    u32 last_flag_address;
+} SoulWeaponsApplyResult;
 
 /* Spawn the targets listed for the current map whose event flag is not yet set.
  * When reset_state is true, each target's state record is first reloaded from
- * the map's table. r2 is the value SpawnOverworldMapObject receives in r2,
- * carried over from earlier calls. */
-static void spawn_targets(bool reset_state, u32 r2) {
-    u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510();
-    u32 entry = (uintptr_t)off_814230C[map_index];
+ * the map's list. */
+static void spawn_targets(bool reset_state, u32 spawn_y) {
+    u32 map_index = get_soul_weapons_map_index();
+    const SoulWeaponTargetEntry *entry = off_814230C[map_index];
     Rec_byte_2006670 *state = byte_2006670;
 
-    /* The table ends with a zero halfword. */
-    for (u32 i = 0; LD16(entry) != 0; i++, state += 1, entry += TARGET_ENTRY_SIZE) {
+    for (u32 i = 0; entry->unk_00 != 0; i++, state++, entry++) {
         if (reset_state) {
-            state->unk_04 = LD16(entry);
-            state->unk_02 = LD8(entry + 3);
-            state->unk_03 = LD8(entry + 2);
+            state->unk_04 = entry->unk_00;
+            state->unk_02 = entry->unk_03;
+            state->unk_03 = entry->unk_02;
         }
 
-        u32 target_flag = call_soulWeapons_getFormDataOffset(i);
-        call_TestEventFlag_result_soulWeapons_apply_8142510 test =
-            call_TestEventFlag_soulWeapons_apply_8142510(target_flag);
-        if (test.z) {
-            r2 = call_SpawnOverworldMapObject_soulWeapons_apply_8142510(SOUL_WEAPON_MAP_OBJECT, test.r1, r2, test.r3, i)
-                     .r2;
-            call_scenarioEffectAdvanceStep_8142178();
-            call_ClearEventFlag_soulWeapons_apply_8142510(SOUL_WEAPON_OBJECT_FLAGS + i);
+        u32 target_flag = soulWeapons_formDataOffset(i);
+        EventFlagByte test = story_flag_test(target_flag);
+        if ((test.value & test.mask) == 0) {
+            /* The x and z positions are whatever the flag test left over. */
+            spawn_overworld_map_object(SOUL_WEAPON_MAP_OBJECT, test.mask, spawn_y, test.address, i, 0);
+            scenario_effect_advance_step();
+            story_flag_clear(SOUL_WEAPON_OBJECT_FLAGS + i);
         }
     }
 }
 
 /* Set up the Soul Weapons minigame on the current map, if it is active. */
-void soul_weapons_apply(void) {
+static SoulWeaponsApplyResult apply_soul_weapons(void) {
     /* Set all the per-target flags; spawned targets get theirs cleared below. */
-    u32 r2 = call_SetEventFlagRangeFromImmediate(0x16, 0x50, 0x18).r2;
+    SetFlagRangeResult range =
+        set_event_flag_range_from_immediate(TARGET_FLAGS_GROUP, TARGET_FLAGS_INDEX, TARGET_FLAG_COUNT);
 
-    u32 active_flag = call_battle_getSoulWeaponBase_81427CE_soulWeapons_apply_8142510();
-    if (call_TestEventFlag_soulWeapons_apply_8142510(active_flag).z) {
-        return;
+    u32 active_flag = soul_weapon_base_value();
+    EventFlagByte flag = story_flag_test(active_flag);
+    if ((flag.value & flag.mask) == 0) {
+        return (SoulWeaponsApplyResult){flag.mask, flag.address};
     }
 
-    call_getSoulWeaponsMapParam_soulWeapons_apply_8142510();
+    soul_weapons_map_param();
 
     /* EVENT_740: start the map's targets afresh. */
-    bool reset_state = !call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x40).z;
+    flag = story_flag_test_from_immediate(SOUL_WEAPONS_FLAG_GROUP, RESTART_TARGETS_FLAG_INDEX);
+    bool reset_state = (flag.value & flag.mask) != 0;
     if (reset_state) {
-        r2 = call_clearSoulWeaponsMapState().r2;
+        clear_soul_weapons_map_state();
     }
 
-    call_scenario_setEffectState0E(0);
-    spawn_targets(reset_state, r2);
+    scenario_set_effect_state_0E(0);
+    spawn_targets(reset_state, range.remaining);
 
-    call_reqBBS_setFlag_e17b0f7_8140A00_soulWeapons_apply_8142510();
-    call_ow_setMapMusic(SOUL_WEAPON_MUSIC);
+    set_event_flag_e17_b0_f7();
+    set_map_music(SOUL_WEAPON_MUSIC);
 
-    if (call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x00, 0x28).z /* EVENT_28 clear */
-        && (s32)call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510() < 6) {
-        run_loc_80353EA();
+    flag = story_flag_test_from_immediate(0, SKIP_EVENT_ANIMS_FLAG_INDEX); /* EVENT_28 */
+    if ((flag.value & flag.mask) == 0 && (s32)get_soul_weapons_map_index() < FIRST_MAP_WITHOUT_EVENT_ANIMS) {
+        load_event_gfx_anims();
     }
 
-    /* Store the per-map byte into the struct at toolkit+0x3C. */
-    u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510();
+    /* Store the per-map text script index. */
+    u32 map_index = get_soul_weapons_map_index();
     u8 map_value = byte_8142610[map_index];
     eToolkit.GameStatePtr->LMessageScriptIndex = map_value;
 
-    if (!call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x44).z) { /* EVENT_744 */
-        call_StartCutscene_soulWeapons_apply_8142510(A_byte_8089448, 0);
+    flag = story_flag_test_from_immediate(SOUL_WEAPONS_FLAG_GROUP, START_CUTSCENE_FLAG_INDEX); /* EVENT_744 */
+    if ((flag.value & flag.mask) != 0) {
+        start_cutscene_StartCutscene(A_byte_8089448, 0);
     }
 
-    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x40); /* EVENT_740 */
-    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x42); /* EVENT_742 */
-    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x43); /* EVENT_743 */
-    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x46); /* EVENT_746 */
-    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x47); /* EVENT_747 */
+    story_flag_clear_from_immediate(SOUL_WEAPONS_FLAG_GROUP, RESTART_TARGETS_FLAG_INDEX);  /* EVENT_740 */
+    story_flag_clear_from_immediate(SOUL_WEAPONS_FLAG_GROUP, SESSION_FLAG_A_INDEX);        /* EVENT_742 */
+    story_flag_clear_from_immediate(SOUL_WEAPONS_FLAG_GROUP, SESSION_FLAG_B_INDEX);        /* EVENT_743 */
+    story_flag_clear_from_immediate(SOUL_WEAPONS_FLAG_GROUP, SESSION_FLAG_C_INDEX);        /* EVENT_746 */
+    flag = story_flag_clear_from_immediate(SOUL_WEAPONS_FLAG_GROUP, SESSION_FLAG_D_INDEX); /* EVENT_747 */
+
+    return (SoulWeaponsApplyResult){flag.mask, flag.address};
+}
+
+void soul_weapons_apply(void) {
+    apply_soul_weapons();
 }
 
 /* soulWeapons_apply_8142510(r10 = toolkit) */
-/* register form: the called game functions leave their own values in r4-r7,
- * which this function must hand back to its caller unchanged. */
+/* register form: the called game functions may leave their own values in r4-r7,
+ * which this function must hand back to its caller unchanged. r2 starts as the
+ * flag fill's finished count (0), and later callees may replace it. */
 Next soulWeapons_apply_8142510(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    soul_weapons_apply();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R2 = 0;
+    SoulWeaponsApplyResult result = apply_soul_weapons();
+    R1 = result.last_flag_mask;
+    R3 = result.last_flag_address;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

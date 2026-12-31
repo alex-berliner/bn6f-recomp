@@ -10,10 +10,10 @@
 
 /* ── battle_runMainStep_800801C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void run_ai_script_if_flagged(void);
+void run_ai_script_if_flagged_with_shuffle_value(u32 *shuffle_value);
 /* generated wrapper: battleObject_runAIScript_802DE5C calls its typed function run_ai_script_if_flagged directly (C values, no guest registers) */
-static inline void call_sub_802DE5C(void) {
-    run_ai_script_if_flagged();
+static inline void call_sub_802DE5C(u32 *shuffle_value) {
+    run_ai_script_if_flagged_with_shuffle_value(shuffle_value);
 }
 
 /* Battle-object state dispatcher: reads the current state byte from the object's
@@ -22,8 +22,9 @@ static inline void call_sub_802DE5C(void) {
 
 /* register form: dispatches through the jump table at off_8008038 whose byte-
  * scaled index comes from the object's state byte; the handler expects R0 and R5
- * set up before entry, other caller registers pass through. */
-static u32 dispatch_battle_object_state(void) {
+ * set up before entry, other caller registers pass through.
+ * shuffle_value is set from the last run_ai_script_if_flagged call; it stays as it is when there is none. */
+static u32 dispatch_battle_object_state(u32 *shuffle_value) {
     u32 state_base = A_dword_203CA70;
     u32 state_byte = LD8(state_base);
     u32 handler_addr = LD32(A_off_8008038 + state_byte);
@@ -32,7 +33,7 @@ static u32 dispatch_battle_object_state(void) {
     R5 = state_base;
     GUEST_CALL_ADDR(handler_addr);
 
-    call_sub_802DE5C();
+    call_sub_802DE5C(shuffle_value);
 
     /* Result byte at object offset +4 (byte_203CA74 – dword_203CA70). */
     return LD8(state_base + (A_byte_203CA74 - 0x203CA70));
@@ -41,7 +42,7 @@ static u32 dispatch_battle_object_state(void) {
 /* battle_runMainStep_800801C: r2 r3 r4 r6 r7 r10 lr (pass-through) -> r0 r2..r12 */
 Next battle_runMainStep_800801C(void) {
     u32 caller_r5 = R5; /* preserved via push/pop in the original */
-    R0 = dispatch_battle_object_state();
+    R0 = dispatch_battle_object_state(&R3);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -1219,7 +1220,7 @@ static inline bool call_TestBattleFlag_0x40_battle_stepIntroPhase(void) {
 void init_player_tracker_with_version(u32 *version);
 PlayerSearch search_player_actor(u32 alliance, u32 version);
 u32 tick_beast_out_lockout(BattleObject *battle_object, u32 unread_value);
-u32 tick_state(Rec_tick_state_base *base);
+TwoSlotTick tick_two_slots(Rec_tick_state_base *base, u32 ai_flag_copy, u32 ai_data_address);
 
 /* battle_stepIntroPhase: 08008452-08008492 THUMB, bn6f asm00_1.s:11708
  *
@@ -1241,9 +1242,10 @@ static void tick_player_ai_timer(u32 alliance, u32 *beast_out_lockout) {
     *beast_out_lockout = tick_beast_out_lockout(search.found.actor, search.version);
 }
 
-/* beast_out_lockout is set from the last tick_beast_out_lockout call; it stays as it is when there is none. */
+/* beast_out_lockout is set from the last tick_beast_out_lockout call; it stays as it is when there is none.
+ * ai_data_address is set from the last tick_two_slots call; it stays as it is when there is none. */
 static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro, Rec_tick_state_base *state_machine,
-                                       u32 *beast_out_lockout) {
+                                       u32 *beast_out_lockout, u32 *ai_data_address) {
     /* Unless the mode is 5, end the intro right away if the battle flag is set.
      * The flag is only checked when the mode is not 5. */
     if (call_GetBattleMode_battle_stepIntroPhase() != BATTLE_MODE_IGNORES_END_FLAG &&
@@ -1261,7 +1263,10 @@ static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro
     }
 
     /* Every step: the intro finishes once the state machine reports zero. */
-    if (tick_state(state_machine) == 0) {
+    TwoSlotTick slot_tick = tick_two_slots(state_machine, *beast_out_lockout, *ai_data_address);
+    *ai_data_address = slot_tick.ai_data_address;
+    *beast_out_lockout = slot_tick.ai_flag_copy;
+    if (slot_tick.state == 0) {
         intro->unk_00 = INTRO_STATE_DONE;
     }
 }
@@ -1269,7 +1274,8 @@ static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro
 /* Thin entry point: the intro object pointer arrives in r5. */
 Next battle_stepIntroPhase(void) {
     u32 object = R5, saved_r6 = R6, saved_r7 = R7;
-    battle_stepIntroPhase_body(G(Rec_battle_stepIntroPhase_body_obj, R5), G(Rec_tick_state_base, A_dword_203C970), &R2);
+    battle_stepIntroPhase_body(G(Rec_battle_stepIntroPhase_body_obj, R5), G(Rec_tick_state_base, A_dword_203C970), &R2,
+                               &R3);
     R5 = object;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -7995,35 +8001,6 @@ static inline u32 call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct {
-    u32 r4, r5, r7;
-} call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result;
-/* register form: generated wrapper: battle_spawnType4ObjectWithActiveFlag_80E06F8 has no typed C interface yet */
-static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result
-call_battle_spawnType4ObjectWithActiveFlag_80E06F8(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_spawnType4ObjectWithActiveFlag_80E06F8);
-    return (call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result){R4, R5, R7};
-}
-
-typedef struct {
-    u32 r2, r3;
-    BattleState *r5;
-    u32 r8, r9, r10, r11, r12;
-} call_battle_SpawnEnemyObjects_8007358_result;
-/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 has no typed C interface yet */
-static inline call_battle_SpawnEnemyObjects_8007358_result call_battle_SpawnEnemyObjects_8007358(u32 r4, u32 r5,
-                                                                                                 u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_SpawnEnemyObjects_8007358);
-    return (call_battle_SpawnEnemyObjects_8007358_result){R2, R3, G(BattleState, R5), R8, R9, R10, R11, R12};
-}
-
 PauseBattleResult pause_battle(void);
 /* generated wrapper: PauseBattle calls its typed function pause_battle directly (C values, no guest registers) */
 static inline void call_PauseBattle(void) {
@@ -8036,74 +8013,19 @@ static inline void call_battle_applyNaviStatTableEntry_8014178(void) {
     apply_navi_stat_table_entry();
 }
 
-typedef struct {
-    u32 r1, r2, r3;
-    BattleState *r5;
-    u32 r10;
-    bool c, v;
-} call_PlayMusic_result;
-/* register form: generated wrapper: PlayMusic has no typed C interface yet */
-static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlayMusic);
-    return (call_PlayMusic_result){R1, R2, R3, G(BattleState, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3;
-    BattleState *r5;
-    u32 r8, r9, r10, r11, r12;
-} call_battle_pauseIntroResumeStateStep_result;
-/* register form: generated wrapper: battle_pauseIntroResumeStateStep has no typed C interface yet */
-static inline call_battle_pauseIntroResumeStateStep_result call_battle_pauseIntroResumeStateStep(void) {
-    GUEST_CALL(battle_pauseIntroResumeStateStep);
-    return (call_battle_pauseIntroResumeStateStep_result){R2, R3, G(BattleState, R5), R8, R9, R10, R11, R12};
-}
-
 u32 read_alliance_permission_flags(void);
 /* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A(void) {
     return read_alliance_permission_flags();
 }
 
-typedef struct {
-    u32 r3, r4;
-    BattleState *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_dispatch_801DA48_result_battle_advanceIndexFromPauseIntro_80099E0;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_advanceIndexFromPauseIntro_80099E0
-call_dispatch_801DA48_battle_advanceIndexFromPauseIntro_80099E0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_advanceIndexFromPauseIntro_80099E0){
-        R3, R4, G(BattleState, R5), R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-} call_eStruct2035280_SetRequestBits_801BECC_result_battle_advanceIndexFromPauseIntro_80099E0;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_advanceIndexFromPauseIntro_80099E0
-call_eStruct2035280_SetRequestBits_801BECC_battle_advanceIndexFromPauseIntro_80099E0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_advanceIndexFromPauseIntro_80099E0){R2};
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n, c, v;
-} call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
+void spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index);
+play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
+void pause_intro_resume(void);
+void run_selected_routines(u32 mask);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 
 /* battle_advanceIndexFromPauseIntro_80099E0: 080099E0-08009A68 (THUMB)
  * Advances the pause-intro state machine. The first pass (SubPhaseInitFlag == 0)
@@ -8111,84 +8033,105 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
  * to resume, then set the next battle index. */
 
 #define SONG_NONE        0x63 /* PlayMusic is skipped for this song id */
-#define SONG_PAUSE_INTRO 0x15 /* song used when effect bit 0x8 is set */
+#define SONG_PAUSE_INTRO 0x15 /* song used when the intro song effect is set */
+
+enum {
+    EFFECT_INTRO_SONG = 0x8,      /* battle effect: use the pause-intro song */
+    EFFECT_COUNT_EVENTS = 0x400,  /* battle effect: count up instead of reloading the count */
+    RESUME_STEP_DONE = 4,         /* StatePhase once the resume step has run */
+    WAIT_FLAG_RESUMED = 1 << 1,   /* wait flag that lets the battle move on */
+    INTRO_EVENT_FLAG_HIGH = 0x17, /* event flag 0x1735, high byte */
+    INTRO_EVENT_FLAG_LOW = 0x35,  /* event flag 0x1735, low byte */
+    NEXT_PHASE_DEFAULT = 4,       /* PhaseIndex when the event flag is clear */
+    NEXT_PHASE_EVENT_SET = 0x24   /* PhaseIndex when the event flag is set */
+};
+
+/* Battle settings, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u8 Song;
+    u8 pad_03[2];
+    u8 EventCount;
+} PauseIntroSettings;
 
 /* First pass: spawn the intro objects, then start the intro music. */
-static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, BattleState *state) {
+static void pause_intro_init(u32 spawn_y, u32 spawn_z, u32 spawn_params, u32 spawn_index, BattleState *state) {
     u32 effects = call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0();
     u32 event_count;
 
-    /* Effect bit 0x400 increments the event count; otherwise it is reset from the settings. */
-    if (effects & 0x400) {
+    /* Either count up the events or reload the count from the settings. */
+    if (effects & EFFECT_COUNT_EVENTS) {
         event_count = state->State4EventCount + 1;
     } else {
-        event_count = LD8((u32)(uintptr_t)state->BattleSettings + 5);
+        event_count = (state->BattleSettings)->EventCount;
     }
     state->State4EventCount = event_count;
 
-    call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result spawned =
-        call_battle_spawnType4ObjectWithActiveFlag_80E06F8(event_count, in_r2, in_r3, in_r4);
-    call_battle_SpawnEnemyObjects_8007358_result enemies =
-        call_battle_SpawnEnemyObjects_8007358(spawned.r4, spawned.r5, spawned.r7);
-    state = enemies.r5;
+    spawn_type4_with_active_flag(event_count, spawn_y, spawn_z, spawn_params);
+    spawn_enemy_objects(state, spawn_params, spawn_index);
 
     call_PauseBattle();
     call_battle_applyNaviStatTableEntry_8014178();
 
-    /* Effect bit 0x8 selects the pause-intro song; otherwise the song comes from the settings. */
+    /* The intro song effect overrides the song of the battle settings. */
     u32 song;
-    if (call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0() & 0x8) {
+    if (call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0() & EFFECT_INTRO_SONG) {
         song = SONG_PAUSE_INTRO;
     } else {
-        song = LD8((u32)(uintptr_t)state->BattleSettings + 2);
+        song = (state->BattleSettings)->Song;
     }
 
     if (song != SONG_NONE) {
-        call_PlayMusic_result music = call_PlayMusic(song, enemies.r2);
-        state = music.r5;
+        play_music_PlayMusic(song, spawn_y, 0, 0, 0);
     }
 
     state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
 }
 
-/* Later passes: once the pause has resumed, set the next battle index. */
-static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(BattleState *state) {
+/* Later passes: once the pause has resumed, set the next battle index.
+ * The request word and the event flag byte's address are stored only when the battle moves on. */
+static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(BattleState *state, u32 *request_word,
+                                                                         u32 *flag_address) {
     if (state->StatePhase == 0) {
-        state = call_battle_pauseIntroResumeStateStep().r5;
-        state->StatePhase = 4;
+        pause_intro_resume();
+        state->StatePhase = RESUME_STEP_DONE;
     }
 
-    /* Bit 1 of the state value gates the rest; if it is clear, wait for the next pass. */
-    u32 unk = call_battle_getStateUnk5c_800139A();
-    if (((unk >> 1) & 1) == 0) {
+    /* Wait for the next pass until the resumed flag is set. */
+    if ((call_battle_getStateUnk5c_800139A() & WAIT_FLAG_RESUMED) == 0) {
         return;
     }
 
-    state = call_dispatch_801DA48_battle_advanceIndexFromPauseIntro_80099E0(1).r5;
-    call_eStruct2035280_SetRequestBits_801BECC_battle_advanceIndexFromPauseIntro_80099E0(1);
+    run_selected_routines(1);
+    SetRequestBitsResult request = set_request_bits_eStruct2035280_SetRequestBits_801BECC(1);
 
-    /* Event 0x1735 picks the next index: 0x24 if the flag is set, otherwise 4. */
-    u32 next_index = 4;
-    if (!call_TestEventFlagFromImmediate(0x17, 0x35).z) {
-        next_index = 0x24;
+    /* The event flag picks the next phase. */
+    u32 next_phase = NEXT_PHASE_DEFAULT;
+    EventFlagByte flag = story_flag_test_from_immediate(INTRO_EVENT_FLAG_HIGH, INTRO_EVENT_FLAG_LOW);
+    if (flag.value & flag.mask) {
+        next_phase = NEXT_PHASE_EVENT_SET;
     }
 
-    state->PhaseIndex = next_index;
+    state->PhaseIndex = next_phase;
     state->StatePhaseAndInitFlag = 0;
+
+    *request_word = request.bits;
+    *flag_address = flag.address;
 }
 
-static void advance_index_from_pause_intro(u32 in_r2, u32 in_r3, u32 in_r4, BattleState *state) {
+static void advance_index_from_pause_intro(u32 spawn_y, u32 spawn_z, u32 spawn_params, u32 spawn_index,
+                                           BattleState *state, u32 *request_word, u32 *flag_address) {
     if (state->SubPhaseInitFlag == 0) {
-        pause_intro_init(in_r2, in_r3, in_r4, state);
+        pause_intro_init(spawn_y, spawn_z, spawn_params, spawn_index, state);
     } else {
-        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state);
+        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state, request_word, flag_address);
     }
 }
 
 Next battle_advanceIndexFromPauseIntro_80099E0(void) {
     /* register form: the original pops r4, r6, r7 on exit, so the callees' writes to them are undone here */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    advance_index_from_pause_intro(R2, R3, R4, G(BattleState, R5));
+    advance_index_from_pause_intro(R2, R3, R4, R7, G(BattleState, R5), &R2, &R3);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -8872,40 +8815,6 @@ static inline u32 call_GetBattleEffects_battle_initBattlePhase(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct {
-    u32 r4;
-    BattleState *r5;
-    u32 r7;
-} call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_initBattlePhase;
-/* register form: generated wrapper: battle_spawnType4ObjectWithActiveFlag_80E06F8 has no typed C interface yet */
-static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_initBattlePhase
-call_battle_spawnType4ObjectWithActiveFlag_80E06F8_battle_initBattlePhase(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_spawnType4ObjectWithActiveFlag_80E06F8);
-    return (call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_initBattlePhase){R4, G(BattleState, R5),
-                                                                                              R7};
-}
-
-typedef struct {
-    u32 r2, r3;
-    BattleState *r5;
-    u32 r8, r9, r10, r11, r12;
-} call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase;
-void spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in);
-/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 runs its typed function spawn_enemy_objects directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase
-call_battle_SpawnEnemyObjects_8007358_battle_initBattlePhase(u32 r4, BattleState *r5, u32 r7) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    spawn_enemy_objects(G(BattleState, R5), R4, R7);
-    return (call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase){
-        R2, R3, G(BattleState, R5), R8, R9, R10, R11, R12};
-}
-
 PauseBattleResult pause_battle(void);
 /* generated wrapper: PauseBattle calls its typed function pause_battle directly (C values, no guest registers) */
 static inline void call_PauseBattle_battle_initBattlePhase(void) {
@@ -8918,107 +8827,52 @@ static inline void call_battle_applyNaviStatTableEntry_8014178_battle_initBattle
     apply_navi_stat_table_entry();
 }
 
-typedef struct {
-    u32 r1, r2, r3;
-    BattleState *r5;
-    u32 r10;
-    bool c, v;
-} call_PlayMusic_result_battle_initBattlePhase;
-/* register form: generated wrapper: PlayMusic has no typed C interface yet */
-static inline call_PlayMusic_result_battle_initBattlePhase call_PlayMusic_battle_initBattlePhase(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlayMusic);
-    return (call_PlayMusic_result_battle_initBattlePhase){
-        R1, R2, R3, G(BattleState, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3;
-    BattleState *r5;
-    u32 r8, r9, r10, r11, r12;
-} call_battle_transitionFrameStep_result;
-void run_transition_frame(void);
-/* register form: generated wrapper: battle_transitionFrameStep runs its typed function run_transition_frame directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_transitionFrameStep_result call_battle_transitionFrameStep(void) {
-    run_transition_frame();
-    return (call_battle_transitionFrameStep_result){R2, R3, G(BattleState, R5), R8, R9, R10, R11, R12};
-}
-
 u32 read_alliance_permission_flags(void);
 /* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A_battle_initBattlePhase(void) {
     return read_alliance_permission_flags();
 }
 
-typedef struct {
-    u32 r3, r4;
-    BattleState *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_dispatch_801DA48_result_battle_initBattlePhase;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_initBattlePhase call_dispatch_801DA48_battle_initBattlePhase(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_initBattlePhase){
-        R3, R4, G(BattleState, R5), R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-} call_eStruct2035280_SetRequestBits_801BECC_result_battle_initBattlePhase;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_initBattlePhase
-call_eStruct2035280_SetRequestBits_801BECC_battle_initBattlePhase(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_initBattlePhase){R2};
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n, c, v;
-} call_TestEventFlagFromImmediate_result_battle_initBattlePhase;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_initBattlePhase
-call_TestEventFlagFromImmediate_battle_initBattlePhase(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_initBattlePhase){R3, ZERO_FLAG(), NEGATIVE_FLAG(),
-                                                                           CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
+void spawn_enemy_objects(BattleState *battle_state, u32 spawn_params, u32 enemy_setup_word);
+play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
+void run_transition_frame(void);
+void run_selected_routines(u32 mask);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 
 /* GetBattleEffects bits tested here */
 #define EFFECT_KEEPS_EVENT_COUNT 0x400 /* count up instead of reloading from the settings */
 #define EFFECT_FIXED_SONG        0x8   /* play FIXED_BATTLE_SONG instead of the settings' song */
 
-#define FIXED_BATTLE_SONG 0x15
-#define NO_SONG_CHANGE    0x63
-
-/* fields of the battle settings record */
-#define SETTINGS_SONG        2
-#define SETTINGS_EVENT_COUNT 5
+enum {
+    FIXED_BATTLE_SONG = 0x15,
+    NO_SONG_CHANGE = 0x63,
+    STATE_PHASE_TRANSITION_STARTED = 4,
+    WAIT_FLAG_TRANSITION_DONE = 2,
+    SCENE_SETUP_MASK = 1,
+    SCENE_REQUEST_BITS = 1,
+    INTRO_EVENT_FLAG_HIGH_battle_initBattlePhase = 0x17, /* EVENT_1735 */
+    INTRO_EVENT_FLAG_LOW_battle_initBattlePhase = 0x35,
+    NEXT_PHASE_DEFAULT_battle_initBattlePhase = 4,
+    NEXT_PHASE_EVENT_FLAG_SET = 0x24
+};
 
 /* First frame: set up the battlefield, spawn the objects, pause and start the music.
- * r2, r3 and r4 are only handed on to the first spawn routine. */
-static void set_up_battle(BattleState *state, u32 r2, u32 r3, u32 r4) {
-    u32 eventCount;
+ * y_or_request and z_or_flags start as the spawner's y and z and are handed back to the caller. */
+static void set_up_battle(BattleState *state, u32 *y_or_request, u32 *z_or_flags, u32 spawn_params,
+                          u32 enemy_setup_word) {
+    u32 event_count;
 
     if (call_GetBattleEffects_battle_initBattlePhase() & EFFECT_KEEPS_EVENT_COUNT) {
-        eventCount = state->State4EventCount + 1;
+        event_count = state->State4EventCount + 1;
     } else {
-        Rec_set_up_battle_settings *settings = G(Rec_set_up_battle_settings, state->BattleSettings);
-        eventCount = settings->unk_05;
+        event_count = state->BattleSettings->EventCount;
     }
-    state->State4EventCount = eventCount;
+    state->State4EventCount = event_count;
 
-    call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_initBattlePhase spawner =
-        call_battle_spawnType4ObjectWithActiveFlag_80E06F8_battle_initBattlePhase(eventCount, r2, r3, r4);
-    call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase enemies =
-        call_battle_SpawnEnemyObjects_8007358_battle_initBattlePhase(spawner.r4, spawner.r5, spawner.r7);
-    state = enemies.r5;
+    spawn_type4_with_active_flag(event_count, *y_or_request, *z_or_flags, spawn_params);
+    spawn_enemy_objects(state, spawn_params, enemy_setup_word);
 
     call_PauseBattle_battle_initBattlePhase();
     call_battle_applyNaviStatTableEntry_8014178_battle_initBattlePhase();
@@ -9027,51 +8881,57 @@ static void set_up_battle(BattleState *state, u32 r2, u32 r3, u32 r4) {
     if (call_GetBattleEffects_battle_initBattlePhase() & EFFECT_FIXED_SONG) {
         song = FIXED_BATTLE_SONG;
     } else {
-        Rec_set_up_battle_settings *settings = G(Rec_set_up_battle_settings, state->BattleSettings);
-        song = LD8((u32)(uintptr_t)settings + SETTINGS_SONG);
+        song = state->BattleSettings->Song;
     }
     if (song != NO_SONG_CHANGE) {
-        state = call_PlayMusic_battle_initBattlePhase(song, enemies.r2).r5;
+        /* starting the music keeps both handed-back words */
+        play_music_result music = play_music_PlayMusic(song, *y_or_request, 0, *y_or_request, *z_or_flags);
+        *y_or_request = music.preserved_2;
+        *z_or_flags = music.preserved_3;
     }
 
     state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
 }
 
 /* Later frames: run the screen transition, then move on to the next battle state. */
-static void run_battle_transition(BattleState *state) {
+static void run_battle_transition(BattleState *state, u32 *y_or_request, u32 *z_or_flags) {
     if (state->StatePhase == 0) {
-        state = call_battle_transitionFrameStep().r5;
-        state->StatePhase = 4;
+        run_transition_frame();
+        state->StatePhase = STATE_PHASE_TRANSITION_STARTED;
     }
 
-    /* wait until bit 1 of the state's wait flags is set */
-    if (!(call_battle_getStateUnk5c_800139A_battle_initBattlePhase() & 2)) {
+    /* wait until the transition's wait flag is set */
+    if (!(call_battle_getStateUnk5c_800139A_battle_initBattlePhase() & WAIT_FLAG_TRANSITION_DONE)) {
         return;
     }
 
-    state = call_dispatch_801DA48_battle_initBattlePhase(1).r5;
-    call_eStruct2035280_SetRequestBits_801BECC_battle_initBattlePhase(1);
+    run_selected_routines(SCENE_SETUP_MASK);
+    *y_or_request = set_request_bits_eStruct2035280_SetRequestBits_801BECC(SCENE_REQUEST_BITS).bits;
 
-    u32 nextIndex = 4;
-    if (!call_TestEventFlagFromImmediate_battle_initBattlePhase(0x17, 0x35).z) { /* EVENT_1735 is set */
-        nextIndex = 0x24;
+    u32 next_phase = NEXT_PHASE_DEFAULT_battle_initBattlePhase;
+    EventFlagByte intro_flag = story_flag_test_from_immediate(INTRO_EVENT_FLAG_HIGH_battle_initBattlePhase,
+                                                              INTRO_EVENT_FLAG_LOW_battle_initBattlePhase);
+    *z_or_flags = intro_flag.address;
+    if (intro_flag.value & intro_flag.mask) {
+        next_phase = NEXT_PHASE_EVENT_FLAG_SET;
     }
-    state->PhaseIndex = nextIndex;
+    state->PhaseIndex = next_phase;
     state->StatePhaseAndInitFlag = 0;
 }
 
-static void init_battle_phase(BattleState *state, u32 r2, u32 r3, u32 r4) {
+static void init_battle_phase(BattleState *state, u32 *y_or_request, u32 *z_or_flags, u32 spawn_params,
+                              u32 enemy_setup_word) {
     if (state->SubPhaseInitFlag == 0) {
-        set_up_battle(state, r2, r3, r4);
+        set_up_battle(state, y_or_request, z_or_flags, spawn_params, enemy_setup_word);
     } else {
-        run_battle_transition(state);
+        run_battle_transition(state, y_or_request, z_or_flags);
     }
 }
 
-/* battle_initBattlePhase(r5 = battle state; r2, r3, r4 passed to the spawner); r4, r6, r7 preserved */
+/* battle_initBattlePhase(r5 = battle state; r2, r3, r4, r7 used by the spawners); r4, r6, r7 preserved */
 Next battle_initBattlePhase(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    init_battle_phase(G(BattleState, R5), R2, R3, R4);
+    init_battle_phase(G(BattleState, R5), &R2, &R3, R4, R7);
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -14545,18 +14405,26 @@ Next tooManyGigasMegasAntiCheatHappensHere_800B022(void) {
  * 0x185 when it is unusable: an empty slot (0xFFFF) is left alone, a chip
  * whose code is rejected by validateChipCode_8006EE8 is blanked, and element
  * chips (elemIdx 1/2) go through a stat-table check in which the original
- * overwrites the fetched stat byte with the hand address (mov r0, r9) before
- * comparing, so the table byte is really compared against the hand pointer.
+ * overwrites the fetched stat byte with the hand address before comparing,
+ * so the table byte is really compared against the hand pointer.
  *
- * The original pushes r0-r9 and pops them before returning, so all ten
- * argument registers reach the caller unchanged.  The guest callees used
- * here preserve r3-r9; only r0-r2 get disturbed (call arguments/returns and
- * getChip8021DA8's r2 side result), so those three are round-tripped through
- * the typed function and written back by the adapter. */
+ * The three values the caller passes in are handed back unchanged. */
 
-#define PLACEHOLDER_CHIP_ID 0x185 /* dword_800B10C */
+enum {
+    PLACEHOLDER_CHIP_ID = 0x185,    /* written over an unusable entry */
+    EMPTY_CHIP_SLOT = 0xFFFF,       /* hand entry holding no chip */
+    ANY_CHIP_CODE = 0xFF,           /* code argument of the chip code check */
+    STAT_CHECKED_ELEMENT_FIRST = 1, /* elemIdx values that get the stat-table check */
+    STAT_CHECKED_ELEMENT_LAST = 2,
+    ELEMENT_STAT_BASE_OFFSET = 0xA /* NaviStats byte read is this plus elemIdx */
+};
 
-/* The caller's r0-r2, which the original leaves untouched. */
+/* layout as this function uses it: the selected entry's index, then the chip ids */
+typedef struct {
+    u8 SelectedIndex;
+    u8 pad_01[1];
+    u16 Chips[];
+} BattleHandRecord;
 
 FlagTestResult test_battle_flag_mask(u32 mask);
 /* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
@@ -14567,8 +14435,8 @@ static inline bool call_test_battle_flag_0x40(void) {
 
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
-static inline u32 call_get_battle_hand_addr(u32 naviId) {
-    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(naviId).entry_address;
+static inline void *call_get_battle_hand_addr(u32 naviId) {
+    return get_battle_hand_addr_getBattleHandAddr_8010018(naviId).entry_address;
 }
 
 u32 validate_chip_code(u32 chipIndex, u32 code);
@@ -14593,43 +14461,43 @@ static inline u32 call_get_battle_navi_stats_byte(u32 naviId, u32 offset) {
 
 /* Inspect the hand slot the hand's leading byte points at; blank it with the
  * placeholder chip when it fails validation. */
-CallerRegs_someChipHandValidationHappensHere_800B090 validate_hand_chip(u32 r0In, u32 r1In, u32 r2In) {
+CallerRegs_someChipHandValidationHappensHere_800B090 validate_hand_chip(u32 firstKept, u32 secondKept, u32 thirdKept) {
     if (call_test_battle_flag_0x40()) {
-        return (CallerRegs_someChipHandValidationHappensHere_800B090){r0In, r1In, r2In}; /* flag 0x40: hand untouched */
+        return (CallerRegs_someChipHandValidationHappensHere_800B090){firstKept, secondKept,
+                                                                      thirdKept}; /* flag 0x40: hand untouched */
     }
 
     BattleState *battleState = eToolkit.BattleStatePtr;
     u32 naviId = battleState->PlayerSide;
 
-    /* Hand layout: one leading byte, then 2-byte chip entries from offset 2;
-     * the leading byte selects the entry under scrutiny. */
-    u32 hand = call_get_battle_hand_addr(naviId);
-    u32 slotIndex = LD8(hand);
-    u16 *entry = G(u16, hand + slotIndex * 2 + 2);
+    /* the hand's leading byte selects the entry under scrutiny */
+    BattleHandRecord *hand = call_get_battle_hand_addr(naviId);
+    u32 slotIndex = hand->SelectedIndex;
+    u16 *entry = &hand->Chips[slotIndex];
     u32 chipId = *entry;
 
-    if (chipId == 0xFFFF) { /* empty slot: nothing to check */
-        return (CallerRegs_someChipHandValidationHappensHere_800B090){r0In, r1In, r2In};
+    if (chipId == EMPTY_CHIP_SLOT) { /* empty slot: nothing to check */
+        return (CallerRegs_someChipHandValidationHappensHere_800B090){firstKept, secondKept, thirdKept};
     }
 
-    if (call_chip_code_rejected(chipId, 0xFF)) {
+    if (call_chip_code_rejected(chipId, ANY_CHIP_CODE)) {
         *entry = PLACEHOLDER_CHIP_ID; /* bad code: blank the entry */
-        return (CallerRegs_someChipHandValidationHappensHere_800B090){r0In, r1In, r2In};
+        return (CallerRegs_someChipHandValidationHappensHere_800B090){firstKept, secondKept, thirdKept};
     }
 
     u32 elemIdx = call_get_chip_data_addr(chipId)->unk_07; /* ChipData.elemIdx */
-    if (elemIdx == 1 || elemIdx == 2) {
+    if (elemIdx == STAT_CHECKED_ELEMENT_FIRST || elemIdx == STAT_CHECKED_ELEMENT_LAST) {
         /* The stat byte fetched here is immediately overwritten by the hand
-         * address in the original (mov r0, r9), so the comparison below is
-         * against the hand pointer, exactly as the game does it. */
-        (void)call_get_battle_navi_stats_byte(naviId, 0xA + elemIdx);
+         * address in the original, so the comparison below is against the
+         * hand pointer, exactly as the game does it. */
+        (void)call_get_battle_navi_stats_byte(naviId, ELEMENT_STAT_BASE_OFFSET + elemIdx);
         u32 tableByte = dword_20367E0.unk_00[elemIdx];
-        if ((s32)tableByte >= (s32)hand) {
+        if ((s32)tableByte >= (s32)(uintptr_t)hand) {
             *entry = PLACEHOLDER_CHIP_ID;
         }
     }
 
-    return (CallerRegs_someChipHandValidationHappensHere_800B090){r0In, r1In, r2In};
+    return (CallerRegs_someChipHandValidationHappensHere_800B090){firstKept, secondKept, thirdKept};
 }
 
 /* someChipHandValidationHappensHere_800B090

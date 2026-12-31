@@ -51,6 +51,7 @@ from __future__ import annotations
 import argparse
 import bisect
 import dataclasses
+import functools
 import json
 import os
 import re
@@ -561,6 +562,19 @@ GIVEN_BACK = {
 }
 
 
+HIGH = {"R8", "R9", "R11", "R12"}
+
+
+@functools.lru_cache(None)
+def only_saved(entry: str) -> frozenset[str]:
+    """The inputs of ENTRY's lifted contract that no code under it uses: ONLY_SAVED, and the high registers that it or a function it
+    calls only copies to a low one, pushes and puts back (contract_outputs.used_inputs(); the wireless library does it everywhere)."""
+    import contract_outputs
+    used = contract_outputs.used_inputs(entry)
+    saved = HIGH - {r.upper() for r in used} if used is not None else set()
+    return frozenset(saved | set(ONLY_SAVED.get(entry, "").split()))
+
+
 _PART_LINES: dict[str, tuple[list[int], list[str], list[str]]] = {}
 
 
@@ -639,7 +653,7 @@ def left_reads(text: str, indirect: set[str] | None = None, calls: dict[str, fro
                 need, new = set(BIOS_INPUTS.get(bios, "R0 R1 R2 R3").split()), {"R0", "R1", "R3"}
             elif name in ins:
                 need = {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in ins[name]} & every
-                need -= set(ONLY_SAVED.get(name, "").split())
+                need -= only_saved(name)
                 ch = contract_outputs.may_change(name)
                 new = every if ch is None else {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in ch}
             else:
@@ -652,7 +666,7 @@ def left_reads(text: str, indirect: set[str] | None = None, calls: dict[str, fro
 def inputs_of(entry: str) -> set[str]:
     """The registers and flags (`R5`, `c`) the original ENTRY takes from its caller, as its lifted contract has them."""
     ins = {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in contract_inputs().get(entry, set())}
-    return ins - LEFT_OUT - set(ONLY_SAVED.get(entry, "").split())
+    return ins - LEFT_OUT - only_saved(entry)
 
 
 def self_contained(entry: str, t, by_name: dict) -> bool:

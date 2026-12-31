@@ -2220,80 +2220,40 @@ Next battle_objectPickBitByPanelRow_810CDC0(void) {
 }
 
 /* ── sub_810CDEA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-    bool c, v;
-} call_object_removePanelReserve_result_sub_810CDEA;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_sub_810CDEA call_object_removePanelReserve_sub_810CDEA(u32 r0,
-                                                                                                           u32 r1,
-                                                                                                           u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_sub_810CDEA){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r1, r3, r5, r8, r9, r10, r11, r12;
-} call_battle_objectUpdateDispatchPhase_80165C2_result;
-/* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
-static inline call_battle_objectUpdateDispatchPhase_80165C2_result call_battle_objectUpdateDispatchPhase_80165C2(
-    u32 r2, u32 r3, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
-    return (call_battle_objectUpdateDispatchPhase_80165C2_result){R1, R3, R5, R8, R9, R10, R11, R12};
-}
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3);
 
 /* Panel-reservation tail of the battle object update (sub_810CDEA).
  * If the object is idle (phase 0) and has an extra-vars block, release the panel it
  * occupies. If the AI's target panel is not the panel the object now stands on, release
- * the target panel's reservation too. The object's dispatch routine then runs with the
- * panel coordinates left in r2/r3 (the original leaves them as the last release call set them).
- * The dispatch routine's result is returned as is. */
-static call_battle_objectUpdateDispatchPhase_80165C2_result update_panel_reserve_and_dispatch(
-    u32 r2_in, u32 r3_in, BattleObject *object, Rec_update_panel_reserve_and_dispatch_attack *attack, u32 r8_in,
-    u32 r9_in, u32 r11_in, u32 r12_in) {
-    u32 dispatch_r2 = r2_in;
-    u32 dispatch_r3 = r3_in;
-    u32 target_x, target_y;
-
+ * the target panel's reservation too. The object's dispatch routine then runs; after a
+ * release it is handed the panel values left by that step, otherwise the ones given here. */
+static void update_panel_reserve_and_dispatch(BattleObject *object,
+                                              Rec_update_panel_reserve_and_dispatch_attack *attack, u32 panel_x,
+                                              u32 panel_y) {
     if (object->CurPhase == 0 && object->ExtraWord60 != 0) {
         /* Release the reservation on the object's own panel. */
-        call_object_removePanelReserve_sub_810CDEA(object->PanelX, object->PanelY, (uintptr_t)object);
-        dispatch_r2 = object->PanelX;
-        dispatch_r3 = object->PanelY;
+        remove_panel_reserve(object->PanelX, object->PanelY, (uintptr_t)object);
+        panel_x = object->PanelX;
+        panel_y = object->PanelY;
 
         /* If the AI's target panel differs from the object's panel, release it as well. */
-        target_x = attack->TargetPanelX;
-        target_y = attack->TargetPanelY;
-        if (target_x != dispatch_r2 || target_y != dispatch_r3) {
-            call_object_removePanelReserve_result_sub_810CDEA released =
-                call_object_removePanelReserve_sub_810CDEA(target_x, target_y, (uintptr_t)object);
-            dispatch_r2 = released.r2;
-            dispatch_r3 = released.r3;
+        u32 target_x = attack->TargetPanelX;
+        u32 target_y = attack->TargetPanelY;
+        if (target_x != panel_x || target_y != panel_y) {
+            RemovePanelReserveResult released = remove_panel_reserve(target_x, target_y, (uintptr_t)object);
+            panel_x = released.reserve_flag_or_lookup_address;
         }
     }
 
     /* Hand the object to its dispatch routine for the current phase. */
-    return call_battle_objectUpdateDispatchPhase_80165C2(dispatch_r2, dispatch_r3, (uintptr_t)object, r8_in, r9_in,
-                                                         r11_in, r12_in);
+    update_object_dispatch_phase(object, panel_x, panel_y);
 }
 
 /* sub_810CDEA: panel reservation tail of the battle object update.
- * Output registers come straight from the dispatch routine's result. */
+ * Output registers are the ones the dispatch routine leaves. */
 Next sub_810CDEA(void) {
-    call_battle_objectUpdateDispatchPhase_80165C2_result res = update_panel_reserve_and_dispatch(
-        R2, R3, G(BattleObject, R5), G(Rec_update_panel_reserve_and_dispatch_attack, R7), R8, R9, R11, R12);
-    R1 = res.r1, R3 = res.r3, R5 = res.r5, R8 = res.r8, R9 = res.r9, R10 = res.r10, R11 = res.r11, R12 = res.r12;
+    update_panel_reserve_and_dispatch(G(BattleObject, R5), G(Rec_update_panel_reserve_and_dispatch_attack, R7), R2, R3);
     RETURN_TO_CALLER();
 }
 

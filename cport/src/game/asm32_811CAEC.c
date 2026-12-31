@@ -2290,182 +2290,92 @@ Next sprite_unscaleActiveEntry(void) {
 }
 
 /* ── sprite_initSidedVariantSprite_811D2F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6;
-} call_initGuiSprite_8002770_result_sub_811D2F8;
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline call_initGuiSprite_8002770_result_sub_811D2F8 call_initGuiSprite_8002770_sub_811D2F8(u32 r0, u32 r1,
-                                                                                                   u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(initGuiSprite_8002770);
-    return (call_initGuiSprite_8002770_result_sub_811D2F8){R4, R5, R6};
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_sub_811D2F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct {
-    u32 r2, r4, r5;
-} call_sprite_loadAnimationData_result_sub_811D2F8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_811D2F8 call_sprite_loadAnimationData_sub_811D2F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_811D2F8){R2, R4, R5};
-}
-
-typedef struct {
-    u32 r1;
-} call_sprite_noShadow_result;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result call_sprite_noShadow_sub_811D2F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result){R1};
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sub_811D2F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_sub_811D2F8;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_sub_811D2F8 call_sprite_setPriority_8002E14_sub_811D2F8(u32 r0,
-                                                                                                             u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_sub_811D2F8){R1, R2};
-}
-
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D2F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D2F8;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D2F8
-call_sprite_setSubEntryPaletteBank_800304A_sub_811D2F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D2F8){R2};
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_sub_811D2F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct {
-    u32 r1, r2, r4;
-} call_sub_811DC00_result_sub_811D2F8;
-/* register form: generated wrapper: sprite_addStateOffsetToY_811DC00 has no typed C interface yet */
-static inline call_sub_811DC00_result_sub_811D2F8 call_sub_811DC00_sub_811D2F8(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(sprite_addStateOffsetToY_811DC00);
-    return (call_sub_811DC00_result_sub_811D2F8){R1, R2, R4};
-}
-
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sub_811D2F8(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline void call_sprite_setFlip(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-}
-
 /* Bit 31 of a sprite-source table entry marks an LZ77-compressed blob. */
 #define SPRITE_SOURCE_LZ77_FLAG 0x80000000u
 
-/* Sets up one battle sprite. The kind byte (+5) selects the source and GUI-id
- * entries, and the variant byte (+6) selects the slot, palette and position entries.
- * The variant offset is kept in a local: the value initGuiSprite returns in r6
- * is not the variant, so it is never read back. */
-static void init_battle_sprite(u32 sprite) {
-    ST8(sprite, 0x23);
+enum {
+    LZ77_HEADER_BYTES = 4,                                         /* skipped at the start of the unpacked data */
+    GUI_SPRITE_BYTE3_sprite_initSidedVariantSprite_811D2F8 = 0x80, /* byte +3 of the GUI sprite */
+    SIDED_SPRITE_PALETTE = 0,
+    SIDED_SPRITE_PRIORITY = 2,    /* OAM priority */
+    SUB_RECORD_FIELD_A_VALUE = 3, /* field +0xA of the sprite's sub-record */
+    SIDED_SPRITE_FLIP_MASK = 0x30 /* the sprite's flip bits */
+};
 
-    u32 kind_off = LD8(sprite + 5) << 2;    /* byte offset into the word tables, by kind */
-    u32 variant_off = LD8(sprite + 6) << 2; /* byte offset into the word tables, by variant */
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+NudgeResult nudge_position_for_state(u32 position);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+
+/* Sets up one battle sprite. The kind (Param2) selects the source and GUI-id
+ * entries, and the variant (Param3) selects the buffer, slot, palette and
+ * position entries. Returns what the final flip call produced. */
+static SpriteFlipResult init_battle_sprite(S2008450 *sprite, u32 sprite_addr) {
+    ObjectHeader *header = (ObjectHeader *)sprite;
+
+    sprite->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
+
+    u8 kind = sprite->Param2;
+    u8 variant = sprite->Param3;
+    u32 kind_off = kind << 2;       /* byte offset into the word tables, by kind */
+    u32 variant_off = variant << 2; /* byte offset into the word tables, by variant */
 
     /* Decompress LZ77 sprite graphics if the source entry is flagged; the GUI
-     * sprite then gets the data just past the 4-byte header. Otherwise pass the
+     * sprite then gets the data just past the header. Otherwise pass the
      * source table address. */
-    u32 source = off_811D3C8[kind_off / sizeof(*off_811D3C8)];
+    u32 source = off_811D3C8[kind];
     u32 gui_source;
     if (source & SPRITE_SOURCE_LZ77_FLAG) {
         u32 dest = off_811D3BC[variant_off / sizeof(*off_811D3BC)];
         bios_lz77_unpack((const void *)(uintptr_t)(source & ~SPRITE_SOURCE_LZ77_FLAG), dest);
-        gui_source = dest + 4;
+        gui_source = dest + LZ77_HEADER_BYTES;
     } else {
         gui_source = A_off_811D3C8;
     }
 
-    call_initGuiSprite_8002770_result_sub_811D2F8 gui =
-        call_initGuiSprite_8002770_sub_811D2F8(byte_811D39C[kind_off / sizeof(*byte_811D39C)], gui_source, sprite);
-    sprite = gui.r5;
-
-    call_sprite_setAnimation_sub_811D2F8(byte_811D404[(variant_off >> 2)], sprite);
-
-    call_sprite_loadAnimationData_result_sub_811D2F8 anim = call_sprite_loadAnimationData_sub_811D2F8(sprite);
-    sprite = anim.r5;
-
-    call_sprite_noShadow_sub_811D2F8(sprite);
-    call_sprite_setPalette_sub_811D2F8(0, sprite);
-    call_sprite_setPriority_8002E14_sub_811D2F8(2, sprite);
-    call_slotList_storeHalfwordAndClearField_800306C_sub_811D2F8(byte_811D390[variant_off / sizeof(*byte_811D390)],
-                                                                 sprite);
-    call_sprite_setSubEntryPaletteBank_800304A_sub_811D2F8(byte_811D40B[(variant_off >> 2)], sprite);
-    call_sprite_setSubRecordFieldA_8003060_sub_811D2F8(3, sprite);
+    init_gui_sprite_initGuiSprite_8002770(byte_811D39C[kind_off / sizeof(*byte_811D39C)], gui_source, sprite_addr,
+                                          GUI_SPRITE_BYTE3_sprite_initSidedVariantSprite_811D2F8);
+    set_sprite_animation_sprite_setAnimation(header, byte_811D404[variant]);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(SIDED_SPRITE_PALETTE, header);
+    set_sprite_priority_sprite_setPriority_8002E14(SIDED_SPRITE_PRIORITY, header);
+    slot_store_halfword_and_clear_field(byte_811D390[variant_off / sizeof(*byte_811D390)], sprite);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(byte_811D40B[variant], header, sprite_addr);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, SUB_RECORD_FIELD_A_VALUE);
 
     /* Position: x comes from the table, y is computed from the table's second halfword. */
     u32 pos_x = byte_811D3FC[variant_off / sizeof(*byte_811D3FC)];
-    u32 pos_y = call_sub_811DC00_sub_811D2F8(byte_811D3FC[variant_off / sizeof(*byte_811D3FC) + 1]).r1;
-    ST16(sprite + 0x1A, pos_x);
-    ST16(sprite + 0x1E, pos_y);
-    call_sprite_setCoordinates_sub_811D2F8(pos_x, pos_y, sprite);
+    u32 pos_y = nudge_position_for_state(byte_811D3FC[variant_off / sizeof(*byte_811D3FC) + 1]).position;
+    sprite->Radius = pos_x;          /* holds the x position here */
+    sprite->RadiusStepAccel = pos_y; /* holds the y position here */
+    set_sprite_coordinates(pos_x, pos_y, (BattleObject *)sprite);
 
-    ST16(sprite + 0x14, off_811D3F4[variant_off / sizeof(*off_811D3F4)]);
-    ST16(sprite + 0x16, 0);
+    sprite->PosY = off_811D3F4[variant_off / sizeof(*off_811D3F4)];
+    sprite->TargetPos = 0;
 
     /* Flip the sprite horizontally for the non-zero variant. */
-    call_sprite_setFlip(variant_off != 0 ? 1 : 0, sprite);
+    return set_sprite_flip_sprite_setFlip(variant != 0, sprite_addr);
 }
 
 Next sprite_initSidedVariantSprite_811D2F8(void) {
     /* The original pops r4-r7 back to their entry values on return. */
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    init_battle_sprite(entry_r5);
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
+    SpriteFlipResult flip = init_battle_sprite(G(S2008450, R5), R5);
+    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
+    R0 = SIDED_SPRITE_FLIP_MASK;
+    R1 = flip.frame;
+    R2 = flip.flip;
+    R3 = flip.sprite;
     RETURN_TO_CALLER();
 }
 
@@ -10515,27 +10425,32 @@ Next battle_ClearBuffer_811FE34(void) {
 }
 
 /* ── registerHitCounter_811FE48 ── */
-/* Register a hit on a 30-slot, 4-bytes-per-entry counter array. entry[i] : u16 id at offset +0, u16
- * count at offset +2, for i in [0, 30). The id to record arrives in source[0x1C]; the counter array
- * base is given as a guest pointer. We scan the entries: - empty slot (id == 0) -> claim it: store the
- * id, set count = 1. - matching id -> increment its count. - otherwise -> skip to the next 4-byte
- * entry. */
+/* One tally of the hit counter list; layout as this function uses it. */
+typedef struct {
+    u16 id; /* 0 marks a free slot */
+    u16 count;
+} HitCounterSlot;
+
+enum { HIT_COUNTER_SLOTS = 30 };
+
+/* Record a hit in the 30-slot id -> count list. The slots are scanned in order: the first free one is
+ * claimed for the new id with a count of 1, or the slot already holding the id has its count raised.
+ * If the list is full and the id is not in it, nothing is recorded. */
 void register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_counter_hit_source *source) {
+    HitCounterSlot *slots = (HitCounterSlot *)counter_array;
     u16 new_id = source->unk_1C;
-    u32 offset = 0;
-    while (offset < 0x78) {
-        u16 slot_id = LD16((uintptr_t)counter_array + offset);
+
+    for (u32 i = 0; i < HIT_COUNTER_SLOTS; i++) {
+        u16 slot_id = slots[i].id;
         if (slot_id == 0) {
-            ST16((uintptr_t)counter_array + offset, new_id);
-            ST16((uintptr_t)counter_array + offset + 2, 1);
+            slots[i].id = new_id;
+            slots[i].count = 1;
             return;
         }
         if (slot_id == new_id) {
-            u16 count = LD16((uintptr_t)counter_array + offset + 2);
-            ST16((uintptr_t)counter_array + offset + 2, count + 1);
+            slots[i].count++;
             return;
         }
-        offset += 4;
     }
 }
 
@@ -12524,16 +12439,7 @@ static inline Rec_chip_matches_category_chip *call_getChip8021DA8_getOwnedChipCo
     return G(Rec_chip_matches_category_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7;
-} call_GetChipCountOfCode_result;
-/* register form: generated wrapper: GetChipCountOfCode has no typed C interface yet */
-static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetChipCountOfCode);
-    return (call_GetChipCountOfCode_result){R0, R2, R3, R4, R5, R6, R7};
-}
+u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset);
 
 /* getOwnedChipCountOfLibraryCategory: 08120898-08120900 THUMB, bn6f asm32.s:40058
  *
@@ -12541,15 +12447,11 @@ static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32
  * category. Chip indices 1..0x13F are scanned. Each chip that matches the
  * category contributes the owned count of each of its four codes.
  *
- * Returns the total in r0. The original leaves no flags set for the caller. */
+ * Returns the total. The original leaves no flags set for the caller. */
 
-#define CHIP_CODE_BASE_BYTE  0x00 /* four code bytes at offsets 0..3 */
-#define CHIP_CODE_COUNT      4
-#define CHIP_CATEGORY_BYTE   0x07
-#define CHIP_FLAGS_BYTE      0x09
+#define CHIP_CODE_COUNT      4    /* code bytes at the start of the chip record */
 #define CHIP_FLAG_SPECIAL_20 0x20 /* matches only the special category */
 #define CHIP_FLAG_LISTED_40  0x40 /* chip must carry this flag to count */
-#define CHIP_PRIMARY_BYTE    0x16
 #define CHIP_PRIMARY_BIT     0x01
 
 #define FIRST_CHIP_INDEX   1
@@ -12557,34 +12459,39 @@ static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32
 #define CATEGORY_SPECIAL   6
 #define CATEGORY_LOW_LIMIT 5 /* categories below this use the category byte */
 
-/* Returns true when the chip belongs to the requested category. */
-static bool chip_matches_category(Rec_chip_matches_category_chip *chip, u32 category) {
+/* Returns 0 when the chip is not in the requested category, else the chip bit
+ * that was last tested to decide that it is. */
+static u32 chip_category_match_bit(Rec_chip_matches_category_chip *chip, u32 category) {
     u8 flags = chip->unk_09;
 
     if ((flags & CHIP_FLAG_SPECIAL_20) && category == CATEGORY_SPECIAL) {
-        return true;
+        return CHIP_FLAG_SPECIAL_20;
     }
 
     if (!(flags & CHIP_FLAG_LISTED_40)) {
-        return false;
+        return 0;
     }
 
     u8 primary = chip->unk_16;
     if ((s32)category < CATEGORY_LOW_LIMIT || category == CATEGORY_SPECIAL) {
         /* Low and special categories match on the category byte, unless the primary bit is set. */
-        return !(primary & CHIP_PRIMARY_BIT) && chip->unk_07 == category;
+        if (!(primary & CHIP_PRIMARY_BIT) && chip->unk_07 == category) {
+            return CHIP_PRIMARY_BIT;
+        }
+        return 0;
     }
 
     /* Higher categories match whenever the primary bit is set. */
-    return (primary & CHIP_PRIMARY_BIT) != 0;
+    return primary & CHIP_PRIMARY_BIT;
 }
 
-/* Sums the owned count of every code printed on one chip. */
-static u32 count_owned_codes_of_chip(u32 chip_index, u8 *chip) {
+/* Sums the owned count of every code printed on one chip. The game does not set
+ * up the count lookup's third argument: it is given the bit left by the category match. */
+static u32 count_owned_codes_of_chip(u32 chip_index, const u8 *codes, u32 match_bit) {
     u32 total = 0;
     for (u32 k = 0; k < CHIP_CODE_COUNT; k++) {
-        u32 code = chip[k];
-        total += call_GetChipCountOfCode(chip_index, code).r0;
+        u32 code = codes[k];
+        total += get_chip_count_of_code(chip_index, code, match_bit);
     }
     return total;
 }
@@ -12593,8 +12500,9 @@ u32 count_owned_in_category(u32 category) {
     u32 total = 0;
     for (u32 index = FIRST_CHIP_INDEX; index <= LAST_CHIP_INDEX; index++) {
         Rec_chip_matches_category_chip *chip = call_getChip8021DA8_getOwnedChipCountOfLibraryCategory(index);
-        if (chip_matches_category(chip, category)) {
-            total += count_owned_codes_of_chip(index, G(u8, chip));
+        u32 match_bit = chip_category_match_bit(chip, category);
+        if (match_bit != 0) {
+            total += count_owned_codes_of_chip(index, (const u8 *)chip, match_bit);
         }
     }
     return total;

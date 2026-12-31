@@ -1585,81 +1585,74 @@ Next shellSortByKey(void) {
 }
 
 /* ── sprite_shellSortRecordsByField_3006A5E ── */
-#define SORT_RECORD_WORDS 8
-#define SORT_RECORD_SIZE  (SORT_RECORD_WORDS * 4)
+enum {
+    SORT_RECORD_WORDS = 8, /* 32-byte records */
+    SORT_GAP_GROWTH = 3,   /* gaps follow h = 3h + 1 */
 
-/* Layout of the original's stack frame, measured from its stack pointer. */
-#define SORT_FRAME_SIZE   0x48 /* from the frame base up to the caller's stack */
-#define SORT_SAVED_OFFSET 0x24 /* first of the registers saved on entry */
-#define SORT_SAVED_WORDS  9
+    /* Layout of the original's stack frame, in words from its base. */
+    SORT_SAVED_FIRST_WORD = 9, /* first of the registers saved on entry */
+    SORT_SAVED_WORDS = 9,
+    SORT_FRAME_WORDS = 18 /* from the frame base up to the caller's stack */
+};
 
-/* The caller's registers, in the order they lie in the original's stack frame. */
+/* layout as this function uses it: a record of signed words, one of which is the sort key */
 typedef struct {
-    u32 words[SORT_SAVED_WORDS]; /* r8, r9, r10, r12, r4, r5, r6, r7, lr */
-} SortSavedRegs;
+    s32 words[SORT_RECORD_WORDS];
+} SortRecord;
 
-/* Copy one 32-byte record within guest memory. */
-static void copy_record(u32 *dest, u32 *src) {
-    for (u32 word = 0; word < SORT_RECORD_WORDS; word++) {
-        dest[word] = src[word];
-    }
-}
+/* The caller's saved values, in the order they lie in the original's stack frame. */
+typedef struct {
+    u32 words[SORT_SAVED_WORDS];
+} SortSavedRegs;
 
 /* The key of the record being inserted. A key index past the end of the record
  * reads whatever follows it in the original's stack frame, or the caller's stack. */
-static s32 held_key(const u32 *held, u32 keyOffset, u32 frameBase, const SortSavedRegs *saved) {
-    if (keyOffset < SORT_RECORD_SIZE) {
-        return held[keyOffset / 4];
+static s32 held_key(const SortRecord *held, u32 keyIndex, const s32 *callerStack, const SortSavedRegs *saved) {
+    if (keyIndex < SORT_RECORD_WORDS) {
+        return held->words[keyIndex];
     }
-    if (keyOffset >= SORT_SAVED_OFFSET && keyOffset < SORT_FRAME_SIZE) {
-        return saved->words[(keyOffset - SORT_SAVED_OFFSET) / 4];
+    if (keyIndex >= SORT_SAVED_FIRST_WORD && keyIndex < SORT_FRAME_WORDS) {
+        return saved->words[keyIndex - SORT_SAVED_FIRST_WORD];
     }
-    return LD32(frameBase + keyOffset);
+    /* the frame lies below the caller's stack, so the index may be negative */
+    return callerStack[keyIndex - SORT_FRAME_WORDS];
 }
 
 /* Shell sort `count` 32-byte records at `records` into descending order of the signed
  * word at index `keyIndex`. Gaps follow 1, 4, 13, 40, ... */
-static void shell_sort_records_by_field(u32 records, s32 count, u32 keyIndex, u32 stackTop, SortSavedRegs saved) {
-    u32 keyOffset = keyIndex * 4;
-    u32 frameBase = stackTop - SORT_FRAME_SIZE;
-
+static void shell_sort_records_by_field(SortRecord *records, s32 count, u32 keyIndex, const s32 *callerStack,
+                                        SortSavedRegs saved) {
     s32 gap = 1;
     while (gap <= count) {
-        gap = gap * 3 + 1;
+        gap = gap * SORT_GAP_GROWTH + 1;
     }
 
-    for (gap /= 3; gap > 0; gap /= 3) {
+    for (gap /= SORT_GAP_GROWTH; gap > 0; gap /= SORT_GAP_GROWTH) {
         for (s32 i = gap; i < count; i++) {
-            u32 held[SORT_RECORD_WORDS]; /* the record being inserted */
-            for (u32 word = 0; word < SORT_RECORD_WORDS; word++) {
-                held[word] = LD32(records + i * SORT_RECORD_SIZE + word * 4);
-            }
+            SortRecord held = records[i]; /* the record being inserted */
 
             /* shift records with smaller keys up by one gap */
             s32 j = i - gap;
             if (j >= 0) {
-                s32 key = held_key(held, keyOffset, frameBase, &saved);
+                s32 key = held_key(&held, keyIndex, callerStack, &saved);
                 do {
-                    u32 record = records + j * SORT_RECORD_SIZE;
-                    if ((s32)LD32(record + keyOffset) >= key) {
+                    if (records[j].words[keyIndex] >= key) {
                         break;
                     }
-                    copy_record(G(u32, records + (j + gap) * SORT_RECORD_SIZE), G(u32, record));
+                    records[j + gap] = records[j];
                     j -= gap;
                 } while (j >= 0);
             }
 
-            u32 *slot = G(u32, records + (j + gap) * SORT_RECORD_SIZE);
-            for (u32 word = 0; word < SORT_RECORD_WORDS; word++) {
-                slot[word] = held[word];
-            }
+            records[j + gap] = held;
         }
     }
 }
 
 /* sprite_shellSortRecordsByField_3006A5E(r0 = records, r1 = count, r2 = key word index) */
 Next sprite_shellSortRecordsByField_3006A5E(void) {
-    shell_sort_records_by_field(R0, (s32)R1, R2, SP, (SortSavedRegs){{R8, R9, R10, R12, R4, R5, R6, R7, LR}});
+    shell_sort_records_by_field(G(SortRecord, R0), (s32)R1, R2, G(s32, SP),
+                                (SortSavedRegs){{R8, R9, A_eToolkit, R12, R4, R5, R6, R7, LR}});
     RETURN_TO_CALLER();
 }
 

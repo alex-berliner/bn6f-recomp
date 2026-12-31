@@ -1629,16 +1629,11 @@ enum {
 
 /* The value handed back to the caller with the number its N and Z flags come
  * from, plus the carry and overflow flags. */
-typedef struct {
-    PlayerBoxResult box;
-    bool carry;
-    bool overflow;
-} ChoiceBoxUpdate;
 
 /* The three caller values and the menu address are handed on to the choice OAM
  * queueing routine. */
-static ChoiceBoxUpdate update_choice_oam_and_player_box(SubMenu *menu, u32 caller_value_a, u32 menu_address,
-                                                        u32 caller_value_b, u32 caller_value_c) {
+ChoiceBoxUpdate update_choice_oam_and_player_box(SubMenu *menu, u32 caller_value_a, u32 menu_address,
+                                                 u32 caller_value_b, u32 caller_value_c) {
     u8 state = menu->JumpOffset01;
 
     if (state == CHOICE_STATE_HIDDEN) {
@@ -10266,7 +10261,7 @@ enum {
  * closed, resolves the table entry, draws the folder and chips, checks the row
  * alignment and runs the two turn actions.
  */
-static void battle_object_update(SubMenu *submenu, u32 caller_value) {
+void battle_object_update_battle_objectUpdate_8133400(SubMenu *submenu, u32 caller_value) {
     if (screen_fade_active_flag() != FADE_FLAG_ACTIVE) {
         submenu->JumpOffset02 = SUBMENU_STATE_NO_FADE;
         submenu->JumpOffset03 = 0;
@@ -10285,7 +10280,7 @@ Next battle_objectUpdate_8133400(void) {
     u32 entry_r4 = R4;
     u32 entry_r5 = R5;
     u32 entry_r7 = R7;
-    battle_object_update(G(SubMenu, R5), entry_r4);
+    battle_object_update_battle_objectUpdate_8133400(G(SubMenu, R5), entry_r4);
     R4 = entry_r4;
     R5 = entry_r5;
     R7 = entry_r7;
@@ -10340,7 +10335,7 @@ enum {
 /* Handles A on a select-from-list submenu. The list is closed unless chatbox flag 0x80
  * is set. Flag 0x20 gates the confirm path, and the sound/confirm choice depends on
  * chatbox state. */
-static void submenu_handleSelectAFromList(SubMenu *menu) {
+void submenu_handleSelectAFromList(SubMenu *menu) {
     ensure_submenu_cleared((uintptr_t)menu);
     call_object_resolveTableEntryByIndex_8134538_submenu_handleSelectAFromList_8133434(menu);
     apply_beast_status_effect((u8 *)menu);
@@ -10465,7 +10460,7 @@ static HandlerRegs call_submenu_handler(
 /* Runs the submenu handler picked by the byte at +3 of the battle object, then
  * refreshes the submenu and runs the AI turn handlers for slots 5 and 6.
  * Returns the battle object in r5 (the original leaves r5 as the last call set it). */
-static u32 battleObject_submenuDispatch(SubMenu *battle_object) {
+u32 battleObject_submenuDispatch(SubMenu *battle_object) {
     /* Table of handler code addresses, indexed by the byte at +3 (unscaled byte offset) */
     u32 handler = off_81334B8[(battle_object->JumpOffset03) / sizeof(*off_81334B8)];
     HandlerRegs after_handler = call_submenu_handler(handler, (uintptr_t)battle_object);
@@ -11432,7 +11427,7 @@ enum {
 };
 
 /* Returns the submenu handed back by the table lookup. */
-static SubMenu *beast_out_menu_update(SubMenu *submenu) {
+SubMenu *beast_out_menu_update(SubMenu *submenu) {
     if (call_chatbox_mask_eFlags2009F38(BEAST_OUT_MENU_FLAG)) {
         if (call_submenu_isOpen_81355D8_battle_beastOutMenuStateUpdate()) {
             /* Menu closed: mark it done and copy the stored choice across. */
@@ -11479,8 +11474,8 @@ enum {
 
 /* Run one frame of the current folder-edit state and return the submenu object's address.
  * The AI argument and the list cursor values are updated only by the states that produce them. */
-static u32 folder_edit_dispatch(SubMenu *menu, u32 sound_param, u32 b_press_arg, u32 panel_arg, u32 *ai_arg,
-                                u32 *list_last_row, u32 *list_wrap) {
+u32 folder_edit_dispatch(SubMenu *menu, u32 sound_param, u32 b_press_arg, u32 panel_arg, u32 *ai_arg,
+                         u32 *list_last_row, u32 *list_wrap) {
     switch (menu->JumpOffset03) {
     case STATE_INPUT: {
         submenu_tick_result tick = submenu_tick(sound_param, b_press_arg, menu, *ai_arg, *list_last_row, *list_wrap);
@@ -13370,17 +13365,6 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0_battle_setup
 }
 
 StructEntryLookup lookup_struct_entry(u32 index);
-typedef struct {
-    u32 address;
-    bool z;
-} call_getStructFrom2008450_result_battle_setupChipSelectEStructs;
-/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
-static inline call_getStructFrom2008450_result_battle_setupChipSelectEStructs
-call_getStructFrom2008450_battle_setupChipSelectEStructs(u32 index) {
-    StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_battle_setupChipSelectEStructs){(u32)(uintptr_t)result.address,
-                                                                             result.flagByte == 0};
-}
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 /* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
@@ -13388,27 +13372,36 @@ static inline void call_sprite_setCoordinates(u32 x, u32 y, BattleObject *sprite
     set_sprite_coordinates(x, y, sprite);
 }
 
-/* Sprite placement for the chip-select E-structs. The first valid struct
- * (slot 0) becomes the owner; every valid slot gets placed at (0x30, 0x58)
- * and points its +0x14 field at the owner. */
+enum { CHIP_SELECT_SLOT_COUNT = 3, OWNER_SLOT = 0, CHIP_SELECT_SPRITE_X = 0x30, CHIP_SELECT_SPRITE_Y = 0x58 };
+
+/* One 0x58-byte E-struct record; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x14];
+    u32 owner; /* address of the record in the owner slot, or the fallback owner */
+    u8 pad_18[0x40];
+} ChipSelectEStruct;
+
+/* Sprite placement for the chip-select E-structs. The struct in slot 0, if
+ * valid, becomes the owner; every valid slot gets its sprite placed at the
+ * chip-select position and records the owner. */
 void setup_chip_select_e_structs(u32 fallback_owner) {
     u32 owner = fallback_owner;
 
-    call_battle_spawnEStructRecordsFromTable_80465A0_battle_setupChipSelectEStructs(G(EmotionRecord, A_byte_813313C));
+    call_battle_spawnEStructRecordsFromTable_80465A0_battle_setupChipSelectEStructs(byte_813313C);
 
-    for (u32 slot = 0; slot <= 2; slot++) {
-        call_getStructFrom2008450_result_battle_setupChipSelectEStructs found =
-            call_getStructFrom2008450_battle_setupChipSelectEStructs(slot);
-        if (found.z) {
+    for (u32 slot = 0; slot < CHIP_SELECT_SLOT_COUNT; slot++) {
+        StructEntryLookup found = lookup_struct_entry(slot);
+        if (found.flagByte == 0) {
             continue; /* no struct in this slot */
         }
 
-        if (slot == 0) {
-            owner = found.address;
+        ChipSelectEStruct *entry = (ChipSelectEStruct *)found.address;
+        if (slot == OWNER_SLOT) {
+            owner = (uintptr_t)entry;
         }
 
-        call_sprite_setCoordinates(0x30, 0x58, G(BattleObject, found.address));
-        ST32(found.address + 0x14, owner);
+        call_sprite_setCoordinates(CHIP_SELECT_SPRITE_X, CHIP_SELECT_SPRITE_Y, (BattleObject *)entry);
+        entry->owner = owner;
     }
 }
 
@@ -14366,7 +14359,7 @@ enum {
 
 /* Update the shield/status effect of a battle object with the fixed settings
  * and the sprite table byte_81331F4. */
-static ShieldEffectUpdate apply_shield_status_effect(u8 *object) {
+ShieldEffectUpdate apply_shield_status_effect(u8 *object) {
     return update_shield_effect(SHIELD_HEIGHT, SHIELD_BASE_POSITION, SHIELD_Y_OFFSET_FIELD, SHIELD_STATE_OFFSET,
                                 byte_81331F4, object, SHIELD_SPRITE_ATTR);
 }
@@ -14407,17 +14400,11 @@ u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 ex
 #define PANEL_GRID_STATE_ALT_REF   2    /* state that measures from ListTop */
 #define PANEL_GRID_ANIM_FRAME_MASK 0xFu /* low nibble of the animation byte */
 
-typedef struct {
-    u32 row_or_mask; /* grid row if nothing was drawn, the frame mask after drawing */
-    bool carry;
-    bool overflow;
-} PanelGridResult;
-
 /* Draw the panel grid sprite of a battle object: one row of a 7-row grid,
  * chosen from how far the object has travelled. Also steps the animation
  * nibble pair stored in byte 0x16 (low nibble = frame, high nibble = timer).
  * `leftover` receives the scratch value the function leaves behind. */
-static PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 unchanged_row, u32 *leftover) {
+PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 unchanged_row, u32 *leftover) {
     PanelGridResult res;
 
     /* Sprite not enabled: nothing drawn. */
@@ -16945,68 +16932,95 @@ Next moveRowToTargetIndex_8135404(void) {
 }
 
 /* ── battle_CheckSpawnLimit_8135500 ── */
-/* battle_CheckSpawnLimit_8135500: Count battle objects whose alliance matches a given value,
- * bucketed by HP tier, then check whether the current object's tier bucket
+/* battle_CheckSpawnLimit_8135500: Count the entries of the 30-entry array whose alliance matches a
+ * given value, bucketed by HP tier, then check whether the current object's tier bucket
  * would exceed the per-tier spawn limit.
  *
- * A_word_202A020 is an array of 30 battle objects (stride 0x20).
- *   oBattleObject_ContactPanelOffsetX (u16): alliance ID stored in bits 7..15
- *   oBattleObject_PreventAnim (u32): HP stored in bits 16..31 (tier category)
- * The current object has its own tier byte at oBattleObject_CurState.
+ * Each entry of word_202A020 is 0x20 bytes:
+ *   packed_alliance (u16): alliance ID stored in bits 7..15
+ *   packed_hp_tier (u32): HP stored in bits 16..31 (tier category)
+ * The current object has its own tier byte in CurState.
  *
- * Tier thresholds: <=0x13, <=0x1D, <=0x27, <=0x31, else (buckets 0-4)
- * Tier limits:     5, 4, 3, 2, 1
+ * Buckets go from the lowest HP tier to the highest; higher buckets have lower limits.
  *
  * Returns:
  *   exceeded: 1 if the limit is reached, 0 otherwise
  *   count:    the capped limit (exceeded), or the new count with this object added
- *   bucket:   the overflowing bucket 0-4 (exceeded), or the caller's bucket unchanged
+ *   bucket:   the overflowing bucket (exceeded), or the caller's bucket unchanged
  */
 
+enum { SPAWN_ENTRY_COUNT = 30, SPAWN_ALLIANCE_SHIFT = 7, SPAWN_HP_TIER_SHIFT = 16 };
+
+/* HP tier buckets, lowest tier first */
+enum {
+    SPAWN_BUCKET0 = 0,
+    SPAWN_BUCKET1 = 1,
+    SPAWN_BUCKET2 = 2,
+    SPAWN_BUCKET3 = 3,
+    SPAWN_BUCKET4 = 4,
+    SPAWN_TIER_COUNT = 5
+};
+
+/* Spawn limit of each bucket */
+enum {
+    SPAWN_BUCKET0_LIMIT = 5,
+    SPAWN_BUCKET1_LIMIT = 4,
+    SPAWN_BUCKET2_LIMIT = 3,
+    SPAWN_BUCKET3_LIMIT = 2,
+    SPAWN_BUCKET4_LIMIT = 1
+};
+
+/* One 0x20-byte entry of word_202A020, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x18];
+    u32 packed_hp_tier;
+    u16 packed_alliance;
+    u8 pad_1E[2];
+} SpawnLimitEntry;
+
 TierResult check_tier_limit(BattleObject *current_object, u32 alliance_id, u32 caller_bucket) {
-    /* Per-bucket counts of matching objects, and the spawn limit of each bucket */
-    u32 bucket_counts[5] = {0, 0, 0, 0, 0};
-    const u32 tier_limits[5] = {5, 4, 3, 2, 1};
+    /* Per-bucket counts of matching entries, and the spawn limit of each bucket */
+    u32 bucket_counts[SPAWN_TIER_COUNT] = {0};
+    const u32 tier_limits[SPAWN_TIER_COUNT] = {SPAWN_BUCKET0_LIMIT, SPAWN_BUCKET1_LIMIT, SPAWN_BUCKET2_LIMIT,
+                                               SPAWN_BUCKET3_LIMIT, SPAWN_BUCKET4_LIMIT};
 
-    u32 object_array = A_word_202A020;
-    for (u32 byte_offset = 0; byte_offset < 0x3C0; byte_offset += 0x20) {
-        BattleObject *object = G(BattleObject, object_array + byte_offset);
+    const SpawnLimitEntry *entries = (const SpawnLimitEntry *)word_202A020;
+    for (u32 i = 0; i < SPAWN_ENTRY_COUNT; i++) {
+        const SpawnLimitEntry *entry = &entries[i];
 
-        /* Alliance ID: bits 7..15 of the u16 field at oBattleObject_ContactPanelOffsetX */
-        u32 object_alliance = LD16((uintptr_t)object + oBattleObject_ContactPanelOffsetX) >> 7;
-        if (object_alliance != alliance_id) {
+        u32 entry_alliance = entry->packed_alliance >> SPAWN_ALLIANCE_SHIFT;
+        if (entry_alliance != alliance_id) {
             continue;
         }
 
-        /* HP tier: upper 16 bits of the u32 field at oBattleObject_PreventAnim */
-        u32 object_hp_tier = LD32((uintptr_t)object + oBattleObject_PreventAnim) >> 16;
+        u32 entry_hp_tier = entry->packed_hp_tier >> SPAWN_HP_TIER_SHIFT;
 
-        if (object_hp_tier <= 0x13) {
-            bucket_counts[0]++;
-        } else if (object_hp_tier <= 0x1D) {
-            bucket_counts[1]++;
-        } else if (object_hp_tier <= 0x27) {
-            bucket_counts[2]++;
-        } else if (object_hp_tier <= 0x31) {
-            bucket_counts[3]++;
+        if (entry_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET0_MAX) {
+            bucket_counts[SPAWN_BUCKET0]++;
+        } else if (entry_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET1_MAX) {
+            bucket_counts[SPAWN_BUCKET1]++;
+        } else if (entry_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET2_MAX) {
+            bucket_counts[SPAWN_BUCKET2]++;
+        } else if (entry_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET3_MAX) {
+            bucket_counts[SPAWN_BUCKET3]++;
         } else {
-            bucket_counts[4]++;
+            bucket_counts[SPAWN_BUCKET4]++;
         }
     }
 
-    /* Tier byte of the current object, at oBattleObject_CurState */
+    /* Bucket of the current object, from its tier byte */
     u32 current_hp_tier = current_object->CurState;
     u32 current_bucket;
     if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET0_MAX) {
-        current_bucket = 0;
+        current_bucket = SPAWN_BUCKET0;
     } else if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET1_MAX) {
-        current_bucket = 1;
+        current_bucket = SPAWN_BUCKET1;
     } else if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET2_MAX) {
-        current_bucket = 2;
+        current_bucket = SPAWN_BUCKET2;
     } else if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET3_MAX) {
-        current_bucket = 3;
+        current_bucket = SPAWN_BUCKET3;
     } else {
-        current_bucket = 4;
+        current_bucket = SPAWN_BUCKET4;
     }
 
     /* Check whether adding the current object would exceed its bucket's limit */
@@ -17438,7 +17452,7 @@ enum {
 };
 
 /* Unless a screen fade is running, handle the program of the Navi Cust cell and then mark the cell. */
-static void mark_cell_after_fade(SubMenu *menu) {
+void mark_cell_after_fade(SubMenu *menu) {
     if (screen_fade_active_flag() == 1) {
         return;
     }
@@ -17568,7 +17582,7 @@ static inline u32 call_navicust_getMoveDir(u32 r1, u32 r5) {
  * dispatching SELECT/START/A/B and D-pad navigation, updating the board cursor and
  * committing position snapshots at the end of each frame. */
 
-static void navicust_board_handle_input(SubMenu *object, u32 initial_r2) {
+void navicust_board_handle_input(SubMenu *object, u32 initial_r2) {
     /* Mirror current (x, y) into the "previous" slots. */
     object->CursorAPrev = object->CursorA;
     object->CursorBPrev = object->CursorB;
@@ -17664,7 +17678,7 @@ SubMenu *navicust_board_handle_input_sub_8135FDC(u32 r2, SubMenu *board);
  * input (unless it is locked). input_arg is passed through to the input handler.
  * In this screen ListRow/ListTop hold the previous column/row, YesNoCursor is
  * the input lock and RowIndexPrev is a flag cleared at the end of every step. */
-static void step_snapshot_coords_then_input(u32 input_arg, SubMenu *navicust) {
+void step_snapshot_coords_then_input(u32 input_arg, SubMenu *navicust) {
     navicust->ListRow = navicust->PieceXOrCount;
     navicust->ListTop = navicust->PieceY;
 
@@ -17690,7 +17704,7 @@ enum { BEASTSP_TILE_SETUP_JUMP_OFFSET = 4 };
 
 /* Set up the tile indices unless the yes/no cursor is set.
  * Always reset the previous row. */
-static void enter_object_state_4(SubMenu *menu) {
+void enter_object_state_4(SubMenu *menu) {
     if (menu->YesNoCursor == 0) {
         menu->JumpOffset02 = BEASTSP_TILE_SETUP_JUMP_OFFSET;
 
@@ -17718,7 +17732,7 @@ Next beastsp_setState4AndCopyHalfwords_8135918(void) {
 /* Type ID the object takes when its move sub-state is set (ID 0x14, no game name yet). */
 enum { OBJECT_TYPE_ON_MOVE_SUBSTATE = 0x14 };
 
-static void clear_object_state(BattleObject *obj) {
+void clear_object_state_beastsp_clearObjectState_8135938(BattleObject *obj) {
     if (obj->MoveSubState != 0) {
         obj->Type = OBJECT_TYPE_ON_MOVE_SUBSTATE;
     }
@@ -17727,7 +17741,7 @@ static void clear_object_state(BattleObject *obj) {
 
 /* beastsp_clearObjectState_8135938(object) -> nothing; clobbers nz, r0 */
 Next beastsp_clearObjectState_8135938(void) {
-    clear_object_state(G(BattleObject, R5));
+    clear_object_state_beastsp_clearObjectState_8135938(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -17737,7 +17751,7 @@ void handle_placement_cursor_input(u32 r2_in, SubMenu *cursor);
 /* Object step helper: saves the object's current position halfwords into their
  * "previous" slots, then runs the placement cursor input handler unless the
  * object's gate byte is set. Always clears the previous row index afterwards. */
-static void ow_object_step_save_pos(u32 cursor_input_arg, SubMenu *obj) {
+void ow_object_step_save_pos(u32 cursor_input_arg, SubMenu *obj) {
     /* Save the current position. */
     obj->ListRow = obj->PieceXOrCount;
     obj->ListTop = obj->PieceY;
@@ -17775,7 +17789,7 @@ enum {
 /* One-time setup of the Navi Customizer screen. While the guard byte is clear,
  * reset the screen state, rebuild the key item list, upload the Beast Out
  * sprites and redraw the board. The latch at RowIndexPrev is always cleared. */
-static void navicust_init_screen_state(SubMenu *screen) {
+void navicust_init_screen_state(SubMenu *screen) {
     if (screen->YesNoCursor == 0) {
         screen->JumpOffset02 = INIT_JUMP_OFFSET;
         refill_text_script_buffers();
@@ -17833,7 +17847,7 @@ enum {
 
 /* e_confirmSelection: 081359A0-08135A10 THUMB, bn6f asm36.s:12137.
  * Acts on the choice made with the menu cursor. cursorArg is handed to the cursor logic. Returns the menu object. */
-static SubMenu *confirm_selection(u32 cursorArg, SubMenu *obj) {
+SubMenu *confirm_selection_e_confirmSelection(u32 cursorArg, SubMenu *obj) {
     /* Latch the chosen cell so the cursor logic can compare against it. */
     obj->PageScrollPrev = obj->PageScroll;
 
@@ -17877,7 +17891,7 @@ Next e_confirmSelection(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
-    R5 = (u32)(uintptr_t)confirm_selection(R2, G(SubMenu, R5));
+    R5 = (u32)(uintptr_t)confirm_selection_e_confirmSelection(R2, G(SubMenu, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -17889,7 +17903,7 @@ Next e_confirmSelection(void) {
  * (CurAnimCopy) into its state byte (Type). The flag byte (PanelY) is cleared in either case.
  * The struct is inferred from the parameter name and the summary; the field names
  * come from the offsets. */
-static void sub_8135A10_update_object(BattleObject *object) {
+void sub_8135A10_update_object(BattleObject *object) {
     if (object->MoveSubState != 0) {
         object->Type = object->CurAnimCopy;
     }
@@ -17922,7 +17936,7 @@ static inline void call_storeWorkByte_813B920_sub_8135A24(u32 value) {
 
 /* Unless the object's skip byte is set, switch it to state 8 and clear its
  * related bytes and the work byte. Byte 0x13 is cleared either way. */
-static void reset_object_to_state_8(SubMenu *obj) {
+void reset_object_to_state_8(SubMenu *obj) {
     if (obj->YesNoCursor == 0) {
         obj->JumpOffset02 = SUB8135A24_NEW_STATE;
         obj->PaletteStep = 0;
@@ -18034,7 +18048,7 @@ static inline u32 call_sub_8135DF8(u32 id) {
 
 #define SUBMENU_TOOLKIT_ENTRY_COUNT 0x19
 
-static void submenu_updateScroll_impl(SubMenu *r5, u32 r6, u32 r7) {
+void submenu_updateScroll_impl(SubMenu *r5, u32 r6, u32 r7) {
     /* Bail if either chatbox event gate flag is absent. */
     if (call_chatbox_mask_eFlags2009F38_submenu_updateScroll(0x80)) {
         return;
@@ -18186,7 +18200,7 @@ enum {
 /* Waits for the chatbox to become idle, then starts the scene fade.
  * Nothing happens (not even the chatbox update) unless both gate flags are set.
  * submenu holds the scene's phase and substate. */
-static void t4_wait_chatbox_then_fade_scene(SubMenu *submenu) {
+void t4_wait_chatbox_then_fade_scene(SubMenu *submenu) {
     if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(CHATBOX_GATE_FLAG_FIRST)) {
         return;
     }
@@ -18226,7 +18240,7 @@ enum {
 };
 
 /* Hide the chatbox and advance the submenu's step, but only when both chatbox event flags are set. */
-static void hide_chatbox_when_flags_set(SubMenu *submenu) {
+void hide_chatbox_when_flags_set(SubMenu *submenu) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_FIRST_HIDE_CONDITION) == 0) {
         return;
     }
@@ -20382,49 +20396,30 @@ Next submenu_enter8136712WithR1Local_81366F4(void) {
 }
 
 /* ── battle_removeObjectTagFromList ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_battle_checkItemFlagFor_813B9B4_result_battle_removeObjectTagFromList;
-/* register form: generated wrapper: battle_checkItemFlagFor_813B9B4 has no typed C interface yet */
-static inline call_battle_checkItemFlagFor_813B9B4_result_battle_removeObjectTagFromList
-call_battle_checkItemFlagFor_813B9B4_battle_removeObjectTagFromList(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_checkItemFlagFor_813B9B4);
-    return (call_battle_checkItemFlagFor_813B9B4_result_battle_removeObjectTagFromList){R0};
-}
+u8 read_item_flag_byte(u32 flag_index, u32 slot);
+Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
+u8 *battle_object_slot_address(u32 index);
 
+/* 8-byte entry of the toolkit's tag holder list, layout as this function uses it */
 typedef struct {
-    u16 *r0;
-} call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_removeObjectTagFromList;
-/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
-static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_removeObjectTagFromList
-call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_removeObjectTagFromList(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
-    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_removeObjectTagFromList){G(u16, R0)};
-}
+    u16 objectIndex;
+    u8 pad_02[6];
+} TagHolderEntry;
 
+/* 16-byte battle object slot, layout as this function uses it */
 typedef struct {
-    Rec_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList_r0 *r0;
-} call_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList;
-/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
-static inline call_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList
-call_battleObject_getByIndex_813B780_battle_removeObjectTagFromList(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getByIndex_813B780);
-    return (call_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList){
-        G(Rec_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList_r0, R0)};
-}
+    u8 pad_00[3];
+    u8 tag;
+    u8 pad_04[12];
+} TaggedObjectSlot;
 
 enum {
-    TAG_HOLDER_SLOTS = 0x19, /* entries in the unk_2004190 list */
+    TAG_HOLDER_SLOTS = 0x19, /* entries in the tag holder list */
     TRACKED_TAG_COUNT = 6
 };
 
 /* Delete the first occurrence of `tag` from the tracked object tag list,
- * shifting the later entries down and clearing the byte at index 6. */
+ * shifting the later entries down and clearing the byte just past the list. */
 static void delete_tracked_tag(u32 tag) {
     u8 *tags = eBattleState_TrackedObjectTags;
 
@@ -20435,7 +20430,7 @@ static void delete_tracked_tag(u32 tag) {
         for (s32 j = i; j < TRACKED_TAG_COUNT; j++) {
             tags[j] = tags[j + 1];
         }
-        tags[6] = 0;
+        tags[TRACKED_TAG_COUNT] = 0;
         return;
     }
 }
@@ -20443,17 +20438,17 @@ static void delete_tracked_tag(u32 tag) {
 /* Take the tag of the object at `objectIndex` and remove it from the tracked list,
  * unless an object in another slot (not `ownSlot`) still carries the same tag. */
 static void remove_tag_if_unused(u32 objectIndex, u32 ownSlot) {
-    u32 tag = call_battleObject_getByIndex_813B780_battle_removeObjectTagFromList(objectIndex).r0->unk_03;
+    u32 tag = ((TaggedObjectSlot *)battle_object_slot_address(objectIndex))->tag;
 
     for (s32 slot = 0; slot < TAG_HOLDER_SLOTS; slot++) {
         if (slot == ownSlot) {
             continue;
         }
-        u32 otherIndex = *call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_removeObjectTagFromList(slot).r0;
+        u32 otherIndex = ((TagHolderEntry *)toolkit_unk2004190_entry_ptr(slot).entry_ptr)->objectIndex;
         if (otherIndex == 0) {
             continue;
         }
-        if (call_battleObject_getByIndex_813B780_battle_removeObjectTagFromList(otherIndex).r0->unk_03 == tag) {
+        if (((TaggedObjectSlot *)battle_object_slot_address(otherIndex))->tag == tag) {
             return;
         }
     }
@@ -20463,9 +20458,8 @@ static void remove_tag_if_unused(u32 objectIndex, u32 ownSlot) {
 
 /* Head of the function: find this object's slot in the list, then drop its tag. */
 void remove_object_tag(Rec_remove_object_tag_object *object) {
-    u32 ownSlot =
-        call_battle_checkItemFlagFor_813B9B4_battle_removeObjectTagFromList(object->unk_28, object->unk_2C).r0 - 1;
-    u32 objectIndex = *call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_removeObjectTagFromList(ownSlot).r0;
+    u32 ownSlot = read_item_flag_byte(object->unk_28, object->unk_2C) - 1;
+    u32 objectIndex = ((TagHolderEntry *)toolkit_unk2004190_entry_ptr(ownSlot).entry_ptr)->objectIndex;
 
     remove_tag_if_unused(objectIndex, ownSlot);
 }
@@ -20775,8 +20769,8 @@ enum {
  * Returns the submenu address as the step handler leaves it; handlers that do not
  * move it keep the incoming one. The heal_* values are only forwarded to the navi
  * heal step, and the first of them also to the frame wait step. */
-static u32 dispatch_beast_step(SubMenu *obj, u32 object_address, u32 script_arg, u32 heal_arg_b, u32 heal_arg_c,
-                               u32 heal_arg_d, u32 heal_arg_e, u32 heal_arg_f) {
+u32 dispatch_beast_step(SubMenu *obj, u32 object_address, u32 script_arg, u32 heal_arg_b, u32 heal_arg_c,
+                        u32 heal_arg_d, u32 heal_arg_e, u32 heal_arg_f) {
     switch (obj->JumpOffset03) {
     case STEP_SLOT_0:
     case STEP_SLOT_1:
@@ -26224,15 +26218,18 @@ static inline bool call_TestEventFlag_battle_getDigitStoryFlag(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* Returns plain_value, unless the story flag selected by the table entry at
- * slot + 1 is set, in which case it returns flagged_value.
- * The original returns r0 = plain_value unless the flag is set, and then r0 = r1. */
+/* Returns the plain tile value of a battle time digit, or the flagged value when
+ * the story flag chosen for that digit is set. */
 u32 select_digit_by_story_flag(u32 plain_value, u32 flagged_value, u32 slot) {
-    /* Per-digit table index stored in unk_201CF00, one byte after the slot. */
+    /* Per-digit index into the story-flag table, stored one byte after the slot. */
     u32 table_index = unk_201CF00[slot + 1];
-    /* The story-flag table holds 32-bit entries at 2 * index, as the original reads them. */
-    u32 flag_id = LD32(A_byte_8138240 + (table_index << 1));
+    /* The index counts halfwords, and a whole 32-bit word is read from there. */
+    u32 flag_id = byte_8138240[table_index >> 1];
 
+    if (table_index & 1) {
+        /* A misaligned word load returns the aligned word with its halves swapped. */
+        flag_id = (flag_id >> 16) | (flag_id << 16);
+    }
     if (flag_id == 0) {
         return plain_value;
     }

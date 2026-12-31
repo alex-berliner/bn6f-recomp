@@ -59,6 +59,9 @@ def test_blame():
     # its callee in the batch is fine: the function itself goes (an unwrap that lost a register)
     assert set(retest.blame({"direct_caller"}, {"callee", "direct_caller"}, FILES)) == {"direct_caller"}
     assert retest.blame({"bystander"}, {"callee"}, FILES) == {}
+    # an entry in the middle of a function of the batch fails: that function goes
+    two = {"b.c": '#include "game.h"\n\n/* ── first ── */\nNext first(void) {\n    RETURN_TO_CALLER();\n}\n\nNext loc_8000010(void) {\n    RETURN_TO_CALLER();\n}\n'}
+    assert set(retest.blame({"loc_8000010"}, {"first"}, two)) == {"first"}
 
 
 def test_blame_takes_the_callee_that_explains_most():

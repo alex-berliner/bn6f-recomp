@@ -2885,17 +2885,7 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct {
-    u32 r1, r2, r3, r5;
-    bool c, v;
-} call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -2904,21 +2894,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(u3
     return result == 0;
 }
 
-CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
-/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
-static inline void call_CopyWords(u32 src, u32 dest, u32 size) {
-    copy_words_CopyWords(src, dest, size);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r7;
-} call_ow_checkSecretCode_result;
-/* register form: generated wrapper: ow_checkSecretCode has no typed C interface yet */
-static inline call_ow_checkSecretCode_result call_ow_checkSecretCode(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_checkSecretCode);
-    return (call_ow_checkSecretCode_result){R0, R1, R2, R3, R4, R5, R7};
-}
+SecretCodeResult check_secret_code_ow_checkSecretCode(u8 *input);
 
 GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
 /* generated wrapper: GiveChips calls its typed function give_chips_keeping_status directly (C values, no guest registers) */
@@ -2932,21 +2908,8 @@ static inline void call_decompAndCopyData(u32 entry) {
     process_copy_list(entry);
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r8, r10;
-} call_GiveItem_result;
-/* register form: generated wrapper: GiveItem has no typed C interface yet */
-static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveItem);
-    return (call_GiveItem_result){R0, R1, R2, R3, R4, R6, R8, R10};
-}
+u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
+                       u32 entry_r12);
 
 u32 lookup_id_pair(u32 id);
 /* generated wrapper: get_valueFromIdPairTable calls its typed function lookup_id_pair directly (C values, no guest registers) */
@@ -2954,64 +2917,42 @@ static inline u32 call_get_valueFromIdPairTable(u32 id) {
     return lookup_id_pair(id);
 }
 
-/* register form: generated wrapper: GiveNaviCustPrograms has no typed C interface yet */
-static inline void call_GiveNaviCustPrograms(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveNaviCustPrograms);
-}
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad,
+                              u32 ctx9, u32 ctx11, u32 ctx12);
 
-/* Fields of the lottery state object (r5). */
-#define LOTTERY_SUBSTEP       0x05
-#define LOTTERY_TIMER         0x06
-#define LOTTERY_STATE         0x08
-#define LOTTERY_PRIZE_MESSAGE 0x74
-#define LOTTERY_CODE_INFO     0x78
-#define LOTTERY_CHIP_ID       0x7C
-#define LOTTERY_CHIP_CODE     0x80
-#define LOTTERY_COUNTDOWN     0x84
-
-#define CHATBOX_ENTERED_CODE 0x4C /* two words typed by the player */
-#define JOYPAD_PRESSED       0x02
-#define JOYPAD_B_BUTTON      0x02
+#define JOYPAD_B_BUTTON 0x02
 
 enum { CODE_WINS = 1, CODE_ALTERNATE_REPLY = 2 };
 enum { PRIZE_KEY_ITEM = 1, PRIZE_ITEM = 2, PRIZE_NAVICUST_PROGRAM = 3 }; /* otherwise: a chip */
 
-typedef struct {
-    u32 waiting; /* 1 while still waiting for input, 0 once cancelled or checked */
-    u32 r1;      /* value left in r1 for the caller */
-} LotteryResult;
+/* event flag 1725, as the two bytes the test takes */
+enum { CANCEL_ALLOWED_FLAG_HIGH = 0x17, CANCEL_ALLOWED_FLAG_LOW = 0x25 };
 
-/* register form: the entered code is copied to a stack buffer whose guest address is passed on */
-static call_ow_checkSecretCode_result check_entered_code(u32 entered_code) {
-    SP -= 8;
-    call_CopyWords(entered_code, SP, 8);
-    call_ow_checkSecretCode_result result = call_ow_checkSecretCode(SP);
-    SP += 8;
-    return result;
+/* states of the lottery entry */
+enum { LOTTERY_STATE_START = 0, LOTTERY_STATE_REPLY = 1, LOTTERY_STATE_PRIZE = 3, LOTTERY_STATE_CANCELLED = 4 };
+
+/* scripts of the lottery text archives */
+enum { CANCEL_SCRIPT = 0x0B, WRONG_CODE_SCRIPT = 0x0D, ALTERNATE_REPLY_SCRIPT = 0x14, PRIZE_SCRIPT = 0x0E };
+
+/* message about the prize, kept for the prize script */
+enum { MESSAGE_CHIP = 0x0F, MESSAGE_ITEM_ADDED = 0x11, MESSAGE_ITEM_NOT_ADDED = 0x12, MESSAGE_NAVICUST_PROGRAM = 0x13 };
+
+enum { CODE_ENTERED_FLAG_MASK = 8 };
+enum { ENTERED_CODE_WORDS = 2 }; /* the player's code is 8 bytes */
+
+/* Show a lottery message; the entry is then finished (nothing left to wait for). */
+static u32 finish_with_script(u16 *archive, u32 script) {
+    chatbox_runScript_impl(archive, script);
+    return 0;
 }
 
-/* Show a lottery message; the entry is then finished. */
-static LotteryResult finish_with_script(u32 archive, u32 script) {
-    LotteryResult result;
-    result.r1 = call_chatbox_runScript(archive, script).r1;
-    result.waiting = 0;
-    return result;
-}
-
-/* One frame of the lottery number entry. */
-static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, u32 sound_r2, u32 r9, u32 r11, u32 r12) {
+/* One frame of the lottery number entry. Returns 1 while still waiting for the code,
+ * 0 once the entry is cancelled or the code has been checked. */
+static u32 lottery_step(Rec_lottery_step_lottery *lottery, u32 lottery_address, u32 sound_param, u32 script_position,
+                        u32 give_context, u32 give_extra, u32 give_link) {
     /* With event flag 1725 set, B cancels the entry. */
     call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 cancel_flag =
-        call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(0x17, 0x25);
-    u32 leftover_r1 = cancel_flag.mask;
+        call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(CANCEL_ALLOWED_FLAG_HIGH, CANCEL_ALLOWED_FLAG_LOW);
 
     if (!cancel_flag.z) {
         u32 countdown = lottery->unk_84;
@@ -3019,60 +2960,61 @@ static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, u32 sound_r
             lottery->unk_84 = countdown - 1;
         }
 
-        Joypad *joypad = eToolkit.JoypadPtr;
-        leftover_r1 = LD8((uintptr_t)joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
-        if (leftover_r1 != 0) {
-            lottery->unk_08 = 4;
-            call_PlaySoundEffect(SOUND_UNSELECT_68, sound_r2);
-            return finish_with_script(A_eTextScript2033404, 0xB);
+        if (eToolkit.JoypadPtr->Pressed & JOYPAD_B_BUTTON) {
+            lottery->unk_08 = LOTTERY_STATE_CANCELLED;
+            call_PlaySoundEffect(SOUND_UNSELECT_68, sound_param);
+            return finish_with_script(eTextScript2033404, CANCEL_SCRIPT);
         }
     }
 
     /* Wait until the chatbox reports that the code has been entered. */
-    if (call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(8)) {
-        LotteryResult still_waiting = {1, leftover_r1};
-        return still_waiting;
+    if (call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(CODE_ENTERED_FLAG_MASK)) {
+        return 1;
     }
 
-    call_ow_checkSecretCode_result code = check_entered_code((uintptr_t)eToolkit.ChatboxPtr + CHATBOX_ENTERED_CODE);
-    lottery->unk_78 = code.r4;
+    /* Check a copy of the two words typed by the player. */
+    u32 entered_code[ENTERED_CODE_WORDS] = {eToolkit.ChatboxPtr->TextParam1, eToolkit.ChatboxPtr->TextParam2};
+    SecretCodeResult code = check_secret_code_ow_checkSecretCode((u8 *)entered_code);
+    lottery->unk_78 = code.event_flag;
 
-    if (code.r0 == CODE_ALTERNATE_REPLY) {
-        LotteryResult result = finish_with_script(A_eTextScript2033404, 0x14);
-        lottery->unk_08 = 1;
-        return result;
+    if (code.status == CODE_ALTERNATE_REPLY) {
+        u32 waiting = finish_with_script(eTextScript2033404, ALTERNATE_REPLY_SCRIPT);
+        lottery->unk_08 = LOTTERY_STATE_REPLY;
+        return waiting;
     }
-    if (code.r0 != CODE_WINS) {
-        LotteryResult result = finish_with_script(A_eTextScript2033404, 0xD);
-        lottery->unk_08 = 1;
-        return result;
+    if (code.status != CODE_WINS) {
+        u32 waiting = finish_with_script(eTextScript2033404, WRONG_CODE_SCRIPT);
+        lottery->unk_08 = LOTTERY_STATE_REPLY;
+        return waiting;
     }
 
     /* Winning code: hand out the prize. */
-    u32 prize_type = code.r1;
-    u32 prize_id = code.r2;
-    u32 prize_variant = code.r3;
+    u32 prize_type = code.value_a;
+    u32 prize_id = code.value_b;
+    u32 prize_variant = code.value_c;
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = prize_id;
     chatbox->TextParam2 = prize_variant;
 
     u32 message;
-    u32 next_state = 3;
+    u32 next_state = LOTTERY_STATE_PRIZE;
 
     if (prize_type == PRIZE_KEY_ITEM) {
-        call_GiveItem(prize_id, 1, code.r5, code.r7, r9, r11, r12);
+        give_item_GiveItem(prize_id, 1, lottery_address, script_position, give_context, give_extra, give_link);
         message = call_get_valueFromIdPairTable(prize_id);
     } else if (prize_type == PRIZE_ITEM) {
-        if (call_GiveItem(prize_id, 1, code.r5, code.r7, r9, r11, r12).r0 == 0) {
-            message = 0x11;
+        if (give_item_GiveItem(prize_id, 1, lottery_address, script_position, give_context, give_extra, give_link) ==
+            0) {
+            message = MESSAGE_ITEM_ADDED;
         } else {
-            message = 0x12;
-            next_state = 0;
+            message = MESSAGE_ITEM_NOT_ADDED;
+            next_state = LOTTERY_STATE_START;
         }
     } else if (prize_type == PRIZE_NAVICUST_PROGRAM) {
         chatbox->TextParam1 = prize_id;
-        call_GiveNaviCustPrograms(prize_id, prize_variant, 1, code.r5, code.r7, r9, r11, r12);
-        message = 0x13;
+        give_program_with_context(prize_id, prize_variant, 1, lottery_address, script_position, give_context,
+                                  give_extra, give_link);
+        message = MESSAGE_NAVICUST_PROGRAM;
     } else {
         lottery->unk_7C = prize_id;
         lottery->unk_80 = prize_variant;
@@ -3080,20 +3022,19 @@ static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, u32 sound_r
         lottery->unk_05 = 0;
         call_GiveChips(prize_id, prize_variant, 1);
         call_decompAndCopyData(A_dword_809AC2C); /* load the chip prize graphics */
-        message = 0xF;
+        message = MESSAGE_CHIP;
     }
 
     lottery->unk_74 = message;
     lottery->unk_08 = next_state;
-    return finish_with_script(A_TextScriptLottery86C67E4, 0xE);
+    return finish_with_script(TextScriptLottery86C67E4, PRIZE_SCRIPT);
 }
 
 /* battle_lotteryStep_809AB20(r5 = lottery state) -> Z set when the entry is finished */
 Next battle_lotteryStep_809AB20(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    LotteryResult result = lottery_step(G(Rec_lottery_step_lottery, R5), R2, R9, R11, R12);
-    R1 = result.r1;
-    SET_FLAGS_NZ(result.waiting);
+    u32 waiting = lottery_step(G(Rec_lottery_step_lottery, R5), R5, R2, R7, R9, R11, R12);
+    SET_FLAGS_NZ(waiting);
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;
@@ -4973,26 +4914,9 @@ static inline bool call_TestEventFlag(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7;
-} call_CheckKeyItem_result;
-/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
-static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(CheckKeyItem);
-    return (call_CheckKeyItem_result){R0, R2, R3, R4, R5, R6, R7};
-}
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 
-typedef struct {
-    u32 r2, r5;
-} call_StartCutscene_result;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){R2, R5};
-}
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -5007,23 +4931,37 @@ static inline void call_ClearEventFlagFromImmediate_overworldCoordInteractionUpd
     story_flag_clear_from_immediate(high, low);
 }
 
-/* Event-flag arguments as movflag loads them: r0 = group, r1 = index. */
-#define COORD_FLAG_224_R0 2u
-#define COORD_FLAG_224_R1 0x24u
-#define COORD_FLAG_1B9_R0 1u
-#define COORD_FLAG_1B9_R1 0xB9u
-#define COORD_FLAG_1BA_R0 1u
-#define COORD_FLAG_1BA_R1 0xBAu
+enum {
+    /* Event flags, each as its group and index within the group. */
+    INTERACTION_ENABLED_FLAG_GROUP = 2,
+    INTERACTION_ENABLED_FLAG_INDEX = 0x24,
+    VALUE_RECORDED_FLAG_GROUP = 1,
+    VALUE_RECORDED_FLAG_INDEX = 0xB9,
+    CONTACT_ARMED_FLAG_GROUP = 1,
+    CONTACT_ARMED_FLAG_INDEX = 0xBA,
 
-#define COORD_OBJECT_FIELD      0x83u /* byte in eOWPlayerObject holding the chosen coord value */
-#define COORD_VALUE_MIN         0x30u
-#define COORD_VALUE_MAX         0x33u
-#define COORD_MAP_GROUP_MIN     0x80u
-#define COORD_MAP_GROUP_BASE    0x90u
-#define COORD_KEY_ITEM          0x2Cu
-#define COORD_ENTRY_SIZE        0x18u
-#define COORD_ENTRY_FLAG_OFFSET 0x10u
-#define COORD_ENTRY_KEY_OFFSET  0xDu
+    PLAYER_COORD_VALUE_OFFSET = 0x83, /* where the player object keeps the chosen coord value */
+    COORD_VALUE_MIN = 0x30,
+    COORD_VALUE_MAX = 0x33,
+    COORD_MAP_GROUP_MIN = 0x80,
+    COORD_MAP_GROUP_BASE = 0x90,
+    COORD_KEY_ITEM = 0x2C
+};
+
+/* Player object byte holding the recorded coord value; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[PLAYER_COORD_VALUE_OFFSET];
+    u8 CoordValue;
+} CoordPlayerRecord;
+
+/* One interaction of a map, one per coord value; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xD];
+    u8 KeyLevel;
+    u8 pad_0E[2];
+    u32 BlockingFlag;
+    u8 pad_14[4];
+} CoordInteractionEntry;
 
 /* Z is clear when the flag is set. */
 static bool immediate_flag_set(u32 group, u32 index) {
@@ -5043,90 +4981,96 @@ static bool can_advance_forward(void) {
 }
 
 static void clear_interaction_flags(void) {
-    call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1);
-    call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(COORD_FLAG_1B9_R0, COORD_FLAG_1B9_R1);
+    call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(CONTACT_ARMED_FLAG_GROUP,
+                                                                             CONTACT_ARMED_FLAG_INDEX);
+    call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(VALUE_RECORDED_FLAG_GROUP,
+                                                                             VALUE_RECORDED_FLAG_INDEX);
 }
 
-/* Flag 1B9 is clear. If the player is on an interaction tile with a valid value,
- * remember that value and set flag 1B9. Returns the r2 the original leaves. */
-static u32 first_contact(u32 r2) {
+/* No value recorded yet. If the player is on an interaction tile with a valid value,
+ * remember that value and set the "recorded" flag. Returns the sound parameter,
+ * which recording a value replaces with the record's offset. */
+static u32 first_contact(u32 sound_param) {
     u32 mapGroup = eToolkit.GameStatePtr->MapGroup;
     if (mapGroup < COORD_MAP_GROUP_MIN || cutscene_running()) {
         clear_interaction_flags();
-        return r2;
+        return sound_param;
     }
 
     GameState *gameState = eToolkit.GameStatePtr;
     u32 coordValue = gameState->CoordInteractionValue;
     if (coordValue < COORD_VALUE_MIN || coordValue > COORD_VALUE_MAX) {
         clear_interaction_flags();
-        return r2;
+        return sound_param;
     }
 
-    ST8(A_eOWPlayerObject + COORD_OBJECT_FIELD, coordValue);
-    call_SetEventFlagFromImmediate(COORD_FLAG_1B9_R0, COORD_FLAG_1B9_R1);
-    /* The original leaves the field offset in r2. */
-    return COORD_OBJECT_FIELD;
+    ((CoordPlayerRecord *)&eOWPlayerObject)->CoordValue = coordValue;
+    call_SetEventFlagFromImmediate(VALUE_RECORDED_FLAG_GROUP, VALUE_RECORDED_FLAG_INDEX);
+    return PLAYER_COORD_VALUE_OFFSET;
 }
 
-/* Flags 1B9 and 1BA are both set. If the tile has a script and the key item
- * condition is met, start its cutscene; otherwise play the "can't jack in" sound. */
-static u32 second_contact(u32 r2) {
+/* Value recorded and contact armed. If the tile has a script and the key item
+ * condition is met, start its cutscene; otherwise play the "can't jack in" sound.
+ * Once an entry is looked up, the sound parameter is the size of an entry. */
+static u32 second_contact(u32 sound_param) {
     GameState *gameState = eToolkit.GameStatePtr;
     if (gameState->CoordInteractionValue != 0) {
         clear_interaction_flags();
-        return r2;
+        return sound_param;
     }
 
-    u32 objectCoord = LD8(A_eOWPlayerObject + COORD_OBJECT_FIELD);
+    u8 recordedValue = ((CoordPlayerRecord *)&eOWPlayerObject)->CoordValue;
     gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
 
-    /* Two-level table: by map group (offset from 0x90), then by map number. */
-    u32 mapTable = (u32)(uintptr_t)off_809C0F0[(mapGroup - COORD_MAP_GROUP_BASE)];
-    u32 entries = LD32(mapTable + (mapNumber << 2));
-    if (entries == 0) {
+    /* Two-level table: by map group (offset from the first one), then by map number. */
+    const CoordInteractionEntry *const *mapTable =
+        (const CoordInteractionEntry *const *)off_809C0F0[(mapGroup - COORD_MAP_GROUP_BASE)];
+    const CoordInteractionEntry *entries = mapTable[mapNumber];
+    if (entries == NULL) {
         clear_interaction_flags();
-        return r2;
+        return sound_param;
     }
 
-    u32 entry = entries + (objectCoord - COORD_VALUE_MIN) * COORD_ENTRY_SIZE;
-    if (event_flag_set(LD32(entry + COORD_ENTRY_FLAG_OFFSET))) {
+    u32 entrySize = sizeof(CoordInteractionEntry);
+    const CoordInteractionEntry *entry = &entries[recordedValue - COORD_VALUE_MIN];
+    if (event_flag_set(entry->BlockingFlag)) {
         clear_interaction_flags();
-        return r2;
+        return entrySize;
     }
 
-    call_CheckKeyItem_result key = call_CheckKeyItem(COORD_KEY_ITEM);
-    u32 requiredKeyLevel = LD8(entry + COORD_ENTRY_KEY_OFFSET) + 1;
-    if ((s32)key.r0 < (s32)requiredKeyLevel) {
-        u32 sound = call_PlaySoundEffect_overworldCoordInteractionUpdate_809C968(SOUND_CANT_JACK_IN, key.r2);
+    CheckKeyItemResult key = check_key_item_CheckKeyItem(COORD_KEY_ITEM);
+    s32 requiredKeyLevel = entry->KeyLevel + 1;
+    if (key.item_count < requiredKeyLevel) {
+        u32 sound = call_PlaySoundEffect_overworldCoordInteractionUpdate_809C968(SOUND_CANT_JACK_IN, entrySize);
         clear_interaction_flags();
         return sound;
     }
 
-    call_StartCutscene_result cutscene = call_StartCutscene(A_byte_809C354, entry);
+    start_cutscene_StartCutscene(A_byte_809C354, (uintptr_t)entry);
     clear_interaction_flags();
-    return cutscene.r2;
+    return entrySize;
 }
 
-/* toolkit = r10 on entry; r2 is passed in and returned as the original leaves it. */
-u32 overworld_coord_interaction_update(u32 r2) {
-    if (!can_advance_forward() || !immediate_flag_set(COORD_FLAG_224_R0, COORD_FLAG_224_R1)) {
+/* Runs the coord interaction for this frame. The sound parameter is passed in and
+ * returned, changed when a coord value gets recorded or an entry is looked up. */
+u32 overworld_coord_interaction_update(u32 sound_param) {
+    if (!can_advance_forward() || !immediate_flag_set(INTERACTION_ENABLED_FLAG_GROUP, INTERACTION_ENABLED_FLAG_INDEX)) {
         clear_interaction_flags();
-        return r2;
+        return sound_param;
     }
 
-    if (!immediate_flag_set(COORD_FLAG_1B9_R0, COORD_FLAG_1B9_R1)) {
-        return first_contact(r2);
+    if (!immediate_flag_set(VALUE_RECORDED_FLAG_GROUP, VALUE_RECORDED_FLAG_INDEX)) {
+        return first_contact(sound_param);
     }
 
-    if (!immediate_flag_set(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1)) {
-        call_SetEventFlagFromImmediate(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1);
-        return r2;
+    if (!immediate_flag_set(CONTACT_ARMED_FLAG_GROUP, CONTACT_ARMED_FLAG_INDEX)) {
+        call_SetEventFlagFromImmediate(CONTACT_ARMED_FLAG_GROUP, CONTACT_ARMED_FLAG_INDEX);
+        return sound_param;
     }
 
-    return second_contact(r2);
+    return second_contact(sound_param);
 }
 
 Next overworldCoordInteractionUpdate_809C968(void) {
@@ -5899,55 +5843,10 @@ static inline u32 call_GetCurPETNavi_petNaviGrantElementFolderEvent(void) {
     return read_cur_pet_navi().navi;
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_pet_copyNaviStatsFieldsToFirstNavi_result;
-/* register form: generated wrapper: pet_copyNaviStatsFieldsToFirstNavi has no typed C interface yet */
-static inline call_pet_copyNaviStatsFieldsToFirstNavi_result call_pet_copyNaviStatsFieldsToFirstNavi(void) {
-    GUEST_CALL(pet_copyNaviStatsFieldsToFirstNavi);
-    return (call_pet_copyNaviStatsFieldsToFirstNavi_result){R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent;
-/* register form: generated wrapper: reloadCurNaviBaseStats_8120df0 has no typed C interface yet */
-static inline call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent
-call_reloadCurNaviBaseStats_8120df0_petNaviGrantElementFolderEvent(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviBaseStats_8120df0);
-    return (call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent){
-        R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline void call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_petNaviTryGiveElementFolder_8120D10_result;
-/* register form: generated wrapper: petNaviTryGiveElementFolder_8120D10 has no typed C interface yet */
-static inline call_petNaviTryGiveElementFolder_8120D10_result call_petNaviTryGiveElementFolder_8120D10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(petNaviTryGiveElementFolder_8120D10);
-    return (call_petNaviTryGiveElementFolder_8120D10_result){
-        R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void copy_navi_stats_to_first_navi(void);
+ReloadNaviResult reload_with_frame(void);
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
+ElementFolderOutcome try_give_element_folder(u32 skip_check);
 
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
@@ -5955,72 +5854,54 @@ static inline void call_chatbox_runScript_petNaviGrantElementFolderEvent(u16 *ar
     chatbox_runScript_impl(archive, script_idx);
 }
 
-/* petNaviGrantElementFolderEvent: 0809CDD4-0809CE14 THUMB, bn6f asm28_0.s:5456.
- *
- * Refreshes the navi's stats, tries to grant the element folder, and if the grant
- * happened, shows the matching chatbox message. Always returns 0.
- *
- * The C/V flags are not set here: the original's last flag-setting instruction is
- * MOVS r0, #0, which only changes N and Z, so C/V stay as the last callee left them.
- * The adapter's SET_FLAGS_NZ matches that. */
+enum {
+    /* outcome codes of the folder grant; 0 means there is nothing to announce */
+    GRANT_OUTCOME_NONE = 0,
+    GRANT_OUTCOME_ALTERNATE_A = 0x10,
+    GRANT_OUTCOME_ALTERNATE_B = 0xF,
 
-/* Stat refresh picks its source by the navi: navi 0 copies the first navi's stat
- * fields, any other navi uses the base-stat reload. Chip stat boosts are applied
- * afterwards, then the folder grant is attempted. */
-static void grant_element_folder_event(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    u32 r4, r5, r6, r7;
-    u32 r8 = entry_r8;
-    u32 r9 = entry_r9;
-    u32 r11 = entry_r11;
-    u32 r12 = entry_r12;
+    /* chatbox scripts announcing the grant */
+    GRANT_SCRIPT_ALTERNATE_A = 0x32,
+    GRANT_SCRIPT_DEFAULT = 0x33,
+    GRANT_SCRIPT_ALTERNATE_B = 0x34,
+};
 
+/* Refreshes the current PET navi's stats, tries to grant the element folder, and
+ * shows the matching chatbox message if the grant reports an outcome.
+ *
+ * Navi 0 refreshes by copying stat fields to the first navi; any other navi
+ * reloads its base stats. The stat boosts are applied on top afterwards. */
+static void grant_element_folder_event(void) {
     if (call_GetCurPETNavi_petNaviGrantElementFolderEvent() == 0) {
-        /* Navi 0: copy the stat fields of the first navi. */
-        call_pet_copyNaviStatsFieldsToFirstNavi_result copied = call_pet_copyNaviStatsFieldsToFirstNavi();
-        r4 = copied.r4;
-        r5 = copied.r5;
-        r6 = copied.r6;
-        r7 = copied.r7;
+        copy_navi_stats_to_first_navi();
     } else {
-        /* Any other navi: reload its base stats. */
-        call_reloadCurNaviBaseStats_8120df0_result_petNaviGrantElementFolderEvent base =
-            call_reloadCurNaviBaseStats_8120df0_petNaviGrantElementFolderEvent(entry_r5, r8, r9, r11, r12);
-        r4 = base.r4;
-        r5 = base.r5;
-        r6 = base.r6;
-        r7 = base.r7;
-        r8 = base.r8;
-        r9 = base.r9;
-        r11 = base.r11;
-        r12 = base.r12;
+        reload_with_frame();
     }
 
-    /* Apply the chip stat boosts on top of the refreshed stats. */
-    call_reloadCurNaviStatBoosts_813c3ac(r4, r5, r6, r7, r9, r11, r12);
+    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
 
-    /* Try to grant the element folder (argument 0). Z set means nothing was granted. */
-    call_petNaviTryGiveElementFolder_8120D10_result folder = call_petNaviTryGiveElementFolder_8120D10(0);
-    if (folder.z) {
+    ElementFolderOutcome outcome = try_give_element_folder(0);
+    if (outcome.code == GRANT_OUTCOME_NONE) {
         return;
     }
 
-    /* Pick the chatbox script by the folder id returned in r1:
-     * 0x10 -> 0x32, 0xF -> 0x34, anything else -> 0x33. */
     u32 script_index;
-    if (folder.r1 == 0x10) {
-        script_index = 0x32;
-    } else if (folder.r1 == 0xF) {
-        script_index = 0x34;
+    if (outcome.code == GRANT_OUTCOME_ALTERNATE_A) {
+        script_index = GRANT_SCRIPT_ALTERNATE_A;
+    } else if (outcome.code == GRANT_OUTCOME_ALTERNATE_B) {
+        script_index = GRANT_SCRIPT_ALTERNATE_B;
     } else {
-        script_index = 0x33;
+        script_index = GRANT_SCRIPT_DEFAULT;
     }
 
-    call_chatbox_runScript_petNaviGrantElementFolderEvent(G(u16, A_eTextScript2033404), script_index);
+    call_chatbox_runScript_petNaviGrantElementFolderEvent(eTextScript2033404, script_index);
 }
 
-/* sub_809CDD4 entry: r5 r8 r9 r11 r12 are the inputs the typed function reads. */
+/* Always returns 0; N/Z come from that result, C/V stay as the last callee left them. */
 Next petNaviGrantElementFolderEvent(void) {
-    grant_element_folder_event(R5, R8, R9, R11, R12);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    grant_element_folder_event();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

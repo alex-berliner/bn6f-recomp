@@ -2474,7 +2474,7 @@ static void update_ai_chip_wobble(BattleObject *player) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 ai_player_use_chip_action(u32 context, BattleObject *player, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+u32 ai_player_use_chip_action(u32 context, BattleObject *player, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R4 = context;
@@ -3555,7 +3555,8 @@ Next battle_initChipPoseState(void) {
 /* ── battle_wobbleThenLaunchAtPanel ── */
 VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask, u32 kept_a, u32 kept_b, u32 kept_c,
                                                  u32 kept_d);
-u32 launch_object_at_panel(u32 panel_a, u32 panel_b, Rec_launch_object_at_panel_object *object);
+LaunchResult_battle_launchObjectAtPanel aim_launch_at_panel(u32 panel_a, u32 panel_b,
+                                                            Rec_launch_object_at_panel_object *object);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -3593,7 +3594,9 @@ void wobble_then_launch_at_panel(Rec_launch_object_at_panel_object *object, u32 
     object->FuturePanelY = panelY;
 
     *scratch_out = panelY;
-    object->WobbleOrEffectTimer = launch_object_at_panel(panelX, panelY, object);
+    LaunchResult_battle_launchObjectAtPanel at_panel = aim_launch_at_panel(panelX, panelY, object);
+    *scratch_out = at_panel.remainder;
+    object->WobbleOrEffectTimer = at_panel.flight_frames;
 
     play_sound_effect(LAUNCH_SOUND, 0);
     object->PreventAnim = LAUNCH_PREVENT_ANIM;
@@ -7010,26 +7013,32 @@ static inline void call_battle_applyPanelEventF6Status(BattleObject *object) {
     apply_panel_event_f6_status(object);
 }
 
-/* Panel type that triggers the special-panel AI response. */
-#define COLLISION_PANEL_TYPE_OFFSET 0xA4
-#define PANEL_TYPE_F6               0xF6
-#define COUNTER_HIT_CHAIN_MAX       7
+enum {
+    PANEL_TYPE_F6 = 0xF6,     /* panel type that triggers the special-panel AI response */
+    TARGET_COLUMNS_AHEAD = 2, /* how far past the front column the AI aims */
+    TARGET_COLUMN_MAX = 7     /* the aim is capped at this column */
+};
 
-/* If the battle object stands on an F6 panel, set its counter-hit chain to
- * front_column + 2 (capped at 7) and fire the F6 panel event. */
+/* Collision data, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xA4];
+    u8 PanelType;
+} SpecialPanelCollisionData;
+
+/* If the battle object stands on an F6 panel, aim the AI two columns ahead of
+ * the front column (capped at column 7) and fire the F6 panel event. */
 void aim_two_columns_ahead_on_special_panel(BattleObject *battle_object, u32 front_column) {
-    CollisionData *collision = battle_object->CollisionDataPtr;
-    u8 panel_type = LD8((uintptr_t)collision + COLLISION_PANEL_TYPE_OFFSET);
-    if (panel_type != PANEL_TYPE_F6) {
+    SpecialPanelCollisionData *collision = (SpecialPanelCollisionData *)battle_object->CollisionDataPtr;
+    if (collision->PanelType != PANEL_TYPE_F6) {
         return;
     }
 
     AIData *ai = battle_object->AIDataPtr;
-    s32 chain = front_column + 2;
-    if (chain > COUNTER_HIT_CHAIN_MAX) {
-        chain = COUNTER_HIT_CHAIN_MAX;
+    s32 target_column = front_column + TARGET_COLUMNS_AHEAD;
+    if (target_column > TARGET_COLUMN_MAX) {
+        target_column = TARGET_COLUMN_MAX;
     }
-    ai->HPDrainLevel = chain;
+    ai->HPDrainLevel = target_column;
 
     call_battle_applyPanelEventF6Status(battle_object);
 }

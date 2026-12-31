@@ -3184,22 +3184,32 @@ static inline void call_init_modcards_anticheat(void) {
 
 /* ── internal helpers ── */
 
-/* Fill a byte array with random XOR-keyed values, storing the bitwise complement
- * in the corresponding toolkit buffer.  Retries each byte until the masked/XORed
- * result is non-zero.  Iterates from count-1 down to 0 to match RNG call order. */
-static void fill_encryption_bytes(u32 field_off, u8 *target, u32 count, u32 xor_key) {
-    u8 *buffer = G(u8, LD32((u32)(uintptr_t)&eToolkit + field_off));
+enum {
+    EXTRA_TOOLKIT_PTRS_SIZE = 0x80, /* bytes of the extra toolkit pointer area */
+    LARGE_KEY_TABLE_SIZE = 0x200,
+    SMALL_KEY_TABLE_SIZE = 4,
+    FIRST_KEY_TABLE_XOR = 0x6F,
+    SECOND_KEY_TABLE_XOR = 0x81,
+    SMALL_KEY_TABLE_XOR = 0xFE,
+    ZENNY_KEY_XOR = 0x802412C,
+    BUGFRAG_KEY_XOR = 0x803ED90
+};
+
+/* Fill a key table with non-zero random bytes (XOR-keyed) and store the bitwise
+ * complement of each in its mirror buffer.  A byte is rerolled until it is
+ * non-zero.  Runs from the last entry down to the first to match RNG call order. */
+static void fill_encryption_bytes(u8 *mirror, u8 *target, u32 count, u32 xor_key) {
     for (u32 i = count; i-- > 0;) {
         u32 val;
         do {
             val = (call_get_rng() & 0xFF) ^ xor_key;
         } while (val == 0);
         target[i] = val;
-        buffer[i] = ~val;
+        mirror[i] = ~val;
     }
 }
 
-/* Produce a non-zero 12-bit-random XOR encryption key. */
+/* Produce a non-zero XOR encryption key from 20 random bits. */
 static u32 make_encryption_key(u32 xor_const) {
     u32 val;
     do {
@@ -3211,32 +3221,31 @@ static u32 make_encryption_key(u32 xor_const) {
 /* ── main logic ── */
 
 /* Initialize all encryption subsystems:
- *   - zero and seed the toolkit extra-block pointers area
- *   - fill three byte-arrays (item names, pet names, short strings) with
- *     keyed random data mirrored into toolkit buffers
- *   - derive Zenny and BugFrag obfuscation keys, then run their inits
- *   - run the mod-cards anti-cheat initialization */
+ *   - zero and seed the extra toolkit pointer area
+ *   - fill three key tables with keyed random data mirrored into toolkit buffers
+ *   - derive the Zenny and BugFrag obfuscation keys, then run their inits
+ *   - run the mod-card anti-cheat initialization */
 void encryption_init_all(void) {
     Rec_eUnusedExtraToolkitPtrsOffset *ptrs_addr = &eUnusedExtraToolkitPtrsOffset;
 
     /* Clear the extra-block pointer table and seed the RNG slot. */
-    call_zero_fill_by_word_encryption_initAll_8006d00((uintptr_t)ptrs_addr, 0x80);
+    call_zero_fill_by_word_encryption_initAll_8006d00((uintptr_t)ptrs_addr, EXTRA_TOOLKIT_PTRS_SIZE);
     ptrs_addr->unk_00 = 0;
     ptrs_addr->unk_04 = call_get_rng();
 
-    /* Fill 0x200-byte item-name table (XOR 0x6F) and 0x200-byte pet table (XOR 0x81). */
-    fill_encryption_bytes(oToolkit_Unk2004a8c_Ptr, byte_20004E0, 0x200, 0x6F);
-    fill_encryption_bytes(oToolkit_Unk2004c20_Ptr, byte_20008A0, 0x200, 0x81);
+    /* The two large key tables. */
+    fill_encryption_bytes(eToolkit.Unk2004a8c_Ptr, byte_20004E0, LARGE_KEY_TABLE_SIZE, FIRST_KEY_TABLE_XOR);
+    fill_encryption_bytes(eToolkit.Unk2004c20_Ptr, byte_20008A0, LARGE_KEY_TABLE_SIZE, SECOND_KEY_TABLE_XOR);
 
-    /* Fill 4-byte short-string table (XOR 0xFE). */
-    fill_encryption_bytes(oToolkit_Unk2004e24_Ptr, byte_2001600, 4, 0xFE);
+    /* The small key table. */
+    fill_encryption_bytes(eToolkit.Unk2004e24_Ptr, byte_2001600, SMALL_KEY_TABLE_SIZE, SMALL_KEY_TABLE_XOR);
 
     /* Zenny obfuscation key → initialize Zenny encryption state. */
-    dword_2000060 = make_encryption_key(0x802412C);
+    dword_2000060 = make_encryption_key(ZENNY_KEY_XOR);
     call_init_zenny_encryption();
 
     /* BugFrag obfuscation key → initialize BugFrag encryption state. */
-    dword_20018B8 = make_encryption_key(0x803ED90);
+    dword_20018B8 = make_encryption_key(BUGFRAG_KEY_XOR);
     call_init_bugfrags_encryption();
 
     /* Mod-card anti-cheat tables. */
@@ -3245,9 +3254,7 @@ void encryption_init_all(void) {
 
 /* ── thin adapter ── */
 
-/* encryption_initAll_8006d00(r10 = toolkit ptr)
- * Outputs r2-r7 are pass-through (r4-r7 restored via callee-saved convention,
- * r2-r3 never written).  No flag outputs. */
+/* encryption_initAll_8006d00: takes no arguments and returns nothing. */
 Next encryption_initAll_8006d00(void) {
     encryption_init_all();
     RETURN_TO_CALLER();
@@ -4781,7 +4788,7 @@ enum {
 };
 
 /* Spawn Mega Man on the panel and side encoded in his EnemySetup entry. */
-static void spawn_mega_man(const u8 enemy_setup[]) {
+static void spawn_mega_man(const u8 *enemy_setup) {
     u32 position = enemy_setup[1];
     u32 panel_y = position >> 4;
     u32 panel_x = position & ENEMY_SETUP_PANEL_X_MASK;

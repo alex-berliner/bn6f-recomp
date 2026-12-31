@@ -6897,61 +6897,15 @@ Next CutsceneCmd_ow_player_sprite_special_with_arg(void) {
 }
 
 /* ── CutsceneCmd_ow_player_coord_special ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4;
-    u8 *r7;
-} call_ReadMapScriptByte_result_CutsceneCmd_ow_player_coord_special;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_ow_player_coord_special
-call_ReadMapScriptByte_CutsceneCmd_ow_player_coord_special(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_ow_player_coord_special){R4, G(u8, R7)};
-}
-
-typedef struct {
-    bool z, n, c;
-} call_TestCutsceneFlag_result;
-/* register form: generated wrapper: TestCutsceneFlag has no typed C interface yet */
-static inline call_TestCutsceneFlag_result call_TestCutsceneFlag(u32 r0, CutsceneState *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(TestCutsceneFlag);
-    return (call_TestCutsceneFlag_result){ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG()};
-}
-
-/* register form: generated wrapper: SetCutsceneFlag has no typed C interface yet */
-static inline void call_SetCutsceneFlag(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SetCutsceneFlag);
-}
-
-typedef struct {
-    u32 r4;
-    u8 *r7;
-} call_ReadMapScriptSignedHalfword_result_CutsceneCmd_ow_player_coord_special;
-/* register form: generated wrapper: ReadMapScriptSignedHalfword has no typed C interface yet */
-static inline call_ReadMapScriptSignedHalfword_result_CutsceneCmd_ow_player_coord_special
-call_ReadMapScriptSignedHalfword_CutsceneCmd_ow_player_coord_special(u32 r6, u8 *r7) {
-    R6 = r6;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(ReadMapScriptSignedHalfword);
-    return (call_ReadMapScriptSignedHalfword_result_CutsceneCmd_ow_player_coord_special){R4, G(u8, R7)};
-}
-
-typedef struct {
-    u32 r1;
-} call_ClearCutsceneFlag_result;
-/* register form: generated wrapper: ClearCutsceneFlag has no typed C interface yet */
-static inline call_ClearCutsceneFlag_result call_ClearCutsceneFlag(u32 r0, CutsceneState *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ClearCutsceneFlag);
-    return (call_ClearCutsceneFlag_result){R1};
-}
+u8 read_map_script_byte(u8 *base, u32 offset);
+u32 test_cutscene_flag(u32 flag_number, CutsceneState *cutscene_state);
+void set_cutscene_flag_bit(CutsceneState *state, u32 flag_index);
+u32 read_map_script_signed_halfword(u8 *base, u32 offset);
+void clear_cutscene_flag(CutsceneState *cutscene, u32 flagIndex);
+u32 set_player_coords(u32 x, u32 y, u32 z);
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
+PlayerZAdd offset_player_position(u32 dx, u32 dy, u32 dz);
+u32 move_ow_player_and_s200ace0(u32 dx, u32 dy, u32 dz);
 
 /* CutsceneCmd_ow_player_coord_special: 08037BB4-08037C44, bn6f map_script_cutscene.s:4955
  * Runs one overworld coordinate-special cutscene command. Reads the command's operands
@@ -6959,95 +6913,112 @@ static inline call_ClearCutsceneFlag_result call_ClearCutsceneFlag(u32 r0, Cutsc
  * handler picked by the script, and counts the timer down. Returns 1 when the command
  * finishes (script advanced past it), else 0 to keep waiting. */
 
+enum {
+    /* operand positions within the command */
+    SELECTOR_OPERAND = 1,
+    TIMER_SOURCE_OPERAND = 2,
+    TIMER_IMMEDIATE_OPERAND = 3,
+    X_OPERAND = 4,
+    Y_OPERAND = 6,
+    Z_OPERAND = 8,
+    COMMAND_LENGTH_CutsceneCmd_ow_player_coord_special = 10,
+
+    /* the timer source byte that says the timer is in the script itself */
+    TIMER_IS_IMMEDIATE = 0xFF,
+
+    /* coordinate handlers, selected by byte offset into the handler table */
+    HANDLER_SET_COORDS = 0,
+    HANDLER_MOVE_TO_COORDS = 4,
+    HANDLER_OFFSET_SHARED_COORDS = 8,
+    HANDLER_MOVE_BY_OFFSET = 12,
+
+    COORD_FRACTION_BITS = 12
+};
+
 typedef struct {
-    u32 result; /* 1: command finished, 0: still waiting */
-    u32 script; /* script read position to continue from */
+    u32 result;  /* 1: command finished, 0: still waiting */
+    u8 *script;  /* script read position to continue from */
+    u8 selector; /* handler selector byte last read from the script */
 } CoordSpecialStep;
 
-static CoordSpecialStep coord_special_result(u32 result, u32 script) {
+static CoordSpecialStep coord_special_result(u32 result, u8 *script, u8 selector) {
     CoordSpecialStep step;
     step.result = result;
     step.script = script;
+    step.selector = selector;
     return step;
 }
 
-/* register form: the handler is a guest function reached through a code address
- * (mov lr, pc; bx r3). Its leftover r7 is the script position the command continues from. */
-static u8 *call_coord_handler(u32 handler, u32 x, u32 y, u32 z) {
-    R0 = x;
-    R1 = y;
-    R2 = z;
-    R3 = handler;
-    GUEST_CALL_ADDR(handler);
-    return G(u8, R7);
-}
-
 static CoordSpecialStep coord_special_step(CutsceneState *cutscene, u8 *script) {
-    call_ReadMapScriptByte_result_CutsceneCmd_ow_player_coord_special byte_read;
-    call_ReadMapScriptSignedHalfword_result_CutsceneCmd_ow_player_coord_special half_read;
-    u32 timer_value;
-    u32 x, y, z, index, handler, timer;
+    u8 selector;
+    u32 x, y, z;
+    s32 remaining;
 
-    /* First operand: commands at or above 8 only run while the cutscene script is active */
-    byte_read = call_ReadMapScriptByte_CutsceneCmd_ow_player_coord_special(1, (u32)(uintptr_t)script);
-    script = byte_read.r7;
-    if ((s32)byte_read.r4 >= 8 && cutscene->WhichCutsceneScript == 0) {
-        return coord_special_result(0, (u32)(uintptr_t)script);
+    /* The offsetting handlers only run while a cutscene script is active */
+    selector = read_map_script_byte(script, SELECTOR_OPERAND);
+    if (selector >= HANDLER_OFFSET_SHARED_COORDS && cutscene->WhichCutsceneScript == 0) {
+        return coord_special_result(0, script, selector);
     }
 
     /* First entry: set the flag and load the countdown timer */
-    if (call_TestCutsceneFlag(CUTSCENE_FLAG_8, cutscene).z) {
-        call_SetCutsceneFlag(CUTSCENE_FLAG_8, (u32)(uintptr_t)cutscene);
+    if (test_cutscene_flag(CUTSCENE_FLAG_8, cutscene) == 0) {
+        u8 timer;
 
-        byte_read = call_ReadMapScriptByte_CutsceneCmd_ow_player_coord_special(2, (u32)(uintptr_t)script);
-        script = byte_read.r7;
-        if (byte_read.r4 == 0xFF) {
-            /* 0xFF: the timer is an immediate byte in the script */
-            byte_read = call_ReadMapScriptByte_CutsceneCmd_ow_player_coord_special(3, (u32)(uintptr_t)script);
-            script = byte_read.r7;
-            timer_value = byte_read.r4;
+        set_cutscene_flag_bit(cutscene, CUTSCENE_FLAG_8);
+
+        timer = read_map_script_byte(script, TIMER_SOURCE_OPERAND);
+        if (timer == TIMER_IS_IMMEDIATE) {
+            timer = read_map_script_byte(script, TIMER_IMMEDIATE_OPERAND);
         } else {
             /* Otherwise the byte is an offset into the cutscene state */
-            timer_value = LD8((u32)(uintptr_t)cutscene + byte_read.r4);
+            const u8 *state_bytes = (const u8 *)cutscene;
+            timer = state_bytes[timer];
         }
-        cutscene->OWPlayerCoordSpecialTimer = timer_value;
+        cutscene->OWPlayerCoordSpecialTimer = timer;
     }
 
-    /* Three signed coordinates, each in the script, shifted to 12.4-style fixed point */
-    half_read = call_ReadMapScriptSignedHalfword_CutsceneCmd_ow_player_coord_special(4, script);
-    script = half_read.r7;
-    x = half_read.r4;
+    /* Three signed coordinates from the script, converted to fixed point */
+    x = read_map_script_signed_halfword(script, X_OPERAND);
+    y = read_map_script_signed_halfword(script, Y_OPERAND);
+    z = read_map_script_signed_halfword(script, Z_OPERAND);
+    x <<= COORD_FRACTION_BITS;
+    y <<= COORD_FRACTION_BITS;
+    z <<= COORD_FRACTION_BITS;
 
-    half_read = call_ReadMapScriptSignedHalfword_CutsceneCmd_ow_player_coord_special(6, script);
-    script = half_read.r7;
-    y = half_read.r4;
-
-    half_read = call_ReadMapScriptSignedHalfword_CutsceneCmd_ow_player_coord_special(8, script);
-    script = half_read.r7;
-    z = half_read.r4;
-
-    /* Handler table index: the script byte is used as a byte offset (not scaled) */
-    byte_read = call_ReadMapScriptByte_CutsceneCmd_ow_player_coord_special(1, (u32)(uintptr_t)script);
-    script = byte_read.r7;
-    index = byte_read.r4;
-    handler = off_8037C34[index / sizeof(*off_8037C34)];
-    script = call_coord_handler(handler, x << 12, y << 12, z << 12);
+    selector = read_map_script_byte(script, SELECTOR_OPERAND);
+    switch (selector) {
+    case HANDLER_SET_COORDS:
+        set_player_coords(x, y, z);
+        break;
+    case HANDLER_MOVE_TO_COORDS:
+        move_overworld_player(x, y, z);
+        break;
+    case HANDLER_OFFSET_SHARED_COORDS:
+        offset_player_position(x, y, z);
+        break;
+    case HANDLER_MOVE_BY_OFFSET:
+        move_ow_player_and_s200ace0(x, y, z);
+        break;
+    default:
+        break; /* outside the handler table: not used by any script */
+    }
 
     /* Count down; keep waiting while the timer is still positive */
-    timer = (u32)cutscene->OWPlayerCoordSpecialTimer - 1u;
-    cutscene->OWPlayerCoordSpecialTimer = timer;
-    if ((s32)timer > 0) {
-        return coord_special_result(0, (u32)(uintptr_t)script);
+    remaining = cutscene->OWPlayerCoordSpecialTimer - 1;
+    cutscene->OWPlayerCoordSpecialTimer = remaining;
+    if (remaining > 0) {
+        return coord_special_result(0, script, selector);
     }
 
     /* Timer expired: clear the flag and skip past this command */
-    call_ClearCutsceneFlag(CUTSCENE_FLAG_8, cutscene);
-    return coord_special_result(1, (u32)(uintptr_t)script + 0xA);
+    clear_cutscene_flag(cutscene, CUTSCENE_FLAG_8);
+    return coord_special_result(1, script + COMMAND_LENGTH_CutsceneCmd_ow_player_coord_special, selector);
 }
 
 Next CutsceneCmd_ow_player_coord_special(void) {
     CoordSpecialStep step = coord_special_step(G(CutsceneState, R5), G(u8, R7));
-    R7 = step.script;
+    R4 = step.selector;
+    R7 = (u32)(uintptr_t)step.script;
     SET_FLAGS_NZ(step.result);
     RETURN_TO_CALLER();
 }
@@ -9421,119 +9392,41 @@ Next CutsceneCmd_navi_cmd_80340f6(void) {
 /* ── CutsceneCmd_change_navi_maybe_80382fe ── */
 /* Cutscene command: switch the PET navi to the one the map script names,
  * reload its base stats and stat boosts, refill its HP, and advance the
- * script cursor past the bytes this command consumed.
- * The callees have no typed interface yet, so their call_ wrappers stay in
- * register form. The navi index is only read here, not returned: the
- * original's final R4 comes from SetCurNaviHPToFull, which the wrapper
- * already leaves there. */
+ * script cursor past this command. */
 
-enum { CHANGE_NAVI_CMD_SIZE = 2 }; /* script bytes this command consumes */
+enum {
+    NAVI_INDEX_OFFSET = 1,   /* position of the navi index from the script cursor */
+    CHANGE_NAVI_CMD_SIZE = 2 /* script bytes this command consumes */
+};
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
-/* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
-static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
-}
-
-typedef struct {
-    u32 script_byte; /* byte read from the script */
-    u32 script_cursor_leftover;
-} call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe
-call_ReadMapScriptByte_CutsceneCmd_change_navi_maybe_80382fe(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe){R4, R7};
-}
-
-/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
-typedef struct {
-    u32 setter_leftover;
-} call_SetCurPETNavi_result;
+u8 read_map_script_byte(u8 *base, u32 offset);
 u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
-/* generated wrapper: SetCurPETNavi calls its typed function set_cur_pet_navi_SetCurPETNavi directly (C values, no guest registers) */
-static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
-    u32 result = set_cur_pet_navi_SetCurPETNavi((u8)r0);
-    return (call_SetCurPETNavi_result){result};
-}
-
-typedef struct {
-    u32 base_leftover_a, base_leftover_b;
-    u32 stats_word_0, stats_word_1, stats_word_2, stats_word_3;
-    u32 base_leftover_c;
-    u32 stats_word_4;
-    u32 toolkit_leftover;
-    u32 stats_word_5, stats_word_6;
-    bool carry_out, overflow_out;
-} call_reloadCurNaviBaseStats_8120df0_result;
-/* register form: generated wrapper: reloadCurNaviBaseStats_8120df0 has no typed C interface yet */
-static inline call_reloadCurNaviBaseStats_8120df0_result call_reloadCurNaviBaseStats_8120df0(u32 r5, u32 r8, u32 r9,
-                                                                                             u32 r11, u32 r12) {
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviBaseStats_8120df0);
-    return (call_reloadCurNaviBaseStats_8120df0_result){
-        R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline void call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-}
-
-/* register form: generated wrapper: SetCurNaviHPToFull has no typed C interface yet */
-typedef struct {
-    u32 refill_leftover_a, refill_leftover_b, refill_leftover_c, refill_leftover_d;
-    u32 refill_leftover_e, refill_leftover_f;
-    u32 cursor_after_refill;
-} call_SetCurNaviHPToFull_result;
-static inline call_SetCurNaviHPToFull_result call_SetCurNaviHPToFull(
-    void) { /* register form: calls SetCurNaviHPToFull, which has no typed C interface yet (noted by the tool) */
-    GUEST_CALL(SetCurNaviHPToFull);
-    return (call_SetCurNaviHPToFull_result){R1, R2, R3, R4, R5, R6, R7};
-}
+ReloadNaviResult reload_with_frame(void);
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
+NaviHealResult set_cur_navi_hp_to_full_SetCurNaviHPToFull(void);
 
 /* Swap in the navi chosen by the map script, reload its stats and boosts,
- * refill its HP, and advance the script cursor past this command.
- * Returns the new script cursor. */
-static u32 change_navi_and_refill_hp(u32 base_arg_a, u32 script_cursor, u32 base_arg_b, u32 base_arg_c, u32 base_arg_d,
-                                     u32 base_arg_e) {
-    call_writeCurPETNaviToS2001c04_Unk07_80010c6();
+ * and refill its HP. Returns the index of the new navi. */
+static u8 change_navi_and_refill_hp(u8 *script) {
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
 
-    /* Read the navi index from the script (offset 1 selects the byte) */
-    call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe script =
-        call_ReadMapScriptByte_CutsceneCmd_change_navi_maybe_80382fe(1, script_cursor);
-    call_SetCurPETNavi(script.script_byte);
+    u8 navi = read_map_script_byte(script, NAVI_INDEX_OFFSET);
+    set_cur_pet_navi_SetCurPETNavi(navi);
 
     /* Reload base stats, then the stat boosts layered on top of them */
-    call_reloadCurNaviBaseStats_8120df0_result base =
-        call_reloadCurNaviBaseStats_8120df0(base_arg_a, base_arg_b, base_arg_c, base_arg_d, base_arg_e);
-    call_reloadCurNaviStatBoosts_813c3ac(base.stats_word_0, base.stats_word_1, base.stats_word_2, base.stats_word_3,
-                                         base.stats_word_4, base.stats_word_5, base.stats_word_6);
+    reload_with_frame();
+    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
 
-    call_SetCurNaviHPToFull();
-
-    /* Advance the script cursor past the bytes this command consumed */
-    call_SetCurNaviHPToFull_result hp = call_SetCurNaviHPToFull();
-    return hp.cursor_after_refill + CHANGE_NAVI_CMD_SIZE;
+    set_cur_navi_hp_to_full_SetCurNaviHPToFull();
+    return navi;
 }
 
 /* CutsceneCmd_change_navi_maybe_80382fe: returns 1, flags from that result. */
 Next CutsceneCmd_change_navi_maybe_80382fe(void) {
-    R7 = change_navi_and_refill_hp(R5, R7, R8, R9, R11, R12);
+    u32 script_cursor = R7;
+    R4 = change_navi_and_refill_hp(G(u8, R7));
+    R7 = script_cursor + CHANGE_NAVI_CMD_SIZE;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

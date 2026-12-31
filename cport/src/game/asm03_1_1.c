@@ -301,60 +301,33 @@ Next initGfx_80386CC(void) {
 }
 
 /* ── title_checkIconsAndAdvanceState_8038A9C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3, r4, r5, r6, r7;
-} call_GetTitleScreenIconCount_result;
-/* register form: generated wrapper: GetTitleScreenIconCount has no typed C interface yet */
-static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(void) {
-    GUEST_CALL(GetTitleScreenIconCount);
-    return (call_GetTitleScreenIconCount_result){R1, R3, R4, R5, R6, R7};
-}
+TitleScreenIcons count_title_screen_icons(void);
+void zero_fill_by_word(u32 dest, u32 size);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+LogoInitResult logo_screen_begin(u8 state);
 
-typedef struct {
-    u32 r2;
-    bool c, v;
-} call_ZeroFillByWord_result_sub_8038A9C;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_sub_8038A9C call_ZeroFillByWord_sub_8038A9C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_sub_8038A9C){R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    TITLE_ICON_ALL_MASK = 0xF6,    /* icon bits that must all be set */
+    TITLE_ICON_BUFFER_SIZE = 0x10, /* bytes cleared at byte_2011E40 */
+    TITLE_STATE_ALL_ICONS = 0xC,   /* main jumptable state once every icon is earned */
+    TITLE_LCD_CONTROL = 0x40       /* LCD control value while icons are missing */
+};
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_sub_8038A9C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-/* r1 bits from GetTitleScreenIconCount that must all be set to take the 0xC branch */
-#define TITLE_ICON_ALL_MASK 0xF6
-
-/* call_803D1AC has no generated wrapper. The original enters it with r2 still holding the
- * icon mask, and whatever it leaves in r2 is this function's r2 result. */
-static void run_call_803D1AC(
-    u32 r2) { /* register form: calls call_803D1AC, which has no typed C interface yet (noted by the tool) */
-    R2 = r2;
-    GUEST_CALL(call_803D1AC);
-}
-
-/* With every masked title screen icon bit set, clear 0x10 bytes at byte_2011E40 and move the
- * main jumptable to state 0xC. Otherwise set the LCD control to 0x40 and run call_803D1AC. */
+/* With every masked title screen icon earned, clear the buffer at byte_2011E40 and move the
+ * main jumptable on. Otherwise set the LCD control and begin the logo screen. */
 static void check_title_screen_icons(void) {
-    u32 icons = call_GetTitleScreenIconCount().r1;
+    u32 earned_icons = count_title_screen_icons().bitmask;
 
-    if ((icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
-        call_ZeroFillByWord_sub_8038A9C(A_byte_2011E40, 0x10);
-        ST8((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr, 0xC);
+    if ((earned_icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
+        zero_fill_by_word(A_byte_2011E40, TITLE_ICON_BUFFER_SIZE);
+        *eToolkit.MainJumptableIndexPtr = TITLE_STATE_ALL_ICONS;
     } else {
-        call_SetRenderInfoLCDControl_sub_8038A9C(0x40);
-        run_call_803D1AC(TITLE_ICON_ALL_MASK);
+        set_render_info_lcd_control_SetRenderInfoLCDControl(TITLE_LCD_CONTROL);
+        logo_screen_begin(0); /* the logo screen starts in its first state */
     }
 }
 
-/* title_checkIconsAndAdvanceState_8038A9C(r10 = toolkit); r2 and r4-r7 are left as the callees set them */
+/* title_checkIconsAndAdvanceState_8038A9C(r10 = toolkit) */
 Next title_checkIconsAndAdvanceState_8038A9C(void) {
     check_title_screen_icons();
     RETURN_TO_CALLER();
@@ -598,9 +571,8 @@ enum {
 };
 
 /* Pick and run the exit-transition handler for the state byte at state_ptr+1.
- * Returns caller_lr unchanged: the original pushes lr on entry and pops it as
- * the return address after the handler returns. */
-static u32 dispatch_exit_state(Rec_dispatch_exit_state_state_ptr *state_ptr, u32 caller_lr) {
+ */
+static void dispatch_exit_state(Rec_dispatch_exit_state_state_ptr *state_ptr) {
     u32 state_index = state_ptr->unk_01;
     switch (state_index) {
     case RUN_BATTLE_ADVANCE_TO_STATE4_WHEN_FADE_DONE_8038B80:
@@ -612,12 +584,11 @@ static u32 dispatch_exit_state(Rec_dispatch_exit_state_state_ptr *state_ptr, u32
     default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf7cdb500) */
         break;
     }
-    return caller_lr;
 }
 
-/* battle_dispatchByR5Byte1_8038B64(r5 = state pointer, lr = return address) */
+/* battle_dispatchByR5Byte1_8038B64(r5 = state pointer) */
 Next battle_dispatchByR5Byte1_8038B64(void) {
-    LR = dispatch_exit_state(G(Rec_dispatch_exit_state_state_ptr, R5), LR);
+    dispatch_exit_state(G(Rec_dispatch_exit_state_state_ptr, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12196,13 +12167,23 @@ enum {
     END_MARKER_SCRIPT_COUNT_OFFSET = 0x11 /* where the buffer keeps the count that bounds the expansion */
 };
 
-u32 expand_script_end_markers(u8 *base, u32 srcOffset, u32 destOffset, u32 byteCount, u32 countOffset);
+ExpandMarkersResult copy_and_expand_markers(u8 *base, u32 srcOffset, u32 destOffset, u32 byteCount, u32 countOffset);
 
 /* Copy the chatbox's fixed script block and expand its end markers.
- * Returns the callee's result. */
+ * Returns the callee's result.
+ * copy_result is set from the last expand_script_end_markers call. */
+u32 copy_chatbox_script_end_markers_with_copy_result(u8 *chatbox_buffer, u32 *copy_result) {
+    ExpandMarkersResult markers_result =
+        copy_and_expand_markers(chatbox_buffer, END_MARKER_SCRIPT_SRC_OFFSET, END_MARKER_SCRIPT_DEST_OFFSET,
+                                END_MARKER_SCRIPT_BYTE_COUNT, END_MARKER_SCRIPT_COUNT_OFFSET);
+    *copy_result = markers_result.copyResult;
+    return markers_result.lastExpanded;
+}
+
+/* The same for callers that do not need copy_result. */
 u32 copy_chatbox_script_end_markers(u8 *chatbox_buffer) {
-    return expand_script_end_markers(chatbox_buffer, END_MARKER_SCRIPT_SRC_OFFSET, END_MARKER_SCRIPT_DEST_OFFSET,
-                                     END_MARKER_SCRIPT_BYTE_COUNT, END_MARKER_SCRIPT_COUNT_OFFSET);
+    u32 copy_result = 0;
+    return copy_chatbox_script_end_markers_with_copy_result(chatbox_buffer, &copy_result);
 }
 
 /* chatbox_copyScriptExpandEndMarkersSet90_803BA74(r5 = chatbox buffer) -> r1 = copy result, r2 = byte count, r3 = count offset */
@@ -12210,87 +12191,89 @@ Next chatbox_copyScriptExpandEndMarkersSet90_803BA74(void) {
     /* set ahead of the call, so they end as the call leaves them */
     R2 = END_MARKER_SCRIPT_BYTE_COUNT;
     R3 = END_MARKER_SCRIPT_COUNT_OFFSET;
-    R1 = copy_chatbox_script_end_markers(G(u8, R5));
+    R1 = copy_chatbox_script_end_markers_with_copy_result(G(u8, R5), &R3);
+    R2 = 0; /* what the call leaves there */
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_copyScriptExpandEndMarkers ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBytes has no typed C interface yet */
-static inline void call_CopyBytes_chatbox_copyScriptExpandEndMarkers(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyBytes);
-}
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 
 /* Constants of the script text format used by the chatbox. */
-#define SCRIPT_TERMINATOR  0xE6 /* ends the expandable run */
-#define SCRIPT_END_MARK    0xE5 /* end marker that gets expanded */
-#define SCRIPT_EXPAND_LEAD 0xB2 /* byte written before the end marker */
+enum {
+    SCRIPT_TERMINATOR = 0xE6,                                /* ends the expandable run */
+    SCRIPT_END_MARK = 0xE5,                                  /* end marker that gets expanded */
+    SCRIPT_EXPAND_LEAD = 0xB2,                               /* byte written before the end marker */
+    SCRIPT_ENTRY_SIZE_chatbox_copyScriptExpandEndMarkers = 2 /* the text is scanned in 2-byte entries */
+};
 
-/* Rewrite the E5 end marker at addr as the pair B2 E5. */
-static void expand_end_marker(Rec_expand_end_marker_addr *addr_addr) {
-    Rec_expand_end_marker_addr *addr = addr_addr;
-    addr->unk_00 = SCRIPT_EXPAND_LEAD;
-    addr->unk_01 = SCRIPT_END_MARK;
+/* Rewrite the E5 end marker as the pair B2 E5. */
+static void expand_end_marker(u8 *marker) {
+    marker[0] = SCRIPT_EXPAND_LEAD;
+    marker[1] = SCRIPT_END_MARK;
 }
 
-/* Copy the script text, then expand the end markers in the copy.
- * Returns the address of the last marker expanded (the original's r1).
- * KNOWN GAP: when no marker is expanded, the original leaves r1 as CopyBytes
- * left it. Typed code cannot read that value, so this port returns dst as a
- * placeholder. Verify this path against the original before relying on it. */
-u32 expand_script_end_markers(u8 *base, u32 srcOffset, u32 destOffset, u32 byteCount, u32 countOffset) {
+/* Copy the script text, then expand the end markers in the copy. */
+ExpandMarkersResult copy_and_expand_markers(u8 *base, u32 srcOffset, u32 destOffset, u32 byteCount, u32 countOffset) {
     u8 *dst = base + destOffset;
-    u32 lastExpanded = (u32)(uintptr_t)dst;
+    ExpandMarkersResult result;
     s32 pos;
     s32 limit;
 
-    call_CopyBytes_chatbox_copyScriptExpandEndMarkers((u32)(uintptr_t)base + srcOffset, (u32)(uintptr_t)dst, byteCount);
+    result.lastExpanded = (uintptr_t)dst;
+    result.copyResult = copy_bytes_backward(base + srcOffset, dst, byteCount);
 
-    /* Find the terminator at even byte offsets. */
+    /* Find the terminator, one entry at a time. */
     pos = 0;
     while (dst[pos] != SCRIPT_TERMINATOR) {
-        pos += 2;
+        pos += SCRIPT_ENTRY_SIZE_chatbox_copyScriptExpandEndMarkers;
     }
 
-    /* Limit is twice the count byte stored at base + countOffset. */
-    limit = (u32)base[countOffset] << 1;
+    /* The limit is the size of the number of entries stored at base + countOffset. */
+    limit = base[countOffset] * SCRIPT_ENTRY_SIZE_chatbox_copyScriptExpandEndMarkers;
 
-    /* Walk back from the terminator, expanding markers while above the limit. */
+    /* Walk back from the terminator, expanding the run of markers above the limit. */
     while (pos > limit) {
         s32 prev = pos;
-        pos -= 2;
-        if (prev < 2) {
+        pos -= SCRIPT_ENTRY_SIZE_chatbox_copyScriptExpandEndMarkers;
+        if (prev < SCRIPT_ENTRY_SIZE_chatbox_copyScriptExpandEndMarkers) {
             break;
         }
         if (dst[pos] != SCRIPT_END_MARK) {
             break;
         }
-        expand_end_marker(G(Rec_expand_end_marker_addr, (u32)(uintptr_t)dst + pos));
-        lastExpanded = (u32)(uintptr_t)dst + pos;
+        expand_end_marker(&dst[pos]);
+        result.lastExpanded = (uintptr_t)&dst[pos];
     }
 
     /* Keep walking back to the start of the text, expanding remaining markers. */
     for (;;) {
         s32 prev = pos;
-        pos -= 2;
-        if (prev < 2) {
-            return lastExpanded;
+        pos -= SCRIPT_ENTRY_SIZE_chatbox_copyScriptExpandEndMarkers;
+        if (prev < SCRIPT_ENTRY_SIZE_chatbox_copyScriptExpandEndMarkers) {
+            return result;
         }
         if (dst[pos] != SCRIPT_END_MARK) {
             continue;
         }
-        expand_end_marker(G(Rec_expand_end_marker_addr, (u32)(uintptr_t)dst + pos));
-        lastExpanded = (u32)(uintptr_t)dst + pos;
+        expand_end_marker(&dst[pos]);
+        result.lastExpanded = (uintptr_t)&dst[pos];
     }
+}
+
+/* Copy and expand the script text. Returns only the address of the last marker
+ * expanded (or of the copy); direct callers do not receive the byte copy's result. */
+u32 expand_script_end_markers(u8 *base, u32 srcOffset, u32 destOffset, u32 byteCount, u32 countOffset) {
+    return copy_and_expand_markers(base, srcOffset, destOffset, byteCount, countOffset).lastExpanded;
 }
 
 /* chatbox_copyScriptExpandEndMarkers(r0 = srcOffset, r1 = destOffset,
  *                                    r2 = byteCount, r3 = countOffset, r5 = base) */
 Next chatbox_copyScriptExpandEndMarkers(void) {
-    R1 = expand_script_end_markers(G(u8, R5), R0, R1, R2, R3);
+    ExpandMarkersResult result = copy_and_expand_markers(G(u8, R5), R0, R1, R2, R3);
+    R1 = result.lastExpanded;
+    R2 = 0; /* the byte copy's count, used up */
+    R3 = result.copyResult;
     RETURN_TO_CALLER();
 }
 
@@ -13255,34 +13238,36 @@ static inline void call_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_valu
     fill_halfwords_HalfwordFill(dest, halfword_count, fill_value);
 }
 
-/* Halfword fill count the original builds as 0xE5 in both bytes (0xE5E5). */
-#define CHAR_CODE_FILL_COUNT 0xE5E5u
+/* Halfword the destination is pre-filled with. */
+#define CHAR_CODE_FILL_VALUE 0xE5E5u
 /* End-of-string marker written just past the converted characters. */
 #define CHAR_CODE_TERMINATOR 0xE6u
-/* Each byte of the source string selects one 8-byte entry of eCharCodeBuffer. */
-#define CHAR_CODE_ENTRY_SIZE 8u
+
+enum {
+    /* Which halfword of a character's table entry holds its char code. */
+    CHAR_CODE_HALFWORD = 1
+};
 
 /* Converts a zero-terminated byte string at src into halfword char codes at dst.
- * The destination is first filled, then the end marker is written at offset count * 2,
- * and each source byte is converted until a zero byte is read or count halfwords are written.
- * The loop always converts at least one byte, as the original does. */
-void convert_byte_string_to_char_codes(u8 *src, u16 *dst, u32 count, u32 fill_value) {
-    u32 glyph_table = A_eCharCodeBuffer + 2;
+ * The destination is first filled over fill_size, then the end marker is written just past
+ * count halfwords, and source bytes are converted until a zero byte is read or count
+ * halfwords are written. A non-empty string has at least one byte converted. */
+void convert_byte_string_to_char_codes(u8 *src, u16 *dst, u32 count, u32 fill_size) {
     u32 remaining = count;
 
-    call_HalfwordFill((u32)(uintptr_t)dst, fill_value, CHAR_CODE_FILL_COUNT);
-    ST8((u32)(uintptr_t)dst + (count << 1), CHAR_CODE_TERMINATOR);
+    call_HalfwordFill((uintptr_t)dst, fill_size, CHAR_CODE_FILL_VALUE);
+    *(u8 *)&dst[count] = CHAR_CODE_TERMINATOR;
 
     for (;;) {
-        u8 byte = LD8((u32)(uintptr_t)src);
-        if (byte == 0) {
+        u8 character = *src;
+        if (character == 0) {
             break;
         }
 
-        u32 entry = CHAR_CODE_ENTRY_SIZE * byte;
-        ST16((u32)(uintptr_t)dst, LD16(glyph_table + entry));
-        src = (u8 *)((u8 *)src + 1);
-        dst = (u16 *)((u8 *)dst + 2);
+        /* each source byte selects one table entry */
+        *dst = ((const u16 *)&eCharCodeBuffer[character])[CHAR_CODE_HALFWORD];
+        src++;
+        dst++;
 
         if ((s32)remaining <= 1) {
             break;
@@ -13291,8 +13276,7 @@ void convert_byte_string_to_char_codes(u8 *src, u16 *dst, u32 count, u32 fill_va
     }
 }
 
-/* convertByteStringToCharCodes: r0 = src, r1 = dst, r2 = count, r3 = fill value.
- * r5 is never changed, so it is left as it was on entry. */
+/* convertByteStringToCharCodes: source string, destination, character count, fill size. */
 Next convertByteStringToCharCodes(void) {
     convert_byte_string_to_char_codes(G(u8, R0), G(u16, R1), R2, R3);
     RETURN_TO_CALLER();
@@ -14547,11 +14531,6 @@ static inline call_clearStatusBits_result_dispatch_803C620 call_clearStatusBits_
     return (call_clearStatusBits_result_dispatch_803C620){R3};
 }
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-} LinkStateResult;
-
 /* register form: the link state handlers take the link struct in r7 and the table address is
  * left in r1. The dispatcher keeps r4-r7 intact across whatever the handler does with them,
  * and r1 is handed back as the handler leaves it. */
@@ -14586,7 +14565,7 @@ static LinkStateResult run_link_state_handler(u32 handler, u32 table, u32 link) 
 
 /* Per-frame step of the wireless link state machine: clear status bits 0x2 and 0x40, then run
  * the handler for the current state. State 0 is idle and returns zero in r0 and r1. */
-static LinkStateResult step_link_state(void) {
+LinkStateResult step_link_state(void) {
     LinkStateResult idle = {0, FALSE};
     u32 state;
 
@@ -21797,525 +21776,210 @@ Next link_clearBuffersAndSetByte1_803EAD0(void) {
 }
 
 /* ── link_dispatchModeHandler_803EAE4 ── */
-/* link_dispatchModeHandler_803EAE4: mode dispatcher for the struct at eStruct200BC30.
- *
- * The byte at the start of that struct selects an entry in the handler table
- * at off_803EAF8, and the selected handler is called; its results (all
- * registers and the flags) become the results of this function:
- *   0 -> link_updateStateAndDispatch_803EB04, 1 -> link_tickRfuAndRunStepVariantA_803EB14, 2 -> link_tickRfuAndRunStepVariantB_803EB60.
- *
- * The original reaches the handler with "mov lr,pc; bx r0", so on entry the
- * handler sees r0 = its own table entry, r1 = the table base and
- * r5 = eStruct200BC30 (the pointer the dispatcher just loaded). The trailing
- * "pop {r4-r7,pc}" then restores the caller's r4-r7, while r0-r3, r8-r12,
- * lr and the flags stay exactly as the handler left them. */
+/* link_dispatchModeHandler_803EAE4: runs one frame of the link in the mode that the first byte of eStruct200BC30 holds, and
+ * returns what its handler gives. The callers compare the status with 1, 2 and 4. */
 
-/* register form: the handler is entered through a computed address (mov lr,pc; bx r0).
- * Returns the link status the handler leaves in r0; the callers compare it with 1, 2 and 4. */
-u32 link_dispatch_mode_handler(void) {
-    u32 table = A_off_803EAF8;
-    u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7;
+/* the handlers of off_803EAF8 (typed functions, called directly) */
+LinkFrameResult update_link_state_and_dispatch(void);
+LinkFrameResult tick_link_variant_a(Rec_link_tick_state *link);
+LinkFrameResult tick_link_variant_b(Rec_link_tick_state *link);
 
-    u32 mode = LD8(A_eStruct200BC30);
-    u32 target = LD32(table + mode); /* byte offset used as-is, as the original does */
+/* Selectors of off_803EAF8 (a byte offset; the ROM words, in order: 0x0803eb05, 0x0803eb15, 0x0803eb61). */
+enum {
+    RUN_LINK_UPDATE_STATE_AND_DISPATCH = 0,
+    RUN_LINK_TICK_RFU_AND_RUN_STEP_VARIANT_A = 4,
+    RUN_LINK_TICK_RFU_AND_RUN_STEP_VARIANT_B = 8,
+};
 
-    R1 = table;            /* the original leaves the table base in r1 */
-    R5 = A_eStruct200BC30; /* the handlers expect r5 -> the mode struct */
-    R0 = target;           /* r0 still holds the table entry just loaded */
+LinkFrameResult link_dispatch_mode_handler(void) {
+    LinkFrameResult frame = {0, 0};
 
-    GUEST_CALL_ADDR(target);
-    u32 link_status = R0;
-
-    /* pop {r4-r7}: the caller's registers are back; r0-r3, r8-r12, lr and
-     * the flags remain the handler's results. */
-    R4 = r4_in;
-    R5 = r5_in;
-    R6 = r6_in;
-    R7 = r7_in;
-    return link_status;
+    switch (eStruct200BC30.unk_00) {
+    case RUN_LINK_UPDATE_STATE_AND_DISPATCH:
+        frame = update_link_state_and_dispatch();
+        break;
+    case RUN_LINK_TICK_RFU_AND_RUN_STEP_VARIANT_A:
+        frame = tick_link_variant_a((Rec_link_tick_state *)&eStruct200BC30);
+        break;
+    case RUN_LINK_TICK_RFU_AND_RUN_STEP_VARIANT_B:
+        frame = tick_link_variant_b((Rec_link_tick_state *)&eStruct200BC30);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table */
+        break;
+    }
+    return frame;
 }
 
 Next link_dispatchModeHandler_803EAE4(void) {
-    R0 = link_dispatch_mode_handler();
+    LinkFrameResult frame = link_dispatch_mode_handler();
+    R0 = frame.status;
+    R2 = frame.sound_param;
     RETURN_TO_CALLER();
 }
 
 /* ── link_updateStateAndDispatch_803EB04 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 phase;                              /* link phase code, the call's result */
-    u32 out1, out2, out3, out4, out5, out6; /* other results, passed on to the dispatch */
-    u32 out7, out8, out9, out10, out11, out12;
-} call_battle_updateLinkState_803DEB4_result;
 /* register form: generated wrapper: battle_updateLinkState_803DEB4 has no typed C interface yet */
-static inline call_battle_updateLinkState_803DEB4_result call_battle_updateLinkState_803DEB4(u32 r4, u32 r5, u32 r8,
-                                                                                             u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline LinkFrameResult call_battle_updateLinkState_803DEB4(void) {
     GUEST_CALL(battle_updateLinkState_803DEB4);
-    return (call_battle_updateLinkState_803DEB4_result){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
+    return (LinkFrameResult){R0, R2};
 }
 
-typedef struct {
-    u32 result;           /* dispatch result */
-    u32 out1, out2, out3; /* other results, not used here */
-    u32 out8, out9, out10, out11, out12;
-    bool z, n, c, v;
-} call_e_dispatchStateHandler_result;
 /* register form: generated wrapper: e_dispatchStateHandler has no typed C interface yet */
-static inline call_e_dispatchStateHandler_result call_e_dispatchStateHandler(u32 r0, u32 r2, u32 r3, u32 r4, u32 r6,
-                                                                             u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline LinkFrameResult call_e_dispatchStateHandler(u32 r0) {
     R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
     GUEST_CALL(e_dispatchStateHandler);
-    return (call_e_dispatchStateHandler_result){
-        R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    return (LinkFrameResult){R0, R2};
 }
 
-/* link_updateStateAndDispatch_803EB04: 0803EB04-0803EB14 THUMB
- * Calls battle_updateLinkState_803DEB4. If it returns 2, also calls
- * e_dispatchStateHandler. The flags come from the last flag-setting step:
- * the dispatch call if it ran, otherwise a compare of the link phase with 2.
- * inputs:  r3 r4 r5 r6 r8 r9 r10 r11 r12 lr
- * outputs: nz c v r0 r1 r2 r3 r8 r9 r10 r11 r12 lr
- * preserved: r4 r5 r6 r7 */
+/* The link status that means the state handler must also run. */
+enum { LINK_STATUS_NEEDS_DISPATCH = 2 };
 
-/* The link-state result that means the dispatch must also run. */
-enum { LINK_STATE_NEEDS_DISPATCH = 2 };
+/* link_updateStateAndDispatch_803EB04: updates the link state and, when the status asks for it, runs the state handler,
+ * which can replace the status. */
+LinkFrameResult update_link_state_and_dispatch(void) {
+    LinkFrameResult frame = call_battle_updateLinkState_803DEB4();
 
-/* Bit patterns used as compare operands and NZ values. */
-static const u32 INT32_MIN_BITS = 0x80000000u;
-static const u32 INT32_MAX_BITS = 0x7FFFFFFFu;
-static const u32 ALL_BITS_SET = 0xFFFFFFFFu;
-
-typedef struct {
-    u32 result;
-    bool z, n, c, v;
-} flag_outcome;
-
-static bool sign_bit(u32 x) {
-    return (x >> 31) != 0;
-}
-
-/* Flags that a compare of a with b (a - b) would leave; result is a. */
-static flag_outcome cmp_outcome(u32 a, u32 b) {
-    u32 diff = a - b;
-    flag_outcome f;
-    f.result = a;
-    f.z = (a == b);
-    f.n = sign_bit(diff);
-    f.c = (a >= b);
-    f.v = sign_bit((a ^ b) & (a ^ diff));
-    return f;
-}
-
-static u32 encode_flags(flag_outcome f) {
-    u32 p;
-    p = f.result;
-
-    if (f.n) {
-    } /* N=1, Z=0 */
-    else if (f.z) {
-    } /* N=0, Z=0 */
-
-    return p;
-}
-
-/* Runs the link-state update and, when it asks for it, the dispatch. arg_a..arg_f are the inputs of
- * the update call, in its order. */
-static u32 link_state_dispatch_plan(u32 arg_a, u32 arg_b, u32 arg_c, u32 arg_d, u32 arg_e, u32 arg_f) {
-    call_battle_updateLinkState_803DEB4_result link =
-        call_battle_updateLinkState_803DEB4(arg_a, arg_b, arg_c, arg_d, arg_e, arg_f);
-
-    flag_outcome f;
-    if (link.phase != LINK_STATE_NEEDS_DISPATCH) {
-        /* No dispatch: the flags are those of a compare with the link phase. */
-        f = cmp_outcome(link.phase, LINK_STATE_NEEDS_DISPATCH);
-    } else {
-        call_e_dispatchStateHandler_result d = call_e_dispatchStateHandler(
-            link.phase, link.out2, link.out3, link.out4, link.out6, link.out8, link.out9, link.out11, link.out12);
-        f.result = d.result;
-        f.z = d.z;
-        f.n = d.n;
-        f.c = d.c;
-        f.v = d.v;
+    if (frame.status == LINK_STATUS_NEEDS_DISPATCH) {
+        frame = call_e_dispatchStateHandler(frame.status);
     }
-
-    return encode_flags(f);
+    return frame;
 }
 
 Next link_updateStateAndDispatch_803EB04(void) {
-    u32 p = link_state_dispatch_plan(R4, R5, R8, R9, R11, R12);
-    R0 = p;
+    LinkFrameResult frame = update_link_state_and_dispatch();
+    R0 = frame.status;
+    R2 = frame.sound_param;
     RETURN_TO_CALLER();
 }
 
 /* ── link_tickRfuAndRunStepVariantA_803EB14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r1, r4;
-    Rec_battle_link_tick_obj *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
+    u32 status;
+    u32 running;
 } call_dispatch_803C620_result_sub_803EB14;
 /* register form: generated wrapper: dispatch_803C620 has no typed C interface yet */
-static inline call_dispatch_803C620_result_sub_803EB14 call_dispatch_803C620_sub_803EB14(u32 r4, u32 r5, u32 r6, u32 r8,
-                                                                                         u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline call_dispatch_803C620_result_sub_803EB14 call_dispatch_803C620_sub_803EB14(void) {
     GUEST_CALL(dispatch_803C620);
-    return (call_dispatch_803C620_result_sub_803EB14){R0,  R1,  R4, G(Rec_battle_link_tick_obj, R5), R6, R7, R8, R9,
-                                                      R10, R11, R12};
+    return (call_dispatch_803C620_result_sub_803EB14){R0, R1};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_8146E78_result;
 /* register form: generated wrapper: rfu_callSub8146F90WithFixedArgs_8146E78 has no typed C interface yet */
-static inline call_sub_8146E78_result call_sub_8146E78(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                                                       u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline void call_rfu_callSub8146F90WithFixedArgs_8146E78(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7; /* the original keeps them; the typed code below does not */
     GUEST_CALL(rfu_callSub8146F90WithFixedArgs_8146E78);
-    return (call_sub_8146E78_result){
-        R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
-} call_rfu_linkStateMachineTick_8148884_result;
 /* register form: generated wrapper: rfu_linkStateMachineTick_8148884 has no typed C interface yet */
-static inline call_rfu_linkStateMachineTick_8148884_result call_rfu_linkStateMachineTick_8148884(u32 r4, u32 r5, u32 r6,
-                                                                                                 u32 r7, u32 r8, u32 r9,
-                                                                                                 u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline u32 call_rfu_linkStateMachineTick_8148884(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7; /* the original keeps them; the typed code below does not */
     GUEST_CALL(rfu_linkStateMachineTick_8148884);
-    return (call_rfu_linkStateMachineTick_8148884_result){R1, R2, R3, R4, R6, R7, R8, R9, R10, R11, R12};
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
+    return R2;
 }
 
-typedef struct {
-    u32 r0, r5, r10;
-} call_eStruct200BC30_runStep_result;
 /* register form: generated wrapper: eStruct200BC30_runStep has no typed C interface yet */
-static inline call_eStruct200BC30_runStep_result call_eStruct200BC30_runStep(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7,
-                                                                             u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline u32 call_eStruct200BC30_runStep(void) {
     GUEST_CALL(eStruct200BC30_runStep);
-    return (call_eStruct200BC30_runStep_result){R0, R5, R10};
+    return R0;
 }
 
-typedef struct {
-    u32 r1, r2, r5, r6, r7;
-    bool z, n, c, v;
-} call_checkAnyCounterReached360_result;
-/* register form: generated wrapper: checkAnyCounterReached360 has no typed C interface yet */
-static inline call_checkAnyCounterReached360_result call_checkAnyCounterReached360(void) {
-    GUEST_CALL(checkAnyCounterReached360);
-    return (call_checkAnyCounterReached360_result){
-        R1, R2, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+CounterScan find_counter_at_limit(void);
 
-Rec_eStruct200BC30 *eStruct200BC30_address(void);
-/* generated wrapper: eStruct200BC30_getRef calls its typed function eStruct200BC30_address directly (C values, no guest registers) */
-static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_sub_803EB14(void) {
-    return eStruct200BC30_address();
-}
+enum {
+    LINK_STATUS_STOPPED = 4, /* returned when a stop code was stored, and after a state handler that gave a status */
+    STATE_HANDLER_STORED_CODE = 2, /* state handler status: the stop code is left as it is */
+    STOP_CODE_STATE_HANDLER = 2,
+    COUNTER_LIMIT_FRAMES = 360,  /* what the counters are compared with; the original leaves it in r2 */
+    STOP_CODE_COUNTER_LIMIT = 8, /* one of the four link counters has reached its limit */
+};
 
-/* link_tickRfuAndRunStepVariantA_803EB14: one tick of the battle link. Runs dispatch_803C620, then either
- * rfu_callSub8146F90WithFixedArgs_8146E78 or the RFU link state machine, then runStep and a battle counter check. */
+/* Run the state handler of the wireless link. Returns LINK_STATUS_STOPPED when it is no longer running and gave a
+ * status, else 0. */
+u32 run_link_state_handler_checked(Rec_link_tick_state *link) {
+    call_dispatch_803C620_result_sub_803EB14 handled = call_dispatch_803C620_sub_803EB14();
 
-/* Inputs for eStruct200BC30_runStep (r2 r3 r4 r6 r7 r8 r9 r11 r12). */
-typedef struct {
-    u32 r2, r3, r4, r6, r7, r8, r9, r11, r12;
-} StepRegs;
-
-/* Runs eStruct200BC30_runStep, then checkAnyCounterReached360. If the counter check
- * sets Z, returns runStep's result. Otherwise marks the object's byte +0xE as 8
- * and returns 4 (with r1 = 8). */
-static u32 run_step_and_check(StepRegs in) {
-    u32 out;
-    call_eStruct200BC30_runStep_result step =
-        call_eStruct200BC30_runStep(in.r2, in.r3, in.r4, in.r6, in.r7, in.r8, in.r9, in.r11, in.r12);
-    call_checkAnyCounterReached360_result counter = call_checkAnyCounterReached360();
-
-    if (counter.z) {
-        out = step.r0;
-        return out;
+    if (handled.running != 0 || handled.status == 0) {
+        return 0;
     }
-
-    {
-        u32 ref = (u32)(uintptr_t)call_eStruct200BC30_getRef_sub_803EB14();
-        ST8(ref + 0xE, 8);
+    if (handled.status != STATE_HANDLER_STORED_CODE) {
+        link->StopCode = STOP_CODE_STATE_HANDLER;
     }
-    out = 4;
-    return out;
+    return LINK_STATUS_STOPPED;
 }
 
-/* Main tick. battle_obj is the battle object (r5 on entry). */
-static u32 battle_link_tick(u32 battle_obj, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 out;
-    call_dispatch_803C620_result_sub_803EB14 d = call_dispatch_803C620_sub_803EB14(0, battle_obj, r6, r8, r9, r11, r12);
-    Rec_battle_link_tick_obj *obj = d.r5;
-    u32 state = d.r4;
+/* Run the current link step and return its status; when a link counter has reached its limit, the link stops instead. */
+LinkFrameResult run_link_step_checked(Rec_link_tick_state *link) {
+    LinkFrameResult frame = {call_eStruct200BC30_runStep(), COUNTER_LIMIT_FRAMES};
 
-    if (d.r1 == 0 && d.r0 != 0) {
-        /* Store 2 at byte +0xE unless dispatch returned 2, then state becomes 4. */
-        if (d.r0 != 2) {
-            obj->unk_0E = 2;
+    if (find_counter_at_limit().reached) {
+        link->StopCode = STOP_CODE_COUNTER_LIMIT;
+        frame.status = LINK_STATUS_STOPPED;
+    }
+    return frame;
+}
+
+/* link_tickRfuAndRunStepVariantA_803EB14: one frame of the wireless link. */
+LinkFrameResult tick_link_variant_a(Rec_link_tick_state *link) {
+    u32 status = run_link_state_handler_checked(link);
+
+    if (link->unk_01 == 0) {
+        call_rfu_callSub8146F90WithFixedArgs_8146E78();
+    } else {
+        u32 left_over = call_rfu_linkStateMachineTick_8148884();
+        if (status == LINK_STATUS_STOPPED) {
+            return (LinkFrameResult){status, left_over};
         }
-        state = 4;
     }
-
-    if (obj->unk_01 == 0) {
-        /* No RFU link active: rfu_callSub8146F90WithFixedArgs_8146E78, then runStep. */
-        call_sub_8146E78_result s = call_sub_8146E78(state, (u32)(uintptr_t)obj, d.r6, d.r7, d.r8, d.r9, d.r11, d.r12);
-        StepRegs in = {s.r2, s.r3, s.r4, s.r6, s.r7, s.r8, s.r9, s.r11, s.r12};
-        return run_step_and_check(in);
-    }
-
-    /* RFU link active: tick the link state machine. */
-    call_rfu_linkStateMachineTick_8148884_result f =
-        call_rfu_linkStateMachineTick_8148884(state, (u32)(uintptr_t)obj, d.r6, d.r7, d.r8, d.r9, d.r11, d.r12);
-    if (f.r4 == 4) {
-        /* State 4: return 4 without running the step. The original also leaves C=1, V=0 from its cmp. */
-        out = 4;
-        return out;
-    }
-    {
-        StepRegs in = {f.r2, f.r3, f.r4, f.r6, f.r7, f.r8, f.r9, f.r11, f.r12};
-        return run_step_and_check(in);
-    }
+    return run_link_step_checked(link);
 }
 
-/* r4 is preserved: the original pushes and pops it, so restore the entry value. */
 Next link_tickRfuAndRunStepVariantA_803EB14(void) {
-    u32 entry_r4 = R4;
-    u32 res = battle_link_tick(R5, R6, R8, R9, R11, R12);
-    R0 = res;
-    R4 = entry_r4;
+    LinkFrameResult frame = tick_link_variant_a(G(Rec_link_tick_state, R5));
+    R0 = frame.status;
+    R2 = frame.sound_param;
     RETURN_TO_CALLER();
 }
 
 /* ── link_tickRfuAndRunStepVariantB_803EB60 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3, r4;
-    Rec_update_actor_state_actor *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_dispatch_803C620_result_sub_803EB60;
-/* register form: generated wrapper: dispatch_803C620 has no typed C interface yet */
-static inline call_dispatch_803C620_result_sub_803EB60 call_dispatch_803C620_sub_803EB60(u32 r2, u32 r4, u32 r5, u32 r6,
-                                                                                         u32 r8, u32 r9, u32 r11,
-                                                                                         u32 r12) {
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(dispatch_803C620);
-    return (call_dispatch_803C620_result_sub_803EB60){R0, R1,  R3,  R4, G(Rec_update_actor_state_actor, R5), R6, R7, R8,
-                                                      R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_8147B3C_result;
 /* register form: generated wrapper: rfu_tickLinkStateWithBuffers_8147B3C has no typed C interface yet */
-static inline call_sub_8147B3C_result call_sub_8147B3C(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                                                       u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline void call_rfu_tickLinkStateWithBuffers_8147B3C(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7; /* the original keeps them; the typed code below does not */
     GUEST_CALL(rfu_tickLinkStateWithBuffers_8147B3C);
-    return (call_sub_8147B3C_result){
-        R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
-} call_sub_8148FC0_result;
 /* register form: generated wrapper: rfu_tickLinkStepStates_8148FC0 has no typed C interface yet */
-static inline call_sub_8148FC0_result call_sub_8148FC0(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                                                       u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline u32 call_rfu_tickLinkStepStates_8148FC0(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7; /* the original keeps them; the typed code below does not */
     GUEST_CALL(rfu_tickLinkStepStates_8148FC0);
-    return (call_sub_8148FC0_result){R1, R2, R3, R4, R6, R7, R8, R9, R10, R11, R12};
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
+    return R2;
 }
 
-typedef struct {
-    u32 r0, r5, r10;
-} call_eStruct200BC30_runStep_result_sub_803EB60;
-/* register form: generated wrapper: eStruct200BC30_runStep has no typed C interface yet */
-static inline call_eStruct200BC30_runStep_result_sub_803EB60 call_eStruct200BC30_runStep_sub_803EB60(
-    u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(eStruct200BC30_runStep);
-    return (call_eStruct200BC30_runStep_result_sub_803EB60){R0, R5, R10};
-}
+u32 run_link_state_handler_checked(Rec_link_tick_state *link);
+LinkFrameResult run_link_step_checked(Rec_link_tick_state *link);
 
-typedef struct {
-    u32 r1, r2, r5, r6, r7;
-    bool z, n, c, v;
-} call_checkAnyCounterReached360_result_sub_803EB60;
-/* register form: generated wrapper: checkAnyCounterReached360 has no typed C interface yet */
-static inline call_checkAnyCounterReached360_result_sub_803EB60 call_checkAnyCounterReached360_sub_803EB60(void) {
-    GUEST_CALL(checkAnyCounterReached360);
-    return (call_checkAnyCounterReached360_result_sub_803EB60){
-        R1, R2, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* link_tickRfuAndRunStepVariantB_803EB60: one frame of the wireless link, with the other pair of receive routines. */
+LinkFrameResult tick_link_variant_b(Rec_link_tick_state *link) {
+    u32 stopped = run_link_state_handler_checked(link);
 
-Rec_eStruct200BC30 *eStruct200BC30_address(void);
-/* generated wrapper: eStruct200BC30_getRef calls its typed function eStruct200BC30_address directly (C values, no guest registers) */
-static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_sub_803EB60(void) {
-    return eStruct200BC30_address();
-}
-
-/* Build an exit. */
-static u32 actor_exit(u32 result) {
-    u32 e;
-    e = result;
-    return e;
-}
-
-/* Per-frame update of one battle actor. Dispatches, runs the action step chosen
- * by the actor's mode byte, and when the step's counter has reached 360 marks
- * the actor's state record with 8. */
-static u32 update_actor_state(u32 r2, Rec_update_actor_state_actor *actor, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                              u32 r12) {
-    u32 r3;
-    u32 status = 0; /* the routine's own status, r4 */
-
-    call_dispatch_803C620_result_sub_803EB60 d =
-        call_dispatch_803C620_sub_803EB60(r2, status, (u32)(uintptr_t)actor, r6, r8, r9, r11, r12);
-    status = d.r4;
-    actor = d.r5;
-    r6 = d.r6;
-    r7 = d.r7;
-    r8 = d.r8;
-    r9 = d.r9;
-    r11 = d.r11;
-    r12 = d.r12;
-
-    /* Dispatch returned (value, flag): a nonzero value with the flag clear starts the action. */
-    if (d.r1 == 0 && d.r0 != 0) {
-        if (d.r0 != 2) {
-            actor->unk_0E = 2; /* actor state record: 2 */
-        }
-        status = 4;
-    }
-
-    /* The mode byte at +1 picks which action step runs. */
-    if (actor->unk_01 == 0) {
-        call_sub_8147B3C_result s = call_sub_8147B3C(status, (u32)(uintptr_t)actor, r6, r7, r8, r9, r11, r12);
-        r2 = s.r2;
-        r3 = s.r3;
-        status = s.r4;
-        r6 = s.r6;
-        r7 = s.r7;
-        r8 = s.r8;
-        r9 = s.r9;
-        r11 = s.r11;
-        r12 = s.r12;
+    if (link->unk_01 == 0) {
+        call_rfu_tickLinkStateWithBuffers_8147B3C();
     } else {
-        call_sub_8148FC0_result t = call_sub_8148FC0(status, (u32)(uintptr_t)actor, r6, r7, r8, r9, r11, r12);
-        r2 = t.r2;
-        r3 = t.r3;
-        status = t.r4;
-        r6 = t.r6;
-        r7 = t.r7;
-        r8 = t.r8;
-        r9 = t.r9;
-        r11 = t.r11;
-        r12 = t.r12;
-
-        /* The action finished: return 4. */
-        if (status == 4) {
-            return actor_exit(status);
+        u32 left_over = call_rfu_tickLinkStepStates_8148FC0();
+        if (stopped != 0) {
+            return (LinkFrameResult){stopped, left_over};
         }
     }
-
-    /* Run the state step, then check the counter. */
-    call_eStruct200BC30_runStep_result_sub_803EB60 run =
-        call_eStruct200BC30_runStep_sub_803EB60(r2, r3, status, r6, r7, r8, r9, r11, r12);
-    call_checkAnyCounterReached360_result_sub_803EB60 counter = call_checkAnyCounterReached360_sub_803EB60();
-
-    /* Counter reached: return the step's result with the counter's flags. */
-    if (counter.z) {
-        return actor_exit(run.r0);
-    }
-
-    /* Otherwise mark the record with 8. */
-    u32 record = (u32)(uintptr_t)call_eStruct200BC30_getRef_sub_803EB60();
-    ST8(record + 0xE, 8);
-    return actor_exit(4);
+    return run_link_step_checked(link);
 }
 
 Next link_tickRfuAndRunStepVariantB_803EB60(void) {
-    u32 saved_r4 = R4; /* the original pops r4 back on return */
-    u32 e = update_actor_state(R2, G(Rec_update_actor_state_actor, R5), R6, R7, R8, R9, R11, R12);
-    R0 = e;
-    R4 = saved_r4;
+    LinkFrameResult frame = tick_link_variant_b(G(Rec_link_tick_state, R5));
+    R0 = frame.status;
+    R2 = frame.sound_param;
     RETURN_TO_CALLER();
 }
 

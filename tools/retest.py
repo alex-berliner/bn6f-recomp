@@ -109,6 +109,8 @@ def blame(failing: set[str], batch: set[str], files: dict[str, str]) -> dict[str
     """{batch function to take out: why} for the functions that fail anew. A function that calls another failing one waits:
     that one goes first, and the next round shows whether it was the cause. Of the rest, a function of the batch goes itself;
     one outside the batch blames a batch function it calls: the only one, else the one that explains most of the failures."""
+    home = {e: owner for owner, text in units(files) if owner in batch for e in _ENTRY.findall(_CODE_ONLY.sub(" ", text))}
+    failing = {home.get(n, n) for n in failing}             # an entry in the middle of a function of the batch is that function
     below = callees(failing, batch | failing, files)
     roots = {n for n in failing if not below[n] & failing} or failing
     out = {n: "differs in the finished program" for n in sorted(roots & batch)}

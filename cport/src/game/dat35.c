@@ -40,7 +40,7 @@ enum {
  * Returns the lookup's r0 on failure, else the state byte. */
 /* register form: the exit flags are either the lookup's own (left untouched on
  * failure) or those of the state compare, so they must be set here, on that path only */
-static u32 run_unless_state_1e(void) {
+u32 run_unless_state_1e(void) {
     call_getStructFrom2008450_result_sub_812EFE4 entry = call_getStructFrom2008450(STRUCT_2008450_INDEX);
     if (!entry.z) {
         return entry.flagByte;
@@ -3590,8 +3590,8 @@ static u32 finish_chip_update(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u3
 /* Apply a chip-folder change for the request object: mark a folder slot, move chips between
  * the folder and the chip list, copy the folder and its text, then finish.
  * The entry_* parameters are the registers the original passes through unchanged. */
-static void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r7,
-                               u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r7,
+                        u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 field = obj->PieceY;
     if ((field & 0x7FFF) == 0) {
         finish_chip_update(field, entry_r2, entry_r3, entry_r4, (uintptr_t)obj, entry_r6, entry_r7, entry_r8, entry_r9,
@@ -3677,18 +3677,10 @@ enum {
     FIRST_FADE_SLOT_OFFSET_eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10 = 0
 };
 
-typedef struct {
-    u32 fade_params;
-    u32 fade_slot;
-    bool carry;
-    bool overflow;
-} LinkResetFadeResult;
-
 /* If chatbox flag 8 is set, reset the wireless-link work struct (keeping its jump offset and
  * restart flag), advance the submenu's sub-state and start the screen fade.
  * The fade step, parameters, slot, carry and overflow pass through unchanged when the flag is clear. */
-static LinkResetFadeResult restart_link_and_fade(SubMenu *menu, u32 fade_params, u32 fade_slot, bool carry,
-                                                 bool overflow) {
+LinkResetFadeResult restart_link_and_fade(SubMenu *menu, u32 fade_params, u32 fade_slot, bool carry, bool overflow) {
     u32 flag_bits = chatbox_mask_eFlags(CHATBOX_MASK_FLAG);
 
     if (flag_bits == 0) {
@@ -3787,12 +3779,6 @@ typedef struct {
 
 /* The screen fade started by a restart (all zero when none was started) and the
  * values that give the condition flags at the end of the step. */
-typedef struct {
-    ScreenFadeResult fade;
-    u32 flags_value;
-    bool carry;
-    bool overflow;
-} LinkStepResult;
 
 /* Restart path: keep the jump offset and the restart flag across clearing the
  * link work struct, then fade the screen out. */
@@ -3816,9 +3802,8 @@ static LinkStepResult restart_wireless_link(SubMenu *menu, u32 *jump_offset, u32
 
 /* Sequencer step: stop the RFU link if it is in the expected mode, otherwise restart it.
  * The pointed-to values change only on the paths that produce them. */
-static LinkStepResult recover_link_state(SubMenu *menu, u32 *status, u32 *caller_address, u32 *jump_offset,
-                                         u32 *restart_flag, u32 stop_context, u32 stop_extra, bool carry,
-                                         bool overflow) {
+LinkStepResult recover_link_state(SubMenu *menu, u32 *status, u32 *caller_address, u32 *jump_offset, u32 *restart_flag,
+                                  u32 stop_context, u32 stop_extra, bool carry, bool overflow) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_LINK_ACTIVE) == 0) {
         return restart_wireless_link(menu, jump_offset, restart_flag);
     }
@@ -3906,7 +3891,7 @@ enum {
  * non-zero, stops the RFU link first. Then rebuilds the battle scene, clears the work bytes
  * of the menu and spawns the choice E-structs. Returns the menu, which the menu step may
  * have changed. The two link values are handed through to the link stop. */
-static SubMenu *choice_state_reset(SubMenu *menu, u32 link_ram_addr, u32 link_extra) {
+SubMenu *choice_state_reset(SubMenu *menu, u32 link_ram_addr, u32 link_extra) {
     u32 scene_zero;
     u32 scene_variant_byte;
 
@@ -3956,7 +3941,7 @@ Next battle_initSceneAfterFadeCheck_812FDC0(void) {
  * Empty routine: push {lr} / pop {pc} saves the return address and restores it
  * straight back into PC, so the net effect is a plain return with no other
  * memory writes and no register or flag changes. */
-static void return_immediately(void) {
+void return_immediately(void) {
     /* Nothing to do: the caller's return is handled by the adapter. */
 }
 

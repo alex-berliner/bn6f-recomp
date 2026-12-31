@@ -59,41 +59,50 @@ static inline u32 call_CheckKeyItem(u32 keyIndex) {
     return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
+/* typed functions called directly, for the pointers they return */
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 index) {
-    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
-}
-
 u8 *battle_object_slot_address(u32 index);
-/* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
-    return (u32)(uintptr_t)battle_object_slot_address(index);
-}
 
-/* Caller-visible registers that the original restores from its push/pop. */
+enum {
+    KEY_ID_BASE = 0x90, /* key ID minus key item index */
+    KEY_ID_FIRST = 0x91,
+    KEY_ID_LIMIT = 0x14C,
+    TOOLKIT_SLOT_COUNT = 0x31,
+    VISIBLE_ROWS = 7,
+    LIST_BYTES = 0xBC << 2 /* size of the whole list buffer */
+};
 
-/* Submenu state fields this routine updates (offsets into submenu_getStatePtr's struct). */
-#define STATE_ENTRY_COUNT 0x1E /* number of entries collected */
-#define STATE_SCROLL_TOP  0x20 /* first visible row */
-#define STATE_CURSOR      0x24 /* selected row within the window */
+/* Submenu state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1E];
+    u16 EntryCount; /* number of entries in the list */
+    u16 ScrollTop;  /* first visible row */
+    u8 pad_22[2];
+    u16 Cursor; /* selected row within the window */
+} KeyListState;
 
-#define KEY_ID_FIRST        0x91
-#define KEY_ID_LIMIT        0x14C
-#define KEY_ID_TO_OBJ_INDEX 0x90 /* key ID minus this gives the battle object index */
-#define TOOLKIT_SLOT_COUNT  0x31
-#define VISIBLE_ROWS        7
+/* One 8-byte toolkit slot, layout as this function uses it. */
+typedef struct {
+    u16 KeyIndex; /* key item index of the key using this slot */
+    u8 pad_02[6];
+} KeySlot;
+
+/* One 0x10-byte battle object slot, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 unk_03; /* nonzero if the key may be listed */
+    u8 pad_04[12];
+} KeyObjectSlot;
 
 /* Build the list of held key items that are not yet assigned to a toolkit slot.
- * Each entry is {u16 keyId, u16 count}, written from A_word_2023FA0 + 4. */
-CallerRegs_battle_collectUnassignedKeyPresses collect_unassigned_key_presses(
-    CallerRegs_battle_collectUnassignedKeyPresses caller) {
-    u32 state = (u32)(uintptr_t)call_submenu_getStatePtr_battle_collectUnassignedKeyPresses();
+ * Each entry is {u16 keyId, u16 count}; the first entry is fixed, the found keys follow it. */
+void collect_unassigned_key_presses(void) {
+    KeyListState *state = (KeyListState *)call_submenu_getStatePtr_battle_collectUnassignedKeyPresses();
     Rec_word_2023FA0 *list_base = word_2023FA0;
-    Rec_word_2023FA0 *cursor = list_base + 1; /* next free list entry */
+    Rec_word_2023FA0 *next_entry = list_base + 1; /* next free list entry */
 
-    call_ZeroFillByEightWords((u32)(uintptr_t)list_base, 0xBC << 2);
-    list_base->unk_00 = 0x90;
+    call_ZeroFillByEightWords((uintptr_t)list_base, LIST_BYTES);
+    list_base->unk_00 = KEY_ID_BASE;
     list_base->unk_02 = 1;
 
     for (u32 key = KEY_ID_FIRST; key < KEY_ID_LIMIT; key++) {
@@ -104,8 +113,8 @@ CallerRegs_battle_collectUnassignedKeyPresses collect_unassigned_key_presses(
 
         /* Discount every toolkit slot that already uses this key. */
         for (u32 slot = 0; slot < TOOLKIT_SLOT_COUNT; slot++) {
-            u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(slot);
-            if (LD16(entry) + 0x90 == key) {
+            const KeySlot *entry = (const KeySlot *)toolkit_unk2004190_entry_ptr(slot).entry_ptr;
+            if (entry->KeyIndex + KEY_ID_BASE == key) {
                 count--;
             }
         }
@@ -114,46 +123,39 @@ CallerRegs_battle_collectUnassignedKeyPresses collect_unassigned_key_presses(
         }
 
         /* Only list keys whose battle object is flagged. */
-        u32 obj = call_battleObject_getByIndex_813B780(key - KEY_ID_TO_OBJ_INDEX);
-        if (LD8(obj + 3) != 0) {
-            cursor->unk_00 = key;
-            cursor->unk_02 = count;
-            cursor += 1;
+        const KeyObjectSlot *obj = (const KeyObjectSlot *)battle_object_slot_address(key - KEY_ID_BASE);
+        if (obj->unk_03 != 0) {
+            next_entry->unk_00 = key;
+            next_entry->unk_02 = count;
+            next_entry++;
         }
     }
 
     /* Number of entries collected, then clamp the scroll window. */
-    u32 entry_count = ((u32)(uintptr_t)cursor - (u32)(uintptr_t)list_base) >> 2;
-    ST16(state + STATE_ENTRY_COUNT, entry_count);
+    s32 entry_count = next_entry - list_base;
+    state->EntryCount = entry_count;
 
     if (entry_count >= VISIBLE_ROWS) {
-        s32 overflow = (s32)entry_count - VISIBLE_ROWS;
-        if ((s32)LD16(state + STATE_CURSOR) > overflow) {
-            ST16(state + STATE_CURSOR, overflow);
-            s32 top = LD16(state + STATE_SCROLL_TOP) - overflow;
+        s32 max_scroll = entry_count - VISIBLE_ROWS;
+        if (state->Cursor > max_scroll) {
+            state->Cursor = max_scroll;
+            s32 top = state->ScrollTop - max_scroll;
             if (top > VISIBLE_ROWS) {
-                ST16(state + STATE_SCROLL_TOP, top);
+                state->ScrollTop = top;
             }
         }
     } else {
-        s32 top = LD16(state + STATE_SCROLL_TOP);
-        if (top >= (s32)entry_count) {
+        s32 top = state->ScrollTop;
+        if (top >= entry_count) {
             top = entry_count;
         }
-        ST16(state + STATE_SCROLL_TOP, top);
-        ST16(state + STATE_CURSOR, 0);
+        state->ScrollTop = top;
+        state->Cursor = 0;
     }
-
-    return caller; /* r4-r7 are restored by the original's pop */
 }
 
 Next battle_collectUnassignedKeyPresses(void) {
-    CallerRegs_battle_collectUnassignedKeyPresses regs = {R4, R5, R6, R7};
-    regs = collect_unassigned_key_presses(regs);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    collect_unassigned_key_presses();
     RETURN_TO_CALLER();
 }
 

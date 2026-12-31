@@ -3268,7 +3268,7 @@ enum {
 /* Take and/or give the chips packed in the submenu, add the folder chips to the pack, then show the
  * notice text and play its sound. The submenu's ListRow holds the chip to take and PieceY the chip
  * to give. */
-static void apply_chip_slots_and_notify(SubMenu *menu, u32 take_status) {
+void apply_chip_slots_and_notify(SubMenu *menu, u32 take_status) {
     /* Take one copy, only if the chip id is nonzero. */
     u32 take_chip = menu->ListRow;
     if ((take_chip & PACKED_CHIP_ID_MASK) != 0) {
@@ -3340,19 +3340,13 @@ enum {
 };
 
 /* What the routine leaves behind for its caller. */
-typedef struct {
-    u32 fade_params;
-    u32 nz_source;
-    bool carry;
-    bool overflow;
-} ScreenFadeOutcome;
 
 /* If the chatbox flag is set, reset the work struct (keeping its jump offset and
  * recording whether the wireless link should restart), mark the submenu as
  * fading and start a screen fade. Otherwise only the flag test result changes;
  * the other values are returned as they came in. */
-static ScreenFadeOutcome start_fade_after_chatbox_check(SubMenu *submenu, u32 incoming_params, bool incoming_carry,
-                                                        bool incoming_overflow) {
+ScreenFadeOutcome start_fade_after_chatbox_check(SubMenu *submenu, u32 incoming_params, bool incoming_carry,
+                                                 bool incoming_overflow) {
     ScreenFadeOutcome out;
     u32 flag_state = chatbox_mask_eFlags(CHATBOX_CLEAR_AND_FADE_FLAG);
 
@@ -3541,14 +3535,9 @@ enum {
     AFTER_RFU_WAIT_ADDR = 0x0812CEBD /* code address the RFU wait returns to */
 };
 
-typedef struct {
-    u32 status;      /* fade flag if postponed, else the record spawner's result */
-    u32 entity_addr; /* entity pointer after the menu sub-state update */
-} BattleSceneSetupResult;
-
 /* Battle scene setup that runs once the screen fade has finished (bn6f battle_initSceneAfterFade_812CEA4).
  * The two stop values are handed on to the wireless adapter stop request. */
-static BattleSceneSetupResult battle_scene_setup(SubMenu *entity, u32 stop_value_a, u32 stop_value_b) {
+BattleSceneSetupResult battle_scene_setup(SubMenu *entity, u32 stop_value_a, u32 stop_value_b) {
     BattleSceneSetupResult result;
     u32 init_status;
     u32 scene_variant;

@@ -50,9 +50,7 @@ static void dispatch_map_object(OverworldMapObject *map_object, MapObjectDataRec
 
 /* ho_80A4984(r5 = map object) -> returns to the caller */
 Next ho_80A4984(void) {
-    u32 return_address = LR;
     dispatch_map_object(G(OverworldMapObject, R5), G(MapObjectDataRecord, A_OverworldMapObjects), &R2, &R6, &R4);
-    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -2574,43 +2572,11 @@ Next owPlayer_setDirectionAnimThunk(void) {
 }
 
 /* ── owPlayer_setDirectionAnimFromOffset_80A5974 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974
-call_ReadOWPlayerObjectCoords_owPlayer_setDirectionAnimFromOffset_80A5974(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974){R0, R1};
-}
-
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
+u32 angle_octant(u32 dx, u32 dy);
+OWPlayerCoords read_ow_player_coords(void);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
 /* owPlayer_setDirectionAnimFromOffset_80A5974: 080A5974-080A59B8 THUMB, bn6f asm29.s:1635
  *
@@ -2626,9 +2592,10 @@ void direction_anim_from_octant(OverworldMapObject *obj, u32 octant) {
     if (anim == obj->ExtraWord30) {
         return;
     }
-    call_sprite_setAnimation_owPlayer_setDirectionAnimFromOffset_80A5974(anim, (uintptr_t)obj);
-    call_sprite_loadAnimationData_owPlayer_setDirectionAnimFromOffset_80A5974((uintptr_t)obj);
-    call_sprite_noShadow_owPlayer_setDirectionAnimFromOffset_80A5974((uintptr_t)obj);
+    ObjectHeader *header = (ObjectHeader *)obj;
+    set_sprite_animation_sprite_setAnimation(header, anim);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
     obj->ExtraWord30 = anim;
 }
 
@@ -2636,7 +2603,7 @@ void direction_anim_from_octant(OverworldMapObject *obj, u32 octant) {
 static void direction_anim_from_offset(OverworldMapObject *obj, u32 x, u32 y) {
     u32 dx = x - obj->X;
     u32 dy = y - obj->Y;
-    u32 octant = call_battle_calcAngleOctant_800118A_owPlayer_setDirectionAnimFromOffset_80A5974(dx, dy);
+    u32 octant = angle_octant(dx, dy);
     if (octant == 0) {
         return;
     }
@@ -2645,9 +2612,8 @@ static void direction_anim_from_offset(OverworldMapObject *obj, u32 x, u32 y) {
 
 /* Head of owPlayer_setDirectionAnimFromOffset_80A5974: fetch the player's coordinates first. */
 void set_direction_anim_from_player_offset(OverworldMapObject *obj) {
-    call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974 coords =
-        call_ReadOWPlayerObjectCoords_owPlayer_setDirectionAnimFromOffset_80A5974();
-    direction_anim_from_offset(obj, coords.r0, coords.r1);
+    OWPlayerCoords coords = read_ow_player_coords();
+    direction_anim_from_offset(obj, coords.x, coords.y);
 }
 
 /* owPlayer_setDirectionAnimFromOffset_80A5974 (r5 = object).
@@ -3678,61 +3644,35 @@ Next sprite_updateAnimTowardTarget(void) {
 }
 
 /* ── sprite_updateAnimByAngleToTarget ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A_sprite_updateAnimByAngleToTarget(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_sprite_updateAnimByAngleToTarget(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_sprite_updateAnimByAngleToTarget(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_sprite_updateAnimByAngleToTarget(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
+u32 angle_octant(u32 dx, u32 dy);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
 /* sprite_updateAnimByAngleToTarget / loc_80A5E0A: choose the animation for the
  * direction from the sprite to a target point. The table maps each angle octant
- * to an animation id; octant 0 means "no change". The shared body is entered from
- * both labels, so it has no guest-stack use of its own. */
-#define oSprite_PosX        0x0C
-#define oSprite_PosY        0x10
-#define oSprite_CurrentAnim 0x34
-
+ * to an animation id; octant 0 (target on the sprite) means "no change". */
 void update_anim_by_angle_to_target(u32 targetX, u32 targetY, OverworldMapObject *sprite) {
     /* Vector from the sprite to the target */
     u32 dx = targetX - sprite->X;
     u32 dy = targetY - sprite->Y;
 
-    u32 octant = call_battle_calcAngleOctant_800118A_sprite_updateAnimByAngleToTarget(dx, dy);
+    u32 octant = angle_octant(dx, dy);
     if (octant == 0) {
         return;
     }
 
-    u32 anim = byte_80A5E3C[octant];
+    /* The sprite caches its current direction animation */
+    u8 anim = byte_80A5E3C[octant];
     if (anim == sprite->ExtraWord34) {
         return;
     }
 
     /* Switch animation and refresh the sprite's data and shadow */
-    call_sprite_setAnimation_sprite_updateAnimByAngleToTarget(anim, (uintptr_t)sprite);
-    call_sprite_loadAnimationData_sprite_updateAnimByAngleToTarget((uintptr_t)sprite);
-    call_sprite_noShadow_sprite_updateAnimByAngleToTarget((uintptr_t)sprite);
+    ObjectHeader *header = (ObjectHeader *)sprite;
+    set_sprite_animation_sprite_setAnimation(header, anim);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
     sprite->ExtraWord34 = anim;
 }
 
@@ -14144,101 +14084,62 @@ Next owMapObject_weatherTornado_isBlocked_80A90CC(void) {
 }
 
 /* ── owMapObject_weatherTornado_repickDirection_80A90E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-    u8 *r6;
-    u32 r7;
-} call_reqBBS_81409D0_result_owMapObject_weatherTornado_repickDirection_80A90E4;
-/* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
-static inline call_reqBBS_81409D0_result_owMapObject_weatherTornado_repickDirection_80A90E4 call_reqBBS_81409D0(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_81409D0);
-    return (call_reqBBS_81409D0_result_owMapObject_weatherTornado_repickDirection_80A90E4){R0, G(u8, R6), R7};
-}
-
+DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw);
 void step_tornado_position(OverworldMapObject *obj);
-/* generated wrapper: owMapObject_weatherTornado_step_80A9038 calls its typed function step_tornado_position directly (C values, no guest registers) */
-static inline void call_owMapObject_weatherTornado_step_80A9038_owMapObject_weatherTornado_repickDirection_80A90E4(
-    OverworldMapObject *obj) {
-    step_tornado_position(obj);
-}
+u32 weather_tornado_is_blocked(OverworldMapObject *objectCoord);
 
+enum { TORNADO_DIRECTION_COUNT = 8, WEATHER_SLOT_COUNT = 24, HISTORY_OFFSET_IN_TABLE = 0x19 };
+
+/* Direction history of each weather slot, layout as this function uses it. */
 typedef struct {
-    u32 r5;
-    u8 *r6;
-    u32 r8, r9, r10, r11, r12;
-    bool z, n;
-} call_owMapObject_weatherTornado_isBlocked_80A90CC_result_owMapObject_weatherTornado_repickDirection_80A90E4;
-/* register form: generated wrapper: owMapObject_weatherTornado_isBlocked_80A90CC has no typed C interface yet */
-static inline call_owMapObject_weatherTornado_isBlocked_80A90CC_result_owMapObject_weatherTornado_repickDirection_80A90E4
-call_owMapObject_weatherTornado_isBlocked_80A90CC_owMapObject_weatherTornado_repickDirection_80A90E4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_isBlocked_80A90CC);
-    return (
-        call_owMapObject_weatherTornado_isBlocked_80A90CC_result_owMapObject_weatherTornado_repickDirection_80A90E4){
-        R5, G(u8, R6), R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+    u8 pad_00[HISTORY_OFFSET_IN_TABLE];
+    u8 OlderDirection[WEATHER_SLOT_COUNT];
+    u8 LastDirection[WEATHER_SLOT_COUNT];
+} WeatherDirectionHistory;
 
 /* Pick a new movement direction for a weather tornado: roll randomly, step,
  * retry until the target tile is walkable, then update the per-weather
  * direction history and bump the spawn counter. */
 void repick_direction(OverworldMapObject *tornado, u8 *weather_table) {
-    u32 r5 = (uintptr_t)tornado;
-    u8 *r6 = weather_table;
-
     for (;;) {
-        /* Roll a direction in [0, 8); reqBBS also clobbers r6/r7 */
-        call_reqBBS_81409D0_result_owMapObject_weatherTornado_repickDirection_80A90E4 roll = call_reqBBS_81409D0(8);
-        u32 new_dir = roll.r0;
-        r6 = roll.r6;
+        u32 new_direction = random_byte_divide(TORNADO_DIRECTION_COUNT).remainder;
 
-        /* Stash current direction as "previous" */
-        u32 cur_dir = LD8(r5 + 5);
-        ST8(r5 + 6, cur_dir);
-        if (new_dir == cur_dir) {
+        /* Param2 is the current direction, Param3 the previous one */
+        u8 current_direction = tornado->Param2;
+        tornado->Param3 = current_direction;
+        if (new_direction == current_direction) {
             continue;
         }
 
-        /* Commit new direction and back up position */
-        ST8(r5 + 5, new_dir);
-        ST32(r5 + 0x18, LD32(r5 + 0xC));
-        ST32(r5 + 0x1C, LD32(r5 + 0x10));
+        /* Commit the new direction and back up the position */
+        tornado->Param2 = new_direction;
+        tornado->TargetX = tornado->X;
+        tornado->TargetY = tornado->Y;
 
-        /* Advance one tile */
-        call_owMapObject_weatherTornado_step_80A9038_owMapObject_weatherTornado_repickDirection_80A90E4(
-            G(OverworldMapObject, r5));
+        step_tornado_position(tornado);
 
-        /* Check walkability – z=1 means free (exit loop) */
-        call_owMapObject_weatherTornado_isBlocked_80A90CC_result_owMapObject_weatherTornado_repickDirection_80A90E4
-            blk = call_owMapObject_weatherTornado_isBlocked_80A90CC_owMapObject_weatherTornado_repickDirection_80A90E4(
-                r5);
-        r5 = blk.r5;
-        r6 = blk.r6;
-
-        if (blk.z) {
+        if (!weather_tornado_is_blocked(tornado)) {
             break;
         }
 
-        /* Blocked: restore position and previous direction, re-roll */
-        ST32(r5 + 0xC, LD32(r5 + 0x18));
-        ST32(r5 + 0x10, LD32(r5 + 0x1C));
-        ST8(r5 + 5, LD8(r5 + 6));
+        /* Blocked: restore the position and direction, then roll again */
+        tornado->X = tornado->TargetX;
+        tornado->Y = tornado->TargetY;
+        tornado->Param2 = tornado->Param3;
     }
 
-    /* Shift direction history for this weather slot:
-     * table[0x31+w] → table[0x19+w], then table[0x31+w] = previous dir. */
-    u32 weather = LD8(r5 + 4);
-    r6[weather + 25] = r6[weather + 49];
-    r6[weather + 49] = LD8(r5 + 6);
+    /* Shift the direction history of this tornado's weather slot (Param1) */
+    WeatherDirectionHistory *history = (WeatherDirectionHistory *)weather_table;
+    u8 weather = tornado->Param1;
+    history->OlderDirection[weather] = history->LastDirection[weather];
+    history->LastDirection[weather] = tornado->Param3;
 
-    /* Increment spawn counter */
-    ST8(r5 + 0x28, LD8(r5 + 0x28) + 1);
+    /* The spawn counter is the low byte of the extra word */
+    u8 *spawn_count = (u8 *)&tornado->ExtraWord28;
+    ++*spawn_count;
 }
 
-/* owMapObject_weatherTornado_repickDirection(r5=tornado, r6=weather_table,
- * r10=context) -> r8 r9 r10 r11 r12 left from isBlocked wrapper */
+/* owMapObject_weatherTornado_repickDirection(r5 = tornado, r6 = weather table) */
 Next owMapObject_weatherTornado_repickDirection_80A90E4(void) {
     repick_direction(G(OverworldMapObject, R5), G(u8, R6));
     RETURN_TO_CALLER();
@@ -19871,150 +19772,104 @@ Next battle_rollRewardAndBonus_80AA8E0(void) {
 }
 
 /* ── battle_pickChipAttr_80AA910 ── */
-/* register form: calls GetBattleNaviStatsByte outside this file, which has no typed C interface yet */
-static u32 call_navi_stats_byte(u32 navi, u32 index) {
-    R0 = navi;
-    R1 = index;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return R0;
-}
+NaviStatsByte read_navi_stats_byte(u32 alliance, u32 offset);
+u32 pick_random_reward(u16 *list, s32 count, u32 filtered);
+u16 *get_reward_table_row(u32 row_index);
+TaggedPick pick_tagged_table_entry(u16 *table, s32 level, u32 threshold_source);
+u32 damage_jitter(u32 param1, s32 bonus, u32 raw_mag, u32 mode);
+PositiveRngResult step_positive_rng(void);
 
-/* register form: calls battle_pickRandomRewardId_80AAA3C outside this file, which has no typed C interface yet */
-static u32 call_select_navi(u16 *a0, u32 a1, u32 mode) {
-    R0 = (u32)(uintptr_t)a0;
-    R1 = a1;
-    R2 = mode;
-    GUEST_CALL(battle_pickRandomRewardId_80AAA3C);
-    return R0;
-}
+enum {
+    NAVI_STATS_REWARD_FLAGS = 0x26, /* NaviStats byte that restricts the reward */
+    REWARD_FLAG_ZENNY_ONLY = 1,
+    REWARD_FLAG_CHIPS_ONLY = 2,
+    JITTER_MODE_CHIPS_ONLY = 2,
+    SECOND_HALF_OFFSET = 0x14, /* byte offset of the reward row's second half */
+    LAST_ENTRY_OFFSET = 0x12,  /* byte offset of the last entry in a half */
+    PAIR_SIZE = 2,             /* entries looked at in one scan step */
+    PAIR_STRIDE = 4            /* bytes between scan steps */
+};
 
-/* register form: calls battle_getRewardTableRow_80AAE98 outside this file, which has no typed C interface yet */
-static u32 call_get_navi_base(void) {
-    GUEST_CALL(battle_getRewardTableRow_80AAE98);
-    return R0;
-}
-
-/* register form: calls battle_pickRandomTaggedTableEntry_80AAB04 outside this file, which has no typed C interface yet */
-static u32 call_apply_chip(u32 base, u32 a1, u32 a2) {
-    R0 = base;
-    R1 = a1;
-    R2 = a2;
-    GUEST_CALL(battle_pickRandomTaggedTableEntry_80AAB04);
-    return R0;
-}
-
-/* register form: calls damage_jitter_80AAA98 outside this file, which has no typed C interface yet;
- * R4 must carry base (caller's r4 is preserved by GUEST_CALL, set it for the callee) */
-static u32 call_attr_offset(u32 a0, u32 a1, u32 a2, u32 mode) {
-    u32 saved_r4 = R4;
-    R0 = a0;
-    R1 = a1;
-    R2 = a2;
-    R3 = mode;
-    GUEST_CALL(damage_jitter_80AAA98);
-    u32 result = R0;
-    R4 = saved_r4;
-    return result;
-}
-
-/* register form: calls GetPositiveSignedRNG outside this file, which has no typed C interface yet;
- * R7 carries the offset parameter the RNG uses */
-static u32 call_positive_rng(void) {
-    u32 saved_r7 = R7;
-    GUEST_CALL(GetPositiveSignedRNG);
-    u32 result = R0;
-    R7 = saved_r7;
-    return result;
-}
-
-/* Scan two consecutive u16 entries at (base + byte_off) stepping back by 2.
- * An entry is valid if bits 15:14 are zero. Valid entries collected into pool[].
- * Returns how many were found (0, 1, or 2). */
-static u32 scan_attr_pair(u32 base, u32 byte_off, u16 pool[2]) {
+/* Look at the reward entry and the one before it. Entries with tag bits 15:14
+ * equal to zero are collected into pool[]. Returns how many were found. */
+static u32 scan_reward_pair(const u16 *entry, u16 pool[PAIR_SIZE]) {
     u32 count = 0;
-    u32 addr = base + byte_off;
-    for (u32 i = 0; i < 2; i++) {
-        u16 val = LD16(addr);
-        if ((val >> 14) == 0) {
-            pool[count++] = val;
+    for (u32 i = 0; i < PAIR_SIZE; i++) {
+        u16 reward = *entry;
+        if ((reward >> 14) == 0) {
+            pool[count++] = reward;
         }
-        addr -= 2;
+        entry--;
     }
     return count;
 }
 
 /*
- * battle_pickChipAttr_80AA910: pick a chip attribute for the active navi based on stats byte 0x26.
- *
- * Bit 0 → mode A: apply chip via battle_pickRandomTaggedTableEntry_80AAB04.
- * Bit 1 clear → mode B: read one attribute by computed offset.
- * Bit 1 set → mode C: scan attribute table columns for valid entries (bits 15:14 == 0),
- *   then pick one at random via GetPositiveSignedRNG + SWI divide.
+ * Pick the battle reward from a random enemy's reward row, as restricted by the
+ * Navi's reward flags:
+ * - zenny only: pick among the tagged zenny entries;
+ * - unrestricted: read the entry at the rolled offset;
+ * - chips only: search around the rolled offset for untagged entries and pick
+ *   one of them at random (-1 if there is none).
  */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ChipAttrResult pick_chip_attr(u16 *a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
-    /* the guest calls below take these registers from here */
-    R0 = (u32)(uintptr_t)a0;
+ChipAttrResult pick_chip_attr(u16 *enemy_list, u32 enemy_count, u32 offset_row, u32 bonus, u32 magnitude,
+                              u32 alliance) {
     ChipAttrResult res;
     res.flag_a = 0;
     res.flag_b = 0;
 
-    u32 stats = call_navi_stats_byte(a5, 0x26);
+    u32 reward_flags = read_navi_stats_byte(alliance, NAVI_STATS_REWARD_FLAGS).value;
 
-    /* Mode A: apply chip directly */
-    if (stats & 1) {
-        call_select_navi(a0, a1, 0);
-        u32 base = call_get_navi_base();
-        res.value = call_apply_chip(base, a3, a4);
+    if (reward_flags & REWARD_FLAG_ZENNY_ONLY) {
+        u32 enemy = pick_random_reward(enemy_list, enemy_count, 0);
+        u16 *row = get_reward_table_row(enemy);
+        res.value = pick_tagged_table_entry(row, bonus, magnitude).value;
         return res;
     }
 
-    /* Mode B: single attribute by computed offset */
-    if (!(stats & 2)) {
-        call_select_navi(a0, a1, 0);
-        u32 base = call_get_navi_base();
-        u32 off = call_attr_offset(a2, a3, a4, 0);
-        res.value = LD16(base + off);
+    if (!(reward_flags & REWARD_FLAG_CHIPS_ONLY)) {
+        u32 enemy = pick_random_reward(enemy_list, enemy_count, 0);
+        u16 *row = get_reward_table_row(enemy);
+        u32 offset = damage_jitter(offset_row, bonus, magnitude, 0);
+        res.value = row[offset >> 1];
         return res;
     }
 
-    /* Mode C: random attribute selection via column scan */
-    if (call_select_navi(a0, a1, 1) == 0) {
+    u32 enemy = pick_random_reward(enemy_list, enemy_count, 1);
+    if (enemy == 0) {
         res.value = -1;
         return res;
     }
 
-    u32 base = call_get_navi_base();
-    u32 offset = call_attr_offset(a2, a3, a4, 2);
+    u16 *row = get_reward_table_row(enemy);
+    s32 offset = damage_jitter(offset_row, bonus, magnitude, JITTER_MODE_CHIPS_ONLY);
 
-    if ((s32)offset >= 0x14) {
-        base += 0x14;
-        offset -= 0x14;
+    /* work within the half of the row that the offset falls in */
+    if (offset >= SECOND_HALF_OFFSET) {
+        row += SECOND_HALF_OFFSET >> 1;
+        offset -= SECOND_HALF_OFFSET;
     }
 
-    u16 pool[2];
-    u32 saved_offset = offset;
+    u16 pool[PAIR_SIZE];
     u32 found_count = 0;
 
-    /* Backward scan: from offset down by 4 to the last col >= 0.
-     * asm: scan, then "sub r2, #4; bge loop", so a col of 0..3 is still scanned. */
-    for (s32 col = saved_offset; col >= 0; col -= 4) {
-        found_count = scan_attr_pair(base, col, pool);
+    /* search backward from the rolled offset */
+    for (s32 col = offset; col >= 0; col -= PAIR_STRIDE) {
+        found_count = scan_reward_pair(row + (col >> 1), pool);
         if (found_count != 0) {
             break;
         }
     }
 
     if (found_count == 0) {
-        /* Backward scan exhausted: if saved_offset >= 0x12, give up */
-        if ((s32)saved_offset >= 0x12) {
+        if (offset >= LAST_ENTRY_OFFSET) {
             res.value = -1;
             return res;
         }
 
-        /* Forward scan: from saved_offset up by 4 while < 0x14 */
-        for (u32 col = saved_offset; (s32)col < 0x14; col += 4) {
-            found_count = scan_attr_pair(base, col, pool);
+        /* then forward, to the end of the half */
+        for (s32 col = offset; col < SECOND_HALF_OFFSET; col += PAIR_STRIDE) {
+            found_count = scan_reward_pair(row + (col >> 1), pool);
             if (found_count != 0) {
                 break;
             }
@@ -20026,21 +19881,23 @@ ChipAttrResult pick_chip_attr(u16 *a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
         }
     }
 
-    /* Pick a random entry from the pool */
-    u32 rng = call_positive_rng();
-    u32 remainder = (u32)bios_divide(rng, found_count).remainder;
+    u32 roll = step_positive_rng().value;
+    u32 choice = bios_divide(roll, found_count).remainder;
 
-    res.value = pool[remainder];
-    res.flag_a = remainder;
-    res.flag_b = remainder;
+    res.value = pool[choice];
+    res.flag_a = choice;
+    res.flag_b = choice;
     return res;
 }
 
-/* battle_pickChipAttr_80AA910(r0=a0, r1=a1, r2=a2, r3=a3, r4=a4, r5=a5) -> r0; outputs c,v; clobbers nz,r1-r3,lr */
+/* battle_pickChipAttr_80AA910(r0=enemy list, r1=enemy count, r2=offset row, r3=bonus, r4=magnitude,
+ * r5=alliance) -> r0; outputs c,v; clobbers nz,r1-r3,lr */
 Next battle_pickChipAttr_80AA910(void) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
     ChipAttrResult cr = pick_chip_attr(G(u16, R0), R1, R2, R3, R4, R5);
     R0 = cr.value;
     SET_FLAGS_ADD(cr.flag_a, cr.flag_b);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7; /* callees may leave these changed */
     RETURN_TO_CALLER();
 }
 
@@ -20687,52 +20544,47 @@ Next battle_rollRandomChipDrop(void) {
 }
 
 /* ── getRandomChipBonusOfKindFromTable ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){R0};
-}
-
-typedef struct {
-    u32 r0, r2, r3;
-} call_GetPositiveSignedRNG_result_getRandomChipBonusOfKindFromTable;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_getRandomChipBonusOfKindFromTable
-call_GetPositiveSignedRNG_getRandomChipBonusOfKindFromTable(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_getRandomChipBonusOfKindFromTable){R0, R2, R3};
-}
-
 /* getRandomChipBonusOfKindFromTable: 080AAD04-080AAD70 THUMB, bn6f asm29.s:12834
  *
- * Finds the (skip+1)-th chip whose kind byte (offset 5) equals bonusKind, then
- * picks at random one of the nonzero bonus slots of that chip's 4-byte row and
- * returns the chip id plus the chip data byte at that slot.
+ * Finds the (skip+1)-th chip whose kind byte equals bonusKind, then picks at
+ * random one of the nonzero bonus slots of that chip's 4-byte row and returns
+ * the chip id plus the chip data byte at that slot.
  */
 
-#define CHIP_ID_LIMIT    0x140
-#define CHIP_KIND_OFFSET 5
-#define CHIP_ROW_STRIDE  0xC
-#define CHIP_ROW_SLOTS   4
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+PositiveRngResult step_positive_rng(void);
+
+enum {
+    CHIP_ID_LIMIT = 0x140, /* chip ids scanned: 1 up to this, exclusive */
+    CHIP_ROW_SLOTS = 4     /* bonus slots per chip */
+};
+
+/* Start of a chip data entry, layout as this function uses it. */
+typedef struct {
+    u8 slotBonus[CHIP_ROW_SLOTS]; /* the bonus value belonging to each slot */
+    u8 unk_04;
+    u8 kind;
+} ChipKindRecord;
+
+/* One chip's row of the table at dword_2033000, layout as this function uses it. */
+typedef struct {
+    u8 slot[CHIP_ROW_SLOTS]; /* nonzero: the slot can be picked */
+    u8 pad_04[8];
+} ChipSlotRow;
 
 ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
     u32 chipId = 1;
-    Rec_dword_203300C *record = dword_203300C; /* chip flag record for chipId */
-    u32 chipPtr = 0;                           /* the value the original leaves in r0 */
+    Rec_dword_203300C *record = dword_203300C; /* row of chipId */
+    const ChipKindRecord *chip = NULL;         /* data of the last chip looked at */
 
     /* Scan for the (matchesToSkip+1)-th chip of the requested kind. */
-    for (; chipId < CHIP_ID_LIMIT; chipId++, record += 1) {
-        chipPtr = record->unk_00;
-        if (chipPtr == 0) {
+    for (; chipId < CHIP_ID_LIMIT; chipId++, record++) {
+        chip = NULL;
+        if (record->unk_00 == 0) {
             continue;
         }
-        chipPtr = call_getChip8021DA8(chipId).r0;
-        if (LD8(chipPtr + CHIP_KIND_OFFSET) != bonusKind) {
+        chip = (const ChipKindRecord *)chip_data_ptr_getChip8021DA8(chipId).addr;
+        if (chip->kind != bonusKind) {
             continue;
         }
         if (matchesToSkip < 1) {
@@ -20741,27 +20593,21 @@ ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
         matchesToSkip--;
     }
 
-    /* Collect the indices of the nonzero bonus slots in this chip's row.
-     * The original keeps these in a stack scratch buffer; a local array holds
-     * the same values for the reads below. */
-    u32 row = A_dword_2033000 + CHIP_ROW_STRIDE * chipId;
+    /* Collect the indices of the nonzero bonus slots in this chip's row. */
+    const ChipSlotRow *row = &((const ChipSlotRow *)dword_2033000)[chipId];
     u32 slots[CHIP_ROW_SLOTS];
     u32 slotCount = 0;
     for (u32 i = 0; i < CHIP_ROW_SLOTS; i++) {
-        if (LD8(row + i) != 0) {
+        if (row->slot[i] != 0) {
             slots[slotCount] = i;
             slotCount++;
         }
     }
 
-    /* Random pick among the nonzero slots: roll % slotCount, where the
-     * remainder comes from the BIOS divide (truncating, sign of the numerator). */
-    u32 roll = call_GetPositiveSignedRNG_getRandomChipBonusOfKindFromTable().r0;
-    s32 quotient = (u32)bios_divide(roll, slotCount).quotient;
-    s32 remainder = roll - quotient * (s32)slotCount;
-
-    u32 slot = slots[remainder];
-    u32 bonus = LD8(chipPtr + slot);
+    /* Random pick among the nonzero slots. */
+    u32 roll = step_positive_rng().value;
+    u32 slot = slots[bios_divide(roll, slotCount).remainder];
+    u32 bonus = chip->slotBonus[slot];
 
     ChipBonus result;
     result.chipId = chipId;
@@ -20789,24 +20635,35 @@ static inline Rec_tally_owned_chips_by_attr_chip_data *call_getChip8021DA8_get_t
 }
 
 /* get_tallyOwnedChipsByAttr: 080AAD70-080AADA6 THUMB, bn6f asm29.s:12900
- * Zeroes the three u32 counters at the output pointer, then for each owned
+ * Zeroes the attribute counters at the output pointer, then for each owned
  * chip slot (1..0x13F) adds 1 to the u16 counter for that chip's attribute.
  * Slots with a zero flag word or an attribute of 0xFF are skipped. */
 
-#define OWNED_CHIP_SLOT_FIRST  1
-#define OWNED_CHIP_SLOT_END    0x140 /* exclusive upper bound on chip index */
-#define OWNED_CHIP_SLOT_STRIDE 0xC   /* bytes per entry in the slot table */
-#define CHIP_ATTR_OFFSET       5     /* attribute byte inside ChipData */
-#define CHIP_ATTR_NONE         0xFF
+enum {
+    OWNED_CHIP_SLOT_FIRST = 1,
+    OWNED_CHIP_SLOT_END = 0x140, /* exclusive upper bound on chip index */
+    CHIP_ATTR_NONE = 0xFF
+};
+
+/* layout as this function uses it: cleared as three words, counted as one halfword per attribute */
+typedef union {
+    struct {
+        u32 unk_00;
+        u32 unk_04;
+        u32 unk_08;
+    } words;
+    u16 by_attr[CHIP_ATTR_NONE];
+} OwnedChipAttrCounts;
 
 void tally_owned_chips_by_attr(OwnedChipAttrTally *tally) {
-    /* Clear the three u32 counters. */
-    ST32((u32)(uintptr_t)tally, 0);
-    ST32((u32)(uintptr_t)tally + 4, 0);
-    ST32((u32)(uintptr_t)tally + 8, 0);
+    OwnedChipAttrCounts *counts = (OwnedChipAttrCounts *)tally;
+
+    counts->words.unk_00 = 0;
+    counts->words.unk_04 = 0;
+    counts->words.unk_08 = 0;
 
     Rec_dword_203300C *slot = dword_203300C;
-    for (u32 chip = OWNED_CHIP_SLOT_FIRST; chip < OWNED_CHIP_SLOT_END; chip++, slot += 1) {
+    for (u32 chip = OWNED_CHIP_SLOT_FIRST; chip < OWNED_CHIP_SLOT_END; chip++, slot++) {
         /* Skip slots that are not owned. */
         if (slot->unk_00 == 0) {
             continue;
@@ -20818,9 +20675,7 @@ void tally_owned_chips_by_attr(OwnedChipAttrTally *tally) {
             continue;
         }
 
-        /* Each attribute counter is a u16 at tally + attr * 2. */
-        u16 *counter = G(u16, (u32)(uintptr_t)tally + attr * 2);
-        *counter = (u32)*counter + 1;
+        counts->by_attr[attr]++;
     }
 }
 
@@ -20856,64 +20711,85 @@ static inline Rec_reinit_chip_aux_data_chip *call_getChip8021DA8_pack_sortAndRei
     return G(Rec_reinit_chip_aux_data_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* Chip list entries are 16-bit: low 9 bits are the chip index, high 7 bits the search item. */
-#define CHIP_LIST_ENTRIES_PER_SLOT 0x1E  /* 30 halfwords per slot; slot count is at S2001c04 + 5 */
-#define CHIP_AUX_STRIDE            0x0C  /* size of one chip aux record */
-#define CHIP_AUX_RECORD_COUNT      0x140 /* 0xA0 * 2 records */
+enum {
+    CHIP_LIST_ENTRIES_PER_SLOT = 0x1E, /* list entries held by one slot */
+    CHIP_ENTRY_ID_MASK = 0x1FF,        /* list entry: low bits are the chip id */
+    CHIP_ENTRY_CODE_SHIFT = 9,         /* list entry: high bits are the chip code */
+    CHIP_AUX_BUFFER_SIZE = 0xF00,      /* bytes copied into the aux records */
+    CHIP_AUX_RECORD_COUNT = 0x140,     /* one aux record per chip id */
+    CLEARED_CHIP_CLASS = 2,            /* chips of this class lose their aux record */
+    CLEARED_CHIP_FLAG = 0x20,          /* so do chips with this data flag */
+    FIRST_CLEARED_CHIP_ID = 0x137,     /* and these three chips */
+    MIDDLE_CLEARED_CHIP_ID = 0x138,
+    LAST_CLEARED_CHIP_ID = 0x139
+};
 
-/* Number of list entries: 30 per slot, times the slot count byte. */
+/* layout as this function uses it: the slot count of the chip list */
+typedef struct {
+    u8 pad_00[5];
+    u8 SlotCount;
+} ChipSlotInfo;
+
+/* layout as this function uses it: one per-chip aux record, first word cleared */
+typedef struct {
+    u32 unk_00;
+    u8 pad_04[8];
+} ChipAuxRecord;
+
+/* Number of list entries: a fixed number per slot, times the slot count. */
 static u32 chip_list_entry_count(void) {
-    S2001c04 *slot_count_block = eToolkit.S2001c04_Ptr;
-    return CHIP_LIST_ENTRIES_PER_SLOT * LD8((uintptr_t)slot_count_block + 5);
+    const ChipSlotInfo *slot_info = (const ChipSlotInfo *)eToolkit.S2001c04_Ptr;
+    return CHIP_LIST_ENTRIES_PER_SLOT * slot_info->SlotCount;
 }
 
-static u32 chip_list_cursor(void) {
-    return (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
+static const u16 *chip_list_cursor(void) {
+    return (const u16 *)eToolkit.S_Chip_2002178_Ptr;
 }
 
 /* Take every chip in the list from the pool. The entry count is never zero in practice;
  * the do-while matches the original's first-iteration-always behavior exactly. */
 static void take_chips_from_list(void) {
-    u32 cursor = chip_list_cursor();
+    const u16 *cursor = chip_list_cursor();
     u32 remaining = chip_list_entry_count();
     do {
-        u32 entry = LD16(cursor);
-        call_TakeChips(entry & 0x1FF, entry >> 9, 1);
-        cursor += 2;
+        u32 entry = *cursor;
+        call_TakeChips(entry & CHIP_ENTRY_ID_MASK, entry >> CHIP_ENTRY_CODE_SHIFT, 1);
+        cursor++;
     } while (--remaining != 0);
 }
 
 /* Re-add every chip in the list to the pool, setting its library flag. */
 static void add_chips_from_list(void) {
-    u32 cursor = chip_list_cursor();
+    const u16 *cursor = chip_list_cursor();
     u32 remaining = chip_list_entry_count();
     do {
-        u32 entry = LD16(cursor);
-        call_pack_addChipByIdSetLibraryFlag_8021B2A(entry & 0x1FF, entry >> 9, 1);
-        cursor += 2;
+        u32 entry = *cursor;
+        call_pack_addChipByIdSetLibraryFlag_8021B2A(entry & CHIP_ENTRY_ID_MASK, entry >> CHIP_ENTRY_CODE_SHIFT, 1);
+        cursor++;
     } while (--remaining != 0);
 }
 
-/* Clear the aux record of every chip that is not kept: type 2 chips, chips with
- * flag 0x20 set, and chips 0x137..0x139. */
+/* Clear the aux record of every chip that is not kept: chips of the cleared class,
+ * chips with the cleared flag set, and three specific chips. */
 static void reinit_chip_aux_data(void) {
-    u32 record = A_dword_2033000;
+    ChipAuxRecord *record = (ChipAuxRecord *)dword_2033000;
     for (s32 chip_index = 0; chip_index < CHIP_AUX_RECORD_COUNT; chip_index++) {
         Rec_reinit_chip_aux_data_chip *chip = call_getChip8021DA8_pack_sortAndReinitChipAuxData(chip_index);
         bool keep = true;
 
-        if (chip->unk_07 == 2) {
+        if (chip->unk_07 == CLEARED_CHIP_CLASS) {
             keep = false;
-        } else if (chip->unk_09 & 0x20) {
+        } else if (chip->unk_09 & CLEARED_CHIP_FLAG) {
             keep = false;
-        } else if (chip_index == 0x137 || chip_index == 0x138 || chip_index == 0x139) {
+        } else if (chip_index == FIRST_CLEARED_CHIP_ID || chip_index == MIDDLE_CLEARED_CHIP_ID ||
+                   chip_index == LAST_CLEARED_CHIP_ID) {
             keep = false;
         }
 
         if (!keep) {
-            ST32(record, 0);
+            record->unk_00 = 0;
         }
-        record += CHIP_AUX_STRIDE;
+        record++;
     }
 }
 
@@ -20921,8 +20797,9 @@ static void reinit_chip_aux_data(void) {
 void pack_sort_and_reinit_chip_aux_data(void) {
     take_chips_from_list();
 
-    /* Copy the toolkit's buffer into the working table (0xF00 bytes). */
-    call_CopyWords_pack_sortAndReinitChipAuxData((u32)(uintptr_t)eToolkit.Unk2002230_Ptr, A_dword_2033000, 0xF00);
+    /* Copy the toolkit's buffer into the aux records. */
+    call_CopyWords_pack_sortAndReinitChipAuxData((uintptr_t)eToolkit.Unk2002230_Ptr, A_dword_2033000,
+                                                 CHIP_AUX_BUFFER_SIZE);
 
     add_chips_from_list();
     reinit_chip_aux_data();

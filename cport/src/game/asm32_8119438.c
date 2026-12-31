@@ -651,20 +651,29 @@ static inline void call_sprite_setPalette_submenu_updateChipPalette_81197B4(u32 
     set_sprite_palette(palette, header);
 }
 
+enum {
+    SUBMENU_FLAG_KEEP_PALETTE = 0x02, /* while the submenu state is unchanged, leave the palette alone */
+    CHIP_FLAG_OWN_PALETTE = 0x20,     /* chip data flag: the chip uses one fixed palette */
+    OWN_CHIP_PALETTE = 3              /* the palette for chips with that flag */
+};
+
+/* Keep the palette of the chip-select submenu's highlighted chip sprite up to date. */
 u32 update_chip_palette(ObjectHeader *sprite) {
-    if (call_submenu_isStateChanged_81198B0((uintptr_t)sprite) && (LD8(LD32((uintptr_t)sprite + 0x14)) & 0x02)) {
+    S2008450 *submenu = (S2008450 *)sprite;
+
+    if (call_submenu_isStateChanged_81198B0((uintptr_t)sprite) && (submenu->FlagBytes[0] & SUBMENU_FLAG_KEEP_PALETTE)) {
         return (uintptr_t)sprite;
     }
 
-    u16 chipId = LD16((uintptr_t)sprite + 0x0E);
-    u8 state = LD8((uintptr_t)sprite + 0x0C);
-    u8 palette = LD8((uintptr_t)sprite + 0x13);
+    u16 chipId = submenu->ChipIndex;
+    u8 state = submenu->Animation;
+    u8 palette = submenu->Unk_13;
 
     /* Use the palette override when set, otherwise derive it from the chip. */
     if (palette == 0) {
         Rec_update_chip_palette_chip *chip = call_getChip8021DA8_submenu_updateChipPalette_81197B4(chipId);
-        if (chip->unk_09 & 0x20) {
-            palette = 3;
+        if (chip->unk_09 & CHIP_FLAG_OWN_PALETTE) {
+            palette = OWN_CHIP_PALETTE;
         } else {
             palette = byte_81197F8[chip->unk_07];
         }
@@ -673,8 +682,8 @@ u32 update_chip_palette(ObjectHeader *sprite) {
     call_sprite_setPalette_submenu_updateChipPalette_81197B4(palette, sprite);
 
     /* Remember the chip and state used for this palette. */
-    ST16((uintptr_t)sprite + 0x10, chipId);
-    ST8((uintptr_t)sprite + 0x0D, state);
+    submenu->Unk_10 = chipId;
+    submenu->AnimationLoaded = state;
     return (uintptr_t)sprite;
 }
 
@@ -2355,7 +2364,7 @@ void object_run_type_update_then_sprite(S2008450 *object);
 enum {
     OBJECT_FLAGS_VARIANT_1 = 0x23, /* object flags of variant 1 */
     OBJECT_FLAGS_OTHER = 0x83,     /* object flags of every other variant */
-    GUI_SPRITE_BYTE3 = 0x84,       /* byte 3 of a newly set up GUI sprite */
+    GUI_SPRITE_BYTE3 = 0x80,       /* byte 3 of a newly set up GUI sprite */
     RUNTIME_FIELD_UNSET = 0xFF     /* starting value of runtime fields that hold nothing yet */
 };
 
@@ -5132,7 +5141,7 @@ static inline void call_gui_syncFlagBitFromEvent_811A8D0(u32 r5) {
 
 /* Sets up the sprite object at obj (r5).
  * Returns the type byte, which the original leaves in r4 on return. */
-static u32 init_sprite_obj23(S2008450 *obj) {
+u32 init_sprite_obj23(S2008450 *obj) {
     obj->Flags = SPRITE_OBJ23_TYPE; /* object type */
     call_initGuiSprite_8002770_initSpriteObj23(0x2B, A_eGuiSprite2022FA0, obj);
     call_sub_811A940(0, 6);
@@ -5193,17 +5202,14 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_81
     clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
-/* Clears the sprite's scale counter and makes it unscalable. The original saves LR,
- * calls the worker, then returns to the saved LR, so the caller's return address
- * is passed through and returned. */
-static u32 clear_sprite_scale_and_forward_return(S2008450 *sprite, u32 return_addr) {
+/* Clears the sprite's scale counter and makes it unscalable. */
+void clear_sprite_scale_sub_811A8EC(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811A8EC(sprite);
-    return return_addr;
 }
 
-/* sprite_makeUnscalableState_811A8EC(r5 = sprite, lr = return address) */
+/* sprite_makeUnscalableState_811A8EC(r5 = sprite) */
 Next sprite_makeUnscalableState_811A8EC(void) {
-    LR = clear_sprite_scale_and_forward_return(G(S2008450, R5), LR);
+    clear_sprite_scale_sub_811A8EC(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5776,7 +5782,12 @@ static void dispatch_sprite_resource(S2008450 *object, u32 init_value_a, u32 ini
 /* object_runSpriteResource8StateHandler_811AB5C: dispatches on the state of the object's
  * sprite resource. */
 Next object_runSpriteResource8StateHandler_811AB5C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     dispatch_sprite_resource(G(S2008450, R5), R6, R7, R8, R9, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5919,6 +5930,9 @@ Next object_initSpriteResource8(void) {
 }
 
 /* ── object_stepSpriteResource8 ── */
+/* the handlers of off_811ABF0 (typed functions, called directly) */
+u32 render_folder_name(S2008450 *menu);
+void queue_horizontal_strip(S2008450 *object);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline void call_sprite_update_object_stepSpriteResource8(S2008450 *r5) {
@@ -5930,26 +5944,33 @@ static inline void call_sprite_update_object_stepSpriteResource8(S2008450 *r5) {
 #define SPRITE_STATE_DONE   1
 #define SPRITE_STATE_ACTIVE 0x23
 
-/* Calls the guest handler at code address `handler`. R5 (the object) is left
- * unchanged, so the handler sees the same object. */
-static void call_sprite_handler_object_stepSpriteResource8(
-    u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_811ABF0 (a byte offset; the ROM words, in order: 0x0811abf9, 0x0811aca9). */
+enum {
+    RUN_SUBMENU_RENDER_FOLDER_NAME = 0,
+    RUN_SPRITE_QUEUE_HORIZONTAL_STRIP = 4,
+};
 
 /* Updates the sprite-resource object: sets its state byte, runs the handler
  * selected by the byte at +9 unless the state is DONE, then steps the sprite. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void step_sprite_resource8(S2008450 *object) {
     /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
     u8 state = (object->ItemCount == 0x80) ? SPRITE_STATE_DONE : SPRITE_STATE_ACTIVE;
     object->Flags = state;
 
     if (state != SPRITE_STATE_DONE) {
         /* The index is a byte offset into the table, not a word index. */
         u8 handler_offset = object->CurAction;
-        call_sprite_handler_object_stepSpriteResource8(off_811ABF0[handler_offset / sizeof(*off_811ABF0)]);
+        switch (handler_offset) {
+        case RUN_SUBMENU_RENDER_FOLDER_NAME:
+            render_folder_name(object);
+            break;
+        case RUN_SPRITE_QUEUE_HORIZONTAL_STRIP:
+            queue_horizontal_strip(object);
+            break;
+        default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the data or code that follows the table (ROM word 0x2004b5f0) */
+            break;
+        }
     }
 
     call_sprite_update_object_stepSpriteResource8(object);
@@ -5957,7 +5978,12 @@ void step_sprite_resource8(S2008450 *object) {
 
 /* object_stepSpriteResource8(r5 = object) */
 Next object_stepSpriteResource8(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     step_sprite_resource8(G(S2008450, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6012,7 +6038,7 @@ static u32 render_script_to_buffer(
 }
 
 /* menu = the menu object pointer (r5 on entry). Returns the render result (r0). */
-static u32 render_folder_name(S2008450 *menu) {
+u32 render_folder_name(S2008450 *menu) {
     u32 script;
     u32 count;
     u32 folder;
@@ -6097,7 +6123,7 @@ enum {
 
 /* Queue a horizontal row of eight sprites around the object's screen position.
  * The object's ListIndex selects the row's first attr2 (tile/palette) word. */
-static void queue_horizontal_strip(S2008450 *object) {
+void queue_horizontal_strip(S2008450 *object) {
     call_sprite_getCoordinates_result_sprite_queueHorizontalStrip pos =
         call_sprite_getCoordinates_sprite_queueHorizontalStrip((uintptr_t)object);
     u32 x = pos.value - STRIP_X_OFFSET;
@@ -10902,7 +10928,7 @@ enum { SPRITE_OBJ_START_STATE = 4, SPRITE_OBJ_START_X = 0xB0, SPRITE_OBJ_START_Y
 
 /* Activate the sprite object, place it at its starting position and run its
  * first update. Returns what the update produces. */
-static SpriteUpdateResult init_sprite_object(S2008450 *object) {
+SpriteUpdateResult init_sprite_object_sprite_setCoordsAndUpdate_811C27C(S2008450 *object) {
     object->Flags = OBJECT_FLAG_ACTIVE;
     object->CurState = SPRITE_OBJ_START_STATE;
     set_sprite_coordinates(SPRITE_OBJ_START_X, SPRITE_OBJ_START_Y, (BattleObject *)object);
@@ -10914,7 +10940,7 @@ static SpriteUpdateResult init_sprite_object(S2008450 *object) {
 }
 
 Next sprite_setCoordsAndUpdate_811C27C(void) {
-    SpriteUpdateResult result = init_sprite_object(G(S2008450, R5));
+    SpriteUpdateResult result = init_sprite_object_sprite_setCoordsAndUpdate_811C27C(G(S2008450, R5));
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
@@ -10944,16 +10970,14 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_81
     clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
-/* Zeros the sprite's scale counter and rebuilds it as unscalable, then hands
- * back the caller's return address unchanged. */
-static u32 clear_scale_counter_and_return(S2008450 *sprite, u32 return_address) {
+/* Zeros the sprite's scale counter and rebuilds it as unscalable. */
+void clear_scale_counter_sub_811C2A0(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811C2A0(sprite);
-    return return_address;
 }
 
 /* sprite_makeUnscalable_811C2A0: make the given sprite unscalable, then return to the caller. */
 Next sprite_makeUnscalable_811C2A0(void) {
-    LR = clear_scale_counter_and_return(G(S2008450, R5), LR);
+    clear_scale_counter_sub_811C2A0(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 

@@ -17470,10 +17470,222 @@ typedef struct {
     bool keep_carry_overflow;
 } LinkAbPressResult;
 
-/* link_stepCommState */
+/* link_dispatchModeHandler_803EAE4 */
+typedef struct {
+    u32 status;      /* what the callers compare with 1, 2 and 4 */
+    u32 sound_param; /* what the original leaves in r2; submenu_waitCancelButton queues it with its sound */
+} LinkFrameResult;
+
+/* loc_812AC2A (link_stepCommState): the new state or what the wait gave, and what the original leaves in registers. */
+typedef struct {
+    u32 waiting_or_next_state; /* what the wait gave while it is not over, else the new state */
+    u32 sound_param;           /* left in r2 */
+    u32 address;               /* left in r1 where address_mask is all ones */
+    u32 address_mask;
+    u32 reset_mask;            /* all ones when the step has reset the cable hardware */
+    u32 carry;                 /* the carry flag where carry_mask is 1 */
+    u32 carry_mask;
+} CommStepLeft;
+
+/* battle_dispatchBeastOutEvent_80148CC */
+/* The Beast Out actor, as its header and as each stage's handler sees it. */
+typedef union {
+    ObjectHeader header;
+    Rec_update_battle_screen_fade_battle screen_fade;
+    Rec_activate_cross_happens_here_ctrl activate_cross;
+    Rec_run_battle_intro_obj intro;
+} BeastOutActor;
+
+/* battle_handleChipUseSubmenuInput_81235A4 */
+typedef struct {
+    u32 menu;         /* the menu object after the frame's battle-object updates */
+    u32 visible_last; /* last visible grid row, as the grid cursor move reports it */
+    u32 wrap_flag;    /* grid wrap setting, as the grid cursor move reports it */
+} ChipUseInputResult;
+
+/* chatbox_804244C */
+typedef struct {
+    u32 fade_params; /* address of the fade parameters */
+    u32 slot_offset; /* offset of the fade slot */
+} ChatboxBattleFade;
+
+/* ai_attackWaitForObject */
+typedef struct {
+    u32 value; /* remaining timer while waiting, 0 after leaving the attack */
+    bool carry;
+    u32 ai_or_collision_data; /* address of the last AI or collision data a step worked on */
+    u32 ai_data;              /* AI data address reported by leaving the attack state */
+} AttackWaitStep;
+
+/* STWI_send_DataTxAndChangeREQ */
+typedef struct {
+    u32 return_address;
+    u32 sio_control_or_callback; /* SIO control value once sent, else what the refused init left */
+    u32 old_ime_or_sending;      /* interrupt master enable from the start, else what the refused init left */
+    u32 flag_value;              /* value the N and Z flags describe */
+    bool carry;
+} StwiSendChangeResult;
+
+/* battle_launchObjectAtPanel */
+typedef struct {
+    u32 flight_frames; /* frames needed to reach the target */
+    u32 remainder;     /* remainder of the last division, which the original also hands back */
+} LaunchResult_battle_launchObjectAtPanel;
+
+/* battle_tickRecordListShuffle_802E790 */
+typedef struct {
+    u32 flag_word;     /* last player side or flag word obtained, else the value passed in */
+    u32 shuffle_value; /* last battle state address, frame quotient or rebuild result */
+} ShuffleTickResult;
+
+/* battle_tickTwoSlotStateMachine_802D6C4 */
+typedef struct {
+    u32 state;
+    u32 ai_flag_copy;
+    u32 ai_data_address;
+} TwoSlotTick;
+
+/* chatbox_copyScriptExpandEndMarkers */
+typedef struct {
+    u32 lastExpanded; /* address of the last marker expanded, or of the copy if there was none */
+    u8 copyResult;    /* what the byte copy returned */
+} ExpandMarkersResult;
+
+/* battleObject_initDmgNumberCounter_8117D4C */
+typedef struct {
+    u32 r2, r3, r5, r10, r11;
+} call_sub_8117DC8_result;
+
+/* battleObject_queueOamPanelGrid_8134610 */
+typedef struct {
+    u32 row_or_mask; /* grid row if nothing was drawn, the frame mask after drawing */
+    bool carry;
+    bool overflow;
+} PanelGridResult;
+
+/* battle_initSceneAfterFade_812CEA4 */
+typedef struct {
+    u32 status;      /* fade flag if postponed, else the record spawner's result */
+    u32 entity_addr; /* entity pointer after the menu sub-state update */
+} BattleSceneSetupResult;
+
+/* battle_updatePhaseState */
 typedef struct {
     u32 r0;
-    u32 cmpLhs, cmpRhs;
-} CommStepResult_link_stepCommState;
+    u32 r1;
+} PhaseUpdateResult;
+
+/* chatbox_80424E0 */
+typedef struct {
+    u8 pad_00[2];
+    u8 TraderType;     /* 0x02 */
+    u8 FallbackScript; /* 0x03 */
+} ChipTraderCommand;
+
+/* clearStruct200BC30AndFadeOnFlag8_812E61C */
+typedef struct {
+    ScreenFadeResult fade;
+    bool carry;
+    bool overflow;
+} FadeOnFlag8Result;
+
+/* dispatch_803C620 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} LinkStateResult;
+
+/* eStruct200BC30_clearAndFadeIfFlag8_812CDF4 */
+typedef struct {
+    u32 fade_params;
+    u32 nz_source;
+    bool carry;
+    bool overflow;
+} ScreenFadeOutcome;
+
+/* eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10 */
+typedef struct {
+    u32 fade_params;
+    u32 fade_slot;
+    bool carry;
+    bool overflow;
+} LinkResetFadeResult;
+
+/* eStruct200BC30_stopRfuOrResetAndFade_812FD6C */
+typedef struct {
+    ScreenFadeResult fade;
+    u32 flags_value;
+    bool carry;
+    bool overflow;
+} LinkStepResult;
+
+/* e_checkCountersSetFlags */
+typedef struct {
+    u32 status; /* state byte written to the object; also the NZCV compare operand */
+    u32 r0;     /* the state, or enterLoc803F7A2WithR4Zero_803F798's r0 when it ran */
+    u32 r1;     /* loop leftover, or enterLoc803F7A2WithR4Zero_803F798's r1 */
+    u32 r2;     /* loop leftover, or enterLoc803F7A2WithR4Zero_803F798's r2 */
+    u32 r3;     /* loop end value, or enterLoc803F7A2WithR4Zero_803F798's r3 */
+    u32 r4;     /* entry value, restored */
+    u32 r5;     /* the object, restored */
+    u32 r6;     /* entry value, restored */
+    u32 r7;     /* entry value, restored */
+} CounterCheckResult;
+
+/* npc_talkIfFlagSet */
+typedef struct {
+    TalkResult talk;
+    bool blocked;
+} NpcTalkOutcome;
+
+/* owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4 */
+typedef struct {
+    u8 unk_00;
+    u8 unk_01;
+} AdvanceClearRecord;
+
+/* rfu_menuHandleCancelBtn */
+typedef struct {
+    bool carry;
+    bool overflow;
+    bool keepCalleeFlags;
+} CancelButtonResult;
+
+/* rfu_setSlotRecvBuffers_8146D40 */
+typedef struct {
+    u32 failed;
+    u32 recvBufferWord; /* buffer word handed back by the last buffer setup */
+    u32 recvSizeWord;   /* size word handed back by the last buffer setup */
+} ArmRecvBuffersResult;
+
+/* rfu_stopAdapterOrResetAndFadeState_812E678 */
+typedef struct {
+    u32 nzValue;
+    bool carry;
+    bool overflow;
+} LinkHandlerFlags;
+
+/* t4_updateChoiceOamAndPlayerBox */
+typedef struct {
+    PlayerBoxResult box;
+    bool carry;
+    bool overflow;
+} ChoiceBoxUpdate;
+
+/* battle_EndObjectCurrentAnim_80C44D2 */
+typedef struct {
+    u32 firstValue;
+    u32 secondValue;
+    u32 paletteRecord;
+    u32 lastUpdateValue;
+    EndAnimFlags flags;
+} EndAnimResult;
+
+/* battle_pickRandomOccupiedRow_80F4728 */
+typedef struct {
+    PickResult_sub_80F4728 pick;
+    u32 remainder;
+    u32 quotient_magnitude;
+} RowPick;
 
 #endif

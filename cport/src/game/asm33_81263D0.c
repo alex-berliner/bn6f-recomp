@@ -1848,17 +1848,6 @@ static inline bool call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10
     return (r0 & result) == 0;
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r10;
-} call_submenu_ConfirmExitAndFade_811FB64_result;
-/* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
-static inline call_submenu_ConfirmExitAndFade_811FB64_result call_submenu_ConfirmExitAndFade_811FB64(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
-    return (call_submenu_ConfirmExitAndFade_811FB64_result){R4, R5, R6, R7, R10};
-}
-
 void chatbox_or_eFlags2009F38(u32 bits);
 /* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
 static inline void call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(u32 bits) {
@@ -1872,168 +1861,94 @@ static inline bool call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchN
     return result == 0;
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-    bool z, n;
-} call_battle_menuOpenScreenFade_result;
-/* register form: generated wrapper: battle_menuOpenScreenFade has no typed C interface yet */
-static inline call_battle_menuOpenScreenFade_result call_battle_menuOpenScreenFade(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_menuOpenScreenFade);
-    return (call_battle_menuOpenScreenFade_result){R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+void submenu_confirm_exit_and_fade(u8 selection, SubMenu *menu, u32 sound_param);
+u32 battle_menu_open_fade(SubMenu *menu);
+CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
+void dispatch_next_cmd(BattleObject *obj);
 
-typedef struct {
-    u32 r0, r2, r5, r10;
-} call_menu_moveCursorLeftRight_811FA0C_result;
-/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
-static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorLeftRight_811FA0C(u32 r0, u32 r1, u32 r2,
-                                                                                                 u32 r3, u32 r4, u32 r5,
-                                                                                                 u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
-    return (call_menu_moveCursorLeftRight_811FA0C_result){R0, R2, R5, R10};
-}
+enum {
+    CURSOR_ON_VALUE_LIST = 1, /* horizontal cursor position whose list takes up/down input */
+    CURSOR_IGNORES_LOCK = 2,  /* horizontal cursor position that can move even without the chatbox flag */
+    EXIT_MENU_SELECTION = 8,  /* selection confirmed when leaving with Start+B */
+    CHATBOX_FLAG_MENU_CHANGED = 0x40,
+    CHATBOX_FLAG_CURSOR_ENABLED = 0x80,
+    CURSOR_MOVE_OPTIONS_battle_cursorMoveAndDispatchNext_8126E10 = 2, /* option bits of the left/right cursor mover */
+    VALUE_LIST_OPTIONS = 0x44,                                        /* option bits of the scrolling list handler */
+    SUBMENU_STEP_CURSOR_MOVED = 0x10 /* submenu step that follows a horizontal cursor move */
+};
 
+/* What the value list handler reports; kept as it was when the list is not run. */
 typedef struct {
-    u32 r1, r3, r4, r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10
-call_PlaySoundEffect_battle_cursorMoveAndDispatchNext_8126E10(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10){
-        R1, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r4, r5, r8, r9, r10, r12;
-} call_menu_adjustCursorOrValue_811F7F8_result;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2,
-                                                                                                 u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result){R4, R5, R8, R9, R10, R12};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r6, r7;
-    bool z, n, c, v;
-} call_battle_dispatchNextCmd_81272C4_result;
-/* register form: generated wrapper: battle_dispatchNextCmd_81272C4 has no typed C interface yet */
-static inline call_battle_dispatchNextCmd_81272C4_result call_battle_dispatchNextCmd_81272C4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_dispatchNextCmd_81272C4);
-    return (call_battle_dispatchNextCmd_81272C4_result){
-        R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Registers carried through battle_cursorMoveAndDispatchNext_8126E10
- * (r5 menu object, r8/r9/r12 cursor scratch, r10 toolkit). */
-typedef struct {
-    SubMenu *r5;
-    u32 r8;
-    u32 r9;
-    Toolkit *r10;
-    u32 r12;
-} CursorMenuRegs;
+    u32 last_row;
+    u32 wrap;
+} ValueListState;
 
 /* Reads the low-sensitivity held buttons through the toolkit's joypad pointer. */
-static u16 joypad_held_low_sensitivity(Toolkit *toolkit) {
-    Joypad *joypad = toolkit->JoypadPtr;
-    return joypad->LowSensitivityHeld;
+static u16 joypad_held_low_sensitivity(void) {
+    return eToolkit.JoypadPtr->LowSensitivityHeld;
 }
 
 /* Handles Start+B (leave the menu), left/right cursor moves, the
- * "value 1" cursor adjustment, and finally dispatches the next command.
- * r2 is the entry value, passed on to the exit screen. */
-static CursorMenuRegs cursor_move_and_dispatch(CursorMenuRegs s) {
-    /* True when the original reaches its final "cursor state == 1" check. */
-    bool check_cursor_state = false;
+ * value list cursor adjustment, and finally dispatches the next command. */
+static ValueListState cursor_move_and_dispatch(SubMenu *menu, u32 exit_sound_param, ValueListState list) {
+    /* True when the value list may still take this frame's input. */
+    bool check_cursor_position = false;
 
     if (!call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10(JOYPAD_START | JOYPAD_B)) {
         /* Start+B: leave the menu and fade out. */
-        call_submenu_ConfirmExitAndFade_811FB64_result exit_result =
-            call_submenu_ConfirmExitAndFade_811FB64(8, (uintptr_t)s.r5);
-        s.r5 = G(SubMenu, exit_result.r5);
-        s.r10 = G(Toolkit, exit_result.r10);
-        call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x40);
-        check_cursor_state = true;
-    } else if (s.r5->TextParam == 2 ||
-               !call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x80)) {
+        submenu_confirm_exit_and_fade(EXIT_MENU_SELECTION, menu, exit_sound_param);
+        call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(CHATBOX_FLAG_MENU_CHANGED);
+        check_cursor_position = true;
+    } else if (menu->TextParam == CURSOR_IGNORES_LOCK ||
+               !call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(CHATBOX_FLAG_CURSOR_ENABLED)) {
         /* Cursor navigation is allowed here. */
-        call_battle_menuOpenScreenFade_result fade = call_battle_menuOpenScreenFade((uintptr_t)s.r5);
-        s.r5 = G(SubMenu, fade.r5);
-
-        if (fade.z) {
-            u16 held = joypad_held_low_sensitivity(s.r10);
-            u8 cursor_field = s.r5->TextParam;
-            u8 select_field = s.r5->FrameCounter;
-            call_menu_moveCursorLeftRight_811FA0C_result move = call_menu_moveCursorLeftRight_811FA0C(
-                held, select_field, 2, cursor_field, fade.r4, (uintptr_t)s.r5, fade.r6, fade.r7);
-            s.r5 = G(SubMenu, move.r5);
-            s.r10 = G(Toolkit, move.r10);
+        if (battle_menu_open_fade(menu) == 0) {
+            u16 held = joypad_held_low_sensitivity();
+            u8 item_count = menu->FrameCounter;
+            u8 position = menu->TextParam;
+            CursorMove move = move_cursor_left_right(
+                held, item_count, CURSOR_MOVE_OPTIONS_battle_cursorMoveAndDispatchNext_8126E10, position);
 
             /* Remember the previous cursor value, then store the new one if it changed. */
-            u8 old_cursor = s.r5->TextParam;
-            s.r5->ExitFlags = old_cursor;
-            if (move.r0 != old_cursor) {
-                s.r5->TextParam = move.r0;
-                call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10 sound =
-                    call_PlaySoundEffect_battle_cursorMoveAndDispatchNext_8126E10(SOUND_SELECT_7A, move.r2);
-                s.r5 = G(SubMenu, sound.r5);
-                s.r10 = G(Toolkit, sound.r10);
-                s.r5->JumpOffset02 = 0x10;
-                call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x40);
+            u8 old_cursor = menu->TextParam;
+            menu->ExitFlags = old_cursor;
+            if (move.index != old_cursor) {
+                menu->TextParam = move.index;
+                play_sound_effect(SOUND_SELECT_7A, move.wrap_or_sound);
+                menu->JumpOffset02 = SUBMENU_STEP_CURSOR_MOVED;
+                call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(CHATBOX_FLAG_MENU_CHANGED);
             } else {
-                check_cursor_state = true;
+                check_cursor_position = true;
             }
         }
     } else {
-        check_cursor_state = true;
+        check_cursor_position = true;
     }
 
-    /* If the cursor is in state 1, let the cursor-value menu handle the input. */
-    if (check_cursor_state && s.r5->TextParam == 1) {
-        u16 held = joypad_held_low_sensitivity(s.r10);
-        call_menu_adjustCursorOrValue_811F7F8_result adjust =
-            call_menu_adjustCursorOrValue_811F7F8(held, 0x44, 0, 0, (uintptr_t)s.r5);
-        s.r5 = G(SubMenu, adjust.r5);
-        s.r8 = adjust.r8;
-        s.r9 = adjust.r9;
-        s.r10 = G(Toolkit, adjust.r10);
-        s.r12 = adjust.r12;
+    /* With the cursor on the value list, let the list handle the input. */
+    if (check_cursor_position && menu->TextParam == CURSOR_ON_VALUE_LIST) {
+        u16 held = joypad_held_low_sensitivity();
+        MenuCursorResult adjust = adjust_menu_cursor(held, VALUE_LIST_OPTIONS, 0, 0, (u8 *)menu);
+        list.last_row = adjust.lastRow;
+        list.wrap = adjust.wrap;
     }
 
     /* Always finish by dispatching the next battle command. */
-    call_battle_dispatchNextCmd_81272C4_result next = call_battle_dispatchNextCmd_81272C4((uintptr_t)s.r5);
-    s.r5 = G(SubMenu, next.r5);
-    return s;
+    dispatch_next_cmd((BattleObject *)menu);
+    return list;
 }
 
 /* Thin adapter: the typed function does all the work. */
 Next battle_cursorMoveAndDispatchNext_8126E10(void) {
-    CursorMenuRegs out = cursor_move_and_dispatch((CursorMenuRegs){G(SubMenu, R5), R8, R9, G(Toolkit, R10), R12});
-    R5 = (u32)(uintptr_t)out.r5;
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = (u32)(uintptr_t)out.r10;
-    R12 = out.r12;
+    u32 saved = R4;
+    u32 object = R5;
+    ValueListState out = cursor_move_and_dispatch(G(SubMenu, object), R2, (ValueListState){R9, R12});
+    R4 = saved;
+    R5 = object;
+    R9 = out.last_row;
+    R12 = out.wrap;
     RETURN_TO_CALLER();
 }
 
@@ -10921,7 +10836,7 @@ enum {
 };
 
 /* Returns the cursor position the list had on entry. */
-static u32 menu_handle_list_input(SubMenu *menu) {
+u32 menu_handle_list_input(SubMenu *menu) {
     u32 pressed_keys = eToolkit.JoypadPtr->Pressed;
     u32 row_count = menu->RowLimit;
     u32 old_cursor = menu->RowIndexPrev;
@@ -11088,7 +11003,7 @@ enum {
 /* Once every listed entry is idle, unmark the entries, move the object to its
  * next state and start a screen fade. While any entry is busy, do nothing more
  * and let the caller try again next frame. */
-static void wait_entries_idle_then_fade(SubMenu *object) {
+void wait_entries_idle_then_fade(SubMenu *object) {
     set_animation_from_state(object);
 
     u32 entry_count = object->RowLimit;
@@ -11139,8 +11054,8 @@ enum {
 /* npc_showStateDialogue: unless the screen is fading, show the dialogue line for this NPC's state byte
  * (the script id comes from the table byte_8129E48), then advance the NPC's jump offset. */
 
-static void show_state_dialogue(u32 fade_flag, SubMenu *npc) {
-    if (fade_flag == 1) {
+void show_state_dialogue(SubMenu *npc) {
+    if (screen_fade_active_flag() == 1) {
         /* A fade is running: nothing to show. */
         return;
     }
@@ -11155,8 +11070,7 @@ static void show_state_dialogue(u32 fade_flag, SubMenu *npc) {
 
 Next npc_showStateDialogue(void) {
     u32 script_context = R4;
-    u32 fade_flag = screen_fade_active_flag();
-    show_state_dialogue(fade_flag, G(SubMenu, R5));
+    show_state_dialogue(G(SubMenu, R5));
     R4 = script_context;
     RETURN_TO_CALLER();
 }
@@ -11174,14 +11088,10 @@ enum {
 };
 
 /* The talk result, and whether the NPC's state blocked the talk */
-typedef struct {
-    TalkResult talk;
-    bool blocked;
-} NpcTalkOutcome;
 
 /* If the chatbox talk flag is set and the NPC's state allows it, switch the NPC to talking,
  * run its chatbox script and clear its pending talk bit. */
-static NpcTalkOutcome run_npc_talk(SubMenu *npc) {
+NpcTalkOutcome run_npc_talk(SubMenu *npc) {
     if (chatbox_mask_eFlags(TALK_CHATBOX_FLAG) == 0) {
         return (NpcTalkOutcome){{0, 0, 0}, false};
     }
@@ -11703,47 +11613,33 @@ static inline void call_crt0_start_800027C(void) {
     call_boot_routine();
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r12;
-    bool c, v;
-} call_rfu_initLinkSession_result;
-/* register form: generated wrapper: rfu_initLinkSession has no typed C interface yet */
-static inline call_rfu_initLinkSession_result call_rfu_initLinkSession(void) {
-    GUEST_CALL(rfu_initLinkSession);
-    return (call_rfu_initLinkSession_result){R0, R1, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_eLinkState_ResetForNewUse_803DE88_result;
-/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
-static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
-    return (call_eLinkState_ResetForNewUse_803DE88_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+link_init_result init_link_session(u32 saved_lr, u32 *interrupt_master_enable_register_address);
+void reset_link_state_for_new_use(u32 state_ptr);
 
 /* menu_subMenu_dispatchByIndex_812A008: 0812A008-0812A028 THUMB, bn6f asm33.s:14575 */
 
+enum {
+    RFU_INIT_RETURN_ADDRESS = 0x0812A017, /* Thumb return address of the link session start call */
+    MENU_STATE_LINK_STARTED = 4,
+    LINK_STARTED_COUNT = 3
+};
+
 /* Start the sub-menu: draw sprites, reset the CRT, and bring up the link session.
- * If the session came up (rfu returned nonzero), reset the link state and mark the
- * menu with state 4 at +2 and value 3 at +0x28. */
+ * If the session came up, reset the link state and advance the menu. */
 static void dispatch_subMenuByIndex(SubMenu *menu) {
+    u32 interrupt_enable_register;
     call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008(menu);
     call_crt0_start_800027C();
 
-    call_rfu_initLinkSession_result rfu = call_rfu_initLinkSession();
-    if (rfu.r0 == 0) {
+    link_init_result session = init_link_session(RFU_INIT_RETURN_ADDRESS, &interrupt_enable_register);
+    if (session.started == 0) {
         return;
     }
 
-    call_eLinkState_ResetForNewUse_803DE88_result link = call_eLinkState_ResetForNewUse_803DE88(rfu.r0);
+    reset_link_state_for_new_use(session.started);
 
-    /* The menu pointer the original stores through is whatever r5 the last callee left. */
-    menu = G(SubMenu, link.r5);
-    menu->JumpOffset02 = 4;
-    menu->PieceXOrCount = 3;
+    menu->JumpOffset02 = MENU_STATE_LINK_STARTED;
+    menu->PieceXOrCount = LINK_STARTED_COUNT;
 }
 
 /* menu_subMenu_dispatchByIndex_812A008(r5 = menu) -> r5 r6 (left by callees) */
@@ -12894,231 +12790,119 @@ Next battle_stepDispatchByEntityArg2(void) {
 }
 
 /* ── sub_812AC14 ── */
-/* NOT VERIFIED: this has not been compiled or tested, and it may not match the original.
- *
- * sub_812AC14 is only an entry stub. It saves r4-r7 and lr, sets r7 = 12 and
- * branches into the shared code at loc_812AC2A, which pops that frame and returns.
- * The body of loc_812AC2A was not provided, so what r7 = 12 means in game terms is
- * unknown, and the shared code cannot be rewritten here.
- *
- * The listed conventions have no tail call. This assumes that GUEST_CALL can run
- * loc_812AC2A and get control back when it pops the lr saved below. It also assumes
- * that RETURN_TO_CALLER() still returns correctly if the shared code changes LR.
- * If either is false, convert this entry together with loc_812AC2A. */
+CommStepLeft run_comm_step(u8 *comm, u32 state_offset);
 
-#define SHARED_ENTRY_R7 0xC
+enum { SUB_STATE_OFFSET_SUB_812AC14 = 0xC };
 
-/* register form: builds the guest stack frame that loc_812AC2A itself pops */
-void run_shared_code_from_812AC14(void) {
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-
-    R7 = SHARED_ENTRY_R7;
-    SET_FLAGS_NZ(R7);
-    GUEST_CALL(loc_812AC2A);
+/* sub_812AC14: the comm step of link_stepCommState for an object that keeps the state it advances at +0xC. */
+void run_comm_step_sub_state(u8 *comm) {
+    run_comm_step(comm, SUB_STATE_OFFSET_SUB_812AC14);
 }
 
 Next sub_812AC14(void) {
-    run_shared_code_from_812AC14();
+    run_comm_step_sub_state(G(u8, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── link_stepCommState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_eStruct200BC30_getJumpOffset00_result_link_stepCommState;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_link_stepCommState
-call_eStruct200BC30_getJumpOffset00_link_stepCommState(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_link_stepCommState){R0, R1};
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_sub_803C612_result_link_stepCommState;
-/* register form: generated wrapper: battle_stepFrameWithS200A290_803C612 has no typed C interface yet */
-static inline call_sub_803C612_result_link_stepCommState call_sub_803C612_link_stepCommState(u32 r3, u32 r4, u32 r6,
-                                                                                             u32 r8, u32 r9, u32 r11,
-                                                                                             u32 r12) {
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrameWithS200A290_803C612);
-    return (call_sub_803C612_result_link_stepCommState){
-        R3, R4, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r2, r5, r10;
-} call_link_dispatchModeHandler_803EAE4_result_link_stepCommState;
-/* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_link_stepCommState
-call_link_dispatchModeHandler_803EAE4_link_stepCommState(u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                                                         u32 r12) {
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7; /* the mode handlers can read the state offset */
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_link_stepCommState){R0, R2, R5, R10};
-}
-
-typedef struct {
-    u32 r1;
-} call_battle_initWaitTimer_result;
-/* register form: generated wrapper: battle_initWaitTimer has no typed C interface yet */
-static inline call_battle_initWaitTimer_result call_battle_initWaitTimer_link_stepCommState(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(battle_initWaitTimer);
-    return (call_battle_initWaitTimer_result){R1};
-}
-
-typedef struct {
-    u32 r0, r1;
-} call_test0x200bc50_0x5_813D60C_result;
-/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
-static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
-    GUEST_CALL(test0x200bc50_0x5_813D60C);
-    return (call_test0x200bc50_0x5_813D60C_result){R0, R1};
-}
-
-/* register form: generated wrapper: initLinkState has no typed C interface yet */
-static inline void call_initLinkState(void) {
-    GUEST_CALL(initLinkState);
-}
-
-typedef struct {
-    u32 r0, r1, r4, r5, r6, r7;
-    bool c, v;
-} call_rfu_isLinkBusy_result;
-/* register form: generated wrapper: rfu_isLinkBusy has no typed C interface yet */
-static inline call_rfu_isLinkBusy_result call_rfu_isLinkBusy(void) {
-    GUEST_CALL(rfu_isLinkBusy);
-    return (call_rfu_isLinkBusy_result){R0, R1, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r5;
-    bool c, v;
-} call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stepCommState;
-/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stepCommState
-call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stepCommState(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stepCommState){
-        R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+JumpOffsetResult read_jump_offset00(void);
+void step_battle_frame_sub_803C612(void);
+LinkFrameResult link_dispatch_mode_handler(void);
+u32 init_wait_timer(S200BC50 *self, u32 *status);
+FlagByteRead read_eS200BC50_flag_byte(void);
+void init_link_state(void);
+u32 link_is_busy(u32 *slot_bits);
+void reset_comm_hardware(void);
 
 enum {
-    COMM_SUBSTEP = 3,   /* byte of the comm state: nonzero once the shutdown wait has started */
-    COMM_STATE_NEXT = 4 /* value written to advance the state or substate */
+    COMM_STATE_OFFSET = 2,   /* the state byte that link_stepCommState advances */
+    COMM_WAIT_STARTED = 3,   /* offset of the byte that is nonzero once the wait for the link to end has started */
+    COMM_STATE_NEXT = 4,     /* value written to advance the state or to mark the wait as started */
+    LINK_MODE_VARIANT_B = 8, /* first byte of eStruct200BC30: link_tickRfuAndRunStepVariantB_803EB60 runs the link */
+    COMM_LINK_STATUS_WAITING = 1, /* the status battle_updateLinkState_803DEB4 starts from */
+    COMM_LINK_STATUS_STOPPED = 4,
+    LINK_BUFFER_CLEAR_MODE = 0x1000002, /* CpuSet mode of the last buffer clear of reset_comm_hardware() */
 };
 
-/* Express C/V left by a callee as the operands of a subtraction that produces them. */
-static CommStepResult_link_stepCommState comm_result_with_flags(u32 r0, bool carry, bool overflow) {
-    CommStepResult_link_stepCommState result;
+#define WHOLE_REGISTER 0xFFFFFFFFu /* mask: the value replaces the whole register; mask 0 leaves the register alone */
 
-    result.r0 = r0;
-    if (overflow) {
-        result.cmpLhs = carry ? 0x80000000u : 0x7FFFFFFFu;
-        result.cmpRhs = carry ? 1u : 0xFFFFFFFFu;
-    } else {
-        result.cmpLhs = 0;
-        result.cmpRhs = carry ? 0u : 1u;
+/* Nonzero while the link that ends still needs frames; the first call starts the wait. The cable (mode 0) waits for its
+ * hardware, the wireless link for a flag of its state machine. */
+static u32 wait_for_link_end(u8 *comm, u32 state_offset, bool cable, CommStepLeft *left) {
+    if (comm[COMM_WAIT_STARTED] == 0) {
+        if (cable) {
+            init_link_state();
+            left->carry_mask = 1;
+        } else {
+            /* The original leaves the state offset where the timer code takes its struct: its store of 0 goes to an address in
+             * the BIOS and does nothing. */
+            init_wait_timer((S200BC50 *)(uintptr_t)state_offset, &left->address);
+            left->address_mask = WHOLE_REGISTER;
+        }
+        comm[COMM_WAIT_STARTED] = COMM_STATE_NEXT;
+        return COMM_STATE_NEXT;
     }
-    return result;
+    if (cable) {
+        u32 slot_bits;
+        return link_is_busy(&slot_bits);
+    }
+    return read_eS200BC50_flag_byte().value;
 }
 
-static CommStepResult_link_stepCommState comm_result_after_cmp(u32 r0, u32 lhs, u32 rhs) {
-    CommStepResult_link_stepCommState result = {r0, lhs, rhs};
-    return result;
+/* Run one frame of the link; when the link has ended, advance the state byte at `state_offset`. */
+CommStepLeft run_comm_step(u8 *comm, u32 state_offset) {
+    LinkFrameResult frame = link_dispatch_mode_handler();
+    bool cable = read_jump_offset00().offset_byte == 0;
+    bool stopped = frame.status == COMM_LINK_STATUS_STOPPED;
+    CommStepLeft left = {
+        .sound_param = frame.sound_param,
+        .carry = frame.status >= (cable ? COMM_LINK_STATUS_WAITING : COMM_LINK_STATUS_STOPPED),
+        .carry_mask = !cable,
+    };
+
+    if (!stopped && !(cable && frame.status == COMM_LINK_STATUS_WAITING)) {
+        left.waiting_or_next_state = wait_for_link_end(comm, state_offset, cable, &left);
+        if (left.waiting_or_next_state != 0) {
+            return left;
+        }
+    }
+    if (cable) {
+        reset_comm_hardware();
+        left.address = A_unk_200F44C;
+        left.address_mask = left.reset_mask = WHOLE_REGISTER;
+        left.sound_param = LINK_BUFFER_CLEAR_MODE;
+        left.carry = 0;
+        left.carry_mask = 1;
+    }
+    comm[state_offset] = COMM_STATE_NEXT;
+    left.waiting_or_next_state = COMM_STATE_NEXT;
+    return left;
 }
 
-/* Run the current link mode handler, then advance the comm state once the link
- * has been wound down (with or without a jump offset pending). */
-static CommStepResult_link_stepCommState step_comm_mode(u32 r3, u32 r4, u8 *comm, u32 r6, u32 stateOffset, u32 r8,
-                                                        u32 r9, u32 r11, u32 r12) {
-    u32 mode = call_link_dispatchModeHandler_803EAE4_link_stepCommState(r3, r4, r6, stateOffset, r8, r9, r11, r12).r0;
-
-    if (call_eStruct200BC30_getJumpOffset00_link_stepCommState().r0 != 0) {
-        if (mode != 4) {
-            if (comm[3] == 0) {
-                /* start the wait timer and come back next frame */
-                call_battle_initWaitTimer_link_stepCommState(stateOffset);
-                comm[3] = COMM_STATE_NEXT;
-                return comm_result_after_cmp(COMM_STATE_NEXT, mode, 4);
-            }
-            u32 waiting = call_test0x200bc50_0x5_813D60C().r0;
-            if (waiting != 0) {
-                return comm_result_after_cmp(waiting, mode, 4);
-            }
-        }
-        comm[stateOffset] = COMM_STATE_NEXT;
-        return comm_result_after_cmp(COMM_STATE_NEXT, mode, 4);
+/* link_stepCommState: one frame of the menu state in which a link ends. */
+void step_comm_state(u8 *comm) {
+    if (read_jump_offset00().offset_byte == LINK_MODE_VARIANT_B) {
+        step_battle_frame_sub_803C612();
     }
-
-    if (mode != 4 && mode != 1) {
-        if (comm[3] == 0) {
-            call_initLinkState();
-            comm[3] = COMM_STATE_NEXT;
-            return comm_result_after_cmp(COMM_STATE_NEXT, mode, 1);
-        }
-        call_rfu_isLinkBusy_result busy = call_rfu_isLinkBusy();
-        if (busy.r0 != 0) {
-            return comm_result_with_flags(busy.r0, busy.c, busy.v);
-        }
-    }
-
-    call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stepCommState reset =
-        call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stepCommState();
-    comm[stateOffset] = COMM_STATE_NEXT;
-    return comm_result_with_flags(COMM_STATE_NEXT, reset.c, reset.v);
-}
-
-/* Head of link_stepCommState: jump offset 8 needs an extra setup call first. */
-CommStepResult_link_stepCommState start_comm_step(u32 r3, u32 r4, u8 *comm, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (call_eStruct200BC30_getJumpOffset00_link_stepCommState().r0 == 8) {
-        call_sub_803C612_result_link_stepCommState setup =
-            call_sub_803C612_link_stepCommState(r3, r4, r6, r8, r9, r11, r12);
-        r3 = setup.r3;
-        r4 = setup.r4;
-        r6 = setup.r6;
-        r8 = setup.r8;
-        r9 = setup.r9;
-        r11 = setup.r11;
-        r12 = setup.r12;
-    }
-    /* the state byte is at offset 2 */
-    return step_comm_mode(r3, r4, comm, r6, 2, r8, r9, r11, r12);
+    run_comm_step(comm, COMM_STATE_OFFSET);
 }
 
 Next link_stepCommState(void) {
-    u32 savedR7 = R7;
-    CommStepResult_link_stepCommState result = start_comm_step(R3, R4, G(u8, R5), R6, R8, R9, R11, R12);
-    R7 = savedR7;
+    u32 r5 = R5, r6 = R6; /* the battle frame changes them */
+    step_comm_state(G(u8, R5));
+    R5 = r5, R6 = r6;
     RETURN_TO_CALLER();
 }
 
+/* loc_812AC2A: r7 = the offset of the state byte. r1, r3 and the carry flag stay as they are where a mask is 0. */
 Next loc_812AC2A(void) {
-    CommStepResult_link_stepCommState result = step_comm_mode(R3, R4, G(u8, R5), R6, R7, R8, R9, R11, R12);
-    R0 = result.r0;
-    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
-    SET_FLAGS_NZ(result.r0);
+    CommStepLeft step = run_comm_step(G(u8, R5), R7);
+    R0 = step.waiting_or_next_state;
+    R1 = (R1 & ~step.address_mask) | step.address;
+    R2 = step.sound_param;
+    R3 = (R3 & ~step.reset_mask) | (BIOS_CPU_SET_RETURN & step.reset_mask);
+    SET_FLAGS_NZ(R0);
+    cpu.c = (cpu.c & ~step.carry_mask) | (step.carry & step.carry_mask);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
@@ -17110,7 +16894,7 @@ Next camera_checkLinkConnectionType(void) {
 /* ── link_dispatchSubStateHandler_812BC14 ── */
 
 /* the handlers of off_812BC28 (typed functions, called directly) */
-void run_shared_code_from_812AC14(void);
+void run_comm_step_sub_state(u8 *comm);
 void merge_new_flags(SubMenu *menu);
 void run_script_on_timer(SubMenu *obj, u32 sound_param);
 LinkAbPressResult handle_link_ab_press(SubMenu *menu, u32 menu_addr, BattleObject *object, u32 stop_arg_a,
@@ -17132,7 +16916,7 @@ static void dispatch_substate_handler(SubMenu *link_state, u32 sound_param, u32 
     u32 sub_state = link_state->SubStateOffset;
     switch (sub_state) {
     case RUN_SUB_812AC14:
-        run_shared_code_from_812AC14();
+        run_comm_step_sub_state((u8 *)link_state);
         break;
     case RUN_SUBMENU_CHIP_LIBRARY_MERGE_NEW_FLAGS:
         merge_new_flags(link_state);
@@ -17504,19 +17288,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
 #define OBJ_DELAY_OFFSET      0x28
 #define OBJ_DELAY_FRAMES      0x96
 
-typedef struct {
-    u32 status; /* state byte written to the object; also the NZCV compare operand */
-    u32 r0;     /* the state, or enterLoc803F7A2WithR4Zero_803F798's r0 when it ran */
-    u32 r1;     /* loop leftover, or enterLoc803F7A2WithR4Zero_803F798's r1 */
-    u32 r2;     /* loop leftover, or enterLoc803F7A2WithR4Zero_803F798's r2 */
-    u32 r3;     /* loop end value, or enterLoc803F7A2WithR4Zero_803F798's r3 */
-    u32 r4;     /* entry value, restored */
-    u32 r5;     /* the object, restored */
-    u32 r6;     /* entry value, restored */
-    u32 r7;     /* entry value, restored */
-} CounterCheckResult;
-
-static CounterCheckResult check_counters_set_flags(SubMenu *obj, u32 r2_in, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+CounterCheckResult check_counters_set_flags(SubMenu *obj, u32 r2_in, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     u32 live_table = A_unk_2033C00;
     u32 saved_table = A_unk_20018C0;
     u32 r1_val = 0; /* register leftovers the callee sees */
@@ -17603,7 +17375,7 @@ enum {
 /* Count the object's timer down. When it runs out, start a chatbox script
  * (with a sound effect unless the text parameter is the silent one) and
  * advance the sub-state. */
-static void wait_timer_then_chatbox_script(u32 sound_param, SubMenu *menu) {
+void wait_timer_then_chatbox_script(u32 sound_param, SubMenu *menu) {
     if (--menu->PieceXOrCount != 0) {
         /* Still counting down. */
         return;
@@ -17645,12 +17417,6 @@ enum {
     PROMPT_WAIT_RETURN = 0x0812BF63
 };
 
-typedef struct {
-    bool carry;
-    bool overflow;
-    bool keepCalleeFlags;
-} CancelButtonResult;
-
 /* Advance the menu, clear its sub-state and begin the exit fade. */
 static ScreenFadeResult start_cancel_fade(SubMenu *menu, u8 nextState) {
     menu->JumpOffset02 = nextState;
@@ -17664,9 +17430,8 @@ static RfuWaitResult stop_rfu_session(u32 chatboxContext, u32 requestContext, u3
     return rfu_wait_req_complete(returnAddr);
 }
 
-static CancelButtonResult handle_cancel_button(SubMenu *menu, u32 *menuAddr, u32 *detail, u32 *fadeParams,
-                                               u32 *fadeSlot, u32 chatboxContext, u32 requestContext, bool carry,
-                                               bool overflow) {
+CancelButtonResult handle_cancel_button(SubMenu *menu, u32 *menuAddr, u32 *detail, u32 *fadeParams, u32 *fadeSlot,
+                                        u32 chatboxContext, u32 requestContext, bool carry, bool overflow) {
     u32 buttons = read_pressed_buttons();
     u32 cancelButtons = JOYPAD_B | JOYPAD_A;
 
