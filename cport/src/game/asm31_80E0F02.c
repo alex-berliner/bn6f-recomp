@@ -52257,9 +52257,8 @@ SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 /* Spawn object type 0x8C and copy the panel, element and alliance data from
  * the source object into it. Spawning can fail (null pointer), in which case
  * nothing is written. If the new object's Param1 is non-zero, the caller's
- * table address is stored in the object and a flag byte is written through it.
- * The original does this even though the address is a jump table pointer, not
- * RAM; such a write to ROM changes nothing. */
+ * address is stored in the object and the byte there is set, if it is RAM.
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 8): the original also writes when the address is a jump table in ROM. */
 typedef struct {
     u32 panel_x_or_param_set; /* panel X if the spawn failed, else whether Param1 was set (0 or 1) */
     u32 element;
@@ -52295,7 +52294,6 @@ static SpawnedPanelObjectResult spawn_and_init_object(u32 panel_x, u32 panel_y, 
 
     u32 table_address = (uintptr_t)caller_table;
     obj->ExtraWord64 = table_address;
-    /* original bug kept: writes through the table pointer; only memory outside ROM can change */
     if (table_address < CARTRIDGE_ROM_START || table_address >= CARTRIDGE_ROM_END) {
         *caller_table = 1;
     }

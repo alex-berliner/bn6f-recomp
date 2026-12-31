@@ -10819,8 +10819,8 @@ static LockSweep lock_sweep_invert_low(u32 base, u32 count, u32 off) {
 }
 
 /* Post-call pass for mode 0: markers become 0.
- * Quirk kept from the original: a non-marker entry sets the base pointer to
- * 0x7FFFFFFF for the rest of the pass (the original's bne skips restoring r0). */
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 6): every row is looked at. The original loses the base address at the first row
+ * without a marker (its bne skips restoring r0) and reads the other rows at wild addresses. */
 static LockSweep lock_sweep_clear_marks(u32 base, u32 count, u32 off) {
     LockSweep sweep = {0};
     u32 row = count - 1;
@@ -10828,8 +10828,6 @@ static LockSweep lock_sweep_clear_marks(u32 base, u32 count, u32 off) {
         u32 *addr = G(u32, base + LOCK_ROW_STRIDE * row + off);
         if (*addr == LOCK_SENTINEL_MAX) {
             *addr = 0;
-        } else {
-            base = LOCK_SENTINEL_MAX;
         }
         sweep.r6 = LOCK_ROW_STRIDE * row;
     } while ((s32)row-- > 0);

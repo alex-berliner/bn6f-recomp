@@ -73357,10 +73357,10 @@ typedef struct {
  * at table entry `first`. At least one entry is always checked. Each panel that passes
  * is stored in `list` as (y << 4 | x). Returns how many were stored and gives the Y
  * of the last panel looked at. */
-static u32 collect_offset_panels(BattleObject *object, u32 first, u32 required, u32 forbidden, u8 *list, u32 *last_y,
+static u32 collect_offset_panels(BattleObject *object, u32 required, u32 forbidden, u8 *list, u32 *last_y,
                                  u32 *checked_index) {
     u32 count = 0;
-    u32 i = first;
+    u32 i = 0;
 
     do {
         const Rec_byte_80FCD64 *offset = &byte_80FCD64[i];
@@ -73381,27 +73381,24 @@ static u32 collect_offset_panels(BattleObject *object, u32 first, u32 required, 
 /* Pick a random panel for Judgeman that matches the required/forbidden panel flags.
  * Usually (12 in 16) the fixed offsets are tried first, otherwise the general panel
  * region search; if the first method finds nothing, the other one is tried.
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 7): an offset search after a region search tries all offsets. The original does not set
+ * the index back and reads one entry behind the table.
  * division_magnitude gets the magnitude of the draw, or the panel index the last search checked when no panel is picked. */
 static JudgemanPanel choose_judgeman_panel(u32 required, u32 forbidden, BattleObject *object, u32 *division_magnitude) {
     u8 candidates[CANDIDATE_CAPACITY];
     bool use_offsets = (step_positive_rng().value & METHOD_ROLL_MASK) < OFFSETS_FIRST_THRESHOLD;
-    u32 first_offset = 0;
     u32 count = 0;
     JudgemanPanel panel = {0, 0};
 
     for (u32 attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         if (use_offsets) {
-            count = collect_offset_panels(object, first_offset, required, forbidden, candidates, &panel.y,
-                                          division_magnitude);
+            count = collect_offset_panels(object, required, forbidden, candidates, &panel.y, division_magnitude);
         } else {
             PanelRegion region = get_panel_region_with_checked_index(
                 object->PanelX, object->PanelY, required, forbidden, REGION_SHAPE_judgemanChoosePanel_80FCCBC,
                 object->Alliance, candidates, division_magnitude);
             count = region.count;
             panel.y = region.r1_left;
-            /* Original quirk: the offset index is not reset after a region search,
-             * so a following offset search checks only this one out-of-table entry. */
-            first_offset = REGION_SHAPE_judgemanChoosePanel_80FCCBC;
         }
         if (count != 0) {
             break;

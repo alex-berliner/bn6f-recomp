@@ -1,0 +1,4 @@
+# Checkpoints at which the port differs from the original on purpose, because a bug of the original is fixed (docs/ORIGINAL_BUGS.md).
+# Both digests have to be exactly these; every other difference still fails the route (tools/verify/lockstep.sh).
+# route	game frame	original	port	why
+beastsp_r1	305840	pal=36e0d8c273586e83 vram=77ed937a0dcbd724 oam=548b89d44f7737e2	pal=36e0d8c273586e83 vram=60b8ddf678c49703 oam=46755745614aa783	the original draws a new rock one frame early, behind the black screen (battle_spawnRockObject_80D2430)

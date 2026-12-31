@@ -4916,8 +4916,8 @@ Next spawnMysteryData_8007424(void) {
 
 /* ── spawnRock_8007450 ── */
 PanelQuery query_panel(u32 panelX, u32 panelY);
-u32 spawn_panel_object_sub_80D2430(const u8 *flags_source, u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
-                                   u32 alliance, u32 damage, u32 extra_vars);
+u32 spawn_panel_object_sub_80D2430(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance, u32 damage,
+                                   u32 extra_vars);
 
 enum {
     ROCK_SLOTS_OFFSET = 0xB8, /* the two rock slots within the battle data */
@@ -4937,11 +4937,8 @@ typedef struct {
  * object in a rock slot. Nothing is spawned if both slots are in use.
  * battle_address is the game address of the battle state, which the rock needs
  * to find its slot. spawn_z is read only after the panel lookup: the rock's
- * height is the value the lookup leaves there. low_memory is the start of the
- * address space; the spawn routine's flags source is the address equal to the
- * column number. */
-static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup, u32 *spawn_z,
-                       const u8 *low_memory) {
+ * height is the value the lookup leaves there. */
+static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup, u32 *spawn_z) {
     SpawnRockBattleData *data = (SpawnRockBattleData *)battle;
     u32 slot = 0;
     if (data->RockSlots[slot] != 0) {
@@ -4961,15 +4958,15 @@ static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_e
     position = enemy_setup->unk_01;
     u32 column = position & PANEL_COLUMN_MASK;
     u32 slot_address = battle_address + ROCK_SLOTS_OFFSET + slot * sizeof(data->RockSlots[0]);
-    data->RockSlots[slot] = spawn_panel_object_sub_80D2430(low_memory + column, column, position >> 4, 0, *spawn_z,
-                                                           alliance, ROCK_DAMAGE, slot_address);
+    data->RockSlots[slot] =
+        spawn_panel_object_sub_80D2430(column, position >> 4, 0, *spawn_z, alliance, ROCK_DAMAGE, slot_address);
 }
 
 /* spawnRock_8007450(r5 = battle data, r6 = enemy setup entry)
  * r4, r5, r6 and r7 are preserved across the call. */
 Next spawnRock_8007450(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    spawn_rock(G(BattleState, R5), R5, G(Rec_spawn_rock_enemy_setup, R6), &R3, G(u8, 0));
+    spawn_rock(G(BattleState, R5), R5, G(Rec_spawn_rock_enemy_setup, R6), &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

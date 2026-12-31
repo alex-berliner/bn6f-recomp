@@ -8,7 +8,6 @@ GetBattleNaviStats203CB10Hword	nothing	1	dead code (north_star.dead_code()), no 
 GetBattleNaviStatsByte_AllianceFromBattleObject_8013782	nothing	1	dead code (north_star.dead_code()), no call of it exists
 GetCurPetNaviStatsSignedByte	nothing	1	dead code (north_star.dead_code()), no call of it exists
 GetNaviStatsByte_8013718	nothing	1	dead code (north_star.dead_code()), no call of it exists
-GiveFolder	filled	1	shown by calls generated on 2026-12-26: r2 left over by a callee on a filled-in branch
 SetBattleNaviStatsHword	nothing	1	dead code (north_star.dead_code()), no call of it exists
 SetNaviStatsHword	nothing	1	dead code (north_star.dead_code()), no call of it exists
 SoundMainRAM_iwram_03005700	nothing	1	no call compared: it has no calls
@@ -469,6 +468,7 @@ battle_drawDigiBeastHpGauge	nothing	1	dead code (north_star.dead_code()), no cal
 battle_drawHandEmptySlotMarker	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_drawSideCounters	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_drawTilesTwiceAndClearFlag40000_801EB50	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_emitArmEffectFromTimer	captured	10	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 12
 battle_endBattleForAlliance	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_endSubObjectSlots	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_fadeInCountdownObjectUpdate	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -628,6 +628,8 @@ battle_spawnObjectCopyAndSetFlag10_80D8242	nothing	1	dead code (north_star.dead_
 battle_spawnPanelEffectById	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_spawnParamSizedHitbox	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_spawnRelatedThenDelete	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_spawnRockObject_80D2430	captured	2	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 4
+battle_spawnRockObject_80D2430	filled	8	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 4
 battle_spawnT3Object0xABAtPanel_80DAE48	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_spawnThreeFrontDimmingRegions_80DF288	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_spawnThunderboltsAroundPanel	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -688,7 +690,6 @@ battle_unpackSetupEntryForSub80D8D5A_80074DE	nothing	1	dead code (north_star.dea
 battle_updateActiveChipEntry8And9Byte7_8028FC0	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateAttackStepTimer	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateBarrierFollower_80EA1BC	nothing	1	dead code (north_star.dead_code()), no call of it exists
-battle_updateHealEffect	filled	4	same on 13123751f, shown by calls generated on 2026-12-23: battle_preUpdateAndGetPlayerObject_80103EC no longer gives r2, so the third word of the sound queue entry (0x200A4A4) is 0; m4a_SongNumStart, which takes the entry, writes r2 before it reads it
 battle_updateObjByCurAction	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateObjectOrDestroyOnAction	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateObjectState	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -711,7 +712,6 @@ bubbleSpreadBPwrAtk_init_80123AA	nothing	1	dead code (north_star.dead_code()), n
 chatbox_processGlyphQueue	nothing	1	dead code (north_star.dead_code()), no call of it exists
 chatbox_setBgTile	nothing	1	dead code (north_star.dead_code()), no call of it exists
 checkAllEntriesZero	nothing	1	dead code (north_star.dead_code()), no call of it exists
-chipTrader_waitFlag8ThenRunScript33_809A404	filled	2	shown by calls generated on 2026-12-26: r1 left over by a callee on a filled-in branch; called through a table, no read of it is known
 chip_copyDataFieldsToR7Block_80129A6	nothing	1	dead code (north_star.dead_code()), no call of it exists
 chip_listHasDataByte7Equal2_800A80C	nothing	1	dead code (north_star.dead_code()), no call of it exists
 clearByte0BIfNonNull_80C4510	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -771,6 +771,7 @@ init_writeChipParams04e	nothing	1	dead code (north_star.dead_code()), no call of
 init_writeChipParamsA4	nothing	1	dead code (north_star.dead_code()), no call of it exists
 init_zeroWorkBuffer	nothing	1	dead code (north_star.dead_code()), no call of it exists
 input_copyJoypadHalfwordToStruct2036780_813DAF4	nothing	1	dead code (north_star.dead_code()), no call of it exists
+judgemanChoosePanel_80FCCBC	filled	2	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 7
 link_getUniStateCode_813D9F4	nothing	1	dead code (north_star.dead_code()), no call of it exists
 link_stepRfuAndCopyJoypad_813D9E8	nothing	1	dead code (north_star.dead_code()), no call of it exists
 link_tickStateMachineAndLatchKeys_813D9DC	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -881,6 +882,7 @@ object_freeSelf	nothing	1	dead code (north_star.dead_code()), no call of it exis
 object_freeWithCollision	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_freeWrapper	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_getCoordinatesForPanelsWithOffset	nothing	1	dead code (north_star.dead_code()), no call of it exists
+object_getNextPanelCoordsTowardDiagonalPlayer_80DCA38	filled	3	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 5
 object_getPanelDataField1C	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_getPanelInFrontOffset	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_getRelativePanelScreenPos_80E0376	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1003,7 +1005,8 @@ returnZero_8031784	nothing	1	dead code (north_star.dead_code()), no call of it e
 returnZero_8031998	nothing	1	dead code (north_star.dead_code()), no call of it exists
 returnZero_8031B94	nothing	1	dead code (north_star.dead_code()), no call of it exists
 rfu_CB_recvData	filled	2	shown by calls generated on 2026-12-26: r2 left over by a callee on a filled-in branch (wireless adapter)
-rollInternetMysteryData_809FDE0	filled	1	its C is right: the filled-in call has more candidates than the 16-entry weight table, so original and C read past it, and what stands there varies from run to run (seen 2026-12-29)
+rfu_STC_readChildList	captured	2	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 10
+rfu_STC_readChildList	filled	4	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 10
 scrollBGTileMapToCamera_8030580	filled	1	its C is right: the comparison calls the installed drawBGTileMapTopRows_8030722, which promises only r5 and r10 (difftest.cfg), not the carry flag
 setByte11ToFFIfNonNull_80C04A2	nothing	1	dead code (north_star.dead_code()), no call of it exists
 setByte9To0x10AndClearHalfA_80DF8B6	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1195,7 +1198,6 @@ text_writeBinaryGlyphs_8004CCC	nothing	1	dead code (north_star.dead_code()), no 
 tickDownWord60Reload32_80C3700	nothing	1	dead code (north_star.dead_code()), no call of it exists
 type3Object_0xb6_80E7CCC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 updateCustomScreen_WhenUnselectingChip_8028EC8	filled	3	shown by calls generated on 2026-12-26: the calls give it r5 = 0, a null custom-screen state, which the C cannot read
-weatherComp_pickScript_8090104	filled	2	shown by calls generated on 2026-12-26: r1 left over by a callee on a filled-in branch
 writeChipParams3	nothing	1	dead code (north_star.dead_code()), no call of it exists
 writeWord8At8IfNonNull_80C0498	nothing	1	dead code (north_star.dead_code()), no call of it exists
 writeWord8AtOffset8_80C1460	nothing	1	dead code (north_star.dead_code()), no call of it exists

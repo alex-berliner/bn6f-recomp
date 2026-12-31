@@ -16,6 +16,10 @@ details: The function increments the object's Timer2 and early-returns unless th
   the effect re-emits every 40 frames while the status byte remains 8.
 evidence:
 - method: assembly-reading
+  date: '2026-12-31'
+  detail: 'Bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 12). push {lr} against pop {r4,pc}: the original takes the return address of its caller off the stack as well and returns to the caller''s caller. The C returns normally.'
+  reproduce: 'grep -n -A40 ''^battle_emitArmEffectFromTimer:'' bn6f/asm/asm31.s'
+- method: assembly-reading
   date: '2026-10-18'
   detail: 'cmp r1, #8 / bne locret: fires only when byte at [ExtraVars+4]+9 is 8; cmp r0, #0x28 / blt
     locret plus ''strh r0(0), [r5,#Timer2]'' at end: 40-frame repeating tick; bl getBattleArmPositionMaybe_8018810

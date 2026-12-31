@@ -20,6 +20,10 @@ details: 'Earlier reading by a model, judged not quite right: Spawns a rock obje
 
   '
 evidence:
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: 'Bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 4). The original reads the old flags through r1 (the panel column, so the BIOS) where every other spawn function that ORs into Flags reads them from the new object (r0): a wrong register. The C reads the object. Seen in play: the original draws the rock one frame early, because the stray value holds OBJECT_FLAG_VISIBLE; the rock''s own update sets that flag from the next frame on.'
+  reproduce: 'grep -n -A24 ''^battle_spawnRockObject_80D2430:'' bn6f/asm/asm31.s; grep -v ''^#'' tools/verify/known_route_diffs.tsv'
 - method: caller-analysis
   date: '2026-12-11'
   detail: spawnRock_8007450 spawns a rock for an enemy setup entry on the panel given by the entry's position byte,

@@ -51912,20 +51912,19 @@ Next battle_beginDestroy(void) {
 SpawnedBattleObject spawn_type3(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 enum {
-    ROCK_OBJECT_INDEX = 0x6E,    /* type-3 object index of the rock */
-    ROCK_OBJECT_FLAG_BITS = 0x14 /* bits set in the new object's flags */
+    ROCK_OBJECT_INDEX = 0x6E /* type-3 object index of the rock */
 };
 
 /* Spawn the rock object and fill in its panel position, damage word, element,
  * alliance and extra vars. Returns the new object, or 0 if the spawn failed
  * (nothing is written then).
  * The spawn call gets panel_y, element, spawn_z and alliance as its position and parameters.
- * Quirk kept from the original: the byte that becomes the object's flags (with the
- * rock's bits OR'd in) is read through the panel X value used as an address.
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 4): the rock's bits are added to its own flags. The original reads the old flags
+ * through the panel X value used as an address.
  * The new object's address is only available as a number from the spawn result,
  * so the G() conversion stays until that field has a pointer type. */
-u32 spawn_panel_object_sub_80D2430(const u8 *flags_source, u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
-                                   u32 alliance, u32 damage, u32 extra_vars) {
+u32 spawn_panel_object_sub_80D2430(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance, u32 damage,
+                                   u32 extra_vars) {
     SpawnedBattleObject spawned = spawn_type3(ROCK_OBJECT_INDEX, panel_y, element, spawn_z, alliance);
     BattleObject *rock;
 
@@ -51941,14 +51940,14 @@ u32 spawn_panel_object_sub_80D2430(const u8 *flags_source, u32 panel_x, u32 pane
     rock->Element = element;
     rock->Alliance = alliance;
     rock->ExtraWord60 = extra_vars;
-    rock->Flags = *flags_source | ROCK_OBJECT_FLAG_BITS;
+    rock->Flags = rock->Flags | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     return (uintptr_t)spawned.object;
 }
 
 /* battle_spawnRockObject_80D2430(r0, r1, r2, r3, r4, r6, r7) -> r0 = new object (0 on failure), r5 restored, r7 unchanged */
 Next battle_spawnRockObject_80D2430(void) {
     u32 saved_r5 = R5;
-    R0 = spawn_panel_object_sub_80D2430(G(u8, R0), R0, R1, R2, R3, R4, R6, R7);
+    R0 = spawn_panel_object_sub_80D2430(R0, R1, R2, R3, R4, R6, R7);
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -100216,7 +100215,7 @@ static inline bool call_object_isPanelSolid_object_moveAlongPathPhase(u32 object
     return result == 0;
 }
 
-FacingPanelResult find_facing_panel(BattleObject *obj, u32 *dir_slot);
+FacingPanelResult find_facing_panel(BattleObject *obj);
 
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
@@ -100287,10 +100286,6 @@ static inline void call_object_clearCollisionRegion_object_moveAlongPathPhase(Ba
     clear_collision_region_object_clearCollisionRegion(battle_object);
 }
 
-enum {
-    FACING_SLOT_DEPTH = 0x24 /* stack bytes from entry down to the facing lookup's scratch word */
-};
-
 /* Give up the move: release the collision region and go to the idle action (0x0C). */
 static void abort_path_move(BattleObject *obj) {
     call_object_clearCollisionRegion_object_moveAlongPathPhase(obj);
@@ -100299,8 +100294,8 @@ static void abort_path_move(BattleObject *obj) {
 }
 
 /* Capture the next path panel and facing, then refresh the collision panels. */
-static void snapshot_path_state(BattleObject *obj, u32 *dir_slot) {
-    FacingPanelResult next = find_facing_panel(obj, dir_slot);
+static void snapshot_path_state(BattleObject *obj) {
+    FacingPanelResult next = find_facing_panel(obj);
     obj->ExtraWord78 = next.facing;
     obj->ExtraWord7c = next.row_step;
     obj->ExtraWord60 = next.x;
@@ -100309,7 +100304,7 @@ static void snapshot_path_state(BattleObject *obj, u32 *dir_slot) {
 }
 
 /* One frame of the path-following movement phase. */
-static void move_along_path_phase(BattleObject *obj, u32 *dir_slot) {
+static void move_along_path_phase(BattleObject *obj) {
     CollisionData *coll = obj->CollisionDataPtr;
 
     /* Not a solid panel: the move cannot continue. */
@@ -100320,7 +100315,7 @@ static void move_along_path_phase(BattleObject *obj, u32 *dir_slot) {
 
     /* First frame of the phase: capture the path state. */
     if (obj->PhaseInitialized == 0) {
-        snapshot_path_state(obj, dir_slot);
+        snapshot_path_state(obj);
         obj->Timer = 0;
         /* PhaseInitialized value once the path state has been captured */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
@@ -100344,7 +100339,7 @@ static void move_along_path_phase(BattleObject *obj, u32 *dir_slot) {
     if (timer == duration) {
         obj->ExtraWord68 = obj->PanelX;
         obj->ExtraWord6c = obj->PanelY;
-        snapshot_path_state(obj, dir_slot);
+        snapshot_path_state(obj);
         obj->Timer = 0;
 
         /* The arrival check takes no inputs. */
@@ -100374,11 +100369,8 @@ static void move_along_path_phase(BattleObject *obj, u32 *dir_slot) {
 
 /* object_moveAlongPathPhase: r5 = object -> r4; r4 and r7 are restored as on entry. */
 Next object_moveAlongPathPhase(void) {
-    /* register form: the facing lookup takes the guest address of a scratch word on the stack, so SP is lowered over the call to keep that word reserved. */
     u32 return_addr = LR, entry_r4 = R4, entry_r7 = R7;
-    SP -= FACING_SLOT_DEPTH;
-    move_along_path_phase(G(BattleObject, R5), G(u32, SP));
-    SP += FACING_SLOT_DEPTH;
+    move_along_path_phase(G(BattleObject, R5));
     R4 = entry_r4;
     R7 = entry_r7;
     LR = return_addr;
@@ -100885,23 +100877,21 @@ s32 abs_s32(s32 v) {
 
 /* Finds the panel in front of obj. If the nearest opposing player stands on a
  * diagonal of equal distance in the facing direction, the target is also one
- * step toward that player. dir_slot is an unwritten guest stack word, which the
- * original reads as the column step when no player is found. */
-FacingPanelResult find_facing_panel(BattleObject *obj, u32 *dir_slot) {
+ * step toward that player.
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 5): without a player it is the panel straight ahead. The original then uses a stack
+ * word it never set as the column step. */
+FacingPanelResult find_facing_panel(BattleObject *obj) {
     FacingPanelResult out;
-    u32 dir;
+    u32 dir = call_object_getFrontDirection_sub_80DCA38(obj);
     s32 step_y = 0;
     u32 target_x, target_y;
     BattleObject *player = call_battle_findPlayer_sub_80DCA38(obj->Alliance ^ 1);
 
-    if (player == NULL) {
-        dir = *dir_slot; /* uninitialized on this path: read as the original does */
-    } else {
+    if (player != NULL) {
         s32 player_x = player->PanelX;
         s32 player_y = player->PanelY;
         s32 dx, dy, front_product;
 
-        dir = call_object_getFrontDirection_sub_80DCA38(obj);
         dx = player_x - obj->PanelX;
         dy = player_y - obj->PanelY;
 
@@ -100930,7 +100920,7 @@ FacingPanelResult find_facing_panel(BattleObject *obj, u32 *dir_slot) {
 
 /* object_getNextPanelCoordsTowardDiagonalPlayer_80DCA38(r5 = battle object) -> r0..r3 */
 Next object_getNextPanelCoordsTowardDiagonalPlayer_80DCA38(void) {
-    FacingPanelResult result = find_facing_panel(G(BattleObject, R5), G(u32, SP - 0x1C));
+    FacingPanelResult result = find_facing_panel(G(BattleObject, R5));
     R0 = result.x;
     R1 = result.y;
     R2 = result.facing;

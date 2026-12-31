@@ -73,6 +73,7 @@ enum {                   /* the view word at [MENU_VIEW_PTR] */
 };
 
 enum { /* event flags checked as chip id + base (which is which is a guess) */
+       FLAG_CHIP_SEEN = 0x1E20,
        FLAG_CHIP_OWNED = 0x2420,
 };
 
@@ -139,18 +140,22 @@ static void draw_plain_chip_row(u32 slot, u32 chip, Rec_draw_plain_chip_row_menu
 }
 
 /* drawCodedChipRow_8047664: a coded chip — name from the banked tables, then the code
- * letter. The original also has a test for the library view (no letter for a chip that
- * neither event flag 0x1E20 + chip nor 0x2420 + chip marks), but it reads the view word through
- * r5, which the name's render has just left at 0 and not at the screen state, so it
- * looks at the BIOS (address 0x1C, which reads as open bus) and never applies. */
-static void draw_coded_chip_row(u32 slot, u32 chip, u32 code, u32 has_code) {
+ * letter. The library view shows no letter for a chip that neither event flag 0x1E20 + chip
+ * nor 0x2420 + chip marks.
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 9): the original looks for the view through r5, which the
+ * name's render has just left at 0, so it reads the BIOS and never hides a letter. */
+static void draw_coded_chip_row(u32 slot, u32 chip, u32 code, u32 has_code, u32 menu) {
     u32 row = ROW_BYTES * slot;
     u32 names = LD32(NAME_BANKS + (chip >> 8) * 4);
     render_tiles(names, chip & 0xFF, DECOMP_NAMES + row, VRAM_NAMES + row, 8);
 
     u32 letter = CODE_NONE;
     if (has_code) {
-        letter = code;
+        bool hidden = view_mode(G(Rec_view_mode_menu, menu)) == VIEW_LIBRARY &&
+                      !event_flag_set(chip + FLAG_CHIP_SEEN) && !event_flag_set(chip + FLAG_CHIP_OWNED);
+        if (!hidden) {
+            letter = code;
+        }
     }
     render_tiles(CODE_SCRIPT, letter, DECOMP_CODE + row, VRAM_CODE + row, 1);
 }
@@ -267,7 +272,8 @@ u32 draw_chip_list_rows(u32 first, Rec_byte_2019A00 *entries, u32 menu, Toolkit 
         case KIND_CODED:
             dim_unowned_chip_strip(slot, entry, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE),
                                    LD8(entry + ENTRY_PALETTE), LD8(entry + ENTRY_HAS_CODE), false);
-            draw_coded_chip_row(slot, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE), LD8(entry + ENTRY_HAS_CODE));
+            draw_coded_chip_row(slot, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE), LD8(entry + ENTRY_HAS_CODE),
+                                menu);
             break;
         case KIND_SECRET:
             dim_unowned_chip_strip(slot, entry, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE),
@@ -316,7 +322,7 @@ Next drawPlainChipRow_804760E(void) {
  * r5 = screen state): a coded chip row. */
 Next drawCodedChipRow_8047664(void) {
     const u32 slot = R0, menu = R5, entry = R7;
-    draw_coded_chip_row(slot, R1, R2, R3);
+    draw_coded_chip_row(slot, R1, R2, R3, menu);
     R0 = slot;
     R5 = menu;
     R7 = entry; /* the original's pops; r6 keeps the render's leftover */

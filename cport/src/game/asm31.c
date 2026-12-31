@@ -22594,19 +22594,11 @@ Next battle_spawnIllusionObjects(void) {
 }
 
 /* ── object_runParam3StateHandler ── */
-/* register form: the dispatcher's saved return address has to be on the guest stack while the
- * handler runs, because the handler's stack use depends on that frame (without it SP ends up
- * wrong). r0/r1 are left as the dispatch leaves them. */
+/* register form: a handler reached through a code address; r0/r1 are left as the dispatch leaves them */
 static void call_param3_handler(u32 state_offset, u32 handler) {
-    u32 frame = SP - 4;
-
-    ST32(frame, LR);
-    SP = frame;
     R0 = state_offset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
-    /* Set SP from the frame address, so it is right even if the handler already popped it. */
-    SP = frame + 4;
 }
 
 /* Run the handler for the battle object's current state. Param3 holds the state
@@ -22742,7 +22734,6 @@ typedef struct {
     u32 r0, r1;
     u32 cmp_lhs, cmp_rhs; /* operands that reproduce the final C and V flags */
     u32 flag_result;      /* value that reproduces the final N and Z flags */
-    u32 resume;           /* return address taken from the caller's stack */
 } ArmEffectExit;
 
 /* Leave on a failed check: the flags are those of `cmp lhs, rhs`. */
@@ -22795,7 +22786,7 @@ static void spawn_arm_effect(BattleObject *obj, ArmEffectExit *out) {
 
 /* Count up the object's second timer; once the linked data is ready and enough
  * frames have passed, emit the arm effect and restart the timer. */
-static ArmEffectExit emit_arm_effect_from_timer(BattleObject *obj, u32 *caller_stack) {
+static ArmEffectExit emit_arm_effect_from_timer(BattleObject *obj) {
     ArmEffectExit out;
 
     obj->Timer2 = (u32)obj->Timer2 + 1;
@@ -22817,21 +22808,18 @@ static ArmEffectExit emit_arm_effect_from_timer(BattleObject *obj, u32 *caller_s
         }
     }
 
-    out.resume = *caller_stack;
     return out;
 }
 
-/* register form: the original's `push {lr}` / `pop {r4,pc}` leaves the entry lr in r4 and
- * returns through the word on top of the caller's stack, consuming that word.
- * LR is loaded with that word so that RETURN_TO_CALLER() goes there. */
+/* battle_emitArmEffectFromTimer(r5 = battle object) -> r0, r1, flags
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 12): the original saves {lr} and returns with `pop {r4,pc}`, so it takes its caller's
+ * return address off the stack too. */
 Next battle_emitArmEffectFromTimer(void) {
-    ArmEffectExit out = emit_arm_effect_from_timer(G(BattleObject, R5), G(u32, SP));
+    ArmEffectExit out = emit_arm_effect_from_timer(G(BattleObject, R5));
     R0 = out.r0;
     R1 = out.r1;
     SET_FLAGS_CMP(out.cmp_lhs, out.cmp_rhs);
     SET_FLAGS_NZ(out.flag_result);
-    SP += 4;
-    R4 = LR, LR = out.resume;
     RETURN_TO_CALLER();
 }
 

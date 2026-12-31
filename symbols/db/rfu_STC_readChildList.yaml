@@ -5,6 +5,10 @@ status: probable
 summary: Asks the link for its status and builds the table of child units that have joined, tracking up to four
   slots.
 evidence:
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: 'Bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 10). After a failed request the original copies link strengths from a stack buffer that nothing has written. The C sets the buffer to 0 first.'
+  reproduce: 'grep -n -A12 ''^### 10'' docs/ORIGINAL_BUGS.md'
 - method: caller-analysis
   date: '2026-12-09'
   detail: rfu_CB_pollAndEndSearchChild calls this function when its parameter is zero, which fits a step that reads

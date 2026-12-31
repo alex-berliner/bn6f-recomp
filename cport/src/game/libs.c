@@ -13253,9 +13253,11 @@ static inline call_STWI_poll_CommandEnd_result_rfu_STC_readChildList call_STWI_p
  * neither already listed nor pending, count how long its link status has been present and,
  * once it passes 3, add the child to the link status table.
  *
- * register form: the 4-byte link-status buffer lives on the guest stack and is read
- * uninitialised when the poll fails, so it must sit at the original's stack address
- * (and the callees' frames must stay below it). */
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 10): when the request fails no child has a link strength. The original then reads the
+ * stack buffer it never filled.
+ *
+ * register form: the 4-byte link-status buffer lives on the guest stack, as in the original, and the callees' frames
+ * stay below it. */
 ChildListRegs read_child_list(u32 entry_r12) {
     ChildListRegs regs;
     u8 *link_strength;
@@ -13264,6 +13266,7 @@ ChildListRegs read_child_list(u32 entry_r12) {
 
     SP -= CHILD_LIST_FRAME;
     link_strength = G(u8, SP);
+    ST32(SP, 0);
 
     remaining = LD8(LD32(LD32(A_dword_2010CC8) + 0xDC) + 1);
     regs.remaining_or_status_address = remaining;

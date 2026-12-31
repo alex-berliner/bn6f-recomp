@@ -276,6 +276,16 @@ def timing_only(gs):
     return True
 
 
+# differences on purpose (docs/ORIGINAL_BUGS.md): one route, one frame, both digests exactly as listed
+route = os.path.basename(os.environ["LS_TRACE"]).removesuffix(".trace")
+fixed = []
+for line in open("tools/verify/known_route_diffs.tsv"):
+    if line.strip() and not line.startswith("#"):
+        name, frame, want_o, want_t, why = line.rstrip("\n").split("\t")
+        hits = [i for i in bad if name == route and game(i) == int(frame) and " ".join(o[i][4:]) == want_o and " ".join(t[i][4:]) == want_t]
+        fixed += [f"{frame}: {why}" for _ in hits]
+        bad = [i for i in bad if i not in hits]
+
 skewed = 0
 if bad:
     gs = [game(i) for i in bad]
@@ -297,6 +307,8 @@ if last + every < want:
     note = f" (both games stopped at game frame {last} of {want})"
 if skewed:
     note += f" (game frame{'s' if skewed > 1 else ''} {', '.join(map(str, gs))} one frame early or late, or caught mid-update)"
+if fixed:
+    note += f" (but for {len(fixed)} known, on purpose: {'; '.join(fixed)})"
 print("OK: palette, VRAM and OAM identical at every checkpoint" + note)
 PY
 # Save memory where both stopped (the game's own saves must match too).

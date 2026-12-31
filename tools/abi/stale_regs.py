@@ -57,6 +57,7 @@ SAVED = {"r4", "r5", "r6", "r7", "r8", "r9", "r11"}   # r10 is the toolkit, ever
 TESTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "stale")
 REVIEWED = {
     "sandwormAttack_80DEDE0": "r4 and r6 are its spawn arguments, kept in its stack frame through r7 and loaded back",
+    "drawCodedChipRow_8047664": "a bug of the original, fixed (docs/ORIGINAL_BUGS.md 9): the C reads the menu its caller has in r5",
     "ow_eventInitSceneOnMenuDone_812BFAC": "r5 is the scene, kept in r7 over HandleLibraryMenu and moved back",
 }
 

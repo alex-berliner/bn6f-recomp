@@ -17,6 +17,10 @@ details: 'The summary before the check on recorded calls (2026-12-26): ProtoMan-
   '
 evidence:
 - method: assembly-reading
+  date: '2026-12-31'
+  detail: 'Bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 7). After a region search the index of the six panel offsets still holds the region number (0x10), so the original reads one entry behind the table. The C starts at offset 0.'
+  reproduce: 'grep -n -A12 ''^### 7'' docs/ORIGINAL_BUGS.md'
+- method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"judgemanChoosePanel_80FCCBC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
