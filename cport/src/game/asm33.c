@@ -3340,7 +3340,7 @@ static void run_substate_handler(Rec_submenu_subchip_dispatch_state *state) {
 /* Chooses between running the state's handler and moving to state 4 based on
  * the chatbox flags. Returns the state pointer; the handler path returns with
  * r5 = state, as the original does. */
-u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state, u32 r2) {
+u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state) {
     /* Bit 0 of the flags set: always run the handler. */
     if (state->unk_11 & 1) {
         run_substate_handler(state);
@@ -3375,7 +3375,7 @@ u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state, u32 r2) 
 
 /* Thin adapter: r5 = state pointer in and out; r2 is read as an input. */
 Next submenu_subchip_dispatch_8124144(void) {
-    R5 = submenu_subchip_dispatch(G(Rec_submenu_subchip_dispatch_state, R5), R2);
+    R5 = submenu_subchip_dispatch(G(Rec_submenu_subchip_dispatch_state, R5));
     RETURN_TO_CALLER();
 }
 

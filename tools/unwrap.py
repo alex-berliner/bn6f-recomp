@@ -2188,7 +2188,7 @@ def keeps_exports(code: str, exports: dict[str, str]) -> list[str]:
     functions directly): each must still be defined, not static, with the same return and parameter types."""
     out = []
     for fn, proto in exports.items():
-        m = re.search(rf"^(static\s+)?([\w ]+?\*?\s*{re.escape(fn)})\(([^)]*)\)\s*\{{", code, re.M)
+        m = re.search(rf"^(static\s+)?([\w ]+?[ *]\s*{re.escape(fn)})\(([^)]*)\)\s*\{{", code, re.M)
         if not m:
             out.append(f"{fn} is called directly from other files and must stay defined: `{proto}`")
         elif m[1]:

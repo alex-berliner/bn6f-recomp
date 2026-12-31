@@ -2427,19 +2427,24 @@ def all_real_outputs() -> dict[str, list[str] | None]:
         return _all_real_outputs()
 
 
-def _all_real_outputs() -> dict[str, list[str] | None]:
-    global _CACHED
-    if _CACHED is not None:
-        return _CACHED
+def source_key() -> str:
+    """Changes with everything the analyses read: this file, the assembly and the lifted headers."""
     import hashlib
-    import json
     h = hashlib.sha1(open(__file__, "rb").read() + open(asmparse.__file__, "rb").read())
     for path in sorted(glob.glob(os.path.join(ROOT, "bn6f", "asm", "*.s")) + glob.glob(os.path.join(ROOT, "bn6f", "data", "*.s")) +
                        glob.glob(os.path.join(ROOT, "bn6f", "maps", "**", "*.s"), recursive=True) +
                        glob.glob(os.path.join(ROOT, "bn6f", "include", "**", "*.inc"), recursive=True) + glob.glob(os.path.join(ROOT, "cport", "src", "lifted", "*.c"))):
         h.update(open(path, "rb").read())
     h.update(os.environ.get("KEEP_QUEUE_COPIES", "").encode())
-    key = h.hexdigest()
+    return h.hexdigest()
+
+
+def _all_real_outputs() -> dict[str, list[str] | None]:
+    global _CACHED
+    if _CACHED is not None:
+        return _CACHED
+    import json
+    key = source_key()
     try:
         with open(_CACHE_FILE) as fh:
             have = json.load(fh)

@@ -1,0 +1,14 @@
+# Faults of tools/abi/handed_back.py that are right as they are: function, register, fault, why (tab separated)
+ai_attackEndDispatchByHitElement	R7	read	a mask keeps r7 only on the paths where the original keeps it
+ai_dispatchNaviAttackStep_80EEB4C	R7	read	a mask keeps r7 only on the paths where the original keeps it
+ai_hitReactDispatchByElement	R4	read	a mask keeps r4 only on the paths where the original keeps it
+ai_hitReactDispatchByElement	R6	read	a mask keeps r6 only on the paths where the original keeps it
+battle_dispatchModeOrCategory2Spawn_8011420	R5	read	a mask keeps r5 only on the paths where the original keeps it
+battle_dispatchStateUpdate	R4	read	a mask keeps r4 only on the paths where the original keeps it
+t3_0xc7_80DE000	R4	read	only the step that starts the throw keeps r4
+call_runFlaggedCallbacks_801BF64	R8	read	the original of battle_updateSprites_8004510 changes r8 too
+call_runFlaggedCallbacks_801BF64	R9	read	the original of battle_updateSprites_8004510 changes r9 too
+call_event_runArmedCallback_80024AE_mainState_runFrame_8005814	R8	read	the original of owMapObject_queueSprites_8004934 changes r8 too
+call_event_runArmedCallback_80024AE_mainState_runFrame_8005814	R9	read	the original of owMapObject_queueSprites_8004934 changes r9 too
+sprite_runStateHandler_811A978	R8	handed back	the original changes r8: the function test fails with a restore
+sprite_runStateHandler_811A978	R9	handed back	the original changes r9: the function test fails with a restore

@@ -9957,7 +9957,7 @@ typedef struct {
 
 /* Draw one entry of the battle message script into the message window.
  * The preserved values are only kept by the adapter; they are not used here. */
-u32 sub_801E228_logic(u32 mode, u32 preserved_a, u32 preserved_b, u32 preserved_c, u32 preserved_d) {
+u32 sub_801E228_logic(u32 mode, u32 preserved_a) {
     MessageWindowState *window = (MessageWindowState *)&eStruct2035280;
 
     if (mode == MESSAGE_ENTRY_REPLACED) {
@@ -9984,7 +9984,7 @@ u32 sub_801E228_logic(u32 mode, u32 preserved_a, u32 preserved_b, u32 preserved_
 
 Next eStruct2035280_DrawMessageMode_801E228(void) {
     u32 r4_save = R4, r5_save = R5, r6_save = R6, r7_save = R7;
-    sub_801E228_logic(R0, r4_save, r5_save, r6_save, r7_save);
+    sub_801E228_logic(R0, r4_save);
     R4 = r4_save;
     R5 = r5_save;
     R6 = r6_save;
@@ -11384,10 +11384,11 @@ static void set_kind_compare_flags(u32 kind) {
 }
 
 /* Pick compare operands that yield the given carry and overflow flags. */
-static KindEffectResult kind_effect_result(u32 status, u32 r3, bool carry, bool overflow) {
+static KindEffectResult kind_effect_result(u32 status, u32 effect_arg2, u32 effect_arg3, bool carry, bool overflow) {
     KindEffectResult result;
     result.status = status;
-    result.effect_arg3 = r3;
+    result.effect_arg2 = effect_arg2;
+    result.effect_arg3 = effect_arg3;
     if (overflow) {
         result.cmpA = carry ? 0x80000000u : 0x7FFFFFFFu;
         result.cmpB = carry ? 1u : 0xFFFFFFFFu;
@@ -11405,7 +11406,7 @@ KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bo
     u32 requestFlags = LD32(A_eStruct2035280 + 0x40);
 
     if (requestFlags & KIND_EFFECT_BUSY_BIT) {
-        return kind_effect_result(1, requestFlags, false, entryOverflow);
+        return kind_effect_result(1, arg2, requestFlags, false, entryOverflow);
     }
 
     ST8(state + (A_byte_2036847 - A_byte_2036840), 0);
@@ -11413,7 +11414,7 @@ KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bo
 
     call_battle_allocateActorIndex_802FE48_result actor = call_battle_allocateActorIndex_802FE48();
     if (actor.r0 == KIND_EFFECT_NO_ACTOR) {
-        return kind_effect_result(1, actor.r3, true, false);
+        return kind_effect_result(1, actor.r2, actor.r3, true, false);
     }
 
     ST8(state + (A_byte_2036846 - A_byte_2036840), actor.r0);
@@ -11442,9 +11443,9 @@ KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bo
     if (storedKind == KIND_WITH_EXTRA_FLAGS) {
         set_kind_compare_flags(storedKind);
         call_dispatch_801DACC_result extra = call_dispatch_801DACC_battle_dispatchKindEffect_801E792(1u << 8);
-        return kind_effect_result(0, extra.r3, extra.c, extra.v);
+        return kind_effect_result(0, extra.r2, extra.r3, extra.c, extra.v);
     }
-    return kind_effect_result(0, shown.r3, storedKind >= KIND_WITH_EXTRA_FLAGS, false);
+    return kind_effect_result(0, shown.r2, shown.r3, storedKind >= KIND_WITH_EXTRA_FLAGS, false);
 }
 
 /* battle_dispatchKindEffect_801E792(r0 = kind, r1, r2, r3 = handler arguments) -> r0 */
@@ -11454,6 +11455,7 @@ Next battle_dispatchKindEffect_801E792(void) {
     u32 arg3 = R3, saved5 = R5, saved6 = R6, saved7 = R7;
     KindEffectResult result = dispatch_kind_effect(R0, R1, R2, arg3, OVERFLOW_FLAG());
     R0 = result.status;
+    R2 = result.effect_arg2;
     R3 = result.effect_arg3;
     R4 = arg3, R5 = saved5, R6 = saved6, R7 = saved7;
     SET_FLAGS_CMP(result.cmpA, result.cmpB);

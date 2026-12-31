@@ -791,7 +791,7 @@ typedef struct {
 /* battle_getNaviIdFromActor */
 typedef struct {
     u32 naviId;
-    u32 r1;
+    u32 ai_index_or_stats_address;
 } NaviIdResult;
 
 /* battle_getObjectAllianceTeam_800F49E */
@@ -969,7 +969,7 @@ typedef struct {
 
 /* battle_spawnOwnedObject54 */
 typedef struct {
-    BattleObject *object; u32 r1, r3;
+    BattleObject *object; u32 first_param, third_param;
 } SpawnOwnedResult;
 
 /* battle_spawnType13LinkedCopy */
@@ -2104,9 +2104,10 @@ typedef struct {
 /* aiAttack_spawnLinkedHitObject_80D4C0A */
 typedef struct {
     u32 object;      /* r0: the spawned object, or 0 if no slot was free */
-    u32 r1, r2;  /* leftover register values, which differ per path */
+    u32 attack_address_or_hit_flag, element_mask_or_object_flags; /* first value if nothing was spawned */
     BattleObject *parent;      /* r5: the spawning object, restored */
     u32 flag_value;  /* value that N/Z reflect on return */
+    u32 pos_y_or_alliance_and_flip; /* the parent's side and facing halfword if spawned, else the y position passed in */
 } SpawnResult_sub_80D4C0A;
 
 /* ai_getChargeThroughPanelX */
@@ -4156,7 +4157,7 @@ typedef struct {
 
 /* ai_spawnHopRearEffect */
 typedef struct {
-    u32 x; BattleObject *object; AIAttackVars *leftover;            /* values the spawner leaves behind for the caller */
+    u32 x; BattleObject *object; AIAttackVars *attack_vars;            /* values the spawner leaves behind for the caller */
 } ai_spawnHopRearEffect_result;
 
 /* ai_spawnLinkedGuardObject_80E7A88 */
@@ -4585,7 +4586,7 @@ typedef struct {
 
 /* battleObject_placeType51FromCaller_80CE7EE */
 typedef struct {
-    u32 r1, panel_y, r3, r5;
+    u32 panel_x_or_flip, panel_y, element, caller;
 } PlaceObjectRegs;
 
 /* battleObject_playActorTextScript_8128318 */
@@ -4776,7 +4777,7 @@ typedef struct {
 /* battleObject_spawnPanelObjectAt_80E3CF2 */
 typedef struct {
     u32 object_address;
-    u32 r1;
+    u32 panel_x_or_flags;
     u32 extra_vars;
     u32 source;
 } SpawnPanelObjectResult;
@@ -6443,8 +6444,8 @@ typedef struct {
 
 /* battle_spawnObject66Linked */
 typedef struct {
-    u32 r1;   /* flag byte | 0x10 on success, entry r0 on failure */
-    u32 r2;   /* 0x10 on success, entry r1 on failure */
+    u32 panel_x_or_flags;   /* flag byte | 0x10 on success, entry r0 on failure */
+    u32 panel_y_or_link_flag;   /* 0x10 on success, entry r1 on failure */
     u32 element;   /* entry r2, unchanged */
     u32 owner;   /* entry r5 (owner object), unchanged */
 } spawn_object66_result;
@@ -6839,7 +6840,7 @@ typedef struct {
 /* battle_useSelectedChip */
 typedef struct {
     u32 result;   /* 1 if the selected chip was used, else 0 */
-    u32 r1;       /* r1 as the original leaves it on the path taken */
+    u32 last_checked_value;       /* r1 as the original leaves it on the path taken */
     u32 r4;
     u32 r6;
 } UseChipResult_battle_useSelectedChip;
@@ -7520,7 +7521,7 @@ typedef struct {
 /* jackIn_attemptJackInCheck_808CFB8 */
 typedef struct {
     u32 result;   /* r0 */
-    u32 r2;       /* r2 as the original leaves it */
+    u32 last_lookup_value;       /* r2 as the original leaves it */
 } JackInCheck;
 
 /* keyItems_ResetInventoryAndGrantScenarioItems_803CD74 */
@@ -8800,7 +8801,7 @@ typedef struct {
 
 /* sound_setM4AControl_814EE2C */
 typedef struct {
-    u32 r1, r2;
+    u32 state_or_control_value, passed_or_control_address;
     u32 flag_cmp_a, flag_cmp_b;   /* SET_FLAGS_CMP operands: set C and V (N and Z too) */
     u32 flag_nz;                  /* SET_FLAGS_NZ value: then set N and Z, keeping C and V */
 } M4AControlResult;
@@ -9334,7 +9335,7 @@ typedef struct {
 
 /* sub_80C8DE0 */
 typedef struct {
-    u32 r1, r2, r3; /* values left in r1-r3 */
+    u32 panel_x_or_child_flag, panel_y_or_flags, element_or_flip; /* values left in r1-r3 */
     u32 parent;     /* the spawner, restored to r5 */
 } SpawnType3ChildResult;
 
@@ -12846,7 +12847,7 @@ typedef struct {
 
 /* sub_800F998 */
 typedef struct {
-    u32 panel_x, panel_y_or_skip_flag, r2, r3;
+    u32 panel_x, panel_y_or_skip_flag, pattern_or_check_value, table_or_check_value;
 } PanelSearchResult_sub_800F998;
 
 /* sub_8010A90 */
@@ -13828,7 +13829,7 @@ typedef struct {
 } TurnOpenSavedRegs;
 
 /* battle_checkPanelFlagsByState_8110FA2 */
-typedef struct { u32 allowed, r1; } PanelFlagResult;
+typedef struct { u32 allowed, flag_check_value; } PanelFlagResult;
 
 /* battle_computeBustingLevelScore_800AC20 */
 typedef struct {
@@ -13850,6 +13851,7 @@ typedef struct {
     u32 status;        /* 0 = effect started, 1 = not started */
     u32 effect_arg3;            /* value left in r3 */
     u32 cmpA, cmpB;    /* a compare that reproduces the final C and V flags */
+    u32 effect_arg2;   /* the argument passed in if an effect was already running, else what the last callee leaves there */
 } KindEffectResult;
 
 /* battle_fieldLockDispatch_8120018 */
@@ -14001,7 +14003,7 @@ struct SpawnConfigResult {
 /* battle_spawnObject9BHeader10 */
 typedef struct {
     u32 field_address;
-    u32 r3;
+    u32 element_or_slot_value;
 } SpawnInitResult_battle_spawnObject9BHeader10;
 
 /* battle_spawnPanelElementEffect */
@@ -17542,9 +17544,9 @@ typedef struct {
 
 /* battle_beastOutInit_80A5AF8 */
 typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
+    u32 callerValue;
+    u32 object;
+    u32 formParams;
 } BeastOutInitRegs;
 
 /* battle_render_startBlurEffect_804C43C */
@@ -17956,5 +17958,14 @@ typedef struct {
     u32 colorCount; /* count used by the last fill */
     u32 fillResult; /* what the last fill returned */
 } PaletteLoadResult;
+
+/* battle_stepSlotsAndCheckBeastGate_801486C */
+typedef struct {
+    u8 Type;
+    u8 pad_01[3];
+    u8 Action;
+    u8 pad_05[3];
+    BattleObject *Object;
+} BattleSlotRecord;
 
 #endif

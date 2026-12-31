@@ -1727,7 +1727,7 @@ Next jackIn_attemptJackInCheck_808CFB8(void) {
     u32 saved_r5 = R5;
     JackInCheck res = attempt_jack_in_check();
     R0 = res.result;
-    R2 = res.r2;
+    R2 = res.last_lookup_value;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();

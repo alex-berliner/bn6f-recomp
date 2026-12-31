@@ -24306,8 +24306,8 @@ M4AControlResult sound_setM4AControl_core(u32 control, u32 passthrough) {
 /* sound_setM4AControl_814EE2C: r0 = control word, r2 = passed through when unchanged. */
 Next sound_setM4AControl_814EE2C(void) {
     M4AControlResult res = sound_setM4AControl_core(R0, R2);
-    R1 = res.r1;
-    R2 = res.r2;
+    R1 = res.state_or_control_value;
+    R2 = res.passed_or_control_address;
     SET_FLAGS_CMP(res.flag_cmp_a, res.flag_cmp_b);
     SET_FLAGS_NZ(res.flag_nz);
     RETURN_TO_CALLER();

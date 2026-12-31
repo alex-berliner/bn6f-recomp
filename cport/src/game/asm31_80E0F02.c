@@ -14236,7 +14236,7 @@ Next battleObject_spawnPanelObjectAt_80E3CF2(void) {
     SpawnPanelObjectResult res =
         spawn_panel_object_sub_80E3CF2(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, G(BattleObject, R7));
     R0 = res.object_address;
-    R1 = res.r1;
+    R1 = res.panel_x_or_flags;
     R5 = res.source;
     RETURN_TO_CALLER();
 }
@@ -14295,17 +14295,17 @@ Next battle_objectCheckPanelSideAndMark_80E3D1A(void) {
 
 /* ── t4_0x31_80E3D68 ── */
 /* the handlers of off_80E3D84 (typed functions, called directly) */
-void setup_battle_object_sprite(BattleObject *object, u32 r6_entry);
+RunStateCarry setup_battle_object_sprite(BattleObject *object);
 RunStateCarry run_object_state_battle_objectRunState(BattleObject *object, u32 follow_arg);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
                                               u32 carry_overflow);
 
 /* Runs the object's state handler, then advances its sprite animation unless bit 0 of its HP is set. */
-static void run_object_state_t4_0x31_80E3D68(BattleObject *obj, u32 setup_value, u32 palette_record, u32 frame_data) {
+static void run_object_state_t4_0x31_80E3D68(BattleObject *obj, u32 palette_record, u32 frame_data) {
     switch (obj->CurState) {
     case CUR_STATE_INITIALIZE:
-        setup_battle_object_sprite(obj, setup_value);
+        setup_battle_object_sprite(obj);
         break;
     case CUR_STATE_UPDATE:
         run_object_state_battle_objectRunState(obj, 0);
@@ -14325,13 +14325,15 @@ static void run_object_state_t4_0x31_80E3D68(BattleObject *obj, u32 setup_value,
 /* Thin adapter. */
 Next t4_0x31_80E3D68(void) {
     u32 object = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    run_object_state_t4_0x31_80E3D68(G(BattleObject, R5), R6, R2, R3);
+    run_object_state_t4_0x31_80E3D68(G(BattleObject, R5), R2, R3);
     R5 = object;
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_initSpriteAndUpdateState_80E3D90 ── */
+RunStateCarry run_object_state_battle_objectRunState(BattleObject *object, u32 follow_arg);
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
 static inline void call_sprite_load_sub_80E3D90(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
@@ -14385,21 +14387,11 @@ static inline call_sprite_setFlip_result_sub_80E3D90 call_sprite_setFlip_sub_80E
 }
 
 /* register form: generated wrapper: battle_objectRunState has no typed C interface yet */
-static inline void call_battle_objectRunState(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_objectRunState);
-}
-
 /* Set up the sprite for a battle object from its 4-byte record in the table, indexed by Param1.
  * Record: [0] sprite load arg1, [1] sprite load arg2, [2] animation, [3] palette base.
  * Then run the object's state update. r6, r8, r9, r11 and r12 pass through to the state update.
  * The state update gets the table pointer in r7; the caller's r7 is restored by the adapter. */
-void setup_battle_object_sprite(BattleObject *object, u32 r6_entry) {
+RunStateCarry setup_battle_object_sprite(BattleObject *object) {
     const Rec_byte_80E3D44 *table;
     u32 anim;
     u32 palette;
@@ -14431,15 +14423,17 @@ void setup_battle_object_sprite(BattleObject *object, u32 r6_entry) {
     object->HP = 0;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_battle_objectRunState(flip.r2, flip.r3, anim_data.r4, (uintptr_t)object, r6_entry, (u32)(uintptr_t)table);
+    return run_object_state_battle_objectRunState(object, flip.r2);
 }
 
 /* battleObject_initSpriteAndUpdateState_80E3D90: r5 = battle object. The state update leaves its outputs in the registers.
  * The original pops r7 back to its entry value, so restore it here. */
 Next battleObject_initSpriteAndUpdateState_80E3D90(void) {
-    u32 entry_r7 = R7;
-    setup_battle_object_sprite(G(BattleObject, R5), R6);
-    R7 = entry_r7;
+    u32 object = R5, entry_r7 = R7;
+    cpu.c = 0;
+    RunStateCarry result = setup_battle_object_sprite(G(BattleObject, object));
+    cpu.c = result.carry | (result.from_handler & CARRY_FLAG());
+    R5 = object, R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -55046,252 +55040,136 @@ Next aiAttack_stepStateMachine_80EB04C(void) {
 }
 
 /* ── battleObject_aiAttackStepMoveTowardTarget_80EB088 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 flags_word;
-} call_object_clearFlag_result;
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result call_object_clearFlag(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result){R2};
-}
+PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 try_get_next_panel_in_facing_direction(
+    u32 facing, BattleObject *object, BattleObject *object_addr, u32 caller_saved_a, AIAttackVars *caller_saved_b);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+bool object_can_move(BattleObject *object);
+PanelSearchResult_sub_800F998 find_reachable_panel(u32 x, u32 y, u32 pattern_index, BattleObject *object);
+PanelSearchResult_battle_findPanelInAllianceDir find_panel_in_alliance_dir(u32 direction, BattleObject *object);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+u32 calc8DirBitmaskTowardsPoint(s32 fromX, s32 fromY, s32 toX, s32 toY);
+AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, BattleObject *battle_object);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+TableAddResult add_saturated_table_byte(u32 row, u32 column, u32 addend);
+MysteryCheckResult check_mystery_data(BattleObject *battle_object, AIAttackVars *attack_vars, u32 entry_mask,
+                                      u32 *ai_data_address);
+SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object);
 
-typedef struct {
-    u32 move_state, aux_4;
-    bool z, n, c, v;
-} call_object_canMove_result;
-/* register form: generated wrapper: object_canMove has no typed C interface yet */
-static inline call_object_canMove_result call_object_canMove(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_canMove);
-    return (call_object_canMove_result){R1, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    /* AI difficulty tiers: how the step target is chosen */
+    TARGET_FACING_STEP = 0,
+    TARGET_TOWARD_ENEMY = 1,
+    TARGET_STORED_PANEL = 2,
+    TARGET_ALLIANCE_DIRECTION = 3,
 
-typedef struct {
-    u32 panel_x, panel_y, aux_2, aux_3, aux_4, object, aux_6, aux_7;
-} call_battleObject_tryGetNextPanelInFacingDirection_800F964_result;
-/* register form: generated wrapper: battleObject_tryGetNextPanelInFacingDirection_800F964 has no typed C interface yet */
-static inline call_battleObject_tryGetNextPanelInFacingDirection_800F964_result
-call_battleObject_tryGetNextPanelInFacingDirection_800F964(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_tryGetNextPanelInFacingDirection_800F964);
-    return (call_battleObject_tryGetNextPanelInFacingDirection_800F964_result){R0, R1, R2, R3, R4, R5, R6, R7};
-}
+    MOVE_BLOCKING_FLAG_SHIFT = 22,
+    ALLIANCE_TABLE_MOVE_COLUMN = 4,
+    MOVE_STEP_ANIMATION = 4
+};
 
-typedef struct {
-    u32 panel_x, panel_y, aux_2, aux_3, aux_4, object, aux_6, aux_7;
-} call_sub_800F998_result;
-/* register form: generated wrapper: battle_findFirstValidAdjacentPanel_800F998 has no typed C interface yet */
-static inline call_sub_800F998_result call_sub_800F998(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battle_findFirstValidAdjacentPanel_800F998);
-    return (call_sub_800F998_result){R0, R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 panel_x, panel_y, aux_2, aux_3, aux_4, object, aux_6, aux_7;
-} call_battle_findPanelInAllianceDir_result;
-/* register form: generated wrapper: battle_findPanelInAllianceDir has no typed C interface yet */
-static inline call_battle_findPanelInAllianceDir_result call_battle_findPanelInAllianceDir(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_findPanelInAllianceDir);
-    return (call_battle_findPanelInAllianceDir_result){R0, R1, R2, R3, R4, R5, R6, R7};
-}
-
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline void call_object_reservePanel_battleObject_aiAttackStepMoveTowardTarget_80EB088(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-}
-
-/* register form: generated wrapper: calc8DirBitmaskTowardsPoint_801BE04 has no typed C interface yet */
-static inline u32 call_calc8DirBitmaskTowardsPoint_801BE04(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(calc8DirBitmaskTowardsPoint_801BE04);
-    return R0;
-}
-
-typedef struct {
-    u32 ai_flags;
-} call_SetAIDataUnk0x48Flag_result;
-/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
-static inline call_SetAIDataUnk0x48Flag_result call_SetAIDataUnk0x48Flag(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SetAIDataUnk0x48Flag);
-    return (call_SetAIDataUnk0x48Flag_result){R3};
-}
-
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline void call_object_setFlag1(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-}
-
-typedef struct {
-    u32 sum;
-    bool v;
-} call_tableAddSaturatedByte_800AB46_result;
-/* register form: generated wrapper: tableAddSaturatedByte_800AB46 has no typed C interface yet */
-static inline call_tableAddSaturatedByte_800AB46_result call_tableAddSaturatedByte_800AB46(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(tableAddSaturatedByte_800AB46);
-    return (call_tableAddSaturatedByte_800AB46_result){R3, OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 mystery_check, aux_1, aux_3, aux_4;
-    bool c, v;
-} call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_battleObject_aiAttackStepMoveTowardTarget_80EB088;
-/* register form: generated wrapper: battle_aiAttack_checkMysteryDataUnk_80F02A2 has no typed C interface yet */
-static inline call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_battleObject_aiAttackStepMoveTowardTarget_80EB088
-call_battle_aiAttack_checkMysteryDataUnk_80F02A2_battleObject_aiAttackStepMoveTowardTarget_80EB088(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_aiAttack_checkMysteryDataUnk_80F02A2);
-    return (call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_battleObject_aiAttackStepMoveTowardTarget_80EB088){
-        R0, R1, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 anim_result;
-} call_object_setAnimation_result;
-/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
-static inline call_object_setAnimation_result call_object_setAnimation(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAnimation);
-    return (call_object_setAnimation_result){R1};
-}
-
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline void call_object_exitAttackState_battleObject_aiAttackStepMoveTowardTarget_80EB088(u32 r5, u32 r6,
-                                                                                                 u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-}
-
-/* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
-static inline void call_object_exitAttackState_801171C_battleObject_aiAttackStepMoveTowardTarget_80EB088(u32 r5, u32 r6,
-                                                                                                         u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState_801171C);
-}
-
-/* Panel coordinates chosen as the step target. x == 0 means no usable target. */
+/* Panel chosen as the step target. x == 0 means no usable target. */
 typedef struct {
     u32 x;
     u32 y;
-} PanelPos;
-
-/* The chosen target, plus the object word the search routine left behind
- * (the object itself when the tier does not run a search). */
-typedef struct {
-    PanelPos pos;
-    u32 object_after_search;
+    u32 data_word; /* search leftover handed on to the caller */
 } MoveTarget;
+
+/* Words this step hands back to its caller, as left by the last routines it ran. */
+typedef struct {
+    u32 mask_word;
+    u32 data_word;
+} MoveStepOutcome;
 
 /* Pick the step target by AI difficulty tier:
  *   0: next panel in the facing direction
- *   1: panel toward the target (battle_findFirstValidAdjacentPanel_800F998)
+ *   1: panel toward the target
  *   2: the stored target panel
  *   3: panel in the alliance direction
- * Any other tier yields no target.
- * object and vars are guest addresses, since the wrappers take them as u32. */
-static MoveTarget choose_move_target(BattleObject *object, AIAttackVars *vars) {
+ * Any other tier yields no target. */
+static MoveTarget choose_move_target(BattleObject *object, u32 ai_state_address, AIAttackVars *vars, u32 data_word) {
     MoveTarget choice;
     u32 boost = vars->AttackBoost2;
     u32 tier = vars->AttackVariant;
 
-    choice.pos.x = 0;
-    choice.pos.y = 0;
-    choice.object_after_search = (uintptr_t)object;
+    choice.x = 0;
+    choice.y = 0;
+    choice.data_word = data_word;
 
-    if (tier == 0) {
-        call_battleObject_tryGetNextPanelInFacingDirection_800F964_result next =
-            call_battleObject_tryGetNextPanelInFacingDirection_800F964(boost, (uintptr_t)object);
-        choice.pos.x = next.panel_x;
-        choice.pos.y = next.panel_y;
-        choice.object_after_search = next.object;
-    } else if (tier == 1) {
-        u32 panel_x = object->PanelX;
-        u32 panel_y = object->PanelY;
-        call_sub_800F998_result toward = call_sub_800F998(panel_x, panel_y, boost, (uintptr_t)object);
-        choice.pos.x = toward.panel_x;
-        choice.pos.y = toward.panel_y;
-        choice.object_after_search = toward.object;
-    } else if (tier == 2) {
-        choice.pos.x = vars->TargetPanelX;
-        choice.pos.y = vars->TargetPanelY;
-    } else if (tier == 3) {
-        call_battle_findPanelInAllianceDir_result alliance =
-            call_battle_findPanelInAllianceDir(boost, (uintptr_t)object);
-        choice.pos.x = alliance.panel_x;
-        choice.pos.y = alliance.panel_y;
-        choice.object_after_search = alliance.object;
+    switch (tier) {
+    case TARGET_FACING_STEP: {
+        PanelStepResult_battleObject_tryGetNextPanelInFacingDirection_800F964 next =
+            try_get_next_panel_in_facing_direction(boost, object, object, ai_state_address, vars);
+        choice.x = next.panel_x;
+        choice.y = next.y_or_blocked_word;
+        break;
+    }
+    case TARGET_TOWARD_ENEMY: {
+        PanelSearchResult_sub_800F998 toward = find_reachable_panel(object->PanelX, object->PanelY, boost, object);
+        choice.x = toward.panel_x;
+        choice.y = toward.panel_y_or_skip_flag;
+        choice.data_word = toward.table_or_check_value;
+        break;
+    }
+    case TARGET_STORED_PANEL:
+        choice.x = vars->TargetPanelX;
+        choice.y = vars->TargetPanelY;
+        break;
+    case TARGET_ALLIANCE_DIRECTION: {
+        PanelSearchResult_battle_findPanelInAllianceDir alliance = find_panel_in_alliance_dir(boost, object);
+        choice.x = alliance.column;
+        choice.y = alliance.row;
+        choice.data_word = alliance.forbiddenFlags;
+        break;
+    }
+    default:
+        /* no target for other tiers */
+        break;
     }
     return choice;
 }
 
-/* Failure path: the step ends through one of the two exit routines.
- * The exit routine chosen depends on the mystery check. */
-static void finish_failed_step(u32 object, u32 exit_context, u32 vars) {
-    if (call_battle_aiAttack_checkMysteryDataUnk_80F02A2_battleObject_aiAttackStepMoveTowardTarget_80EB088(object, vars)
-            .mystery_check) {
-        call_object_exitAttackState_battleObject_aiAttackStepMoveTowardTarget_80EB088(object, exit_context, vars);
+/* Failure path: the step ends the attack through one of the two exit routines,
+ * chosen by the mystery check. */
+static MoveStepOutcome finish_failed_step(BattleObject *object, AIAttackVars *vars, u32 data_word) {
+    MoveStepOutcome left;
+    ExitAttackResult exit_result;
+    /* No incoming mask: whenever the check's mask is handed back below, the check has set its own. */
+    MysteryCheckResult check = check_mystery_data(object, vars, 0, &data_word);
+
+    if (check.verdict) {
+        exit_result = exit_attack_state_object_exitAttackState(object);
+        left.mask_word = exit_result.ai_or_collision_data;
     } else {
-        call_object_exitAttackState_801171C_battleObject_aiAttackStepMoveTowardTarget_80EB088(object, exit_context,
-                                                                                              vars);
+        exit_result = exit_attack_state_object_exitAttackState_801171C(object);
+        left.mask_word = exit_result.goes_on ? check.test_mask : exit_result.ai_or_collision_data;
     }
+    left.data_word = (data_word & exit_result.keep_mask) | exit_result.ai_data;
+    return left;
 }
 
-/* Step the object toward its AI target panel.
- * Returns the object word left by the last exposed callee (the search
- * routine on the tiers that run one, else the object itself); the adapter
- * writes it back. C and V end up as left by the last callee (the mystery
- * check or the exit routine), so the adapter sets no flags. */
-static u32 ai_attack_step_move_toward_target(BattleObject *object, u32 exit_context, AIAttackVars *vars) {
-    MoveTarget choice;
-    PanelPos target;
+/* Step the object toward its AI target panel, or end the attack if it cannot. */
+static MoveStepOutcome ai_attack_step_move_toward_target(BattleObject *object, u32 ai_state_address, AIAttackVars *vars,
+                                                         u32 data_word) {
+    MoveTarget target;
+    MoveStepOutcome left;
+    MysteryCheckResult check;
+    TableAddResult move_count;
     u32 direction;
-    u32 object_after_search = (uintptr_t)object;
 
-    /* Clear bit 22 of the object flags before checking movement. */
-    call_object_clearFlag(1u << 22, (uintptr_t)object);
+    clear_object_flags(1u << MOVE_BLOCKING_FLAG_SHIFT, object);
 
-    if (call_object_canMove((uintptr_t)object).z) {
-        finish_failed_step((uintptr_t)object, exit_context, (uintptr_t)vars);
-        return object_after_search;
+    if (!object_can_move(object)) {
+        return finish_failed_step(object, vars, data_word);
     }
 
     vars->ScratchVar = 0;
     vars->Unk_32 = 0;
 
-    choice = choose_move_target(object, vars);
-    target = choice.pos;
-    object_after_search = choice.object_after_search;
+    target = choose_move_target(object, ai_state_address, vars, data_word);
     if (target.x == 0) {
-        finish_failed_step((uintptr_t)object, exit_context, (uintptr_t)vars);
-        return object_after_search;
+        return finish_failed_step(object, vars, target.data_word);
     }
 
     /* Store the target as both the attack's target and the object's future panel. */
@@ -55299,32 +55177,36 @@ static u32 ai_attack_step_move_toward_target(BattleObject *object, u32 exit_cont
     object->FuturePanelX = target.x;
     vars->TargetPanelY = target.y;
     object->FuturePanelY = target.y;
-    call_object_reservePanel_battleObject_aiAttackStepMoveTowardTarget_80EB088(target.x, target.y, (uintptr_t)object);
+    reserve_panel(target.x, target.y, (ObjectHeader *)object);
 
     /* Work out the direction from the current panel to the target. */
-    direction = call_calc8DirBitmaskTowardsPoint_801BE04(vars->TargetPanelX, vars->TargetPanelY, object->PanelX,
-                                                         object->PanelY);
-    call_SetAIDataUnk0x48Flag(direction, (uintptr_t)object);
+    direction = calc8DirBitmaskTowardsPoint(vars->TargetPanelX, vars->TargetPanelY, object->PanelX, object->PanelY);
+    set_ai_data_flag_bits(direction, object);
 
-    call_object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)object);
-    call_tableAddSaturatedByte_800AB46(object->Alliance, 4, 1);
+    object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, object);
+    move_count = add_saturated_table_byte(object->Alliance, ALLIANCE_TABLE_MOVE_COLUMN, 1);
 
-    /* If the mystery check passes, play animation 4. */
-    if (call_battle_aiAttack_checkMysteryDataUnk_80F02A2_battleObject_aiAttackStepMoveTowardTarget_80EB088(
-            (uintptr_t)object, (uintptr_t)vars)
-            .mystery_check) {
-        call_object_setAnimation(4, (uintptr_t)object);
+    left.data_word = move_count.row_base;
+    /* The table column is still the check's incoming mask. */
+    check = check_mystery_data(object, vars, ALLIANCE_TABLE_MOVE_COLUMN, &left.data_word);
+    left.mask_word = check.test_mask;
+    if (check.verdict) {
+        left.mask_word = set_object_animation_object_setAnimation(object, MOVE_STEP_ANIMATION).nameId;
     }
 
     vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
-    /* The original stores a halfword at HitElement: HitElement = 4, AttackElement = 0. */
+    /* The original stores a halfword at HitElement: HitElement = step, AttackElement = 0. */
     vars->HitElement = AI_ATTACK_STEP_START;
     vars->AttackElement = 0;
-    return object_after_search;
+    return left;
 }
 
 Next battleObject_aiAttackStepMoveTowardTarget_80EB088(void) {
-    R5 = ai_attack_step_move_toward_target(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    u32 object = R5;
+    MoveStepOutcome left = ai_attack_step_move_toward_target(G(BattleObject, R5), R6, G(AIAttackVars, R7), R3);
+    R1 = left.mask_word;
+    R3 = left.data_word;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -58381,7 +58263,7 @@ NaviIdResult resolve_navi_id_from_actor(BattleObject *battleObj) {
 Next battle_getNaviIdFromActor(void) {
     NaviIdResult res = resolve_navi_id_from_actor(G(BattleObject, R5));
     R0 = res.naviId;
-    R1 = res.r1;
+    R1 = res.ai_index_or_stats_address;
     RETURN_TO_CALLER();
 }
 

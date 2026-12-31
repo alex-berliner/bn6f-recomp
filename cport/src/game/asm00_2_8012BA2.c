@@ -9139,13 +9139,6 @@ Next battle_runControllerStep_801483C(void) {
 
 /* ── battle_stepSlotsAndCheckBeastGate_801486C ── */
 /* One battle slot; layout as this function uses it. */
-typedef struct {
-    u8 Type;
-    u8 pad_01[3];
-    u8 Action;
-    u8 pad_05[3];
-    BattleObject *Object;
-} BattleSlotRecord;
 
 enum { SLOT_TYPE_NONE = 0xFF, SLOT_ACTION_NONE = 0xFF, SLOTS_HAVE_PENDING = 4, SLOTS_NONE_PENDING = 8 };
 

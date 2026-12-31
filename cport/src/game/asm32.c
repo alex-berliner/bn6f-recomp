@@ -2702,7 +2702,7 @@ static SpawnOwnedResult spawn_tethered_aux_object(BattleObject *self) {
 /* aiAttack_spawnTetheredAuxObject_810E81E: r5 = owner object, r4 preserved. */
 Next aiAttack_spawnTetheredAuxObject_810E81E(void) {
     SpawnOwnedResult spawn = spawn_tethered_aux_object(G(BattleObject, R5));
-    R3 = spawn.r3;
+    R3 = spawn.third_param;
     RETURN_TO_CALLER();
 }
 
@@ -3475,7 +3475,8 @@ static inline call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObjec
 call_battle_spawnOwnedObject54_battle_regenSpawnEffectObject(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4,
                                                              BattleObject *owner) {
     SpawnOwnedResult res = spawn_owned_object54(arg0, arg1, arg2, arg3, arg4, owner);
-    return (call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObject){res.object, res.r1, res.r3};
+    return (call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObject){res.object, res.first_param,
+                                                                                 res.third_param};
 }
 
 enum {
@@ -9932,49 +9933,41 @@ Next ai_initPanelReserveAttack(void) {
 }
 
 /* ── ai_tryActionElsePickAdjacentPanel_8110F8C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 handled, detail, object;
-} call_sub_8110FA2_result;
-/* register form: generated wrapper: battle_checkPanelFlagsByState_8110FA2 has no typed C interface yet */
-static inline call_sub_8110FA2_result call_sub_8110FA2(BattleObject *object) {
-    R5 = (u32)(uintptr_t)object;
-    GUEST_CALL(battle_checkPanelFlagsByState_8110FA2);
-    return (call_sub_8110FA2_result){R0, R1, R5};
-}
+/* prototypes of the typed callees */
+PanelFlagResult panel_flags_for_object(BattleObject *obj, u32 returnAddr);
+PanelFlagResult_panelFlagCheck_8015D80 check_adjacent_neighbor_panels(BattleObject *obj, const u32 *paramTable,
+                                                                      const s8 *neighborOffsets, u32 *second_value);
 
-typedef struct {
-    u32 result, detail;
-} call_sub_8110FF4_result;
-/* register form: generated wrapper: ai_pickAdjacentNeighborPanel has no typed C interface yet */
-static inline call_sub_8110FF4_result call_sub_8110FF4(u32 object) {
-    R5 = object;
-    GUEST_CALL(ai_pickAdjacentNeighborPanel);
-    return (call_sub_8110FF4_result){R0, R1};
-}
+enum {
+    /* Thumb return address of the panel flag check call, which that check receives */
+    FLAG_CHECK_RETURN_ADDRESS = 0x08110F93
+};
 
-/* ai_tryActionElsePickAdjacentPanel_8110F8C — update step that tries two subroutines in turn.
+/* ai_tryActionElsePickAdjacentPanel_8110F8C — update step that tries two behaviours in turn.
  *
- * battle_checkPanelFlagsByState_8110FA2 runs first; if it reports success (nonzero handled flag)
- * we stop there. Otherwise ai_pickAdjacentNeighborPanel runs as a fallback, using the object
- * pointer that battle_checkPanelFlagsByState_8110FA2 left behind (the callee updates it).
- * Either way the caller's kept registers are restored, and the result/detail pair carries
- * the result of whichever subroutine ran last. */
-
+ * The object's panel flag check runs first; if it allows the action (nonzero) we stop there.
+ * Otherwise a random adjacent panel is picked for the same object as a fallback.
+ * The result/detail pair carries the outcome of whichever step ran last, and the caller's
+ * kept values are handed back unchanged. */
 PanelActionResult ai_tryActionElsePickAdjacentPanel_body(BattleObject *object, u32 kept_a, u32 kept_b,
                                                          AIAttackVars *kept_c) {
     PanelActionResult out;
+    PanelFlagResult flags;
+    u32 checked_value;
 
-    call_sub_8110FA2_result flags = call_sub_8110FA2(object);
-    if (flags.handled != 0) {
+    flags = panel_flags_for_object(object, FLAG_CHECK_RETURN_ADDRESS);
+    if (flags.allowed != 0) {
         /* The flag check handled the object; report its result. */
-        out.result = flags.handled;
-        out.detail = flags.detail;
+        out.result = flags.allowed;
+        out.detail = flags.flag_check_value;
     } else {
-        /* The flag check did nothing; run the neighbor fallback on the object it left behind. */
-        call_sub_8110FF4_result neighbor = call_sub_8110FF4(flags.object);
-        out.result = neighbor.result;
-        out.detail = neighbor.detail;
+        /* The flag check did nothing; fall back to picking a neighbouring panel.
+         * The parameter and offset tables are ROM data known only by their addresses. */
+        PanelFlagResult_panelFlagCheck_8015D80 neighbor =
+            check_adjacent_neighbor_panels(object, byte_8111020, byte_8111014, &checked_value);
+        out.result = neighbor.resultBits;
+        /* Where the pick yields no new detail, the flag check's detail remains. */
+        out.detail = (neighbor.pickedY & neighbor.keepMask) | (flags.flag_check_value & ~neighbor.keepMask);
     }
 
     out.object = (uintptr_t)object;
@@ -9984,7 +9977,7 @@ PanelActionResult ai_tryActionElsePickAdjacentPanel_body(BattleObject *object, u
     return out;
 }
 
-/* ai_tryActionElsePickAdjacentPanel_8110F8C(object) -> result, detail (last subroutine's), kept values preserved */
+/* ai_tryActionElsePickAdjacentPanel_8110F8C(object) -> result, detail (last step's), kept values preserved */
 Next ai_tryActionElsePickAdjacentPanel_8110F8C(void) {
     PanelActionResult res = ai_tryActionElsePickAdjacentPanel_body(G(BattleObject, R5), R4, R6, G(AIAttackVars, R7));
     R0 = res.result;
@@ -10065,7 +10058,7 @@ static PanelFlagResult panel_flags_for_object_inner(BattleObject *obj, u32 retur
         call_panelFlagCheck_8015D80_sub_8110FA2(panelX, panelY, alliance.param, alliance.args, G(s8, R4), obj);
 
     result.allowed = check.resultBits;
-    result.r1 = check.value;
+    result.flag_check_value = check.value;
 
     /* register form: pop {r4-r7,pc} — hand the caller's registers back. */
     R7 = LD32(SP + 12);
@@ -10091,7 +10084,7 @@ PanelFlagResult panel_flags_for_object(BattleObject *obj, u32 returnAddr) {
 Next battle_checkPanelFlagsByState_8110FA2(void) {
     PanelFlagResult result = panel_flags_for_object(G(BattleObject, R5), LR);
     R0 = result.allowed;
-    R1 = result.r1;
+    R1 = result.flag_check_value;
     RETURN_TO_CALLER();
 }
 
@@ -13518,7 +13511,7 @@ static inline u32 call_battle_spawnObject66Linked(u32 panelX, u32 panelY, u32 el
                                                   BattleObject *ownerObj, u32 damage, u32 relatedObj) {
     return spawn_object66_linked(panelX, panelY, element, spawnZ, spawnParams, ownerObj, damage,
                                  G(BattleObject, relatedObj))
-        .r2;
+        .panel_y_or_link_flag;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -16444,7 +16437,7 @@ static inline call_sub_80E3CF2_result call_sub_80E3CF2(u32 panel_x, u32 panel_y,
                                                        BattleObject *related) {
     SpawnPanelObjectResult result = spawn_panel_object_sub_80E3CF2(panel_x, panel_y, extra_vars, spawn_z, spawn_params,
                                                                    source, extra_word, related);
-    return (call_sub_80E3CF2_result){result.object_address, result.r1, result.source};
+    return (call_sub_80E3CF2_result){result.object_address, result.panel_x_or_flags, result.source};
 }
 
 /* Result registers the original leaves in R1 (chosen panel X) and R5 (result panel data). */
@@ -17866,7 +17859,7 @@ typedef struct {
 static inline call_battle_spawnOwnedObject54_result_sub_81134B0 call_battle_spawnOwnedObject54_sub_81134B0(
     u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleObject *owner) {
     SpawnOwnedResult result = spawn_owned_object54(arg0, arg1, arg2, arg3, arg4, owner);
-    return (call_battle_spawnOwnedObject54_result_sub_81134B0){(u32)(uintptr_t)result.object, result.r1};
+    return (call_battle_spawnOwnedObject54_result_sub_81134B0){(u32)(uintptr_t)result.object, result.first_param};
 }
 
 enum {
@@ -21591,7 +21584,7 @@ ExitDelayOutcome count_down_then_exit_attack(BattleObject *object, u32 useAltExi
  * attack's delay and leave the attack state. The delay routine takes the
  * object's guest address, so it is passed alongside the typed object pointer.
  * exit_data is set from the last exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA call; it stays as it is when there is none. */
-void snakearm_hide_and_wait(ObjectHeader *obj, u32 object_addr, u32 aiData, AIAttackVars *attackVars, u32 *exit_data) {
+void snakearm_hide_and_wait(ObjectHeader *obj, u32 aiData, AIAttackVars *attackVars, u32 *exit_data) {
     obj->Flags &= ~SNAKEARM_FLAG_VISIBLE;
     *exit_data = count_down_then_exit_attack((BattleObject *)obj, aiData, attackVars, *exit_data, 0).exitData;
 }
@@ -21602,7 +21595,7 @@ Next snakearmAI_attack0xa_0xc_81146BC(void) {
     /* The original leaves the flag mask in r1 going into the delay routine,
      * so it is still the r1 result if that routine does not change r1. */
     R1 = SNAKEARM_FLAG_VISIBLE;
-    snakearm_hide_and_wait(G(ObjectHeader, R5), R5, R6, G(AIAttackVars, R7), &R1);
+    snakearm_hide_and_wait(G(ObjectHeader, R5), R6, G(AIAttackVars, R7), &R1);
     /* the delay routine may change r7, which the original keeps */
     R7 = attack_vars_addr;
     RETURN_TO_CALLER();
@@ -23911,18 +23904,13 @@ Next ai_throwObjectStep(void) {
 }
 
 /* ── ai_hopStepUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    BattleObject *r5;
-    u32 r6;
-} call_object_setPanelsFromCoordinates_result_ai_hopStepUpdate;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_ai_hopStepUpdate
-call_object_setPanelsFromCoordinates_ai_hopStepUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_ai_hopStepUpdate){G(BattleObject, R5), R6};
-}
+enum {
+    HOP_GRAVITY = -0xA000,         /* added to the Z velocity every tick */
+    FLAG_CLEARED_ON_LANDING = 0x40 /* object flag dropped when the hop ends */
+};
+
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
+ai_spawnHopRearEffect_result spawnHopRearEffect(BattleObject *actorAddr, const BattleObject *actor);
 
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
@@ -23960,48 +23948,33 @@ static inline void call_object_setFlag1_ai_hopStepUpdate(u32 flagBits, BattleObj
     object_set_flag1(flagBits, object);
 }
 
-typedef struct {
-    u32 r1;
-    BattleObject *r5;
-    AIAttackVars *r7;
-} call_ai_spawnHopRearEffect_result_ai_hopStepUpdate;
-/* register form: generated wrapper: ai_spawnHopRearEffect has no typed C interface yet */
-static inline call_ai_spawnHopRearEffect_result_ai_hopStepUpdate call_ai_spawnHopRearEffect_ai_hopStepUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_spawnHopRearEffect);
-    return (call_ai_spawnHopRearEffect_result_ai_hopStepUpdate){R1, G(BattleObject, R5), G(AIAttackVars, R7)};
-}
-
 /* Advance the hopper one physics tick; land and reset if the step timer expires. */
 hopStepUpdate_result hopStepUpdate(BattleObject *obj, AIAttackVars *aiVars) {
     /* Integrate velocity into world position */
     obj->XCoord = obj->XCoord + obj->XVelocity;
-    u32 vz = obj->ZVelocity;
-    obj->ZCoord = obj->ZCoord + vz;
+    u32 zVelocity = obj->ZVelocity;
+    obj->ZCoord = obj->ZCoord + zVelocity;
 
-    /* Apply downward gravity to Z velocity (0xFFFF6000 = -0xA000) */
-    obj->ZVelocity = vz + 0xFFFF6000;
+    /* Apply downward gravity to Z velocity */
+    obj->ZVelocity = zVelocity + HOP_GRAVITY;
 
     /* Refresh the grid cell the object occupies */
-    call_object_setPanelsFromCoordinates_result_ai_hopStepUpdate sp =
-        call_object_setPanelsFromCoordinates_ai_hopStepUpdate((u32)(uintptr_t)obj);
-    obj = sp.r5;
+    update_object_panels(obj);
 
-    /* Recompute collision panels; r1 is a visible output to the caller */
-    u32 cp = call_object_updateCollisionPanels_ai_hopStepUpdate(obj);
-    u32 r1 = cp;
+    /* Recompute collision panels; the Y delta is handed on to the caller */
+    u32 handedBack = call_object_updateCollisionPanels_ai_hopStepUpdate(obj);
 
     /* Switch to the landing animation when the hop reaches its apex */
     if (aiVars->StepTimer == AI_ATTACK_STEP_TIMER_PHASE_CHANGE) {
         obj->CurAnim = CUR_ANIM_ATTACK_START;
     }
 
-    /* Count down the step timer; land when it reaches zero */
-    s32 remaining = (u32)aiVars->StepTimer - 1;
+    /* Count down the step timer; land when it runs out */
+    s32 remaining = aiVars->StepTimer - 1;
     aiVars->StepTimer = remaining;
 
     if (remaining >= 0) {
-        return (hopStepUpdate_result){r1, (u32)(uintptr_t)obj};
+        return (hopStepUpdate_result){handedBack, (uintptr_t)obj};
     }
 
     /* --- Timer expired: land on the reserved panel --- */
@@ -24009,7 +23982,7 @@ hopStepUpdate_result hopStepUpdate(BattleObject *obj, AIAttackVars *aiVars) {
     u32 panelY = obj->FuturePanelY;
     obj->PanelX = panelX;
     obj->PanelY = panelY;
-    call_object_removePanelReserve_ai_hopStepUpdate(panelX, panelY, (u32)(uintptr_t)obj);
+    call_object_removePanelReserve_ai_hopStepUpdate(panelX, panelY, (uintptr_t)obj);
 
     /* Snap to ground and rebuild the spatial data */
     obj->ZCoord = 0;
@@ -24018,28 +23991,28 @@ hopStepUpdate_result hopStepUpdate(BattleObject *obj, AIAttackVars *aiVars) {
 
     /* Mark the object as in-region and set movement flags */
     call_object_setCollisionRegion_ai_hopStepUpdate(1, obj);
-    call_object_clearFlag_ai_hopStepUpdate(0x40, obj);
+    call_object_clearFlag_ai_hopStepUpdate(FLAG_CLEARED_ON_LANDING, obj);
     call_object_setFlag1_ai_hopStepUpdate(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, obj);
 
-    /* Spawn the rear dust-cloud effect; it may return new r5 and r7 */
-    call_ai_spawnHopRearEffect_result_ai_hopStepUpdate hop =
-        call_ai_spawnHopRearEffect_ai_hopStepUpdate((u32)(uintptr_t)obj);
-    r1 = hop.r1;
-    obj = hop.r5;
-    AIAttackVars *effVars = hop.r7;
+    /* Spawn the rear dust-cloud effect; it hands back the object and attack vars */
+    ai_spawnHopRearEffect_result effect = spawnHopRearEffect(obj, obj);
+    AIAttackVars *attackVars = effect.attack_vars;
 
     /* Reset the idle timer and set the hit-reaction element */
-    effVars->StepTimer = AI_ATTACK_STEP_TIMER_CHARGE_FIRE;
-    effVars->StepAndInitFlag = AI_ATTACK_STEP_COUNTDOWN;
+    attackVars->StepTimer = AI_ATTACK_STEP_TIMER_CHARGE_FIRE;
+    attackVars->StepAndInitFlag = AI_ATTACK_STEP_COUNTDOWN;
 
-    return (hopStepUpdate_result){r1, (u32)(uintptr_t)obj};
+    return (hopStepUpdate_result){effect.x, (uintptr_t)effect.object};
 }
 
 /* ai_hopStepUpdate(r5 = battle object, r7 = AI attack vars) -> r1, r5 */
 Next ai_hopStepUpdate(void) {
+    u32 savedR4 = R4;
+    u32 object = R5;
     hopStepUpdate_result res = hopStepUpdate(G(BattleObject, R5), G(AIAttackVars, R7));
+    R4 = savedR4;
     R1 = res.step_value;
-    R5 = res.object_address;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -24130,7 +24103,7 @@ AttackVarsTickResult ai_attackVarsTimerTick16_tick(u32 effect_result, BattleObje
 
     vars->TimerOrCycles = AI_ATTACK_TIMER_RESET; /* reload the timer */
     ai_spawnHopRearEffect_result effect = spawnHopRearEffect(actor, actor);
-    return (AttackVarsTickResult){effect.x, effect.object, (uintptr_t)effect.leftover};
+    return (AttackVarsTickResult){effect.x, effect.object, (uintptr_t)effect.attack_vars};
 }
 
 /* (actor, attack vars, return address) -> effect result; actor and attack vars are kept */
@@ -24195,7 +24168,7 @@ ai_spawnHopRearEffect_result spawnHopRearEffect(BattleObject *actorAddr, const B
     ai_spawnHopRearEffect_result result;
     result.x = effect.x;
     result.object = effect.object;
-    result.leftover = effect.leftover;
+    result.attack_vars = effect.leftover;
     return result;
 }
 
@@ -24209,7 +24182,7 @@ Next ai_spawnHopRearEffect(void) {
     R4 = savedR4;
     R1 = out.x;
     R5 = (u32)(uintptr_t)out.object;
-    R7 = (u32)(uintptr_t)out.leftover;
+    R7 = (u32)(uintptr_t)out.attack_vars;
     RETURN_TO_CALLER();
 }
 

@@ -29,6 +29,8 @@ Checks, each only when the commit touches what it checks:
            fixed in the C, a false one in the analysis. The same run finds stale reads
            (tools/abi/stale_regs.py): a register the C reads as its caller left it where the original
            had set it itself (the bug of c67cb7547: no sound)
+  handed back tools/abi/handed_back.py (about 7 s, minutes when the assembly changed): no code reads one of R4-R11 after a
+           typed function overwrote it, and no adapter hands one back that the original keeps
   golden   tools/lifter/golden.py check (about 40 s), when tools/lifter changes: the lifter still
            writes the recorded output, or the commit re-records it (`golden.py update`)
   layout   tools/layout.py: cport/src/game is laid out (each function converted on its own in the
@@ -70,6 +72,8 @@ RETYPE_QUEUE = "tools/abi/retype_queue.tsv"   # tools/wf/wf/tools/retype.py writ
 LINT = "tools/abi/lint.py"
 LEFTOVERS = "tools/abi/leftovers.py"
 PRESERVES = "tools/abi/preserves.py"
+HANDED_BACK = "tools/abi/handed_back.py"
+HANDED_BACK_KNOWN = "tools/abi/handed_back_known.tsv"
 PRESERVES_TESTS = "tools/abi/tests/preserves/"
 STALE = "tools/abi/stale_regs.py"
 STALE_TESTS = "tools/abi/tests/stale/"
@@ -242,6 +246,9 @@ def check_lint(hook: bool, changed: list[str]) -> Result:
 def check_format(hook: bool, changed: list[str]) -> Result:
     import cformat
     res = Result("format")
+    marked = subprocess.run(["git", "grep", "-nE", *(["--cached"] if hook else []), "^(<<<<<<<|>>>>>>>) ", "--", GAME, "cport/include", "tools"],
+                            capture_output=True, text=True, cwd=ROOT).stdout.splitlines()
+    res.failures += [f"{line}: a conflict that nobody resolved" for line in marked]
     every = not hook or FORMAT_TOOL in changed or FORMAT_STYLE in changed
     paths = [p for p in (git("ls-files", "-z", "--", GAME).split("\0") if every else changed)
              if p.startswith(GAME) and p.endswith(".c")]
@@ -361,6 +368,32 @@ def check_preserves(hook: bool, changed: list[str]) -> Result:
             where = f"{GAME}{os.path.basename(r['file'])}:{r['line']}"
             text = f"{where} {r['function']}: {r['message']} ({STALE})"
             (res.failures if not hook or name in mine else res.warnings).append(text)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return res
+
+
+# ── handed back ──
+
+def check_handed_back(hook: bool) -> Result:
+    """R4-R11 as a typed function left them, read or handed back. A change in one file can expose a function in another: all count."""
+    res = Result("handed back")
+    tool = os.path.join(ROOT, HANDED_BACK)
+    done = subprocess.run([sys.executable, tool, "--test"], capture_output=True, text=True)
+    if done.returncode != 0:
+        res.failures.append(f"{HANDED_BACK} --test: {(done.stdout + done.stderr).strip()[-600:]}")
+    work = tempfile.mkdtemp(prefix="gate-handed-back-")
+    try:
+        paths = []
+        if hook:
+            game = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
+            git("checkout-index", f"--prefix={work}/", "--", *game)
+            paths = [f"{work}/{GAME}"]
+        done = subprocess.run([sys.executable, tool, "--json", *paths], capture_output=True, text=True)
+        try:
+            res.failures += [f"{v['part']}: {v['function']} {v['message']}" for v in json.loads(done.stdout)]
+        except json.JSONDecodeError:
+            res.failures.append(f"{HANDED_BACK} did not run: {(done.stderr or done.stdout).strip()[-400:]}")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return res
@@ -538,6 +571,8 @@ def main() -> int:
         jobs.append(("leftovers", lambda: check_leftovers(hook, changed)))
     if touches(GAME, PRESERVES, PRESERVES_TESTS, STALE, STALE_TESTS, ASM_SIM, LEFTOVERS, "tools/abi/lint.py"):
         jobs.append(("preserves", lambda: check_preserves(hook, changed)))
+    if touches(GAME, "bn6f", HANDED_BACK, HANDED_BACK_KNOWN):
+        jobs.append(("handed back", lambda: check_handed_back(hook)))
     if touches(LIFTER):
         jobs.append(("golden", lambda: check_golden(hook)))
     if touches("symbols/db/", GAME, "bn6f", "tools/lifter/", "tools/symdb.py", "tools/stamps.py"):

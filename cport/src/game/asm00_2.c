@@ -3269,8 +3269,8 @@ PanelSearchResult_sub_800F998 find_reachable_panel(u32 x, u32 y, u32 pattern_ind
     if (object_flags & OBJECT_FLAG_SKIP_PANEL_SEARCH) {
         out.panel_x = 0;
         out.panel_y_or_skip_flag = OBJECT_FLAG_SKIP_PANEL_SEARCH;
-        out.r2 = pattern;
-        out.r3 = A_byte_800FA00;
+        out.pattern_or_check_value = pattern;
+        out.table_or_check_value = A_byte_800FA00;
         return out;
     }
 
@@ -3286,8 +3286,8 @@ PanelSearchResult_sub_800F998 find_reachable_panel(u32 x, u32 y, u32 pattern_ind
 
         call_playerObjectMovingToPanelValidityRelated_800E618_result_sub_800F998 check =
             call_playerObjectMovingToPanelValidityRelated_800E618_sub_800F998(px, py, (u32)(uintptr_t)object);
-        out.r2 = check.r2;
-        out.r3 = check.r3;
+        out.pattern_or_check_value = check.r2;
+        out.table_or_check_value = check.r3;
         if (!check.z) { /* panel is valid: this step succeeds */
             out.panel_x = px;
             out.panel_y_or_skip_flag = py;
@@ -3305,8 +3305,8 @@ Next battle_findFirstValidAdjacentPanel_800F998(void) {
     PanelSearchResult_sub_800F998 result = find_reachable_panel(R0, R1, R2, G(BattleObject, R5));
     R0 = result.panel_x;
     R1 = result.panel_y_or_skip_flag;
-    R2 = result.r2;
-    R3 = result.r3;
+    R2 = result.pattern_or_check_value;
+    R3 = result.table_or_check_value;
     RETURN_TO_CALLER();
 }
 

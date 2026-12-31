@@ -1201,7 +1201,7 @@ def register_calls(name: str, code: str) -> list[str]:
     import unwrap
     text = lint.strip(farm.finished(name, code))[0]
     out = [f"{m[2] or 'a code address'} is still called through GUEST_CALL" for m in ns.GUEST_CALLS.finditer(text)] + ns.guest_state_of(text)
-    known = {c.new_name or c.typed: c.prototype for c in interfaces().values()}
+    known = current_prototypes()
     for m in re.finditer(r"^((?:const |struct )*\w+ \*?(\w+)\([^;{}()]*\));", text, re.M):
         if m[2] in known and unwrap.sig_types(m[1]) != unwrap.sig_types(known[m[2]]):
             out.append(f"the prototype of {m[2]} is `{known[m[2]]};`")
@@ -1580,10 +1580,23 @@ def unlike_file(codes: dict[str, str], files: dict[str, str]) -> dict[str, str]:
     return out
 
 
+@functools.lru_cache(None)
+def defined_functions() -> set[str]:
+    """The functions of cport/src/game that other files can call."""
+    head = re.compile(r"^(?!static|typedef)(?:const |struct )?\w+ \*?(\w+)\([^;{}]*\) \{", re.M)
+    return {m[1] for f in sorted((ROOT / "cport/src/game").glob("*.c")) for m in head.finditer(f.read_text())}
+
+
+def current_prototypes() -> dict[str, str]:
+    """What each typed callee is declared as. A static function's name for the export can belong to another function already
+    (object_crackPanel's crack_panel, crack_panel_object_crackPanel): that function keeps its own prototype."""
+    return {c.new_name or c.typed: c.prototype for c in interfaces().values() if not (c.new_name and c.new_name in defined_functions())}
+
+
 def with_prototypes(name: str, code: str) -> str:
     """CODE with the prototypes its callees have in the tree now."""
     import unwrap
-    known = {c.new_name or c.typed: c.prototype for c in interfaces().values()}
+    known = current_prototypes()
     return PROTOTYPE.sub(lambda m: known[m[2]] + ";" if m[2] in known and unwrap.sig_types(m[1]) != unwrap.sig_types(known[m[2]]) else m[0], code)
 
 

@@ -2882,9 +2882,9 @@ BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, Rec_loa
 Next battle_beastOutInit_80A5AF8(void) {
     u32 returnAddr = LR;
     BeastOutInitRegs regs = beastOutInit(R4, G(OverworldMapObject, R5), G(Rec_load_beast_out_form_params_dest, R6));
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
+    R4 = regs.callerValue;
+    R5 = regs.object;
+    R6 = regs.formParams;
     LR = returnAddr;
     RETURN_TO_CALLER();
 }
