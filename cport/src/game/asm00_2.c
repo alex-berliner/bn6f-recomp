@@ -1052,6 +1052,7 @@ SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object
 
     call_nullsub_3_object_setAnimation();
     object->CurAnim = animation;
+    /* Animation copy value meaning "no animation pending / not yet applied" */
     object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
 
     result.animCopyMarker = ANIM_COPY_UNSET;
@@ -2241,8 +2242,7 @@ static inline void call_object_clearCollisionRegion(BattleObject *battle_object)
 
 enum {
     TIMER_BLINK_FRAMES = 180, /* the object blinks during its last 180 frames */
-    OBJECT_VISIBLE_FLAG = 0x02,
-    BLINK_HIDE_BIT = 0x02 /* frame count bit 1: set for two frames of every four */
+    BLINK_HIDE_BIT = 0x02     /* frame count bit 1: set for two frames of every four */
 };
 
 /* Remove the object: drop its collision region and zero its HP. */
@@ -2277,7 +2277,7 @@ void count_down_object_timer(BattleObject *object) {
 
     /* Blink: hide the object for two frames out of every four. */
     if (framesLeft <= TIMER_BLINK_FRAMES && (framesLeft & BLINK_HIDE_BIT) != 0) {
-        object->Flags &= ~OBJECT_VISIBLE_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 }
 
@@ -3051,9 +3051,9 @@ BlinkResult_battle_objectDestroyBlinkStep destroy_blink_step(u32 status, BattleO
     }
 
     /* Show the sprite, then hide it again on the "off" frames. */
-    object->Flags |= BLINK_VISIBLE_FLAG;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     if (!(object->Timer & BLINK_TIMER_BIT)) {
-        object->Flags &= ~BLINK_VISIBLE_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     /* Count down; finished once the timer is no longer above one. */

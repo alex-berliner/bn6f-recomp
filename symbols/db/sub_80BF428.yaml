@@ -53,8 +53,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: The name fits because 30 frames at 60 frames per second is half a second, and the C constant BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT
-    names the same value. The C also names the armed phase value BATTLE_OBJECT_PHASE_DESPAWN, which does not obviously
-    match a wait, so that label may be wrong.
+    names the same value. The armed phase value 4 is BATTLE_OBJECT_PHASE_INITIALIZED (cport/include/battle_object_enums.h).
   refs:
   - cport/src/game/asm31.c
 - method: runtime

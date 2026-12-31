@@ -31,6 +31,8 @@ Checks, each only when the commit touches what it checks:
            had set it itself (the bug of c67cb7547: no sound)
   handed back tools/abi/handed_back.py (about 7 s, minutes when the assembly changed): no code reads one of R4-R11 after a
            typed function overwrote it, and no adapter hands one back that the original keeps
+  shared enums tools/shared_enums.py check (about 9 s): no local constant for a value that a shared enum
+           (cport/include/battle_object_enums.h) names for the same struct field
   golden   tools/lifter/golden.py check (about 40 s), when tools/lifter changes: the lifter still
            writes the recorded output, or the commit re-records it (`golden.py update`)
   layout   tools/layout.py: cport/src/game is laid out (each function converted on its own in the
@@ -66,6 +68,7 @@ from dataclasses import dataclass, field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import cformat  # noqa: E402  (here, not in the check: two threads that import at once can see half a module)
 GAME = "cport/src/game/"
 BASELINE = "tools/abi/lint_baseline.json"
 RETYPE_QUEUE = "tools/abi/retype_queue.tsv"   # tools/wf/wf/tools/retype.py writes it
@@ -74,6 +77,8 @@ LEFTOVERS = "tools/abi/leftovers.py"
 PRESERVES = "tools/abi/preserves.py"
 HANDED_BACK = "tools/abi/handed_back.py"
 HANDED_BACK_KNOWN = "tools/abi/handed_back_known.tsv"
+SHARED_ENUMS = "tools/shared_enums.py"
+SHARED_ENUMS_HEADER = "cport/include/battle_object_enums.h"
 PRESERVES_TESTS = "tools/abi/tests/preserves/"
 STALE = "tools/abi/stale_regs.py"
 STALE_TESTS = "tools/abi/tests/stale/"
@@ -244,7 +249,6 @@ def check_lint(hook: bool, changed: list[str]) -> Result:
 # ── format ──
 
 def check_format(hook: bool, changed: list[str]) -> Result:
-    import cformat
     res = Result("format")
     marked = subprocess.run(["git", "grep", "-nE", *(["--cached"] if hook else []), "^(<<<<<<<|>>>>>>>) ", "--", GAME, "cport/include", "tools"],
                             capture_output=True, text=True, cwd=ROOT).stdout.splitlines()
@@ -394,6 +398,26 @@ def check_handed_back(hook: bool) -> Result:
             res.failures += [f"{v['part']}: {v['function']} {v['message']}" for v in json.loads(done.stdout)]
         except json.JSONDecodeError:
             res.failures.append(f"{HANDED_BACK} did not run: {(done.stderr or done.stdout).strip()[-400:]}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return res
+
+
+# ── shared enums ──
+
+def check_shared_enums(hook: bool) -> Result:
+    """A shared value under a local name. A helper's parameter in one file can make a constant in another count: all files."""
+    res = Result("shared enums")
+    work = tempfile.mkdtemp(prefix="gate-shared-enums-")
+    try:
+        where = []
+        if hook:
+            game = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
+            git("checkout-index", f"--prefix={work}/", "--", *game)
+            where = ["--game", f"{work}/{GAME}"]
+        done = subprocess.run([sys.executable, os.path.join(ROOT, SHARED_ENUMS), "check", *where], capture_output=True, text=True)
+        if done.returncode != 0:
+            res.failures += done.stdout.splitlines() or [f"{SHARED_ENUMS} did not run: {done.stderr.strip()[-400:]}"]
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return res
@@ -549,8 +573,9 @@ def timed(name: str, fn: Callable[[], Result]) -> Result:
     t = time.monotonic()
     try:
         r = fn()
-    except Exception as e:     # the gate's own failure says so loudly, but never blocks someone's commit
-        r = Result(name, warnings=[f"could not run, so nothing was checked here: {e!r} (tools/gate.py --all to retry)"])
+    except Exception as e:     # a commit goes on with a loud warning; with --all, which every landing runs, a check that did not run has failed
+        text = f"could not run, so nothing was checked here: {e!r} (tools/gate.py --all to retry)"
+        r = Result(name, failures=[text]) if "--all" in sys.argv else Result(name, warnings=[text])
     r.seconds = time.monotonic() - t
     return r
 
@@ -558,6 +583,8 @@ def timed(name: str, fn: Callable[[], Result]) -> Result:
 def main() -> int:
     t0 = time.monotonic()
     hook = "--all" not in sys.argv
+    if not hook:        # before the threads start: see the import of cformat above
+        import dispatch_check, fixed_args, layout, snapshot_names, stamps, symdb  # noqa: E401, F401
     changed = staged_paths() if hook else []
     touches = (lambda *prefixes: not hook or any(p.startswith(prefixes) or p in prefixes for p in changed))
     jobs: list[tuple[str, Callable[[], Result]]] = []
@@ -573,6 +600,8 @@ def main() -> int:
         jobs.append(("preserves", lambda: check_preserves(hook, changed)))
     if touches(GAME, "bn6f", HANDED_BACK, HANDED_BACK_KNOWN):
         jobs.append(("handed back", lambda: check_handed_back(hook)))
+    if touches(GAME, "bn6f", SHARED_ENUMS, SHARED_ENUMS_HEADER):
+        jobs.append(("shared enums", lambda: check_shared_enums(hook)))
     if touches(LIFTER):
         jobs.append(("golden", lambda: check_golden(hook)))
     if touches("symbols/db/", GAME, "bn6f", "tools/lifter/", "tools/symdb.py", "tools/stamps.py"):

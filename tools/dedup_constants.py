@@ -142,10 +142,10 @@ class Names:
     def __init__(self) -> None:
         import constants
         self.ex = constants.Existing()
-        self.groups = {(g["contexts"][0].removeprefix("field:"), c["value"]): c["name"]
+        self.groups = {(constants.c_context(g["contexts"][0]).removeprefix("field:"), c["value"]): c["name"]
                        for g in constants.load_groups() if g["_file"] not in RETIRED_GROUPS
                        for c in g["constants"] if g["contexts"][0].startswith("field:")}
-        self.retired = {c["name"]: (g["contexts"][0].removeprefix("field:"), c["value"])
+        self.retired = {c["name"]: (constants.c_context(g["contexts"][0]).removeprefix("field:"), c["value"])
                         for g in constants.load_groups() if g["_file"] in RETIRED_GROUPS for c in g["constants"]}
         # family -> the families whose struct macro its .inc expands (BattleObject -> ObjectHeader)
         structs = ROOT / "bn6f" / "include" / "structs"

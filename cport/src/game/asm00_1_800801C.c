@@ -5509,7 +5509,7 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
         battle = call_PlayMusic_battle_runBattleIntroSpawnStep_80091F0(song, enemies.r2).r5;
     }
 
-    battle->SubPhaseInitFlag = BATTLE_INTRO_PHASE_DONE;
+    battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
 }
 
 /* Passes the preserved registers through unchanged; the adapter restores them. */
@@ -5650,7 +5650,7 @@ void battle_countdownOrAdvance(BattleState *battle) {
 
     if (battle->State4EventCount != 0) {
         battle->CountdownTimer = STATE4_COUNTDOWN_FRAMES;
-        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     } else {
         battle->PhaseIndex = BATTLE_STATE_INDEX_ADVANCE;
         battle->StatePhaseAndInitFlag = 0;
@@ -5695,7 +5695,7 @@ void battle_stateIntroEffectWait_body(BattleState *state, u32 effectArg2, u32 ef
         /* First visit: dispatch the intro effect for this event count. */
         u8 eventCount = state->State4EventCount;
         call_battle_dispatchKindEffect_801E792(0, eventCount, effectArg2, effectArg3);
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -5727,7 +5727,7 @@ void phase_delay_to_state8(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         /* First call: arm the countdown and mark the sub-phase as counting. */
         state->CountdownTimer = DELAY_FRAMES_INITIAL;
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -6003,7 +6003,7 @@ u32 step_run_and_decide_result(BattleState *state, u32 r2, u32 r3, u32 *flag_add
         call_clearDword_203CA70Record_80084C0_result cleared = call_clearDword_203CA70Record_80084C0();
         r2 = cleared.r2;
         r3 = cleared.r3;
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     }
 
     call_battle_runMainStep_800801C(r2, r3);
@@ -6129,7 +6129,7 @@ static void battle_waitLinkSyncStep(BattleState *battle, u32 *restore_records_an
         /* First entry: prepare the link and reset the countdown. */
         call_sub_800B428();
         battle->CountdownTimer = 0;
-        battle->SubPhaseInitFlag = BATTLE_PHASE_LINK_DONE;
+        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -6262,7 +6262,7 @@ FadeToResultLeftovers battle_initFadeToBattleResult_logic(BattleState *battle_st
         }
 
         fade = set_screen_fade(fade_style, FADE_STEP, FIRST_FADE_SLOT_OFFSET_battle_initFadeToBattleResult_80094DA);
-        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         leftovers.data_address = fade.fade_params;
         leftovers.slot = fade.slot_offset;
     } else {
@@ -6318,7 +6318,7 @@ u32 get_battle_effects_GetBattleEffects(void);
 void tutFullSynchroTextStep_impl(BattleState *battleState, u16 *tutorialArchive, u32 *phaseIndex) {
     if (battleState->SubPhaseInitFlag == 0) {
         chatbox_runScript_impl(tutorialArchive, TUTORIAL_SCRIPT_FULL_SYNCHRO);
-        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -6386,7 +6386,7 @@ void dad_cybeast_tutorial_step(BattleState *battle_state, u16 *tutorial_script, 
                                                                                       : SCRIPT_TUTORIAL_EARLY_PHASE;
 
         chatbox_runScript_impl(tutorial_script, script);
-        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -6436,7 +6436,7 @@ u32 get_battle_effects_GetBattleEffects(void);
 void battle_sub_phase_init(BattleState *battle, u16 *tutorial_script, u32 *chosen_phase) {
     if (battle->SubPhaseInitFlag == 0) {
         chatbox_runScript_impl(tutorial_script, SHUKO_TUTORIAL_SCRIPT_INDEX);
-        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -6491,8 +6491,8 @@ u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 
         /* First pass: open the error script for the current PET navi and mark it as shown. */
         u32 navi = read_cur_pet_navi().navi;
         chatbox_runScript_impl(error_scripts, COMM_ERROR_SCRIPT_FIRST_NAVI + navi);
-        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-        return BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
+        return BATTLE_SUBPHASE_INITIALIZED;
     }
 
     /* Later passes: wait until the message window is no longer shown. */
@@ -6720,7 +6720,7 @@ static BattleIntroResult init_battle_intro(BattleState *battle_state, u32 r2, u3
         overflow = music.v;
     }
 
-    battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+    battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     /* r1 ends as the effect mask tested above, whether or not music was started */
     return intro_result(4, BATTLE_EFFECT_FIXED_SONG, 4, carry, overflow);
 }
@@ -6997,7 +6997,7 @@ static WaitLinkEffectArgs run_wait_link_phase(BattleState *battle_state, u32 eff
             dispatch_kind_effect(WAIT_LINK_EFFECT_KIND, battle_state->State4EventCount, effect_a, effect_b, false);
         args.effect_b = effect.effect_arg3;
         args.effect_c = effect_b;
-        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return args;
     }
 
@@ -7062,7 +7062,7 @@ PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool 
     /* First frame: start the countdown. */
     if (battleState->SubPhaseInitFlag == 0) {
         battleState->CountdownTimer = WAIT_FRAMES;
-        battleState->SubPhaseInitFlag = SUBPHASE_STARTED;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return phase_wait_result(SUBPHASE_STARTED, carry, overflow);
     }
 
@@ -7364,7 +7364,7 @@ static ResultPhaseRegs process_battle_result_phase(BattleState *state, u32 r2, u
         call_battle_clearResultStateBlock_8008928_result init = call_battle_clearResultStateBlock_8008928();
         r2 = init.r2;
         r3 = init.r3;
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     }
 
     call_sub_80084F0(r2, r3);
@@ -7542,7 +7542,7 @@ void step_result_screen_sync(Rec_wait_for_result_screen_sync_state *state, u32 *
         *record_or_token = A_eStruct203F7D8;
 
         state->CountdownTimer = 0;
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -7678,7 +7678,7 @@ static BattleFadeOutResult update_battle_fade_out(BattleState *battleState, u32 
     if (battleState->SubPhaseInitFlag == 0) {
         ScreenFadeResult started = set_screen_fade(EXIT_FADE_TYPE, EXIT_FADE_STEP,
                                                    FIRST_FADE_SLOT_OFFSET_battle_fadeOutAndFreeObjectsStep_800993A);
-        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         result.lookupAddress = started.fade_params;
         result.lookupCursor = started.slot_offset;
         return result;
@@ -7898,7 +7898,7 @@ static HeldChipRollResult pause_intro_init(u32 spawn_y, u32 spawn_z, u32 spawn_p
         play_music_PlayMusic(song, chip_roll.seed_or_ai_offset, 0, 0, 0);
     }
 
-    state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+    state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     return chip_roll;
 }
 
@@ -8047,7 +8047,7 @@ void battle_state4_event_wait_or_skip(BattleState *state) {
 
     if (state->State4EventCount != 0) {
         state->CountdownTimer = STATE4_EVENT_COUNTDOWN_FRAMES;
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -8123,7 +8123,7 @@ void wait10_then_goto_phase_c(BattleState *state) {
     /* First call: arm the countdown and mark the sub-phase as initialised. */
     if (state->SubPhaseInitFlag == 0) {
         state->CountdownTimer = WAIT_FRAMES_battle_stateWait10FramesThenGotoPhaseC;
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -8232,7 +8232,7 @@ static void run_battle_step(BattleState *state, u32 dispatch_arg, u32 dispatch_k
     /* first frame of this sub-phase: clear the work area */
     if (state->SubPhaseInitFlag == 0) {
         clear_work_area_203CA70();
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     }
 
     u32 outcome = dispatch_post_move_substate(dispatch_arg, dispatch_kept, dispatch_extra);
@@ -8510,7 +8510,7 @@ static FadeOutLeftovers run_fade_out(BattleState *state, u32 inherited_value) {
     if (state->SubPhaseInitFlag == 0) {
         /* One-time setup: start the fade in the first fade slot. */
         ScreenFadeResult started = set_screen_fade(BATTLE_FADE_OUT_ID, BATTLE_FADE_OUT_SPEED, 0);
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return (FadeOutLeftovers){started.fade_params, started.slot_offset};
     }
 
@@ -8709,7 +8709,7 @@ static void set_up_battle(BattleState *state, u32 *y_or_request, u32 *z_or_flags
         *z_or_flags = music.preserved_3;
     }
 
-    state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+    state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
 }
 
 /* Later frames: run the screen transition, then move on to the next battle state. */
@@ -8862,7 +8862,7 @@ void update_state4_wait(BattleState *battle_state) {
     } else if (battle_state->State4EventCount != 0) {
         /* first frame with events pending: start the countdown */
         battle_state->CountdownTimer = WAIT_FRAMES_sub_8009D98;
-        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     } else {
         /* nothing to wait for */
         battle_state->PhaseIndex = NEXT_STATE_INDEX_sub_8009D98;
@@ -8901,7 +8901,7 @@ SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u
     if (battleState->SubPhaseInitFlag == 0) {
         result.effect =
             dispatch_kind_effect(0, battleState->State4EventCount, dispatchArg2, dispatchArg3, entryOverflow);
-        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         result.carriedValue = dispatchArg3;
     } else if (call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8() == 0) {
         battleState->StatePhaseAndInitFlag = STATE_PHASE_AFTER_CROSS_NET_WAIT;
@@ -9089,7 +9089,7 @@ static BattleOutcomeResult resolve_battle_outcome(BattleState *battleState, u32 
     /* Clear the work block on the first frame of this sub-phase. */
     if (battleState->SubPhaseInitFlag == 0) {
         clear_block_203CA70_sub_8009140();
-        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     }
 
     u32 outcome = step_battle_main_state(stepArg, keptValue, stepContext);
@@ -9255,7 +9255,7 @@ LinkSyncOutcome battle_waitLinkResultsSyncPhaseStep(Rec_battle_waitLinkResultsSy
         call_sub_800B428_result_battle_waitLinkResultsSyncPhase armed =
             call_sub_800B428_battle_waitLinkResultsSyncPhase();
         state->CountdownTimer = 0;
-        state->SubPhaseInitFlag = LINK_SYNC_ADVANCE_VALUE;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED; /* value written when this step hands over */
         return flags_outcome(LINK_SYNC_ADVANCE_VALUE, armed.c, armed.v, LINK_SYNC_ADVANCE_VALUE);
     }
 
@@ -9378,7 +9378,7 @@ static ScreenFadeResult fade_out_phase(BattleState *state, u32 callerData) {
     if (state->SubPhaseInitFlag == 0) {
         /* first frame: start the fade */
         ScreenFadeResult fade = set_screen_fade(FADE_OUT_TYPE, FADE_OUT_STEP, FIRST_FADE_SLOT_OFFSET);
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return fade;
     }
 

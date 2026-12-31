@@ -32,7 +32,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly loads AttackElement and branches on zero. On zero it stores 4 to the element byte
-    and 0x14 to StepTimer, then returns. The C does the same with AI_ATTACK_ELEMENT_DEFAULT and AI_ATTACK_STEP_TIMER_TIMEOUT.
+    and 0x14 to StepTimer, then returns. The C does the same with AI_STEP_INITIALIZED and AI_ATTACK_STEP_TIMER_TIMEOUT.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7FA2' bn6f | grep -v '// symdb:'

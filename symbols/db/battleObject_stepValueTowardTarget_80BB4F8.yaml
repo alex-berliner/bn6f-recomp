@@ -54,8 +54,8 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The phase value 4 is named BATTLE_OBJECT_PHASE_DESPAWN here, but BATTLE_OBJ_PHASE_TEARDOWN in
-    sub_80BB048. The same byte value is used with two names, so one of the two names should be checked.
+  detail: The phase value 4 is BATTLE_OBJECT_PHASE_INITIALIZED (the phase has done its first-frame setup) in
+    cport/include/battle_object_enums.h.
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c

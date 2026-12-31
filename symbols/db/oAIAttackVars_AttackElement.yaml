@@ -1,9 +1,10 @@
 name: oAIAttackVars_AttackElement
 address: '0x1'
 kind: struct-field
-status: hypothesis
-summary: One-shot "step has been initialized" flag set to 4 on entry and tested as a boolean to gate first-tick
-  setup work.
+status: probable
+summary: 'Whether the current attack step has done its first-frame setup: 0 until then, 4 after it. The
+  C calls it StepInitialized. It is no element. A few attacks store 1 or 8 for the same, or count parts
+  of the step in it.'
 details: 'Across virtually every accessor, the field is read with `tst r0, r0` (boolean test against zero)
   and, when zero, a block of init code runs that always concludes with `strb r0, [r7,#oAIAttackVars_Unk_01]`
   after `mov r0, #4`. The two branches then read Unk_10 as a live timer until it expires, after which
@@ -21,8 +22,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:109872
   reproduce: grep -n 'oAIAttackVars_AttackElement' bn6f/asm/asm31.s | head
-  result: '"ldrb r0, [r7,#oAIAttackVars_AttackElement] / tst r0, r0 / bne loc_8014BCA ... mov r0, #4 / strb r0,
-    [r7,#o'
+  result: '"ldrb r0, [r7,#oAIAttackVars_AttackElement] / tst r0, r0 / bne loc_8014BCA ... mov r0, #4 /
+    strb r0, [r7,#o'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Identical init-flag pattern in `battle_runTransformationIntroStep_8014BEE`; the field is never
@@ -30,8 +31,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:109872
   reproduce: grep -n 'oAIAttackVars_AttackElement' bn6f/asm/asm31.s | head
-  result: '"ldrb r0, [r7,#oAIAttackVars_AttackElement] / tst r0, r0 / bne loc_8014C9E ... mov r0, #4 / strb r0,
-    [r7,#o'
+  result: '"ldrb r0, [r7,#oAIAttackVars_AttackElement] / tst r0, r0 / bne loc_8014C9E ... mov r0, #4 /
+    strb r0, [r7,#o'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Confirm-named timer routine uses the byte exactly as an init-once flag — strong corroboration
@@ -48,8 +49,24 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:109872
   reproduce: grep -n 'oAIAttackVars_AttackElement' bn6f/asm/asm31.s | head
-  result: '"sub_80ECEBC: ldrb r0, [r7,#oAIAttackVars_AttackElement] / cmp r0, #1 / beq loc_80ECED2 / cmp r0,
-    #2 / beq '
+  result: '"sub_80ECEBC: ldrb r0, [r7,#oAIAttackVars_AttackElement] / cmp r0, #1 / beq loc_80ECED2 / cmp
+    r0, #2 / beq '
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: The original tests the byte for zero in 679 of 687 loads and stores 4 in 626 of 761 immediate
+    stores. No code reads it as an element.
+  reproduce: python3 tools/shared_enums.py evidence | head -1
+  result: 'AIAttackVars.StepInitialized: 687 loads, 679 of them tested for zero; stored right after `mov`:
+    4 626, 0 72, 1 57, 2 4, 8 2'
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: 'The exceptions: ai_attackObjectTimerUpdate and aiAttack_bouncePanelTick_80ECF8E (1, 2) and
+    ai_barrageSpawnStep (4, 8) keep the part of the step in it, ai_attackEmergeAtTargetPanel stores 1
+    or 2 and tests for 2 later, ai_attackAnimCycle counts it from 0 to 3 as an index into a table of animations.
+    aiAttack_waitThenSpawnEffectsAndMoveX_80EF14A stores 8 and ai_runChipAttackState 1 as the flag.'
+  refs:
+  - bn6f/asm/asm31.s
+  - bn6f/asm/asm00_2.s
 previous_names:
 - oAIAttackVars_Unk_01
 changes:
@@ -61,3 +78,10 @@ changes:
   what: rename oAIAttackVars_Unk_01 -> oAIAttackVars_AttackElement
   where: bn6f d2cd686c
   tool: tools/rename_symbol.py
+- date: '2026-12-31'
+  what: the C member is called StepInitialized (was AttackElement); bn6f keeps the old name for now
+  where: recomp
+  tool: tools/abi/gen_structs.py C_NAMES
+open_questions:
+- 'bn6f still has the old name: rename the field to StepInitialized there (tools/rename_fields.py), then
+  take the line out of C_NAMES in tools/abi/gen_structs.py.'

@@ -363,8 +363,7 @@ Next battle_objectApplyThrowPhysics(void) {
 void free_object_memory(BattleObject *object);
 
 enum {
-    BLINK_FLAG_VISIBLE = 0x02, /* object header flag: the sprite is drawn */
-    BLINK_PHASE_BIT = 0x02,    /* timer bit that flips visibility every 2 frames */
+    BLINK_PHASE_BIT = 0x02, /* timer bit that flips visibility every 2 frames */
 };
 
 /* One frame of a blinking object: show or hide it according to the timer,
@@ -375,9 +374,9 @@ u32 tick_blink(BattleObject *object) {
     ObjectHeader *header = (ObjectHeader *)object;
 
     /* hidden by default, visible during every other 2-frame phase */
-    header->Flags &= ~BLINK_FLAG_VISIBLE;
+    header->Flags &= ~OBJECT_FLAG_VISIBLE;
     if (object->Timer & BLINK_PHASE_BIT) {
-        header->Flags |= BLINK_FLAG_VISIBLE;
+        header->Flags |= OBJECT_FLAG_VISIBLE;
     }
 
     /* a timer already at 0 wraps around and does not count as expired */
@@ -723,7 +722,7 @@ SpawnExtraOutcome spawn_with_extra_vars(u32 x, u32 y, u32 z, u32 params, u32 ext
     object = spawned.object;
     object->ExtraWord60 = extra_vars;
 
-    flags = object->Flags | OBJ_FLAGS_EXTRA_VARS;
+    flags = object->Flags | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     out.pair = (spawn_extra_regs){flags, OBJ_FLAGS_EXTRA_VARS};
     object->Flags = flags;
     return out;
@@ -891,7 +890,6 @@ enum {
     NAVICOPY_STAT_2C = 0x2C, /* navi stats bytes that select the sprite */
     NAVICOPY_STAT_29 = 0x29,
     NAVICOPY_SPRITE_LOAD_MODE = 0x80,
-    NAVICOPY_HEADER_FLAG = 2,
     NAVICOPY_POSITION = 0x34, /* offset of the X, Y, Z words */
     NAVICOPY_BASE_ANIM = 3,
 };
@@ -912,7 +910,7 @@ static BattleObject *navicopy_load_sprite(BattleObject *object, BattleObject *na
     call_sprite_load_sub_80E121C(NAVICOPY_SPRITE_LOAD_MODE, sprite.value, sprite.result, object);
     call_sprite_loadAnimationData_sub_80E121C((u32)(uintptr_t)object);
     call_sprite_hasShadow_sub_80E121C((u32)(uintptr_t)object);
-    ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags | NAVICOPY_HEADER_FLAG;
+    ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_VISIBLE;
 
     /* snap to the related object's position */
     Rec_navicopy_load_sprite_position *position =
@@ -939,7 +937,7 @@ static BattleObject *navicopy_load_sprite(BattleObject *object, BattleObject *na
     call_sprite_setFlip_sub_80E121C(flip, (u32)(uintptr_t)object);
 
     object->CurAnim = NAVICOPY_BASE_ANIM + (u32)object->Param4;
-    object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
+    object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE; /* differs from CurAnim, so the animation restarts */
     return object;
 }
 
@@ -1003,7 +1001,6 @@ enum {
     ACTOR_TYPE_FULL_TEARDOWN = 2,      /* related actor type that is cleaned up or killed outright */
     CLEANUP_SKIP_NOTHING = 0,          /* cleanup mask: run every cleanup step */
     SPRITE_FRAME_ANIMATION_END = 0x80, /* frame attribute bit: the animation has finished */
-    OBJECT_HEADER_VISIBLE_BIT = 0x2    /* header flag cleared when the object is torn down */
 };
 
 /* Actor type group of a related object's name ID. */
@@ -1029,7 +1026,7 @@ void update_battle_object_phase_sub_80E12BA(BattleObject *object) {
 
     /* Once the animation has finished, hide the object and tear it down. */
     if ((read_sprite_frame_params((ObjectHeader *)object).attr_flags & SPRITE_FRAME_ANIMATION_END) != 0) {
-        object->Flags &= ~OBJECT_HEADER_VISIBLE_BIT;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE; /* header flag cleared when the object is torn down */
 
         {
             BattleObject *related = object->RelatedObject1Ptr;
@@ -1156,7 +1153,7 @@ enum {
 
 /* Clear bit 1 of an object's header flags; returns the new flags byte. */
 static u32 clear_object_flag_bit1(ObjectHeader *object) {
-    u32 flags = object->Flags & ~OBJECT_FLAG_BIT_1;
+    u32 flags = object->Flags & ~OBJECT_FLAG_VISIBLE;
     object->Flags = flags;
     return flags;
 }
@@ -1443,7 +1440,6 @@ void set_object_flag_0c(BattleObject *object);
 void run_selected_routines(u32 mask);
 
 /* Header flag bit that marks an object for removal. */
-#define OBJECT_HEADER_FLAG_REMOVE 0x02
 
 /* Collision data, layout as this function uses it: another object tied to this one. */
 typedef struct {
@@ -1452,7 +1448,7 @@ typedef struct {
 } CollisionLinkRecord;
 
 static void mark_object_for_removal(ObjectHeader *object) {
-    object->Flags |= OBJECT_HEADER_FLAG_REMOVE;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 }
 
 /* Flag a battle object for removal, along with the objects attached to it. */
@@ -1705,13 +1701,13 @@ void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
  * handed on to the set-up and per-frame handlers. */
 static void run_snake_arm_state(BattleObject *obj, BattleObject *object_address, u32 tick_state_a, u32 tick_state_b) {
     switch (obj->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* snake arm state init */
         snakearm_init_object(obj, tick_state_a, tick_state_b);
         break;
     case CUR_STATE_UPDATE:
         snake_arm_tick_battleObject_snakeArmTick_80E1566(obj, tick_state_a, tick_state_b);
         break;
-    case CUR_STATE_DESTROY:
+    case CUR_STATE_DESTROY: /* snake arm state free */
         free_battle_object_object_freeMemoryWrapper_8016C9C(object_address);
         break;
     default:
@@ -1855,8 +1851,7 @@ static inline void call_object_updateSpriteTimestop_battleObject_snakeArmTick_80
     update_sprite_timestop_object_updateSpriteTimestop(G(ObjectHeader, r5), G(ObjectHeader, r5), G(BattleObject, r5));
 }
 
-#define OBJECT_FLAG_BIT_02 0x02      /* object header flag recomputed on every tick */
-#define ARM_Y_Z_LIFT       (8 << 16) /* 8 pixels, 16.16 fixed point */
+#define ARM_Y_Z_LIFT (8 << 16) /* 8 pixels, 16.16 fixed point */
 
 /* Move the snake arm to the arm position of the enemy it targets. */
 static void snake_arm_follow_target(BattleObject *arm, u32 r6, u32 r7) {
@@ -1893,7 +1888,7 @@ static void snake_arm_follow_target(BattleObject *arm, u32 r6, u32 r7) {
 
 /* Per-frame update of the snake arm battle object. */
 void snake_arm_tick_battleObject_snakeArmTick_80E1566(BattleObject *arm, u32 r6, u32 r7) {
-    arm->Flags = arm->Flags & ~OBJECT_FLAG_BIT_02;
+    arm->Flags = arm->Flags & ~OBJECT_FLAG_VISIBLE;
 
     /* Set the flag again if navi stat 0x29 is zero, stat 0x2C is in 0xB..0x18
      * and the (network-adjusted) alliance of the arm is 0 */
@@ -1903,7 +1898,7 @@ void snake_arm_tick_battleObject_snakeArmTick_80E1566(BattleObject *arm, u32 r6,
             u32 alliance = arm->Alliance;
             u32 inverted = call_battle_networkInvert_battleObject_snakeArmTick_80E1566(alliance);
             if (inverted == 0) {
-                arm->Flags = arm->Flags | OBJECT_FLAG_BIT_02;
+                arm->Flags = arm->Flags | OBJECT_FLAG_VISIBLE;
             }
         }
     }
@@ -1921,7 +1916,7 @@ void snake_arm_tick_battleObject_snakeArmTick_80E1566(BattleObject *arm, u32 r6,
 
         call_object_setPanelsFromCoordinates_battleObject_snakeArmTick_80E1566(arm);
         if (call_object_isCurrentPanelValid(arm)) {
-            arm->Flags = arm->Flags & ~OBJECT_FLAG_BIT_02;
+            arm->Flags = arm->Flags & ~OBJECT_FLAG_VISIBLE;
         }
 
         /* stay alive while the word the first extra var points to is set */
@@ -1971,7 +1966,7 @@ LinkedSpawnResult spawn_linked_type_f(u32 x, u32 y, u32 z, u32 params, BattleObj
 
     linked->AllianceAndDirectionFlip = owner->AllianceAndDirectionFlip;
 
-    u8 header_flags = linked->Flags | LINKED_OBJECT_HEADER_FLAG;
+    u8 header_flags = linked->Flags | OBJECT_FLAG_PAUSE_UPDATE;
     linked->Flags = header_flags;
 
     result.x_left = header_flags;
@@ -6986,7 +6981,7 @@ static u32 update_time_freeze_object(BattleObject *object, u32 object_address,
                                      const Rec_queue_haze_gfx_table *first_haze_transfer,
                                      const Rec_queue_haze_gfx_table *second_haze_transfer) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state time freeze begin */
         object_timefreeze_begin(object);
         break;
     case CUR_STATE_UPDATE:
@@ -7327,6 +7322,7 @@ void hold_panel_until_released(BattleObject *object) {
         spawn_linked_object_battle_spawnType30Linked(reserved.object_flags, reserved.panel_flags_or_reserver,
                                                      (BattleObject *)holdFlag, object->Param1, object);
 
+        /* PhaseInitialized once the panel is reserved and the object spawned */
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -9381,7 +9377,7 @@ u32 end_time_freeze(BattleObject *obj);
  * Returns the object address as the handler leaves it. */
 static u32 run_timefreeze_state(BattleObject *obj, u32 object_address) {
     switch (obj->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* time freeze state begin */
         object_timefreeze_begin(obj);
         break;
     case CUR_STATE_UPDATE:
@@ -11001,7 +10997,7 @@ void chip_check_panel_ahead(BattleObject *obj) {
 
         /* Wait half a second before ending the action. */
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* PhaseInitialized once the panel has been checked */
     }
 
     /* Count the timer down; when it runs out, reset the current action. */
@@ -11614,6 +11610,7 @@ void battleObject_tickSpawnTimer(BattleObject *obj, BattleObject *obj_address, B
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         spawn_paired_variant_at_front_panel(obj, obj_address, partner);
+        /* PhaseInitialized value once the pair has been spawned */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -12185,7 +12182,7 @@ u32 end_time_freeze(BattleObject *obj);
  * the current action. */
 static u32 run_timefreeze_state_t4_0x29_80E342C(BattleObject *object, u32 object_value, u32 spawn_y, u32 spawn_extra) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state begin time freeze */
         object_timefreeze_begin(object);
         break;
     case CUR_STATE_UPDATE:
@@ -12592,10 +12589,10 @@ u32 end_time_freeze(BattleObject *obj);
  * the one passed in. */
 static u32 run_timefreeze_state_t4_0x2b_80E35A4(BattleObject *object, u32 object_address) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state begin time freeze */
         object_timefreeze_begin(object);
         break;
-    case CUR_STATE_UPDATE:
+    case CUR_STATE_UPDATE: /* state dim chip name */
         return run_dim_screen_action_sub_80E35C4(object);
     case CUR_STATE_DESTROY:
         return end_time_freeze(object);
@@ -12657,8 +12654,7 @@ Next battleObject_runDimChipNameSequence_80E35C4(void) {
 /* ── battleObject_runTimedDimWaitStep_80E35E8 ── */
 void attack_matching_panels(BattleObject *obj);
 
-/* PhaseInitialized value once the dimming setup has run. BATTLE_OBJECT_PHASE_DESPAWN
- * is the same number but names the despawn phase, which this phase is not. */
+/* PhaseInitialized value once the dimming setup has run. */
 /* Phase tick for a battle object. On the first tick of a phase, sets a 60-frame
  * timer and runs the dimming setup once. Then counts the timer down. When the
  * timer was already zero, switches the object to the wait-timer action and clears
@@ -12959,6 +12955,7 @@ void damage_linked_object_step(BattleObject *obj) {
         spawn_type4_at_panel(obj->PanelX, obj->PanelY, panelEffectArg, (uintptr_t)&obj->Param2, PANEL_EFFECT_SPAWN_ARG,
                              obj);
         obj->Param2 = 1;
+        /* PhaseInitialized once the damage and effects have been started */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -14199,8 +14196,7 @@ Next battle_timerTriggerRelatedObject(void) {
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 enum {
-    PANEL_OBJECT_SPAWN_INDEX = 0x30,        /* type-4 object index spawned here */
-    PANEL_OBJECT_CLEARED_HEADER_FLAG = 0x10 /* header flag turned off on the new object */
+    PANEL_OBJECT_SPAWN_INDEX = 0x30, /* type-4 object index spawned here */
 };
 
 /* Spawn a type-4 object (index 0x30). If it succeeded, place the object on the panel
@@ -14226,7 +14222,7 @@ SpawnPanelObjectResult spawn_panel_object_sub_80E3CF2(u32 panel_x, u32 panel_y, 
     object->ExtraWord64 = extra_word;
     object->RelatedObject1Ptr = related;
 
-    u32 flags = object->Flags & ~PANEL_OBJECT_CLEARED_HEADER_FLAG;
+    u32 flags = object->Flags & ~OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     object->Flags = flags;
 
     return (SpawnPanelObjectResult){(uintptr_t)spawned.object, flags, extra_vars, (uintptr_t)source};
@@ -14440,7 +14436,6 @@ Next battleObject_initSpriteAndUpdateState_80E3D90(void) {
 /* ── battle_objectRunState ── */
 /* battle_objectRunState (080E3DE0): run the state handler selected by Param1, then copy the related
  * object's flag bit 0x02 into this object's header flags. */
-#define FLAG_RELATED_BIT 0x2u
 
 /* Handler numbers in Param1, in the order of the game's handler table. */
 enum {
@@ -14504,8 +14499,8 @@ RunStateCarry run_object_state_battle_objectRunState(BattleObject *object, u32 f
 
     /* Re-read after the handler runs, since it may have changed these fields. */
     BattleObject *related = object->RelatedObject1Ptr;
-    u32 own_flags = object->Flags & ~FLAG_RELATED_BIT;
-    u32 related_bit = related->Flags & FLAG_RELATED_BIT;
+    u32 own_flags = object->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 related_bit = related->Flags & OBJECT_FLAG_VISIBLE;
     object->Flags = own_flags | related_bit;
 
     return result;
@@ -15422,7 +15417,7 @@ u32 end_time_freeze(BattleObject *obj);
 static u32 update_time_freeze_object_t4_0x33_80E40EC(BattleObject *object, u32 object_address, u32 phase_arg_a,
                                                      u32 phase_arg_b) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state begin time freeze */
         object_timefreeze_begin(object);
         break;
     case CUR_STATE_UPDATE:
@@ -17770,7 +17765,7 @@ u32 end_time_freeze(BattleObject *obj);
  * that the handler leaves behind. spawn_z is only used by the dim-screen step. */
 static u32 dispatch_time_freeze_state_t4_0x37_80E4634(BattleObject *obj, u32 object_address, u32 spawn_z) {
     switch (obj->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* time freeze state begin */
         object_timefreeze_begin(obj);
         break;
     case CUR_STATE_UPDATE:
@@ -17950,7 +17945,7 @@ call_object_freeMemory_result_object_spawnEffect0AndFreeSelf spawn_effect_and_fr
 /* Runs the handler for the falling sprite's current state. */
 static void run_battle_object_state_t4_0x38_80E46D8(BattleObject *battleObject) {
     switch (battleObject->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state random launch init */
         init_battle_object_sub_80E46F8(battleObject);
         break;
     case CUR_STATE_UPDATE:
@@ -19714,7 +19709,6 @@ enum {
     ARM_POSITION_SELECTOR = 0x1E, /* second argument to getBattleArmPositionMaybe */
     ARM_BLOCK_OFFSET = 0x34,      /* offset of the 12-byte coordinate block in a battle object */
     COORD_WORD_BIAS = 0x20000,    /* fixed-point bias subtracted from two of the copied words */
-    ATTACH_FLAG_BIT = 0x02        /* header flag bit that mirrors the arm's flag bit */
 };
 
 /* Copies the arm's coordinate block onto this object, moved by the arm's position.
@@ -19752,12 +19746,12 @@ static u32 update_attached_arm_coords_inner(BattleObject *obj) {
 
     /* The original's BNE skips the clear when Z is clear, so the flag is dropped only when Z is set. */
     if (panel.z) {
-        obj->Flags = obj->Flags & ~ATTACH_FLAG_BIT;
+        obj->Flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
     }
 
     /* A zero ExtraVars word means the object has nothing to sync and goes straight to destroy. */
     if (LD32(obj->ExtraWord60) != 0) {
-        u32 flags = (obj->Flags & ~ATTACH_FLAG_BIT) | (arm->Flags & ATTACH_FLAG_BIT);
+        u32 flags = (obj->Flags & ~OBJECT_FLAG_VISIBLE) | (arm->Flags & OBJECT_FLAG_VISIBLE);
         obj->Flags = flags;
 
         /* Keep the object alive while the arm reports bit 31 set. */
@@ -21268,10 +21262,10 @@ static u32 run_battle_object_state_t4_0x3f_80E4DB0(BattleObject *battle_object, 
     case CUR_STATE_INITIALIZE:
         fly_in_init(battle_object);
         break;
-    case CUR_STATE_UPDATE:
+    case CUR_STATE_UPDATE: /* per-frame tick of the current action and sprite */
         object_address = battleObject_tickCurActionAndSprite(battle_object);
         break;
-    case CUR_STATE_DESTROY:
+    case CUR_STATE_DESTROY: /* release the object's slot */
         release_battle_object_memory(battle_object);
         break;
     default: /* no handler: states outside the table do not occur */
@@ -22102,8 +22096,7 @@ Next object_scriptedEffectTick(void) {
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 enum {
-    HIT_OBJECT_TYPE4_INDEX = 0x40,        /* type-4 object index of the hit object */
-    HIT_OBJECT_DROPPED_HEADER_FLAG = 0x10 /* header flag bit cleared once the hit object is set up */
+    HIT_OBJECT_TYPE4_INDEX = 0x40, /* type-4 object index of the hit object */
 };
 
 /* battle_spawnHitObject (080E5150): spawn a hit object and link it to the source
@@ -22125,7 +22118,7 @@ SpawnedBattleObject spawn_damage_hit_object(u32 x, u32 element, u32 z, u32 param
     object->AllianceAndDirectionFlip = source->AllianceAndDirectionFlip;
     object->DamageAndStaminaDamageCounterDisabler = damage;
 
-    object->Flags &= ~HIT_OBJECT_DROPPED_HEADER_FLAG;
+    object->Flags &= ~OBJECT_FLAG_UPDATE_DURING_TIMESTOP; /* header flag bit cleared once the hit object is set up */
     out.list_head_or_slot_map = object->Flags;
     return out;
 }
@@ -22621,7 +22614,6 @@ SetDropEntryResult set_drop_entry(BattleObject *object, u32 alliance, u32 dropFl
 
 enum {
     LINKED_HELPER_OBJECT_INDEX = 0x41, /* type-4 battle object spawned as the helper */
-    HELPER_CLEARED_OBJECT_FLAG = 0x10  /* object header flag removed from a new helper */
 };
 
 /* Spawns a type-41 child linked to `owner` when the battle drop table allows it.
@@ -22646,7 +22638,7 @@ SpawnedBattleObject spawn_linked_type41_object(u32 spawnZ, u32 spawnParams, Batt
     u8 alliance = owner->Alliance;
     child->Alliance = alliance;
     child->RelatedObject1Ptr = owner;
-    child->Flags &= ~HELPER_CLEARED_OBJECT_FLAG;
+    child->Flags &= ~OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
 
     SetDropEntryResult dropSet = set_drop_entry(child, alliance, 1);
     return (SpawnedBattleObject){(uintptr_t)spawn.object,
@@ -23374,7 +23366,7 @@ Type42SourceLinkResult spawn_linked_object42(u32 panelX, u32 panelY, u32 extraVa
     obj->RelatedObject1Ptr = sourceObj;
     obj->ExtraWord6c = linkedWord;
 
-    u8 flags = obj->Flags & ~LINKED_OBJECT_CLEARED_FLAG;
+    u8 flags = obj->Flags & ~OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     obj->Flags = flags;
 
     return (Type42SourceLinkResult){flags, LINKED_OBJECT_CLEARED_FLAG, extraVar};
@@ -27390,7 +27382,7 @@ u32 end_time_freeze(BattleObject *obj);
  * Returns the object address as the handler leaves it (unchanged by the begin step). */
 static u32 dispatch_time_freeze_state_t4_0x4d_80E5FBC(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* time freeze state begin */
         object_timefreeze_begin(battle_object);
         break;
     case CUR_STATE_UPDATE:
@@ -27495,6 +27487,7 @@ PanelEffectPhaseResult apply_facing_panel_effect_phase(BattleObject *obj) {
         }
 
         obj->Timer = PANEL_EFFECT_TIMER_START;
+        /* PhaseInitialized once the panel effect has been applied */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -27685,6 +27678,7 @@ void panel_marker_effect(BattleObject *object) {
         queue_eight_word_transfer(MARKER_TILES_SRC, MARKER_TILES_DEST, MARKER_TILES_SIZE);
         queue_eight_word_transfer(MARKER_PALETTE_SRC, MARKER_PALETTE_DEST, MARKER_PALETTE_SIZE);
         object->Timer = MARKER_DURATION;
+        /* PhaseInitialized value once graphics are queued */
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         return;
     }
@@ -29550,7 +29544,7 @@ u32 end_time_freeze(BattleObject *obj);
  * as the handler leaves it. */
 static u32 dispatch_time_freeze_state_t4_0x50_80E6480(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* time freeze state begin */
         object_timefreeze_begin(battle_object);
         break;
     case CUR_STATE_UPDATE:
@@ -30014,7 +30008,7 @@ steal_phase_result object_steal_panels_step(BattleObject *obj, u32 sound_param, 
         sound_param = call_object_setPanelAllianceTimerLong(panel_x);
 
         obj->Timer = STEAL_PHASE_TIMER_START;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* PhaseInitialized once the panels are claimed */
     }
 
     /* Count the timer down. */
@@ -30503,10 +30497,10 @@ u32 end_time_freeze(BattleObject *obj);
  * the begin handler keeps the one passed in. */
 static u32 update_time_freeze(BattleObject *battle_object, u32 object_address) {
     switch (battle_object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* time freeze state begin */
         object_timefreeze_begin(battle_object);
         break;
-    case CUR_STATE_UPDATE:
+    case CUR_STATE_UPDATE: /* time freeze state dim screen */
         object_address = update_dim_screen_sequence(battle_object);
         break;
     case CUR_STATE_DESTROY:
@@ -34331,7 +34325,7 @@ u32 end_time_freeze(BattleObject *obj);
  * Returns the object value the handler leaves behind; beginning the freeze keeps the one passed in. */
 static u32 update_time_freeze_object_t4_0x59_80E702C(BattleObject *object, u32 objectValue, u32 spawnParams) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state begin time freeze */
         object_timefreeze_begin(object);
         break;
     case CUR_STATE_UPDATE:
@@ -34497,7 +34491,7 @@ static void run_object_state_t4_0x5a_80E70C8(BattleObject *obj) {
     case CUR_STATE_INITIALIZE:
         battle_restore_base_sprite(obj);
         break;
-    case CUR_STATE_UPDATE:
+    case CUR_STATE_UPDATE: /* state mirror related and flinch */
         sub_80E7142_step(obj);
         break;
     case CUR_STATE_DESTROY:
@@ -34791,7 +34785,7 @@ u32 end_time_freeze(BattleObject *obj);
  * Returns the object address left by the step's handler. */
 static u32 update_timefreeze_attack(BattleObject *object, u32 object_address, u32 spawn_params) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state begin time freeze */
         object_timefreeze_begin(object);
         break;
     case CUR_STATE_UPDATE:
@@ -34887,6 +34881,7 @@ void update_spawn_linked_type14(BattleObject *object, u32 spawnParams) {
         call_battle_spawnLinkedType14(panelX, panelY, element, z16Save, spawnParams, relatedObject, damage + z16Save,
                                       linkByte);
 
+        /* PhaseInitialized once the linked object has been spawned */
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -36704,7 +36699,7 @@ static void sync_sprite_with_related(BattleObject *battleObj) {
     /* Keep the object's other flag bits; take bit 1 from the related object. */
     u8 ownFlags = battleObj->Flags;
     u8 relatedFlags = related_object_of(battleObj)->Flags;
-    battleObj->Flags = (ownFlags & ~FLAG_COPIED_FROM_RELATED) | (relatedFlags & FLAG_COPIED_FROM_RELATED);
+    battleObj->Flags = (ownFlags & ~OBJECT_FLAG_VISIBLE) | (relatedFlags & FLAG_COPIED_FROM_RELATED);
 
     /* Palette and color shader. */
     u32 palette = call_sprite_getPalette_sub_80E79CE(((ObjectHeader *)related_object_of(battleObj)));
@@ -37008,7 +37003,6 @@ FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object
 MosaicRegs apply_mosaic(u32 size, u32 spriteFlag, ObjectHeader *object);
 
 enum {
-    SYNC_OBJECT_FLAG_VISIBLE = 0x02,
     /* Param2 value for a clone that lives only while its timer runs. */
     SYNC_LIFETIME_TIMED = 1
 };
@@ -37051,8 +37045,8 @@ AppearanceSyncResult sync_appearance_from_related(BattleObject *obj) {
     obj->ZCoord = z;
 
     /* Copy its visibility. */
-    u32 ownFlags = header->Flags & ~SYNC_OBJECT_FLAG_VISIBLE;
-    u32 relatedVisible = relatedHeader->Flags & SYNC_OBJECT_FLAG_VISIBLE;
+    u32 ownFlags = header->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 relatedVisible = relatedHeader->Flags & OBJECT_FLAG_VISIBLE;
     header->Flags = ownFlags | relatedVisible;
 
     /* Copy its sprite appearance. */
@@ -38886,7 +38880,7 @@ u32 end_time_freeze(BattleObject *obj);
 static void run_snake_arm_state_t4_0x69_80E7F38(BattleObject *object, u32 phase_value_a, u32 phase_value_b,
                                                 u32 phase_value_c, u32 *object_out) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* state time freeze begin */
         object_timefreeze_begin(object);
         break;
     case CUR_STATE_UPDATE:
@@ -39132,7 +39126,7 @@ void run_dblHeroSpawnPhase(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         spawn_dbl_hero(obj->PanelX, obj->PanelY, obj->Element, obj->Z16Save, 0, /* no spawn params */
                        obj->RelatedObject1Ptr, obj->DamageAndStaminaDamageCounterDisabler + obj->Z16Save, &obj->Param2);
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* double hero spawned */
     }
 
     if (obj->Param2 == 0) {
@@ -39332,7 +39326,6 @@ static inline void call_sprite_update_battle_updateAttachedSprite(ObjectHeader *
 
 enum {
     FRAME_ATTR_FINISHED = 0x80, /* frame attribute bit: the sprite is finished */
-    HEADER_FLAG_SHOWN = 0x02    /* object header flag cleared when the sprite finishes */
 };
 
 /* battle_updateAttachedSprite: the attached sprite follows its parent. Its position
@@ -39355,7 +39348,7 @@ void update_attached_sprite(BattleObject *obj) {
 
     /* A finished sprite clears the header flag and switches the object to the destroy state. */
     if (call_sprite_getFrameParameters_battle_updateAttachedSprite((ObjectHeader *)obj) & FRAME_ATTR_FINISHED) {
-        obj->Flags &= ~HEADER_FLAG_SHOWN;
+        obj->Flags &= ~OBJECT_FLAG_VISIBLE; /* object header flag cleared when the sprite finishes */
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
 
@@ -47297,7 +47290,7 @@ static void spawn_linked_for_panel(BattleObject *obj) {
 
     spawn_linked_sub_type32(panel_x, panel_y, obj->Element, SPAWN_Z, obj->ExtraWord60, obj, spawn_damage_counter(obj),
                             &obj->ExtraWord64);
-    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* phase after the linked object was spawned */
 }
 
 void update_battle_object_phase_battle_timeFreezeSpawnObjectInFront_80E9164(BattleObject *obj) {
@@ -48469,6 +48462,7 @@ u32 spawn_child_with_collision(u32 first_arg, u32 x, u32 element, u32 y_arg, u32
  * initialized. Then, once both Param1 and Param2 are clear, advance the phase to vanish. */
 void update_spawn_element_pair(BattleObject *object, u32 x, u32 z) {
     if (object->PhaseInitialized == 0) {
+        /* PhaseInitialized value once both element children exist */
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 
         /* First child, with the element. */
@@ -48633,8 +48627,8 @@ void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
  * The free routine takes the object by its address. */
 static void run_battle_object_state(BattleObject *object, BattleObject *object_address) {
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE: {
-        u32 alliance; /* not used by this dispatcher */
+    case CUR_STATE_INITIALIZE: { /* state place on start panel */
+        u32 alliance;            /* not used by this dispatcher */
 
         set_start_panel_x_by_alliance(object, &alliance);
         break;
@@ -49829,8 +49823,7 @@ Next battle_chargeStepObjectUpdate(void) {
 
 /* ── battle_spawnType4Obj87WithWord_80E996E ── */
 enum {
-    INHERITING_OBJECT_INDEX = 0x87,    /* type 4 object that takes over the parent's alliance and facing */
-    SPAWN_CLEARED_OBJECT_FLAGS = 0x14, /* header flag bits removed from the new object */
+    INHERITING_OBJECT_INDEX = 0x87, /* type 4 object that takes over the parent's alliance and facing */
 };
 
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
@@ -49848,7 +49841,7 @@ void spawn_type87_inherit(u32 extraValue, BattleObject *parent, u32 x, u32 y, u3
     object->ExtraWord68 = extraValue;
     object->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
 
-    object->Flags &= ~SPAWN_CLEARED_OBJECT_FLAGS;
+    object->Flags &= ~(OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
 }
 
 Next battle_spawnType4Obj87WithWord_80E996E(void) {
@@ -50447,10 +50440,10 @@ static ArmSyncResult sync_to_related_arm_position_inner(BattleObject *self, u32 
     call_object_setPanelsFromCoordinates_object_syncToRelatedArmPosition((u32)(uintptr_t)self);
     if (call_object_isCurrentPanelValid_object_syncToRelatedArmPosition((u32)(uintptr_t)self).z) {
         u32 flags = self->Flags;
-        self->Flags = flags & ~FLAG_VISIBLE;
+        self->Flags = flags & ~OBJECT_FLAG_VISIBLE;
     }
-    u32 own_flags = self->Flags & ~FLAG_VISIBLE;
-    u32 parent_visible = parent->Flags & FLAG_VISIBLE;
+    u32 own_flags = self->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 parent_visible = parent->Flags & OBJECT_FLAG_VISIBLE;
     self->Flags = own_flags | parent_visible;
 
     /* Stay alive while the owner's handle is set and the parent keeps the flag. */
@@ -53615,7 +53608,6 @@ Next t4_0x90_80EA364(void) {
 EffectTickResult effect_tick(BattleObject *obj);
 
 /* Bit 1 of the object header flags: the object is drawn while it is set. */
-#define SUB_80EA384_FLAG_VISIBLE 0x02
 
 enum {
     EFFECT_FIRST_DELAY_FRAMES = 0x1F, /* timer before the first panel effect */
@@ -53627,7 +53619,7 @@ enum {
 void start_hidden_update_state(BattleObject *object) {
     u8 flags = object->Flags;
 
-    object->Flags = flags & ~SUB_80EA384_FLAG_VISIBLE;
+    object->Flags = flags & ~OBJECT_FLAG_VISIBLE;
     object->ExtraHalf60 = EFFECT_FIRST_DELAY_FRAMES;
     object->ExtraByte64 = EFFECT_COUNT;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -53745,7 +53737,7 @@ EffectTickResult effect_tick(BattleObject *obj) {
     }
 
     /* Mark the new effect object. */
-    effect->Flags |= EFFECT_OBJ_FLAG_NEW;
+    effect->Flags |= OBJECT_FLAG_PAUSE_UPDATE;
 
     call_PlaySoundEffect_result_sub_80EA3A4 snd =
         call_PlaySoundEffect_sub_80EA3A4(EFFECT_SOUND_ID, EFFECT_OBJ_FLAG_NEW);
@@ -54998,7 +54990,7 @@ AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32
     AttackStepResult_aiAttack_stepStateMachine_80EB04C result;
 
     /* The state byte is a byte offset into the table of step handlers. */
-    u32 step_offset = attack_vars->HitElement;
+    u32 step_offset = attack_vars->AttackStep;
     u32 handler = off_80EB074[step_offset / sizeof(*off_80EB074)];
     u32 handler_leftover = run_attack_step(step_offset, handler);
 
@@ -55195,9 +55187,9 @@ static MoveStepOutcome ai_attack_step_move_toward_target(BattleObject *object, u
     }
 
     vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
-    /* The original stores a halfword at HitElement: HitElement = step, AttackElement = 0. */
-    vars->HitElement = AI_ATTACK_STEP_START;
-    vars->AttackElement = 0;
+    /* The original stores a halfword at AttackStep: AttackStep = 4, StepInitialized = 0. */
+    vars->AttackStep = AI_ATTACK_STEP_START;
+    vars->StepInitialized = 0;
     return left;
 }
 
@@ -55391,9 +55383,9 @@ static BattleObject *battle_aiAttack_applyPanelMove(BattleObject *battle_object,
 
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
     /* The next-step value is written as one halfword: the low byte goes to
-     * HitElement and the high byte to AttackElement. */
-    attack_vars->HitElement = AI_ATTACK_STEP_NEXT_STEP;
-    attack_vars->AttackElement = AI_ATTACK_STEP_NEXT_STEP >> 8;
+     * AttackStep and the high byte to StepInitialized. */
+    attack_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
+    attack_vars->StepInitialized = AI_ATTACK_STEP_NEXT_STEP >> 8;
 
     result = battle_object;
     return result;
@@ -55458,7 +55450,7 @@ static TimerTickResult ai_attack_timer_tick_end(BattleObject *object, AIAttackVa
     }
 
     /* One 16-bit store: the step goes in the first byte and clears the byte after it. */
-    *(u16 *)&attackVars->HitElement = AI_ATTACK_STEP_INTRO;
+    *(u16 *)&attackVars->AttackStep = AI_ATTACK_STEP_INTRO;
     return result;
 }
 
@@ -55590,7 +55582,7 @@ static ArrivalStepResult_80EB1F8 advance_attack_step(BattleObject *object, AIAtt
 
     /* Set the timer and the attack step; the step is stored as a halfword. */
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
-    *(u16 *)&attack_vars->HitElement = AI_ATTACK_STEP_NEXT_STEP;
+    *(u16 *)&attack_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
 
     /* The mystery-data check leaves carry and overflow clear. */
     return (ArrivalStepResult_80EB1F8){mask_or_name, data_address, false, false};
@@ -56762,7 +56754,7 @@ enum { HANDLER_BUSTER_FIRE = 0, HANDLER_MOVE_DIRECTION_TIMER = 4 };
  * as the original leaves it for a handler that does not overwrite it. */
 static void ai_attack_dispatch(u32 *handlerAddress, u32 busterStepArg, BattleObject *obj, u32 attack,
                                AIAttackVars *attackVars, AIAttackVars *attackVarsAddress) {
-    u8 hitElement = attackVars->HitElement;
+    u8 hitElement = attackVars->AttackStep;
 
     *handlerAddress = jt_80EB448[hitElement / sizeof(*jt_80EB448)];
 
@@ -56908,12 +56900,12 @@ static inline void call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80EB450(u32 r0
 
 /* AI attack step.
  * obj = BattleObject (r5), vars = AIAttackVars (r7), arg2 = r2 (passed to the sound and spawn calls).
- * Frame 1 (AttackElement == 0) starts the attack: animation, attack-var reset, flag.
+ * Frame 1 (StepInitialized == 0) starts the attack: animation, attack-var reset, flag.
  * The frame where StepTimer == 1 plays the buster sound and spawns the attack objects.
  * Every call advances StepTimer; past step 4 the hit element is set. */
 void ai_attackStep(u32 arg2, BattleObject *obj, AIAttackVars *vars) {
     /* First frame of the attack: start the animation and reset attack state. */
-    if (vars->AttackElement == 0) {
+    if (vars->StepInitialized == 0) {
         call_object_setAnimation_sub_80EB450(0xE, (u32)(uintptr_t)obj);
 
         call_ai_clearAttackVar_result cleared = call_ai_clearAttackVar((u32)(uintptr_t)obj);
@@ -56922,7 +56914,7 @@ void ai_attackStep(u32 arg2, BattleObject *obj, AIAttackVars *vars) {
 
         arg2 = call_object_setFlag1_sub_80EB450(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (u32)(uintptr_t)obj).r2;
 
-        vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        vars->StepInitialized = AI_STEP_INITIALIZED;
         vars->StepTimer = 0;
     }
 
@@ -57106,9 +57098,9 @@ static inline void call_aiAttack_initVarsAndStart_80116AE(u32 r0, u32 r1, u32 r2
 
 void handle_move_direction_timer_and_start_new_attack(BattleObject *object, u32 attack, AIAttackVars *attackVars) {
     /* Start the movement window on the first frame. */
-    if (attackVars->AttackElement == 0) {
+    if (attackVars->StepInitialized == 0) {
         attackVars->StepTimer = attackVars->ChargeCycles;
-        attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     s32 timer = attackVars->StepTimer - 1;
@@ -57325,7 +57317,7 @@ enum {
  * by the raw element byte, as the original's `ldr r1, [r1, r0]` does. */
 static void dispatch_hit_element(AIAttackVars *attackVars, BattleObject *object, u32 yLeft, u32 *last_value,
                                  u32 *last_address) {
-    u32 element = attackVars->HitElement;
+    u32 element = attackVars->AttackStep;
     *last_value =
         off_80EB63C[element / sizeof(*off_80EB63C)]; /* the original enters the handler with this in the register */
     switch (element) {
@@ -57457,7 +57449,7 @@ SpawnAllianceResult tiered_attack_step(BattleObject *object, AIAttackVars *attac
                                        u32 *zLeft, u32 *carriedDamage) {
     u32 dataPtr = *dataAddress;
 
-    if (attack->AttackElement == 0) {
+    if (attack->StepInitialized == 0) {
         /* Start the windup and create the temporary attack object. */
         set_object_animation_object_setAnimation(object, TIERED_ATTACK_ANIMATION);
         CounterResult counter_result = reset_counter_time(object, *zLeft);
@@ -57488,7 +57480,7 @@ SpawnAllianceResult tiered_attack_step(BattleObject *object, AIAttackVars *attac
         dataPtr = (uintptr_t)flagged.collisionData;
 
         attack->StepTimer = 0;
-        attack->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attack->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     SpawnAllianceResult launchResult = {0, 0, *zLeft, 0};
@@ -57542,7 +57534,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 #define KEEP_CALLER_VALUES 0xFFFFFFFF
 
 /* aiAttackTimerTick_80EB758: counts down the attack's step timer. A fresh attack
- * (AttackElement == 0) starts with a 5-step timer and AttackElement set to 4. When
+ * (StepInitialized == 0) starts with a 5-step timer and StepInitialized set to 4. When
  * the timer drops below zero, the object leaves its attack state.
  * While the attack goes on, the result holds `incoming_value` and keeps everything
  * else the caller had. */
@@ -57552,9 +57544,9 @@ ExitAttackResult ai_attack_timer_tick_aiAttackTimerTick_80EB758(BattleObject *ba
     ExitAttackResult still_attacking = {incoming_value, 0, KEEP_CALLER_VALUES, 0, 0};
     s32 step_timer;
 
-    if (attack_vars->AttackElement == 0) {
+    if (attack_vars->StepInitialized == 0) {
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
-        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attack_vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Timer is a zero-extended halfword, so the signed result is negative only
@@ -57604,7 +57596,7 @@ enum {
 /* Runs the spawn-state handler that matches this attack's hit element. */
 static void run_attack_spawn_state(AIAttackVars *ai_vars, BattleObject *object, u32 held_r4, u32 held_r6,
                                    u32 *last_value, u32 *last_address) {
-    u32 hit_element = ai_vars->HitElement;
+    u32 hit_element = ai_vars->AttackStep;
     /* Spawn-state handler table in ROM, indexed by the raw element byte */
     *last_value =
         off_80EB788[hit_element / sizeof(*off_80EB788)]; /* the original enters the handler with this in the register */
@@ -57878,8 +57870,8 @@ u8 begin_attack_sequence(struct AIAttackVars *attack_vars) {
     attack_vars->Unk_32 = 0;
 
     /* sets the hit element byte and clears the attack element byte after it */
-    attack_vars->HitElement = HIT_ELEMENT_DEFAULT;
-    attack_vars->AttackElement = 0;
+    attack_vars->AttackStep = HIT_ELEMENT_DEFAULT;
+    attack_vars->StepInitialized = 0;
 
     return difficulty_tier;
 }
@@ -58071,7 +58063,7 @@ static u32 start_temp_attack(BattleObject *obj, AIAttackVars *vars, u32 spawnZ, 
     u32 leftoverParam = tier_collision_params(vars->AttackVariant);
     call_nullsub_12();
 
-    vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+    vars->StepInitialized = AI_STEP_INITIALIZED;
     return leftoverParam;
 }
 
@@ -58140,7 +58132,7 @@ static u32 spawn_attack_hit(BattleObject *obj, AIAttackVars *attackVars) {
 u32 temp_attack_step(BattleObject *obj, AIAttackVars *attackVars, u32 *leftoverValue, u32 prevParam) {
     u32 leftoverParam = prevParam;
 
-    if (attackVars->AttackElement == 0) {
+    if (attackVars->StepInitialized == 0) {
         leftoverParam = start_temp_attack(obj, attackVars, prevParam, leftoverValue);
     }
 
@@ -58166,12 +58158,12 @@ u32 temp_attack_step(BattleObject *obj, AIAttackVars *attackVars, u32 *leftoverV
         obj->RelatedObject1Ptr = NULL;
         AIData *aiData = obj->AIDataPtr;
         aiData->TempAttackObjectPtr = NULL;
-        attackVars->AttackElement = 0;
+        attackVars->StepInitialized = 0;
         *leftoverValue = (uintptr_t)aiData;
     } else {
         u32 boost2 = attackVars->AttackBoost2;
         /* one halfword store: sets the hit element and clears the attack element */
-        *(u16 *)&attackVars->HitElement = boost2 != 0 ? NEXT_HIT_ELEMENT_WITH_ILLUSIONS : NEXT_HIT_ELEMENT_NORMAL;
+        *(u16 *)&attackVars->AttackStep = boost2 != 0 ? NEXT_HIT_ELEMENT_WITH_ILLUSIONS : NEXT_HIT_ELEMENT_NORMAL;
         *leftoverValue = boost2;
     }
     return leftoverParam;
@@ -58423,11 +58415,11 @@ enum {
  * leaves the attack state. */
 AttackWaitStep attack_wait_step(BattleObject *object, AIAttackVars *attack_vars, u32 ai_or_collision_data,
                                 u32 ai_data_address) {
-    if (attack_vars->AttackElement == 0) {
+    if (attack_vars->StepInitialized == 0) {
         /* First call of this attack: clear the object flag, arm the timer, advance the element. */
         ai_or_collision_data = clear_object_flags(ATTACK_WAIT_CLEARED_OBJECT_FLAG, object).collision_data;
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
-        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attack_vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     u32 timer_before = attack_vars->StepTimer;
@@ -58491,7 +58483,7 @@ enum { HANDLER_CHARGE_THEN_FIRE = 0, HANDLER_WINDUP_TICK = 4 };
  * replace them, so they are updated in place. */
 static u32 dispatch_attack_state(BattleObject *obj, u32 object, AIAttackVars *attackVars, u32 incomingSoundArg,
                                  u32 *handlerSlot, u32 *battleSlot) {
-    u8 hitElement = attackVars->HitElement;
+    u8 hitElement = attackVars->AttackStep;
     u32 handler = off_80EBC20[hitElement / sizeof(*off_80EBC20)];
 
     *handlerSlot = handler;
@@ -58656,7 +58648,6 @@ static inline void call_battle_SpawnAndInitObjectType3_80C4FFE(u32 r0, u32 r1, u
 }
 
 #define CHARGE_ANIMATION      8
-#define PHASE_CHARGING        4
 #define CHARGE_FLASH_TIME     8
 #define FIRE_TIME             0xF
 #define STEP_END_TIME         0x1D
@@ -58690,7 +58681,7 @@ static void start_charge(BattleObject *obj, AIAttackVars *vars) {
 
     call_object_setFlag1_battleAi_chargeThenFireAttackStep_80EBC28(1u << OBJECT_FLAGS_UNK_BIT_22_BIT,
                                                                    (u32)(uintptr_t)obj);
-    vars->AttackElement = PHASE_CHARGING;
+    vars->StepInitialized = AI_STEP_INITIALIZED;
 }
 
 /* High-tier AIs show two flash effects while charging: one at the arm and one
@@ -58745,7 +58736,7 @@ static void fire_attack(BattleObject *obj, const AIAttackVars *vars, u32 soundAr
 u32 charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSoundArg) {
     u32 user = (u32)(uintptr_t)obj;
 
-    if (vars->AttackElement == 0) {
+    if (vars->StepInitialized == 0) {
         start_charge(obj, vars);
         return user;
     }
@@ -58763,8 +58754,8 @@ u32 charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSou
     vars->StepTimer = timer;
     if (timer == STEP_END_TIME) {
         /* move on to step 4 and clear the phase (one halfword in the original) */
-        vars->HitElement = AI_ATTACK_STEP_START;
-        vars->AttackElement = 0;
+        vars->AttackStep = AI_ATTACK_STEP_START;
+        vars->StepInitialized = 0;
     }
     return user;
 }
@@ -58785,24 +58776,27 @@ SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 /* aiAttack_windupTick: one tick of an AI attack's windup.
- * On the first tick (AttackElement == 0), clear the temp attack object links,
+ * On the first tick (StepInitialized == 0), clear the temp attack object links,
  * play the windup animation, and arm the windup timer and attack element.
  * Each tick then counts the timer down; when it goes negative, the attack
  * state is exited. The two leftover values are returned unchanged unless a
  * callee sets them. */
 
-enum { WINDUP_ANIMATION = 7, WINDUP_TIMER_START = 3, ATTACK_ELEMENT_WINDUP = 4 };
+enum {
+    WINDUP_ANIMATION = 7,
+    WINDUP_TIMER_START = 3,
+};
 
 WindupTickResult windup_tick(u32 name_id, u32 ai_data_value, BattleObject *battleObject, AIAttackVars *attackVars) {
 
-    if (attackVars->AttackElement == 0) {
+    if (attackVars->StepInitialized == 0) {
         /* First tick: clear the attack object links and start the animation. */
         battleObject->RelatedObject1Ptr = NULL;
         AIData *aiData = battleObject->AIDataPtr;
         aiData->TempAttackObjectPtr = NULL;
         name_id = set_object_animation_object_setAnimation(battleObject, WINDUP_ANIMATION).nameId;
         attackVars->StepTimer = WINDUP_TIMER_START;
-        attackVars->AttackElement = ATTACK_ELEMENT_WINDUP;
+        attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Count the timer down. Exit when the result is negative (timer was 0). */
@@ -58903,9 +58897,9 @@ static ChipAttackResult call_chip_attack(
 }
 
 /* AI chip attack state: on the first run, launch the chip's attack; on later runs,
- * leave the attack state. The AttackElement byte records that the attack was launched. */
+ * leave the attack state. The StepInitialized byte records that the attack was launched. */
 static void run_chip_attack_state(BattleObject *object, AIAttackVars *attackVars) {
-    if (attackVars->AttackElement != 0) {
+    if (attackVars->StepInitialized != 0) {
         call_object_exitAttackState_ai_runChipAttackState((u32)(uintptr_t)object);
         return;
     }
@@ -58931,7 +58925,7 @@ static void run_chip_attack_state(BattleObject *object, AIAttackVars *attackVars
         call_battle_queueEffectRequest(object->Alliance, effectKind, attack.result, (u32)(uintptr_t)object);
     }
 
-    attackVars->AttackElement = 1;
+    attackVars->StepInitialized = 1;
 }
 
 /* ai_runChipAttackState(r5 = battle object, r6, r7 = AI attack vars)

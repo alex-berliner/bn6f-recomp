@@ -672,8 +672,19 @@ def constants_hint(text: str) -> str:
         used.add((m[1], hex(int(m[2], 0))))
     for m in re.finditer(r"\bo[A-Z][A-Za-z0-9]*_(\w+)\s*\)?\s*,\s*" + lit, code):
         used.add((m[1], hex(int(m[2], 0))))
+    import shared_enums
+    enums = shared_enums.shared_enums()
+    named = set(re.findall(r"(?:->|\.)\s*([A-Z]\w*)", code)) | set(re.findall(r"\bo[A-Z][A-Za-z0-9]*_(\w+)", code))
+    mine = [e for e in enums if any(m in named for f in e.fields for m in shared_enums.member_names(f))]
+    taken = {n for e in enums for n in e.names.values()}
+    shared = "".join(f"- {n} = {v:#x} ({', '.join(f + ''.join(f', {b} in bn6f' for b in shared_enums.member_names(f)[1:]) for f in e.fields)})\n"
+                     for e in mine for v, n in e.names.items())
+    if shared:
+        shared = ("Shared enums (cport/include/battle_object_enums.h, which game.h includes). For these fields write these names, never a "
+                  "local name for the same value (the gate refuses it); a value that is not listed keeps its own name. Where the "
+                  "field counts steps in this function, so that the value means something else, say so in a comment:\n" + shared)
     lines = [f"- {n} = {v} ({key}){': ' + s if s else ''}" for key, cs in sorted(shared_constants().items())
-             for n, v, s in cs if (key.split(".")[1], v) in used]
+             for n, v, s in cs if (key.split(".")[1], v) in used and n not in taken]
     for key in sorted(shared_constants()):              # a value made of several named bits: their OR
         bits = bit_names(key)
         for field, v in sorted(used):
@@ -683,8 +694,8 @@ def constants_hint(text: str) -> str:
                 expr = " | ".join(bits[1 << i] for i in range(value.bit_length()) if value >> i & 1)
                 lines.append(f"- ({expr}) = {v} ({key}): bn6f's bit names")
     if not lines:
-        return ""
-    return ("Named constants that already exist for the struct fields this part uses (bn6f's struct constants and "
+        return shared
+    return shared + ("Named constants that already exist for the struct fields this part uses (bn6f's struct constants and "
             "cport/include/bn6f_constants.h, which game.h includes). Write bn6f's names (and their OR for several bits) "
             "as they are. For the others: where the meaning given here fits what this code does with the value, write the shared "
             "name instead of defining a new one. A state or parameter field can mean different things per object, so where "

@@ -782,18 +782,19 @@ ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_rec
     }
 
     u8 flags = obj->Flags;
-    if ((flags & OBJFLAG_UPDATE_ENABLE) == 0) {
-        update.result = (struct updateSprite_out){flags, OBJFLAG_UPDATE_ENABLE, flags & OBJFLAG_UPDATE_ENABLE};
+    if ((flags & OBJECT_FLAG_ACTIVE) == 0) {
+        update.result = (struct updateSprite_out){flags, OBJFLAG_UPDATE_ENABLE, flags & OBJECT_FLAG_ACTIVE};
         return update;
     }
 
-    if (flags & OBJFLAG_NO_SPRITE_TICK) {
-        update.result = (struct updateSprite_out){flags, OBJFLAG_NO_SPRITE_TICK, flags & OBJFLAG_NO_SPRITE_TICK};
+    if (flags & OBJECT_FLAG_STOP_SPRITE_UPDATE) {
+        update.result =
+            (struct updateSprite_out){flags, OBJFLAG_NO_SPRITE_TICK, flags & OBJECT_FLAG_STOP_SPRITE_UPDATE};
         return update;
     }
 
     u32 time_stop_mask = OBJFLAG_SKIP_TIMESTOP;
-    if ((flags & OBJFLAG_SKIP_TIMESTOP) == 0) {
+    if ((flags & OBJECT_FLAG_UPDATE_DURING_TIMESTOP) == 0) {
         u32 stopped = battle_time_stop_flag();
         time_stop_mask = BATTLE_TIME_STOP_MASK;
         if (stopped != 0) {
@@ -883,8 +884,8 @@ SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const Ob
                                        carry,
                                        overflow};
     }
-    if (headerFlags & HEADER_FLAG_SKIP) {
-        return (SpriteTimestopOutcome){{headerFlags, HEADER_FLAG_SKIP, headerFlags & HEADER_FLAG_SKIP},
+    if (headerFlags & OBJECT_FLAG_STOP_SPRITE_UPDATE) {
+        return (SpriteTimestopOutcome){{headerFlags, HEADER_FLAG_SKIP, headerFlags & OBJECT_FLAG_STOP_SPRITE_UPDATE},
                                        palette_record,
                                        last_value,
                                        carry,
@@ -973,8 +974,7 @@ static inline u32 call_sprite_update(ObjectHeader *header) {
     return sprite_update_frame(header).palette_row;
 }
 
-#define OBJ_FLAG_HIDDEN            0x08 /* this bit set: the object is not animated */
-#define OBJ_FLAG_IGNORES_TIME_STOP 0x10 /* object keeps animating during time stop */
+#define OBJ_FLAG_HIDDEN 0x08 /* this bit set: the object is not animated */
 
 /* Advance a battle object's sprite animation for this frame, unless the battle
  * is paused, the object is inactive or hidden, or time is stopped for an object
@@ -992,11 +992,11 @@ u32 tick_battle_object_sprite_anim(BattleObject *obj) {
     if (!(flags & OBJECT_FLAG_ACTIVE)) {
         return OBJECT_FLAG_ACTIVE;
     }
-    if (flags & OBJ_FLAG_HIDDEN) {
+    if (flags & OBJECT_FLAG_STOP_SPRITE_UPDATE) {
         return OBJ_FLAG_HIDDEN;
     }
 
-    if (!(flags & OBJ_FLAG_IGNORES_TIME_STOP)) {
+    if (!(flags & OBJECT_FLAG_UPDATE_DURING_TIMESTOP)) { /* object keeps animating during time stop */
         call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24 timeStop =
             call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24();
         if (!timeStop.z) {
@@ -1163,7 +1163,7 @@ SpriteAnimRefresh refresh_sprite_animation_battleObject_updateSpriteAnimIfChange
     u8 objFlags = obj->Flags;
 
     /* Skip path: the flag test left a nonzero result, and C and V stay as they were. */
-    if (objFlags & OBJECT_FLAG_SKIP_ANIM) {
+    if (objFlags & OBJECT_FLAG_STOP_SPRITE_UPDATE) {
         res.update.firstValue = objFlags;
         res.update.secondValue = OBJECT_FLAG_SKIP_ANIM;
         res.update.flagResult = OBJECT_FLAG_SKIP_ANIM;
@@ -1212,13 +1212,6 @@ Next battleObject_updateSpriteAnimIfChanged_801BCD0(void) {
 }
 
 /* ── battleObject_animationAndSpriteUpdate_801BCF4 ── */
-/* Bits of oObjectHeader_Flags that gate the per-frame sprite update. */
-enum {
-    OBJF_HAS_SPRITE = 0x01,      /* clear: this object's sprite is not animated */
-    OBJF_FROZEN = 0x08,          /* set: sprite update disabled entirely */
-    OBJF_IGNORE_TIMESTOP = 0x10, /* set: keeps animating while time is stopped */
-};
-
 BattlePauseQuery query_battle_paused(void);
 u32 battle_time_stop_flag(void);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -1236,13 +1229,14 @@ void battle_object_update_sprite_battleObject_animationAndSpriteUpdate_801BCF4(B
     }
 
     u8 flags = obj->Flags;
-    if (!(flags & OBJF_HAS_SPRITE)) {
+    if (!(flags & OBJECT_FLAG_ACTIVE)) {
         return;
     }
-    if (flags & OBJF_FROZEN) {
+    if (flags & OBJECT_FLAG_STOP_SPRITE_UPDATE) {
         return;
     }
-    if (!(flags & OBJF_IGNORE_TIMESTOP) && battle_time_stop_flag() != 0) {
+    if (!(flags & OBJECT_FLAG_UPDATE_DURING_TIMESTOP) && /* set: keeps animating while time is stopped */
+        battle_time_stop_flag() != 0) {                  /* set: keeps animating while time is stopped */
         return;
     }
 

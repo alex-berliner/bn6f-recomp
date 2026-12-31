@@ -969,7 +969,10 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
 - **Shared enums** (2026-12-31, plan step 12; `tools/shared_enums.py`, no model). `cport/include/battle_object_enums.h` has one
   named enum per field whose values mean the same for every object; the `fields:` line above an enum ties it to its fields.
   `apply` replaces the local names used with those fields (also the wrong names of `bn6f_constants.h`), `check` finds new ones,
-  `report FIELD` shows the names per value, `evidence` what the original stores. CurAction, CurPhase and CurAnim stay local:
+  `report FIELD` shows the names per value, `evidence` what the original stores. A local name or comment that says more than the
+  shared name stays as a comment at its first use. The gate runs `check` as "shared enums", and the conversion prompt lists the
+  shared names of the fields a function uses (`claude_convert.constants_hint()`). `C_NAMES` in `tools/abi/gen_structs.py` gives a
+  C member another name than bn6f's field, until bn6f is renamed too. CurAction, CurPhase and CurAnim stay local:
   277 and 117 handler tables of 1 to 10 entries, one per object, and animation numbers of one sprite. Proof of a run: the
   ROM of `make -C cport BUILD=DIR` before and after has the same sha1. Tests: `python3 -m pytest tools/test_shared_enums.py -q`.
 - **Parameter types** (2026-12-21; `tools/param_types.py`, `struct_pass.py ... --params`; no model). A function that reads
@@ -1926,4 +1929,4 @@ prints 91.
   - 12 captured functions were never called on any route.
   - The NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-29 04:09 EST
+Last updated: 2026-12-31 04:10 EST

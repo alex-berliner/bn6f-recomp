@@ -838,6 +838,32 @@ _Static_assert(sizeof(void *) == 4, "guest pointers are 4 bytes: build the host 
 """
 
 
+# Struct.Field of bn6f -> the C member's name, where bn6f's name is wrong and bn6f itself is not renamed yet (evidence: the field's
+# symbols/db entry). The offsets keep bn6f's names (oAIAttackVars_AttackElement). A line goes when bn6f gets the new name.
+C_NAMES = {
+    "AIAttackVars.HitElement": "AttackStep",
+    "AIAttackVars.AttackElement": "StepInitialized",
+}
+
+
+def c_name(struct: str, field: str) -> str:
+    return C_NAMES.get(f"{struct}.{field}", field)
+
+
+def bn6f_names(struct: str, member: str) -> list[str]:
+    """The names bn6f can have for a C member: its own, and the one C_NAMES replaces."""
+    return [member, *(k.partition(".")[2] for k, v in C_NAMES.items() if v == member and k.startswith(struct + "."))]
+
+
+def renamed_field(struct: str, line: str) -> str:
+    """LINE of STRUCT with the C member's name; the comment keeps its column."""
+    m = re.match(r"(\s*\w+ \*?)(\w+)(\S*;)( *)(/\*.*)$", line)
+    if not m or c_name(struct, m[2]) == m[2]:
+        return line
+    new = c_name(struct, m[2])
+    return f"{m[1]}{new}{m[3]}{' ' * max(1, len(m[4]) + len(m[2]) - len(new))}{m[5]}"
+
+
 def typed_field(struct: str, line: str) -> str:
     """LINE of STRUCT with the pointer type FIELD_TYPES gives its field."""
     m = re.match(r"(\s*)(?:\w+ \*|u32 )(\w+);(\s*)(/\* 0x\w+).*$", line)
@@ -895,9 +921,9 @@ def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict
     for ct in types:
         out.append(f"/* {ct.exp.prefix}: {ct.exp.macro} (bn6f/include/structs/{ct.exp.file}) */")
         out.append(f"struct {ct.name} {{")
-        out += [typed_field(ct.name, resolve(l)) for l in ct.lines]
+        out += [renamed_field(ct.name, typed_field(ct.name, resolve(l))) for l in ct.lines]
         out.append("};")
-        for d, off in ct.asserts:
+        for d, off in ((c_name(ct.name, d), off) for d, off in ct.asserts):
             out.append(f'_Static_assert(offsetof({ct.name}, {d}) == 0x{off:X}, "{ct.name}.{d}");')
         if any(f.name == "Size" and not f.ctype for f in ct.exp.fields if f.label == ct.exp.prefix):
             out.append(f'_Static_assert(sizeof({ct.name}) == 0x{ct.size:X}, "sizeof {ct.name}");')

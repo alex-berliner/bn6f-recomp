@@ -12,16 +12,6 @@ constants:
   - run_pending_phase
   - play_anim3_then_destroy
   - tickBeastOutActionCooldown
-- name: BATTLE_OBJECT_PHASE_DESPAWN
-  value: 4
-  status: hypothesis
-  summary: The final phase in which the object is removed or faded out, set by the destroy, fade-out, and white-flash
-    handlers.
-  uses:
-  - destroy_battle_object
-  - fade_out_and_despawn
-  - white_flash_vanish
-  - windRecovery_tick
 - name: BATTLE_OBJECT_PHASE_COUNTDOWN
   value: 8
   status: hypothesis

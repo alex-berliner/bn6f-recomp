@@ -7441,7 +7441,7 @@ Next battle_runFrame_8007B9C(void) {
 void battle_countdown_tick_frame(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         state->CountdownTimer = COUNTDOWN_FRAMES;
-        state->SubPhaseInitFlag = PHASE_AFTER_COUNTDOWN;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -7572,7 +7572,7 @@ void battle_stepSubstateToState4(BattleState *battleState) {
     /* First time through: start the link and mark the init as done. */
     if (battleState->SubPhaseInitFlag == 0) {
         call_initLinkState();
-        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
@@ -7676,7 +7676,7 @@ static u32 run_phase_check(BattleState *state, S200BC50 *wait_arg, u32 scratch) 
 
     /* Start the wait on first entry, otherwise check whether it is over. */
     if (state->SubPhaseInitFlag == 0) {
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         call_battle_initWaitTimer(wait_arg);
         return scratch;
     }
@@ -8521,7 +8521,7 @@ void pause_and_fade_out(BattleState *battle_state) {
         u32 state_address = (uintptr_t)battle_state;
         sub_80062EC_result reset = run_sub_80062EC(state_address);
         set_screen_fade(PAUSE_FADE_OUT_ID, PAUSE_FADE_OUT_TIMER, FIRST_FADE_SLOT_OFFSET);
-        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     }
 
     /* Wait until the fade is no longer active, then advance the battle phase. */

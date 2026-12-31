@@ -245,13 +245,7 @@ static inline call_PlaySoundEffect_result_battle_blinkOutPhase call_PlaySoundEff
         ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0};
 }
 
-enum {
-    BLINK_SPRITE_VISIBLE = 0x02, /* object header flag: sprite is drawn */
-    BLINK_COUNTDOWN_START = 0x1F,
-    BLINK_COUNTDOWN_STEP = 2,
-    BLINK_SOUND = 0x94,
-    BLINK_NEXT_PHASE = 4
-};
+enum { BLINK_COUNTDOWN_START = 0x1F, BLINK_COUNTDOWN_STEP = 2, BLINK_SOUND = 0x94, BLINK_NEXT_PHASE = 4 };
 
 /* Battle object phase: flicker the sprite every other frame while a countdown runs,
  * then leave it visible and move on to the next phase. */
@@ -260,7 +254,7 @@ void blink_out_phase(BattleObject *obj, u32 sound_param) {
 
     if (obj->PhaseInitialized == 0) {
         /* First frame: show the sprite, start the countdown and play the sound. */
-        obj->Flags |= BLINK_SPRITE_VISIBLE;
+        obj->Flags |= OBJECT_FLAG_VISIBLE;
         obj->WobbleOrEffectTimer = BLINK_COUNTDOWN_START;
 
         call_PlaySoundEffect_battle_blinkOutPhase(BLINK_SOUND, sound_param);
@@ -271,9 +265,9 @@ void blink_out_phase(BattleObject *obj, u32 sound_param) {
     }
 
     /* Visible on even frames, hidden on odd frames. */
-    obj->Flags |= BLINK_SPRITE_VISIBLE;
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
     if (++obj->Timer & 1) {
-        obj->Flags &= ~BLINK_SPRITE_VISIBLE;
+        obj->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     countdown = obj->WobbleOrEffectTimer;
@@ -283,7 +277,7 @@ void blink_out_phase(BattleObject *obj, u32 sound_param) {
     }
 
     /* Countdown over: leave the sprite visible and advance the phase. */
-    obj->Flags |= BLINK_SPRITE_VISIBLE;
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
     obj->WobbleOrEffectTimer = 0;
     obj->CurPhaseAndPhaseInitialized = BLINK_NEXT_PHASE;
 }
@@ -536,7 +530,6 @@ enum {
     DEPART_ANIM = 4,
     DEPART_TICKS = 5,
     DEPART_PHASE_COUNTDOWN = 4,
-    DEPART_HIDE_FLAG = 0x02 /* object header flag dropped when the timer ends */
 };
 
 /* Final action of a battle object: start an animation, wait for its timer,
@@ -557,7 +550,7 @@ void update_departing_object(BattleObject *object) {
         return;
     }
 
-    object->Flags &= ~DEPART_HIDE_FLAG;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE; /* object header flag dropped when the timer ends */
     battle_setObjectStateActionPhase8_impl(object->ExtraObject60);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
@@ -1509,7 +1502,9 @@ Next nullsub_8(void) {
 /* ── battle_spawnType2LinkedChild ── */
 SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
 
-enum { LINKED_CHILD_OBJ_INDEX = 2, LINKED_CHILD_HEADER_FLAG = 4 };
+enum {
+    LINKED_CHILD_OBJ_INDEX = 2,
+};
 
 typedef struct {
     BattleObject *child;
@@ -1530,7 +1525,7 @@ static LinkedChild spawn_linked_child(u32 x, u32 y, u32 z, u32 params, BattleObj
     child->RelatedObject1Ptr = parent;
     child->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
 
-    u32 header_flags = child->Flags | LINKED_CHILD_HEADER_FLAG;
+    u32 header_flags = child->Flags | OBJECT_FLAG_PAUSE_UPDATE;
     child->Flags = header_flags;
 
     return (LinkedChild){.child = child, .parent = parent, .z_or_pool_end = spawned.z_or_pool_end};
@@ -1962,7 +1957,6 @@ enum {
     SHADOW_ANCHOR_FRAME = 1 /* animation frame whose shadow point the sprite sits by */
 };
 
-#define HEADER_FLAG_VISIBLE 0x02        /* bit of oObjectHeader_Flags copied from the related object */
 #define SPRITE_FREEZE_FLAGS 0x80110C00u /* related object's collision flags that pause the animation */
 
 /* Make this object's sprite follow its related object: position (offset to
@@ -1991,8 +1985,8 @@ void sync_sprite_from_related_object(BattleObject *self) {
 
     /* Match the related object's visibility. */
     related = self->RelatedObject1Ptr;
-    u32 own_flags = self->Flags & ~HEADER_FLAG_VISIBLE;
-    u32 visible = related->Flags & HEADER_FLAG_VISIBLE;
+    u32 own_flags = self->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 visible = related->Flags & OBJECT_FLAG_VISIBLE;
     self->Flags = own_flags | visible;
 
     /* Color shader, palette and mosaic. */
@@ -2070,7 +2064,7 @@ LinkedSpawnResult_battle_spawnLinkedType1Obj3 spawn_linked_type1_obj3(u32 x, u32
         obj->RelatedObject1Ptr = parent;
 
         scratchBits = LINKED_OBJ_FLAGS;
-        scratchValue = obj->Flags | LINKED_OBJ_FLAGS;
+        scratchValue = obj->Flags | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
         obj->Flags = scratchValue;
     }
 
@@ -2093,6 +2087,7 @@ Next battle_spawnLinkedType1Obj3(void) {
  * unless the object pointer is null. */
 void reset_battle_object_phase_sub_80B8A0A(BattleObject *object) {
     if (object != 0) {
+        /* whole state word: state 8 (destroy), with action, phase and phase-initialized cleared */
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
 }
@@ -2389,8 +2384,6 @@ u32 find_player_by_alliance(u32 alliance);
 ElemProjResult spawn_elemental_projectile_forward(u32 r3, u32 r4, BattleObject *obj);
 TimerExpireResult tick_expiry_timer(BattleObject *self, u8 *r1);
 
-#define PROJECTILE_OBJECT_FLAG_BIT 0x02
-
 /* byte offsets into the phase handler table */
 enum { PHASE_SPAWN_PROJECTILE = 0, PHASE_EXPIRE_battle_updateElementalProjectileSpawner_80B8AD4 = 4 };
 
@@ -2398,10 +2391,10 @@ enum { PHASE_SPAWN_PROJECTILE = 0, PHASE_EXPIRE_battle_updateElementalProjectile
  * alliance can be found, then run its current phase (spawn projectile / expire).
  * The two incoming values are only handed on to the spawn phase. */
 void update_elemental_projectile_spawner(BattleObject *spawner, u32 spawn_arg, u32 caller_value) {
-    spawner->Flags |= PROJECTILE_OBJECT_FLAG_BIT;
+    spawner->Flags |= OBJECT_FLAG_VISIBLE;
 
     if (find_player_by_alliance(spawner->Alliance) == 0) {
-        spawner->Flags &= ~PROJECTILE_OBJECT_FLAG_BIT;
+        spawner->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     u32 phase = spawner->CurPhase;
@@ -2896,7 +2889,7 @@ void sync_sprite_from_owner(BattleObject *obj) {
     obj->ZCoord = posZ;
 
     /* The visible flag is copied from the owner; the other flags stay. */
-    obj->Flags = (obj->Flags & ~OBJECT_FLAG_VISIBLE) | (owner->Flags & OBJECT_FLAG_VISIBLE);
+    obj->Flags = (owner->Flags & OBJECT_FLAG_VISIBLE) | (obj->Flags & ~OBJECT_FLAG_VISIBLE);
 
     /* Copy the owner's sprite look (colour shader, palette, alpha, flip) to this object. */
     set_color_shader(call_sprite_getColorShader_battleObject_syncSpriteFromOwner_80B8DA6(obj->RelatedObject1Ptr),
@@ -6605,7 +6598,7 @@ u32 play_anim_then_advance(BattleObject *obj, u32 unchanged_value, u32 sound_par
 
         play_sound_effect(ANIM_START_SOUND, sound_param);
 
-        obj->Flags |= WAIT_ANIM_FLAG;
+        obj->Flags |= OBJECT_FLAG_VISIBLE;
         obj->TimerAndTimer2 = ANIM_WAIT_FRAMES;
         return WAIT_ANIM_FLAG;
     }
@@ -10030,7 +10023,6 @@ static inline u32 call_object_getPanelParameters_battle_objectPhaseCheckPanelVoi
 enum {
     PANEL_VOID_ANIM = 3,
     PANEL_VOID_SOUND = 0x94,
-    PANEL_VOID_OBJECT_FLAG = 2,
     PANEL_VOID_DURATION = 2,
     PANEL_VOID_SOLID_MASK = 0x10010,
     PANEL_VOID_ACTION_ON_SOLID = 4,
@@ -10044,7 +10036,7 @@ void check_panel_void_phase(BattleObject *obj, u32 soundArg) {
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         obj->CurAnim = PANEL_VOID_ANIM;
         call_PlaySoundEffect_battle_objectPhaseCheckPanelVoid(PANEL_VOID_SOUND, soundArg);
-        obj->Flags = obj->Flags | PANEL_VOID_OBJECT_FLAG;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
         obj->Timer = PANEL_VOID_DURATION;
 
         return;
@@ -10475,7 +10467,7 @@ BreakPanelsWaitResult break_front_panels_wait(BattleObject *obj, u32 objAddr) {
     BreakPanelsWaitResult result;
 
     if (obj->PhaseInitialized == 0) {
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* PhaseInitialized once the panels are broken */
 
         break_front_panels(obj, obj);
         /* the sound has no meaningful second argument here */
@@ -10709,7 +10701,7 @@ u32 brief_anim_then_destroy(BattleObject *obj, u32 *extra) {
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         obj->CurAnim = CUR_ANIM_DESPAWN;
         obj->Timer = BATTLE_OBJECT_TIMER_BRIEF_WAIT;
-        *extra = BATTLE_OBJECT_PHASE_DESPAWN;
+        *extra = BATTLE_OBJECT_PHASE_INITIALIZED;
         return BATTLE_OBJECT_TIMER_BRIEF_WAIT;
     }
 
@@ -11363,8 +11355,6 @@ WindupResult_battle_stepVerticalPanelAttackWindup step_vertical_panel_attack_win
 void tick_spawn_timer(BattleObject *self);
 
 enum {
-    /* object header flag held while the player lookup does not report a blinded opponent */
-    OBJECT_SHOWN_FLAG = 0x02,
 
     /* CurPhase values: byte offsets of the phase handlers */
     PHASE_CURSOR_START = 0,
@@ -11378,12 +11368,13 @@ enum {
  * panel_value is used by the panel windup phase; sound_param goes to the cursor
  * movement phase unless the player lookup replaces it. */
 static void run_object_phase_battle_objectPhaseUpdate(BattleObject *object, u32 panel_value, u32 sound_param) {
-    object->Flags |= OBJECT_SHOWN_FLAG;
+    /* object header flag held while the player lookup does not report a blinded opponent */
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* the lookup's result is 0 when the opposing alliance has a blinded player;
      * its carry flag is not used here */
     if (look_up_blinded_player(object->Alliance, false, &sound_param).result == 0) {
-        object->Flags &= ~OBJECT_SHOWN_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     switch (object->CurPhase) {
@@ -11536,7 +11527,7 @@ WindupResult_battle_stepVerticalPanelAttackWindup step_vertical_panel_attack_win
 
     if (obj->PhaseInitialized == 0) {
         obj->Timer = WINDUP_FRAMES;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* PhaseInitialized once the windup timer is set */
     }
 
     highlight = highlight_two_vertical_panels(obj, panel_value);
@@ -11632,7 +11623,7 @@ LinkedCopyRegs spawn_linked_copy_battle_spawnType13LinkedCopy(u32 panelX, u32 pa
     copy->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
     copy->NameID = parent->NameID;
 
-    u32 flags = copy->Flags | LINKED_COPY_FLAG;
+    u32 flags = copy->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     copy->Flags = flags;
 
     return (LinkedCopyRegs){LINKED_COPY_FLAG, flags, element};
@@ -12272,7 +12263,6 @@ FieldBreakWindupResult update_field_break_windup(BattleObject *obj, u32 sound_pa
 void decrement_and_despawn_on_expiry(BattleObject *object);
 
 /* Object header flag: the sprite is drawn. */
-#define PHASE_OBJECT_VISIBLE 0x02
 
 enum {
     /* CurPhase values: byte offsets into the handler table. */
@@ -12290,10 +12280,10 @@ enum {
 void update_player_linked_object(BattleObject *object, u32 handed_on_value_for_wait, u32 handed_on_caller_value,
                                  u32 handed_on_object, u32 handed_on_collision, u32 handed_on_address,
                                  u32 handed_on_value, u32 handed_on_scratch) {
-    object->Flags |= PHASE_OBJECT_VISIBLE;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     if (find_player_by_alliance(object->Alliance) == 0) {
-        object->Flags &= ~PHASE_OBJECT_VISIBLE;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     u32 phase = object->CurPhase;
@@ -13131,7 +13121,6 @@ static inline u32 call_object_getPanelParameters_battle_objectHoleCheckPhaseHand
 
 #define HOLE_CHECK_SOUND                                         0x94
 #define HOLE_CHECK_DELAY                                         3
-#define OBJECT_FLAG_BIT_1_battle_objectHoleCheckPhaseHandler     0x02
 #define PANEL_HOLE_CHECK_MASK_battle_objectHoleCheckPhaseHandler 0x10010
 
 /* Phase 0 starts the animation and sound with a short delay. Once the delay
@@ -13141,7 +13130,7 @@ void hole_check_phase(BattleObject *object, u32 sound_param) {
         object->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         object->CurAnim = CUR_ANIM_ANIM_WAIT;
         call_PlaySoundEffect_battle_objectHoleCheckPhaseHandler(HOLE_CHECK_SOUND, sound_param);
-        object->Flags |= OBJECT_FLAG_BIT_1_battle_objectHoleCheckPhaseHandler;
+        object->Flags |= OBJECT_FLAG_VISIBLE;
         object->TimerAndTimer2 = HOLE_CHECK_DELAY;
         return;
     }
@@ -14462,7 +14451,6 @@ static inline u32 call_object_getPanelParameters_objectHoverPhase(u32 object, u3
 #define HOVER_ANIM           3
 #define HOVER_PHASE_ACTIVE   4
 #define HOVER_FRAMES         9
-#define HOVER_HEADER_FLAG    2
 #define HOVER_PANEL_FLAGS    0x10010
 #define ACTION_ON_FULL_MATCH 4
 #define ACTION_OTHERWISE     0x10
@@ -14480,7 +14468,7 @@ HoverResult hover_phase(BattleObject *object, u32 soundParam) {
         object->CurAnim = HOVER_ANIM;
         call_PlaySoundEffect_result_objectHoverPhase sound =
             call_PlaySoundEffect_objectHoverPhase(HOVER_SOUND, soundParam);
-        object->Flags = object->Flags | HOVER_HEADER_FLAG;
+        object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
         object->TimerAndTimer2 = HOVER_FRAMES;
 
         result.carry = sound.c;
@@ -15883,8 +15871,6 @@ static inline void call_sprite_setAlpha_battleObject_mirrorRelatedSpriteAndDispa
 }
 
 /* Header flag bits touched here */
-#define MIRRORED_FLAG_VISIBLE 0x02 /* copied from the related object every frame */
-#define MIRRORED_FLAG_BIT2    0x04 /* dropped in one specific battle setup */
 
 /* sprite_setFinalPalette has no generated wrapper: r1 = palette, r5 = object. */
 static void set_final_palette_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(
@@ -15921,18 +15907,18 @@ static void run_action_handler_battleObject_mirrorRelatedSpriteAndDispatch_80BC1
  * palette, render info, facing, mosaic/alpha), then run its current action. */
 void mirror_related_sprite_and_dispatch(BattleObject *obj) {
     /* In battle mode 6 with battle state index 0xC, clear header flag bit 2 if set */
-    if (call_GetBattleMode() == 6 && (obj->Flags & MIRRORED_FLAG_BIT2) != 0) {
+    if (call_GetBattleMode() == 6 && (obj->Flags & OBJECT_FLAG_PAUSE_UPDATE) != 0) {
         BattleState *battle_state = eToolkit.BattleStatePtr;
         if (battle_state->PhaseIndex == 0xC) {
             u32 flags = obj->Flags;
-            obj->Flags = flags & ~MIRRORED_FLAG_BIT2;
+            obj->Flags = flags & ~OBJECT_FLAG_PAUSE_UPDATE;
         }
     }
 
     /* Copy the related object's visibility */
     BattleObject *related = obj->RelatedObject1Ptr;
-    u32 own_flags = obj->Flags & ~MIRRORED_FLAG_VISIBLE;
-    u32 related_visible = related->Flags & MIRRORED_FLAG_VISIBLE;
+    u32 own_flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 related_visible = related->Flags & OBJECT_FLAG_VISIBLE;
     obj->Flags = own_flags | related_visible;
 
     u32 shader = call_sprite_getColorShader_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(obj->RelatedObject1Ptr);
@@ -18138,13 +18124,13 @@ static void update_snake_arm_object(BattleObject *object, BattleObject *object_a
     }
 
     switch (object->CurState) {
-    case CUR_STATE_INITIALIZE:
+    case CUR_STATE_INITIALIZE: /* snake arm state init */
         snakearm_related_object_init(object);
         break;
-    case CUR_STATE_UPDATE:
+    case CUR_STATE_UPDATE: /* snake arm state update */
         snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(object, object_addr);
         break;
-    case CUR_STATE_DESTROY:
+    case CUR_STATE_DESTROY: /* snake arm state free */
         release_battle_object_memory(object);
         break;
     default:
@@ -18212,7 +18198,11 @@ u32 snakearm_destroy_when_anim_ends(BattleObject *object);
  * of the parent object's header flags onto this object. */
 void snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(BattleObject *object,
                                                                          BattleObject *object_addr) {
-    enum { ACTION_WAIT = 0x0, ACTION_ACTIVE = 0x4, ACTION_DESTROY_WAIT = 0x8, COPIED_FLAG = 0x02 };
+    enum {
+        ACTION_WAIT = 0x0,
+        ACTION_ACTIVE = 0x4,
+        ACTION_DESTROY_WAIT = 0x8,
+    };
 
     /* CurAction is a byte offset into the original's handler table */
     switch (object->CurAction) {
@@ -18232,7 +18222,7 @@ void snakearm_related_object_update_snakearmRelatedObject_update_80BC8EC(BattleO
     u32 own_flags = object->Flags;
     BattleObject *parent = object->RelatedObject1Ptr;
     u32 parent_flags = parent->Flags;
-    object->Flags = (own_flags & ~COPIED_FLAG) | (parent_flags & COPIED_FLAG);
+    object->Flags = (own_flags & ~OBJECT_FLAG_VISIBLE) | (parent_flags & OBJECT_FLAG_VISIBLE);
 }
 
 /* snakearmRelatedObject_update_80BC8EC(r5 = battle object) */
@@ -18725,7 +18715,6 @@ static inline void call_sprite_setAlpha_battle_syncSpriteStateFromRelated(u32 r0
 }
 
 /* Object header flag bit copied from the related object (the visibility bit). */
-#define SYNCED_OBJECT_FLAG 0x02
 
 /* sprite_setFinalPalette on the current object's sprite (r5). */
 static void set_final_palette_battle_syncSpriteStateFromRelated(
@@ -18761,8 +18750,8 @@ void sync_sprite_state_from_related(BattleObject *obj) {
     BattleObject *related = obj->RelatedObject1Ptr;
 
     /* Take the visibility bit from the related object, keep our other flags. */
-    u32 ownFlags = obj->Flags & ~SYNCED_OBJECT_FLAG;
-    u32 relatedFlag = related->Flags & SYNCED_OBJECT_FLAG;
+    u32 ownFlags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 relatedFlag = related->Flags & OBJECT_FLAG_VISIBLE;
     obj->Flags = ownFlags | relatedFlag;
 
     u32 shader = call_sprite_getColorShader_battle_syncSpriteStateFromRelated(obj->RelatedObject1Ptr);
@@ -20222,7 +20211,7 @@ enum {
  * sound_arg is passed through to PlaySoundEffect from the caller. */
 static void buster_shot_init(BattleObject *self, u32 sound_arg) {
     self->CurAnim = ANIM_BUSTER_SHOT;
-    self->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
+    self->CurAnimCopy = BATTLE_OBJ_ANIM_NONE; /* anim copy force reload */
     self->Timer = BUSTER_SHOT_FRAMES;
     call_PlaySoundEffect_battle_busterShotAttackPhase(SOUND_BUSTER_6A, sound_arg);
 
@@ -20422,8 +20411,7 @@ static inline void call_sprite_setColorShader_battle_phaseBlinkOut(u32 color_sha
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
-    BLINK_FLAG_VISIBLE = 0x02, /* bit of oObjectHeader_Flags: sprite is drawn */
-    BLINK_START_ANGLE = 0x1F,  /* initial fade-out countdown */
+    BLINK_START_ANGLE = 0x1F, /* initial fade-out countdown */
     BLINK_ANGLE_STEP = 2,
     BLINK_SHADER_WHITE = 0x7FFF,
     BLINK_SOUND_battle_phaseBlinkOut = 0x94,
@@ -20444,11 +20432,11 @@ void blink_out_phase_battle_phaseBlinkOut(BattleObject *obj, u32 sound_param) {
     }
 
     /* show the sprite, then hide it again on odd frames */
-    obj->Flags |= BLINK_FLAG_VISIBLE;
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
     u32 timer = obj->Timer + 1;
     obj->Timer = timer;
     if (timer & 1) {
-        obj->Flags &= ~BLINK_FLAG_VISIBLE;
+        obj->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     s32 remaining = obj->DirectionAngle - BLINK_ANGLE_STEP;
@@ -20456,7 +20444,7 @@ void blink_out_phase_battle_phaseBlinkOut(BattleObject *obj, u32 sound_param) {
 
     if (remaining <= 0) {
         /* blink finished: leave the sprite visible and advance the phase */
-        obj->Flags |= BLINK_FLAG_VISIBLE;
+        obj->Flags |= OBJECT_FLAG_VISIBLE;
         obj->DirectionAngle = 0;
         obj->CurPhaseAndPhaseInitialized = BLINK_NEXT_PHASE_battle_phaseBlinkOut;
     }
@@ -20614,7 +20602,7 @@ enum {
 void strike_random_enemy_panels(BattleObject *obj, u32 spawn_x, u32 spawn_y, u32 spawn_z) {
     if (obj->PhaseInitialized == 0) {
         obj->CurAnim = STRIKE_ANIM;
-        obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
+        obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE; /* differs from CurAnim, so the animation restarts */
 
         BattleObject *linked_object = obj->ExtraObject64;
         reset_battle_object_phase(linked_object);
@@ -20695,8 +20683,6 @@ Next battle_objectWait30Frames(void) {
 /* ── battle_timedDespawnUpdate ── */
 void reset_battle_object_phase(BattleObject *battle_object);
 
-#define DESPAWN_HEADER_FLAG_VISIBLE 0x02 /* object header flag cleared when the timer runs out */
-
 /* Keep a battle object alive for a short countdown, then hide it and switch it to the
  * destroy state. */
 static void timed_despawn_update(BattleObject *object) {
@@ -20712,7 +20698,7 @@ static void timed_despawn_update(BattleObject *object) {
 
     /* Expired (the countdown went below zero). */
     if (object->Timer-- == 0) {
-        object->Flags &= ~DESPAWN_HEADER_FLAG_VISIBLE;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE; /* object header flag cleared when the timer runs out */
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
 }
@@ -21322,7 +21308,6 @@ static inline void call_sprite_setColorShader_battle_blinkOutHandler(u32 color_s
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
-    BLINK_VISIBLE_FLAG = 0x02,   /* bit of oObjectHeader_Flags that shows the sprite */
     BLINK_WHITE_SHADER = 0x7FFF, /* colour shader applied while blinking out */
     BLINK_SOUND_battle_blinkOutHandler = 0x94,
     BLINK_DURATION = 0x1F,                           /* length of the countdown */
@@ -21344,11 +21329,11 @@ void blink_out(BattleObject *object, u32 sound_param) {
     }
 
     /* show the sprite, then hide it again on odd frames */
-    object->Flags |= BLINK_VISIBLE_FLAG;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     u32 timer = object->Timer + 1;
     object->Timer = timer;
     if (timer & 1) {
-        object->Flags &= ~BLINK_VISIBLE_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     s32 remaining = object->Param4 - BLINK_COUNTDOWN_STEP_battle_blinkOutHandler;
@@ -21356,7 +21341,7 @@ void blink_out(BattleObject *object, u32 sound_param) {
 
     if (remaining <= 0) {
         /* done: leave the sprite visible and advance the phase */
-        object->Flags |= BLINK_VISIBLE_FLAG;
+        object->Flags |= OBJECT_FLAG_VISIBLE;
         object->Param4 = 0;
         object->CurPhaseAndPhaseInitialized = BLINK_NEXT_PHASE_battle_blinkOutHandler;
     }
@@ -22123,14 +22108,14 @@ Next battleObject_tickPanelHoldPhase_80BD834(void) {
 }
 
 /* ── battle_waitThenSetAction8_80BD878 ── */
-/* PhaseInitialized value once the wait timer is armed. The shared
- * BATTLE_OBJECT_PHASE_DESPAWN does not apply: nothing is removed here. */
+/* PhaseInitialized value once the wait timer is armed. */
 /* Advance a battle object's phase timer by one frame.
  * First call of a phase: arm the 40-frame timer and mark the phase initialized.
  * Later calls: count the timer down. When it has run out, switch the object to
  * the delay-wait action and clear its phase. */
 void battle_object_phase_timer_step(BattleObject *object) {
     if (object->PhaseInitialized == 0) {
+        /* PhaseInitialized value once the wait timer is armed */
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
         object->Timer = BATTLE_OBJECT_TIMER_FORTY_FRAME_WAIT;
         return;
@@ -23703,7 +23688,7 @@ static void fireEnemyProjectile(BattleObject *obj, u32 r2, ShootPhaseResult *res
     ObjectHeader *projectile =
         call_battle_SpawnAndInitObjectType3_80C4FFE(panelX, panelY, endAnimR2, 0x100000, 0x1D, obj, 0x83001E).r0;
 
-    u32 flags = projectile->Flags | SPAWNED_FLAG_BIT_battle_enemyShootProjectilePhase;
+    u32 flags = projectile->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     projectile->Flags = flags;
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 
@@ -24428,7 +24413,7 @@ SpawnEnemyResult spawn_enemy_and_destroy(BattleObject *object, u32 handler_addre
     VerActorTyAndAIIdx actor = unpack_ver_actor_type_and_ai_index(object->NameID);
     teardown_run(actor.actor_type, actor.ai_index, (uintptr_t)object);
 
-    object->Flags &= ~OBJECT_FLAG_BIT1;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE; /* object header flag cleared before destruction */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     /* carry and overflow carry no meaning once the object is destroyed */
@@ -24819,9 +24804,8 @@ Next battle_objectDelayPhase(void) {
 
 /* Local names for values the original uses as bare numbers. */
 enum {
-    OBJECT_FLAG_DESPAWN_MASK = 2, /* flag bit cleared when the object is destroyed */
-    DESTROY_AUX_VALUE = 2,        /* auxiliary value left behind on the destroy path */
-    VANISH_PHASE_VALUE = 8        /* phase value reported when moving to the vanish phase */
+    DESTROY_AUX_VALUE = 2, /* auxiliary value left behind on the destroy path */
+    VANISH_PHASE_VALUE = 8 /* phase value reported when moving to the vanish phase */
 };
 
 /* Timed phase of a battle object: on entry, set the settle animation and a short
@@ -24844,7 +24828,7 @@ void update_timed_phase(BattleObject *object) {
 
     if (object->FuturePanelX == 0) {
         u32 flags = object->Flags;
-        object->Flags = flags & ~OBJECT_FLAG_DESPAWN_MASK;
+        object->Flags = flags & ~OBJECT_FLAG_VISIBLE; /* flag bit cleared when the object is destroyed */
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     } else {
         /* Next phase is vanish, with its "initialized" byte cleared. */
@@ -25088,7 +25072,6 @@ Next battle_phaseFrontPanelStrikeUpdate(void) {
 
 /* ── battle_objectDelay4ThenDestroy ── */
 /* Visibility bit in the object header Flags: cleared to hide the object. */
-#define OBJECT_VISIBLE_FLAG 0x02
 
 /* Show animation 2 for 4 frames, then hide the object and move it to its destroy state. */
 DelayResult delay_4_then_destroy(BattleObject *obj) {
@@ -25106,7 +25089,7 @@ DelayResult delay_4_then_destroy(BattleObject *obj) {
 
     if ((s32)result.remaining_time <= 0) {
         /* hide the object: clear the visibility bit in the object header */
-        obj->Flags &= ~OBJECT_VISIBLE_FLAG;
+        obj->Flags &= ~OBJECT_FLAG_VISIBLE;
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         result.remaining_time = CUR_STATE_DESTROY;
     }
@@ -25531,7 +25514,7 @@ void snake_arm_object_update(BattleObject *obj) {
                                                                          off_80BE5C0[action / sizeof(*off_80BE5C0)]);
     }
 
-    u32 ownFlags = obj->Flags & ~FLAG_VISIBLE;
+    u32 ownFlags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
     u32 parentFlags = obj->RelatedObject1Ptr->Flags;
     obj->Flags = ownFlags | (parentFlags & FLAG_VISIBLE);
     R5 = kept_r5;
@@ -25550,7 +25533,6 @@ PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 r
 BattleCoordStep calculate_battle_coord_step(const u32 *origin, s32 target_x, s32 target_y, s32 target_z, s32 steps);
 
 enum {
-    SNAKEARM_VISIBLE_FLAG = 2, /* bit of the object's Flags: off while waiting to launch */
     SNAKEARM_ACTION_FLY = 4,
     SNAKEARM_TARGET_HEIGHT = 0, /* the flight ends at ground level */
 };
@@ -25564,7 +25546,7 @@ static void snakearm_update_wait_and_launch(u32 spawn_arg1, u32 spawn_arg2, u32 
         return;
     }
 
-    obj->Flags &= ~SNAKEARM_VISIBLE_FLAG;
+    obj->Flags &= ~OBJECT_FLAG_VISIBLE; /* bit of the object's Flags: off while waiting to launch */
 
     /* count down the launch delay (ExtraHalf64) */
     if (--obj->ExtraHalf64 != 0) {
@@ -25588,7 +25570,7 @@ static void snakearm_update_wait_and_launch(u32 spawn_arg1, u32 spawn_arg2, u32 
     obj->ExtraHalf66 = obj->RelatedObject1Ptr->ExtraHalf70; /* copy of the flight duration */
     obj->ExtraHalf6e = 0;
 
-    obj->Flags |= SNAKEARM_VISIBLE_FLAG;
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
     obj->CurAction = SNAKEARM_ACTION_FLY;
     obj->CurPhase = 0;
 }
@@ -26593,7 +26575,7 @@ ExtrasClearResult wait_for_extras_then_destroy(BattleObject *obj, bool carry, bo
 
         /* Extras are done: start the countdown (first tick happens right away). */
         obj->Timer = EXTRAS_CLEAR_DESTROY_DELAY_FRAMES;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* extras clear phase counting down */
     }
 
     u32 timer = obj->Timer;
@@ -27487,7 +27469,7 @@ static void start_front_panel_element(BattleObject *obj, u32 extraVarsValue) {
         spawn_panel_attack(panelX, panelY, element, 0, PANEL_ATTACK_SPAWN_PARAMS, damage, obj);
     ObjectHeader *attack = spawn.spawned;
 
-    u32 attackFlags = attack->Flags | PANEL_ATTACK_OBJECT_FLAG;
+    u32 attackFlags = attack->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     attack->Flags = attackFlags;
     obj->ExtraWord68 = (uintptr_t)attack;
 
@@ -28104,7 +28086,7 @@ ChargeShotStep update_charge_shot(BattleObject *obj, u32 unused) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = 0;
         spawn_arm_effect_sub_80BF000(obj, EFFECT_CHARGING, CHARGE_START_FRAME, SOUND_BUSTER_CHARGE);
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* the charging effect has been started */
     }
 
     if (obj->Timer == CHARGE_START_FRAME) {
@@ -28375,7 +28357,7 @@ SpawnType23Result spawn_type23_object(u32 panelX, u32 panelY, u32 element, u32 z
     /* inherit the parent's alliance and facing */
     object->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
 
-    u32 headerFlags = object->Flags | TYPE23_HEADER_FLAG;
+    u32 headerFlags = object->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     object->Flags = headerFlags;
 
     return (SpawnType23Result){object, TYPE23_HEADER_FLAG, headerFlags, element, (uintptr_t)parent};
@@ -29103,6 +29085,7 @@ SpawnT3b6PhaseResult tick_spawn_t3b6_phase(ObjectHeader *header, BattleObject *o
 
         spawn_object_0xb6(obj->PanelX, obj->PanelY, 0, 0, 0, obj, spawned_object_damage(obj));
 
+        /* PhaseInitialized value once the pose is set and the object spawned */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -29589,7 +29572,7 @@ FallingImpactResult falling_impact_update(BattleObject *obj) {
 
     /* Switch to the landed phase and clear the header flag. */
     obj->CurPhaseAndPhaseInitialized = PHASE_LANDED;
-    u32 flags = obj->Flags & ~LANDING_HIDDEN_FLAG;
+    u32 flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
     obj->Flags = flags;
 
     /* new header flags, the cleared bit, and the value the flags follow */
@@ -30314,7 +30297,6 @@ enum {
     ANIM_PHASE_ANIM = 4,                          /* animation played during this phase */
     ANIM_PHASE_FRAMES_battle_objectAnimPhase = 3, /* how long the phase lasts */
     ANIM_PHASE_NEXT_ACTION_battle_objectAnimPhase = 0xC,
-    ANIM_PHASE_CLEARED_FLAG = 2 /* object header flag dropped when the phase ends */
 };
 
 /* Battle object phase: play an animation for a few frames, then move on to the next action. */
@@ -30332,7 +30314,7 @@ void run_object_anim_phase(BattleObject *object) {
     object->Timer = frames_left;
 
     if (frames_left <= 0) {
-        object->Flags &= ~ANIM_PHASE_CLEARED_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE; /* object header flag dropped when the phase ends */
         object->CurAction = ANIM_PHASE_NEXT_ACTION_battle_objectAnimPhase;
         /* also clears PhaseInitialized */
         object->CurPhaseAndPhaseInitialized = 0;
@@ -30403,6 +30385,7 @@ void wait_for_future_panel_phase(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         call_battle_spawnChildObjectAtPanel(obj->PanelX, obj->PanelY, 0, 0, 1, obj->RelatedObject1Ptr,
                                             obj->DamageAndStaminaDamageCounterDisabler, &obj->FuturePanelX);
+        /* Value written to both the phase-initialized byte and the CurPhase/PhaseInitialized pair */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -30957,7 +30940,6 @@ void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object);
 
 #define FADE_START_LEVEL     0x0F /* alpha level the fade starts from */
 #define FADE_FRAMES_PER_STEP 3    /* frames between alpha level drops */
-#define FADE_OBJECT_FLAG     0x02 /* object header flag cleared when the fade ends */
 #define FADE_NEXT_PHASE      4    /* CurPhase/PhaseInitialized value after the fade */
 
 /* Apply the current fade level (Timer2) as the sprite's alpha. */
@@ -30998,7 +30980,7 @@ FadeOutResult_sub_80BFC44 update_fade_out(BattleObject *obj) {
     }
 
     /* faded out completely: stop blending and move on */
-    obj->Flags &= ~FADE_OBJECT_FLAG;
+    obj->Flags &= ~OBJECT_FLAG_VISIBLE;
     call_sprite_disableAlpha_sub_80BFC44((ObjectHeader *)obj);
     obj->CurPhaseAndPhaseInitialized = FADE_NEXT_PHASE;
 
@@ -31162,7 +31144,6 @@ enum {
     HIT_PARAM_BYTE_2_sub_80BFD02 = 8,  /* third byte of the spawn parameters */
     HIT_ELEMENT_sub_80BFD02 = 1,
     HIT_SPAWN_Z_sub_80BFD02 = 0x60000,
-    SPAWNED_OBJECT_FLAG_sub_80BFD02 = 0x10 /* header flag set on every spawned hit */
 };
 
 /* Spawn one panel attack hit on each panel of the chosen pattern, measured from the user's panel
@@ -31184,7 +31165,7 @@ void spawn_panel_pattern(u32 pattern, u32 variant, BattleObject *user) {
         ObjectHeader *hit = spawn_child_attack_object_ai_spawnPanelAttackHit_80D07A0(
             panel_x, panel_y, HIT_ELEMENT_sub_80BFD02, HIT_SPAWN_Z_sub_80BFD02, params, user, damage);
 
-        hit->Flags |= SPAWNED_OBJECT_FLAG_sub_80BFD02;
+        hit->Flags |= OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     }
 }
 
@@ -31296,7 +31277,6 @@ void dispatch_current_action_battle_objectDispatchCurAction(BattleObject *object
 enum { ATTACHED_SPRITE_LOAD_FLAGS = 0x80, ATTACHED_SPRITE_CATEGORY = 8, ATTACHED_SPRITE_INDEX = 0x15 };
 
 /* Object header flag bit that this routine clears (hides the object). */
-#define SYNC_OBJECT_FLAG_VISIBLE 0x02
 
 /* Initialize an attached object so that it mirrors its parent: load its sprite,
  * pick the animation matching the parent's, face and position it, then switch
@@ -31308,7 +31288,7 @@ void sync_to_related_object(BattleObject *object) {
     set_sprite_no_shadow(header);
 
     u32 flags = object->Flags;
-    object->Flags = flags & ~SYNC_OBJECT_FLAG_VISIBLE;
+    object->Flags = flags & ~OBJECT_FLAG_VISIBLE;
 
     /* Own animation = parent's animation - Param2 + Param1 */
     BattleObject *parent = object->RelatedObject1Ptr;
@@ -31381,7 +31361,6 @@ MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object);
 SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase);
 
 /* The object header flag that is mirrored from the related object. */
-#define MIRRORED_OBJECT_FLAG 0x02
 
 /* Make an attached object's animation, position and sprite effects follow its parent
  * (RelatedObject1). */
@@ -31411,8 +31390,8 @@ void sync_from_related_object(BattleObject *obj) {
 
     /* Take over one object flag from the parent, keeping the others. */
     parent = obj->RelatedObject1Ptr;
-    u32 own_flags = obj->Flags & ~MIRRORED_OBJECT_FLAG;
-    u32 parent_flag = parent->Flags & MIRRORED_OBJECT_FLAG;
+    u32 own_flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 parent_flag = parent->Flags & OBJECT_FLAG_VISIBLE;
     obj->Flags = own_flags | parent_flag;
 
     /* Mirror the parent's sprite palette, color shader and render effects. */
@@ -31834,8 +31813,6 @@ static inline void call_sprite_setAlpha_object_syncSpriteWithRelated(u32 r0, u32
     GUEST_CALL(sprite_setAlpha);
 }
 
-#define SPRITE_SYNC_FLAG 0x02 /* object header flag copied from the related object */
-
 /* register form: sprite_setFinalPalette has no generated wrapper (r1 = palette, r5 = object) */
 static void set_final_palette_object_syncSpriteWithRelated(u32 palette, u32 object) {
     R1 = palette;
@@ -31865,8 +31842,8 @@ static void run_action_handler_object_syncSpriteWithRelated(u32 handler, u32 act
 void sync_sprite_with_related_object_syncSpriteWithRelated(BattleObject *object) {
     BattleObject *related = object->RelatedObject1Ptr;
 
-    u32 ownFlags = object->Flags & ~SPRITE_SYNC_FLAG;
-    u32 relatedFlag = related->Flags & SPRITE_SYNC_FLAG;
+    u32 ownFlags = object->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 relatedFlag = related->Flags & OBJECT_FLAG_VISIBLE;
     object->Flags = ownFlags | relatedFlag;
 
     u32 shader = call_sprite_getColorShader_object_syncSpriteWithRelated(object->RelatedObject1Ptr);
@@ -32072,7 +32049,7 @@ SpawnLinkedResult_battle_spawnObj27LinkedToR5 spawn_obj27_linked(u32 x, u32 y, u
     object->RelatedObject1Ptr = parent;
     object->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
 
-    u32 header_flags = object->Flags | SPAWNED_EXTRA_FLAG;
+    u32 header_flags = object->Flags | OBJECT_FLAG_PAUSE_UPDATE;
     object->Flags = header_flags;
 
     /* linked: object, new header flags, the added flag, parent, new header flags */
@@ -32390,7 +32367,6 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 void mirror_related_sprite_state(BattleObject *self);
 
 /* Object header flag bit cleared when the object enters its update state. */
-#define SETUP_CLEARED_OBJECT_FLAG 0x02
 
 /* Arguments to sprite_load for this object's sprite. */
 #define SETUP_SPRITE_LOAD_MODE 0x80
@@ -32403,7 +32379,7 @@ void mirror_related_sprite_state(BattleObject *self);
  * taken from the related object), start its animation, switch to the update
  * state and mirror the related object's sprite state. */
 void setup_object_sprite_enter_update(BattleObject *object) {
-    object->Flags &= ~SETUP_CLEARED_OBJECT_FLAG;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE; /* Object header flag bit cleared when the object enters its update state */
 
     ObjectHeader *header = (ObjectHeader *)object;
     load_object_sprite_sprite_load(SETUP_SPRITE_LOAD_MODE, SETUP_SPRITE_CATEGORY, SETUP_SPRITE_INDEX, header);
@@ -32446,8 +32422,6 @@ SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object);
 SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase);
 
-#define SPRITE_FLAG_MIRRORED_BIT 2 /* object header flag bit copied from the related object */
-
 /* Selectors of off_80C0234 (a byte offset into the handler table). */
 enum {
     RUN_OBJECT_CLEAR_DISPLAY_AND_ANIM = 0,
@@ -32459,8 +32433,8 @@ enum {
  * then run the handler for its current action. */
 void mirror_related_sprite_state(BattleObject *self) {
     BattleObject *related = self->RelatedObject1Ptr;
-    u32 own_flags = self->Flags & ~SPRITE_FLAG_MIRRORED_BIT;
-    u32 related_bit = related->Flags & SPRITE_FLAG_MIRRORED_BIT;
+    u32 own_flags = self->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 related_bit = related->Flags & OBJECT_FLAG_VISIBLE;
     self->Flags = own_flags | related_bit;
 
     u32 shader = get_sprite_color_shader(self->RelatedObject1Ptr);
@@ -32508,14 +32482,13 @@ void sync_to_related_object_and_rise(BattleObject *object_addr);
 void update_sprite_if_related_active(BattleObject *object);
 
 /* Object header flag bit that makes the object get drawn. */
-#define CLEAR_DISPLAY_VISIBLE_BIT 0x02
 
 /* Hide a battle object and reset its animation. If its related object is still
  * alive, also re-sync to it and refresh the sprite.
  * object_addr is the same object, handed on to the callees.
  * Returns the object's address. */
 u32 clear_display_and_anim(BattleObject *object, BattleObject *object_addr) {
-    object->Flags &= ~CLEAR_DISPLAY_VISIBLE_BIT;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE;
     object->CurAnim = 0;
 
     if (check_related_object_alive(object_addr) != 0) {
@@ -36407,7 +36380,7 @@ void advance_battle_object_phase(BattleObject *object) {
         object->WobbleOrEffectTimer = INTRO_FLASH_DURATION;
         call_PlaySoundEffect_sub_80C088C(INTRO_FLASH_SOUND, spawned.sound_param);
         object->Timer = 0;
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* PhaseInitialized once the effect is spawned */
         return;
     }
 
@@ -36556,7 +36529,6 @@ static inline void call_PlaySoundEffect_sub_80C0956(u32 sound_id, u32 sound_para
 
 enum {
     INTRO_DELAY_ANIM_battleObject_runIntroDelayStep_80C0956 = 2, /* animation shown during the intro delay */
-    INTRO_VISIBLE_FLAG = 0x02                                    /* header flag bit cleared when the delay ends */
 };
 
 void battle_object_phase_step_battleObject_runIntroDelayStep_80C0956(BattleObject *obj, u32 sound_param) {
@@ -36576,7 +36548,7 @@ void battle_object_phase_step_battleObject_runIntroDelayStep_80C0956(BattleObjec
     }
 
     u8 flags = obj->Flags;
-    obj->Flags = flags & ~INTRO_VISIBLE_FLAG;
+    obj->Flags = flags & ~OBJECT_FLAG_VISIBLE; /* header flag bit cleared when the delay ends */
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
 }
 
@@ -37007,7 +36979,6 @@ static inline void call_PlaySoundEffect_battleObject_tickHitReact_80C0B90(u32 so
 enum {
     HIT_REACT_ANIM = 2,            /* animation: hit react */
     HIT_REACT_SOUND_EFFECT = 0xBE, /* sound effect: hit react */
-    HIT_REACTING_FLAG_MASK = 0x02  /* bit in BattleObject.Flags: object is hit-reacting */
 };
 
 /* Hit-react tick for one battle object.
@@ -37033,7 +37004,7 @@ void tickHitReact(BattleObject *obj, u32 soundArg) {
     }
 
     /* Timer expired: clear the hit-reacting bit and advance the phase. */
-    obj->Flags &= ~HIT_REACTING_FLAG_MASK;
+    obj->Flags &= ~OBJECT_FLAG_VISIBLE;
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 }
 
@@ -37783,7 +37754,6 @@ TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *
 #define TEARDOWN_DELAY_FRAMES 4
 
 /* Object header flag dropped from this object when the wait is over */
-#define OBJECT_SPRITE_VISIBLE_FLAG 0x02
 
 /* Battle object update: wait a few frames, tear down the related object,
  * then switch this object to its destroy state. */
@@ -37806,7 +37776,7 @@ void update_related_object_teardown(BattleObject *self) {
     self->Timer = timer;
 
     if (timer <= 0) {
-        self->Flags &= ~OBJECT_SPRITE_VISIBLE_FLAG;
+        self->Flags &= ~OBJECT_FLAG_VISIBLE; /* Object header flag dropped from this object when the wait is over */
 
         /* Run the name-specific teardown for the related object */
         BattleObject *related = self->RelatedObject1Ptr;
@@ -38121,7 +38091,7 @@ static inline void call_sprite_setAlpha_object_syncAppearanceFromRelatedAndDispa
     GUEST_CALL(sprite_setAlpha);
 }
 
-enum { BATTLE_MODE_6 = 6, BATTLE_STATE_INDEX_0C = 0xC, OBJECT_FLAG_04 = 0x04, ACTION_ALWAYS_SYNC = 8 };
+enum { BATTLE_MODE_6 = 6, BATTLE_STATE_INDEX_0C = 0xC, ACTION_ALWAYS_SYNC = 8 };
 
 /* Write the final palette of the current sprite (the object in r5). */
 static void set_final_palette_object_syncAppearanceFromRelatedAndDispatchAction(
@@ -38204,11 +38174,11 @@ void update_synced_object(BattleObject *obj, u32 entry_r2) {
     R5 = (u32)(uintptr_t)obj;
     /* In battle mode 6, at battle state index 0xC, clear object flag 0x04. */
     if (call_GetBattleMode_object_syncAppearanceFromRelatedAndDispatchAction() == BATTLE_MODE_6 &&
-        (obj->Flags & OBJECT_FLAG_04)) {
+        (obj->Flags & OBJECT_FLAG_PAUSE_UPDATE)) {
         BattleState *battleState = eToolkit.BattleStatePtr;
 
         if (battleState->PhaseIndex == BATTLE_STATE_INDEX_0C) {
-            obj->Flags = obj->Flags & ~OBJECT_FLAG_04;
+            obj->Flags = obj->Flags & ~OBJECT_FLAG_PAUSE_UPDATE;
         }
     }
 
@@ -38993,8 +38963,6 @@ u32 spawn_on_linked_object_defeat(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3
 u32 update_sprite_while_related_object_active(BattleObject *object, u32 kept_palette_record);
 void spawn_ground_effect_at_object(u32 enabled, BattleObject *object);
 
-#define LINKED_DEFEAT_VISIBLE_FLAG 0x02 /* object header flag: sprite is shown */
-
 /* Once the linked object's defeat has been handled, keep this object hidden while its
  * countdown runs. When it expires, show the object again and move it to action 4.
  * Returns the object's address. */
@@ -39008,13 +38976,13 @@ u32 linked_defeat_countdown_step(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3,
         return (uintptr_t)object;
     }
 
-    object->Flags &= ~LINKED_DEFEAT_VISIBLE_FLAG;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE;
 
     if (--object->ExtraByte61 != 0) {
         return (uintptr_t)object;
     }
 
-    object->Flags |= LINKED_DEFEAT_VISIBLE_FLAG;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     spawn_ground_effect_at_object(1, object);
 
     object->CurAction = CUR_ACTION_WAIT_ANIM;
@@ -40043,7 +40011,6 @@ void spawn_panel_effect(u32 panelX, u32 panelY, u32 variant, BattleObject *objec
 void set_coordinates_from_panels(BattleObject *battleObject);
 
 enum {
-    OBJECT_FLAG_VISIBLE_BIT = 0x02,
     PANEL_EFFECT_ARRIVAL = 0,  /* effect variant on the panel being moved to */
     PANEL_EFFECT_DEPARTURE = 1 /* effect variant on the panel being left */
 };
@@ -40065,13 +40032,13 @@ void update_panel_warp(BattleObject *object) {
         spawn_panel_effect(object->PanelX, object->PanelY, PANEL_EFFECT_ARRIVAL, object);
 
         object->Timer = BATTLE_OBJECT_TIMER_BRIEF_WAIT;
-        object->Flags &= ~OBJECT_FLAG_VISIBLE_BIT;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
         return;
     }
 
     /* count down while hidden */
     if (--object->Timer == 0) {
-        object->Flags |= OBJECT_FLAG_VISIBLE_BIT;
+        object->Flags |= OBJECT_FLAG_VISIBLE;
         object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
     }
 }
@@ -40282,7 +40249,6 @@ Next battle_waitMarkedFrameThenAdvance(void) {
 void spawn_panel_effect(u32 panelX, u32 panelY, u32 variant, BattleObject *object);
 
 /* Header flag bit that makes the object get drawn */
-#define HIDDEN_DESPAWN_VISIBLE_FLAG 0x02
 /* Frames the hidden object lingers before it is destroyed */
 #define HIDDEN_DESPAWN_DELAY 0x10
 
@@ -40300,7 +40266,7 @@ void hide_and_despawn_update(BattleObject *obj) {
     }
 
     /* Stay invisible while counting down */
-    obj->Flags &= ~HIDDEN_DESPAWN_VISIBLE_FLAG;
+    obj->Flags &= ~OBJECT_FLAG_VISIBLE;
 
     /* Signed test: a timer that was already 0 also ends the wait */
     frames_left = obj->Timer - 1;
@@ -43714,7 +43680,6 @@ Next battleObject_runCurPhaseHandler_80C2798(void) {
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
-    HIT_FLASH_VISIBLE = 0x02, /* object header flag bit that makes the sprite visible */
     HIT_FLASH_SOUND = 0x94,
     HIT_FLASH_DURATION = 0x1F, /* effect timer value at the start of the flash */
     HIT_FLASH_TIMER_STEP = 2,  /* taken off the effect timer each frame */
@@ -43733,9 +43698,9 @@ void hit_flash_update(BattleObject *object, u32 sound_param) {
     }
 
     /* Visible on even frames, hidden on odd ones */
-    object->Flags |= HIT_FLASH_VISIBLE;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     if (++object->Timer & 1) {
-        object->Flags &= ~HIT_FLASH_VISIBLE;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     s32 time_left = object->WobbleOrEffectTimer - HIT_FLASH_TIMER_STEP;
@@ -43745,7 +43710,7 @@ void hit_flash_update(BattleObject *object, u32 sound_param) {
     }
 
     /* Flash finished: leave the object visible and advance the phase */
-    object->Flags |= HIT_FLASH_VISIBLE;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     object->WobbleOrEffectTimer = 0;
     object->CurPhaseAndPhaseInitialized = HIT_FLASH_NEXT_PHASE;
 }
@@ -44217,7 +44182,6 @@ Next battle_phaseSpawnAttackAndEffect(void) {
 
 /* ── battleObject_countDownTimedEffect_80C29FC ── */
 /* Object header flag cleared when the effect finishes. */
-#define EFFECT_HEADER_FLAG_BIT1  0x02
 #define EFFECT_SIGNED_MIN_BITS   0x80000000u
 #define EFFECT_SIGNED_MAX_BITS   0x7FFFFFFFu
 #define EFFECT_NEGATIVE_ONE_BITS 0xFFFFFFFFu
@@ -44246,7 +44210,7 @@ void update_timed_effect_sub_80C29FC(BattleObject *object, bool carry, bool over
         return;
     }
 
-    object->Flags &= ~EFFECT_HEADER_FLAG_BIT1;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE; /* Object header flag cleared when the effect finishes */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
@@ -44613,8 +44577,7 @@ Next object_dispatchPhaseAction(void) {
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
-    WOBBLE_VISIBLE_FLAG = 0x02, /* object header flag: sprite is drawn */
-    WOBBLE_SOUND_ID = 0x94,     /* sound effect played when the wobble starts */
+    WOBBLE_SOUND_ID = 0x94, /* sound effect played when the wobble starts */
     WOBBLE_COUNTDOWN_START = 0x1F,
     WOBBLE_COUNTDOWN_STEP = 2, /* taken off the countdown each frame */
     WOBBLE_NEXT_PHASE = 4      /* phase entered when the wobble ends */
@@ -44633,9 +44596,9 @@ void wobble_telegraph(BattleObject *object, u32 sound_param) {
     }
 
     /* Flicker: visible on even frames, hidden on odd ones. */
-    object->Flags |= WOBBLE_VISIBLE_FLAG;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     if (++object->Timer & 1) {
-        object->Flags &= ~WOBBLE_VISIBLE_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     s32 remaining = object->WobbleOrEffectTimer - WOBBLE_COUNTDOWN_STEP;
@@ -44643,7 +44606,7 @@ void wobble_telegraph(BattleObject *object, u32 sound_param) {
 
     if (remaining <= 0) {
         /* Done: leave the object visible and move on. */
-        object->Flags |= WOBBLE_VISIBLE_FLAG;
+        object->Flags |= OBJECT_FLAG_VISIBLE;
         object->WobbleOrEffectTimer = 0;
         object->CurPhaseAndPhaseInitialized = WOBBLE_NEXT_PHASE;
     }
@@ -44733,6 +44696,7 @@ SpawnWaitResult_battle_spawnEffectWaitPanelCheck spawn_effect_wait_panel_check(
         call_PlaySoundEffect_result_battle_spawnEffectWaitPanelCheck sound =
             call_PlaySoundEffect_battle_spawnEffectWaitPanelCheck(SOUND_LOG_IN_77, effect.sound_param);
 
+        /* Phase marker: the effect is spawned and the timer is running */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 
         compare_operands_for_cv(sound.c, sound.v, &result.cmp_a, &result.cmp_b);
@@ -45456,12 +45420,11 @@ enum {
     SELF_DESTRUCT_ANIM_battleObjectStartSelfDestruct = 4,
     SELF_DESTRUCT_PHASE_COUNTDOWN = 4,
     SELF_DESTRUCT_DELAY_FRAMES = 5,
-    OBJECT_FLAG_BIT_1_battleObjectStartSelfDestruct = 2
 };
 
 /* Clear the object's header flag bit 1 and switch it to the destroy state. */
 static void destroy_object_battleObjectStartSelfDestruct(BattleObject *object) {
-    object->Flags = object->Flags & ~OBJECT_FLAG_BIT_1_battleObjectStartSelfDestruct;
+    object->Flags = object->Flags & ~OBJECT_FLAG_VISIBLE;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
@@ -46573,14 +46536,13 @@ Next battleObject_dispatchCurPhaseHandler_80C3322(void) {
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 enum {
-    HEADER_FLAG_VISIBLE_battle_spawnEffectAdvanceToPhase4 = 0x2, /* object header flag bit 1: the object is drawn */
-    SPAWNED_EFFECT_PARAMS = 0x14                                 /* parameter word of the effect this step spawns */
+    SPAWNED_EFFECT_PARAMS = 0x14 /* parameter word of the effect this step spawns */
 };
 
 /* battle_spawnEffectAdvanceToPhase4 (080C3348): hide the object, spawn an
  * effect at its position, then move the object to phase 4 with a short wait. */
 void spawn_effect_advance_to_phase4(BattleObject *object) {
-    object->Flags &= ~HEADER_FLAG_VISIBLE_battle_spawnEffectAdvanceToPhase4;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE;
 
     spawn_effect_object_0(object->XCoord, object->YCoord, object->ZCoord, SPAWNED_EFFECT_PARAMS);
 
@@ -47983,6 +47945,7 @@ static u32 phase_spawn_effect_wait(BattleObject *object) {
         spawn_effect_object_0(object->XCoord, object->YCoord, object->ZCoord, SPAWN_EFFECT_PARAMS);
 
         object->Timer = BATTLE_OBJECT_TIMER_SIXTEEN_FRAME_WAIT;
+        /* marks the wait as set up: the effect is spawned and the timer runs */
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
@@ -48489,7 +48452,7 @@ Spawn80C3946Result spawn_linked_object_4d(u32 x, u32 y, u32 z, u32 params, Battl
         ST32((u32)(uintptr_t)object + oBattleObject_RelatedObject1Ptr, spawn.r7);
         ST8(spawn.r7, 1);
 
-        objectFlags = ((ObjectHeader *)object)->Flags | SPAWN_80C3946_OBJECT_FLAG;
+        objectFlags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
         ((ObjectHeader *)object)->Flags = objectFlags;
 
         result.r1 = SPAWN_80C3946_OBJECT_FLAG;
@@ -49970,10 +49933,6 @@ ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_rec
 #define ONE_PIXEL           0x10000u    /* 1.0 in 16.16 fixed point */
 #define COLLISION_SKIP_MASK 0x80110C00u /* collision flags that suppress the sprite update */
 
-enum {
-    HEADER_FLAG_VISIBILITY = 0x02 /* header flag bit mirrored from the related object */
-};
-
 /* The object's ExtraVars, layout as this function uses it (the first word is ExtraWord60). */
 typedef struct {
     u8 pad_00[8];
@@ -50013,7 +49972,7 @@ static void step_height(BattleObject *obj) {
 static void inherit_visibility(BattleObject *obj) {
     u8 own = obj->Flags;
     u8 theirs = obj->RelatedObject1Ptr->Flags;
-    obj->Flags = (own & ~HEADER_FLAG_VISIBILITY) | (theirs & HEADER_FLAG_VISIBILITY);
+    obj->Flags = (own & ~OBJECT_FLAG_VISIBLE) | (theirs & OBJECT_FLAG_VISIBLE);
 }
 
 /* Mirror the related object's position and sprite look, then advance our sprite if allowed. */
@@ -50092,7 +50051,6 @@ SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 enum {
     OWNED_OBJECT_SPAWN_INDEX = 0x54, /* type 1 object spawned for an owner */
-    OWNED_OBJECT_HEADER_FLAGS = 0x14 /* header flag bits added to the new object */
 };
 
 /* Spawn object 0x54 owned by `owner`. On success, copy the four entry arguments into the
@@ -50123,7 +50081,7 @@ SpawnOwnedResult spawn_owned_object54(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u3
     obj->AllianceAndDirectionFlip = owner->AllianceAndDirectionFlip;
     obj->RelatedObject1Ptr = owner;
 
-    obj->Flags |= OWNED_OBJECT_HEADER_FLAGS;
+    obj->Flags |= OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
 
     /* Clear the two trailing extra vars. */
     obj->ExtraWord70 = 0;
@@ -50648,7 +50606,7 @@ u32 set_action_phase_8(BattleObject *battle_object, u32 passed_value) {
         return passed_value;
     }
 
-    battle_object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
+    battle_object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY; /* action phase restart uninitialized */
     return ACTION_PHASE_RESTART_UNINITIALIZED;
 }
 
@@ -50779,8 +50737,7 @@ void update_battle_object_sprite_battleObject_updateSprite_80C4484(BattleObject 
 /* battleObject_syncSpriteWithRelatedObject_80C43C4: 080C43C4-080C4484 THUMB, bn6f asm31.s:28298 */
 
 enum {
-    FIXED_POINT_ONE = 0x10000,  /* one unit in 16.16 fixed point, added to Y and Z */
-    HEADER_VISIBLE_FLAG = 0x02, /* header flag bit copied from the related object */
+    FIXED_POINT_ONE = 0x10000, /* one unit in 16.16 fixed point, added to Y and Z */
     ACTION_UPDATE_SPRITE_battleObject_syncSpriteWithRelatedObject_80C43C4 =
         0 /* byte offset of the only action handler */
 };
@@ -50824,8 +50781,8 @@ static void update_height(BattleObject *object, BattleObject *related) {
  * into this object's header flags. */
 static void sync_visibility(BattleObject *object, BattleObject *related) {
     if (object->PhaseInitialized == 0) {
-        u32 own_flags = object->Flags & ~HEADER_VISIBLE_FLAG;
-        u32 related_flag = related->Flags & HEADER_VISIBLE_FLAG;
+        u32 own_flags = object->Flags & ~OBJECT_FLAG_VISIBLE;
+        u32 related_flag = related->Flags & OBJECT_FLAG_VISIBLE;
         object->Flags = own_flags | related_flag;
     }
 }
@@ -51444,7 +51401,6 @@ void battleObject_updateSpriteMosaicAndExitIfNotScaled(BattleObject *object);
 u32 battleObject_updateSprite_body(BattleObject *object);
 
 enum {
-    OBJ_FLAG_VISIBLE = 0x02,
     FOLLOWER_OFFSET = 0x10000,     /* 1.0 in 16.16 fixed point */
     ACTION_UPDATE_WITH_MOSAIC = 0, /* handler table byte offsets */
     ACTION_UPDATE_SPRITE = 4
@@ -51476,8 +51432,8 @@ void copy_state_from_related(BattleObject *self) {
     self->ZCoord = z;
 
     /* Take over the related object's visibility bit. */
-    u32 own_flags = self->Flags & ~OBJ_FLAG_VISIBLE;
-    u32 visible = related->Flags & OBJ_FLAG_VISIBLE;
+    u32 own_flags = self->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 visible = related->Flags & OBJECT_FLAG_VISIBLE;
     self->Flags = own_flags | visible;
 
     /* Palette and color effects. */
@@ -51524,8 +51480,6 @@ SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, Ob
 u32 read_alliance_permission_flags(void);
 u32 battleObject_updateSprite_body(BattleObject *object);
 
-enum { OBJECT_FLAG_CLEARED_ON_ACTION_END = 0x04 };
-
 /* Apply the related object's mosaic scaling to this battle object's sprite alpha.
  * If the battle state's mosaic bit is set, also end the object's current action
  * and update its sprite. */
@@ -51540,7 +51494,7 @@ void battleObject_updateSpriteMosaicAndExitIfNotScaled(BattleObject *object) {
     }
 
     if (object->Param3 == 0) {
-        object->Flags &= ~OBJECT_FLAG_CLEARED_ON_ACTION_END;
+        object->Flags &= ~OBJECT_FLAG_PAUSE_UPDATE;
     }
 
     /* The current action is over: switch to waiting for the animation. */
@@ -51679,7 +51633,7 @@ ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y
     child->ExtraWord60 = y;
     child->ExtraWord64 = z;
 
-    u32 flags = child->Flags | SPAWNED_FLAG_BIT;
+    u32 flags = child->Flags | OBJECT_FLAG_PAUSE_UPDATE;
     child->Flags = flags;
 
     /* the new flags and the flag bit are part of what callers get back */
@@ -51985,8 +51939,6 @@ ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_rec
                                               u32 carry_overflow);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-#define EFFECT_FLAG_VISIBLE 0x02
-
 /* carry set, overflow clear (the state after an equal compare), in the packed
  * form the sprite update takes */
 #define ANIM_MATCH_CARRY_OVERFLOW 0xC0000000
@@ -52007,8 +51959,8 @@ u32 mirror_parent_sprite(BattleObject *self) {
 
     /* be visible exactly when the parent is */
     parent = self->RelatedObject1Ptr;
-    u32 ownFlags = self->Flags & ~EFFECT_FLAG_VISIBLE;
-    u32 parentVisible = parent->Flags & EFFECT_FLAG_VISIBLE;
+    u32 ownFlags = self->Flags & ~OBJECT_FLAG_VISIBLE;
+    u32 parentVisible = parent->Flags & OBJECT_FLAG_VISIBLE;
     self->Flags = ownFlags | parentVisible;
 
     /* copy the parent's palettes and color effects */
@@ -52089,7 +52041,7 @@ Type1ChildOutcome spawn_child(u32 x, u32 y, u32 z, u32 params, BattleObject *par
     child->RelatedObject1Ptr = parent;
     child->Param2 = parent->CurAnim;
 
-    u32 child_flags = child->Flags | CHILD_OBJECT_FLAGS;
+    u32 child_flags = child->Flags | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     child->Flags = child_flags;
     return (Type1ChildOutcome){{child_flags, CHILD_OBJECT_FLAGS}, spawn.z_or_pool_end};
 }
@@ -52462,8 +52414,6 @@ static inline void call_object_updateSpriteTimestop_object_runBehaviorAndTick(u3
     GUEST_CALL(object_updateSpriteTimestop);
 }
 
-enum { HEADER_FLAG_VISIBLE_object_runBehaviorAndTick = 0x02 };
-
 /* Call one entry of the behaviour table, with r0/r1 and the flags set up as the dispatch leaves them. */
 static void call_behavior(u32 table_offset, u32 behavior,
                           bool overflow) { /* register form: calls through a guest code address (noted by the tool) */
@@ -52492,7 +52442,7 @@ void run_behavior_and_tick(BattleObject *object, u32 entry_r3, u32 entry_r4, u32
     R9 = entry_r9;
     R11 = entry_r11;
     R12 = entry_r12;
-    object->Flags |= HEADER_FLAG_VISIBLE_object_runBehaviorAndTick;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* The blind check is expected to leave the current object unchanged, so the
      * same pointer is used after it; its returned address goes to the sprite update. */
@@ -52500,7 +52450,7 @@ void run_behavior_and_tick(BattleObject *object, u32 entry_r3, u32 entry_r4, u32
         call_battle_findPlayerByAlliance_800EB6C_object_runBehaviorAndTick(object->Alliance);
 
     if (!lookup.can_show) {
-        object->Flags &= ~HEADER_FLAG_VISIBLE_object_runBehaviorAndTick;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     u32 behavior_index = object->Param1;
@@ -54821,7 +54771,7 @@ static AdvanceResult destroy_object_after_collision(BattleObject *obj) {
     clear_collision_region_object_clearCollisionRegion(obj);
 
     ObjectHeader *header = (ObjectHeader *)obj;
-    header->Flags &= ~OBJECT_HEADER_FLAG_VISIBLE;
+    header->Flags &= ~OBJECT_FLAG_VISIBLE;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     /* The flags the original leaves come from the destroy state value. */
@@ -56298,7 +56248,7 @@ static void toss_launch(BattleObject *obj) {
     obj->YVelocity = speeds.y;
     obj->ZVelocity = speeds.z;
     obj->Timer = obj->Param2;
-    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* the launch velocities have been set up */
 }
 
 /* One flight step: integrate position and velocity, apply gravity, then re-derive
@@ -57400,10 +57350,9 @@ static inline void call_object_presentCollisionData_sub_80C5AD4(u32 r1, u32 r5, 
     GUEST_CALL(object_presentCollisionData);
 }
 
-#define PANEL_PARAM_HIT_BY_FLAGS        0x1000    /* panel bit: end on any collision flag, not on region */
-#define PANEL_PARAM_HIDE_ON_HIT         0x3800000 /* panel bits: hide the object once it has hit */
-#define HEADER_FLAG_VISIBLE_sub_80C5AD4 0x02
-#define LINGER_FRAMES_AFTER_REGION      3
+#define PANEL_PARAM_HIT_BY_FLAGS   0x1000    /* panel bit: end on any collision flag, not on region */
+#define PANEL_PARAM_HIDE_ON_HIT    0x3800000 /* panel bits: hide the object once it has hit */
+#define LINGER_FRAMES_AFTER_REGION 3
 
 /* Per-frame update of an attack object: check whether it has hit something, count down its
  * lifetime, and destroy it when the timer runs out or the battle is over. */
@@ -57436,7 +57385,7 @@ void update_attack_object_battleObject_tickCollisionHitStep_80C5AD4(u32 r4, Batt
             u32 hitPanel = call_object_getPanelParameters_sub_80C5AD4(self->PanelX, self->PanelY);
             if (hitPanel & PANEL_PARAM_HIDE_ON_HIT) {
                 u32 headerFlags = self->Flags;
-                self->Flags = headerFlags & ~HEADER_FLAG_VISIBLE_sub_80C5AD4;
+                self->Flags = headerFlags & ~OBJECT_FLAG_VISIBLE;
             }
         }
 
@@ -57737,7 +57686,6 @@ call_object_clearCollisionRegion_battle_processCollisionEvent_80C5C40(u32 r5) {
 #define COLLISION_ACTION_TABLE A_off_80C5C94
 #define COLLISION_OBJECT_POS   0x34 /* x, y, z words used to place the effect */
 #define COLLISION_EFFECT_KIND  0x14
-#define OBJECT_FLAG_ACTIVE_BIT 2
 
 typedef struct {
     u32 r1; /* left in r1 by the handler, passed on to object_presentCollisionData */
@@ -57797,7 +57745,7 @@ static void process_collision_event_inner(u32 savedR4, BattleObject *obj, u32 r8
             LD32((u32)(uintptr_t)pos), LD32((u32)(uintptr_t)pos + 4), LD32((u32)(uintptr_t)pos + 8),
             COLLISION_EFFECT_KIND);
     }
-    obj->Flags = obj->Flags & ~OBJECT_FLAG_ACTIVE_BIT;
+    obj->Flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
     call_object_clearCollisionRegion_battle_processCollisionEvent_80C5C40((uintptr_t)obj);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
@@ -57867,7 +57815,7 @@ BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 enum { BOMB_FLIGHT_FRAMES = 40, BOMB_FLAG_IN_FLIGHT = 2 };
 
 static void bomb_clearInFlightFlag(ObjectHeader *obj) {
-    obj->Flags = obj->Flags & ~BOMB_FLAG_IN_FLIGHT;
+    obj->Flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
 }
 
 /* Remove the bomb: clear its collision region, mark it destroyed, clear the in-flight flag.
@@ -58387,7 +58335,6 @@ SpawnAttackResult_battleObject_spawnAttackAtPanel_80C5F2C spawn_type3_object_9(u
                                                                                BattleObject *parent, u32 damage);
 
 /* Object header flag bit that marks a summon spawned through this entry point. */
-#define SUMMON_SPAWN_FLAG 0x10
 
 /* Spawn a summon object at the given panel for the parent object and, if one was created, set its
  * extra header flag. The arguments are passed straight on to the spawner. */
@@ -58397,7 +58344,7 @@ void spawn_summon_with_flag(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, 
     BattleObject *summon = spawn_type3_object_9(panelX, panelY, element, spawnArg3, spawnArg4, parent, damage).object;
 
     if (summon != NULL) {
-        summon->Flags |= SUMMON_SPAWN_FLAG;
+        summon->Flags |= OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     }
 }
 
@@ -58710,7 +58657,7 @@ static void object_run_state_handler_and_update_sprite(BattleObject *object, u32
     case CUR_STATE_UPDATE:
         update_train_arrow(object);
         break;
-    case CUR_STATE_DESTROY:
+    case CUR_STATE_DESTROY: /* train arrow state destroy */
         destroy_and_report_slot_release(object);
         break;
     default: /* no other state has a handler in the table */
@@ -58984,7 +58931,6 @@ u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
 void highlight_current_collision_panels(BattleObject *object);
 
 enum {
-    TRAIN_ARROW_FLAG_VISIBLE = 0x02, /* object header flag dropped when the arrow is destroyed */
     TRAIN_ARROW_IMPACT_EFFECT = 7,   /* effect left on the arrow's final panel */
     TRAIN_ARROW_LAUNCH_SOUND = 0x18A /* played when a panel-breaking arrow starts moving */
 };
@@ -58992,7 +58938,7 @@ enum {
 /* Hide the arrow, drop its collision region and switch to the destroy state.
  * Returns the collision flags to present afterwards (none). */
 static u32 destroy_train_arrow(BattleObject *arrow) {
-    arrow->Flags &= ~TRAIN_ARROW_FLAG_VISIBLE;
+    arrow->Flags &= ~OBJECT_FLAG_VISIBLE; /* object header flag dropped when the arrow is destroyed */
 
     clear_collision_region_object_clearCollisionRegion(arrow);
     arrow->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
@@ -60053,9 +59999,8 @@ void bomb_break_panel_exec_phase(BattleObject *obj, u32 blast_tick_arg, u32 brea
 
 /* CurAction is a byte offset into the handler table at off_80C6648 */
 enum {
-    HIT_ACTION_ADVANCE_PANEL = 0,                 /* move across panels */
-    HIT_ACTION_BREAK_PANEL = 4,                   /* the bomb's panel-breaking phase, entered on a hit */
-    HEADER_FLAG_VISIBLE_battle_objectHitReact = 2 /* object header flag cleared when the object is destroyed */
+    HIT_ACTION_ADVANCE_PANEL = 0, /* move across panels */
+    HIT_ACTION_BREAK_PANEL = 4,   /* the bomb's panel-breaking phase, entered on a hit */
 };
 
 /* Process this frame's hits on a battle object, then run its current action.
@@ -60100,7 +60045,7 @@ void object_hit_react(BattleObject *object, const u32 *blast_tick_slot, u32 *dis
 
     /* battle over: remove the object */
     clear_collision_region_object_clearCollisionRegion(object);
-    object->Flags &= ~HEADER_FLAG_VISIBLE_battle_objectHitReact;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE; /* object header flag cleared when the object is destroyed */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
@@ -60154,7 +60099,7 @@ panel_step_result step_object_panel_x(BattleObject *object, BattleObject *object
      * and switch to the destroy state. */
     call_object_clearCollisionRegion_sub_80C6650(object_addr);
 
-    object->Flags &= ~OBJECT_FLAG_OFF_FIELD_CLEARED;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE; /* Header flag cleared when the object moves off the field */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     return (panel_step_result){OBJECT_FLAG_OFF_FIELD_CLEARED, (uintptr_t)object_addr};
@@ -60665,7 +60610,7 @@ void init_timed_collision_spawner(BattleObject *object_addr, BattleObject *objec
     object->Flags |= OBJECT_FLAG_VISIBLE;
 
     object->CurAnim = 0;
-    object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
+    object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE; /* forces the animation to be (re)loaded */
 
     set_coordinates_from_panels(object_addr);
     /* the sound call's second argument is the same value as the sprite index */
@@ -61065,8 +61010,7 @@ call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(B
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 
 enum {
-    OBJECT_FLAG_SOLID_BIT = 0x02, /* header flag: the object is solid on its panel */
-    RESULT_OBJECT_DESTROYED = 2   /* step result: the object was destroyed */
+    RESULT_OBJECT_DESTROYED = 2 /* step result: the object was destroyed */
 };
 
 /* Advance a battle object along X by its velocity, in panel units. If the panel it lands on
@@ -61087,7 +61031,7 @@ static u32 battle_stepObjectXByVelocityAndDestroyIfInvalidPanel(BattleObject *ob
 
     /* Panel invalid: remove the object from collision, drop its solid flag, and destroy it. */
     clear_collision_region_object_clearCollisionRegion(object);
-    object->Flags &= ~OBJECT_FLAG_SOLID_BIT;
+    object->Flags &= ~OBJECT_FLAG_VISIBLE;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     return RESULT_OBJECT_DESTROYED;
 }

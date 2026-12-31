@@ -973,7 +973,7 @@ static void call_battle_getObjectNameID(void) {
     GUEST_CALL(battle_getObjectNameID_8011020);
 }
 
-enum { INTRO_DURATION_FRAMES = 0x20, INTRO_INITIAL_ALPHA = 0x10, INTRO_ALIVE_FLAG = 2, INTRO_PHASE_INITIALIZED = 8 };
+enum { INTRO_DURATION_FRAMES = 0x20, INTRO_INITIAL_ALPHA = 0x10, INTRO_PHASE_INITIALIZED = 8 };
 
 /* Advance the sprite's intro effects until the battle object is ready. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
@@ -987,7 +987,7 @@ IntroResult tick_intro(BattleObject *object) {
         call_sprite_clearMosaic();
         call_sprite_disableAlpha();
         call_battle_ClearAllianceTargetSlotIfSelf();
-        object->Flags &= ~INTRO_ALIVE_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
 
         call_battle_getObjectNameID();
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
@@ -3877,9 +3877,9 @@ enum {
 u32 step_erase_and_spawn_panel_replacement(BattleObject *object) {
     u32 result = ERASE_FLASH_VISIBLE_FLAG;
 
-    object->Flags |= ERASE_FLASH_VISIBLE_FLAG;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     if ((object->WobbleOrEffectTimer & ERASE_FLASH_TIMER_BIT) == 0) {
-        object->Flags &= ~ERASE_FLASH_VISIBLE_FLAG;
+        object->Flags &= ~OBJECT_FLAG_VISIBLE;
 
         u32 x = object->XCoord;
         u32 y = object->YCoord;
@@ -3932,7 +3932,6 @@ u32 battle_time_stop_flag(void);
 PlayerSearch search_player_actor(u32 alliance, u32 version);
 u32 object_read_flags(BattleObject *object);
 
-#define OBJ_FLAG_VISIBLE 0x02   /* bit 1 of oObjectHeader_Flags: object is drawn */
 #define OBJ_FLAG_BLINDED 0x2000 /* object flag set while the player is blinded */
 
 /* Show a summon while time is not stopped, then hide it again if it is on the
@@ -3947,7 +3946,7 @@ static BattleObject *update_summon_visibility(BattleObject *obj, bool *overflow,
     FindPlayerResult found;
 
     if (battle_time_stop_flag() == 0) {
-        obj->Flags |= OBJ_FLAG_VISIBLE;
+        obj->Flags |= OBJECT_FLAG_VISIBLE;
     }
 
     /* Summons on the local player's own side stay as they are. */
@@ -3972,7 +3971,7 @@ static BattleObject *update_summon_visibility(BattleObject *obj, bool *overflow,
     }
 
     /* The player is blinded: the summon is not drawn. */
-    obj->Flags &= ~OBJ_FLAG_VISIBLE;
+    obj->Flags &= ~OBJECT_FLAG_VISIBLE;
     return obj;
 }
 

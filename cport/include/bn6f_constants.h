@@ -8,12 +8,9 @@
 #define AI_ATTACK_BOOST2_DEFAULT 0x6u	/* The second attack boost the small AI attack setups start with (6). */
 #endif
 
-/* AiAttackElement: field:AIAttackVars.AttackElement */
+/* AiAttackElement: field:AIAttackVars.StepInitialized */
 #ifndef AI_ATTACK_ELEMENT_TIMED
 #define AI_ATTACK_ELEMENT_TIMED 0x2u	/* Marks an attack phase that the attack timer update sets and later checks before  */
-#endif
-#ifndef AI_ATTACK_ELEMENT_DEFAULT
-#define AI_ATTACK_ELEMENT_DEFAULT 0x4u	/* Resets the attack element to its neutral default when an attack starts, ticks th */
 #endif
 
 /* AIAttackVarsChipUseDelay: field:AIAttackVars.ChipUseDelay */
@@ -52,7 +49,7 @@
 #define AI_EXTRA_DAMAGE_BEAST_SPECIAL 0x9eu	/* Sets the extra damage for a special beast power attack variant during its initia */
 #endif
 
-/* AiAttackStep: field:AIAttackVars.HitElement */
+/* AiAttackStep: field:AIAttackVars.AttackStep */
 #ifndef AI_ATTACK_STEP_START
 #define AI_ATTACK_STEP_START 0x4u	/* The first step set when an attack begins, before any windup or movement, in the  */
 #endif
@@ -471,9 +468,6 @@
 #ifndef BATTLE_OBJECT_PHASE_NEXT_STEP
 #define BATTLE_OBJECT_PHASE_NEXT_STEP 0x2u	/* The second step of a phase sequence, reached after the first step runs; the game */
 #endif
-#ifndef BATTLE_OBJECT_PHASE_DESPAWN
-#define BATTLE_OBJECT_PHASE_DESPAWN 0x4u	/* The final phase in which the object is removed or faded out, set by the destroy, */
-#endif
 #ifndef BATTLE_OBJECT_PHASE_COUNTDOWN
 #define BATTLE_OBJECT_PHASE_COUNTDOWN 0x8u	/* The phase entered when a countdown advances, marking the object as counting down */
 #endif
@@ -646,11 +640,6 @@
 #endif
 #ifndef BATTLE_OBJ_Z16_INACTIVE
 #define BATTLE_OBJ_Z16_INACTIVE 0xffu	/* Sentinel meaning no active step, set when an object is spawned, deactivated, or  */
-#endif
-
-/* BattleSubPhaseInit: field:BattleState.SubPhaseInitFlag */
-#ifndef BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT
-#define BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT 0x4u	/* Written into the battle state's sub-phase init flag from several places to make  */
 #endif
 
 /* MapGroupId: field:GameState.MapGroup */

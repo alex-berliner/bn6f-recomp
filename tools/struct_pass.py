@@ -60,6 +60,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
 import cformat  # noqa: E402
+import gen_structs  # noqa: E402
 OUT = ROOT / "build-claude-convert" / "_structs"
 GAME = ROOT / "cport" / "src" / "game"
 HEADER = ROOT / "cport" / "include" / "bn6f_structs.h"
@@ -121,9 +122,9 @@ class Model:
         for m in re.finditer(r"^#define (REG_\w+) \(\*\(volatile (u8|u16|u32) \*\)0x([0-9A-Fa-f]+)u\)", text, re.M):
             self.regs.setdefault(int(m[3], 16), []).append((m[1], SCALAR[m[2]][0]))
         syms = SYMS.read_text()
-        self.offsets: dict[str, tuple[str, str, int]] = {}   # oS_F -> (S, F, value)
+        self.offsets: dict[str, tuple[str, str, int]] = {}   # oS_F -> (S, the C member's name, value)
         for m in re.finditer(r"^#define (o([A-Z]\w*?)_(\w+)) (0[xX][0-9A-Fa-f]+|\d+)u?\b", syms, re.M):
-            self.offsets[m[1]] = (m[2], m[3], int(m[4], 0))
+            self.offsets[m[1]] = (m[2], gen_structs.c_name(m[2], m[3]), int(m[4], 0))
         self.io: dict[str, int] = {}                       # A_<I/O label> -> address
         for m in re.finditer(r"^#define (A_\w+) (0[xX]04[0-9A-Fa-f]{6})u\b", syms, re.M):
             self.io[m[1]] = int(m[2], 16)

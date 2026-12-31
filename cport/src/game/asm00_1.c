@@ -31,7 +31,6 @@ Next clearBattleObjectLinkedLists_800318C(void) {
 /* The battle-paused gate and the time-stop gate select which objects continue updating.
  * PAUSE_UPDATE (0x4) is predefined. The disassembly's `tst r4, #0x10` while in time-stop is the
  * "update while time is stopped" flag. */
-#define OBJECT_FLAG_UPDATE_WHILE_TIME_STOPPED 0x10
 
 /* register form: object_Clear3RAMBytes_800371A is a leaf defined elsewhere with no typed C
  * interface yet. It is called once per frame to reset the per-frame object scratch area. */
@@ -117,7 +116,10 @@ void run_battle_object_logic(void) {
         /* while time is stopped, only objects flagged UPDATE_WHILE_TIME_STOPPED run */
         if (shouldRun) {
             bool timeStopped = battle_is_time_stopped();
-            if (!timeStopped || (flags & OBJECT_FLAG_UPDATE_WHILE_TIME_STOPPED) != 0) {
+            if (!timeStopped ||
+                /* The battle-paused gate and the time-stop gate select which objects continue updating */
+                (flags & OBJECT_FLAG_UPDATE_DURING_TIMESTOP) !=
+                    0) { /* The battle-paused gate and the time-stop gate select which objects continue updating */
                 /* dispatch: outer index is the low 4 bits of Type, inner index is Index */
                 u8 type = objectCore->Type & 0xF;
                 u32 *typeJumptable =

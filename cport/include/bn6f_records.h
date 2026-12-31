@@ -593,7 +593,7 @@ _Static_assert(sizeof(Rec_advance_attack_pattern_ai) == 8, "Rec_advance_attack_p
 
 /* 0x00000000 Rec_advance_attack_step_timer_attackVars: one record, 18 bytes, what these parameters point to: advance_attack_step_timer(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show advance_attack_step_timer) */
 typedef struct Rec_advance_attack_step_timer_attackVars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_advance_attack_step_timer_attackVars;
@@ -831,10 +831,10 @@ _Static_assert(sizeof(Rec_init_bpwr_attack_step_c_attackVars) == 16, "Rec_init_b
 /* 0x00000000 Rec_issue_front_panel_attack_tick_attackVars: one record, 20 bytes, what these parameters point to: issue_front_panel_attack_tick(attackVars), set_attack_at_front_panel(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_issueFrontPanelAttackTick_8108BC2) */
 typedef struct Rec_issue_front_panel_attack_tick_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 InitFlag;   /* 0x02 */
@@ -862,10 +862,10 @@ _Static_assert(sizeof(Rec_pick_target_panel_sub_80C2C14_work) == 25, "Rec_pick_t
 /* 0x00000000 Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars: one record, 18 bytes, what these parameters point to: count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60(vars), strike_front_panels(vars), strike_front_panels_tick(vars); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_strikeFrontPanelsTick_80F1A60) */
 typedef struct Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -890,10 +890,10 @@ _Static_assert(sizeof(Rec_wood_attack_state_attackerObj) == 17, "Rec_wood_attack
 /* 0x00000000 Rec_wood_attack_state_attackVars: one record, 18 bytes, what these parameters point to: wood_attack_state(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show aiWoodAttackState) */
 typedef struct Rec_wood_attack_state_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[4];   /* 0x02 */
@@ -931,17 +931,17 @@ _Static_assert(sizeof(Rec_attack9_panel_choose_state_r6) == 4, "Rec_attack9_pane
 /* 0x00000000 Rec_ai_attack_anim_cycle_ai_vars: one record, 2 bytes, what these parameters point to: ai_attack_anim_cycle(ai_vars), killr_eye_step(r7); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackAnimCycle) */
 typedef struct Rec_ai_attack_anim_cycle_ai_vars {
     u8 pad_00[1];   /* 0x00 */
-    u8 AttackElement;   /* 0x01 */
+    u8 StepInitialized;   /* 0x01 */
 } Rec_ai_attack_anim_cycle_ai_vars;
 _Static_assert(sizeof(Rec_ai_attack_anim_cycle_ai_vars) == 2, "Rec_ai_attack_anim_cycle_ai_vars");
 
 /* 0x00000000 Rec_charge_front_panel_attackVars: one record, 64 bytes, what these parameters point to: charge_front_panel(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackChargeFrontPanel) */
 typedef struct Rec_charge_front_panel_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[10];   /* 0x02 */
@@ -957,10 +957,10 @@ _Static_assert(sizeof(Rec_charge_front_panel_attackVars) == 64, "Rec_charge_fron
 /* 0x00000000 Rec_charge_then_hit_attackVars: one record, 26 bytes, what these parameters point to: charge_then_hit(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackChargeThenHit) */
 typedef struct Rec_charge_then_hit_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -987,10 +987,10 @@ _Static_assert(sizeof(Rec_attack_front_column_step_battleObj) == 17, "Rec_attack
 /* 0x00000000 Rec_attack_front_column_step_aiVars: one record, 18 bytes, what these parameters point to: attackFrontColumn(attackVars), attack_front_column_step(aiVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackFrontColumn) */
 typedef struct Rec_attack_front_column_step_aiVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -1010,10 +1010,10 @@ _Static_assert(sizeof(Rec_clear_attack_hit_state8_attack) == 100, "Rec_clear_att
 /* 0x00000000 Rec_attack_fail_vars: one record, 48 bytes, what these parameters point to: attack_fail(vars), attack_lift_into_air(vars), attack_lift_step(vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackLiftIntoAir) */
 typedef struct Rec_attack_fail_vars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -1029,10 +1029,10 @@ _Static_assert(sizeof(Rec_attack_fail_vars) == 48, "Rec_attack_fail_vars");
 /* 0x00000000 Rec_attack_random_panel_vars: one record, 20 bytes, what these parameters point to: attack_random_panel(vars), step_repeat_element_panel_attack(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackRandomPanel) */
 typedef struct Rec_attack_random_panel_vars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 InitFlag;   /* 0x02 */
@@ -1057,7 +1057,7 @@ _Static_assert(sizeof(Rec_ai_spawnPanelDamageRegion_panelObject) == 88, "Rec_ai_
 
 /* 0x00000000 Rec_ai_step_timer_hit_c_move_resume_attackVars: one record, 18 bytes, what these parameters point to: ai_step_timer_hit_c_move_resume(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackStepTimerHitCMoveResume) */
 typedef struct Rec_ai_step_timer_hit_c_move_resume_attackVars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_ai_step_timer_hit_c_move_resume_attackVars;
@@ -1066,7 +1066,7 @@ _Static_assert(sizeof(Rec_ai_step_timer_hit_c_move_resume_attackVars) == 18, "Re
 /* 0x00000000 Rec_attack_step_windup_fire_attackVars: one record, 18 bytes, what these parameters point to: attack_step_windup_fire(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackStepWindupFire) */
 typedef struct Rec_attack_step_windup_fire_attackVars {
     u8 pad_00[1];   /* 0x00 */
-    u8 AttackElement;   /* 0x01 */
+    u8 StepInitialized;   /* 0x01 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_attack_step_windup_fire_attackVars;
@@ -1082,10 +1082,10 @@ _Static_assert(sizeof(Rec_fire_charged_shot_aiData) == 23, "Rec_fire_charged_sho
 /* 0x00000000 Rec_begin_charge_attackVars: one record, 52 bytes, what these parameters point to: ai_attackVars_stepChargeAndShoot_810D808:begin_charge(attackVars), fire_charged_shot(attackVars), step_charge_and_shoot(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackVars_stepChargeAndShoot_810D808) */
 typedef struct Rec_begin_charge_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[6];   /* 0x02 */
@@ -1198,10 +1198,10 @@ _Static_assert(sizeof(Rec_front_attack_step_battleObject) == 17, "Rec_front_atta
 /* 0x00000000 Rec_front_attack_step_attackVars: one record, 20 bytes, what these parameters point to: front_attack_step(attackVars), spawn_front_attack_regions(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_frontAttackStep) */
 typedef struct Rec_front_attack_step_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 InitFlag;   /* 0x02 */
@@ -1216,10 +1216,10 @@ _Static_assert(sizeof(Rec_front_attack_step_attackVars) == 20, "Rec_front_attack
 /* 0x00000000 Rec_ai_frontPanelAttackStep_typed_attackVars: one record, 20 bytes, what these parameters point to: ai_frontPanelAttackStep_typed(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_frontPanelAttackStep_typed) */
 typedef struct Rec_ai_frontPanelAttackStep_typed_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 InitFlag;   /* 0x02 */
@@ -1245,10 +1245,10 @@ _Static_assert(sizeof(Rec_ai_init_from_table_row_row) == 6, "Rec_ai_init_from_ta
 /* 0x00000000 Rec_land_throw_vars: one record, 18 bytes, what these parameters point to: land_throw(vars), object_throw_step(vars), start_throw_ai_objectThrowStep(vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_objectThrowStep) */
 typedef struct Rec_land_throw_vars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -1317,10 +1317,10 @@ _Static_assert(sizeof(Rec_spawn_panel_damage_object_sourceObj) == 24, "Rec_spawn
 /* 0x00000000 Rec_begin_jump_attack_step: one record, 18 bytes, what these parameters point to: begin_jump_attack(step), jump_attack_step(step); field names are offsets, not meanings (python3 tools/param_types.py show ai_stepJumpAttack) */
 typedef struct Rec_begin_jump_attack_step {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -1330,7 +1330,7 @@ _Static_assert(sizeof(Rec_begin_jump_attack_step) == 18, "Rec_begin_jump_attack_
 
 /* 0x00000000 Rec_step_target_panel_choose_attack_vars: one record, 48 bytes, what these parameters point to: step_target_panel_choose(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_stepTargetPanelChoose) */
 typedef struct Rec_step_target_panel_choose_attack_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
     u8 pad_12[4];   /* 0x12 */
@@ -1667,10 +1667,10 @@ _Static_assert(sizeof(Rec_arm_recv_buffers_ctx) == 24, "Rec_arm_recv_buffers_ctx
 /* 0x00000000 Rec_attack_delayed_element_init_attackVars: one record, 52 bytes, what these parameters point to: attack_delayed_element_init(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show attack_delayed_element_init) */
 typedef struct Rec_attack_delayed_element_init_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -1683,10 +1683,10 @@ _Static_assert(sizeof(Rec_attack_delayed_element_init_attackVars) == 52, "Rec_at
 /* 0x00000000 Rec_attack_move_step_sub_81007E4_attackVars: one record, 18 bytes, what these parameters point to: attack_move_step_sub_81007E4(attackVars), count_down_attack_step_sub_81007E4(attackVars), start_attack_move_sub_81007E4(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show attack_move_step_sub_81007E4) */
 typedef struct Rec_attack_move_step_sub_81007E4_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[14];   /* 0x02 */
@@ -1697,7 +1697,7 @@ _Static_assert(sizeof(Rec_attack_move_step_sub_81007E4_attackVars) == 18, "Rec_a
 /* 0x00000000 Rec_attack_step_check_attackVars: one record, 18 bytes, what these parameters point to: attack_step_check(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show attack_step_check) */
 typedef struct Rec_attack_step_check_attackVars {
     u8 pad_00[1];   /* 0x00 */
-    u8 AttackElement;   /* 0x01 */
+    u8 StepInitialized;   /* 0x01 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_attack_step_check_attackVars;
@@ -1706,10 +1706,10 @@ _Static_assert(sizeof(Rec_attack_step_check_attackVars) == 18, "Rec_attack_step_
 /* 0x00000000 Rec_attack_step_sub_80F4ECC_attack_vars: one record, 20 bytes, what these parameters point to: attack_step_sub_80F4ECC(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show attack_step_sub_80F4ECC) */
 typedef struct Rec_attack_step_sub_80F4ECC_attack_vars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[11];   /* 0x02 */
@@ -1739,7 +1739,7 @@ _Static_assert(sizeof(Rec_tick_ai_attack_object) == 17, "Rec_tick_ai_attack_obje
 
 /* 0x00000000 Rec_tick_ai_attack_vars: one record, 52 bytes, what these parameters point to: tick_ai_attack(vars); field names are offsets, not meanings (python3 tools/param_types.py show battleAiAttackTick) */
 typedef struct Rec_tick_ai_attack_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[12];   /* 0x02 */
     u8 SubStepIndex;   /* 0x0E */
     u8 pad_0F[1];   /* 0x0F */
@@ -3930,7 +3930,7 @@ _Static_assert(sizeof(Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr) == 1
 
 /* 0x00000000 Rec_throw_object_away_ai_vars: one record, 18 bytes, what these parameters point to: throw_object_away(ai_vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_throwObjectAway) */
 typedef struct Rec_throw_object_away_ai_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_throw_object_away_ai_vars;
@@ -4201,7 +4201,7 @@ _Static_assert(sizeof(Rec_dispatch_state_handler_object) == 3, "Rec_dispatch_sta
 /* 0x00000000 Rec_begin_attack_attackVars: one record, 18 bytes, what these parameters point to: begin_attack(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show begin_attack) */
 typedef struct Rec_begin_attack_attackVars {
     u8 pad_00[1];   /* 0x00 */
-    u8 AttackElement;   /* 0x01 */
+    u8 StepInitialized;   /* 0x01 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_begin_attack_attackVars;
@@ -8100,7 +8100,7 @@ _Static_assert(sizeof(Rec_step_move_by_velocity_then_destroy_obj) == 76, "Rec_st
 
 /* 0x00000000 Rec_object_on_target_panel_vars: one record, 52 bytes, what these parameters point to: object_on_target_panel(vars), run_attack_panel_step(vars), aiAttack_stepMoveToTargetPanel_810CB78:pick_target_panel(vars); field names are offsets, not meanings (python3 tools/param_types.py show object_on_target_panel) */
 typedef struct Rec_object_on_target_panel_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
     u8 pad_12[4];   /* 0x12 */
@@ -8133,7 +8133,7 @@ _Static_assert(sizeof(Rec_phase_wait_related_then_advance_obj) == 80, "Rec_phase
 
 /* 0x00000000 Rec_release_panel_and_effect_attack_vars: one record, 26 bytes, what these parameters point to: release_panel_and_effect(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show object_releasePanelAndEffect) */
 typedef struct Rec_release_panel_and_effect_attack_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
     u8 pad_12[6];   /* 0x12 */
@@ -8273,7 +8273,7 @@ _Static_assert(sizeof(Rec_timer_wait_step_countdown_obj) == 34, "Rec_timer_wait_
 
 /* 0x00000000 Rec_update_attack_step_timer_attack_vars: one record, 52 bytes, what these parameters point to: object_updateAttackStepTimer:update_attack_step_timer(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show object_updateAttackStepTimer) */
 typedef struct Rec_update_attack_step_timer_attack_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
     u16 ChargeCycles;   /* 0x12 */
@@ -9144,7 +9144,7 @@ _Static_assert(sizeof(Rec_run_ai_sub_state_handler_ai_state) == 3, "Rec_run_ai_s
 
 /* 0x00000000 Rec_run_attack_step_sub_810D8EA_attackVars: one record, 52 bytes, what these parameters point to: run_attack_step_sub_810D8EA(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show run_attack_step_sub_810D8EA) */
 typedef struct Rec_run_attack_step_sub_810D8EA_attackVars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
     u16 ChargeCycles;   /* 0x12 */
@@ -9934,7 +9934,7 @@ _Static_assert(sizeof(Rec_step_phase_timer_obj) == 10, "Rec_step_phase_timer_obj
 
 /* 0x00000000 Rec_step_sliding_object_attackVars: one record, 64 bytes, what these parameters point to: step_sliding_object(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show step_sliding_object) */
 typedef struct Rec_step_sliding_object_attackVars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
     u16 ChargeCycles;   /* 0x12 */
@@ -10359,10 +10359,10 @@ _Static_assert(sizeof(Rec_update_spawner_object_obj) == 12, "Rec_update_spawner_
 /* 0x00000000 Rec_tick_attack_attackVars: one record, 20 bytes, what these parameters point to: tick_attack(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_spawnType4AndWaitStep_81027F4) */
 typedef struct Rec_tick_attack_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 InitFlag;   /* 0x02 */
@@ -10380,10 +10380,10 @@ _Static_assert(sizeof(Rec_tick_attack_attackVars) == 20, "Rec_tick_attack_attack
 /* 0x00000000 Rec_update_panel_warning_attackVars: one record, 20 bytes, what these parameters point to: update_panel_warning(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_chargeWithBlinkingFrontHighlight_8108B82) */
 typedef struct Rec_update_panel_warning_attackVars {
     union {
-        u16 HitElement;   /* 0x00 */
+        u16 StepAndInitFlag;   /* 0x00 */
         struct {
             u8 pad_00_1[1];   /* 0x00 */
-            u8 AttackElement;   /* 0x01 */
+            u8 StepInitialized;   /* 0x01 */
         };
     };
     u8 pad_02[10];   /* 0x02 */
@@ -10396,7 +10396,7 @@ _Static_assert(sizeof(Rec_update_panel_warning_attackVars) == 20, "Rec_update_pa
 
 /* 0x00000000 Rec_ai_attack_step_vars: one record, 24 bytes, what these parameters point to: sub_810CA8E:ai_attack_step(vars); field names are offsets, not meanings (python3 tools/param_types.py show sub_810CA8E) */
 typedef struct Rec_ai_attack_step_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[10];   /* 0x02 */
     u8 AttackBoost2;   /* 0x0C */
     u8 pad_0D[3];   /* 0x0D */
@@ -10409,7 +10409,7 @@ _Static_assert(sizeof(Rec_ai_attack_step_vars) == 24, "Rec_ai_attack_step_vars")
 
 /* 0x00000000 Rec_tick_attack_step_timer_attackVars: one record, 18 bytes, what these parameters point to: battle_tickStepTimerSetHitElement10_810CB14:tick_attack_step_timer(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show battle_tickStepTimerSetHitElement10_810CB14) */
 typedef struct Rec_tick_attack_step_timer_attackVars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_tick_attack_step_timer_attackVars;
@@ -10417,7 +10417,7 @@ _Static_assert(sizeof(Rec_tick_attack_step_timer_attackVars) == 18, "Rec_tick_at
 
 /* 0x00000000 Rec_update_attack_step_attack_vars: one record, 18 bytes, what these parameters point to: battle_attackWarpToReservedPanel_810D2E4:update_attack_step(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_attackWarpToReservedPanel_810D2E4) */
 typedef struct Rec_update_attack_step_attack_vars {
-    u16 HitElement;   /* 0x00 */
+    u16 StepAndInitFlag;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
     u16 StepTimer;   /* 0x10 */
 } Rec_update_attack_step_attack_vars;

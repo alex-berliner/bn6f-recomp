@@ -2,8 +2,8 @@ name: HitElement
 address: '0x0'
 kind: struct-field
 status: probable
-summary: The hit element of the current attack, a small code that selects which hit behavior or handler
-  applies. The value is 0 when cleared and 4 or ELEMENT_FRONT when armed.
+summary: The current step of the attack, as a byte offset into the attack's table of step handlers (0,
+  4, 8 and so on). The C calls it AttackStep. It is no element.
 struct: AIAttackVars
 offset: '0x0'
 size: 1
@@ -46,12 +46,12 @@ evidence:
     and 1 more'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 340 lines of readable C name the field (HitElement of struct AIAttackVars); that C passed the
+  detail: 340 lines of readable C name the field (AttackStep of struct AIAttackVars); that C passed the
     full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
-  reproduce: grep -rnE '(->|\.)HitElement\b|\boAIAttackVars_HitElement\b' cport/src/game --include='*.c'
+  reproduce: grep -rnE '(->|\.)AttackStep\b|\boAIAttackVars_HitElement\b' cport/src/game --include='*.c'
     | head -5
-  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:11714: * The state byte oAIAttackVars_HitElement
-    is a byte offset into the hand'
+  result: 'cport/src/game/asm03_0_80299B6.c:12842:        *(u16 *)&vars->AttackStep = HIT_ELEMENT_ACTIVE;
+    /* halfword: al'
 - method: caller-analysis
   date: '2026-12-11'
   detail: Several attack steps arm the hit element with a halfword store of 4 or ELEMENT_FRONT, and the
@@ -62,9 +62,24 @@ evidence:
   detail: object_exitAttackState_801171C and attack_rush_forward clear it to 0 when an attack ends or
     is reset. battle_runBeastTransformationAction_8014A38 uses it as an index into handler tables for
     each actor type.
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: The byte is loaded and used directly as the offset of a word load from a handler table (`ldrb
+    r0, [r7,#oAIAttackVars_HitElement]`, then `ldr r1, [r1,r0]`), as in battle_runBeastTransformationAction_8014A38.
+    The stores are halfwords and also clear the next byte, the initialized flag of the new step.
+  reproduce: grep -hA2 -E 'ldrb r[0-9], \[r7, ?#oAIAttackVars_HitElement\]' bn6f/asm/*.s | grep -cE 'ldr
+    r[0-9], \[r[0-9], ?r[0-9]\]'
+  result: '248'
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: 'The exceptions: aiAttack_runTierHandlerStep_80EC39C and aiAttack_stepAttackAnimation_810EE64
+    test the byte for zero and store 1, a "has started" flag.'
+  refs:
+  - bn6f/asm/asm31.s
+  - bn6f/asm/asm32.s
 open_questions:
-- The meaning of the values 0, 4 and ELEMENT_FRONT is not given in the context. It is not clear which
-  element or hit kind each value stands for.
+- 'bn6f still has the old name: rename the field to AttackStep there (tools/rename_fields.py), then take
+  the line out of C_NAMES in tools/abi/gen_structs.py.'
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_HitElement in bn6f and cport/src/game;
   claude haiku description)
@@ -74,3 +89,7 @@ changes:
     field as its name says'
   where: recomp (tools/name_data.py field-judge 20261211-092612)
   tool: tools/name_data.py field-judge
+- date: '2026-12-31'
+  what: the C member is called AttackStep (was HitElement); bn6f keeps the old name for now
+  where: recomp
+  tool: tools/abi/gen_structs.py C_NAMES

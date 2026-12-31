@@ -100,15 +100,13 @@ static inline void call_sprite_initialize(u32 resource_base, ObjectSprite *sprit
     init_sprite_fields(G(u8, resource_base), sprite);
 }
 
-#define SPRITE_LOAD_CLEARED_OBJECT_FLAG 0x08
-
 /* Load a sprite into an object's sprite data.
  * category is a byte offset into SpritePointersList (a multiple of the entry size) and
  * index selects the sprite within that category.
  * flags2 is stored in the sprite's SpriteFlags2 and returned. */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
     u32 objectFlags = object->Flags;
-    object->Flags = objectFlags & ~SPRITE_LOAD_CLEARED_OBJECT_FLAG;
+    object->Flags = objectFlags & ~OBJECT_FLAG_STOP_SPRITE_UPDATE;
 
     ObjectSprite *sprite = object_sprite(object);
 

@@ -378,7 +378,7 @@ typedef struct {
 
 /* aiAttack_advanceMoveAndCommitPanel_80F4384 */
 typedef struct {
-    u32 r0;           /* timer after the tick, or the value stored in HitElement; N/Z follow it */
+    u32 r0;           /* timer after the tick, or the value stored in AttackStep; N/Z follow it */
     u32 r1;           /* updateCollisionPanels' r1, or ScratchVar once the move has ended */
     u32 r2;           /* updateCollisionPanels' r2, or the object's flags once the move has ended */
     u32 compareLeft;  /* operands of the last compare, which decides C and V */
@@ -3380,7 +3380,7 @@ typedef struct {
 
 /* aiAttack_landAndSpawnImpactEffect_80EE92C */
 typedef struct {
-    u32 timer_or_next_step;             /* remaining timer, or the value stored in HitElement; N/Z follow it */
+    u32 timer_or_next_step;             /* remaining timer, or the value stored in AttackStep; N/Z follow it */
     u32 cmp_a, cmp_b;   /* a comparison that yields the final C and V flags */
 } LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C;
 

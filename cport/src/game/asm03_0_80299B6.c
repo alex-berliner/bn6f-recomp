@@ -7552,7 +7552,7 @@ void call_set_screen_fade(u32 duration, u32 mode) {
 static void advance_battle_fade(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         call_set_screen_fade(BATTLE_FADE_ID, BATTLE_FADE_TIMER);
-        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     }
 
     if (screen_fade_active_flag() != FADE_RUNNING) {
@@ -12806,7 +12806,6 @@ enum {
     LANDING_CLEARED_FLAGS = 0x1C41, /* ObjectFlags1 bits dropped on landing */
     LANDING_CLEARED_FLAGS2 = 0x10,  /* ObjectFlags2 bit dropped on landing */
     LANDING_ANIMATION = 4,
-    LANDING_DONE = 4,      /* nonzero AttackElement: the landing has happened */
     HIT_ELEMENT_ACTIVE = 4 /* written when the delay after landing runs out */
 };
 
@@ -12814,7 +12813,7 @@ enum {
  * panel, refreshes its sprite and clears its related pointers. Every call then counts down the step
  * timer, and once it runs out the hit element is set. */
 static void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *vars) {
-    if (vars->AttackElement == 0) {
+    if (vars->StepInitialized == 0) {
         /* First call: land on the future panel. */
         u8 panelX = obj->FuturePanelX;
         obj->PanelX = panelX;
@@ -12833,14 +12832,14 @@ static void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *va
         obj->AIDataPtr->TempAttackObjectPtr = NULL;
         set_collision_region_object_setCollisionRegion(obj, 1);
         vars->StepTimer = AI_ATTACK_STEP_TIMER_TELEGRAPH;
-        vars->AttackElement = LANDING_DONE;
+        vars->StepInitialized = AI_STEP_INITIALIZED; /* nonzero StepInitialized: the landing has happened */
     }
 
     /* Count the step timer down. Once it is no longer positive, mark the hit element. */
     s32 remaining = vars->StepTimer - 1;
     vars->StepTimer = remaining;
     if (remaining <= 0) {
-        *(u16 *)&vars->HitElement = HIT_ELEMENT_ACTIVE; /* halfword: also zeroes AttackElement */
+        *(u16 *)&vars->AttackStep = HIT_ELEMENT_ACTIVE; /* halfword: also zeroes StepInitialized */
     }
 }
 
@@ -12908,9 +12907,9 @@ enum {
 /* Counts down the attack's step timer. A new attack starts with the default
  * timeout and attack element. When the timer runs out, the attack ends. */
 static void step_attack_timer(BattleObject *object, AIAttackVars *attack_vars) {
-    if (attack_vars->AttackElement == 0) {
+    if (attack_vars->StepInitialized == 0) {
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
-        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attack_vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     if (attack_vars->StepTimer-- != 0) {
@@ -12954,8 +12953,8 @@ enum {
  * refreshed, and its animation and AI links are reset. Every tick then counts the step timer down, and
  * when it runs out the attack goes back to its starting step. */
 static void returnToFuturePanelTick(BattleObject *object, AIAttackVars *attackVars) {
-    /* AttackElement is zero until the return has been set up. */
-    if (attackVars->AttackElement == 0) {
+    /* StepInitialized is zero until the return has been set up. */
+    if (attackVars->StepInitialized == 0) {
         u8 futurePanelX = object->FuturePanelX;
         object->PanelX = futurePanelX;
         u8 futurePanelY = object->FuturePanelY;
@@ -12976,7 +12975,7 @@ static void returnToFuturePanelTick(BattleObject *object, AIAttackVars *attackVa
         object->AIDataPtr->AIScriptOffset = 0;
 
         attackVars->StepTimer = RETURN_WAIT_TICKS;
-        attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Count the step timer down. */
@@ -12984,7 +12983,7 @@ static void returnToFuturePanelTick(BattleObject *object, AIAttackVars *attackVa
     attackVars->StepTimer = stepTimer;
     if (stepTimer <= 0) {
         /* Halfword write: sets the step and clears the set-up byte after it. */
-        *(u16 *)&attackVars->HitElement = AI_ATTACK_STEP_START;
+        *(u16 *)&attackVars->AttackStep = AI_ATTACK_STEP_START;
     }
 }
 
@@ -13196,9 +13195,9 @@ static u32 countdown_and_exit_attack(BattleObject *battle_object, AIAttackVars *
     s32 timer;
 
     /* First frame of the attack: start the wait and mark the attack as counting down. */
-    if (attack_vars->AttackElement == 0) {
+    if (attack_vars->StepInitialized == 0) {
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
-        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attack_vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Keep waiting while the decremented step timer is still non-negative. */

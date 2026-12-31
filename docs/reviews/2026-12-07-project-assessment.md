@@ -347,6 +347,26 @@ report is `2026-12-07-second-opinion.md`.
     symbol, and replace the local ones. Values only one function uses stay local. The proof is the same machine code
     before and after. Pilot: the `BattleObject` state and phase fields; then scale or stop. The north star does not
     measure this.
+    **Done 2026-12-31.** `cport/include/battle_object_enums.h` has six shared enums, with the evidence for each name
+    (`python3 tools/shared_enums.py evidence`):
+    - `BattleObject.CurState`, `PhaseInitialized` = 4 and `CurAnimCopy` = 0xFF: the pilot (commit f6b045350).
+    - `AIAttackVars.StepInitialized` = 4. bn6f calls it AttackElement, but the original tests it for zero in 679 of 687
+      loads and stores 4 in 626 places. It says that an attack step has done its setup. `HitElement` is the step itself,
+      an offset into the attack's handler table, so the C calls the two `StepInitialized` and `AttackStep`
+      (`C_NAMES` in `tools/abi/gen_structs.py`; `symbols/db/oAIAttackVars_AttackElement.yaml`). bn6f is not renamed yet.
+    - `BattleState.SubPhaseInitFlag` = 4: tested for zero in all 42 loads.
+    - `BattleObject.Flags` and `ObjectHeader.Flags`: five of bn6f's `OBJECT_FLAG_*` bits. The loops over all objects read them.
+      Bits 0x20, 0x40 and 0x80 are left out: bn6f calls them UNK (0x20 is set by object_reservePanel).
+
+    Not done, and why: the values of `CurAction`, `CurPhase`, `CurAnim` and `AttackStep` are offsets into one object's own
+    table or animations of its own sprite, so one name would be wrong for most objects
+    (`python3 tools/shared_enums.py report AIAttackVars.AttackStep`). Values 1, 2 and 8 of the three "initialized" bytes
+    keep local names, because some functions count steps there. Fields outside battle were not examined.
+    The second run gave 819 uses in 756 functions a shared name; `python3 tools/shared_enums.py apply --dry` finds none now.
+    The C went from 7,039 to 7,021 anonymous enums, so step 12 makes names agree, it does not make the C much shorter
+    (`python3 tools/shared_enums.py count`). The ROM is the same before and after
+    (`make -C cport BUILD=DIR && sha1sum DIR/bn6f_lifted.gba`: 4c1556df7fce69c68c2eac63905a973d1043be0c). The gate refuses a
+    local name for a shared value (`python3 tools/shared_enums.py check`), and the conversion prompt offers the shared names.
 13. **Style formatter and linter** (added 2026-12-26, approved by the user; the first step after 2026-12-29, before
     steps 11 and 12, so that their changes are checked too). Not sooner: a reformat changes the text of almost every
     function, and the stored rewrites are matched by that text. First a `clang-format` style and one commit that
@@ -355,4 +375,4 @@ report is `2026-12-07-second-opinion.md`.
     its own, so that only new violations fail. After step 12, also reject a local enum that repeats a shared one.
     On 2026-12-26, 39,119 lines are over 120 characters (`git grep -hE '.{121,}' -- 'cport/src/game/*.c' | wc -l`).
 
-Last updated: 2026-12-26 06:28 EST
+Last updated: 2026-12-31 04:10 EST

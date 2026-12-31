@@ -9652,7 +9652,7 @@ void beast_transformation_ai_step(BattleObject *battle_obj, AIAttackVars *attack
     }
 
     /* Index the table by hit element and call the selected handler */
-    u32 hit_elem = attack_vars->HitElement;
+    u32 hit_elem = attack_vars->AttackStep;
     u32 target = LD32(table_base + hit_elem);
     call_ai_table_handler(target, hit_elem, (u32)(uintptr_t)battle_obj, (u32)(uintptr_t)attack_vars);
 
@@ -9831,7 +9831,7 @@ enum {
 /* One frame of the attack's wind-up and flash phases.
  * spawn_arg2 is passed through to the linked attack object's spawn unchanged. */
 static void ai_attack_tick(u32 spawn_arg2, BattleObject *obj, AIAttackVars *vars) {
-    if (vars->AttackElement == 0) {
+    if (vars->StepInitialized == 0) {
         /* Wind-up: count StepTimer down; it goes negative when it was already 0. */
         s32 timer = vars->StepTimer - 1;
         vars->StepTimer = timer;
@@ -9846,7 +9846,7 @@ static void ai_attack_tick(u32 spawn_arg2, BattleObject *obj, AIAttackVars *vars
         /* Enter the flash phase. */
         vars->StepTimer = FLASH_PHASE_FRAMES;
         vars->ScratchVarWord = 0;
-        vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Flash phase: advance the counter and flash the actor white for the first few frames. */
@@ -9949,7 +9949,7 @@ enum {
 static void run_transformation_intro_step(u32 init_arg, BattleObject *obj, u32 reset_arg, AIAttackVars *ai) {
     force_white_palette_sprite_forceWhitePalette((ObjectHeader *)obj);
 
-    if (ai->AttackElement == 0) {
+    if (ai->StepInitialized == 0) {
         obj->RelatedObject1Ptr = NULL;
         obj->AIDataPtr->TempAttackObjectPtr = NULL;
 
@@ -10003,7 +10003,7 @@ static void run_transformation_intro_step(u32 init_arg, BattleObject *obj, u32 r
         play_sound_effect(TRANSFORMATION_SOUND, gauge.in_use);
         play_sound_effect(SOUND_LOG_IN_77, gauge.in_use);
 
-        ai->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        ai->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Count the step timer down. While it has not run out, this step is done. */
@@ -10078,9 +10078,9 @@ enum {
  * Each tick counts the timer down. When it passes zero, the attack resets the battle object's
  * alliance table entry, clears its AI and battle flags, and exits the attack state. */
 static void battle_aiAttackTickBeastSp(BattleObject *battleObj, AIAttackVars *attackVars) {
-    if (attackVars->AttackElement == 0) {
+    if (attackVars->StepInitialized == 0) {
         attackVars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
-        attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Count down. The stored timer is 16-bit, so it wraps to 0xFFFF after reaching zero.
@@ -10222,18 +10222,16 @@ enum {
     ATTACK_SHAKE_FRAMES = 60,
     /* not the shared beast transform countdown: this is the reload after the attack fires */
     STEP_TIMER_AFTER_FIRE = 54,
-    /* not the shared neutral default: here a nonzero element means the attack has fired */
-    ATTACK_ELEMENT_FIRED = 4
 };
 
 /* battle_aiAttackFireStep_8014D70 -- AI attack-step handler for one battle actor.
  *
- * While AttackElement is clear, StepTimer counts down once per call; when
+ * While StepInitialized is clear, StepTimer counts down once per call; when
  * that decrement underflows, the attack fires: an AI-data flag is set, a
  * charge-up sound plays, an effect object is spawned at the battle object's
  * position, the attacker is moved by 0xC00000 in Y, the alliance's table
  * slot is marked used, the attack cry plays and the camera shakes.  The
- * timer then reloads to 54 and AttackElement is set to 4, and the shared
+ * timer then reloads to 54 and StepInitialized is set to 4, and the shared
  * tail decrements the reloaded timer once more.  Whenever a tail decrement
  * underflows, the attack advances to its next step.
  *
@@ -10284,14 +10282,14 @@ static void fire_attack_step(BattleObject *battle_obj, u32 sound_param) {
 }
 
 static void ai_attack_step(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 sound_param) {
-    if (ai_vars->AttackElement == 0) {
+    if (ai_vars->StepInitialized == 0) {
         if (ai_vars->StepTimer-- != 0) {
             return; /* still counting down */
         }
 
         fire_attack_step(battle_obj, sound_param);
         ai_vars->StepTimer = STEP_TIMER_AFTER_FIRE;
-        ai_vars->AttackElement = ATTACK_ELEMENT_FIRED;
+        ai_vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     countdown_step_timer(ai_vars);
@@ -10408,8 +10406,8 @@ enum {
 static void form_change_step3(BattleObject *obj, AIAttackVars *attack_vars, u32 turn_init_arg, u32 turn_reset_arg) {
     force_white_palette_sprite_forceWhitePalette((ObjectHeader *)obj);
 
-    /* AttackElement doubles as this step's "already initialised" marker */
-    if (attack_vars->AttackElement == 0) {
+    /* StepInitialized doubles as this step's "already initialised" marker */
+    if (attack_vars->StepInitialized == 0) {
         /* detach what belongs to the pending form value */
         u32 old_form = get_alliance_navi_stats_byte(obj, NAVI_STAT_PENDING_FORM);
         detach_related_object_dispatch(old_form, obj);
@@ -10454,7 +10452,7 @@ static void form_change_step3(BattleObject *obj, AIAttackVars *attack_vars, u32 
 
         AIStepDeltaX step = computeAIStepForwardDeltaX(FORM_STEP_DELTA_PAIR, obj);
         set_gauge_anim_for_key(step.delta, 0u - step.pairSecond, (uintptr_t)obj);
-        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attack_vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     s32 timer = attack_vars->StepTimer - 1;
@@ -10539,9 +10537,9 @@ static inline void call_object_exitAttackState(BattleObject *battle_object) {
  */
 static void ai_attack_vars_exit_state(BattleObject *ai_data, AIAttackVars *attack_vars) {
     /* First entry with no element assigned: initialize the attack countdown. */
-    if (attack_vars->AttackElement == 0) {
+    if (attack_vars->StepInitialized == 0) {
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
-        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attack_vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* Tick the step timer; the 32-bit decrement wraps to a negative value
@@ -10672,7 +10670,6 @@ static inline void call_cameraSetShake_ai_attackStepRiseUp(u32 shake_index, u32 
 
 enum {
     ATTACK_PHASE_RISE = 0, /* waiting for the delay before the effect appears */
-    ATTACK_PHASE_HOLD = 4, /* effect is out, counting down to the hit */
     RISE_HOLD_FRAMES = 0x36,
     RISE_HEIGHT = 0xC00000,
     RISE_EFFECT_ID = 0x2E,
@@ -10688,9 +10685,9 @@ enum {
 
 /* Attack step: after a delay, spawn the rise-up effect, lift the user, play the
  * sounds and shake the camera. Then count down and set up the hit.
- * (AttackElement is used here as the step's phase.) */
+ * (StepInitialized is used here as the step's phase.) */
 static void attack_step_rise_up(BattleObject *user, AIAttackVars *attack, u32 sound_param) {
-    if (attack->AttackElement == ATTACK_PHASE_RISE) {
+    if (attack->StepInitialized == ATTACK_PHASE_RISE) {
         if (attack->StepTimer-- != 0) {
             return;
         }
@@ -10717,7 +10714,7 @@ static void attack_step_rise_up(BattleObject *user, AIAttackVars *attack, u32 so
         }
 
         attack->StepTimer = RISE_HOLD_FRAMES;
-        attack->AttackElement = ATTACK_PHASE_HOLD;
+        attack->StepInitialized = AI_STEP_INITIALIZED; /* effect is out, counting down to the hit */
     }
 
     /* count down; once the timer runs out, set up the hit */
@@ -10883,7 +10880,6 @@ enum {
     STEP_FRAMES = 10,
     STEP_VARS_PARAMS = 0x30E00,
     STEP_SOUND = 0x100,
-    STEP_SETUP_DONE = 4,
     LAST_ATTACK_WITH_TEXT = 0x18,                         /* attacks 1 up to this one set the object's text id */
     STEP_DELTA_PAIR_INDEX_ai_stepForwardAttackUpdate = 3, /* entry used to compute the forward step distance */
     STEP_DONE_NAVI_FIELD_VALUE = 0x80,                    /* written to the player's navi stats when the step ends */
@@ -10897,8 +10893,8 @@ enum {
 static void step_forward_attack_update(BattleObject *obj, AIAttackVars *vars, u32 turn_init_arg, u32 turn_reset_arg) {
     call_sprite_forceWhitePalette_ai_stepForwardAttackUpdate((ObjectHeader *)obj);
 
-    /* AttackElement doubles as the "setup done" marker */
-    if (vars->AttackElement == 0) {
+    /* StepInitialized doubles as the "setup done" marker */
+    if (vars->StepInitialized == 0) {
         u8 attack = get_alliance_navi_stats_byte(obj, STAT_STEP_ATTACK);
         detach_related_object_dispatch(attack, obj);
 
@@ -10956,7 +10952,7 @@ static void step_forward_attack_update(BattleObject *obj, AIAttackVars *vars, u3
                 STEP_DELTA_PAIR_INDEX_ai_stepForwardAttackUpdate, obj);
         set_gauge_anim_for_key(delta.delta_x, 0 - delta.delta_y, (uintptr_t)obj);
 
-        vars->AttackElement = STEP_SETUP_DONE;
+        vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* count down the step */
@@ -10970,9 +10966,9 @@ static void step_forward_attack_update(BattleObject *obj, AIAttackVars *vars, u3
         set_player_navi_field_0e(obj->Alliance, STEP_DONE_NAVI_FIELD_VALUE);
         call_object_clearInvulnerableTime_ai_stepForwardAttackUpdate(obj);
 
-        /* the original stores HitElement = 0xC and AttackElement = 0 in one 16-bit write */
-        vars->HitElement = AI_ATTACK_STEP_INTRO;
-        vars->AttackElement = 0;
+        /* the original stores AttackStep = 0xC and StepInitialized = 0 in one 16-bit write */
+        vars->AttackStep = AI_ATTACK_STEP_INTRO;
+        vars->StepInitialized = 0;
     }
 }
 
@@ -11033,7 +11029,6 @@ call_object_exitAttackState_ai_attackDelayedTrigger(BattleObject *battle_object)
 
 enum {
     DELAYED_TRIGGER_FRAMES = 0x14,       /* wait before the trigger fires */
-    DELAYED_TRIGGER_STARTED = 4,         /* stored in AttackElement once the timer is set */
     ALLIANCE_ENTRY_TRIGGER_OFFSET = 0xB, /* byte set in the alliance's table entry when the trigger fires */
     ALLIANCE_ENTRY_TRIGGER_SET = 1,
     ATTACK_AI_FLAG48_FIRST_CLEAR = 0x80, /* bits dropped from the AI data's 0x48 flags, one call each */
@@ -11046,9 +11041,9 @@ enum {
 /* Count down the attack's delay; when it runs out, fire the trigger and end the attack. */
 static void delayed_trigger(BattleObject *object, AIAttackVars *attackVars) {
     /* First frame: start the timer. */
-    if (attackVars->AttackElement == 0) {
+    if (attackVars->StepInitialized == 0) {
         attackVars->StepTimer = DELAYED_TRIGGER_FRAMES;
-        attackVars->AttackElement = DELAYED_TRIGGER_STARTED;
+        attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     s32 remaining = attackVars->StepTimer - 1;
@@ -11234,7 +11229,7 @@ static u32 start_attack(BattleObject *obj, AIAttackVars *attackVars, const AIDat
 
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_START;
     linked = spawn_linked_type4_battle_spawnLinkedType4Object(spawnArg1, spawnArg2, spawnArg3, effectParam, obj);
-    attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT; /* attack is now running */
+    attackVars->StepInitialized = AI_STEP_INITIALIZED; /* attack is now running */
     /* the first word of the linked spawn's result is the next sound parameter */
     return *(const u32 *)&linked;
 }
@@ -11244,7 +11239,7 @@ static u32 start_attack(BattleObject *obj, AIAttackVars *attackVars, const AIDat
 static void update_attack(u32 soundParam, BattleObject *obj, AIAttackVars *attackVars, const AIData *actorRecords) {
     u32 timerWord;
 
-    if (attackVars->AttackElement == 0) {
+    if (attackVars->StepInitialized == 0) {
         /* not started yet: count down the delay */
         if (attackVars->StepTimer-- != 0) {
             return;
@@ -11541,7 +11536,7 @@ static inline call_sprite_clearFinalPalette_result_sub_80152C8 call_sprite_clear
          31) != 0};
 }
 
-#define ATTACK_PHASE_RUNNING 4 /* stored in AttackElement once the setup has run */
+#define ATTACK_PHASE_RUNNING 4 /* stored in StepInitialized once the setup has run */
 #define STEP_TIMER_FRAMES    0xA
 #define SPAWN_PARAMS         0x30E00
 #define SOUND_ID             0x100
@@ -11669,7 +11664,7 @@ static void begin_form_change(AttackRegs *regs) {
     regs->r6 = gauge.r6;
     regs->r7 = G(AIAttackVars, gauge.r7);
 
-    regs->r7->AttackElement = ATTACK_PHASE_RUNNING;
+    regs->r7->StepInitialized = ATTACK_PHASE_RUNNING;
 }
 
 /* Form-change attack: set up on the first frame, count down the step timer,
@@ -11679,7 +11674,7 @@ static AttackResult update_form_change(u32 r4, BattleObject *r5, u32 r6, AIAttac
     AttackResult result;
 
     call_sprite_forceWhitePalette_sub_80152C8((uintptr_t)regs.r5);
-    if (regs.r7->AttackElement == 0) {
+    if (regs.r7->StepInitialized == 0) {
         begin_form_change(&regs);
     }
 
@@ -11768,10 +11763,10 @@ static const u32 sCompareLeft[2][2] = {{0, S32_MAX_VALUE}, {1, ATTACK_SIGN_BIT}}
 static const u32 sCompareRight[2][2] = {{1, 0xFFFFFFFFu}, {0, 1}};
 
 static void run_attack_timeout(BattleObject *battleObject, AIAttackVars *attackVars) {
-    /* AttackElement doubles as the "timer started" marker here */
-    if (attackVars->AttackElement == 0) {
+    /* StepInitialized doubles as the "timer started" marker here */
+    if (attackVars->StepInitialized == 0) {
         attackVars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
-        attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        attackVars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     u32 timer = attackVars->StepTimer;
@@ -11947,7 +11942,6 @@ static inline void call_sprite_clearFinalPalette_battle_aiAttackWhiteFlashUpdate
 }
 
 enum {
-    FLASH_WARMUP_DONE = 4,  /* AttackElement value once the linked effect is spawned */
     FLASH_WHITE_FRAMES = 6, /* frames the sprites are held white in each cycle */
     FLASH_CYCLE_FRAMES = 6, /* StepTimer reload between flash cycles */
     FLASH_FIRST_CYCLE = 0x30,
@@ -11971,7 +11965,7 @@ static void spawn_flash_effect(BattleObject *obj, AIAttackVars *attackVars, u32 
 
     attackVars->StepTimer = FLASH_FIRST_CYCLE;
     attackVars->ScratchVarWord = 0;
-    attackVars->AttackElement = FLASH_WARMUP_DONE;
+    attackVars->StepInitialized = AI_STEP_INITIALIZED; /* StepInitialized value once the linked effect is spawned */
 }
 
 /* White-flash attack update: flashes the object (and its second related object) white
@@ -11980,7 +11974,7 @@ static u32 white_flash_update(BattleObject *obj, AIAttackVars *attackVars, u32 s
     u32 flashFrame;
     BattleObject *related;
 
-    if (attackVars->AttackElement == 0) {
+    if (attackVars->StepInitialized == 0) {
         if (!tick_step_timer(attackVars)) {
             return (uintptr_t)obj;
         }
@@ -12105,8 +12099,8 @@ static inline void call_object_clearInvulnerableTime_battle_naviAttackIntroStep(
 static BattleObject *navi_attack_intro_step(BattleObject *self, AIAttackVars *vars, u32 turnInitArg, u32 turnResetArg) {
     force_white_palette_sprite_forceWhitePalette((ObjectHeader *)self);
 
-    /* AttackElement doubles as the "intro already set up" marker */
-    if (vars->AttackElement == 0) {
+    /* StepInitialized doubles as the "intro already set up" marker */
+    if (vars->StepInitialized == 0) {
         BattleObject *related = self->RelatedObject2Ptr;
         if (related != NULL) {
             related->Flags |= OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
@@ -12162,7 +12156,7 @@ static BattleObject *navi_attack_intro_step(BattleObject *self, AIAttackVars *va
         play_sound_effect(NAVI_APPEAR_SOUND, gauge.in_use);
         play_sound_effect(SOUND_LOG_IN_77, gauge.in_use);
 
-        vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        vars->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     /* wait out the step timer */
@@ -12229,9 +12223,6 @@ static inline void call_object_exitAttackState_ai_attackTimerFinishStep(BattleOb
 
 enum {
     FINISH_STEP_FRAMES = 0x14,
-    /* Value written to the AttackElement byte once the finishing timer has been started.
-     * This step reuses that byte as its "already initialised" marker. */
-    FINISH_STEP_STARTED = 4,
     /* byte set to 1 in the alliance's 16-byte table entry when the attack finishes */
     FINISH_TABLE_BYTE_OFFSET = 0xB,
     /* bits cleared in the AI data's flags word at 0x48 */
@@ -12250,9 +12241,10 @@ enum {
  *   attack  - the object's AI attack variables */
 static void finish_attack_after_delay(BattleObject *obj, AIAttackVars *attack) {
     /* First frame: start the delay. */
-    if (attack->AttackElement == 0) {
+    if (attack->StepInitialized == 0) {
         attack->StepTimer = FINISH_STEP_FRAMES;
-        attack->AttackElement = FINISH_STEP_STARTED;
+        /* Value written to the StepInitialized byte once the finishing timer has been started */
+        attack->StepInitialized = AI_STEP_INITIALIZED;
     }
 
     s32 timeLeft = attack->StepTimer - 1;
@@ -12284,10 +12276,10 @@ enum {
 };
 
 /* Run the attack AI routine selected by the attack's hit element.
- * HitElement is used directly as a byte offset into the handler table
+ * AttackStep is used directly as a byte offset into the handler table
  * (the table's first entry is ai_attackEmergeAtTargetPanel). */
 static u32 dispatch_hit_element_handler(AIAttackVars *attack_vars, BattleObject *self) {
-    u32 element = attack_vars->HitElement;
+    u32 element = attack_vars->AttackStep;
 
     switch (element) {
     case RUN_AI_ATTACK_EMERGE_AT_TARGET_PANEL:
@@ -12339,7 +12331,7 @@ ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleO
 ClearAIFlagResult clear_ai_data_flags_ClearAIDataUnk0x48Flag(u32 clear_mask, BattleObject *battle_object);
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
-/* AttackElement doubles as this attack's phase byte once it has started. */
+/* StepInitialized doubles as this attack's phase byte once it has started. */
 enum { EMERGE_NOT_STARTED = 0, EMERGE_THEN_EXIT_ATTACK = 1, EMERGE_THEN_RESUME_PENDING = 2 };
 
 enum {
@@ -12368,7 +12360,7 @@ static void attack_emerge_at_panel(BattleObject *self, AIAttackVars *vars, u32 s
     BattleObject *related = self->RelatedObject2Ptr;
     if (related != NULL) {
         sound_param = RELATED_OBJECT_EMERGE_FLAGS;
-        related->Flags |= RELATED_OBJECT_EMERGE_FLAGS;
+        related->Flags |= OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     }
 
     u32 pending_action = (self->PendingStateAction >> 8) & 0xFF;
@@ -12377,7 +12369,7 @@ static void attack_emerge_at_panel(BattleObject *self, AIAttackVars *vars, u32 s
         pending_action == RESUMABLE_ACTION_C) {
         phase = EMERGE_THEN_RESUME_PENDING;
     }
-    vars->AttackElement = phase;
+    vars->StepInitialized = phase;
 
     play_sound_effect(EMERGE_SOUND, sound_param);
 
@@ -12415,7 +12407,7 @@ static void attack_emerge_at_panel(BattleObject *self, AIAttackVars *vars, u32 s
     load_object_sprite_sprite_load(EMERGE_SPRITE_LOAD_FLAGS, sprite_category, sprite_index, (ObjectHeader *)self);
     load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)self);
     set_sprite_shadow_flags((ObjectHeader *)self);
-    if (vars->AttackElement != EMERGE_THEN_RESUME_PENDING) {
+    if (vars->StepInitialized != EMERGE_THEN_RESUME_PENDING) {
         set_object_animation_object_setAnimation(self, 0);
     }
     set_sprite_animation_sprite_setAnimation((ObjectHeader *)self, self->CurAnim);
@@ -12452,7 +12444,7 @@ static void attack_emerge_at_panel(BattleObject *self, AIAttackVars *vars, u32 s
 u32 attack_emerge_at_target_panel(BattleObject *self, u32 turn_reset_arg, AIAttackVars *vars) {
     u32 sound_param = force_white_palette_sprite_forceWhitePalette((ObjectHeader *)self).mask;
 
-    if (vars->AttackElement == EMERGE_NOT_STARTED) {
+    if (vars->StepInitialized == EMERGE_NOT_STARTED) {
         attack_emerge_at_panel(self, vars, sound_param, turn_reset_arg);
     }
 
@@ -12466,7 +12458,7 @@ u32 attack_emerge_at_target_panel(BattleObject *self, u32 turn_reset_arg, AIAtta
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(EMERGE_CLEARED_AI_FLAGS_44, self);
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(EMERGE_CLEARED_AI_FLAGS_48, self);
 
-    if (vars->AttackElement != EMERGE_THEN_RESUME_PENDING) {
+    if (vars->StepInitialized != EMERGE_THEN_RESUME_PENDING) {
         exit_attack_state_object_exitAttackState(self);
     } else {
         /* Switch straight to the pending state/action. */
@@ -12626,7 +12618,7 @@ static void rush_forward_arrive(BattleObject *attacker, AIAttackVars *attackVars
     clear_collision_region_object_clearCollisionRegion(attacker);
 
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
-    attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+    attackVars->StepInitialized = AI_STEP_INITIALIZED;
 }
 
 /* Rush-forward attack step. Returns 1 while the attack is running, 0 when it has ended. */
@@ -12636,8 +12628,8 @@ u32 attack_rush_forward(BattleObject *self) {
 
     force_white_palette_sprite_forceWhitePalette((ObjectHeader *)self);
 
-    /* AttackElement doubles as the phase: 0 until the arrival has been processed. */
-    if (attackVars->AttackElement == 0) {
+    /* StepInitialized doubles as the phase: 0 until the arrival has been processed. */
+    if (attackVars->StepInitialized == 0) {
         rush_forward_arrive(self, attackVars);
     }
 
@@ -12655,7 +12647,7 @@ u32 attack_rush_forward(BattleObject *self) {
     }
     battle_clear_flags(RUSH_BATTLE_FLAG);
     set_collision_region_object_setCollisionRegion(self, RECOVERY_COLLISION_REGION);
-    *(u16 *)&attackVars->HitElement = 0; /* clears HitElement and AttackElement together */
+    *(u16 *)&attackVars->AttackStep = 0; /* clears AttackStep and StepInitialized together */
     return 0;
 }
 
@@ -15055,6 +15047,7 @@ static void join_ally_update(BattleObject *obj, ObjectHeader *objAddr, u32 *flag
             return;
         }
         list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(0, (uintptr_t)objAddr);
+        /* PhaseInitialized once an opposing object is listed */
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     } else if ((read_alliance_permission_flags() & 1) != 0) {
         u32 isCurrentTurn = is_current_turn_battle_object(0, (uintptr_t)objAddr);
@@ -15310,7 +15303,6 @@ static inline void call_object_setInvulnerableTime_battle_initBurrowedPhase(u32 
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 /* Object-header flag bit that the burrow start clears on the object. */
-#define OBJ_FLAG_CLEAR_ON_BURROW 0x02
 
 #define PHASE_BURROWED     4      /* burrowed phase id (CurPhase and PhaseInitialized) */
 #define SFX_BURROW_START   0x94   /* sound effect played when burrowing begins */
@@ -15328,7 +15320,7 @@ BurrowResult enter_burrowed_phase(BattleObject *obj) {
     BurrowResult result;
 
     /* Clear the burrow bit and make the future panel the current panel. */
-    obj->Flags = obj->Flags & ~OBJ_FLAG_CLEAR_ON_BURROW;
+    obj->Flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
     panel_x = obj->PanelX;
     obj->FuturePanelX = panel_x;
     panel_y = obj->PanelY;
@@ -15792,7 +15784,7 @@ static DespawnFadeStep despawn_fade_step(u32 paletteValue, u32 spawnY, u32 sprit
     actor->AIDataPtr->SpawnedSourceObjectPtr = NULL;
 
     battle_getObjectNameID(actor);
-    actor->Flags &= ~DESPAWN_CLEARED_OBJECT_FLAG;
+    actor->Flags &= ~OBJECT_FLAG_VISIBLE;
     actor->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     step.paletteValue = DESPAWN_CLEARED_OBJECT_FLAG;
@@ -16845,7 +16837,7 @@ static RenderBlindResult other_side_result(ObjectHeader *obj, u32 alliance) {
     }
 
     /* Clear the blind bit on the object itself (r5 is restored to obj). */
-    cleared = obj->Flags & ~OBJ_HEADER_BLIND_BIT;
+    cleared = obj->Flags & ~OBJECT_FLAG_VISIBLE;
     obj->Flags = cleared;
     return carry_overflow_result(cleared, OBJ_HEADER_BLIND_BIT, obj, found.c, found.v, cleared);
 }
@@ -16858,7 +16850,7 @@ RenderBlindResult render_blind_for_object(BattleObject *obj_addr) {
 
     /* Set the blind bit when the time-stop check reports Z set. */
     if (call_battle_isTimeStop_handleRenderBlindForSpecificObjectsMaybe_80169BE()) {
-        obj->Flags = obj->Flags | OBJ_HEADER_BLIND_BIT;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
     }
 
     battleState = eToolkit.BattleStatePtr;

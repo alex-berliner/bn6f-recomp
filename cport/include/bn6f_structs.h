@@ -1582,8 +1582,8 @@ _Static_assert(sizeof(AIState) == 0x20, "sizeof AIState");
 struct AIAttackVars {
     union {
         struct {
-            u8 HitElement;                   /* 0x00 */
-            u8 AttackElement;                /* 0x01 */
+            u8 AttackStep;                   /* 0x00 */
+            u8 StepInitialized;              /* 0x01 */
         };
         u16 StepAndInitFlag;                 /* 0x00 */
     };
@@ -1659,8 +1659,8 @@ struct AIAttackVars {
     u32 ExtraSwingInputState;                /* 0x44 */
     u8 pad_48[0x8];
 };
-_Static_assert(offsetof(AIAttackVars, HitElement) == 0x0, "AIAttackVars.HitElement");
-_Static_assert(offsetof(AIAttackVars, AttackElement) == 0x1, "AIAttackVars.AttackElement");
+_Static_assert(offsetof(AIAttackVars, AttackStep) == 0x0, "AIAttackVars.AttackStep");
+_Static_assert(offsetof(AIAttackVars, StepInitialized) == 0x1, "AIAttackVars.StepInitialized");
 _Static_assert(offsetof(AIAttackVars, StepAndInitFlag) == 0x0, "AIAttackVars.StepAndInitFlag");
 _Static_assert(offsetof(AIAttackVars, HitElementFlags) == 0x2, "AIAttackVars.HitElementFlags");
 _Static_assert(offsetof(AIAttackVars, AttackVariant) == 0x3, "AIAttackVars.AttackVariant");

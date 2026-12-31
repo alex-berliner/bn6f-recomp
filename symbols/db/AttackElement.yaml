@@ -1,9 +1,10 @@
 name: AttackElement
 address: '0x1'
 kind: struct-field
-status: hypothesis
-summary: A one-time setup latch for beast and transformation attack steps. It stays 0 until the first-frame
-  setup runs, then the code sets it to 4 so the setup does not repeat.
+status: probable
+summary: 'Whether the current attack step has done its first-frame setup: 0 until then, 4 after it. The
+  C calls it StepInitialized. It is no element. A few attacks store 1 or 8 for the same, or count parts
+  of the step in it.'
 struct: AIAttackVars
 offset: '0x1'
 size: 1
@@ -37,11 +38,30 @@ evidence:
   date: '2026-12-10'
   detail: battle_aiAttackFireStep_8014D70 and battle_aiAttackTickBeastSp_8014CC0 follow the same pattern.
     A zero value runs the setup and a 4 skips it, with the StepTimer countdown shared by both paths.
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: The original tests the byte for zero in 679 of 687 loads and stores 4 in 626 of 761 immediate
+    stores. No code reads it as an element.
+  reproduce: python3 tools/shared_enums.py evidence | head -1
+  result: 'AIAttackVars.StepInitialized: 687 loads, 679 of them tested for zero; stored right after `mov`:
+    4 626, 0 72, 1 57, 2 4, 8 2'
+- method: assembly-reading
+  date: '2026-12-31'
+  detail: 'The exceptions: ai_attackObjectTimerUpdate and aiAttack_bouncePanelTick_80ECF8E (1, 2) and
+    ai_barrageSpawnStep (4, 8) keep the part of the step in it, ai_attackEmergeAtTargetPanel stores 1
+    or 2 and tests for 2 later, ai_attackAnimCycle counts it from 0 to 3 as an index into a table of animations.
+    aiAttack_waitThenSpawnEffectsAndMoveX_80EF14A stores 8 and ai_runChipAttackState 1 as the flag.'
+  refs:
+  - bn6f/asm/asm31.s
+  - bn6f/asm/asm00_2.s
 open_questions:
-- 'The name may be wrong: The name suggests an element type, but every using function treats the field
-  as a zero or nonzero setup flag, and writes the fixed value 4. Nothing here reads it as an element.'
-- The meaning of the value 4 beyond marking setup as done is not shown. It is also unknown whether this
-  byte is used as an element anywhere outside these functions.
+- 'bn6f still has the old name: rename the field to StepInitialized there (tools/rename_fields.py), then
+  take the line out of C_NAMES in tools/abi/gen_structs.py.'
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_AttackElement in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-31'
+  what: the C member is called StepInitialized (was AttackElement); bn6f keeps the old name for now
+  where: recomp
+  tool: tools/abi/gen_structs.py C_NAMES

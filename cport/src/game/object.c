@@ -453,7 +453,7 @@ static void draw_chip_name(BattleObject *obj) {
     dispatch_kind_effect(inverted_alliance ? KIND_CHIP_NAME_INVERTED : KIND_CHIP_NAME, damage, extra, chip_id, false);
 
     call_play_chip_sound(CHIP_SOUND_EFFECT);
-    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED; /* PhaseInitialized once the banner has been drawn */
 }
 
 /* Banner already drawn: once the cross-net check passes, either hold this alliance while the

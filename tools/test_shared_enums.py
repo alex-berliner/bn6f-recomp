@@ -9,7 +9,8 @@ import shared_enums as se  # noqa: E402
 
 STATE = {0: "CUR_STATE_INITIALIZE", 4: "CUR_STATE_UPDATE", 8: "CUR_STATE_DESTROY"}
 SHARED = {"BattleObject.CurState": STATE, "BattleObject.CurStateActionPhaseAndPhaseInitialized": STATE,
-          "BattleObject.PhaseInitialized": {4: "BATTLE_OBJECT_PHASE_INITIALIZED"}, "BattleObject.CurAnimCopy": {0xFF: "BATTLE_OBJ_ANIM_NONE"}}
+          "BattleObject.PhaseInitialized": {4: "BATTLE_OBJECT_PHASE_INITIALIZED"}, "BattleObject.CurAnimCopy": {0xFF: "BATTLE_OBJ_ANIM_NONE"},
+          "BattleObject.Flags": {1: "OBJECT_FLAG_ACTIVE", 2: "OBJECT_FLAG_VISIBLE"}, "AIAttackVars.StepInitialized": {4: "AI_STEP_INITIALIZED"}}
 ALL_FIELDS = "\n".join(f"ldrb r0, [r5,#o{f.replace('.', '_')}]\ntst r0, r0" for f in SHARED)
 
 
@@ -106,6 +107,46 @@ def test_macros_and_wrong_shared_names():
                  "    o->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;\n}\n")
     assert "define A" not in new and "define KEEP 4" in new and "= BATTLE_OBJ_ANIM_NONE;" in new
     assert "= BATTLE_OBJECT_PHASE_INITIALIZED;" in new
+
+
+def test_bits_get_the_or_of_their_names_and_an_unknown_bit_none():
+    new, _ = run("enum { BOTH = 3, ODD = 0x42 };\nvoid f(BattleObject *o) {\n    o->Flags |= BOTH;\n    o->Flags &= ~BOTH;\n    o->Flags |= ODD;\n}\n")
+    assert "Flags |= OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;" in new and "&= ~(OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);" in new
+    assert "Flags |= ODD;" in new and "BOTH" not in new
+
+
+def test_bn6f_may_call_the_byte_by_its_old_name_or_the_header_field(original):
+    code = "enum { A = 4, V = 2 };\nvoid f(AIAttackVars *v, BattleObject *o) {\n    v->StepInitialized = A;\n    o->Flags |= V;\n}\n"
+    original["part_a"] = "ldrb r0, [r7,#oAIAttackVars_AttackElement]\ntst r0, r0\nldrb r0, [r5,#oObjectHeader_Flags]"
+    new = run(code)[0]
+    assert "= AI_STEP_INITIALIZED;" in new and "|= OBJECT_FLAG_VISIBLE;" in new
+
+
+def flag(entry, field="o->PhaseInitialized", above=""):
+    return run(f"{above}enum {{ {entry} }};\nvoid f(BattleObject *o, AIAttackVars *v) {{\n    {field} = {entry.split()[0]};\n    x = {field} == {entry.split()[0]};\n}}\n")[0]
+
+
+def test_a_comment_that_says_more_stays_at_the_first_use():
+    new = flag("A = 4 /* PhaseInitialized once the banner has been drawn */")
+    assert new.count("banner") == 1 and "INITIALIZED; /* PhaseInitialized once the banner has been drawn */" in new
+    assert "banner" in flag("A = 4", above="/* PhaseInitialized once the banner has been drawn. */\n")
+    assert "damage effect" in flag("DAMAGE_EFFECT_STARTED = 4")
+
+
+def test_a_comment_that_says_nothing_new_goes():
+    assert "/*" not in flag("A = 4 /* the phase has started */").split("{", 1)[1]
+    assert "/*" not in flag("PHASE_STARTED = 4").split("{", 1)[1]
+    assert "/*" not in flag("A = 4 /* the attack's element: fire and water */", "v->StepInitialized").split("{", 1)[1]       # a disproved reading
+
+
+def test_a_comment_about_all_entries_or_the_function_does_not_move():
+    new, _ = run("enum {\n    /* offsets of the banner handler pointers */\n    A = 4,\n    B = 5\n};\nvoid f(BattleObject *o) {\n    o->CurState = A;\n    o->Timer = B;\n}\n")
+    assert "UPDATE;\n" in new
+
+
+def test_the_handler_a_case_runs_is_not_repeated():
+    new, _ = run("enum { HOP_AWAY_FAST = 4 };\nvoid f(BattleObject *o) {\n    switch (o->CurState) {\n    case HOP_AWAY_FAST:\n        hop_away_fast(o);\n    }\n}\n")
+    assert "case CUR_STATE_UPDATE:\n" in new
 
 
 def test_a_name_another_part_uses_keeps_its_entry():

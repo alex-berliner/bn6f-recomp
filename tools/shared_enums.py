@@ -4,7 +4,7 @@
   tools/shared_enums.py report FIELD... [--names N]   the constants used with a field: values, names per value, uses.
                                                       FIELD is Struct.Field, or a bare field name for every struct
   tools/shared_enums.py apply [--dry]                 put the shared names into cport/src/game, drop unused local ones
-  tools/shared_enums.py check [FILES]                 exit 1 when a local constant repeats a shared value on its field
+  tools/shared_enums.py check [FILES] [--game DIR]    exit 1 when a local constant repeats a shared value on its field (tools/gate.py)
   tools/shared_enums.py evidence                      what bn6f/asm stores into the pilot's fields and its handler tables
   tools/shared_enums.py count                         enums, their entries and lines of cport/src/game
 
@@ -21,6 +21,10 @@ apply changes a use only when all of this holds, and says why when it does not (
     there `CurState` is some other struct's counter;
   - the function uses no value of that field the shared enum lacks (one object has 4 states: its 8 is not the last one);
   - for a GUARDED field, the original function also tests the field for zero.
+  - a field of bits (BITS) gets the OR of the names, and only when every bit has one.
+A local name or its comment that says more than the shared name ("PhaseInitialized once the banner has been drawn") stays as a
+comment at the first use in the function (note()): a comment with 2 words or more that are neither general (GENERIC, PLAIN) nor in the
+field's name, else such a name.
 The values stay the same, so the machine code does too.
 """
 from __future__ import annotations
@@ -40,13 +44,17 @@ ROOT = Path(__file__).resolve().parent.parent
 for sub in ("tools", "tools/abi", "tools/verify"):
     sys.path.insert(0, str(ROOT / sub))
 import cformat  # noqa: E402
+import gen_structs  # noqa: E402
 
 GAME = ROOT / "cport" / "src" / "game"
 INCLUDE = ROOT / "cport" / "include"
 HEADERS = [INCLUDE / "battle_object_enums.h"]
 ASM = ROOT / "bn6f" / "asm"
 OPEN = {"BattleObject.CurAnimCopy"}              # its other values are numbers of the object's own animations: they say nothing about 0xFF
-GUARDED = {"BattleObject.PhaseInitialized"}      # some objects count steps in this byte: 4 is the flag only where the function also tests for zero
+# some functions count steps in these bytes: 4 is the flag only where the original also tests for zero
+GUARDED = {"BattleObject.PhaseInitialized", "AIAttackVars.StepInitialized", "BattleState.SubPhaseInitFlag"}
+DISPROVED = {"AIAttackVars.StepInitialized": "element"}
+BITS = {"BattleObject.Flags", "ObjectHeader.Flags"}      # one name per bit
 STATE_FIELDS = ("CurState", "CurAction", "CurPhase", "PhaseInitialized")
 PILOT = [f"BattleObject.{f}" for f in (*STATE_FIELDS, "CurState_CurAction", "CurPhaseAndPhaseInitialized",
                                        "CurStateActionPhaseAndPhaseInitialized", "CurAnim", "CurAnimCopy")]
@@ -104,6 +112,14 @@ def shared_enums(headers: Iterable[Path] | None = None) -> list[Shared]:
     return out
 
 
+def shared_value(field: str, value: int, names: dict[int, str]) -> str | None:
+    """The name of VALUE, for a field of bits the OR of the names of its bits."""
+    if value in names or field not in BITS or not value:
+        return names.get(value)
+    bits = [1 << i for i in range(value.bit_length()) if value >> i & 1]
+    return " | ".join(names[b] for b in bits) if all(b in names for b in bits) else None
+
+
 def shared_names(enums: Iterable[Shared]) -> dict[str, dict[int, str]]:
     return {f: e.names for e in enums for f in e.fields}
 
@@ -146,6 +162,7 @@ class Local:
     part: str
     kind: str                       # enum or define
     span: tuple[int, int]           # of the entry
+    comment: str = ""
 
 
 @dataclasses.dataclass
@@ -181,6 +198,8 @@ class File:
                 self.functions.append(Function(m[1], params, m.start(), m.end(), at))
         self.enums = [(m.start(), m.end()) for m in ENUM.finditer(self.b)]
         self.locals = {x.name: x for x in self._locals()}
+        for x in self.locals.values():
+            x.comment = self._comment(x)
 
     def part(self, at: int) -> str:
         i = bisect.bisect_right(self.heads, (at, "\uffff")) - 1
@@ -203,6 +222,27 @@ class File:
             found.append(Local(m[1], number(m[2]), self.part(m.start()), "define", m.span()))
         n = Counter(x.name for x in found)
         return iter([x for x in found if n[x.name] == 1])
+
+    def _comment(self, x: Local) -> str:
+        """The comment behind an entry on its line, else the one above it, or above an enum that has no other entry."""
+        end = x.span[0] + len(self.b[x.span[0]:x.span[1]].rstrip(", \t\n"))      # the span of a last entry takes in the comment behind it
+        behind = re.compile(r"[ \t]*,?[ \t]*(?:/\*((?:(?!\*/).)*)\*/|//([^\n]*))", re.S).match(self.text, end)
+        found = (behind[1] or behind[2]) if behind else ""
+        if not found:
+            start, inner = x.span[0], True
+            around = next(((a, z) for a, z in self.enums if a <= start < z), None)
+            if around and not self.b[self.b.index("{", around[0]) + 1:start].strip():       # the first entry
+                if re.search(r"\w", self.b[end:around[1]]):
+                    return ""                                   # the comment above it may be about them all
+                if not self.text[self.text.index("{", around[0]) + 1:start].strip():
+                    start, inner = around[0], False
+            before = self.text[max(0, start - 2000):start].rstrip()
+            opens = before.rfind("/*")
+            own_line = before.endswith("*/") and "──" not in before[opens:] and not before[before.rfind("\n", 0, opens) + 1:opens].strip()
+            # the comment above a whole enum may be about the function instead
+            if own_line and (inner or re.search(r"\b(?:[A-Z][a-z]+[A-Z]\w+|values?|flags?|bits?|markers?)\b", before[opens:])):
+                found = before[opens + 2:-2]
+        return re.sub(r"\s*\n\s*(?:\*\s?)?", " ", found).strip(" *")
 
     def value(self, token: str) -> int | None:
         if token[0].isdigit():
@@ -373,15 +413,26 @@ def asm_functions() -> dict[str, str]:
     return out
 
 
+def offset_names(field: str) -> str:
+    """A pattern for the names bn6f gives the offset of this field. ObjectHeader is the head of BattleObject: either name will do."""
+    struct, _, name = field.partition(".")
+    structs = "ObjectHeader|BattleObject" if field in BITS else struct
+    return rf"o\w*(?:{structs})_(?:{'|'.join(gen_structs.bn6f_names(struct, name))})\b"
+
+
+def member_names(field: str) -> list[str]:
+    """The C member of a Struct.Field, and bn6f's name for it where that differs."""
+    struct, _, name = field.partition(".")
+    return gen_structs.bn6f_names(struct, name)
+
+
 def original_uses(part: str, field: str) -> bool:
     """Whether the original function names this field."""
-    struct, _, name = field.partition(".")
-    return re.search(rf"\bo\w*{struct}_{name}\b", asm_functions().get(part, "")) is not None
+    return re.search(r"\b" + offset_names(field), asm_functions().get(part, "")) is not None
 
 
 def original_tests_zero(part: str, field: str) -> bool:
-    struct, _, name = field.partition(".")
-    return re.search(rf"ldrb (r\d+), \[r\d+, ?#o\w*{struct}_{name}\]\s*\n\s*(?:tst \1, ?\1|cmp \1, ?#0(?:x0+)?\b)",
+    return re.search(rf"ldrb (r\d+), \[r\d+, ?#{offset_names(field)}\]\s*\n\s*(?:tst \1, ?\1|cmp \1, ?#0(?:x0+)?\b)",
                      re.sub(r"[ \t]*//.*", "", asm_functions().get(part, ""))) is not None
 
 
@@ -443,18 +494,57 @@ class Edit:
     uses: list[tuple[Use, str]]     # a use and its shared name
     drop: list[Local]               # entries nothing uses any more
     left: list[tuple[str, str]]     # (name in part, why it stays)
+    notes: list[tuple[int, str]] = dataclasses.field(default_factory=list)      # (offset of a use, what its old name said)
+
+
+# words that say no more than "the flag is set now" or "the next state", in a comment
+PLAIN = set("""a an and are as at be been by do does done for from has have in into is it its of on once one or so that the then this to was
+when while will with after before already now only until yet not no own same new next first last current value values byte bit flag flags mark marks marked
+marker field state states phase phases step steps action stage set sets store stored stores written holds hold held means says say
+start started starts begin begun began run runs ran running ready setup initialized initialised initialization init initial armed frame
+frames tick finished complete completed object objects battle attack attacks ai handler handlers table offset index enter entered
+element header obj objf objflag entry free destroy update sub subphase substate latch nonzero zero otherwise here we shared constant number code function struct part which where up""".split())
+
+
+def telling(text: str, *known: str) -> set[str]:
+    """The words of TEXT that are neither general nor in the names KNOWN."""
+    split = lambda s: {w.lower() for w in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", s)}      # noqa: E731
+    return {w for w in split(re.sub(r"\b(?:sub|loc)_[0-9A-Fa-f]+\b", "", text)) if len(w) > 2} - PLAIN - {w.lower() for w in GENERIC} - split(" ".join(known))
+
+
+def note(x: Local | None, field: str, shared: str, near: str = "") -> str:
+    """What a local name or its comment says beyond the shared name, "" when that is nothing. A name must also say more than the
+    function's own name and the code beside its use (NEAR: `case RUN_HOP: run_hop(obj);`). A bit's meaning is known, so there only a comment that says when it changes counts. What repeats a disproved reading of the field (DISPROVED) is no information."""
+    wrong = DISPROVED.get(field)
+    if x is None or wrong and re.search(wrong, x.name + x.comment, re.I):
+        return ""
+    if field in BITS and not re.search(r"\b(?:when|while|once|after|before|until|during)\b", x.comment):
+        return ""
+    said = re.split(r"(?<=[.;])\s", x.comment)[0].rstrip(".;")
+    if len(telling(said, field, shared)) > 1 and len(said) <= 100 and not re.search(r"\b[A-Z]+_[A-Z_]+\b", said):
+        return said
+    name = re.sub(r"_(?:(?:sub|battle|object|ai|aiAttack|battleObject)_[a-z][A-Za-z0-9_]*|(?:SUB_|OFF_|LOC_)?80[0-9A-F]{5}|(?:[tT]\d_)?0[xX][0-9A-Fa-f]+(?:_80\w+)?)$", "", x.name)
+    return name.lower().replace("_", " ") if not name.startswith("RUN_") and len(telling(name, field, shared, x.part, near)) > 1 else ""
+
+
+def note_place(text: str, use: int, said: str) -> int | None:
+    """The end of the use's line, None when that line or the one above it has a comment already."""
+    start, end = text.rfind("\n", 0, use) + 1, text.find("\n", use)
+    line, above = text[start:end], text[text.rfind("\n", 0, max(start - 1, 0)) + 1:max(start - 1, 0)].strip()
+    has = re.search(r"/\*|//", line) or line.endswith("\\") or above.endswith("*/") and "──" not in above
+    return None if has else end
 
 
 def plan(file: File, shared: dict[str, dict[int, str]], args: dict[tuple[str, int], str]) -> Edit:
     edit = Edit([], [], [])
     uses = file.uses({f.partition(".")[2] for f in shared}, args)
-    odd = {(u.part, u.field) for u in uses if u.field in shared and u.field not in OPEN and u.value and u.value not in shared[u.field]}
+    odd = {(u.part, u.field) for u in uses if u.field in shared and u.field not in OPEN | BITS and u.value and u.value not in shared[u.field]}
     for u in uses:
-        name = shared.get(u.field, {}).get(u.value)
+        name = shared_value(u.field, u.value, shared.get(u.field, {}))
         if u.token[0].isdigit() or u.token == name:
             continue
         if u.field.startswith("?.") or not u.typed:
-            if any(u.value in v for k, v in shared.items() if k.partition(".")[2] == u.field.partition(".")[2]):
+            if any(u.value in v and u.token not in v.values() for k, v in shared.items() if k.partition(".")[2] == u.field.partition(".")[2]):
                 edit.left.append((f"{u.token} in {u.part}", "the object's type is not declared"))
         elif name is None:
             continue
@@ -465,11 +555,18 @@ def plan(file: File, shared: dict[str, dict[int, str]], args: dict[tuple[str, in
         elif not original_uses(u.part, u.field):
             edit.left.append((f"{u.token} in {u.part}", "the original does not name this field here"))
         else:
+            first = (u.part, u.token) not in {(o.part, o.token) for o, _ in edit.uses}
+            near = " ".join(file.b[u.span[0]:u.span[0] + 400].split("\n")[:3]).replace(u.token, "")
+            if first and (said := note(file.locals.get(u.token), u.field, name, near)):
+                edit.notes.append((u.span[0], said))
+            if " | " in name and not re.search(r"(?:\|=|&=|\||[^=!<>]=)\s*$", file.b[:u.span[0]]):
+                name = f"({name})"
             edit.uses.append((u, name))
     gone = Counter(u.token for u, _ in edit.uses)
+    words_of = Counter(re.findall(r"\w+", file.b)) if gone else Counter()
     for token, n in gone.items():
         x = file.locals.get(token)
-        if x and len(re.findall(rf"\b{token}\b", file.b)) - 1 == n:
+        if x and words_of[token] - 1 == n:
             edit.drop.append(x)
     return edit
 
@@ -477,6 +574,13 @@ def plan(file: File, shared: dict[str, dict[int, str]], args: dict[tuple[str, in
 def rewrite(file: File, edit: Edit) -> str:
     """The file's text with the shared names in and the unused entries out."""
     cuts = [(*u.span, name) for u, name in edit.uses]
+    longer = Counter(file.text.count("\n", 0, u.span[0]) for u, _ in edit.uses)
+    for use, said in edit.notes:
+        if (at := note_place(file.text, use, said)) is not None:
+            start = file.text.rfind("\n", 0, use) + 1
+            room = 120 - (at - start) - 20 * longer[file.text.count("\n", 0, use)]      # the shared names may be longer
+            indent = re.match(r"[ \t]*", file.text[start:])[0]
+            cuts.append((at, at, f" /* {said} */") if len(said) + 7 <= room else (start, start, f"{indent}/* {said} */\n"))
     dropped = {x.span for x in edit.drop}
     for x in edit.drop:
         if x.kind == "define":
@@ -529,7 +633,12 @@ def cmd_apply(a: argparse.Namespace) -> int:
     parts: set[str] = set()
     names: Counter[tuple[str, str]] = Counter()
     left: Counter[tuple[str, str]] = Counter()
+    notes = 0
     for file, e in edits(load()):
+        kept = [(use, said) for use, said in e.notes if note_place(file.text, use, said) is not None]
+        notes += len(kept)
+        for use, said in kept if a.dry else ():
+            print(f"  kept as a comment in {file.part(use)}: {said}")
         uses += len(e.uses)
         entries += len(e.drop)
         parts |= {u.part for u, _ in e.uses}
@@ -543,13 +652,14 @@ def cmd_apply(a: argparse.Namespace) -> int:
     for (what, why), n in sorted(left.items(), key=lambda x: (x[0][1], x[0][0])):
         print(f"  left: {what} ({n}): {why}")
     print(f"shared_enums: {uses} uses of {len(names)} names in {len(parts)} functions {'would get' if a.dry else 'got'} a shared name, "
-          f"{entries} local entries removed, {sum(left.values())} uses left")
+          f"{entries} local entries removed, {notes} old names or comments kept as a comment, {sum(left.values())} uses left")
     return 0
 
 
 def cmd_check(a: argparse.Namespace) -> int:
     wanted = {Path(n).name for n in a.files}
-    bad = [(f, u, name) for f, e in edits(load()) if not wanted or f.name in wanted for u, name in e.uses]
+    files = [File(p.name, p.read_text(encoding="utf-8")) for p in sorted(a.game.glob("*.c"))]
+    bad = [(f, u, name) for f, e in edits(files) if not wanted or f.name in wanted for u, name in e.uses]
     for f, u, name in bad:
         print(f"{f.name}:{f.text.count(chr(10), 0, u.span[0]) + 1}: {u.part}: `{u.token}` = {u.value:#x} on {u.field}: use `{name}`")
     print(f"shared_enums: {len(bad)} uses with another name for a shared value (tools/shared_enums.py apply)", file=sys.stderr)
@@ -591,6 +701,18 @@ def handler_tables(field: str) -> dict[str, list[str]]:
 def cmd_evidence(a: argparse.Namespace) -> int:
     del a
     asm = "\n".join(f.read_text(errors="replace") for f in sorted(ASM.glob("**/*.s")))
+    flags = "\n".join(re.sub(r"[ \t]*//.*", "", f.read_text(errors="replace")) for d in (ASM, ASM.parent / "data") for f in sorted(d.glob("**/*.s")))
+    for field in sorted(GUARDED):
+        name = offset_names(field)
+        loads = re.findall(rf"ldrb (r\d+), \[r\d+, ?#{name}\]\s*\n\s*(\w+) (r\d+), ?(\S+)", flags)
+        tested = sum(op == "tst" and a == b == r or op == "cmp" and a == r and b.lower() in ("#0", "#0x0") for r, op, a, b in loads)
+        # a register that is set in the line above; the others come from further away
+        stores = Counter(v for _, v in re.findall(rf"\bmov (r\d+), #(\w+)[ \t]*\n\s*strb \1, \[r\d+, ?#{name}\]", flags))
+        values = ", ".join(f"{v} {n}" for v, n in stores.most_common(6))
+        print(f"{field}: {len(re.findall(rf'ldrb r[0-9]+, .r[0-9]+, ?#{name}', flags))} loads, {tested} of them tested for zero; stored right after `mov`: {values}")
+    header = offset_names("ObjectHeader.Flags")
+    bits = Counter(re.findall(rf"ldrb r\d+, \[r\d+, ?#{header}\]\s*\n\s*mov r\d+, #(\w+)", flags))
+    print("ObjectHeader.Flags: used with, right after the load: " + ", ".join(f"{v} {n}" for v, n in bits.most_common(12)))
     for f in [p.partition(".")[2] for p in PILOT]:
         stores = Counter(re.findall(rf"^\s*mov (?:r\d+), #(\w+)[^\n]*\n\s*strh?b? r\d+, \[r\d+, ?#oBattleObject_{f}\]", asm, re.M))
         print(f"{f}: stored right after `mov`: " + (", ".join(f"{v} {n}" for v, n in stores.most_common(9)) or "none"))
@@ -620,7 +742,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--names", type=int, default=6, help="names shown per value")
     p.add_argument("--values", type=int, default=12, help="values shown per field")
     sub.add_parser("apply").add_argument("--dry", action="store_true")
-    sub.add_parser("check").add_argument("files", nargs="*")
+    p = sub.add_parser("check")
+    p.add_argument("files", nargs="*")
+    p.add_argument("--game", type=Path, default=GAME, help="the folder with the C files (the gate: a copy of the index)")
     sub.add_parser("evidence")
     sub.add_parser("count")
     a = ap.parse_args(argv)
